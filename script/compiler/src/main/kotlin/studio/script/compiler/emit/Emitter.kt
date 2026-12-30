@@ -54,7 +54,7 @@ public object Emitter {
     ): Outcome<Path> =
         try {
             val prepared = prepare(source, options)
-            val stops = if (options.release) prepared.needs.stops() else emptyList()
+            val stops = if (options.release) prepared.needs.stops(options.round, prepared.assets.files) else emptyList()
             val diagnostics = prepared.compilation.problems + stops
             if (diagnostics.any { it.severity == Severity.ERROR }) {
                 Outcome.Err(diagnostics)
@@ -81,12 +81,12 @@ public object Emitter {
         val cast = trees.fold(initialGroupCast(source, seasons, problems), Cast::withCalls)
         val episodes =
             seasons.flatMap { season ->
-                val shown = Placeholders.resolve(source, season, assets, options.release)
+                val shown = Placeholders.resolve(source, season, assets, options.release, options.round.through)
                 val result = if (secondLook) shown.flatMap(SecondYes.of(season.books)::over) else shown
                 problems.addAll(result.problemsOrEmpty())
                 result.getOrNull().orEmpty()
             }
-        problems.addAll(assetProblems(assets, options, problems))
+        problems.addAll(assetProblems(assets, options, problems, episodes))
         val media = mediaIndex(assets, problems)
         val directory = source.bindFiles(seasons, assets, options.release)
         problems.addAll(directory.problemsOrEmpty())
@@ -121,17 +121,23 @@ public object Emitter {
         assets: AssetManifest,
         options: CompileOptions,
         problems: List<Problem>,
+        episodes: List<EpisodePack>,
     ): List<Problem> {
         if (!options.release) return assets.problems
         val seen = problems.filter { it.code == ProblemCode.ASSET_MISSING }.map { it.message.substringAfterLast(' ') }
+        val (now, after) = episodes.partition { it.header.episode <= options.round.through }.toList().map(::shown)
         return assets.problems.mapNotNull {
             when {
                 it.code != ProblemCode.ASSET_MISSING -> it
                 it.message.substringAfterLast(' ') in seen -> null
+                it.message.substringAfterLast(' ') in after - now -> it
                 else -> it.copy(severity = Severity.ERROR)
             }
         }
     }
+
+    private fun shown(episodes: List<EpisodePack>): Set<String> =
+        episodes.flatMapTo(mutableSetOf()) { pack -> pack.header.assetRefs.map { it.id } }
 
     // The player looks up every kind and episode by the same title-wide ID.
     private fun mediaIndex(

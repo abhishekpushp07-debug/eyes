@@ -9,6 +9,8 @@ import studio.script.cli.ReleasedTitle
 import studio.script.cli.TitleFolder
 import studio.script.cli.refuse
 import studio.script.cli.releasedThrough
+import studio.script.compiler.CompileOptions
+import studio.script.compiler.RoundRelease
 import studio.script.compiler.emit.AssetManifest
 import studio.script.compiler.emit.Emitter
 import studio.script.compiler.emit.Need
@@ -40,17 +42,28 @@ internal class RoundTitle private constructor(
             story: RoundStory,
         ): RoundTitle = of(folder, "s${story.season}/e${story.through}").also { it.mustBe(story.title) }
 
+        /** As strangers get it: every rule of a release holds, but for the stand-ins the owner has said yes to. */
+        fun release(
+            folder: Path,
+            story: RoundStory,
+        ): RoundTitle {
+            val yes = story.placeholders.mapTo(mutableSetOf()) { it.asset to it.digest }
+            val options = CompileOptions(release = true, round = RoundRelease(story.through, yes))
+            return of(folder, "s${story.season}/e${story.through}", options).also { it.mustBe(story.title) }
+        }
+
         /** @param folder the title as it was written. A refusal quotes no line of the story. */
         fun of(
             folder: Path,
             through: String,
+            options: CompileOptions = CompileOptions(),
         ): RoundTitle {
             if (folder.any { "$it".equals(BUILDERS, ignoreCase = true) }) refuse("This is not the folder of a title")
             val read = ManifestReader.read(folder)
             val source = read.getOrNull() ?: refuse(faults(read.problemsOrEmpty().size))
             val stage = Files.createTempDirectory("round-")
             try {
-                val emitted = Emitter.emit(source, stage)
+                val emitted = Emitter.emit(source, stage, options)
                 val whole = TitleFolder.read(emitted.getOrNull() ?: refuse(faults(emitted.problemsOrEmpty().size)))
                 val needs = Emitter.needs(source).getOrNull().orEmpty()
                 val released = whole.releasedThrough(through)
