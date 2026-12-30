@@ -44,8 +44,8 @@
  "E2": [
   [
    "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
-   "if (fuse?.interaction != interaction) fuse = Fuse(interaction, Countdown(ms), closesAt)",
-   "fuse = Fuse(interaction, Countdown(ms), closesAt)"
+   "if (fuse?.interaction != interaction) fuse = Fuse(interaction, Countdown(ms), closesAt, rings)",
+   "fuse = Fuse(interaction, Countdown(ms), closesAt, rings)"
   ],
   [
    "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
@@ -96,8 +96,8 @@
   ],
   [
    "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
-   "fuse = Fuse(interaction, clock, closesAt, seen = true)",
-   "fuse = Fuse(interaction, clock, closesAt)"
+   "fuse = Fuse(interaction, clock, closesAt, rings, seen = true)",
+   "fuse = Fuse(interaction, clock, closesAt, rings)"
   ],
   [
    "engine/src/main/kotlin/studio/engine/director/CallTrack.kt",
@@ -242,8 +242,8 @@
   ],
   [
    "engine/src/main/kotlin/studio/engine/query/CallFold.kt",
-   "                call.contact == contact\n",
-   "                call.contact != null\n"
+   "this.contact == contact && (contact != null || who == who(event))",
+   "this.contact == contact || (contact != null && who != who(event))"
   ],
   [
    "engine/src/main/kotlin/studio/engine/query/CallFold.kt",
