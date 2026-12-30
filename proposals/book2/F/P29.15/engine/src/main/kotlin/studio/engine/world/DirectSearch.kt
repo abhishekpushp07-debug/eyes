@@ -63,8 +63,30 @@ internal class RevealedInbox private constructor(
     fun search(query: String, player: ContactId): List<ThreadId> =
         naming.searchInbox(query, inbox, player) { members[it.id] }
 
+    data class Step(
+        val item: ThreadBirth.Reveal,
+        val destination: ThreadDef?,
+        val event: studio.script.model.ir.SysEvent? = null,
+    )
+
     companion object {
-        fun start(initial: Naming): RevealedInbox? =
-            ThreadBirth.resume().getOrNull()?.let { RevealedInbox(initial, it, emptyMap()) }
+        fun start(initial: Naming): RevealedInbox? = resume(initial, emptyList())
+
+        /** Replay the already revealed prefix only. History may be grouped by thread and include seed rows. */
+        fun resume(initial: Naming, prefix: Iterable<Step>): RevealedInbox? {
+            val ordered = prefix.sortedBy { it.item.at }
+            val inbox = ThreadBirth.resume(ordered.map { it.item }).getOrNull() ?: return null
+            val members = mutableMapOf<ThreadId, ThreadDef>()
+            var naming = initial
+            for ((item, destination, event) in ordered) {
+                val id = item.destination
+                if (destination != null && destination.id != id) return null
+                if (id != null) {
+                    if (destination == null) members.remove(id) else members[id] = destination
+                }
+                if (event != null) naming = naming.reveal(event)
+            }
+            return RevealedInbox(naming, inbox, members)
+        }
     }
 }

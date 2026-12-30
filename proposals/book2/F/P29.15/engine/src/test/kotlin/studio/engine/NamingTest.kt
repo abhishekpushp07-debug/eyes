@@ -178,4 +178,42 @@ internal class NamingTest {
         assertTrue(current.search("Blue", me).isEmpty())
         assertEquals(listOf(thread), current.search(label, me))
     }
+
+    @Test fun groupedSeedsAndThreadlessNamesRestoreOnlyTheRequestedPrefix() {
+        val direct = row("direct", ThreadKind.CHAT)
+        fun delivered(seq: Int) = ThreadBirth.Reveal(ThreadBirth.Position(1, seq), ThreadId("group"), thread)
+        val seed = RevealedInbox.Step(delivered(-2), direct, event("name" to "Red", "saved" to "true"))
+        val rename = RevealedInbox.Step(ThreadBirth.Reveal(ThreadBirth.Position(1, -1)), null, event())
+        val gone = RevealedInbox.Step(delivered(0), null)
+        val back = RevealedInbox.Step(delivered(1), direct)
+        val rewind = assertNotNull(RevealedInbox.resume(start, listOf(seed)))
+        val named = assertNotNull(RevealedInbox.resume(start, listOf(rename, seed)))
+        val absent = assertNotNull(RevealedInbox.resume(start, listOf(gone, seed, rename)))
+        val restored = assertNotNull(RevealedInbox.resume(start, listOf(back, gone, seed, rename)))
+        val live = assertNotNull(absent.advance(back.item, direct))
+        for (query in listOf("Blue", "12")) {
+            assertEquals(listOf(thread), named.search(query, me))
+            assertTrue(absent.search(query, me).isEmpty())
+            assertEquals(listOf(thread), restored.search(query, me))
+            assertEquals(restored.search(query, me), live.search(query, me))
+        }
+        assertEquals("Red", rewind.naming[id]?.text())
+        assertEquals("Blue", named.naming[id]?.text())
+        assertTrue(assertNotNull(named.naming[id]).identity.saved)
+        assertTrue(named.search("Red", me).isEmpty())
+        assertTrue(rewind.search("Blue", me).isEmpty())
+        assertEquals(listOf(thread), rewind.search("12", me))
+        assertNull(named.advance(seed.item, direct))
+        assertNull(restored.advance(gone.item, null))
+    }
+
+    @Test fun invalidHistoryCannotReturnAPartiallyNamedInbox() {
+        val item = ThreadBirth.Reveal(ThreadBirth.Position(1, 0), thread)
+        val seed = RevealedInbox.Step(item, row("direct", ThreadKind.CHAT), event())
+        val duplicate = seed.copy(item = ThreadBirth.Reveal(item.at), destination = null)
+        assertNull(RevealedInbox.resume(start, listOf(seed, duplicate)))
+        assertNull(RevealedInbox.resume(start, listOf(seed.copy(destination = row("wrong", ThreadKind.CHAT)))))
+        assertNull(RevealedInbox.resume(start, listOf(seed.copy(item = ThreadBirth.Reveal(item.at)))))
+        assertTrue(start.search("Blue", visible).isEmpty())
+    }
 }

@@ -29,4 +29,9 @@ destination), and any simultaneous naming event to advance. Threadless events
 take a null destination and preserve membership. A null result rejects the
 whole step, including duplicate delivery. Keep the previous snapshot on
 rejection or rewind. The caller supplies current visibility at each destination
-update. Restoring seeded history and mounted delivery remain open.
+update. For restore or rewind, supply
+only the settled prefix to RevealedInbox.resume with the original cast naming.
+A Step pairs each reveal with its then-visible destination and optional event.
+The prefix may contain negative seeds and arrive grouped by thread. Duplicate
+positions and mismatched destinations reject the entire restore. Mounted
+delivery, Find acknowledgement and mini validation remain open.
