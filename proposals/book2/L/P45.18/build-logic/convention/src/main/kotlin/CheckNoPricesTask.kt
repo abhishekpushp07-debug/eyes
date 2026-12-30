@@ -6,7 +6,9 @@ object CheckNoPricesTask {
     private val codes = Currency.getAvailableCurrencies().map { it.currencyCode }.sorted().joinToString("|")
     private val currency = """(?:\p{Sc}|(?<!\p{L})(?:$codes)(?!\p{L}))"""
     private const val gap = """[\p{Zs}\p{Cf}\t]*"""
-    private val price = Regex("""$currency$gap[+−-]?[.,]?\p{Nd}|\p{Nd}$gap$currency""", RegexOption.IGNORE_CASE)
+    private val price = Regex(
+        """$currency$gap(?:[+−-]$gap)?[.,]?\p{Nd}|\p{Nd}$gap$currency""", RegexOption.IGNORE_CASE,
+    )
     private val escapes = Regex("""\\(?:\\|t|u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8})""")
 
     private fun containsPrice(line: String) = price.containsMatchIn(Normalizer.normalize(line, Normalizer.Form.NFKC))

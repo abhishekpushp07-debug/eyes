@@ -18,6 +18,7 @@ object NoPricesTest {
         val literals = listOf(
             "₹$digit", "$digit€", "USD$space$digit", "${digit}inr",
             "£\u200e\u202f$digit", "$arabicDigit\tAED", "￥．$digit", "USD\u200f−$digit",
+            "₹−\u202f$digit", "INR" + escaped("u2212", "u202F") + arabicDigit,
             escaped("u20AC", "u0031"), escaped("U0001D7CE", "u00A0") + "EUR",
             "U" + escaped("u0053D", "t") + digit, escaped("U0000FF04") + digit,
         )
@@ -28,6 +29,7 @@ object NoPricesTest {
             check(failure is IllegalStateException && failure.message == "$path:3 contains a currency amount")
         }
         val cleanEscapes = listOf(
+            "₹−\u202fitem $digit", "INR−\n$digit",
             "\\" + escaped("u20AC") + digit, escaped("UFFFFFFFF") + digit, "PAU" + escaped("u0053") + "ED $digit",
         )
         for (literal in cleanEscapes) CheckNoPricesTask.checkNoPrices(path, "line = \"$literal\"")
