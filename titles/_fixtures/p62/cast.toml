@@ -7,6 +7,15 @@ kind = "ME"
 id = "una"
 name = "Una"
 brushOffs = ["Listen once more.", "Not yet."]
+[[contacts]]
+id = "tilda"
+name = "Tilda"
+[[contacts]]
+id = "jory"
+name = "Jory"
+[[contacts]]
+id = "hobb"
+name = "Hobb"
 
 [[threads]]
 id = "una"

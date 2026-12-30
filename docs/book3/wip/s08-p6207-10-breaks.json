@@ -97,7 +97,7 @@
   ],
   [
    "titles/_fixtures/p62/seasons/s1/e1.story",
-   "? TAPE · Who had the ladder?\n- [ok] The one who was never in the mill => Una: \"That is what I think too.\"\n- [x] Nobody => Una: \"It did not walk.\"\n",
+   "? TAPE · Who was not where they say they were?\n- [x] Tilda, on the porch => Una: \"But the slow train went by behind her. That is my porch.\"\n- [ok] Jory, in the old mill => Una: \"On my porch, while I was out.\" {JORY}\n- [x] Hobb, under the roof => Una: \"But something hisses behind him, and he says the kettle is on.\"\n",
    ""
   ],
   [

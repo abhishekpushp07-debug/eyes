@@ -83,7 +83,7 @@ internal class CallErrandWalkTest {
         touch(ANSWER)
         wait(A_MOMENT)
         see("she answers")
-        assertTrue(shows("That is what I think too."))
+        assertTrue(shows("On my porch, while I was out."))
         assertTrue(player.hasTheVoice())
         player.advanceUntil("she has hung up") { player.state.call == CallState.Idle }
     }
@@ -138,8 +138,8 @@ internal class CallErrandWalkTest {
         const val AWAKE = 0.5
         const val NOTHING = 0
         const val TOOL = "TAPE"
-        const val QUESTION = "Who had the ladder?"
-        const val ANSWER = "The one who was never in the mill"
+        const val QUESTION = "Who was not where they say they were?"
+        const val ANSWER = "Jory, in the old mill"
         const val BACK = "Back to the call with Una"
     }
 }
@@ -190,7 +190,7 @@ internal class CalledPhone : WalkPhone() {
                 pins,
                 places,
                 assets,
-                direction.filterKeys { (it.substringAfterLast('.').toIntOrNull() ?: 0) < first },
+                direction.filterKeys { (it.substringAfterLast('.').toIntOrNull() ?: WHOLE) < first },
                 infoPages,
                 tables = tables,
             )
@@ -200,6 +200,9 @@ internal class CalledPhone : WalkPhone() {
     companion object {
         const val ASKS = "Listen to all three again, one after the other, and take your time. I stay on the phone."
         const val LATER = "I will go and ask."
+
+        /** What belongs to the episode and not to one of its lines. */
+        private const val WHOLE = 0
         private val small = TitleId("p62")
         private val una = ContactId("una")
         private val line = OpContext.InThread(ThreadId("call-una"))

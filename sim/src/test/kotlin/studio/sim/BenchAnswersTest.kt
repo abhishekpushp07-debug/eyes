@@ -19,6 +19,7 @@ import studio.engine.vm.Input
 import studio.kernel.AssetId
 import studio.script.compiler.emit.Emitter
 import studio.script.compiler.read.ManifestReader
+import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
@@ -101,6 +102,12 @@ internal class BenchAnswersTest {
         return AssetId(named.jsonPrimitive.content)
     }
 
+    /** The place in the list of an answer that is right, or of one that is not. */
+    private fun named(
+        question: Int,
+        right: Boolean,
+    ) = pack.interactions[question].options.indexOfFirst { (it.result == ChoiceResult.RIGHT) == right }
+
     private fun options(question: Int) = pack.interactions[question].options.map { it.label }
 
     private fun session() =
@@ -140,7 +147,7 @@ internal class BenchAnswersTest {
                 // Who has answered wrongly is asked again, and the second time the robot knows.
                 val good = !seen.add(question.index) || right
                 if (form == null) {
-                    session.intent(Intent.Play(Input.Choose(question.index, if (good) 0 else 1)))
+                    session.intent(Intent.Play(Input.Choose(question.index, named(question.index, good))))
                 } else {
                     forms += form
                     session.answer(question, form, good, list)

@@ -116,7 +116,7 @@ internal class BenchWalkTest {
             check(swipeUntil("A long rumble with"))
             press("Mark here")
             press("This is it")
-            answered("So there is a road.")
+            answered("The slow train. It goes past my porch")
 
             feelsForTheCut()
 
@@ -154,7 +154,7 @@ internal class BenchWalkTest {
             pull("Voice", 1f, 0f)
             under(5.7)
             see("the words are enough")
-            answerWithThePin("So there is a road.")
+            answerWithThePin("The slow train. It goes past my porch")
 
             ask("cut")
             pull("Voice", 1f, 0f)
@@ -201,7 +201,7 @@ internal class BenchWalkTest {
         assertEquals(listOf(true, false), listOf(kept().knowsFaders, kept().knowsHead), "the plates were shown")
         pull("Voice", 1f, 0f)
         under(5.7)
-        answerWithThePin("So there is a road.")
+        answerWithThePin("The slow train. It goes past my porch")
     }
 
     private fun BenchWalk.turnsTheHeadAndLaysTheBell() {
@@ -225,7 +225,7 @@ internal class BenchWalkTest {
         pull("Voice", 1f, 0f)
         playUntil("A long rumble with")
         see("he stopped when the words came, and the strip went back to where they began")
-        answerWithThePin("So there is a road.")
+        answerWithThePin("The slow train. It goes past my porch")
     }
 
     private fun BenchWalk.feelsForTheCut() {
