@@ -153,7 +153,7 @@ internal class PhonesListsTest {
         // Nor does he know what a sentence there tells him of a clock.
         for ((story, known) in listOf(nightTitle to plain to SINGLE, (nightTitle to plain).onTwoPhones(listOf(NEIGHBOUR)) to START)) {
             Night(story.second, story.first).use { night ->
-                if (known == SINGLE) night.goOn()
+                night.goOn()
                 assertEquals(known, night.board().clocks.size)
             }
         }
