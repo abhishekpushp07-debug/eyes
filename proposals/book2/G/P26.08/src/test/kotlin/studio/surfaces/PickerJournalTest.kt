@@ -396,6 +396,26 @@ internal class PickerJournalTest {
         assertEquals(3, reads)
     }
 
+    @Test fun bareFindCannotBorrowAReplacementReading() = open().use { journal ->
+        val board = journal.board
+        val first = mount(board)
+        val child = first.attach("a")
+        val bare = board::find
+        assertNull(bare())
+        val next = mount(board)
+        assertTrue(journal.receipt(child, false))
+        assertNull(bare())
+        assertTrue(board.reconcile(child))
+        reads = 0
+        val press = next.read()!!.find!!
+        assertNull(bare())
+        assertNull(board.findIfCurrent { true })
+        assertNull(board.pending)
+        assertEquals(1, reads)
+        assertSame(press()!!, board.pending)
+        assertEquals(2, reads)
+    }
+
     @Test fun eligibilityExpiresWhenThePickerReturnsOrThrowsEvenIfFindIsStillOpen() = open().use { journal ->
         val board = journal.board
         val reader = mount(board)

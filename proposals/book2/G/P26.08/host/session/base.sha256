@@ -1,0 +1,11 @@
+125b2f329c2c4a8ffd7de4cad12d59e45c90e21541aaaaef5fe61e130c041cb1  engine/src/main/kotlin/studio/engine/session/SessionState.kt
+9d8e1ef8b2b38712edab2f41e3c69588f5ddfdd4de39a6e00bb11267e2c498c9  engine/src/main/kotlin/studio/engine/session/TitleSession.kt
+d22cd7387a5ce68ad1dcd7823e61dd4a4707aa0d50d633441dbb76d237d13722  engine/src/main/kotlin/studio/engine/vm/Input.kt
+919e47b54ee2cb934d3adead1c24ec99682d3c186c9c78d50e2471145748fe4b  kernel/src/main/kotlin/studio/kernel/Ids.kt
+7fac6f2cea8decf7ae6848251f360b58755e479e63323e0d1fbaff1eb9dc91a7  kernel/src/main/kotlin/studio/kernel/Outcome.kt
+99fea44febe540ad564fb0349f22781b38785b2964006164ba3611f74d9feb21  kernel/src/main/kotlin/studio/kernel/Problem.kt
+c3ae4de84cbc7df5240c337ac0d1f077a4ecf6812c35ccc200489aac8e0d45b4  kernel/src/main/kotlin/studio/kernel/SourceRef.kt
+5f05022d16ca35eeb6b9ae0f9a9bc704492bb9675411917a05f713875bc7c508  script/model/src/main/kotlin/studio/script/model/FrozenCollections.kt
+d0642a91bf592b55e9e347b603a6c00d6b3cb64214a5afd3497cd7c9fb9894b7  script/model/src/main/kotlin/studio/script/model/ir/Interaction.kt
+d4bc0f669940fd1fbed1602ceba8304c4158fbbafb00ebdcfc9f7a428749ff4f  script/model/src/main/kotlin/studio/script/model/ir/Op.kt
+87a9116b0930f70344866dfe88a5e26fcc6578cb89dc3e8b8516196738f0cb65  script/model/src/main/kotlin/studio/script/model/ir/Target.kt

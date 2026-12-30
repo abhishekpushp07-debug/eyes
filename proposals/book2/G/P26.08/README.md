@@ -8,6 +8,20 @@ The second argument locates P31.17 and P34.10. The runner verifies the four Kotl
 `host/sources.sha256` before compiling. It uses the existing synthetic paper fixture and runs
 four PickerReplacementTest cases alongside the standalone suite.
 
+Run `bash P26.08/check.sh LIB . BASE` to add both SessionPickerTest cases. BASE is the
+technical checkout at `5318a2bce38e7d2a08aaed51390d89613e977155`. The runner checks the
+additional draft and base hashes in host/session. It compiles SessionStack and StackSave
+with the pinned session decision gate, state getter, forwarding method and relevant
+input and target declarations. P34.10 supplies its recording actor and synthetic view.
+This covers the JVM session adapter. It does not run the full actor, serialization or Android.
+
+An equal frame replaces the session publication while checking a pin. That claim must
+decline without a reservation. Reinstall the provider before rebuilding on the next frame.
+Replace the frame and view again with a file pending. Only the exact terminal result and
+acknowledgement permit a new inventory. A locked director still prevents that inventory.
+After a fresh reading, a bare board Find retained from the pending edit must stay inert.
+For a journal, bind only the Find callback from the current mounted reading.
+
 The first panel dismisses itself during its eligibility check. Its declined claim leaves the
 same Find available. A second panel reserves a file, then a new frame and provider take over.
 Acceptance and refusal each run with a successful acknowledgement and with a temporary loss

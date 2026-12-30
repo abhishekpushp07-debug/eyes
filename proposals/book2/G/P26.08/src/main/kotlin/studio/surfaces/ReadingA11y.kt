@@ -64,7 +64,7 @@ internal class ReadingA11y<T : Any>(private val board: GatherBoard<T>) {
             { live() && board.commitIfCurrent(::live, submit) }
         } else null
         val find = if (rows.size < board.capacity) {
-            { if (live()) board.findIfCurrent(::live) else null }
+            { if (live()) owner.find(::live) else null }
         } else null
         owner.published = before
         return Reading(rows, text, send, find)

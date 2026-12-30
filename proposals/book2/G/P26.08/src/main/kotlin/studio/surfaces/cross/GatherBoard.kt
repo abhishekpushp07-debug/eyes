@@ -64,6 +64,8 @@ internal class GatherBoard<T : Any>(
         val active get() = reader === this
         var published: Long? = null
 
+        fun find(mounted: () -> Boolean) = findIfCurrent(this, mounted)
+
         fun dispose() {
             if (active) reader = null
         }
@@ -118,11 +120,12 @@ internal class GatherBoard<T : Any>(
 
     fun find(): Request? = findIfCurrent { true }
 
-    fun findIfCurrent(mounted: () -> Boolean): Request? {
+    fun findIfCurrent(mounted: () -> Boolean): Request? = findIfCurrent(null, mounted)
+
+    private fun findIfCurrent(owner: Reader?, mounted: () -> Boolean): Request? {
         val before = revision
-        val owner = reader
-        // The journal becoming idle does not publish a reading or replay a Find press.
-        fun published() = writer !is StoredJournal || (reader === owner && owner?.published == before)
+        // A bare Find must never borrow another reader's publication, even on an idle journal.
+        fun published() = writer !is StoredJournal || (owner?.published == before && owner.active)
         if (pending != null || !published() || selected.size >= capacity || evidence() == null) return null
         if (!mounted() || !published() || before != revision || !editable) return null
         changed()

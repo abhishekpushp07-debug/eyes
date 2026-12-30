@@ -223,7 +223,7 @@ internal class GatherTrayTest {
         assertNotNull(view.find())
     }
 
-    @Test fun directFindCannotOutliveTheReadingDuringLookup() = open().use { journal ->
+    @Test fun onlyTheReadingCanStartFindAndRemountDuringLookupRetiresIt() = open().use { journal ->
         val tray = GatherTray(journal)
         val board = journal.board
         var view = tray.View()
@@ -232,9 +232,11 @@ internal class GatherTrayTest {
             if (replace) view = tray.View()
             source()
         })
-        assertNotNull(view.read())
+        val press = view.read()!!.find!!
         replace = true
         assertNull(board.find())
+        assertEquals(1, reads)
+        assertNull(press())
         replace = false
         assertNull(board.pending)
         assertNull(board.find())
