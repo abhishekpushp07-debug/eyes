@@ -13,9 +13,30 @@ PYTHONPATH=tests python3 -B -c 'import json, test_video_intake as t; print(json.
 
 The second command prints a canonical JSON rehearsal marked `SYNTHETIC_METADATA_ONLY`.
 For film use `t.report("film")` and `--kind film`. Exit 2 indicates invalid input.
-See `report()` for the input schema and neutral placeholders. The declared lock and file
-digests undergo format checks only. The generated-only fixture requires a tool, model,
+See `report()` for the input schema and neutral placeholders. A repeated file digest must
+describe the same dimensions, byte count and file type. The two movie sizes therefore
+need distinct digests. The generated-only fixture requires a tool, model,
 `nobody_real=true` and a null consent reference. Never supply a person's details.
+
+### Independent observations
+
+The CLI checks claims only. For the separate synthetic comparison call
+`verify_outputs(data, kind, checked_sources, observations)` with the raw report and two lists.
+See `OutputObservationTest` for examples. A mismatch raises `ValueError`.
+
+- For a voiced run supply one previously checked P38.02 voice receipt shared by both
+  sizes. Keep its asset, kind, bytes, sha256, frames and rate together. A second copy
+  fails even with the same ID. The comparison assumes no trim or padding and checks the
+  exact sample count against the common frame count and rate. Silence uses an empty list.
+- Supply one observation per output with name, width, height, bytes, sha256 and voice.
+  Voice is the source receipt observed at mux for that movie, or null for a silent
+  movie or image. Collect file facts from the actual output and bind the mux observation
+  to that output digest. Never derive these inputs from the report being checked.
+
+The tests use synthetic records. No producer authenticates the source, measures files
+or observes the mux here. Agreement cannot prove those steps occurred.
+
+### Report limits
 
 - P48.05 frame numbers are zero based. At integer rates of 1–1,000 fps, count the final
   visible frame when checking distance from the last keyframe. A partial second gets a still.

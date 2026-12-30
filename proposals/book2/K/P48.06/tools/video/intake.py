@@ -12,7 +12,8 @@ import tomllib
 TARGETS = tomllib.loads(Path(__file__).with_name("targets.toml").read_text("utf-8"))
 VIDEO = TARGETS["video"]
 VOICE = TARGETS["voice"]
-FILE = {"width", "height", "bytes", "sha256", "metadata_blocks"}
+MEASURED = {"width", "height", "bytes", "sha256"}
+FILE = MEASURED | {"metadata_blocks"}
 MOVIE = FILE | {"codec", "cfr", "fps", "frame_count", "keyframes", "large_swings", "voice"}
 
 
@@ -72,6 +73,7 @@ def movie(row, side, seconds):
 
 
 def validate(data, kind):
+    require(kind in ("clip", "film"), "kind")
     fields(data, {"synthetic", "tool", "model", "nobody_real", "consent_ref", "input_sha256",
                   "lock_sha256", "files"}, "report")
     require(data["synthetic"] is True and data["nobody_real"] is True and data["consent_ref"] is None,
@@ -87,6 +89,7 @@ def validate(data, kind):
     if kind == "clip":
         expected["strip"] = FILE | {"stills"}
     fields(files, expected.keys(), "outputs")
+    facts = {}
     for name, schema in expected.items():
         row = files[name]
         fields(row, schema, name)
@@ -94,6 +97,8 @@ def validate(data, kind):
             require(type(row[k]) is int and row[k] > 0, k)
         require(type(row["metadata_blocks"]) is int and row["metadata_blocks"] == 0, "metadata")
         digest(row["sha256"])
+        shape = (row["width"], row["height"], row["bytes"], "codec" in row)
+        require(facts.setdefault(row["sha256"], shape) == shape, "conflicting file facts")
     tracks = [movie(files[str(side)], side, target["seconds"]) for side in sides]
     require(len(set(tracks)) == 1, "sizes disagree")
     if kind == "clip":
@@ -102,6 +107,37 @@ def validate(data, kind):
         stills = strip["stills"]
         require(stills == list(range(0, n, fps)) and all(type(i) is int for i in stills), "strip")
         require(strip["width"] * strip["height"] >= len(stills), "strip capacity")
+
+
+def verify_outputs(data, kind, checked_sources, observations):
+    """Compare raw claims with independent observations for an untrimmed synthetic run."""
+    validate(data, kind)
+    files = data["files"]
+    high = files["540"]
+    require(type(checked_sources) is list and len(checked_sources) == int(high["voice"] is not None), "source count")
+    if checked_sources:
+        source, = checked_sources
+        fields(source, {"asset", "kind", "bytes", "sha256", "frames", "rate"}, "source")
+        digest(source["sha256"])
+        require(text(source["asset"]) and source["kind"] == "voice", "source identity")
+        require(all(type(source[k]) is int and source[k] > 0 for k in ("bytes", "frames", "rate")), "source facts")
+        require(source["rate"] == high["voice"]["hz"], "source rate")
+        require(source["frames"] * high["fps"] == high["frame_count"] * source["rate"], "source duration")
+
+    remaining = set(files)
+    require(type(observations) is list and len(observations) == len(remaining), "observation count")
+    for row in observations:
+        fields(row, MEASURED | {"name", "voice"}, "observation")
+        name = row["name"]
+        require(type(name) is str and name in remaining, "observation name")
+        remaining.remove(name)
+        claim = files[name]
+        require(all(type(row[k]) is type(claim[k]) and row[k] == claim[k] for k in MEASURED), "observed file")
+        take = row["voice"]
+        if not checked_sources or claim.get("voice") is None:
+            require(take is None, "unexpected voice")
+        else:
+            require(take == source and all(type(take[k]) is type(source[k]) for k in source), "mux source")
 
 
 def unique(pairs):

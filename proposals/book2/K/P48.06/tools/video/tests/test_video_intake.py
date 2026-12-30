@@ -98,6 +98,25 @@ class VideoIntakeTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "outputs"):
             intake.validate(report(), "film")
 
+    def test_one_checksum_cannot_describe_conflicting_files(self):
+        data = report()
+        files = data["files"]
+        strip = files["strip"]
+        strip.update(width=4, height=5)
+        intake.validate(data, "clip")
+        strip["sha256"] = files["poster"]["sha256"]
+        with self.assertRaisesRegex(ValueError, "conflicting file facts"):
+            intake.validate(data, "clip")
+        strip.update(width=720, height=1280)
+        intake.validate(data, "clip")
+        strip["bytes"] += 1
+        with self.assertRaisesRegex(ValueError, "conflicting file facts"):
+            intake.validate(data, "clip")
+        data = report()
+        data["files"]["360"]["sha256"] = data["files"]["540"]["sha256"]
+        with self.assertRaisesRegex(ValueError, "conflicting file facts"):
+            intake.validate(data, "clip")
+
     def test_odd_fps_and_final_visible_frame(self):
         data = report("film", n=25, fps=25)
         row = data["files"]["540"]
@@ -187,3 +206,62 @@ class VideoIntakeTest(unittest.TestCase):
             data[key] = value
             with self.subTest(key=key), self.assertRaises(ValueError):
                 intake.validate(data, "clip")
+
+
+class OutputObservationTest(unittest.TestCase):
+    def setUp(self):
+        self.data = report()
+        self.take = dict(asset="sample", kind="voice", bytes=100000, sha256="1" * 64, frames=960000, rate=48000)
+        self.rows = [
+            dict(name=name, width=width, height=1280, bytes=100, sha256=tag * 64,
+                 voice=self.take.copy() if voice else None)
+            for name, width, tag, voice in (("360", 360, "c", True), ("540", 540, "b", True),
+                                            ("strip", 720, "d", False), ("poster", 720, "a", False))
+        ]
+
+    def test_only_the_muxed_source_changes(self):
+        intake.verify_outputs(self.data, "clip", [self.take], self.rows)
+        original = run(json.dumps(self.data).encode())
+        self.assertEqual(original.returncode, 0)
+        for i in (0, 1):
+            for key, value in (("sha256", "2" * 64), ("asset", "other"), ("bytes", 100001),
+                               ("frames", 959999), ("rate", 48000.0)):
+                self.rows[i]["voice"] = dict(self.take, **{key: value})
+                if i == 0 and key == "sha256":
+                    self.assertEqual(run(json.dumps(self.data).encode()).stdout, original.stdout)
+                with self.subTest(i=i, key=key), self.assertRaisesRegex(ValueError, "mux source"):
+                    intake.verify_outputs(self.data, "clip", [self.take], self.rows)
+            self.rows[i]["voice"] = self.take.copy()
+
+    def test_one_checked_source_and_exact_sample_count(self):
+        for sources in ([], [self.take, self.take]):
+            with self.assertRaisesRegex(ValueError, "source count"):
+                intake.verify_outputs(self.data, "clip", sources, self.rows)
+        for key, value, reason in (("frames", 959999, "duration"), ("rate", 44100, "rate"),
+                                   ("kind", "cue", "identity"), ("bytes", True, "facts"), ("sha256", "", "sha256")):
+            take = dict(self.take, **{key: value})
+            for row in self.rows[:2]:
+                row["voice"] = take.copy()
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, reason):
+                intake.verify_outputs(self.data, "clip", [take], self.rows)
+
+    def test_exact_observations_and_file_facts(self):
+        for rows in (self.rows[1:], self.rows + self.rows[:1], self.rows[1:] + self.rows[1:2]):
+            with self.assertRaisesRegex(ValueError, "observation"):
+                intake.verify_outputs(self.data, "clip", [self.take], rows)
+        for i, row in enumerate(self.rows):
+            for patch in (dict(width=row["height"], height=row["width"]), dict(bytes=99), dict(sha256="3" * 64)):
+                rows = self.rows.copy()
+                rows[i] = row | patch
+                with self.subTest(i=i, patch=patch), self.assertRaisesRegex(ValueError, "observed file"):
+                    intake.verify_outputs(self.data, "clip", [self.take], rows)
+
+    def test_film_and_silence(self):
+        data = report("film")
+        rows = self.rows[1::2]
+        intake.verify_outputs(data, "film", [self.take], rows)
+        data["files"]["540"]["voice"] = None
+        with self.assertRaisesRegex(ValueError, "unexpected voice"):
+            intake.verify_outputs(data, "film", [], rows)
+        rows[0]["voice"] = None
+        intake.verify_outputs(data, "film", [], rows)
