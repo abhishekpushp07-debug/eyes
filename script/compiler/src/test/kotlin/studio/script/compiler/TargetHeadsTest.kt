@@ -247,6 +247,7 @@ class TargetHeadsTest {
                 "thing(clip, door, 420, 310)",
                 """span("29 Feb 2028, 00.10", "28 Feb 2028, 23.49")""",
                 """span("28 Feb 2028", "29 Feb 2028")""",
+                """span("28 Feb 2028, 23.49", "29 Feb 2028, 00.10", "two words")""",
                 "control(explode)",
                 "clauses()",
                 "clauses(a, ~a)",
