@@ -2,6 +2,7 @@ package studio.engine.files
 
 import studio.engine.vm.Emit
 import studio.engine.vm.Step
+import studio.engine.world.EpisodeKey
 import studio.engine.world.Item
 import studio.engine.world.Status
 import studio.kernel.TitleId
@@ -49,6 +50,16 @@ internal class RevealedFiles private constructor(
             }
         return if (unlocked.isEmpty()) this else RevealedFiles(title, directory, pending - unlocked)
     }
+
+    /** The lines of earlier evenings of this season at which a file opened, or did not. */
+    fun before(now: EpisodeKey): Set<FileVisibility.AtAnchor> =
+        pending.filterIsInstance<FileVisibility.AtAnchor>().filterTo(mutableSetOf()) {
+            it.origin.season == now.season && it.origin.episode < now.episode
+        }
+
+    /** What he held on an earlier evening he still has. */
+    fun keeping(opened: Set<FileVisibility>): RevealedFiles =
+        if (pending.none(opened::contains)) this else RevealedFiles(title, directory, pending - opened)
 
     companion object {
         private const val BEFORE_FIRST = 0

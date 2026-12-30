@@ -142,7 +142,11 @@ private fun hand(
             cell(line.cells.first(), pen)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space12)) {
                 for ((head, cell) in page.filled(line)) {
-                    Row(Modifier, Arrangement.spacedBy(Studio.dimens.space4), Alignment.CenterVertically) {
+                    // Where large letters leave no room behind the printed head, the hand goes on below it.
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space4),
+                        itemVerticalAlignment = Alignment.CenterVertically,
+                    ) {
                         BasicText(head, style = print)
                         cell(cell, pen)
                     }

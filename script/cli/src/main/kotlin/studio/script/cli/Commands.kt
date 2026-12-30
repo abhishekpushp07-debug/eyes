@@ -98,6 +98,10 @@ internal class Commands(
                 missing(source)
             }
 
+            "ledger" -> {
+                writeLedger(source, reports(source), output)
+            }
+
             "threads" -> {
                 threads(source)
             }

@@ -71,12 +71,18 @@
 00:03 Tove: My boots are standing out there. Greased. The laptop is stuck in the left one.
 % END
 @ Tove
+% IF -CUT | The whole evening
 * 00:04 · The laptop is awake. Our chat is still open on it.
 00:05 Tove: He was there the whole time. When I told you about the shoe he was there.
+% END
+% IF CUT | Until she threw him out
+* 00:04 · The laptop is awake. Our chat stops on it in the middle of my break.
+00:05 Tove: He was there until I threw him out. When I told you about the shoe he was there.
+% END
 @ Rask
 00:09 Rask: It's four degrees. Somebody has to think of these things.
 ? Reply
-- [ok] You read every word => Rask: "It was open. I didn't open it." {TOLD}
+- [ok] You read along => Rask: "It was open. I didn't open it." {TOLD}
 - [ok] Don't answer => Under his name it says online. After a while it doesn't. {QUIET}
 % IF LAMP | The night bus
 @ Tove

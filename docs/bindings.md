@@ -122,6 +122,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `doc` | `pin` | pin ID | absent | `P01` |
 | `log` | `id` | string | required | `gate-log` |
 | `log` | `columns` | string array | empty | `["Gate", "Badge"]` |
+| `log` | `form` | string | a printed list | `"book"` |
 | `log` | `rows` | table array | empty | `[{time="06:05", text="Opened"}]` |
 | `log.rows` | `time` | string | required | `06:05` |
 | `log.rows` | `text` | string | required | `Opened` |

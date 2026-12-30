@@ -63,6 +63,14 @@ internal class SmallTitle(
         text: String,
     ): SmallTitle = apply { Files.writeString(root.resolve("seasons/s1/e$episode.bind.toml"), text.trimIndent()) }
 
+    /** Takes an app from the phone, before [source] is first asked for. */
+    fun without(app: String): SmallTitle =
+        apply {
+            val file = root.resolve("title.toml")
+            val parts = Files.readString(file).split("[[apps]]\n")
+            Files.writeString(file, parts.filterNot { it.startsWith("id = \"$app\"") }.joinToString("[[apps]]\n"))
+        }
+
     private companion object {
         val HEAD =
             """

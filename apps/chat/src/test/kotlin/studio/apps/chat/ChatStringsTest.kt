@@ -7,6 +7,7 @@ import studio.script.model.Cast
 import studio.script.model.Contact
 import studio.script.model.LexKeys
 import studio.script.model.Lexicons
+import studio.script.model.Words
 import studio.script.model.ir.SysEvent
 import studio.script.model.membershipText
 import kotlin.test.Test
@@ -60,5 +61,19 @@ class ChatStringsTest {
         assertEquals("typing…", words.typing)
         val row = sampleRow(1).copy(unread = 2)
         assertEquals("Contact 1, body, 2 unread", words.row(row, "body"))
+    }
+
+    /** What waits for him is no message, so no number is said. One that is there comes first. */
+    @Test
+    fun aRowThatWaitsForHimSaysSoInEachLanguage() {
+        val waits = sampleRow(1).copy(unread = 0, waits = true)
+        val said =
+            mapOf(
+                "en" to "Contact 1, Hi, waiting for you",
+                "hi-Latn" to "Contact 1, Hi, aapka intezaar hai",
+                "hi" to "Contact 1, Hi, आपका इंतज़ार है",
+            )
+        for ((language, line) in said) assertEquals(line, ChatStrings(Words.of(language)).row(waits, "Hi"))
+        assertEquals("Contact 1, Hi, 2 unread", ChatStrings(Words.of("en")).row(waits.copy(unread = 2), "Hi"))
     }
 }

@@ -173,7 +173,7 @@ private val TAKES =
         "clock" to { frame, input -> visibleClockTarget(frame, input) },
         "compare" to { frame, input -> frame.pickerRow(this, input.target) },
         "film" to { frame, input -> visibleFilmTarget(frame, input.target) },
-        "leak" to { frame, input -> frame.leak()?.holds(input.target) == true },
+        "leak" to { frame, input -> frame.leak(known(frame))?.holds(input.target) == true },
         BENCH to { frame, input -> visibleSound(frame, input.target) },
         TIMELINE to { frame, input -> standsOnLine(frame, input.target, listed = true) },
         UNLOCK to { frame, input -> frame.acceptsCode(input.target) },

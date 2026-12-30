@@ -324,7 +324,8 @@ Files:
 
 The words at the foot, above them one row for each way: picture, name, the app it travels in, and the same status line that stands in that conversation's header, signs
 included. "Say it in person" is a row like the others and shows only the person's name. No icon of a lock, no word such as safe or watched, no order by merit: the rows
-stand in the writer's order. It is also the whole question when it is asked outside a conversation.
+stand in the writer's order. It is also the whole question when it is asked outside a conversation. A conversation whose app is not on this phone keeps its row, only without
+the line of the app: the card is no way out there, because a question whose every answer is a way gives it no options before three misses, and it would be empty.
 
 Done when:
 - [JVM] ChannelSheetTest: rows, submit, dismissal; [SHOT] two and four ways, long names, font 1.5
