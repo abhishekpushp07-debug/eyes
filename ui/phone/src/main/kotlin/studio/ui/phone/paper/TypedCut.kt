@@ -22,7 +22,7 @@ import studio.script.model.story.TypeHabits
 import studio.script.model.words.P59Words
 import studio.ui.kit.Studio
 
-/** What a cut of this habit shows, or null when the page has nothing to judge it by. */
+/** What a cut of this habit shows, or null when the page has nothing to measure it by. */
 @Composable
 public fun TypedPaper.shown(trait: String): String? =
     if (trait == TypeHabits.LEADING) twoRows()?.text else remember(this, trait) { cut(trait) }
