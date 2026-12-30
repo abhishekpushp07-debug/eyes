@@ -83,6 +83,23 @@ internal class OpenPlaceTest {
         assertEquals(open(null).misses, room.misses, "he went on")
     }
 
+    /** The slip of the crate lay on the crate's own crosses (the walk of S07, 347 to 354). */
+    @Test
+    fun whoMeasuresReadsNoSlip() {
+        val room = open(null)
+        room.touch(listOf("crate"))
+        assertEquals(true, room.reads)
+        room.measure(true)
+        assertEquals(false, room.reads, "it goes when he takes the tape")
+        room.touch(listOf("crate-a"))
+        assertEquals(false, room.reads, "and no cross brings it back")
+        room.measure(false)
+        room.touch(listOf("crate"))
+        assertEquals(true, room.reads)
+        room.touch(listOf("b"))
+        assertEquals(false, room.reads, "a letter on the floor is no thing to read")
+    }
+
     @Test
     fun aDeadProcessGivesBackWhereHeWasAndWhatHeCarried() {
         val room = open(Ask.TAPE)

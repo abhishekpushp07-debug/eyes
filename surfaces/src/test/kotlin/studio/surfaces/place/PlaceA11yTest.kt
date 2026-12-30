@@ -114,6 +114,22 @@ internal class PlaceA11yTest {
         assertEquals(names.keys, reached)
     }
 
+    /** Before, whoever pressed "Loft" heard the whole ground floor first and thought that it had not worked (S07, 037). */
+    @Test
+    fun theFloorHeHasOpenedIsToldFirst() {
+        val open = open()
+        listed(open) {
+            pick("Plan")
+            for (floor in listOf("Loft", "Ground floor")) {
+                pick(floor)
+                val rows = place.told(open.state, words).map { it.words.substringBefore(": ") }
+                assertEquals(floor, rows.first())
+                assertEquals(rows.sortedBy { it != floor }, rows)
+                assertHeard(open)
+            }
+        }
+    }
+
     @Test
     fun theThreeQuestionsAreAnsweredWithoutAPicture() {
         val answers = mutableListOf<Target>()

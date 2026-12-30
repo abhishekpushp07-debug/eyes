@@ -53,7 +53,8 @@ internal data class Told(
 
 /**
  * What can be touched from where he is: things, or with the tape in his hand its ends. In the room it goes round him
- * and says nothing that no picture of this stand shows. From outside it goes through the floors that lie open.
+ * and says nothing that no picture of this stand shows. From outside the floor he has opened comes first, then the floors
+ * under it.
  */
 internal fun PlaceRef.told(
     state: PlaceState,
@@ -94,6 +95,7 @@ private fun PlaceRef.outside(
     val points = things.spots.map { it.id to it.at } + things.tape.map { it.id to it.at }
     return points
         .filter { (id, point) -> shows(id, point, at) }
+        .sortedBy { (_, point) -> point.floor != at.level }
         .map { (id, point) -> id to if (floors.size > ONE) floor.getValue(point.floor) else "" }
 }
 

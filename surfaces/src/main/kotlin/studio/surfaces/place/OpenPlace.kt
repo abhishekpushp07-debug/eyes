@@ -46,7 +46,7 @@ internal class OpenPlace(
     var misses: Int by mutableIntStateOf(NONE)
         private set
 
-    /** The slip of the thing lies open. It goes with a look elsewhere, or else it would hide what is under it. */
+    /** The slip of the thing lies open. It goes with a look elsewhere and with the tape, or it would hide what is there. */
     var reads: Boolean by mutableStateOf(false)
     val tape: Tape by derivedStateOf { place.tape(state.tape.orEmpty(), shelf.carried) }
 
@@ -76,12 +76,13 @@ internal class OpenPlace(
     }
 
     fun measure(on: Boolean) {
+        reads = false
         state = session.measure(state, on)
     }
 
     fun touch(names: List<String>) {
         val next = session.touch(state, names, ask)
-        reads = next != null
+        reads = next != null && next.tape == null && next.at == state.at
         if (next == null) misses++ else found(next)
     }
 
