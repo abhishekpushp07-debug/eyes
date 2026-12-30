@@ -128,8 +128,14 @@ private fun RevealedWorld.shownWalls(pack: EpisodePack): List<WallClock> {
             .of(pack)
             ?.walls
             .orEmpty()
-    return walls.filter { came(it.item) }.map { WallClock(it, films) }
+    return walls.filter { came(it.item) }.map { told(WallClock(it, films)) }
 }
+
+/** A clock that the story has told of by now is set right, as if the player had done it. */
+private fun RevealedWorld.told(clock: WallClock): WallClock =
+    clock.wall.feeds
+        .filter { it.camera.told?.let(::came) == true }
+        .fold(clock) { set, feed -> set.shifted(feed, feed.camera.fastMs) }
 
 /** A wall from an earlier episode has no operation here. */
 private fun RevealedWorld.came(item: Int): Boolean = item < FIRST || playedAt(item) != null

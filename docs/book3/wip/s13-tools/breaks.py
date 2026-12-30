@@ -34,7 +34,7 @@ for name, path, right, wrong in breaks:
     assert before[file].count(right) == 1, f'{name}: stands {before[file].count(right)} times in {path}'
     open(file, 'w').write(text.replace(right, f'(if (System.getProperty("M") == "{name}") {{ {wrong} }} else {{ {right} }})'))
 os.environ['BROKEN'] = '1'
-how = shards.compiled(root, out, module)
+how, = shards.compiled(root, out, module)
 
 
 def verdict(name):

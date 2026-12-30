@@ -97,4 +97,11 @@ def van(pen, _, pose):
             pen.oval(colour, cx - half * size, cy - half * size, cx + half * size, cy + half * size)
 
 
-FIGURES = {"hat": person, "bag": person, "van": van, "nobody": lambda *_: None}
+def case(pen, _, pose):
+    x, y, size = pose[:3]
+    pen.oval((0, 0, 0, 90), x - .32 * size, y - .08 * size, x + .32 * size, y + .07 * size)
+    for colour, half, low, high in (((190, 62, 52), .25, 0, .33), ((226, 206, 160), .25, .15, .2), ((120, 40, 36), .08, .33, .38)):
+        pen.box(colour, x - half * size, y - high * size, x + half * size, y - low * size)
+
+
+FIGURES = {"hat": person, "bag": person, "van": van, "case": case, "nobody": lambda *_: None}
