@@ -22,6 +22,7 @@ import studio.script.model.CatalogEntry
 import studio.script.model.TitleManifest
 import studio.script.model.pack.TitlePack
 import studio.script.model.seal.BuildMark
+import studio.script.model.seal.Door
 import studio.script.model.seal.DoorPlace
 import studio.script.model.seal.Invitation
 import studio.script.model.seal.KeyRing
@@ -75,11 +76,11 @@ internal class SealedMini(
             }
         val text = index + ("files" to JsonArray(rows + row))
         val list = CanonicalJson.encode(JsonObject.serializer(), JsonObject(text))
-        for (path in paths) write(path, sealed(path, bytesOf(path)))
-        write(REPLIES, sealed(REPLIES, note))
-        write("index.json", list)
+        val inside = paths.associateWith(::bytesOf) + mapOf(REPLIES to note, "index.json" to list)
+        val sealed = inside.entries.associate { (path, bytes) -> ring.place(path) to sealed(path, bytes) }
+        for ((path, bytes) in sealed) write(path, bytes)
         val doors = listOf(ring.wrap(door, invitation.keyFor(door), some(SealedPack.NONCE)))
-        val statement = SealStatement(MINI_ID, ONE, Hash.sha256(list).hex, days, LANGUAGE, doors).encode()
+        val statement = statement(MINI_ID, sealed, doors)
         write("seal.json", statement)
         write("seal.sig", PackSignature.sign(statement, signer).encode())
         val trusted = TrustedKeys.read(checkNotNull(TrustedKeys.line(signer.public)))
@@ -102,10 +103,20 @@ internal class SealedMini(
             }
         val text = index + mapOf("title" to JsonPrimitive(id.value), "files" to JsonArray(rows))
         val list = CanonicalJson.encode(JsonObject.serializer(), JsonObject(text))
-        val statement = SealStatement(id, ONE, Hash.sha256(list).hex, days, LANGUAGE).encode()
+        val inside = files + ("index.json" to list)
+        val statement = statement(id, inside)
         val signature = PackSignature.sign(statement, signer).encode()
-        val all = files + mapOf("index.json" to list, "seal.json" to statement, "seal.sig" to signature)
+        val all = inside + mapOf("seal.json" to statement, "seal.sig" to signature)
         for ((path, bytes) in all) write(path, bytes, id)
+    }
+
+    private fun statement(
+        id: TitleId,
+        files: Map<String, ByteArray>,
+        doors: List<Door> = emptyList(),
+    ): ByteArray {
+        val index = Hash.sha256(files.getValue("index.json")).hex
+        return SealStatement(id, ONE, index, Hash.sha256(SealStatement.list(files)).hex, days, LANGUAGE, doors).encode()
     }
 
     private fun sealed(

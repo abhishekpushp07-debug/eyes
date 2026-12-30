@@ -259,6 +259,7 @@ For proof, `hint` accepts `none`, `subtle` (default) or `explicit`. The proof op
 The answers of the third book (words inside a message, moments of a clip, sets, papers) are in `docs/bindings/targets.md`.
 Posts, stories and comments are in `docs/bindings/social.md`, a live broadcast in `stream.md`, changed messages in `edits.md`, messages set for
 later in `later.md`, how often a word stands in a long paper in `finds.md`, each with an example to copy.
+A hearing is in `sittings.md`, a statement he writes himself in `statements.md`, his closing words in `speeches.md`, and his own sentence read out to him in `quotes.md`.
 
 Use `compare` to identify the two assets whose aspect ratios must agree. Keep targets unique within each choice. Options keep their authored order and remain available through the option list.
 
@@ -392,7 +393,7 @@ Who reads along and who knows what have a file for the whole title: `bindings/wa
 - `BIND_TIMELINE_NO_ANSWER` — mark a gap or a clash that the facts of this timeline really have.
 - `BIND_PLACE_INVALID` — check the model, the standing points and the floor plan of the place.
 - `BIND_SITTING_INVALID` — check the seat, the questions and the exhibits of the sitting.
-- `BIND_CLAUSE_INVALID` — check the clauses and make sure that one allowed paper exists.
+- `BIND_CLAUSE_INVALID` — check the clauses and make sure that one allowed paper exists. In a speech, check the breath that is named: its clock, its silence and its points. In a quotation, check the paper and the tag; as a warning: on some road he has not written the sentence.
 - `BIND_CASE_INVALID` — check the claims and grounds of the case.
 - `BIND_ENDING_INVALID` — give every ending an ID and a condition over flags of this season.
 - `BIND_CREDITS_INVALID` — check the sections and names of the credits.

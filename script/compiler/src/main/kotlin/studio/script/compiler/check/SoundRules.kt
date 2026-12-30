@@ -120,19 +120,27 @@ internal class EpisodeSound(
         mark: MarkRow,
     ): String? {
         val made = mark.mark(sound.measured)
-        val end = sound.measured.lengthMs
+        val note = sound.note
+        val other = made?.let { other(sound, it) }
         return when {
             made == null -> {
                 val side = if (mark.side == SoundSide.MIDDLE) "without a side" else "on the ${mark.side} side"
-                "'${sound.note}' has no layer ${mark.layer ?: "for a sound"} $side"
+                "'$note' has no layer ${mark.layer ?: "for a sound"} $side"
             }
 
-            made.toMs > end -> {
-                "'${mark.id}' ends at ${mark.to} s, and '${sound.note}' at ${seconds(end)} s"
+            made.toMs - made.fromMs < SoundBench.FRAME_MS -> {
+                "'${mark.id}' is over in less than ${seconds(SoundBench.FRAME_MS.toLong())} s, the smallest step " +
+                    "of a recording, so nobody can ever read it. Let it last as long as it is heard"
             }
 
-            swapped(sound, made) -> {
-                "'${mark.id}' is written on the ${mark.side} side of '${sound.note}', and there the other one is louder"
+            // For one mark that it cannot take the phone leaves out the whole recording and says nothing, so its own check decides.
+            !sound.measured.bench(note, listOf(made)).valid() -> {
+                "'${mark.id}' ends at ${mark.to} s, and '$note' at ${seconds(sound.measured.lengthMs)} s"
+            }
+
+            other != null -> {
+                "'${mark.id}' is written on the ${mark.side} side of '$note', but from ${seconds(other.from)} to " +
+                    "${seconds(other.to)} s the ${other.side} one is louder. Mark a side only as long as it is heard"
             }
 
             else -> {
@@ -141,20 +149,23 @@ internal class EpisodeSound(
         }
     }
 
-    /** He who reads would get one side and he who listens the other, and one of the two could never be right. */
-    private fun swapped(
+    /**
+     * The longest time in which [mark] says one side and an ear hears the other. Two may speak at once for a moment, but whoever
+     * reads would go on meeting the first voice where only the second one is left.
+     */
+    private fun other(
         sound: Recording,
         mark: SoundMark,
-    ): Boolean {
+    ): BenchSidecar.Louder? {
         val written = sound.bench.side(mark)
-        val other =
-            when (written) {
-                SoundSide.LEFT -> SoundSide.RIGHT
-                SoundSide.RIGHT -> SoundSide.LEFT
-                SoundSide.MIDDLE -> return false
-            }
+        if (written == SoundSide.MIDDLE) return null
         val layer = sound.measured.layers.first { it.kind == sound.bench.layer(mark)?.kind }
-        return layer.louder(other, mark) > layer.louder(written, mark)
+        val (own, others) = layer.louder(mark).partition { it.side == written }
+        val longest = others.maxByOrNull { it.lasts } ?: return null
+        return longest.takeIf {
+            it.lasts > MOMENT_MS ||
+                others.sumOf { one -> one.lasts } > own.sumOf { one -> one.lasts }
+        }
     }
 
     /** Somebody who hears nothing must meet every layer in words, but not before he looks for them. */
@@ -163,8 +174,7 @@ internal class EpisodeSound(
         here: SourceRef,
     ) {
         for (kind in sound.measured.layers.map { it.kind }) {
-            // The line under which the words stand up moves by 20 ms, so it steps over anything shorter.
-            if (sound.marks(kind).any { it.toMs - it.fromMs >= SoundBench.FRAME_MS }) continue
+            if (sound.marks(kind).isNotEmpty()) continue
             refuse(
                 here,
                 if (kind == LayerKind.VOICE) {
@@ -179,6 +189,9 @@ internal class EpisodeSound(
     private companion object {
         /** As far as the tool may be off when it measures a break. */
         const val NEAR_MS = 100L
+
+        /** As long as somebody talks into the words of another one, "no, wait". What is longer is said by him and not by the other. */
+        const val MOMENT_MS = 1_000L
     }
 }
 

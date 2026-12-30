@@ -1,0 +1,377 @@
+{
+ "R1": [
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/glass/Glass.kt",
+   "onDispose { pages-- }",
+   "onDispose { pages = NOBODY }"
+  ],
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/call/CallPlace.kt",
+   "        if (done) errand = null\n",
+   ""
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/Talk.kt",
+   "if (asked.options.isEmpty()) return Turn.Look(asked.index)",
+   "if (asked.options.isEmpty()) return null"
+  ]
+ ],
+ "R2": [
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/glass/Glass.kt",
+   "return called || locked",
+   "return called || (locked && pages < NOBODY)"
+  ],
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/call/CallPlace.kt",
+   "((done && now.call != CallState.Idle) || now.opens(last, open))",
+   "now.opens(last, open)"
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/TalkHand.kt",
+   "if (awake && shown.value.turn is Turn.Look) go()",
+   "go()"
+  ]
+ ],
+ "R3": [
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/glass/Glass.kt",
+   "return called || locked",
+   "return (called && pages < NOBODY) || locked"
+  ],
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/call/CallPlace.kt",
+   "if ((open || errand != null) && !now.there",
+   "if (open && !now.there"
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/OpenCall.kt",
+   "if (turn != null && turn !is Turn.Say) FuseLine",
+   "if (turn is Turn.Show || turn is Turn.Choose) FuseLine"
+  ]
+ ],
+ "R4": [
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/glass/Glass.kt",
+   "status == SessionStatus.PLAYING && (tool()",
+   "(tool()"
+  ],
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledSurfaces.kt",
+   " && LocalCallPlace.current?.open != true",
+   ""
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/OpenCall.kt",
+   "lookAway(hand) { LetItPass(talk.answerIn.waits, hand::letPass) }",
+   "lookAway(hand) { }"
+  ]
+ ],
+ "R5": [
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/glass/Glass.kt",
+   "(tool() ?: known) == known",
+   "tool() == known"
+  ],
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt",
+   "shut || LocalCallPlace.current?.open == true",
+   "shut"
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/Talk.kt",
+   "if (asked.tool != null) return Turn.Look(asked.index)",
+   "if (asked.tool != null) return null"
+  ]
+ ],
+ "R6": [
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/glass/Glass.kt",
+   "it.present == Presentation.TOOL",
+   "it.index >= 0"
+  ],
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/shell/InteractionSurface.kt",
+   " && it != frame.callLine",
+   ""
+  ]
+ ],
+ "R7": [
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/glass/Glass.kt",
+   "    Dialog(close, properties) {",
+   "    if (aside) return\n    Dialog(close, properties) {"
+  ],
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/shell/PhoneFocus.kt",
+   "if (!stays) reporter.publish(page)",
+   "if (!stays || page != null) reporter.publish(page)"
+  ]
+ ],
+ "R8": [
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/glass/Glass.kt",
+   "pages > NOBODY && !called",
+   "pages > NOBODY"
+  ],
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledSurfaces.kt",
+   "if (old != null && shown == request) {",
+   "if (old?.pinned == true && shown == request) {"
+  ]
+ ],
+ "R9": [
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/call/CallLayer.kt",
+   "onDispose { glass?.called = false }",
+   "onDispose { }"
+  ],
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/call/CallPlace.kt",
+   "        errand = null\n        open = frame.call",
+   "        open = frame.call"
+  ]
+ ],
+ "R10": [
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/glass/Glass.kt",
+   "LaunchedEffect(stays) { if (!stays) leave() }",
+   "LaunchedEffect(stays) { if (!stays && pages < NOBODY) leave() }"
+  ],
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/call/CallPlace.kt",
+   ".takeIf { now.call is CallState.Connected }",
+   ".takeIf { now.call != CallState.Idle }"
+  ]
+ ],
+ "R11": [
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/call/CallErrand.kt",
+   "            leaveFor(asked)\n            if (asked.present == Presentation.TOOL) host.nav.showSurface(SurfaceRequest(tool, asked))\n",
+   "            if (asked.present == Presentation.TOOL) host.nav.showSurface(SurfaceRequest(tool, asked))\n            leaveFor(asked)\n"
+  ]
+ ],
+ "R12": [
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/call/CallPlace.kt",
+   "        if (!open) return\n        errand",
+   "        errand"
+  ]
+ ],
+ "A1": [
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+   "enabled = !aside",
+   "enabled = true"
+  ]
+ ],
+ "A2": [
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+   "glass?.Covered { opened = null }",
+   "glass?.Covered { }"
+  ],
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/glass/Glass.kt",
+   "pages > NOBODY && !called",
+   "pages > NOBODY"
+  ]
+ ],
+ "A3": [
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+   "if (!aside) laid.place(NOTHING, NOTHING)",
+   "laid.place(NOTHING, NOTHING)"
+  ]
+ ],
+ "A4": [
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+   "if (opened == null || aside) Modifier",
+   "if (opened == null) Modifier"
+  ]
+ ],
+ "P1": [
+  [
+   "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+   "(clocks.behind && !clocks.seen)",
+   "clocks.behind"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/CallLog.kt",
+   "now is CallState.Connected && it.seconds != null",
+   "it.seconds != null"
+  ]
+ ],
+ "P2": [
+  [
+   "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+   "    interrupt()\n    clocks.behind = behind",
+   "    clocks.behind = behind"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/CallPlayback.kt",
+   "item.seq <= current.revealed && (item",
+   "(item"
+  ]
+ ],
+ "P3": [
+  [
+   "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+   " || (clocks.behind && !clocks.seen)",
+   ""
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/CallPlayback.kt",
+   " || step.emits.any { it is Emit.ItemAdded && rangSince(it.item) }",
+   ""
+  ]
+ ],
+ "P4": [
+  [
+   "engine/src/main/kotlin/studio/engine/director/CallPlayback.kt",
+   "setOf(CALL_INCOMING, CALL_DIALING)",
+   "setOf(CALL_INCOMING)"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/CallLog.kt",
+   "now is CallState.Connected && it.seconds != null",
+   "it.contact == null"
+  ]
+ ],
+ "P5": [
+  [
+   "engine/src/main/kotlin/studio/engine/query/CallLog.kt",
+   ".lastOrNull { it.contact == with }",
+   ".lastOrNull()"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+   "    if (clocks.behind == behind) return\n",
+   ""
+  ]
+ ],
+ "Q1": [
+  [
+   "engine/src/main/kotlin/studio/engine/query/CallLog.kt",
+   "now is CallState.Connected && it.seconds != null",
+   "it.seconds != null"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+   "    interrupt()\n    clocks.behind = behind",
+   "    clocks.behind = behind"
+  ]
+ ],
+ "Q2": [
+  [
+   "engine/src/main/kotlin/studio/engine/director/CallPlayback.kt",
+   "setOf(CALL_INCOMING, CALL_DIALING)",
+   "setOf(CALL_INCOMING)"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/CallLog.kt",
+   "now is CallState.Connected && it.seconds != null",
+   "it.contact == null"
+  ]
+ ],
+ "Q3": [
+  [
+   "engine/src/main/kotlin/studio/engine/query/CallLog.kt",
+   ".lastOrNull { it.contact == with }",
+   ".lastOrNull()"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+   "    if (clocks.behind == behind) return\n",
+   ""
+  ]
+ ],
+ "W1": [
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/Talk.kt",
+   "if (asked.options.isEmpty()) return Turn.Look(asked.index)",
+   "if (asked.options.isEmpty()) return null"
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/OpenCall.kt",
+   "if (turn != null && turn !is Turn.Say) FuseLine",
+   "if (turn is Turn.Show || turn is Turn.Choose) FuseLine"
+  ],
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/glass/Glass.kt",
+   "(tool() ?: known) == known",
+   "tool() == known"
+  ],
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/call/CallPlace.kt",
+   "if ((open || errand != null) && !now.there",
+   "if (open && !now.there"
+  ]
+ ],
+ "W2": [
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/OpenCall.kt",
+   "lookAway(hand) { LetItPass(talk.answerIn.waits, hand::letPass) }",
+   "lookAway(hand) { }"
+  ],
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/call/CallPlace.kt",
+   "        errand = null\n        open = frame.call",
+   "        open = frame.call"
+  ],
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledSurfaces.kt",
+   " && LocalCallPlace.current?.open != true",
+   ""
+  ],
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/shell/PhoneFocus.kt",
+   "if (!stays) reporter.publish(page)",
+   "if (!stays || !now) reporter.publish(page)"
+  ],
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/call/CallLayer.kt",
+   "onDispose { glass?.called = false }",
+   "onDispose { }"
+  ],
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/call/CallPlace.kt",
+   "        if (!open) return\n        errand",
+   "        errand"
+  ]
+ ],
+ "P6": [
+  [
+   "engine/src/main/kotlin/studio/engine/query/CallLog.kt",
+   ".lastOrNull { it.contact == with }",
+   ".lastOrNull()"
+  ]
+ ],
+ "P7": [
+  [
+   "engine/src/main/kotlin/studio/engine/director/CallPlayback.kt",
+   "setOf(CALL_INCOMING, CALL_DIALING)",
+   "setOf(CALL_INCOMING)"
+  ]
+ ],
+ "P8": [
+  [
+   "engine/src/main/kotlin/studio/engine/query/CallLog.kt",
+   ".lastOrNull { it.contact == with }",
+   ".lastOrNull()"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+   "    interrupt()\n    clocks.behind = behind",
+   "    clocks.behind = behind"
+  ]
+ ],
+ "W3": [
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/shell/PhoneFocus.kt",
+   "if (!stays) reporter.publish(page)",
+   "if (!stays || page != null) reporter.publish(page)"
+  ]
+ ]
+}

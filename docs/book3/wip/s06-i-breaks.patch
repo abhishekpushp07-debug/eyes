@@ -1,0 +1,595 @@
+base e101fbf98 plus s06-i-mends.patch. NEVER MERGE: 80 breaks behind -Dbrk=N, one number each. Never compiled, no break was run. Next: build :apps:photos :surfaces :ui:phone (BROKEN=1) and :engine :sim :script:compiler, run each number once against the tests of its pocket, list what stays green.
+diff --git a/apps/photos/src/main/kotlin/studio/apps/photos/AlbumList.kt b/apps/photos/src/main/kotlin/studio/apps/photos/AlbumList.kt
+index 68bf95723..f50d8f99a 100644
+--- a/apps/photos/src/main/kotlin/studio/apps/photos/AlbumList.kt
++++ b/apps/photos/src/main/kotlin/studio/apps/photos/AlbumList.kt
+@@ -48,7 +48,7 @@ internal fun albumList(
+         val said = album.spoken(words)
+         val press = Modifier.clickable(role = Role.Button) { open(album.place) }
+         Row(
+-            (if (album.rows == null) Modifier else press)
++            (if (album.rows == null && !(System.getProperty("brk") == "11")) Modifier else press)
+                 .fillMaxWidth()
+                 .clearAndSetSemantics { contentDescription = said }
+                 .padding(horizontal = Studio.dimens.space16, vertical = Studio.dimens.space8),
+@@ -56,12 +56,12 @@ internal fun albumList(
+             verticalAlignment = Alignment.CenterVertically,
+         ) {
+             when {
+-                album.rows == null -> signCover(Icons.Lock)
++                album.rows == null -> signCover(if ((System.getProperty("brk") == "26")) Icons.Clock else Icons.Lock)
+                 album.place == Place.Bin -> signCover(Icons.Clock)
+                 else -> covers.Tile(album.cover?.held?.cover, Modifier.size(COVER.dp))
+             }
+             Text(album.name, Modifier.weight(FILL))
+-            album.count?.let { Text(it, style = Studio.type.label, color = Studio.colors.onSurfaceMedium) }
++            album.count?.takeUnless { (System.getProperty("brk") == "28") }?.let { Text(it, style = Studio.type.label, color = Studio.colors.onSurfaceMedium) }
+         }
+     }
+ }
+diff --git a/apps/photos/src/main/kotlin/studio/apps/photos/Gallery.kt b/apps/photos/src/main/kotlin/studio/apps/photos/Gallery.kt
+index f747be162..3f216c29e 100644
+--- a/apps/photos/src/main/kotlin/studio/apps/photos/Gallery.kt
++++ b/apps/photos/src/main/kotlin/studio/apps/photos/Gallery.kt
+@@ -18,7 +18,7 @@ internal class AlbumShelf(
+     val name: String,
+     val rows: PhotoRows?,
+ ) {
+-    val cover: Picture? get() = rows?.pictures?.firstOrNull()
++    val cover: Picture? get() = rows?.pictures?.let { if ((System.getProperty("brk") == "12")) it.lastOrNull() else it.firstOrNull() }
+ 
+     /** What the player counts in the grid is the number that stands here: a burst is one. */
+     val count: String? get() = rows?.pictures?.ifEmpty { null }?.let { "${it.size}" }
+@@ -26,7 +26,7 @@ internal class AlbumShelf(
+     fun spoken(words: Lexicon): String {
+         if (rows == null) return words.text(P58Words.SHUT, "name" to name)
+         val count = count ?: return name
+-        val key = if (count == "$ONE") P58Words.COUNT_ONE else P58Words.COUNT
++        val key = if (count == "$ONE" && !(System.getProperty("brk") == "20")) P58Words.COUNT_ONE else P58Words.COUNT
+         return words.text(key, "name" to name, "count" to count)
+     }
+ }
+@@ -83,6 +83,6 @@ internal class Gallery(
+ 
+ /** The picture of a film is its poster. */
+ private fun GalleryView.Picture.with(clips: Map<AssetId, Clip>): GalleryView.Picture {
+-    val clip = clips[cover.asset] ?: return this
++    val clip = clips[cover.asset]?.takeUnless { (System.getProperty("brk") == "23") } ?: return this
+     return copy(frames = persistentListOf(cover.copy(art = clip.film.poster)))
+ }
+diff --git a/apps/photos/src/main/kotlin/studio/apps/photos/PhotoGrid.kt b/apps/photos/src/main/kotlin/studio/apps/photos/PhotoGrid.kt
+index 40fe15a4a..b27284485 100644
+--- a/apps/photos/src/main/kotlin/studio/apps/photos/PhotoGrid.kt
++++ b/apps/photos/src/main/kotlin/studio/apps/photos/PhotoGrid.kt
+@@ -62,7 +62,7 @@ internal class TileImages(
+     ) {
+         val asset = frame?.art
+         Box(modifier.background(Studio.colors.surface1).padding(Studio.dimens.space4), Alignment.Center) {
+-            if (asset == null || asset.placeholder || slot == null || size == null) {
++            if (asset == null || (asset.placeholder && !(System.getProperty("brk") == "27")) || slot == null || size == null) {
+                 Icon(Icons.Image, null, Modifier.size(Studio.dimens.space24), Studio.colors.onSurfaceMedium)
+             } else {
+                 slot.Image(remember(asset) { PhoneImage(asset) }, size, Modifier.fillMaxSize(), null)
+@@ -135,12 +135,12 @@ internal fun photoGrid(
+             items(
+                 items = rows.rows,
+                 key = GridRow::key,
+-                span = { row -> GridItemSpan(if (row is GridRow.Tile) ONE else maxLineSpan) },
++                span = { row -> GridItemSpan(if (row is GridRow.Tile || (System.getProperty("brk") == "24")) ONE else maxLineSpan) },
+                 contentType = { it is GridRow.Tile },
+             ) { row ->
+                 when (row) {
+-                    is GridRow.Day -> gridHeading(row.date?.format() ?: Studio.lexicon.text(P58Words.NO_DAY))
+-                    is GridRow.Left -> gridHeading(daysLeft(row.days, Studio.lexicon))
++                    is GridRow.Day -> gridHeading(row.date?.format() ?: if ((System.getProperty("brk") == "16")) "" else Studio.lexicon.text(P58Words.NO_DAY))
++                    is GridRow.Left -> gridHeading(daysLeft(if ((System.getProperty("brk") == "30")) row.days + 1 else row.days, Studio.lexicon))
+                     is GridRow.Tile -> photoTile(row.picture, prints, open)
+                 }
+             }
+@@ -154,7 +154,7 @@ private fun gridHeading(words: String) {
+         words,
+         Modifier
+             .padding(horizontal = Studio.dimens.space16, vertical = Studio.dimens.space12)
+-            .semantics { heading() },
++            .semantics { if (!(System.getProperty("brk") == "13")) heading() },
+         Studio.type.label,
+         Studio.colors.onSurfaceMedium,
+     )
+@@ -172,10 +172,10 @@ private fun photoTile(
+         Modifier
+             .aspectRatio(SQUARE)
+             .clickable(role = Role.Button) { open(picture) }
+-            .clearAndSetSemantics { contentDescription = said },
++            .clearAndSetSemantics { if (!(System.getProperty("brk") == "21")) contentDescription = said },
+     ) {
+         images.Tile(picture.held.cover, Modifier.fillMaxSize())
+-        val badge = picture.badge ?: return@Box
++        val badge = picture.badge?.takeUnless { (System.getProperty("brk") == "29") } ?: return@Box
+         Text(
+             badge,
+             Modifier
+diff --git a/apps/photos/src/main/kotlin/studio/apps/photos/PhotosPlugin.kt b/apps/photos/src/main/kotlin/studio/apps/photos/PhotosPlugin.kt
+index ea9673908..cb3dcaf30 100644
+--- a/apps/photos/src/main/kotlin/studio/apps/photos/PhotosPlugin.kt
++++ b/apps/photos/src/main/kotlin/studio/apps/photos/PhotosPlugin.kt
+@@ -55,7 +55,7 @@ private class PhotosPlugin(
+     override val defaultIcon get() = Icons.Image
+ 
+     /** A new picture is announced by the chat it came through. The gallery stays silent. */
+-    override fun badge(state: SessionState) = SILENT
++    override fun badge(state: SessionState) = if ((System.getProperty("brk") == "3")) 1 else SILENT
+ 
+     @Composable
+     override fun Screen(
+@@ -66,7 +66,7 @@ private class PhotosPlugin(
+         val run by remember { session.state.map { it.playback }.distinctUntilChanged() }
+             .collectAsState(session.state.value.playback)
+         val galleries =
+-            remember(run) { session.galleries(title).map { it.phone to Gallery(it, clips) }.flowOn(background) }
++            remember(run) { session.galleries(title).map { it.phone to Gallery(it, clips) }.run { if ((System.getProperty("brk") == "19")) this else flowOn(background) } }
+         val (phone, gallery) = galleries.collectAsState(null).value ?: return
+         photosScreen(gallery, seats.of(run, phone), media.images, rememberStoryLinks(session, host))
+     }
+@@ -81,8 +81,8 @@ internal class Seats {
+         run: Long,
+         phone: PhoneId,
+     ): Seat {
+-        if (playback != run) seats.clear()
++        if (playback != run && !(System.getProperty("brk") == "1")) seats.clear()
+         playback = run
+-        return seats.getOrPut(phone, ::Seat)
++        return seats.getOrPut(if ((System.getProperty("brk") == "2")) seats.keys.firstOrNull() ?: phone else phone, ::Seat)
+     }
+ }
+diff --git a/apps/photos/src/main/kotlin/studio/apps/photos/PhotosScreen.kt b/apps/photos/src/main/kotlin/studio/apps/photos/PhotosScreen.kt
+index 9082f6424..ed29d2131 100644
+--- a/apps/photos/src/main/kotlin/studio/apps/photos/PhotosScreen.kt
++++ b/apps/photos/src/main/kotlin/studio/apps/photos/PhotosScreen.kt
+@@ -55,14 +55,14 @@ internal fun photosScreen(
+     images: PhotoSlot?,
+     links: StoryLinks = StoryLinks(),
+ ) {
+-    val here = gallery.admit(seat.visit)
+-    val back = { seat.move { gallery.admit(it).back() ?: it } }
+-    if (here.back() != null) PageBackHandler(back)
++    val here = if ((System.getProperty("brk") == "17")) seat.visit else gallery.admit(seat.visit)
++    val back = { seat.move { if ((System.getProperty("brk") == "8")) Visit() else gallery.admit(it).back() ?: it } }
++    if (here.back() != null && !(System.getProperty("brk") == "7")) PageBackHandler(back)
+     val rows = gallery.rows(here.place)
+-    val tiles = remember(seat, here.place) { Tiles(rows?.start(here.spot)) }
++    val tiles = remember(if ((System.getProperty("brk") == "4")) Unit else seat, here.place) { Tiles(rows?.start(here.spot)) }
+     Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
+         // An open picture hides the page under it from the eye. It has to hide it from the ear too.
+-        val under = if (here.open == null) Modifier else Modifier.clearAndSetSemantics { }
++        val under = if (here.open == null || (System.getProperty("brk") == "6")) Modifier else Modifier.clearAndSetSemantics { }
+         Column(under.fillMaxSize()) {
+             photosHeader(here.place, gallery, seat, back)
+             when {
+@@ -93,7 +93,7 @@ private fun placeInGrid(
+     tiles: Tiles,
+     images: PhotoSlot?,
+ ) {
+-    key(seat, place) {
++    key(if ((System.getProperty("brk") == "5")) Unit else seat, place) {
+         photoGrid(rows, tiles, images, { spot -> seat.move { it.keep(place, spot) } }) { picture ->
+             seat.move { it.look(Open(picture.key)) }
+         }
+@@ -123,10 +123,10 @@ private fun photosHeader(
+         }
+         Text(
+             gallery.title(place, words),
+-            Modifier.weight(FILL).padding(Studio.dimens.space8).semantics { heading() },
++            Modifier.weight(FILL).padding(Studio.dimens.space8).semantics { if (!(System.getProperty("brk") == "14")) heading() },
+             Studio.type.title,
+         )
+-        if (place == Place.Newest && (gallery.albums.isNotEmpty() || gallery.bin.pictures.isNotEmpty())) {
++        if (place == Place.Newest && ((System.getProperty("brk") == "10") || gallery.albums.isNotEmpty() || gallery.bin.pictures.isNotEmpty())) {
+             QuietButton(words.text(P58Words.ALBUMS), { seat.move { it.go(Place.Albums) } })
+         }
+     }
+@@ -134,7 +134,7 @@ private fun photosHeader(
+ 
+ @Composable
+ private fun nothingIn(place: Place) {
+-    val words = if (place == Place.Bin) P58Words.DELETED_NONE else P58Words.EMPTY
++    val words = if (place == Place.Bin && !(System.getProperty("brk") == "9")) P58Words.DELETED_NONE else P58Words.EMPTY
+     Box(Modifier.fillMaxSize().padding(Studio.dimens.space24), Alignment.Center) {
+         Text(Studio.lexicon.text(words), color = Studio.colors.onSurfaceMedium)
+     }
+diff --git a/apps/photos/src/main/kotlin/studio/apps/photos/Visit.kt b/apps/photos/src/main/kotlin/studio/apps/photos/Visit.kt
+index b09caddf6..600521c6b 100644
+--- a/apps/photos/src/main/kotlin/studio/apps/photos/Visit.kt
++++ b/apps/photos/src/main/kotlin/studio/apps/photos/Visit.kt
+@@ -44,7 +44,7 @@ internal data class Visit(
+     /** Null: there is nothing left to close, the phone takes over. */
+     fun back(): Visit? = if (open != null) copy(open = null) else place.parent?.let(::go)
+ 
+-    fun go(to: Place): Visit = copy(place = to, open = null)
++    fun go(to: Place): Visit = copy(place = to, open = if ((System.getProperty("brk") == "15")) open else null)
+ 
+     fun look(at: Open?): Visit = copy(open = at)
+ 
+diff --git a/engine/src/main/kotlin/studio/engine/phone/CustodyPage.kt b/engine/src/main/kotlin/studio/engine/phone/CustodyPage.kt
+index 651d125c6..7dc1f9b47 100644
+--- a/engine/src/main/kotlin/studio/engine/phone/CustodyPage.kt
++++ b/engine/src/main/kotlin/studio/engine/phone/CustodyPage.kt
+@@ -24,7 +24,7 @@ public fun TitleSession.custody(
+     frame: SessionState,
+     title: TitlePack,
+ ): PersistentList<Line> {
+-    val hand = Phones.inHand(frame)?.takeIf { state.value === frame }
++    val hand = if ((System.getProperty("brk") == "121")) Phones.hands(frame.view).firstOrNull() else Phones.inHand(frame)?.takeIf { state.value === frame || (System.getProperty("brk") == "120") }
+     return CustodyPages(title, frame.looks).of(frame.view, listOfNotNull(hand)).toPersistentList()
+ }
+ 
+@@ -33,8 +33,8 @@ public suspend fun TitleSession.pastCustody(
+     frame: SessionState,
+     title: TitlePack,
+ ): PersistentList<Line> {
+-    val lines = CustodyPages(title, frame.looks).finished(pastEpisodes(frame) + frame.view)
+-    return if (state.value === frame) lines else persistentListOf()
++    val lines = CustodyPages(title, frame.looks).finished(pastEpisodes(frame) + listOf(frame.view).filter { !(System.getProperty("brk") == "119") })
++    return if (state.value === frame || (System.getProperty("brk") == "117")) lines else persistentListOf()
+ }
+ 
+ /** The lines of a season. [log] is the whole of it, and each line comes from the pack of its own episode. */
+@@ -62,7 +62,7 @@ internal class CustodyPages(
+         val exams = ExamTable.TABLE.of(pack) ?: return emptyList()
+         val names = CustodyNames(title, episode)
+         return hands.flatMap { hand ->
+-            val exam = exams.of(hand.phone) ?: return@flatMap emptyList()
++            val exam = exams.of(hand.phone) ?: if ((System.getProperty("brk") == "111")) return emptyList() else return@flatMap emptyList()
+             val seen = log.during(episode, hand)
+             looks(hand.phone, episode.start(hand), seen, LookMinutes(title, pack, exam.cost)).map(names::line)
+         }
+@@ -91,15 +91,15 @@ private class CustodyNames(
+             when {
+                 thing is Target.Thread -> Line.Kind.CHAT
+                 file == null -> Line.Kind.WRONG_CODE
+-                files[file].let { it != null && it.source !is FileContent.Image } -> Line.Kind.PAPER
++                files[file].let { it != null && (it.source !is FileContent.Image || (System.getProperty("brk") == "114")) } -> Line.Kind.PAPER
+                 else -> Line.Kind.PICTURE
+             }
+         val name =
+             when (thing) {
+                 is Target.Thread -> episode.sourceLabel(thing.id)
+-                else -> files[file]?.details?.name ?: sent[file]?.firstNotNullOfOrNull { it.caption }
++                else -> if ((System.getProperty("brk") == "113")) sent[file]?.firstNotNullOfOrNull { it.caption } ?: files[file]?.details?.name else files[file]?.details?.name ?: sent[file]?.firstNotNullOfOrNull { it.caption }
+             }
+-        val taken = file?.takeIf { kind == Line.Kind.PICTURE }?.let(::taken)
++        val taken = file?.takeIf { kind == Line.Kind.PICTURE || (System.getProperty("brk") == "115") }?.let(::taken)
+         return Line(episode.raw.episode.episode, look.phone, look.at, kind, thing.opened(), name, taken)
+     }
+ 
+@@ -111,6 +111,6 @@ private class CustodyNames(
+         val pack = episode.pack ?: return null
+         val art = message?.art ?: pack.header.assetRefs.firstOrNull { it.id == picture.value } ?: return null
+         val facts = pack.pictureFacts(art, message?.message?.at)
+-        return facts.made ?: facts.sent
++        return if ((System.getProperty("brk") == "116")) facts.sent ?: facts.made else facts.made ?: facts.sent
+     }
+ }
+diff --git a/engine/src/main/kotlin/studio/engine/query/LockView.kt b/engine/src/main/kotlin/studio/engine/query/LockView.kt
+index b466a6635..55f02360c 100644
+--- a/engine/src/main/kotlin/studio/engine/query/LockView.kt
++++ b/engine/src/main/kotlin/studio/engine/query/LockView.kt
+@@ -31,7 +31,7 @@ public data class LockView(
+     public val misses: Int get() = tried.size
+ 
+     /** No code, not even a wrong one, belongs in a log. */
+-    override fun toString(): String = "LockView(kind=${pad.kind}, misses=$misses)"
++    override fun toString(): String = "LockView(kind=${pad.kind}, ${if ((System.getProperty("brk") == "136")) "$tried" else ""} misses=$misses)"
+ }
+ 
+ /** Null unless the story waits in front of a lock and [frame] is still what the player sees. */
+@@ -46,15 +46,15 @@ internal fun SessionState.lockView(looks: List<Look>): LockView? {
+             ?.let(ExamTable.TABLE::of)
+             ?.of(phone)
+             ?.minutes != null
+-    val tried = looks.filter { it.belongsTo(episode) }.mapNotNull { it.target.triedAt(lock) }
++    val tried = looks.filter { it.belongsTo(episode) || (System.getProperty("brk") == "130") }.mapNotNull { it.target.triedAt(lock) }
+     return LockView(
+         lock.pad.shown(),
+         lock.before,
+-        if (counted) lock.minutes else NONE,
++        if (counted || (System.getProperty("brk") == "134")) lock.minutes else NONE,
+         tried.toPersistentSet(),
+         view.raw.pending
+             .attempt(index)
+-            .tries,
++            .tries.let { if ((System.getProperty("brk") == "133")) NONE else it },
+     )
+ }
+ 
+@@ -69,11 +69,11 @@ internal fun PersistentMap<Int, Int>.withTries(
+ ): PersistentMap<Int, Int> {
+     val lock = frame.lockView(looks)?.takeIf { it.misses > NONE } ?: return this
+     val question = frame.interaction?.index ?: return this
+-    return putting(question, (get(question) ?: NONE) + lock.misses)
++    return putting(question, (if ((System.getProperty("brk") == "132")) NONE else get(question) ?: NONE) + lock.misses)
+ }
+ 
+ /** The options below the pad name a reason, and choosing one types its code. */
+ internal fun SessionState.acceptsCode(target: Target): Boolean =
+-    target is Target.Text && askedLock()?.pad?.takes(target.folded) == true
++    target is Target.Text && ((System.getProperty("brk") == "135") || askedLock()?.pad?.takes(target.folded) == true)
+ 
+ private const val NONE = 0
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/LockCheck.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/LockCheck.kt
+index 065796254..180c4d292 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/LockCheck.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/LockCheck.kt
+@@ -249,11 +249,11 @@ private class LockRow(
+     fun shut(): List<Problem> =
+         story.questions.mapNotNull { asked ->
+             val ways = if (asked.endsItself()) emptyList() else asked.ways()
+-            if (ways.isEmpty() || ways.any { it.isEmpty() }) return@mapNotNull null
++            if (ways.isEmpty() || (ways.any { it.isEmpty() } && !(System.getProperty("brk") == "160"))) return@mapNotNull null
+             val locks = ways.flatten().distinct().associateWith { Thing(it.id, it.opened()) }
+-            val found = roads.find(Spot(episode, asked.pc), ways.map { way -> way.map(locks::getValue) })
++            val found = roads.find(Spot(episode, asked.pc), (if ((System.getProperty("brk") == "166")) ways.take(2) else ways).map { way -> way.map(locks::getValue) })
+             // With too many flags the road may not be there at all, and this rule refuses the chapter.
+-            val open = found?.takeIf { it.tooMany == null } ?: return@mapNotNull null
++            val open = found?.takeIf { it.tooMany == null || (System.getProperty("brk") == "162") } ?: return@mapNotNull null
+             val on = open.roads.filter(String::isNotEmpty).joinToString(" or ").let { if (it.isEmpty()) "" else " ($it)" }
+             val names = locks.keys.sortedBy { it.ask }.joinToString { it.id }
+             val them = if (locks.size == ONE) "it" else "them"
+@@ -272,9 +272,9 @@ private class LockRow(
+     /** For each answer that leads on the locks before it. Nothing lies before an answer without a place. */
+     private fun PhoneStory.Question.ways(): List<List<LockDef>> =
+         def.options
+-            .filter { it.result == ChoiceResult.RIGHT || def.resolve != Resolution.RETRY }
+-            .flatMap { option -> option.targets.map { it.things() }.ifEmpty { listOf(emptyList()) } }
+-            .map { things -> story.locks.filter { it.ask < pc && it.hides(things, this) } }
++            .filter { it.result == ChoiceResult.RIGHT || (def.resolve != Resolution.RETRY && !(System.getProperty("brk") == "164")) }
++            .flatMap { option -> (if ((System.getProperty("brk") == "163")) listOf(option.targets.flatMap { it.things() }) else option.targets.map { it.things() }).ifEmpty { listOf(emptyList()) } }
++            .map { things -> story.locks.filter { it.ask < pc && it.hides(things, this) }.let { if ((System.getProperty("brk") == "165")) it.take(1) else it } }
+             .distinct()
+ 
+     private fun LockDef.opened(): Set<Spot> {
+@@ -294,7 +294,7 @@ private class LockRow(
+         asked: PhoneStory.Question,
+     ): Boolean =
+         when (val door = before) {
+-            is Door.Phone -> things.isNotEmpty() && story.hand(asked.pc)?.phone == door.id
++            is Door.Phone -> !(System.getProperty("brk") == "161") && things.isNotEmpty() && story.hand(asked.pc)?.phone == door.id
+             else -> behind(door).any { Target.File(it) in things }
+         }
+ 
+diff --git a/sim/src/main/kotlin/studio/sim/ExamMoves.kt b/sim/src/main/kotlin/studio/sim/ExamMoves.kt
+index 889a9eb94..f86407ac7 100644
+--- a/sim/src/main/kotlin/studio/sim/ExamMoves.kt
++++ b/sim/src/main/kotlin/studio/sim/ExamMoves.kt
+@@ -21,17 +21,17 @@ internal object ExamMoves : MoveSource {
+         step: Step,
+         hand: Vm.Hand?,
+     ): List<Move<Input>> {
+-        if (ExamTable.TABLE.of(pack) == null) return emptyList()
++        if (ExamTable.TABLE.of(pack) == null && !(System.getProperty("brk") == "140")) return emptyList()
+         val index = (step.block as? Block.NeedsChoice)?.interaction ?: return emptyList()
+         val option = pack.unanswered(index) ?: return emptyList()
+-        val right = pack.interactions[index].options[option].result == ChoiceResult.RIGHT
++        val right = pack.interactions[index].options[option].result == ChoiceResult.RIGHT || (System.getProperty("brk") == "142")
+         return listOf(Move(Input.Timeout(index), MoveKind.DISMISS, OptionKey(index, option), right))
+     }
+ 
+     /** A question with a clock of its own belongs to the director. */
+     private fun EpisodePack.unanswered(index: Int): Int? {
+         val asked = ops.indexOfFirst { it is Op.Ask && it.interaction == index }
+-        val fields = direction["choice.$asked"]?.takeIf { "deadline" !in it } ?: return null
++        val fields = direction["choice.$asked"]?.takeIf { "deadline" !in it || (System.getProperty("brk") == "141") } ?: return null
+         val option = (fields["onTimeout"] as? JsonPrimitive)?.intOrNull ?: return null
+         return option.takeIf { it in interactions[index].options.indices }
+     }
+diff --git a/sim/src/main/kotlin/studio/sim/MoveSources.kt b/sim/src/main/kotlin/studio/sim/MoveSources.kt
+index 21d5b8705..2aa610928 100644
+--- a/sim/src/main/kotlin/studio/sim/MoveSources.kt
++++ b/sim/src/main/kotlin/studio/sim/MoveSources.kt
+@@ -13,7 +13,7 @@ internal object MoveSources {
+             // 56
+             // 57
+             // 58
+-            ExamMoves,
++            if ((System.getProperty("brk") == "143")) LateMoves else ExamMoves,
+             // 59
+             // 60
+             // 61
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/unlock/PadView.kt b/surfaces/src/main/kotlin/studio/surfaces/unlock/PadView.kt
+index a184960a9..72a582d1c 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/unlock/PadView.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/unlock/PadView.kt
+@@ -56,7 +56,7 @@ internal fun unlockPad(
+     val feel = LocalHapticPlayer.current
+     val tick = Studio.haptics.tick
+     val edit = { step: (PadState) -> PadState ->
+-        change { old -> step(old).also { if (it.keys.size > old.keys.size) feel?.invoke(tick) } }
++        change { old -> step(old).also { if (it.keys.size > old.keys.size && !(System.getProperty("brk") == "50")) feel?.invoke(tick).also { _ -> if ((System.getProperty("brk") == "51")) feel?.invoke(tick) } } }
+     }
+     Column(
+         modifier.padding(horizontal = Studio.dimens.space24, vertical = Studio.dimens.space12),
+@@ -87,13 +87,13 @@ private fun entered(state: PadState) {
+             "length" to state.length.toString(),
+         )
+     Row(
+-        Modifier.liveRegion(polite = true).clearAndSetSemantics { contentDescription = words },
++        (if ((System.getProperty("brk") == "54")) Modifier else Modifier.liveRegion(polite = true)).clearAndSetSemantics { contentDescription = words },
+         horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space12),
+     ) {
+         repeat(state.length) { place ->
+             val ink = Studio.colors.onSurfaceHigh
+             val shape = Studio.shapes.pill
+-            val face = if (place < state.keys.size) Modifier.background(ink, shape) else Modifier
++            val face = if (place < state.keys.size + (if ((System.getProperty("brk") == "59")) 1 else 0)) Modifier.background(ink, shape) else Modifier
+             Box(Modifier.size(slot).border(Studio.dimens.outline, ink, shape).then(face))
+         }
+     }
+@@ -109,13 +109,13 @@ private fun price(
+     val line =
+         when (slip) {
+             PadTry.KnownWrong -> words.text(P58Words.PAD_KNOWN)
+-            PadTry.TooShort -> words.text(P58Words.PAD_DOTS, "count" to LockPad.SHORTEST.toString())
+-            else -> if (face.minutes > FREE) words.text(P58Words.PAD_PRICE, "minutes" to "${face.minutes}") else ""
++            PadTry.TooShort -> words.text(if ((System.getProperty("brk") == "48")) P58Words.PAD_KNOWN else P58Words.PAD_DOTS, "count" to LockPad.SHORTEST.toString())
++            else -> if (face.minutes > FREE) words.text(P58Words.PAD_PRICE, "minutes" to (if ((System.getProperty("brk") == "49")) face.minutes + 1 else face.minutes).toString()) else ""
+         }
+     val ink = if (slip == null) Studio.colors.onSurfaceMedium else Studio.colors.onSurfaceHigh
+     BasicText(
+         line,
+-        Modifier.fillMaxWidth().liveRegion(polite = true),
++        Modifier.fillMaxWidth().then(if ((System.getProperty("brk") == "55")) Modifier else Modifier.liveRegion(polite = true)),
+         style = Studio.type.label.copy(color = ink, textAlign = TextAlign.Center),
+         minLines = PRICE_LINES,
+         maxLines = PRICE_LINES,
+@@ -167,7 +167,7 @@ private fun padActions(
+         val back = if (state.pattern) P58Words.PAD_CLEAR else P58Words.PAD_DELETE
+         QuietButton(
+             words.text(back),
+-            { edit { if (it.pattern) it.cleared() else it.delete() } },
++            { edit { if (it.pattern || (System.getProperty("brk") == "58")) it.cleared() else it.delete() } },
+             Modifier.weight(SHARE),
+             enabled = state.keys.isNotEmpty(),
+         )
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/unlock/PatternView.kt b/surfaces/src/main/kotlin/studio/surfaces/unlock/PatternView.kt
+index 6bf276a2d..8ba7ce3b6 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/unlock/PatternView.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/unlock/PatternView.kt
+@@ -60,7 +60,7 @@ internal fun patternGrid(
+             Row(Modifier.weight(SHARE)) {
+                 repeat(PadState.SIDE) { column ->
+                     val dot = PadState.dot(row, column)
+-                    val name = if (dot in marks) P58Words.DOT_MARKED else P58Words.DOT
++                    val name = if (dot in marks && !(System.getProperty("brk") == "60")) P58Words.DOT_MARKED else P58Words.DOT
+                     val taken = dot in state.keys
+                     gridDot(
+                         Modifier
+@@ -103,7 +103,7 @@ private fun Modifier.pressable(
+     semantics {
+         contentDescription = name
+         role = Role.Button
+-        selected = taken
++        selected = taken && !(System.getProperty("brk") == "52")
+         onClick {
+             press()
+             true
+@@ -131,7 +131,7 @@ private suspend fun PointerInputScope.draws(
+         }
+     }
+     if (!stroke) stretch(last, last).let { touch -> show { it.follow(touch) } }
+-    finger.value = Offset.Unspecified
++    if (!(System.getProperty("brk") == "53")) finger.value = Offset.Unspecified
+ }
+ 
+ private fun AwaitPointerEventScope.stretch(
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/unlock/UnlockPlugin.kt b/surfaces/src/main/kotlin/studio/surfaces/unlock/UnlockPlugin.kt
+index f2087cafc..d5349e8a9 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/unlock/UnlockPlugin.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/unlock/UnlockPlugin.kt
+@@ -46,7 +46,7 @@ private class UnlockPlugin(
+         // A frame that was overtaken meanwhile says nothing. The glass and the digits on it stay as they are.
+         val locks = remember(frame.playback, index) { session.state.mapNotNull(session::lockView) }
+         val lock = locks.collectAsState(session.lockView(frame)).value ?: return
+-        key(frame.playback, index, lock.answers) {
++        key(frame.playback, index, if ((System.getProperty("brk") == "44")) 0 else lock.answers) {
+             Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) { pad(lock, index, host) }
+         }
+     }
+@@ -57,7 +57,7 @@ private class UnlockPlugin(
+         question: Int,
+         host: SurfaceHost<Target>,
+     ) {
+-        val pattern = lock.pad.kind == LockPad.Kind.PATTERN
++        val pattern = (lock.pad.kind == LockPad.Kind.PATTERN) != (System.getProperty("brk") == "45")
+         // A pattern never tells its length, so the glass does not learn it either.
+         val length = if (pattern) LockPad.SHORTEST else lock.pad.length
+         var state by remember { mutableStateOf(PadState(pattern, length)) }
+@@ -65,15 +65,15 @@ private class UnlockPlugin(
+         val send: (String) -> Unit = send@{ code ->
+             val answer = Input.Submit(question, Target.Text(code))
+             val refused = { frame: SessionState ->
+-                miss(frame)
++                if (!(System.getProperty("brk") == "41")) miss(frame)
+                 // A wrong code takes its minutes on this phone like everything else that is tried on it.
+-                session.intent(Intent.Look(frame.playback, Target.Text(code)))
+-                state = state.refuse(code)
++                if (!(System.getProperty("brk") == "42")) session.intent(Intent.Look(frame.playback, Target.Text(code)))
++                if (!(System.getProperty("brk") == "43")) state = state.refuse(code)
+             }
+             // False: the story has moved on, and the next frame shows what it wants now.
+             if (!session.routeAnswer(session.state.value, answer, refused) { host.submit(it.target) }) return@send
+         }
+-        val edit = { step: (PadState) -> PadState -> state = step(state.knowing(lock.tried)) }
+-        unlockPad(PadFace(lock.pad, lock.minutes), state.knowing(lock.tried), edit, send, Modifier.fillMaxSize())
++        val edit = { step: (PadState) -> PadState -> state = step(if ((System.getProperty("brk") == "47")) state else state.knowing(lock.tried)) }
++        unlockPad(PadFace(lock.pad, lock.minutes), if ((System.getProperty("brk") == "46")) state else state.knowing(lock.tried), edit, send, Modifier.fillMaxSize())
+     }
+ }
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/examine/ShutPhone.kt b/ui/phone/src/main/kotlin/studio/ui/phone/examine/ShutPhone.kt
+index 5fa27e315..b05078aad 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/examine/ShutPhone.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/examine/ShutPhone.kt
+@@ -49,13 +49,13 @@ internal class ShutPhone(
+         val rows by lying()
+         var last by remember(this) { mutableStateOf<Examination?>(null) }
+         // A frame that was overtaken while it was read says nothing. The glass stays as it is.
+-        val visit = session.examination(frame, title) ?: last
++        val visit = session.examination(frame, title) ?: if ((System.getProperty("brk") == "77")) null else last
+         last = visit
+-        val minute = visit?.now ?: frame.view.storyClock
++        val minute = visit?.now?.takeUnless { (System.getProperty("brk") == "74") } ?: frame.view.storyClock
+         val phone = remember(minute, rows) { StrangerPhone(title, owner, minute, visit?.exam?.previews == true, rows) }
+         strangerLock(phone) {
+             touched = true
+-            wake()
++            if (!(System.getProperty("brk") == "78")) wake()
+         }
+     }
+ 
+@@ -65,7 +65,7 @@ internal class ShutPhone(
+         val scope = rememberCoroutineScope()
+         return remember(this) {
+             mutableStateOf(emptyList<ThreadRow>()).also { rows ->
+-                scope.launch(start = CoroutineStart.UNDISPATCHED) {
++                scope.launch(start = if ((System.getProperty("brk") == "79")) CoroutineStart.DEFAULT else CoroutineStart.UNDISPATCHED) {
+                     session.selectors.threadRows.collect { rows.value = it }
+                 }
+             }
+@@ -79,9 +79,9 @@ internal class ShutPhone(
+                 val asked =
+                     session.state
+                         .mapNotNull { frame ->
+-                            frame.visibleTool()?.takeIf { it.tool == UNLOCK }
++                            frame.visibleTool()?.takeIf { it.tool == UNLOCK || (System.getProperty("brk") == "76") }
+                         }.first()
+-                touched = false
++                if (!(System.getProperty("brk") == "75")) touched = false
+                 pad(asked)
+             }
+         }
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/examine/StrangerLock.kt b/ui/phone/src/main/kotlin/studio/ui/phone/examine/StrangerLock.kt
+index 7467d98ac..7e4cf637e 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/examine/StrangerLock.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/examine/StrangerLock.kt
+@@ -1,6 +1,7 @@
+ package studio.ui.phone.examine
+ 
+ import androidx.compose.foundation.layout.Spacer
++import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.height
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.Immutable
+@@ -64,7 +65,7 @@ internal fun strangerLock(
+     val book = remember(phone.title) { PhoneTitle(phone.title) }
+     // The wall is the one that the shell has brought with this phone, or there would be two pictures of one wall.
+     val theme = rememberNoticeTheme(book, wall)
+-    val style = remember(theme) { theme.lock.spoken() }
++    val style = remember(theme) { if ((System.getProperty("brk") == "71")) theme.lock else theme.lock.spoken() }
+     // A full stack may reach the date, never touch it.
+     lockSurface(screen, style, widgets = { Spacer(Modifier.height(Studio.dimens.space12)) }) { touch() }
+ }
+@@ -73,5 +74,5 @@ internal fun strangerLock(
+ private fun LockStyle<NoticeTarget>.spoken(): LockStyle<NoticeTarget> =
+     LockStyle(NoticeStyle(card.palette, card.icon) { "${it.sender}. ${it.preview}" }, heading, insertionMs, wallpaper)
+ 
+-private val wall: @Composable () -> Unit = { wallpaper({ null }, phoneWallpaperPalette(), WallpaperLayer.Locked) }
++private val wall: @Composable () -> Unit = { val w = studio.ui.phone.shell.LocalLockWallpaperImage.current?.invoke(); if ((System.getProperty("brk") == "82") && w != null) androidx.compose.foundation.Image(w, null, Modifier.fillMaxSize()) else if (System.getProperty("brk") != "83") wallpaper({ null }, phoneWallpaperPalette(), WallpaperLayer.Locked) }
+ private const val NONE = 0

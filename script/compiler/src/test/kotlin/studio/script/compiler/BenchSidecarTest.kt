@@ -134,6 +134,17 @@ internal class BenchSidecarTest {
         assertContains(faults().single().message, "attic-layers.ogg is not there")
     }
 
+    /** Both lengths take two rows of picture, so only the file itself can tell that the strip would run on without a sound. */
+    @Test
+    fun aRecordingIsAsLongAsItWasMeasured() {
+        val made = recording(70_000)
+        val whole = made.sheet.readText()
+        for (told in listOf(79_000, 70_001, 69_999)) {
+            made.sheet.writeText(whole.replace("70000", "$told"))
+            refused(made.sound, "attic-layers.ogg runs for 70000 ms, and its measurements say $told ms")
+        }
+    }
+
     @Test
     fun aPictureBelongsToItsLayerAndHasAColumnForEach20Milliseconds() {
         val made = recording(40_001)

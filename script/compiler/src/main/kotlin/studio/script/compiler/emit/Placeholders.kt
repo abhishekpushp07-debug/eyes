@@ -32,26 +32,25 @@ public object Placeholders {
         season: CheckedSeason,
         assets: AssetManifest,
         release: Boolean = false,
+        /** The last episode of the season in the build: a later one may lack files, and then it is none for players. */
+        through: Int = Int.MAX_VALUE,
     ): Outcome<List<EpisodePack>> {
         val problems = mutableListOf<Problem>()
-        val filed =
-            source
-                .fileDeclarations()
-                .getOrNull()
-                ?.pictures()
-                .orEmpty()
+        val directory = source.fileDeclarations().getOrNull()
         val packs =
             season.episodes.map { lowered ->
                 val header = lowered.pack.header
                 require(header.title == source.manifest.id)
                 val episode = season.tree.episodes.first { it.number == header.episode }
-                val resolver = MediaRefs(lowered, Anchors(season.tree, episode), assets, release, problems)
+                val needed = release && header.episode <= through
+                val resolver = MediaRefs(lowered, Anchors(season.tree, episode), assets, needed, problems)
                 val info = InfoPages.forEpisode(source.cast, season.tree, episode)
                 problems.addAll(info.problemsOrEmpty())
+                val filed = directory?.pictures(season.tree, header.episode).orEmpty()
                 val pack =
                     lowered.pack
                         .withInfoPages(info.getOrNull().orEmpty().values)
-                        .withAssets(release, resolver.resolve(filed))
+                        .withAssets(needed, resolver.resolve(filed))
                 pack.withContentHash(digest(pack.encode()))
             }
         return if (problems.any { it.severity == Severity.ERROR }) {

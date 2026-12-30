@@ -23,7 +23,7 @@ internal fun SessionState.room(app: AppId): Social.RoomView {
     val on =
         broadcast(streams) { seq -> (if (seq > view.revealed) view.arriving else view.pcOf(seq))?.let(view::line) }
             ?: return Social.RoomView()
-    val source = feedSource(app, Social.Past.None)
+    val source = view.feedSource(app, Social.Past.None)
     val from = on.open.seq
     val until = on.end?.seq ?: view.revealed
     val said = source.lines.filter { it.item is Item.Bubble && it.place.seq in from..until }

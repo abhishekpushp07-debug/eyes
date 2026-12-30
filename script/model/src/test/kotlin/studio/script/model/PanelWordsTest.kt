@@ -1,10 +1,12 @@
 package studio.script.model
 
 import studio.kernel.Graphemes
+import studio.script.model.words.P57PageWords
 import studio.script.model.words.P57Words
 import studio.script.model.words.P60LetterWords
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** Every sentence of the panel is written for one person, and none promises more than the seal does. */
@@ -17,7 +19,7 @@ internal class PanelWordsTest {
 
     private val letters =
         P60LetterWords.entries.flatMap { line ->
-            listOf("hi-Latn", "hi", "en").map { "$line $it" to line.text(it) }
+            LANGUAGES.map { "$line $it" to line.text(it) }
         }
 
     @Test
@@ -55,19 +57,63 @@ internal class PanelWordsTest {
 
     private fun saying(words: Set<String>): List<Pair<String, String>> {
         assertTrue(words.isNotEmpty())
-        return (spoken + letters).filter { (_, text) ->
-            val said = text.lowercase().split(gap).joinToString(" ", " ", " ")
-            words.any { " $it " in said }
+        return (spoken + letters).filter { (_, text) -> words.any { " $it " in heard(text) } }
+    }
+
+    private fun heard(text: String) = text.lowercase().split(gap).joinToString(" ", " ", " ")
+
+    /** `WORDS.md`: he is called like a friend. The letter is the first he reads of us, and the door the second. */
+    @Test
+    fun theLetterAndTheAppCallHimTheSame() {
+        val names = P57Words.TOO_POLITE.joinToString("|")
+        // "By itself" is said with the same word.
+        val byItself = Regex("(apne|अपने) ($names)")
+        val polite = (spoken + letters).filter { (_, text) -> Regex(" ($names)") in heard(text).replace(byItself, "") }
+        assertEquals(emptyList(), polite)
+    }
+
+    /** A new phone is not the only reason: his phone can lose the key, and he can leave and come back. */
+    @Test
+    fun theLetterDoesNotSayWhenTheAppWillAsk() {
+        val asks = forms(P57Words.DOOR_KEY).zip(P57Words.SAME)
+        for ((index, pair) in asks.withIndex()) {
+            val (door, same) = pair
+            val letter = heard(P60LetterWords.SAME_CODE.text(LANGUAGES[index]))
+            assertTrue(" $same " in heard(door) && " $same " in letter, "$door $letter")
+            assertFalse(listOf("sirf", "phone", "सिर्फ़", "फ़ोन", "only").any { " $it " in letter }, letter)
         }
     }
 
+    /** A day that was built differently begins again, and his page tells him so. The letter may not promise more. */
+    @Test
+    fun theNextLetterSaysThatADayMayBeginAgain() {
+        val again = forms(P57PageWords.ROW_BROKEN_RESTARTED).zip(listOf("din", "दिन", "day"))
+        for ((index, pair) in again.withIndex()) {
+            val (row, day) = pair
+            val letter = P60LetterWords.BACK.text(LANGUAGES[index])
+            assertTrue(listOf(row, letter).all { " $day " in heard(it) }, letter)
+        }
+    }
+
+    /** The app takes away what it holds. A page that he saved himself lies where he put it, and only he deletes it. */
+    @Test
+    fun whoeverLeavesHearsThatHisOwnFileStays() {
+        val kept = forms(P57PageWords.GONE_STAYS).zip(listOf("file", "फ़ाइल", "file"))
+        assertEquals(emptyList(), kept.filterNot { (text, file) -> " $file " in heard(text) })
+        val gone = forms(P57PageWords.GONE_WHAT).zip(listOf("app", "ऐप", "app"))
+        assertEquals(emptyList(), gone.filterNot { (text, app) -> " $app " in heard(text) }, "not: from the phone")
+    }
+
+    private fun forms(key: String) = lines.toMap().getValue(key).let { listOf(it.hinglish, it.hindi, it.english) }
+
     private companion object {
         const val GLANCE = 120
+        val LANGUAGES = listOf("hi-Latn", "hi", "en")
         val place = Regex("""\{[a-z]+}""")
         val gap = Regex("""[^\p{L}\p{M}]+""")
         val OFFICE =
             setOf("user", "users", "data", "consent", "submit", "tester", "testers", "test", "playtest", "feedback") +
-                setOf("यूज़र", "डेटा", "सहमति", "टेस्ट", "टेस्टर", "फ़ीडबैक")
+                setOf("यूज़र", "डेटा", "सहमति", "टेस्ट", "टेस्टर", "फ़ीडबैक") + setOf("panel", "build", "पैनल", "बिल्ड")
         val PROMISES =
             setOf(
                 "never",

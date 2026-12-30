@@ -31,7 +31,12 @@ public sealed interface PanelFact {
         val hint: Int,
     ) : PanelFact
 
-    /** He tried, and never got it. */
+    /** The app, an update or the save gave way under him here. That is ours, and never something he got wrong. */
+    public data class Broke(
+        val how: BrokenHow,
+    ) : PanelFact
+
+    /** He tried, and no right answer of his is known: used up, left alone, not told, or he is still at it. */
     public data object Unsolved : PanelFact
 
     public data object Finished : PanelFact
@@ -100,10 +105,10 @@ public class PanelReport private constructor(
             val opened = counted.flatMap { player -> player.records.map { it.at.whole } }.distinct()
             return PanelReport(
                 lines.associateWith { at ->
-                    GroupCounts.over(facts.filterKeys { it.reached(at) }.values.map { it[at].orEmpty() })
+                    over(facts.filterKeys { it.reached(at) }.mapValues { it.value[at].orEmpty() })
                 },
                 opened.sortedWith(compareBy({ it.season }, { it.episode })).associateWith { episode ->
-                    GroupCounts.over(counted.mapNotNull { it.said(episode) })
+                    over(counted.mapNotNull { player -> player.said(episode)?.let { player to it } }.toMap())
                 },
                 counted.filter { it.yes.road != null }.map { PanelRoad(it.mark, it.records) },
                 people.flatMap { it.words },
@@ -113,12 +118,21 @@ public class PanelReport private constructor(
     }
 }
 
+/**
+ * An open road stands beside the counts, and whoever takes the open ones away from a count sees what is left. If those
+ * are one to four players, they are not in the count: they said yes to a group and not to their road.
+ */
+private fun over(players: Map<Player, Set<PanelFact>>): GroupCounts<PanelFact>? {
+    val open = players.filterKeys { it.yes.road != null }
+    return GroupCounts.over((if (players.size - open.size < GroupCounts.SMALLEST) open else players).values)
+}
+
 private val PanelLine.whole: PanelEpisode get() = PanelEpisode(season, episode)
 
 /** Everything of one player, from however many files he handed in. */
-private class Player(
+internal class Player(
     files: List<PanelFile>,
-    private val place: (PanelLine) -> PanelLine,
+    private val place: (PanelLine) -> PanelLine = { it },
 ) {
     val mark = files.first().mark
     val yes = PanelYes.last(files.map { it.yes })
@@ -130,6 +144,9 @@ private class Player(
     val words = newest.flatMap { it.words }.filter { it.ticked }.distinct()
     private val finished = records.filterIsInstance<PanelRecord.Finished>().map { place(it.at) }
 
+    /** All his files as one. His words are not in it, because they are never counted. */
+    fun asOne(): PanelFile = PanelFile(mark, yes, records, paper = PanelPaper(handed))
+
     /** The story runs forward, so whoever was at a later line of the same edition has come past this one. */
     fun reached(at: PanelLine): Boolean =
         records.map { place(it.at) }.any { it.copy(line = at.line) == at && (it.line >= at.line || it in finished) }
@@ -137,7 +154,10 @@ private class Player(
     fun facts(): Map<PanelLine, Set<PanelFact>> {
         val facts = records.groupBy({ place(it.at) }, { it.facts() }).mapValues { it.value.flatten().toMutableSet() }
         silentAt()?.let { facts.getValue(it).addAll(listOf(PanelFact.Loss.SILENT, PanelFact.Loss.ANY)) }
-        for (all in facts.values) if (all.isTriedInVain()) all.add(PanelFact.Unsolved)
+        for (all in facts.values) {
+            if (all.isTriedInVain()) all.add(PanelFact.Unsolved)
+            if (all.isOurFault()) all.removeAll { it is PanelFact.Loss }
+        }
         return facts.filterValues { it.isNotEmpty() }
     }
 
@@ -153,6 +173,9 @@ private class Player(
         val silent = (handed ?: last.day).number - last.day.number >= PanelReport.SILENT_DAYS
         return place(last.at).takeIf { at -> silent && finished.none { it.whole == at.whole } }
     }
+
+    /** Whoever stops where something broke was not lost by the story, unless he says so himself. */
+    private fun Set<PanelFact>.isOurFault() = any { it is PanelFact.Broke } && PanelFact.Loss.SAID_SO !in this
 
     private fun Set<PanelFact>.isTriedInVain() = any { it is PanelFact.Missed } && none { it is PanelFact.Solved }
 }
@@ -175,7 +198,11 @@ private fun PanelRecord.facts(): List<PanelFact> =
             listOf(PanelFact.Solved(hint))
         }
 
-        is PanelRecord.Left, is PanelRecord.Answer, is PanelRecord.Broken, is PanelRecord.Finished -> {
+        is PanelRecord.Broken -> {
+            listOf(PanelFact.Broke(how))
+        }
+
+        is PanelRecord.Left, is PanelRecord.Answer, is PanelRecord.Finished -> {
             emptyList()
         }
     }

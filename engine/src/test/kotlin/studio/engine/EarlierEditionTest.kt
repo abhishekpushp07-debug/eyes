@@ -27,6 +27,8 @@ import studio.script.model.Cast
 import studio.script.model.TitleManifest
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.FileOrigin
+import studio.script.model.ir.FileVisibility
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.testkit.TestDispatchers
@@ -234,6 +236,21 @@ internal class EarlierEditionTest {
             val fits = Build(installed = reworded)
             days(fits)
             assertEquals(NONE, fits.asked)
+        }
+
+    /** The title counts the lines of the script of today, and he played the script of before. */
+    @Suppress("MagicNumber") // Everything but its end.
+    @Test
+    fun aFileThatOpenedOnThatDayStaysOpen() =
+        runTest {
+            val season = finishedEpisode(title.manifest.id.value, SEED).after.season
+            val tomorrow = start.episode.copy(episode = start.episode.episode.inc())
+            val longer = edition(old.ops.dropLast(1) + more + more + old.ops.last())
+            val build = Build(installed = longer)
+            val origin = FileOrigin(start.episode.season, start.episode.episode)
+            val opens = FileVisibility.AtAnchor(origin, old.ops.size)
+            val history = History(title, build::earlier) { build.episode(it).getOrNull() }
+            assertEquals(setOf(opens), history.passed(tomorrow, season, setOf(opens)))
         }
 
     @Test

@@ -617,6 +617,7 @@ public final class studio/kernel/ProblemCode : java/lang/Enum {
 	public static final field STORY_ANSWER_CHANGED Lstudio/kernel/ProblemCode;
 	public static final field STORY_ANSWER_UNCHECKED Lstudio/kernel/ProblemCode;
 	public static final field STORY_CHAPTER_GAP Lstudio/kernel/ProblemCode;
+	public static final field STORY_CHAPTER_GONE Lstudio/kernel/ProblemCode;
 	public static final field STORY_CHAPTER_NUMBER Lstudio/kernel/ProblemCode;
 	public static final field STORY_CHAPTER_SEALED Lstudio/kernel/ProblemCode;
 	public static final field STORY_CHAPTER_TWICE Lstudio/kernel/ProblemCode;

@@ -39,7 +39,8 @@ internal class RoundLettersTest {
             RoundDays(PanelDay(FIRST), PanelDay(LocalDate.of(YEAR, MARCH, LAST).toEpochDay().toInt())),
             RoundPeople(TWELVE, PanelLanguage.entries, TWELVE, ONE),
         )
-    private val second = RoundLetters(round, book, LastRound(codes.keys - TWELVE, CHANGED), LINK).all()
+    private val first = RoundLetters(round, book, SPOKEN).all()
+    private val second = RoundLetters(round, book, SPOKEN, LastRound(codes.keys - TWELVE, CHANGED), LINK).all()
 
     private fun everyDoorFindsItsCode(letters: Map<Int, String>) {
         assertEquals(TWELVE, letters.size)
@@ -53,15 +54,15 @@ internal class RoundLettersTest {
 
     @Test
     fun everyDoorHasItsLetterAndEveryLetterItsCode() {
-        val letters = RoundLetters(round, book).all()
-        everyDoorFindsItsCode(letters)
+        everyDoorFindsItsCode(first)
         for (guest in book.guests) {
-            val text = letters.getValue(guest.door.number)
+            val text = first.getValue(guest.door.number)
             val day = if (guest.language == PanelLanguage.HINDI) "9 मार्च 2027" else "9 March 2027"
             assertTrue(day in text, text)
-            val words = Words.of(guest.language.tag)
-            for (key in listOf(P57PageWords.PAGE_HEAD, P57PageWords.LEAVE_NAME)) {
-                assertTrue("\"${words.text(key)}\"" in text, "he looks for the words that stand in the app")
+            val inApp = listOf(null to P57PageWords.PAGE_HEAD, SPOKEN to P57PageWords.LEAVE_NAME)
+            for ((language, key) in inApp) {
+                val said = Words.of(language).text(key)
+                assertTrue("\"$said\"" in text, "he looks for the words that stand in the app")
             }
         }
     }
@@ -71,7 +72,7 @@ internal class RoundLettersTest {
 
     @Test
     fun everybodyReadsHisOwnLanguage() {
-        val lines = listOf(RoundLetters(round, book).all() to P60LetterWords.UNTIL, second to P60LetterWords.LINK)
+        val lines = listOf(first to P60LetterWords.UNTIL, second to P60LetterWords.LINK)
         for ((letters, line) in lines) {
             for (guest in book.guests) {
                 val text = letters.getValue(guest.door.number)
@@ -83,7 +84,7 @@ internal class RoundLettersTest {
     @Test
     fun withoutALinkNoLetterSaysWhereTheAppIs() {
         val here = PanelLanguage.entries.map { P60LetterWords.LINK.begins(it) }
-        assertEquals(emptyList(), RoundLetters(round, book).all().values.filter { text -> here.any { it in text } })
+        assertEquals(emptyList(), first.values.filter { text -> here.any { it in text } })
     }
 
     @Test
@@ -93,7 +94,7 @@ internal class RoundLettersTest {
             assertTrue(LINK in text)
             assertEquals(door != TWELVE, "$CHANGED" in text, "the twelfth came later and was never there before")
         }
-        val quiet = RoundLetters(round, book, LastRound(codes.keys)).all()
+        val quiet = RoundLetters(round, book, SPOKEN, LastRound(codes.keys)).all()
         everyDoorFindsItsCode(quiet)
         assertEquals(emptyList(), quiet.values.filter { " 0" in it }, "nothing changed is not worth a sentence")
         assertEquals(TWELVE, quiet.values.count { text -> second.values.none { it == text } })
@@ -105,7 +106,7 @@ internal class RoundLettersTest {
         assertEquals(emptySet(), RoundLetters.lying(folder))
         Files.createDirectories(folder).resolve("door-31.txt").writeText("somebody who left")
         folder.resolve("notes.txt").writeText("his own")
-        val list = RoundLetters(round, book).write(folder)
+        val list = RoundLetters(round, book, SPOKEN).write(folder)
         assertEquals(TWELVE + ONE, list.size)
         for (guest in book.guests) {
             val name = "door-%02d.txt".format(guest.door.number)
@@ -118,6 +119,7 @@ internal class RoundLettersTest {
     }
 
     private companion object {
+        const val SPOKEN = "hi-Latn"
         const val ONE = 1
         const val TWELVE = 12
         const val STRANGER = 31

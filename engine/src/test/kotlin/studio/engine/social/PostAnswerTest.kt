@@ -9,7 +9,9 @@ import studio.engine.session.Intent
 import studio.engine.session.TitleSession
 import studio.engine.sessionClock
 import studio.engine.vm.Input
+import studio.engine.vm.Vm
 import studio.engine.world.Item
+import studio.engine.world.World
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.CommentTarget
 import studio.script.model.ir.EpisodePack
@@ -90,11 +92,29 @@ internal class PostAnswerTest {
             val session = time.director
             session.first()?.let { time.perform(Intent.Play(it)) }
             val before = session.journal.inputs.size
+            val robot = robotHas(evening(*answers), session.journal.inputs, target)
             if (!session.submitAnswer(session.state.value, Input.Submit(0, target)) { told = "miss" }) told = "refused"
             time.advanceUntilIdle()
             assertEquals(told == "taken", session.journal.inputs.size > before, "$target")
+            // The robot sees no screen. Of whatever is asked for it must believe the same as the phone.
+            if (answers.any { it::class == target::class }) assertEquals(told != "refused", robot, "$target")
         }
         return told
+    }
+
+    private fun robotHas(
+        pack: EpisodePack,
+        inputs: List<Input>,
+        target: Target,
+    ): Boolean {
+        val start = World.start(villageTitle, pack)
+        var step = Vm.run(pack, start)
+        var hand = Vm.hand(villageTitle, pack, start).after(step)
+        for (input in inputs) {
+            step = assertNotNull(Vm.apply(pack, step.world, input).getOrNull())
+            hand = hand.after(step)
+        }
+        return hand.holds(target)
     }
 
     private fun TitleSession.row(words: String) =

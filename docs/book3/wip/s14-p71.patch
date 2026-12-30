@@ -1,0 +1,1149 @@
+Base cb75e04d3 with the speeches and quotations (P71.11, P71.12), which are on the branch now. P71.13 the practice title p71 and P71.14 the robot that writes every page (ClauseMoves), by hand A, 30 December. Replaces s14-a3-p71. Linted only: NOTHING in :sim of this was ever compiled.
+First: tools/book3/p.sh :sim:test --tests '*ClauseMovesTest' --tests '*PracticeStatementTest' --tests '*PracticeHearingTest' --tests '*FirstChoiceGuardTest', then the 14 breaks of s14-a4-moves.py. PracticeTitle.kt meets s14-robot.patch: take this one, it knows both calls.
+
+diff --git a/sim/src/main/kotlin/studio/sim/ClauseMoves.kt b/sim/src/main/kotlin/studio/sim/ClauseMoves.kt
+new file mode 100644
+index 000000000..e99791f30
+--- /dev/null
++++ b/sim/src/main/kotlin/studio/sim/ClauseMoves.kt
+@@ -0,0 +1,118 @@
++package studio.sim
++
++import studio.engine.vm.Block
++import studio.engine.vm.Input
++import studio.engine.vm.Step
++import studio.engine.vm.Vm
++import studio.script.compiler.check.Compositions
++import studio.script.compiler.lower.LoweredEpisode
++import studio.script.model.ir.ChoiceResult
++import studio.script.model.ir.ClauseTarget
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.InteractionDef
++import studio.script.model.story.Clauses
++import studio.script.model.story.Statement
++import studio.script.model.story.question
++import java.util.concurrent.ConcurrentHashMap
++
++/**
++ * A player with a page to write. He hands in one page for every answer that is still to be had, and it is the longest: the
++ * shortest is the writer's example, and the list of answers hands that in already. The pen is always his, so nothing has to
++ * be in his hands.
++ */
++internal object ClauseMoves : MoveSource {
++    private val sheets = ConcurrentHashMap<Pair<Statement, InteractionDef>, Sheet>()
++
++    override fun moves(
++        pack: EpisodePack,
++        step: Step,
++        hand: Vm.Hand?,
++    ): List<Move<Input>> {
++        val waiting = listOfNotNull((step.block as? Block.NeedsChoice)?.interaction)
++        return (
++            step.world.pending.optional
++                .sorted() + waiting
++        ).flatMap { ask ->
++            sheet(pack, ask)
++                ?.moves(
++                    ask,
++                    step.world.pending
++                        .attempt(ask)
++                        .tried,
++                ).orEmpty()
++        }
++    }
++
++    /** Null for a question without a form. A campaign comes to the same one ten thousand times. */
++    fun sheet(
++        pack: EpisodePack,
++        ask: Int,
++    ): Sheet? {
++        val form =
++            Clauses.TABLE
++                .of(pack)
++                ?.values
++                ?.find { pack.question(it.at) == ask } ?: return null
++        val question = pack.interactions[ask]
++        return sheets.getOrPut(form to question) { Sheet(form, question) }
++    }
++
++    /** For the writer: at the line of each form, how many pages there are, and how many of them each answer takes at once. */
++    fun count(episode: LoweredEpisode): List<String> =
++        Clauses.TABLE.of(episode.pack)?.values.orEmpty().mapNotNull { form ->
++            val sheet = episode.pack.question(form.at)?.let { sheet(episode.pack, it) } ?: return@mapNotNull null
++            "${episode.sources.refs[form.at.pc].position()} · ${sheet.count()}"
++        }
++}
++
++/** Every page of one form, and which answers of its [question] can take it. The robot reads the terms itself and never asks the engine. */
++internal class Sheet(
++    form: Statement,
++    private val question: InteractionDef,
++) {
++    private val all = Compositions(form, question)
++
++    /** What the paper sends back before anybody has read it. */
++    val refused: List<List<String>> = all.refused
++    val pages: List<List<String>> = all.pages
++
++    /** The pages by the answers that take them, both in the order of the script. */
++    private val taken = pages.groupBy(::takers)
++
++    private fun takers(page: List<String>): List<Int> =
++        question.options.indices.filter { option ->
++            question.options[option].targets.any { it is ClauseTarget && it.allows(page) }
++        }
++
++    /** A page pushed back that comes again gets the next answer that takes it, and after the last one that one again. */
++    private fun List<Int>.next(tried: Set<Int>): Int? = firstOrNull { it !in tried } ?: lastOrNull()
++
++    /** Null for a page that nobody answers. The compiler lets no such form pass. */
++    fun answer(
++        page: List<String>,
++        tried: Set<Int> = emptySet(),
++    ): Int? = takers(page).next(tried)
++
++    /** What he has heard already moves nothing on, so no page for it is offered. */
++    fun moves(
++        ask: Int,
++        tried: Set<Int>,
++    ): List<Move<Input>> {
++        val longest = taken.entries.associate { (takers, pages) -> takers.next(tried) to pages.last() }
++        return longest.mapNotNull { (option, page) ->
++            if (option == null || option in tried) return@mapNotNull null
++            val right = question.options[option].result == ChoiceResult.RIGHT
++            Move(Input.Submit(ask, ClauseTarget(page)), MoveKind.TARGET, OptionKey(ask, option), right)
++        }
++    }
++
++    fun count(): String {
++        val answered = pages.groupingBy(::answer).eachCount()
++        val each = question.options.indices.joinToString { "option ${it.inc()} takes ${answered[it] ?: NONE}" }
++        return "${refused.size + pages.size} pages, the paper refuses ${refused.size}, $each"
++    }
++
++    private companion object {
++        const val NONE = 0
++    }
++}
+diff --git a/sim/src/main/kotlin/studio/sim/MoveSources.kt b/sim/src/main/kotlin/studio/sim/MoveSources.kt
+index e1d663df3..87dcecd51 100644
+--- a/sim/src/main/kotlin/studio/sim/MoveSources.kt
++++ b/sim/src/main/kotlin/studio/sim/MoveSources.kt
+@@ -26,6 +26,7 @@ internal object MoveSources {
+             // 69
+             // 70
+             // 71
++            ClauseMoves,
+             // 72
+             CaseMoves,
+             // 73
+diff --git a/sim/src/main/kotlin/studio/sim/SimReport.kt b/sim/src/main/kotlin/studio/sim/SimReport.kt
+index 73282ac16..2ff351cc0 100644
+--- a/sim/src/main/kotlin/studio/sim/SimReport.kt
++++ b/sim/src/main/kotlin/studio/sim/SimReport.kt
+@@ -58,12 +58,15 @@ internal class RouteEvidence(
+     fun couldWin(index: Int): Boolean = possible[index]
+ }
+ 
++@Suppress("LongParameterList") // One flat result, and the last one has a default.
+ internal data class WriterNotes(
+     val choices: List<String>,
+     val proofs: List<String>,
+     val flags: List<String>,
+     val rules: List<String>,
+     val season: List<String>,
++    /** What the player can write at each form, and who takes it. */
++    val pages: List<String> = emptyList(),
+ )
+ 
+ /** Only the campaign's ordered consumer updates counters. Each player has one first pick per question. */
+@@ -115,7 +118,7 @@ internal class WriterMetrics(
+                 }
+             }
+         }
+-        return WriterNotes(choices, proofs, unset(coverage.flags.keys), rules, season)
++        return WriterNotes(choices, proofs, unset(coverage.flags.keys), rules, season, ClauseMoves.count(episode))
+     }
+ 
+     private fun unset(seen: Set<FlagId>): List<String> {
+@@ -201,12 +204,12 @@ internal object SimReport {
+                 section("First choices above 80% among random players", notes.choices)
+                 section("Proofs most routes could not win", notes.proofs)
+                 section("Lines never reached", result.content[index].summary())
+-                val unknown = result.guesses(index)
+-                if (unknown.isNotEmpty()) section("Questions that came before their proof", unknown)
++                found("Questions that came before their proof", result.guesses(index))
++                found("Pages he can write", notes.pages)
+                 timeouts(coverage.reached.timeouts)
+                 section("Flags never set", notes.flags)
+                 section("Ending rules", notes.rules)
+-                if (notes.season.isNotEmpty()) section("Season rules", notes.season)
++                found("Season rules", notes.season)
+             }
+         }
+ 
+@@ -243,6 +246,13 @@ internal object SimReport {
+         section("Time that never ran out", taken.filterValues { it == ZERO }.keys.map { it.position() })
+     }
+ 
++    private fun StringBuilder.found(
++        label: String,
++        values: List<String>,
++    ) {
++        if (values.isNotEmpty()) section(label, values)
++    }
++
+     private fun StringBuilder.section(
+         label: String,
+         values: List<String>,
+@@ -252,7 +262,7 @@ internal object SimReport {
+     }
+ }
+ 
+-private fun SourceRef.position(): String = "${file.substringAfterLast('/')} line $line"
++internal fun SourceRef.position(): String = "${file.substringAfterLast('/')} line $line"
+ 
+ internal fun LineSpan.position(): String {
+     val name = file.substringAfterLast('/')
+diff --git a/sim/src/test/kotlin/studio/sim/ClauseMovesTest.kt b/sim/src/test/kotlin/studio/sim/ClauseMovesTest.kt
+new file mode 100644
+index 000000000..18d17604b
+--- /dev/null
++++ b/sim/src/test/kotlin/studio/sim/ClauseMovesTest.kt
+@@ -0,0 +1,281 @@
++package studio.sim
++
++import org.junit.ClassRule
++import org.junit.rules.TemporaryFolder
++import studio.engine.director.Pace
++import studio.engine.paper.Composition
++import studio.engine.paper.StatementReader
++import studio.engine.paper.StatementReader.Signing
++import studio.engine.session.Intent
++import studio.engine.session.SessionState
++import studio.engine.session.TitleSession
++import studio.engine.vm.Block
++import studio.engine.vm.Input
++import studio.engine.vm.Step
++import studio.engine.vm.Vm
++import studio.engine.world.World
++import studio.kernel.Rng
++import studio.script.model.ir.ClauseTarget
++import studio.script.model.ir.ClauseTarget.Companion.STRUCK
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Resolution
++import studio.script.model.story.Clauses
++import studio.script.model.story.Speeches
++import studio.script.model.story.Statement
++import studio.script.model.story.question
++import studio.testkit.Fixtures
++import studio.testkit.VirtualDirector
++import kotlin.test.Test
++import kotlin.test.assertContains
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++
++/** The robot with the pen of the practice title: every page of the statement, the words of the reply and the speech in every order. */
++internal class ClauseMovesTest {
++    private val desk = data.episodes[DESK]
++    private val evening = data.episodes[EVENING]
++
++    @Test
++    fun heHandsInOnePageForEachAnswerThatIsLeft() {
++        val ask = desk.writing()
++        val sheet = assertNotNull(ClauseMoves.sheet(desk, ask))
++        val before = desk.upTo(ask)
++        val moves = ClauseMoves.moves(desk, before, null)
++        assertEquals(listOf(BACK, KNEW, STRUCK_OUT, AS_IT_IS), moves.map { it.key?.option }.sortedBy { it })
++        assertEquals(listOf(BACK), moves.filter { it.right == false }.map { it.key?.option })
++        for (move in moves) assertEquals(move.key?.option, desk.takes(before, move.input), "${move.input}")
++        val road = VmMoves.valid(desk, before, Rng(SEED)).map { it.input }
++        assertEquals(emptyList(), moves.map { it.input } - road.toSet(), "he does it on his roads")
++        for (move in moves) {
++            val longest = sheet.pages.filter { sheet.answer(it) == move.key?.option }.maxOf { it.size }
++            assertEquals(longest, move.page().size, "the shortest is the writer's example")
++        }
++        // Harl pushes it back once. After that the page without the tin gets what is left, and nobody hands it in for his "no".
++        val pushed = desk.go(before, moves.first { it.key?.option == BACK }.input)
++        val again = ClauseMoves.moves(desk, pushed, null)
++        assertEquals(setOf(KNEW, STRUCK_OUT, AS_IT_IS), again.map { it.key?.option }.toSet())
++        for (move in again) assertEquals(move.key?.option, desk.takes(pushed, move.input), "${move.input}")
++        assertEquals(emptyList(), ClauseMoves.moves(desk, desk.go(before, moves.last().input), null), "it is signed")
++    }
++
++    /** One that he may leave lying waits beside the story. He can write on it all the same. */
++    @Test
++    fun aFormThatMayWaitIsWrittenOnToo() {
++        val ask = evening.writing()
++        val aside = evening.leaving(ask)
++        val step = Vm.run(aside, World.start(data.title, aside))
++        assertEquals(Block.NeedsChoice(breaths.first()) to true, step.block to (ask in step.world.pending.optional))
++        val moves = ClauseMoves.moves(aside, step, null)
++        assertEquals(
++            aside.interactions[ask]
++                .options.indices
++                .toSet(),
++            moves.map { it.key?.option }.toSet(),
++        )
++        for (move in moves) assertEquals(move.key?.option, aside.takes(step, move.input), "${move.input}")
++    }
++
++    /** At the question itself every page once, and once more what the story gives back. */
++    @Test
++    fun everyPageGetsTheAnswerTheRobotReadsInTheTerms() {
++        for (pack in listOf(desk, evening)) {
++            val ask = pack.writing()
++            val before = pack.upTo(ask)
++            val sheet = assertNotNull(ClauseMoves.sheet(pack, ask))
++            for (page in sheet.pages) {
++                val input = Input.Submit(ask, ClauseTarget(page))
++                val first = sheet.answer(page)
++                assertEquals(first, pack.takes(before, input), "$page")
++                val after = pack.go(before, input)
++                if (after.block != Block.NeedsChoice(ask)) continue
++                val second = sheet.answer(page, setOfNotNull(first))
++                assertEquals(second.takeUnless { it == first }, pack.takes(after, input), "$page, once more")
++            }
++        }
++    }
++
++    /** The road report has the numbers, and they are worked out by hand: 3 x 3 x 2 x 4 x 2 x 3 x 2 less the two blank ones. */
++    @Test
++    fun theReportSaysHowManyPagesThereAreAndWhoTakesThem() {
++        val lines = lowered.map(ClauseMoves::count)
++        val desk =
++            "862 pages, the paper refuses 286, " +
++                "option 1 takes 144, option 2 takes 288, option 3 takes 72, option 4 takes 72"
++        val reply = "31 pages, the paper refuses 0, option 1 takes 16, option 2 takes 8, option 3 takes 7"
++        assertEquals(listOf(listOf("e1.story line 14 · $desk"), listOf("e2.story line 4 · $reply"), emptyList()), lines)
++        val request = SimRequest(TITLE, RUNS, SEED, episode = null)
++        val result = Playtest(data.title, lowered, emptyList()).run(RUNS, SEED)
++        assertEquals(List(EPISODES) { mapOf(Stop.ENDED to RUNS) }, result.report.stops)
++        for ((number, pack) in data.episodes.withIndex()) {
++            val all = pack.interactions.flatMapIndexed { ask, it -> it.options.indices.map { OptionKey(ask, it) } }
++            assertEquals(emptySet(), all.toSet() - result.report.visits[number].keys, "episode ${number.inc()}")
++        }
++        val report = SimReport.markdown(result, request, result.episodes.indices.toList())
++        assertContains(report, "- **Pages he can write** e1.story line 14 · $desk\n")
++    }
++
++    /** With the pen in a real session: what the paper refuses stays on the desk, and every other page goes out as he wrote it. */
++    @Test
++    fun whatThePaperRefusesIsNeverSent() {
++        val ask = desk.writing()
++        val sheet = assertNotNull(ClauseMoves.sheet(desk, ask))
++        val signed = mutableListOf<Signing>()
++        data.liveSession().use { time ->
++            time.director.intent(Intent.SetPace(Pace.INSTANT))
++            val reader = StatementReader(time.director)
++            val robot = LiveSession(time.director, data.title, desk, time::advance)
++            val road =
++                Policy<Input> { moves, history, rng ->
++                    if (moves.any { (it.input as? Input.Submit)?.interaction == ask } && signed.isEmpty()) {
++                        val blank = assertNotNull(reader.open(time.director.state.value)).page
++                        for (page in sheet.refused + sheet.pages) {
++                            val sent = mutableListOf<Input>()
++                            val written = time.write(reader, blank, page)
++                            val became = reader.sign(time.director.state.value, written, sent::add)
++                            val out = Input.Submit(ask, ClauseTarget(page)).takeUnless { page in sheet.refused }
++                            assertEquals(listOfNotNull(out), sent, "$page")
++                            signed += became
++                        }
++                    }
++                    FirstRight<Input>().choose(moves, history, rng)
++                }
++            assertEquals(Stop.ENDED, robot.run(road, Rng(SEED), known = true).stop)
++        }
++        val each = signed.groupingBy { it }.eachCount()
++        assertEquals(mapOf(Signing.MISSING to sheet.refused.size, Signing.SENT to sheet.pages.size), each)
++    }
++
++    /** Four points and three breaths: 4 x 3 x 2 orders, and 49 more with a silence in them. He is silent in two ways. */
++    @Test
++    fun theSpeechEndsInEveryOrder() {
++        val reply = evening.writing()
++        val asked = evening.upTo(reply)
++        val begun =
++            evening
++                .go(
++                    asked,
++                    Input.Submit(reply, ClauseTarget(listOf("nobody", "else"))),
++                ).onward(evening, breaths.first())
++        val heard = mutableSetOf<List<String?>>()
++
++        fun speak(
++            step: Step,
++            said: List<String?>,
++        ) {
++            val ask = breaths.getOrNull(said.size)
++            if (ask == null) {
++                heard += said
++                assertEquals(Block.Ended, step.onward(evening, null).block, "$said")
++                return
++            }
++            assertEquals(Block.NeedsChoice(ask), step.block, "$said")
++            for ((option, point) in evening.interactions[ask].options.withIndex()) {
++                val silent = point.label == SILENCE
++                if (point.label in said) continue
++                speak(evening.go(step, Input.Choose(ask, option)), said + point.label.takeUnless { silent })
++                if (silent) speak(evening.go(step, Input.Timeout(ask)), said + null)
++            }
++        }
++        speak(begun, emptyList())
++        assertEquals(FULL to FULL + WITH_SILENCE, heard.count { null !in it } to heard.size)
++    }
++
++    private val breaths: List<Int> get() =
++        assertNotNull(Speeches.TABLE.of(evening))
++            .values
++            .single()
++            .breaths
++            .map { assertNotNull(evening.question(it)) }
++
++    private fun EpisodePack.form(): Statement = assertNotNull(Clauses.TABLE.of(this)).values.single()
++
++    private fun EpisodePack.writing(): Int = assertNotNull(question(form().at))
++
++    private fun EpisodePack.leaving(ask: Int): EpisodePack {
++        val asked = interactions[ask]
++        val other =
++            InteractionDef(asked.present, asked.tool, Resolution.OPTIONAL, asked.prompt, asked.anchor, asked.options)
++        val all = interactions.map { if (it == asked) other else it }
++        return EpisodePack(header, ops, all, pages, pins, direction = direction, tables = tables)
++    }
++
++    private fun EpisodePack.go(
++        step: Step,
++        input: Input,
++    ): Step = assertNotNull(Vm.apply(this, step.world, input).getOrNull(), "$input")
++
++    /** The evening as it stands when this question is asked. What comes before it gets the first right answer. */
++    private fun EpisodePack.upTo(ask: Int): Step = Vm.run(this, World.start(data.title, this)).onward(this, ask)
++
++    private fun Step.onward(
++        pack: EpisodePack,
++        ask: Int?,
++    ): Step {
++        var step = this
++        while (step.block != Block.Ended && (ask == null || step.block != Block.NeedsChoice(ask))) {
++            step =
++                pack.go(
++                    step,
++                    FirstRight<Input>().choose(VmMoves.valid(pack, step, Rng(SEED)), emptyList(), Rng(SEED)).input,
++                )
++        }
++        return step
++    }
++
++    /** The answer the story gives to it now. Null when it has given that one before. */
++    private fun EpisodePack.takes(
++        step: Step,
++        input: Input,
++    ): Int? {
++        val ask = (input as Input.Submit).interaction
++        val before = step.world.pending.attempt(ask)
++        val after = go(step, input).world.pending.attempt(ask)
++        assertEquals(before.misses, after.misses, "$input")
++        return (after.tried - before.tried).singleOrNull()
++    }
++
++    private fun Move<Input>.page(): List<String> = ((input as Input.Submit).target as ClauseTarget).picked
++
++    /** With the pen, line by line. A line can only be struck when its ink is dry, so he puts the page away and takes it up again. */
++    private fun VirtualDirector<TitleSession, SessionState>.write(
++        reader: StatementReader,
++        blank: Composition,
++        lines: List<String>,
++    ): Composition =
++        lines.fold(blank) { page, line ->
++            val clause = desk.form().clauses.indexOfFirst { it.id == line.removePrefix(STRUCK) }
++            val written = page.write(clause)
++            if (!line.startsWith(STRUCK)) return@fold written
++            val frame = director.state.value
++            director.intent(Intent.Write(frame.playback, desk.writing(), written))
++            advance(NOW)
++            val dry = assertNotNull(reader.open(director.state.value)).page
++            dry.takeBack(dry.places.indexOfFirst { it.standing == clause })
++        }
++
++    private companion object {
++        @ClassRule
++        @JvmField
++        val temp = TemporaryFolder()
++
++        const val TITLE = "p71"
++        const val EPISODES = 3
++        const val DESK = 0
++        const val EVENING = 1
++        const val BACK = 0
++        const val KNEW = 1
++        const val STRUCK_OUT = 2
++        const val AS_IT_IS = 3
++        const val SILENCE = "Say nothing"
++        const val FULL = 24
++        const val WITH_SILENCE = 49
++        const val RUNS = 400
++        const val SEED = 71L
++        const val NOW = 0L
++        val data by lazy { temp.compilePractice(name = TITLE) }
++        val lowered by lazy {
++            assertNotNull(DevelopmentInputs.read(Fixtures.repoRoot().resolve("titles/_fixtures/$TITLE")).getOrNull())
++        }
++    }
++}
+diff --git a/sim/src/test/kotlin/studio/sim/PracticeHearingTest.kt b/sim/src/test/kotlin/studio/sim/PracticeHearingTest.kt
+index 2f290db06..f74660383 100644
+--- a/sim/src/test/kotlin/studio/sim/PracticeHearingTest.kt
++++ b/sim/src/test/kotlin/studio/sim/PracticeHearingTest.kt
+@@ -2,47 +2,17 @@ package studio.sim
+ 
+ import org.junit.Rule
+ import org.junit.rules.TemporaryFolder
+-import studio.engine.world.Carry
+-import studio.engine.world.World
+-import studio.script.compiler.emit.Emitter
+-import studio.script.compiler.read.ManifestReader
+-import studio.testkit.Fixtures
+-import java.nio.file.Files
+ import java.nio.file.Path
+-import kotlin.io.path.copyTo
+-import kotlin.io.path.name
+ import kotlin.test.Test
+-import kotlin.test.assertEquals
+-import kotlin.test.assertTrue
+ 
+ /** The practice title of phase 70 on every road, as the script alone and with what the compiler can bind today. */
+ internal class PracticeHearingTest {
+     @get:Rule
+     val temp = TemporaryFolder()
+ 
+-    private fun everyRoad(inputs: CompiledInputs) {
+-        var starts = setOf(Carry())
+-        for (pack in inputs.episodes) {
+-            val routes = MiniRoutes(inputs.title, pack, World::standing)
+-            starts.forEach(routes::explore)
+-            assertEquals(setOf(Stop.ENDED), routes.stops)
+-            val report = routes.report()
+-            assertEquals(emptySet(), report.options.filterValues { it == NEVER }.keys, pack.header.name)
+-            assertTrue(report.full, "${pack.header.name}: lines nobody reads ${report.unreachable}, ${report.branches}")
+-            starts = routes.carries
+-        }
+-    }
+-
+     @Test
+-    fun theScriptAlonePlaysToItsEndAndMeetsEveryAnswer() =
+-        everyRoad(
+-            temp.compilePractice { it.name == "title.toml" || it.name == "cast.toml" || it.name.endsWith(".story") },
+-        )
++    fun theScriptAlonePlaysToItsEndAndMeetsEveryAnswer() = temp.compilePractice(files = Path::isScript).everyRoad()
+ 
+     @Test
+-    fun theBoundEpisodesMeetEveryAnswerToo() = everyRoad(temp.compilePractice { true })
+-
+-    private companion object {
+-        const val NEVER = 0
+-    }
++    fun theBoundEpisodesMeetEveryAnswerToo() = temp.compilePractice().everyRoad()
+ }
+diff --git a/sim/src/test/kotlin/studio/sim/PracticeStatementTest.kt b/sim/src/test/kotlin/studio/sim/PracticeStatementTest.kt
+new file mode 100644
+index 000000000..f76c79b42
+--- /dev/null
++++ b/sim/src/test/kotlin/studio/sim/PracticeStatementTest.kt
+@@ -0,0 +1,128 @@
++package studio.sim
++
++import org.junit.ClassRule
++import org.junit.rules.TemporaryFolder
++import studio.engine.vm.Emit
++import studio.engine.vm.Input
++import studio.engine.vm.Step
++import studio.engine.vm.Vm
++import studio.engine.world.Item
++import studio.engine.world.World
++import studio.script.compiler.check.Compositions
++import studio.script.model.ir.Body
++import studio.script.model.ir.ClauseTarget
++import studio.script.model.ir.EpisodePack
++import studio.script.model.story.Clauses
++import studio.script.model.story.QuoteTable
++import studio.script.model.story.Speeches
++import studio.script.model.story.Statement
++import studio.script.model.story.question
++import java.nio.file.Path
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
++
++/** The practice title of phase 71: a page he signs, two words, a speech, and his own sentence read out to him. */
++internal class PracticeStatementTest {
++    @Test
++    fun theScriptAlonePlaysToItsEndAndMeetsEveryAnswer() {
++        val plain = temp.compilePractice(name = TITLE, files = Path::isScript)
++        plain.everyRoad()
++        assertTrue(plain.episodes.all { Clauses.TABLE.of(it) == null }, "level 0 has no form")
++    }
++
++    @Test
++    fun theBoundEpisodesMeetEveryAnswerToo() = data.everyRoad()
++
++    @Test
++    fun everyEveningHasWhatItWasWrittenFor() {
++        val (first, second, third) = data.episodes
++        assertEquals(listOf(true, true), listOf(first.form().pen, first.form().rules.isNotEmpty()))
++        assertEquals(TWO_WORDS, second.form().words)
++        val speech = assertNotNull(Speeches.TABLE.of(second)).values.single()
++        val points =
++            speech.breaths.map { line ->
++                second.interactions[assertNotNull(second.question(line))].options.size
++            }
++        assertEquals(List(BREATHS) { POINTS.inc() }, points, "four points and a silence")
++        assertEquals(setOf("day", "empty"), assertNotNull(QuoteTable.TABLE.of(third)).values.map { it.says }.toSet())
++    }
++
++    /** Worked out by hand: seven places of two, two, one, one, one, two and one, and one line whose striking counts. `ClauseMovesTest` signs them all. */
++    @Test
++    fun thePagesOfTheStatementAreCounted() {
++        val pack = data.episodes.first()
++        val form = pack.form()
++        assertEquals(PLACES, form.places().size)
++        val pages = Compositions(form, pack.interactions[assertNotNull(pack.question(form.at))])
++        assertEquals(WRITTEN to SIGNABLE, pages.count.toInt() to pages.pages.size)
++        assertTrue(pages.count.toInt() < MOST)
++    }
++
++    /** Two are asked for. The third lies beside them, and it is his friend's. */
++    @Test
++    fun twoWordsAreEnoughAndTheThirdOneTellsOfJory() {
++        val pack = data.episodes[EVENING]
++        val form = pack.form()
++        val asked = pack.before(form)
++        val sent = { page: List<String> -> pack.sends(asked, form, page) }
++        assertEquals("Nobody else.", sent(listOf("nobody", "else")).bubbles().first())
++        val third = sent(listOf("nobody", "else", "slept"))
++        val heard = listOf("Nobody else slept.", "Slept?", "Who sleeps in a boathouse?")
++        assertEquals(heard, third.bubbles().take(heard.size), "after that Jory writes")
++        val pages = Compositions(form).pages
++        val told = pages.filter { page -> sent(page).world.flags.any { it.value == "SLEPT" } }
++        assertEquals(
++            pages.filter { "slept" in it },
++            told,
++            "whoever writes the word has told her, in two words or in five",
++        )
++    }
++
++    private fun EpisodePack.form(): Statement = assertNotNull(Clauses.TABLE.of(this)).values.single()
++
++    /** The evening as it stands when the page lies in front of him. What he was asked before gets the first answer. */
++    private fun EpisodePack.before(form: Statement): World {
++        var world = Vm.run(this, World.start(data.title, this)).world
++        while (world.pending.interaction != question(form.at)) {
++            val asked = assertNotNull(world.pending.interaction)
++            world = assertNotNull(Vm.apply(this, world, Input.Choose(asked, FIRST)).getOrNull()).world
++        }
++        return world
++    }
++
++    private fun EpisodePack.sends(
++        world: World,
++        form: Statement,
++        page: List<String>,
++    ): Step {
++        val input = Input.Submit(assertNotNull(question(form.at)), ClauseTarget(page))
++        return assertNotNull(Vm.apply(this, world, input).getOrNull(), "$page")
++    }
++
++    private fun Step.items() = emits.filterIsInstance<Emit.ItemAdded>().map { it.item }
++
++    private fun Step.action(): String = items().filterIsInstance<Item.PlayerAction>().single().label
++
++    private fun Step.bubbles(): List<String> =
++        items().filterIsInstance<Item.Bubble>().mapNotNull { (it.body as? Body.Text)?.text }
++
++    private companion object {
++        @ClassRule
++        @JvmField
++        val temp = TemporaryFolder()
++
++        const val TITLE = "p71"
++        const val FIRST = 0
++        const val EVENING = 1
++        const val TWO_WORDS = 2
++        const val BREATHS = 3
++        const val POINTS = 4
++        const val PLACES = 7
++        const val WRITTEN = 862
++        const val SIGNABLE = 576
++        const val MOST = 4_096
++        val data by lazy { temp.compilePractice(name = TITLE) }
++    }
++}
+diff --git a/sim/src/test/kotlin/studio/sim/PracticeTitle.kt b/sim/src/test/kotlin/studio/sim/PracticeTitle.kt
+index 42be6c1f6..f8ed58809 100644
+--- a/sim/src/test/kotlin/studio/sim/PracticeTitle.kt
++++ b/sim/src/test/kotlin/studio/sim/PracticeTitle.kt
+@@ -1,26 +1,33 @@
+ package studio.sim
+ 
+ import org.junit.rules.TemporaryFolder
++import studio.engine.world.Carry
+ import studio.engine.world.World
+ import studio.script.compiler.emit.Emitter
+ import studio.script.compiler.read.ManifestReader
+ import studio.testkit.Fixtures
+ import java.nio.file.Files
+ import java.nio.file.Path
+-import kotlin.io.path.copyTo
+ import kotlin.io.path.name
++import kotlin.io.path.readText
++import kotlin.io.path.writeText
+ import kotlin.test.assertEquals
+ import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
+ 
+-/** The practice title of phase 70, compiled like a writer's, from all of its files or from some. */
+-internal fun TemporaryFolder.compilePractice(files: (Path) -> Boolean = { true }): CompiledInputs {
+-    val title = Fixtures.repoRoot().resolve("titles/_fixtures/p70")
++/** A practice title, compiled like a writer's, from all of its files or from some, as [written] or changed. A warning is a fault here. */
++internal fun TemporaryFolder.compilePractice(
++    written: (String) -> String = { it },
++    name: String = "p70",
++    files: (Path) -> Boolean = { true },
++): CompiledInputs {
++    val title = Fixtures.repoRoot().resolve("titles/_fixtures/$name")
+     val source = newFolder().toPath()
+     Files.walk(title).use { paths ->
+         for (file in paths.filter { Files.isRegularFile(it) && files(it) }) {
+             val copy = source.resolve(title.relativize(file).toString())
+             Files.createDirectories(copy.parent)
+-            file.copyTo(copy)
++            copy.writeText(written(file.readText()))
+         }
+     }
+     val out = newFolder().toPath()
+@@ -30,6 +37,25 @@ internal fun TemporaryFolder.compilePractice(files: (Path) -> Boolean = { true }
+     return assertNotNull(CompiledInputs.read(out.resolve(title.name)).getOrNull())
+ }
+ 
++/** The files of a title that no binding has touched: level 0. */
++internal fun Path.isScript(): Boolean = name == "title.toml" || name == "cast.toml" || name.endsWith(".story")
++
++/** Every road through the season: each ends, each answer is given on one of them and each line is read. */
++internal fun CompiledInputs.everyRoad() {
++    var starts = setOf(Carry())
++    for (pack in episodes) {
++        val routes = MiniRoutes(title, pack, World::standing)
++        starts.forEach(routes::explore)
++        assertEquals(setOf(Stop.ENDED), routes.stops)
++        val report = routes.report()
++        assertEquals(emptySet(), report.options.filterValues { it == NEVER }.keys, pack.header.name)
++        assertTrue(report.full, "${pack.header.name}: lines nobody reads ${report.unreachable}, ${report.branches}")
++        starts = routes.carries
++    }
++}
++
++private const val NEVER = 0
++
+ /** Two roads that stand at the same place with the same things in hand go on alike, whatever was said before. */
+ internal fun World.standing(): Any =
+     with(pending) {
+diff --git a/titles/_fixtures/p71/cast.toml b/titles/_fixtures/p71/cast.toml
+new file mode 100644
+index 000000000..620e475e6
+--- /dev/null
++++ b/titles/_fixtures/p71/cast.toml
+@@ -0,0 +1,29 @@
++[[contacts]]
++id = "wren"
++name = "Wren"
++aliases = ["ME"]
++kind = "ME"
++[[contacts]]
++id = "jory"
++name = "Jory"
++[[contacts]]
++id = "tamm"
++name = "Mrs Tamm"
++[[contacts]]
++id = "harl"
++name = "Harl"
++
++[[threads]]
++id = "jory"
++written = "Jory"
++title = "Jory"
++kind = "CHAT"
++host = "chat"
++members = ["wren", "jory"]
++[[threads]]
++id = "tamm"
++written = "Mrs Tamm"
++title = "Mrs Tamm"
++kind = "CHAT"
++host = "chat"
++members = ["wren", "tamm"]
+diff --git a/titles/_fixtures/p71/seasons/s1/e1.bind.toml b/titles/_fixtures/p71/seasons/s1/e1.bind.toml
+new file mode 100644
+index 000000000..1d98bc6b1
+--- /dev/null
++++ b/titles/_fixtures/p71/seasons/s1/e1.bind.toml
+@@ -0,0 +1,38 @@
++# The front desk. Seven lines, a pen, and one sentence that a careful man would leave out.
++
++[statements.desk]
++at = "What do you write?"
++kind = "statement"
++pen = true
++paper = { id = "desk", title = "Statement", by = "wren", head = ["Taken at the front desk", "In the matter of one tin"], foot = ["Read over and found right"] }
++rules = [{ needs = "day", why = "A statement without a day is a letter. Which day was it?" }]
++clauses = [
++  { id = "monday", slot = "day", text = "On Monday I borrowed the key to the boathouse.", says = ["day"] },
++  { id = "tuesday", slot = "day", text = "On Tuesday I borrowed the key to the boathouse.", says = ["day"] },
++  { id = "coat", slot = "reason", text = "I had left my coat there." },
++  { id = "hinges", slot = "reason", text = "I wanted to oil the hinges." },
++  { id = "shelf", text = "The tin stood on its shelf.", says = ["tin"] },
++  { id = "knew", text = "I knew the tin was empty.", says = ["tin", "empty"] },
++  { id = "nobody", text = "Nobody else was there." },
++  { id = "nine", slot = "lock", text = "I locked up at nine." },
++  { id = "dark", slot = "lock", text = "I locked up when it got dark." },
++  { id = "sorry", text = "I am sorry for the trouble." },
++]
++
++# Harl wants the tin. What he thinks of the rest he says to your face.
++[[choice]]
++at = "What do you write?"
++route = "scene"
++resolve = "retry"
++[[choice.option]]
++at = "You slide it across"
++targets = ["clauses(bars(tin))"]
++[[choice.option]]
++at = "You sign under every line"
++targets = ["clauses(needs(knew))"]
++[[choice.option]]
++at = "You sign under the struck line"
++targets = ["clauses(needs(~knew))"]
++[[choice.option]]
++at = "You sign it as it is"
++targets = ["clauses()"]
+diff --git a/titles/_fixtures/p71/seasons/s1/e1.story b/titles/_fixtures/p71/seasons/s1/e1.story
+new file mode 100644
+index 000000000..b2f4a300c
+--- /dev/null
++++ b/titles/_fixtures/p71/seasons/s1/e1.story
+@@ -0,0 +1,35 @@
++= EP 1 | The Key | 11 May 2028 | A borrowed key, an empty tin, and a man who wants it in writing.
++@ Jory
++17:02 Jory: They found out about the tin.
++17:02 Jory: It was empty on Monday, when you looked in it for matches. You remember.
++17:03 Jory: Harl wants to see everybody who had the key this week. That is you.
++17:04 Jory: He doesn't know that I sleep there. You don't have to lie for me. Just don't start talking.
++? Reply
++- [ok] How long can you stay there? => Jory: "Until somebody says it out loud. The rent went up and I didn't."
++- [ok] Did you take it? => Jory: "There was nothing in it to take. You saw it before I did."
++* 17:40 · The front desk · Harl, a lamp, a very sharp pencil that he keeps for himself
++* Harl: "Three hundred and forty, in a tin, in a boathouse. Mrs Tamm counted it on Sunday and missed it on Wednesday. In between you had the key."
++* Harl: "Write it down. What you did, and on which day. I can't file a conversation."
++* He gives you a pen. Not the pencil. The pen.
++? What do you write?
++- [x] You slide it across the desk => Harl: "Very neat. There is no tin in it." · Harl: "Somebody is short of three hundred and forty, and you write to me about a key." · He slides it back.
++- [ok] You sign under every line => Harl: "You knew." He doesn't write anything down. You already have. {KNEW}
++- [ok] You sign under the struck line => Harl tilts the page to the lamp. · Harl: "I can still read that one, you know." {STRUCK}
++- [ok] You sign it as it is => Harl: "A key and a day. That goes into the folder."
++* Harl: "You'll hear from me. People always do."
++@ Jory
++18:31 Jory: And?
++% IF KNEW | It is in the file
++18:32 ME: I wrote that it was empty when I looked.
++18:34 Jory: Then they'll ask how you knew. And then they'll ask who told you where the matches are.
++% END
++% IF STRUCK | It is in the file, with a line through it
++18:32 ME: I wrote that it was empty. Then I crossed it out.
++18:34 Jory: In pen?
++18:35 Jory: Wren. In pen?
++% END
++% IF -KNEW-STRUCK | It is not in the file
++18:32 ME: I wrote what he can file.
++18:34 Jory: Good. Keep it that boring.
++% END
++! 21:10 · Mrs Tamm · The meeting is on Saturday. Everybody may speak. I have a kettle and a list.
+diff --git a/titles/_fixtures/p71/seasons/s1/e2.bind.toml b/titles/_fixtures/p71/seasons/s1/e2.bind.toml
+new file mode 100644
+index 000000000..4e38642fc
+--- /dev/null
++++ b/titles/_fixtures/p71/seasons/s1/e2.bind.toml
+@@ -0,0 +1,56 @@
++# Two words were asked for. The third one is lying there like all the others.
++
++[statements.short]
++at = "Reply"
++kind = "reply"
++words = 2
++clauses = [
++  { id = "nobody", text = "Nobody" },
++  { id = "else", text = "else" },
++  { id = "slept", text = "slept" },
++  { id = "there", text = "there" },
++  { id = "really", text = "really" },
++]
++
++[[choice]]
++at = "Reply"
++resolve = "retry"
++[[choice.option]]
++at = "Nobody else slept"
++targets = ["clauses(nobody, else, slept, there)", "clauses(needs(slept))"]
++[[choice.option]]
++at = "Nobody else."
++targets = ["clauses(nobody, else)", "clauses(needs(nobody))"]
++[[choice.option]]
++at = "There, really"
++targets = ["clauses(there, really)", "clauses()"]
++
++# Four points, three breaths. The kettle is the clock.
++[speeches.kettle]
++name = "For Jory"
++breaths = ["You have the floor.", "What else?", "And to finish?"]
++paper = { id = "kettle", title = "What I said for Jory", by = "wren", head = ["The clubhouse, point four"] }
++
++[[choice]]
++at = "You have the floor."
++route = "scene"
++deadline = 12
++[[choice.option]]
++at = "Say nothing"
++onTimeout = true
++
++[[choice]]
++at = "What else?"
++route = "scene"
++deadline = 10
++[[choice.option]]
++at = "Say nothing"
++onTimeout = true
++
++[[choice]]
++at = "And to finish?"
++route = "scene"
++deadline = 8
++[[choice.option]]
++at = "Say nothing"
++onTimeout = true
+diff --git a/titles/_fixtures/p71/seasons/s1/e2.story b/titles/_fixtures/p71/seasons/s1/e2.story
+new file mode 100644
+index 000000000..e9f84fc55
+--- /dev/null
++++ b/titles/_fixtures/p71/seasons/s1/e2.story
+@@ -0,0 +1,47 @@
++= EP 2 | Two Words | 13 May 2028 | Mrs Tamm wants two words. The room gives you three breaths.
++@ Mrs Tamm
++16:20 Mrs Tamm: I am putting out the chairs. Did anybody else use the boathouse this week?
++16:20 Mrs Tamm: Two words will do. I have forty chairs.
++? Reply
++- [ok] Nobody else slept there. => Mrs Tamm: "Slept?" · Mrs Tamm: "Who sleeps in a boathouse?" {SLEPT}
++- [ok] Nobody else. => Mrs Tamm: "Good. Short. I like that in people."
++- [x] There, really. => Mrs Tamm: "That is not a sentence, that is a crossword. Did anybody else use it?"
++@ Jory
++17:15 Jory: She wants me out tonight. By a show of hands.
++17:16 Jory: You could say something. You're good at that. When you do it.
++* 19:00 · The clubhouse · Mrs Tamm, Jory, Harl by the door, forty chairs and nineteen people
++* Mrs Tamm: "Point four. The tin is gone, and Jory was seen at the boathouse in his socks. I move that he goes too."
++% IF SLEPT | She has it in writing
++* Mrs Tamm: "And I have it in writing that somebody sleeps there." She holds up her phone. It is your message.
++* Jory doesn't look at you. He looks at your phone.
++% END
++* Mrs Tamm: "Wren wants to speak for him. Wren may speak until the kettle boils."
++? You have the floor.
++- [ok] He mended the roof => Wren: "He mended the roof in March. Four nights, in the rain, for soup." · Somebody says: true.
++- [ok] I had the key => Wren: "I had the key. If you want somebody to throw out, I'm standing." · Harl looks up.
++- [ok] Nobody saw him take it => Wren: "Nobody saw him take anything." · Mrs Tamm: "Nobody saw anything. That is why we have a meeting."
++- [ok] Who counted the tin? => Wren: "Who counted it, on Sunday? Was anybody with her?" · Mrs Tamm turns a page that is empty. {COUNTED}
++- [ok] Say nothing => You look at the kettle. So does everybody else. {QUIET}
++* The kettle begins to hum.
++? What else?
++- [ok] He mended the roof => Wren: "Who mended the roof? You all sat under it tonight." · A few people look up, as if to check.
++- [ok] I had the key => Wren: "I had the key that week. He didn't." · Jory shakes his head, very slightly.
++- [ok] Nobody saw him take it => Wren: "Did anybody see him with it?" · Nobody did. Nobody likes to say so.
++- [ok] Who counted the tin? => Wren: "Who counted the tin?" · Mrs Tamm: "I did." It is quiet for a little too long. {COUNTED}
++- [ok] Say nothing => It is so quiet that you can hear Jory breathe. {QUIET}
++* The kettle is not humming any more. It is singing.
++? And to finish?
++- [ok] He mended the roof => Wren: "And it doesn't leak. That's all." · Somebody at the back claps once and stops.
++- [ok] I had the key => Wren: "So ask me. I had the key." · Harl: "I have asked you."
++- [ok] Nobody saw him take it => Wren: "Not one of you saw him take it." · Nineteen people study their shoes.
++- [ok] Who counted the tin? => Wren: "One question. Who counted it?" · Mrs Tamm pours the tea. She pours it next to the cup. {COUNTED}
++- [ok] Say nothing => You sit down. The kettle has the last word. {QUIET}
++* Mrs Tamm: "Tea. Then we vote."
++* Harl: "You don't vote yet." He has not taken his coat off all evening. "I have a page to read to somebody first."
++% IF QUIET | What the silence did
++* Jory, on the stairs: "There was a moment when nobody said anything. I thought you were going to tell them."
++% END
++% IF -QUIET | What the words did
++* Jory, on the stairs: "I didn't know you had that many words."
++% END
++! 22:05 · Harl · Tuesday at ten. You need not bring anything. I have it in writing.
+diff --git a/titles/_fixtures/p71/seasons/s1/e3.bind.toml b/titles/_fixtures/p71/seasons/s1/e3.bind.toml
+new file mode 100644
+index 000000000..0f430650e
+--- /dev/null
++++ b/titles/_fixtures/p71/seasons/s1/e3.bind.toml
+@@ -0,0 +1,20 @@
++# His own words, letter by letter, under the lines in which Harl reads them.
++
++[quotes.hand]
++at = 'event("Harl: "This is your hand")'
++paper = "desk"
++says = "day"
++
++[quotes.stands]
++at = 'event("Harl: "And this one. I have read")'
++paper = "desk"
++says = "empty"
++
++[quotes.struck]
++at = 'event("Harl: "And this one, which I was")'
++paper = "desk"
++says = "empty"
++
++[[choice]]
++at = "What do you tell him?"
++route = "scene"
+diff --git a/titles/_fixtures/p71/seasons/s1/e3.story b/titles/_fixtures/p71/seasons/s1/e3.story
+new file mode 100644
+index 000000000..0b8cd0609
+--- /dev/null
++++ b/titles/_fixtures/p71/seasons/s1/e3.story
+@@ -0,0 +1,45 @@
++= EP 3 | The Reading | 16 May 2028 | A man reads slowly. The words are yours.
++* 10:00 · The front desk · Harl, the lamp, a second chair, Mrs Tamm on it
++* Harl: "I read slowly. It isn't for effect."
++* Harl: "This is your hand."
++% IF KNEW | The line that stands
++* Harl: "And this one. I have read it every evening since."
++* Harl: "If it was empty when you had the key, it was only missed on Wednesday. You knew that on Thursday. On Saturday you had the floor three times, and you didn't say it."
++% END
++% IF STRUCK | The line that he struck
++* Harl: "And this one, which I was not supposed to read."
++* Harl: "You had a true sentence, and you put a line through it. Who was that for?"
++% END
++% IF -KNEW-STRUCK | The line that is not there
++* Harl: "That is all of it. It's a very tidy page. I have a drawer for those."
++% END
++? What do you tell him?
++- [ok] It was empty. I was looking for matches => Harl: "Matches." He writes that down himself. "Nobody makes up matches." {TOLD}
++- [ok] It says what it says => Harl: "It does. That's the trouble with ink."
++- [ok] Say nothing => The lamp hums. Mrs Tamm opens her handbag and closes it again.
++% IF TOLD | She heard it
++* Mrs Tamm takes a receipt out of her handbag and puts it on the desk, face down.
++* Mrs Tamm: "The wreath for old Peer. Three hundred and forty. I took it out of the tin, and nobody asked, so I didn't say."
++* Harl: "Somebody asked on Wednesday." · Mrs Tamm: "I was the one who asked."
++% END
++% IF COUNTED-TOLD | She has been thinking about Saturday
++* Mrs Tamm: "You asked who counted it. On Saturday, before everybody." · She has not slept much since then. She doesn't say more than that.
++% END
++% IF -COUNTED-TOLD | Nobody says anything
++* Mrs Tamm: "Then we vote." She says it to the lamp.
++% END
++@ Jory
++11:20 Jory: And?
++% IF TOLD | He can stay
++11:21 ME: She paid for a wreath. It was never stolen.
++11:23 Jory: So they thought I took it, and it was flowers.
++11:24 Jory: Come by later. I found the matches.
++% END
++% IF -TOLD | He packs
++11:21 ME: It goes on.
++11:23 Jory: I've packed. It didn't take long.
++% END
++% IF SLEPT | He has read it
++11:26 Jory: I read what you wrote to Mrs Tamm. You could have left out "slept".
++% END
++! 11:40 · Mrs Tamm · On Sunday we count the tin again. I would like somebody to stand next to me.
+diff --git a/titles/_fixtures/p71/title.toml b/titles/_fixtures/p71/title.toml
+new file mode 100644
+index 000000000..c15d0be87
+--- /dev/null
++++ b/titles/_fixtures/p71/title.toml
+@@ -0,0 +1,37 @@
++id = "p71"
++name = "The Tidy Page"
++version = 1
++engineApi = 1
++locale = "en"
++blurb = "A borrowed key, an empty tin, and one sentence that would have been better left out."
++
++[[seasons]]
++id = "s1"
++name = "The Boathouse"
++episodes = [
++  { id = "e1", number = 1, file = "e1.story", name = "The Key" },
++  { id = "e2", number = 2, file = "e2.story", name = "Two Words" },
++  { id = "e3", number = 3, file = "e3.story", name = "The Reading" },
++]
++
++[vocab]
++me = "ME"
++tools = {}
++replyPrompts = ["Reply"]
++appNames = []
++
++[[apps]]
++id = "chat"
++kind = "chat"
++label = "Chats"
++[[apps]]
++id = "files"
++kind = "files"
++label = "Files"
++
++[[eventPatterns]]
++kind = "scene.open"
++pattern = '^\d{2}:\d{2} · (?:The front desk|The clubhouse) · .+$'
++
++[phone]
++owner = "Wren"
+diff --git a/docs/book3/phase-71.md b/docs/book3/phase-71.md
+--- a/docs/book3/phase-71.md	2026-12-30 12:52:37.034684466 +0000
++++ b/docs/book3/phase-71.md	2026-12-30 12:52:37.034743229 +0000
+@@ -270,15 +270,20 @@
+ 
+ ## P71.13 [U] titles: The key, the two words, the reading
+ 
+-Files: `titles/_fixtures/p71/{title,cast}.toml`, `titles/_fixtures/p71/seasons/s1/e{1,2,3}.story`, `.bind.toml`
++Files: `titles/_fixtures/p71/{title,cast}.toml`, `titles/_fixtures/p71/seasons/s1/e{1,2,3}.story`, `.bind.toml`, `sim/src/test/kotlin/studio/sim/PracticeStatementTest.kt`
+ 
+ Our own practice title in three short episodes. Episode 1: a statement at a desk about a borrowed key, seven places, a rule of the paper, one refusal by the
+ officer, one sentence that is worth striking. Episode 2: an answer in two words where the third gives a friend away, and a speech of four points in
+ three breaths with a silence in it. Episode 3: his sentence is read out to him, and what he struck, if he did.
+ 
++Decided while building: the third word names nobody. She asks for two, "Nobody else", and the word beside them is "slept": now she knows that somebody lives there.
++Whoever strikes the line and writes it again has it standing, so that answer comes before the one for a struck line. The points of the speech stand on
++the card in his short words and are heard in others in every breath. What others say of his page has to be true of every page he can write, so nobody names a
++sentence that he may have left out: neither a coat nor a tin, nor "you wrote: nobody else slept there".
++
+ Done when:
+-- [SIM] all three compile without a warning and play at level 0
+-- [SIM] every option is reached; the count of pages of the statement is printed and under 4,096
++- [SIM] `sim/src/test/kotlin/studio/sim/PracticeStatementTest.kt`: all three compile without a warning and play at level 0
++- [SIM] `sim/src/test/kotlin/studio/sim/PracticeStatementTest.kt`: every option is reached; the count of pages of the statement is printed and under 4,096
+ 
+ ## P71.14 [U] :sim: The robot writes every page
+ 
+@@ -289,9 +294,13 @@
+ The robot takes the compiler's pages as moves, one for each different answer on its roads, and all of them once at the question itself. It also writes pages
+ the paper must refuse and expects the refusal.
+ 
++Decided while building: on his roads he hands in the longest page of each answer, for the shortest is the writer's example and stands in the list of answers. A
++refused page never reaches the machine, for the reader keeps it back: so the test writes all of them with the pen, in a real session, and nothing is sent. The
++report counts by the answers and has the numbers of options and no words, like the rest of it.
++
+ Done when:
+-- [SIM] the three exits of the statement, both replies and all orders of the speech (4 x 3 x 2 and the silences) end without a fault; the road report has
+-  the number of pages written, refused and answered
++- [SIM] `sim/src/test/kotlin/studio/sim/ClauseMovesTest.kt`: the exits of the statement, the replies and all orders of the speech (4 x 3 x 2 and the silences)
++  end without a fault; the road report has the number of pages written, refused and answered
+ 
+ ## P71.15 [U] :surfaces: The page
+ 

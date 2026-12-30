@@ -85,7 +85,7 @@ internal fun PaperDesk.tornSurface(
                 pair(table, drawn(held) to loose, hand, image) { submit(Target.File(loose.sheet.file)) }
             }
         }
-        paperTray(pieces, chosen, { chosen = it }) { paper, scale ->
+        paperTray(pieces, chosen, { if (!hand.holds) chosen = it }) { paper, scale ->
             val piece = TornPiece(checkNotNull(paper.sheet.torn), paper.sheet.size)
             val id = paper.sheet.file.value
             val taken =
@@ -117,13 +117,8 @@ private fun ColumnScope.pair(
     val time = if (Studio.reduceMotion) NOW else SETTLE_MS
 
     fun hands(move: suspend TornTable.() -> Unit) {
-        val open = !table.closed
-        table.moves(
-            scope.launch {
-                table.move()
-                if (open && table.closed) haptics?.invoke(tick)
-            },
-        )
+        if (hand.holds) return
+        table.moves(scope.launch { if (table.closes(move)) haptics?.invoke(tick) })
     }
     LaunchedEffect(hand) { hand.aside.go(time) }
     val level = table.held.level
@@ -149,7 +144,7 @@ private fun ColumnScope.pair(
                     val place = TornPlace(loose.sheet.file.value, table, it.positionInRoot(), it.size.toSize(), ::letGo)
                     hand.lies(place)
                 }.tornPose(table, px, hand)
-                .tornHands(table, px) { reach -> hands { release(reach, time) } }
+                .tornHands(table, px, hand) { reach -> hands { release(reach, time) } }
                 .semantics { stateDescription = state },
         )
     }

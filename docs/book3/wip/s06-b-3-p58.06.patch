@@ -1,10 +1,10 @@
-# Base: a02244f4baf5e5ed0337e029e1d1ec56ea2d3d38 (book3/s06). New work R P58.06, when and how a picture was edited; on top of patch 1. NEVER COMPILED, no test ran; script/model/api/model.api (p.sh :script:model:apiDump) and the pictures of PictureSheetShotsTest are missing.
+# Base e101fbf98 (book3/s06). New work R P58.06, when and how a picture was edited. Compiled: :script:model, :script:compiler; ran: 509 tests, 1 red (TableWordsTest wanted @Words before editedHow; the line is in since, not run again). NEVER compiled: :ui:phone. Next: p.sh :script:model:apiCheck :script:compiler:test --tests '*TableWords*' --tests '*Photo*', then shards.py :ui:phone PictureSheet, record and look at the pictures 'edited*'.
 
 diff --git a/docs/bindings/photos.md b/docs/bindings/photos.md
-index b48c5f45..21650445 100644
+index f4586f198..9e9ee72d6 100644
 --- a/docs/bindings/photos.md
 +++ b/docs/bindings/photos.md
-@@ -15,7 +15,9 @@ phone = "found"
+@@ -24,7 +24,9 @@ phone = "found"
  album = "trips"
  made = "9 May 2031, 10.00"
  place = "North Gate"
@@ -15,7 +15,7 @@ index b48c5f45..21650445 100644
  ```
  
  | Block | Key | What it means |
-@@ -31,10 +33,12 @@ edited = false
+@@ -40,10 +42,12 @@ edited = false
  | `photo` | `device` | What took it, by the file. |
  | `photo` | `place` | Where it was taken, by the file. |
  | `photo` | `edited` | `true` or `false`, by the file. |
@@ -31,7 +31,7 @@ index b48c5f45..21650445 100644
 +Whatever the file does not say (`made`, `device`, `place`, `edited`) the player reads as "not recorded", and that is a clue too. An edited
 +picture says the same of its time and its change. All of these belong to the file, not to the row: two rows of one asset must agree. A copy that lost its facts on the way is another file with its own asset.
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/story/PhotoBinding.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/story/PhotoBinding.kt
-index 23bb9a5d..e1efc65b 100644
+index 23bb9a5d7..e1efc65bf 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/story/PhotoBinding.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/story/PhotoBinding.kt
 @@ -101,9 +101,12 @@ internal object PhotoCheck : SeasonCheck {
@@ -60,7 +60,7 @@ index 23bb9a5d..e1efc65b 100644
                      "made says ${shutter.clock}, but [[art]] for ${sent.line} says taken = $taken, say it once"
                  }
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/bind/story/PhotoBindingTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/bind/story/PhotoBindingTest.kt
-index 9cd1765a..ccbe69cb 100644
+index 9cd1765aa..ccbe69cb7 100644
 --- a/script/compiler/src/test/kotlin/studio/script/compiler/bind/story/PhotoBindingTest.kt
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/bind/story/PhotoBindingTest.kt
 @@ -183,6 +183,10 @@ class PhotoBindingTest {
@@ -74,16 +74,83 @@ index 9cd1765a..ccbe69cb 100644
      }
  }
  
+diff --git a/script/model/api/model.api b/script/model/api/model.api
+index 2fb020bd1..6e97790d7 100644
+--- a/script/model/api/model.api
++++ b/script/model/api/model.api
+@@ -8979,11 +8979,13 @@ public final class studio/script/model/story/PhonesTable$Companion {
+ 
+ public final class studio/script/model/story/Photo {
+ 	public static final field Companion Lstudio/script/model/story/Photo$Companion;
+-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/story/Photo$Kind;Ljava/lang/String;Lstudio/script/model/story/StoryLine;Lstudio/kernel/StoryInstant;Lstudio/kernel/StoryInstant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/story/Photo$Kind;Ljava/lang/String;Lstudio/script/model/story/StoryLine;Lstudio/kernel/StoryInstant;Lstudio/kernel/StoryInstant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
++	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/story/Photo$Kind;Ljava/lang/String;Lstudio/script/model/story/StoryLine;Lstudio/kernel/StoryInstant;Lstudio/kernel/StoryInstant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Lstudio/kernel/StoryInstant;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
++	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/story/Photo$Kind;Ljava/lang/String;Lstudio/script/model/story/StoryLine;Lstudio/kernel/StoryInstant;Lstudio/kernel/StoryInstant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Lstudio/kernel/StoryInstant;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+ 	public final fun component1-otUj3t8 ()Ljava/lang/String;
+ 	public final fun component10 ()Ljava/lang/String;
+ 	public final fun component11 ()Ljava/lang/Boolean;
++	public final fun component12-zJeHqNA ()Lstudio/kernel/StoryInstant;
++	public final fun component13 ()Ljava/lang/String;
+ 	public final fun component2-_BVdA7A ()Ljava/lang/String;
+ 	public final fun component3 ()Ljava/lang/String;
+ 	public final fun component4 ()Lstudio/script/model/story/Photo$Kind;
+@@ -8992,8 +8994,8 @@ public final class studio/script/model/story/Photo {
+ 	public final fun component7-zJeHqNA ()Lstudio/kernel/StoryInstant;
+ 	public final fun component8-zJeHqNA ()Lstudio/kernel/StoryInstant;
+ 	public final fun component9 ()Ljava/lang/String;
+-	public final fun copy-WsvU4z4 (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/story/Photo$Kind;Ljava/lang/String;Lstudio/script/model/story/StoryLine;Lstudio/kernel/StoryInstant;Lstudio/kernel/StoryInstant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)Lstudio/script/model/story/Photo;
+-	public static synthetic fun copy-WsvU4z4$default (Lstudio/script/model/story/Photo;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/story/Photo$Kind;Ljava/lang/String;Lstudio/script/model/story/StoryLine;Lstudio/kernel/StoryInstant;Lstudio/kernel/StoryInstant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILjava/lang/Object;)Lstudio/script/model/story/Photo;
++	public final fun copy-7D4zTSo (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/story/Photo$Kind;Ljava/lang/String;Lstudio/script/model/story/StoryLine;Lstudio/kernel/StoryInstant;Lstudio/kernel/StoryInstant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Lstudio/kernel/StoryInstant;Ljava/lang/String;)Lstudio/script/model/story/Photo;
++	public static synthetic fun copy-7D4zTSo$default (Lstudio/script/model/story/Photo;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lstudio/script/model/story/Photo$Kind;Ljava/lang/String;Lstudio/script/model/story/StoryLine;Lstudio/kernel/StoryInstant;Lstudio/kernel/StoryInstant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Lstudio/kernel/StoryInstant;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/story/Photo;
+ 	public fun equals (Ljava/lang/Object;)Z
+ 	public final fun getAfter ()Ljava/lang/Integer;
+ 	public final fun getAlbum ()Ljava/lang/String;
+@@ -9003,6 +9005,8 @@ public final class studio/script/model/story/Photo {
+ 	public final fun getDeleted-zJeHqNA ()Lstudio/kernel/StoryInstant;
+ 	public final fun getDevice ()Ljava/lang/String;
+ 	public final fun getEdited ()Ljava/lang/Boolean;
++	public final fun getEditedAt-zJeHqNA ()Lstudio/kernel/StoryInstant;
++	public final fun getEditedHow ()Ljava/lang/String;
+ 	public final fun getKind ()Lstudio/script/model/story/Photo$Kind;
+ 	public final fun getMade-zJeHqNA ()Lstudio/kernel/StoryInstant;
+ 	public final fun getPhone-_BVdA7A ()Ljava/lang/String;
+@@ -9138,18 +9142,22 @@ public final class studio/script/model/story/PhotoTable$Shelf$Gone : studio/scri
+ public final class studio/script/model/story/PictureFacts {
+ 	public static final field Companion Lstudio/script/model/story/PictureFacts$Companion;
+ 	public fun <init> ()V
+-	public synthetic fun <init> (Lstudio/kernel/StoryInstant;Lstudio/kernel/StoryInstant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+-	public synthetic fun <init> (Lstudio/kernel/StoryInstant;Lstudio/kernel/StoryInstant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
++	public synthetic fun <init> (Lstudio/kernel/StoryInstant;Lstudio/kernel/StoryInstant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Lstudio/kernel/StoryInstant;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
++	public synthetic fun <init> (Lstudio/kernel/StoryInstant;Lstudio/kernel/StoryInstant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Lstudio/kernel/StoryInstant;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+ 	public final fun component1-zJeHqNA ()Lstudio/kernel/StoryInstant;
+ 	public final fun component2-zJeHqNA ()Lstudio/kernel/StoryInstant;
+ 	public final fun component3 ()Ljava/lang/String;
+ 	public final fun component4 ()Ljava/lang/String;
+ 	public final fun component5 ()Ljava/lang/Boolean;
+-	public final fun copy-EU6W2z0 (Lstudio/kernel/StoryInstant;Lstudio/kernel/StoryInstant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;)Lstudio/script/model/story/PictureFacts;
+-	public static synthetic fun copy-EU6W2z0$default (Lstudio/script/model/story/PictureFacts;Lstudio/kernel/StoryInstant;Lstudio/kernel/StoryInstant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ILjava/lang/Object;)Lstudio/script/model/story/PictureFacts;
++	public final fun component6-zJeHqNA ()Lstudio/kernel/StoryInstant;
++	public final fun component7 ()Ljava/lang/String;
++	public final fun copy-YjgDXxg (Lstudio/kernel/StoryInstant;Lstudio/kernel/StoryInstant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Lstudio/kernel/StoryInstant;Ljava/lang/String;)Lstudio/script/model/story/PictureFacts;
++	public static synthetic fun copy-YjgDXxg$default (Lstudio/script/model/story/PictureFacts;Lstudio/kernel/StoryInstant;Lstudio/kernel/StoryInstant;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Lstudio/kernel/StoryInstant;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/story/PictureFacts;
+ 	public fun equals (Ljava/lang/Object;)Z
+ 	public final fun getDevice ()Ljava/lang/String;
+ 	public final fun getEdited ()Ljava/lang/Boolean;
++	public final fun getEditedAt-zJeHqNA ()Lstudio/kernel/StoryInstant;
++	public final fun getEditedHow ()Ljava/lang/String;
+ 	public final fun getMade-zJeHqNA ()Lstudio/kernel/StoryInstant;
+ 	public final fun getPlace ()Ljava/lang/String;
+ 	public final fun getSent-zJeHqNA ()Lstudio/kernel/StoryInstant;
 diff --git a/script/model/src/main/kotlin/studio/script/model/story/PhotoTable.kt b/script/model/src/main/kotlin/studio/script/model/story/PhotoTable.kt
-index 60708256..87da1bbd 100644
+index f88438e1f..a079bcb3e 100644
 --- a/script/model/src/main/kotlin/studio/script/model/story/PhotoTable.kt
 +++ b/script/model/src/main/kotlin/studio/script/model/story/PhotoTable.kt
 @@ -46,12 +46,16 @@ public data class Photo(
-     @EncodeDefault(NEVER) val device: String? = null,
-     @EncodeDefault(NEVER) val place: String? = null,
+     @Words @EncodeDefault(NEVER) val device: String? = null,
+     @Words @EncodeDefault(NEVER) val place: String? = null,
      @EncodeDefault(NEVER) val edited: Boolean? = null,
 +    @EncodeDefault(NEVER) val editedAt: StoryInstant? = null,
-+    @EncodeDefault(NEVER) val editedHow: String? = null,
++    @Words @EncodeDefault(NEVER) val editedHow: String? = null,
  ) {
      public val after: Int? get() = at?.pc
  
@@ -122,7 +189,7 @@ index 60708256..87da1bbd 100644
  
      private fun Photo.burstFault(frames: List<Photo>?): String? =
 diff --git a/script/model/src/main/kotlin/studio/script/model/story/PictureFacts.kt b/script/model/src/main/kotlin/studio/script/model/story/PictureFacts.kt
-index d92441df..e1955a3b 100644
+index d92441dfd..e1955a3be 100644
 --- a/script/model/src/main/kotlin/studio/script/model/story/PictureFacts.kt
 +++ b/script/model/src/main/kotlin/studio/script/model/story/PictureFacts.kt
 @@ -19,6 +19,7 @@ import studio.script.model.ir.PictureDetails
@@ -154,10 +221,10 @@ index d92441df..e1955a3b 100644
      private fun String.isLine(): Boolean = isNotBlank() && none(Char::isISOControl)
  
 diff --git a/script/model/src/main/kotlin/studio/script/model/words/P58Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P58Words.kt
-index 2b2b9eac..7663411c 100644
+index 39c47ee02..0347d6e4b 100644
 --- a/script/model/src/main/kotlin/studio/script/model/words/P58Words.kt
 +++ b/script/model/src/main/kotlin/studio/script/model/words/P58Words.kt
-@@ -50,6 +50,8 @@ public object P58Words {
+@@ -51,6 +51,8 @@ public object P58Words {
      public const val DEVICE: String = "photos.device"
      public const val PLACE: String = "photos.place"
      public const val EDITED: String = "photos.edited"
@@ -166,7 +233,7 @@ index 2b2b9eac..7663411c 100644
      public const val YES: String = "photos.yes"
      public const val NO: String = "photos.no"
      public const val UNKNOWN: String = "photos.unknown"
-@@ -136,6 +138,8 @@ public object P58Words {
+@@ -138,6 +140,8 @@ public object P58Words {
              DEVICE to Line("Device", "डिवाइस", "Device"),
              PLACE to Line("Jagah", "जगह", "Place"),
              EDITED to Line("Edit hui", "एडिट हुई", "Edited"),
@@ -176,7 +243,7 @@ index 2b2b9eac..7663411c 100644
              NO to Line("Nahi", "नहीं", "No"),
              UNKNOWN to Line("Record nahi hai", "दर्ज नहीं है", "Not recorded"),
 diff --git a/script/model/src/test/kotlin/studio/script/model/story/PhotoTableTest.kt b/script/model/src/test/kotlin/studio/script/model/story/PhotoTableTest.kt
-index 4bba0c8d..4296212d 100644
+index 4bba0c8d5..4296212d9 100644
 --- a/script/model/src/test/kotlin/studio/script/model/story/PhotoTableTest.kt
 +++ b/script/model/src/test/kotlin/studio/script/model/story/PhotoTableTest.kt
 @@ -117,6 +117,23 @@ class PhotoTableTest {
@@ -216,7 +283,7 @@ index 4bba0c8d..4296212d 100644
          val other = "gate says something else in another row, a copy that lost or changed its facts needs its own file"
          assertEquals(other, fault(copy.copy(edited = null)))
 diff --git a/script/model/src/test/kotlin/studio/script/model/story/PictureFactsTest.kt b/script/model/src/test/kotlin/studio/script/model/story/PictureFactsTest.kt
-index 78622590..ff7eb822 100644
+index 786225907..ff7eb8228 100644
 --- a/script/model/src/test/kotlin/studio/script/model/story/PictureFactsTest.kt
 +++ b/script/model/src/test/kotlin/studio/script/model/story/PictureFactsTest.kt
 @@ -25,6 +25,19 @@ class PictureFactsTest {
@@ -240,7 +307,7 @@ index 78622590..ff7eb822 100644
      fun `untouched is a fact and silence is not`() {
          assertTrue(PictureFacts(edited = false).records(PictureFacts.Field.EDITED))
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/media/PictureSheet.kt b/ui/phone/src/main/kotlin/studio/ui/phone/media/PictureSheet.kt
-index a8898edc..6fb06a4b 100644
+index a8898edc0..6fb06a4bb 100644
 --- a/ui/phone/src/main/kotlin/studio/ui/phone/media/PictureSheet.kt
 +++ b/ui/phone/src/main/kotlin/studio/ui/phone/media/PictureSheet.kt
 @@ -90,7 +90,12 @@ private fun rememberChoice(
@@ -258,7 +325,7 @@ index a8898edc..6fb06a4b 100644
      return {
          choose()
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/media/PictureSheetState.kt b/ui/phone/src/main/kotlin/studio/ui/phone/media/PictureSheetState.kt
-index dbaa685b..9b60da2b 100644
+index dbaa685b7..9b60da2b9 100644
 --- a/ui/phone/src/main/kotlin/studio/ui/phone/media/PictureSheetState.kt
 +++ b/ui/phone/src/main/kotlin/studio/ui/phone/media/PictureSheetState.kt
 @@ -40,7 +40,7 @@ public fun pictureSheetState(
@@ -298,7 +365,7 @@ index dbaa685b..9b60da2b 100644
  /** What a press on a line can do now. The owner of the picture turns a field into the answer of the story. */
  public class SheetAnswers(
 diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/PictureSheetShotsTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/PictureSheetShotsTest.kt
-index 4560ae56..87484fe9 100644
+index 4560ae56d..87484fe95 100644
 --- a/ui/phone/src/test/kotlin/studio/ui/phone/PictureSheetShotsTest.kt
 +++ b/ui/phone/src/test/kotlin/studio/ui/phone/PictureSheetShotsTest.kt
 @@ -26,9 +26,19 @@ class PictureSheetShotsTest {
@@ -322,7 +389,7 @@ index 4560ae56..87484fe9 100644
          }
      }
 diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/PictureSheetStateTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/PictureSheetStateTest.kt
-index 55f8b187..e22cad84 100644
+index 55f8b1875..e22cad84b 100644
 --- a/ui/phone/src/test/kotlin/studio/ui/phone/PictureSheetStateTest.kt
 +++ b/ui/phone/src/test/kotlin/studio/ui/phone/PictureSheetStateTest.kt
 @@ -65,6 +65,18 @@ class PictureSheetStateTest {
@@ -345,7 +412,7 @@ index 55f8b187..e22cad84 100644
      fun `the digits of made and sent stand in the same columns`() {
          val (made, sent) = sheet(full).lines.map { it.value }
 diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/PictureSheetTapTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/PictureSheetTapTest.kt
-index d5017ec5..c28f5225 100644
+index d5017ec52..c28f52255 100644
 --- a/ui/phone/src/test/kotlin/studio/ui/phone/PictureSheetTapTest.kt
 +++ b/ui/phone/src/test/kotlin/studio/ui/phone/PictureSheetTapTest.kt
 @@ -8,6 +8,7 @@ import studio.script.model.story.PictureFacts.Field

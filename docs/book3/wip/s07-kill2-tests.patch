@@ -1,0 +1,776 @@
+# base e068d61f3 · for S15 · kill-2 broken by S07: 15 engine tests ran (p.sh :engine:test), 5 red on purpose (BrokenTableTest), 10 green (TableRoadsTest). Layout changed after the run; detekt not clean. What each shows: hand/s07.md.
+diff --git a/engine/src/test/kotlin/studio/engine/query/BrokenTableTest.kt b/engine/src/test/kotlin/studio/engine/query/BrokenTableTest.kt
+new file mode 100644
+index 000000000..1b5a866b2
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/query/BrokenTableTest.kt
+@@ -0,0 +1,240 @@
++package studio.engine.query
++
++import kotlinx.coroutines.delay
++import kotlinx.serialization.json.JsonArray
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.JsonPrimitive
++import studio.engine.SamplePacks
++import studio.engine.edit.ann
++import studio.engine.edit.dusk
++import studio.engine.edit.edited
++import studio.engine.edit.episode
++import studio.engine.edit.line
++import studio.engine.edit.open
++import studio.engine.edit.title
++import studio.engine.edit.well
++import studio.engine.query.CaseFixture.Companion.BILL
++import studio.engine.query.CaseFixture.Companion.KEY
++import studio.engine.query.CaseFixture.Companion.LINE
++import studio.engine.query.CaseFixture.Companion.PHOTO
++import studio.engine.query.CaseFixture.Companion.RECEIPT
++import studio.engine.query.CaseFixture.Companion.leg
++import studio.engine.query.CaseFixture.Companion.option
++import studio.engine.sample
++import studio.engine.session.Intent
++import studio.engine.session.PackSource
++import studio.engine.session.SessionStatus
++import studio.engine.vm.Input
++import studio.engine.world.EpisodeKey
++import studio.kernel.AppId
++import studio.kernel.AssetId
++import studio.kernel.ContactId
++import studio.kernel.Outcome
++import studio.kernel.StoryInstant
++import studio.kernel.ThreadId
++import studio.script.model.Cast
++import studio.script.model.ThreadDef
++import studio.script.model.ThreadKind
++import studio.script.model.ir.Body
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.FileContent
++import studio.script.model.ir.FileDef
++import studio.script.model.ir.FileDetails
++import studio.script.model.ir.FileDirectory
++import studio.script.model.ir.FileFolder
++import studio.script.model.ir.FileOrigin
++import studio.script.model.ir.FileVisibility
++import studio.script.model.ir.Grounds
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
++import studio.script.model.ir.SeedEntry
++import studio.script.model.ir.SeedHistory
++import studio.script.model.ir.SetOf
++import studio.script.model.ir.SysEvent
++import studio.script.model.ir.Target
++import studio.script.model.story.Edit
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++
++/** What a player still loses from the table of a case (kill-2). These are red until it is mended. */
++@Suppress("MagicNumber") // Rows and evenings of an invented conversation.
++internal class BrokenTableTest {
++    private val case = CaseFixture(listOf(option("He came back", Grounds(listOf(leg(KEY), leg(RECEIPT))))))
++
++    private fun evening(story: CaseFixture = case) =
++        TableEvening(story.title to story.pack, OpContext.InThread(LINE.thread))
++
++    private fun words(
++        text: String,
++        row: Int,
++    ) = Target.Message(well, text, row)
++
++    /** She writes three messages, gives the second one other words (row 4) and takes the third one down. He had kept both as they were. */
++    private fun rewritten(): TableEvening {
++        val lines =
++            listOf(
++                Op.Say(ann.id, Body.Text("The gate is open"), dusk),
++                Op.Say(ann.id, Body.Text("Bring the lamp"), dusk + 1),
++                Op.Say(ann.id, Body.Text("Nobody saw us"), dusk + 2),
++                edited(ann, "Bring the rope", 3),
++                Op.Sys(SysEvent(Edit.DELETED), dusk + 4),
++            )
++        val wanted =
++            Grounds(
++                listOf(
++                    SetOf(setOf(words("Bring the lamp", 2).copy(row = null))),
++                    SetOf(setOf(words("Nobody saw us", 3).copy(row = null))),
++                ),
++            )
++        val question =
++            InteractionDef(
++                Presentation.TOOL,
++                Cases.KIND,
++                Resolution.RETRY,
++                "Which?",
++                null,
++                listOf(OptionDef("It", targets = listOf(wanted))),
++            )
++        val edits = arrayOf(Edit(line(4), line(2)), Edit(line(5), line(3)))
++        val script = episode(1, listOf(Op.Enter(open)) + lines + Op.Ask(0), *edits)
++        val fields = "choice.${lines.size + 1}" to JsonObject(emptyMap())
++        val pack = EpisodePack(script.header, script.ops, listOf(question), direction = script.direction + fields)
++        return TableEvening(title to pack, open).also { phone ->
++            for (row in listOf(2, 3)) phone.act(Intent.Play(Input.SavePin(well, row)))
++        }
++    }
++
++    // Red: OpenCase.kept() asks for the message as it reads now and never for the words that he kept, as onTable() does.
++    @Test
++    fun theFirstWordsThatHeKeptComeBackAsTheLaterOnesAndTheDeletedMessageIsGone() {
++        rewritten().use { phone ->
++            val held = assertNotNull(Cases.board(phone.state)).papers.map { it.target }
++            assertEquals(listOf<Target>(words("Bring the lamp", 2), words("Nobody saw us", 3)), held)
++            phone.touch(null, held)
++            phone.kill()
++            assertEquals(held, phone.papers)
++        }
++    }
++
++    // Red: the same line. The refused table alone came back in his words, and now the kept one stands before it.
++    @Test
++    fun theTableThatWasRefusedComesBackWithOtherWordsAndCostsHimAnotherTry() {
++        rewritten().use { phone ->
++            val lamp = listOf<Target>(words("Bring the lamp", 2))
++            phone.touch(null, lamp)
++            Cases.lay(phone.session, phone.state, null, lamp) {}
++            phone.time.advance(TableEvening.SETTLED)
++            assertEquals(1, phone.submitted)
++            phone.kill()
++            phone.say()
++            assertEquals(1, phone.submitted, "he says again what he has said, and that costs nothing")
++        }
++    }
++
++    // Red: SessionSave.capture offers a touch as progress and not as an input, so Autosave waits up to 2 s with it.
++    @Test
++    fun thePapersOfTheLastTwoSecondsAreGoneWhenTheAppDies() {
++        val laid = listOf<Target>(BILL, KEY, PHOTO, RECEIPT)
++        evening().use { phone ->
++            for (last in laid.indices) phone.touch(null, laid.take(last.inc()), ms = 900)
++            phone.kill()
++            assertEquals(laid, phone.papers, "he laid one every nine tenths of a second")
++        }
++    }
++
++    // Red: one row of the table that the codec does not know makes the whole file a damaged one, and the backup has the same row.
++    @Test
++    fun aKindOfPaperThatThisAppDoesNotKnowCostsHimTheWholeSave() {
++        evening().use { phone ->
++            phone.touch(null, listOf(KEY, PHOTO))
++            assertNotNull(phone.say())
++            val stranger = JsonObject(mapOf("type" to JsonPrimitive("tomorrow")))
++            val before = phone.bytes()
++            phone.kill(before.mapValues { (_, file) -> TableEvening.relaid(file) { JsonArray(it) } })
++            assertEquals(1, phone.misses, "the same table opens")
++            val bytes = before.mapValues { (_, file) -> TableEvening.relaid(file) { JsonArray(it + stranger) } }
++            phone.kill(bytes)
++            assertEquals(1, phone.misses)
++        }
++    }
++
++    /** Two evenings. At the end of the first one somebody gives him an old conversation, and on the second he is asked. */
++    private inner class OldChat {
++        private val sample = sample()
++        private val header = sample.second.header
++        private val old = ThreadId("old")
++        val chat = OpContext.InThread(LINE.thread)
++        val row = Target.Message(old, "It was locked", -1)
++        private val thread = ThreadDef(old, "Last year", ThreadKind.ARCHIVE, "Last year", AppId("chat"))
++        private val gate = FileVisibility.AtAnchor(FileOrigin(header.season, 1), 1)
++        private val file =
++            FileDef(AssetId("last-year"), FileDetails("box", "Last year", header.date), FileContent.OldChat(old), gate)
++        val title =
++            sample.first.copy(
++                cast = Cast(sample.first.cast.contacts, sample.first.cast.threads + thread),
++                seeds = SeedHistory(listOf(SeedEntry(-1L, old, StoryInstant(1), LINE_FROM, row.fragment))),
++                files = FileDirectory(listOf(FileFolder("box", "Box")), listOf(file)),
++            )
++
++        fun evening(number: Int): EpisodePack {
++            val say = Op.Say(LINE_FROM, Body.Text("Look at this"))
++            val question =
++                InteractionDef(
++                    Presentation.TOOL,
++                    Cases.KIND,
++                    Resolution.RETRY,
++                    "Well?",
++                    null,
++                    listOf(option("So", Grounds(listOf(leg(row.copy(row = null)))))),
++                )
++            val asks = if (number == 1) emptyList() else listOf(Op.Ask(0))
++            val ops = listOf(Op.Enter(chat), say) + asks + Op.Lock("", true)
++            val direction = if (number == 1) emptyMap() else mapOf("choice.2" to JsonObject(emptyMap()))
++            val questions = if (number == 1) emptyList() else listOf(question)
++            return EpisodePack(header.copy(episode = number), ops, questions, direction = direction).withHashes()
++        }
++
++        val quick: PackSource = SamplePacks { _, number -> title to evening(number) }
++
++        /** The disk tells of the first evening a moment after the phone is there. */
++        val slow: PackSource =
++            object : PackSource by quick {
++                override suspend fun episode(key: EpisodeKey): Outcome<EpisodePack> {
++                    if (key.episode == 1) delay(1_000)
++                    return Outcome.Ok(evening(key.episode))
++                }
++            }
++    }
++
++    // Red: kept() drops a message that cannot be read yet, though the table keeps every other paper that comes later.
++    @Test
++    fun aMessageFromAnOldChatIsLostWhenThePhoneIsQuickerThanTheDisk() {
++        val story = OldChat()
++        val pair = story.title to story.evening(1)
++        TableEvening(pair, story.chat, story.quick).use { phone ->
++            assertEquals(SessionStatus.EPISODE_ENDED, phone.state.status)
++            phone.act(Intent.StartEpisode(2))
++            phone.look()
++            assertNotNull(Cases.board(phone.state))
++            phone.touch(null, listOf(story.row))
++            assertEquals(listOf<Target>(story.row), phone.papers)
++            phone.kill()
++            assertEquals(listOf<Target>(story.row), phone.papers, "a disk that is quick enough")
++            phone.kill(packs = story.slow, patience = 0)
++            assertNotNull(Cases.board(phone.state), "the table is in front of him")
++            val atOnce = phone.papers
++            phone.time.advance(TableEvening.SETTLED)
++            assertEquals(listOf<Target>(story.row), phone.papers, "the disk has told")
++            assertEquals(listOf<Target>(story.row), atOnce, "but the screen has asked before that, and only once")
++        }
++    }
++
++    private companion object {
++        val LINE_FROM = ContactId("nell")
++    }
++}
+diff --git a/engine/src/test/kotlin/studio/engine/query/TableEvening.kt b/engine/src/test/kotlin/studio/engine/query/TableEvening.kt
+new file mode 100644
+index 000000000..f50797ff9
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/query/TableEvening.kt
+@@ -0,0 +1,141 @@
++package studio.engine.query
++
++import kotlinx.collections.immutable.toPersistentList
++import kotlinx.serialization.json.Json
++import kotlinx.serialization.json.JsonArray
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.jsonArray
++import kotlinx.serialization.json.jsonObject
++import studio.engine.MemoryFileSpace
++import studio.engine.SamplePacks
++import studio.engine.SaveRig
++import studio.engine.director.Pace
++import studio.engine.save.AtomicStore
++import studio.engine.save.SaveCodec
++import studio.engine.save.SaveFile
++import studio.engine.session.Intent
++import studio.engine.session.PackSource
++import studio.engine.session.TitleSession
++import studio.engine.vm.Input
++import studio.kernel.SaveFormat
++import studio.script.model.ir.ClaimId
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.OpContext
++import studio.script.model.ir.Target
++import studio.script.model.pack.TitlePack
++import kotlin.test.assertNotNull
++
++/** One phone with its disk, and the hands of a player at the table of a case. After [kill] another process reads the same bytes. */
++internal class TableEvening(
++    private val story: Pair<TitlePack, EpisodePack>,
++    private val chat: OpContext,
++    private var source: PackSource = SamplePacks { _, _ -> story },
++) : AutoCloseable {
++    var disk = MemoryFileSpace()
++        private set
++    private var rig = rig()
++    val time get() = rig.time
++    var session: TitleSession = rig.open()
++        private set
++    val state get() = session.state.value
++    val table: Cases.Table? get() = Cases.refused(session, state)
++    val papers: List<Target>? get() = table?.papers?.toList()
++    val submitted: Int get() = session.journal.inputs.count { it is Input.Submit }
++    val misses: Int get() =
++        state.interaction?.let {
++            state.view.raw.pending
++                .attempt(it.index)
++                .misses
++        } ?: 0
++
++    init {
++        look()
++    }
++
++    private fun rig() = SaveRig(AtomicStore(disk), story.first.manifest.id, source, debug = true)
++
++    /** He takes the phone in his hand. With no [patience] he is quicker than a slow disk. */
++    fun look(patience: Long = A_MINUTE) {
++        for (intent in listOf(Intent.SetPace(Pace.INSTANT), Intent.Unlock(), Intent.Focus(chat))) {
++            session.intent(intent)
++            time.advance(patience)
++        }
++    }
++
++    /** What the screen does after every touch of his. */
++    fun touch(
++        sentence: ClaimId?,
++        papers: List<Target>,
++        ms: Long = SETTLED,
++    ) {
++        val asked = assertNotNull(state.interaction)
++        Cases.keep(session, state.playback, asked.index, Cases.Table(sentence, papers.toPersistentList()))
++        time.advance(ms)
++    }
++
++    /** He says what lies there. What the listener takes up, or null when it holds. */
++    fun say(ms: Long = SETTLED): Cases.Weak? {
++        var weak: Cases.Weak? = null
++        val laid = assertNotNull(table)
++        check(Cases.lay(session, state, laid.sentence, laid.papers) { weak = it }) { "It cannot be said: $laid" }
++        time.advance(ms)
++        return weak
++    }
++
++    fun act(intent: Intent) {
++        session.intent(intent)
++        time.advance(SETTLED)
++    }
++
++    /** What is on the disk now. */
++    fun bytes(): Map<String, ByteArray> = disk.files.mapValues { it.value.copyOf() }
++
++    /** The process is gone without a word, and with it all that was not on the disk yet. */
++    fun kill(
++        found: Map<String, ByteArray> = bytes(),
++        packs: PackSource = source,
++        patience: Long = A_MINUTE,
++    ) {
++        rig.close()
++        source = packs
++        disk = MemoryFileSpace(found.toMutableMap())
++        rig = rig()
++        session = rig.open()
++        look(patience)
++    }
++
++    fun file(): SaveFile = assertNotNull(SaveCodec.decode(disk.files.getValue(AtomicStore.MAIN)).getOrNull())
++
++    override fun close() = rig.close()
++
++    companion object {
++        const val A_MINUTE = 60_000L
++
++        /** Longer than the pen of the save waits. */
++        const val SETTLED = 2_500L
++
++        /** The words in a save, changed by [edit]. */
++        fun rewritten(
++            bytes: ByteArray,
++            edit: (String) -> String,
++        ): ByteArray {
++            val text = assertNotNull(SaveCodec.checked(bytes) { _, text -> text }.getOrNull())
++            return SaveCodec.envelope(SaveFormat.CURRENT, edit(text).encodeToByteArray())
++        }
++
++        /** Another table in the same save, as [edit] makes it of the one that is there. */
++        fun relaid(
++            bytes: ByteArray,
++            edit: (JsonArray) -> JsonArray,
++        ): ByteArray =
++            rewritten(bytes) { text ->
++                val file = Json.parseToJsonElement(text).jsonObject
++                val view = file.getValue("view").jsonObject
++                val player = view["player"]?.jsonObject
++                val laid = player?.get("laid")?.jsonArray
++                if (laid == null) return@rewritten text
++                val other = JsonObject(player + ("laid" to edit(laid)))
++                JsonObject(file + ("view" to JsonObject(view + ("player" to other)))).toString()
++            }
++    }
++}
+diff --git a/engine/src/test/kotlin/studio/engine/query/TableRoadsTest.kt b/engine/src/test/kotlin/studio/engine/query/TableRoadsTest.kt
+new file mode 100644
+index 000000000..4db3d83ed
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/query/TableRoadsTest.kt
+@@ -0,0 +1,376 @@
++package studio.engine.query
++
++import kotlinx.collections.immutable.persistentListOf
++import kotlinx.serialization.json.Json
++import kotlinx.serialization.json.JsonArray
++import kotlinx.serialization.json.JsonElement
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.jsonObject
++import studio.engine.SamplePacks
++import studio.engine.query.CaseFixture.Companion.BILL
++import studio.engine.query.CaseFixture.Companion.FIRST
++import studio.engine.query.CaseFixture.Companion.KEY
++import studio.engine.query.CaseFixture.Companion.LINE
++import studio.engine.query.CaseFixture.Companion.OTHER_LINE
++import studio.engine.query.CaseFixture.Companion.PAPERS
++import studio.engine.query.CaseFixture.Companion.PHOTO
++import studio.engine.query.CaseFixture.Companion.RECEIPT
++import studio.engine.query.CaseFixture.Companion.SPARE
++import studio.engine.query.CaseFixture.Companion.leg
++import studio.engine.query.CaseFixture.Companion.option
++import studio.engine.query.CaseFixture.Companion.said
++import studio.engine.save.AtomicStore
++import studio.engine.session.Intent
++import studio.engine.session.SessionStatus
++import studio.engine.session.laid
++import studio.engine.vm.Input
++import studio.script.model.ir.ClaimId
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.Grounds
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
++import studio.script.model.ir.Target
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNotEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertNull
++import kotlin.test.assertTrue
++
++/** He lays out his papers over ten minutes, and the app may end at every moment of them (kill-2). */
++@Suppress("MagicNumber") // Moments, rows and shapes of a save.
++internal class TableRoadsTest {
++    private val claims = mapOf("came" to "He came back", "stayed" to "He never left")
++    private val came = ClaimId("came")
++    private val stayed = ClaimId("stayed")
++    private val right = option("He came back", said("came", Grounds(listOf(leg(KEY), leg(RECEIPT)))))
++    private val case = CaseFixture(listOf(right), claims)
++
++    private fun phone(story: CaseFixture = case) =
++        TableEvening(story.title to story.pack, OpContext.InThread(LINE.thread))
++
++    /** All that he sees of his table: the sentence, the papers in their order, what it has cost and what he is offered. */
++    private fun TableEvening.seen(): List<Any?> =
++        listOf(
++            table?.sentence,
++            // The board gives a message its row, and the same row must come back.
++            papers?.map { (it as? Target.Message)?.fragment ?: it },
++            misses,
++            submitted,
++            Cases.labels(session, state).map { it.label },
++            Cases.board(state),
++        )
++
++    @Test
++    fun everyTouchLiesThereAgainAfterTheAppWasKilled() {
++        phone().use { first ->
++            assertNull(first.table)
++            val steps =
++                listOf<Pair<ClaimId?, List<Target>>>(
++                    stayed to emptyList(),
++                    stayed to listOf(BILL),
++                    stayed to listOf(BILL, LINE),
++                    came to listOf(BILL, LINE),
++                    came to listOf(BILL, LINE, KEY),
++                    came to listOf(BILL, LINE, KEY, PHOTO),
++                    came to listOf(BILL, KEY, PHOTO),
++                    // He takes one up and lays it down again, so it lies on top.
++                    came to listOf(KEY, PHOTO, BILL),
++                    came to listOf(KEY, PHOTO, BILL, SPARE, OTHER_LINE),
++                )
++            for ((sentence, papers) in steps) {
++                first.touch(sentence, papers)
++                first.returns()
++            }
++            for (wrong in listOf(listOf(KEY, BILL), listOf(KEY, PHOTO), listOf(KEY, SPARE))) {
++                first.touch(came, wrong)
++                first.returns()
++                assertNotNull(first.say())
++                first.returns()
++            }
++            assertEquals(listOf(3, 3), listOf(first.misses, first.submitted))
++            assertEquals(listOf("He came back"), Cases.labels(first.session, first.state).map { it.label })
++            first.touch(came, emptyList())
++            first.returns()
++            first.touch(null, emptyList())
++            first.returns()
++        }
++    }
++
++    /** The same table in the next process, and in the one after that, in which he has touched nothing. */
++    private fun TableEvening.returns() {
++        val before = seen()
++        repeat(2) {
++            kill()
++            assertEquals(before, seen())
++        }
++    }
++
++    /** At every moment from the tap until long after it: a try costs one, and what he said is never half said. */
++    @Test
++    fun aTryIsCountedOnceWheneverTheAppDies() {
++        val costs = mutableSetOf<Int>()
++        for (ms in listOf(0L, 1L, 100L, 499L, 500L, 501L, 1_999L, 2_001L)) {
++            for (rest in listOf(0L, TableEvening.SETTLED)) {
++                phone().use { first ->
++                    first.touch(came, listOf(KEY, PHOTO))
++                    first.time.advance(rest)
++                    val weak = first.say(ms)
++                    first.kill()
++                    costs.add(first.misses)
++                    if (weak != null) assertEquals(1, first.misses, "he has heard it, so it is counted")
++                    // With no rest between them his touch may be younger than the pen.
++                    if (rest == 0L && first.papers == null) first.touch(came, listOf(KEY, PHOTO))
++                    assertEquals(listOf<Target>(KEY, PHOTO), first.papers)
++                    repeat(2) { assertNotNull(first.say()) }
++                    assertEquals(listOf(1, 1), listOf(first.misses, first.submitted), "after $ms ms")
++                }
++            }
++        }
++        println("tries on the disk at the moment of death: $costs")
++    }
++
++    @Test
++    fun whatHoldsIsSaidOnceAndItsTableIsCleared() {
++        val seen = mutableSetOf<String>()
++        for (ms in listOf(0L, 1L, 499L, 501L, 2_001L)) {
++            phone().use { first ->
++                first.touch(came, listOf(KEY, RECEIPT), 100)
++                assertNull(first.say(ms))
++                first.kill()
++                if (first.state.interaction != null) {
++                    seen.add("not said")
++                    // The table may be younger than the pen, but it is never half a table.
++                    if (first.table == null) first.touch(came, listOf(KEY, RECEIPT))
++                    assertEquals(listOf<Target>(KEY, RECEIPT), first.papers)
++                    assertEquals(0, first.submitted)
++                    assertNull(first.say())
++                } else {
++                    seen.add("said")
++                }
++                assertEquals(SessionStatus.EPISODE_ENDED, first.state.status)
++                assertTrue(
++                    first.state.viewState.player.laid
++                        .isEmpty(),
++                )
++            }
++        }
++        println("a sentence that holds, at the moment of death: $seen")
++    }
++
++    /** What an older or a stranger app may have written in the place of the table. */
++    private fun strange(): Map<String, (JsonArray) -> JsonArray> {
++        fun row(text: String) = Json.parseToJsonElement(text)
++
++        fun with(vararg rows: String): (JsonArray) -> JsonArray = { laid -> JsonArray(laid + rows.map(::row)) }
++
++        fun only(vararg rows: String): (JsonArray) -> JsonArray = { JsonArray(rows.map(::row)) }
++        val head = """{"type":"pick","index":0}"""
++        val pin = """{"type":"pin","id":"KEY"}"""
++        return mapOf(
++            "a paper that the title no longer has" to with("""{"type":"pin","id":"GONE"}"""),
++            "a file that the title no longer has" to with("""{"type":"file","id":"gone"}"""),
++            "a line of such a file" to with("""{"type":"line","file":"gone","number":4}"""),
++            "a message that nobody wrote" to
++                with("""{"type":"sequence","items":[{"type":"thread","id":"nell"},{"type":"pick","index":4000}]}"""),
++            "a chat that is gone" to
++                with("""{"type":"sequence","items":[{"type":"thread","id":"gone"},{"type":"pick","index":1}]}"""),
++            "half a message" to with("""{"type":"sequence","items":[{"type":"thread","id":"nell"}]}"""),
++            "nothing of a message" to with("""{"type":"sequence","items":[]}"""),
++            "words" to with("""{"type":"text","folded":"abc"}"""),
++            "a second sentence" to with("""{"type":"against","claim":"stayed","target":$pin}"""),
++            "a sentence that is gone" to
++                only(head, """{"type":"against","claim":"gone","target":{"type":"nothing"}}""", pin),
++            "no head" to only(pin, pin),
++            "only a head" to only(head),
++            "a head below nought" to only("""{"type":"pick","index":-7}""", pin),
++            "the head twice" to only(head, pin, head, """{"type":"pin","id":"BILL"}"""),
++            "another question's table" to only("""{"type":"pick","index":9}""", pin),
++        )
++    }
++
++    @Test
++    fun aStrangeTableCostsHimNothingElseOfHisSave() {
++        phone().use { first ->
++            first.act(Intent.Play(Input.SavePin(LINE.thread, 1)))
++            first.touch(came, listOf(KEY, BILL))
++            assertNotNull(first.say())
++            val inputs = first.session.journal.inputs
++            val before = first.bytes()
++            for ((name, edit) in strange()) {
++                first.kill(before.mapValues { (_, file) -> TableEvening.relaid(file, edit) })
++                assertEquals(inputs, first.session.journal.inputs, name)
++                assertEquals(1, first.misses, name)
++                println("$name: ${first.table}")
++                // He sees what is left, takes it away and says the right thing.
++                first.touch(came, listOf(KEY, RECEIPT))
++                assertEquals(listOf<Target>(KEY, RECEIPT), first.papers, name)
++                assertNull(first.say(), name)
++                assertEquals(SessionStatus.EPISODE_ENDED, first.state.status, name)
++            }
++        }
++    }
++
++    @Test
++    fun aSaveFromBeforeTheTableOpensAsItWas() {
++        phone().use { first ->
++            first.touch(came, listOf(KEY, BILL))
++            assertNotNull(first.say())
++            val old: (JsonElement) -> JsonElement = { view -> JsonObject(view.jsonObject - "player") }
++            val before =
++                first.bytes().mapValues { (_, bytes) ->
++                    TableEvening.rewritten(bytes) { text ->
++                        val file = Json.parseToJsonElement(text).jsonObject
++                        JsonObject(file + ("view" to old(file.getValue("view")))).toString()
++                    }
++                }
++            first.kill(before)
++            assertTrue(
++                first.state.viewState.player.laid
++                    .isEmpty(),
++            )
++            assertEquals(1, first.misses)
++            assertEquals(Cases.Table(came, persistentListOf(KEY, BILL)), first.table, "what was refused")
++        }
++    }
++
++    /** An update gives a line other words. The paper is the same line, and it lies where it lay. */
++    @Test
++    fun anUpdateOfTheWordsLeavesTheTable() {
++        val (before, after) =
++            listOf("The kiosk sold it at nine", "They sold it at ten").map { words ->
++                CaseFixture(listOf(right), claims, sold = words, change = { it.withHashes() })
++            }
++        val installed = after.pack
++        assertEquals(before.pack.header.structureHash, installed.header.structureHash)
++        assertNotEquals(before.pack.header.contentHash, installed.header.contentHash)
++        phone(before).use { first ->
++            first.touch(came, listOf(KEY, Target.Message(LINE.thread, "The kiosk sold it at nine", 1), PHOTO))
++            first.kill(packs = SamplePacks { _, _ -> after.title to installed })
++            assertNull(first.state.notice)
++            assertEquals(listOf(KEY, Target.Message(LINE.thread, "They sold it at ten", 1), PHOTO), first.papers)
++        }
++    }
++
++    /** The evening is begun again from its first page. The same question stands there, and nothing lies on its table. */
++    @Test
++    fun theEveningBegunAgainHasAnEmptyTable() {
++        phone().use { first ->
++            for (said in listOf(false, true)) {
++                first.touch(came, listOf(KEY, PHOTO))
++                if (said) assertNotNull(first.say())
++                first.act(Intent.Route("title", null, first.state.playback))
++                first.act(Intent.RestartEpisode)
++                first.look()
++                assertNotNull(first.state.interaction)
++                assertEquals(0, first.misses)
++                assertNull(first.table)
++                first.kill()
++                assertNull(first.table)
++            }
++        }
++    }
++
++    /** One case waits in her chat, and before he has an answer somebody else puts another case to him. */
++    private fun twoCases(pack: EpisodePack): EpisodePack {
++        val second =
++            InteractionDef(
++                Presentation.TOOL,
++                Cases.KIND,
++                Resolution.RETRY,
++                "And who?",
++                null,
++                listOf(option("So", leg(BILL))),
++            )
++        val at = pack.ops.indexOfFirst { it is Op.Ask }.inc()
++        val ops = pack.ops.take(at) + Op.Ask(1) + pack.ops.drop(at)
++        val direction = pack.direction + ("choice.$at" to JsonObject(emptyMap()))
++        return EpisodePack(pack.header, ops, pack.interactions + second, pins = pack.pins, direction = direction)
++    }
++
++    @Test
++    fun twoCasesThatWaitTogetherKeepTheirTablesApart() {
++        val both =
++            CaseFixture(
++                listOf(option("He came back", Grounds(listOf(leg(KEY), leg(RECEIPT))))),
++                resolve = Resolution.OPTIONAL,
++                change = ::twoCases,
++            )
++        phone(both).use { first ->
++            assertEquals(1, first.state.interaction?.index)
++            // The first one was laid before the second one came. It waits beside it now.
++            Cases.keep(first.session, first.state.playback, FIRST, Cases.Table(null, persistentListOf(KEY, SPARE)))
++            first.touch(null, listOf(PHOTO))
++            assertEquals(listOf<Target>(PHOTO), first.papers)
++            first.kill()
++            assertEquals(listOf<Target>(PHOTO), first.papers)
++            first.touch(null, listOf(BILL))
++            assertNull(first.say())
++            assertEquals(FIRST, first.state.interaction?.index)
++            assertEquals(listOf<Target>(KEY, SPARE), first.state.laid(FIRST))
++            assertEquals(listOf<Target>(KEY, SPARE), first.papers)
++            first.kill()
++            assertEquals(listOf<Target>(KEY, SPARE), first.papers)
++        }
++    }
++
++    /** The table is not in the story: the same inputs give the same world and the same journal, touched or not. */
++    @Test
++    fun theStoryKnowsNothingOfHisTouches() {
++        val seen =
++            listOf(false, true).map { touched ->
++                phone().use { first ->
++                    val lay = { papers: List<Target> ->
++                        if (touched) first.touch(came, papers) else first.time.advance(TableEvening.SETTLED)
++                    }
++                    val say = { papers: List<Target> ->
++                        assertTrue(Cases.lay(first.session, first.state, came, papers) {})
++                        first.time.advance(TableEvening.SETTLED)
++                    }
++                    lay(listOf(KEY))
++                    lay(listOf(KEY, PHOTO))
++                    say(listOf(KEY, PHOTO))
++                    val waiting = first.session.debugHash() to first.file().current?.copy(playSeconds = 0)
++                    lay(listOf(KEY))
++                    say(listOf(KEY, RECEIPT))
++                    listOf(waiting, first.session.debugHash(), first.session.journal, first.file().season)
++                }
++            }
++        assertEquals(seen.first(), seen.last())
++    }
++
++    @Test
++    fun aFullTableIsSmallAndLeavesTheSaveWithItsQuestion() {
++        phone().use { first ->
++            val empty =
++                first.disk.files
++                    .getValue(AtomicStore.MAIN)
++                    .size
++            first.touch(came, PAPERS + LINE + OTHER_LINE)
++            val full =
++                first.disk.files
++                    .getValue(AtomicStore.MAIN)
++                    .size
++            repeat(50) { first.touch(came, PAPERS + (if (it % 2 == 0) LINE else OTHER_LINE)) }
++            val later =
++                first.disk.files
++                    .getValue(AtomicStore.MAIN)
++                    .size
++            println("save without a table $empty bytes, with eight papers $full, after fifty more touches $later")
++            assertTrue(full - empty < 400 && later <= full + 40, "$empty $full $later")
++            assertEquals(9, first.state.viewState.player.laid.size, "a head, a sentence and seven papers")
++            first.touch(came, listOf(KEY, RECEIPT))
++            assertNull(first.say())
++            assertTrue(
++                first
++                    .file()
++                    .view.player.laid
++                    .isEmpty(),
++                "nothing of it stays",
++            )
++        }
++    }
++}
