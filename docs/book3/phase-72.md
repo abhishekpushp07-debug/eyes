@@ -52,13 +52,15 @@ Files:
 - `script/model/src/main/kotlin/studio/script/model/story/{Threads,CaseTable,EndingTable,Credits}.kt`
 - `engine/src/main/kotlin/studio/engine/query/{CaseFile,RoadMap}.kt`
 - `script/model/src/test/kotlin/studio/script/model/story/StoryTablesTest.kt`
+- `script/model/src/test/kotlin/studio/script/model/story/EndingTableTest.kt`
 
+No table of ours stands in the title pack (decision 40): every episode carries its own part, and nothing in it is a word of a later one. The case file joins the parts.
 Frozen for S05, S11 and S12. A `Mark` is a moment the player's own road has passed: an op that was revealed to him, or flags that his answers made
 true. Threads, seals and endings open by marks and by nothing else. The engine types hold words that already stood on his screen, never a flag, a meter,
 a result or an option he did not choose.
 
 Done when:
-- [JVM] StoryTablesTest: one road, one ending; a table with a hole or an overlap names no ending; every table returns from its own JSON; an absent field
+- [JVM] EndingTableTest, StoryTablesTest: one road, one ending; a table with a hole or an overlap names no ending; every table returns from its own JSON; an absent field
   takes no room
 
 ## P72.02 [U] :script:model :engine: A target that stands on several grounds
@@ -180,11 +182,12 @@ Files:
 - `script/model/src/main/kotlin/studio/script/model/story/CaseWords.kt`
 
 The refusal is the listener's line in his own bubble at the foot of the table, not a red field. `Foreign`: the paper slides out by a finger's width and stays, with the line beside it. `Missing`: the empty card comes forward. Everything else lies still, nothing is cleared. The screen
-reader says the line, then the name of the paper. With reduced motion the paper simply lies apart. Words come from the writer's option, else from the lexicon (`case.*`, three languages).
+reader says the line, then the name of the paper. After the third refusal the writer's options stand as a list under the papers for every player, not only for the screen reader, without a word about the failed tries; choosing one lays its papers and the story goes on. With reduced motion the paper simply lies apart. Words come from the writer's option, else from the lexicon (`case.*`, three languages).
 
 Done when:
 - [JVM] CaseWordsTest: every key in three languages, none holds a digit or a word for a number
-- [SHOT] a foreign paper, a missing ground, the writer's own line, font 1.5 in Hindi
+- [JVM] after the third refusal, and not before it, the options stand under the papers; choosing one goes on
+- [SHOT] a foreign paper, a missing ground, the writer's own line, the options after the third refusal, font 1.5 in Hindi
 
 ## P72.09 [U] :script:compiler: Sealed questions
 
@@ -275,11 +278,11 @@ Files:
 - `script/compiler/src/main/kotlin/studio/script/compiler/report/OpenThreads.kt`
 - `script/compiler/src/test/kotlin/studio/script/compiler/bind/ThreadsReaderTest.kt`
 
-`book/threads.toml`: `[[thread]]` with `id`, `made = "e1 · <anchor>"`, `kept = ["e4 · <anchor>", "flag KEY"]` and `words`, which must stand word for word in the script; without `words` the thread is the writer's alone and never enters the pack. The report for the writer, one line a thread: made where, kept where, open on which roads, kept twice on
+`book/threads.toml`: `[[thread]]` with `id`, `made = "e1 · <anchor>"`, `kept = ["e4 · <anchor>", "flag KEY"]` and `words`, which must stand word for word in the script; without `words` the thread is the writer's alone and never enters a pack. The words stand in the pack of the episode that makes the promise, the mark that keeps it in the pack of the episode that keeps it. The report for the writer, one line a thread: made where, kept where, open on which roads, kept twice on
 which road, kept before it was made, never made. It goes to `build/reports/threads/<title>.md` and is never packed.
 
 Done when:
-- [JVM] ThreadsReaderTest: a good file; words that are not in the script; an anchor that is nowhere; kept twice on one road and not on another; the report byte for byte
+- [JVM] ThreadsReaderTest: a good file; the pack of the first episode holds no word of a later one; words that are not in the script; an anchor that is nowhere; kept twice on one road and not on another; the report byte for byte
 
 ## P72.15 [U] :engine :sim: Still open, and the proof of the whole file
 
@@ -299,8 +302,9 @@ Done when:
 Depends on: P72.13, S11's module. Builder: C.
 
 Files:
-- `apps/casefile/src/main/kotlin/studio/apps/casefile/{CaseFilePlugin,CaseFileState}.kt`
-- `apps/casefile/src/main/kotlin/studio/apps/casefile/Tonight.kt`
+- `apps/casefile/src/main/kotlin/studio/apps/casefile/{CaseFilePlugin,CaseFileState,Tonight}.kt`
+- `apps/casefile/src/test/kotlin/studio/apps/casefile/CaseFileStateTest.kt`
+- `apps/casefile/src/test/kotlin/studio/apps/casefile/TonightShotsTest.kt`
 - `app/src/main/kotlin/studio/app/book3/P72Wiring.kt`
 
 One page and not five tabs. On top what is open, at most three lines in the writer's words. Then today, then the days before, each a folded sheet with its number, its date and one line; the finger unfolds it. The strip of faces at the edge filters: a tap on a face leaves only the days with that person. Proved things carry a clip, sealed
@@ -367,7 +371,7 @@ Files:
 - `script/compiler/src/main/kotlin/studio/script/compiler/bind/SuspectsReader.kt`
 - `script/compiler/src/test/kotlin/studio/script/compiler/bind/SuspectsReaderTest.kt`
 
-`book/suspects.toml` turns it on; without the file nothing changes and no byte moves. `ask` is the writer's question, `[[suspect]]` names a contact, from which mark he may be named, until which, and an optional flag. Before the last lock of every episode but the finale the compiler places an ordinary question: the people who may be named on this road tonight, and "nobody yet".
+`book/suspects.toml` turns it on; without the file nothing changes and no byte moves. `ask` is the writer's question, `[[suspect]]` names a contact, from which mark he may be named, until which, and an optional flag. A person stands in the packs from the episode on in which he may first be named. Before the last lock of every episode but the finale the compiler places an ordinary question: the people who may be named on this road tonight, and "nobody yet".
 It gives no reply and changes nothing but the flag. Under two names it is not asked.
 
 Done when:
@@ -404,16 +408,21 @@ Done when:
 
 ## P72.23 [S] :sim: Whom the audience suspects
 
-Depends on: P72.21, S05's counts. Builder: A.
+Depends on: P72.20 (the question), S05's `GroupCounts`. Builder: lead.
 
 Files:
 - `sim/src/main/kotlin/studio/sim/Beliefs.kt`
 - `sim/src/test/kotlin/studio/sim/BeliefsTest.kt`
 
-One number an episode for the writer: how many of the players who answered named whom. Only counts, only with his yes, a group under five is not shown and neither is one that could be worked out from its neighbours. It runs today on robots and on files from S05's sink.
+One line an evening on the writer's page of the title (`build/reports/sim/<title>/index.md`): how many answered the question of the night, and how many of
+them named whom. It stands on S05's `GroupCounts`, so
+there is no number over fewer than five players. There are no parts and no line that says "too few", so nothing can be found by subtraction. It runs today on
+robots. On real players it runs as soon as S05's panel file keeps the number of the option he took that night, only with his yes; until then the question stays
+on his phone.
 
 Done when:
-- [JVM] BeliefsTest: four answers show nothing, five show one line; a hidden group cannot be found by subtraction; no identifier of a player is in the output
+- [JVM] BeliefsTest: four answers show nothing, five show one line; an evening that too few answered is not named; whoever was never asked is not counted; a
+  hundred robots give one line an evening and no line holds anything but the episode, the names and the counts
 
 ## P72.24 [U] The player's walk
 
@@ -437,4 +446,5 @@ Files:
 - `docs/book3/phase-72-report.md`
 
 Done when:
-- [SIM] the exit gate, point by point, with its numbers; [DOC] one page: what is there, what was measured, what is open and why
+- [SIM] the exit gate, point by point, with its numbers, points 3 and 4 from `sim/src/test/kotlin/studio/sim/CaseFileCampaignTest.kt`
+- [DOC] one page: what is there, what was measured, what is open and why

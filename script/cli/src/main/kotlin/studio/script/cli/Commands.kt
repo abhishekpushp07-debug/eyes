@@ -6,6 +6,7 @@ import studio.kernel.Severity
 import studio.script.compiler.CompileOptions
 import studio.script.compiler.Compiler
 import studio.script.compiler.bind.Binder
+import studio.script.compiler.checkSeason
 import studio.script.compiler.emit.Emitter
 import studio.script.compiler.lex.Lexer
 import studio.script.compiler.parse.EpisodeParser
@@ -14,6 +15,7 @@ import studio.script.compiler.read.ManifestRules
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.report.ArtBrief
 import studio.script.compiler.report.MissingPage
+import studio.script.compiler.report.OpenThreads
 import studio.script.compiler.report.ReviewSheet
 import studio.script.compiler.report.Stats
 import studio.script.compiler.report.VoiceBrief
@@ -77,7 +79,9 @@ internal class Commands(
         val options = CompileOptions(strict = args.strict, release = args.release)
         return when (args.command) {
             "check" -> {
-                Compiler.compile(source, options).problems
+                val checked = Compiler.compile(source, options)
+                checked.reports["film"]?.let(output::appendLine)
+                checked.problems
             }
 
             "compile" -> {
@@ -92,6 +96,10 @@ internal class Commands(
 
             "missing" -> {
                 missing(source)
+            }
+
+            "threads" -> {
+                threads(source)
             }
 
             else -> {
@@ -151,6 +159,20 @@ internal class Commands(
         needs.filter { it.lacks.isNotEmpty() }.forEach { output.appendLine("$it") }
         output.appendLine("${needs.count { it.lacks.isEmpty() }} of ${needs.size} are ready · $page")
         return emptyList()
+    }
+
+    private fun threads(source: TitleSource): List<Problem> {
+        val seasons = source.manifest.seasons.map { checkSeason(source, it) }
+        val page = root.resolve("build/reports/threads/${source.manifest.id}.md")
+        val text = OpenThreads.page(source, seasons)
+        if (text == null) {
+            output.appendLine("This title has no book/threads.toml")
+        } else {
+            Files.createDirectories(page.parent)
+            Files.writeString(page, text)
+            output.appendLine("$page")
+        }
+        return seasons.flatMap { it.problems }.distinct()
     }
 
     private fun stats(source: TitleSource): List<Problem> {

@@ -32,6 +32,8 @@ internal class PackIndex private constructor(
 ) {
     fun asset(hash: ContentHash): PackEntry? = entries["assets/${hash.hex}"]?.takeIf { it.hash == hash }
 
+    fun holds(path: String): Boolean = path in entries
+
     fun digest(key: EpisodeKey): ContentHash? = entries[key.packPath]?.hash
 
     fun digests(manifest: TitleManifest): Map<EpisodeKey, ContentHash> =
@@ -95,12 +97,12 @@ internal class PackIndex private constructor(
     }
 }
 
-private fun InputStream.bounded(): ByteArray {
+internal fun InputStream.bounded(limit: Int = MAX_PACK): ByteArray {
     val bytes = ByteArrayOutputStream()
     val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
     var count = read(buffer)
     while (count >= ZERO) {
-        if (bytes.size() + count > MAX_PACK) throw IOException("Oversized pack")
+        if (bytes.size() + count > limit) throw IOException("Oversized pack")
         bytes.write(buffer, ZERO, count)
         count = read(buffer)
     }
@@ -112,6 +114,15 @@ internal class PackIntegrityFailure : IOException()
 internal val EpisodeKey.packPath: String
     get() = "${season.value}/e${episode.toString().padStart(DIGITS, '0')}.pack"
 
+/**
+ * `earlier/1/s1/e02/<structure hash>.pack` is the episode as the build before this one had it, `earlier/2` as the one
+ * before that. Somebody who is in the middle of it when the build changes finishes it there.
+ */
+internal fun EpisodeKey.earlierPaths(structure: String): List<String> =
+    (ONE_BUILD..TWO_BUILDS).map { "earlier/$it/${packPath.removeSuffix(".pack")}/$structure.pack" }
+
+private const val ONE_BUILD = 1
+private const val TWO_BUILDS = 2
 private const val CATALOG_DAYS = "catalog.days"
 private const val FIRST_YEAR = 1
 private const val LAST_YEAR = 9999

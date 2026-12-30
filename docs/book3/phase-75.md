@@ -63,15 +63,17 @@ This phase reads and does not walk again (decision 35). Three reports lie in `bu
 `studioc missing --json`), `media.json` (S13, weights and plain forms), `endings.json` (S15, which ending has a road). One form for all three:
 
 ```json
-{"title": "p75", "hash": "<SHA-256 of build/titles/p75/index.json>", "seen": 214,
+{"title": "p75", "hash": "<SHA-256 of build/titles/p75/index.json>", "engine": "<season_reports.py --engine>", "seen": 214,
  "faults": [{"kind": "clip", "id": "cart", "episode": 2, "what": "no_plain_form"}],
  "numbers": {"episode_bytes_1": 5242880}}
 ```
 
 `seen` says how much was looked at, so that a report that saw nothing cannot look like a clean one. No field holds a sentence of the story.
+Since decision 75 a report also names the engine it was made with, and `seen` is held against what there is to see: `missing` and `media` have looked
+at every file of `index.json`, `endings` at every ending, a phone has played every episode.
 
 Done when:
-- [TOOL] test_season_reports: a file that is absent, one of another hash and one with `seen` 0 are waiting, each with its reason; a fault is failed; only
+- [TOOL] test_season_reports: a file that is absent, one of another hash or engine and one with `seen` 0 are waiting, each with its reason; a fault is failed; only
   a report of this build that saw something and found nothing is passed
 - [TOOL] test_season_reports: a text with a space, a field that nobody knows and a file that is no JSON fail with the name of the report
 
@@ -85,8 +87,8 @@ Files:
 - `build-logic/convention/src/main/kotlin/StudioCoveragePlugin.kt`
 - `build-logic/convention/src/test/kotlin/StudioCoveragePluginTest.kt`
 
-`:sim:seasonCampaign -Pstudio.title=<folder> -Pstudio.seasons=10000` plays whole seasons and writes `build/reports/season/campaign.json`: seasons, stuck,
-failures with their seeds, and how often each ending of the `EndingTable` came. S15 says which ending has a road; this says that robots walk it. A
+`:sim:seasonCampaign -Pstudio.title=<folder> -Pstudio.seasons=10000` plays whole seasons and writes `build/reports/season/campaign.json` in the form of P75.02: the numbers
+`seasons` and `stuck`, `ending:<id>` for every ending of the `EndingTable` with how often it came, and each failure as a fault with its seed as id. S15 says which ending has a road; this says that robots walk it. A
 finished season with no ending or with two is a failure. Beside `finalCampaign`, outside `gateFast` and outside coverage, as that one is.
 
 Done when:
@@ -241,11 +243,12 @@ Depends on: P75.03
 
 Files:
 - `docs/book3/endings.csv`
+- `docs/book3/endings.md`
 - `tools/book3/endings.py`
 - `tools/book3/test_endings.py`
 
-A person reaches each ending once and files what felt wrong. The sheet in the repository holds ending id, build, day, tier and a number for the
-note. The note itself stays with the owner: it may contain story, and it is a person's own words.
+A person reaches each ending once and files what felt wrong. The sheet in the repository holds ending id, build, day, kind of phone and a number for the
+note. Which endings there are says `campaign.json` (P75.03). The note itself stays with the owner: it may contain story, and it is a person's own words.
 
 Done when:
 - [TOOL] test_endings: every ending of the table has a line or is waiting; an unknown id fails; a line with free text fails
@@ -351,6 +354,7 @@ or not begun; what each waiting one needs; which pockets were built differently 
 
 Done when:
 - [TOOL] test_handoff: 625 pockets add up; a pocket without a row is "not begun"; a `done` whose row is silent about one of its checks is a fault
+- [TOOL] test_handoff: `--check --end` fails for a pocket that is neither done nor waiting and has no written reason; `--check` alone says nothing of it
 - [DOC] the page is made by the tool alone, so it can be made again tomorrow
 
 ## P75.21 [S] docs: The handoff to Book 4

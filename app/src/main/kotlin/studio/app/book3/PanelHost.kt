@@ -1,0 +1,241 @@
+package studio.app.book3
+
+import android.content.Context
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import studio.engine.session.PackSource
+import studio.engine.session.TitleSession
+import studio.engine.world.EpisodeKey
+import studio.kernel.AppDispatchers
+import studio.kernel.TitleId
+import studio.panel.AfterQuestion
+import studio.panel.PanelDay
+import studio.panel.PanelDesk
+import studio.panel.PanelLine
+import studio.panel.PanelNow
+import studio.panel.PanelReply
+import studio.panel.PanelWords
+import studio.panel.PanelYes
+import studio.panel.ShownLine
+import studio.platform.AssetPackSource
+import studio.script.model.ir.EpisodePack
+import studio.script.model.seal.BuildMark
+import studio.script.model.seal.Invitation
+import studio.ui.settings.panel.AfterState
+import studio.ui.settings.panel.DoorState
+import studio.ui.settings.panel.ReplyState
+import studio.ui.settings.panel.episodeToAskAbout
+import java.io.File
+import java.time.LocalDate
+import kotlin.coroutines.ContinuationInterceptor
+
+/**
+ * What the app adds to the panel: what stands before the library, a desk while an invited player is in a title, and the
+ * one thread on which both work. In a build without doors nobody waits, no desk is made and no file is written.
+ */
+internal class PanelHost private constructor(
+    private val packs: AssetPackSource,
+    dispatchers: AppDispatchers,
+    place: Lazy<File>,
+    private val now: () -> PanelNow,
+) {
+    constructor(packs: AssetPackSource, dispatchers: AppDispatchers, folder: File, now: () -> PanelNow = ::today) :
+        this(packs, dispatchers, lazyOf(folder), now)
+
+    private val folder: File by place
+    private val writer = (dispatchers.io[ContinuationInterceptor] as CoroutineDispatcher).limitedParallelism(ALONE)
+    private var title: TitleId? = null
+    private var open: Pair<EpisodeKey, EpisodePack?>? = null
+    private var passing: Job? = null
+
+    /** Known only after the first [pass]. Before it there is nothing to ask anybody. */
+    @Volatile private var invited = false
+    private val current = MutableStateFlow<PanelDesk?>(null)
+
+    /** For what outlives the screen that asked for it: a tap in the second in which the phone is put away. */
+    private val afterwards = CoroutineScope(SupervisorJob() + writer)
+
+    val steps = PanelSteps()
+    private val inside = MutableStateFlow<Set<TitleId>>(emptySet())
+    private val opened = MutableStateFlow<PanelPage?>(null)
+
+    /** The titles in which he is an invited player, and his page of one of them when he looks at it. */
+    val invitedTo: StateFlow<Set<TitleId>> = inside.asStateFlow()
+    val page: StateFlow<PanelPage?> = opened.asStateFlow()
+
+    /** Null for everybody who was not invited, and as long as no title is open. */
+    val desk: StateFlow<PanelDesk?> = current.asStateFlow()
+
+    /** Comes back when nothing stands before the library any more. In a build without doors that is at once. */
+    suspend fun pass() {
+        if (!withContext(writer) { packs.sealed }) return
+        invited = true
+        // Turning the phone ends the one who waits here and not what he waits for: what was typed stays.
+        val walk = passing?.takeIf { it.isActive } ?: afterwards.launch { for (id in packs.titles()) come(id) }
+        passing = walk
+        walk.join()
+    }
+
+    private suspend fun come(id: TitleId) {
+        if (packs.lock(id) != null) {
+            val door = PanelStep.Door(id, packs.lost(id), DoorState { code, yes -> knock(id, code, yes) })
+            steps.take { door }
+        }
+        if (packs.door(id) != null) inside.update { it + id }
+        steps.take {
+            val replies = replies(id).takeIf { it.isNotEmpty() }
+            replies?.let { PanelStep.Answers(id, ReplyState(it) { one -> atDesk(id) { desk -> desk.read(one) } }) }
+        }
+        steps.take { questions(id) }
+    }
+
+    /** Never on top of an ending: he is asked when he has left it, or when he opens the app again. */
+    fun ask(id: TitleId): Job? = if (invited) afterwards.launch { steps.take { questions(id) } } else null
+
+    private suspend fun questions(id: TitleId): PanelStep? {
+        if (opened.value != null) return null
+        val (at, open) = deskOf(id)?.let(::toAsk) ?: return null
+        val state =
+            AfterState(
+                open,
+                { question, answer -> atDesk(id) { it.answered(at, question, answer) } },
+                { text, ticked -> atDesk(id) { it.say(PanelWords(at, now().day, text, ticked)) } },
+            )
+        return PanelStep.Questions(id, state)
+    }
+
+    private fun toAsk(desk: PanelDesk): Pair<PanelLine, List<AfterQuestion>>? {
+        val at = episodeToAskAbout(desk.page.value, endingInSight = false) ?: return null
+        return desk.open(at).takeIf { it.isNotEmpty() }?.let { at to it }
+    }
+
+    /** True when his code opens the door. His yeses are written before he sees the first thing of the story. */
+    suspend fun knock(
+        id: TitleId,
+        invitation: Invitation,
+        yes: PanelYes,
+    ): Boolean {
+        if (!packs.admit(id, invitation)) return false
+        withContext(writer) { deskOf(id)?.agree(yes) }
+        return true
+    }
+
+    /** Watches one playback until it is cancelled. [episode] gives the pack that the player has open. */
+    suspend fun play(
+        id: TitleId,
+        session: TitleSession,
+        episode: suspend (EpisodeKey) -> EpisodePack?,
+    ): Unit =
+        withContext(writer) {
+            val desk = deskOf(id) ?: return@withContext
+            desk.back()
+            title = id
+            current.value = desk
+            try {
+                coroutineScope { watch(desk, session, episode) }
+            } finally {
+                desk.leave()
+                close()
+            }
+        }
+
+    private suspend fun CoroutineScope.watch(
+        desk: PanelDesk,
+        session: TitleSession,
+        episode: suspend (EpisodeKey) -> EpisodePack?,
+    ) {
+        launch { session.cues.collect { desk.hear(it.id) } }
+        session.state.collect { state ->
+            if (state.episode != open?.first) open = state.episode to episode(state.episode)
+            desk.see(state)
+        }
+    }
+
+    /** Everything that a tap changes goes through here, because the disk is never touched while the phone draws. */
+    fun atDesk(
+        id: TitleId,
+        work: (PanelDesk) -> Unit,
+    ) {
+        afterwards.launch { deskOf(id)?.let(work) }
+    }
+
+    fun openPage(id: TitleId) {
+        afterwards.launch { opened.value = deskOf(id)?.let { PanelPage(id, it, afterwards) { leave(id) } } }
+    }
+
+    fun closePage() {
+        opened.value = null
+    }
+
+    /** Hands over his page exactly as he can read it, without the words that he has not ticked. */
+    suspend fun save(
+        id: TitleId,
+        write: (String) -> Boolean,
+    ): Boolean =
+        withContext(writer) {
+            deskOf(id)
+                ?.page
+                ?.value
+                ?.text()
+                ?.let(write) == true
+        }
+
+    /** What the writer answers in this build to somebody who was lost at that place. */
+    suspend fun replies(id: TitleId): List<PanelReply> {
+        val build =
+            packs
+                .beside(id, PanelReply.FILE)
+                ?.decodeToString()
+                ?.let(PanelReply::read)
+                .orEmpty()
+        return withContext(writer) { deskOf(id)?.replies(build).orEmpty() }
+    }
+
+    /** He leaves the panel. True when neither a page of his nor the key of his door is left on this phone. */
+    suspend fun leave(id: TitleId): Boolean =
+        withContext(writer) {
+            val gone = deskOf(id)?.forget() != false
+            close()
+            (gone && packs.dismiss(id)).also { if (it) inside.update { all -> all - id } }
+        }
+
+    private fun close() {
+        title = null
+        open = null
+        current.value = null
+    }
+
+    /** What the panel knows lies on the disk, so a desk that is not in use can be made again at any time. */
+    private suspend fun deskOf(id: TitleId): PanelDesk? {
+        val mark = packs.door(id)?.let { BuildMark.of(it.mark) } ?: return null
+        val place = ShownLine { key -> open?.takeIf { it.first == key }?.second }
+        val used = current.value?.takeIf { title == id } ?: opened.value?.takeIf { it.title == id }?.desk
+        return used ?: PanelDesk(File(folder, id.value), mark, place, now)
+    }
+
+    companion object {
+        /** This looks at no file yet. Whether the build is sealed is asked in [pass], away from the first picture. */
+        fun of(
+            context: Context,
+            packs: PackSource,
+            dispatchers: AppDispatchers,
+        ): PanelHost? {
+            val assets = packs as? AssetPackSource ?: return null
+            // Android makes this folder as soon as somebody asks for its name.
+            return PanelHost(assets, dispatchers, lazy { File(context.noBackupFilesDir, "panel") }, ::today)
+        }
+    }
+}
+
+private const val ALONE = 1
+
+private fun today() = PanelNow(PanelDay(LocalDate.now().toEpochDay().toInt()), System.currentTimeMillis())

@@ -1,0 +1,219 @@
+package studio.panel
+
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.json.Json
+import studio.engine.session.SessionNotice
+import studio.engine.session.SessionState
+import studio.script.model.seal.BuildMark
+import java.io.File
+import java.io.IOException
+
+/**
+ * Everything the panel does on one phone, for one player and one title. It is the only writer of his files, and all of
+ * them lie in [folder]: taking the folder away takes the panel away. Two people who play on one phone with two
+ * invitations have a drawer each in it. Without his yes to the counts nothing that he does is written. A disk that is
+ * full costs the panel a line and never the player his evening.
+ *
+ * Call it from one thread that is not the one that draws. [page] and [line] may be read from anywhere.
+ */
+public class PanelDesk(
+    private val folder: File,
+    mark: BuildMark,
+    private val place: PlayedLine,
+    private val now: () -> PanelNow,
+) {
+    private val drawer = File(folder, mark.value)
+    private val file = File(drawer, "page.jsonl")
+    private val notes = File(drawer, "words.jsonl")
+    private val pause = File(drawer, "pause.json")
+    private val seen = File(drawer, "replies.jsonl")
+    private val fallen = File(drawer, "fell")
+    private val current = MutableStateFlow(load(mark))
+    private val shown = MutableStateFlow<PanelLine?>(null)
+    private var watch = watch()
+    private var gone = false
+    private var look: List<Any?> = emptyList()
+    private var noticed: SessionNotice? = null
+
+    /** What broke, until there is a line again at which it can be written down. */
+    private var broken: List<BrokenHow> = listOf(BrokenHow.FELL).filter { fallen.isFile }
+
+    /** All that is known about him, words that are not ticked included. */
+    public val page: StateFlow<PanelFile> = current.asStateFlow()
+
+    /** Where he is now, so that a tap can hold the line of its own moment. */
+    public val line: StateFlow<PanelLine?> = shown.asStateFlow()
+
+    /** The ring, the questions and the counts are there only for somebody who wants to be counted. */
+    public val counts: Boolean get() = current.value.yes.counts != null
+
+    private fun load(mark: BuildMark): PanelFile {
+        val known = file.textOrNull()?.let(PanelFile::read)?.takeIf { it.mark == mark }
+        // Without its first line nobody can read a page, and what is written behind it would be lost as well.
+        if (known == null) file.delete()
+        return (known ?: PanelFile(mark)).copy(words = notes.textOrNull()?.let(PanelFile::readWords).orEmpty())
+    }
+
+    private fun watch() = PanelWatch(current.value.records, place, now, ::write)
+
+    public fun agree(yes: PanelYes) {
+        if (gone || yes == current.value.yes) return
+        current.value = current.value.copy(yes = yes)
+        append(file, PanelFile.lineFor(yes))
+    }
+
+    public fun see(state: SessionState) {
+        if (gone) return
+        val next = listOf(state.episode, state.playback, state.view.revealed, state.interaction?.index)
+        if (next != look) shown.value = place.of(state)
+        look = next
+        watch.see(state)
+        if (state.notice != noticed) broken = broken + listOfNotNull(state.notice?.how())
+        noticed = state.notice
+        shown.value?.let(::broke)
+    }
+
+    /** The app fell over the last time. Only the next look at the story can say where that was. */
+    public fun fell() {
+        if (counts && !gone) attempt { fallen.replace("") }
+    }
+
+    private fun broke(at: PanelLine) {
+        if (broken.isEmpty()) return
+        for (how in broken) write(PanelRecord.Broken(at, now().day, how))
+        broken = emptyList()
+        fallen.delete()
+    }
+
+    private fun SessionNotice.how() =
+        when (this) {
+            SessionNotice.EPISODE_RESTARTED_BY_UPDATE -> BrokenHow.RESTARTED
+            SessionNotice.RESTORED_FROM_BACKUP -> BrokenHow.BACKUP
+        }
+
+    public fun hear(cue: String): Unit = watch.hear(cue)
+
+    /** The app goes away: he may come back in a minute or never. */
+    public fun leave() {
+        val open = watch.leave()?.takeIf { counts && !gone } ?: return
+        attempt { pause.replace(Json.encodeToString(PanelPause.serializer(), open)) }
+    }
+
+    /** He is here again. Only now can be said whether he had stopped. */
+    public fun back() {
+        val open = pause.textOrNull() ?: return
+        pause.delete()
+        try {
+            watch.back(Json.decodeFromString(PanelPause.serializer(), open))
+        } catch (_: IllegalArgumentException) {
+            return
+        }
+    }
+
+    public fun lost(
+        at: PanelLine,
+        why: LostWhy?,
+    ): Unit = write(PanelRecord.Lost(at, now().day, why))
+
+    /** One of the three questions about an episode that is over. No [answer] means he passed it by. */
+    public fun answered(
+        at: PanelLine,
+        question: AfterQuestion,
+        answer: AfterAnswer?,
+    ): Unit = write(PanelRecord.Answer(at, now().day, question, answer))
+
+    /** What is still to be asked about this episode. Nobody is asked anything twice, and nobody who said no at all. */
+    public fun open(at: PanelLine): List<AfterQuestion> {
+        val asked =
+            current.value.records
+                .filterIsInstance<PanelRecord.Answer>()
+                .filter { it.at.season == at.season && it.at.episode == at.episode }
+                .map { it.question }
+        return if (counts && !gone) AfterQuestion.entries - asked.toSet() else emptyList()
+    }
+
+    /** His own words. They stay here until he ticks them. An empty text takes back what he wrote. */
+    public fun say(words: PanelWords) {
+        if (gone) return
+        val others = current.value.words.filterNot { it.at == words.at }
+        val all = if (words.text.isBlank()) others else others + words
+        current.value = current.value.copy(words = all)
+        attempt { notes.replace(all.joinToString("", transform = PanelFile::lineFor)) }
+    }
+
+    /** The replies of this build to what he himself said, except those he has read. */
+    public fun replies(build: List<PanelReply>): List<PanelReply> {
+        val read = seen.textOrNull()?.lines().orEmpty()
+        return build.filter { reply -> reply.key() !in read && current.value.records.any(reply::answers) }
+    }
+
+    public fun read(reply: PanelReply): Unit = append(seen, "\n" + reply.key())
+
+    /** Takes back what was written down about his playing. His yeses and his own words stay. */
+    public fun erase() {
+        val empty = current.value.copy(records = emptyList(), skipped = NONE)
+        current.value = empty
+        watch = watch()
+        pause.delete()
+        fallen.delete()
+        attempt { file.replace(empty.copy(words = emptyList()).text()) }
+    }
+
+    /** He leaves the panel. Nothing can be written any more. True when nothing of it is left on this phone. */
+    public fun forget(): Boolean {
+        gone = true
+        current.value = PanelFile(current.value.mark)
+        shown.value = null
+        return folder.deleteRecursively()
+    }
+
+    private fun write(record: PanelRecord) {
+        val text = current.value.lineFor(record)?.takeUnless { gone || record in current.value.records } ?: return
+        current.value = current.value.copy(records = current.value.records + record)
+        append(file, text)
+    }
+
+    private fun append(
+        target: File,
+        text: String,
+    ) {
+        if (gone) return
+        attempt {
+            drawer.mkdirs()
+            if (target == file && !file.isFile) file.replace(PanelFile(current.value.mark).text())
+            target.appendText(text)
+        }
+    }
+
+    /** Whole or not at all: a phone that dies here keeps the older file. */
+    private fun File.replace(text: String) {
+        drawer.mkdirs()
+        val half = File(drawer, "$name.half")
+        half.writeText(text)
+        if (!half.renameTo(this)) throw IOException("Cannot replace $name")
+    }
+
+    private fun attempt(work: () -> Unit) {
+        try {
+            work()
+        } catch (_: IOException) {
+            // The page in memory goes on. The next line is tried again.
+        }
+    }
+
+    private fun File.textOrNull(): String? =
+        try {
+            if (isFile) readText() else null
+        } catch (_: IOException) {
+            null
+        }
+
+    /** Another sentence at the same line is another reply. */
+    private fun PanelReply.key() = "${at.season}/${at.episode}/${at.line}/${at.edition}/${text.hashCode()}"
+
+    private companion object {
+        const val NONE = 0
+    }
+}

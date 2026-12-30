@@ -1,0 +1,95 @@
+# A room that is answered in: one touch, one stand, one length.
+
+[[place]]
+pin = "P05"
+id = "storeroom"
+label = "The store room"
+names = [
+    { id = "square", label = "Clean square in the dust" },
+    { id = "crate", label = "Crate", note = "Nailed shut" },
+    { id = "ledger", label = "Book on a stool", opens = "pin(P06)" },
+    { id = "lamp", label = "Lamp" },
+    { id = "ladder", label = "Ladder" },
+    { id = "hatch", label = "Hatch" },
+    { id = "trunk", label = "Trunk", note = "Locked" },
+    { id = "a", label = "A, by the door" },
+    { id = "b", label = "B, in the corner" },
+    { id = "c", label = "C, under the window" },
+    { id = "d", label = "D, in the loft" },
+    { id = "crate-a", label = "Crate, first corner" },
+    { id = "crate-b", label = "Crate, second corner" },
+    { id = "crate-c", label = "Crate, third corner" },
+    { id = "square-a", label = "Clean square, first corner" },
+    { id = "square-b", label = "Clean square, second corner" },
+    { id = "square-c", label = "Clean square, third corner" },
+    { id = "window-a", label = "Window, left" },
+    { id = "window-b", label = "Window, right" },
+    { id = "hatch-a", label = "Hatch, first corner" },
+    { id = "hatch-b", label = "Hatch, second corner" },
+    { id = "hatch-c", label = "Hatch, third corner" },
+    { id = "ground", label = "Ground floor" },
+    { id = "loft", label = "Loft" },
+    { id = "entry", label = "Door" },
+    { id = "yard", label = "Window to the yard" },
+    { id = "gable", label = "Window in the loft" },
+    { id = "shelf", label = "Shelf" },
+    { id = "table", label = "Table" },
+    { id = "chair", label = "Chair" },
+    { id = "stack", label = "Boxes" },
+    { id = "notices", label = "Notice board" },
+]
+
+[[choice]]
+at = "LOOK · Where did"
+present = "tool"
+missLimit = 3
+missLine = "Nothing stood there"
+[[choice.option]]
+at = "On the clean"
+targets = ["spot(storeroom, square)"]
+[[choice.option]]
+at = "Where it is"
+targets = ["spot(storeroom, crate)"]
+[[choice.option]]
+at = "At the ladder"
+targets = ["spot(storeroom, ladder)"]
+
+[[choice]]
+at = "LOOK · Where does"
+present = "tool"
+missLimit = 3
+[[choice.option]]
+at = "At C"
+targets = ["spot(storeroom, c)"]
+[[choice.option]]
+at = "Anywhere"
+targets = ["spot(storeroom, a)", "spot(storeroom, b)", "spot(storeroom, d)"]
+
+# The crate itself is half of the proof, so its length costs nothing and Rae asks for the other half.
+[[choice]]
+at = "LOOK · Which"
+present = "tool"
+missLimit = 3
+missLine = "That length settles nothing yet"
+[[choice.option]]
+at = "The hatch, side"
+targets = [
+    "length(storeroom, hatch-a, hatch-b)",
+    "length(storeroom, hatch-b, hatch-c)",
+]
+[[choice.option]]
+at = "The hatch, corner"
+targets = ["length(storeroom, hatch-a, hatch-c)"]
+[[choice.option]]
+at = "The crate"
+targets = [
+    "length(storeroom, crate-a, crate-b)",
+    "length(storeroom, crate-b, crate-c)",
+    "length(storeroom, crate-a, crate-c)",
+    "length(storeroom, square-a, square-b)",
+    "length(storeroom, square-b, square-c)",
+    "length(storeroom, square-a, square-c)",
+]
+[[choice.option]]
+at = "The window"
+targets = ["length(storeroom, window-a, window-b)"]

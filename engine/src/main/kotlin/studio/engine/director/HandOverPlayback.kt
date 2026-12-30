@@ -29,6 +29,7 @@ private fun Playback.enqueueHandOver(
     step: Step,
     change: Item,
 ) {
+    enqueueRingEnd(change)
     // A phone that nobody took up yet cannot be laid down.
     queue.add { midLock = current.locked && previous != null }
     queue.add {
@@ -55,6 +56,7 @@ private fun Playback.layDown(
 ) {
     target = null
     midLock = true
+    calls.hush()
     progress.hold = ZERO_MS
     paidHoldMs = ZERO_MS
     previous = change
@@ -68,6 +70,7 @@ private fun Playback.layDown(
             scene = null,
             nudge = null,
             threadBeats = null,
+            call = calls.state,
         )
 }
 

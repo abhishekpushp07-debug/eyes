@@ -3,6 +3,7 @@ package studio.apps.social
 import studio.apps.social.feed.Change
 import studio.apps.social.feed.NoteFace
 import studio.apps.social.feed.Person
+import studio.apps.social.feed.Picture
 import studio.apps.social.feed.PostFace
 import studio.apps.social.feed.Said
 import studio.apps.social.feed.SmallPrint
@@ -15,9 +16,12 @@ import studio.apps.social.story.StoryCard
 import studio.apps.social.story.StoryLife
 import studio.apps.social.story.spoken
 import studio.apps.social.story.under
+import studio.kernel.AssetId
 import studio.script.model.Words
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 // Numeric literals are scenario inputs and independently specified expected results.
 @Suppress("MagicNumber")
@@ -31,6 +35,16 @@ internal class SocialWordsTest {
         assertEquals("Story by Ann. 59 min left.", words.spoken(card(59)))
         assertEquals("Story by Ann. 1 min left.", words.spoken(card(1)))
         assertEquals("Ann’s story ended at 08:10.", words.spoken(card(0, seen = true)))
+        val down = StoryCard("a", "Ann", StoryLife(0, 1440, "08:10", gone = true))
+        assertEquals("Ann’s story was taken down at 08:10.", words.spoken(down))
+        assertEquals("Story by Ann, kept.", words.spoken(down.copy(life = down.life.copy(kept = true))))
+    }
+
+    @Test
+    fun onlyAStoryThatWillBeLostHasALastHour() {
+        assertTrue(StoryLife(40, 1_440, "08:10").last)
+        assertFalse(StoryLife(40, 1_440, "08:10", kept = true).last)
+        assertFalse(StoryLife(0, 1_440, "08:10").last)
     }
 
     @Test
@@ -65,6 +79,7 @@ internal class SocialWordsTest {
         assertEquals("Clip", words.clip(""))
         assertEquals("2 newer posts", words.newer(2))
         assertEquals("Something newer", words.newer(0))
+        assertEquals("Picture", words.spoken(Picture(AssetId("a"), 1f, "")))
         val note = NoteFace("n", Stamp("", "09:00"), "Ann made her page private.")
         assertEquals("09:00. Ann made her page private.", words.spoken(note))
         assertEquals("Ann made her page private.", words.spoken(note.copy(stamp = Stamp("", ""))))

@@ -13,10 +13,12 @@ import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.script.model.Cast
+import studio.script.model.ContactKind
 import studio.script.model.LexKeys
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
 import studio.script.model.story.Reel
+import studio.ui.phone.plugin.maskedNumber
 
 /** Turns what the engine knows of a feed into what the screen draws, and adds nothing: what is unknown there is empty here. */
 internal class Faces(
@@ -59,27 +61,28 @@ internal class Faces(
     ): PostFace {
         val line = post.line
         val standing = post.comments.count { it.line.change?.gone != true }
-        val change =
-            line.change?.let {
-                Change(
-                    clock(it.at),
-                    if (it.at?.date ==
-                        line.at?.date
-                    ) {
-                        ""
-                    } else {
-                        day(it.at, today)
-                    },
-                )
-            }
-        val gone = line.change?.gone == true
-        val print = SmallPrint(post.likes, standing, change.takeUnless { gone }, change.takeIf { gone }, line.kept)
+        val print = print(line, today).copy(likes = post.likes, comments = standing)
         return PostFace(
             post.id,
             Stamp(day(line.at, today), clock(line.at)),
             person(line.from),
             said(line.body, post.reel),
             print,
+        )
+    }
+
+    /** What has become of a line since. A day is only named when it was another one. */
+    fun print(
+        line: Social.Line,
+        today: StoryDate?,
+    ): SmallPrint {
+        val change = line.change ?: return SmallPrint(kept = line.kept)
+        val same = change.at?.date == line.at?.date
+        val shown = Change(clock(change.at), if (same) "" else day(change.at, today))
+        return SmallPrint(
+            edited = shown.takeUnless { change.gone },
+            gone = shown.takeIf { change.gone },
+            kept = line.kept,
         )
     }
 
@@ -94,14 +97,18 @@ internal class Faces(
     }
 
     private fun life(story: Social.StoryView) =
-        StoryLife(story.left, story.life, clock(story.endsAt), seen(story.id), story.line.kept)
+        StoryLife(story.left, story.life, clock(story.endsAt), seen(story.id), story.line.kept, story.takenDown)
 
+    /** Whoever is only a masked number in the chats is no more than that here: no digits and no face. */
     fun person(id: ContactId): Person {
         val contact = cast.contacts.find { it.id == id }
-        return Person(id.value, contact?.name ?: id.value, contact?.avatar)
+        return when (contact?.kind) {
+            null, ContactKind.UNKNOWN_NUMBER -> Person(id.value, maskedNumber(contact?.name.orEmpty()))
+            else -> Person(id.value, contact.name, contact.avatar)
+        }
     }
 
-    private fun said(
+    fun said(
         body: Body?,
         of: Reel? = null,
     ): Said {
@@ -144,23 +151,14 @@ internal class Faces(
     ): String =
         when (at?.date) {
             null -> ""
-
             today -> lexicon.text(LexKeys.CHAT_TODAY)
-
-            today?.let {
-                (
-                    StoryInstant(
-                        it,
-                        StoryClock(MIDNIGHT),
-                    ) + BEFORE
-                ).date
-            },
-            -> lexicon.text(LexKeys.CHAT_YESTERDAY)
-
+            today?.eve() -> lexicon.text(LexKeys.CHAT_YESTERDAY)
             else -> at.date.format()
         }
 
-    private fun clock(at: StoryInstant?): String = at?.clock?.format().orEmpty()
+    private fun StoryDate.eve() = (StoryInstant(this, StoryClock(MIDNIGHT)) + BEFORE).date
+
+    fun clock(at: StoryInstant?): String = at?.clock?.format().orEmpty()
 
     private fun Body?.words(): String =
         when (this) {

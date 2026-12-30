@@ -14,12 +14,15 @@ import studio.engine.director.Recap
 import studio.engine.director.RevealLoop
 import studio.engine.director.RevealedWorld
 import studio.engine.director.Sleeper
+import studio.engine.field.stopsClock
 import studio.engine.files.SessionFileIndex
 import studio.engine.query.hasPinRoom
 import studio.engine.vm.Input
 import studio.engine.vm.Journal
 import studio.engine.vm.Vm
 import studio.engine.world.Carry
+import studio.engine.world.EpisodeKey
+import studio.engine.world.SeasonState
 import studio.engine.world.World
 import studio.kernel.WallClock
 import studio.script.model.ir.EpisodePack
@@ -44,6 +47,8 @@ internal class SessionActor(
     gate: Gate?,
     val episodes: (Int) -> EpisodePack?,
     val storage: SessionStorage?,
+    /** What he keeps of an earlier episode, or null when it never showed him the row. Only the archive knows. */
+    private val found: suspend (EpisodeKey, SeasonState, Input.SavePin) -> Input.SavePin?,
 ) {
     @get:JvmSynthetic
     internal var world: World = World.start(title, pack, carry, seed)
@@ -53,7 +58,7 @@ internal class SessionActor(
     internal var journal: Journal = Journal()
         private set
 
-    val presenter = SessionDirector(title, clock, sleeper, autoSend)
+    val presenter = SessionDirector(title, clock, sleeper, autoSend, ::expire)
     var seed = seed
         private set
     private var opening = world
@@ -183,11 +188,12 @@ internal class SessionActor(
     }
 
     suspend fun apply(
-        input: Input,
+        asked: Input,
         outcome: OpContext? = null,
         beforeReveal: (suspend () -> Unit)? = null,
     ) {
-        if (input is Input.SavePin && !output.current.hasPinRoom()) return output.reject("Player pin limit reached")
+        refusal(asked)?.let { return output.reject(it) }
+        val input = kept(asked) ?: return
         val before = world
         val step = output.accepted(Vm.applyRecorded(episode, before, input), input, loop) ?: return
         for (index in indexes) index.append(step)
@@ -200,6 +206,19 @@ internal class SessionActor(
             loop.sync()
         }
         publish(accepted = true)
+    }
+
+    private suspend fun kept(input: Input): Input? {
+        if (input !is Input.SavePin) return input.takeUnless(output.current::stopsClock)
+        val frame = output.current
+        if (!frame.hasPinRoom(input.episode ?: frame.episode.episode)) {
+            output.reject("Player pin limit reached")
+            return null
+        }
+        if (input.episode == null) return input
+        val found = found(frame.episode, saving?.season ?: SeasonState(), input)
+        if (found == null) output.reject("The player never had this line")
+        return found
     }
 
     suspend fun publish(

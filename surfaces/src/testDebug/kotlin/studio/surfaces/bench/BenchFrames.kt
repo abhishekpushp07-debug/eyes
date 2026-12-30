@@ -1,6 +1,7 @@
 package studio.surfaces.bench
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,8 +16,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.toPersistentList
+import studio.engine.bench.Bench
 import studio.script.model.story.LayerKind
+import studio.script.model.story.SoundTable
 import studio.ui.kit.Studio
+import studio.ui.phone.shell.questionFrame
 
 /** Every picture of the bench by its name, so that the reference and a quick look on a desk draw the same thing. */
 @Suppress("MagicNumber")
@@ -33,6 +37,12 @@ internal val benchFrames: Map<String, @Composable () -> Unit> =
         "words-clear" to { fadersFrame(Hands(voice = 0f), words = true) },
         "words-pause" to { fadersFrame(Hands(), words = true, placeMs = 21_000L) },
         "words-two-sides" to { twoSidesFrame() },
+        "bench" to { deskFrame() },
+        "bench-pin" to { deskFrame { pinned() } },
+        "bench-miss" to { deskFrame { pinned().missed(Bench.moment(BenchFixture.bench.note, BenchFixture.CUT)) } },
+        "bench-hours" to { deskFrame(Bench.Form.CLOCK) },
+        "bench-began" to { deskFrame(Bench.Form.CLOCK) { lay(knownHours.first()) } },
+        "mark-round" to { roundFrame() },
         "words-switch" to {
             Row(Modifier.padding(Studio.dimens.space16), Arrangement.spacedBy(Studio.dimens.space16)) {
                 wordsSwitch(WordReasons(), {})
@@ -81,4 +91,44 @@ private fun twoSidesFrame() {
     val bench = BenchFixture.bench
     val (one, two) = bench.marks
     writtenSound(bench, Page(listOf(one, two), something = true), true, Modifier.padding(Studio.dimens.space16))
+}
+
+/** Voice down, and a pin where the hum breaks. */
+@Suppress("MagicNumber")
+private fun BenchDesk.pinned(): BenchDesk {
+    set(Hands(voice = 30f))
+    reel.follow(BenchFixture.CUT)
+    pin()
+    return this
+}
+
+private val questions =
+    mapOf(Bench.Form.MOMENT to "Where was a piece cut out?", Bench.Form.CLOCK to "When did the recording begin?")
+
+/** With the bar of the phone above it, which takes its part of a small screen. */
+@Composable
+private fun deskFrame(
+    form: Bench.Form = Bench.Form.MOMENT,
+    play: BenchDesk.() -> Unit = {},
+) {
+    val phone = remember { BenchFixture.phone() }
+    val desk = remember { BenchDesk(BenchFixture.bench, BenchFixture.TONE).apply(play) }
+    val hours = if (form == Bench.Form.CLOCK) knownHours else emptyList()
+    questionFrame(
+        questions.getValue(form),
+        "bench",
+    ) { askedBench(desk, phone, form, SoundTable(emptyList(), hours)) {} }
+}
+
+/** The key that goes round is lit while it does. */
+@Composable
+private fun roundFrame() {
+    val desk =
+        remember {
+            BenchDesk(BenchFixture.bench).apply {
+                open { _, at -> QuietAudio(at) }
+                pinned().goRound()
+            }
+        }
+    Box(Modifier.padding(Studio.dimens.space16)) { markBar(desk, {}) }
 }

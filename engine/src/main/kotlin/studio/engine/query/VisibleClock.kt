@@ -109,18 +109,10 @@ private fun EpisodePack.registerTarget(
     file: FileDef,
     target: Target,
 ): Boolean {
-    val log = file.source as? FileContent.Log ?: return false
-    if (log.origin != FileOrigin(header.season, header.episode)) return false
-    val date = file.details.date
-    val record = direction["log.${log.id}"] ?: return false
-    if (record["id"] != JsonPrimitive(log.id)) return false
-    val rows =
-        FileContent.Log.Table
-            .read(record)
-            ?.rows ?: return false
+    val hours = registerHours(file) ?: return false
     return when (target) {
-        is Target.Time -> rows.map { StoryInstant(date, it.time) }.containsInterval(target)
-        is LogRowTarget -> target.file == file.id && target.number in FIRST..rows.size
+        is Target.Time -> target in hours.stretches() || hours.from(file.details.date).containsInterval(target)
+        is LogRowTarget -> target.file == file.id && target.number in FIRST..hours.size
         else -> false
     }
 }

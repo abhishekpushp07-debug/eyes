@@ -71,7 +71,8 @@ private fun PlaytestResult.row(index: Int): JsonObject =
         put("unsetFlags", JsonArray(item.notes.flags.map(::JsonPrimitive)))
         put("endingRules", JsonArray(item.notes.rules.map(::JsonPrimitive)))
         if (report.stops[index].keys == setOf(Stop.ENDED)) {
-            put("endingCounts", JsonArray(item.endingCounts.map { counts -> JsonArray(counts.map(::JsonPrimitive)) }))
+            val counts = item.audience.endingCounts.map { JsonArray(it.map(::JsonPrimitive)) }
+            put("endingCounts", JsonArray(counts))
         }
         put("seasonRules", JsonArray(item.notes.season.map(::JsonPrimitive)))
         val words = item.words

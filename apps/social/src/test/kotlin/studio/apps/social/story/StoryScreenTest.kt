@@ -2,12 +2,13 @@ package studio.apps.social.story
 
 import android.view.KeyEvent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.platform.LocalInputModeManager
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import org.junit.runner.RunWith
@@ -17,6 +18,7 @@ import studio.apps.social.ENGLISH
 import studio.apps.social.PictureSlot
 import studio.apps.social.SocialHost
 import studio.apps.social.SocialSamples
+import studio.apps.social.feed.FeedActs
 import studio.apps.social.onScreen
 import studio.apps.social.places
 import studio.apps.social.press
@@ -86,6 +88,16 @@ internal class StoryScreenTest {
         reading { assertEquals(null, open) }
     }
 
+    /** After a kill the page comes back with the story it stood on, and that one may be over by then. */
+    @Test
+    fun whatIsGoneDoesNotLeadToTheStoryOfSomebodyElse() {
+        change(ANN) { it.gone() }
+        reading {
+            assertEquals(null, open)
+            assertEquals(emptyList(), looked)
+        }
+    }
+
     @Test
     fun theStoryLooksAtOneAfterTheOther() =
         reading {
@@ -99,6 +111,16 @@ internal class StoryScreenTest {
         }
 
     @Test
+    fun oneOfAnEarlierEveningCannotBeKept() {
+        stories = persistentListOf(StorySamples.ann.copy(take = false))
+        reading {
+            assertTrue(StorySamples.WORDS in said())
+            assertFalse("Keep" in said())
+        }
+    }
+
+    /** By finger, because then the focus does not go to the card and cannot bring it into sight. */
+    @Test
     fun backReturnsToTheCardHeLookedAtLast() {
         stories = StorySamples.many
         open = "s1"
@@ -111,7 +133,7 @@ internal class StoryScreenTest {
             press("Back")
             settle()
             val card = places("Story by Person 8. 3 hours left.").single()
-            assertTrue(Rect(Offset.Zero, Size(WIDTH, HEIGHT)).contains(card.center), "$card")
+            assertEquals(CARD, card.width, NEARLY, "what is out of sight has no width: $card")
         }
     }
 
@@ -125,7 +147,11 @@ internal class StoryScreenTest {
         }
 
     private fun reading(block: SocialHost.() -> Unit) =
-        onScreen({ StudioTheme(reduceMotion = true) { spokenIn(ENGLISH) { Reader() } } }) {
+        onScreen({
+            CompositionLocalProvider(LocalInputModeManager provides ByFinger) {
+                StudioTheme(reduceMotion = true) { spokenIn(ENGLISH) { Reader() } }
+            }
+        }) {
             settle()
             block()
         }
@@ -137,7 +163,7 @@ internal class StoryScreenTest {
         val acts = StoryActs({ looked += it }, ::keep) { open = null }
         if (shown == null) {
             val cards = stories.map { it.card() }.toPersistentList()
-            StoryStrip(StripFace(cards, looked.lastOrNull()), rememberWords(), painted, { open = it })
+            StoryStrip(StripFace(cards, looked.lastOrNull()), rememberWords(), painted, FeedActs({}, {}, { open = it }))
         } else {
             StoryScreen(stories, shown, acts, painted)
         }
@@ -154,11 +180,17 @@ internal class StoryScreenTest {
 
     private fun SocialHost.settle() = advance(SETTLE)
 
+    private object ByFinger : InputModeManager {
+        override val inputMode = InputMode.Touch
+
+        override fun requestInputMode(inputMode: InputMode) = false
+    }
+
     private companion object {
         const val SETTLE = 640L
         const val TURNS = 7
-        const val WIDTH = 360f
-        const val HEIGHT = 640f
+        const val CARD = 88f
+        const val NEARLY = 1f
         const val STAYS = "This story ended at 08:10. It is gone once you leave."
         val painted: PictureSlot = { asset, modifier -> SocialSamples.Painted(asset, modifier) }
     }

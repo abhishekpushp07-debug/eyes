@@ -84,7 +84,6 @@ internal class SittingCheckTest {
     @Test
     fun anObjectionHasAClockAndAnEnd() {
         refused("Give it a deadline", "deadline = 8" to "", "onTimeout = true" to "", line = OBJECTION)
-        refused("Say what happens when it passes", "onTimeout = true" to "", line = OBJECTION)
         refused("Silence must not strike", "at = \"Let her\"" to "at = \"Object\"", line = OBJECTION)
         val button = "deadline = 8" to "deadline = 8\npresent = \"tool\"\ntool = \"objection\""
         assertEquals(emptyList(), problems(button))

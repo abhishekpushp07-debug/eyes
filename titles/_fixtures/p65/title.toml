@@ -1,0 +1,40 @@
+id = "p65"
+name = "Lantern Market"
+version = 1
+engineApi = 1
+locale = "en"
+blurb = "Somebody prints false tram tickets behind a market. Three of you have one evening."
+[[seasons]]
+id = "s1"
+name = "Wet Paper"
+episodes = [
+  {id="e1", number=1, file="e1.story", name="Tuesday"},
+]
+
+[vocab]
+me = "ME"
+tools = {}
+unknownToken = "unsure"
+appNames = ["Files"]
+replyPrompts = ["Reply"]
+saidWords = ["you", "did", "who", "where", "please"]
+actionWords = ["inspect", "read", "save", "leave"]
+
+[[apps]]
+id = "chat"
+kind = "chat"
+label = "Talk"
+[[apps]]
+id = "messages"
+kind = "messages"
+label = "Messages"
+[[apps]]
+id = "files"
+kind = "files"
+label = "Files"
+[[apps]]
+id = "evidence"
+kind = "evidence"
+label = "Papers"
+[phone]
+owner = "Rill"

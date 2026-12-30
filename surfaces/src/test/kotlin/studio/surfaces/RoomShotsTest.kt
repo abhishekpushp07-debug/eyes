@@ -65,12 +65,20 @@ internal class RoomShotsTest {
         }
         val expected =
             listOf(
-                "Peeth par Kit. Abhi Nell ki baat. Theo ki baari hai.",
+                HearingWords.HINGLISH.said(
+                    "hearing.room.presides" to "Kit",
+                    "hearing.room.speaks" to "Nell",
+                    "hearing.room.turn" to "Theo",
+                ),
                 "पीठ पर Kit। अभी Nell की बात। Theo की बारी है।",
                 "Kit presides. Nell speaks. It is Theo's turn.",
             )
         assertEquals(expected, heard)
     }
+
+    /** The page for the writer owns these words; here it is only checked that all three are said, in this order. */
+    private fun HearingWords.said(vararg lines: Pair<String, String>) =
+        lines.joinToString(" ") { (key, who) -> lexicon.text(key, "who" to who) }
 
     @Test
     fun nobodyPresidesOverATableAndHisOwnTurnIsHis() {

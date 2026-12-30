@@ -28,14 +28,21 @@ decoder is the phone's own, there is no new dependency. Everything else keeps Me
 - The turned head changes level and dullness and delays nothing. On one loudspeaker the two ears add up, and half a
   millisecond between two copies of a voice cuts a hole at 1 kHz.
 
+- Two rooms are compared through one track. `PairTape` goes from one recording to the other every two seconds behind one mixer,
+  so neither can be louder, and the second does not take the speech slot from the first. Only their rooms are decoded.
+
 ## Consequences
 
 - Cache: 48 kB a second for each channel that a layer uses. All five need 14.4 MB a minute and 144 MB for ten, a voice without
   sides with room and one sound behind it 8.6 and 86. 50 MB always stay free.
+- What the player sees of it: on a phone with less than about 200 MB free, a recording of ten minutes with all five channels
+  opens without sound. The pictures move under the finger and the words stand beside them, the written road, and every
+  question can be answered there.
 - The quirks of decoders that Media3 knows are ours here. The file is therefore always the same: Opus, 48 kHz, packets of 20 ms.
 - From finger to ear: at most 20 ms until the next piece, 10 ms of ramp, 60 ms of track, and what the phone adds.
 - A small buffer runs dry sooner on a busy phone. One piece costs 0.05 ms of work on a desktop (JVM).
-- `LayerPcmTest`, `LayerMixTest`, `BenchTapeTest` and `BenchPlayerTest` hold everything except the calls into Android.
+- `LayerPcmTest`, `LayerMixTest`, `BenchTapeTest`, `BenchPlayerTest`, `PairTapeTest` and `BenchPairTest` hold everything except the
+  calls into Android.
 
 Only a phone can show: the time from finger to ear, ten minutes on the weakest phone without a gap, the order in which its decoder
 gives the five channels back and whether it names a mask, whether the first frame lies where the encoder put it, and the lag of a

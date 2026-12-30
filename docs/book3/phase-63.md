@@ -77,7 +77,7 @@ Done when:
 
 ## P63.03 [U] :engine: A story lives on story time
 
-Builder L. Depends on: P63.02. Files: `engine/.../social/StoryLife.kt`, `engine/src/test/kotlin/studio/engine/social/StoryLifeTest.kt`
+Builder L. Depends on: P63.02. Files: `engine/src/main/kotlin/studio/engine/social/StoryLife.kt`, `engine/src/test/kotlin/studio/engine/social/StoryLifeTest.kt`
 
 A story is up while `minute < at + minutes`. Then it is an empty ring for one more story day, with the minute it ended and nothing else, not even
 in a spoken label. The minute is the revealed clock, else the episode's opening minute, else the minute of the last line. A clock set
@@ -91,13 +91,13 @@ Done when:
 
 ## P63.04 [S] :engine: Everybody's page
 
-Builder A. Depends on: P63.02. Files: `engine/.../social/Pages.kt`, `engine/src/test/kotlin/studio/engine/social/PagesTest.kt`
+Builder L. Depends on: P63.02. Files: `engine/src/main/kotlin/studio/engine/social/Accounts.kt`, `engine/src/test/kotlin/studio/engine/social/SocialAccountTest.kt`
 
-A person's page: about, picture, followers at this minute, number of posts that stand there now, posts grouped by story day, newest day first. The
-number falls when a post is taken down: a careful player can notice it. Nobody without a revealed line or an account row has a page.
+What a page says beside the posts: about, picture, followers at this minute. The posts, their number and their days are the feed's own, drawn in P63.16. The
+number falls when a post is taken down: a careful player can notice it. A row of the writer opens no page before its owner has said a revealed word.
 
 Done when:
-- [JVM] PagesTest: three days with a day missing between; a deletion lowers the number by one; an account whose first line is not revealed is absent
+- [JVM] SocialAccountTest: the number of followers at six minutes over two episodes; without a clock none; an account whose first line is not revealed is absent
 
 ## P63.05 [U] :engine: Edited, taken down
 
@@ -123,7 +123,7 @@ Done when:
 
 ## P63.06 [S] :engine: Found, unless it is gone
 
-Builder A. Depends on: P63.03, P63.05. Files: `engine/.../social/SocialSearch.kt`, `engine/src/test/kotlin/studio/engine/social/SocialSearchTest.kt`
+Builder A. Depends on: P63.03, P63.05. Files: `engine/src/main/kotlin/studio/engine/social/SocialSearch.kt`, `engine/src/test/kotlin/studio/engine/social/SocialSearchTest.kt`
 
 Search over captions, comments, tags, writers and the words of a reel, folded like every other search. What is gone and not kept is not found, here or
 in the phone's own search, and gives no count. The old words of an edited line are not found; a kept line is found by the words that were kept.
@@ -151,20 +151,20 @@ Done when:
 ## P63.08 [U] :script:compiler: Binding a feed
 
 Builder B. Depends on: P63.01, S01's `EpisodeTable`. Files:
-- `script/compiler/src/main/kotlin/studio/script/compiler/bind/SocialBinding.kt`
-- `script/compiler/src/test/kotlin/studio/script/compiler/SocialBindingTest.kt`, `docs/bindings.md` (a section)
+- `script/compiler/src/main/kotlin/studio/script/compiler/check/{SocialRules,SocialEvenings}.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/SocialRulesTest.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/SocialEveningsTest.kt`, `docs/bindings/social.md`
 
 `[[post]]`, `[[story]]`, `[[reel]]`, `[[comment]]`, `[[account]]`, `[[edit]]`. `at` is an ordinary message or event anchor. `lasts = "24h"` or `"90m"`; times of tallies and
 watchers are story times. Refused: an anchor that is not a message of a thread whose app has the kind `social`; a comment on something that comes
 later; a watcher before the post or after its end; a tally out of order; a story under 30 minutes. Every refusal names the line of the file.
 
 Done when:
-- [JVM] SocialBindingTest: one of each kind compiles to the expected table; seven refusals, each with its own words and line; an episode without these blocks
+- [JVM] one of each kind compiles to the expected table; seven refusals, each with its own words and line; an episode without these blocks
   compiles to the same bytes as before
 
 ## P63.09 [U] :script:compiler: Nobody has to know what is gone
 
-Builder B. Depends on: P63.08. Files: `script/compiler/.../check/SocialFairPlay.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/SocialFairPlayTest.kt`
+Builder B. Depends on: P63.08. Files: `script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/SocialFairPlayTest.kt`
 
 For every question with an answer in the feed: is there a right answer that is up at the question's latest minute, or that the story itself pinned on
 every road before it? If not, `BIND_SOCIAL_GONE` names the question, the story and the minute it ends. A warning says when a story the player has never
@@ -175,7 +175,7 @@ Done when:
 
 ## P63.10 [S] :script:compiler: Binding a broadcast
 
-Builder B. Depends on: P63.01. Files: `script/compiler/.../bind/StreamBinding.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/StreamBindingTest.kt`, `docs/bindings.md`
+Builder B. Depends on: P63.01. Files: `script/compiler/src/main/kotlin/studio/script/compiler/check/StreamRules.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/StreamRulesTest.kt`, `docs/bindings.md`
 
 P33.07 as written: `[[stream]]` with `app`, `open`, `captions`, `effects`, `end`. A count comes only from a line that states a number before the title's word for
 viewers, a reaction only from symbols the line quotes, an effect only from the closed set.
@@ -185,7 +185,7 @@ Done when:
 
 ## P63.11 [U] titles: A small title that lives in public
 
-Builder B. Depends on: P63.08, P63.10. Files: `titles/_fixtures/p63/**`, `sim/src/test/kotlin/studio/sim/SocialTitleTest.kt`
+Builder B. Depends on: P63.08, P63.10, P63.19. Files: `titles/_fixtures/p63/**`, `sim/src/test/kotlin/studio/sim/SocialTitleTest.kt`
 
 Two episodes, invented people, dull names. A story at night that is gone by the next episode; a post whose comment is edited and one that is taken down; a reel
 with a clock in one frame; a list of who watched; a live room; three questions: a post, a frame of the reel as a proof, a name from the watchers.
@@ -205,113 +205,117 @@ does, and why. Colours only from the title's tokens. All strings in English, Hin
 
 Done when:
 - [DOC] the page answers six screens; an agent who did not draw them names the real app he would mistake each for, and the answer is none
-- [JVM] every `social.*` and `stream.*` key exists in three languages
+- [JVM] `apps/social/src/test/kotlin/studio/apps/social/SocialWordsTest.kt`: every `social.*` and `stream.*` key exists in three languages
 
 ## P63.13 [U] :apps:social: The feed
 
-Builder C. Depends on: P63.02, P63.12, S11's module. Files: `apps/social/src/main/kotlin/studio/apps/social/feed/{FeedScreen,PostCard,MinuteRail}.kt`, `apps/social/src/test/.../FeedShotsTest.kt`
+Builder C. Depends on: P63.02, P63.12, S11's module. Files: `apps/social/src/main/kotlin/studio/apps/social/feed/{FeedScreen,PostCard,MinuteRail}.kt`, `apps/social/src/test/kotlin/studio/apps/social/feed/FeedShotsTest.kt`
 
 A lazy list with stable keys and content types, one for words, one for a picture, one for a clip. Text is measured outside the scroll. A new post does not move
 what the player is reading: a quiet mark at the top says that something is there. Days are headings.
 
 Done when:
 - [SHOT] FeedShots: empty, one post, mixed, long caption in Hindi; 360 and tall, dark and light, 1.0 and 1.5
-- [JVM] a new post while scrolled leaves the first visible post where it was
+- [JVM] `apps/social/src/test/kotlin/studio/apps/social/feed/FeedScrollTest.kt`: a new post while scrolled leaves the first visible post where it was
 
 ## P63.14 [U] :apps:social: Rings that burn down
 
-Builder C. Depends on: P63.03, P63.13. Files: `apps/social/.../story/{StoryStrip,BurningRing}.kt`, `apps/social/src/test/.../StoryStripShotsTest.kt`
+Builder C. Depends on: P63.03, P63.13. Files: `apps/social/src/main/kotlin/studio/apps/social/story/{StoryStrip,BurningRing}.kt`, `apps/social/src/test/kotlin/studio/apps/social/story/StoryStripShotsTest.kt`
 
 Upright cards above the feed. The line around a card is its remaining life; under it the hours in words. Seen ones are thinner. An empty ring stands for one day.
 When a story ends while the strip is on screen, the line runs out in 400 ms; with reduced motion it is simply empty.
 
 Done when:
 - [SHOT] StoryStripShots: full, half, last hour, just ended, seen, kept; reduced motion
-- [JVM] spoken: "Story by Ann. 3 hours left." and, ended, "Ann's story ended at 08.10."
+- [JVM] `apps/social/src/test/kotlin/studio/apps/social/story/StoryStripTest.kt`: spoken: "Story by Ann. 3 hours left." and, ended, "Ann's story ended at 08.10."
 
 ## P63.15 [U] :apps:social: Inside a story, and keeping it
 
-Builder A. Depends on: P63.14, S02's pins. Files: `apps/social/.../story/{StoryScreen,StoryA11y}.kt`, `apps/social/src/test/.../StoryScreenTest.kt`
+Builder A. Depends on: P63.14, S02's pins. Files: `apps/social/src/main/kotlin/studio/apps/social/story/{StoryScreen,StoryA11y}.kt`, `apps/social/src/test/kotlin/studio/apps/social/story/StoryScreenTest.kt`
 
 Full height, no timer and no bar that runs: the player may look as long as he wants. Left and right by touch, swipe or key. "Keep" is a word, one touch, felt; the
 ring closes. Who watched, when the story is the player's own or the script shows the list. Opening it is an act the script can answer (`Input.Act`).
 
 Done when:
-- [JVM] StoryScreenTest: keep, leave, end, open again; back returns to the same card; a story that ends while it is open stays open until he leaves, and says so
+- [JVM] `apps/social/src/test/kotlin/studio/apps/social/story/StoryScreenTest.kt`: keep, leave, end, open again; back returns to the same card; a story that ends while it is open stays open until he leaves, and says so
 - [SHOT] StoryScreenShots: picture, words only, kept after its end, watchers
 
 ## P63.16 [S] :apps:social: A person's page
 
-Builder A. Depends on: P63.04, P63.13. Files: `apps/social/.../profile/ProfileScreen.kt`, `apps/social/src/test/.../ProfileShotsTest.kt`
+Builder A. Depends on: P63.04, P63.13. Files: `apps/social/src/main/kotlin/studio/apps/social/profile/ProfileScreen.kt`, `apps/social/src/test/kotlin/studio/apps/social/profile/ProfileShotsTest.kt`
 
 A diary: a tile with the day, then that day's pictures, so a missing day is something one can see. Kept things on a shelf of their own.
 
 Done when:
-- [SHOT] ProfileShots: many days, a gap, nobody, kept shelf
+- [SHOT] ProfileShotsTest: many days, a gap, nobody, kept shelf
+- [JVM] `apps/social/src/test/kotlin/studio/apps/social/profile/PageRowsTest.kt`: a deletion lowers the number of posts by one
 
 ## P63.17 [U] :apps:social: Small print
 
-Builder A. Depends on: P63.05, P63.13. Files: `apps/social/.../comments/{PostScreen,SmallPrint}.kt`, `apps/social/src/test/.../SmallPrintTest.kt`
+Builder A. Depends on: P63.05, P63.13. Files: `apps/social/src/main/kotlin/studio/apps/social/comments/{PostScreen,SmallPrint}.kt`, `apps/social/src/test/kotlin/studio/apps/social/comments/SmallPrintTest.kt`
 
 The post with its comments, each with its minute. "Edited 23.52" opens the words before, when the story lets them be seen. Taken down: writer and minute, no words. A long
 press keeps a comment, a word menu gives the same to a screen reader.
 
 Done when:
-- [JVM] SmallPrintTest: 6 states of a comment give 6 labels in three languages; the words of a deleted comment are in no node of the tree unless kept
+- [JVM] `apps/social/src/test/kotlin/studio/apps/social/comments/SmallPrintTest.kt`: 6 states of a comment give 6 labels in three languages; the words of a deleted comment are in no node of the tree unless kept
 
 ## P63.18 [U] :apps:social: Reels, one decoder
 
-Builder C. Depends on: P63.13, S04's seam. Files: `apps/social/.../reel/{ReelPager,ReelPanel}.kt`, `apps/social/src/test/.../ReelPagerTest.kt`
+Builder L. Depends on: P63.13, S04's seam. Files: `apps/social/src/main/kotlin/studio/apps/social/reel/{ReelDeck,ReelPager,ReelStage,ReelPanel}.kt`,
+`apps/social/src/test/kotlin/studio/apps/social/reel/{ReelPagerTest,ReelScreenTest,ReelShotsTest}.kt`
 
 The clip above, its words below on paper, never over the picture. One playback in `MAIN`; the next is opened paused in `NEXT` when the page settles, only if two decoders are
-permitted, else its poster waits. Leaving, a lock, a call and a hand-over close both. Without video: poster, still strip and words, the same story.
+permitted, else its poster waits. Leaving closes both. Without video: poster, still strip and words, the same story. It plays once and stands on its
+last picture: no loop, it is there to be looked at. With a screen reader or without motion the player starts it.
 
 Done when:
-- [JVM] ReelPagerTest: 30 fast swipes never hold more playbacks than permitted (0, 1, 2); the next one is ready before the swipe ends when two are permitted
-- [SHOT] ReelShots: playing, paused, poster only, failed
+- [JVM] `apps/social/src/test/kotlin/studio/apps/social/reel/ReelPagerTest.kt`: 30 fast swipes never hold more playbacks than permitted (0, 1, 2); the next one is ready before the swipe ends when two are permitted
+- [JVM] `apps/social/src/test/kotlin/studio/apps/social/reel/ReelScreenTest.kt`: a touch holds it, the hands come and step, without motion nothing starts by itself, without a player the hands move the stills
+- [SHOT] ReelShotsTest: playing, held, strip without a decoder, failed, poster only
 
 ## P63.19 [U] :apps:social: One frame, kept
 
-Builder C. Depends on: P63.18, `Target.Moment`. Files: `apps/social/.../reel/FrameKeep.kt`, `apps/social/src/test/.../FrameKeepTest.kt`
+Builder C. Depends on: P63.18, `Target.Moment`. Files: `apps/social/src/main/kotlin/studio/apps/social/reel/ReelDeck.kt`, `engine/src/test/kotlin/studio/engine/social/SocialFrameTest.kt`
 
 Hold still, step by one frame, keep. The pin is named by the clip and its time and shows that frame. As a proof it wins inside the tolerance of the story and loses outside.
 
 Done when:
-- [JVM] FrameKeepTest: one frame inside and one outside the tolerance; the kept frame opens at the same frame after a restore
-- [SIM] the reel question of `p63` falls to a kept frame
+- [JVM] `engine/src/test/kotlin/studio/engine/social/SocialFrameTest.kt`, `apps/social/src/test/kotlin/studio/apps/social/reel/ReelScreenTest.kt`: one frame inside and one outside the tolerance; the kept frame opens at the same frame after a restore
+- [SIM] `sim/src/test/kotlin/studio/sim/SocialTitleTest.kt`: the reel question of `p63` falls to a kept frame
 
 ## P63.20 [U] :apps:social: The live room
 
-Builder A. Depends on: P63.07. Files: `apps/social/.../live/{StreamPage,StreamPlugin}.kt`, `apps/social/src/test/.../StreamPageTest.kt`
+Builder A. Depends on: P63.07. Files: `apps/social/src/main/kotlin/studio/apps/social/live/{StreamPage,StreamDesk}.kt`, `apps/social/src/test/kotlin/studio/apps/social/live/StreamPageTest.kt`
 
 The page of P33.09: account, live mark, viewers, stage, beats, reactions at one edge, what people write below. The stage is a slot: still or field here, a clip from Phase 64.
 There is no pause. When it ends the player is told, and it does not come back.
 
 Done when:
-- [JVM] StreamPageTest: beats never exceed the revealed ones; comments keep their order and the last one is announced politely, not every one
+- [JVM] `apps/social/src/test/kotlin/studio/apps/social/live/StreamPageTest.kt`: beats never exceed the revealed ones; comments keep their order and the last one is announced politely, not every one
 - [SHOT] StreamPageShots: live with two beats, live without a number, ended, idle
 
 ## P63.21 [S] :apps:social: Mounted
 
-Builder B. Depends on: P63.13 to P63.17, S11's `P63Wiring`. Files: `apps/social/.../SocialPlugin.kt`, `app/src/main/kotlin/studio/app/book3/P63Wiring.kt`, `apps/social/src/test/.../SocialPluginTest.kt`
+Builder B. Depends on: P63.13 to P63.17, S11's `P63Wiring`. Files: `apps/social/src/main/kotlin/studio/apps/social/SocialPlugin.kt`, `app/src/main/kotlin/studio/app/book3/P63Wiring.kt`, `apps/social/src/test/kotlin/studio/apps/social/SocialPluginTest.kt`
 
 App kind `social`. A notice, a pin and a search result open the right post, story or comment. The badge counts new posts and stories, never what is not revealed.
 
 Done when:
-- [JVM] SocialPluginTest: five routes; badge at each reveal; an unknown place opens the feed and not a crash
+- [JVM] `apps/social/src/test/kotlin/studio/apps/social/SocialPluginTest.kt`: five routes; badge at each reveal; an unknown place opens the feed and not a crash
 - [BUILD] `:app:assembleDebug` with the module
 
 ## P63.22 [U] :apps:social: Without eyes, without sound, without motion
 
-Builder B. Depends on: P63.13 to P63.20. Files: `apps/social/src/test/.../SocialA11yTest.kt`
+Builder B. Depends on: P63.13 to P63.20. Files: `apps/social/src/test/kotlin/studio/apps/social/SocialA11yTest.kt`
 
 Done when:
-- [JVM] A11yAudit on every screen at 1.0, 1.5 and 2.0: 0 findings; reading order feed, post, comment; every gesture has a named action
+- [JVM] `apps/social/src/test/kotlin/studio/apps/social/SocialA11yTest.kt`: A11yAudit on every screen at 1.0, 1.5 and 2.0: 0 findings; reading order feed, post, comment; every gesture has a named action
 - [SHOT] every screen with reduced motion equals its end state
 
 ## P63.23 [S] :benchmark: Two hundred posts
 
-Builder B. Files: `engine/src/test/kotlin/studio/engine/social/SocialBudgetTest.kt`, `benchmark/src/androidTest/.../SocialFeedBenchmark.kt`
+Builder B. Files: `engine/src/test/kotlin/studio/engine/social/SocialBudgetTest.kt`, `apps/social/src/benchmark/kotlin/studio/apps/social/BenchmarkFeed.kt`
 
 Done when:
 - [JVM] 200 posts with 600 comments: median projection under 4 ms, nothing projected when nothing changed
@@ -323,7 +327,7 @@ Walked by who built least of it. Through the real interface: see the story at ni
 Keep the frame. Sit in the live room until it ends.
 
 Done when:
-- [JVM] SocialWalkTest: both roads through the interface, their hashes equal to the engine-only runs
+- [JVM] `apps/social/src/test/kotlin/studio/apps/social/SocialWalkTest.kt`: both roads through the interface, their hashes equal to the engine-only runs
 - [DOC] a page of what the walker felt, what he misread, and what was changed
 
 ## P63.25 [S] docs: The gate

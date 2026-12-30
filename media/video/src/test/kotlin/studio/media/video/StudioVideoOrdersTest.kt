@@ -9,7 +9,6 @@ import studio.media.video.host.rules.FilmPlayback
 import studio.media.video.host.rules.StudioVideo
 import studio.media.video.host.rules.VideoHost
 import java.util.Random
-import kotlin.math.ceil
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -117,13 +116,13 @@ internal class StudioVideoOrdersTest {
 
                 6 -> {
                     film.seekTo(number)
-                    clock.seek(number)
+                    sought(number)
                 }
 
                 7 -> {
                     film.step(number / 20)
                     clock.running = false
-                    clock.seek(clock.frame() + number / 20)
+                    sought(clock.frame() + number / 20)
                 }
 
                 8 -> {
@@ -138,6 +137,13 @@ internal class StudioVideoOrdersTest {
                     clock.next(clip, loop, visible)
                 }
             }
+        }
+
+        /** A picture that is right already is not fetched again. */
+        private fun Watched.sought(frame: Int) {
+            val there = decks.of(film)?.sim?.pictured == true && clock.standsOn(frame)
+            if (!there) clock.seek(frame)
+            aim = clock.frame().takeIf { decks.of(film)?.sim?.pictured == false }
         }
 
         private fun around(which: Int) =
@@ -193,6 +199,8 @@ internal class StudioVideoOrdersTest {
                 else -> {
                     landed = null
                     decks.of(film)?.sim?.picture(film.frame())
+                    // Sent somewhere before its first picture, a film goes on from there and not from now.
+                    aim?.takeIf { it == film.frame() }?.let(clock::stand)
                 }
             }
 
@@ -225,6 +233,7 @@ internal class StudioVideoOrdersTest {
         var window: Boolean = false,
     ) {
         var landed: Deck? = null
+        var aim: Int? = null
 
         /** A decoder begins with a whole frame, so each new one costs the part of a frame, once the film runs. */
         fun compare(deck: Deck?) {
@@ -233,70 +242,6 @@ internal class StudioVideoOrdersTest {
             assertEquals(clock.frame(), film.frame())
             assertEquals(clock.clip.assetId, film.current.value)
             assertEquals(clock.running, film.state.value == PlaybackState.Playing)
-        }
-    }
-
-    /** The same rules once more, written as plainly as can be. All films last whole seconds, all waits are even. */
-    private class PlainClock(
-        var clip: ClipRef,
-        private var loop: Boolean,
-    ) {
-        private val waiting = mutableListOf<Pair<ClipRef, Boolean>>()
-        private val length get() = clip.frameCount * 1_000 / clip.fps
-        private var at = 0
-        private var ended = false
-        var running = false
-        var half = false
-
-        fun frame() = minOf(at * clip.fps / 1_000, clip.frameCount - 1)
-
-        fun pass(ms: Int) {
-            var left = if (half) ms / 2 else ms
-            while (running && left > 0) {
-                val here = minOf(left, length - at)
-                at += here
-                left -= here
-                if (at == length) turn()
-            }
-        }
-
-        private fun turn() {
-            if (waiting.isEmpty() && !loop) {
-                running = false
-                ended = true
-                return
-            }
-            at = 0
-            val next = waiting.removeFirstOrNull() ?: return
-            clip = next.first
-            loop = next.second
-        }
-
-        fun play() {
-            if (ended) at = 0
-            ended = false
-            running = true
-        }
-
-        fun seek(frame: Int) {
-            stand(frame)
-            ended = false
-        }
-
-        fun stand(frame: Int) {
-            at = ceil(frame.coerceIn(0, clip.frameCount - 1) * 1_000.0 / clip.fps).toInt()
-        }
-
-        fun next(
-            clip: ClipRef,
-            loop: Boolean,
-            visible: Boolean,
-        ) {
-            waiting += clip to loop
-            if (!ended) return
-            turn()
-            ended = false
-            running = visible
         }
     }
 

@@ -1,0 +1,101 @@
+package studio.surfaces.timeline
+
+import org.junit.Test
+import studio.kernel.StoryClock
+import studio.kernel.StoryDate
+import studio.kernel.StoryInstant
+import studio.script.model.Words
+import studio.script.model.ir.Target
+import studio.script.model.story.LaneFact
+import studio.script.model.story.LaneId
+import studio.script.model.words.P67Words
+import java.io.File
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** Every sentence of the tool, in the three languages a title can speak. */
+class NightSentencesTest {
+    @Test
+    fun everyLanguageSaysTheSameNight() {
+        val said =
+            listOf("hi-Latn", "hi", "en").map { language ->
+                val talk = NightSentences(Words.of(language))
+                "${talk.clock(gate(-FAST))} | ${talk.silence(time("20:24"), time("20:43"), SILENT)}"
+            }
+        val hours = listOf("from" to "20:24", "to" to "20:43", "length" to "19 minute").toTypedArray()
+        val silence = Words.of("hi-Latn").text(P67Words.SILENCE, *hours)
+        val expected =
+            listOf(
+                "Gate register, 7 minute aage | $silence",
+                "Gate register, 7 मिनट आगे | 20:24 से 20:43 तक कुछ नहीं, 19 मिनट",
+                "Gate register, 7 minutes fast | Nothing from 20:24 to 20:43, 19 minutes",
+            )
+        assertEquals(expected, said)
+    }
+
+    @Test
+    fun oneAndManyHaveTheirOwnForm() {
+        val lengths = "0 1 59 60 61 125".split(' ').joinToString { english.length(it.toInt()) }
+        assertEquals("0 minutes, 1 minute, 59 minutes, 1 hour, 1 hour 1 minute, 2 hours 5 minutes", lengths)
+        assertEquals("Gate register, 7 minutes slow", english.clock(gate(FAST)))
+        assertEquals("Is the time of the Gate register right?", english.forgotten(gate(FAST)))
+    }
+
+    @Test
+    fun aTimeIsSaidTwiceOnlyWhenAClockMovedIt() {
+        assertEquals("20:31", said("20:31"))
+        assertEquals("20:31 on paper, Really 20:24", said("20:31", -FAST))
+        assertEquals("20:31 – 20:51 on paper, Really 20:38 – 20:58", said("20:31", FAST, lasts = STAYS))
+        assertEquals("00:03 on paper, Really 13 Mar · 23:56", said("00:03", -FAST))
+        assertEquals("20:24: desk, and yard too", english.split(time("20:24"), "desk", "yard"))
+        assertEquals("14 Mar", english.day(checkNotNull(StoryDate.parse("14 Mar 2028").getOrNull())))
+    }
+
+    /** A word nobody shows is dropped. Those in [waiting] belong to a pocket of this phase that is not built yet. */
+    @Test
+    fun noWordIsWithoutAPlace() {
+        val root =
+            generateSequence(
+                File("").absoluteFile,
+            ) { it.parentFile }.first { it.resolve("settings.gradle.kts").isFile }
+        val text =
+            listOf("surfaces", "apps", "ui", "app", "engine", "sim")
+                .flatMap {
+                    root.resolve(it).walkTopDown().filter { file ->
+                        file.extension == "kt" &&
+                            "/src/main/" in file.path
+                    }
+                }.joinToString("") { it.readText() }
+        val names =
+            P67Words::class.java.declaredFields
+                .filter { it.type == String::class.java }
+                .map { it.name }
+        assertTrue(names.size > waiting.size)
+        assertEquals(waiting, names.filterNot { Regex("P67Words\\.$it\\b").containsMatchIn(text) }.toSet())
+    }
+}
+
+private const val FAST = 7
+private const val SILENT = 19
+private const val STAYS = 20
+private val english = NightSentences(Words.of("en"))
+private val waiting =
+    listOf(
+        "OPEN HOLD KNOT EMPTY AS_LIST AS_LINE SHOW_THIS CLOSER FURTHER",
+        "LAY_OUT AS_KEPT PAPER_TITLE PAPER_SILENCE PAPER_SPLIT PAPER_PRINTED",
+    ).flatMap { it.split(' ') }.toSet()
+
+/** What a slip says of a time that its paper prints on 14 March. */
+private fun said(
+    clock: String,
+    offset: Int = 0,
+    lasts: Int = 0,
+): String {
+    val day = checkNotNull(StoryDate.parse("14 Mar 2028").getOrNull())
+    val fact = LaneFact(Target.Text(clock), LaneId("mina"), StoryInstant(day, time(clock)), lasts, offset = offset)
+    return english.time(fact).joinToString()
+}
+
+private fun time(clock: String): StoryClock = checkNotNull(StoryClock.parse(clock).getOrNull())
+
+private fun gate(offset: Int) = NightDial("gate", "Gate register", offset)

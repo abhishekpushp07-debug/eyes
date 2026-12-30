@@ -64,6 +64,7 @@ internal class RootHost(
         val closing = graph.closingHost
         scope.launch {
             closing?.join()
+            graph.panel?.pass()
             val previous = withContext(graph.dispatchers.io) { graph.recovery.load() }
             scope.launch(graph.dispatchers.io) { graph.recovery.clearAfterStableLaunch() }
             if (previous != null) current.value = RootState.Hub()
@@ -83,6 +84,7 @@ internal class RootHost(
             loaded.value = data
         }
         scope.launch { preferences.collect(::applySettings) }
+        scope.launch { settingsVisible.collect(holder::cover) }
     }
 
     fun open(id: TitleId) = open(id, solo != null)
@@ -159,16 +161,17 @@ internal class RootHost(
             detail.value = null
             val title = current.value as? RootState.InTitle
             val failed = title != null && title.session.state.value.saveHealth is SaveHealth.FAILING
+            val link = pendingLink
+            pendingLink = null
+            display.value = null
+            // Before the library shows: what somebody asks for there at once must not be refused.
+            exiting = false
             current.value =
                 if (title != null && failed) {
                     RootState.Hub(BootResult.Failure.Storage.message, title.titleId)
                 } else {
                     current.value.next(RootEvent.Exit)
                 }
-            display.value = null
-            exiting = false
-            val link = pendingLink
-            pendingLink = null
             if (!failed) {
                 if (link != null) follow(link) else after()
             }

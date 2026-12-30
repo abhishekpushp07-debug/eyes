@@ -101,6 +101,12 @@ internal class WordingTest {
     }
 
     @Test
+    fun aMessageIsKeptByALineThatGaveItItsWordsAndNeverByItsDeletion() {
+        assertEquals(listOf(1, 3, 4), wordings(evening, rows).sources(1))
+        assertEquals(listOf(2), wordings(evening, rows).sources(2))
+    }
+
+    @Test
     fun whatWasTakenDownStaysDownAndItsLateWordsAreNotShownAnywhere() {
         val late = evening + system(6, "msg.edited", "text" to "Forget it")
         val after = wordings(late, rows + Edit(at(6), at(1)))
@@ -123,6 +129,30 @@ internal class WordingTest {
         val after = wordings(lines, listOf(Edit(at(5), at(2))))
         assertEquals(listOf("One and a half", null, "Mine", "Three"), listOf(1, 2, 3, 7).map { after.now(it)?.text })
         assertEquals(setOf(4, 5, 6), after.spent)
+    }
+
+    @Test
+    fun theLastMessageIsMeantEmptyWordsChangeNothingAndADeletionMayHaveWords() {
+        val lines =
+            listOf(
+                said(1, "One"),
+                said(2, "Two"),
+                system(3, "msg.edited", "who" to "Ann", "text" to "Three"),
+                system(4, "msg.edited", "text" to " "),
+                system(5, "msg.deleted", "text" to "This message was deleted"),
+            )
+        val after = wordings(lines, listOf(Edit(at(4), at(1)), Edit(at(5), at(2))))
+        assertEquals(listOf("One", "Three"), listOf(1, 2).map { after.asOf(it, 4)?.text })
+        assertEquals(listOf("One", null), listOf(1, 2).map { after.now(it)?.text })
+        assertEquals(setOf(3, 5), after.spent)
+    }
+
+    @Test
+    fun newWordsWithoutARowPassAPictureBy() {
+        val photo = Line(at(2), Item.Bubble(2, night + 2, ann.id, Body.Media("photo")))
+        val after = wordings(listOf(said(1, "One"), photo, system(3, "msg.edited", "who" to "Ann", "text" to "Two")))
+        assertEquals("Two", after.now(1)?.text)
+        assertEquals(setOf(3), after.spent)
     }
 
     @Test

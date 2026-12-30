@@ -1,142 +1,234 @@
 package studio.engine.paper
 
-import studio.engine.sitting.Room
-import studio.engine.sitting.SittingBook
-import studio.engine.sitting.at
-import studio.engine.sitting.chair
-import studio.engine.sitting.closed
-import studio.engine.sitting.desk
-import studio.engine.sitting.enter
-import studio.engine.sitting.line
-import studio.engine.sitting.nell
-import studio.engine.sitting.register
-import studio.engine.sitting.says
-import studio.engine.sitting.sitting
-import studio.engine.vm.Input
-import studio.kernel.PinId
-import studio.script.model.ir.ClauseTarget
-import studio.script.model.ir.InteractionDef
-import studio.script.model.ir.Op
-import studio.script.model.ir.OptionDef
-import studio.script.model.ir.Presentation
-import studio.script.model.ir.Resolution
-import studio.script.model.ir.SysEvent
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
+import studio.kernel.AssetId
+import studio.script.model.ir.ClaimId
+import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
-import studio.script.model.story.Sitting
+import studio.script.model.story.PaperBar
+import studio.script.model.story.PaperBox
+import studio.script.model.story.PaperDent
+import studio.script.model.story.PaperFeature
+import studio.script.model.story.PaperFolds
+import studio.script.model.story.PaperLayer
+import studio.script.model.story.PaperLayers
+import studio.script.model.story.PaperLight
+import studio.script.model.story.PaperRelief
+import studio.script.model.story.PaperSheet
+import studio.script.model.story.PaperTable
+import studio.script.model.story.TornEdge
+import studio.script.model.story.TypeHabits
+import java.lang.reflect.Method
+import java.lang.reflect.Modifier
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+@Suppress("MagicNumber") // Synthetic sheets.
 internal class PapersTest {
-    private val pin = PinId("P01")
-    private val ops =
+    private val box = PaperBox(0.1, 0.2, 0.3, 0.1)
+    private val teeth = List(9) { it % 2 * 0.1 }
+    private val stills = PaperLight.entries.associateWith { AssetId("lit") }
+    private val relief = PaperRelief(AssetId("dents"), stills, listOf(PaperDent("sum", "Forty", box)))
+    private val ink = PaperLayer("ink", PaperLayer.Kind.BACK, AssetId("inside"), "Paid", box)
+    private val desk =
+        PaperDesk(
+            mapOf(
+                "first" to hand(VALUE),
+                "second" to hand("$VALUE-other"),
+                "typed" to PaperSheet(machine = TypeHabits(margin = 14)),
+                "copied" to PaperSheet(machine = TypeHabits(margin = 14)),
+                "dented" to PaperSheet(relief = relief),
+                "inked" to PaperSheet(layers = PaperLayers(listOf(ink))),
+                "upper" to PaperSheet(torn = TornEdge(TornEdge.Side.BOTTOM, teeth)),
+                "lower" to PaperSheet(torn = TornEdge(TornEdge.Side.TOP, teeth)),
+                "stranger" to PaperSheet(torn = TornEdge(TornEdge.Side.TOP, teeth.map { -it })),
+                "aside" to PaperSheet(torn = TornEdge(TornEdge.Side.LEFT, teeth)),
+                "letter" to PaperSheet(folds = PaperFolds(listOf(0.5))),
+                "envelope" to PaperSheet(envelope = true),
+                "hidden" to hand(VALUE),
+                "hidden-lower" to PaperSheet(torn = TornEdge(TornEdge.Side.TOP, teeth)),
+                "hidden-envelope" to PaperSheet(envelope = true),
+            ),
+            pages = mapOf("plain" to listOf("Paid to ███ today", "Signed"), "clean" to listOf("Signed")),
+        )
+
+    @Test
+    fun aPaperIsThereOnceItIsRevealedAndNeverSaysThatItIsEmpty() =
+        desk.ask { frame ->
+            assertEquals("tail", sheet(frame, "first")?.traits?.single()?.id)
+            for (name in listOf("hidden", "unknown", "view")) assertNull(sheet(frame, name), name)
+            assertNull(sheet(frame.copy(), "first"), "An old frame knows nothing")
+            val plain = assertNotNull(sheet(frame, "plain"), "A page without a record can be lifted like any other")
+            assertEquals(listOf(PaperBar("bar-1", 1, 8, 3)), plain.bars)
+            assertEquals(PaperSheet().size, plain.size)
+        }
+
+    @Test
+    fun anEpisodeWithoutPapersHasNoneAndABrokenRecordCostsOnlyItself() {
+        desk.ask("form" to "bars", "earlier" to "plain", table = JsonObject(emptyMap())) { frame ->
+            assertNull(sheet(frame, "plain"))
+            assertNull(question(frame))
+        }
+        val broken = JsonObject(mapOf("plain" to JsonPrimitive(7), "first" to JsonObject(emptyMap())))
+        desk.ask(table = broken) { frame ->
+            assertNotNull(sheet(frame, "first"))
+            assertNotNull(sheet(frame, "plain"))
+        }
+    }
+
+    @Test
+    fun eachFormBringsItsPapers() {
+        val questions =
+            mapOf(
+                "hand first second" to listOf("first", "second"),
+                "machine typed copied" to listOf("typed", "copied"),
+                "light dented" to listOf("dented"),
+                "layers inked" to listOf("inked"),
+                "fit upper" to listOf("upper", "lower", "stranger"),
+                "fit letter" to listOf("letter", "envelope"),
+                "bars plain" to listOf("plain"),
+                "bars plain clean" to listOf("plain", "clean"),
+                "bars clean plain" to listOf("clean", "plain"),
+            )
+        for ((form, papers) in questions) {
+            val shown = asked(form) { question(it)?.run { listOf(held) + others } }
+            assertEquals(papers, shown?.map { it.file.value }, form)
+        }
+        assertEquals(PaperTable.FORMS, questions.keys.map { it.substringBefore(' ') }.toSet(), "And no other form")
+    }
+
+    @Test
+    fun whatCannotBeAskedGoesToItsCard() {
+        for (
+        form in
         listOf(
-            enter(desk),
-            says(nell, "I will be there.", "09:00"),
-            Op.Grant(pin),
-            Op.Sys(SysEvent("event", mapOf("text" to "All rise")), at("10:00")),
-            says(nell, "I closed at six.", "10:01"),
-            Op.Ask(SHOWS),
-            Op.Ask(SHOWS_AGAIN),
-            says(chair, "Go on.", "10:05"),
-            says(nell, "On the steps.", "10:20"),
-            Op.Ask(SIGNS),
-            says(chair, "Thank you.", "10:30"),
-            Op.Sys(SysEvent("event", mapOf("text" to "Rise again")), at("11:00")),
-            says(chair, "Next.", "11:00"),
-            Op.Lock("End", true),
+            "hand first",
+            "hand first hidden",
+            "hand hidden first",
+            "hand first typed",
+            "machine typed first",
+            "light first",
+            "layers dented",
+            "fit first",
+            "fit aside",
+            "bars clean",
+            "bars plain hidden",
+            "smell first",
+            "HAND first second",
         )
-    private val cut = Target.Against(closed, Target.Pin(pin))
-    private val shown = Target.Against(closed, Target.Line(register, SECOND_LINE))
-    private val exhibit = tool("exhibit", OptionDef("Shown", targets = listOf(cut, shown)))
-    private val signed = tool("statement", OptionDef("Signed", targets = listOf(ClauseTarget(listOf("tuesday")))))
-    private val hearing =
-        sitting(FROM, UNTIL, listOf(SHOWS, SHOWS_AGAIN).map { move(ops.indexOf(Op.Ask(it))) })
-            .copy(degrees = listOf(Sitting.Degree("heard", "Heard.")))
-    private val room =
-        Room(
-            ops,
-            listOf(exhibit, exhibit, signed),
-            pins = mapOf(pin.value to "message(desk, 09:00, \"I will\")"),
-            sittings = mapOf("first" to hearing, "second" to sitting(AGAIN, ops.lastIndex)),
-            statements = mapOf("form" to Desk.form.copy(at = line(ops.indexOf(Op.Ask(SIGNS))))),
-        )
-    private val book = SittingBook(room.pack)
-
-    private fun tool(
-        kind: String,
-        option: OptionDef,
-    ) = InteractionDef(Presentation.TOOL, kind, Resolution.COMMIT, "Which?", null, listOf(option))
-
-    private fun move(pc: Int) = Sitting.Move(line(pc), Sitting.MoveKind.EXHIBIT)
-
-    private fun papers(revealed: Int = room.world.seq) = room.frame(revealed).papers(book, room.title.files)
-
-    private fun WrittenPaper.words() = lines.map { listOf(it.mark, it.by, it.called, it.at, it.struck, it.text) }
-
-    private fun play() {
-        room.play(Input.Submit(SHOWS, shown))
-        room.play(Input.Submit(SHOWS_AGAIN, cut))
-        room.play(Input.Submit(SIGNS, ClauseTarget(listOf("tuesday"))))
+        ) {
+            asked(form) { assertNull(question(it), form) }
+        }
+        asked("hand first second") { frame ->
+            val prompt = assertNotNull(frame.interaction)
+            assertNull(Papers.question(this, frame.copy(), prompt))
+            assertNull(Papers.question(this, frame, prompt.copy(tool = "cross")))
+        }
     }
 
     @Test
-    fun whateverHasBegunIsAmongHisPapersTheNewestFirst() {
-        play()
-        val seen = (NOTHING..room.world.seq).map { revealed -> papers(revealed).map { it.id.value } }.distinct()
-        val growing =
-            listOf("record.first", "form", "record.second").runningFold(emptyList<String>()) { all, id ->
-                listOf(id) +
-                    all
+    fun aFitWaitsUntilItsRightPieceHasCome() {
+        fun pieces(right: String): List<String>? {
+            val sheets =
+                listOf(
+                    "upper" to TornEdge.Side.BOTTOM,
+                    "lower" to TornEdge.Side.TOP,
+                    "stranger" to TornEdge.Side.TOP,
+                )
+            val table = sheets.associate { (id, side) -> id to PaperSheet(torn = TornEdge(side, teeth)) }
+            val lower = "hidden-lower" to table.getValue("lower")
+            val (yes, no) = listOf(right, "stranger").map { listOf(Target.File(AssetId(it))) }
+            val asking = PaperDesk(table + lower, yes, wrong = no)
+            return asking.ask("form" to "fit", "earlier" to "upper") {
+                question(it)?.others?.map { piece ->
+                    piece.file.value
+                }
             }
-        assertEquals(growing, seen)
+        }
+        assertEquals(listOf("lower", "stranger"), pieces(right = "lower"))
+        assertNull(pieces(right = "hidden-lower"), "Every piece on the table is wrong")
     }
 
-    /** The outcome was the last thing he saw of it. What he does later adds nothing and takes nothing away. */
     @Test
-    fun aFinishedRecordStaysTheOneHeSaw() {
-        play()
-        val live = (NOTHING..room.world.seq).mapNotNull { book.open(room.frame(it), room.title.files)?.view }
-        val last = live.last { it.id == "first" }.record
-        assertEquals("Heard.", last.lines.last().text)
-        assertEquals(listOf("D-1", "D-2"), last.lines.mapNotNull { it.mark })
-        assertTrue(last.lines.any { it.text == "Pin P01 · put to “I closed at six.”" })
-        assertTrue(last.lines.any { it.text == "Register, “Closed at eight” · put to “I closed at six.”" })
-        assertEquals(last.words(), papers().single { it.id == last.id }.words())
-        val end = room.end().papers(room.title)
-        assertEquals(papers().map { it.id to it.words() }, end.map { it.id to it.words() })
-        assertEquals(papers().map { it.signed?.at }, end.map { it.signed?.at })
+    fun theValueOfATraitCannotBeReachedFromAQuestion() =
+        asked("hand first second") { frame ->
+            val question = assertNotNull(question(frame))
+            val reached = mutableSetOf<String>()
+            reach(question, reached)
+            assertTrue(
+                reached.containsAll(listOf("It looks", "$box", "$question")),
+                "The walk goes all the way: $reached",
+            )
+            assertEquals(emptyList(), reached.filter { VALUE in it })
+        }
+
+    @Test
+    fun tooFewPlacesAreNoAnswerYet() {
+        val places = listOf("tail", "bar", "dot", "gap").map { Target.Hotspot(AssetId("second"), it) }.toSet()
+        val answers =
+            listOf(Target.Against(ClaimId("same"), SetOf(places, 3)), Target.Against(ClaimId("apart"), SetOf(places)))
+        val asking = PaperDesk(mapOf("first" to hand("a"), "second" to hand("b")), answers)
+        asking.ask("form" to "hand", "earlier" to "first", "later" to "second") { frame ->
+            val question = assertNotNull(question(frame))
+            assertEquals(listOf(false, true, true), listOf(2, 3, 4).map(question::enough))
+        }
+        asked("light dented") { assertTrue(assertNotNull(question(it)).enough(1)) }
     }
 
-    /** An old save knows which option he took and not which of its papers. The first one stands there. */
     @Test
-    fun anOldSaveStillGivesARecord() {
-        room.play(Input.Choose(SHOWS, NOTHING))
-        room.play(Input.Choose(SHOWS_AGAIN, NOTHING))
-        room.play(Input.Choose(SIGNS, NOTHING))
-        val record =
-            room
-                .end()
-                .papers(room.title)
-                .single { it.id.value == "record.first" }
-        val put = "Pin P01 · put to “I closed at six.”"
-        assertEquals(
-            listOf("D-1" to put, "D-1" to put),
-            record.lines.filter { it.mark != null }.map {
-                it.mark to
-                    it.text
-            },
-        )
+    fun theWordsOfAQuestionAreQuoted() {
+        val claims = JsonArray(listOf(PaperDesk.claim("one", "Seven"), PaperDesk.claim(" ", "Lost"), JsonPrimitive(1)))
+        desk.ask("form" to "bars", "earlier" to "plain", "claim" to claims) { frame ->
+            assertEquals(listOf(ClaimId("one") to "Seven"), assertNotNull(question(frame)).words)
+        }
     }
+
+    private fun <T> asked(
+        form: String,
+        check: TitleSession.(SessionState) -> T,
+    ): T {
+        val (name, papers) = form.split(' ').let { it.first() to it.drop(1) }
+        val fields: List<Pair<String, Any>> = listOf("form" to name) + listOf("earlier", "later").zip(papers)
+        return desk.ask(*fields.toTypedArray(), check = check)
+    }
+
+    private fun TitleSession.sheet(
+        frame: SessionState,
+        file: String,
+    ) = Papers.sheet(this, frame, AssetId(file))
+
+    private fun TitleSession.question(frame: SessionState) =
+        Papers.question(this, frame, assertNotNull(frame.interaction))
+
+    /** Everything another module can get at, by whatever name: every public getter, all the way down. */
+    private fun reach(
+        from: Any?,
+        into: MutableSet<String>,
+    ) {
+        if (from == null || !into.add("$from")) return
+        if (from is Iterable<*>) return from.forEach { reach(it, into) }
+        if (from.javaClass.name.startsWith("studio.")) {
+            from.javaClass.methods
+                .filter(::getter)
+                .forEach { reach(it.invoke(from), into) }
+        }
+    }
+
+    private fun getter(method: Method) =
+        method.parameterCount == 0 && !Modifier.isStatic(method.modifiers) && method.declaringClass != Any::class.java
+
+    private fun hand(value: String) =
+        PaperSheet(features = listOf(PaperFeature("tail", "The tail", "It looks", value, listOf(box))))
 
     private companion object {
-        const val NOTHING = 0
-        const val SHOWS = 0
-        const val SHOWS_AGAIN = 1
-        const val SIGNS = 2
-        const val SECOND_LINE = 2
-        const val FROM = 3
-        const val UNTIL = 8
-        const val AGAIN = 11
+        const val VALUE = "closed-loop"
     }
 }

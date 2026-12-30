@@ -4,6 +4,8 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentHashMapOf
 import kotlinx.collections.immutable.persistentListOf
+import studio.engine.bench.BENCH
+import studio.engine.bench.visibleSound
 import studio.engine.director.DirectorState
 import studio.engine.director.Notice
 import studio.engine.director.NoticeKind
@@ -42,7 +44,10 @@ public fun SessionState.unreadCount(thread: ThreadId): Int {
     return view.incomingMessages().unread(thread, readThrough[thread]?.toLong() ?: Long.MIN_VALUE, active)
 }
 
-internal fun ThreadKind.acceptsNotices(): Boolean = this != ThreadKind.ARCHIVE && this != ThreadKind.APP
+internal fun ThreadKind.acceptsNotices(): Boolean = this != ThreadKind.APP && !silent()
+
+/** Nothing in it can be unread: an old conversation, or words that were spoken. */
+private fun ThreadKind.silent(): Boolean = this == ThreadKind.ARCHIVE || this == ThreadKind.CALL
 
 internal fun DirectorState.waitingIn(thread: ThreadId): Notice? =
     notices.lastOrNull { notice ->
@@ -108,7 +113,7 @@ internal fun RevealedWorld.collectIncomingMessages(
         if (!thread.preexisting && prefix.isEmpty()) continue
         val earlier = previous[thread.id] ?: persistentListOf()
         result[thread.id] =
-            if (thread.kind == ThreadKind.ARCHIVE) persistentListOf() else prefix.received(raw.player, through, earlier)
+            if (thread.kind.silent()) persistentListOf() else prefix.received(raw.player, through, earlier)
     }
     return result.build()
 }
@@ -164,6 +169,7 @@ internal fun TitleSession.permitsAnswer(
     if (prompt.present == Presentation.TOOL && prompt.handsInPieces) {
         return visibleCrossSubmission(frame, input)
     }
+    if (prompt.tool == BENCH && !visibleSound(frame, input.target)) return false
     return targets.any { it::class == input.target::class } && validMessage(frame, input)
 }
 
@@ -205,7 +211,7 @@ private fun TitleSession.showsRow(
     thread: ThreadId,
     seq: Int,
 ): Boolean {
-    val rows = frame.view.items(OpContext.InThread(thread))
+    val rows = frame.view.lasting(thread)
     val row = rows.getOrNull(rows.binarySearchBy(seq) { it.seq }) as? Item.Bubble ?: return false
     return seq >= FIRST_ARGUMENT_ROW || archiveFragment(frame, thread, row) != null
 }

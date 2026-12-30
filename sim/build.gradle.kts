@@ -1,17 +1,21 @@
+import studio.build.writesSeasonReport
+
 plugins {
     id("studio.kotlin.jvm")
 }
 
 dependencies {
     implementation(project(":engine"))
+    implementation(project(":panel"))
     implementation(libs.coroutines.core)
     implementation(project(":script:compiler"))
 }
 
 // Development IR tests depend on local writer inputs. Only file fingerprints enter the test cache key.
 tasks.withType<Test>().configureEach {
-    dependsOn(":compileTitles")
+    dependsOn(":compileTitles", ":script:compiler:cartFixture")
     inputs.dir(rootProject.layout.buildDirectory.dir("titles"))
+    inputs.dir(rootProject.file("script/compiler/build/fixtures/cart"))
     inputs.dir(layout.projectDirectory.dir("src/test/golden"))
     inputs.file(layout.projectDirectory.file("expected-hash.txt"))
     inputs.file(rootProject.file("titles/_fixtures/mini/COVERAGE.md"))
@@ -33,16 +37,51 @@ tasks.withType<Test>().configureEach {
                     "_fixtures/three/*.toml",
                     "_fixtures/three/book/*.toml",
                     "_fixtures/three/seasons/s*/e*",
+                    "_fixtures/*/book/endings.json",
+                    "_fixtures/p68/**/*.toml",
+                    "_fixtures/p68/**/*.json",
+                    "_fixtures/p69/**/*.toml",
+                    "_fixtures/p69/seasons/**",
                 )
+                include("_fixtures/p62/**")
                 exclude("**/builders/**")
             },
         ).withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 val finalCampaignClass = "studio/sim/FinalCampaignTest.class"
+val seasonCampaignClass = "studio/sim/SeasonCampaignRun.class"
 
 tasks.named<Test>("test") {
-    exclude(finalCampaignClass)
+    exclude(finalCampaignClass, seasonCampaignClass)
+}
+
+tasks.register<Test>("seasonCampaign") {
+    group = "verification"
+    description = "Play whole seasons of one title and write build/reports/season/campaign.json: which ending each came to."
+    val tests = sourceSets.test.get()
+    testClassesDirs = tests.output.classesDirs
+    classpath = tests.runtimeClasspath
+    include(seasonCampaignClass)
+    systemProperty("studio.title", providers.gradleProperty("studio.title").getOrElse("p75"))
+    systemProperty("studio.seasons", providers.gradleProperty("studio.seasons").getOrElse("10000"))
+    val engine =
+        providers.exec {
+            workingDir(rootDir)
+            commandLine("python3", "tools/book3/season_reports.py", "--engine")
+        }
+    systemProperty(
+        "studio.engine",
+        engine.standardOutput.asText
+            .get()
+            .trim(),
+    )
+    val report = rootProject.layout.buildDirectory.file("reports/season/campaign.json")
+    outputs.file(report)
+    outputs.upToDateWhen { false }
+    // A run that dies must not leave the report of an older one behind.
+    doFirst { report.get().asFile.delete() }
+    writesSeasonReport()
 }
 
 tasks.register<Test>("finalCampaign") {

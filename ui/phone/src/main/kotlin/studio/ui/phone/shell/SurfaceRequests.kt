@@ -9,7 +9,7 @@ import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
 internal fun InteractionView.automaticRequest(inScene: Boolean = false): PluginRequest? =
     when (present) {
         Presentation.DIALOG -> PluginRequest("dialog", this)
-        Presentation.CARD -> PluginRequest("card", this)
+        Presentation.CARD -> tool?.let { PluginRequest(it, this, SurfaceStyle.Full) } ?: PluginRequest("card", this)
         Presentation.TOOL -> tool?.takeIf { inScene && !dismissible }?.let { PluginRequest(it, this) }
         else -> null
     }

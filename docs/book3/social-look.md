@@ -19,7 +19,7 @@ Colours come only from the title's tokens. Every state also has a word, so no st
 
 - *"12 likes · 3 comments · edited 23:52"* became two lines. The change stands on the rail at its own minute: `23:52 ○ Edited`. In the middle of a line of
   small print the most important minute of the post was the easiest one to miss; on the rail it stands in the same column as all the others.
-- A change on another day names the day, `00:14 ○ Taken down · Friday`. A minute alone would mislead the one reader who counts minutes.
+- A change on another day names the day, `00:14 ○ Taken down · Today`. A minute alone would mislead the one reader who counts minutes.
 - At rest at the very top a new post comes in by itself: the story is told there in that second. Whoever reads further down, or has his finger on the list, is told
   "2 newer posts" in the header instead. Nothing under his thumb moves, and the word covers nothing.
 - What nobody posted ("Ann made her page private.") has a minute, a hollow knot and the quiet hand of the small print, and no card.
@@ -53,7 +53,7 @@ set beforehand there. Both say "Edited" and "Taken down" with the same words. Th
  Ann    Ben    ╰╌╌╌╌╯
  40 min 21 h   Mira
 
- Thursday, 14 March
+ Yesterday
  23:47 ●  Ann Verghese              [▒]     the portrait stands at the far edge
        │  Home all evening. Tea, a book, nobody.
        │  ▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒
@@ -81,7 +81,7 @@ set beforehand there. Both say "Edited" and "Taken down" with the same words. Th
 ## 3. Inside a story
 
 ```
- 23:47 ●  Ann                                   ✕
+ ←  Ann  23:47
  ╭───────────────────╌╌╌╌╌╮
  │                        │   the same line as on the card, around the whole picture
  │        picture         │
@@ -106,15 +106,15 @@ set beforehand there. Both say "Edited" and "Taken down" with the same words. Th
        41 posts · 212 followers
  What you kept    ╭──╮ ╭──╮
 
-   14 ●  ▒▒▒▒▒  ▒▒▒▒▒                 one row for each day, its number where the minute stands
-  Thu │
+ Mar 2030
+   14 ●  ▒▒▒▒▒  ▒▒▒▒▒  ┌ Taken down ┐    one row for each day, its number where the minute stands
       ┊  3 days, nothing
-   10 ●  "New curtains."
-  Sun │
+   10 ●  New curtains.
 ```
 
 - **Known apps.** A large round face, three numbers in columns, a button to follow, a wall of squares three wide without dates.
-- **Ours.** A diary. The day stands on the rail, its pictures beside it, and days on which nothing was posted are counted in words between them.
+- **Ours.** A diary. The day stands on the rail, its pictures beside it, and days on which nothing was posted are counted in words between them; there the line is broken.
+  What was taken down leaves its frame. On the shelf every card says what became of the thing since: "Taken down at 00:14 · Today".
   The number of posts is what stands there *now*, so it falls when something is taken down.
 - **Not to be mistaken.** No wall of squares, no columns of numbers, no button. The biggest thing on the page is time.
 
@@ -128,11 +128,11 @@ set beforehand there. Both say "Edited" and "Taken down" with the same words. Th
  23:49 ●  Ben
        │  And the light in the stairs?
  23:51 ●  Mira
- 00:14 ○  Taken down · Friday
+ 00:14 ○  Taken down · Today
 ```
 
 - **Known apps.** Comments hang under the picture with round faces, "2 h", a small sign to like each one, and answers folded away. What was deleted is simply missing.
-- **Ours.** The post and its comments stand on one rail, oldest first, each at its minute, never "2 hours ago". An edit opens the words as they were before, where the story lets them be seen. What was taken down
+- **Ours.** The post and its comments stand on one rail, oldest first, each at its minute, never "2 hours ago". An edit opens the words as they were before, but only where the player had kept them: the app itself forgets. What was taken down
   keeps the writer and both minutes, and has no words.
 - **Not to be mistaken.** The page is a list of minutes. No signs, no answers inside answers, and lines that say that something is missing.
 
@@ -159,15 +159,19 @@ set beforehand there. Both say "Edited" and "Taken down" with the same words. Th
  ┌──────────────────────┐
  │        stage         │   a slot: the picture comes from outside
  └──────────────────────┘
- Live · 214 watching
+ Ann
+ ● Live · 214 watching            5 × 👏
  "I never said that he was here."          the line that was just said, large
- 23:31 ●  Ben   louder                                   5 × 👏
- 23:31 ●  Kabir   who is behind you
+ In the room
+ 23:31 ●  Ben
+       │  louder
+ 23:31 ●  Kabir
+       │  who is behind you
 ```
 
 - **Known apps.** A red box, a number beside an eye, comments that rise over the picture and fade, signs that float up at the edge.
 - **Ours.** The state is a sentence. What people write stands below on the rail with its minute and stays there to be read again. Reactions are counted at one edge and do not fly.
-  When it ends the room says who ended it and when, and that it was not saved.
+  When it ends the empty frame says who ended it and when, and that it was not saved. What was written stays below as long as the player is told so.
 - **Not to be mistaken.** Nothing floats, nothing covers the stage, nothing is red.
 
 ## Never on any screen

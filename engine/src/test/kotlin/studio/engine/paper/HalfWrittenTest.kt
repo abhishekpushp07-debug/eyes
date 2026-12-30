@@ -7,6 +7,7 @@ import studio.engine.director.DirectorState
 import studio.engine.director.Pace
 import studio.engine.director.RevealedWorld
 import studio.engine.paper.Desk.andThen
+import studio.engine.paper.StatementReader.Writing
 import studio.engine.save.AtomicStore
 import studio.engine.session.Intent
 import studio.engine.session.SessionState

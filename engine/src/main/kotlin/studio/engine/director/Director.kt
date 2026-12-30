@@ -11,6 +11,7 @@ import studio.engine.vm.Step
 import studio.engine.world.Ctx
 import studio.kernel.ContactId
 import studio.kernel.ThreadId
+import studio.script.model.story.CallScript
 
 public interface Director {
     public val state: StateFlow<DirectorState>
@@ -55,6 +56,8 @@ public data class Gate(
 
 public data class Recap(
     val lastNotices: PersistentList<Notice>,
+    /** How long the phone lay there untouched, in real time and not in the story's. */
+    val awayMs: Long,
 ) {
     public companion object {
         public const val RETURN_AFTER_MS: Long = 21_600_000L
@@ -94,11 +97,14 @@ public data class DirectorState(
     @IntroducedAt("1.4")
     val timePolicy: TimePolicy = TimePolicy.Standard,
     @IntroducedAt("1.4")
-    val deadline: DeadlineState? = null,
+    val deadline: TimePolicy.Deadline? = null,
     @IntroducedAt("1.4")
-    val span: SpanState? = null,
+    val span: TimePolicy.Span? = null,
     @IntroducedAt("1.4")
     val call: CallState = CallState.Idle,
+    /** Where the words of [call] stand in the pack. Null when it has none. */
+    @IntroducedAt("1.4")
+    internal val callScript: CallScript? = null,
 ) {
     public data class PeerStatus(
         public val online: Boolean,

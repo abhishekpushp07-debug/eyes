@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -24,35 +23,33 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.unit.Dp
 import kotlinx.collections.immutable.PersistentList
 import studio.apps.social.KeptMark
 import studio.apps.social.PictureSlot
 import studio.apps.social.SocialWords
+import studio.apps.social.Turned
 import studio.apps.social.feed.Knot
 import studio.apps.social.feed.RailRow
 import studio.apps.social.feed.Said
 import studio.apps.social.feed.Signed
 import studio.apps.social.feed.railLine
 import studio.apps.social.feed.rememberRail
+import studio.apps.social.feed.spoken
+import studio.apps.social.unfolds
 import studio.kernel.AssetId
 import studio.script.model.words.P63Words
 import studio.ui.kit.Studio
 import studio.ui.kit.a11y.liveRegion
 import studio.ui.kit.a11y.say
-import studio.ui.kit.components.Icon
 import studio.ui.kit.components.Pressable
 import studio.ui.kit.components.Text
-import studio.ui.kit.icons.Icons
 
 private const val PART = 0.72f
 private const val UPRIGHT = 0.74f
 private const val TALLEST = 0.5f
 private const val WIDEST = 1.6f
 private const val SINGLE = 1
-private const val DOWN = 90f
-private const val UP = -90f
 
 /** The picture in its line, its words under it on plain ground, then what the app knows. */
 @Composable
@@ -108,9 +105,9 @@ private fun Framed(
     ) {
         val inside = Modifier.clip(RoundedCornerShape(size.space12))
         when {
-            story.said == null -> Hole(words.until(story.life.until))
+            story.said == null -> Hole(words.ended(story.life))
             shown == null -> Written(story.said, inside.heightIn(min = tall - size.space16))
-            else -> Seen(shown.asset, inside, words[P63Words.A11Y_PICTURE, "words" to shown.words], picture)
+            else -> Seen(shown.asset, inside, words.spoken(shown), picture)
         }
     }
 }
@@ -176,12 +173,7 @@ private fun Watchers(
         Pressable({ open = !open }, Modifier.padding(horizontal = size.space16).unfolds(open) { open = !open }) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(size.space8), Alignment.CenterVertically) {
                 Text(count, style = Studio.type.label, color = Studio.colors.accent)
-                Icon(
-                    Icons.Chevron,
-                    null,
-                    Modifier.size(size.space16).rotate(if (open) UP else DOWN),
-                    Studio.colors.accent,
-                )
+                Turned(open)
             }
         }
         if (open) {

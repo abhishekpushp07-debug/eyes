@@ -4,7 +4,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import studio.kernel.AssetId
-import studio.media.video.api.ClipRef
 import studio.media.video.api.ClipRole
 import studio.media.video.api.PlaybackState
 import studio.media.video.host.rules.StudioVideo
@@ -17,20 +16,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @Suppress("MagicNumber") // Frames and milliseconds of made-up films.
-internal class StudioVideoTest {
-    private var now = 0L
-    private val decks = TestDecks { now }
-    private val voice = TestVoice()
-    private val log = mutableListOf<String>()
-    private val engine = StudioVideo(1, VideoHost(decks, voice, { now }, log::add))
-
-    private fun film(id: String) = ClipRef(AssetId(id), hasSmall = true, hasLarge = false, frameCount = 240, fps = 24)
-
-    private fun open(
-        id: String,
-        role: ClipRole = ClipRole.MAIN,
-    ) = engine.open(film(id), role).let { checkNotNull(engine.at(role)) }.apply { window(null) }
-
+internal class StudioVideoTest : VideoBench() {
     @Test
     fun aDecoderIsGivenBackBeforeTheNextIsAskedFor() {
         decks.allowed = 1
@@ -164,32 +150,94 @@ internal class StudioVideoTest {
     }
 
     @Test
-    fun aSlowFirstPictureDoesNotCostTheBeginning() {
-        decks.slow = true
+    fun aDecoderThatNeverAnswersIsGivenUpForStills() {
         val film = open("yard").apply { play() }
-        now += 700
-        assertEquals(PlaybackState.Playing, film.state.value)
-        assertFalse(film.live.value)
-        assertEquals(16, film.frame())
-        checkNotNull(decks.of(film)).sim.picture(0)
+        checkNotNull(decks.of(film)).lazy = true
+        film.seekTo(48)
+        now += 1_500
+        assertEquals(84, film.frame())
         assertTrue(film.live.value)
-        assertEquals(0, film.frame())
-        now += 500
-        assertEquals(12, film.frame())
+        now += 1_000
+        assertEquals(108, film.frame())
+        assertFalse(film.live.value)
+        assertEquals(PlaybackState.Playing, film.state.value)
+        assertEquals(listOf("yard: NO_ANSWER"), log)
     }
 
     @Test
-    fun whatHeSawWhenHeLiftedHisFingerIsWhatStands() {
+    fun afterAFailureTheLighterSizeIsTried() {
         val film = open("yard").apply { play() }
+        checkNotNull(decks.of(film)).events.lost("CODEC")
+        assertFalse("small" in decks.story)
+        film.play()
+        assertEquals(listOf("small", "load yard 0"), decks.story.takeLast(2))
+    }
+
+    @Test
+    fun beforeAndAfterEveryChangeNoMoreAreHeldThanIsSaid() {
+        ClipRole.entries.forEach { open(it.name.lowercase(), it) }
+        decks.said = { engine.decoders.value }
+        for (count in listOf(2, 0, 3, 1, 2, 0, 1)) {
+            engine.permit(count)
+            assertEquals(count, decks.live.size)
+            assertEquals(count, engine.decoders.value)
+        }
+    }
+
+    @Test
+    fun anotherFilmThanTheOneThatWaitsIsNotTakenForIt() {
+        val waits = open("gate", ClipRole.NEXT)
+        val main = open("yard")
+        assertEquals("yard", main.clip.assetId.value)
+        assertTrue(engine.at(ClipRole.NEXT) === waits && !waits.closed)
+        assertEquals("load yard 0", decks.story.last())
+        assertTrue(open("gate") === waits)
+        assertTrue(main.closed)
+        assertNull(engine.at(ClipRole.NEXT))
+    }
+
+    @Test
+    fun aFilmThatLosesItsDecoderGoesOnFromWhatWasLastSeen() {
+        val slow = DriftDecks({ now }, Fault(pace = 0.5))
+        val engine = StudioVideo(1, VideoHost(slow, voice, { now }, log::add))
+        val film = engine.open(film("yard"))
+        slow.poll()
+        film.play()
+        now += 2_000
+        engine.permit(0)
+        assertEquals(24, film.frame())
         now += 1_000
-        checkNotNull(decks.of(film)).early = 1
+        assertEquals(48, film.frame())
+    }
+
+    @Test
+    fun aFilmDuringACallIsSilentUntilPlayIsPressedAgain() {
+        voice.free = false
+        val film = open("yard").apply { play() }
+        val deck = checkNotNull(decks.of(film))
+        assertEquals(PlaybackState.Playing, film.state.value)
+        assertEquals(0f, deck.gain)
+        voice.free = true
+        now += 1_000
+        film.seekTo(100)
+        now += 1_000
+        assertEquals(124, film.frame())
+        assertEquals(0f, deck.gain)
         film.pause()
-        assertEquals(PlaybackState.Paused(25), film.state.value)
-        assertEquals(listOf("load yard 0"), decks.story)
-        // One more frame slipped out behind the pause: the picture goes back to the number, not the other way round.
-        film.shown(26)
-        assertEquals("seek yard 25", decks.story.last())
-        assertEquals(25, film.frame())
+        film.play()
+        assertEquals(1f, deck.gain)
+    }
+
+    @Test
+    fun whoeverAsksForThePieceBeforeTheFrameHearsTheSame() {
+        for (permits in 0..1) {
+            engine.permit(permits)
+            val film = engine.sequence(film("yard"))
+            film.next(film("street"))
+            film.play()
+            now += 1_000_000
+            assertEquals("street", film.current.value.value, "$permits")
+        }
     }
 
     @Test

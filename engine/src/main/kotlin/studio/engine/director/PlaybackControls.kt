@@ -15,6 +15,7 @@ internal fun Playback.freeze() {
     if (paused != null || current.mode == DirectorMode.ENDED) return
     interrupt()
     refreshAutoSend()
+    calls.speech.rest(true)
     paused = Interruption(clock.monotonicMs(), current.mode, current.focus, current.clockWaitUntilMs != null)
     if (typingMs > ZERO_MS) waitMs = typingMs
     current =
@@ -24,16 +25,20 @@ internal fun Playback.freeze() {
             recap = null,
             clockWaitUntilMs = null,
         )
+    runClocks(live = false)
 }
 
 internal fun Playback.thaw() {
     val pause = paused ?: return
     paused = null
+    calls.speech.rest(false)
     if (fixed && progress.hold > ZERO_MS && current.pace == Pace.INSTANT) {
         waitMs = ZERO_MS
         progress.hold = ZERO_MS
     }
-    val recap = if (clock.monotonicMs() - pause.at > profile.ceilMs) Recap(current.notices) else null
+    val away = clock.monotonicMs() - pause.at
+    val recap = if (away > profile.ceilMs) Recap(current.notices, away) else null
+    clocks.covered = away > Recap.RETURN_AFTER_MS
     current =
         current.copy(
             mode = pause.mode,
@@ -42,19 +47,25 @@ internal fun Playback.thaw() {
             clockWaitUntilMs = if (pause.clockWaiting) clockWaitDeadline() else null,
         )
     if (pause.focus != current.focus) changeFocus(pause.focus)
+    comeAnyway()
 }
 
 internal fun Playback.changePace(pace: Pace) {
     if (current.pace == pace) return
     interrupt()
+    clocks.span = clocks.span.takeUnless { pace == Pace.INSTANT }
+    if (keepsOwnTime(pace)) {
+        current = current.copy(pace = pace)
+        return
+    }
     val typing = typingMs > ZERO_MS || current.composing != null
-    val before = multiplier(current.pace, typing)
-    val after = multiplier(pace, typing)
+    val before = multiplier(paceNow(), typing)
+    val after = multiplier(paceNow(pace), typing)
     val factor = if (before == NONE) NONE else after / before
     waitMs = (waitMs * factor).roundToLong()
     if (fixed) progress.hold = (progress.hold * factor).roundToLong()
     if (progress.offset > ZERO_MS) progress.offset = (progress.offset * factor).roundToLong()
-    if (readingScene && progress.hold > ZERO_MS) progress.hold = pacing.scale(profile.endHoldMs, pace)
+    if (readingScene && progress.hold > ZERO_MS) progress.hold = pacing.scale(profile.endHoldMs, paceNow(pace))
     refreshAutoSend()
     typingMs = (typingMs * factor).roundToLong()
     current =
@@ -64,6 +75,10 @@ internal fun Playback.changePace(pace: Pace) {
             clockWaitUntilMs = current.clockWaitUntilMs?.let { clockWaitDeadline() },
         )
 }
+
+/** The evening does, and so does a phone that rings. Everything else follows the pace. */
+private fun Playback.keepsOwnTime(pace: Pace): Boolean =
+    clocks.keepsTime || (pace != Pace.INSTANT && (calls.waits || waitMs == UNTIL_TAP_MS))
 
 // Keep the tap token stable across unrelated wakeups for receipts or presence.
 private fun Playback.refreshAutoSend() {
@@ -96,7 +111,7 @@ private fun Playback.multiplier(
     }
 
 internal fun Playback.skipOne() {
-    if (fixed || waitMs == ZERO_MS || composer.active != null) return
+    if (fixed || waitMs == ZERO_MS || composer.active != null || clocks.keepsTime) return
     if (current.mode != DirectorMode.HOLDING && current.mode != DirectorMode.REVEALING) return
     cancelWait()
     skipping = true

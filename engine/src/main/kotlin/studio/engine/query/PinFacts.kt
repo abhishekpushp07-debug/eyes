@@ -71,10 +71,11 @@ private fun SessionState.recipient(
     val anchor = attempt.anchor ?: return null
     val message = row(anchor.thread, anchor.seq ?: return null) as? Item.Bubble ?: return null
     if (anchor.contact != message.from) return null
-    return name(anchor.thread, message.from)
+    return senderName(anchor.thread, message.from)
 }
 
-private fun SessionState.name(
+/** Null when the phone shows no name, so that nothing built on it can tell who hides behind a number. */
+internal fun SessionState.senderName(
     thread: ThreadId,
     sender: ContactId,
 ): String? {

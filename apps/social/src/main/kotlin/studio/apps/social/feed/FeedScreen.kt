@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
@@ -18,36 +17,40 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.launch
+import studio.apps.social.Heading
 import studio.apps.social.PictureSlot
 import studio.apps.social.SocialWords
+import studio.apps.social.TitleBar
 import studio.apps.social.rememberWords
 import studio.apps.social.story.StoryStrip
 import studio.apps.social.story.StripFace
 import studio.script.model.words.P63Words
 import studio.ui.kit.Studio
-import studio.ui.kit.a11y.heading
 import studio.ui.kit.a11y.liveRegion
 import studio.ui.kit.components.Icon
 import studio.ui.kit.components.Pressable
 import studio.ui.kit.components.StudioLazyColumn
 import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
-import studio.ui.phone.shell.reportPhoneHeader
 
 private const val NONE = 0
 private const val SINGLE = 1
 private const val FULL = 1f
 
-/** Where a touch leads. Each takes the id of what was touched. Without [search] there is no button for it. */
+/**
+ * Where a touch leads. Each takes the id of what was touched. Without [search] there is no button for it.
+ * [returned] is called once the card of [FeedFace.back] is in sight again.
+ */
 @Stable
 internal class FeedActs(
     val open: (String) -> Unit,
     val page: (String) -> Unit,
     val story: (String) -> Unit,
     val search: (() -> Unit)? = null,
+    val returned: () -> Unit = {},
 )
 
-/** What came in while he reads waits above, and a word says so. */
+/** What came in while he reads waits above, and a word says so. [modifier] is for the list. */
 @Composable
 internal fun FeedScreen(
     feed: FeedFace,
@@ -62,7 +65,7 @@ internal fun FeedScreen(
     val arrivals = rememberArrivals(feed.entries, scroll)
     val held = arrivals.waiting(feed.entries)
     val scope = rememberCoroutineScope()
-    Column(modifier.fillMaxSize().background(Studio.colors.surface0)) {
+    Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
         Header(feed.title, style.words, acts.search) {
             if (held > NONE) {
                 Newer(style.words, feed.entries.take(held).count { it is PostFace }) {
@@ -71,7 +74,7 @@ internal fun FeedScreen(
             }
         }
         val rows = remember(feed, held) { feedRows(feed, held) }
-        scroll.StudioLazyColumn(reverseLayout = false, modifier = Modifier.fillMaxSize().then(arrivals.watch())) {
+        scroll.StudioLazyColumn(reverseLayout = false, modifier = modifier.fillMaxSize().then(arrivals.watch())) {
             items(rows, key = { it.key }, contentType = { it.type }) { row ->
                 FeedRowView(row, feed, style, acts, if (Studio.reduceMotion) Modifier else Modifier.animateItem())
             }
@@ -87,15 +90,7 @@ private fun Header(
     onSearch: (() -> Unit)?,
     newer: @Composable () -> Unit,
 ) {
-    val size = Studio.dimens
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .reportPhoneHeader()
-            .padding(start = size.space16, end = size.space4, top = size.space8, bottom = size.space8),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(title, Modifier.weight(FULL).heading(), Studio.type.title, maxLines = SINGLE)
+    TitleBar(title) {
         newer()
         if (onSearch != null) {
             Pressable(onSearch, description = words[P63Words.SEARCH]) {
@@ -120,13 +115,13 @@ private fun FeedRowView(
                 StripFace(feed.stories, feed.back),
                 style.words,
                 style.picture,
-                acts.story,
+                acts,
                 modifier,
             )
         }
 
         is FeedRow.Day -> {
-            DayHeading(row.label, modifier)
+            Heading(row.label, modifier)
         }
 
         is FeedRow.Post -> {
@@ -141,23 +136,6 @@ private fun FeedRowView(
             FeedEnd(feed.entries.isEmpty(), style, modifier)
         }
     }
-}
-
-@Composable
-private fun DayHeading(
-    label: String,
-    modifier: Modifier,
-) {
-    val size = Studio.dimens
-    Text(
-        label,
-        modifier
-            .fillMaxWidth()
-            .padding(start = size.space16, end = size.space16, top = size.space24, bottom = size.space8)
-            .heading(),
-        Studio.type.label,
-        Studio.colors.onSurfaceMedium,
-    )
 }
 
 @Composable

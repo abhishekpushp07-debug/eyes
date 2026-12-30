@@ -63,12 +63,15 @@ internal class ToolKindsTest {
                 "clock" to (null to setOf(Reader.LIST_BY_MISSES, Reader.LIST_BY_DELAY)),
                 "compare" to (DEFAULT_LIMIT to setOf(Reader.ARGUES, Reader.LIST_BY_DELAY)),
                 "cross" to (DEFAULT_LIMIT to Reader.entries.toSet()),
+                "devices" to (null to emptySet()),
                 "exhibit" to (DEFAULT_LIMIT to Reader.entries.toSet()),
+                "field" to (null to emptySet()),
                 "film" to (DEFAULT_LIMIT to emptySet()),
                 "leak" to (DEFAULT_LIMIT to setOf(Reader.ROAMS)),
                 "place" to (DEFAULT_LIMIT to emptySet()),
                 "search" to (DEFAULT_LIMIT to emptySet()),
                 "timeline" to (DEFAULT_LIMIT to setOf(Reader.ROAMS)),
+                "unlock" to (DEFAULT_LIMIT to emptySet()),
                 "unknown" to (null to emptySet()),
             )
         val seen =

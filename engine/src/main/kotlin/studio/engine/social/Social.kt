@@ -1,13 +1,16 @@
 package studio.engine.social
 
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.collections.immutable.toPersistentSet
 import studio.engine.director.RevealedWorld
 import studio.engine.query.eventText
 import studio.engine.query.unreadCount
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
+import studio.engine.session.StreamState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.engine.world.Item
@@ -20,6 +23,9 @@ import studio.kernel.ThreadId
 import studio.script.model.Cast
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
+import studio.script.model.ir.Moment
+import studio.script.model.story.FilmDef
+import studio.script.model.story.FilmTable
 import studio.script.model.story.Reel
 import studio.script.model.story.Watcher
 
@@ -43,6 +49,15 @@ public object Social {
         past: Past = Past.None,
     ): Feed = frame.feedSource(app, past).feed()
 
+    /** What the page of [who] says beside the posts. Null for somebody who has not said a word here yet, and without a row of the writer. */
+    @Suppress("LongParameterList")
+    public fun account(
+        frame: SessionState,
+        app: AppId,
+        past: Past,
+        who: ContactId,
+    ): AccountView? = frame.feedSource(app, past).account(who)
+
     /** What the feed of [app] has to tell the session while it stands open: turn to a page, or this page is read. Null when all is well. */
     public fun attend(
         frame: SessionState,
@@ -55,11 +70,44 @@ public object Social {
         note: Item,
     ): String? = frame.view.raw.run { cast.eventText(note, lexicon) }
 
-    /** What one touch on "keep" plays for this line: take it, or give it back. Null when it cannot be done now. */
+    /** What one touch on "keep" plays for this line: take it, or give it back. Null when it cannot be done now, or nothing is left to take. */
     public fun keep(
         frame: SessionState,
         line: Line,
-    ): Input? = frame.touchKeep(line.keep)
+    ): Input? = frame.touchKeep(line.keep).takeIf { line.body != null || it is Input.DropPin }
+
+    /** The same touch for one [picture] of the clip of [post]. The clip is that of the post, whoever asks. */
+    public fun keep(
+        frame: SessionState,
+        post: PostView,
+        picture: Int,
+    ): Input? = post.reel?.let { frame.touchKeep(post.line.place.copy(part = Moment(it.clip, picture))) }
+
+    /** The pictures the player kept out of the clip of [line], by the number of their frame. */
+    public fun frames(
+        frame: SessionState,
+        line: Line,
+    ): PersistentSet<Int> =
+        frame.view.raw.inventory.playerPins
+            .filter { it.copy(part = null) == line.place }
+            .mapNotNullTo(sortedSetOf()) { (it.part as? Moment)?.frame }
+            .toPersistentSet()
+
+    /** The clip of a reel with its frames and its words. Null when no episode has brought it. */
+    public fun film(
+        frame: SessionState,
+        past: Past,
+        reel: Reel,
+    ): FilmDef? =
+        (listOf(frame.view) + past.episodes).firstNotNullOfOrNull {
+            it.pack?.let(FilmTable.TABLE::of)?.get(reel.clip)
+        }
+
+    /** The broadcast that runs on [app], or has just ended. */
+    public fun room(
+        frame: SessionState,
+        app: AppId,
+    ): RoomView = frame.room(app)
 
     /** The conversations that are pages of [app]. */
     public fun pages(
@@ -153,7 +201,28 @@ public object Social {
         override val comments: PersistentList<CommentView>,
     ) : Thing {
         public val up: Boolean get() = left > GONE
+
+        /** Somebody took it down before its time was over. */
+        public val takenDown: Boolean get() = line.change?.run { gone && at == endsAt } == true
     }
+
+    /**
+     * [name] is the page people write on, empty while nobody has written. [said] are their lines, the oldest first, the player's own too.
+     * [endedAt] stands as long as the player is told that it is over.
+     */
+    public data class RoomView(
+        val state: StreamState = StreamState.None,
+        val name: String = "",
+        val endedAt: StoryInstant? = null,
+        val said: PersistentList<Line> = persistentListOf(),
+    )
+
+    /** [followers] at the minute of the feed. Null when the writer counts none. */
+    public data class AccountView(
+        val about: String,
+        val picture: AssetId?,
+        val followers: Long?,
+    )
 
     public data class Note(
         override val place: PlayerPin,
@@ -171,7 +240,20 @@ public object Social {
         val entries: PersistentList<Entry>,
         val stories: PersistentList<StoryView>,
         val kept: PersistentList<Thing>,
-    )
+        /** The line whose words another line changed. */
+        internal val changed: Map<PlayerPin, PlayerPin> = emptyMap(),
+    ) {
+        /** Where a link to one line leads: the thing itself, the one it is a comment on, or the one whose words it changed. */
+        public fun at(place: PlayerPin): Thing? {
+            val first = first(place)
+            return (entries.filterIsInstance<PostView>() + stories).find { thing ->
+                thing.line.place == first || thing.comments.any { it.line.place == first }
+            }
+        }
+
+        /** The line that was put up, for one that changed its words and for a part of it. Every other line is its own. */
+        public fun first(place: PlayerPin): PlayerPin = place.copy(part = null).let { changed[it] ?: it }
+    }
 
     private const val GONE = 0
 }

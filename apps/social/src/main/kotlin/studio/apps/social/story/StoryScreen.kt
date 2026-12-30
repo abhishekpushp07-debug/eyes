@@ -74,16 +74,17 @@ internal class StoryActs(
 /**
  * The stories that were up when the first one was opened. None joins and none drops out while he turns the pages.
  * The one he looks at stays as it was until he turns away, also when its time runs out.
+ * When [first] itself is over there is nothing to open: nobody is led to the story of somebody else.
  */
 @Stable
 internal class StoryDeck(
     stories: List<StoryFace>,
     first: String,
 ) {
-    private val opened = stories.filter { it.said != null }
+    private val opened = stories.filter { it.said != null }.takeIf { up -> up.any { it.id == first } }.orEmpty()
     private var open by mutableStateOf<StoryFace?>(null)
     val size: Int get() = opened.size
-    val start: Int = opened.indexOfFirst { it.id == first }.coerceAtLeast(FIRST)
+    val start: Int = opened.indexOfFirst { it.id == first }
 
     fun at(
         page: Int,
@@ -96,7 +97,7 @@ internal class StoryDeck(
     }
 
     fun look(face: StoryFace) {
-        if (open?.id != face.id || face.said != null) open = face
+        open = face
     }
 
     private fun StoryFace.ended() = copy(said = null, life = life.copy(left = GONE, kept = false))
@@ -152,7 +153,7 @@ internal class Turner(
 }
 
 @Composable
-private fun rememberTurner(pager: PagerState): Turner {
+internal fun rememberTurner(pager: PagerState): Turner {
     val scope = rememberCoroutineScope()
     val motion = if (Studio.reduceMotion) null else Studio.motion.appOpen.spec
     return remember(pager, scope, motion) { Turner(pager, scope, motion) }

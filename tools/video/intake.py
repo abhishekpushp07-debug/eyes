@@ -16,7 +16,8 @@ import tomllib
 from PIL import Image
 
 TARGETS = tomllib.loads(Path(__file__).with_name("targets.toml").read_text("utf-8"))
-SIZES = ("small", "large")
+SIZES = {"small": "", "large": ".large"}  # the word in the name; the large film never enters an installation
+RECORD = ".asset.toml"
 KINDS = ("filmed", "illustrated", "generated", "stock", "composed")
 
 
@@ -126,7 +127,7 @@ def make(source, folder, name, options):
     """Everything into the folder. Gives the numbers a binding needs."""
     track, times, _, sounds = probe(source)
     fps = check(track, times, options.kind)
-    films = {size: folder / f"{name}.{size}.mp4" for size in SIZES}
+    films = {size: folder / f"{name}{word}.mp4" for size, word in SIZES.items()}
     seen = {}
     for size, film in films.items():
         encode(source, film, size, fps, track, len(times) / steady(times), sounds and not options.mute)
@@ -142,15 +143,13 @@ def make(source, folder, name, options):
     return {"frames": frames, "fps": fps, **numbers}
 
 
-def record(source, folder, options, numbers):
-    """The source record. It stays beside the film and never enters a pack."""
+def record(source, films, options, numbers):
+    """The source record. It stays beside the files and never enters a pack. The pictures are paid for with their film."""
     told = {"source": options.source_kind, "maker": options.by, "licence": options.licence, "date": options.date,
-            "tool": options.tool, "consent": options.consent}
+            "tool": options.tool, "consent": options.consent, **numbers}
     lines = [f"{key} = {json.dumps(value, ensure_ascii=False)}" for key, value in told.items() if value]
-    lines += [f"{key} = {value}" for key, value in numbers.items()] + ["", "[sha256]"]
-    for key, path in [("input", source), *((p.name, p) for p in sorted(folder.iterdir()))]:
-        lines.append(f'"{key}" = "{hashlib.sha256(path.read_bytes()).hexdigest()}"')
-    return "\n".join(lines) + "\n"
+    sums = [f'"{key}" = "{hashlib.sha256(path.read_bytes()).hexdigest()}"' for key, path in [("input", source), *films]]
+    return "\n".join([*lines, "", "[sha256]", *sums]) + "\n"
 
 
 def intake(options):
@@ -161,15 +160,23 @@ def intake(options):
         raise Refused("maker, licence, date and tool each need plain words")
     if options.source_kind == "generated" and not options.tool:
         raise Refused("a generated film needs --tool, the tool and model that made it")
+    if options.episode < 1:
+        raise Refused("the first episode is 1")
     options.out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=options.out, prefix=".intake-") as work:
         folder = Path(work)
         numbers = make(options.source, folder, options.id, options)
-        text = record(options.source, folder, options, numbers)
-        (folder / f"{options.id}.asset.toml").write_text(text, "utf-8")
-        made = {path.name: path.stat().st_size for path in sorted(folder.iterdir())}
-        for name in made:
-            os.replace(folder / name, options.out / name)
+        ready, clip = {}, f"assets/clip/e{options.episode}"
+        for place, kind, more in ((clip, ".mp4", numbers), (f"assets/img/e{options.episode}", ".webp",
+                                                            {"part_of": f"{clip}/{options.id}.mp4"})):
+            files = [(path.name, path) for path in sorted(folder.glob("*" + kind))]
+            told = folder / (kind + RECORD)
+            told.write_text(record(options.source, files, options, more), "utf-8")
+            ready.update({f"{place}/{name}": path for name, path in [*files, (options.id + RECORD, told)]})
+        made = {name: path.stat().st_size for name, path in ready.items()}
+        for name, path in ready.items():
+            (options.out / name).parent.mkdir(parents=True, exist_ok=True)
+            os.replace(path, options.out / name)
     return numbers, made
 
 
@@ -177,7 +184,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("id")
-    parser.add_argument("--out", type=Path, required=True, help="folder for the six files")
+    parser.add_argument("--out", type=Path, required=True, help="folder of the title")
+    parser.add_argument("--episode", type=int, required=True)
     parser.add_argument("--kind", choices=TARGETS["seconds"], default="clip", help="an opening may run longer")
     parser.add_argument("--source", dest="source_kind", choices=KINDS, required=True, help="how it was made")
     parser.add_argument("--by", required=True, help="who made it")

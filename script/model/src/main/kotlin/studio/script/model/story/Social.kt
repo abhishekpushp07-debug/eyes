@@ -75,7 +75,9 @@ public data class Story(
 public data class Reel(
     override val id: String,
     override val at: StoryLine,
+    @Shows("clip")
     val clip: AssetId,
+    @Shows("image")
     val poster: AssetId,
     val words: String,
 ) : SocialRow {
@@ -97,6 +99,7 @@ public data class Comment(
 public data class Account(
     val who: ContactId,
     val about: String = "",
+    @Shows("image")
     val picture: AssetId? = null,
     @Serializable(with = FrozenListSerializer::class)
     val followers: List<Tally> = emptyList(),
@@ -119,6 +122,6 @@ public data class SocialTable(
     public val rows: List<SocialRow> get() = post + story + reel + comment
 
     public companion object {
-        public val TABLE: StoryTable<SocialTable> = StoryTable("social", serializer())
+        public val TABLE: StoryTable<SocialTable> = StoryTable("social", serializer(), picture = true)
     }
 }

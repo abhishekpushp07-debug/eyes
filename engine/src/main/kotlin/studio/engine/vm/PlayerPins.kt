@@ -2,9 +2,11 @@ package studio.engine.vm
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
+import studio.engine.world.EpisodeResult
 import studio.engine.world.Item
 import studio.engine.world.PlayerPin
 import studio.engine.world.drop
+import studio.engine.world.grant
 import studio.engine.world.save
 import studio.kernel.AssetId
 import studio.kernel.Fold
@@ -14,12 +16,14 @@ import studio.kernel.StoryDate
 import studio.kernel.ThreadId
 import studio.script.model.ir.Body
 import studio.script.model.ir.Details
+import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Moment
 import studio.script.model.ir.Op
 import studio.script.model.ir.Phrase
 import studio.script.model.ir.RegionAt
 import studio.script.model.ir.Stretch
 import studio.script.model.ir.Target
+import studio.script.model.ir.pictureSource
 
 /** The delimiter is outside the story id alphabet, so a bookmark cannot impersonate a story pin. */
 internal val PlayerPin.evidenceId: PinId
@@ -53,20 +57,37 @@ internal fun addressed(raw: String): Target? =
     }
 
 internal fun Execution.save(input: Input.SavePin): String? {
-    val items = world.threads[input.thread]?.items ?: return "Unknown thread"
-    val row = items.firstOrNull { it.seq == input.seq } ?: return "Item does not exist"
-    if (input.part?.let { row.yields(input.thread, it) } == false) return "The part is not in the item"
-    val pin = PlayerPin(input.thread, input.seq, world.episode.episode, input.part)
+    val fault = if (input.episode == null) missing(input) else foreign(input.thread, input.episode)
+    if (fault != null) return fault
+    val pin = PlayerPin(input.thread, input.seq, input.episode ?: world.episode.episode, input.part)
     val saved = world.inventory.save(pin)
     if (saved === world.inventory) {
         return if (pin in saved.playerPins) "Item is already saved" else "Player pin limit reached"
     }
-    world = world.copy(inventory = saved)
+    val known = input.evidence?.takeIf { input.episode != null }
+    world = world.copy(inventory = if (known == null) saved else saved.grant(known, world.seq))
     return null
 }
 
+private fun Execution.missing(input: Input.SavePin): String? {
+    val items = world.threads[input.thread]?.items ?: return "Unknown thread"
+    val row = items.firstOrNull { it.seq == input.seq } ?: return "Item does not exist"
+    return "The part is not in the item".takeIf { input.part?.let { row.yields(input.thread, it) } == false }
+}
+
+/** The machine knows no row of an earlier episode. That the player had it is for the session to prove, before it plays the input. */
+private fun Execution.foreign(
+    thread: ThreadId,
+    episode: Int,
+): String? =
+    when {
+        episode !in FIRST_EPISODE until world.episode.episode -> "Not an earlier episode"
+        world.cast.threads.none { it.id == thread } -> "Unknown thread"
+        else -> null
+    }
+
 /** Whether [part] can have come out of this row. What feeds and papers hold is known only to the screen that shows them. */
-private fun Item.yields(
+internal fun Item.yields(
     thread: ThreadId,
     part: Target,
 ): Boolean =
@@ -94,7 +115,10 @@ private fun Item.yields(clip: AssetId): Boolean {
 }
 
 internal fun Execution.drop(input: Input.DropPin): String? {
-    val dropped = world.inventory.drop(PlayerPin(input.thread, input.seq, world.episode.episode, input.part))
+    val dropped =
+        world.inventory.drop(
+            PlayerPin(input.thread, input.seq, input.episode ?: world.episode.episode, input.part),
+        )
     if (dropped === world.inventory) return "Item is not saved"
     world = world.copy(inventory = dropped)
     return null
@@ -112,29 +136,62 @@ private fun Execution.holds(pin: PlayerPin): Boolean =
 internal fun Execution.evidence(pin: PinId): PinId? {
     if (pin in world.inventory) return pin
     val saved = playerEvidence(pin.value) ?: return null
-    if (!holds(saved)) return null
-    // A part does not stand for its row, so it never passes as the story's own pin of that row.
-    return if (saved.part == null) storyPin(saved) ?: pin else pin
+    return if (holds(saved)) storyPin(saved) ?: pin else null
 }
 
 private fun Execution.storyPin(saved: PlayerPin): PinId? {
     val item = world.threads[saved.thread]?.items?.firstOrNull { it.seq == saved.seq } as? Item.Bubble ?: return null
     val held =
         world.inventory.pins.entries
-            .firstOrNull { item.matchesSource(saved.thread, it.value.source) }
-    if (held != null) return held.key
+            .firstOrNull { item.isSource(saved, it.value.source) }
     // A player who found the source independently need not have accepted the story's manual offer.
-    for ((pc, op) in pack.ops.withIndex()) {
-        if (op !is Op.Grant) continue
-        val source = (pack.direction["pin.$pc"]?.get("source") as? JsonPrimitive)?.content
-        if (item.matchesSource(saved.thread, source)) return op.pin
+    return held?.key ?: item.evidenceIn(pack.pinSources(), saved)
+}
+
+/** Where every pin of the episode comes from, as the writer typed it. */
+internal fun EpisodePack.pinSources(): List<Pair<PinId, String>> =
+    ops.withIndex().mapNotNull { (pc, op) ->
+        val source = (direction["pin.$pc"]?.get("source") as? JsonPrimitive)?.content
+        if (op is Op.Grant && source != null) op.pin to source else null
     }
-    return null
+
+internal fun Item.evidenceIn(
+    sources: List<Pair<PinId, String>>,
+    saved: PlayerPin,
+): PinId? = (this as? Item.Bubble)?.let { row -> sources.firstOrNull { row.isSource(saved, it.second) }?.first }
+
+/** A part never passes as the evidence of its whole row. But one picture of a clip can be evidence of its own. */
+private fun Item.Bubble.isSource(
+    saved: PlayerPin,
+    source: String?,
+): Boolean =
+    when (val part = saved.part) {
+        null -> matchesSource(saved.thread, source)
+        is Moment -> source?.let(::pictureSource)?.matches(part) == true
+        else -> false
+    }
+
+/**
+ * What goes into the next episode. What he kept himself is the story's evidence there too, as it was all through this one:
+ * the next pack cannot know any more where it stood. It is counted anew when he still takes or drops one after the last line.
+ */
+internal fun Execution.finish(): EpisodeResult {
+    val own =
+        world.inventory.playerPins
+            .filter(::holds)
+            .sortedBy { it.seq }
+    val bag =
+        own.fold(world.inventory) { bag, saved ->
+            val pin = storyPin(saved)?.takeUnless { it in bag } ?: return@fold bag
+            bag.grant(pin, saved.seq, null)
+        }
+    return world.copy(inventory = bag).finish()
 }
 
 private const val SAVED = "saved"
 private const val SKIPPED = 1
 private const val PART = 4
+private const val FIRST_EPISODE = 1
 
 private val messageSource = Regex("""message\(\s*([^,]+),\s*([^,]+),\s*"(.+)"\s*\)""")
 

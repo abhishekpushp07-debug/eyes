@@ -38,7 +38,8 @@ internal data class BubbleInput(
     val name: String?,
     val meta: String,
     val style: Int = EMPTY,
-    val delayed: Boolean = false,
+    val mark: TimeMark? = null,
+    val spoken: String? = null,
 )
 
 internal enum class TextRole { BODY, NAME, META }
@@ -131,7 +132,7 @@ internal class RowLayouts<T : Any>(
         val tick = if (ticks) TickBounds.reserve(window.density) else absent
         val available = (inner - tick.width).coerceAtLeast(EMPTY)
         val iconWidth =
-            if (input.delayed) ((META_CLOCK_DP + META_CLOCK_GAP_DP) * window.density).roundToInt() else EMPTY
+            if (input.mark != null) ((META_CLOCK_DP + META_CLOCK_GAP_DP) * window.density).roundToInt() else EMPTY
         val clock = iconWidth > EMPTY && iconWidth < available
         val leading = if (clock) iconWidth else EMPTY
         val icon = if (clock) (META_CLOCK_DP * window.density).roundToInt() else EMPTY

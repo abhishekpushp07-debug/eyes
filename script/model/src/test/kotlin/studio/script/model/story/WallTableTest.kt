@@ -3,11 +3,21 @@ package studio.script.model.story
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import studio.kernel.AssetId
-import studio.kernel.Outcome
+import studio.kernel.SeasonId
+import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
+import studio.kernel.TitleId
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Moment
+import studio.script.model.ir.Op
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.PackHeader
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
@@ -43,15 +53,40 @@ internal class WallTableTest {
 
     @Test
     fun bothTablesSurviveTheTripThroughJson() {
-        assertEquals(films, assertIs<Outcome.Ok<FilmTable>>(FilmTable.read(films.encode())).value)
         val walls = WallTable(listOf(wall))
-        assertEquals(walls, assertIs<Outcome.Ok<WallTable>>(WallTable.read(walls.encode())).value)
-        assertEquals(WallTable(), assertIs<Outcome.Ok<WallTable>>(WallTable.read(null)).value)
-        assertIs<Outcome.Err>(WallTable.read(JsonObject(mapOf("walls" to JsonPrimitive(3)))))
+        val filmJson = FilmTable.TABLE.encode(films)
+        val wallJson = WallTable.TABLE.encode(walls)
+        assertEquals(films, FilmTable.TABLE.decode(filmJson))
+        assertEquals(walls, WallTable.TABLE.decode(wallJson))
+        assertNull(WallTable.TABLE.decode(JsonObject(mapOf("walls" to JsonPrimitive(3)))))
         val later = "later" to JsonPrimitive(true)
-        assertIs<Outcome.Err>(WallTable.read(JsonObject(walls.encode() + later)))
-        assertIs<Outcome.Err>(FilmTable.read(JsonObject(films.encode() + later)))
+        assertNull(WallTable.TABLE.decode(JsonObject(wallJson + later)))
+        assertNull(FilmTable.TABLE.decode(JsonObject(filmJson + later)))
         assertEquals(emptyList(), films.faults() + walls.faults(films))
+    }
+
+    /** One question whose right answer is this frame. */
+    private fun asked(frame: Int): EpisodePack {
+        val header = PackHeader(TitleId("sample"), SeasonId("s1"), 1, "", StoryDate(2028, 1, 1), "")
+        val then = OptionDef("Then", targets = listOf(Moment(film.id, frame, 5)))
+        val question = InteractionDef(Presentation.TOOL, "film", Resolution.COMMIT, "When?", null, listOf(then))
+        return EpisodePack(header, listOf(Op.Ask(0)), listOf(question)).withHashes()
+    }
+
+    @Test
+    fun anUpdateThatBringsOrMendsAFilmRestartsNoSavedGame() {
+        val log = asked(20)
+        val pictures =
+            mapOf(
+                FilmTable.TABLE.run { name to encode(films) },
+                WallTable.TABLE.run { name to encode(WallTable(listOf(wall))) },
+            )
+        val filmed = log.withTables(emptyMap(), pictures).withHashes()
+        assertEquals(films to WallTable(listOf(wall)), FilmTable.TABLE.of(filmed) to WallTable.TABLE.of(filmed))
+        for (update in listOf(filmed, asked(24))) {
+            assertNotEquals(log.header.contentHash, update.header.contentHash, "the phone sees that it is another pack")
+            assertEquals(log.header.structureHash, update.header.structureHash)
+        }
     }
 
     @Test

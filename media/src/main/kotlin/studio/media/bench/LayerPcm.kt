@@ -33,10 +33,10 @@ internal class LayerPcm(
     /** The name goes at once, so that nothing can stay behind, whatever happens to the app. */
     fun open(dir: File) {
         if (dir.usableSpace < frames.toLong() * width + SPARE) throw IOException("No room for the layers")
-        val name = File(dir, "bench.pcm")
+        // Two recordings may open at the same moment, and each needs a file of its own.
+        val name = File.createTempFile("bench", null, dir)
         file = RandomAccessFile(name, "rw")
         if (!name.delete()) throw IOException("The layers would stay behind")
-        opened().setLength(NOTHING.toLong())
     }
 
     /** Whole frames. What is longer than the recording is left away. */
@@ -83,7 +83,7 @@ internal class LayerPcm(
         /** Up to 9 kHz everything stays, above 12 kHz nothing. The picture of a layer ends at 8. */
         const val RATE = 24_000
 
-        /** Frames in 20 ms, the grain of the picture, of the file and of all answers. */
+        /** Frames in 20 ms, the grain of the picture, of the file and of what a player marks. */
         const val HOP = 480
         private const val NOTHING = 0
         private const val TWO = 2

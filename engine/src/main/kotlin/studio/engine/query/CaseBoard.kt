@@ -6,16 +6,21 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import studio.engine.casefile.contents
+import studio.engine.casefile.sealAtHand
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.engine.vm.choiceDirection
+import studio.engine.vm.table
 import studio.engine.world.Item
 import studio.script.model.ThreadKind
 import studio.script.model.ir.ClaimId
+import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
+import studio.script.model.story.CaseTable
 
 /**
  * A case: one sentence to one person, and the papers that hold it.
@@ -24,6 +29,9 @@ import studio.script.model.ir.Target
 public object Cases {
     /** The kind of tool a case is. */
     public const val KIND: String = "case"
+
+    /** The kind that stands before a seal is opened. The story waits there until his finger opens it. */
+    public const val ENVELOPE: String = CaseTable.ENVELOPE
 
     /** As many papers as fit on the table. It is the same for every case, so it is no hint. */
     public const val MOST: Int = 8
@@ -71,8 +79,9 @@ public object Cases {
         exhibits: PersistentList<CaseFile.Exhibit> = persistentListOf(),
     ): Board? {
         val question = frame.openCase() ?: return null
+        val sentences = frame.view.pack?.sentences(question.index) ?: persistentListOf()
         val papers = frame.papers(exhibits).toPersistentList()
-        return Board(frame.listener(question), question.prompt, frame.sentences(question.index), papers)
+        return Board(frame.listener(question), question.prompt.withoutKeyword(), sentences, papers)
     }
 
     /** What lay on the table when the listener last refused it, also after the app was closed. */
@@ -122,6 +131,15 @@ public object Cases {
         return true
     }
 
+    /**
+     * The envelope that [frame] is about, with what lies in it: the one that waits for his finger, or the one he has just
+     * closed, until a new row stands below it. Null in every other frame, and when that evening can no longer be read.
+     */
+    public suspend fun envelope(
+        owner: TitleSession,
+        frame: SessionState,
+    ): CaseFile.Envelope? = frame.sealAtHand()?.let { seal -> owner.book(frame)?.contents(seal) }
+
     /** For a player who cannot lay papers: what he could say with the papers he holds, once he was refused often. */
     public fun labels(
         owner: TitleSession,
@@ -129,6 +147,20 @@ public object Cases {
     ): PersistentList<OptionView> {
         val case = OpenCase.of(owner, frame) ?: return persistentListOf()
         return owner.visibleToolRows(frame, case.refusals, NO_TIME)
+    }
+
+    /**
+     * The papers that carry [label], for a screen that lays them down before the story goes on. Null as long as the label
+     * is not offered to him: asked too early, this would be the solution.
+     */
+    public fun papers(
+        owner: TitleSession,
+        label: OptionView,
+    ): PersistentList<Target>? {
+        val frame = owner.state.value
+        val case = OpenCase.of(owner, frame) ?: return null
+        val laid = owner.toolRowInput(frame, label, case.refusals, NO_TIME)?.target
+        return laid?.table()?.items?.toPersistentList()
     }
 
     /** Lays the papers that carry [label], as if his hands had done it. */
@@ -158,8 +190,16 @@ private fun SessionState.listener(question: InteractionView): String {
     return (last as? Item.Bubble)?.let { cast.shownName(it.from) } ?: thread?.title.orEmpty()
 }
 
-internal fun SessionState.sentences(index: Int): PersistentList<Cases.Sentence> =
-    (view.pack?.choiceDirection(index)?.get("claim") as? JsonArray)
+/** The word before the question says to the script which tool it opens. It is no part of the question. */
+internal fun String.withoutKeyword(): String {
+    val keyword = substringBefore(KEYWORD_END, "")
+    return if (keyword.isNotBlank() && keyword == keyword.uppercase()) substringAfter(KEYWORD_END) else this
+}
+
+private const val KEYWORD_END = " · "
+
+internal fun EpisodePack.sentences(index: Int): PersistentList<Cases.Sentence> =
+    (choiceDirection(index)?.get("claim") as? JsonArray)
         .orEmpty()
         .mapNotNull { entry ->
             val claim = entry as? JsonObject ?: return@mapNotNull null

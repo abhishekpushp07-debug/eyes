@@ -42,6 +42,7 @@ import studio.script.model.CatalogEntry
 import studio.script.model.Contact
 import studio.script.model.ContactKind
 import studio.script.model.LexKeys
+import studio.script.model.Lexicons
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.TitleManifest
@@ -244,7 +245,7 @@ internal class BoardSourceTest {
                 ProofPin(pin.id.value, pin.title, "Episode"),
                 ProofPin("future", "Future", "Hidden"),
             )
-        val sources = PickerSources(selectors, inventory, rows)
+        val sources = PickerSources(selectors, inventory, rows, Lexicons.defaults)
         val picker = sources.inventory(photos.images, recent)
         assertEquals(listOf(pin.id.value), picker.newest.map { it.key })
         assertEquals(listOf(pin.id.value), picker.recent)

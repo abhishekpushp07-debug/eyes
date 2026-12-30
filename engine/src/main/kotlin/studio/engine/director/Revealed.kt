@@ -4,6 +4,7 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
+import studio.engine.edit.changedThreads
 import studio.engine.query.DayBreaks
 import studio.engine.query.InteractionView
 import studio.engine.query.collectIncomingMessages
@@ -31,7 +32,11 @@ public class ItemsPrefix internal constructor(
     private val source: PersistentList<Item>,
     private val revealed: Int,
     private val facts: IntArray = NO_FACTS,
+    private val told: ItemsPrefix? = null,
 ) : AbstractList<Item>() {
+    /** What came line by line. It differs from these rows where a message was changed afterwards. */
+    internal val lines: ItemsPrefix get() = told ?: this
+
     private val played =
         run {
             var low = START
@@ -59,7 +64,11 @@ public class ItemsPrefix internal constructor(
     }
 
     /** Whether playback stayed on this timeline from the given row until now. Silent facts are part of the stay. */
-    public fun unbrokenFrom(index: Int): Boolean = revealed - get(index).seq == played.dec() - position(index)
+    public fun unbrokenFrom(index: Int): Boolean {
+        val seq = get(index).seq
+        if (told != null) return told.unbrokenFrom(told.binarySearchBy(seq) { it.seq })
+        return revealed - seq == played.dec() - position(index)
+    }
 
     private fun position(index: Int): Int {
         var position = index
@@ -117,6 +126,9 @@ public class RevealedWorld internal constructor(
     /** The question and the option whose answer this row belongs to, the player's own line included. */
     internal fun answerOf(seq: Int): Input.Choose? = if (seq > revealed) null else story.answerOf(seq)
 
+    /** Whether he has read all that an answer brought. Its rows stand in one piece, so the next row knows. */
+    internal fun isTold(answer: Input.Choose): Boolean = story.answerOf(revealed.inc()) != answer
+
     /** The row that an operation came with, or the first one after it. Null until then, and for a branch not taken. */
     internal fun playedAt(pc: Int): Int? = story.playedAt(pc)?.takeIf { it <= revealed }
 
@@ -128,6 +140,8 @@ public class RevealedWorld internal constructor(
 
     /** The main operation of the last visible row, or of the last one before it that has any. */
     internal val reached: Int? get() = story.reached(revealed)
+
+    internal fun same(item: Item): Item = story.same(item)
 
     /** The row after which a flag counts, zero for one that was carried in. */
     internal fun setAt(flag: FlagId): Int? =
@@ -155,6 +169,8 @@ public class RevealedWorld internal constructor(
     public val ended: Boolean get() = revealed == raw.seq && raw.status == Status.ENDED
 
     internal val incoming by lazy { collectIncomingMessages() }
+
+    internal val changed by lazy { changedThreads() }
 
     private val time by lazy { clockView() }
 
