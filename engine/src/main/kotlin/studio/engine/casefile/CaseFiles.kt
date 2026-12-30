@@ -41,9 +41,26 @@ private fun Book.people(): PersistentList<CaseFile.Person> =
         .map { CaseFile.Person(it.contact, title.cast.shownName(it.contact).orEmpty(), it.place.at) }
         .toPersistentList()
 
-private fun Book.exhibits(): PersistentList<CaseFile.Exhibit> =
+private class Found(
+    val evening: Chapter,
+    val row: Int,
+    val paper: PinDef,
+)
+
+/**
+ * Every paper that he holds, once, from the evening on which he received it. After an update the script may hand it to him on
+ * another evening, or on two, or hand him one there that he never had.
+ */
+private fun Book.found(): List<Found> =
     chapters
-        .flatMap { evening -> evening.papers.mapNotNull { (row, paper) -> exhibit(evening, row, paper) } }
+        .flatMap { evening -> evening.papers.map { (row, paper) -> Found(evening, row, paper) } }
+        .filter { !isOver(it.evening) || received(it.paper.id) != null }
+        .sortedBy { received(it.paper.id) != it.evening.number }
+        .distinctBy { it.paper.id }
+
+private fun Book.exhibits(): PersistentList<CaseFile.Exhibit> =
+    found()
+        .mapNotNull { exhibit(it.evening, it.row, it.paper) }
         .sortedBy { it.number }
         .toPersistentList()
 
@@ -143,13 +160,14 @@ private class Happened(
 )
 
 private fun Book.days(): PersistentList<CaseFile.Day> {
-    val happened = (chapters.flatMap { it.found() + it.given() } + opened()).sortedBy { it.place }.groupBy { it.date }
+    val happened = (found().map { it.told() } + chapters.flatMap { it.given() } + opened()).sortedBy { it.place }
+    val byDay = happened.groupBy { it.date }
     val company = chapters.flatMap { it.company() }.groupBy({ it.date }, { it.contact })
-    return (happened.keys + company.keys)
+    return (byDay.keys + company.keys)
         .sortedBy { it.epochDay() }
         .map { date ->
             val people = company[date].orEmpty().distinct().toPersistentList()
-            CaseFile.Day(day(date), date, happened[date].orEmpty().picked().toPersistentList(), people)
+            CaseFile.Day(day(date), date, byDay[date].orEmpty().picked().toPersistentList(), people)
         }.toPersistentList()
 }
 
@@ -163,8 +181,7 @@ private fun List<Happened>.picked(): List<CaseFile.Moment> =
 private val weight =
     listOf(MomentKind.FOUND, MomentKind.PROVED, MomentKind.DECIDED, MomentKind.SEALED, MomentKind.OPENED)
 
-private fun Chapter.found(): List<Happened> =
-    papers.map { (row, paper) -> happened(MomentKind.FOUND, paper.title, place(row)) }
+private fun Found.told(): Happened = evening.happened(MomentKind.FOUND, paper.title, evening.place(row))
 
 private fun Chapter.given(): List<Happened> =
     answers.mapNotNull {

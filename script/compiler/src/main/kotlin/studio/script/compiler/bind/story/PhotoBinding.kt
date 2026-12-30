@@ -4,6 +4,7 @@ import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
+import studio.kernel.StoryClock
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.compiler.ast.Item
@@ -35,6 +36,7 @@ internal object PhotoCheck : SeasonCheck {
                         input.phones.fault(photo.phone)
                             ?: photo.fault(messages)
                             ?: input.arrival(episode, photo)
+                            ?: over(episode, table, photo, messages)
                             ?: input.spoiler(episode, photo, messages)
                     } +
                     table.faults()
@@ -53,6 +55,19 @@ internal object PhotoCheck : SeasonCheck {
         if (at == null || deleted == null || deleted >= at) return null
         val added = "line ${line.line} adds it at ${at.clock} on ${at.date}"
         return "deleted is ${deleted.clock} on ${deleted.date}, but $added"
+    }
+
+    /** A row that nobody can ever see, unless it takes a picture from the gallery that a conversation still shows. */
+    private fun over(
+        episode: LoweredEpisode,
+        table: PhotoTable,
+        photo: Photo,
+        messages: List<Sent>,
+    ): String? {
+        val begins = StoryInstant(episode.pack.header.date, StoryClock(MIDNIGHT))
+        if (table.shelf(photo, begins) != PhotoTable.Shelf.Gone || messages.any { it.brings(photo.asset) }) return null
+        val days = "its ${table.keepDays} days are over before this episode begins, so nobody can see it"
+        return "deleted on ${photo.deleted?.date}, $days, delete it later or raise keepDays"
     }
 
     /**
@@ -133,6 +148,7 @@ internal object PhotoCheck : SeasonCheck {
 }
 
 private const val BEFORE = -1
+private const val MIDNIGHT = 0
 private const val ALBUM = "album"
 private const val PHOTO = "photo"
 

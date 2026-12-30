@@ -1,0 +1,574 @@
+base f6fd34392
+diff --git a/docs/book3/wip/s15-tools/b-endings.json b/docs/book3/wip/s15-tools/b-endings.json
+new file mode 100644
+index 0000000..5d2335d
+--- /dev/null
++++ b/docs/book3/wip/s15-tools/b-endings.json
+@@ -0,0 +1,260 @@
++[
++ {
++  "pure": true,
++  "tests": {
++   ":script:compiler": [
++    "EndingProofTest",
++    "check.RoadsTest",
++    "LastScenesTest",
++    "LastSceneTrapsTest",
++    "FourEndsTest",
++    "EndingsReaderTest"
++   ]
++  },
++  "faults": [
++   [
++    "03 too many roads are silence",
++    "script/compiler/src/main/kotlin/studio/script/compiler/check/EndingProof.kt",
++    "roads.problems.map { unproven(it.message) }",
++    "emptyList()"
++   ]
++  ]
++ },
++ {
++  "pure": true,
++  "tests": {
++   ":script:compiler": [
++    "EndingProofTest",
++    "check.RoadsTest",
++    "LastScenesTest",
++    "LastSceneTrapsTest",
++    "FourEndsTest",
++    "EndingsReaderTest"
++   ]
++  },
++  "faults": [
++   [
++    "07 a picture to compare is no search",
++    "script/compiler/src/main/kotlin/studio/script/compiler/check/LastScenes.kt",
++    "\"devices\", \"field\"",
++    "\"compare\", \"devices\", \"field\""
++   ]
++  ]
++ },
++ {
++  "pure": true,
++  "tests": {
++   ":script:compiler": [
++    "EndingProofTest",
++    "check.RoadsTest",
++    "LastScenesTest",
++    "LastSceneTrapsTest",
++    "FourEndsTest",
++    "EndingsReaderTest"
++   ]
++  },
++  "faults": [
++   [
++    "07 what he can get wrong is only a warning",
++    "script/compiler/src/main/kotlin/studio/script/compiler/check/LastScenes.kt",
++    "scene.traps().map { invalid(it, message) }",
++    "scene.traps().map { invalid(it, message).copy(severity = Severity.WARNING) }"
++   ]
++  ]
++ },
++ {
++  "pure": true,
++  "tests": {
++   ":script:compiler": [
++    "EndingProofTest",
++    "check.RoadsTest",
++    "LastScenesTest",
++    "LastSceneTrapsTest",
++    "FourEndsTest",
++    "EndingsReaderTest"
++   ]
++  },
++  "faults": [
++   [
++    "07 only a name is only a warning",
++    "script/compiler/src/main/kotlin/studio/script/compiler/check/LastScenes.kt",
++    "message + words.example(road))",
++    "message + words.example(road)).copy(severity = Severity.WARNING)"
++   ]
++  ]
++ },
++ {
++  "pure": true,
++  "tests": {
++   ":script:compiler": [
++    "EndingProofTest",
++    "check.RoadsTest",
++    "LastScenesTest",
++    "LastSceneTrapsTest",
++    "FourEndsTest",
++    "EndingsReaderTest"
++   ]
++  },
++  "faults": [
++   [
++    "07 the epilogue counts for the last scene",
++    "script/compiler/src/main/kotlin/studio/script/compiler/check/LastScenes.kt",
++    "filter { it.header.episode <= table.after }",
++    "filter { it.header.episode > ONE.dec() }"
++   ]
++  ]
++ },
++ {
++  "pure": true,
++  "tests": {
++   ":script:compiler": [
++    "EndingProofTest",
++    "check.RoadsTest",
++    "LastScenesTest",
++    "LastSceneTrapsTest",
++    "FourEndsTest",
++    "EndingsReaderTest"
++   ]
++  },
++  "faults": [
++   [
++    "07 one good road is enough",
++    "script/compiler/src/main/kotlin/studio/script/compiler/check/LastScenes.kt",
++    "without.minByOrNull { it.turns.size }?.let { ending to it }",
++    "without.takeIf { it.size == roads.size }?.minByOrNull { it.turns.size }?.let { ending to it }"
++   ]
++  ]
++ },
++ {
++  "pure": true,
++  "tests": {
++   ":script:compiler": [
++    "EndingProofTest",
++    "check.RoadsTest",
++    "LastScenesTest",
++    "LastSceneTrapsTest",
++    "FourEndsTest",
++    "EndingsReaderTest"
++   ]
++  },
++  "faults": [
++   [
++    "07 a proof is no trap",
++    "script/compiler/src/main/kotlin/studio/script/compiler/check/LastScenes.kt",
++    "resolve !in HARMLESS || present == Presentation.PROOF || isSearch()",
++    "resolve !in HARMLESS || isSearch()"
++   ]
++  ]
++ },
++ {
++  "pure": true,
++  "tests": {
++   ":script:compiler": [
++    "EndingProofTest",
++    "check.RoadsTest",
++    "LastScenesTest",
++    "LastSceneTrapsTest",
++    "FourEndsTest",
++    "EndingsReaderTest"
++   ]
++  },
++  "faults": [
++   [
++    "06 the long name is short",
++    "titles/_fixtures/p73/book/credits.toml",
++    "Wilhelmina Featherstonehaugh-Cholmondeley of the Society for the Preservation of Omnibuses and their Timetables",
++    "Wilhelmina"
++   ],
++   [
++    "06 nobody speaks",
++    "titles/_fixtures/p73/book/credits.toml",
++    "title = \"Voices\"",
++    "title = \"Thanks\""
++   ]
++  ]
++ },
++ {
++  "pure": true,
++  "tests": {
++   ":script:compiler": [
++    "EndingProofTest",
++    "check.RoadsTest",
++    "LastScenesTest",
++    "LastSceneTrapsTest",
++    "FourEndsTest",
++    "EndingsReaderTest"
++   ]
++  },
++  "faults": [
++   [
++    "06 the paper does not lie open",
++    "titles/_fixtures/p73/seasons/s1/e4.story",
++    "@ Files\n* Brae sent a document \u00b7 the letter from the office, with six names under it\n",
++    ""
++   ]
++  ]
++ },
++ {
++  "pure": true,
++  "tests": {
++   ":script:compiler": [
++    "EndingProofTest",
++    "check.RoadsTest",
++    "LastScenesTest",
++    "LastSceneTrapsTest",
++    "FourEndsTest",
++    "EndingsReaderTest"
++   ]
++  },
++  "faults": [
++   [
++    "06 the picture is gone",
++    "titles/_fixtures/p73/seasons/s1/e4.story",
++    "* Fenn sent a photo \u00b7 the last stop, seen from the driver's seat\n",
++    ""
++   ]
++  ]
++ },
++ {
++  "pure": true,
++  "tests": {
++   ":script:compiler": [
++    "EndingProofTest",
++    "check.RoadsTest",
++    "LastScenesTest",
++    "LastSceneTrapsTest",
++    "FourEndsTest",
++    "EndingsReaderTest"
++   ]
++  },
++  "faults": [
++   [
++    "06 Lodd writes to whoever stayed away",
++    "titles/_fixtures/p73/seasons/s1/e5.story",
++    "% IF WROTE | Lodd is grateful",
++    "% IF -KEPT | Lodd is grateful"
++   ]
++  ]
++ },
++ {
++  "pure": true,
++  "tests": {
++   ":script:compiler": [
++    "EndingProofTest",
++    "check.RoadsTest",
++    "LastScenesTest",
++    "LastSceneTrapsTest",
++    "FourEndsTest",
++    "EndingsReaderTest"
++   ]
++  },
++  "faults": [
++   [
++    "06 the scripted choice and the flag part",
++    "titles/_fixtures/p73/seasons/s1/e3.story",
++    "=> You write the stop on your hand. {BUS}\n- [ok] Take the car => You write the number on your hand.",
++    "=> You write the stop on your hand.\n- [ok] Take the car => You write the number on your hand. {BUS}"
++   ]
++  ]
++ }
++]
+\ No newline at end of file
+diff --git a/docs/book3/wip/s15-tools/b-pictures.json b/docs/book3/wip/s15-tools/b-pictures.json
+new file mode 100644
+index 0000000..f92dc60
+--- /dev/null
++++ b/docs/book3/wip/s15-tools/b-pictures.json
+@@ -0,0 +1,240 @@
++[
++ {
++  "pure": true,
++  "tests": {
++   ":engine": [
++    "KeptTableTest",
++    "LaidThingsTest",
++    "UpdatedTableTest"
++   ],
++   ":script:compiler": [
++    "FairPlayPicturesTest",
++    "PictureRoadsTest",
++    "PhotoBindingTest"
++   ]
++  },
++  "faults": [
++   [
++    "T2 the number is taken once and never again",
++    "engine/src/main/kotlin/studio/engine/session/LaidThings.kt",
++    "words(intent.things)",
++    "(wordsOf(intent.question) ?: words(intent.things))"
++   ],
++   [
++    "W2 gone, although it also comes tonight",
++    "script/compiler/src/main/kotlin/studio/script/compiler/check/Pictures.kt",
++    "spots.isNotEmpty() -> Shown.At(spots.toSet())",
++    "over.isNotEmpty() -> Shown.Missing(OVER)\n\n            spots.isNotEmpty() -> Shown.At(spots.toSet())"
++   ]
++  ]
++ },
++ {
++  "pure": true,
++  "tests": {
++   ":engine": [
++    "KeptTableTest",
++    "LaidThingsTest",
++    "UpdatedTableTest"
++   ],
++   ":script:compiler": [
++    "FairPlayPicturesTest",
++    "PictureRoadsTest",
++    "PhotoBindingTest"
++   ]
++  },
++  "faults": [
++   [
++    "T3 the number of whichever table",
++    "engine/src/main/kotlin/studio/engine/session/LaidThings.kt",
++    ".lastOrNull { it.index == question }",
++    ".lastOrNull()"
++   ],
++   [
++    "W3 the shelf has the clock of the end of the evening",
++    "script/compiler/src/main/kotlin/studio/script/compiler/check/Pictures.kt",
++    ".take(question.pc)",
++    ".take(Int.MAX_VALUE)"
++   ]
++  ]
++ },
++ {
++  "pure": true,
++  "tests": {
++   ":engine": [
++    "KeptTableTest",
++    "LaidThingsTest",
++    "UpdatedTableTest"
++   ],
++   ":script:compiler": [
++    "FairPlayPicturesTest",
++    "PictureRoadsTest",
++    "PhotoBindingTest"
++   ]
++  },
++  "faults": [
++   [
++    "honest-4 the table reads the words of now",
++    "engine/src/main/kotlin/studio/engine/query/OpenCase.kt",
++    "laid(thread, seq) ?: owner.visibleArgumentMessage(frame, thread, seq)\n            }",
++    "owner.visibleArgumentMessage(frame, thread, seq)\n            }"
++   ],
++   [
++    "honest-3 the line of a photo row is not read",
++    "script/compiler/src/main/kotlin/studio/script/compiler/check/Pictures.kt",
++    "near + rows.mapNotNull { row -> row.after?.let { Spot(episode, it) } }",
++    "near.toList()"
++   ]
++  ]
++ },
++ {
++  "pure": true,
++  "tests": {
++   ":engine": [
++    "KeptTableTest",
++    "LaidThingsTest",
++    "UpdatedTableTest"
++   ],
++   ":script:compiler": [
++    "FairPlayPicturesTest",
++    "PictureRoadsTest",
++    "PhotoBindingTest"
++   ]
++  },
++  "faults": [
++   [
++    "T4 even the right answer stays unheard",
++    "engine/src/main/kotlin/studio/engine/query/CaseBoard.kt",
++    "!holds && case.isReworded",
++    "case.isReworded"
++   ],
++   [
++    "writer-3 every evening counts",
++    "script/compiler/src/main/kotlin/studio/script/compiler/check/Pictures.kt",
++    "it.episode == episode || !isPicture(it)",
++    "true"
++   ]
++  ]
++ },
++ {
++  "pure": true,
++  "tests": {
++   ":engine": [
++    "KeptTableTest",
++    "LaidThingsTest",
++    "UpdatedTableTest"
++   ],
++   ":script:compiler": [
++    "FairPlayPicturesTest",
++    "PictureRoadsTest",
++    "PhotoBindingTest"
++   ]
++  },
++  "faults": [
++   [
++    "T5 only the first message is counted",
++    "engine/src/main/kotlin/studio/engine/session/LaidThings.kt",
++    ".map { it.fragment }",
++    ".map { it.fragment }.take(1)"
++   ],
++   [
++    "W4 what tonight's film shows is missing",
++    "script/compiler/src/main/kotlin/studio/script/compiler/check/Pictures.kt",
++    "input.episodes[episode].pack.names(asset) -> null",
++    "false -> null"
++   ]
++  ]
++ },
++ {
++  "pure": true,
++  "tests": {
++   ":engine": [
++    "KeptTableTest",
++    "LaidThingsTest",
++    "UpdatedTableTest"
++   ],
++   ":script:compiler": [
++    "FairPlayPicturesTest",
++    "PictureRoadsTest",
++    "PhotoBindingTest"
++   ]
++  },
++  "faults": [
++   [
++    "T6 a message that is gone is his fault",
++    "engine/src/main/kotlin/studio/engine/query/OpenCase.kt",
++    "?.let { it != words(laid) }",
++    "?.let { was -> words(laid)?.let { it != was } }"
++   ],
++   [
++    "W5 a film leaves its chat too",
++    "script/compiler/src/main/kotlin/studio/script/compiler/check/Pictures.kt",
++    "body == null || body.kind in STILLS",
++    "true || body?.kind in STILLS"
++   ]
++  ]
++ },
++ {
++  "pure": true,
++  "tests": {
++   ":sim": [
++    "ProofInHandTest"
++   ]
++  },
++  "faults": [
++   [
++    "honest-1 the robot never asks the shelf",
++    "engine/src/main/kotlin/studio/engine/query/InHand.kt",
++    ".any { it.shelf != PhotoTable.Shelf.Gone }",
++    ".any()"
++   ]
++  ]
++ },
++ {
++  "pure": true,
++  "tests": {
++   ":sim": [
++    "ProofInHandTest"
++   ]
++  },
++  "faults": [
++   [
++    "writer-3 a row of the evening before is in hand",
++    "engine/src/main/kotlin/studio/engine/query/InHand.kt",
++    "earlier.none { it.hangs(picture) || it.shows(picture) }",
++    "earlier.none { it.shows(picture) }"
++   ]
++  ]
++ },
++ {
++  "pure": true,
++  "tests": {
++   ":sim": [
++    "ProofInHandTest"
++   ]
++  },
++  "faults": [
++   [
++    "writer-3 a picture sent the evening before is in hand",
++    "engine/src/main/kotlin/studio/engine/query/InHand.kt",
++    "earlier.none { it.hangs(picture) || it.shows(picture) }",
++    "earlier.none { it.hangs(picture) }"
++   ]
++  ]
++ },
++ {
++  "pure": true,
++  "tests": {
++   ":sim": [
++    "ProofInHandTest"
++   ]
++  },
++  "faults": [
++   [
++    "R1 what tonight's film shows is not in hand",
++    "engine/src/main/kotlin/studio/engine/query/InHand.kt",
++    "(pack.names(picture) || earlier",
++    "(earlier"
++   ]
++  ]
++ }
++]
+\ No newline at end of file
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/PictureNamesTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/PictureNamesTest.kt
+new file mode 100644
+index 0000000..43404a2
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/PictureNamesTest.kt
+@@ -0,0 +1,53 @@
++package studio.script.compiler
++
++import studio.kernel.ProblemCode
++import studio.kernel.Severity
++import studio.script.compiler.read.ManifestReader
++import java.nio.file.Files
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++
++/** Both were red on c38c7d16f. Pictures.kt has to say what is there, whatever its name is and wherever it lies. */
++class PictureNamesTest {
++    /** The picture of yesterday is called as the tool that asks for it. That word shows nobody the picture. */
++    @Test
++    fun aPictureThatIsCalledLikeAToolIsMissedToo() {
++        val told = find("06:09 Tove: Hello." to SEARCH_ROW, ASK to QUESTION.replace("gate", "search"))
++        assertEquals(1, told.size, "$told")
++    }
++
++    /** A file that lies open shows him the page, long before somebody puts the same picture into his gallery. */
++    @Test
++    fun aFileThatLiesOpenShowsItsPicture() {
++        val row = "[[photo]]\nasset = \"gate\"\nat = 'message(tove, \"The gate\")'\nmade = \"1 Mar 2031, 05.02\"\n"
++        assertEquals(emptyList(), find("$ASK\n@ Tove\n06:09 Tove: The gate is in your gallery." to row + QUESTION, files = FILES))
++    }
++
++    private fun find(
++        vararg evenings: Pair<String, String>,
++        files: String? = null,
++    ): List<String> {
++        val title = SmallTitle(*evenings.map { "@ Tove\n${it.first}" }.toTypedArray())
++        evenings.forEachIndexed { index, (_, rows) -> title.bind(index.inc(), rows) }
++        val root = title.source.titleDir
++        files?.let { Files.writeString(root.resolve("files.toml"), it) }
++        val source = assertNotNull(ManifestReader.read(root).getOrNull())
++        val found = checkSeason(source, source.manifest.seasons.single()).problems
++        assertEquals(emptyList(), found.filter { it.severity == Severity.ERROR })
++        return found.filter { it.code == ProblemCode.STORY_ANSWER_ABSENT }.map { "${it.ref?.line} ${it.message}" }
++    }
++
++    private companion object {
++        const val ASK = "? What came?\n- [ok] The van => Yes.\n- [x] A bus => No."
++        const val QUESTION =
++            "[[choice]]\nat = \"What came\"\npresent = \"tool\"\ntool = \"search\"\n" +
++                "[[choice.option]]\nat = \"The van\"\ntargets = ['detail(gate, made)']\n" +
++                "[[choice.option]]\nat = \"A bus\"\ntargets = ['text(\"bus\")']\n"
++
++        const val SEARCH_ROW = "[[photo]]\nasset = \"search\"\nmade = \"1 Mar 2031, 05.02\"\n"
++        const val FILES =
++            "[[folder]]\nid = \"papers\"\nname = \"Papers\"\n[[file]]\nid = \"page\"\nfolder = \"papers\"\nname = \"Page\"\n" +
++                "kind = \"image\"\ndate = \"1 Mar 2031\"\nimage = \"gate\"\nvisibleFrom = \"always\"\n"
++    }
++}

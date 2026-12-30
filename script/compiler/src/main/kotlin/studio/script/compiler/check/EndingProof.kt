@@ -105,6 +105,8 @@ internal fun endingProblems(input: SeasonInput): List<Problem> {
     val read = input.endings() ?: return emptyList()
     val table = read.getOrNull() ?: return read.problemsOrEmpty()
     val book = checkNotNull(input.books.of(EndingBook.TABLE))
-    return EndingProof.of(input, table).faults.map { invalid(book.at(it.at), it.message) } +
-        lastSceneProblems(input, table)
+    val faults = EndingProof.of(input, table).faults
+    val unproven = faults.any { it.what == EndingFault.What.TOO_MANY }
+    return faults.map { invalid(book.at(it.at), it.message) } +
+        if (unproven) emptyList() else lastSceneProblems(input, table)
 }

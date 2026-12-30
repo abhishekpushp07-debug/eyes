@@ -61,6 +61,32 @@ internal class LastScenesTest {
         assertEquals(emptyList(), title.faults())
     }
 
+    /** The list of the tools in which nobody can miss anything. Every other one asks him to find something. */
+    @Test
+    fun onlyToolsInWhichEveryTouchIsAnOptionMayStandThere() {
+        val options = "- [ok] The first => So be it.\n- [ok] The second => So be it."
+        val open = listOf("devices", "field", "objection", "plea", "channel", "envelope")
+        val searches =
+            "bench case chain clock compare cross exhibit film leak night place search timeline unlock".split(' ')
+        val traps =
+            (open + searches).filter { tool ->
+                asked(options, "tool = \"$tool\"\n").faults().any { "He can get this wrong" in it }
+            }
+        assertEquals(searches, traps)
+    }
+
+    /** He may leave it lying: then he has only looked. */
+    @Test
+    fun whatHeNeedNotSayIsNoTrap() {
+        val options = "- [ok] In your pocket => So it was.\n- [ok] On the seat => So it was."
+        val asked = "$WAITS\n? Where was it?\n$options"
+        val title =
+            WrittenTitle("p73")
+                .change(LAST_EVENING, WAITS to asked)
+                .write(LAST_BINDING, "[[choice]]\nat = \"Where was it\"\nresolve = \"optional\"\n")
+        assertEquals(emptyList(), title.faults())
+    }
+
     private fun asked(
         options: String,
         binding: String,

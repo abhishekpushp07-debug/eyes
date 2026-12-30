@@ -52,13 +52,7 @@ internal class PhoneContents(
     fun photos(): List<Shelved> = shelved().filter { it.shelf != Shelf.Gone }
 
     /** The same with those whose days in the bin are over. */
-    fun shelved(): List<Shelved> =
-        table?.photos.orEmpty().mapNotNull { photo ->
-            if (photo.phone != phone) return@mapNotNull null
-            val brought = photo.after?.let { frame.view.playedAt(it) ?: return@mapNotNull null }
-            val shelf = table?.shelf(photo, frame.view.storyClock)
-            shelf?.let { Shelved(photo, it, brought) }
-        }
+    fun shelved(): List<Shelved> = frame.view.shelved { it.phone == phone }
 
     private val minutes = mutableMapOf<Int, StoryInstant?>()
 
@@ -105,6 +99,15 @@ internal class PhoneContents(
         /** The row that added it. Null: it was there before the episode began. */
         val row: Int?,
     )
+}
+
+/** The rows of the galleries that have come so far, and where each lies now. The phone and a robot both ask here. */
+internal fun RevealedWorld.shelved(wanted: (Photo) -> Boolean): List<PhoneContents.Shelved> {
+    val table = pack?.let(PhotoTable.TABLE::of) ?: return emptyList()
+    return table.photos.filter(wanted).mapNotNull { photo ->
+        val brought = photo.after?.let { playedAt(it) ?: return@mapNotNull null }
+        PhoneContents.Shelved(photo, table.shelf(photo, storyClock), brought)
+    }
 }
 
 private fun SessionState.conversations(): List<ThreadId> =

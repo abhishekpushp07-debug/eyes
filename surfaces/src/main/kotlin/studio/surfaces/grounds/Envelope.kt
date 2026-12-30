@@ -22,12 +22,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import studio.engine.query.CaseFile
 import studio.engine.query.Cases
 import studio.engine.query.InteractionView
@@ -77,7 +79,7 @@ public class EnvelopePlugin(
         val stills = Studio.reduceMotion
         val scope = rememberCoroutineScope()
         LaunchedEffect(opening, envelope?.id) {
-            opening.animateTo(Seal.OPEN, MotionTokens.timed(Seal.MS, LinearEasing))
+            withContext(Steady) { opening.animateTo(Seal.OPEN, MotionTokens.timed(Seal.MS, LinearEasing)) }
         }
         val skip: () -> Unit = { scope.launch { opening.snapTo(Seal.OPEN) } }
         Box(Modifier.pointerInput(opening) { detectTapGestures { skip() } }) {
@@ -120,3 +122,9 @@ internal fun OpenedEnvelope(
 }
 
 private val SHUT = { Seal.CLOSED }
+private const val AS_LONG = 1f
+
+/** A phone without animations shows its stills for as long, or the second of two quick taps would close it at once. */
+private object Steady : MotionDurationScale {
+    override val scaleFactor: Float = AS_LONG
+}

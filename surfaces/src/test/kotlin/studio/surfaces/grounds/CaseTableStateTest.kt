@@ -72,17 +72,16 @@ class CaseTableStateTest {
 
     @Test
     fun `the table survives a restart of the process`() {
-        val table = laid(sheet, note, tag)
+        var kept = Laid()
+        val table = CaseTableState { kept = it }
+        for (paper in listOf(sheet, note, tag)) table.lay(paper)
         table.choose(time)
-        val saved = table.save(rows)
-        assertFalse(saved.any { "bus" in it })
 
-        val again = CaseTableState(CaseTableState.restored(saved, rows.reversed()))
+        val again = CaseTableState(kept).also { it.fit(listOf(key, time), rows.reversed()) }
         assertEquals(table.table.value, again.table.value)
 
-        val without = CaseTableState(CaseTableState.restored(saved, rows - rows.first()))
+        val without = CaseTableState(kept).also { it.fit(listOf(key, time), rows - rows.first()) }
         assertEquals(listOf(sheet, note), without.papers())
-        assertEquals(Laid(), CaseTableState.restored(CaseTableState().save(rows), rows))
     }
 
     @Test

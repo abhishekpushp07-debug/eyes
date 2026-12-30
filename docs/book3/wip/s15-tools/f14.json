@@ -1,0 +1,96 @@
+[
+ {
+  "pure": false,
+  "tests": {
+   ":apps:social": [
+    "social.*"
+   ],
+   ":app": [
+    "PostAnswerWalkTest"
+   ]
+  },
+  "faults": [
+   [
+    "S09 a reel cannot be handed in",
+    "apps/social/src/main/kotlin/studio/apps/social/reel/ReelPanel.kt",
+    "AnswerWord(rememberOffered(PostTarget(look.reel.post.id), words.preview(look.reel.post.said))) {",
+    "AnswerWord(null) {"
+   ],
+   [
+    "S09 a story cannot be handed in",
+    "apps/social/src/main/kotlin/studio/apps/social/story/StoryPage.kt",
+    "AnswerWord(rememberOffered(PostTarget(story.id), words.preview(said))) {",
+    "AnswerWord(null) {"
+   ],
+   [
+    "S09 what is gone still offers itself",
+    "apps/social/src/main/kotlin/studio/apps/social/Answering.kt",
+    "it.takes(what) && preview.isNotEmpty()",
+    "it.takes(what)"
+   ]
+  ]
+ },
+ {
+  "pure": false,
+  "tests": {
+   ":apps:social": [
+    "social.*"
+   ],
+   ":app": [
+    "PostAnswerWalkTest"
+   ]
+  },
+  "faults": [
+   [
+    "S09 the word of the first question stays for the second",
+    "apps/social/src/main/kotlin/studio/apps/social/Answering.kt",
+    "return key(way, what) {",
+    "return key(what) {"
+   ]
+  ]
+ },
+ {
+  "pure": false,
+  "tests": {
+   ":apps:social": [
+    "social.*"
+   ],
+   ":app": [
+    "PostAnswerWalkTest"
+   ]
+  },
+  "faults": [
+   [
+    "S09 every kind offers itself",
+    "apps/social/src/main/kotlin/studio/apps/social/Answering.kt",
+    "if (what is CommentTarget) comments else what is PostTarget && posts",
+    "comments || posts"
+   ],
+   [
+    "S09 the reader has no action on a comment",
+    "apps/social/src/main/kotlin/studio/apps/social/comments/SmallPrint.kt",
+    ").named(keeping to take, use to hand)",
+    ").named(keeping to take)"
+   ]
+  ]
+ },
+ {
+  "pure": false,
+  "tests": {
+   ":apps:social": [
+    "social.*"
+   ],
+   ":app": [
+    "PostAnswerWalkTest"
+   ]
+  },
+  "faults": [
+   [
+    "S09 the reader's action asks in a closed comment",
+    "apps/social/src/main/kotlin/studio/apps/social/comments/SmallPrint.kt",
+    "way.ask().also { open = true }",
+    "way.ask()"
+   ]
+  ]
+ }
+]
