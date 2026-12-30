@@ -12,11 +12,13 @@ public class RestoreOffer {
         replace(Any())
     }
 
-    private fun replace(token: Any) {
+    private fun replace(token: Any): Boolean {
         val retire = dispose
         visit = token
         dispose = null
         retire?.invoke()
+        // Retirement may synchronously open another sheet or leave even an empty host.
+        return visit === token
     }
 
     /** Bind claim, current, retire and inspect to one original observation and empty local slot. */
@@ -37,8 +39,7 @@ public class RestoreOffer {
             if (visit !== prior || episode < 1 || fraction !in 0f..1f || writtenAtEpochMs < 0) return null
             if (!current() || visit !== prior) return null
             val token = Any()
-            replace(token)
-            if (visit !== token || !current() || visit !== token) return null
+            if (!replace(token) || !current() || visit !== token) return null
             dispose = retire
             attached = true
             return Sheet(episode, fraction, writtenAtEpochMs, token, current, inspect)
@@ -73,7 +74,7 @@ public class RestoreOffer {
             if (spent || visit !== token) return false
             spent = true
             try {
-                return selected()
+                return selected() && replace(Any())
             } finally {
                 dismiss()
             }
@@ -86,7 +87,7 @@ public class RestoreOffer {
             try {
                 if (!selected()) return Review.Retired
                 val result = inspect(::selected)
-                return if (selected()) result else Review.Retired
+                return if (selected() && replace(Any())) result else Review.Retired
             } finally {
                 dismiss()
             }

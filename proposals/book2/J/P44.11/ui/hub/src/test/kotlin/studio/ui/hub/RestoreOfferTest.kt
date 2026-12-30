@@ -215,6 +215,38 @@ class RestoreOfferTest {
     }
 
     @Test
+    fun replacementDuringDisposalOwnsTheResultOfADelayedReview() = runBlocking {
+        withTimeout(10_000) {
+            val entered = CompletableDeferred<Unit>()
+            val resume = CompletableDeferred<Unit>()
+            var retired = 0
+            var successor: RestoreOffer.Sheet? = null
+            val old = checkNotNull(owner.present(1, 1f, 0, { true }, {
+                retired++
+                successor = owner.present(1, 1f, 0, { true }) { Review.Matched }
+            }) {
+                entered.complete(Unit)
+                resume.await()
+                Review.Refused
+            })
+            val review = async { old.review() }
+            entered.await()
+            check(!old.startAgain() && old.review() == Review.Retired)
+            resume.complete(Unit)
+            check(review.await() == Review.Retired)
+            old.dismiss()
+            check(retired == 1 && checkNotNull(successor).review() == Review.Matched)
+        }
+    }
+
+    @Test
+    fun departureDuringDisposalCannotStartANewLineage() {
+        val old = checkNotNull(owner.present(1, 1f, 0, { true }, owner::leave) { error("no transfer") })
+        check(!old.startAgain() && !old.startAgain())
+        check(checkNotNull(owner.present(1, 1f, 0, { true }) { error("no transfer") }).startAgain())
+    }
+
+    @Test
     fun observedLossOfSelectionCannotReviveDuringInspection() = runBlocking {
         var disposed = 0
         val sheet = checkNotNull(owner.present(1, 1f, 0, { empty }, { disposed++ }) { current ->

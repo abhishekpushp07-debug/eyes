@@ -31,6 +31,9 @@ Pass the retirement callback as
 `retire` and use the selected check inside `inspect`. Retirement is
 synchronous, idempotent and scoped to that lookup. It runs after the
 last validation or when the sheet is dismissed, replaced or rejected.
+An action also checks its visit after disposal. If retirement opens a new
+sheet or leaves the host, discard the old review and deny the old request
+to start again. The successor keeps its own actions and Back handler.
 Use Sheet.dismiss for a captured Back handler and leave for host exit.
 A stale callback cannot dismiss a later sheet. Use a fresh lookup on
 return, even when the profile label and summary still look identical.
@@ -56,7 +59,7 @@ export CODEC="$CHECKOUT/engine/src/main/kotlin/studio/engine/save/SaveCodec.kt"
 JARS=/absolute/path/to/jars bash check.sh
 ```
 
-Twelve JVM methods exercise the presentation with adjacent P44.02, .04 and .06.
+Fourteen JVM methods exercise the presentation with adjacent P44.02, .04 and .06.
 The read-only tests use the same synthetic payload and replay, a no-op test
 quarantine and two in-memory phones. Keep cross-module scenarios in a separate
 app harness. The hub main source imports no services. These tests cannot
