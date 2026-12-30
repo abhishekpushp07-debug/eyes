@@ -1,6 +1,7 @@
 package studio.app.book3
 
 import android.app.Application
+import android.graphics.BitmapFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
@@ -66,6 +67,45 @@ internal class FilmStillsTest {
             val walls = assertNotNull(WallTable.TABLE.of(episode())).walls
             for (feed in walls.flatMap { it.feeds }) assertNotNull(stills.read(feed.camera.quiet), feed.id)
             assertNull(stills.read(AssetId("nowhere")))
+        }
+
+    /** The others of the app are brought to the size of the window. A strip would then begin between two pixels. */
+    @Test
+    fun everyPictureComesInTheSizeOfItsFile() =
+        runBlocking {
+            for (name in listOf("street-poster", "street-strip", "yard-quiet")) {
+                val file = Fixtures.repoRoot().resolve("titles/_fixtures/p54/assets/img/e1/$name.webp")
+                val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(file.toString(), size)
+                val still = assertNotNull(stills.read(AssetId(name)), name)
+                assertEquals(size.outWidth to size.outHeight, still.width to still.height, name)
+            }
+        }
+
+    @Test
+    fun aBrokenFileAndAFileThatIsNoPictureAreNothing() =
+        runBlocking {
+            for ((name, change) in listOf<Pair<String, (ByteArray) -> ByteArray>>(
+                "street-poster" to { it.copyOf(it.size / 2) },
+                "yard-poster" to { bytes -> bytes.also { it[it.size / 2] = it[it.size / 2].inc() } },
+                "store-quiet" to { ByteArray(0) },
+            )) {
+                val file = File(app.filesDir, "titles/p54/assets/${title.assets.getValue(name)}")
+                file.writeBytes(change(file.readBytes()))
+                assertNull(stills.read(AssetId(name)), name)
+            }
+            assertNull(stills.read(AssetId("street")), "a film is no picture")
+            assertNotNull(stills.read(AssetId("yard-quiet")), "one broken file spoils no other")
+        }
+
+    /** An update may put another picture under the same name while the old story is still open. */
+    @Test
+    fun aPictureThatIsNotTheOneOfThisTitleIsNothing() =
+        runBlocking {
+            val told = title.assets + ("street-poster" to title.assets.getValue("yard-poster"))
+            val files = BenchFiles(title.copy(assets = told), packs, Dispatchers.IO)
+            assertNull(FilmStills(files, Dispatchers.IO).read(AssetId("street-poster")))
+            assertNotNull(FilmStills(files, Dispatchers.IO).read(AssetId("yard-poster")))
         }
 
     private fun dispatchers() = Dispatchers.IO.let { AppDispatchers(it, it, it) }

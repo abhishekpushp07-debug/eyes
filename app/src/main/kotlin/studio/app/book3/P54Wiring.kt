@@ -93,12 +93,9 @@ private fun Context.memory(): Long {
     return info.totalMem
 }
 
-/** Only the small film is ever installed. The large one is not in the pack, and then nothing is found under its name. */
+/** A film has one file on a phone, the small one, and that is found whatever size is asked for. */
 private fun TitlePack.films(packs: PackSource) =
-    FilmFiles { film, small ->
-        val digest = assets[film.value]?.takeIf { small }?.let(::ContentHash)
-        digest?.let { film(packs, film, it) }
-    }
+    FilmFiles { film, _ -> assets[film.value]?.let { film(packs, film, ContentHash(it)) } }
 
 private fun TitlePack.film(
     packs: PackSource,

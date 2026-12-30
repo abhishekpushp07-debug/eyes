@@ -9,7 +9,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.withContext
 import studio.kernel.AssetId
-import java.io.IOException
 import kotlin.coroutines.CoroutineContext
 
 /**
@@ -30,10 +29,6 @@ internal class FilmStills(
     suspend fun read(name: AssetId): ImageBitmap? =
         withContext(background) {
             val options = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.HARDWARE }
-            try {
-                files.open(name)?.use { BitmapFactory.decodeStream(it, null, options) }?.asImageBitmap()
-            } catch (_: IOException) {
-                null
-            }
+            files.open(name)?.use { BitmapFactory.decodeStream(it, null, options) }?.asImageBitmap()
         }
 }
