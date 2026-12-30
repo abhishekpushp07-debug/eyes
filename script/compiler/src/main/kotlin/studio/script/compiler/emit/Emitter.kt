@@ -20,6 +20,7 @@ import studio.script.compiler.lower.player
 import studio.script.compiler.read.LexiconReader
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.report.filmReport
+import studio.script.compiler.report.media
 import studio.script.compiler.resolve.withCalls
 import studio.script.model.Cast
 import studio.script.model.CatalogEntry
@@ -76,7 +77,7 @@ public object Emitter {
                 prepared.compilation.problems.filter {
                     stops.isEmpty() || it.code != ProblemCode.ASSET_MISSING
                 }
-            val diagnostics = stops + others
+            val diagnostics = stops + others + prepared.media(options.release)
             if (diagnostics.any { it.severity == Severity.ERROR }) {
                 Outcome.Err(diagnostics)
             } else {

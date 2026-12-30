@@ -101,6 +101,16 @@ internal class SpokenScreen(
         }.activate()
     }
 
+    /** A finger that is put down and lifted again. */
+    fun touch(at: Offset) {
+        val start = SystemClock.uptimeMillis()
+        for (type in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+            val event = MotionEvent.obtain(start, start + FRAME, type, at.x, at.y, FIRST)
+            screen.dispatchTouchEvent(event)
+            event.recycle()
+        }
+    }
+
     fun custom(label: String) {
         val actions = nodes().flatMap { it.config.getOrNull(SemanticsActions.CustomActions).orEmpty() }
         check(actions.single { it.label == label }.action())

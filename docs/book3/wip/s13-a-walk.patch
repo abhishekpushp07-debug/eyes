@@ -1,0 +1,854 @@
+base 355920b89 (in book3/s13). Commits e440051f and 93c16205 of A together. The walk compiles; the mend in PlacePicture/PlacePage never compiled.
+diff --git a/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt b/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt
+new file mode 100644
+index 00000000..8f5eb08b
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt
+@@ -0,0 +1,82 @@
++package studio.app.book3
++
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.app.ActivityFrames
++import studio.app.SlicePlayer
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++/** Ways beside the straight one, through the real screens. */
++@RunWith(RobolectricTestRunner::class)
++@Config(
++    sdk = [Config.NEWEST_SDK],
++    application = WalkApp::class,
++    shadows = [DrawnModel::class],
++    qualifiers = "w360dp-h640dp-mdpi",
++)
++internal class PlaceRoadsTest {
++    @get:Rule
++    val frames = ActivityFrames()
++
++    private fun walk(play: PlaceWalker.() -> Unit) =
++        SlicePlayer(frames).use { phone ->
++            val walker = PlaceWalker(phone, WalkTier.ROUND)
++            walker.start()
++            walker.play()
++        }
++
++    private fun PlaceWalker.upToTheLength() {
++        enter()
++        go("A")
++        phone.finger(Spot.SQUARE)
++        confirm()
++        nextQuestion()
++        enter()
++        go("C")
++        confirm()
++        nextQuestion()
++    }
++
++    @Test
++    fun whoNeverFindsTheLengthTakesAWrittenAnswer() =
++        walk {
++            upToTheLength()
++            enter()
++            go("A")
++            for (corner in listOf(Spot.SQUARE_LEFT, Spot.SQUARE_FRONT, Spot.SQUARE_RIGHT)) {
++                assertFalse(offered(), "too early")
++                phone.finger(corner)
++                phone.finger(Spot.WINDOW)
++                confirm()
++                rest()
++            }
++            phone.tap("out", "Back")
++            rest()
++            assertTrue(offered(), "three lengths and he is still alone")
++            phone.tap("offer", OFFER)
++            rest()
++            phone.tap("written answer", "The hatch, side to side")
++            nextQuestion()
++            assertTrue(phone.reads("And the crate is bigger than that"))
++        }
++
++    /** The drawing stands wherever a picture should, and nobody is told. */
++    @Test
++    @Config(application = BareApp::class)
++    fun whoHasNoPictureGetsTheDrawing() =
++        walk {
++            enter()
++            // The picture of a stand has the name of the stand, the drawing has the name of the room.
++            assertTrue(phone.reads("The store room"), "an empty field")
++        }
++
++    private fun PlaceWalker.offered(): Boolean = phone.reads(OFFER)
++
++    private companion object {
++        const val OFFER = "Show options"
++    }
++}
+diff --git a/app/src/test/kotlin/studio/app/book3/PlaceWalk.kt b/app/src/test/kotlin/studio/app/book3/PlaceWalk.kt
+new file mode 100644
+index 00000000..3a712239
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/PlaceWalk.kt
+@@ -0,0 +1,232 @@
++package studio.app.book3
++
++import android.graphics.Bitmap
++import android.graphics.Canvas
++import android.graphics.Picture
++import android.os.SystemClock
++import android.view.MotionEvent
++import android.view.View
++import androidx.compose.ui.geometry.Rect
++import kotlinx.coroutines.CoroutineDispatcher
++import kotlinx.coroutines.Delay
++import kotlinx.coroutines.ExperimentalCoroutinesApi
++import kotlinx.coroutines.InternalCoroutinesApi
++import kotlinx.coroutines.Runnable
++import org.robolectric.annotation.Implementation
++import org.robolectric.annotation.Implements
++import studio.app.AppGraph
++import studio.app.FrameApp
++import studio.app.RootState
++import studio.app.SlicePlayer
++import studio.app.TestGraph
++import studio.app.action
++import studio.app.labels
++import studio.app.select
++import studio.kernel.TitleId
++import studio.kernel.WallClock
++import studio.render.scene3d.api.PlaceScene
++import studio.render.scene3d.api.PlaceViewer
++import studio.render.scene3d.fake.FakePlace
++import studio.render.scene3d.fake.FakeScene3d
++import studio.render.scene3d.filament.FilamentScene3d
++import studio.script.model.pack.PackReader
++import studio.testkit.Fixtures
++import java.io.File
++import java.util.concurrent.Executors
++import kotlin.coroutines.ContinuationInterceptor
++import kotlin.coroutines.CoroutineContext
++
++private const val TITLE = "p68"
++private const val FRAME_MS = 16L
++private const val A_LOOK = 20
++private const val NO_KEYS = 0
++
++/** Runs what [turn] hands out on a thread of its own and waits for it: files are read off the main thread, in order. */
++@OptIn(InternalCoroutinesApi::class)
++private class Aside(
++    private val turn: CoroutineDispatcher,
++) : CoroutineDispatcher(),
++    Delay by turn as Delay {
++    private val desk = Executors.newSingleThreadExecutor { Thread(it, "aside").apply { isDaemon = true } }
++
++    override fun dispatch(
++        context: CoroutineContext,
++        block: Runnable,
++    ) = turn.dispatch(context) { desk.submit(block).get() }
++}
++
++/** The app with the title of phase 68 beside its own, as a phone has it after a download. */
++@OptIn(ExperimentalCoroutinesApi::class)
++internal open class WalkApp : FrameApp() {
++    /** The files that this phone has lost. Only a file that is gone is refused on every way that leads to it. */
++    protected open fun lost(asset: String): Boolean = false
++
++    override fun createGraph(): AppGraph {
++        val home = File(filesDir, "titles/$TITLE")
++        Fixtures
++            .repoRoot()
++            .resolve("build/titles/$TITLE")
++            .toFile()
++            .copyRecursively(home, overwrite = true)
++        val pack = PackReader.readTitle(home.resolve("title.pack").readBytes(), TitleId(TITLE)).getOrNull()
++        for (file in checkNotNull(pack).assets.filterKeys(::lost).values) check(home.resolve("assets/$file").delete())
++        val turn = checkNotNull(tasks.dispatchers.default[ContinuationInterceptor]) as CoroutineDispatcher
++        val time =
++            object : WallClock {
++                override fun monotonicMs(): Long = tasks.scheduler.currentTime
++
++                override fun epochMs(): Long = tasks.scheduler.currentTime
++            }
++        return TestGraph(tasks.dispatchers.copy(default = Aside(turn)), source(), time).graph
++    }
++}
++
++/** A phone on which no round can be read. */
++internal class RoundlessApp : WalkApp() {
++    override fun lost(asset: String): Boolean = asset.endsWith("-round")
++}
++
++/** A phone on which nothing of the room can be read, neither its model nor a picture. */
++internal class BareApp : WalkApp() {
++    override fun lost(asset: String): Boolean = asset.startsWith("storeroom")
++}
++
++/** No graphics card here. The camera is the real one, but nothing is drawn. */
++@Implements(FilamentScene3d::class)
++internal class DrawnModel {
++    @Implementation
++    fun openPlace(place: PlaceScene): PlaceViewer = scene.openPlace(place)
++
++    companion object {
++        private val scene = FakeScene3d()
++        val model: FakePlace get() = checkNotNull(scene.lastPlace) { "No model was opened" }
++    }
++}
++
++/** How a phone shows the room. */
++internal enum class WalkTier(
++    val phone: String,
++) {
++    FULL("HIGH"),
++    ROUND("LOW"),
++    STILL("LOW"),
++}
++
++/** The steps that every way through the episode is made of. */
++internal class PlaceWalker(
++    val phone: SlicePlayer,
++    private val tier: WalkTier,
++) {
++    /** From the library to the first question. */
++    fun start() {
++        phone.host.forceTier(tier.phone)
++        phone.advanceUntil("catalog") { phone.host.startup.value != null }
++        phone.advanceUntil("library") { phone.nodes().any { it.action() != null } }
++        phone.select("library", "The Crate")
++        phone.tap("title", "Play")
++        phone.advanceUntil("player") { phone.host.state.value is RootState.InTitle && phone.host.title.value != null }
++        nextQuestion()
++    }
++
++    fun rest() = phone.settle(REST)
++
++    fun nextQuestion() {
++        phone.reachDecision()
++        rest()
++    }
++
++    /** Into the room. The model gets its first frame from us, since nothing draws here. */
++    fun enter(door: String = LOOK) {
++        phone.tap("door", door)
++        rest()
++        if (tier != WalkTier.FULL) return
++        with(phone.picture()) { DrawnModel.model.attach(width.toInt(), height.toInt()) }
++        DrawnModel.model.firstFrame()
++        rest()
++    }
++
++    /** From another page of the phone: the bar of the open question first, then its door. */
++    fun backToTheQuestion() {
++        phone.press("bar", phone.nodes().first { node -> node.labels().any { it.startsWith("$LOOK · ") } })
++        rest()
++        enter()
++    }
++
++    fun go(stand: String) {
++        phone.tap("stand", stand)
++        rest()
++    }
++
++    fun confirm() = phone.tap("answer", CONFIRM)
++
++    companion object {
++        const val CONFIRM = "Confirm"
++        private const val LOOK = "LOOK"
++        private const val REST = 40
++    }
++}
++
++/** What stands on the screen now. A dialog counts, because it lies on top. */
++internal fun SlicePlayer.photograph(): Bitmap {
++    val seen = root
++    val picture =
++        object : Picture() {
++            override fun getWidth() = seen.width
++
++            override fun getHeight() = seen.height
++
++            override fun requiresHardwareAcceleration() = true
++
++            override fun draw(canvas: Canvas) = seen.draw(canvas)
++        }
++    return Bitmap.createBitmap(picture, seen.width, seen.height, Bitmap.Config.ARGB_8888)
++}
++
++internal fun SlicePlayer.reads(text: String): Boolean = nodes().any { node -> node.labels().any { text in it } }
++
++/** Where the picture of the room lies. Nothing else on its page takes the whole width and is no button. */
++private fun SlicePlayer.picture(): Rect =
++    nodes()
++        .filter { it.action() == null && it.labels().isNotEmpty() }
++        .map { it.boundsInRoot }
++        .first { it.width.toInt() == root.width }
++
++/** A point of the picture, in shares of its width and its height. */
++internal data class Touch(
++    val across: Float,
++    val down: Float,
++)
++
++/** Where things are in the pictures of the store room, read off the screen. */
++@Suppress("MagicNumber")
++internal object Spot {
++    /** From stand A. */
++    val FLOOR = Touch(0.17f, 0.93f)
++    val SQUARE = Touch(0.375f, 0.77f)
++    val SQUARE_LEFT = Touch(0.236f, 0.7f)
++    val SQUARE_FRONT = Touch(0.372f, 0.814f)
++    val SQUARE_RIGHT = Touch(0.522f, 0.71f)
++    val WINDOW = Touch(0.653f, 0.443f)
++
++    /** From stand B. */
++    val CRATE_A = Touch(0.558f, 0.478f)
++    val CRATE_B = Touch(0.744f, 0.487f)
++
++    /** From stand D. */
++    val HATCH_C = Touch(0.425f, 0.661f)
++    val HATCH_B = Touch(0.489f, 0.754f)
++}
++
++/** A finger on the glass. */
++internal fun SlicePlayer.finger(touch: Touch) {
++    val on: View = root
++    val at = with(picture()) { left + touch.across * width to top + touch.down * height }
++    val start = SystemClock.uptimeMillis()
++    for (type in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
++        val event = MotionEvent.obtain(start, start + type * FRAME_MS, type, at.first, at.second, NO_KEYS)
++        on.dispatchTouchEvent(event)
++        event.recycle()
++        settle()
++    }
++    settle(A_LOOK)
++}
+diff --git a/app/src/test/kotlin/studio/app/book3/PlaceWalkTest.kt b/app/src/test/kotlin/studio/app/book3/PlaceWalkTest.kt
+new file mode 100644
+index 00000000..1175b3cd
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/PlaceWalkTest.kt
+@@ -0,0 +1,190 @@
++package studio.app.book3
++
++import android.graphics.Bitmap
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.app.ActivityFrames
++import studio.app.SlicePlayer
++import studio.app.SliceTwin
++import studio.engine.place.Places
++import studio.engine.place.Places.Ask
++import studio.engine.session.SessionStatus
++import studio.engine.vm.Input
++import studio.kernel.SeasonId
++import studio.kernel.TitleId
++import studio.script.model.pack.PackExpectation
++import studio.script.model.pack.PackReader
++import studio.script.model.story.placeEntries
++import studio.testkit.Fixtures
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
++
++/**
++ * The player's walk: from the first message to the last through the screens that a player has, with a finger that finds
++ * nothing, an answer that is wrong and a look at the pin. The three tiers end in the world of the engine alone.
++ */
++@RunWith(RobolectricTestRunner::class)
++@Config(
++    sdk = [Config.NEWEST_SDK],
++    application = WalkApp::class,
++    shadows = [DrawnModel::class],
++    qualifiers = "w360dp-h640dp-mdpi",
++)
++internal class PlaceWalkTest {
++    @get:Rule
++    val frames = ActivityFrames()
++
++    private val folder = Fixtures.repoRoot().resolve("build/titles/p68").toFile()
++    private val id = TitleId("p68")
++    private val title = assertNotNull(PackReader.readTitle(folder.resolve("title.pack").readBytes(), id).getOrNull())
++    private val pack =
++        PackExpectation(id, SeasonId("s1"), FIRST, title.cast).let {
++            assertNotNull(PackReader.read(folder.resolve("s1/e01.pack").readBytes(), it).getOrNull())
++        }
++    private val place =
++        pack
++            .placeEntries()
++            .values
++            .single()
++            .place
++
++    @Test
++    fun inTheModel() = walk(WalkTier.FULL)
++
++    @Test
++    fun inTheRounds() = walk(WalkTier.ROUND)
++
++    @Test
++    @Config(application = RoundlessApp::class)
++    fun inTheStills() = walk(WalkTier.STILL)
++
++    private fun walk(tier: WalkTier) =
++        SlicePlayer(frames).use { phone ->
++            val stations = mutableListOf<Bitmap>()
++            PlaceWalk(PlaceWalker(phone, tier)) { stations += it.withLines(place, tier) }.run()
++            assertEquals(alone(), assertNotNull(phone.session.debugHash()), "another world in $tier")
++            rows[tier] = stations
++            if (rows.keys.containsAll(WalkTier.entries)) walkSheet(rows)
++        }
++
++    /** The same answers without any screen. The three questions of the title ask in the order of [Ask]. */
++    private fun alone(): String {
++        val twin = SliceTwin(title, pack)
++
++        fun give(
++            ask: Ask,
++            vararg names: String,
++        ) = twin.apply(Input.Submit(ask.ordinal, assertNotNull(Places.answer(place, ask, names.toList()))))
++        give(Ask.TOUCH, "square")
++        give(Ask.STAND, "c")
++        give(Ask.TAPE, "crate-a", "crate-b")
++        give(Ask.TAPE, "hatch-b", "hatch-c")
++        twin.apply(Input.Send)
++        assertTrue(twin.done)
++        return twin.hash
++    }
++
++    private companion object {
++        const val FIRST = 1
++        val rows = mutableMapOf<WalkTier, List<Bitmap>>()
++    }
++}
++
++/** The way through all of it. [station] gets a picture wherever a player stops and looks. */
++private class PlaceWalk(
++    private val walker: PlaceWalker,
++    private val station: (Bitmap) -> Unit,
++) {
++    private val phone get() = walker.phone
++
++    fun run() {
++        walker.start()
++        look()
++        whereItStood()
++        walker.nextQuestion()
++        look()
++        whereOneMustStand()
++        walker.nextQuestion()
++        look()
++        theCrateAlone()
++        walker.nextQuestion()
++        thePin()
++        theHatch()
++        walker.nextQuestion()
++        look()
++        phone.tap("last words", "Send")
++        phone.advanceUntil("end") { phone.state.status == SessionStatus.EPISODE_ENDED }
++        walker.rest()
++        look()
++    }
++
++    private fun look() = station(phone.photograph())
++
++    private fun whereItStood() {
++        walker.enter()
++        walker.go("A")
++        phone.finger(Spot.FLOOR)
++        assertTrue(phone.reads("Nothing") && phone.reads("Touch it in the picture"))
++        phone.finger(Spot.SQUARE)
++        assertTrue(phone.reads("Clean square in the dust"))
++        assertFalse(phone.reads("Nothing"), "the word lies on what he found")
++        look()
++        walker.confirm()
++    }
++
++    private fun whereOneMustStand() {
++        walker.enter()
++        assertTrue(phone.reads("Choose where to stand"))
++        walker.go("C")
++        assertTrue(phone.reads("C, under the window"))
++        look()
++        walker.confirm()
++    }
++
++    private fun theCrateAlone() {
++        walker.enter()
++        walker.go("B")
++        phone.finger(Spot.CRATE_A)
++        phone.finger(Spot.CRATE_B)
++        assertTrue(phone.reads(CRATE))
++        phone.tap("shelf", "Keep")
++        look()
++        walker.confirm()
++    }
++
++    /** From the chat to the pin, into its room and all the way back. */
++    private fun thePin() {
++        phone.tap("pins", "Evidence items: 2")
++        walker.rest()
++        phone.tap("card", ROOM)
++        walker.rest()
++        assertTrue(phone.reads("Open"), "nobody takes a drawing for a door")
++        look()
++        walker.enter(ROOM)
++        assertTrue(phone.reads("Back") && !phone.reads(PlaceWalker.CONFIRM))
++        phone.tap("way back", "Back")
++        walker.rest()
++        assertTrue(phone.reads("The whole room as a scan"))
++    }
++
++    private fun theHatch() {
++        walker.backToTheQuestion()
++        assertTrue(phone.reads(CRATE), "what he kept is gone")
++        walker.go("D")
++        phone.finger(Spot.HATCH_C)
++        phone.finger(Spot.HATCH_B)
++        assertTrue(phone.reads("70 cm"))
++        look()
++        walker.confirm()
++    }
++
++    private companion object {
++        const val ROOM = "The store room"
++        const val CRATE = "100 cm, Crate"
++    }
++}
+diff --git a/app/src/test/kotlin/studio/app/book3/WalkSheet.kt b/app/src/test/kotlin/studio/app/book3/WalkSheet.kt
+new file mode 100644
+index 00000000..b7bc90ca
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/WalkSheet.kt
+@@ -0,0 +1,120 @@
++package studio.app.book3
++
++import android.graphics.Bitmap
++import android.graphics.Canvas
++import android.graphics.Color
++import android.graphics.Paint
++import android.graphics.Rect
++import studio.render.scene3d.api.PLACE_BACKDROP
++import studio.render.scene3d.api.PlaceSight
++import studio.render.scene3d.api.ScenePoint
++import studio.script.model.scene.FloorPlan
++import studio.script.model.scene.PlaceRef
++import studio.script.model.scene.PlanPoint
++import java.io.File
++
++private const val METRE = 100.0
++private const val PIECES = 24
++private const val FIRST = 0
++private const val LINE = 2f
++private const val INK = 0xFF6B7780.toInt()
++private const val PALE = 0xFFA9B3BA.toInt()
++private const val WIDTH = 180
++private const val HEIGHT = 320
++private const val GAP = 8
++private const val LETTERS = 13f
++private const val CAPTION = 36
++private const val WHOLE = 100
++
++/** What the tiers are called on the sheet. The first row says that nobody has drawn its model. */
++private val captions =
++    mapOf(
++        WalkTier.FULL to
++            "FULL. This computer has no graphics card: the grey lines are the walls and the things of the drawing, " +
++            "seen through the camera of the model. On a phone the model stands there.",
++        WalkTier.ROUND to "ROUND. The baked picture that he turns.",
++        WalkTier.STILL to "STILL. The rounds cannot be read, one still for every stand.",
++    )
++
++/** Stations in columns, tiers in rows. It is looked at and never compared: half of what it shows belongs to others. */
++internal fun walkSheet(rows: Map<WalkTier, List<Bitmap>>) {
++    val width = rows.values.maxOf { it.size } * (WIDTH + GAP) + GAP
++    val sheet = Bitmap.createBitmap(width, rows.size * (HEIGHT + CAPTION), Bitmap.Config.ARGB_8888)
++    val canvas = Canvas(sheet)
++    canvas.drawColor(Color.WHITE)
++    val pen = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { textSize = LETTERS }
++    for ((tier, stations) in rows) {
++        val top = tier.ordinal * (HEIGHT + CAPTION) + CAPTION
++        canvas.drawText(captions.getValue(tier), GAP.toFloat(), (top - GAP).toFloat(), pen)
++        stations.forEachIndexed { index, seen ->
++            val left = index * (WIDTH + GAP) + GAP
++            canvas.drawBitmap(seen, null, Rect(left, top, left + WIDTH, top + HEIGHT), pen)
++        }
++    }
++    val file = File("build/reports/place-walk.png")
++    file.parentFile?.mkdirs()
++    file.outputStream().use { check(sheet.compress(Bitmap.CompressFormat.PNG, WHOLE, it)) }
++}
++
++/** Lines of the drawing where the model would stand. Marks, words and buttons are the real ones and stay on top. */
++internal fun Bitmap.withLines(
++    place: PlaceRef,
++    tier: WalkTier,
++): Bitmap {
++    if (tier != WalkTier.FULL) return this
++    val seen = copy(Bitmap.Config.ARGB_8888, true)
++    val pixels = IntArray(width * height)
++    seen.getPixels(pixels, FIRST, width, FIRST, FIRST, width, height)
++    if (pixels.none { it == PLACE_BACKDROP }) return this
++    val model = DrawnModel.model
++    val stand = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
++    val pen = Pen(Canvas(stand), model.sight.value, width, model.height)
++    place.floors.forEach(pen::floor)
++    val lines = IntArray(pixels.size).also { stand.getPixels(it, FIRST, width, FIRST, FIRST, width, height) }
++    for (at in pixels.indices) if (pixels[at] == PLACE_BACKDROP && lines[at] != FIRST) pixels[at] = lines[at]
++    seen.setPixels(pixels, FIRST, width, FIRST, FIRST, width, height)
++    return seen
++}
++
++private class Pen(
++    private val canvas: Canvas,
++    private val sight: PlaceSight,
++    private val width: Int,
++    private val height: Int,
++) {
++    private val ink = Paint().apply { strokeWidth = LINE }
++
++    fun floor(plan: FloorPlan) {
++        val top = plan.frame.height
++        for (wall in plan.walls) {
++            for (up in listOf(FIRST, top)) line(plan.at(wall.from, up), plan.at(wall.to, up), PALE)
++            line(plan.at(wall.from, FIRST), plan.at(wall.from, top), PALE)
++        }
++        for (mark in plan.marks) {
++            val corners = mark.outline.map { plan.at(it, FIRST) }
++            corners.forEachIndexed { index, from -> line(from, corners[index.inc() % corners.size], INK) }
++        }
++    }
++
++    private fun FloorPlan.at(
++        point: PlanPoint,
++        up: Int,
++    ) = ScenePoint(point.x / METRE, (frame.base + up) / METRE, -point.y / METRE)
++
++    /** In pieces, so that a line that begins behind the eye is seen from where it comes into the picture. */
++    private fun line(
++        from: ScenePoint,
++        to: ScenePoint,
++        color: Int,
++    ) {
++        ink.color = color
++        val way = (FIRST..PIECES).map { sight.project(from + (to - from) * (it.toDouble() / PIECES)) }
++        for ((a, b) in way.zipWithNext()) {
++            if (a == null || b == null) continue
++            canvas.drawLine(a.x.across, a.y.down, b.x.across, b.y.down, ink)
++        }
++    }
++
++    private val Double.across get() = (this * width).toFloat()
++    private val Double.down get() = (this * height).toFloat()
++}
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PlacePage.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PlacePage.kt
+index ac38abf8..80dfb995 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/place/PlacePage.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/place/PlacePage.kt
+@@ -4,6 +4,9 @@ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.DisposableEffect
+ import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.Stable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.setValue
+ import androidx.compose.ui.graphics.ImageBitmap
+ import kotlinx.coroutines.flow.first
+ import kotlinx.coroutines.withTimeoutOrNull
+@@ -36,6 +39,9 @@ internal class PlacePage(
+     var look: PlaceLook? = null
+         private set
+ 
++    /** No picture of this stand can be read. Then the drawing stands there, until there is one again. */
++    var blind: Boolean by mutableStateOf(false)
++
+     /** The stand on which he is already lets him look straight ahead again. */
+     fun go(stand: String): Unit = change(session.go(hand.state, stand))
+ 
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PlacePicture.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PlacePicture.kt
+index df8f7023..c41f6791 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/place/PlacePicture.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/place/PlacePicture.kt
+@@ -68,7 +68,7 @@ internal fun OpenModel?.shows(): Boolean = this != null && viewer.state.collectA
+ /**
+  * The model, the picture of a stand and the drawing lie over each other in the same frame and see through the same
+  * camera. So whatever comes late or fails is replaced by the next one without a jump: the drawing stands for the model
+- * from outside, the still for the model from inside.
++ * from outside, the still for the model from inside, and the drawing for a still that cannot be read.
+  */
+ @Composable
+ internal fun PlacePicture(
+@@ -81,7 +81,7 @@ internal fun PlacePicture(
+     val shot = rememberShot(page)
+     val pictures = rememberPictures(page, turns = shot?.shot?.round != null)
+     val ready = model.shows()
+-    val drawn = waits || at.showing == Showing.PLAN
++    val drawn = waits || at.showing == Showing.PLAN || (page.blind && !ready)
+     val plan = rememberCover(drawn, arrives = ready)
+     val covered by remember(plan) { derivedStateOf { plan.value == CLOSED } }
+     val gone by remember(plan) { derivedStateOf { plan.value == OPEN } }
+@@ -245,14 +245,13 @@ private fun rememberShot(page: PlacePage): ReadShot? {
+     val state = page.hand.state
+     LaunchedEffect(page, state.at.stand, state.tier) {
+         val stand = page.place.stands.first { it.id == state.at.stand }
+-        val pictures = stand.pictures ?: return@LaunchedEffect
+-        val round = pictures.round.takeIf { state.tier == PlaceTier.ROUND }
+-        val picture = round ?: pictures.still
+-        val image = page.media.picture(picture.asset)
++        val round = stand.pictures?.round.takeIf { state.tier == PlaceTier.ROUND }
++        val picture = round ?: stand.pictures?.still
++        val image = picture?.let { page.media.picture(it.asset) }
+         when {
+             image != null -> {
+-                shot =
+-                    ReadShot(stand, StandShot(picture, image, round?.let { page.round(stand.id, image) }))
++                shot = ReadShot(stand, StandShot(picture, image, round?.let { page.round(stand.id, image) }))
++                page.blind = false
+             }
+ 
+             round != null -> {
+@@ -261,6 +260,7 @@ private fun rememberShot(page: PlacePage): ReadShot? {
+ 
+             else -> {
+                 shot = null
++                page.blind = true
+             }
+         }
+     }
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/LostPicturesTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/LostPicturesTest.kt
+new file mode 100644
+index 00000000..6d82e05e
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/place/LostPicturesTest.kt
+@@ -0,0 +1,125 @@
++package studio.surfaces.place
++
++import androidx.compose.runtime.remember
++import androidx.compose.ui.graphics.ImageBitmap
++import androidx.compose.ui.semantics.SemanticsActions
++import kotlinx.coroutines.CompletableDeferred
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertTrue
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.place.Places.Ask
++import studio.surfaces.StoreRoomPlace
++import studio.surfaces.clickable
++import studio.surfaces.description
++
++/** A phone that cannot read the picture of a stand draws the floor in its place, and it is answered in just the same. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
++internal class LostPicturesTest {
++    private val place = StoreRoomPlace.named
++
++    private fun label(stand: String) = place.stands.first { it.id == stand }.label
++
++    private fun open(
++        tier: PlaceTier,
++        ask: Ask,
++        picture: suspend (String) -> ImageBitmap?,
++        play: PlaceDesk.() -> Unit,
++    ) {
++        val hand = TestHand(place, PlaceState(tier, Whereabouts(Showing.ROOM, "a", "ground")), ask)
++        PlaceDesk.open(
++            hand,
++            page = { media ->
++                PlaceScreen(place, remember(media) { PlaceMedia(media.scene) { picture(it.value) } }, hand) {}
++            },
++            play = play,
++        )
++    }
++
++    /** Only the drawing has an action for each of its pins. */
++    private fun PlaceDesk.drawn() = nodes().any { SemanticsActions.CustomActions in it.config }
++
++    private fun PlaceDesk.seen() =
++        nodes()
++            .filter { !it.clickable }
++            .map { it.description }
++            .filter { it.isNotEmpty() }
++            .distinct()
++
++    @Test
++    fun everyQuestionIsAnsweredOnTheDrawing() {
++        for (tier in PlaceTier.entries) {
++            open(tier, Ask.TOUCH, { null }) {
++                assertTrue("$tier", drawn())
++                touch(place.label, hand.plan("square"))
++                assertEquals("$tier", "square", hand.state.thing)
++                press(label("c"))
++                assertTrue("$tier", drawn() && label("c") in chosen())
++                assertEquals("$tier", "c" to true, hand.state.at.stand to hand.state.stood)
++            }
++            open(tier, Ask.TAPE, { null }) {
++                for ((stand, ends) in mapOf("b" to listOf("crate-a", "crate-b"), "d" to listOf("hatch-b", "hatch-c"))) {
++                    press(label(stand))
++                    for (end in ends) touch(place.label, hand.plan(end))
++                    assertEquals("$tier", ends, hand.state.tape)
++                }
++                assertEquals("$tier", 70, hand.reading?.centimetres)
++            }
++        }
++    }
++
++    @Test
++    fun nobodySeesTheDrawingWhileAPictureIsRead() {
++        for (tier in PlaceTier.entries - PlaceTier.FULL) {
++            val late = CompletableDeferred<Unit>()
++            open(tier, Ask.TOUCH, { name -> late.await().let { StoreRoomPlace.image(name) } }) {
++                repeat(A_FEW) {
++                    assertFalse("$tier", drawn())
++                    pass(ONE_FRAME)
++                }
++                late.complete(Unit)
++                repeat(A_FEW) {
++                    pass(ONE_FRAME)
++                    assertFalse("$tier", drawn())
++                }
++                assertEquals("$tier", listOf(label("a")), seen())
++            }
++        }
++    }
++
++    @Test
++    fun theDrawingStaysUntilThereIsAPicture() {
++        val late = CompletableDeferred<Unit>()
++        val picture: suspend (String) -> ImageBitmap? = { name ->
++            if ("-a" in name) null else late.await().let { StoreRoomPlace.image(name) }
++        }
++        open(PlaceTier.STILL, Ask.TOUCH, picture) {
++            press(label("b"))
++            assertTrue("nothing is there yet", drawn())
++            late.complete(Unit)
++            pass()
++            assertFalse(drawn())
++            assertEquals(listOf(label("b")), seen())
++        }
++    }
++
++    @Test
++    fun aModelNeedsNoPicture() =
++        open(PlaceTier.FULL, Ask.TOUCH, { null }) {
++            assertTrue(drawn())
++            firstFrame()
++            assertFalse(drawn())
++            model.fail("the driver is gone")
++            pass()
++            assertTrue(drawn())
++        }
++
++    private companion object {
++        const val A_FEW = 20
++        const val ONE_FRAME = 16L
++    }
++}

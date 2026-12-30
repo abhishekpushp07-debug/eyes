@@ -54,7 +54,7 @@ Files:
 - `script/compiler/src/main/kotlin/studio/script/compiler/assets/MediaLimits.kt`, `docs/budgets.md` (one table)
 - `script/compiler/src/test/kotlin/studio/script/compiler/MediaGateTest.kt`
 
-One object, one place, one film, the films of an episode in both sizes, everything else of an episode. The numbers of P36.16 and P48.08 of Book 2 stand here until their owner is joined.
+One object, one place, one film, the films of an episode in both sizes, everything else of an episode. The numbers are those of P36.16 and P48.08 of Book 2, in decimal megabytes (decision 74).
 The size of a delivery unit stays with P43.03.
 - [JVM] the table in the document equals the code
 
@@ -66,10 +66,11 @@ Files:
 - `script/compiler/src/main/kotlin/studio/script/compiler/report/MediaGate.kt`, `MediaWeights.kt`
 - `script/compiler/src/test/kotlin/studio/script/compiler/MediaGateTest.kt`
 
-Refuses with the thing, the number, the limit and the cheapest way out: an object, a place, the films in either size, everything one episode installs (16 MiB); an entry of a table that the phone would leave out without a word;
+Refuses with the thing, the number, the limit and the cheapest way out: an object, a place, the films in either size, everything else one episode installs (12,000,000 bytes); an entry of a table that the phone would leave out without a word;
 no plain pictures, a plain picture that is not in the folder, a plainest form that cannot answer, a poster that gives its moment away, a file that nobody shows, a placeholder or a large film in a release (no road brings one to a phone yet).
-`MediaLimit` in `assets/MediaLimits.kt` is the one table of sizes (decision 30). The average of a season, 8 MiB, stands there too; `seasonLimit` of S01 holds it.
+`MediaLimit` in `assets/MediaLimits.kt` is the one table of sizes (decision 30). The average of a season, 8,000,000 bytes without films, stands there too; the season's gate holds it.
 - [JVM] every break gives its one sentence; the good sample passes
+- [JVM] `media.json` in the form of P75.02 (G42): ids and codes, never a sentence; the limits stand in it as numbers
 
 ## P69.04 [U] :sim: The plainest form can answer
 
@@ -174,7 +175,7 @@ looks whether every road leads past the message. Both speak through the gate of 
 
 A right moment needs a line of the film's text that begins inside it (`MediaMoments.kt`), because who cannot see goes from line to line.
 
-Open until phones in turn are joined: a film that lies on another phone.
+In a story with several phones a film is in hand only on the phone whose chat shows it. What is pinned is in hand on each of them.
 - [SIM] a road round the message, a thing nobody shows and an earlier episode; [JVM] two labels alike, a film without words, a moment without its line
 
 ## P69.14 [S] :sim: Carried on over twelve episodes

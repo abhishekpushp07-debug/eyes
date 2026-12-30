@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.bench.BENCH
 import studio.engine.bench.visibleSound
 import studio.engine.phone.UNLOCK
+import studio.engine.place.Places
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
@@ -174,6 +175,7 @@ private val TAKES =
         "compare" to { frame, input -> frame.pickerRow(this, input.target) },
         "film" to { frame, input -> visibleFilmTarget(frame, input.target) },
         "leak" to { frame, input -> frame.leak(known(frame))?.holds(input.target) == true },
+        "place" to { frame, input -> Places.takes(frame, input.target) },
         BENCH to { frame, input -> visibleSound(frame, input.target) },
         TIMELINE to { frame, input -> standsOnLine(frame, input.target, listed = true) },
         UNLOCK to { frame, input -> frame.acceptsCode(input.target) },

@@ -20,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -31,10 +33,12 @@ import studio.render.scene3d.camera.PlacePictures
 import studio.render.scene3d.host.SceneSurface
 import studio.render.scene3d.host.placeGestures
 import studio.script.model.scene.StandingPoint
+import studio.script.model.words.P68Words
 import studio.ui.kit.Studio
 import studio.ui.kit.a11y.say
 import studio.ui.phone.plan.PlanDrawing
 import studio.ui.phone.plan.PlanPins
+import studio.ui.phone.plan.PlanShadow
 import studio.ui.phone.plan.pins
 
 private const val OPEN = 0f
@@ -46,7 +50,7 @@ private const val AT_ONCE = 0
 private const val ABOVE_MS = 450
 
 /** A model that was opened for this page, and whether its walls rise when it is first seen. */
-private class OpenModel(
+internal class OpenModel(
     val viewer: PlaceViewer,
     val rises: Boolean,
 )
@@ -58,7 +62,7 @@ private class ReadShot(
 )
 
 @Composable
-private fun OpenModel?.shows(): Boolean = this != null && viewer.state.collectAsState().value == ViewerState.Showing
+internal fun OpenModel?.shows(): Boolean = this != null && viewer.state.collectAsState().value == ViewerState.Showing
 
 /**
  * The model, the picture of a stand and the drawing lie over each other in the same frame and see through the same
@@ -68,21 +72,21 @@ private fun OpenModel?.shows(): Boolean = this != null && viewer.state.collectAs
 @Composable
 internal fun PlacePicture(
     page: PlacePage,
+    model: OpenModel?,
+    waits: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val at = page.hand.state.at
     val shot = rememberShot(page)
     val pictures = rememberPictures(page, turns = shot?.shot?.round != null)
-    val model = rememberModel(page)
     val ready = model.shows()
-    val waits = at.showing == Showing.MODEL && !ready
     val drawn = waits || at.showing == Showing.PLAN
     val plan = rememberCover(drawn, arrives = ready)
     val covered by remember(plan) { derivedStateOf { plan.value == CLOSED } }
     val gone by remember(plan) { derivedStateOf { plan.value == OPEN } }
     Moves(page, model, pictures, shot, waits)
     Box(modifier.clipToBounds()) {
-        if (model != null) ModelView(page, model.viewer, hidden = covered && ready)
+        if (model != null) ModelView(page, model.viewer, ready, hidden = covered && ready)
         if (shot != null && !ready && !covered) StandView(page, shot, pictures)
         if (!gone || drawn) PlanView(page, drawn, Modifier.graphicsLayer { alpha = plan.value })
     }
@@ -120,7 +124,7 @@ private fun rememberCover(
 
 /** The model of this place while it carries the page. It is closed with the page and as soon as it has failed. */
 @Composable
-private fun rememberModel(page: PlacePage): OpenModel? {
+internal fun rememberModel(page: PlacePage): OpenModel? {
     if (page.hand.state.tier != PlaceTier.FULL) return null
     val calm = Studio.reduceMotion
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -150,6 +154,7 @@ private fun rememberModel(page: PlacePage): OpenModel? {
 private fun BoxScope.ModelView(
     page: PlacePage,
     viewer: PlaceViewer,
+    ready: Boolean,
     hidden: Boolean,
 ) {
     val state = page.hand.state
@@ -161,7 +166,9 @@ private fun BoxScope.ModelView(
     }
     val hand =
         Modifier.placeGestures(viewer, Studio.reduceMotion) { x, y -> page.hand.touch(viewer.pick(x, y)) }
-    Box(Modifier.matchParentSize().background(Color(PLACE_BACKDROP)).say(page.place.label)) {
+    // Its sky comes with it. Before that a light ground would flash in the dark theme.
+    val ground = if (ready) Color(PLACE_BACKDROP) else Studio.colors.surface0
+    Box(Modifier.matchParentSize().background(ground).say(page.place.label)) {
         SceneSurface({ viewer }, Modifier.matchParentSize().then(hand), visible = !hidden)
         Canvas(Modifier.matchParentSize()) { with(page.hand) { over(sight.value) } }
     }
@@ -186,14 +193,22 @@ private fun BoxScope.PlanView(
 ) {
     val state = page.hand.state
     val floor = page.place.floors.find { it.id == state.at.level } ?: return
+    val from = state.at.stand.takeIf { state.at.been }
     val pins =
-        remember(page, floor, state.thing) { PlanPins(page.place.pins(floor.id), setOfNotNull(state.thing)) }
-    PlanDrawing(
-        floor,
-        modifier.matchParentSize().background(Studio.colors.surface0).say(page.place.label),
-        pins,
-        onTouch = if (drawn) ({ page.hand.touch(it.names) }) else null,
-    ) { layout -> with(page.hand) { over(layout) } }
+        remember(page, floor, state.thing, from) {
+            PlanPins(page.place.pins(floor.id), setOfNotNull(state.thing), from)
+        }
+    val came = pins.all.find { it.id == from }?.let { Studio.lexicon.text(P68Words.CAME, "name" to it.label) }
+    val under = remember(page, floor) { page.place.floors.filter { it.frame.base < floor.frame.base } }
+    Box(modifier.matchParentSize().background(Studio.colors.surface0)) {
+        PlanShadow(floor, under, Modifier.matchParentSize())
+        PlanDrawing(
+            floor,
+            Modifier.matchParentSize().say(page.place.label).semantics { if (came != null) stateDescription = came },
+            pins,
+            onTouch = if (drawn) ({ page.hand.touch(it.names) }) else null,
+        ) { layout -> with(page.hand) { over(layout) } }
+    }
 }
 
 @Composable
