@@ -1,4 +1,237 @@
-base 76b01c471 (2058d11be has the same code) · what he kept stays what it was over an update · ran: its own 21 of 21 · not run: engine whole, EngineApiTest, sim, speed, lint
+base fb62165dfe7f04e89a75510afafbb908fbedb78a · branch s02-k at 55839aa4d and its open files, 17:05 UTC · git apply --3way
+diff --git a/apps/evidence/src/main/kotlin/studio/apps/evidence/board/ReadingSources.kt b/apps/evidence/src/main/kotlin/studio/apps/evidence/board/ReadingSources.kt
+index 51eb326b6..f51004411 100644
+--- a/apps/evidence/src/main/kotlin/studio/apps/evidence/board/ReadingSources.kt
++++ b/apps/evidence/src/main/kotlin/studio/apps/evidence/board/ReadingSources.kt
+@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Modifier
++import studio.engine.files.changedPins
+ import studio.engine.query.NotebookPage
+ import studio.engine.query.NotebookReader
+ import studio.engine.session.SessionState
+@@ -54,7 +55,8 @@ internal class ReadingSources(
+         pin: HeldPin,
+     ): (@Composable () -> Unit)? {
+         val saved = owner.savedLines(frame).singleOrNull { it.key == pin.key } ?: return null
+-        if (saved.excerpt != pin.description) return null
++        // The paper would point at the line that has his number now.
++        if (saved.excerpt != pin.description || saved.line in owner.changedPins(frame)) return null
+         return { render.document(saved) }
+     }
+ 
+diff --git a/apps/evidence/src/test/kotlin/studio/apps/evidence/BoardBookmarksTest.kt b/apps/evidence/src/test/kotlin/studio/apps/evidence/BoardBookmarksTest.kt
+index 3ce8f166d..5ae07e278 100644
+--- a/apps/evidence/src/test/kotlin/studio/apps/evidence/BoardBookmarksTest.kt
++++ b/apps/evidence/src/test/kotlin/studio/apps/evidence/BoardBookmarksTest.kt
+@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineDispatcher
+ import kotlinx.coroutines.flow.first
+ import kotlinx.coroutines.launch
+ import kotlinx.coroutines.runBlocking
++import kotlinx.serialization.json.JsonObject
+ import kotlinx.serialization.json.JsonPrimitive
+ import kotlinx.serialization.json.buildJsonObject
+ import kotlinx.serialization.json.putJsonArray
+@@ -161,6 +162,37 @@ internal class BoardBookmarksTest {
+         }
+     }
+ 
++    /** An update took his words away. The tile says so, and the paper is not opened at the line that has his number now. */
++    @Test
++    fun aLineThatWasChangedSaysSoAndOpensNoPaper() {
++        val file = AssetId("notes")
++        val title = withNotes(file)
++        val papers = mutableMapOf("doc.notes" to paper("First text", "Second text"))
++        reading(title, notesEpisode(papers)).use { time ->
++            val session = time.director
++            session.intent(Intent.SetPace(Pace.INSTANT))
++            session.intent(Intent.Unlock())
++            session.intent(Intent.Focus(OpContext.InApp(title.manifest.apps.single { it.kind == "files" }.id)))
++            time.advanceUntilIdle()
++            time.scope.launch { assertTrue(session.setLinePin(session.state.value, Target.Line(file, FIRST), true)) }
++            time.advanceUntilIdle()
++            papers["doc.notes"] = paper("Other text", "Second text")
++            session.intent(Intent.Focus(OpContext.InApp(route.app)))
++            time.advanceUntilIdle()
++            val plugin = evidenceApp(EvidenceActions(bookmarks = readingBookmarks(session, title)))
++            SessionPhoneHost(session, title, EvidenceNavigation, Unit) {}.use { host ->
++                withShell({ StudioTheme { plugin.Screen(route, host) } }) { view ->
++                    view.settle(time)
++                    view.revisitSavedPin(host.lex, "This line has been changed since.") { view.settle(time) }
++                    assertTrue(view.labels().none { it == "Other text" || it == host.lex.text(LexKeys.EVIDENCE_SOURCE) })
++                    view.clickLabel(host.lex.text(LexKeys.EVIDENCE_REMOVE))
++                    view.settle(time)
++                    assertTrue(session.state.value.viewState.linePins.isEmpty())
++                }
++            }
++        }
++    }
++
+     private fun verifyLine(
+         title: TitlePack,
+         time: VirtualDirector<TitleSession, SessionState>,
+@@ -204,18 +236,16 @@ internal class BoardBookmarksTest {
+         { it.state },
+     )
+ 
+-    private fun notesEpisode(): EpisodePack {
++    private fun paper(vararg pages: String) =
++        buildJsonObject { putJsonArray("pages") { pages.forEach { add(JsonPrimitive(it)) } } }
++
++    private fun notesEpisode(
++        papers: Map<String, JsonObject> = mapOf("doc.notes" to paper("First text", "Second text")),
++    ): EpisodePack {
+         val header = PackHeader(id, SeasonId("s1"), FIRST, LABEL, date, "")
+         val ops = listOf(Op.Ask(INDEX), Op.Lock("End", true))
+         val ask = InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "Wait", null, listOf(OptionDef("OK")))
+-        val pages =
+-            buildJsonObject {
+-                putJsonArray("pages") {
+-                    add(JsonPrimitive("First text"))
+-                    add(JsonPrimitive("Second text"))
+-                }
+-            }
+-        return EpisodePack(header, ops, listOf(ask), direction = mapOf("doc.notes" to pages))
++        return EpisodePack(header, ops, listOf(ask), direction = papers)
+     }
+ 
+     private fun ComposeView.labels(): List<String> =
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt b/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt
+index 20a6dad4a..d38ef2d74 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt
+@@ -38,6 +38,7 @@ import studio.apps.files.log.register
+ import studio.apps.files.paper.Liftable
+ import studio.apps.files.paper.LiftableImage
+ import studio.apps.files.paper.inHand
++import studio.engine.files.changedPins
+ import studio.engine.query.fileAnswers
+ import studio.engine.query.selectors
+ import studio.engine.session.Intent
+@@ -226,7 +227,7 @@ private class EpisodeFiles(
+                 !selectors.canSavePin() -> null
+                 else -> { target -> scope.launch { session.setLinePin(frame, target, true) } }
+             }
+-        val pins = frame.viewState.linePins
++        val pins = remember(frame) { frame.viewState.linePins - session.changedPins(frame) }
+         val saved =
+             remember(file.id, pins, pin) {
+                 if (pin == null) pins.savedLines(file.id) else persistentSetOf()
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/calls/CallPage.kt b/apps/files/src/main/kotlin/studio/apps/files/calls/CallPage.kt
+index 06ee96cfc..c4ac17a9e 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/calls/CallPage.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/calls/CallPage.kt
+@@ -10,10 +10,13 @@ import kotlinx.collections.immutable.persistentListOf
+ import kotlinx.coroutines.launch
+ import kotlinx.serialization.json.JsonObject
+ import studio.engine.files.canKeepRows
++import studio.engine.files.changedPins
+ import studio.engine.query.selectors
++import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
+ import studio.kernel.AssetId
+ import studio.script.model.Cast
++import studio.script.model.ir.LogRowTarget
+ import studio.script.model.ir.Target
+ import studio.ui.kit.Studio
+ import java.util.WeakHashMap
+@@ -48,10 +51,15 @@ internal fun callPage(
+         val paper = laid(record, source.found, marks[source.file]) { marks[source.file] = it }
+         val keep: (CallAct.Keep) -> Unit = { act -> scope.launch { session.keep(act) } }
+         val actions = CallActions(keep, answer, selectors.canSavePin()) { session.canKeepRows(frame, it) }
+-        callRows(paper, record.kept(frame.viewState.player.rowPins), actions)
++        val rows = remember(frame) { session.keptRows(frame) }
++        callRows(paper, record.kept(rows), actions)
+     }
+ }
+ 
++/** The rows that he kept and that still say what he kept. */
++internal fun TitleSession.keptRows(frame: SessionState): List<LogRowTarget> =
++    frame.viewState.player.rowPins - changedPins(frame)
++
+ /** One row after the other, each on the frame that the last one made. A row that is there already changes nothing. */
+ internal suspend fun TitleSession.keep(act: CallAct.Keep) {
+     for (row in act.rows) setRowPin(state.value, row, act.keep)
+diff --git a/apps/files/src/test/kotlin/studio/apps/files/FileSearchUiTest.kt b/apps/files/src/test/kotlin/studio/apps/files/FileSearchUiTest.kt
+index 04a7784a8..948c1fb9b 100644
+--- a/apps/files/src/test/kotlin/studio/apps/files/FileSearchUiTest.kt
++++ b/apps/files/src/test/kotlin/studio/apps/files/FileSearchUiTest.kt
+@@ -103,7 +103,7 @@ internal class FileSearchUiTest {
+         )
+     private val ask = InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "", null, listOf(OptionDef("B")))
+     private val pages = JsonArray(listOf(JsonPrimitive("First\nSecond"), JsonPrimitive(HIT)))
+-    private val direction = mapOf("doc.notes" to JsonObject(mapOf("pages" to pages)))
++    private val direction = mutableMapOf("doc.notes" to JsonObject(mapOf("pages" to pages)))
+     private val pack = EpisodePack(header, listOf(Op.Ask(ZERO), Op.Lock("", true)), listOf(ask), direction = direction)
+ 
+     @Test
+@@ -206,6 +206,13 @@ internal class FileSearchUiTest {
+                 val saved = session.state.value.viewState.linePins
+                 assertEquals(listOf(Target.Line(id, THIRD)), saved.toList())
+                 assertTrue(view.nodes().none { it.hasText(label) })
++                // An update puts other words there. The paper does not mark them as his, so he can keep them.
++                direction["doc.notes"] = JsonObject(mapOf("pages" to JsonArray(listOf(pages.first(), JsonPrimitive("Other")))))
++                session.intent(Intent.SetPace(Pace.NORMAL))
++                run.advanceUntilIdle()
++                shadowOf(Looper.getMainLooper()).idle()
++                assertTrue(view.nodes().named(HIT).config[SemanticsActions.OnLongClick].action?.invoke() == true)
++                assertTrue(view.nodes().any { it.hasText(label) })
+             }
+             host.close()
+         }
+diff --git a/apps/files/src/test/kotlin/studio/apps/files/calls/CallKeepTest.kt b/apps/files/src/test/kotlin/studio/apps/files/calls/CallKeepTest.kt
+index 11c550091..99b0cc49d 100644
+--- a/apps/files/src/test/kotlin/studio/apps/files/calls/CallKeepTest.kt
++++ b/apps/files/src/test/kotlin/studio/apps/files/calls/CallKeepTest.kt
+@@ -30,6 +30,21 @@ internal class CallKeepTest {
+             assertEquals(emptyList(), run.kept())
+         }
+ 
++    /** An update wrote every call anew. No row is marked as the one that he kept. */
++    @Test
++    fun aRowWithOtherWordsIsNotMarkedAsHis() {
++        val papers = mutableMapOf("log.shop" to callLog)
++        callTitle.playing(callPack(papers)).use { run ->
++            run.director.intent(Intent.Focus(inFiles))
++            run.advanceUntilIdle()
++            run.act(CallAct.Keep(persistentListOf(sixtyCalls.target(LAST))))
++            val rows = { run.director.keptRows(run.director.state.value).map { it.number } }
++            assertEquals(listOf(LAST), rows())
++            papers["log.shop"] = json(sixtyCalls.rows.map { "in ${it.cells[NUMBER_CELL]} 0:42 ${it.cells[TOWER]}" })
++            assertEquals(emptyList(), rows())
++        }
++    }
++
+     private fun VirtualDirector<TitleSession, SessionState>.kept() = director.state.value.viewState.player.rowPins
+ 
+     private fun VirtualDirector<TitleSession, SessionState>.act(act: CallAct.Keep) {
+diff --git a/apps/files/src/test/kotlin/studio/apps/files/calls/CallPhone.kt b/apps/files/src/test/kotlin/studio/apps/files/calls/CallPhone.kt
+index 6a224a8ec..9a18a2f7f 100644
+--- a/apps/files/src/test/kotlin/studio/apps/files/calls/CallPhone.kt
++++ b/apps/files/src/test/kotlin/studio/apps/files/calls/CallPhone.kt
+@@ -1,5 +1,6 @@
+ package studio.apps.files.calls
+ 
++import kotlinx.serialization.json.JsonObject
+ import studio.kernel.AppId
+ import studio.kernel.ContactId
+ import studio.kernel.SeasonId
+@@ -53,10 +54,12 @@ internal val callTitle =
+                 listOf(FileDef(FILE, FileDetails("box", "Calls", DATE), log, FileVisibility.Always)),
+             ),
+     )
+-internal val callPack =
++internal val callPack = callPack(mapOf("log.shop" to callLog))
++
++internal fun callPack(papers: Map<String, JsonObject>) =
+     EpisodePack(
+         PackHeader(manifest.id, season, ONE, "", DATE, ""),
+         listOf(Op.Enter(inFiles), Op.Ask(QUESTION)),
+         listOf(InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "?", null, listOf(OptionDef("Go on")))),
+-        direction = mapOf("log.shop" to callLog),
++        direction = papers,
+     )
 diff --git a/docs/bindings/targets.md b/docs/bindings/targets.md
 index 995cd30cd..36bc60e29 100644
 --- a/docs/bindings/targets.md
@@ -14,6 +247,458 @@ index 995cd30cd..36bc60e29 100644
 +their order; one more or one less begins the episode anew. Of an option with several things a running game also remembers which one he handed in.
  
  **For a crew.** A new answer is one `TargetHead(example, function)` in `bind/TargetHeads.kt`, the function in your own file, and its row here.
+diff --git a/docs/decisions/ADR-3052-save-format-3.md b/docs/decisions/ADR-3052-save-format-3.md
+index ee5feeebd..82a850032 100644
+--- a/docs/decisions/ADR-3052-save-format-3.md
++++ b/docs/decisions/ADR-3052-save-format-3.md
+@@ -22,6 +22,13 @@ Accepted by the CTO on 29 December 2026 (`docs/book3/DECISIONS.md`, 41, 52, 53,
+ 6. **A finished evening stays when an update renames or removes a flag** (decision 81). Its answers must be the same, and every flag of then that
+    some option still leaves behind. A flag that moved to another option takes the evening out: his answer would stand for something he never said.
+    What cannot be seen: an update that renames a flag and swaps the options of the same question. Both at once look like a rename alone, so do not do both.
++7. **What he kept stays what it was over an update.** Whoever keeps a line that is the source of an evidence item keeps that item by its id: `Input.SavePin.evidence`
++   in a running evening, code -25 (`KEPT_AS`) in a finished one. The next free code is -26.
++8. **What has only a number is kept with a code of its words beside the number** (`view.player.words`): a line of a paper, a row of a register, a message from
++   before the story. When the two disagree the words are right, and of two places with the same words it is the one nearest to the old number; of two that are as near
++   the one further on, because an update mostly adds. When the words are gone the number stands, the code stays, and the phone says that the line was changed. It never
++   shows what stands there now as if he had kept that. The save is put into the numbers of today before its journal is replayed. A save without codes goes by the number as before, and nothing is migrated.
++9. **An evening whose edition is gone shows no marks in a feed.** The numbers of its lines may mean other lines by now. The marks stay in the save and come back with the edition.
+ 
+ ## What still holds words
+ 
+diff --git a/engine/api/engine.api b/engine/api/engine.api
+index bd4a36ceb..37d32c4f2 100644
+--- a/engine/api/engine.api
++++ b/engine/api/engine.api
+@@ -847,6 +847,7 @@ public final class studio/engine/ending/AfterwardsKt {
+ 
+ public final class studio/engine/files/RowPinsKt {
+ 	public static final fun canKeepRows (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;Lkotlinx/collections/immutable/PersistentList;)Z
++	public static final fun changedPins (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;)Lkotlinx/collections/immutable/PersistentSet;
+ }
+ 
+ public final class studio/engine/find/Finds {
+@@ -3676,8 +3677,8 @@ public final class studio/engine/session/ViewState$Player {
+ 	public synthetic fun <init> (Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/session/ViewState$Draft;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+ 	public fun <init> (Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/session/ViewState$Draft;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;)V
+ 	public synthetic fun <init> (Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/session/ViewState$Draft;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+-	public fun <init> (Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/session/ViewState$Draft;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentSet;Ljava/lang/Integer;Ljava/lang/Integer;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/session/ViewState$Writing;Lstudio/engine/session/ViewState$Ordering;ZLkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentMap;)V
+-	public synthetic fun <init> (Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/session/ViewState$Draft;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentSet;Ljava/lang/Integer;Ljava/lang/Integer;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/session/ViewState$Writing;Lstudio/engine/session/ViewState$Ordering;ZLkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
++	public fun <init> (Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/session/ViewState$Draft;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentSet;Ljava/lang/Integer;Ljava/lang/Integer;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/session/ViewState$Writing;Lstudio/engine/session/ViewState$Ordering;ZLkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentMap;)V
++	public synthetic fun <init> (Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/session/ViewState$Draft;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentSet;Ljava/lang/Integer;Ljava/lang/Integer;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/session/ViewState$Writing;Lstudio/engine/session/ViewState$Ordering;ZLkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+ 	public final fun component1 ()Lkotlinx/collections/immutable/PersistentList;
+ 	public final fun component10 ()Ljava/lang/Integer;
+ 	public final fun component11 ()Ljava/lang/Integer;
+@@ -3699,11 +3700,11 @@ public final class studio/engine/session/ViewState$Player {
+ 	public final fun copy (Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/session/ViewState$Draft;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;)Lstudio/engine/session/ViewState$Player;
+ 	public final fun copy (Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/session/ViewState$Draft;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;)Lstudio/engine/session/ViewState$Player;
+ 	public final fun copy (Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/session/ViewState$Draft;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;)Lstudio/engine/session/ViewState$Player;
+-	public final fun copy (Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/session/ViewState$Draft;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentSet;Ljava/lang/Integer;Ljava/lang/Integer;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/session/ViewState$Writing;Lstudio/engine/session/ViewState$Ordering;ZLkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentMap;)Lstudio/engine/session/ViewState$Player;
++	public final fun copy (Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/session/ViewState$Draft;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentSet;Ljava/lang/Integer;Ljava/lang/Integer;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/session/ViewState$Writing;Lstudio/engine/session/ViewState$Ordering;ZLkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentMap;)Lstudio/engine/session/ViewState$Player;
+ 	public static synthetic fun copy$default (Lstudio/engine/session/ViewState$Player;Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/session/ViewState$Draft;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;ILjava/lang/Object;)Lstudio/engine/session/ViewState$Player;
+ 	public static synthetic fun copy$default (Lstudio/engine/session/ViewState$Player;Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/session/ViewState$Draft;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;ILjava/lang/Object;)Lstudio/engine/session/ViewState$Player;
+ 	public static synthetic fun copy$default (Lstudio/engine/session/ViewState$Player;Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/session/ViewState$Draft;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;ILjava/lang/Object;)Lstudio/engine/session/ViewState$Player;
+-	public static synthetic fun copy$default (Lstudio/engine/session/ViewState$Player;Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/session/ViewState$Draft;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentSet;Ljava/lang/Integer;Ljava/lang/Integer;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/session/ViewState$Writing;Lstudio/engine/session/ViewState$Ordering;ZLkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentMap;ILjava/lang/Object;)Lstudio/engine/session/ViewState$Player;
++	public static synthetic fun copy$default (Lstudio/engine/session/ViewState$Player;Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/session/ViewState$Draft;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentSet;Ljava/lang/Integer;Ljava/lang/Integer;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/session/ViewState$Writing;Lstudio/engine/session/ViewState$Ordering;ZLkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentMap;ILjava/lang/Object;)Lstudio/engine/session/ViewState$Player;
+ 	public fun equals (Ljava/lang/Object;)Z
+ 	public final fun getCallsThrough ()Ljava/lang/Integer;
+ 	public final fun getCoached ()Lkotlinx/collections/immutable/PersistentList;
+@@ -4006,8 +4007,8 @@ public final class studio/engine/social/Social$Feed {
+ }
+ 
+ public final class studio/engine/social/Social$Line {
+-	public synthetic fun <init> (Lstudio/engine/world/PlayerPin;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lstudio/script/model/ir/Body;ZLstudio/engine/social/Social$Change;Lstudio/engine/world/PlayerPin;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+-	public synthetic fun <init> (Lstudio/engine/world/PlayerPin;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lstudio/script/model/ir/Body;ZLstudio/engine/social/Social$Change;Lstudio/engine/world/PlayerPin;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
++	public synthetic fun <init> (Lstudio/engine/world/PlayerPin;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lstudio/script/model/ir/Body;ZLstudio/engine/social/Social$Change;Lstudio/engine/world/PlayerPin;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
++	public synthetic fun <init> (Lstudio/engine/world/PlayerPin;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lstudio/script/model/ir/Body;ZLstudio/engine/social/Social$Change;Lstudio/engine/world/PlayerPin;ZLkotlin/jvm/internal/DefaultConstructorMarker;)V
+ 	public final fun component1 ()Lstudio/engine/world/PlayerPin;
+ 	public final fun component2-0Cjv_1o ()Ljava/lang/String;
+ 	public final fun component3-zJeHqNA ()Lstudio/kernel/StoryInstant;
+@@ -4015,9 +4016,11 @@ public final class studio/engine/social/Social$Line {
+ 	public final fun component5 ()Z
+ 	public final fun component6 ()Lstudio/engine/social/Social$Change;
+ 	public final fun component7 ()Lstudio/engine/world/PlayerPin;
+-	public final fun copy-aWPSQuM (Lstudio/engine/world/PlayerPin;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lstudio/script/model/ir/Body;ZLstudio/engine/social/Social$Change;Lstudio/engine/world/PlayerPin;)Lstudio/engine/social/Social$Line;
+-	public static synthetic fun copy-aWPSQuM$default (Lstudio/engine/social/Social$Line;Lstudio/engine/world/PlayerPin;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lstudio/script/model/ir/Body;ZLstudio/engine/social/Social$Change;Lstudio/engine/world/PlayerPin;ILjava/lang/Object;)Lstudio/engine/social/Social$Line;
++	public final fun component8 ()Z
++	public final fun copy-fuxjPXI (Lstudio/engine/world/PlayerPin;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lstudio/script/model/ir/Body;ZLstudio/engine/social/Social$Change;Lstudio/engine/world/PlayerPin;Z)Lstudio/engine/social/Social$Line;
++	public static synthetic fun copy-fuxjPXI$default (Lstudio/engine/social/Social$Line;Lstudio/engine/world/PlayerPin;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lstudio/script/model/ir/Body;ZLstudio/engine/social/Social$Change;Lstudio/engine/world/PlayerPin;ZILjava/lang/Object;)Lstudio/engine/social/Social$Line;
+ 	public fun equals (Ljava/lang/Object;)Z
++	public final fun getAsPlayed ()Z
+ 	public final fun getAt-zJeHqNA ()Lstudio/kernel/StoryInstant;
+ 	public final fun getBody ()Lstudio/script/model/ir/Body;
+ 	public final fun getChange ()Lstudio/engine/social/Social$Change;
+@@ -5643,21 +5646,21 @@ public final class studio/engine/world/ThreadState {
+ 
+ public final class studio/engine/world/World {
+ 	public static final field Companion Lstudio/engine/world/World$Companion;
+-	public synthetic fun <init> (Lstudio/engine/world/EpisodeKey;Lstudio/script/model/Cast;Ljava/lang/String;Lstudio/script/model/ProofRules;Lkotlinx/collections/immutable/PersistentMap;ZLkotlinx/collections/immutable/PersistentSet;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentSet;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/world/Inventory;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentSet;Lstudio/engine/world/Stats;JLstudio/engine/world/Carry$SeasonFacts;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/world/Cursor;Lstudio/script/model/ir/OpContext;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lkotlinx/collections/immutable/PersistentMap;ILstudio/engine/world/Pending;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/world/Stats;Lstudio/engine/world/Status;Lstudio/engine/world/EpisodeResult;Lstudio/engine/world/EngineFault;Lstudio/engine/world/World;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
++	public synthetic fun <init> (Lstudio/engine/world/EpisodeKey;Lstudio/script/model/Cast;Ljava/lang/String;Lstudio/script/model/ProofRules;Lkotlinx/collections/immutable/PersistentMap;ZLkotlinx/collections/immutable/PersistentSet;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentSet;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/world/Inventory;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentSet;Lstudio/engine/world/Stats;JLstudio/engine/world/Carry$SeasonFacts;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/world/Cursor;Lstudio/script/model/ir/OpContext;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentMap;ILstudio/engine/world/Pending;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/world/Stats;Lstudio/engine/world/Status;Lstudio/engine/world/EpisodeResult;Lstudio/engine/world/EngineFault;Lstudio/engine/world/World;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+ 	public final fun component1 ()Lstudio/engine/world/EpisodeKey;
+ 	public final fun component10 ()Lkotlinx/collections/immutable/PersistentMap;
+ 	public final fun component11 ()Lstudio/engine/world/Inventory;
+ 	public final fun component12 ()Lkotlinx/collections/immutable/PersistentMap;
+ 	public final fun component19 ()Lstudio/engine/world/Cursor;
+ 	public final fun component2 ()Lstudio/script/model/Cast;
+-	public final fun component24 ()I
+-	public final fun component25 ()Lstudio/engine/world/Pending;
++	public final fun component25 ()I
++	public final fun component26 ()Lstudio/engine/world/Pending;
+ 	public final fun component3-0Cjv_1o ()Ljava/lang/String;
+-	public final fun component30 ()Lstudio/engine/world/Status;
+-	public final fun component31 ()Lstudio/engine/world/EpisodeResult;
++	public final fun component31 ()Lstudio/engine/world/Status;
++	public final fun component32 ()Lstudio/engine/world/EpisodeResult;
+ 	public final fun component6 ()Z
+ 	public final fun component9 ()Lkotlinx/collections/immutable/PersistentSet;
+-	public static synthetic fun copy-T_8D6RY$studio_engine$default (Lstudio/engine/world/World;Lstudio/engine/world/EpisodeKey;Lstudio/script/model/Cast;Ljava/lang/String;Lstudio/script/model/ProofRules;Lkotlinx/collections/immutable/PersistentMap;ZLkotlinx/collections/immutable/PersistentSet;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentSet;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/world/Inventory;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentSet;Lstudio/engine/world/Stats;JLstudio/engine/world/Carry$SeasonFacts;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/world/Cursor;Lstudio/script/model/ir/OpContext;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lkotlinx/collections/immutable/PersistentMap;ILstudio/engine/world/Pending;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/world/Stats;Lstudio/engine/world/Status;Lstudio/engine/world/EpisodeResult;Lstudio/engine/world/EngineFault;Lstudio/engine/world/World;IILjava/lang/Object;)Lstudio/engine/world/World;
++	public static synthetic fun copy-RyQbd8A$studio_engine$default (Lstudio/engine/world/World;Lstudio/engine/world/EpisodeKey;Lstudio/script/model/Cast;Ljava/lang/String;Lstudio/script/model/ProofRules;Lkotlinx/collections/immutable/PersistentMap;ZLkotlinx/collections/immutable/PersistentSet;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentSet;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/world/Inventory;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentSet;Lstudio/engine/world/Stats;JLstudio/engine/world/Carry$SeasonFacts;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/world/Cursor;Lstudio/script/model/ir/OpContext;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentMap;ILstudio/engine/world/Pending;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/world/Stats;Lstudio/engine/world/Status;Lstudio/engine/world/EpisodeResult;Lstudio/engine/world/EngineFault;Lstudio/engine/world/World;IILjava/lang/Object;)Lstudio/engine/world/World;
+ 	public fun equals (Ljava/lang/Object;)Z
+ 	public final fun getCast ()Lstudio/script/model/Cast;
+ 	public final fun getCursor ()Lstudio/engine/world/Cursor;
+diff --git a/engine/src/main/kotlin/studio/engine/director/Revealed.kt b/engine/src/main/kotlin/studio/engine/director/Revealed.kt
+index 022b167e3..0a20069b1 100644
+--- a/engine/src/main/kotlin/studio/engine/director/Revealed.kt
++++ b/engine/src/main/kotlin/studio/engine/director/Revealed.kt
+@@ -89,6 +89,8 @@ public class RevealedWorld internal constructor(
+     public val revealed: Int,
+     @get:JvmSynthetic internal val pack: EpisodePack?,
+     private val story: StoryRows,
++    /** False for a finished evening of an edition that is gone. Its numbers may stand on other lines than those that he had. */
++    @get:JvmSynthetic internal val asPlayed: Boolean = true,
+ ) {
+     public constructor(
+         raw: World,
+diff --git a/engine/src/main/kotlin/studio/engine/ending/Cut.kt b/engine/src/main/kotlin/studio/engine/ending/Cut.kt
+index cae8b5a0f..434a1453e 100644
+--- a/engine/src/main/kotlin/studio/engine/ending/Cut.kt
++++ b/engine/src/main/kotlin/studio/engine/ending/Cut.kt
+@@ -74,7 +74,7 @@ private fun TitlePack.before(
+     var inputs = INITIAL
+     var found: Before? = null
+     val replay =
+-        Replayer.replay(pack, start, journal) { step ->
++        Replayer.replay(pack, start, journal, inTime = true) { step ->
+             if (found == null && step.world.asks(question)) {
+                 found = Before(Journal(journal.inputs.take(inputs).toPersistentList()), step)
+             }
+diff --git a/engine/src/main/kotlin/studio/engine/files/DocumentPins.kt b/engine/src/main/kotlin/studio/engine/files/DocumentPins.kt
+index b61107061..5e751e6cb 100644
+--- a/engine/src/main/kotlin/studio/engine/files/DocumentPins.kt
++++ b/engine/src/main/kotlin/studio/engine/files/DocumentPins.kt
+@@ -8,28 +8,25 @@ import studio.engine.query.hasPinRoom
+ import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession.SavedLine
+ import studio.engine.session.ViewState
+-import studio.kernel.AssetId
+-import studio.script.model.ir.FileContent
++import studio.engine.session.changed
++import studio.engine.session.worded
+ import studio.script.model.ir.FileDirectory
+ import studio.script.model.ir.LogRowTarget
+ import studio.script.model.ir.Target
+ 
+-/** Resolve each document once, even when a player has saved several lines on the same page. */
+-internal fun SessionState.documentBookmarks(files: FileDirectory): PersistentList<SavedLine> {
++/** The lines he kept, as he finds them in his case. One whose words an update took away says so in the words of [changed]. */
++internal fun SessionState.documentBookmarks(
++    files: FileDirectory,
++    changed: () -> String,
++): PersistentList<SavedLine> {
+     val lines = viewState.linePins
+     if (lines.isEmpty()) return persistentListOf()
+-    val pack = view.pack ?: return persistentListOf()
+-    val wanted = lines.mapTo(mutableSetOf()) { it.file }
+-    val documents =
+-        files.files
+-            .filter { it.id in wanted && it.source is FileContent.Document }
+-            .associate { it.id to pack.filePage(it) }
++    val words = words(files, lines)
+     return lines
+         .mapNotNull { line ->
+-            val document = documents[line.file] ?: return@mapNotNull null
+-            val row = document.passages.getOrNull(line.number.dec()) ?: return@mapNotNull null
+-            if (row.first != line) return@mapNotNull null
+-            SavedLine(line, document.file.details.name, row.second)
++            val paper = files.files.find { it.id == line.file } ?: return@mapNotNull null
++            val excerpt = if (viewState.player.changed(line, words[line])) changed() else words[line]
++            excerpt?.let { SavedLine(line, paper.details.name, it) }
+         }.toPersistentList()
+ }
+ 
+@@ -38,41 +35,48 @@ internal fun SessionState.editLine(
+     files: FileDirectory,
+     line: Target.Line,
+     saved: Boolean,
+-): ViewState? {
+-    val lines = viewState.linePins.edited(line, saved, hasPinRoom()) ?: return null
+-    if (!shows(files, line.file, line.number, line)) return null
+-    return viewState.copy(player = viewState.player.copy(linePins = lines))
+-}
++): ViewState? = edit(files, listOf(line), saved, viewState.linePins) { copy(linePins = it) }
+ 
+-internal fun SessionState.editRow(
++/** Several rows of a register in one act: all of them or none. A row that is there already takes no second place. */
++internal fun SessionState.editRows(
+     files: FileDirectory,
+-    row: LogRowTarget,
++    rows: Collection<LogRowTarget>,
+     saved: Boolean,
+-): ViewState? {
+-    val rows = viewState.player.rowPins.edited(row, saved, hasPinRoom()) ?: return null
+-    if (!shows(files, row.file, row.number, row)) return null
+-    return viewState.copy(player = viewState.player.copy(rowPins = rows))
+-}
++): ViewState? = edit(files, rows, saved, viewState.player.rowPins) { copy(rowPins = it) }
+ 
+-private fun <T> PersistentList<T>.edited(
+-    pin: T,
++/**
++ * What he keeps he has before him, so its words are remembered with it. A place whose words have changed since is his again
++ * with those that he reads there now. What he lets go may stand nowhere any more.
++ */
++private fun <T : Target> SessionState.edit(
++    files: FileDirectory,
++    places: Collection<T>,
+     saved: Boolean,
+-    room: Boolean,
+-): PersistentList<T>? =
+-    when {
+-        saved == (pin in this) -> null
+-        saved -> if (room) adding(pin) else null
+-        else -> removing(pin)
+-    }
++    pins: PersistentList<T>,
++    holding: ViewState.Player.(PersistentList<T>) -> ViewState.Player,
++): ViewState? {
++    val player = viewState.player
++    val words = if (saved) words(files, places) else emptyMap()
++    val (held, fresh) = places.toSet().partition { it in pins }
++    val edited = if (saved) fresh + held.filter { player.changed(it, words[it]) } else held
++    if (edited.isEmpty() || (saved && !words.keys.containsAll(edited))) return null
++    // When all the others lie there, one place has to be left for the last.
++    val others = player.holding(pins.addingAll(fresh.drop(LAST)))
++    if (saved && fresh.isNotEmpty() && !copy(viewState = viewState.copy(player = others)).hasPinRoom()) return null
++    val now = player.holding(if (saved) pins.addingAll(fresh) else pins.removingAll(held))
++    return viewState.copy(player = edited.fold(now) { all, place -> all.worded(place, words[place]) })
++}
+ 
+-/** Only a document has lines and only a register has rows, so the found [address] also proves the kind of file. */
+-private fun SessionState.shows(
++/** What stands on the papers of these [places] now, by its place. Each paper is read once, however many of its lines are asked for. */
++internal fun SessionState.words(
+     files: FileDirectory,
+-    id: AssetId,
+-    number: Int,
+-    address: Target,
+-): Boolean {
+-    val file = files.files.singleOrNull { it.id == id } ?: return false
+-    val passages = view.pack?.filePage(file)?.passages ?: return false
+-    return passages.getOrNull(number.dec())?.first == address
++    places: Collection<Target>,
++): Map<Target, String> {
++    val papers = places.mapTo(mutableSetOf()) { (it as? Target.Line)?.file ?: (it as? LogRowTarget)?.file }
++    return files.files
++        .filter { it.id in papers }
++        .flatMap { view.pack?.filePage(it)?.passages.orEmpty() }
++        .toMap()
+ }
++
++private const val LAST = 1
+diff --git a/engine/src/main/kotlin/studio/engine/files/RowPins.kt b/engine/src/main/kotlin/studio/engine/files/RowPins.kt
+index e19c8988a..4804b4dd2 100644
+--- a/engine/src/main/kotlin/studio/engine/files/RowPins.kt
++++ b/engine/src/main/kotlin/studio/engine/files/RowPins.kt
+@@ -1,29 +1,14 @@
+ package studio.engine.files
+ 
+ import kotlinx.collections.immutable.PersistentList
+-import studio.engine.query.filePage
+-import studio.engine.query.hasPinRoom
++import kotlinx.collections.immutable.PersistentSet
++import kotlinx.collections.immutable.persistentSetOf
++import kotlinx.collections.immutable.toPersistentSet
+ import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
+-import studio.engine.session.ViewState
+-import studio.script.model.ir.FileDirectory
++import studio.engine.session.changed
+ import studio.script.model.ir.LogRowTarget
+-
+-/** Several rows of a register in one act: all of them or none. A row that is there already takes no second place. */
+-internal fun SessionState.editRows(
+-    files: FileDirectory,
+-    rows: Collection<LogRowTarget>,
+-    saved: Boolean,
+-): ViewState? {
+-    val kept = viewState.player.rowPins
+-    val changed = rows.toSet().filter { saved != (it in kept) }
+-    if (changed.isEmpty()) return null
+-    if (!saved) return holding(kept.removingAll(changed)).viewState
+-    if (!shows(files, changed)) return null
+-    // When all the others lie there, one place has to be left for the last.
+-    if (!holding(kept.addingAll(changed.drop(LAST))).hasPinRoom()) return null
+-    return holding(kept.addingAll(changed)).viewState
+-}
++import studio.script.model.ir.Target
+ 
+ /** Whether all of [rows] can be kept in one act. A screen asks before it offers it. */
+ public fun TitleSession.canKeepRows(
+@@ -31,18 +16,11 @@ public fun TitleSession.canKeepRows(
+     rows: PersistentList<LogRowTarget>,
+ ): Boolean = revealedFiles(frame)?.let { frame.editRows(it, rows, saved = true) } != null
+ 
+-private fun SessionState.holding(rows: PersistentList<LogRowTarget>): SessionState =
+-    copy(viewState = viewState.copy(player = viewState.player.copy(rowPins = rows)))
+-
+-/** Reads each paper once, however many of its rows are asked for. */
+-private fun SessionState.shows(
+-    files: FileDirectory,
+-    rows: List<LogRowTarget>,
+-): Boolean =
+-    rows.groupBy { it.file }.all { (id, asked) ->
+-        val page = files.files.singleOrNull { it.id == id }?.let { view.pack?.filePage(it) }
+-        val shown = page?.passages.orEmpty().mapTo(mutableSetOf()) { it.first }
+-        shown.containsAll(asked)
+-    }
+-
+-private const val LAST = 1
++/** The lines and rows he kept under whose number other words stand since an update. No paper may mark these as his. */
++public fun TitleSession.changedPins(frame: SessionState): PersistentSet<Target> {
++    val player = frame.viewState.player
++    val files = revealedFiles(frame).takeIf { player.words.isNotEmpty() } ?: return persistentSetOf()
++    val pins = player.linePins + player.rowPins
++    val words = frame.words(files, pins)
++    return pins.filter { player.changed(it, words[it]) }.toPersistentSet()
++}
+diff --git a/engine/src/main/kotlin/studio/engine/query/HeldThings.kt b/engine/src/main/kotlin/studio/engine/query/HeldThings.kt
+index b20ae702d..9a0ca835a 100644
+--- a/engine/src/main/kotlin/studio/engine/query/HeldThings.kt
++++ b/engine/src/main/kotlin/studio/engine/query/HeldThings.kt
+@@ -7,6 +7,7 @@ import kotlinx.collections.immutable.toPersistentMap
+ import kotlinx.collections.immutable.toPersistentSet
+ import studio.engine.edit.held
+ import studio.engine.session.SessionState
++import studio.engine.session.changed
+ import studio.engine.vm.evidenceId
+ import studio.kernel.PinId
+ 
+@@ -26,8 +27,10 @@ public fun SessionState.heldThings(): PersistentMap<PinId, String> {
+         for (id in pins.held) put(id, titles[id] ?: id.value)
+         for (own in pins.saved) {
+             if (own.part == null && given.any { it.thread == own.thread && it.seq == own.seq }) continue
+-            val row = held(own.thread, own.seq) ?: continue
+-            put(own.evidenceId, row.visibleFragment())
++            // Where an update took his words away, the story still knows by its own title what he holds.
++            val row = held(own.thread, own.seq).takeUnless { changed(own) }
++            val words = row?.visibleFragment() ?: titles[view.raw.keptAs[own]] ?: continue
++            put(own.evidenceId, words)
+         }
+     }.toPersistentMap()
+ }
+diff --git a/engine/src/main/kotlin/studio/engine/query/Selectors.kt b/engine/src/main/kotlin/studio/engine/query/Selectors.kt
+index d7474b3a2..2a9294c27 100644
+--- a/engine/src/main/kotlin/studio/engine/query/Selectors.kt
++++ b/engine/src/main/kotlin/studio/engine/query/Selectors.kt
+@@ -18,6 +18,7 @@ import studio.engine.search.submitSearchOption
+ import studio.engine.session.HistoryItem
+ import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
++import studio.engine.session.changed
+ import studio.engine.world.Ctx
+ import studio.engine.world.EpisodeKey
+ import studio.engine.world.Item
+@@ -27,22 +28,28 @@ import studio.kernel.PinId
+ import studio.kernel.StoryDate
+ import studio.kernel.StoryInstant
+ import studio.kernel.ThreadId
++import studio.script.model.Lexicons
+ import studio.script.model.StatusIndicator
+ import studio.script.model.TitleManifest
+ import studio.script.model.ir.AssetRef
++import studio.script.model.ir.Body
+ import studio.script.model.ir.FileDef
+ import studio.script.model.ir.FileDirectory
+ import studio.script.model.ir.OpContext
+ import studio.script.model.ir.Target
+ import studio.script.model.ir.VisibleInfo
+ import studio.script.model.pack.TitlePack
++import studio.script.model.words.P52Words
+ 
+-public val TitleSession.selectors: Selectors get() = Selectors(state)
++public val TitleSession.selectors: Selectors get() = Selectors(state, ::changedLine)
+ 
+ /** Only the data for the subscribed screen is projected. All projections start with the revealed prefix. */
+-public class Selectors(
++public class Selectors internal constructor(
+     private val states: StateFlow<SessionState>,
++    private val changedLine: () -> String,
+ ) {
++    public constructor(states: StateFlow<SessionState>) : this(states, { Lexicons.defaults.text(P52Words.KEPT_CHANGED) })
++
+     public val conversationRows: Flow<PersistentList<ConversationRow>> = states.conversationRows()
+     public val threadRows: Flow<PersistentList<ThreadRow>> =
+         conversationRows.map { rows -> rows.map { it.row }.toPersistentList() }.distinctUntilChanged()
+@@ -76,8 +83,12 @@ public class Selectors(
+ 
+     public fun pinOrigin(id: PinId): PinOrigin? = states.value.pinOrigin(id)
+ 
+-    /** What the player has of a saved line: a message as it was then, whatever it says now. */
+-    public fun kept(saved: PlayerPin): Item? = states.value.kept(saved)
++    /** What the player has of a saved line: a message as it was then, whatever it says now. It says so where an update took its words. */
++    public fun kept(saved: PlayerPin): Item? {
++        val row = states.value.kept(saved)
++        if (row !is Item.Bubble || !states.value.changed(saved)) return row
++        return Item.Bubble(row.seq, row.at, row.from, Body.Text(changedLine()))
++    }
+ 
+     public fun clueScope(): String? = states.value.clueScope()
+ 
+diff --git a/engine/src/main/kotlin/studio/engine/query/TimelineSources.kt b/engine/src/main/kotlin/studio/engine/query/TimelineSources.kt
+index bbc4f19d7..114201826 100644
+--- a/engine/src/main/kotlin/studio/engine/query/TimelineSources.kt
++++ b/engine/src/main/kotlin/studio/engine/query/TimelineSources.kt
+@@ -1,8 +1,10 @@
+ package studio.engine.query
+ 
+ import studio.engine.edit.kept
++import studio.engine.files.changedPins
+ import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
++import studio.engine.session.changed
+ import studio.engine.vm.searchableText
+ import studio.engine.world.Item
+ import studio.engine.world.PlayerPin
+@@ -50,6 +52,9 @@ internal class KeptThings(
+     private val directory: FileDirectory? = session.revealedFiles(frame)
+     private val pages = mutableMapOf<AssetId, ArgumentFile?>()
+     private val calls = mutableMapOf<AssetId, List<List<String>>?>()
++
++    /** The minute of a fact is that of the line that has the number now. Where an update took his words away it says nothing of him. */
++    private val changed by lazy { session.changedPins(frame) }
+     private val words by lazy { Lexicon.layered(ENGLISH, Lexicon(frame.view.raw.lexicon)) }
+     val messages: List<Kept> =
+         if (all) {
+@@ -65,8 +70,8 @@ internal class KeptThings(
+         when (source) {
+             is Target.Message -> messages.firstOrNull { it.says(source) }
+             is Target.Pin -> clue(source)
+-            is Target.Line -> passage(source.file, source).takeIf { all || source in frame.viewState.linePins }
+-            is LogRowTarget -> if (all || source in frame.viewState.player.rowPins) row(source) else null
++            is Target.Line -> passage(source.file, source).takeIf { all || source in frame.viewState.linePins - changed }
++            is LogRowTarget -> if (all || source in frame.viewState.player.rowPins - changed) row(source) else null
+             else -> null
+         }
+ 
+@@ -93,7 +98,8 @@ internal class KeptThings(
+         }?.let { Timelines.Told(it.text, it.from) }
+ 
+     /** With the words and the minute it had when he kept it: whoever changes a message later speaks a second time. */
+-    private fun message(pin: PlayerPin): Kept? = (frame.kept(pin) as? Item.Bubble)?.let { message(pin.thread, it) }
++    private fun message(pin: PlayerPin): Kept? =
++        (frame.kept(pin) as? Item.Bubble)?.takeUnless { frame.changed(pin) }?.let { message(pin.thread, it) }
+ 
+     private fun message(
+         thread: ThreadId,
 diff --git a/engine/src/main/kotlin/studio/engine/session/CodeReader.kt b/engine/src/main/kotlin/studio/engine/session/CodeReader.kt
 index 967714085..0d158a66a 100644
 --- a/engine/src/main/kotlin/studio/engine/session/CodeReader.kt
@@ -89,7 +774,7 @@ index 967714085..0d158a66a 100644
      }
  }
 diff --git a/engine/src/main/kotlin/studio/engine/session/History.kt b/engine/src/main/kotlin/studio/engine/session/History.kt
-index 32a19da18..eaf93d4cd 100644
+index 32a19da18..3c3225466 100644
 --- a/engine/src/main/kotlin/studio/engine/session/History.kt
 +++ b/engine/src/main/kotlin/studio/engine/session/History.kt
 @@ -19,9 +19,11 @@ import studio.engine.query.signedPage
@@ -104,7 +789,43 @@ index 32a19da18..eaf93d4cd 100644
  import studio.engine.vm.yields
  import studio.engine.world.EpisodeKey
  import studio.engine.world.EpisodeResult
-@@ -294,7 +296,11 @@ internal fun EpisodeResult.tells(
+@@ -219,7 +221,8 @@ internal class History(
+         val installed = load(key)
+         val corrected = edition.isNotEmpty() && installed?.header?.structureHash != edition
+         val played = if (corrected) earlier(key, edition)?.takeIf { it.isEpisode(key) } else null
+-        val transcript = played?.let { replay(it, key, season) } ?: installed?.let { replay(it, key, season) }
++        val transcript =
++            played?.let { replay(it, key, season) } ?: installed?.let { replay(it, key, season, asPlayed = !corrected) }
+         // The title counts the lines of the installed script. An evening of another edition is asked about them there.
+         val places = if (played == null) transcript?.end else installed?.let { replay(it, key, season) }?.end
+         return (transcript ?: EMPTY).copy(date = (played ?: installed)?.header?.date, places = places)
+@@ -229,6 +232,7 @@ internal class History(
+         pack: EpisodePack,
+         key: EpisodeKey,
+         season: SeasonState,
++        asPlayed: Boolean = true,
+     ): Transcript? {
+         val story = StoryRows.Builder()
+         val world = season.replay(title, pack, key, story) ?: return null
+@@ -239,7 +243,7 @@ internal class History(
+         val rows = story.build()
+         // Papers are written here, where the pack still has its operations, pins and notes.
+         val papers = RevealedWorld(world, world.seq, pack, rows).papers(title)
+-        val end = RevealedWorld(world, world.seq, pack.finished(), rows)
++        val end = RevealedWorld(world, world.seq, pack.finished(), rows, asPlayed)
+         return Transcript(end, pages, pack.pinSources(), chapter = Chapter(title, end, pack), papers = papers)
+     }
+ 
+@@ -276,7 +280,7 @@ internal fun SeasonState.replay(
+     val result = results[key.episode.dec()]
+     val start = World.start(title, pack, carryFor(key.episode), result.replay.seed)
+     if (start.episode != key) return null
+-    val world = ReplayCodes(title, pack, result).journalOrNull()?.let { Replayer.history(pack, start, it, story) }
++    val world = ReplayCodes(title, pack, result).journalOrNull()?.let { Replayer.history(pack, start, it, story, inTime = true) }
+     return world?.takeIf { it.result?.tells(result, pack) == true }
+ }
+ 
+@@ -294,7 +298,11 @@ internal fun EpisodeResult.tells(
      return answers() == old.answers() && flags.containsAll(old.flags.filter { it in known })
  }
  
@@ -168,20 +889,468 @@ index c290248f1..a55d9bf58 100644
      private const val WHOLE = 0
      private const val PART = 1
      private const val EARLIER = 2
+diff --git a/engine/src/main/kotlin/studio/engine/session/KeptWords.kt b/engine/src/main/kotlin/studio/engine/session/KeptWords.kt
+new file mode 100644
+index 000000000..ad030f2de
+--- /dev/null
++++ b/engine/src/main/kotlin/studio/engine/session/KeptWords.kt
+@@ -0,0 +1,204 @@
++package studio.engine.session
++
++import kotlinx.collections.immutable.toPersistentList
++import kotlinx.collections.immutable.toPersistentMap
++import studio.engine.query.filePage
++import studio.engine.save.SaveFile
++import studio.engine.social.FIRST_LIVE
++import studio.engine.vm.Input
++import studio.engine.vm.Journal
++import studio.engine.vm.evidenceId
++import studio.engine.vm.messageRow
++import studio.engine.vm.playerEvidence
++import studio.engine.vm.rowIn
++import studio.engine.vm.searchableText
++import studio.engine.world.Item
++import studio.engine.world.PlayerPin
++import studio.engine.world.World
++import studio.kernel.PinId
++import studio.kernel.ThreadId
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.LogRowTarget
++import studio.script.model.ir.Target
++import studio.script.model.ir.withParts
++import studio.script.model.pack.TitlePack
++import kotlin.math.abs
++
++// A line of a paper, a row of a register and a message from before the story are known by their number, and an update may
++// put one more in front of them. So a code of the words lies beside the number of each that he keeps. Where the two disagree
++// the words are right. Where the words are gone the number stands, and whoever shows it says that the line was changed.
++
++/** Lines and rows count up from one, messages from before the story down from minus one. Every other thing has a name of its own. */
++private val Target.numbered: String?
++    get() =
++        when (this) {
++            is Target.Line -> name(file.value, number)
++            is LogRowTarget -> name(file.value, number)
++            is Target.Message -> row?.takeIf { it < FIRST_LIVE }?.let { name(thread.value, it) }
++            else -> null
++        }
++
++private fun name(
++    source: String,
++    number: Int,
++) = "$source:$number"
++
++/** [thing] with the [words] that he reads there now, or without any once he lets it go. */
++internal fun ViewState.Player.worded(
++    thing: Target,
++    words: String?,
++): ViewState.Player {
++    val name = thing.numbered ?: return this
++    if (words == null) return copy(words = this.words.removing(name))
++    // Without room he keeps it by its number alone.
++    if (name !in this.words && this.words.size >= MAX_ENTRIES) return this
++    return copy(words = this.words.putting(name, words.code))
++}
++
++/** Whether something other than what he kept stands under the number of [thing]. Null is no line at all. */
++internal fun ViewState.Player.changed(
++    thing: Target,
++    words: String?,
++): Boolean = this.words[thing.numbered]?.let { it != words?.code } == true
++
++/** The same of the old message that he holds with [pin]. */
++internal fun SessionState.changed(pin: PlayerPin): Boolean {
++    val message = Target.Message(pin.thread, "", pin.seq)
++    if (message.numbered !in viewState.player.words) return false
++    return viewState.player.changed(message, view.raw.lines(pin.thread.value).find { it.first == pin.seq }?.second)
++}
++
++/** An old message that he lets go keeps its code, because the journal still names its row. */
++internal fun ViewState.keeping(
++    input: Input,
++    world: World,
++): ViewState {
++    if (input !is Input.SavePin || input.episode != null) return this
++    val words = world.lines(input.thread.value).find { it.first == input.seq }?.second ?: return this
++    return copy(player = player.worded(Target.Message(input.thread, "", input.seq), words))
++}
++
++/** The same save in the numbers that [title] and [pack] have now. Of two places with the same words it is the nearer one. */
++internal fun SaveFile.following(
++    title: TitlePack,
++    pack: EpisodePack,
++    start: World,
++): SaveFile {
++    val player = view.player
++    val sources = mutableMapOf<Pair<String, Boolean>, List<Pair<Int, String>>>()
++    val now = mutableMapOf<String, Int>()
++    for ((name, code) in player.words) {
++        val source = name.substringBeforeLast(':')
++        val number = name.substringAfterLast(':').toIntOrNull() ?: continue
++        val old = number < FIRST_LIVE
++        val words = sources.getOrPut(source to old) { if (old) start.lines(source) else pack.lines(title, source) }
++        val same = words.filter { it.second.code == code }.map { it.first }
++        // One line more in front is what an update brings most, so of two that are as near it is the one further on.
++        same.minWithOrNull(compareBy({ abs(it - number) }, { -abs(it) }))?.let { now[name] = it }
++    }
++    if (now.all { (name, number) -> name.endsWith(":$number") }) return this
++    val found = now.entries.associate { (name, number) -> name(name.substringBeforeLast(':'), number) to player.words.getValue(name) }
++    // A line of his that is found takes its place, also from one that is gone.
++    val lost = found.keys.filterTo(mutableSetOf()) { it in player.words && it !in now }
++    return copy(
++        current = current?.run { copy(journal = journal.following(now, lost)) },
++        view = view.copy(player = player.following(now, lost).copy(words = (player.words.filterKeys { it !in now } + found).toPersistentMap())),
++    )
++}
++
++private fun World.lines(thread: String): List<Pair<Int, String>> =
++    threads.entries
++        .find { it.key.value == thread }
++        ?.value
++        ?.items
++        .orEmpty()
++        .takeWhile { it.seq < FIRST_LIVE }
++        .mapNotNull { row -> (row as? Item.Bubble)?.let { it.seq to it.searchableText() } }
++
++private fun EpisodePack.lines(
++    title: TitlePack,
++    file: String,
++): List<Pair<Int, String>> {
++    val paper = title.files?.files?.find { it.id.value == file } ?: return emptyList()
++    return filePage(paper).passages.mapIndexed { index, (_, words) -> index.inc() to words }
++}
++
++private fun ViewState.Player.following(
++    now: Map<String, Int>,
++    lost: Set<String>,
++) = copy(
++    linePins = linePins.map { it.copy(number = now[it.numbered] ?: it.number) }.distinct().toPersistentList(),
++    rowPins = rowPins.map { it.copy(number = now[it.numbered] ?: it.number) }.distinct().toPersistentList(),
++    laid = laid.map { it.following(now) }.toPersistentList(),
++    names =
++        names
++            .filterKeys { playerEvidence(it)?.row !in lost }
++            .mapKeys { (pin) -> PinId(pin).following(now).value }
++            .toPersistentMap(),
++)
++
++/** Two rows of his may lie in one now. The journal takes it up once, and gives it back when he has let go of both. */
++private fun Journal.following(
++    now: Map<String, Int>,
++    lost: Set<String>,
++): Journal {
++    val held = mutableMapOf<PlayerPin, Int>()
++    val kept =
++        inputs.filterNot { it.bookmark?.row in lost }.map { it.following(now) }.filter { input ->
++            val pin = input.bookmark ?: return@filter true
++            val before = held[pin] ?: INITIAL
++            val after = if (input is Input.SavePin) before.inc() else before.dec()
++            held[pin] = after
++            minOf(before, after) == INITIAL
++        }
++    return Journal(kept.toPersistentList())
++}
++
++/** What he keeps or lets go with this input, when it is a row of today. */
++private val Input.bookmark: PlayerPin?
++    get() =
++        when {
++            this is Input.SavePin && episode == null -> PlayerPin(thread, seq, INITIAL, part)
++            this is Input.DropPin && episode == null -> PlayerPin(thread, seq, INITIAL, part)
++            else -> null
++        }
++
++private val PlayerPin.row: String? get() = Target.Message(thread, "", seq).numbered
++
++private fun Input.following(now: Map<String, Int>): Input =
++    when (this) {
++        is Input.SavePin -> {
++            if (episode != null) return this
++            copy(seq = now.row(thread, seq), part = part?.following(now), evidence = evidence?.following(now))
++        }
++
++        is Input.DropPin -> {
++            if (episode == null) copy(seq = now.row(thread, seq), part = part?.following(now)) else this
++        }
++
++        is Input.Present -> copy(pin = pin.following(now))
++        is Input.Submit -> copy(target = target.following(now))
++        else -> this
++    }
++
++private fun PinId.following(now: Map<String, Int>): PinId =
++    playerEvidence(value)?.following(now)?.evidenceId ?: this
++
++private fun PlayerPin.following(now: Map<String, Int>): PlayerPin =
++    copy(seq = now.row(thread, seq), part = part?.following(now))
++
++private fun Map<String, Int>.row(
++    thread: ThreadId,
++    seq: Int,
++): Int = this[Target.Message(thread, "", seq).numbered] ?: seq
++
++private fun Target.following(now: Map<String, Int>): Target {
++    messageRow()?.let { (thread, seq) -> return rowIn(thread, now.row(thread, seq)) }
++    val number = now[numbered]
++    return when {
++        number == null -> withParts { it.following(now) } ?: this
++        this is Target.Line -> copy(number = number)
++        this is LogRowTarget -> copy(number = number)
++        else -> (this as? Target.Message)?.copy(row = number) ?: this
++    }
++}
 diff --git a/engine/src/main/kotlin/studio/engine/session/ReplayCodes.kt b/engine/src/main/kotlin/studio/engine/session/ReplayCodes.kt
-index e80bffda1..1903c61d5 100644
+index e80bffda1..bbea548f2 100644
 --- a/engine/src/main/kotlin/studio/engine/session/ReplayCodes.kt
 +++ b/engine/src/main/kotlin/studio/engine/session/ReplayCodes.kt
-@@ -213,6 +213,7 @@ internal class ReplayCodes(
+@@ -41,7 +41,7 @@ internal class ReplayCodes(
+         val resolve = inputs.any { it is Input.Act || it is Input.Submit }
+         var before = if (resolve) Vm.run(pack, World.start(title, pack, episode.carry, episode.seed)).world else null
+         for (input in inputs) {
+-            val step = before?.let { checkNotNull(Vm.applyRecorded(pack, it, input).getOrNull()) }
++            val step = before?.let { checkNotNull(Vm.applyRecorded(pack, it, input, inTime = true).getOrNull()) }
+             when (input) {
+                 is Input.Act, is Input.Submit -> compact.selection(checkNotNull(before), checkNotNull(step))
+                 else -> compact.write(input)
+@@ -213,6 +213,8 @@ internal class ReplayCodes(
          const val SIGNED = -22
          const val SHOWN = -23
          const val CHOSEN = -24
 +        const val KEPT_AS = -25
++        // The next free one is -26. No number is ever used twice.
  
          // Only among the papers of a case.
          const val FILE = -1
+diff --git a/engine/src/main/kotlin/studio/engine/session/Restore.kt b/engine/src/main/kotlin/studio/engine/session/Restore.kt
+index 4cfd5d339..de4b6d576 100644
+--- a/engine/src/main/kotlin/studio/engine/session/Restore.kt
++++ b/engine/src/main/kotlin/studio/engine/session/Restore.kt
+@@ -70,8 +70,8 @@ internal fun rebuild(
+     val start = World.start(title, pack, carry, origin)
+     val boot =
+         when {
+-            current != null -> restoreCurrent(title, pack, file, start)
+-            done != null -> file.finished(title, pack, start, origin)
++            current != null -> restoreCurrent(title, pack, file.following(title, pack, start), start)
++            done != null -> file.following(title, pack, start).finished(title, pack, start, origin)
+             else -> Restored(pack, file, carry, origin, Vm.run(pack, start), null)
+         }
+     return boot.checked()
+diff --git a/engine/src/main/kotlin/studio/engine/session/SessionActor.kt b/engine/src/main/kotlin/studio/engine/session/SessionActor.kt
+index a2c3fe664..e8fae295c 100644
+--- a/engine/src/main/kotlin/studio/engine/session/SessionActor.kt
++++ b/engine/src/main/kotlin/studio/engine/session/SessionActor.kt
+@@ -221,7 +221,7 @@ internal class SessionActor(
+         val input = kept(asked) ?: return
+         val before = world
+         val step = output.accepted(Vm.applyNow(episode, before, input), input, loop) ?: return
+-        update(tried(input))
++        update(tried(input).keeping(input, step.world))
+         for (index in indexes) index.append(step)
+         journal = journal.append(input, before, step)
+         world = step.world
+diff --git a/engine/src/main/kotlin/studio/engine/session/TitleSession.kt b/engine/src/main/kotlin/studio/engine/session/TitleSession.kt
+index 503cd4e5b..6683b1135 100644
+--- a/engine/src/main/kotlin/studio/engine/session/TitleSession.kt
++++ b/engine/src/main/kotlin/studio/engine/session/TitleSession.kt
+@@ -18,7 +18,6 @@ import studio.engine.director.TimePolicy
+ import studio.engine.files.RevealedFiles
+ import studio.engine.files.documentBookmarks
+ import studio.engine.files.editLine
+-import studio.engine.files.editRow
+ import studio.engine.files.editRows
+ import studio.engine.files.filesAt
+ import studio.engine.paper.WrittenPaper
+@@ -38,8 +37,10 @@ import studio.engine.world.Carry
+ import studio.engine.world.Item
+ import studio.engine.world.World
+ import studio.kernel.ContactId
++import studio.kernel.Lexicon
+ import studio.kernel.ThreadId
+ import studio.kernel.WallClock
++import studio.script.model.Words
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.FileDirectory
+ import studio.script.model.ir.InfoTarget
+@@ -47,6 +48,7 @@ import studio.script.model.ir.LogRowTarget
+ import studio.script.model.ir.Target
+ import studio.script.model.ir.VisibleInfo
+ import studio.script.model.pack.TitlePack
++import studio.script.model.words.P52Words
+ import java.util.concurrent.atomic.AtomicReference
+ import kotlin.coroutines.EmptyCoroutineContext
+ 
+@@ -113,6 +115,12 @@ public class TitleSession(
+     /** The language tag in which this title is read. */
+     @get:JvmSynthetic internal val language: String get() = title.manifest.locale
+ 
++    /** What stands where he kept a line whose words an update took away. */
++    @get:JvmSynthetic
++    internal val changedLine: String by lazy {
++        Lexicon.layered(Words.of(language), Lexicon(title.lexicon)).text(P52Words.KEPT_CHANGED)
++    }
++
+     /** What lies on the phone in his hand. */
+     @JvmSynthetic
+     internal fun contents(frame: SessionState) = PhoneContents(title, frame, frame.phone, revealedFiles(frame))
+@@ -137,7 +145,7 @@ public class TitleSession(
+     /** Resolve saved addresses through the live directory. The save itself never contains document text. */
+     public fun savedLines(frame: SessionState): PersistentList<SavedLine> {
+         val files = revealedFiles(frame) ?: return persistentListOf()
+-        val lines = frame.documentBookmarks(files)
++        val lines = frame.documentBookmarks(files, ::changedLine)
+         return if (state.value === frame) lines else persistentListOf()
+     }
+ 
+@@ -151,7 +159,7 @@ public class TitleSession(
+         frame: SessionState,
+         row: LogRowTarget,
+         saved: Boolean,
+-    ): Boolean = setFilePin(frame, saved) { frame.editRow(it, row, saved) }
++    ): Boolean = setFilePin(frame, saved) { frame.editRows(it, listOf(row), saved) }
+ 
+     /** Several rows in one act and one frame: all of them, or none when one is refused or the places do not suffice. */
+     public suspend fun setRowPins(
+diff --git a/engine/src/main/kotlin/studio/engine/session/UpdatePolicy.kt b/engine/src/main/kotlin/studio/engine/session/UpdatePolicy.kt
+index 0108bff74..f5959e3e2 100644
+--- a/engine/src/main/kotlin/studio/engine/session/UpdatePolicy.kt
++++ b/engine/src/main/kotlin/studio/engine/session/UpdatePolicy.kt
+@@ -80,11 +80,11 @@ private fun CurrentEpisode.replay(
+     record: (Step) -> Unit,
+ ): ReplayResult {
+     val source = journal.inputs.indexOfLast { it.bookmarkSeq == null }.inc()
+-    if (source == journal.inputs.size) return Replayer.replay(pack, start, journal, record)
++    if (source == journal.inputs.size) return Replayer.replay(pack, start, journal, inTime = true, record)
+     var index = INITIAL
+     var queue: Step? = null
+     val replay =
+-        Replayer.replay(pack, start, journal) { step ->
++        Replayer.replay(pack, start, journal, inTime = true) { step ->
+             record(step)
+             if (index == source) queue = step
+             index++
+diff --git a/engine/src/main/kotlin/studio/engine/session/ViewState.kt b/engine/src/main/kotlin/studio/engine/session/ViewState.kt
+index c6f7434fd..b6dbb8f21 100644
+--- a/engine/src/main/kotlin/studio/engine/session/ViewState.kt
++++ b/engine/src/main/kotlin/studio/engine/session/ViewState.kt
+@@ -171,6 +171,11 @@ public class ViewState(
+         @EncodeDefault(EncodeDefault.Mode.NEVER)
+         @Serializable(with = SavedMap::class)
+         val names: PersistentMap<String, String> = persistentMapOf(),
++        /** A code of the words of what he keeps by a number, by its place: a line, a row, a message from before the story. */
++        @IntroducedAt("1.4")
++        @EncodeDefault(EncodeDefault.Mode.NEVER)
++        @Serializable(with = SavedMap::class)
++        internal val words: PersistentMap<String, Int> = persistentMapOf(),
+     ) {
+         // The codec reads any exception here as a damaged file, so the backup can take over.
+         init {
+@@ -178,7 +183,7 @@ public class ViewState(
+             require(maxOf(looks.size, laid.size, kept.size) <= MAX_ENTRIES && kept.none { it.hasText() })
+             require(rowPins.all { it.number > START } && watched.all { it.isName() })
+             require((reelAt ?: START) >= START && (callsThrough ?: START) >= START)
+-            require(names.size <= MAX_ENTRIES && names.all { (pin, name) -> pin.isName() && pinName(name) == name })
++            require(maxOf(names.size, words.size) <= MAX_ENTRIES && names.all { (pin, name) -> pin.isName() && pinName(name) == name })
+         }
+     }
+ 
+diff --git a/engine/src/main/kotlin/studio/engine/social/FeedLines.kt b/engine/src/main/kotlin/studio/engine/social/FeedLines.kt
+index a92fa6fa4..fb0328f58 100644
+--- a/engine/src/main/kotlin/studio/engine/social/FeedLines.kt
++++ b/engine/src/main/kotlin/studio/engine/social/FeedLines.kt
+@@ -84,7 +84,7 @@ private fun RevealedWorld.lines(
+         .flatMap { page ->
+             items(OpContext.InThread(page.id)).filter { it.seq >= from }.map { item ->
+                 val op = pcOf(item.seq)?.let { StoryLine(key.season, key.episode, it) }
+-                FeedLine(PlayerPin(page.id, item.seq, key.episode), op, item)
++                FeedLine(PlayerPin(page.id, item.seq, key.episode), op, item, asPlayed = asPlayed)
+             }
+         }.sortedBy { it.place.seq }
+ }
+diff --git a/engine/src/main/kotlin/studio/engine/social/Social.kt b/engine/src/main/kotlin/studio/engine/social/Social.kt
+index ffe43b372..6a0ca12e2 100644
+--- a/engine/src/main/kotlin/studio/engine/social/Social.kt
++++ b/engine/src/main/kotlin/studio/engine/social/Social.kt
+@@ -86,14 +86,17 @@ public object Social {
+     public fun keep(
+         frame: SessionState,
+         line: Line,
+-    ): Input? = frame.touchKeep(line.keep).takeIf { line.body != null || it is Input.DropPin }
++    ): Input? = frame.touchKeep(line.keep).takeIf { line.asPlayed && (line.body != null || it is Input.DropPin) }
+ 
+     /** The same touch for one [picture] of the clip of [post]. The clip is that of the post, whoever asks. */
+     public fun keep(
+         frame: SessionState,
+         post: PostView,
+         picture: Int,
+-    ): Input? = post.reel?.let { frame.touchKeep(post.line.place.copy(part = Moment(it.clip, picture))) }
++    ): Input? =
++        post.reel
++            ?.takeIf { post.line.asPlayed }
++            ?.let { frame.touchKeep(post.line.place.copy(part = Moment(it.clip, picture))) }
+ 
+     /** The pictures the player kept out of the clip of [line], by the number of their frame. */
+     public fun frames(
+@@ -101,7 +104,7 @@ public object Social {
+         line: Line,
+     ): PersistentSet<Int> =
+         frame.view.raw.inventory.playerPins
+-            .filter { it.copy(part = null) == line.place }
++            .filter { line.asPlayed && it.copy(part = null) == line.place }
+             .mapNotNullTo(sortedSetOf()) { (it.part as? Moment)?.frame }
+             .toPersistentSet()
+ 
+@@ -149,6 +152,7 @@ public object Social {
+     /**
+      * One line somebody put up, as it stands now: [body] is null once it ended or was taken down. To keep it is to save [keep], which
+      * holds the words of now. [kept] says that the player has it in some wording; what it said then stands in [Feed.kept].
++     * Without [asPlayed] his edition of that evening is gone, and nobody knows whether this is the line that he kept.
+      */
+     @Suppress("LongParameterList")
+     public data class Line(
+@@ -159,6 +163,7 @@ public object Social {
+         val kept: Boolean = false,
+         val change: Change? = null,
+         val keep: PlayerPin = place,
++        val asPlayed: Boolean = true,
+     )
+ 
+     /** New words at this minute, or taken down when [gone]. */
+diff --git a/engine/src/main/kotlin/studio/engine/social/SocialFold.kt b/engine/src/main/kotlin/studio/engine/social/SocialFold.kt
+index 7947127c1..1142e0c68 100644
+--- a/engine/src/main/kotlin/studio/engine/social/SocialFold.kt
++++ b/engine/src/main/kotlin/studio/engine/social/SocialFold.kt
+@@ -34,6 +34,7 @@ internal data class FeedLine(
+     val op: StoryLine?,
+     val item: Item,
+     val words: LineWords? = null,
++    val asPlayed: Boolean = true,
+ )
+ 
+ /** What the line with [number] among all [lines] of the season says, by whatever line and episode it was changed. */
+@@ -142,9 +143,10 @@ internal fun FeedSource.shown(
+         from = bubble.from,
+         at = bubble.at,
+         body = bubble.body.saying(now),
+-        kept = sources.any { it in kept },
++        kept = line.asPlayed && sources.any { it in kept },
+         change = now?.takeIf { it.before.isNotEmpty() }?.let { Change(it.changedAt, it.text == null) },
+         keep = sources.last(),
++        asPlayed = line.asPlayed,
+     )
+ }
+ 
+@@ -154,7 +156,7 @@ private fun FeedSource.held(
+     bubble: Item.Bubble,
+     shown: Line,
+ ): List<Line> =
+-    line.wordings().filter { (at) -> at in kept }.map { (at, words) ->
++    line.wordings().filter { (at) -> line.asPlayed && at in kept }.map { (at, words) ->
+         shown.copy(body = bubble.body.saying(words), keep = at)
+     }
+ 
 diff --git a/engine/src/main/kotlin/studio/engine/vm/Apply.kt b/engine/src/main/kotlin/studio/engine/vm/Apply.kt
-index aef9e3eeb..6d1ee0728 100644
+index aef9e3eeb..7807b280e 100644
 --- a/engine/src/main/kotlin/studio/engine/vm/Apply.kt
 +++ b/engine/src/main/kotlin/studio/engine/vm/Apply.kt
 @@ -2,6 +2,7 @@ package studio.engine.vm
@@ -201,18 +1370,28 @@ index aef9e3eeb..6d1ee0728 100644
              is Input.Hint -> return hint(input)
              is Input.Dismiss -> dismiss(input.interaction)
              is Input.Timeout -> return timeout(input)
-@@ -32,9 +33,11 @@ internal fun Execution.accept(input: Input): String? {
-     return issue
- }
+@@ -34,7 +35,8 @@ internal fun Execution.accept(input: Input): String? {
  
-+/** What he did in time counts, also when an update has closed the question earlier since. No live input comes this far. */
  internal fun Execution.open(index: Int): InteractionDef? {
      val pending = world.pending
 -    if (index != pending.interaction && index !in pending.optional) return null
-+    val closed = pending.attempts[index]?.state == AttemptState.EXPIRED
++    val closed = inTime && pending.attempts[index]?.state == AttemptState.EXPIRED
 +    if (index != pending.interaction && index !in pending.optional && !closed) return null
      return pack.interactions.getOrNull(index)
  }
+ 
+diff --git a/engine/src/main/kotlin/studio/engine/vm/Execution.kt b/engine/src/main/kotlin/studio/engine/vm/Execution.kt
+index b454be20b..a691c527d 100644
+--- a/engine/src/main/kotlin/studio/engine/vm/Execution.kt
++++ b/engine/src/main/kotlin/studio/engine/vm/Execution.kt
+@@ -21,6 +21,8 @@ internal class Execution(
+     mode: Mode = Mode.LIVE,
+     /** Only a finished episode writes here directly. Live rows are folded from the emits of accepted steps. */
+     val story: StoryRows.Builder? = null,
++    /** For a save, where an update may have closed a question earlier since. What he did in time counts. */
++    val inTime: Boolean = false,
+ ) {
+     enum class Mode { LIVE, REPLAY_PREFIX, HISTORY }
  
 diff --git a/engine/src/main/kotlin/studio/engine/vm/Input.kt b/engine/src/main/kotlin/studio/engine/vm/Input.kt
 index 377564aa6..721c96442 100644
@@ -256,7 +1435,7 @@ index 24738fae4..4eb6d7d16 100644
  
  /** A page that the script could not take has no result. */
 diff --git a/engine/src/main/kotlin/studio/engine/vm/PlayerPins.kt b/engine/src/main/kotlin/studio/engine/vm/PlayerPins.kt
-index b1f175bb8..7a5d74373 100644
+index b1f175bb8..046e2d9eb 100644
 --- a/engine/src/main/kotlin/studio/engine/vm/PlayerPins.kt
 +++ b/engine/src/main/kotlin/studio/engine/vm/PlayerPins.kt
 @@ -58,37 +58,63 @@ internal fun addressed(raw: String): Target? =
@@ -278,7 +1457,7 @@ index b1f175bb8..7a5d74373 100644
 -    world = world.copy(inventory = if (known == null) saved else saved.grant(known, world.seq))
 +    val pin = world.standing(input.thread, input.seq, input.episode, input.part) ?: return null
 +    val saved = world.inventory.save(pin)
-+    if (saved === world.inventory) return null
++    if (saved === world.inventory) return "Item is already saved".takeIf { pin in saved.playerPins }
 +    val was = input.evidence?.let(::standing)
 +    world =
 +        if (input.episode == null) {
@@ -464,6 +1643,69 @@ index 2d888c2bf..a543ffa66 100644
          is Input.PinIt -> "The pin offer is gone".takeIf { !offers(input) }
          is Input.Submit -> "Target index is out of range".takeIf { namesUnknown(input) }
          is Input.Dismiss -> "An answer is required".takeIf { open(input.interaction)?.dismissible == false }
+diff --git a/engine/src/main/kotlin/studio/engine/vm/Replayer.kt b/engine/src/main/kotlin/studio/engine/vm/Replayer.kt
+index da1a5eda4..7b7356c09 100644
+--- a/engine/src/main/kotlin/studio/engine/vm/Replayer.kt
++++ b/engine/src/main/kotlin/studio/engine/vm/Replayer.kt
+@@ -27,23 +27,25 @@ public object Replayer {
+         pack: EpisodePack,
+         start: World,
+         journal: Journal,
+-    ): ReplayResult = replay(pack, start, journal, null)
++    ): ReplayResult = replay(pack, start, journal, accepted = null)
+ 
++    /** A save is played [inTime]: its journal may be older than [pack]. */
+     internal fun replay(
+         pack: EpisodePack,
+         start: World,
+         journal: Journal,
++        inTime: Boolean = false,
+         accepted: ((Step) -> Unit)?,
+     ): ReplayResult {
+         if (accepted == null) {
+-            replayLast(pack, start, journal)?.let { return ReplayResult.Finished(it) }
++            replayLast(pack, start, journal, inTime)?.let { return ReplayResult.Finished(it) }
+         }
+         // Observers, rejections and closing bookmarks need the original sequence of accepted steps.
+-        var current = Execution(pack, start)
++        var current = Execution(pack, start, inTime = inTime)
+         current.runRecorded()
+         var published = accepted?.let { current.snapshot().also(it) }
+         for ((index, input) in journal.inputs.withIndex()) {
+-            val next = Execution(pack, current.world)
++            val next = Execution(pack, current.world, inTime = inTime)
+             val error = next.runRecorded(input)
+             if (error != null) {
+                 return ReplayResult.Rejected(index, published ?: current.snapshot(), error.problems.toPersistentList())
+@@ -66,14 +68,15 @@ public object Replayer {
+         pack: EpisodePack,
+         start: World,
+         journal: Journal,
++        inTime: Boolean,
+     ): Step? {
+         if (journal.inputs.isEmpty()) return null
+-        val run = Execution(pack, start, Execution.Mode.REPLAY_PREFIX)
++        val run = Execution(pack, start, Execution.Mode.REPLAY_PREFIX, inTime = inTime)
+         run.runRecorded()
+         val inputs = journal.inputs.iterator()
+         while (run.world.status == Status.RUNNING && inputs.hasNext()) {
+             val input = inputs.next()
+-            if (!inputs.hasNext()) return Vm.applyRecorded(pack, run.world, input).getOrNull()
++            if (!inputs.hasNext()) return Vm.applyRecorded(pack, run.world, input, inTime).getOrNull()
+             run.resetBoundary()
+             if (run.runRecorded(input) != null) return null
+         }
+@@ -94,8 +97,9 @@ internal fun Replayer.history(
+     start: World,
+     journal: Journal,
+     story: StoryRows.Builder? = null,
++    inTime: Boolean = false,
+ ): World? {
+-    val run = Execution(pack, start, Execution.Mode.HISTORY, story)
++    val run = Execution(pack, start, Execution.Mode.HISTORY, story, inTime)
+     return try {
+         run.drive()
+         for (input in journal.inputs) {
 diff --git a/engine/src/main/kotlin/studio/engine/vm/ResolvePage.kt b/engine/src/main/kotlin/studio/engine/vm/ResolvePage.kt
 index 144e014b9..2d87b816c 100644
 --- a/engine/src/main/kotlin/studio/engine/vm/ResolvePage.kt
@@ -501,6 +1743,21 @@ index 88c92a53a..2c5205426 100644
  
  private fun InteractionDef.fitting(
      input: Input.Present,
+diff --git a/engine/src/main/kotlin/studio/engine/vm/Vm.kt b/engine/src/main/kotlin/studio/engine/vm/Vm.kt
+index b6336b519..1be9c8fe1 100644
+--- a/engine/src/main/kotlin/studio/engine/vm/Vm.kt
++++ b/engine/src/main/kotlin/studio/engine/vm/Vm.kt
+@@ -105,8 +105,9 @@ public object Vm {
+         pack: EpisodePack,
+         world: World,
+         input: Input,
++        inTime: Boolean = false,
+     ): Outcome<Step> {
+-        val execution = Execution(pack, world)
++        val execution = Execution(pack, world, inTime = inTime)
+         return execution.runRecorded(input) ?: Outcome.Ok(execution.snapshot())
+     }
+ }
 diff --git a/engine/src/main/kotlin/studio/engine/world/World.kt b/engine/src/main/kotlin/studio/engine/world/World.kt
 index 5b0103631..6d44362dd 100644
 --- a/engine/src/main/kotlin/studio/engine/world/World.kt
@@ -525,11 +1782,35 @@ index 5b0103631..6d44362dd 100644
      val seq: Int = 0,
      val pending: Pending = Pending(),
      internal val pages: PersistentMap<Int, PageResult> = persistentMapOf(),
+diff --git a/engine/src/test/kotlin/studio/engine/EndingBookmarkTest.kt b/engine/src/test/kotlin/studio/engine/EndingBookmarkTest.kt
+index 87a4d7377..6e86404aa 100644
+--- a/engine/src/test/kotlin/studio/engine/EndingBookmarkTest.kt
++++ b/engine/src/test/kotlin/studio/engine/EndingBookmarkTest.kt
+@@ -82,7 +82,7 @@ internal class EndingBookmarkTest {
+         rig.time.advanceUntilIdle()
+         assertTrue(requested)
+         val journal = session.journal
+-        assertEquals(listOf(Input.Send, save), journal.inputs.toList())
++        assertEquals(listOf(Input.Send, save.written), journal.inputs.toList())
+         assertEquals(SessionStatus.CLOSED, session.state.value.status)
+     }
+ 
 diff --git a/engine/src/test/kotlin/studio/engine/FileBookmarksTest.kt b/engine/src/test/kotlin/studio/engine/FileBookmarksTest.kt
-index 0cadab4d0..16aa66512 100644
+index 0cadab4d0..6b4396dd7 100644
 --- a/engine/src/test/kotlin/studio/engine/FileBookmarksTest.kt
 +++ b/engine/src/test/kotlin/studio/engine/FileBookmarksTest.kt
-@@ -282,7 +282,7 @@ internal class FileBookmarksTest {
+@@ -213,7 +213,9 @@ internal class FileBookmarksTest {
+                     assertTrue(before === session.state.value)
+                     assertTrue(session.setRowPins(before, both, true))
+                     val now = session.state.value
+-                    assertEquals(before.viewState.copy(player = ViewState.Player(rowPins = both)), now.viewState)
++                    val words = now.viewState.player.words
++                    assertEquals(before.viewState.copy(player = ViewState.Player(rowPins = both, words = words)), now.viewState)
++                    assertEquals(both.map { "${it.file.value}:${it.number}" }.toSet(), words.keys.toSet())
+                     assertFalse(session.setRowPins(before, both, false))
+                     assertTrue(session.setRowPins(now, both, false))
+                 }
+@@ -282,7 +284,7 @@ internal class FileBookmarksTest {
              run.advanceUntilIdle()
              owner.playFrom(owner.state.value, save) { ok, _ -> assertTrue(ok) }
              run.advanceUntilIdle()
@@ -898,19 +2179,45 @@ index 000000000..2d45354ab
 +        return pack(lines.toList(), listOf(Op.Ask(0), mine), listOf(question))
 +    }
 +}
+diff --git a/engine/src/test/kotlin/studio/engine/HistoricalSaveTest.kt b/engine/src/test/kotlin/studio/engine/HistoricalSaveTest.kt
+index 7d68cc121..3a339738e 100644
+--- a/engine/src/test/kotlin/studio/engine/HistoricalSaveTest.kt
++++ b/engine/src/test/kotlin/studio/engine/HistoricalSaveTest.kt
+@@ -78,6 +78,17 @@ internal class HistoricalSaveTest {
+         }
+     }
+ 
++    /** These three were written before round fourteen, one of them with a row that he kept. Not a byte of them changes. */
++    @Test
++    fun aSaveOfThisFormatIsWrittenAsItWasRead() {
++        for (name in listOf("v3-e4", "v3-e6", "v3-parts")) {
++            val bytes = assertNotNull(javaClass.getResourceAsStream("/saves/$name.sav"), name).use { it.readBytes() }
++            val file = assertNotNull(SaveCodec.decode(bytes).getOrNull(), name)
++            assertEquals(json(bytes), json(SaveCodec.encode(file)), name)
++            assertTrue(file.view.player.words.isEmpty(), name)
++        }
++    }
++
+     @Test
+     fun everyOptionalFieldOfFormatThreeComesBackFromDisk() {
+         val view = decode(FORMAT_THREE, SIX).view
 diff --git a/engine/src/test/kotlin/studio/engine/KeptFrameCutAgainTest.kt b/engine/src/test/kotlin/studio/engine/KeptFrameCutAgainTest.kt
 new file mode 100644
-index 000000000..7e4624b2c
+index 000000000..52fefa5c9
 --- /dev/null
 +++ b/engine/src/test/kotlin/studio/engine/KeptFrameCutAgainTest.kt
-@@ -0,0 +1,99 @@
+@@ -0,0 +1,124 @@
 +package studio.engine
 +
++import kotlinx.collections.immutable.toPersistentMap
 +import kotlinx.serialization.json.JsonObject
 +import kotlinx.serialization.json.JsonPrimitive
 +import studio.engine.vm.Input
++import studio.engine.vm.WorldHash
 +import studio.engine.vm.evidenceId
++import studio.engine.world.Inventory
 +import studio.engine.world.PlayerPin
++import studio.engine.world.World
 +import studio.kernel.AssetId
 +import studio.kernel.PinId
 +import studio.script.model.ir.ChoiceResult
@@ -963,10 +2270,22 @@ index 000000000..7e4624b2c
 +        }
 +        val dropped = assertNotNull(Input.DropPin.of(kept.evidenceId))
 +        val key = PinId("key")
-+        readBack(before, other, save, dropped, Input.PinIt(key), Input.Present(0, key)) { world, name ->
-+            assertEquals(emptyList(), world.inventory.playerPins.toList(), name)
-+            assertEquals(setOf(key), assertNotNull(world.result).carry.inventory.pins.keys.toSet(), name)
++        // He answers with the other pin, because an evening without an answer never ends.
++        val answered = arrayOf(save, dropped, Input.PinIt(key), Input.Present(0, key))
++        val bag = { world: World -> assertNotNull(world.result).carry.inventory.pins }
++        sameEvening(before, outside, "dropped", *answered) { world ->
++            assertEquals(emptyList(), world.inventory.playerPins.toList())
++            assertEquals(setOf(key), bag(world).keys.toSet())
 +        }
++        // Here the update has moved the other pin as well. It points at the picture of today, and nothing else is different.
++        val ends = mutableSetOf<String>()
++        readBack(before, other, *answered) { world, name ->
++            assertEquals(emptyList(), world.inventory.playerPins.toList(), name)
++            val clip = if (name == "before") "moment($yard, 40, 8)" else "moment($yard, 106, 8)"
++            assertEquals(mapOf(key to clip), bag(world).mapValues { it.value.source }, name)
++            ends += WorldHash.of(world.pointingNowhere())
++        }
++        assertEquals(1, ends.size)
 +    }
 +
 +    /** The number of his frame may show nothing now, or the picture of another pin. In the next episode it is what it was. */
@@ -979,6 +2298,15 @@ index 000000000..7e4624b2c
 +            }
 +        }
 +    }
++
++    private fun World.pointingNowhere(): World {
++        val end = assertNotNull(result)
++        val carry = end.carry.copy(inventory = end.carry.inventory.pointingNowhere())
++        return copy(inventory = inventory.pointingNowhere(), result = end.copy(carry = carry))
++    }
++
++    private fun Inventory.pointingNowhere() =
++        copy(pins = pins.mapValues { it.value.copy(source = null) }.toPersistentMap())
 +
 +    /** Two pins of the story are pictures of the film. The ticket is the right proof, the key a wrong one. */
 +    private fun proof(
@@ -1367,8 +2695,519 @@ index 000000000..9c2fa8bf5
 +        const val OFFERED = 4
 +    }
 +}
+diff --git a/engine/src/test/kotlin/studio/engine/KeptWordsTest.kt b/engine/src/test/kotlin/studio/engine/KeptWordsTest.kt
+new file mode 100644
+index 000000000..fe56d4931
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/KeptWordsTest.kt
+@@ -0,0 +1,410 @@
++package studio.engine
++
++import kotlinx.collections.immutable.persistentListOf
++import kotlinx.coroutines.launch
++import kotlinx.serialization.json.JsonArray
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.JsonPrimitive
++import studio.engine.director.Pace
++import studio.engine.files.changedPins
++import studio.engine.query.Timelines
++import studio.engine.query.revealedPages
++import studio.engine.query.selectors
++import studio.engine.save.AtomicStore
++import studio.engine.save.CurrentEpisode
++import studio.engine.save.SaveCodec
++import studio.engine.save.SaveFile
++import studio.engine.session.Intent
++import studio.engine.session.TitleSession
++import studio.engine.session.ViewState
++import studio.engine.session.following
++import studio.engine.vm.Input
++import studio.engine.vm.Journal
++import studio.engine.vm.evidenceId
++import studio.engine.world.Item
++import studio.engine.world.PlayerPin
++import studio.engine.world.World
++import studio.kernel.AppId
++import studio.kernel.AssetId
++import studio.kernel.PinId
++import studio.kernel.StoryClock
++import studio.kernel.StoryDate
++import studio.kernel.StoryInstant
++import studio.kernel.ThreadId
++import studio.script.model.AppDef
++import studio.script.model.Cast
++import studio.script.model.ThreadDef
++import studio.script.model.ThreadKind
++import studio.script.model.TitleManifest
++import studio.script.model.ir.Body
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.FileContent
++import studio.script.model.ir.FileDef
++import studio.script.model.ir.FileDetails
++import studio.script.model.ir.FileDirectory
++import studio.script.model.ir.FileFolder
++import studio.script.model.ir.FileOrigin
++import studio.script.model.ir.FileVisibility
++import studio.script.model.ir.GrantMode
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.LogRowTarget
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.PinDef
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
++import studio.script.model.ir.SeedEntry
++import studio.script.model.ir.SeedHistory
++import studio.script.model.ir.Target
++import studio.script.model.story.LaneId
++import studio.script.model.story.TimelineTable
++import kotlin.test.Test
++import kotlin.test.assertContentEquals
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertNotNull
++import kotlin.test.assertSame
++import kotlin.test.assertTrue
++
++/**
++ * A line of a paper, a row of a register and a message from before the story are known by their number. A new edition puts
++ * one more in front of them, and he opens his case again: what he kept lies there, and never the line that has its number now.
++ */
++@Suppress("MagicNumber")
++internal class KeptWordsTest {
++    private val sample = sample().first
++    private val header = sample().second.header
++    private val letter = AssetId("letter")
++    private val register = AssetId("register")
++    private val archive = AppDef(AppId("archive"), "files", "Records")
++    private val old = ThreadDef(ThreadId("old"), "A", ThreadKind.ARCHIVE, "A", AppId("chat"))
++    private val clue = PinId("clue")
++    private val day = StoryDate(2024, 1, 1)
++
++    /** The writer has laid the second line and the second row on the line of time. */
++    private val timeline =
++        TimelineTable(
++            listOf(TimelineTable.Lane(LaneId("desk"), name = "Desk")),
++            listOf(Target.Line(letter, 2), LogRowTarget(register, 2)).map {
++                TimelineTable.Fact(it, LaneId("desk"), StoryInstant(day, StoryClock(720)))
++            },
++        )
++
++    /** One build of the title: the lines of the letter, the names in the register, the messages of the old chat. */
++    private inner class Edition(
++        val lines: List<String> = LINES,
++        val rows: List<String> = ROWS,
++        val said: List<String> = SAID,
++        val language: String = "en",
++    ) {
++        val pack: EpisodePack
++            get() {
++                val table = rows.map { JsonObject(mapOf("time" to JsonPrimitive("12:00"), "text" to JsonPrimitive(it))) }
++                val source = JsonPrimitive("message(${old.id}, 10:00, \"${SAID[1]}\")")
++                val question =
++                    InteractionDef(
++                        Presentation.PROOF,
++                        null,
++                        Resolution.PATIENCE,
++                        "?",
++                        null,
++                        listOf(OptionDef("It", pins = listOf(clue))),
++                    )
++                val last = InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "?", null, listOf(OptionDef("On")))
++                return EpisodePack(
++                    header,
++                    listOf(Op.Grant(clue, GrantMode.MANUAL), Op.Ask(0), Op.Ask(1), Op.Lock("End", true)),
++                    listOf(question, last),
++                    pins = listOf(PinDef(clue, "The clue", "")),
++                    direction =
++                        mapOf(
++                            "doc.letter" to
++                                JsonObject(mapOf("pages" to JsonArray(listOf(JsonPrimitive(lines.joinToString("\n")))))),
++                            "log.desk" to JsonObject(mapOf("rows" to JsonArray(table))),
++                            "pin.0" to JsonObject(mapOf("source" to source)),
++                        ),
++                ).withTables(emptyMap(), mapOf(TimelineTable.TABLE.name to TimelineTable.TABLE.encode(timeline))).withHashes()
++            }
++
++        val title
++            get() =
++                sample.copy(
++                    manifest =
++                        TitleManifest(
++                            sample.manifest.id,
++                            "A",
++                            1,
++                            1,
++                            language,
++                            seasons = sample.manifest.seasons,
++                            apps = listOf(archive),
++                        ),
++                    cast = Cast(sample.cast.contacts, sample.cast.threads + old),
++                    seeds =
++                        SeedHistory(
++                            said.mapIndexed { at, words ->
++                                val sent = StoryInstant(day, StoryClock(600))
++                                SeedEntry(at.toLong() - said.size, old.id, sent, sample.cast.contacts.last().id, words)
++                            },
++                        ),
++                    files =
++                        FileDirectory(
++                            listOf(FileFolder("box", "Box")),
++                            listOf(
++                                letter to FileContent.Document("letter", FileOrigin(header.season, 1), lines.size),
++                                register to FileContent.Log("desk", FileOrigin(header.season, 1)),
++                                AssetId("chat") to FileContent.OldChat(old.id),
++                            ).map { (id, what) ->
++                                FileDef(id, FileDetails("box", id.value, day), what, FileVisibility.Always)
++                            },
++                        ),
++                )
++    }
++
++    /** What lies in his case, with the number under which it lies. */
++    private data class Case(
++        val lines: List<String>,
++        val rows: List<String> = emptyList(),
++        val said: List<String> = emptyList(),
++    )
++
++    private fun <T> AtomicStore.playing(
++        edition: Edition,
++        act: suspend (TitleSession, SaveRig) -> T,
++    ): T =
++        SaveRig(this, sample.manifest.id, SamplePacks { _, _ -> edition.title to edition.pack }).use { rig ->
++            val session = rig.open()
++            session.intent(Intent.SetPace(Pace.INSTANT))
++            session.intent(Intent.Unlock())
++            session.intent(Intent.Focus(OpContext.InApp(archive.id)))
++            rig.time.advanceUntilIdle()
++            var done: Result<T>? = null
++            rig.time.scope.launch { done = runCatching { act(session, rig) } }
++            rig.time.advanceUntilIdle()
++            val result = checkNotNull(done).getOrThrow()
++            rig.close(session)
++            result
++        }
++
++    private suspend fun TitleSession.keep(
++        thing: Target,
++        saved: Boolean = true,
++    ) = when (thing) {
++        is Target.Line -> assertTrue(setLinePin(state.value, thing, saved), "$thing")
++        else -> assertTrue(setRowPin(state.value, thing as LogRowTarget, saved), "$thing")
++    }
++
++    private fun TitleSession.play(
++        rig: SaveRig,
++        input: Input,
++    ) {
++        intent(Intent.Play(input))
++        rig.time.advanceUntilIdle()
++        assertEquals(null, state.value.lastRejection)
++    }
++
++    private fun TitleSession.case(): Case {
++        val frame = state.value
++        val page = revealedPages(frame).flatMap { it.passages }.toMap()
++        return Case(
++            savedLines(frame).map { "${it.line.number} ${it.excerpt}" },
++            frame.viewState.player.rowPins
++                .map { "${it.number} ${page[it]?.substringAfter(" · ")}" },
++            frame.view.raw.inventory.playerPins
++                .map { "${it.seq} ${(selectors.kept(it) as? Item.Bubble)?.let { row -> (row.body as Body.Text).text }}" },
++        )
++    }
++
++    private fun kept(
++        edition: Edition,
++        vararg things: Target,
++        rows: List<Int> = emptyList(),
++    ): AtomicStore =
++        AtomicStore(MemoryFileSpace()).also { disk ->
++            disk.playing(edition) { session, _ -> things.forEach { session.keep(it) } }
++            for (row in rows) disk.input(edition, Input.SavePin(old.id, row))
++        }
++
++    private fun AtomicStore.input(
++        edition: Edition,
++        vararg inputs: Input,
++    ) = playing(edition) { session, _ ->
++        for (input in inputs) session.intent(Intent.Play(input))
++    }
++
++    private fun AtomicStore.case(edition: Edition): Case = playing(edition) { session, _ -> session.case() }
++
++    /** What no paper may mark as his, and what stands on the line of time. */
++    private fun AtomicStore.marks(edition: Edition): Pair<Set<Target>, List<String>> =
++        playing(edition) { session, _ ->
++            val frame = session.state.value
++            val board = checkNotNull(Timelines.of(checkNotNull(frame.view.pack))).board(session, frame)
++            session.changedPins(frame) to board.entries.map { it.text }.sorted()
++        }
++
++    private val three = kept(Edition(), Target.Line(letter, 2), LogRowTarget(register, 2), rows = listOf(-2))
++
++    @Test
++    fun aLineMoreInFrontAndTheSameThingLiesInHisCase() {
++        val same = Case(listOf("2 The gate was open"), listOf("2 Rosa"), listOf("-2 Bring the key"))
++        assertEquals(same, three.case(Edition()))
++        val longer = Edition(listOf("Dear all") + LINES, listOf("Ida") + ROWS, SAID.dropLast(1) + "Hurry" + SAID.last())
++        assertEquals(Case(listOf("3 The gate was open"), listOf("3 Rosa"), listOf("-3 Bring the key")), three.case(longer))
++        assertEquals(emptySet<Target>() to listOf("Bring the key"), three.marks(longer), "the minute is that of another line")
++        assertEquals(same, three.case(Edition()), "and back again")
++        assertEquals(emptySet<Target>() to listOf("Bring the key", "Rosa", "The gate was open"), three.marks(Edition()))
++    }
++
++    /** The number is the place that he saw, so of two lines that read alike he means the one that is nearest to it. */
++    @Test
++    fun ofTheSameWordsTwiceItIsTheNearest() {
++        val twice = listOf("Rain", "Nothing", "Rain", "Nothing at all")
++        val expected =
++            mapOf(
++                twice to 3,
++                listOf("Rain", "Nothing", "He came", "Rain", "Nothing at all") to 4,
++                listOf("Dear all", "Monday", "Rain", "Nothing", "Rain") to 3,
++                listOf("Nothing", "Rain", "Then", "Rain") to 4,
++                listOf("Then", "Rain") to 2,
++            )
++        for ((lines, number) in expected) {
++            val disk = kept(Edition(twice), Target.Line(letter, 3))
++            assertEquals(Case(listOf("$number Rain")), disk.case(Edition(lines)), "$lines")
++        }
++    }
++
++    /** The place stays his, and it never says that he kept what stands there now. When the words come back, so does he. */
++    @Test
++    fun wordsThatAreGoneAreNotReplacedByOthers() {
++        val gone = Edition(listOf("Dear all", "The gate was shut", "Yours"), listOf("Ida", "Max"), listOf("Who", "is", "there"))
++        val case = three.case(gone)
++        assertEquals(Case(listOf("2 $CHANGED"), listOf("2 Max"), listOf("-2 $CHANGED")), case)
++        assertEquals(setOf(Target.Line(letter, 2), LogRowTarget(register, 2)), three.marks(gone).first, "no paper marks them")
++        assertEquals(emptyList(), three.marks(gone).second, "and none of them has a minute")
++        val later = Edition(listOf("One", "Two", "Three") + LINES)
++        assertEquals(listOf("5 The gate was open"), three.case(later).lines)
++        val short = Edition(listOf("Dear all"))
++        assertEquals(listOf("5 $CHANGED"), three.case(short).lines, "the page ends before his line")
++        for ((tag, words) in mapOf(
++            "hi-Latn" to "Yeh line baad mein badal gayi.",
++            "hi" to "यह लाइन बाद में बदल गई।",
++        )) {
++            assertEquals(listOf("5 $words"), three.case(Edition(gone.lines, language = tag)).lines)
++        }
++    }
++
++    /** What he has let go stays let go, also when the numbers of two neighbours have changed since. */
++    @Test
++    fun theJournalMeansTheSameMessages() {
++        val disk = kept(Edition(), rows = listOf(-3, -2))
++        disk.input(Edition(), Input.DropPin(old.id, -3))
++        assertEquals(listOf("-2 Bring the key"), disk.case(Edition()).said)
++        val one = Edition(said = SAID + "Hurry")
++        assertEquals(listOf("-3 Bring the key"), disk.case(one).said)
++        val shown = Input.Present(0, PlayerPin(old.id, -3, 1))
++        val named = Intent.NamePin(PlayerPin(old.id, -3, 1).evidenceId, "The key")
++        disk.playing(one) { session, _ -> session.intent(named) }
++        disk.input(one, shown)
++        val two = Edition(said = SAID + "Hurry" + "Now")
++        disk.playing(two) { session, _ ->
++            assertEquals(listOf("-4 Bring the key"), session.case().said)
++            val pin = PlayerPin(old.id, -4, 1).evidenceId
++            assertEquals(mapOf(pin.value to "The key"), session.state.value.viewState.player.names.toMap())
++            val attempt = session.world.pending.attempt(0)
++            assertEquals(listOf(clue) to 0, attempt.pins.toList() to attempt.settled)
++        }
++        disk.input(two, Input.DropPin(old.id, -4))
++        assertEquals(emptyList(), disk.case(Edition(said = SAID + "Hurry" + "Now" + "Please")).said)
++    }
++
++    /** Where his words are gone and those of another of his lines have come to their place, that one lies there. */
++    @Test
++    fun twoOfHisLinesNeverTakeEachOthersPlace() {
++        val disk = { kept(Edition(), Target.Line(letter, 1), Target.Line(letter, 2)) }
++        assertEquals(listOf("2 Hello", "1 The gate was open"), disk().case(Edition(listOf(LINES[1], LINES[0]))).lines)
++        assertEquals(listOf("2 Hello"), disk().case(Edition(listOf("Monday", "Hello", "Yours"))).lines)
++        // The same two in an old chat. The evening goes on, and he can let go of what is there.
++        for (said in listOf(listOf(SAID[0], SAID[2], "Hurry"), listOf("Who", "is", SAID[2], "Hurry"))) {
++            val old = kept(Edition(), rows = listOf(-2, -1))
++            assertEquals(listOf("-2 Good night"), old.case(Edition(said = said)).said, "$said")
++            old.input(Edition(said = said), Input.DropPin(this.old.id, -2))
++            assertEquals(emptyList(), old.case(Edition(said = said)).said)
++        }
++        // Two that read alike, and one of them is left.
++        val alike = kept(Edition(said = listOf("ok", "ok", "then")), rows = listOf(-3, -2))
++        alike.input(Edition(said = listOf("ok", "so")), Input.DropPin(old.id, -2))
++        assertEquals(emptyList(), alike.case(Edition(said = listOf("ok", "so"))).said)
++    }
++
++    /** What he lets go leaves nothing behind, and no word of the story ever lies in a save. */
++    @Test
++    fun theSaveHoldsACodeAndNoWord() {
++        val space = MemoryFileSpace()
++        val disk = AtomicStore(space)
++        val line = Target.Line(letter, 2)
++        val row = LogRowTarget(register, 2)
++        disk.playing(Edition()) { session, _ ->
++            session.keep(line)
++            session.keep(row)
++        }
++        val text = { checkNotNull(SaveCodec.checked(space.files.getValue(AtomicStore.MAIN)) { _, it -> it }.getOrNull()) }
++        assertTrue("\"words\":{\"letter:2\":" in text(), text())
++        assertFalse(LINES[1] in text() || ROWS[1] in text())
++        disk.playing(Edition()) { session, _ ->
++            session.keep(line, saved = false)
++            session.keep(row, saved = false)
++        }
++        assertFalse("words" in text(), text())
++    }
++
++    /** A save from before the codes goes by the number as it always did, and not a byte of it changes. */
++    @Test
++    fun aSaveWithoutCodesStaysAsItIs() {
++        val file = { edition: Edition ->
++            SaveFile(
++                edition.title.manifest.id,
++                1,
++                current =
++                    CurrentEpisode(
++                        World.start(edition.title, edition.pack).episode,
++                        edition.pack.header.contentHash,
++                        edition.pack.header.structureHash,
++                        journal = Journal().append(Input.SavePin(old.id, -2)),
++                    ),
++                view =
++                    ViewState(
++                        ViewState.Player(
++                            linePins = persistentListOf(Target.Line(letter, 2)),
++                            rowPins = persistentListOf(LogRowTarget(register, 2)),
++                        ),
++                    ),
++            )
++        }
++        val written = SaveCodec.encode(file(Edition()))
++        assertFalse("words" in written.decodeToString())
++        assertContentEquals(written, SaveCodec.encode(assertNotNull(SaveCodec.decode(written).getOrNull())))
++        val longer = Edition(listOf("Dear all") + LINES, listOf("Ida") + ROWS, SAID + "Hurry")
++        val pack = longer.pack
++        val start = World.start(longer.title, pack)
++        val same = file(Edition())
++        assertSame(same, same.following(longer.title, pack, start))
++    }
++
++    /** A place that says the line has changed can be given back, also when the page ends before it. */
++    @Test
++    fun aChangedPlaceCanBeGivenBack() {
++        for (lines in listOf(listOf("Dear all", "The gate was shut"), listOf("Dear all"))) {
++            val disk = kept(Edition(), Target.Line(letter, 2))
++            disk.playing(Edition(lines)) { session, _ -> session.keep(Target.Line(letter, 2), saved = false) }
++            assertEquals(emptyList(), disk.case(Edition()).lines, "$lines")
++        }
++    }
++
++    private companion object {
++        const val CHANGED = "This line has been changed since."
++        val LINES = listOf("Hello", "The gate was open", "Yours")
++        val ROWS = listOf("Max", "Rosa", "Tom")
++        val SAID = listOf("Are you up", "Bring the key", "Good night")
++    }
++}
+diff --git a/engine/src/test/kotlin/studio/engine/LoaderTest.kt b/engine/src/test/kotlin/studio/engine/LoaderTest.kt
+index 4764f6a9e..8afe715f1 100644
+--- a/engine/src/test/kotlin/studio/engine/LoaderTest.kt
++++ b/engine/src/test/kotlin/studio/engine/LoaderTest.kt
+@@ -12,10 +12,13 @@ import studio.engine.session.Loader
+ import studio.engine.session.PackSource
+ import studio.engine.session.SessionStatus
+ import studio.engine.session.TitleSession
++import studio.engine.vm.Input
+ import studio.engine.vm.Journal
+ import studio.engine.vm.ReplayResult
+ import studio.engine.vm.Replayer
++import studio.engine.vm.evidenceId
+ import studio.engine.world.EpisodeKey
++import studio.engine.world.PlayerPin
+ import studio.engine.world.SeasonState
+ import studio.engine.world.World
+ import studio.kernel.AssetId
+@@ -113,6 +116,10 @@ internal class LoaderTest {
+     }
+ }
+ 
++/** What the journal of the first evening writes of it: a line that is the source of nothing is what it is. */
++internal val Input.SavePin.written: Input.SavePin
++    get() = copy(evidence = PlayerPin(thread, seq, episode = 1, part).evidenceId)
++
+ internal class SamplePacks(
+     private val installed: (String, Int) -> EngineFixture = ::sample,
+ ) : PackSource {
+diff --git a/engine/src/test/kotlin/studio/engine/LockResumeTest.kt b/engine/src/test/kotlin/studio/engine/LockResumeTest.kt
+index 0d02c4494..af371be53 100644
+--- a/engine/src/test/kotlin/studio/engine/LockResumeTest.kt
++++ b/engine/src/test/kotlin/studio/engine/LockResumeTest.kt
+@@ -124,7 +124,7 @@ internal class LockResumeTest {
+             val next = rig.open()
+             rig.time.advanceUntilIdle()
+             assertEquals("Second", next.state.value.director.lockText)
+-            assertEquals(listOf<Input>(save), next.journal.inputs.toList())
++            assertEquals(listOf<Input>(save.written), next.journal.inputs.toList())
+             next.intent(Intent.Unlock())
+             next.intent(Intent.Focus(chat))
+             rig.time.advanceUntilIdle()
+@@ -132,7 +132,7 @@ internal class LockResumeTest {
+             next.intent(Intent.Play(Input.Send))
+             next.intent(Intent.Focus(null))
+             rig.time.advanceUntilIdle()
+-            assertEquals(listOf(save, Input.Send), next.journal.inputs.toList())
++            assertEquals(listOf(save.written, Input.Send), next.journal.inputs.toList())
+             val ended = next.state.value
+             assertEquals(SessionStatus.EPISODE_ENDED, ended.status)
+             assertEquals("Final", ended.director.ending?.text)
+diff --git a/engine/src/test/kotlin/studio/engine/PinPartTest.kt b/engine/src/test/kotlin/studio/engine/PinPartTest.kt
+index 7c5f34c1f..069edd85a 100644
+--- a/engine/src/test/kotlin/studio/engine/PinPartTest.kt
++++ b/engine/src/test/kotlin/studio/engine/PinPartTest.kt
+@@ -170,7 +170,7 @@ internal class PinPartTest {
+             assertEquals(before, session.journal)
+             val mark = Input.SavePin(thread.id, ROW, phrase)
+             time.perform(Intent.Play(mark))
+-            assertEquals(before.append(mark), session.journal)
++            assertEquals(before.append(mark.written), session.journal)
+         }
+ 
+     private fun play(
+diff --git a/engine/src/test/kotlin/studio/engine/SessionRouteTest.kt b/engine/src/test/kotlin/studio/engine/SessionRouteTest.kt
+index bbc57bed3..0559bc8f3 100644
+--- a/engine/src/test/kotlin/studio/engine/SessionRouteTest.kt
++++ b/engine/src/test/kotlin/studio/engine/SessionRouteTest.kt
+@@ -135,7 +135,7 @@ internal class SessionRouteTest {
+             val frame = session.state.value
+             assertEquals(FIRST, frame.view.revealed)
+             assertEquals(setOf(PlayerPin(chat.id, FIRST, FIRST)), frame.visiblePins().saved)
+-            assertEquals(listOf<Input>(save), session.journal.inputs.toList())
++            assertEquals(listOf<Input>(save.written), session.journal.inputs.toList())
+             time.advanceUntilIdle()
+             val ready = assertNotNull(session.state.value.director.ready)
+             val start = time.timeline().size
+@@ -172,7 +172,7 @@ internal class SessionRouteTest {
+             rig.time.advanceUntilIdle()
+             assertEquals(THIRD, session.state.value.view.revealed)
+             assertNotNull(session.state.value.director.ready)
+-            assertEquals(saves, session.journal.inputs.toList())
++            assertEquals(saves.map { it.written }, session.journal.inputs.toList())
+         }
+     }
+ 
+@@ -200,7 +200,7 @@ internal class SessionRouteTest {
+             session.intent(Intent.Play(invalid))
+             rig.time.advance(NOW)
+             assertNotNull(session.state.value.lastRejection)
+-            assertEquals(saves, session.journal.inputs.toList())
++            assertEquals(saves.map { it.written }, session.journal.inputs.toList())
+         }
+     }
+ 
 diff --git a/engine/src/test/kotlin/studio/engine/UpdateRig.kt b/engine/src/test/kotlin/studio/engine/UpdateRig.kt
-index eb07af311..ddc60bf20 100644
+index eb07af311..c8583b5f6 100644
 --- a/engine/src/test/kotlin/studio/engine/UpdateRig.kt
 +++ b/engine/src/test/kotlin/studio/engine/UpdateRig.kt
 @@ -4,14 +4,17 @@ import kotlinx.serialization.json.Json
@@ -1408,17 +3247,19 @@ index eb07af311..ddc60bf20 100644
  
      protected fun said(words: String) = Target.Message(thread.id, words)
  
-@@ -104,14 +109,38 @@ internal abstract class UpdateRig {
+@@ -103,15 +108,39 @@ internal abstract class UpdateRig {
+         val (world, journal) = play(before, *inputs, title = then)
          holds(world, "before")
          val saved = CanonicalJson.encode(SavedJournal, journal).decodeToString()
-         val running = Replayer.replay(after, World.start(now, after), Json.decodeFromString(SavedJournal, saved))
+-        val running = Replayer.replay(after, World.start(now, after), Json.decodeFromString(SavedJournal, saved))
 -        holds(assertIs<ReplayResult.Finished>(running, "$running").step.world, "running")
++        val running = Replayer.replay(after, World.start(now, after), Json.decodeFromString(SavedJournal, saved), inTime = true, null)
 +        holds(assertIs<ReplayResult.Finished>(running, "${(running as? ReplayResult.Rejected)?.problems}").step.world, "running")
          val result = assertNotNull(world.result)
          val codes = ReplayCodes(then, before, result).record(CurrentEpisode(world.episode, "", "", journal = journal))
          val read = assertNotNull(ReplayCodes(now, after, result.copy(replay = codes)).journalOrNull())
 -        holds(assertNotNull(Replayer.history(after, World.start(now, after), read)), "finished")
-+        val finished = assertNotNull(Replayer.history(after, World.start(now, after), read))
++        val finished = assertNotNull(Replayer.history(after, World.start(now, after), read, inTime = true))
 +        holds(finished, "finished")
 +        assertTrue(assertNotNull(finished.result).tells(result, after), "He can look back at it")
          return saved
@@ -1457,4 +3298,150 @@ index eb07af311..ddc60bf20 100644
 +    protected companion object {
 +        const val FILM_ROW: Int = 2
 +    }
+ }
+diff --git a/engine/src/test/kotlin/studio/engine/social/KeptLastNightTest.kt b/engine/src/test/kotlin/studio/engine/social/KeptLastNightTest.kt
+new file mode 100644
+index 000000000..f4853680b
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/social/KeptLastNightTest.kt
+@@ -0,0 +1,114 @@
++package studio.engine.social
++
++import kotlinx.coroutines.launch
++import studio.engine.MemoryFileSpace
++import studio.engine.SamplePacks
++import studio.engine.SaveRig
++import studio.engine.director.Pace
++import studio.engine.save.AtomicStore
++import studio.engine.session.Intent
++import studio.engine.session.PackSource
++import studio.engine.session.TitleSession
++import studio.engine.vm.Input
++import studio.engine.world.EpisodeKey
++import studio.engine.world.PlayerPin
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertNull
++
++/**
++ * He kept a post of last night. The writer has put one in front of it since, and the numbers of that evening are those of the
++ * edition that he played. Without it nobody can say which post he meant, so no other one may carry his mark.
++ */
++@Suppress("MagicNumber")
++internal class KeptLastNightTest {
++    private val asPlayed = night("Look at this sleeve", "Good night", "Sleep well")
++    private val corrected = night("The ice holds", "Look at this sleeve", "Good night", "Sleep well")
++    private val disk = AtomicStore(MemoryFileSpace())
++
++    private fun night(vararg posts: String) =
++        pack(
++            1,
++            listOf(Op.Enter(OpContext.InThread(pond))) +
++                posts.mapIndexed { at, words -> say(words, day(1, 22, at)) } + Op.Lock("Night", true),
++        ).withHashes()
++
++    /** Nobody says a word before he opens the chat. */
++    private val day =
++        pack(
++            2,
++            listOf(Op.Enter(OpContext.InThread(talk)), say("Are you up?", day(2, 9), bo), Op.Lock("Day", true)),
++        )
++
++    private inner class Build(
++        installed: EpisodePack,
++        private val earlier: EpisodePack?,
++        packs: PackSource = SamplePacks { _, number -> villageTitle to if (number == 1) installed else day },
++    ) : PackSource by packs {
++        override suspend fun earlier(
++            key: EpisodeKey,
++            structure: String,
++        ): EpisodePack? = earlier
++    }
++
++    private fun SaveRig.tell(
++        session: TitleSession,
++        vararg intents: Intent,
++    ) = intents.forEach {
++        session.intent(it)
++        time.advance(1_000)
++    }
++
++    /** The morning after, with the feed as it stands there. */
++    private fun morning(
++        build: Build,
++        begin: Boolean = false,
++        look: SaveRig.(TitleSession, Social.Feed) -> Unit,
++    ) = SaveRig(disk, villageTitle.manifest.id, build).use { rig ->
++        val session = rig.open()
++        rig.tell(session, Intent.SetPace(Pace.INSTANT), Intent.Unlock())
++        if (begin) {
++            rig.tell(session, Intent.Focus(OpContext.InThread(pond)), Intent.StartEpisode(2), Intent.Unlock())
++        }
++        var past = Social.Past.None
++        rig.time.scope.launch { past = Social.past(session) }
++        rig.time.advance(0)
++        rig.look(session, Social.feed(session.state.value, square, past))
++        rig.close(session)
++    }
++
++    private fun Social.Feed.post(words: String) =
++        entries.filterIsInstance<Social.PostView>().single { it.words == words }
++
++    private fun Social.Feed.marked() = entries.filterIsInstance<Social.PostView>().filter { it.line.kept }.map { it.words }
++
++    @Test
++    fun noOtherPostCarriesHisMark() {
++        morning(Build(asPlayed, null), begin = true) { session, feed ->
++            val line = feed.post("Good night").line
++            tell(session, Intent.Play(assertNotNull(Social.keep(session.state.value, line))))
++        }
++        val his = PlayerPin(pond, 2, 1)
++        for (earlier in listOf(asPlayed, null)) {
++            morning(Build(corrected, earlier)) { session, feed ->
++                val frame = session.state.value
++                assertEquals(setOf(his), frame.view.raw.inventory.playerPins.toSet(), "it is still his")
++                val expected = listOfNotNull("Good night".takeIf { earlier != null })
++                assertEquals(expected, feed.marked())
++                assertEquals(expected, feed.kept.map { it.words })
++                val touched = feed.post("Look at this sleeve").line
++                if (earlier == null) {
++                    assertNull(Social.keep(frame, touched), "a touch here would take his own mark away")
++                    assertNull(Social.keep(frame, feed.post("Good night").line))
++                } else {
++                    assertEquals(Input.SavePin(pond, 1, episode = 1), Social.keep(frame, touched))
++                }
++                assertEquals(emptySet(), Social.frames(frame, touched))
++            }
++        }
++    }
++}
+diff --git a/script/model/src/main/kotlin/studio/script/model/words/P52Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P52Words.kt
+index 75c6ede6e..6259ccc06 100644
+--- a/script/model/src/main/kotlin/studio/script/model/words/P52Words.kt
++++ b/script/model/src/main/kotlin/studio/script/model/words/P52Words.kt
+@@ -14,6 +14,9 @@ public object P52Words {
+     /** He answers with a tool in his hand, and the story has asked something else in the meantime. */
+     public const val ASKS_ELSE: String = "phone.asks.else"
+ 
++    /** In his case, where he kept a line of a paper or of an old chat and an update took its words away. */
++    public const val KEPT_CHANGED: String = "phone.kept.changed"
++
+     internal val words =
+         PhaseWords(
+             "phone.",
+@@ -30,5 +33,11 @@ public object P52Words {
+                     "बात आगे बढ़ गई। अब दूसरा सवाल है।",
+                     "The story has gone on. It asks something else now.",
+                 ),
++            KEPT_CHANGED to
++                Line(
++                    "Yeh line baad mein badal gayi.",
++                    "यह लाइन बाद में बदल गई।",
++                    "This line has been changed since.",
++                ),
+         )
  }
