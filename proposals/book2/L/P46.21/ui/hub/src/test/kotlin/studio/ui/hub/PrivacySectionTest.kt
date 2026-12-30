@@ -83,10 +83,12 @@ class PrivacySectionTest {
         assertFalse(pending)
     }
 
-    @Test fun interruptedWithdrawalSurvivesRestartBeforeAnyNewGrant() {
+    private inner class Restart {
+        var version = 1
+        var afterSave: (ConsentSnapshot) -> Unit = {}
         var saved = ConsentSnapshot()
         var marker: Withdrawal? = null
-        val journal = object : ConsentSettings.Journal {
+        private val journal = object : ConsentSettings.Journal {
             override fun read() = marker
             override fun replace(withdrawal: Withdrawal?) {
                 marker = withdrawal
@@ -99,12 +101,15 @@ class PrivacySectionTest {
             val choices = ConsentSettings(saved, journal) {
                 if (failSettings) throw java.io.IOException()
                 saved = it
+                afterSave(it)
             }
-            val store = AppConsentStore(choices, { 1 }, { 7 }, batches::clear)
+            val store = AppConsentStore(choices, { version }, { 7 }, batches::clear)
             val deletion = ForgetRequest(batches, local, store, { false }) { error("offline") }
             return PrivacySection(store, batches, deletion, { answer }, { id }) {}
         }
+    }
 
+    @Test fun interruptedWithdrawalSurvivesRestartBeforeAnyNewGrant() = with(Restart()) {
         val before = open()
         before.setSharing(Usage, true)
         before.setSharing(Diagnostics, true)
@@ -136,6 +141,48 @@ class PrivacySectionTest {
         assertArrayEquals(byteArrayOf(1), queue.body(Diagnostics, diagnostic))
         after.setSharing(Usage, true)
         assertNull(after.view(true).preview)
+    }
+
+    @Test fun secondExpiredQueueRecoversFromJournalBeforeEitherSwitchCanResume() = with(Restart()) {
+        val before = open()
+        before.setSharing(Usage, true)
+        before.setSharing(Diagnostics, true)
+        val diagnostic = BatchId(1, 1)
+        assertTrue(queue.append(Usage, id, wire.encodeToByteArray()))
+        assertTrue(queue.append(Diagnostics, diagnostic, byteArrayOf(1)))
+
+        version++
+        // The first queue was replaced. Fail the next settings and queue replacements.
+        afterSave = {
+            if (it.usage == ConsentDecision()) {
+                disk.failWrite = true
+                failSettings = true
+            }
+        }
+        assertThrows(java.io.IOException::class.java) { before.view(true) }
+        assertTrue(queue.pending(Usage).isEmpty())
+        assertArrayEquals(byteArrayOf(1), queue.body(Diagnostics, diagnostic))
+        assertEquals(ConsentState.Unknown, marker?.diagnostics)
+        assertTrue(saved.diagnostics.state is ConsentState.Granted)
+        afterSave = {}
+        failSettings = false
+        assertThrows(java.io.IOException::class.java) { open() }
+        assertNotNull(marker)
+
+        disk.failWrite = false
+        // Even a rollback of the wording cannot resurrect the interrupted grant.
+        version--
+        val after = open()
+        assertNull(marker)
+        assertTrue(disk.data.isEmpty())
+        assertEquals(listOf(false, false), after.view(true).switches.map { it.enabled })
+        after.setSharing(Diagnostics, true)
+        assertEquals(listOf(false, true), after.view().switches.map { it.enabled })
+        after.setSharing(Usage, true)
+        val renewed = after.view(true)
+        assertEquals(listOf(true, true), renewed.switches.map { it.enabled })
+        assertNull(renewed.preview)
+        assertTrue(queue.pending(Diagnostics).isEmpty())
     }
 
     @Test fun minorRecordedDuringAgeReadOverridesTheReturnedAdultAnswer() {

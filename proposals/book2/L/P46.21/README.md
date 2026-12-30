@@ -66,3 +66,9 @@ while clearing usage. Both switches must be off in the returned view. Separately
 change the recorded age during diagnostic cleanup with preview closed. The same
 view must hide both switches, explain the restriction and clear both queues.
 Keep settings actions serialized. Queue callbacks never write consent recursively.
+
+Expire both grants together and let usage finish clearing. Fail the next
+settings and queue replacements while the withdrawal journal still works.
+The panel must fail to reopen until the queue is writable. Restore the old
+wording version before recovery. The journal must still retire diagnostics.
+Enable each switch afresh and check that neither old payload returns.
