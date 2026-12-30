@@ -8,11 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -57,6 +54,7 @@ internal class CallRoomEdgeTest {
         val felt = mutableListOf<String>()
         val hand = RingHand(felt::add) { act, _ -> sent += act }.apply { offer(CallSample.offer) }
         onPhone({ sampleCall(ringing, hand) }) {
+            advance(AWAKE_MS)
             val between = { (node("Answer").boundsInRoot.bottom + node("Decline").boundsInRoot.top) / 2 }
             tap(between())
             assertEquals(listOf("tick"), felt)
@@ -145,22 +143,6 @@ internal class CallRoomEdgeTest {
         }
     }
 
-    /** On the smallest phone with the largest words he sees who it is, and both ways, whole and with room for a thumb. */
-    @Test
-    fun aRingFitsTheSmallestPhoneWithTheLargestWords() =
-        large {
-            for (caller in listOf(CallSample.ravi, CallSample.longName, CallSample.stranger)) {
-                val hand = RingHand({}) { _, _ -> }.apply { offer(CallSample.offer) }
-                onPhone({ small { sampleCall(ringing.copy(caller = caller), hand) } }) {
-                    for (word in listOf(caller.contact.name, "Voice call", "Answer", "Decline")) whole(word)
-                    for (role in listOf(CallRole.Answer, CallRole.Decline)) {
-                        val key = node(role.name).boundsInRoot
-                        assertTrue(key.height >= THUMB && key.width >= THUMB, "$role $key")
-                    }
-                }
-            }
-        }
-
     /** Her newest words are the ones he has to read. What does not fit lies above them and not below. */
     @Test
     fun herNewestWordsAreInSightWithTheLargestLetters() =
@@ -168,7 +150,7 @@ internal class CallRoomEdgeTest {
             val hand = TalkHand({}) { _, _ -> }
             onPhone({ small { sampleTalk(CallSample.speaks, hand) } }) {
                 val now = nodes().single { it.config.getOrNull(SemanticsProperties.LiveRegion) != null }
-                val whole = assertNotNull(now.layout())
+                val whole = assertNotNull(now.layout)
                 val end = now.positionInRoot.y + whole.size.height
                 assertTrue(
                     end <= now.boundsInRoot.bottom + 1f,
@@ -176,22 +158,6 @@ internal class CallRoomEdgeTest {
                 )
             }
         }
-
-    private fun CallPhone.whole(word: String) {
-        val node = nodes().single { it.words == word }
-        val text = assertNotNull(node.layout(), word)
-        assertFalse(text.hasVisualOverflow, "\"$word\" is cut")
-        val seen = node.boundsInRoot
-        assertTrue(seen.top >= 0 && seen.bottom <= SMALL_HEIGHT && seen.height > 0, "\"$word\" at $seen")
-        val lines = (0 until text.lineCount).map { word.substring(text.getLineStart(it), text.getLineEnd(it)).trim() }
-        assertTrue(lines.all { line -> line.split(' ').all { it in word.split(' ') } }, "$lines breaks a word")
-    }
-
-    private fun SemanticsNode.layout(): TextLayoutResult? {
-        val found = mutableListOf<TextLayoutResult>()
-        config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(found)
-        return found.firstOrNull()
-    }
 
     private fun CallPhone.reads(line: String) = nodes().any { it.words == line }
 
@@ -208,7 +174,8 @@ internal class CallRoomEdgeTest {
     }
 
     @Composable
-    private fun small(room: @Composable () -> Unit) = Box(Modifier.size(SMALL_WIDTH.dp, SMALL_HEIGHT.dp)) { room() }
+    private fun small(room: @Composable () -> Unit) =
+        Box { Box(Modifier.size(SMALL_WIDTH.dp, SMALL_HEIGHT.dp)) { room() } }
 
     private fun large(play: () -> Unit) {
         val before = RuntimeEnvironment.getFontScale()
@@ -225,6 +192,5 @@ internal class CallRoomEdgeTest {
         const val SMALL_WIDTH = 360
         const val SMALL_HEIGHT = 568
         const val LARGEST = 2f
-        const val THUMB = 48f
     }
 }

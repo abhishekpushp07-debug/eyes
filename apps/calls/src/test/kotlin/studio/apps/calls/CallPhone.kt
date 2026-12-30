@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.TextLayoutResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -149,3 +150,10 @@ internal val SemanticsNode.words: String
     get() =
         config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString { it.text } +
             config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString()
+
+internal val SemanticsNode.layout: TextLayoutResult?
+    get() {
+        val found = mutableListOf<TextLayoutResult>()
+        val told = config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(found) == true
+        return found.firstOrNull().takeIf { told }
+    }
