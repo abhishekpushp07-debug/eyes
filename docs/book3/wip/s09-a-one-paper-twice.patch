@@ -1,0 +1,26 @@
+RED, not mended (P63.30, small). A message is changed and changed back, and he kept it before: the whole table offers the same words twice,
+as two papers, and both can lie on one table. SaidLines.kt heldBefore keeps every pin whose line does not speak now, also when the words are the same.
+--- a/engine/src/test/kotlin/studio/engine/edit/KeptAgainTest.kt
++++ b/engine/src/test/kotlin/studio/engine/edit/KeptAgainTest.kt
+@@ -83,16 +83,17 @@
+ 
+     private fun changed(vararg lines: Int) = lines.map { Edit(line(it), line(2)) }.toTypedArray()
+ 
+-    /** She changes it and changes it back. The paper he kept before both is still his, and it still solves the case. */
+-    @Test
+-    fun aMessageThatSaysItsFirstWordsAgainIsStillHisPaper() {
++    /** She changes it and changes it back. It is one message that says one thing, so it is one paper, however he came by it. */
++    @Test
++    fun aMessageThatSaysItsFirstWordsAgainIsOnePaper() {
+         val lines = listOf(gate, lamp, edited(ann, "Bring the rope", 2), edited(ann, wanted, 3))
+         EveningPhone(pack(lines, well, *changed(3, 4))).use { phone ->
+             phone.until { view.revealed == 2 }
+             phone.keep(2)
+             phone.untilAsked()
+-            assertEquals(listOf("The gate is open", wanted), phone.offered().distinct())
++            assertEquals(listOf("The gate is open", wanted), phone.offered())
+             assertEquals(1, phone.board.size)
++            assertEquals(refused, phone.lay(paper(wanted, 2), paper(wanted, 4)), "it cannot lie there twice")
+             assertEquals(missed, phone.lay(phone.board.single(), paper("The gate is open", 1)))
+             phone.openAgain()
+             assertEquals(phone.board + paper("The gate is open", 1), phone.table)

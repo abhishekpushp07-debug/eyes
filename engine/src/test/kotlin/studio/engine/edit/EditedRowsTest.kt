@@ -3,6 +3,8 @@ package studio.engine.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.query.Selectors
 import studio.engine.query.heldThings
 import studio.engine.query.mediaPreview
@@ -18,13 +20,17 @@ import studio.engine.world.PlayerPin
 import studio.kernel.AssetId
 import studio.kernel.FlagExpr
 import studio.kernel.FlagId
+import studio.kernel.PinId
 import studio.kernel.StoryInstant
 import studio.script.model.Lexicons
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
+import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.PinDef
 import studio.script.model.ir.SysEvent
+import studio.script.model.ir.Target
 import studio.script.model.story.Edit
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -118,6 +124,24 @@ internal class EditedRowsTest {
         val held = Night(evening).run { at(world.seq, *pins.toTypedArray()) }.heldThings()
         val words = listOf("Bring the lamp", "Bring the rope", "Bring nobody")
         assertEquals(pins.map { it.evidenceId }.zip(words).toMap(), held.toMap())
+    }
+
+    /** The story gave him the very message that he kept himself. On a call it is one thing, and a word of it is another. */
+    @Test
+    fun whatTheStoryGaveHimTooIsOneThing() {
+        val note = PinId("NOTE")
+        val source = """message($well, ${dusk.clock}, "The gate")"""
+        val pack =
+            EpisodePack(
+                evening.header,
+                evening.ops.take(2) + Op.Grant(note) + evening.ops.last(),
+                pins = listOf(PinDef(note, "A gate", "")),
+                direction = mapOf("pin.2" to JsonObject(mapOf("source" to JsonPrimitive(source)))),
+            )
+        val own = PlayerPin(well, 1, 1)
+        val word = own.copy(part = Target.Message(well, "gate"))
+        val held = Night(pack).run { at(world.seq, own, word) }.heldThings()
+        assertEquals(mapOf(note to "A gate", word.evidenceId to "The gate is open"), held.toMap())
     }
 
     /** Where the board and the picker go from a pin on line [seq], and the picture they show with it. */
