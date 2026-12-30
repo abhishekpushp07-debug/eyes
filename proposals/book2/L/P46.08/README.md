@@ -14,7 +14,7 @@ compiler() {
     org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -Werror "$@"
 }
 compiler -classpath "$JARS/kotlin-stdlib-2.5.0.jar" "$p"/P46.04/fixtures \
-  "$p"/P46.{02,04,05,06}/services/core/src/main "$p"/P46.06/services/core/src/test \
+  "$p"/P46.{02,04,05}/services/core/src/main "$p"/P46.06/services/core/src \
   "$p"/P46.20/services/core/src/main "$p"/P46.08/services/net/src -d "$out/both.jar"
 java -cp "$out/both.jar:$JARS/*" studio.services.core.BatchQueueTest
 java -cp "$out/both.jar:$JARS/*" studio.services.net.BatchSenderTest
@@ -78,3 +78,20 @@ send exactly five minutes after that second read ends. A final window callback
 may also retire the grant or replace the row under the same ID. P46.06
 `currentUsage` checks both identities in memory after sampling the window
 and checking the grant, without another disk read.
+
+The final window can cross midnight. Check the original body's age there
+on both first send and retry. Ages zero through six may proceed. A future
+or seven-day-old body must not leave. The clock callback can retire the
+grant or replace a reservation under the same ID, so check both identities
+after reading the day. Cancellation leaves the next attempt due immediately
+and keeps an earlier uncertain delivery eligible for deletion. The synthetic
+clock also rolls from Int.MAX_VALUE to Int.MIN_VALUE during admission and
+stays invalid through cancellation. Other pending bodies survive that fault.
+
+The two deletion tests arm only the local deletion marker while the last day is read.
+A first attempt must leave no reference. After a timeout the same transition must
+retain only the original reference. On both paths, resume deletion twice, then
+send a new batch without advancing elapsed time. Use the guarded P46.06 queue
+with a pure live deletion flag. Keep the other send conditions stable during
+the last synchronous day and consent reads. This fixture grants no transport
+permission and does not exercise a device or a real request.

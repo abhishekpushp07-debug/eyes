@@ -25,6 +25,7 @@ object BatchSenderTest {
         var atRead: () -> Unit = {}
         var atGate: () -> Unit = {}
         var atWindow: () -> Unit = {}
+        var atDay: () -> Unit = {}
         var duringPost: () -> Unit = {}
         var daysDuringPost = 0
         val bodies = mutableListOf<Int>()
@@ -34,7 +35,12 @@ object BatchSenderTest {
             override fun read() = data.copyOf().also { atRead() }
             override fun replace(bytes: ByteArray) { data = bytes.copyOf() }
             override fun reportCorruptSnapshot() = error("corrupt fixture")
-        }) { day }
+        }) {
+            val sample = atDay
+            atDay = {}
+            sample()
+            day
+        }
         val consent = AppConsentStore(ConsentSettings(), { words }, { day }, queue::clear)
         val sender = BatchSender(queue, consent, {
             atWindow()
@@ -104,6 +110,80 @@ object BatchSenderTest {
             check(bodies == before + 1)
             triggerAt(due + 300_007)
             check(bodies == before + 1 + 2 && queue.remembered() == listOf(id(2)))
+        }
+        for (retry in listOf(false, true)) with(Trial()) {
+            consent.grant(Usage, true)
+            enqueue(1)
+            if (retry) {
+                status = null
+                sender.trigger()
+            }
+            val prior = if (retry) listOf(1) else emptyList()
+            status = 204
+            onBodyRead {
+                atWindow = {
+                    atWindow = {}
+                    // The recovery marker can become visible after sampling the final send window.
+                    atDay = { settings.deletionPending = true }
+                }
+            }
+            triggerAt(601_234)
+            check(settings.deletionPending && bodies == prior && sender.rejected == 0)
+            check(queue.remembered() == if (retry) listOf(id(1)) else emptyList())
+            val removed = mutableListOf<Set<BatchId>>()
+            val deletion = ForgetRequest(queue, settings, consent, { true }) { removed.add(it) }
+            repeat(2) { deletion.trigger() }
+            check(!deletion.pending && queue.remembered().isEmpty() && queue.pending(Usage).isEmpty())
+            check(removed == if (retry) listOf(setOf(id(1))) else emptyList())
+            enqueue(2)
+            sender.trigger()
+            check(bodies == prior + 2 && queue.remembered() == listOf(id(2)))
+        }
+        for (retry in listOf(false, true)) {
+            for (at in listOf(0, 1, 7, 8, Int.MIN_VALUE)) with(Trial()) {
+                day = if (at == Int.MIN_VALUE) Int.MAX_VALUE else 1
+                consent.grant(Usage, true)
+                enqueue(1)
+                if (retry) {
+                    status = null
+                    sender.trigger()
+                    status = 204
+                }
+                if (at == Int.MIN_VALUE) {
+                    enqueue(2)
+                    check(queue.append(Diagnostics, id(3), byteArrayOf(3)))
+                } else day = 7
+                onBodyRead { atWindow = { day = at } }
+                triggerAt(601_234L)
+                check(day == at)
+                val eligible = at in 1..7
+                check(bodies.size == (if (retry) 1 else 0) + (if (eligible) 1 else 0))
+                if (at == Int.MIN_VALUE) {
+                    day = Int.MAX_VALUE
+                    check(queue.pending(Usage) == listOf(id(2)) && queue.pending(Diagnostics) == listOf(id(3)))
+                } else check(queue.pending(Usage).isEmpty())
+                check(queue.remembered() == if (retry || eligible) listOf(id(1)) else emptyList())
+            }
+        }
+        for (replace in listOf(false, true)) with(Trial()) {
+            consent.grant(Usage, true)
+            enqueue(1)
+            onBodyRead {
+                atWindow = {
+                    atWindow = {}
+                    atDay = {
+                        if (replace) {
+                            queue.clearPending()
+                            queue.forget(setOf(id(1)))
+                            enqueue(1)
+                        } else consent.invalidatePendingWork()
+                    }
+                }
+            }
+            sender.trigger()
+            check(bodies.isEmpty() && queue.pending(Usage) == listOf(id(1)) && queue.remembered().isEmpty())
+            sender.trigger()
+            check(bodies == listOf(1) && queue.pending(Usage).isEmpty() && queue.remembered() == listOf(id(1)))
         }
         for (replace in listOf(false, true)) with(Trial()) {
             consent.grant(Usage, true)

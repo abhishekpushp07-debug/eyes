@@ -71,7 +71,8 @@ class BatchSender(
         if (body == null) return queue.cancelUsage(selection)
         // The read can outlast the window. Sampling it again can itself retire the grant or reservation.
         val ready = window()
-        if (!eligible(ready) || consent.state(Usage) !== grant || !queue.currentUsage(selection)) {
+        if (!eligible(ready) || !queue.freshUsage(selection) ||
+            consent.state(Usage) !== grant || !queue.currentUsage(selection)) {
             return queue.cancelUsage(selection)
         }
         lastAttempt = ready.elapsedMillis
