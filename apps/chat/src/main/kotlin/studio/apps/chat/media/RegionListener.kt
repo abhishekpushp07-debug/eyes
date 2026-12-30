@@ -92,7 +92,7 @@ private fun SessionState.offeredRegions(
     }
 }
 
-@Suppress("LongParameterList") // The picture, the question, and what becomes of an answer.
+@Suppress("LongParameterList") // The picture, the question, and what becomes of his choice.
 private class RegionListener(
     private val host: AppPluginHost,
     private val photos: SessionPhotos,
