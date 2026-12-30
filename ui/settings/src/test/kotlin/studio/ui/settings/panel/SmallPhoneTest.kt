@@ -96,7 +96,7 @@ internal class SmallPhoneTest {
 
     @Test
     fun theRingAndItsReasons() {
-        val ring = { LostMeState({ at }) { _, _ -> } }
+        val ring = { LostMeState({ at }, { _, _ -> }) { _, _ -> } }
         SmallPhone.everywhere("ring", listOf(P57Words.LOST_NAME), ring) { over { LostMe(it) } }
         val under = LostWhy.entries.map(PanelKeys::of) + P57Words.LOST_ASK + P57Words.LOST_UNDO
         SmallPhone.everywhere(

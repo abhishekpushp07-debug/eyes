@@ -154,5 +154,63 @@
     "new": "        open.why = why\n"
    }
   ]
+ ],
+ "other": [
+  [
+   {
+    "name": "a tap waiting for room is not brought back with the rest",
+    "file": "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+    "old": "listOf(::writePage, ::writeWords, ::writeTap)",
+    "new": "listOf(::writePage, ::writeWords)"
+   }
+  ],
+  [
+   {
+    "name": "the first tap after a full disk stands there twice",
+    "file": "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+    "old": "!(onDisk.value && file.isFile)",
+    "new": "!file.isFile"
+   }
+  ],
+  [
+   {
+    "name": "what he erased gives its reason and day to the next tap",
+    "file": "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+    "old": "        watch = watch()\n        held = null\n",
+    "new": "        watch = watch()\n"
+   }
+  ],
+  [
+   {
+    "name": "the page is written over itself and not beside",
+    "file": "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+    "old": "        val half = File(drawer, \"$name.half\")\n        half.writeText(text)\n        if (!half.renameTo(this)) throw IOException(\"Cannot replace $name\")\n",
+    "new": "        writeText(text)\n"
+   }
+  ],
+  [
+   {
+    "name": "a new evening still names the last line of the old one",
+    "file": "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+    "old": "at = place.of(state)\n",
+    "new": "at = place.of(state) ?: at\n"
+   }
+  ],
+  [
+   {
+    "name": "words said twice name the later place",
+    "file": "panel/src/main/kotlin/studio/panel/PlayedLine.kt",
+    "old": ".filterValues { it.size == ONCE }\n                .mapValues { it.value.first() }",
+    "new": ".filterValues { it.size >= ONCE }\n                .mapValues { it.value.last() }"
+   }
+  ],
+  [
+   {
+    "name": "while the app still starts a tap names the opening",
+    "file": "panel/src/main/kotlin/studio/panel/PlayedLine.kt",
+    "old": "if (state.status == SessionStatus.BOOTING) null else script(state)",
+    "new": "script(state)"
+   }
+  ]
  ]
 }
