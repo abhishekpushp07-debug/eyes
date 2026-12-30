@@ -75,9 +75,14 @@ internal class RealCallWalkTest {
         SlicePlayer(frames).use { player ->
             BenchWalk(player, "real-call").run {
                 enter()
-                player.progress = { player.takesTheCall() }
-                player.advanceUntil("she speaks") { player.speaking() }
-                play()
+                var spoke = false
+                // Nobody but this hook takes the call, and it must be in the middle of her sentence.
+                player.progress = {
+                    player.takesTheCall()
+                    if (!spoke && player.speaking()) play().also { spoke = true }
+                }
+                player.reachDecision()
+                assertTrue(spoke, "She never spoke")
             }
         }
 
@@ -90,7 +95,7 @@ internal class RealCallWalkTest {
     private fun SlicePlayer.line() = state.call as? CallState.Connected
 
     private fun SlicePlayer.speaking() =
-        line() != null && state.director.mode in setOf(DirectorMode.REVEALING, DirectorMode.PAUSED)
+        line()?.speaking != null && state.director.mode in setOf(DirectorMode.REVEALING, DirectorMode.PAUSED)
 
     private fun SlicePlayer.sentence(): Double = line()?.overMs.let(::checkNotNull) / MILLIS
 
