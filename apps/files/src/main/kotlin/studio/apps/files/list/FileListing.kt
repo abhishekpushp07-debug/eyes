@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
@@ -74,6 +75,9 @@ internal class FileListingState(
     val ready: Boolean get() = blank || last == input.text.toString()
     val empty: Boolean get() = ready && !blank && matches.isEmpty()
 
+    /** The word whose files lie there now. While the next one is looked up it is still the last. */
+    val found: String get() = if (blank) "" else last
+
     /** A folder of the list without a file is a locked one. No search finds it. */
     operator fun get(folder: String): List<FileHit>? = if (blank) all[folder].orEmpty() else matches[folder]
 
@@ -120,7 +124,8 @@ internal fun catalogScreen(
         Text(Studio.lexicon.text(LexKeys.FILES_TITLE), style = Studio.type.title)
         fileField(state.input)
         withFileVisit { active ->
-            LazyColumn {
+            val rows = key(state, state.found) { rememberLazyListState() }
+            LazyColumn(state = rows) {
                 items(catalog.narration, contentType = { "narration" }) {
                     Text(it, Modifier.padding(vertical = Studio.dimens.space8), color = Studio.colors.onSurfaceMedium)
                 }
