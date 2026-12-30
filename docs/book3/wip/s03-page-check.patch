@@ -1,0 +1,252 @@
+base c74b512a4 (book3/s03). Second agent on step 1 of PAGE. Apply: tail -n +3 FILE | git apply --3way
+NOT run: everything. The tests were linted (5 files, ktlint 0, detekt 0) and never compiled.
+diff --git a/app/src/test/kotlin/studio/app/book3/EveningDisk.kt b/app/src/test/kotlin/studio/app/book3/EveningDisk.kt
+new file mode 100644
+index 000000000..00e5a2f6c
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/EveningDisk.kt
+@@ -0,0 +1,54 @@
++package studio.app.book3
++
++import kotlinx.coroutines.CoroutineDispatcher
++import kotlinx.coroutines.CoroutineScope
++import kotlinx.coroutines.launch
++import kotlinx.coroutines.test.TestCoroutineScheduler
++import studio.app.MemorySpace
++import studio.engine.save.AtomicStore
++import studio.engine.session.Loader
++import studio.engine.session.PackSource
++import studio.engine.session.TitleSession
++import studio.engine.world.EpisodeKey
++import studio.kernel.AssetId
++import studio.kernel.Outcome
++import studio.kernel.TitleId
++import studio.kernel.WallClock
++import studio.script.model.ir.EpisodePack
++import studio.script.model.pack.TitlePack
++import java.io.InputStream
++
++/** What a phone has written down of an evening. The app may be ended on one [EveningPhone], and the next one goes on. */
++internal class EveningDisk {
++    private val store = AtomicStore(MemorySpace({}))
++
++    fun open(
++        title: TitlePack,
++        pack: EpisodePack,
++        scope: CoroutineScope,
++        clock: WallClock,
++        worker: CoroutineDispatcher,
++    ): TitleSession {
++        var opened: Outcome<TitleSession>? = null
++        val loader = Loader(scope, Installed(title, pack), { store }, clock, worker, worker)
++        scope.launch { opened = loader.open(title.manifest.id) }
++        checkNotNull(scope.coroutineContext[TestCoroutineScheduler]).advanceUntilIdle()
++        return checkNotNull(opened?.getOrNull()) { "$opened" }
++    }
++
++    private class Installed(
++        private val title: TitlePack,
++        private val pack: EpisodePack,
++    ) : PackSource {
++        override suspend fun titles(): List<TitleId> = listOf(title.manifest.id)
++
++        override suspend fun title(id: TitleId): Outcome<TitlePack> = Outcome.Ok(title)
++
++        override suspend fun episode(key: EpisodeKey): Outcome<EpisodePack> = Outcome.Ok(pack)
++
++        override fun openAsset(
++            title: TitleId,
++            asset: AssetId,
++        ): Outcome<InputStream> = error("No picture is loaded on this evening")
++    }
++}
+diff --git a/app/src/test/kotlin/studio/app/book3/EveningPhone.kt b/app/src/test/kotlin/studio/app/book3/EveningPhone.kt
+index cb3d0049b..09b9d5549 100644
+--- a/app/src/test/kotlin/studio/app/book3/EveningPhone.kt
++++ b/app/src/test/kotlin/studio/app/book3/EveningPhone.kt
+@@ -48,6 +48,7 @@ internal class EveningPhone(
+     language: String,
+     private val evening: Evening = Evening(),
+     change: (EpisodePack) -> EpisodePack = { it },
++    disk: EveningDisk? = null,
+ ) : AutoCloseable {
+     val words = Words.of(language)
+     private val title = evening.title(language)
+@@ -57,7 +58,8 @@ internal class EveningPhone(
+         VirtualDirector(
+             { scope, clock ->
+                 val worker = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+-                TitleSession(scope, title, pack, clock, carry = evening.carry, dispatcher = worker)
++                disk?.open(title, pack, scope, clock, worker)
++                    ?: TitleSession(scope, title, pack, clock, carry = evening.carry, dispatcher = worker)
+             },
+             { it.state },
+         )
+@@ -94,6 +96,19 @@ internal class EveningPhone(
+         owner.intent(Intent.Play(input))
+     }
+ 
++    /** He lays the phone down, and it writes down where he is. Then the app may be ended. */
++    fun layDown() {
++        owner.intent(Intent.Pause)
++        settle()
++    }
++
++    /** He takes it up again. Everything there is comes from the disk. */
++    fun takeUp() {
++        owner.intent(Intent.Resume)
++        draw(dark = false)
++        settle()
++    }
++
+     /** Answers the question that stands there, and goes nowhere. */
+     fun answer(option: Int) {
+         take(Input.Choose(question(), option))
+diff --git a/app/src/test/kotlin/studio/app/book3/P53HaltTest.kt b/app/src/test/kotlin/studio/app/book3/P53HaltTest.kt
+index 50feee61d..b91903f6c 100644
+--- a/app/src/test/kotlin/studio/app/book3/P53HaltTest.kt
++++ b/app/src/test/kotlin/studio/app/book3/P53HaltTest.kt
+@@ -9,7 +9,12 @@ import kotlin.test.assertEquals
+ import kotlin.test.assertFalse
+ import kotlin.test.assertTrue
+ 
++private const val DEVICES = 1
++private const val LEAVE_IT = 1
+ private const val ASKED = 2
++
++/** Two cards and what it wants to be allowed. */
++private const val WAITS = 3
+ private const val LAST = 5
+ private const val REPLY = 1
+ private const val SECOND = 2
+@@ -60,6 +65,42 @@ internal class P53HaltTest {
+             phone.reads(ticket + card)
+         }
+ 
++    /** Its name would tell him what is still to come. Once it has spoken, the tile leads there as the banner does. */
++    @Test
++    fun theTileComesWithTheFirstWordAndLeadsToHisTurn() =
++        EveningPhone("en").use { phone ->
++            phone.until(DEVICES)
++            phone.press("Home")
++            assertTrue(phone.said().none { "Halt" in it }, "too early: ${phone.said()}")
++            phone.answer(LEAVE_IT)
++            phone.save("halt-waits")
++            phone.press("$WAITS, Halt")
++            phone.reads(listOf(WANTS, VALID, "Allow", "Not now"))
++        }
++
++    /** The phone ended the app while he thought about it. */
++    @Test
++    fun whoComesBackFindsHisTurnAndThePageAsHeLeftThem() {
++        val disk = EveningDisk()
++        EveningPhone("en", disk = disk).use { phone ->
++            phone.until(ASKED)
++            phone.settle()
++            phone.layDown()
++        }
++        EveningPhone("en", disk = disk).use { phone ->
++            phone.takeUp()
++            phone.save("halt-again")
++            phone.reads(listOf("Halt", WANTS, VALID, "Allow", "Not now"))
++            phone.press("Allow")
++            phone.layDown()
++        }
++        EveningPhone("en", disk = disk).use { phone ->
++            phone.takeUp()
++            phone.save("halt-again-answered")
++            phone.reads(listOf("Halt") + ticket + card + "The ticket moves to the top of the screen, large and calm.")
++        }
++    }
++
+     /** What the banner has no room for is how he knew. */
+     @Test
+     fun theBannerLeadsToEverythingItSays() =
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/outside/OutsidePageTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/outside/OutsidePageTest.kt
+index 8e5ac5c95..737a49906 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/outside/OutsidePageTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/outside/OutsidePageTest.kt
+@@ -5,6 +5,7 @@ import studio.engine.session.Intent
+ import studio.engine.session.SessionState
+ import studio.kernel.AppId
+ import studio.kernel.StoryInstant
++import studio.script.model.AppDef
+ import studio.script.model.ir.Body
+ import studio.script.model.ir.Op
+ import studio.script.model.ir.OpContext
+@@ -92,6 +93,18 @@ internal class OutsidePageTest {
+         }
+     }
+ 
++    /** Two of them share one plugin. Each has its own words, its own number and its own place on Home. */
++    @Test
++    fun twoAppsFromOutsideKeepToThemselves() {
++        val weather = AppDef(AppId("weather"), OUTSIDE, "Weather")
++        val rain = notice("Rain at ten", 362L, app = "Weather")
++        after(listOf(Op.Enter(chat), said, rain, notice("Rain at six", 363L, app = "Weather"))) { frame ->
++            assertEquals(2 to 0, frame.unreadOf(weather) to frame.unreadOf(app))
++            assertEquals(false to true, frame.isStillUnknown(weather) to frame.isStillUnknown(app))
++            assertEquals(listOf("Rain at ten", "Rain at six"), frame.view.outsideRows(weather).map { it.text })
++        }
++    }
++
+     @Test
+     fun aNoticeStaysAwayFromThePageOnWhichItStands() {
+         NoticePlayback(listOf(Op.Enter(chat), card), follow = true).use { playback ->
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/outside/OutsideReadingTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/outside/OutsideReadingTest.kt
+new file mode 100644
+index 000000000..a9b0289ec
+--- /dev/null
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/outside/OutsideReadingTest.kt
+@@ -0,0 +1,51 @@
++package studio.ui.phone.outside
++
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import kotlinx.collections.immutable.toPersistentList
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.kernel.AppId
++import studio.script.model.AppDef
++import studio.ui.kit.StudioTheme
++import studio.ui.phone.settleShell
++import studio.ui.phone.shellNodes
++import studio.ui.phone.withShell
++import studio.ui.testkit.audit.readAloud
++import kotlin.test.Test
++import kotlin.test.assertEquals
++
++private const val FIRST = 1
++private const val MANY = 30
++private const val NEXT = 31
++
++/** More than one screen of an app from outside. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class OutsideReadingTest {
++    private val halt = AppDef(AppId("halt"), OUTSIDE, "Halt")
++    private val rows = mutableStateOf((FIRST..MANY).map(::row).toPersistentList())
++
++    private fun row(seq: Int) = AppLine(seq, "Line $seq.")
++
++    /** He came for the newest line. What stood there before he came is not called out to him, and what comes now is. */
++    @Test
++    fun thePageOpensAtItsNewestLineAndSaysOnlyWhatComesWhileHeIsThere() {
++        withShell({ StudioTheme(reduceMotion = true) { outsidePage(halt, rows.value) {} } }) { view ->
++            fun called() =
++                view
++                    .shellNodes()
++                    .filter { SemanticsProperties.LiveRegion in it.config }
++                    .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }
++                    .map { it.text }
++            assertEquals("Line $MANY.", view.readAloud().last())
++            assertEquals(emptyList(), called())
++            rows.value = rows.value.adding(row(NEXT))
++            view.settleShell()
++            assertEquals("Line $NEXT.", view.readAloud().last())
++            assertEquals(listOf("Line $NEXT."), called())
++        }
++    }
++}
