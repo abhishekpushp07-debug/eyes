@@ -12,9 +12,27 @@ from tempfile import NamedTemporaryFile
 LOW = (0, 5, 15, 30, 60, 120, 300, 900)
 
 
+def read_input(path):
+    def unique(pairs):
+        values = dict(pairs)
+        if len(values) != len(pairs):
+            raise ValueError("Duplicate input field")
+        return values
+
+    return json.loads(path.read_text("utf-8"), object_pairs_hook=unique)
+
+
 def count(n):
     if type(n) is not int or n < 0:
         raise ValueError("Invalid count")
+    return n
+
+
+def number_key(key, low=1, high=4095):
+    # JSON object keys must be the canonical decimal IDs emitted by the collector.
+    n = int(key)
+    if str(n) != key or not low <= n <= high:
+        raise ValueError("Invalid aggregate key")
     return n
 
 
@@ -57,6 +75,10 @@ def render(week, index):
     scope = (week["title"], count(week["titleVersion"]))
     if scope != (index["title"], count(index["titleVersion"])):
         raise ValueError("Structure version mismatch")
+    for key in index["questions"]:
+        episode, question = key.split(".")
+        number_key(episode, 1, 255)
+        number_key(question)
     seen = set()
     lengths, hints, votes = (defaultdict(Counter) for _ in range(3))
     for row in week["daily"]:
@@ -73,19 +95,17 @@ def render(week, index):
             hist = bins(question["hintSteps"], 16)
             if hist.total() != count(question["answered"]):
                 raise ValueError("Inconsistent hint counts")
-            hints[ep, int(key)].update(hist)
+            hints[ep, number_key(key)].update(hist)
         for key, options in row["decisions"].items():
-            votes[ep, int(key)].update({int(i): count(n) for i, n in options.items()})
+            votes[ep, number_key(key)].update({number_key(i, 0, 255): count(n) for i, n in options.items()})
 
     episodes = []
     stops = week.get("stops", {})
-    if any(str(int(k)) != k or not 1 <= int(k) <= 255 for k in stops):
-        raise ValueError("Invalid stop episode")
-    for ep in sorted(lengths.keys() | {int(k) for k in stops}):
+    for ep in sorted(lengths.keys() | {number_key(k, 1, 255) for k in stops}):
         finished = lengths[ep].total()
         began, detail = "Unavailable", "Unavailable"
         if str(ep) in stops:
-            items = sorted((int(q), count(n)) for q, n in stops[str(ep)].items())
+            items = sorted((number_key(q), count(n)) for q, n in stops[str(ep)].items())
             began = finished + sum(n for _, n in items)
             detail = ", ".join(f"Q{q} × {n}" for q, n in items) or "0"
         episodes.append((ep, began, finished, detail, median_range(lengths[ep])))
@@ -154,6 +174,6 @@ if __name__ == "__main__":
     parser.add_argument("index", type=Path)
     args = parser.parse_args()
     try:
-        write_report(json.loads(args.week.read_text("utf-8")), json.loads(args.index.read_text("utf-8")))
+        write_report(read_input(args.week), read_input(args.index))
     except (ValueError, KeyError, TypeError, AttributeError, OSError, OverflowError, RecursionError):
         parser.error("Check the weekly counts, local index and private build destination")

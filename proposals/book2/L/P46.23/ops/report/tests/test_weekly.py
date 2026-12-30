@@ -1,10 +1,12 @@
+"""Run python3 -B -m unittest discover -s tests from ops/report."""
+
 import os
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from weekly import render, write_report
+from weekly import read_input, render, write_report
 
 
 class WeeklyTest(unittest.TestCase):
@@ -90,6 +92,31 @@ class WeeklyTest(unittest.TestCase):
         self.week["daily"][0]["titleVersion"] = True
         with self.assertRaises(ValueError):
             render(self.week, self.index)
+
+    def test_ambiguous_counts_leave_last_report_intact(self):
+        out = write_report(self.week, self.index)
+        previous = out.read_bytes()
+        row = self.week["daily"][0]
+        for mapping, source, keys in (
+            (self.index["questions"], "1.2", ("01.2", "1.02", "1.2.0")),
+            (row["questions"], "2", ("02", "0", "4096")),
+            (row["decisions"], "2", ("+2", "0", "4096")),
+            (row["decisions"]["2"], "1", ("01", "-1", "256")),
+            (self.week["stops"]["1"], "2", (" 2", "0", "4096")),
+        ):
+            for key in keys:
+                with self.subTest(key=key), patch.dict(mapping, {key: mapping[source]}):
+                    with self.assertRaises(ValueError):
+                        write_report(self.week, self.index)
+                    self.assertEqual(out.read_bytes(), previous)
+
+    def test_duplicate_json_keys_are_not_silently_overwritten(self):
+        source = Path("counts.json")
+        source.write_text('{"decisions":{"2":{"1":7,"1":13}}}', encoding="utf-8")
+        with self.assertRaises(ValueError):
+            read_input(source)
+        source.write_text('{"decisions":{"2":{"0":7,"1":13}}}', encoding="utf-8")
+        self.assertEqual(read_input(source)["decisions"]["2"], {"0": 7, "1": 13})
 
     def test_private_destination(self):
         for path in ("docs/weekly.html", "titles/sample/build/weekly.html", "build/../docs/weekly.html"):
