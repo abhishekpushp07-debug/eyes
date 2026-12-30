@@ -1,0 +1,193 @@
+# base 155da57b4 (book3/s11, round twelve on trial), S09's answer to S11: which row a changed message names. git apply --index
+diff --git a/engine/src/main/kotlin/studio/engine/edit/SaidLines.kt b/engine/src/main/kotlin/studio/engine/edit/SaidLines.kt
+index 28784ada0..7f71b24dc 100644
+--- a/engine/src/main/kotlin/studio/engine/edit/SaidLines.kt
++++ b/engine/src/main/kotlin/studio/engine/edit/SaidLines.kt
+@@ -49,6 +49,15 @@ internal fun RevealedWorld.reads(
+     seq: Int,
+ ): Boolean = readable(context, seq)?.let { sources(context, it.seq).last() } == seq
+ 
++/**
++ * The line that says what message [seq] says now: its own, or the last one that changed it. A piece he hands in names this one,
++ * for the row of the message still has its first words.
++ */
++internal fun RevealedWorld.saying(
++    thread: ThreadId,
++    seq: Int,
++): Int = sources(OpContext.InThread(thread), seq).last()
++
+ /** What the player holds of this line, in the words of then. Null for a line that says nothing. */
+ internal fun SessionState.held(
+     thread: ThreadId,
+@@ -59,7 +68,7 @@ internal fun SessionState.held(
+ internal fun RevealedWorld.asRead(input: Input.Submit): Input.Submit {
+     val seq = input.seq.takeUnless { input.saved } ?: return input
+     val thread = input.target.thread() ?: return input
+-    return input.copy(seq = sources(OpContext.InThread(thread), seq).last())
++    return input.copy(seq = saying(thread, seq))
+ }
+ 
+ private fun Target.thread(): ThreadId? =
+diff --git a/engine/src/main/kotlin/studio/engine/query/ArgumentView.kt b/engine/src/main/kotlin/studio/engine/query/ArgumentView.kt
+index 27d30f085..484d218d6 100644
+--- a/engine/src/main/kotlin/studio/engine/query/ArgumentView.kt
++++ b/engine/src/main/kotlin/studio/engine/query/ArgumentView.kt
+@@ -10,6 +10,7 @@ import kotlinx.serialization.json.JsonPrimitive
+ import studio.engine.director.DirectorMode
+ import studio.engine.director.RevealedWorld
+ import studio.engine.edit.readable
++import studio.engine.edit.saying
+ import studio.engine.edit.standing
+ import studio.engine.files.RevealedFiles
+ import studio.engine.session.SessionState
+@@ -115,7 +116,7 @@ private fun SessionState.evidence(
+             if (rows.none { ordinary || it.seq >= FIRST_ARGUMENT_ROW }) continue
+             val name = sourceLabel(thread.id) ?: continue
+             add(Target.Thread(thread.id) to name)
+-            addMessages(thread.id, name, rows, ordinary)
++            addAll(view.pieces(thread.id, name, rows, ordinary))
+         }
+     }
+ 
+@@ -126,17 +127,17 @@ private fun RevealedWorld.sources(): List<Pair<ThreadDef, List<Item>>> =
+         .map { it to standing(it.id) }
+         .filter { (thread, rows) -> thread.kind != ThreadKind.CALL || rows.any { it is Item.Bubble } }
+ 
+-private fun MutableList<Pair<Target, String>>.addMessages(
++/** What each message of a conversation says now, as a piece that he can hand in. */
++private fun RevealedWorld.pieces(
+     id: ThreadId,
+     name: String,
+     rows: List<Item>,
+     includeSeeds: Boolean,
+-) {
+-    for (row in rows) {
+-        if (row !is Item.Bubble || (!includeSeeds && row.seq < FIRST_ARGUMENT_ROW)) continue
+-        add(Target.Message(id, row.visibleFragment(), row.seq) to (name + " · " + row.label()))
+-    }
+-}
++): List<Pair<Target, String>> =
++    rows
++        .filterIsInstance<Item.Bubble>()
++        .filter { includeSeeds || it.seq >= FIRST_ARGUMENT_ROW }
++        .map { Target.Message(id, it.visibleFragment(), saying(id, it.seq)) to (name + " · " + it.label()) }
+ 
+ private fun SessionState.pinSources(pack: EpisodePack): List<Pair<Target, String>> =
+     visiblePins().held.map { id ->
+@@ -187,7 +188,7 @@ internal fun TitleSession.visibleArgumentMessage(
+                 }
+             }
+         }
+-    return fragment?.let { Target.Message(thread, it, seq) }
++    return fragment?.let { Target.Message(thread, it, frame.view.saying(thread, row.seq)) }
+ }
+ 
+ internal const val FIRST_ARGUMENT_ROW = 0
+diff --git a/engine/src/main/kotlin/studio/engine/query/OpenCase.kt b/engine/src/main/kotlin/studio/engine/query/OpenCase.kt
+index bba064c32..f1d8d0235 100644
+--- a/engine/src/main/kotlin/studio/engine/query/OpenCase.kt
++++ b/engine/src/main/kotlin/studio/engine/query/OpenCase.kt
+@@ -1,6 +1,7 @@
+ package studio.engine.query
+ 
+ import kotlinx.collections.immutable.toPersistentList
++import studio.engine.edit.saying
+ import studio.engine.edit.worded
+ import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
+@@ -119,7 +120,7 @@ internal class OpenCase private constructor(
+                 .toList()
+                 .bubblesOf(wanted)
+                 .firstOrNull() ?: return null
+-        return Target.Message(wanted.thread, rows.getValue(row), row.seq)
++        return Target.Message(wanted.thread, rows.getValue(row), frame.view.saying(wanted.thread, row.seq))
+     }
+ 
+     /** Every paper must have been in front of him. The screen may be wrong or old, so it is asked again here. */
+@@ -150,8 +151,10 @@ internal class OpenCase private constructor(
+ 
+     private fun rowsOf(paper: Target.Message): Sequence<Item.Bubble> =
+         readable(paper.thread)
+-            .filter { (row, words) -> words == paper.fragment && (paper.row ?: row.seq) == row.seq }
+-            .map { it.first }
++            .filter { (row, words) ->
++                words == paper.fragment &&
++                    paper.row in listOf(null, frame.view.saying(paper.thread, row.seq))
++            }.map { it.first }
+ 
+     /**
+      * He may lay the message itself where the case knows it as an exhibit. A proof understands him in the same way,
+diff --git a/engine/src/test/kotlin/studio/engine/edit/EditedAnswerTest.kt b/engine/src/test/kotlin/studio/engine/edit/EditedAnswerTest.kt
+index b8b8d4919..dc4687ccf 100644
+--- a/engine/src/test/kotlin/studio/engine/edit/EditedAnswerTest.kt
++++ b/engine/src/test/kotlin/studio/engine/edit/EditedAnswerTest.kt
+@@ -88,7 +88,11 @@ internal class EditedAnswerTest {
+         }
+     }
+ 
+-    private fun message(words: String) = Target.Message(well, words)
++    /** The [row] of a changed message is the line that gave it these words: its own still says the first ones. */
++    private fun message(
++        words: String,
++        row: Int? = null,
++    ) = Target.Message(well, words, row)
+ 
+     /** The answer to a question for [words]: taken, a miss that he is told of, or refused. */
+     private fun answer(
+@@ -174,7 +178,7 @@ internal class EditedAnswerTest {
+                 val rows = searchOptions(state.value, 99, 0)
+                 rows.singleOrNull()?.let { confirmSearchOption(state.value, it, 99, 0) {} }
+             }
+-        assertEquals(listOf(Input.Submit(0, well, 3)), chosen("Bring the rope"))
++        assertEquals(listOf<Input>(Input.Choose(0, 0)), chosen("Bring the rope"))
+         assertEquals(emptyList(), chosen("Bring the wood"))
+     }
+ 
+@@ -197,14 +201,28 @@ internal class EditedAnswerTest {
+                             }?.fragment
+                     },
+                 )
+-                assertEquals(message("Bring the rope"), argumentMessage(frame, well, 2))
+-                assertEquals(message("Bring the rope"), argumentMessage(frame, well, 3))
++                assertEquals(message("Bring the rope", 3), argumentMessage(frame, well, 2))
++                assertEquals(message("Bring the rope", 3), argumentMessage(frame, well, 3))
+                 assertNull(argumentMessage(frame, well, 4))
+                 assertTrue(submitAnswer(frame, Input.Submit(0, wanted)) { error("no miss") })
+             }
+         assertEquals(1, taken.size)
+     }
+ 
++    /** Each piece names its line. One that named the row of the message would be judged by the words of before. */
++    @Test
++    fun thePiecesInHisHandCountWithTheirLastWords() {
++        fun given(vararg words: String) =
++            played(SetOf(words.map { message(it) }.toSet()), "cross") {
++                val frame = state.value
++                val pieces = listOf(2, 6).mapNotNull { argumentMessage(frame, well, it) }
++                assertEquals(listOf(message("Bring the rope", 3), message("Come at eleven", 8)), pieces)
++                submitAnswer(frame, Input.Submit(0, SetOf(pieces.toSet()))) {}
++            }.singleOrNull()
++        assertEquals(Input.Choose(0, 0), given("Bring the rope", "Come at eleven"))
++        assertNull(given("Bring the lamp", "Come at nine"), "he is told of the miss, and the story goes on asking")
++    }
++
+     /** He finds the refused table again with what its messages say on the screen. */
+     @Test
+     fun aCaseKeepsAChangedMessageThroughARefusal() {
+@@ -213,14 +231,14 @@ internal class EditedAnswerTest {
+         val taken =
+             played(wanted, "case") { time ->
+                 val weak = mutableListOf<Cases.Weak>()
+-                val laid = listOf<Target>(message("Bring the rope"), message("Come at eleven"))
++                val laid = listOf<Target>(message("Bring the rope", 3), message("Come at eleven", 8))
+                 assertTrue(Cases.lay(this, state.value, null, laid, weak::add))
+                 time.advanceUntilIdle()
+                 assertEquals(1, weak.size)
+                 assertEquals(laid, Cases.refused(this, state.value)?.papers?.toList())
+                 val old = listOf(message("Bring the lamp"), message("The gate is open"))
+                 assertFalse(Cases.lay(this, state.value, null, old, weak::add), "these words stand nowhere any more")
+-                val right = listOf(message("Bring the rope"), message("The gate is open"))
++                val right = listOf(message("Bring the rope", 3), message("The gate is open", 1))
+                 assertTrue(Cases.lay(this, state.value, null, right, weak::add))
+                 time.advanceUntilIdle()
+                 val view = state.value.view
