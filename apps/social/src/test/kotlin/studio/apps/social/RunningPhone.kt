@@ -9,6 +9,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.serialization.json.JsonObject
 import studio.engine.director.Pace
@@ -59,6 +61,8 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 
 private const val ROUNDS = 12
+private const val STILL = 0f
+private const val HALF = 2f
 private const val STEP = 64L
 private const val HOUR = 60
 private const val YEAR = 2030
@@ -190,6 +194,20 @@ internal class RunningPhone(
     }
 
     fun sees(words: String) = screen.said().any { words in it }
+
+    /** Draws the page up until [words] stand on it, or the other way. */
+    fun lookDownTo(
+        words: String,
+        down: Boolean = true,
+    ) {
+        repeat(ROUNDS) {
+            if (sees(words)) return
+            val list = screen.nodes().first { SemanticsProperties.VerticalScrollAxisRange in it.config }
+            val step = list.size.height / if (down) HALF else -HALF
+            check(checkNotNull(list.config[SemanticsActions.ScrollBy].action)(STILL, step))
+            settle()
+        }
+    }
 
     /** Where a revealed line stands in the running episode. */
     fun row(words: String): Int {

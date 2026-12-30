@@ -39,12 +39,15 @@ internal class SocialHost(
 ) {
     private var time = START
 
+    /** As tall as the phone that the test names, or as an ordinary one. */
+    private val tall = view.resources.configuration.run { if (screenWidthDp == WIDTH) screenHeightDp else HEIGHT }
+
     fun nodes(merged: Boolean = true): List<SemanticsNode> =
         checkNotNull(view.composeRoot()).semanticsOwner.getAllSemanticsNodes(mergingEnabled = merged)
 
     /** One finger in the middle of the screen. */
     fun touch(action: Int) {
-        val event = MotionEvent.obtain(time, time, action, WIDTH / HALF, HEIGHT / HALF, NO_META)
+        val event = MotionEvent.obtain(time, time, action, WIDTH / HALF, tall / HALF, NO_META)
         view.dispatchTouchEvent(event)
         event.recycle()
     }
@@ -74,8 +77,8 @@ internal class SocialHost(
         clock.sendFrame(time * NANOS)
         Snapshot.sendApplyNotifications()
         main.idle()
-        view.measure(exactly(WIDTH), exactly(HEIGHT))
-        view.layout(ORIGIN, ORIGIN, WIDTH, HEIGHT)
+        view.measure(exactly(WIDTH), exactly(tall))
+        view.layout(ORIGIN, ORIGIN, WIDTH, tall)
     }
 
     private fun View.composeRoot(): RootForTest? =
