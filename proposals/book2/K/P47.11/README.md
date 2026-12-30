@@ -6,7 +6,7 @@ output path, JDK 17+ and existing Kotlin 2.5.0 and JUnit 4.13.2 jars. The runner
 compiles P47.05 with the proposed P47.02 tier enum and stand-ins for the two
 P23.02 data declarations. No audio, title or device access.
 
-Eleven JVM tests use fake handles. On each tier the stress test drives 5,000
+Fourteen JVM tests use fake handles. On each tier the stress test drives 5,000
 visits across 40 app IDs, then rotates through five more synthetic title IDs.
 It measures a 6,000,000 byte peak, 1,500,000 after critical pressure and zero
 after background. P23.02 keeps its per-title ceiling of 1,500,000 decoded bytes
@@ -35,6 +35,23 @@ needs seven bytes and must wait for a successful worker release and another
 open. Duplicate completions from the previous screen cannot release a new
 player, even at the simultaneous voice limit. Playback and stream handles
 are synthetic. No real voice grant or drain acknowledgement is exercised.
+
+## Interrupted expiry
+
+Leave an eight-byte cue behind and start a two-byte cue with a bed and a
+spoken line. Make the pack meter fail. At 599,999 ms expiry does nothing.
+At 600,000 ms it reports the failure and leaves the cue, player, streams
+and charge intact. Open another app with the same cue and bed but a new
+line while the meter is still down. The previous player and line stop.
+The new screen owns playback even though the overdue refund throws again.
+Opening a screen can therefore succeed in part. Retry the current screen
+after repair to admit missing cues. A sample already due at entry must be
+released and loaded again before it can play.
+
+Fill the new screen's cue slots. Fail a critical trim, restore the meter
+one byte over hard and retry expiry or send moderate pressure first. Both
+routes release exactly eight bytes, record the peak and request fallback
+once. Duplicate old completions leave the new players at their tier limit.
 
 ## Host contract
 

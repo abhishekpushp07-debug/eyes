@@ -254,6 +254,96 @@ internal class AudioBudgetTest {
     }
 
     @Test
+    fun aVisitAtTheDeadlineReloadsTheExpiredSample() = with(Fake()) {
+        val a = VisibleAudio("t", "a", listOf(cue("x")))
+        budget.open(a)
+        budget.open(VisibleAudio("t", "b", emptyList()))
+        time = 600_000L
+        budget.open(a)
+        assertEquals(listOf("t/x"), closed)
+        assertEquals(listOf("x", "x"), loads)
+        assertTrue(budget.play(a, "x"))
+        budget.background()
+        assertTrue(live.isEmpty())
+    }
+
+    @Test
+    fun retryExpiryAfterFailedPressureKeepsTheNewScreen() = retryExpiry(pressureFirst = false)
+
+    @Test
+    fun recoveredPressureBeforeExpiryKeepsTheNewScreen() = retryExpiry(pressureFirst = true)
+
+    private fun retryExpiry(pressureFirst: Boolean) {
+        for (tier in DeviceTier.entries) with(Fake(tier)) {
+            val offline = IllegalStateException("Pack meter offline")
+            var readable = true
+            var pinned = memory.hardBytes - 10
+            memory.register(object : Pool {
+                override val name = PoolKind.DECODED_PACKS.id
+                override fun bytes() = if (readable) pinned else throw offline
+                override fun trim(toBytes: Long) = Unit
+            })
+            val shared = listOf(cue("shared", 2))
+            val before = VisibleAudio("t", "b", shared, "bed", "old")
+            val after = VisibleAudio("t", "c", shared, "bed", "new")
+            budget.open(VisibleAudio("t", "a", listOf(cue("cold", 8))))
+            budget.open(before)
+            assertTrue(budget.play(before, "shared"))
+            val late = completions.single()
+            val original = live.toSet()
+            readable = false
+            time = 599_999L
+            budget.expire()
+            time++
+            assertSame(offline, assertFailsWith<IllegalStateException> { budget.expire() })
+            assertEquals(original, live)
+            assertTrue(closed.isEmpty())
+            assertSame(offline, assertFailsWith<IllegalStateException> { budget.open(after) })
+            assertFalse(budget.play(before, "shared"))
+            assertFalse(budget.play(after, "cold"))
+            assertEquals(listOf("player1", "t/VOICE/old"), closed)
+            assertEquals(setOf("pool", "t/cold", "t/shared", "t/BED/bed", "t/VOICE/new"), live)
+            val slots = if (tier == DeviceTier.Lite) 4 else 6
+            repeat(slots) { assertTrue(budget.play(after, "shared")) }
+            val current = live.toSet()
+            assertSame(offline, assertFailsWith<IllegalStateException> { memory.onPressure(PressureLevel.CRITICAL) })
+            assertSame(offline, assertFailsWith<IllegalStateException> { budget.expire() })
+            late()
+            assertEquals(current, live)
+            assertEquals(10L, resident)
+            assertEquals(10L, budget.bytes())
+
+            pinned++
+            readable = true
+            if (pressureFirst) memory.onPressure(PressureLevel.MODERATE)
+            else budget.expire()
+            assertEquals(current - "t/cold", live)
+            assertEquals(2L, budget.bytes())
+            assertEquals(2L, resident)
+            budget.expire()
+            memory.onPressure(PressureLevel.CRITICAL)
+            budget.open(after)
+            repeat(2) { late() }
+            assertEquals(current - "t/cold", live)
+            assertEquals(listOf("player1", "t/VOICE/old", "t/cold"), closed)
+            assertEquals(listOf("cold", "shared"), loads)
+            assertFalse(budget.play(after, "shared"))
+            val action = memory.check()
+            assertEquals(memory.hardBytes + 1, memory.peakBytes)
+            assertTrue(action.dropBackdrops && action.requestStills)
+            assertEquals(pinned + 2, action.remainingBytes)
+            assertFalse(memory.check().requestStills)
+            completions[1]()
+            assertTrue(budget.play(after, "shared"))
+            late()
+            assertFalse(budget.play(after, "shared"))
+            budget.background()
+            assertTrue(live.isEmpty())
+            assertEquals(pinned, memory.check().remainingBytes)
+        }
+    }
+
+    @Test
     fun failedBackgroundAndWorkerRefundsCannotSpendTheReopenedCueOrPlayer() {
         for (tier in DeviceTier.entries) with(Fake(tier)) {
             val pinned = memory.hardBytes - 17

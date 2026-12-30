@@ -33,7 +33,9 @@ internal class AudioBudget(
     private val report: (CueIssue, String) -> Unit,
 ) : Pool {
     private data class Key(val title: String, val id: String)
-    private class Sample(val cue: CueAsset, val handle: AutoCloseable, var leftMs: Long? = null)
+    private class Sample(val cue: CueAsset, val handle: AutoCloseable, var leftMs: Long? = null) {
+        fun expired(now: Long) = leftMs?.let { now - it >= 600_000L } ?: false
+    }
     private val samples = linkedMapOf<Key, Sample>()
     private val playing = mutableMapOf<Any, AutoCloseable>()
     private val streams = mutableMapOf<StreamBus, AutoCloseable>()
@@ -55,33 +57,36 @@ internal class AudioBudget(
     fun open(screen: VisibleAudio) {
         refundBackground()
         val now = nowMs()
-        expire(now)
         val old = visible
         val engine = players ?: create().also { players = it }
         if (old?.title != screen.title || old.app != screen.app || old.cues != screen.cues) stopCues()
         visible = screen
-        for (sample in samples.values) if (sample.leftMs == null) sample.leftMs = now
-        // Pin shared samples before admitting any new cue that could evict them.
-        for (cue in screen.cues) {
-            val key = Key(screen.title, cue.id)
-            val hit = samples[key] ?: continue
-            if (hit.cue != cue) {
-                drop(key, hit)
-                continue
-            }
-            hit.leftMs = null
-            samples.remove(key)
-            samples[key] = hit
-        }
-        for (cue in screen.cues) {
-            val key = Key(screen.title, cue.id)
-            if (key !in samples) load(key, cue, engine)
-        }
+        // Switch ownership before a failed cold refund can leave the previous voice active.
         for (bus in StreamBus.entries) {
             val id = screen.id(bus)
             if (bus in streams && old?.title == screen.title && old.id(bus) == id) continue
             streams.remove(bus)?.close()
             if (id != null) engine.stream(screen.title, bus, id)?.let { streams[bus] = it }
+        }
+        for (sample in samples.values) if (sample.leftMs == null) sample.leftMs = now
+        // Pin shared samples before admitting any new cue that could evict them.
+        for (cue in screen.cues) {
+            val key = Key(screen.title, cue.id)
+            val hit = samples[key] ?: continue
+            if (hit.cue != cue || hit.expired(now)) continue
+            hit.leftMs = null
+            samples.remove(key)
+            samples[key] = hit
+        }
+        expire(now)
+        for (cue in screen.cues) {
+            val key = Key(screen.title, cue.id)
+            val hit = samples[key]
+            if (hit != null) {
+                if (hit.leftMs == null) continue
+                drop(key, hit)
+            }
+            load(key, cue, engine)
         }
     }
 
@@ -134,8 +139,7 @@ internal class AudioBudget(
 
     private fun expire(now: Long) {
         for ((key, sample) in samples.toList()) {
-            val left = sample.leftMs ?: continue
-            if (now - left >= 600_000L) drop(key, sample)
+            if (sample.expired(now)) drop(key, sample)
         }
     }
 
