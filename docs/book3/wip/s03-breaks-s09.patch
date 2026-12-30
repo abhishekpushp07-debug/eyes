@@ -1,5 +1,5 @@
 base 4092d04bedc2a7df574574bf536390857f3f6270
-Tests of ours against S09's hands for a post and a comment, stopped in the middle: PostInBetweenWalkTest (:app, 3 tests, 1 red: the app dies or turns while the phone asks whether he means it), NextMorningAnswerTest (:engine, 3 tests, 1 red: a comment of this morning under a post of last night), HandInMomentTest (:apps:social, did not compile: line 372, unused return value). Whether the two reds are faults of S09 or of the tests is NOT decided.
+Tests of ours against S09's hands for a post and a comment, stopped in the middle; only tests. NextMorningAnswerTest (:engine) 3 tests, 1 RED, a real fault as we read the code: see docs/book3/hand/s03-breaks-s09.md. PostInBetweenWalkTest (:app) 3 tests, 1 RED, not decided. HandInMomentTest (:apps:social) never compiled: line 372, unused return value of invoke.
 diff --git a/app/src/test/kotlin/studio/app/walk/PostInBetweenWalkTest.kt b/app/src/test/kotlin/studio/app/walk/PostInBetweenWalkTest.kt
 new file mode 100644
 index 000000000..2ab7318e0

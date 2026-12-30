@@ -1,5 +1,5 @@
 base 4092d04bedc2a7df574574bf536390857f3f6270
-The last red test of the tree, ChannelSheetShotsTest. Cause: the second 'online' came one frame late, so a picture or a player could catch the header without it. SEEN RED: ChannelSheetTest.whoIsThereStandsInTheFirstFrame; GREEN after it at 12:21 UTC with ChannelSheetShotsTest and 10 other classes of :surfaces (77 tests, 0 failed). NOT RUN: any test of :apps:chat (SignLabel*, SignSession*, headers), P61AuditTest, :surfaces whole. FrameProbeTest is a helper and never lands.
+The mend of ChannelSheetShotsTest, red only when other classes run before it. Cause and proof: docs/book3/resume/s03.md. GREEN at 12:21 UTC together with s03-coach-stands.patch: 77 tests of :surfaces, 0 failed. NOT RUN: any test of :apps:chat (SignLabel*, SignSession*, headers), P61AuditTest, :surfaces whole, guards. Never land FrameProbeTest, a helper: git apply --exclude='*FrameProbeTest.kt'.
 diff --git a/app/src/test/kotlin/studio/app/book3/P61AuditTest.kt b/app/src/test/kotlin/studio/app/book3/P61AuditTest.kt
 index 937b862df..8279452b3 100644
 --- a/app/src/test/kotlin/studio/app/book3/P61AuditTest.kt

@@ -1,5 +1,5 @@
 base 4092d04bedc2a7df574574bf536390857f3f6270
-The second agent on yesterday's work, stopped in the middle. apps/chat: the arrow counts down while he reads (countDown, unseen), never run. Binder.kt: every paper, not only registers, of earlier evenings can be asked about on the clock, never run whole. Three of his tests were red in the last run (HeldPagesTest, TimelineWordsTest in :engine, ReadableTest in :script:compiler): findings or unfinished tests, NOT decided; a deliberate break may be in it, read before you apply.
+The second agent on our own work, stopped in the middle. No deliberate break is left in it (engine and Worlds.kt equal the base). LAST RUNS: KeptFilesTest, LastWeeksPaperTest (5) green after the mend in Binder.kt; HeldPagesTest and TimelineWordsTest were red only because the breaks N2 and N3 were in, ReadableTest only because H1 was in (s03-breaks.py), and none of the three has run again since the breaks came out. NOT RUN: the arrow in apps/chat with ArrowInSightTest, HeldPaperTest and ClockSessionTest as they stand here, any whole module.
 diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/AutoScroll.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/AutoScroll.kt
 index 3c5d949b4..1cfea7fea 100644
 --- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/AutoScroll.kt
