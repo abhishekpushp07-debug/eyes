@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.CoroutineScope
@@ -46,6 +47,7 @@ internal class InstalledSurfaces(
         mount = value
     }
 
+    private val memory = ToolMemory()
     private var shown by mutableStateOf<PluginRequest?>(null)
     private var host: SurfaceLayer<Target, InteractionView>? = null
     private var pulseRevision by mutableIntStateOf(INITIAL_PULSE)
@@ -126,6 +128,8 @@ internal class InstalledSurfaces(
 
     @Composable
     fun observe() {
+        val tools = LocalToolMemory.current ?: memory
+        LaunchedEffect(this, tools) { session.state.collect(tools::keepOpen) }
         LaunchedEffect(this) {
             host?.observeOwner()
             session.state
@@ -173,13 +177,25 @@ internal class InstalledSurfaces(
         val request = shown ?: return
         val receiver = host ?: return
         if (request.interaction.index.toString() != overlay.key) return
-        key(receiver) {
+        key(Steady(receiver)) {
             val pulse = if (overlay.required) questionPulse(pulseRevision) else Modifier
             // Who comes last is asked first. A page over the whole screen may take Back, a sheet does not.
             if (overlay.coversContext) phoneBack(overlay)
-            toolVisibility(overlay.pinned) { Box { surfaceContent(request, receiver, overlay, pulse) } }
+            toolVisibility(overlay.pinned) {
+                Box { remembered(request) { surfaceContent(request, receiver, overlay, pulse) } }
+            }
             if (!overlay.coversContext) phoneBack(overlay)
         }
+    }
+
+    @Composable
+    private fun remembered(
+        request: PluginRequest,
+        tool: @Composable () -> Unit,
+    ) {
+        val question = request.interaction.index
+        val name = remember(question) { session.state.value.nameOf(question) }
+        (LocalToolMemory.current ?: memory).Keep(name, { session.state.value.asks(name) }, tool)
     }
 
     @Composable

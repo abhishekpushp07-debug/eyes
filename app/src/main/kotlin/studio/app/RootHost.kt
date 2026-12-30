@@ -13,6 +13,7 @@ import studio.engine.session.Intent
 import studio.engine.session.SaveHealth
 import studio.kernel.TitleId
 import studio.script.model.pack.TitlePack
+import studio.ui.phone.shell.ToolMemory
 import java.io.IOException
 
 @Stable
@@ -39,6 +40,9 @@ internal class RootHost(
     var library: LibraryOwner? = null
         private set
     val settingsVisible = MutableStateFlow(false)
+
+    /** Above the library, the settings and every phone, so that none of them takes his work off the table. */
+    val tools = ToolMemory()
     val editor: SettingsEditor by lazy { SettingsEditor(this) }
     val preferences = MutableStateFlow(PhonePreferences())
     val forcedTier = MutableStateFlow<String?>(null)
@@ -107,7 +111,7 @@ internal class RootHost(
 
     private suspend fun clearSave(id: TitleId): Boolean =
         try {
-            holder.reset(id)
+            holder.reset(id).also { tools.forget(id) }
         } catch (_: IOException) {
             false
         }
@@ -178,9 +182,14 @@ internal class RootHost(
         }
     }
 
-    suspend fun reset(id: TitleId): Boolean = current.value is RootState.Hub && !exiting && holder.reset(id)
+    suspend fun reset(id: TitleId): Boolean = begins(id) { holder.reset(id) }
 
-    suspend fun restart(id: TitleId): Boolean = current.value is RootState.Hub && !exiting && holder.restart(id)
+    suspend fun restart(id: TitleId): Boolean = begins(id) { holder.restart(id) }
+
+    private suspend fun begins(
+        id: TitleId,
+        anew: suspend () -> Boolean,
+    ): Boolean = (current.value is RootState.Hub && !exiting && anew()).also { if (it) tools.forget(id) }
 
     fun onStart() {
         scope.launch { holder.start() }
