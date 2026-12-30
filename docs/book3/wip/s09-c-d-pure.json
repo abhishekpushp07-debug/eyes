@@ -4,7 +4,8 @@
   "SocialRoomTest": ":engine:test",
   "SocialFrameTest": ":engine:test",
   "StreamRulesTest": ":script:compiler:test",
-  "KeptForTomorrowTest": ":engine:test"
+  "KeptForTomorrowTest": ":engine:test",
+  "InventoryTest": ":engine:test"
  },
  "breaks": [
   [
@@ -85,11 +86,11 @@
    "KeptForTomorrowTest"
   ],
   [
-   "engine/src/main/kotlin/studio/engine/vm/PlayerPins.kt",
-   ".takeUnless { it in bag }",
-   ".takeUnless { it in bag && it !in bag }",
+   "engine/src/main/kotlin/studio/engine/world/Inventory.kt",
+   "    if (pin in pins) return this\n    return Inventory(pins.putting(pin, PinState(seq, source)), playerPins)",
+   "    return Inventory(pins.putting(pin, PinState(seq, source)), playerPins)",
    "33 a pin he had already is not given again",
-   "KeptForTomorrowTest"
+   "InventoryTest"
   ]
  ]
 }
