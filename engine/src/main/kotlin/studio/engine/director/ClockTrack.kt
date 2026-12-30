@@ -1,5 +1,6 @@
 package studio.engine.director
 
+import studio.engine.query.callRoles
 import studio.engine.vm.Block
 import studio.engine.vm.Step
 import studio.engine.vm.closesAt
@@ -7,11 +8,12 @@ import studio.kernel.StoryInstant
 
 private const val SECOND_MS = 1_000L
 
-/** The open question. Its [clock] stands until the player has [seen] it, and calls out once. */
+/** The open question. Its [clock] stands until the player has [seen] it, and calls out once. [rings]: about a call. */
 private data class Fuse(
     val interaction: Int,
     val clock: Countdown,
     val closesAt: StoryInstant? = null,
+    val rings: Boolean = false,
     val seen: Boolean = false,
     val called: Boolean = false,
 )
@@ -40,8 +42,11 @@ internal class ClockTrack {
         private set
     private var asking = false
 
-    /** The end of the stretch, while it is one that comes by itself. No question inside can outlive it. */
+    /** The end of the stretch, while it is one that comes by itself. */
     private val limit: Countdown? get() = span?.clock.takeIf { policy != TimePolicy.Untimed }
+
+    /** No question inside can outlive it. Only a ring lasts as long as it was promised, whatever ends around it. */
+    private val last: Countdown? get() = limit.takeUnless { fuse?.rings == true }
 
     /** Real time is running: what is due comes, whatever the player looks at. */
     val keepsTime: Boolean get() = limit != null
@@ -61,8 +66,9 @@ internal class ClockTrack {
         interaction: Int,
         ms: Long,
         closesAt: StoryInstant? = null,
+        rings: Boolean = false,
     ) {
-        if (fuse?.interaction != interaction) fuse = Fuse(interaction, Countdown(ms), closesAt)
+        if (fuse?.interaction != interaction) fuse = Fuse(interaction, Countdown(ms), closesAt, rings)
     }
 
     /** The phone was put away with this question in front of him. */
@@ -70,8 +76,9 @@ internal class ClockTrack {
         interaction: Int,
         clock: Countdown,
         closesAt: StoryInstant?,
+        rings: Boolean,
     ) {
-        fuse = Fuse(interaction, clock, closesAt, seen = true)
+        fuse = Fuse(interaction, clock, closesAt, rings, seen = true)
     }
 
     /** What the open question will have left. One he has not seen has all its time and is nothing to keep. */
@@ -109,7 +116,7 @@ internal class ClockTrack {
     ) {
         this.live = live
         asking = live && asked
-        if (asking) fuse = fuse?.let { if (it.seen) it else it.copy(seen = true, clock = it.clock.within(limit)) }
+        if (asking) fuse = fuse?.let { if (it.seen) it else it.copy(seen = true, clock = it.clock.within(last)) }
     }
 
     fun elapse(ms: Long) {
@@ -121,7 +128,7 @@ internal class ClockTrack {
     fun spentAt(ms: Long): Int? {
         val open = fuse ?: return null
         val own = if (asking) open.clock.spend(ms, policy) else open.clock
-        val end = if (live) limit?.spend(ms, policy) else limit
+        val end = if (live) last?.spend(ms, policy) else last
         return open.interaction.takeIf { own.spent || end?.spent == true }
     }
 
@@ -134,7 +141,7 @@ internal class ClockTrack {
 
     fun deadline(now: Long): TimePolicy.Deadline? {
         val open = fuse?.takeIf { it.seen } ?: return null
-        val clock = open.clock.copy(left = minOf(open.clock.left, limit?.left ?: open.clock.left))
+        val clock = open.clock.copy(left = minOf(open.clock.left, last?.left ?: open.clock.left))
         val left = clock.remaining(policy)
         return TimePolicy.Deadline(open.interaction, clock.total(policy), left, open.closesAt, now.end(left, asking))
     }
@@ -163,7 +170,8 @@ private fun Countdown.within(limit: Countdown?): Countdown =
 /** Registered when the last row before it has been shown. */
 internal fun Playback.enqueueDeadline(interaction: Int) {
     val seconds = secondsFor(interaction) ?: return
-    queue.add { clocks.ask(interaction, seconds * SECOND_MS, pack.closesAt(interaction)) }
+    val rings = pack.callRoles(interaction).isNotEmpty()
+    queue.add { clocks.ask(interaction, seconds * SECOND_MS, pack.closesAt(interaction), rings) }
 }
 
 internal fun Playback.keepClock(step: Step) = clocks.keep((step.block as? Block.NeedsChoice)?.interaction)

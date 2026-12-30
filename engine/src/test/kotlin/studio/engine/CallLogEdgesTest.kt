@@ -80,6 +80,19 @@ internal class CallLogEdgesTest {
         )
     }
 
+    /** Two people try him one after the other, and his phone lists what he has missed. Each of them rang once. */
+    @Test
+    fun twoWhoRangInARowAreTwoCallsAndNotThree() {
+        val rang = arrayOf(event("incoming"), event("incoming", maa))
+        val both = listOf(Triple(ravi.name, Way.Missed, 1), Triple(maa.name, Way.Missed, 1))
+        assertEquals(both, log(*rang, missed(), event("missed", maa)))
+        assertEquals(both, log(*rang, event("missed", maa), missed()))
+        // He takes hers, and afterwards the phone tells him about the other one.
+        assertEquals(listOf(both.first(), Triple(maa.name, Way.Answered, 1)), log(*rang, ended(maa), missed()))
+        // One line for one ring. The next one tells of another call.
+        assertEquals(both + both.take(1), log(*rang, missed(), event("missed", maa), missed()))
+    }
+
     /** He has decided. Nobody rang in vain. */
     @Test
     fun aRingThatHeAnswersWithAMessageIsNoMissedCall() {
