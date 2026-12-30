@@ -1947,6 +1947,7 @@ public final class studio/engine/query/InteractionView {
 	public final fun getContext ()Lstudio/script/model/ir/OpContext;
 	public final fun getDismissible ()Z
 	public final fun getHints ()I
+	public final fun getInRoom ()Z
 	public final fun getIndex ()I
 	public final fun getOptions ()Lkotlinx/collections/immutable/PersistentList;
 	public final fun getPatienceLeft ()Ljava/lang/Integer;

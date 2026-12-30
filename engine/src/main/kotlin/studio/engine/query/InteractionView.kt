@@ -62,6 +62,9 @@ public data class InteractionView(
     /** The tool stays open while the player fetches things from other apps. */
     public val roams: Boolean get() = tool in ToolKinds.roaming
 
+    /** The tool is asked in a room and answered there. For every other one the scene gives way to his phone. */
+    public val inRoom: Boolean get() = tool in ToolKinds.inRoom
+
     /** Clock controls reveal the accepted shapes, never the expected row or endpoints. */
     public class ClockInputs internal constructor(
         public val rows: Boolean,
