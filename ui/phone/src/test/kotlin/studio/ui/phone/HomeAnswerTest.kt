@@ -137,7 +137,7 @@ internal class HomeAnswerTest {
     @Test
     fun whateverTheStoryPublishesTheAskingStaysUntilHisYes() = stillAsked(Intent.SetPace(Pace.NORMAL)) { shown() }
 
-    /** Somebody rings him up, a hint is still being typed: for a while the story takes no answer. He is still being asked. */
+    /** Somebody rings him up, a hint is still being typed: for a while the story takes no word. He is still being asked. */
     @Test
     fun whileTheStoryIsBusyThePhoneStillAsks() = stillAsked(Intent.Pause) { shown() }
 

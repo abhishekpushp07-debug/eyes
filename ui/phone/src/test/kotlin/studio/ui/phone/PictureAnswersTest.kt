@@ -64,7 +64,7 @@ internal class PictureAnswersTest {
             assertEquals(1, misses)
         }
 
-    /** The question stays open beside a conversation. While a line is told there, the story takes no answer. */
+    /** The question stays open beside a conversation. While a line is told there, the story takes no word. */
     @Test
     fun whileALineIsToldThePictureKeepsItsAnswersAndAYesWaits() {
         val talk = listOf(player, sender, player).map { Op.Say(it, Body.Text("Look")) }
