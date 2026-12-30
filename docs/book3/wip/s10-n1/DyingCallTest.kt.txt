@@ -1,0 +1,100 @@
+package studio.engine
+
+import studio.engine.CallStory.Companion.asha
+import studio.engine.CallStory.Companion.atHome
+import studio.engine.CallStory.Companion.ended
+import studio.engine.CallStory.Companion.event
+import studio.engine.CallStory.Companion.maa
+import studio.engine.CallStory.Companion.onTheLine
+import studio.engine.CallStory.Companion.option
+import studio.engine.CallStory.Companion.ravi
+import studio.engine.CallStory.Companion.says
+import studio.engine.director.DirectorMode
+import studio.engine.director.DirectorSnapshot
+import studio.engine.director.TimePolicy
+import studio.engine.vm.Input
+import studio.engine.vm.Step
+import studio.engine.vm.WorldHash
+import studio.engine.world.World
+import studio.script.model.ir.Body
+import studio.script.model.ir.Op
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** An evening in real time with a call in it and a question on the line. The phone may die at any moment of it. */
+internal class DyingCallTest {
+    private val evening: CallStory by lazy {
+        val call =
+            listOf(event("incoming"), onTheLine, ravi.says("Are you alone?"), Op.Ask(ASKED), asha.says("Wait"))
+        val rows = listOf(atHome, says("Tonight.", "21:00")) + call + ravi.says("Good") + ended()
+        val fields =
+            mapOf(
+                "stage.$ONE" to ClockStory.stretch("21:20", CAP_S),
+                "choice.${rows.indexOf(Op.Ask(ASKED))}" to ClockStory.seconds(FUSE_S, onTimeout = ONE),
+            )
+        CallStory(rows + atHome + says("Dinner?", "21:20"), listOf(option("Yes", "YES"), option("No", "NO")), fields)
+    }
+
+    /** He answers, or he only looks on. Neither the clock nor a dead phone may ever leave him in front of nothing. */
+    @Test
+    fun whereverThePhoneDiesTheEveningComesToItsEnd() {
+        for (policy in TimePolicy.entries) {
+            for (answers in listOf(true, false)) {
+                if (policy == TimePolicy.Untimed && !answers) continue
+                val saves = mutableListOf<Pair<DirectorSnapshot, Step>>()
+                val whole = walk(policy, answers) { saves += it }
+                assertTrue(saves.size > ENOUGH, "$policy: ${saves.size}")
+                for ((index, save) in saves.withIndex()) {
+                    val again = walk(policy, answers, save)
+                    assertEquals(WorldHash.of(whole), WorldHash.of(again), "$policy, he answers: $answers, dies at $index")
+                }
+            }
+        }
+    }
+
+    private fun walk(
+        policy: TimePolicy,
+        answers: Boolean,
+        from: Pair<DirectorSnapshot, Step>? = null,
+        saved: (Pair<DirectorSnapshot, Step>) -> Unit = {},
+    ): World {
+        val loop = if (from == null) CallLoop(evening) else CallLoop(evening, from.first, from.second)
+        return loop.use { v ->
+            v.now { setTimePolicy(policy) }
+            var steps = 0
+            while (v.screen.mode != DirectorMode.ENDED) {
+                check(steps++ < LONGEST) { "He stands still: ${v.screen.mode} at ${v.screen.revealed} in ${v.call}" }
+                saved(v.loop.snapshot() to v.step)
+                v.act(answers)
+                v.pass(HALF_A_SECOND)
+            }
+            v.step.world
+        }
+    }
+
+    private fun CallLoop.act(answers: Boolean) {
+        when {
+            loop.timedOut(ASKED) -> play(Input.Timeout(ASKED))
+            screen.ready != null -> play(Input.Send)
+            screen.mode == DirectorMode.WAITING_FOCUS -> now { focus(screen.notices.last().context) }
+            screen.mode == DirectorMode.IDLE && answers -> play(Input.Choose(ASKED, ONE))
+            screen.timePolicy == TimePolicy.Untimed -> now { hurry() }
+        }
+    }
+
+    private fun says(
+        text: String,
+        at: String,
+    ): Op = Op.Say(maa.id, Body.Text(text), ClockStory.clock(at))
+
+    private companion object {
+        const val ASKED = 0
+        const val ONE = 1
+        const val FUSE_S = 8
+        const val CAP_S = 60.0
+        const val HALF_A_SECOND = 500L
+        const val ENOUGH = 10
+        const val LONGEST = 600
+    }
+}

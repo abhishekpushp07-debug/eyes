@@ -334,5 +334,123 @@
    "?.takeUnless { interactions[index].tool == FieldTable.TABLE.name }",
    "?.takeUnless { interactions[index].tool == FieldTable.TABLE.name + \"s\" }"
   ]
+ ],
+ "O1": [
+  [
+   "engine/src/main/kotlin/studio/engine/director/PlaybackControls.kt",
+   "    runClocks(live = false)\n",
+   "    runClocks(live = true)\n"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/SpanRun.kt",
+   "(at - from).coerceIn(NO_MINUTES, minutes)",
+   "(at - from).coerceAtLeast(NO_MINUTES)"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/session/SessionClock.kt",
+   "timePolicy == TimePolicy.Untimed",
+   "timePolicy != TimePolicy.Standard"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/CallTrack.kt",
+   "if (with == null || with != other) return hush()",
+   "if (with == null || other == null) return hush()"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/CallTrack.kt",
+   "        place = at ?: place\n        saidMs = ZERO_MS\n",
+   "        place = at ?: place\n"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/session/SessionClock.kt",
+   "if (world === before) loop.forgetClock()",
+   "if (world !== before) loop.forgetClock()"
+  ]
+ ],
+ "O2": [
+  [
+   "engine/src/main/kotlin/studio/engine/director/SpanRun.kt",
+   "clocks.span?.opens(now, until) == true",
+   "clocks.span?.opens(until, now) == true"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/ClockSnapshot.kt",
+   "this?.remaining(TimePolicy.Extended)",
+   "this?.remaining(TimePolicy.Standard)"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/session/SessionClock.kt",
+   "is Input.Act -> world.pending.interaction",
+   "is Input.Act -> null"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/CallTrack.kt",
+   "event.fields[\"kind\"] == \"video\"",
+   "event.fields[\"kind\"] == \"film\""
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/CallBook.kt",
+   "if (to !in bodyEnds || ops[pc] is Op.JumpUnless)",
+   "if (to in ops.indices || ops[pc] is Op.JumpUnless)"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+   "(clocks.behind && !clocks.seen)",
+   "(clocks.behind && clocks.seen)"
+  ]
+ ],
+ "O3": [
+  [
+   "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+   "rewait?.let { waitMs = it() }",
+   "rewait?.let { if (waitMs == ZERO_MS) waitMs = it() }"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+   "if (seen && clocks.overdue) endClocks()",
+   "if (clocks.overdue) endClocks()"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/CallTrack.kt",
+   "== true || book.lasts(place, with))",
+   "== true)"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/CallBook.kt",
+   "is Op.Ask -> longer(next(pc), op.hangsUp())",
+   "is Op.Ask -> longer(next(pc), null)"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/PlaybackControls.kt",
+   "|| composer.active != null || clocks.keepsTime) return",
+   "|| composer.active != null) return"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+   "current.notices.removing(title.inputNotice(asked))",
+   "current.notices.adding(title.inputNotice(asked))"
+  ]
+ ],
+ "O4": [
+  [
+   "engine/src/main/kotlin/studio/engine/director/TimePolicy.kt",
+   "if (this == Extended) THIRDS else ONCE",
+   "if (this == Extended) THIRDS - ONCE else ONCE"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/TimePolicy.kt",
+   "TimePolicy.Untimed -> NOTHING",
+   "TimePolicy.Untimed -> ONCE"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/CallTrack.kt",
+   "CALL_MISSED -> if (with == other) state = CallState.Idle else hush()",
+   "CALL_MISSED -> ring(with, event, at())"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+   "it.copy(seen = true, clock = it.clock.within(limit))",
+   "it.copy(seen = true, clock = it.clock.within(limit.takeIf { asked.not() }))"
+  ]
  ]
 }

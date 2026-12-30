@@ -70,3 +70,29 @@ C
     05 a stretch may hold any word
     11 a choice without a call comes from somebody
     06 silence outside is told in two places
+O1
+    02 a phone that is put away shows a clock that runs
+    03 a row from behind the end is waited for longer than the evening
+    04 he may let a question pass while its clock still runs three times as long
+    08 an end closes the call of somebody else
+    08 the clock of the second call begins where the first one ended
+    02 a burnt question locks him in
+O2
+    03 every row of the opening message begins the evening again
+    04 a save keeps thirds of what he had
+    02 an answer by tool or place in the last millisecond counts
+    08 a video call looks like a voice call
+    08 the words of both roads count for the clock
+    02 an unseen question runs behind a page
+O3
+    03 more time in the middle of a wait comes only with the next row
+    04 a time that is over is told behind the recap
+    08 a ring that only has a length offers no button
+    08 the end inside an answer is not known to the clock
+    03 in an evening a tap hurries
+    02 the hint that waits for him leaves a call for a question that is gone
+O4
+    02 / 03 whoever asks for three times the time gets twice
+    04 whoever stops the clocks still loses time
+    08 a missed call rings
+    03 a question that he sees late shows its whole time
