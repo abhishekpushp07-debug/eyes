@@ -105,6 +105,34 @@ class DiscoveryTest {
         @Test fun visible() = check(value.isNotBlank())
     }
 
+    @Test fun missingOrReplacedTaskStopsBeforeAnyDiscovery() {
+        data class Task(val path: String)
+        val first = Task(":tools:first")
+        val second = Task(":tools:second")
+        val key = TestEvents.Requirement("P26.02", ":tools", Cases::class.java.name)
+        val plan = listOf(key to listOf(first, second))
+        var reads = 0
+        fun inventory(tasks: List<Task>) = discoverInventory(tasks, plan) {
+            reads++
+            discover(Request.aClass(Cases::class.java).runner.description)
+        }
+        for (graph in listOf(listOf(first), listOf(first, second.copy()))) {
+            val failure = runCatching { inventory(graph) }.exceptionOrNull()
+            check(failure is IllegalArgumentException && "P26.02" in failure.message.orEmpty())
+            check(reads == 0)
+        }
+        val duplicate = runCatching {
+            discoverInventory(listOf(first, second), plan + (key to listOf(first))) {
+                reads++
+                emptyList()
+            }
+        }.exceptionOrNull()
+        check(duplicate is IllegalArgumentException && "duplicate producer" in duplicate.message.orEmpty())
+        check(reads == 0)
+        val result = inventory(listOf(second, first))
+        check(reads == 2 && result.first().first === second && result.all { it.second.size == 2 })
+    }
+
     @Test fun runExistingSuiteAndEscapedLabelsThroughTwoIndependentProducers() {
         val tasks = listOf(":tools:checkFirst", ":tools:checkSecond")
         val tests = listOf(LivePlanTest::class.java.name, Label::class.java.name)
@@ -123,7 +151,9 @@ class DiscoveryTest {
             var effects = 0
             check(CheckoutBuild.run(temp.root.toPath()) { owner, scratch ->
                 val requests = tasks.map { Request.classes(LivePlanTest::class.java, Label::class.java) }
-                val inventory = tasks.zip(requests.map { discover(it.runner.description) })
+                val inventory = discoverInventory(tasks, plan) { task ->
+                    discover(requests[tasks.indexOf(task)].runner.description)
+                }
                 check(inventory.all { (_, cases) -> cases.count { it.first == tests.first() } == 5 && cases.size == 9 })
                 TestEvents(
                     owner, scratch, inventory, { it }, Description::getClassName, Description::getMethodName, plan,

@@ -133,3 +133,24 @@ internal fun <D : Any> discoveredCases(
         }
     }
 }
+
+/** Check task identity against the selected graph before asking any runner for its tree. */
+internal fun <T : Any> discoverInventory(
+    scheduled: List<T>,
+    plan: List<Pair<TestEvents.Requirement, List<T>>>,
+    discover: (T) -> List<Pair<String, String>>,
+): List<Pair<T, List<Pair<String, String>>>> {
+    val tasks = scheduled.toList()
+    val selected = IdentityHashMap<T, Boolean>()
+    for (task in tasks) require(selected.put(task, true) == null) { "Repeated task in graph" }
+    val seen = mutableMapOf<TestEvents.Requirement, IdentityHashMap<T, Boolean>>()
+    for ((key, producers) in plan) {
+        require(producers.isNotEmpty()) { "$key: missing producer" }
+        val assigned = seen.getOrPut(key) { IdentityHashMap() }
+        for (task in producers) {
+            require(selected.containsKey(task)) { "$key: planned producer absent from graph" }
+            require(assigned.put(task, true) == null) { "$key: duplicate producer" }
+        }
+    }
+    return tasks.map { it to discover(it).toList() }
+}

@@ -178,3 +178,10 @@ before reserving the checkout. A wrong module, missing suite, divergent package 
 ambiguous short name fails even before the first producer starts. Qualify class names
 when needed. Registration only checks the supplied plan. The fresh closed reports
 and the two indexes must still pass the same producer check at consumption.
+
+Run DiscoveryTest.missingOrReplacedTaskStopsBeforeAnyDiscovery from the suite above.
+Supply the scheduled test objects and the independent producer plan to discoverInventory
+before constructing TestEvents. A missing second task or an equal replacement prevents
+both JUnit trees from being queried. Reversing the two original tasks preserves their
+graph order. This checks the adapter boundary only. Gradle task graph wiring is open.
+Repeated producers across rows of one requirement also fail before any discovery.
