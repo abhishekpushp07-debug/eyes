@@ -225,6 +225,10 @@ id = "chat"
 kind = "chat"
 label = "Talk"
 [[apps]]
+id = "evidence"
+kind = "evidence"
+label = "Evidence"
+[[apps]]
 id = "radio"
 kind = "external"
 label = "Radio"

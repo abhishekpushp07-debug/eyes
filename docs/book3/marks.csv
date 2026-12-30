@@ -1,0 +1,11 @@
+mark,check,ground,needs
+done,,yes,
+built,,no,the CTO's yes
+back,,no,"a mend, before anything new"
+pending-device,DEV,yes,a phone
+pending-live,LIVE,yes,"an account, a server or people"
+pending-story,STORY,yes,the story
+pending-build,,yes,an Android build
+blocked,,no,a decision
+waiting,,no,a pocket before it
+open,,no,somebody who builds it

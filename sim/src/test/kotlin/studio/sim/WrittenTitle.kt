@@ -49,7 +49,8 @@ internal class WrittenTitle : TemporaryFolder() {
             engineApi = 1
             vocab = { replyPrompts = ['Reply'] }
             seasons = [{ id = 's1', name = 'One', episodes = [{ id = 'e1', number = 1, file = 'e1.story' }] }]
-            apps = [{ id = 'chat', kind = 'chat', label = 'Chats' }, { id = 'phone', kind = 'calls', label = 'Phone' }]
+            apps = [{ id = 'chat', kind = 'chat', label = 'Chats' }, { id = 'phone', kind = 'calls', label = 'Phone' },
+                { id = 'evidence', kind = 'evidence', label = 'Evidence' }]
         """
     }
 }
