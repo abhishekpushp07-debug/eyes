@@ -1,4 +1,4 @@
-base 7a815f0e7, applies on joined 5a3d0f29a too; apply: tail -n +2 <this file> | git apply   Branch s04-film 92f73b216, 30 Dec 12:22. NEVER GREEN YET, see resume/s04.md point 1. In it: the lock, the button to try again, the killed phone and the settings, tests, a/visit.py. Ran before it: S13's 13 tests, 0 red. Seen red on the old code at 14:39: 3 of 7 in :app FilmChatTest, the killed phone twice and the settings.
+base 7a815f0e7, applies on joined 5a3d0f29a too; apply: tail -n +2 <this file> | git apply   Branch s04-film 3d322d56a. Ran 14:42: 40 tests, 6 red (FilmAgainTest 2, FilmKeptTest 1, FilmVisitTest the lock, QuestionKeptTest the wall, :app FilmChatTest one killed phone). On the old code 3 of 7 in FilmChatTest were red.
 diff --git a/app/src/main/kotlin/studio/app/book3/P54Wiring.kt b/app/src/main/kotlin/studio/app/book3/P54Wiring.kt
 index 38305d3e4..e8da0bbf1 100644
 --- a/app/src/main/kotlin/studio/app/book3/P54Wiring.kt
@@ -605,7 +605,7 @@ index ab7d4be9a..cf8eb6836 100644
 -private const val NAME = 1
 -private const val MARKS = 5
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/film/FilmPages.kt b/surfaces/src/main/kotlin/studio/surfaces/film/FilmPages.kt
-index bbb5f97c0..be4d1cb10 100644
+index bbb5f97c0..64c1781e7 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/film/FilmPages.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/film/FilmPages.kt
 @@ -1,5 +1,8 @@
@@ -617,7 +617,7 @@ index bbb5f97c0..be4d1cb10 100644
  import androidx.compose.runtime.Composable
  import androidx.compose.runtime.CompositionLocalProvider
  import androidx.compose.runtime.DisposableEffect
-@@ -8,11 +11,16 @@ import androidx.compose.runtime.Stable
+@@ -8,20 +11,31 @@ import androidx.compose.runtime.Stable
  import androidx.compose.runtime.collectAsState
  import androidx.compose.runtime.getValue
  import androidx.compose.runtime.key
@@ -634,7 +634,9 @@ index bbb5f97c0..be4d1cb10 100644
  import studio.engine.query.film
  import studio.engine.session.TitleSession
  import studio.kernel.AssetId
-@@ -21,7 +29,12 @@ import studio.media.video.api.PlaybackState
+ import studio.kernel.ThreadId
++import studio.media.video.api.ClipPlayback
+ import studio.media.video.api.PlaybackState
  import studio.media.video.api.VideoEngine
  import studio.media.video.host.stillVideo
  import studio.script.model.story.FilmDef
@@ -647,7 +649,7 @@ index bbb5f97c0..be4d1cb10 100644
  
  /**
   * The films of one playing phone: the tool asks with them, and the conversation opens what a message brought. Both have
-@@ -34,10 +47,31 @@ public class FilmPages(
+@@ -34,10 +48,31 @@ public class FilmPages(
      internal val memory: FilmMemory,
      private val image: @Composable (String) -> ImageBitmap?,
  ) : FilmDoor {
@@ -679,7 +681,7 @@ index bbb5f97c0..be4d1cb10 100644
      override fun shape(
          thread: ThreadId,
          seq: Int,
-@@ -76,21 +110,40 @@ public class FilmPages(
+@@ -76,21 +111,40 @@ public class FilmPages(
          Pictured(film.stills()) { Opened(film, asked, modifier) }
      }
  
@@ -724,7 +726,7 @@ index bbb5f97c0..be4d1cb10 100644
      }
  
      /** With the pictures of these assets, each as soon as it is there. */
-@@ -109,5 +162,26 @@ public class FilmPages(
+@@ -109,5 +163,26 @@ public class FilmPages(
      }
  }
  
@@ -1434,7 +1436,7 @@ index 000000000..c99e1cb3c
 +}
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/QuestionKeptTest.kt b/surfaces/src/test/kotlin/studio/surfaces/QuestionKeptTest.kt
 new file mode 100644
-index 000000000..bea73ab6b
+index 000000000..3689b2cfb
 --- /dev/null
 +++ b/surfaces/src/test/kotlin/studio/surfaces/QuestionKeptTest.kt
 @@ -0,0 +1,191 @@
