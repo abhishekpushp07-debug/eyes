@@ -50,9 +50,7 @@ internal class ChainRowTest {
     fun twoLinesOfOnePaperAreOneProof() =
         sit(chain) {
             layVan()
-            pull(GATE_BOOK)
-            pick(LOCKED)
-            lay()
+            layLocked()
             assertEquals(emptyList(), laid)
             assertNotNull(said("Both of these stand in one place: Gate book."))
         }
@@ -92,9 +90,7 @@ internal class ChainRowTest {
         val locked = Target.Line(gateBook, ONE + ONE + ONE)
         sit(chainQuestion(setOf(locked, slip)), chain) {
             layVan()
-            pull(GATE_BOOK)
-            pick(LOCKED)
-            lay()
+            layLocked()
             nodes().single { it.description.startsWith("Proof 1 ") }.activate()
             layTicket()
             assertEquals(listOf<Target>(Target.Against(atHome, SetOf(setOf(slip, locked)))), laid)
@@ -131,9 +127,7 @@ internal class ChainRowTest {
         sit(chainQuestion(setOf(vanLine, slip), voices = ONE + ONE + ONE)) {
             layVan()
             layTicket()
-            pull(GATE_BOOK)
-            pick(LOCKED)
-            lay()
+            layLocked()
             val said = "Both of these stand in one place: Gate book."
             assertEquals(
                 listOf(said, null, said),
@@ -177,16 +171,18 @@ internal class ChainRowTest {
     fun whoeverMayTryAgainBeginsWithAnEmptyRow() {
         val locked = Target.Line(gateBook, ONE + ONE + ONE)
         sit(chainQuestion(setOf(vanLine, slip), setOf(locked, slip), result = ChoiceResult.WRONG)) {
+            // The line that stays is the second in the row.
             layVan()
+            layLocked()
+            nodes().single { it.description.startsWith("Proof 1 ") }.activate()
             layTicket()
+            assertEquals(Target.Against(atHome, SetOf(setOf(slip, locked))), laid.last())
             assertEquals(listOf("Proof 1 of 2: still empty.", "Proof 2 of 2: still empty."), places())
             // The mark of the first time is still on the ticket.
             pull(TICKET)
             lay()
-            pull(GATE_BOOK)
-            pick(LOCKED)
-            lay()
-            assertEquals(Target.Against(atHome, SetOf(setOf(slip, locked))), laid.last())
+            layVan()
+            assertEquals(Target.Against(atHome, SetOf(setOf(slip, vanLine))), laid.last())
         }
     }
 
@@ -268,6 +264,12 @@ internal class ChainRowTest {
     private fun Desk.layVan() {
         pull(GATE_BOOK)
         pick(VAN)
+        lay()
+    }
+
+    private fun Desk.layLocked() {
+        pull(GATE_BOOK)
+        pick(LOCKED)
         lay()
     }
 
