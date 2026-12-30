@@ -15,7 +15,7 @@ internal class PlaceReturnTest {
     fun theFloorThatHeOpenedIsStillOpen() {
         for (showing in listOf(Showing.MODEL, Showing.PLAN)) {
             val loft = session.level(session.show(session.open(all), showing), "loft")
-            assertEquals(Whereabouts(showing, "a", "loft"), loft.at)
+            assertEquals(Whereabouts(showing, "a", "loft", been = false), loft.at)
             assertEquals(loft, session.restore(session.save(loft), all))
             assertEquals(loft.at, session.again(loft.at, all).at)
         }

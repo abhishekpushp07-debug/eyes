@@ -99,7 +99,7 @@ internal class MediaCountTest {
 
     @Test
     fun aFilmHasBothItsWeightsInTheFixture() {
-        val built = CartTitle.build(CartTitle.lay(temporary.newFolder().toPath(), after = true), after = true)
+        val built = CartTitle.build(CartTitle.lay(temporary.newFolder().toPath(), after = true))
         val packs =
             built.files.filterKeys { it != "title.pack" }.values.map {
                 checkNotNull(

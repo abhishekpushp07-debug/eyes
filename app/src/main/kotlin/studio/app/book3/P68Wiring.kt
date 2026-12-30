@@ -38,7 +38,11 @@ internal object P68Wiring : PhaseWiring {
             remember(rooms) {
                 PinDoor { pin, show, card ->
                     val room = rooms.behind(pin)
-                    if (room == null) card() else PlaceCard({ rooms.enter(room, show) { visit = room.value } }, card)
+                    if (room == null) {
+                        card()
+                    } else {
+                        PlaceCard(rooms.name(pin), { rooms.enter(room, show) { visit = room.value } }, card)
+                    }
                 }
             }
         CompositionLocalProvider(LocalPinPage provides page, LocalPinDoor provides door, content = content)

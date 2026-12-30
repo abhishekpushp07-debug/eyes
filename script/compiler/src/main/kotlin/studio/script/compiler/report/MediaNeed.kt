@@ -2,8 +2,10 @@ package studio.script.compiler.report
 
 import studio.kernel.AssetId
 import studio.kernel.PinId
+import studio.script.model.ir.Body
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
 import studio.script.model.story.placeEntries
 
@@ -43,5 +45,6 @@ private fun EpisodePack.pinOf(row: MediaRow): PinId? =
 private fun EpisodePack.beatsOf(row: MediaRow): Set<Int> {
     val handed = walls().walls.filter { it.id == row.item }.map { it.item }
     val said = header.assetRefs.filter { it.id == row.item }.mapNotNull { it.op }
-    return (said + handed).filterTo(mutableSetOf()) { it in ops.indices }
+    val sent = ops.indices.filter { AssetId(row.item) in ((ops[it] as? Op.Say)?.body as? Body.Media)?.assets.orEmpty() }
+    return (said + sent + handed).filterTo(mutableSetOf()) { it in ops.indices }
 }

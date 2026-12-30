@@ -27,6 +27,7 @@ import studio.app.PlaybackTools
 import studio.app.ProofLinks
 import studio.apps.chat.proof.LocalPinDoor
 import studio.apps.evidence.detail.LocalPinPage
+import studio.apps.evidence.picker.ProofPin
 import studio.engine.place.Places
 import studio.engine.query.submitAnswer
 import studio.engine.session.Intent
@@ -43,7 +44,6 @@ import studio.surfaces.search.SearchFeedback
 import studio.testkit.Fixtures
 import studio.testkit.VirtualDirector
 import studio.ui.kit.StudioTheme
-import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.MessageLinks
 import studio.ui.testkit.ViewFrames
@@ -103,6 +103,12 @@ internal class PlaceDoorTest {
         kept = SaveableStateRegistry(kept.performSave()) { true }
     }
 
+    private val cards =
+        mapOf(
+            "P05" to "The store room",
+            "P06" to "The book",
+        ).mapValues { (pin, title) -> ProofPin(pin, title, "Rae") }
+
     /** The card of one pin as the chat draws it, and what it asks the phone to show. */
     private fun pinCard(
         pin: String,
@@ -117,7 +123,7 @@ internal class PlaceDoorTest {
                         StudioTheme {
                             P68Wiring.Around(
                                 at,
-                            ) { LocalPinDoor.current.Around(PinId(pin), shown::add) { Text(CARD) } }
+                            ) { LocalPinDoor.current.Around(PinId(pin), shown::add) { cards.getValue(pin).Row() } }
                         }
                     }
                 }
@@ -187,10 +193,20 @@ internal class PlaceDoorTest {
             assertFalse(visiting())
         }
 
+    /** To a screen reader the real card is a stop of its own. Beside it the door would be a button without a name. */
+    @Test
+    fun theCardIsOneButtonThatSaysItsNameAndWhatATouchDoes() =
+        pinCard("P05") { view, _, _ ->
+            val door = view.nodes().single { SemanticsActions.OnClick in it.config }.config
+            assertEquals(listOf("The store room"), door.getOrNull(SemanticsProperties.ContentDescription))
+            assertEquals("Open", door.getOrNull(SemanticsActions.OnClick)?.label)
+            assertEquals(listOf("The store room"), view.words())
+        }
+
     @Test
     fun theCardOfAnotherPinStaysAPicture() =
         pinCard("P06") { view, _, _ ->
-            assertEquals(listOf(CARD), view.words())
+            assertEquals(listOf("The book"), view.words())
             assertNull(view.touch())
         }
 
@@ -274,6 +290,5 @@ internal class PlaceDoorTest {
         const val A_MOMENT = 400L
         const val A_SECOND = 1_000L
         const val A_MINUTE = 60
-        const val CARD = "The card"
     }
 }

@@ -9,7 +9,7 @@ Same class path, arguments and folder as Gradle gives. The computer has three sl
 Gradle). Every class runs once, and a class that did not report turns the run red. Do not build the same tree meanwhile. Tests that measure
 time (tools/book3/quiet.sh) say nothing here: measure them alone. Pictures are compared and never recorded.
 """
-import fcntl, json, os, re, subprocess, sys, time
+import fcntl, fnmatch, json, os, re, subprocess, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 
@@ -48,10 +48,17 @@ def slot():
             file.close()
 
 
+def starter(how):
+    """The folder with our own small main, compiled anew for each run. It costs a second."""
+    folder = tempfile.mkdtemp(prefix='parts-')
+    subprocess.run([how['java'] + 'c', '-cp', ':'.join(how['cp']), '-d', folder, f'{here}/Parts.java'], check=True, capture_output=True)
+    return folder
+
+
 def run(how, classes, home, *more):
     """(tests, [failed]) of [classes] in a Java of their own. A Java that died or hung has one failure that says so."""
     os.makedirs(home, exist_ok=True)
-    call = [how['java'], *how['args'], *more, f'-Djava.io.tmpdir={home}', '-cp', ':'.join(how['cp']), 'org.junit.runner.JUnitCore', *classes]
+    call = [how['java'], *how['args'], *more, f'-Djava.io.tmpdir={home}', '-cp', ':'.join([starter(how), *how['cp']]), 'Parts', *classes]
     with slot():
         try:
             said = subprocess.run(call, cwd=how['dir'], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=int(os.environ.get('WAIT', 1500))).stdout
@@ -67,12 +74,14 @@ def run(how, classes, home, *more):
 
 
 def found(how, words):
-    names = []
+    """The test classes that Gradle runs too: what a module leaves out of its ordinary run stays out."""
+    names, without = [], [one.replace('/', '.').removesuffix('.class').replace('**.', '*') for one in how['without']]
     for top in how['classes']:
         for folder, _, files in os.walk(top):
             for file in files:
                 name = os.path.relpath(os.path.join(folder, file), top)[:-6].replace('/', '.')
-                if file.endswith('Test.class') and '$' not in file and (not words or any(word in name for word in words)):
+                if file.endswith('Test.class') and '$' not in file and (not words or any(word in name for word in words)) \
+                        and not any(fnmatch.fnmatch(name, one) for one in without):
                     names.append(name)
     return names
 
