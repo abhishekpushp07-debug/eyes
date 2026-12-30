@@ -1,4 +1,4 @@
-base 6db80c891 (book3/s05). ALL SIX patches of the first pause put together, with what the readers R6, R7 and R8 mended (30 December). Local branch s05-next. NOT compiled, nothing in it has run in this form. git apply --3way after deleting this line.
+base 117c62d66 (book3/s05). ALL SIX patches of the first pause put together, with what the readers R6, R7 and R8 mended (30 December). Local branch s05-next. The pure modules COMPILE, main and tests (01:18 UTC); its tests have not run yet, the Android part has not been compiled. git apply --3way after deleting this line.
 diff --git a/app/src/main/kotlin/studio/app/book3/MarkLayer.kt b/app/src/main/kotlin/studio/app/book3/MarkLayer.kt
 index e7ac6ac1e..445c21243 100644
 --- a/app/src/main/kotlin/studio/app/book3/MarkLayer.kt
