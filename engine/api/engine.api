@@ -2441,6 +2441,7 @@ public final class studio/engine/query/Timelines {
 	public final fun answer (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;Lstudio/engine/vm/Input$Submit;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Z
 	public final fun board (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;)Lstudio/engine/query/Timelines$Board;
 	public final fun forgotten (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;Lstudio/script/model/story/Gap;Ljava/util/Set;)Lkotlinx/collections/immutable/PersistentList;
+	public final fun isReadable (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;)Z
 }
 
 public final class studio/engine/query/Timelines$Board {

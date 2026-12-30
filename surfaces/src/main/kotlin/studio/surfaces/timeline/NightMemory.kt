@@ -16,11 +16,11 @@ internal fun NightView.hand(
 ): Timelines.Hand? {
     val first = night.ends?.first ?: return null
     // Where he looks goes along with the rest: a night that is only pulled asks nobody to write.
-    val seen = Snapshot.withoutReadObservation { axis }
+    val near = Snapshot.withoutReadObservation { axis }?.takeUnless(LaneAxis::isWhole)
     val silence = marks.silence?.quiet
     return Timelines.Hand(
-        at = seen?.run { minute(reach.height * HALF) } ?: first,
-        scale = seen?.takeUnless(LaneAxis::isWhole)?.scale,
+        at = near?.run { minute(reach.height * HALF) } ?: first,
+        scale = near?.scale,
         turned = turned.toPersistentSet(),
         threads = chosen.map(LaneId::value).toPersistentList(),
         held =

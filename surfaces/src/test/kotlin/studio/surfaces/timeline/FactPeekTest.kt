@@ -174,13 +174,31 @@ internal class FactPeekTest {
             val whole = axis.reach.height + names
             assertTrue(long.peek.height > whole / FOUR && long.peek.height < whole / SIDES)
             assertTrue(pulled().second > NONE)
-            val down = SystemClock.uptimeMillis()
-            val middle = (whole - long.peek.height / SIDES).toFloat()
-            at(MotionEvent.ACTION_DOWN, PULL, middle, down)
-            at(MotionEvent.ACTION_MOVE, PULL, middle - PULL, down)
-            at(MotionEvent.ACTION_UP, PULL, middle - PULL, down)
+            pull(long)
             assertTrue(pulled().first > NONE)
         }
+    }
+
+    /** He has read one paper to its end. The next one begins where it begins (decision 151). */
+    @Test
+    fun anotherPaperBeginsAtItsFirstLine() {
+        val long = NightView(night("line_after_line_".repeat(LINES) + " 21:00", "way 21:40", "back 23:00"))
+        TouchedBoard(long).play {
+            tap(axis.y(minuteOf("21:00").minutes).toFloat())
+            pull(long)
+            assertTrue(pulled().first > NONE)
+            tap(axis.y(minuteOf("21:40").minutes).toFloat())
+            assertEquals(SIDES, long.peek.shown.things.size)
+            assertEquals(NONE.toFloat(), pulled().first)
+        }
+    }
+
+    private fun TouchedBoard.pull(long: NightView) {
+        val down = SystemClock.uptimeMillis()
+        val middle = (axis.reach.height + names - long.peek.height / SIDES).toFloat()
+        at(MotionEvent.ACTION_DOWN, PULL, middle, down)
+        at(MotionEvent.ACTION_MOVE, PULL, middle - PULL, down)
+        at(MotionEvent.ACTION_UP, PULL, middle - PULL, down)
     }
 
     @Test

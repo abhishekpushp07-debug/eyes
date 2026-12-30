@@ -142,12 +142,16 @@ internal class EveningPhone(
         val names = title.namesOf(notice)
         val shown = window.frames(PATIENCE) { waits() != notice || waysTo(names).isNotEmpty() }
         check(shown) { "No way to $names: ${said()}" }
+        var tries = 0
         if (waits() != notice) return
-        val label = waysTo(names).first().said()
-        // A card that is still on its way in takes no touch.
-        check(window.frames(PATIENCE) { waysTo(names).firstOrNull()?.touched() == true }) { label }
-        val there = window.frames(PATIENCE) { state.director.focus == notice.context }
-        check(there) { "\"$label\" leads nowhere: ${state.director.focus} instead of ${notice.context}, ${said()}" }
+        // A card that is still on its way in takes no touch, and one over the chat that is open already leads nowhere.
+        val there =
+            window.frames(PATIENCE) {
+                val way = if (tries / AGAIN % 2 == 0) waysTo(names) else home()
+                if (tries++ % AGAIN == 0) way.firstOrNull()?.touched()
+                state.director.focus == notice.context || waits() != notice
+            }
+        check(there) { "$names lead nowhere: ${state.director.focus} instead of ${notice.context}, ${said()}" }
     }
 
     /** What the phone itself holds out to him: the card on the lock, the banner, the pill. */
@@ -158,6 +162,8 @@ internal class EveningPhone(
             SemanticsActions.OnClick in node.config &&
                 names.any { said in pills(it) || (card && (said == it || said.startsWith("$it, "))) }
         }
+
+    private fun home() = nodes().filter { it.said() == (title.lexicon["phone.home"] ?: "Home") }
 
     private fun SemanticsNode.touched() = config[SemanticsActions.OnClick].action?.invoke()
 
@@ -271,6 +277,7 @@ internal class EveningPhone(
     private companion object {
         const val NOTICES = 256
         const val PATIENCE = 600
+        const val AGAIN = 40
     }
 }
 

@@ -126,6 +126,12 @@ public class Timelines private constructor(
         frame: SessionState,
     ): Board = board(session, frame, all = false)
 
+    /** False while the phone is locked, ringing or in his pocket: his papers are shut then, and a line without them is not his. */
+    public fun isReadable(
+        session: TitleSession,
+        frame: SessionState,
+    ): Boolean = session.revealedFiles(frame) != null
+
     /** False when nothing was handed in: the frame has passed, or what he marks does not stand on his own line. */
     public fun answer(
         session: TitleSession,

@@ -6,6 +6,7 @@ import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.director.DirectorState
 import studio.engine.director.RevealedWorld
+import studio.engine.query.Timelines
 import studio.engine.query.hasPinRoom
 import studio.engine.save.SaveCodec
 import studio.engine.save.SaveFile
@@ -43,6 +44,7 @@ import kotlin.test.assertTrue
 internal class SavedPlayerTest {
     private val file = miniSave()
     private val place = PhoneView("app/files", ThreadId("nell"), LINE, callsThrough = MANY, reelAt = ONE)
+    private val hands = persistentListOf(ONE, TWO)
     private val full =
         Player(
             coached = persistentListOf("compare"),
@@ -58,6 +60,15 @@ internal class SavedPlayerTest {
             creditsSeen = true,
             kept = persistentListOf(Target.Hotspot(AssetId("room"), "door")),
             names = persistentMapOf("saved:nell:3:1" to "His alibi"),
+            night =
+                Timelines.Hand(
+                    MINUTE,
+                    CLOSE,
+                    persistentSetOf("gate"),
+                    persistentListOf("nell"),
+                    hands,
+                    silent = true,
+                ),
         )
 
     @Test
@@ -75,6 +86,7 @@ internal class SavedPlayerTest {
                 "ordering" to Player(ordering = full.ordering),
                 "kept" to Player(kept = full.kept),
                 "names" to Player(names = full.names),
+                "night" to Player(night = full.night),
             )
         assertFalse("\"player\"" in json(Player()))
         assertTrue("{\"route\":\"home\"}" in json(alone.getValue("phones")))
@@ -84,6 +96,14 @@ internal class SavedPlayerTest {
             assertEquals(player, decoded(written).getOrNull()?.view?.player)
         }
         assertEquals(full, decoded(json(full)).getOrNull()?.view?.player)
+    }
+
+    /** The number of the format stays. What an app of last month has written simply says nothing about a line. */
+    @Test
+    fun aSaveFromBeforeTheLineOpensWithAnEmptyNight() {
+        val before = json(full).replace(Regex(",\"night\":\\{[^}]*\\}"), "")
+        assertFalse("night" in before)
+        assertEquals(full.copy(night = null), decoded(before).getOrNull()?.view?.player)
     }
 
     @Test
@@ -118,6 +138,9 @@ internal class SavedPlayerTest {
                 "\"thread\":\"nell\"}}" to "\"thread\":\"Not a chat\"}}",
                 "\"callsThrough\":$MANY" to "\"callsThrough\":-1",
                 "\"reelAt\":1," to "\"reelAt\":-1,",
+                "\"scale\":$CLOSE" to "\"scale\":0.0",
+                "\"scale\":$CLOSE" to "\"scale\":1e999",
+                "\"turned\":[\"gate\"]" to "\"turned\":\"gate\"",
                 "\"phones\":{\"first\"" to "\"phones\":{\"First Phone\"",
             )
         for ((before, after) in damaged) {
@@ -183,6 +206,8 @@ internal class SavedPlayerTest {
         const val ONE = 1
         const val TWO = 2
         const val MANY = 5_000
+        const val MINUTE = 30_611_304.5
+        const val CLOSE = 2.5
         const val PRINTED = 60
         val LINE = Target.Line(AssetId("report"), ONE)
     }

@@ -64,7 +64,11 @@ internal class NightToolShotsTest {
                     remember {
                         NightBook(story.frame.playback).also {
                             it.lay(story.board(), Words.of("en"))
-                            it.view?.hold<NightRow.Double>()?.elapsed = TOGETHER
+                            it.view?.hold<NightRow.Double>()?.run {
+                                elapsed = TOGETHER
+                                // They lie there already, or the picture would hang on how many frames it was given.
+                                peek.lie(marks.holding)
+                            }
                             it.refusal = P67Words.PASSED
                         }
                     }

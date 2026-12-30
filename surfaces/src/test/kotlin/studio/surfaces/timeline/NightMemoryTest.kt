@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.engine.session.Intent
 import studio.script.model.ir.Target
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfaceRequest
@@ -97,6 +98,23 @@ internal class NightMemoryTest {
             assertTrue(says(FAST))
         }
     }
+
+    /** The line lies open while the phone goes into his pocket. His files are shut for that time, and the row was one of them. */
+    @Test
+    fun anHourInHisPocketTakesNothingOutOfHisHand() =
+        laid {
+            story.keepRow()
+            pass()
+            press(LIST)
+            press(SEVENTEEN)
+            for (intent in listOf(Intent.Pause, Intent.Resume)) {
+                story.tell(intent)
+                pass()
+            }
+            assertTrue(says(SEVENTEEN) && says(SHOW), told())
+            rebuilt()
+            assertTrue(says(SEVENTEEN) && says(SHOW))
+        }
 
     /** What he let go of while the phone was away is not in his hand, and the rest does not move to its place. */
     @Test

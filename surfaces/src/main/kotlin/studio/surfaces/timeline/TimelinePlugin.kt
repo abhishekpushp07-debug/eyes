@@ -115,7 +115,8 @@ internal class TimelinePlugin(
     }
 
     /**
-     * A frame that has passed lays nothing: its board would be empty. And nothing new falls in while the night is [held],
+     * A frame that has passed lays nothing: its board would be empty, and so would be half of one while the phone is
+     * locked, rings or lies in his pocket, for his files are shut then. And nothing new falls in while the night is [held],
      * for it would tear what he is doing out of his hand.
      */
     private fun opened(
@@ -124,8 +125,9 @@ internal class TimelinePlugin(
         held: Boolean,
     ): NightBook {
         val book = of(frame.playback)
-        val board = timelines?.board(session, frame) ?: return book
-        if (!held && session.state.value === frame) book.lay(board, words)
+        if (held || timelines?.isReadable(session, frame) != true) return book
+        val board = timelines.board(session, frame)
+        if (session.state.value === frame) book.lay(board, words)
         return book
     }
 
