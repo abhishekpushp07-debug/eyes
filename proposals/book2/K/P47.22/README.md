@@ -9,7 +9,7 @@ bash run.sh /path/to/reference /path/to/new-output
 ```
 
 Use the technical reference at 5318a2bce38e7d2a08aaed51390d89613e977155.
-The seventeen tests read its `tools/device/bench_all.py` declarations and the Floor and Reference
+The nineteen tests read its `tools/device/bench_all.py` declarations and the Floor and Reference
 budgets in `docs/book1/slice.toml`. The runner checks shell syntax, saves a dry plan and compares
 the blank report against `--template`. This projection never invokes the inherited collector.
 Keep that collector, its observations, regression baselines and reports intact at integration.
@@ -46,9 +46,13 @@ and preloaded state must be verified upstream. A numeric comparator alone cannot
 Floor's pair always uses stills. Switch time concerns a single object, conditional on live support.
 A phone without the eligible route contributes no scored timing for that route.
 
-Every P48.24 reading needs the fixture's integer `frame_count` from 50 to 90,000 inclusive.
-Both phones use one fixture and one build. Clip readings must agree on the build ID and
-frame count across the report. Step-back rows must also name the same key frame.
+Every P48.24 reading needs integer `frame_count` from 50 to 90,000 inclusive, `fixture`
+and `seed`. Use a provisional positive Int fixture alias (1 through 2,147,483,647)
+and the exact signed Long seed supplied to P48.24, including zero or negative values.
+Reserve these three fields for clips. All clip readings across runs and phones must
+agree on the build ID, fixture alias, frame count and seed. Step-back rows must also
+name the same key frame. P48.24 assumes fixture identity upstream. Keep the verified
+alias mapping and all 50 ordered requests with the raw trace.
 The lower bound permits 50 distinct seeks. Floor and Reference have positive timing targets.
 Lite and Mid have only the drop and seek-error limits. Only submit seekMs with a
 wrongSeeksOf50 reading of zero for 50 trials on that same phone in that same run. Keep any

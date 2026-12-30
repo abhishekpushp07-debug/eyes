@@ -170,6 +170,8 @@ class Reading:
     step_printed: int | None = None
     playback_seconds: int | None = None
     frame_count: int | None = None
+    fixture: int | None = None
+    seed: int | None = None
 
 
 def numbers(phones, readings):
@@ -222,12 +224,16 @@ def numbers(phones, readings):
         if sample.driver == CLIP_DRIVER:
             if type(sample.frame_count) is not int or not 50 <= sample.frame_count <= 90_000:
                 raise ValueError('Need the measured clip frame count')
-            fixture = phone.build, sample.frame_count
+            if type(sample.fixture) is not int or not 1 <= sample.fixture <= 2_147_483_647:
+                raise ValueError('Need a positive clip fixture alias')
+            if type(sample.seed) is not int or not -(1 << 63) <= sample.seed < (1 << 63):
+                raise ValueError('Need a signed 64-bit clip seek seed')
+            fixture = phone.build, sample.fixture, sample.frame_count, sample.seed
             if clip_fixture is not None and clip_fixture != fixture:
-                raise ValueError('Conflicting clip builds or frame counts')
+                raise ValueError('Conflicting clip builds, fixtures, frame counts or seek seeds')
             clip_fixture = fixture
-        elif sample.frame_count is not None:
-            raise ValueError('Unexpected clip frame count')
+        elif sample.frame_count is not None or sample.fixture is not None or sample.seed is not None:
+            raise ValueError('Unexpected clip metadata')
         frames = sample.key_frame, sample.step_from, sample.step_printed
         if key == 'stepBackMs':
             if (any(type(frame) is not int for frame in frames) or not 0 <= sample.key_frame < sample.frame_count - 1
