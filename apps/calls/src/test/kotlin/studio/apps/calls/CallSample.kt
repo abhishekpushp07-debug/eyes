@@ -136,13 +136,14 @@ internal fun sampleTalk(
     film: CallFilmSlot? = null,
     images: ImageSlot? = null,
     errand: CallErrand? = null,
+    open: Boolean = true,
     leave: () -> Unit = {},
 ) {
     SideEffect { hand.turn(talk.turn) }
     LaunchedEffect(time, talk.time) { time.run(talk.time) }
     CompositionLocalProvider(LocalStudioLexicon provides Words.of("en"), LocalCallErrand provides errand) {
         StudioTheme(dark = true, reduceMotion = reduceMotion) {
-            openCall(talk, hand, time, CallLook(ringing(), images, film), leave)
+            if (open) openCall(talk, hand, time, CallLook(ringing(), images, film), leave)
         }
     }
 }

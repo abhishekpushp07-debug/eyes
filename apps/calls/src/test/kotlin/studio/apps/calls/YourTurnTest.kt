@@ -59,12 +59,13 @@ internal class YourTurnTest {
                 assertEquals(listOf(words), said().drop(before))
                 assertEquals(listOf(words), waiting())
                 advance(HE_THINKS_MS)
-                assertEquals(listOf(words), said().drop(before), "Not again while he thinks")
+                val waits = "Ravi, Waits for you"
+                assertEquals(listOf(words, waits), said().drop(before), "Once each, while he thinks")
             }
         }
     }
 
-    /** The regions that speak by themselves and belong to him: her last line is one too. */
+    /** The regions that speak by themselves and belong to his turn: her last line is one too. */
     private fun CallPhone.waiting() =
         nodes()
             .filter { it.config.getOrNull(SemanticsProperties.LiveRegion) == LiveRegionMode.Polite }

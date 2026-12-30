@@ -14,13 +14,15 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import studio.engine.query.OptionView
 import studio.ui.phone.call.CallErrand
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** A small cheap phone with large words, with and without the bars that take their part of it. */
+/** A small cheap phone with large words, with and without the bars that take their part of it. Only native letters wrap. */
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class SmallRoomTest {
     private val clocks = listOf(CallSample.halfGone, CallTime(waits = CallSample.halfGone.runs))
