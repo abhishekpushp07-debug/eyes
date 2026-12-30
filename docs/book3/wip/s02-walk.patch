@@ -1,0 +1,31 @@
+diff --git a/app/src/test/kotlin/studio/app/walk/ThreePhonesWalkTest.kt b/app/src/test/kotlin/studio/app/walk/ThreePhonesWalkTest.kt
+new file mode 100644
+index 000000000..7d9c4e727
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/walk/ThreePhonesWalkTest.kt
+@@ -0,0 +1,25 @@
++package studio.app.walk
++
++import org.junit.Test
++import org.robolectric.annotation.Config
++import studio.kernel.TitleId
++import studio.sim.walk.Road
++
++/** Phase 52 on the real screens: one hour on three phones, every change of hands taken with the finger. */
++@Config(application = ThreePhonesWalkTest.App::class)
++internal class ThreePhonesWalkTest : WalkCase() {
++    @Test fun `the hour on three phones goes as the engine says`() =
++        stage { it.play(it.season(), atStop = listOf(WalkSave(it.player))) }
++
++    @Test fun `somebody who is wrong first ends the same hour`() = stage { it.play(it.season(Road.WrongFirst)) }
++
++    @Test fun `somebody who only hears the phones takes each of them up`() =
++        stage(HeldPhone("read aloud", spoken = true)) { it.play(it.season()) }
++
++    @Test
++    @Config(qualifiers = "w360dp-h640dp-mdpi")
++    fun `a small phone with large letters`() =
++        stage(HeldPhone("small and large", large = true)) { it.play(it.season()) }
++
++    internal class App : WalkApp(TitleId("three"))
++}

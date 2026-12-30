@@ -1,0 +1,78 @@
+seen  stream 1/132 2s StreamSelectorTest.aBroadcastStaysOnItsPhone
+seen  calllog 3/132 0s PhonesCallTest.anOpenCallIsLaidDownWithItsPhoneAlsoAfterARestore | PhonesCallTest.hisCallIsTakenOnTheLineOfThePhoneItRingsOn | PhonesCallTest.aRingingCallIsLaidDownWithItsPhone
+seen  callwords2 1/132 0s PhonesCallTest.hisCallIsTakenOnTheLineOfThePhoneItRingsOn
+seen  callfold 4/132 0s PhonesCallTest.anOpenCallIsLaidDownWithItsPhoneAlsoAfterARestore | PhonesCallTest.aRingOnOnePhoneIsNotAnsweredOnAnother | PhonesCallTest.hisCallIsTakenOnTheLineOfThePhoneItRingsOn
+seen  faces 1/132 0s LeakAnswerTest.aFaceOnAnotherPhoneIsNotNamed
+seen  met-held 1/132 0s LabelPageTest.aNameLearnedOnAnotherPhoneCanBeRead
+seen  met-hand 1/132 0s LabelPageTest.aNameLearnedOnAnotherPhoneCanBeRead
+seen  versions 1/132 0s LedgersTest.whatHeSentFromAnotherPhoneIsNotBesideThisMessage
+seen  seen 1/132 0s WatcherViewTest.aConversationOnAnotherPhoneIsNotOpened
+seen  channel 1/132 0s ChannelAnswerTest.aChatOnAnotherPhoneIsNoWay
+seen  devices 1/132 0s WatchDevicesTest.aDeviceOnTheAccountOfAnotherPhoneIsNotOnThisPage
+seen  devices2 1/132 0s WatchDevicesTest.theLastMinuteOfADeviceIsThatOfThePhoneInHand
+seen  resort 1/132 0s PhonesListsTest.theLineHasWhatHeKeptAndWhatHeCanKeepHere
+seen  banner-cue 1/132 0s PhonesCallTest.aBannerMeansTheChatOnThePhoneInHand
+seen  rows 2/132 0s PhoneCountsTest.oneNightIsToldOnTwoPhones | PhoneCountsTest.afterEveryChangeOnlyThePhoneInHandCounts
+seen  incoming 4/132 0s PhoneCountsTest.afterEveryChangeOnlyThePhoneInHandCounts | PhonesSearchTest.theNightGoesOnAfterARestore | PhonesSearchTest.aPhoneThatHeHasNotHadGivesNothingAway
+seen  notices 6/132 0s PhoneCountsTest.aRowOfAnAppHasItsPhoneAndASceneHasNone | PhoneCountsTest.oneNightIsToldOnTwoPhones | PhoneCountsTest.afterEveryChangeOnlyThePhoneInHandCounts
+seen  notice-seq 1/132 0s PhoneCountsTest.aRowOfAnAppHasItsPhoneAndASceneHasNone
+seen  recap-hand 1/132 0s PhoneCountsTest.aRowOfAnAppHasItsPhoneAndASceneHasNone
+seen  asksHere 1/132 0s PhonesClockTest.aDeadlineOnThePhoneThatLiesElsewhereRunsOutUnseen
+seen  option 1/132 0s PhonesSearchTest.aQuestionOffersOnlyWhatLiesOnThePhoneInHand
+ALIVE search-other 0/132 0s 
+seen  search-past 1/132 0s PhonesSearchTest.anEarlierEpisodeIsSearchedOnThePhoneInHand
+seen  search-key 1/132 0s PhonesSearchTest.anEarlierEpisodeIsSearchedOnThePhoneInHand
+seen  search-base 1/132 0s PhonesSearchTest.anEarlierEpisodeIsSearchedOnThePhoneInHand
+seen  feed 1/132 0s SocialReaderTest.aFeedHasThePagesOfThePhoneInHand
+seen  argument 1/132 0s PhonesSearchTest.aQuestionOffersOnlyWhatLiesOnThePhoneInHand
+seen  decision 1/132 0s PhoneCountsTest.aQuestionOnThePhoneThatLiesElsewhereIsNotAnnounced
+seen  recap-rows 1/132 0s PhonesCallTest.aBannerMeansTheChatOnThePhoneInHand
+seen  recap-seq 1/132 0s PhonesCallTest.aBannerMeansTheChatOnThePhoneInHand
+seen  preview-here 1/132 0s PhonesCallTest.aBannerMeansTheChatOnThePhoneInHand
+seen  wording-pack 1/132 0s PhonesCallTest.aBannerMeansTheChatOnThePhoneInHand
+seen  route-late 1/132 0s PhonesLaidDownTest.aLateWordFromTheOldPhoneOpensNothingOnTheNewOne
+seen  route-lock 1/132 0s PhonesLaidDownTest.aLateWordFromTheOldPhoneOpensNothingOnTheNewOne
+seen  page-gone 1/132 0s PhonesLaidDownTest.aRouteThatNoLongerExistsOpensHome
+seen  page-exists 1/132 0s PhonesLaidDownTest.aRouteThatNoLongerExistsOpensHome
+seen  look-since 1/132 0s PhonesLaidDownTest.onlyALookOfThisStayIsLaidDownWithThePhone
+seen  look-evening 1/132 0s PhonesLaidDownTest.onlyALookOfThisStayIsLaidDownWithThePhone
+seen  callsThrough 1/132 0s PhonesLaidDownTest.whatHeHasSeenOfItsCallsAndReelsStaysWithThePhone
+seen  reelAt 1/132 0s PhonesLaidDownTest.whatHeHasSeenOfItsCallsAndReelsStaysWithThePhone
+seen  same-phone 1/132 0s PhonesLaidDownTest.whatHeHasSeenOfItsCallsAndReelsStaysWithThePhone
+seen  unread-laid 1/132 0s PhoneCountsTest.aLineOnThePhoneThatLiesElsewhereIsPassedInSilence
+seen  named 1/132 0s PhoneCountsTest.aRowOfAnAppHasItsPhoneAndASceneHasNone
+seen  scene-all 1/132 0s PhoneCountsTest.aRowOfAnAppHasItsPhoneAndASceneHasNone
+seen  row-seq 1/132 0s PhoneCountsTest.aRowOfAnAppHasItsPhoneAndASceneHasNone
+seen  held-carriers 1/132 0s PhonesListsTest.aRecordingOnAPhoneHeNeverHadIsOnNoBench
+seen  held-message 1/132 0s PhonesListsTest.aRecordingOnAPhoneHeNeverHadIsOnNoBench
+seen  held-film 1/132 0s PhonesListsTest.aFilmIsOpenedOnceTheMessageLayInHisHand
+seen  held-voice 1/132 0s PhonesListsTest.aNameAndAPaperAreKnownFromEveryPhoneHeHeld
+seen  held-paper 1/132 0s PhonesListsTest.aNameAndAPaperAreKnownFromEveryPhoneHeHeld
+ALIVE held-told 0/132 0s 
+seen  held-first 4/132 0s PhonesListsTest.aFilmIsOpenedOnceTheMessageLayInHisHand | PhonesListsTest.theLineHasWhatHeKeptAndWhatHeCanKeepHere | PhonesListsTest.aRecordingOnAPhoneHeNeverHadIsOnNoBench
+seen  held-now 2/132 0s PhoneCountsTest.aRowOfAnAppHasItsPhoneAndASceneHasNone | LabelPageTest.aNameLearnedOnAnotherPhoneCanBeRead
+seen  laid-leave 1/132 0s PhonesCallTest.anOpenCallIsLaidDownWithItsPhoneAlsoAfterARestore
+seen  laid-restore1 1/132 0s PhonesCallTest.anOpenCallIsLaidDownWithItsPhoneAlsoAfterARestore
+seen  laid-restore2 1/132 0s PhonesCallTest.anOpenCallIsLaidDownWithItsPhoneAlsoAfterARestore
+seen  laid-screen 1/132 0s PhonesCallTest.anOpenCallIsLaidDownWithItsPhoneAlsoAfterARestore
+seen  hush 1/132 0s PhonesCallTest.aRingEndsWhenAnotherPersonTakesThePhone
+seen  last-ring 1/132 0s PhonesCallTest.aRingingCallIsLaidDownWithItsPhone
+seen  call-line 1/132 0s PhonesCallTest.hisCallIsTakenOnTheLineOfThePhoneItRingsOn
+seen  track-line 1/132 0s PhonesCallTest.aCallWithoutWordsAsksHimOnTheLineOfThisPhone
+seen  free-line 1/132 0s PhonesCallTest.hisCallIsTakenOnTheLineOfThePhoneItRingsOn
+seen  by-hand 1/132 0s PhonesCallTest.heDialsFromThePhoneInHisHand
+seen  clock-over 2/132 0s PhonesClockTest.aStretchStandsStillWithItsPhoneAndGoesOnThere | PhonesClockTest.aGameClosedOnTheOtherPhoneKeepsIt
+seen  clock-save 1/132 0s PhonesClockTest.aGameClosedOnTheOtherPhoneKeepsIt
+seen  clock-null 1/132 0s PhonesClockTest.aGameClosedOnTheOtherPhoneKeepsIt
+seen  clock-load 1/132 0s PhonesClockTest.aGameClosedOnTheOtherPhoneKeepsIt
+seen  turned 1/132 0s PhonesClockTest.aStretchStandsStillWithItsPhoneAndGoesOnThere
+ALIVE turned-once 0/132 0s 
+seen  read-by 2/132 0s PhonesClockTest.theTimeToReadBeginsAgainOnTheNextPhone | HandOverStopTest.aRestoreInTheMiddleOfTheChangeGivesTheSameFrame
+seen  here-start 1/132 0s PhonesCallTest.aBannerMeansTheChatOnThePhoneInHand
+ALIVE here-over 0/132 0s 
+seen  machine-else 1/132 0s PhoneCountsTest.aLineOnThePhoneThatLiesElsewhereIsPassedInSilence
+seen  machine-turn 4/132 0s PhoneCountsTest.afterEveryChangeOnlyThePhoneInHandCounts | PhonesLaidDownTest.onePhoneMoreInFrontOfThemMovesNothing | PhonesLaidDownTest.backOnThePhoneThePlayerStandsWhereHeLeftIt
+ALIVE machine-time 0/132 0s 
+seen  save-view 1/132 0s PhonesLaidDownTest.aSaveNeverPutsTheRouteOfOnePhoneOnTheOther
+ALIVE load-view 0/132 0s 
+seen  fault-view 1/132 0s PhoneCountsTest.aRowOfAnAppHasItsPhoneAndASceneHasNone
