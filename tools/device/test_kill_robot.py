@@ -136,3 +136,7 @@ class KillRobotTest(unittest.TestCase):
             moments.append(sleep.call_args_list)
         self.assertEqual(moments[1], moments[2], "the same seed kills at the same moments")
         self.assertNotEqual(moments[0], moments[1])
+
+
+if __name__ == "__main__":
+    unittest.main()

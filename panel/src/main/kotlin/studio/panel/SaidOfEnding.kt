@@ -68,7 +68,8 @@ public class SaidOfEnding private constructor(
         val known = (parts + whole).map(String::trim).filter(String::isNotEmpty).sortedByDescending(String::length)
         val signs = guests.flatMap { listOf(it.door.code, it.door.mark) }
         val kind = signs.map { it.replace("0", "[0O]").replace("1", "[1IL]").replace("-", BETWEEN) }
-        val names = known.map { Regex.escape(it.oneForm()) + POLITE }
+        val names =
+            known.map { it.oneForm() }.map { Regex.escape(it) + POLITE + if (it.length < NAME) "" else CASE }
         val all = (names + kind).joinToString("|", "(?<!$LETTER)(?:", ")(?!$LETTER)")
         return Regex("$all|$NUMBER|$TIME", RegexOption.IGNORE_CASE)
     }
@@ -85,14 +86,17 @@ public class SaidOfEnding private constructor(
 
         /** Written in one word with the name: `Ashaji`. Whoever writes so of somebody means exactly him. */
         private const val POLITE = "(?:-?(?:jee|ji|जी))?"
+
+        /** `Ashako`, `मीनूने`: many write to, of and from in one word with the name. Behind `Jo` it would be a joke. */
+        private const val CASE = "(?:-?(?:n[ei]|k[aeio]|se|ने|को|का|की|के|से))?"
         private const val BETWEEN = "[ \\u00a0\\u2010-\\u2015-]{0,3}"
 
         /** Seven digits and more, as somebody writes a telephone number. */
         private const val NUMBER = "\\p{Nd}(?:[ -]?\\p{Nd}){6,}"
 
-        /** `23:40:12`, `9 PM`, `11.30pm`, and the word for the hour in both scripts. Also behind a letter: `at9:30`. */
-        private const val HOUR = "\\s?(?:[ap]\\.?m|o.clock|baje|बजे)(?!$LETTER)"
-        private const val TIME = "(?<!\\p{Nd})\\p{Nd}{1,2}(?:(?:[:.]\\p{Nd}{2})*$HOUR|(?:[:.]\\p{Nd}{2})+)"
+        /** `23:40:12`, `9 PM`, `2130 hrs`, and the word for the hour in both scripts. Also behind a letter: `at9:30`. */
+        private const val HOUR = "\\s{0,3}(?:[ap]\\.?m|o.clock|h(?:rs?|ours?)?|baje|बजे)(?!$LETTER)"
+        private const val TIME = "(?<!\\p{Nd})(?:\\p{Nd}{1,4}(?:[:.]\\p{Nd}{2})*$HOUR|\\p{Nd}{1,2}(?:[:.]\\p{Nd}{2})+)"
 
         /**
          * [files] in the order in which they arrived: of several with one mark the last one holds, so words that he

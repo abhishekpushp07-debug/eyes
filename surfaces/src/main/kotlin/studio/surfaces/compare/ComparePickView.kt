@@ -21,6 +21,7 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 import studio.script.model.LexKeys
 import studio.ui.kit.Studio
+import studio.ui.phone.shell.PageBackHandler
 
 internal data class PickLabel(
     val id: String,
@@ -41,6 +42,7 @@ internal fun <T : Any> comparePick(
     val current = picker.selected
     Column {
         if (choosing) {
+            PageBackHandler { choosing = false }
             BasicText(Studio.lexicon.text(LexKeys.CHAT_BACK), action.clickable { choosing = false }, style)
             val rows = remember(picker, name) { picker.actions(name) { choosing = false } }
             chooseItem(rows, action)

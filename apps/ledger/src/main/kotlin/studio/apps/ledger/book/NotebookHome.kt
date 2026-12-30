@@ -37,6 +37,7 @@ import studio.script.model.LexKeys
 import studio.ui.kit.Studio
 import studio.ui.phone.cards.CardCollection
 import studio.ui.phone.cards.CardShelf
+import studio.ui.phone.shell.PageBackHandler
 
 @Composable
 internal fun notebookHome(
@@ -88,6 +89,7 @@ private fun earlierPages(
     when {
         open != null -> {
             val note = archive.synced.takeIf { open.id == latest }
+            PageBackHandler { reading = null }
             pageControls(open) { reading = null }
             readPage(open.layout, open.words, ink, note, archive.reply.takeIf { open.id == latest })
         }
@@ -199,6 +201,7 @@ internal fun pageMenu(
     var browsing by remember { mutableStateOf(false) }
     val label = if (browsing) LexKeys.CHAT_BACK else LexKeys.NOTEBOOK_PAGES
     val colors = Studio.colors
+    if (browsing) PageBackHandler { browsing = false }
     Column(Modifier.fillMaxSize().background(colors.surface0)) {
         BasicText(
             Studio.lexicon.text(label),

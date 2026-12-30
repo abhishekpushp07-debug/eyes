@@ -6,6 +6,7 @@ python3 tools/book3/season_reports.py --engine              prints what every wr
 
 A report says ids and numbers and never a sentence, because this page is public and the story is not.
 """
+import gzip
 import hashlib
 import json
 import re
@@ -26,6 +27,11 @@ LONG = 40  # A plain name can still be a sentence with its words tied together. 
 FIELDS = {"title": str, "hash": str, "engine": str, "seen": int, "faults": list, "numbers": dict}
 # What plays a title. A phone run of an older one proves nothing about this one (decision 75).
 ENGINE = ("engine/src/main", "kernel/src/main", "script/model/src/main")
+
+
+# STPK and the number of the format stand before the packed JSON (PackHeader.kt).
+HEAD = 5
+RELEASE_MARKS = ("release", "contentHash")
 
 
 class Claim(NamedTuple):
@@ -123,20 +129,39 @@ def engine_of():
     return whole.hexdigest()
 
 
-def build_of(title):
-    """index.json names every file with its digest, so its own digest stands for all, as long as each file is the one it names."""
+def index_of(title):
+    """(text of index.json, title, {path: bytes}). Whatever is not as the index says ends here: nothing can be said of such a folder."""
     place = Path(title)
     try:
         text = (place / "index.json").read_bytes()
         index = json.loads(text)
-        name, files = index["title"], {file["path"]: (file["size"], file["sha256"]) for file in index["files"]}
+        name, listed = index["title"], {file["path"]: (file["size"], file["sha256"]) for file in index["files"]}
     except (OSError, ValueError, KeyError, TypeError):
         sys.exit(f"{place.name}: its index.json is not there or damaged. Compile the title again")
-    for path, kept in files.items():
-        data = (place / path).read_bytes() if (place / path).is_file() else b""
-        if (len(data), hashlib.sha256(data).hexdigest()) != kept:
+    files = {path: (place / path).read_bytes() if (place / path).is_file() else b"" for path in listed}
+    for path, data in files.items():
+        if (len(data), hashlib.sha256(data).hexdigest()) != listed[path]:
             sys.exit(f"{place.name}: {path} is not the file that index.json names. Compile the title again")
+    return text, name, files
+
+
+def build_of(title):
+    """index.json names every file with its digest, so its own digest stands for all, as long as each file is the one it names."""
+    text, name, files = index_of(title)
     return Build(name, hashlib.sha256(text).hexdigest(), engine_of(), sum(map(bool, map(PACK.fullmatch, files))), len(files))
+
+
+def story_of(title):
+    """What each file tells. A pack for the players says of itself that it is a release, so its bytes are others, and all the rest of it has to be the same."""
+    told = index_of(title)[2]
+    for path, data in told.items():
+        if path.endswith(".pack"):
+            pack = json.loads(gzip.decompress(data[HEAD:]))
+            for part in (pack, pack.get("header", {})):
+                for mark in RELEASE_MARKS:
+                    part.pop(mark, None)
+            told[path] = pack
+    return told
 
 
 def text_of(name):

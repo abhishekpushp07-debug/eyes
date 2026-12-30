@@ -1,0 +1,17 @@
+after = 2
+epilogue = true
+
+[[ending]]
+id = "home"
+name = "Home by the bell"
+when = ["HUNG, chose e1 Reply · Give it to me"]
+
+[[ending]]
+id = "hammer"
+name = "A mile too far south"
+when = ["HUNG-CLAPPER"]
+
+[[ending]]
+id = "adrift"
+name = "The boat in the next bay"
+when = ["-HUNG"]

@@ -72,6 +72,8 @@ def weights_of(numbers):
 def unweighed(numbers, weights, episodes):
     """What is missing before anything can be weighed."""
     for share, sizes in weights.items():
+        # Only films may weigh nothing. An episode of 0 bytes is one that nobody has weighed.
+        sizes = sizes if share != "episode_bytes" else {number: size for number, size in sizes.items() if size}
         if not sizes or sorted(sizes) != list(range(1, episodes + 1)):
             yield f"media: of {episodes} episodes these have a weight {SHARES[share]}: {', '.join(map(str, sorted(sizes))) or 'none'}"
         if f"limit_{share}" not in numbers:
