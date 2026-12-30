@@ -218,10 +218,11 @@ internal class LifecycleReturnTest {
         }
     }
 
-    private fun MountedReplies.warning(host: Host): AccessibleTimedReturn<Any> {
+    private fun MountedReplies.warning(host: Host, selected: () -> Boolean = { true }): AccessibleTimedReturn<Any> {
         val previous = playback.deadline.value
         val frame = actor.state.value
-        val resumed = access.current
+        val foreground = access.current
+        val resumed = { foreground() && selected() }
         return host.visit(resumed, confirm = { active ->
             assertNull(host.queue(Site.HEADER).present())
             playback.holdReplies(previous, frame, host.view.strip, active, resumed)
@@ -387,7 +388,7 @@ internal class LifecycleReturnTest {
         private lateinit var stack: ReturnToPhone.LockStack<PhoneRoute.App<ThreadId>>
 
         fun gate() = host.view.PhoneReturn({ shell.state.current.takeUnless { shell.state.locked } }) {
-            warnings.add(provider.warning(host))
+            warnings.add(provider.warning(host, ::stillSelected))
         }
 
         fun present(phone: ReturnToPhone<PhoneRoute.App<ThreadId>>, silent: Boolean = false) {
@@ -409,7 +410,7 @@ internal class LifecycleReturnTest {
             for (site in Site.entries) assertNull(host.queue(site).present())
         }
 
-        fun finish(phone: ReturnToPhone<PhoneRoute.App<ThreadId>>, fresh: Return, stale: () -> Boolean) {
+        fun startWarning(fresh: Return): AccessibleTimedReturn<Any> {
             val playing = assertNotNull(fresh.playing)
             val current = gate()
             current.opened(route) { fresh.playing === playing }
@@ -418,13 +419,18 @@ internal class LifecycleReturnTest {
             shell.dispatch(PhoneAction.Unlock)
             assertTrue(current.afterNavigation())
             assertFalse(current.afterNavigation())
+            return warnings.single().also { warnings.clear() }
+        }
+
+        fun finish(phone: ReturnToPhone<PhoneRoute.App<ThreadId>>, fresh: Return, stale: () -> Boolean) {
+            val warning = startWarning(fresh)
             assertFalse(stale())
-            val warning = warnings.single()
             val proceed = warning.continueButton()
             assertNull(host.owner.run)
             assertNull(host.view.actions)
             assertTrue(warning.perform(proceed))
             assertNotNull(provider.mount(host))
+            assertFalse(stale())
             val pass = host.actions.letTimePass
             assertTrue(pass.invoke())
             assertFalse(pass.invoke())
@@ -435,6 +441,49 @@ internal class LifecycleReturnTest {
             assertTrue(host.ticks.isEmpty())
             phone.wakeAndCue(stack) { cues++ }
             assertEquals(1, cues)
+        }
+    }
+
+    @Test fun replacingTheRecapDuringTheWarningRejectsLateSpeechAndAnOfferedContinue() {
+        for (completed in listOf(false, true)) with(PageVisit(locked = false)) {
+            shell.dispatch(PhoneAction.OpenApp(route.app, route.route))
+            val visit = assertNotNull(shell.pageVisit.value)
+            host.lifecycle(0)
+            assertNotNull(provider.mount(host))
+            val pass = host.actions.letTimePass
+            host.lifecycle(0, DeadlinePause.APP)
+            val publication = provider.playback.deadline.value
+            lateinit var page: Return
+            lateinit var cancelled: (Return) -> Unit
+            val phone = PageReturns(away, provider.access, { shell }, { cancelled(it) }) { target, bind ->
+                assertEquals(route, target)
+                page = assertNotNull(bind(saved, labels))
+            }.phone
+            present(phone)
+            val old = page
+            old.enterPage()
+            val warning = startWarning(old)
+            assertTrue(warning.perform(warning.read(labels.question)))
+            val speech = assertNotNull(warning.takeSpeech())
+            assertEquals(listOf(labels.resume), speech.parts)
+            if (completed) assertTrue(warning.finish(speech, true))
+            val proceed = if (completed) assertNotNull(warning.button) else null
+            cancelled = {
+                assertSame(old, it)
+                assertNull(old.playing)
+                if (proceed == null) assertFalse(warning.finish(speech, true))
+                else assertFalse(warning.perform(proceed))
+            }
+            present(phone, silent = true)
+            assertSame(visit, shell.pageVisit.value)
+            assertSame(Closed, warning.screen)
+            assertNull(warning.button)
+            assertFalse(pass.invoke())
+            assertSame(publication, provider.playback.deadline.value)
+            assertTrue(host.inputs.isEmpty())
+            checkHeld()
+            page.enterPage()
+            finish(phone, page, pass.invoke)
         }
     }
 

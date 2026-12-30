@@ -149,7 +149,7 @@ internal class MessengersA11y(
         /** Selection may queue navigation behind a director lock. Wait for the exact committed route. */
         inner class PhoneReturn<R : Any>(
             private val visibleRoute: () -> R?,
-            private val publish: (R) -> Unit,
+            private val publish: PhoneReturn<R>.(R) -> Unit,
         ) {
             private val hold = Hold(navigation = true)
             private var target: R? = null
@@ -162,14 +162,16 @@ internal class MessengersA11y(
                 if (selected()) owner = selected
             }
 
+            /** Keep checking the original presenter through warning speech and Continue. */
+            fun stillSelected(): Boolean = owner?.invoke() == true
+
             /** Call after synchronous navigation and after each subsequent shell update. */
             fun afterNavigation(): Boolean {
                 val route = target ?: return false
-                val selected = owner ?: return false
-                if (!hold.active || !selected() || visibleRoute() != route) return false
+                if (!hold.active || !stillSelected() || visibleRoute() != route) return false
                 // The committed page read can synchronously withdraw this owner without changing the route.
-                if (!selected() || !hold.release()) return false
-                publish(route)
+                if (!stillSelected() || !hold.release()) return false
+                publish(this, route)
                 return true
             }
         }

@@ -52,6 +52,13 @@ An equal route and even the same shell visit can belong to a replacement recap. 
 captured presenter check through the final route read. A silent return can cancel the old
 presenter during that read. Complete the replacement recap before requesting its warning.
 
+Keep the same selection through the warning. Inside the `PhoneReturn` publication callback,
+capture `val selected = ::stillSelected` and `val foreground = access.current`. Supply
+`{ foreground() && selected() }` to both `AccessibleTimedReturn.deadline` and `holdReplies`.
+This lets the warning reject a late speech completion or a retained Continue button when a
+silent return replaces the recap without changing the shell visit or the saved wait.
+Capture the original playing presenter in `opened`, never a mutable reference to the latest page.
+
 Read `visibleRoute` synchronously from that playback’s committed shell state. Return null for a
 locked page, active scene, modal or inactive playback. On the first exact match, `publish`
 captures a fresh projection for the current page. Use the header for the question’s own thread
@@ -166,6 +173,12 @@ The shell requests a single cue. A second check queues `SessionNavigation.open` 
 The expired bind still returns null after unlock. A later silent selection opens the same page,
 but its playing recap cannot release the original callback. The current selection survives
 another lock and unlock, delivers one warning and accepts a single pass.
+
+The warning replacement check pauses a mounted reply at the same clock sample and retains
+its pass action. Select the same page silently while the warning is being read, then repeat
+with Continue already offered. The cancellation callback attempts the old completion or press.
+Both leave the receipt and provider unchanged. The old pass still fails after the new header
+mounts. Only the fresh pass commits a timeout, with a single combined cue across both visits.
 
 The lifecycle check uses the pinned ResumeAccess body with A42 lifecycle substitutes. P29.12
 supplies patched playback, selection and mailbox sources. The command reader and save callback
