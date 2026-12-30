@@ -377,11 +377,16 @@ Done when:
 
 ## P60.24 [U] The walk
 
+Files:
+- `app/src/test/kotlin/studio/app/book3/RoundWalkTest.kt`
+- `docs/book3/phase-60-walk.md`
+
 Somebody who built none of it goes the whole way on the fixture: writes a round, clears what stands in the way, makes the build, comes in with a letter, plays half an evening, says "this lost me", gets a corrected
 build in the middle of the episode, finishes the evening he began, reads the answer, and finds his remark on the page under its phase. `docs/book3/phase-60-walk.md`: what he saw, step by step, and what he stumbled over.
 
 Done when:
-- [JVM] the walk through the real screens is green; [DOC] every stumble is mended or stands in the report
+- [JVM] RoundWalkTest (`app/src/test/kotlin/studio/app/book3/RoundWalkTest.kt`): the walk through the real screens is green
+- [DOC] every stumble is mended or stands in the report
 
 ## P60.25 [S] The gate and the report
 

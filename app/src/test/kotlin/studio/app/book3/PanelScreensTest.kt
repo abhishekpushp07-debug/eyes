@@ -85,6 +85,37 @@ internal class PanelScreensTest : PanelScreens() {
         assertEquals(FIRST, Regex("\"lost\"").findAll(pages).count())
     }
 
+    /** He is told the truth, makes some room as he was asked to, comes back, and it is noted without a second tap. */
+    @Test
+    fun aTapOnAFullPhoneIsNotCalledNotedUntilItIs() {
+        Robolectric.buildActivity(StudioActivity::class.java).setup().use { owner ->
+            val activity = owner.get()
+            await { activity.shows(atDoor(P57Words.DOOR_HEAD)) }
+            comesIn(activity)
+            await { activity.inLibrary }
+            checkNotNull(activity.host).open(MINI_ID)
+            seesTheRing(activity)
+            val drawer =
+                files()
+                    .keys
+                    .first { it.name == "page.jsonl" }
+                    .parentFile
+                    .let(::checkNotNull)
+            val aside = File(app.filesDir, "aside")
+            assertTrue(drawer.renameTo(aside) && drawer.createNewFile())
+            tapsTheRing(activity)
+            await { activity.shows(inTitle.text(P57Words.LOST_FULL)) }
+            assertEquals(inTitle.text(P57Words.LOST_READY), saysTheRing(activity))
+
+            owner.pause().stop()
+            assertTrue(drawer.delete() && aside.renameTo(drawer))
+            owner.start().resume()
+            seesTheRing(activity)
+            await { "\"lost\"" in pages }
+            await { saysTheRing(activity) == inTitle.text(P57Words.LOST_NOTED) }
+        }
+    }
+
     private fun files() =
         app.folder
             .walk()

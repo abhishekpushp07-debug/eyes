@@ -11,6 +11,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** How long a paper is and what stands in it is a thing of the evening on which he gets it. */
+@Suppress("MagicNumber") // Episodes count from one.
 class LaterPaperTest {
     private val practice =
         PracticeRound().apply {

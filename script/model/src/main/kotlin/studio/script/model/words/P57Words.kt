@@ -6,6 +6,7 @@ public object P57Words {
     public const val LOST_READY: String = "panel.lost.ready"
     public const val LOST_NOTED: String = "panel.lost.noted"
     public const val LOST_ASK: String = "panel.lost.ask"
+    public const val LOST_FULL: String = "panel.lost.full"
     public const val LOST_UNDO: String = "panel.lost.undo"
     public const val LOST_WHO: String = "panel.lost.who"
     public const val LOST_WHAT: String = "panel.lost.what"
@@ -44,6 +45,12 @@ public object P57Words {
             LOST_READY to Line("Tayyar", "तैयार", "Ready"),
             LOST_NOTED to Line("Likh liya", "लिख लिया", "Noted"),
             LOST_ASK to Line("Likh liya. Kya hua?", "लिख लिया। क्या हुआ?", "Noted. What was it?"),
+            LOST_FULL to
+                Line(
+                    "Abhi likha nahi gaya: phone mein jagah nahi hai. Thodi jagah khaali karke wapas aao.",
+                    "अभी लिखा नहीं गया: फ़ोन में जगह नहीं है। थोड़ी जगह ख़ाली करके वापस आओ।",
+                    "Not noted yet: your phone is full. Make some room and come back.",
+                ),
             LOST_UNDO to Line("Hata do", "हटा दो", "Undo"),
             LOST_WHO to Line("Yeh kaun hai?", "यह कौन है?", "Who is this?"),
             LOST_WHAT to Line("Karna kya hai?", "करना क्या है?", "What do I do?"),

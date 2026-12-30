@@ -12,6 +12,7 @@ import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** He taps "This lost me", and in the same second Android ends the app. */
 class TheTapStaysTest {
@@ -93,6 +94,68 @@ class TheTapStaysTest {
         assertEquals(listOf<PanelRecord>(lost(ONE)), written(), "taken back is taken back")
     }
 
+    /** The truth is that it is not noted, and that nothing is lost if he makes some room. */
+    @Test
+    fun onAFullDiskNothingIsCalledNotedAndRoomBringsItBack() {
+        val desk = invited()
+        desk.lost(at(ONE), null)
+        assertTrue(desk.kept.value)
+        val aside = File(disk.root, "aside")
+        assertTrue(drawer.renameTo(aside) && drawer.createNewFile())
+
+        desk.tap(at(FEW), LostWhy.WHO)
+        assertFalse(desk.kept.value, "the tap itself")
+        desk.lost(at(FEW), LostWhy.WHO)
+        desk.say(PanelWords(at(ONE), clock.day, "Who is she?", ticked = true))
+        assertFalse(desk.kept.value, "and the record")
+
+        assertTrue(drawer.delete() && aside.renameTo(drawer))
+        assertEquals(
+            listOf<PanelRecord>(lost(ONE)),
+            written(),
+            "if the app ends here it is gone, and nobody said otherwise",
+        )
+        desk.back()
+        assertTrue(desk.kept.value)
+        assertEquals(listOf<PanelRecord>(lost(ONE), lost(FEW, LostWhy.WHO)), written())
+        assertEquals(
+            listOf("Who is she?"),
+            nextStart()
+                .page.value.words
+                .map { it.text },
+        )
+        desk.lost(at(LATER), null)
+        assertEquals(listOf(lost(ONE), lost(FEW, LostWhy.WHO), lost(LATER)), written(), "and it goes on as before")
+    }
+
+    /** "Leave and delete it all" is stronger than what waits for room. */
+    @Test
+    fun whatDidNotFitDoesNotComeBackWhenHeHasLeft() {
+        val desk = invited()
+        assertTrue(drawer.deleteRecursively() && drawer.createNewFile())
+        desk.tap(at(FEW))
+        assertFalse(desk.kept.value)
+        assertTrue(desk.forget())
+        desk.lost(at(FEW), null)
+        desk.back()
+        assertFalse(folder.exists())
+    }
+
+    /** The disk can fill up in the six seconds. What lay there at the tap stays until the page has it. */
+    @Test
+    fun aTapIsNotThrownAwayForAPageThatCannotBeWritten() {
+        val desk = invited()
+        val page = File(drawer, "page.jsonl")
+        val before = page.readBytes()
+        desk.tap(at(FEW))
+        assertTrue(page.delete() && page.mkdir())
+        desk.lost(at(FEW), null)
+        assertFalse(desk.kept.value)
+        assertTrue(page.delete())
+        page.writeBytes(before)
+        assertEquals(listOf<PanelRecord>(lost(FEW)), written())
+    }
+
     @Test
     fun withoutHisYesATapLeavesNothingBehind() {
         nextStart().tap(at(FEW))
@@ -149,6 +212,7 @@ class TheTapStaysTest {
         const val NOTHING = 0
         const val ONE = 1
         const val FEW = 3
+        const val LATER = 5
         const val SECOND_EPISODE = 2
         const val SOME_DAY = 20_000
         const val DAY_MS = 24 * HOUR_MS

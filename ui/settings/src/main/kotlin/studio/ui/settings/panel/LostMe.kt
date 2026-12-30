@@ -42,7 +42,8 @@ import studio.ui.kit.components.Text
 /**
  * A small open ring in the status bar that belongs to no app of the story. A tap closes it, and for six seconds four
  * reasons lie under it. It stays closed as long as he stands at a line where he was [lost], also after the app was ended,
- * so that he sees that it is noted. Lay it over the phone as a sibling, at the top edge of the phone: nothing below it
+ * so that he sees that it is noted. While the disk is full nothing is [kept], and then neither the ring nor the reasons
+ * say so. Lay it over the phone as a sibling, at the top edge of the phone: nothing below it
  * reads its state, only the ring and the reasons take a touch, and the story goes on.
  */
 @Composable
@@ -50,8 +51,10 @@ public fun LostMe(
     state: LostMeState,
     modifier: Modifier = Modifier,
     lost: Boolean = false,
+    kept: Boolean = true,
 ) {
     val report = state.report
+    val words = Studio.lexicon
     val stay = LocalAccessibilityManager.current.stay()
     LaunchedEffect(report) {
         if (report == null) return@LaunchedEffect
@@ -59,10 +62,10 @@ public fun LostMe(
     }
     DisposableEffect(state) { onDispose(state::settle) }
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        ring(state, lost)
+        ring(state, noted = kept && (lost || report != null))
         val fade = Studio.motion.pillIn.spec
         AnimatedVisibility(report != null && report.why == null, enter = fadeIn(fade), exit = fadeOut(fade)) {
-            reasons(state)
+            reasons(state, words.text(if (kept) P57Words.LOST_ASK else P57Words.LOST_FULL))
         }
     }
 }
@@ -74,14 +77,13 @@ private fun AccessibilityManager?.stay(): Long =
 @Composable
 private fun ring(
     state: LostMeState,
-    lost: Boolean,
+    noted: Boolean,
 ) {
     val words = Studio.lexicon
     val ink = Studio.colors.onSurfaceHigh
     // On the pages of the phone nobody sees this ground. Over a call or a photograph the ring would be lost without it.
     val ground = Studio.colors.surface0.copy(alpha = GROUND)
     val report = state.report
-    val noted = lost || report != null
     val said = words.text(if (noted) P57Words.LOST_NOTED else P57Words.LOST_READY)
     val offered = if (report == null) emptyList() else LostWhy.entries
     val reasons = offered.map { reasonAction(words.text(PanelKeys.of(it)), it, state) }
@@ -126,7 +128,10 @@ private fun reasonAction(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun reasons(state: LostMeState) {
+private fun reasons(
+    state: LostMeState,
+    head: String,
+) {
     val words = Studio.lexicon
     val d = Studio.dimens
     val colors = Studio.colors
@@ -144,7 +149,7 @@ private fun reasons(state: LostMeState) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             val asked = Modifier.weight(FILL).liveRegion(polite = true)
-            Text(words.text(P57Words.LOST_ASK), asked, Studio.type.label)
+            Text(head, asked, Studio.type.label)
             QuietButton(words.text(P57Words.LOST_UNDO), state::undo)
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(d.space8)) {
