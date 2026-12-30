@@ -54,7 +54,7 @@ import kotlin.coroutines.EmptyCoroutineContext
 @Suppress("LongParameterList")
 public class TitleSession(
     scope: CoroutineScope,
-    private val title: TitlePack,
+    internal val title: TitlePack,
     pack: EpisodePack,
     clock: WallClock,
     sleeper: Sleeper = ClockSleeper(clock),

@@ -35,7 +35,17 @@ internal class FolderPhonesTest {
             assertContains(problem.message, "folders = [\"desk\"]")
             assertContains(problem.message, "ash, kit, nana")
         }
-        assertEquals(emptyList(), told(phones("ash" to "folders = [\"desk\"]", "kit" to "folders = [\"bag\"]", "nana" to ""), true))
+        assertEquals(
+            emptyList(),
+            told(
+                phones(
+                    "ash" to "folders = [\"desk\"]",
+                    "kit" to "folders = [\"bag\"]",
+                    "nana" to "",
+                ),
+                true,
+            ),
+        )
     }
 
     /** The phones may follow from the notes alone. Then the file that names the folders is not there yet. */
@@ -59,7 +69,16 @@ internal class FolderPhonesTest {
     /** What is wrong in the file of the phones is said there. The folders in it may be right. */
     @Test
     fun aFileOfPhonesThatCannotBeReadIsNoForgottenFolder() {
-        assertEquals(emptyList(), told(phones("ash" to "folders = [\"bag\", \"desk\"]\nskin = \"ROUND\"", "kit" to "", "nana" to "")))
+        assertEquals(
+            emptyList(),
+            told(
+                phones(
+                    "ash" to "folders = [\"bag\", \"desk\"]\nskin = \"ROUND\"",
+                    "kit" to "",
+                    "nana" to "",
+                ),
+            ),
+        )
     }
 
     private fun phones(vararg rows: Pair<String, String>) =

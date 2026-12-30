@@ -34,7 +34,13 @@ internal fun TitleSource.bindFiles(
 ): Outcome<FileDirectory?> =
     fileDeclarations().flatMap { directory ->
         val holds = { at: FileOrigin -> at.episode <= (last[at.season] ?: Int.MAX_VALUE) }
-        if (directory == null) Outcome.Ok(null) else FileResolver(directory, seasons, assets, release, phones, holds).resolve()
+        if (directory ==
+            null
+        ) {
+            Outcome.Ok(null)
+        } else {
+            FileResolver(directory, seasons, assets, release, phones, holds).resolve()
+        }
     }
 
 private data class LocatedBlock(

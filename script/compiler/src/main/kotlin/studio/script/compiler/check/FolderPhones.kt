@@ -27,8 +27,10 @@ internal fun folderPhones(
     val severity = if (release) Severity.ERROR else Severity.WARNING
     return files.folders.withIndex().filter { it.value.id !in named }.map { (row, folder) ->
         val message =
-            "No phone has the folder '${folder.id}', so it would lie on the first one. Write folders = [\"${folder.id}\"] in " +
-                "book/phones.toml, under the [[phone]] on which it lies: ${devices.joinToString { it.id.value }}."
+            "No phone has the folder '${folder.id}', so it would lie on the first one. " +
+                "Write folders = [\"${folder.id}\"] in book/phones.toml, under the [[phone]] on which it lies: ${devices.joinToString {
+                    it.id.value
+                }}."
         Problem(ProblemCode.BIND_PHONE_INVALID, severity, message, files.ref("folder[$row].id"))
     }
 }
