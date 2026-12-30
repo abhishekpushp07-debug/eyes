@@ -1,4 +1,4 @@
-# base 3b08a670d (book3/s13) · breaks of P69.05, P69.15 and the film page of P69.10, with the owed tests; the last two commits never compiled
+# base 3b08a670d (book3/s13) · breaks of P69.05, P69.15 and the film page of P69.10, with the owed tests. First commit (P69.15) ran: 19 tests, 0 failed; the other two never compiled
 diff --git a/docs/book3/one-evening.md b/docs/book3/one-evening.md
 index 82f943fc2..d6b97949a 100644
 --- a/docs/book3/one-evening.md
