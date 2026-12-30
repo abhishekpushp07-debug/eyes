@@ -7,6 +7,7 @@ import java.nio.channels.OverlappingFileLockException
 import java.nio.file.Files
 import java.nio.file.NoSuchFileException
 import java.nio.file.Path
+import java.util.concurrent.CancellationException
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -472,6 +473,77 @@ internal class PickerJournalTest {
 
     @Test fun delayedInventoryAfterRecoveredAcceptance() = delayedReplacement(true)
     @Test fun delayedInventoryAfterRecoveredRefusal() = delayedReplacement(false)
+
+    private enum class Replacement { READER, PREPARED, INSTALLED }
+
+    private fun interruptedUse(replacement: Replacement, onNext: Boolean) = open().use { journal ->
+        val board = journal.board
+        val previous = ReadingA11y(board)
+        lateinit var current: ReadingA11y<String>
+        lateinit var ticket: GatherBoard.Install
+        val keys = listOf("a", "b")
+        val cancelled = CancellationException("picker unmounted")
+        var interrupt = false
+        lateinit var source: () -> List<String>
+        fun replace(): Nothing {
+            interrupt = false
+            current = ReadingA11y(board)
+            if (replacement != Replacement.READER) ticket = board.prepare()!!
+            if (replacement == Replacement.INSTALLED) assertTrue(board.install(ticket, source))
+            throw cancelled
+        }
+        source = {
+            reads++
+            if (!interrupt) keys else object : List<String> by keys {
+                override fun iterator() = object : Iterator<String> {
+                    override fun hasNext() = if (onNext) true else replace()
+                    override fun next(): String = replace()
+                }
+            }
+        }
+        assertTrue(board.install(board.prepare()!!, source))
+        val find = previous.read()!!.find!!
+        val request = find()!!
+        fun use(reader: ReadingA11y<String>) =
+            reader.beginUse(request, "a") { eligible -> Any().takeIf { eligible() } }
+        interrupt = true
+        assertSame(cancelled, assertThrows(CancellationException::class.java) { assertNull(use(previous)) })
+        previous.dispose()
+        assertNull(use(previous))
+        assertNull(use(current))
+        assertNull(journal.outstanding)
+        assertNull(board.pending)
+        assertNull(find())
+        assertEquals(3, reads)
+        if (replacement == Replacement.PREPARED) {
+            assertNull(current.read())
+            assertTrue(board.install(ticket, source))
+        }
+
+        val child = current.attach("b")
+        val id = board.checkpoint(child)!!.id
+        assertEquals(Identity("trial", 1), id)
+        assertFalse(journal.acknowledgeSubmission(id))
+        assertFalse(board.reconcile(child))
+        assertNull(current.read())
+        assertTrue(journal.receipt(child, onNext))
+        assertFalse(journal.acknowledgeSubmission(id))
+        assertSame(child, journal.outstanding)
+        assertNull(current.read())
+        assertTrue(board.reconcile(child))
+        assertNull(board.find())
+        assertEquals(6, reads)
+        val fresh = current.read()!!
+        assertEquals(if (onNext) listOf("b") else emptyList(), fresh.rows.map { it.label })
+        assertNull(board.pending)
+        assertNotSame(request, fresh.find!!()!!)
+        assertEquals(8, reads)
+    }
+
+    @Test fun cancelledHasNextOnRemountRetiresUse() = interruptedUse(Replacement.READER, false)
+    @Test fun cancelledNextOnRemountRetiresUse() = interruptedUse(Replacement.READER, true)
+    @Test fun cancelledHasNextPreservesPreparedSource() = interruptedUse(Replacement.PREPARED, false)
+    @Test fun cancelledNextPreservesEqualReinstall() = interruptedUse(Replacement.INSTALLED, true)
 
     @Test fun bareFindCannotBorrowAReplacementReading() = open().use { journal ->
         val board = journal.board

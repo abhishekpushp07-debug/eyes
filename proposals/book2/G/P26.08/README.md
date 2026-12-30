@@ -45,9 +45,11 @@ host's message, pin, row and file targets. The host maps the two answer variants
   When a lookup prepares a successor, stop accessing the old list, including its iterator. Neither
   a late null nor stale rows can revoke that successor or open Find on its behalf.
   If the current provider or its iterator throws CancellationException, rebuild before retrying.
-  The interrupted reading and its open request expire. A newer provider or reader stays intact.
-  If hasNext disposes the reader, stop before next even if the provider stays installed.
-  The replacement reader can rebuild without changing the revision or losing an open request.
+  The interrupted reading and its open request expire, even if hasNext or next replaced the
+  reader before throwing. The replacement reader can rebuild using the current provider.
+  A prepared ticket and an equal reinstall both survive cancellation of the old iterator.
+  Without cancellation, a reader change during hasNext stops iteration before next and
+  preserves the open request.
   A replacement scheduled while an edit is pending remains installable after settlement. Until then
   no reading or retained Find can use the previous inventory. A later prepare supersedes that ticket.
   A null result from the installed provider or depart permanently closes the board.

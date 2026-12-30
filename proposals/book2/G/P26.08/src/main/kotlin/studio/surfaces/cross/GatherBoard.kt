@@ -130,8 +130,8 @@ internal class GatherBoard<T : Any>(
                 copy
             }
         } catch (cancelled: CancellationException) {
-            // Retire only the interrupted inventory, never a replacement reader or provider.
-            if (current()) changed()
+            // A remount inherits the request. Cancellation must retire it even if the reader changed.
+            if (before == revision) changed()
             throw cancelled
         } finally {
             busy = false
