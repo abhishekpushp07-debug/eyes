@@ -6,6 +6,22 @@ import android.graphics.Picture
 import android.view.View
 import java.io.File
 
+/** What stands on the glass now, colour by colour. */
+internal fun View.photo(): Bitmap {
+    val view = this
+    val picture =
+        object : Picture() {
+            override fun getWidth() = view.width
+
+            override fun getHeight() = view.height
+
+            override fun requiresHardwareAcceleration() = true
+
+            override fun draw(canvas: Canvas) = view.draw(canvas)
+        }
+    return Bitmap.createBitmap(picture, width, height, Bitmap.Config.ARGB_8888)
+}
+
 /** Pictures of a walk, for whoever reads a red one. Only where it was lost, or at every answer with `STUDIO_WALK=all`. */
 internal class WalkCamera(
     private val folder: File,
@@ -17,17 +33,7 @@ internal class WalkCamera(
         shown: List<Seen>,
     ) {
         if (!all && name !in ALWAYS) return
-        val picture =
-            object : Picture() {
-                override fun getWidth() = root.width
-
-                override fun getHeight() = root.height
-
-                override fun requiresHardwareAcceleration() = true
-
-                override fun draw(canvas: Canvas) = root.draw(canvas)
-            }
-        val frame = Bitmap.createBitmap(picture, root.width, root.height, Bitmap.Config.ARGB_8888)
+        val frame = root.photo()
         folder.mkdirs()
         File(folder, "$name.png").outputStream().use { frame.compress(Bitmap.CompressFormat.PNG, FULL, it) }
         frame.recycle()

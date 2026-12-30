@@ -31,6 +31,9 @@ internal interface Glass {
     /** From top to bottom. What is scrolled away or behind an open sheet is not here. */
     val shown: List<Seen>
 
+    /** How far the strongest colour in [place] stands out from the commonest one: 1 is nothing at all, 21 black on white. */
+    fun ink(place: Rect): Float
+
     fun press(it: Seen)
 
     fun hold(it: Seen)

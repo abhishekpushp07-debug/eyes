@@ -19,8 +19,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.junit.Test
 import studio.app.titleLexicon
+import studio.kernel.StoryClock
 import studio.script.model.LexKeys
 import studio.script.model.Words
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
+import studio.script.model.ir.Target
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -69,6 +75,27 @@ internal class StopFindingTest : WalkCase() {
                 assertTrue(found.any { line -> name in line && words in line }, "$name is missing in $found")
             }
         }
+
+    /** The engine takes the second one all the same, and whoever points at the time in its words is wrong. */
+    @Test fun `an answer that is bound to another time than the one in its words is told`() {
+        val answers =
+            listOf(
+                answer("23.58", "23:58", "23:58"),
+                answer("At 23.48, not later", "23:49", "23:49"),
+                answer("Before the guests came", "18:00", "19:00"),
+                answer("About 00.10", "23:50", "00:20"),
+            )
+        val question = InteractionDef(Presentation.TOOL, "clock", Resolution.RETRY, "", null, answers)
+        assertEquals(listOf(2), question.misbound())
+    }
+
+    private fun answer(
+        words: String,
+        from: String,
+        to: String,
+    ) = OptionDef(words, targets = listOf(Target.Time(clock(from), clock(to))))
+
+    private fun clock(time: String) = checkNotNull(StoryClock.parse(time).getOrNull())
 
     @Composable
     private fun button(

@@ -25,7 +25,14 @@ What the lines mean
 - `found`: a stop that a player can pass, and that is still wrong: a button without a name, a target that is too small, words that are cut off, two answers that read the same, a
   word in a language that nobody chose. Named by its place, never with the text of the story.
 
-What it does not show: how it feels on a real phone, how it sounds, how long it takes, whether the story is any good.
+On the way it also reads: each line that is told in a chat must stand there, once, in its order, on the side of whoever said it, in an ink that can be read. With `--roads wrong` it gives
+one more wrong answer that no writer has named, where a hand can (a word, a proof, a code on his own phone), and the phone must say something to it.
+
+What it does not show
+- how it feels on a real phone, how it sounds, how long it takes, whether the story is any good.
+- a wrong binding. The engine takes what the binding says. Only a time is compared with the words of its answer; a wrong proof, message or place is for the writer to see.
+- pictures. None is loaded, each is a placeholder, and the place in a picture is marked by its spoken name, never by a finger on it.
+- words that are cut off in large writing: a stop is examined in the usual size only.
 
 An evening that is not the first begins from a save: the evenings before it are played by the engine with every answer right. A cover needs the number of an evening, because every
 other evening of a season would otherwise begin somewhere else.
