@@ -1,4 +1,4 @@
-# base 9850aca5e4055b2435adfa0f1b97a58f1d94aab0 · the answer row: the name of a chosen paper stands beside its button, or above it when the whole name finds no room. RAN in lead at 20:41 UTC with this state: PapersInReachTest 8 of 8 green (red before in layers and torn), 393 tests, 3 red. (1, 2) LayerSurfaceTest.eachLayerComesAtItsOwnStrength and PaperShotsTest.foldedForOneEnvelope: only the pictures paper-layers-100 and paper-fold-out (w360, 1.5) changed, looked at, better: record them anew. (3) AnswerWordsTest 'Small envelope is cut off': believed a false alarm of hasVisualOverflow, because the name is measured narrower than its room. Mend, not run: measure the name with Constraints.fixedWidth(room.maxWidth, or beside the button room.maxWidth - press.width - gutter).
+# base 1bb67619f95b2a7ab7b4cc75c7920023564a455a · the answer row: the name of a chosen paper stands beside its button, or above it when the whole name finds no room. An earlier state RAN in lead at 20:41 UTC: PapersInReachTest 8 of 8 green (red before in layers and torn), 393 tests, 3 red. Since then the name is measured with the whole width it has (Constraints.fixedWidth): THAT LINE HAS NOT COMPILED OR RUN. It is meant for the third red, AnswerWordsTest 'Small envelope is cut off', a false alarm of hasVisualOverflow. The two others are pictures, paper-layers-100 and paper-fold-out (w360, 1.5), looked at and better: record them anew after this line, and look once more.
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/PapersInReachTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/PapersInReachTest.kt
 new file mode 100644
 index 000000000..708a318b4
@@ -180,7 +180,7 @@ index 000000000..708a318b4
 +    }
 +}
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/plugin/AnswerPrompt.kt b/ui/phone/src/main/kotlin/studio/ui/phone/plugin/AnswerPrompt.kt
-index 59492a920..c74b03407 100644
+index 59492a920..86dc908f8 100644
 --- a/ui/phone/src/main/kotlin/studio/ui/phone/plugin/AnswerPrompt.kt
 +++ b/ui/phone/src/main/kotlin/studio/ui/phone/plugin/AnswerPrompt.kt
 @@ -19,6 +19,7 @@ import androidx.compose.runtime.rememberUpdatedState
@@ -236,7 +236,7 @@ index 59492a920..c74b03407 100644
  @Composable
  public fun answerLine(
      preview: String,
-@@ -147,25 +148,32 @@ public fun answerLine(
+@@ -147,25 +148,33 @@ public fun answerLine(
  ) {
      val callbackToken = remember(preview, confirm) { Any() }
      val currentToken by rememberUpdatedState(callbackToken)
@@ -263,9 +263,10 @@ index 59492a920..c74b03407 100644
 +        }
 +    }, line) { (name, button), room ->
 +        val press = button.measure(Constraints(maxWidth = room.maxWidth))
-+        val beside =
-+            name.maxIntrinsicWidth(Constraints.Infinity) + GUTTER_DP.dp.roundToPx() + press.width <= room.maxWidth
-+        val said = name.measure(Constraints(maxWidth = room.maxWidth))
++        val left = room.maxWidth - press.width - GUTTER_DP.dp.roundToPx()
++        val beside = name.maxIntrinsicWidth(Constraints.Infinity) <= left
++        // The whole room is its own, so whoever asks whether a word is cut hears the truth.
++        val said = name.measure(Constraints.fixedWidth(if (beside) left else room.maxWidth))
 +        val high = if (beside) maxOf(said.height, press.height) else said.height + press.height
 +        layout(room.maxWidth, high) {
 +            said.placeRelative(START, if (beside) Alignment.CenterVertically.align(said.height, high) else START)
@@ -283,7 +284,7 @@ index 59492a920..c74b03407 100644
      style: TextStyle,
      enabled: Boolean,
      confirm: () -> Boolean,
-@@ -175,29 +183,24 @@ private fun answerLineContent(
+@@ -175,29 +184,24 @@ private fun answerLineContent(
      // Forget the previous action on disable, even if the same selection becomes eligible again.
      val resumed = if (enabled) remember(owner) { ResumeAccess(owner.lifecycle) }.current else null
      val press: () -> Boolean = { resumed?.invoke() == true && page?.invoke() == true && confirm() }
