@@ -351,3 +351,6 @@ Twenty-fourth round, 30 December, 02:15 IST (29 December, 20:45 UTC). First roun
 126. **`seasonLimit` follows decision 92, not 30** (question of S04). Where the two disagree the later one counts: three sums, each with an error of its own that names its number. Everything without films, 8,000,000 bytes an episode on average; the small films,
     8,000,000; the large films, 24,000,000, and a release refuses them until a way to deliver them exists. Nothing is loosened without a wall of its own: today one large film can use up the room of all pictures, and small films have no limit for
     the season. The numbers come from `MediaLimits.kt`. S01, after round twelve, with one test on each side of each wall.
+127. **Finished chapters of Book 1 pass a release with the findings they have today, and with no others** (question of S01 on 96 and 99). Only their writer may touch them, so today's findings are warnings there. The list does not free a chapter: one row is
+    the sum of the chapter, the code of the finding and its line, never words of the story. A changed letter makes the chapter new, and a finding that is not on the list stops the release also in an old chapter. A test holds the number of rows: it may
+    only fall. Each release prints the rows it used. Whoever finishes a chapter from now on gets no row.
