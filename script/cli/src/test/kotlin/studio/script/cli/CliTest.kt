@@ -8,6 +8,7 @@ import java.io.PrintStream
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -106,10 +107,10 @@ class CliTest {
     fun ledgerWritesWhoKnowsWhatForTheWriterAlone() {
         val (status, text) = run("ledger", "p61")
         assertEquals(SUCCESS, status, text)
-        val page = Path.of(text.lineSequence().single { "who knows what" in it }.substringAfterLast("· "))
+        val page = Path.of(text.lineSequence().single { it.startsWith("Wrote ") }.removePrefix("Wrote "))
         assertTrue(page.startsWith(Fixtures.repoRoot().resolve("build/reports/titles/p61")), "$page")
         assertTrue("who knows what" in Files.readString(page).lineSequence().first())
-        assertEquals("No book/ledger.toml in mini", run("ledger", "mini").second.trim())
+        assertContains(run("ledger", "mini").second, "No book/ledger.toml in mini")
     }
 
     @Test

@@ -149,6 +149,7 @@ internal class SeasonRules(
                 EditRules,
                 FindRules,
                 // 64
+                PinSourceCheck,
                 // 65
                 SeasonCheck(::fieldProblems),
                 ActionCheck, // 66

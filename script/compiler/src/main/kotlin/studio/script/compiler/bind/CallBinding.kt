@@ -12,15 +12,35 @@ import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.caller
 import studio.script.compiler.sem.EventKinds
 import studio.script.model.CallRole
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
+import studio.script.model.ir.Presentation
 
 private const val ROLE = "call"
 private const val RING = "ring"
 private const val HAND = "hand"
+private const val FROM = "from"
 private const val CALLS_APP = "calls"
 
 /** One ring and the silence after it. */
 private const val CYCLE_SECONDS = 3
+
+/**
+ * `present = "call"` and `role` are second spellings of a choice on a ringing phone and of `call`. The pack holds one.
+ * A choice that only says `present = "call"` stays as it is and is refused: nobody knows what its options do.
+ */
+internal fun BindingBlock.inOneSpelling(): BindingBlock {
+    val options = children("option")
+    if (options.none { "role" in it.data }) return this
+    val same =
+        options.map { option ->
+            val role = option.data["role"] ?: return@map option.data
+            JsonObject(option.data - "role" + (ROLE to (option.data[ROLE] ?: role)))
+        }
+    val rest = if (get("present") == ROLE) data - "present" else data
+    return BindingBlock(JsonObject(rest + ("option" to JsonArray(same))), ref)
+}
 
 /** A choice on a ringing phone. What rings is the deadline, and the pack holds one role for each option. */
 internal fun InteractionBinding.onThePhone(problems: MutableList<Problem>): InteractionBinding {
@@ -80,20 +100,77 @@ private fun InteractionBinding.issue(
         }
     }
 
-/** What only the finished pack can tell: whether a label is sent as text, and what became of the marked line. */
+/** What only the finished pack can tell: what the player hears at this question, and what became of the marked line. */
 internal fun LoweredEpisode.callProblems(
     source: TitleSource,
     data: Overrides,
 ): List<Problem> =
-    data.choices.values.mapNotNull { messageProblem(it) } +
+    data.choices.values.mapNotNull { choiceProblem(source, it) } +
         data.stage.values.mapNotNull { stage -> stage.block[HAND]?.let { handProblem(source, stage, it) } }
 
-private fun LoweredEpisode.messageProblem(choice: InteractionBinding): Problem? {
-    val index = choice.block.strings(ROLE).indexOf(CallRole.Message.written)
-    val ask = opsOf(choice.item.ref).firstNotNullOfOrNull { it as? Op.Ask } ?: return null
-    val option = pack.interactions[ask.interaction].options.getOrNull(index)
-    if (option == null || option.say != null) return null
-    return invalid(choice.block.ref, "A message on a ringing phone is sent as text. Add 'say = true' to its option")
+private fun LoweredEpisode.choiceProblem(
+    source: TitleSource,
+    choice: InteractionBinding,
+): Problem? {
+    val roles = choice.block.strings(ROLE)
+    val from = choice.block[FROM]
+    if (roles.isEmpty()) return from?.let { invalid(choice.block.ref, "Only a call comes 'from' somebody") }
+    val pc = pack.ops.indices.firstOrNull { pack.ops[it] is Op.Ask && sources.refs[it] == choice.item.ref }
+    val question = (pc?.let(pack.ops::get) as? Op.Ask)?.let { pack.interactions[it.interaction] } ?: return null
+    val issue = callerIssue(source, pc, from) ?: question.issue(roles)
+    return issue?.let { invalid(choice.block.ref, it) }
+}
+
+private fun LoweredEpisode.callerIssue(
+    source: TitleSource,
+    pc: Int,
+    from: String?,
+): String? {
+    val callers = pack.ringsAt(pc).mapTo(mutableSetOf()) { source.cast.caller(it) }
+    return when {
+        callers.isEmpty() -> "No phone rings at this question. Put it right behind the 'Incoming' line"
+        from == null || callers.singleOrNull() == source.cast.caller(from) -> null
+        else -> "Somebody else rings here, not $from"
+    }
+}
+
+private fun InteractionDef.issue(roles: List<String>): String? {
+    val message = options.getOrNull(roles.indexOf(CallRole.Message.written))
+    return when {
+        present in things -> "A ringing phone is answered with a word. Ask for a thing on the line"
+        message != null && message.say == null -> "A message is sent as text. Add 'say = true' to its option"
+        else -> null
+    }
+}
+
+private val things = setOf(Presentation.PROOF, Presentation.TOOL, Presentation.ACTION)
+
+/** Who rings when the story comes to [pc]. Whatever is said or shown in between ends a ring. */
+private fun EpisodePack.ringsAt(pc: Int): List<String> =
+    ops.withIndex().mapNotNull { (at, op) ->
+        val event = (op as? Op.Sys)?.event?.takeIf { it.kind == EventKinds.CALL_INCOMING }
+        event?.fields?.get("who")?.takeIf { leads(at.inc(), pc) }
+    }
+
+/** On some road nothing stands between the two. */
+private fun EpisodePack.leads(
+    from: Int,
+    pc: Int,
+): Boolean {
+    val open = ArrayDeque(listOf(from))
+    val seen = mutableSetOf<Int>()
+    while (open.isNotEmpty()) {
+        val at = open.removeFirst()
+        if (at == pc) return true
+        if (!seen.add(at)) continue
+        when (val op = ops.getOrNull(at)) {
+            is Op.Enter, is Op.Hold -> open += at.inc()
+            is Op.Jump -> open += op.to
+            is Op.JumpUnless -> open += listOf(at.inc(), op.to)
+            else -> Unit
+        }
+    }
+    return false
 }
 
 private fun LoweredEpisode.handProblem(

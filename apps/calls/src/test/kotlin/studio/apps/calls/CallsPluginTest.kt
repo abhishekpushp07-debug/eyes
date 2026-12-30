@@ -52,6 +52,70 @@ internal class CallsPluginTest {
             assertEquals(before, session.state.value.director.focus)
         }
 
+    /** The first word of the call is his. It is asked when he has taken it, and not by the ring. */
+    @Test
+    fun whoeverPicksUpIsAskedWhatHeSays() =
+        story.ringing(asks = true, sheet = CallTale.Sheet.OnTheLine) { session ->
+            tap("Answer")
+            assertIs<CallState.Connected>(session.state.value.call)
+            assertEquals(emptyList(), session.answers())
+            tap("Yes")
+            assertEquals(listOf("Yes"), session.answers())
+            until { shows(CallTale.HERS.first()) }
+        }
+
+    /** The room is over the lock screen as well, and a hand on it is felt. */
+    @Test
+    fun aPhoneThatLiesLockedIsAnsweredLikeEveryOther() {
+        for (asks in listOf(false, true)) {
+            story.ringing(asks, locked = true) { session ->
+                tap("Answer")
+                assertIs<CallState.Connected>(session.state.value.call)
+                until { shows(CallTale.HERS.first()) }
+                assertTrue(session.state.value.director.locked)
+            }
+        }
+    }
+
+    /** The sheet in the chat decides. The button on the ring says that it cannot. */
+    @Test
+    fun aRingWithAnOrdinarySheetIsNotTakenByHand() =
+        story.ringing(asks = true, sheet = CallTale.Sheet.InTheChat) { session ->
+            val before = session.state.value.director.focus
+            tap("Answer")
+            assertIs<CallState.Ringing>(session.state.value.call)
+            assertEquals(before, session.state.value.director.focus)
+        }
+
+    @Test
+    fun aCallOfWhichOnlyTheLengthIsToldIsTakenByHisHandToo() =
+        story.ringing(asks = false, words = false) { session ->
+            pass(A_WHILE_MS)
+            assertIs<CallState.Ringing>(session.state.value.call)
+            tap("Answer")
+            assertIs<CallState.Connected>(session.state.value.call)
+            until { session.state.value.call == CallState.Idle }
+        }
+
+    @Test
+    fun aRingThatDoesNotWaitEndsByItselfOrWithoutAClockByHisHand() {
+        story.ringing(asks = true, RINGS_SEC) { session ->
+            assertTrue(shows(CLOCK))
+            assertFalse(shows(PASS))
+            until { session.answers().isNotEmpty() }
+            assertEquals(listOf("No"), session.answers())
+        }
+        story.ringing(asks = true, RINGS_SEC) { session ->
+            session.setTimePolicy(TimePolicy.Untimed)
+            until { shows(PASS) }
+            assertFalse(shows(CLOCK))
+            pass(A_WHILE_MS)
+            assertEquals(emptyList(), session.answers())
+            tap(PASS)
+            assertEquals(listOf("No"), session.answers())
+        }
+    }
+
     @Test
     fun aCallFromItsFirstWordToTheLastLeavesHimWhereHeWasAndItsWordsNowhere() =
         story.ringing(asks = true) { session ->
@@ -116,6 +180,9 @@ internal class CallsPluginTest {
 
     private companion object {
         const val TAP = "Tap to say"
+        const val CLOCK = "There is a clock here"
+        const val PASS = "Let it pass"
+        const val RINGS_SEC = 8
         const val EARLIER = "What was said before"
         const val AWAKE_MS = 480L
         const val A_WHILE_MS = 9_600L

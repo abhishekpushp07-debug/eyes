@@ -42,6 +42,7 @@ import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.LocalAnswerMiss
 import studio.ui.phone.shell.PhoneInstallation
 import studio.ui.phone.shell.StoryPhone
+import studio.ui.phone.shell.visibleTool
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -153,7 +154,7 @@ internal class QuestionWaitTest {
             time.advanceUntilIdle()
             time.director.intent(Intent.Unlock())
             time.director.intent(Intent.Focus(NoticePlayback.chat))
-            time.advanceUntilIdle()
+            time.untilAsked()
             withShell(
                 { StudioTheme(reduceMotion = true) { StoryPhone(installed, { null }, {}, {}) } },
             ) { check(time, it) }
@@ -216,3 +217,10 @@ internal class QuestionWaitTest {
         const val EDGE = 20f
     }
 }
+
+/** To the very moment in which the question stands there. Whoever lets the clock run on has read everything. */
+internal fun VirtualDirector<TitleSession, SessionState>.untilAsked() {
+    do advance(TICK_MS) while (director.state.value.visibleTool() == null)
+}
+
+private const val TICK_MS = 1L

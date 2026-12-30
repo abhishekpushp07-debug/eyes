@@ -1,4 +1,7 @@
 = EP 1 | The Slip | 28 Feb 2028 | One slip and one question.
+@ Pinboard · Quay
+05:50 Anna: Low water at the beach
+05:55 Kit: Who left a lamp there
 @ Kit
 06:05 Kit: I found it
 + P01 | Slip | One slip of paper.

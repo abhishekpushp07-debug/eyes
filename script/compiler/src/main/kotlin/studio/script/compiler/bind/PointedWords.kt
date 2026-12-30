@@ -4,6 +4,8 @@ import studio.kernel.AssetId
 import studio.kernel.Outcome
 import studio.kernel.SourceRef
 import studio.script.compiler.ast.Item
+import studio.script.compiler.film.easy
+import studio.script.compiler.film.seconds
 import studio.script.model.ir.FileContent
 import studio.script.model.ir.Moment
 import studio.script.model.ir.Phrase
@@ -95,12 +97,16 @@ internal class PointedWords(
         val from = minOf(pointed.from, pointed.to)
         val to = maxOf(pointed.from, pointed.to)
         if (from < START) return refused(ref, "A clip begins with frame $START")
+        // In a film half a second beside it always counts, or a finger could hardly meet it. In a bare clip less will do.
+        val easy = scope.file.easy(pointed.clip)
         val near =
-            (NEAR downTo START).find { near -> others.none { it.meets(pointed.clip, from, to, near) } }
+            (if (easy == null) NEAR downTo START else easy..easy)
+                .find { near -> others.none { it.meets(pointed.clip, from, to, near) } }
                 ?: return refused(ref, "Another answer already takes this moment")
-        val frames = listOf(from, to).distinct() + listOf(near).filter { it > START }
+        val frames = listOf(from, to).distinct()
+        val numbers = scope.file.seconds(pointed.clip, frames) ?: (frames + listOf(near).filter { it > START })
         val head = if (from == to) "moment" else "stretch"
-        return Outcome.Ok("$head(${pointed.clip.value}, ${frames.joinToString()})")
+        return Outcome.Ok("$head(${pointed.clip.value}, ${numbers.joinToString()})")
     }
 
     /** Whether one touch could mean both. */

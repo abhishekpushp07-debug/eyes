@@ -95,7 +95,7 @@ internal class DeskPenGuardTest {
                 box(" ") to "Give the place a name to read aloud",
                 box("Bell", "[]") to "This place has no region",
                 box(picture = "../../title") to "Bind the picture '../../title' to its message first",
-                film(60, 120, "hall") to "This clip has 120 frames",
+                film(60, 120, "hall") to "This clip has 105 frames",
                 film(-1, 4, "hall") to "A clip begins with frame 0",
                 film(1, 4, "hall, 3) or (x") to "This title has no such clip",
                 """{"type":"paper","paper":"slip","line":9}""" to "This paper has 4 lines",

@@ -1,4 +1,3 @@
-apps/calls/src/main/kotlin/studio/apps/calls/CallsPlugin.kt P64.14 lays the call over the shell; S10 takes the line out with that use.
 apps/calls/src/main/kotlin/studio/apps/calls/KeptCallScreen.kt The log of P64.17 opens a kept call; S10 takes the line out with that use.
 apps/calls/src/main/kotlin/studio/apps/calls/video/CallFilm.kt The call screen of P64.13 shows the film; S10 takes the line out with that use.
 sim/src/main/kotlin/studio/sim/CanonicalWalk.kt Test-only canonical transcript walks validate replay and recording parity.
@@ -12,6 +11,7 @@ media/video/src/main/kotlin/studio/media/video/opening/OpeningPlay.kt S04's open
 apps/photos/src/main/kotlin/studio/apps/photos/PhotosPlugin.kt S06's photos, mounted with Phase 58's wiring.
 sim/src/main/kotlin/studio/sim/ExamMoves.kt S06's moves of a robot on a borrowed phone, used by the campaign of Phase 58.
 sim/src/main/kotlin/studio/sim/walk/CarriedOn.kt S06's beginnings of an evening, walked by the tests of Phase 66 and by the season run of Phase 75.
+ui/phone/src/main/kotlin/studio/ui/phone/examine/TimeOver.kt S06's last page of an examination, mounted with Phase 58's wiring.
 surfaces/src/main/kotlin/studio/surfaces/field/FieldPlugin.kt P65.23 puts the field kit into the phone and takes this line out.
 panel/src/main/kotlin/studio/panel/round/Remark.kt S05's remark of a panel round, read by the desk of Phase 60.
 surfaces/src/main/kotlin/studio/surfaces/place/PlaceDelivery.kt S13's place, mounted with P68.23.
@@ -23,3 +23,4 @@ engine/src/main/kotlin/studio/engine/paper/WrittenPapers.kt S14's papers, read f
 script/cli/src/main/kotlin/studio/script/cli/round/RoundLetters.kt S05's letters of a round, written by the build of P60.12; S05 takes the line out with that use.
 sim/src/main/kotlin/studio/sim/SittingMoves.kt S14's moves of a sitting for the robot, used with the gate of Phase 70.
 ui/kit/src/main/kotlin/studio/ui/kit/components/CreditRoll.kt S15's credits, mounted with P73.14.
+apps/social/src/main/kotlin/studio/apps/social/live/LiveRoom.kt The room of S09 (streamApp) lays it into its stage with the next join; S10 takes the line out with that use.

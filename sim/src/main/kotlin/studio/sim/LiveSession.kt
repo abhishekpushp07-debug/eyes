@@ -1,6 +1,7 @@
 package studio.sim
 
 import studio.engine.director.DirectorMode
+import studio.engine.director.TimePolicy
 import studio.engine.query.interactionView
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
@@ -33,6 +34,8 @@ internal class LiveSession(
     private val written = mutableMapOf<Int, Emit.ItemAdded>()
     private var current = step.also(::note)
 
+    val world: World get() = current.world
+
     /** Every row its own model has written so far, by number, with the operation behind it. */
     val rows: Map<Int, Emit.ItemAdded> get() = written
 
@@ -56,7 +59,8 @@ internal class LiveSession(
             },
             focus = { session.intent(Intent.Focus(it)) },
             play = ::play,
-        ).run(policy, rng)
+            wait = ::wait,
+        ).run(WaitPolicy(policy), rng)
     }
 
     private fun frame(rng: Rng): SessionFrame<Ctx, Input> {
@@ -114,13 +118,34 @@ internal class LiveSession(
             else -> null
         }
 
-    fun play(input: Input) {
-        val action = action(input)
-        val focus = destination(action)
+    /** He looks at the question until its time is over. Where nothing runs, he lets it pass himself. */
+    private fun wait(input: Input): Long? {
+        if (input !is Input.Timeout) return null
+        look(world.interactionView(pack, input.interaction)?.context)
+        observe(input)
+        val state = session.state.value
+        val left = checkNotNull(state.director.deadline) { "The question has no clock on the screen" }.remainingMs
+        val waited = if (state.director.timePolicy == TimePolicy.Untimed) NOW else left
+        if (waited == NOW) session.letPass(state)
+        advance(waited)
+        check(
+            session.state.value.director.deadline
+                ?.interaction != input.interaction,
+        ) { "The time is over, not the question" }
+        current = requireNotNull(Vm.apply(pack, current.world, input).getOrNull()).also(::note)
+        return waited
+    }
+
+    private fun look(focus: Ctx?) {
         if (focus != null && focus != session.state.value.director.focus) {
             session.intent(Intent.Focus(focus))
             advance(NOW)
         }
+    }
+
+    fun play(input: Input) {
+        val action = action(input)
+        look(destination(action))
         observe(action)
         session.intent(Intent.Play(action))
         current = requireNotNull(Vm.apply(pack, current.world, action).getOrNull()).also(::note)

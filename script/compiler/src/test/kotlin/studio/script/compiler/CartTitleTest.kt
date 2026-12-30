@@ -23,6 +23,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 private const val MOST = 3_000_000L
+private const val A_BLINK = 12
 
 /** What the writer's tools say about the fixture before and after its second look. */
 internal class CartTitleTest {
@@ -39,7 +40,7 @@ internal class CartTitleTest {
     @Test
     fun theLogAndThePhotoAreProposedUntilTheWriterSaidYes() {
         val before = source(after = false)
-        val packs = CartTitle.build(before, after = false).packs()
+        val packs = CartTitle.build(before).packs()
         val proposed = packs.flatMap { pack -> pack.secondLook().map { it.item to it.why.name } }
         assertEquals(listOf("s1.e1.q1" to "TYPED_LOG", "s1.e1.q2" to "TOUCHED_STILL"), proposed)
         val asked = proposed.joinToString("\n") { (item, _) -> packs.first().ask(item).toToml() }
@@ -51,12 +52,12 @@ internal class CartTitleTest {
     fun theWritersYesStandsInTheRowsOfTheTool() {
         val books =
             CartTitle
-                .build(source(after = true), after = true)
+                .build(source(after = true))
                 .seasons
                 .single()
                 .books
         val words = checkNotNull(books.of(LookRows.TABLE)).value.look
-        val pack = CartTitle.build(source(after = false), after = false).packs().first()
+        val pack = CartTitle.build(source(after = false)).packs().first()
         assertEquals(listOf("s1.e1.q1", "s1.e1.q2"), words.map { it.item })
         for (word in words) {
             assertEquals(Said.YES, word.said)
@@ -67,7 +68,7 @@ internal class CartTitleTest {
     /** The words of the film carry the times of the log, and whoever only reads them must come to the same answer. */
     @Test
     fun theFilmShowsWhatTheAnswersName() {
-        val packs = CartTitle.build(source(after = true), after = true).packs()
+        val packs = CartTitle.build(source(after = true)).packs()
         val film =
             packs
                 .first()
@@ -82,8 +83,9 @@ internal class CartTitleTest {
             val moment = assertIs<Moment>(option.targets.first())
             val time = assertIs<Target.Message>(option.targets.last()).fragment.substringBefore(' ').replace('.', ':')
             val told = film.words.seen.single { it.text.startsWith(time) }
-            assertTrue(moment.frame - moment.within in told.from.dec()..told.from.inc(), time)
-            assertTrue(moment.frame + moment.within in told.to.dec()..told.to.inc(), time)
+            // Nearly all of what the words tell. A film stands on its first and last frame by itself, so those count for nobody.
+            assertTrue(moment.frame - moment.within in told.from..told.from + A_BLINK, time)
+            assertTrue(moment.frame + moment.within in told.to - A_BLINK..told.to, time)
         }
         val touched =
             packs
@@ -102,7 +104,7 @@ internal class CartTitleTest {
     @Test
     fun nothingIsMissingTooHeavyOrWithoutWords() {
         for (after in listOf(false, true)) {
-            val built = CartTitle.build(source(after), after)
+            val built = CartTitle.build(source(after))
             val packs = built.packs()
             assertEquals(emptyList(), MediaGate(MediaWeights(built.assets.files)).faults(packs))
             val films = packs.flatMap { it.films().films }

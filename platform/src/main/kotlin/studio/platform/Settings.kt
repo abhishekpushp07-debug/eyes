@@ -71,12 +71,15 @@ public data class Settings(
             put("knowsHead", knowsHead)
             soundWords?.let { put("soundWords", it) }
             lastTitle?.let { put("lastTitle", it.value) }
-            timePolicy?.let { put("timePolicy", it.name) }
+            timePolicy?.let { put(CLOCKS, it.name) }
             if (countdownsMet.isNotEmpty()) {
                 putJsonArray("countdownsMet") { countdownsMet.map { it.value }.sorted().forEach(::add) }
             }
         }
 }
+
+/** As Book 2 calls it, so that its settings take over what somebody chose here. */
+private const val CLOCKS = "clockTiming"
 
 internal fun JsonObject.settings(): Settings =
     Settings(
@@ -97,7 +100,7 @@ internal fun JsonObject.settings(): Settings =
         textSizeStep = value("textSizeStep").int,
         quality = Quality.valueOf(value("quality").content),
         lastTitle = get("lastTitle")?.let { TitleId(it.jsonPrimitive.content) },
-        timePolicy = get("timePolicy")?.let { TimePolicy.valueOf(it.jsonPrimitive.content) },
+        timePolicy = get(CLOCKS)?.let { TimePolicy.valueOf(it.jsonPrimitive.content) },
         countdownsMet =
             get(
                 "countdownsMet",

@@ -91,10 +91,12 @@ private fun Door(
 
 /**
  * The [card] of a room's pin in the chat, narrower by the word that makes it a door. The whole row is the button, so a
- * long name never runs under the word.
+ * long name never runs under the word. A screen reader stops at a card by itself and would meet a door without a name
+ * beside it, so the door says the [name] of the pin and the card is silent.
  */
 @Composable
 public fun PlaceCard(
+    name: String,
     enter: () -> Unit,
     card: @Composable () -> Unit,
 ) {
@@ -104,11 +106,12 @@ public fun PlaceCard(
             .fillMaxWidth()
             .heightIn(min = Studio.dimens.minTouchTarget)
             .clip(Studio.shapes.card)
-            .clickable(onClickLabel = word, role = Role.Button, onClick = enter),
+            .clickable(onClickLabel = word, role = Role.Button, onClick = enter)
+            .semantics { contentDescription = name },
         Arrangement.spacedBy(Studio.dimens.space8),
         Alignment.CenterVertically,
     ) {
-        Box(Modifier.weight(WHOLE)) { card() }
+        Box(Modifier.weight(WHOLE).clearAndSetSemantics {}) { card() }
         Door(word, Modifier)
     }
 }

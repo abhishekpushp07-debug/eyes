@@ -49,6 +49,15 @@ internal fun RevealedWorld.reads(
     seq: Int,
 ): Boolean = readable(context, seq)?.let { sources(context, it.seq).last() } == seq
 
+/**
+ * The line that says what message [seq] says now: its own, or the last one that changed it. A piece he hands in names this one,
+ * for the row of the message still has its first words.
+ */
+internal fun RevealedWorld.saying(
+    thread: ThreadId,
+    seq: Int,
+): Int = sources(OpContext.InThread(thread), seq).last()
+
 /** What the player holds of this line, in the words of then. Null for a line that says nothing. */
 internal fun SessionState.held(
     thread: ThreadId,
@@ -59,7 +68,7 @@ internal fun SessionState.held(
 internal fun RevealedWorld.asRead(input: Input.Submit): Input.Submit {
     val seq = input.seq.takeUnless { input.saved } ?: return input
     val thread = input.target.thread() ?: return input
-    return input.copy(seq = sources(OpContext.InThread(thread), seq).last())
+    return input.copy(seq = saying(thread, seq))
 }
 
 private fun Target.thread(): ThreadId? =

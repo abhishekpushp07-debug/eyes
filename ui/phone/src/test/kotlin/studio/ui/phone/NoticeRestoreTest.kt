@@ -161,6 +161,31 @@ internal class NoticeRestoreTest {
         }
     }
 
+    /** A real call for a minute, while the page is open. Without the page nobody could leave it, and the story stood still. */
+    @Test
+    fun aMinuteAwayKeepsTheRestoredPageAndTheWayOutOfIt() {
+        val story = recapStory()
+        OpeningSlot(story.title, story.episode).use { slot ->
+            val time = slot.timer
+            saveBeforeRecap(slot)
+            time.setEpochMs(time.clock.epochMs() + SEVEN_HOURS)
+            val next = slot.open()
+            val restored = SessionNotices(next, story.title, time.clock, time.scope)
+            time.advance(NOW)
+            val page = assertNotNull(restored.state.value.recap)
+            next.intent(Intent.Pause)
+            time.advance(MINUTE)
+            next.intent(Intent.Resume)
+            time.advance(NOW)
+            assertEquals(page, restored.state.value.recap)
+            restored.leaveRecap(next.state.value.playback)
+            time.advance(NOW)
+            assertNull(restored.state.value.recap)
+            assertNull(next.state.value.restoredRecap)
+            slot.release(next)
+        }
+    }
+
     @Test
     fun reopeningAfterExactlySixHoursDoesNotCoverTheRestoredRoute() {
         val story = recapStory()
@@ -271,6 +296,7 @@ internal class NoticeRestoreTest {
     private companion object {
         const val START = 360L
         const val NOW = 0L
+        const val MINUTE = 60_000L
         const val TIMEOUT = 10_000L
         const val TICK = 10L
         const val START_EPOCH = 1_000_000L

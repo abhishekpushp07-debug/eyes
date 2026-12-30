@@ -1,7 +1,9 @@
 package studio.surfaces.place
 
+import android.view.View
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -29,6 +31,7 @@ import studio.surfaces.description
 import studio.surfaces.label
 import studio.surfaces.spokenScreen
 import studio.ui.kit.StudioTheme
+import studio.ui.testkit.audit.readAloud
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -52,7 +55,18 @@ internal class PlaceA11yTest {
         means: PlaceMeans = PlaceMeans(model = false, rounds = false),
     ) = OpenPlace(place, ask, PlaceSession(place).open(means)).apply { if (stand != null) touch(listOf(stand)) }
 
-    /** Decision 85: when `View.readAloud()` of S03 (d357abb42) is on this branch, one line with it belongs in here. */
+    /** The view that the phone's own reader asks. */
+    private var spoken: View? = null
+
+    /** The heading and then every row, before anything else on the page and in the order in which it is told. */
+    private fun SpokenScreen.assertHeard(open: OpenPlace) {
+        val head = nodes().single { SemanticsProperties.Heading in it.config }.label
+        val rows = place.told(open.state, words).map { it.words }
+        val heard = checkNotNull(spoken).readAloud()
+        assertEquals(listOf(head) + rows, heard.take(rows.size.inc()))
+        assertEquals(emptyList(), heard.drop(rows.size.inc()).filter { it in rows }, "once is enough")
+    }
+
     private fun listed(
         open: OpenPlace,
         given: MutableList<Target>? = null,
@@ -60,9 +74,11 @@ internal class PlaceA11yTest {
     ) {
         val deeds = PlaceDeeds({ null }, onAnswer = given?.let { list -> { list += it } })
         spokenScreen({
+            spoken = LocalView.current
             StudioTheme(reduceMotion = true) { InWords { PlaceSheet(open, PlaceMedia(null) { null }, deeds) } }
         }) {
             pick("List")
+            assertHeard(open)
             play()
         }
     }
@@ -89,11 +105,13 @@ internal class PlaceA11yTest {
                 for (stand in stands.keys) {
                     open.touch(listOf(stand))
                     reached += told()
+                    assertHeard(open)
                     for ((id, name) in names) assertEquals(if (id in told()) 1 else 0, times(name), "$name from $stand")
                 }
                 pick("Plan")
                 pick("Loft")
                 reached += told()
+                assertHeard(open)
                 for ((id, name) in names) assertEquals(if (id in told()) 1 else 0, times(name), "$name from outside")
             }
         }

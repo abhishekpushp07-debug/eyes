@@ -15,8 +15,8 @@ import studio.script.model.ir.FlagSerializer
  */
 @Serializable
 public data class SuspectBook(
-    val ask: String,
-    val nobody: String,
+    @Words val ask: String,
+    @Words val nobody: String,
     val suspect: List<Row> = emptyList(),
 ) {
     init {
@@ -34,7 +34,7 @@ public data class SuspectBook(
         val contact: ContactId,
         val from: Moment,
         val until: Moment? = null,
-        val name: String? = null,
+        @Words val name: String? = null,
         val flag: FlagId? = null,
     )
 

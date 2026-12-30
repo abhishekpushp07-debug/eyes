@@ -1,7 +1,6 @@
 package studio.script.compiler.bind.story
 
 import studio.kernel.AssetId
-import studio.kernel.Fold
 import studio.kernel.PinId
 import studio.kernel.SourceRef
 import studio.kernel.ThreadId
@@ -13,6 +12,7 @@ import studio.script.compiler.bind.FileGate
 import studio.script.compiler.bind.fileDeclarations
 import studio.script.compiler.check.SeasonInput
 import studio.script.compiler.lower.LoweredEpisode
+import studio.script.compiler.lower.words
 import studio.script.compiler.resolve.Context
 import studio.script.compiler.resolve.Turn
 import studio.script.compiler.sem.StoryNote
@@ -100,7 +100,7 @@ internal class Showings(
                 .orEmpty()
                 .filterIsInstance<Item.Message>()
                 .filter { (input.tree.resolved.contexts[it.ref] as? Context.InThread)?.id == thread }
-                .filter { words == null || Fold.normalize(it.text) == Fold.normalize(words) }
+                .filter { words == null || episode.words(it) == words }
                 .mapNotNull { played(episode.number, it.ref) }
         }
 

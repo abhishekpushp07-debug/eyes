@@ -10,6 +10,7 @@ import studio.script.compiler.check.SeasonInput
 import studio.script.compiler.lower.Written
 import studio.script.model.story.EndingTable
 import studio.script.model.story.StoryTable
+import studio.script.model.story.Words
 
 private const val ONE = 1
 
@@ -20,15 +21,15 @@ internal data class EndingBook(
     val ending: List<Row>,
     val epilogue: Boolean = false,
     /** Only a title of several seasons has to say it. */
-    val season: String? = null,
+    @Words(false) val season: String? = null,
 ) {
     /** The [rows] are alternatives. In one row a comma means "and". */
     @Serializable
     data class Row(
-        val id: String,
-        val name: String,
+        @Words(false) val id: String,
+        @Words val name: String,
         @SerialName("when")
-        val rows: List<String>,
+        @Words(false) val rows: List<String>,
     )
 
     companion object {

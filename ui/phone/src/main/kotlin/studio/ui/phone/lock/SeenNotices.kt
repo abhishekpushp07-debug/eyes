@@ -8,6 +8,7 @@ import studio.ui.phone.notify.Arrival
 import studio.ui.phone.notify.DirectorNotices
 import studio.ui.phone.notify.NoticePrefix
 import studio.ui.phone.notify.NoticeTarget
+import studio.engine.director.Recap as DirectorRecap
 
 /** Keep only rows actually shown during this playback, plus room for the current outstanding request. */
 internal data class SeenNotices(
@@ -25,19 +26,19 @@ internal data class SeenNotices(
         return SeenNotices(remaining)
     }
 
+    /** The rows of the [page] that the engine asks for, as he saw them. */
     fun recap(
+        page: DirectorRecap,
         state: DirectorState,
         source: DirectorNotices,
-        awayMs: Long,
-        minute: StoryInstant,
+        minute: StoryInstant?,
         prefix: NoticePrefix? = null,
-    ): Recap<NoticeTarget>? {
-        val recap = state.recap ?: return null
+    ): Recap<NoticeTarget> {
         val waiting =
-            recap.lastNotices
+            page.lastNotices
                 .lastOrNull { it.kind != NoticeKind.BURST }
                 ?.let { source.arrival(it, state.revealed, deleted = prefix?.item(it) as? Item.Deleted) }
-        return Recap.after(awayMs, minute, recent, waiting)
+        return Recap.returning(minute, recent, waiting)
     }
 
     private companion object {

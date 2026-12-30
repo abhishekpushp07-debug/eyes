@@ -1,6 +1,7 @@
 package studio.engine.director
 
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.toPersistentList
 import studio.engine.query.MediaPreviews
 import studio.engine.query.PreviewMedia
 import studio.engine.query.eventText
@@ -60,8 +61,8 @@ private fun TitlePack.wish(what: String): String =
 private val speaking = setOf("chat", "external")
 
 /** What an app has sent to the phone so far, wherever the player was. [app] is the name the story gives it. */
-public fun RevealedWorld.sentBy(app: String): List<Item.Pill> =
-    pills("app.notice").filter { it.event.fields["app"] == app }
+public fun RevealedWorld.sentBy(app: String): PersistentList<Item.Pill> =
+    pills("app.notice").filter { it.event.fields["app"] == app }.toPersistentList()
 
 /** A waiting line has no sender. Show its destination without quoting what the player will say. */
 internal fun TitlePack.inputNotice(context: Ctx): Notice {

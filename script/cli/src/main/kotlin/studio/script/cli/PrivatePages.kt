@@ -20,14 +20,16 @@ internal class PrivatePages(
     private val output: PrintStream,
 ) {
     /** Who learned what by which line, one page for each season that has a ledger. */
-    fun ledger(): List<Problem> =
-        source.manifest.seasons.flatMap { one ->
+    fun ledger(): List<Problem> {
+        if (Files.notExists(source.titleDir.resolve(LEDGER))) output.appendLine("No $LEDGER in ${source.manifest.id}")
+        return source.manifest.seasons.flatMap { one ->
             val season = checkSeason(source, one)
             if (season.problems.any { it.severity == Severity.ERROR }) return@flatMap season.problems
             val page = LedgerReport.of(source, season)
             page.getOrNull()?.ifEmpty { null }?.let { write("ledger-${one.id}.md", it) }
             season.problems + page.problemsOrEmpty()
         }
+    }
 
     /** The films and rooms, and whether everything fits. With [ask] the questions nobody has asked yet go to the end of the writer's own file. */
     fun media(ask: Boolean): Outcome<Boolean> =
@@ -52,5 +54,9 @@ internal class PrivatePages(
         val page = Files.createDirectories(directory).resolve(name)
         Files.writeString(page, text)
         output.appendLine("Wrote $page")
+    }
+
+    private companion object {
+        const val LEDGER = "book/ledger.toml"
     }
 }

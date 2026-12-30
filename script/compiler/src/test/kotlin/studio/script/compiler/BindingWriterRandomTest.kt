@@ -26,7 +26,9 @@ class BindingWriterRandomTest {
 
     @Test
     fun twoThousandEditsChangeWhatTheyNameAndNoOtherByte() {
-        val texts = bindingFiles().map(Files::readString).map { it to dataOf(it) }
+        // A file of notes alone has nothing to edit.
+        val texts =
+            bindingFiles().map(Files::readString).map { it to dataOf(it) }.filter { rowsOf(it.second).size > ONE }
         val random = Random(SEED.toLong())
         val changed = List(EDITS) { number -> edited(texts[number % texts.size], random, number) }
         val refused = changed.count { it == null }
@@ -148,7 +150,10 @@ class BindingWriterRandomTest {
                 val lists = row.filterValues { value -> (value as? JsonArray)?.any { it is JsonObject } != true }
                 // A cell that stands as a table of its own, `[field.watch]`, is changed cell by cell. The pen says so.
                 val table = path.replace(Regex("""\[\d+]"""), "")
-                val key = random.one(lists.keys.filter { "[$table.$it]" !in text })
+                val keys = lists.keys.filter { "[$table.$it]" !in text }
+                // A row that holds rows alone has no cell of its own to change.
+                if (keys.isEmpty()) return case(plain, random)
+                val key = random.one(keys)
                 val new = near(row.getValue(key), random)
                 Case(BindingEdit(path, mapOf(key to new)), data.set(path, JsonObject(row + (key to new))), false)
             }

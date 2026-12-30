@@ -273,9 +273,8 @@ private class EpisodeBinder(
         val byChoice = mutableMapOf<SourceRef, InteractionBinding>()
         val byOption = mutableMapOf<SourceRef, List<Target>>()
         choices.forEach { choice ->
-            // Without a film in the file yet the question is a list of answers, as every tool is that nobody has bound.
-            val shown = choice.block["artifact"] != null || file.blocks("film").isNotEmpty()
-            val film = choice.block["tool"] == FILM_TOOL && shown
+            // A question that opens no film yet is a list of answers, as every tool is that nobody has bound.
+            val film = choice.block["tool"] == FILM_TOOL && choice.block["artifact"] != null
             val checked = (if (film) films.resolve(choice, parser) else clocks.resolve(choice, parser)).checked()
             byChoice[choice.item.ref] = checked?.choice ?: choice
             checked?.targets?.forEach { (index, targets) ->

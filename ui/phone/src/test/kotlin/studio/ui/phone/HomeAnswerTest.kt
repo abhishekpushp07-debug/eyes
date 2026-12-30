@@ -100,7 +100,7 @@ internal class HomeAnswerTest {
     }
 
     @Test
-    fun aSecondUnrelatedIconRestartsTheTwoSecondHintWithoutAdvancingTheQuestion() {
+    fun aSecondUnrelatedIconSaysItAgainAndTheHintStaysWithoutAdvancingTheQuestion() {
         val line = "Look at the name above the message"
         session(line).use { run ->
             val owner = run.director
@@ -123,10 +123,8 @@ internal class HomeAnswerTest {
                 view.settleShell(HALF_HINT)
                 view.checkHintAboveIcons(line)
                 assertTrue(view.confirmation(1, dock)())
-                view.settleShell(BEFORE_EXPIRY)
+                view.settleShell(LONG)
                 assertEquals(1, view.shellText().count { it == line })
-                view.settleShell()
-                assertTrue(line !in view.shellText())
                 run.advanceUntilIdle()
                 assertTrue(before === owner.state.value)
             }
@@ -209,6 +207,6 @@ internal class HomeAnswerTest {
     private companion object {
         const val CONFIRM_FRAMES = 28
         const val HALF_HINT = 62
-        const val BEFORE_EXPIRY = 124
+        const val LONG = 250
     }
 }

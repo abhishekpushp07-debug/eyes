@@ -83,7 +83,7 @@ class TargetHeadsTest {
     private val slip = Target.Pin(PinId("P01"))
     private val receipt = AssetId("receipt")
     private val clip = AssetId("clip")
-    private val said = Target.Message(ThreadId("contact"), "i found it")
+    private val said = Target.Message(ThreadId("contact"), "I found it")
     private val night = StoryInstant(StoryDate(2028, 2, 28), StoryClock(23 * 60 + 49))
     private val both = SetOf(setOf(slip, Target.Pin(PinId("P02")), Target.File(receipt)), 2)
     private val attic = AssetId("attic")
