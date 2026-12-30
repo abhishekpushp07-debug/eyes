@@ -1,0 +1,225 @@
+package studio.sim
+
+import org.junit.Test
+
+/** SCRATCH. Never committed. */
+@Suppress("LongParameterList")
+internal class ProbeBTest {
+    private val out = StringBuilder()
+    private val probe = Probe(out)
+
+    private val receipt = "+ P01 | Receipt | Stamped at noon."
+    private val letter = "+ P02 | Letter | Dated on the day."
+    private val shutText = "text(\"I closed at noon.\")"
+
+    private fun story(papers: String = receipt, before: String = "", said: String = "* Nell: \"I closed at noon.\"", table: String = "? What do you show?\n- [ok] The receipt => Nell reads it twice.\n- [x] Nothing => Nell waits.", after: String = "") =
+        listOf("= EP 1 | One | 29 Feb 2028 | A dull loan and a clerk who says that she had closed.", "@ Kit", "10:00 Kit: Room One, upstairs.", papers,
+            "* 10:01 · Room One · two chairs", before, "* All rise", said, table, after, "* Kit: \"Go on.\"", "? Is that all?", "- [ok] Yes => Kit nods.", "* The bench rises", "! 10:09 · Chats · One new message.").filter { it.isNotEmpty() }.joinToString("\n")
+
+    private fun bind(from: String = shutText, options: String = opt("The receipt", "against(shut, pin(P01))"), resolve: String = "resolve = \"retry\"", kind: String = "exhibit", more: String = "", floors: String = "", voices: String = "P01 = \"kit\"", moveVoices: String = "", seats: String = "", extra: String = "", moves: String = "") = """
+[[choice]]
+at = "What do you show?"
+tool = "$kind"
+present = "tool"
+route = "scene"
+$resolve
+$more
+[[choice.claim]]
+id = "shut"
+from = '$from'
+$options
+$extra
+[sittings.first]
+kind = "hearing"
+name = "First"
+from = 'event("All rise")'
+until = 'event("The bench rises")'
+voices = { $voices }
+seats = [
+  { who = "kit", role = "Chair", side = "bench" },
+  { who = "nell", role = "Witness", side = "witness" },
+  { who = "ash", role = "Counsel", side = "ours", mark = "R-" },
+$seats]
+degrees = [{ id = "open", words = "Put off." }]
+floors = [$floors]
+moves = [
+  { at = "What do you show?", kind = "$kind"$moveVoices },
+$moves]
+"""
+
+    private fun opt(at: String, vararg targets: String) = "[[choice.option]]\nat = \"$at\"\ntargets = [${targets.joinToString { "'$it'" }}]\n"
+
+    private fun known(inside: String, other: String = "") = "? Is it true?\n- [ok] Yes => Kit nods. {KNOWN}\n- [ok] No => Kit waits.\n% IF KNOWN | He has it\n$inside\n% END" + if (other.isEmpty()) "" else "\n% IF -KNOWN | The other\n$other\n% END"
+
+    @Test
+    fun hearing() {
+        probe.scene("A0 good", story(), bind())
+        probe.scene("A1 the claim is said before All rise", story(before = "* Nell: \"I closed at noon.\"", said = "* Kit: \"Sit.\""), bind())
+        probe.scene("A2 the claim is a message in a chat", story(papers = "@ Nell\n10:00 Nell: I closed at noon.\n$receipt", said = "* Kit: \"Sit.\""), bind(from = "message(nell, \"I closed\")"))
+        probe.scene("A3 the quote takes her name in", story(), bind(from = "text(\"Nell: \"I closed at noon\")"))
+        probe.scene("A4 said by somebody without a seat", story(said = "* Miss N: \"I was home.\"\n* A stranger: \"I closed at noon.\""), bind())
+        probe.scene("A5 the claim on one road", story(said = known("* Nell: \"I closed at noon.\"")), bind(), way = mapOf("Is it" to "No"))
+        probe.scene("A6 a claim from the description of a pin", story(), bind(from = "text(\"Stamped at noon.\")"))
+        probe.scene("A7 the claim is said after the table", story(said = "* Kit: \"Sit.\"", after = "* Nell: \"I closed at noon.\""), bind())
+        probe.scene("A8 the claim in an answer", story(said = "? When?\n- [ok] When did you close => Nell: \"I closed at noon.\"\n- [ok] Nothing => Kit waits."), bind(), way = mapOf("When" to "Nothing"))
+        val window = "resolve = \"optional\"\nuntil = 'event(\"Kit: \"Go on\")'"
+        probe.scene("B1 the paper comes after the last stop", story(papers = "", after = "? Yet?\n- [ok] Not yet => Kit nods.\n$receipt"), bind(resolve = window))
+        probe.scene("B2 only his own line, and the bench has the floor", story(after = "@ Kit\n10:03 ME: One moment."), bind(resolve = window, floors = "{ from = 'event(\"All rise\")', who = \"kit\" }"))
+        probe.scene("B2b only his own line, no floor", story(after = "@ Kit\n10:03 ME: One moment."), bind(resolve = window))
+        probe.scene("B2c a question as the stop, the bench has the floor", story(after = "? Yet?\n- [ok] Not yet => Kit nods."), bind(resolve = window, floors = "{ from = 'event(\"All rise\")', who = \"kit\" }"))
+        probe.scene("B3 a stop on one road only", story(said = known("* Kit writes.") + "\n* Nell: \"I closed at noon.\"", after = "% IF KNOWN | He may wait\n? Yet?\n- [ok] Not yet => Kit nods.\n% END"), bind(resolve = window), way = mapOf("Is it" to "No"))
+        val two = "'P01' = \"kit\", P02 = \"caller\""
+        val both = "$receipt\n$letter\n@ Nell\n10:00 Nell: I have the key.\n@ Kit"
+        fun chain(options: String, voices: Int, resolve: String = "resolve = \"retry\"") = bind(options = options, kind = "chain", moveVoices = ", voices = $voices", voices = "P01 = \"kit\", P02 = \"caller\"", resolve = resolve)
+        probe.scene("B4 voices 3, chain of 2", story(papers = both), chain(opt("The receipt", "chain(shut, 2, pin(P01), pin(P02))"), 3))
+        probe.scene("B5 voices 2, chain of 3", story(papers = both), chain(opt("The receipt", "chain(shut, 3, pin(P01), pin(P02), message(nell, \"I have the key\"))"), 2))
+        probe.scene("B6 an exhibit of two", story(papers = both), bind(options = opt("The receipt", "against(shut, set(pin(P01), pin(P02)))"), voices = "P01 = \"kit\", P02 = \"caller\""))
+        probe.scene("B7 one paper in a chain", story(papers = both), chain(opt("The receipt", "against(shut, pin(P01))"), 2))
+        val wrong = "? What do you show?\n- [x] The receipt => Nell reads it.\n- [x] The letter => Nell waits."
+        val either = opt("The receipt", "against(shut, pin(P01))") + opt("The letter", "against(shut, pin(P02))")
+        probe.scene("B8 all wrong, commit, both in a branch", story(papers = known("$receipt\n$letter"), table = wrong), bind(options = either, resolve = "resolve = \"commit\"", voices = "P01 = \"kit\", P02 = \"caller\""), way = mapOf("Is it" to "No"))
+        probe.scene("B10 all wrong, retry", story(papers = "$receipt\n$letter", table = wrong), bind(options = either, voices = "P01 = \"kit\", P02 = \"caller\""))
+        val leave = "? What do you show?\n- [ok] The receipt => Nell reads it.\n- [ok] Nothing => Nell waits."
+        probe.scene("B9 a way out without a paper, retry", story(papers = known(receipt), table = leave), bind(), way = mapOf("Is it" to "No"))
+        probe.scene("B9b the same, commit", story(papers = known(receipt), table = leave), bind(resolve = "resolve = \"commit\""), way = mapOf("Is it" to "No"))
+        probe.scene("B9c the same, with a wrong paper listed that he holds", story(papers = letter + "\n" + known(receipt), table = leave + "\n- [x] The letter => Nell waits."), bind(options = either, voices = "P01 = \"kit\", P02 = \"caller\""), way = mapOf("Is it" to "No"))
+        val clock = "deadline = 12"
+        probe.scene("B15 a clock with a silence, retry", story(papers = known(receipt)), bind(more = clock, options = opt("The receipt", "against(shut, pin(P01))") + "[[choice.option]]\nat = \"Nothing\"\nonTimeout = true\n"), play = false)
+        probe.scene("B16 a clock without a silence, retry", story(papers = known(receipt)), bind(more = clock), play = false)
+        probe.scene("B22 a paper that an answer says", story(papers = "@ Nell\n10:00 Nell: So.\n? Do you have it?\n- [ok] Yes => Nell: The receipt is here.\n@ Kit"), bind(options = opt("The receipt", "against(shut, message(nell, \"The receipt is here\"))")))
+        probe.scene("B24 one paper at two answers", story(table = "? What do you show?\n- [x] The receipt => Nell reads it.\n- [ok] The receipt again => Nell reads it twice."), bind(options = opt("The receipt again", "against(shut, pin(P01))") + "[[choice.option]]\nat = \"The receipt =\"\n"), play = false)
+        probe.scene("B24b", story(table = "? What do you show?\n- [x] A receipt => Nell reads it.\n- [ok] The receipt => Nell reads it twice."), bind(options = opt("A receipt", "against(shut, pin(P01))") + opt("The receipt", "against(shut, pin(P01))")))
+        probe.scene("H4 a stop on one road only", story(said = known("* Kit writes.") + "\n* Nell: \"I closed at noon.\"", after = "% IF KNOWN | He may wait\n? Yet?\n- [ok] Not yet => Kit nods.\n% END"), bind(resolve = window), way = mapOf("Is it" to "Yes"))
+        probe.scene("A9 a voice note", story(papers = "$receipt\n@ Nell\n10:00 Nell: [voice note, 0:12] I closed at noon.\n@ Kit", said = "* Nell: \"So.\""), bind(from = "message(nell, \"[voice note\")"))
+        val note = "@ Nell\n10:00 Nell: I have the key.\n@ Kit"
+        probe.scene("H24 marked words", story(papers = "$receipt\n$note"), bind(options = opt("The receipt", "against(shut, phrase(message(nell, \"I have the key\"), \"the key\"))")))
+        probe.scene("H25 a sequence in a chain", story(papers = both), chain(opt("The receipt", "against(shut, sequence(pin(P01), pin(P02)))"), 2))
+        probe.scene("H26 words as a paper", story(), bind(options = opt("The receipt", "against(shut, text(\"noon\"))")))
+        probe.scene("H27 nothing as a paper", story(), bind(options = opt("The receipt", "against(shut, pin(P01))") + opt("Nothing", "against(shut, nothing())")), play = false)
+        probe.scene("H28 an app as a paper", story(), bind(options = opt("The receipt", "app(files)")))
+        probe.scene("H29 a paper without a claim, and one with", story(papers = "$receipt\n$letter", table = "? What do you show?\n- [ok] The receipt => Nell reads it.\n- [x] The letter => Nell waits."), bind(options = opt("The receipt", "against(shut, pin(P01))") + opt("The letter", "pin(P02)"), voices = "P01 = \"kit\", P02 = \"caller\""))
+        probe.scene("H30 a quote with a slip", story(), bind(from = "text(\"I closed at nine.\")"))
+        probe.scene("H30b a claim with a slip", story(), bind(options = opt("The receipt", "against(shutt, pin(P01))")))
+        probe.scene("H30c a message with a slip", story(papers = "$receipt\n@ Nell\n10:00 Nell: I had the key.\n@ Kit"), bind(from = "message(nell, \"I had a key\")"))
+        probe.scene("H31 the claim in his own words aloud", story(said = "? When?\n- [ok] When did you close => You: \"You closed at noon, then.\" · Nell: \"So I did.\""), bind(from = "text(\"You closed at noon\")"))
+        probe.scene("H32 a claim said by two, and only the second counts", story(said = "* Nell: \"I closed at noon.\"\n* Kit: \"She closed at noon.\""), bind(from = "text(\"closed at noon.\")"))
+        probe.scene("H22 a detail as a paper", story(papers = receipt), bind(options = opt("The receipt", "against(shut, details(pin(P01)))")))
+        write("hearing")
+    }
+
+    @Test
+    fun speech() {
+        val s = """
+= EP 1 | One | 29 Feb 2028 | A borrowed key and a room that listens.
+* 09:58 · Room One · two chairs
+* Kit: "Sit down, please."
+? You have the floor.
+- [ok] The book was wet => Ash: "The book was wet." · Kit: "I am sorry." {WET}
+- [ok] She kept the key => Nell shuts her eyes.
+- [ok] The hatch was shut => Kit nods.
+- [ok] Say nothing => Kit waits a little longer.
+* Kit: "Go on."
+? And then?
+- [ok] The book was wet => Nell looks at the book.
+- [ok] She kept the key => Nell shuts her eyes.
+- [ok] The hatch was shut => Kit nods.
+- [ok] Say nothing => Kit waits.
+* The bench rises
+% IF WET | He said it
+* Kit: "The book was wet, he says."
+% END
+% IF -WET | He did not
+* Kit: "Not a word about the book."
+% END
+? Is that all?
+- [ok] Yes => Kit nods.
+! 10:09 · Chats · One new message.
+""".trim()
+        fun b(a: String = "", c: String = "", paper: String = "paper = { id = \"closing\", title = \"Closing words\", by = \"ash\" }") = """
+[speeches.closing]
+name = "Closing words"
+breaths = ["You have the floor.", "And then?"]
+$paper
+[[choice]]
+at = "You have the floor."
+deadline = 12
+$a
+[[choice.option]]
+at = "Say nothing"
+onTimeout = true
+[[choice]]
+at = "And then?"
+deadline = 10
+$c
+[[choice.option]]
+at = "Say nothing"
+onTimeout = true
+"""
+        probe.scene("C0 a flag at one breath only", s, b(), way = mapOf("And then" to "The book"))
+        probe.scene("C1 an optional breath", s, b(a = "resolve = \"optional\"\nuntil = 'event(\"The bench rises\")'"))
+        probe.scene("C1b an optional last breath", s, b(c = "resolve = \"optional\"\nuntil = 'event(\"The bench rises\")'"))
+        probe.scene("C2 a breath asked again", s.replace("- [ok] She kept the key => Nell shuts her eyes.\n- [ok] The hatch was shut => Kit nods.\n- [ok] Say nothing => Kit waits a", "- [x] She kept the key => Kit: \"No.\"\n- [ok] The hatch was shut => Kit nods.\n- [ok] Say nothing => Kit waits a"), b(a = "resolve = \"retry\""), way = mapOf("You have" to "She kept"))
+        probe.scene("C4 the paper of Kit", s, b(paper = "paper = { id = \"closing\", title = \"Closing words\", by = \"kit\" }"))
+        probe.scene("C5 a deadline of nought", s, b().replace("deadline = 12", "deadline = 0"), play = false)
+        probe.scene("C6 a proof breath patience", s, b(a = "resolve = \"patience\""), play = false)
+        write("speech")
+    }
+
+    @Test
+    fun quote() {
+        val desk = """
+= EP 1 | One | 29 Feb 2028 | A borrowed key and a clerk who wants it in writing.
+* 09:58 · Room One · two chairs
+* Kit: "Sit down, please."
+? Write it down.
+- [x] A letter => Kit: "And what did you know?"
+- [ok] You sign => Kit nods.
+? Is that all?
+- [ok] Yes => Kit writes.
+* Kit: "Page one."
+? And now?
+- [ok] Nothing => Kit nods.
+! 10:09 · Chats · One new message.
+""".trim()
+        fun b(letter: String, signed: String, silent: String, more: String = "", resolve: String = "retry", clause: String = "") = """
+[[choice]]
+at = "Write it down."
+resolve = "$resolve"
+$more
+[[choice.option]]
+at = "A letter"
+targets = ['$letter']
+${if (silent == "A letter") "onTimeout = true" else ""}
+[[choice.option]]
+at = "You sign"
+targets = ['$signed']
+${if (silent == "You sign") "onTimeout = true" else ""}
+
+[statements.first]
+at = "Write it down."
+kind = "statement"
+pen = true
+paper = { id = "first", title = "Statement", by = "ash", head = ["Taken at the desk"] }
+clauses = [
+  { id = "tuesday", slot = "day", text = "On Tuesday I had the key.", says = ["day"] },
+  { id = "monday", slot = "day", text = "On Monday I had the key.", says = ["day", "early"] },
+  { id = "knew", text = "I knew the box was empty.", says = ["knew"] },
+$clause]
+
+[quotes.page-one]
+at = 'event("Kit: "Page one")'
+paper = "first"
+says = "knew"
+"""
+        probe.scene("D0 he must say it", desk, b("clauses(bars(knew))", "clauses(needs(knew))", ""), play = false)
+        probe.scene("D1 the time runs out at the signature", desk, b("clauses(bars(knew))", "clauses(needs(knew))", "You sign", "deadline = 12"), way = mapOf("Write" to "timeout"), play = false)
+        probe.scene("D1b a silence without a page", desk.replace("- [ok] You sign => Kit nods.", "- [ok] You sign => Kit nods.\n- [ok] Say nothing => Kit waits."), b("clauses(bars(knew))", "clauses(needs(knew))", "", "deadline = 12") .replace("[statements.first]", "[[choice.option]]\nat = \"Say nothing\"\nonTimeout = true\n\n[statements.first]"), play = false)
+        probe.scene("D3 optional", desk, b("clauses(bars(knew))", "clauses(needs(knew))", "", "until = 'event(\"Kit: \"Page one\")'", resolve = "optional"), play = false)
+        probe.scene("D4 only a retired sentence says it", desk, b("clauses(needs(early))", "clauses()", "", clause = "  { id = \"old\", text = \"I knew it.\", says = [\"long-ago\"], retired = true },\n").replace("says = \"knew\"\n", "says = \"long-ago\"\n"), play = false)
+        write("quote")
+    }
+
+    private fun write(name: String) {
+        java.io.File("/tmp/claude-0/s/037798797309/scratchpad/b/probe-$name.txt").writeText(out.toString())
+    }
+}
