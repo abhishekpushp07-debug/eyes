@@ -6,6 +6,7 @@ import studio.engine.director.RevealedWorld
 import studio.engine.edit.onScreen
 import studio.engine.files.FileTimeline
 import studio.engine.phone.shutDoors
+import studio.engine.social.standsOnPage
 import studio.engine.vm.Step
 import studio.engine.vm.StoryRows
 import studio.engine.vm.Vm
@@ -18,6 +19,7 @@ import studio.kernel.PinId
 import studio.kernel.ThreadId
 import studio.script.model.ThreadKind
 import studio.script.model.ir.Body
+import studio.script.model.ir.CommentTarget
 import studio.script.model.ir.DetailTarget
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileContent
@@ -26,6 +28,7 @@ import studio.script.model.ir.Grounds
 import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.PostTarget
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.ir.parts
@@ -34,10 +37,11 @@ import studio.script.model.story.EditTable
 import studio.script.model.story.LockDef.Door
 import studio.script.model.story.Photo
 import studio.script.model.story.PhotoTable
+import studio.script.model.story.SocialTable
 
 /**
  * What the player has in hand when everything up to here has come to him. A robot has no screen, so it asks here and hears
- * what the phone would say: the same timeline of files with the same doors, and a message only while it stands there.
+ * what the phone would say: the same timeline of files with the same doors, and a message or a post only while it stands there.
  */
 internal class InHand private constructor(
     private val title: TitlePack,
@@ -59,8 +63,8 @@ internal class InHand private constructor(
     private val files by lazy { timeline.at(world.seq, shut) }
 
     override fun after(step: Step): InHand {
-        // Only a changed message and a photo ask which line of the script brought a row.
-        val asked = EditTable.TABLE.of(pack) != null || PhotoTable.TABLE.of(pack) != null
+        // Only a changed message, a photo and a post ask which line of the script brought a row.
+        val asked = listOf(EditTable.TABLE, PhotoTable.TABLE, SocialTable.TABLE).any { it.of(pack) != null }
         val rows = if (asked) StoryRows.Builder(story).record(step).build() else story
         return InHand(title, pack, timeline.record(step), rows, step.world)
     }
@@ -77,6 +81,8 @@ internal class InHand private constructor(
         when (target) {
             is Target.Message -> sequence(target) != null
             is Target.Pin -> target.id in world.inventory.pins || target.id in offered
+            is PostTarget -> view.standsOnPage(target.id)
+            is CommentTarget -> view.standsOnPage(target.id)
             is SetOf -> target.items.count { holds(it, offered) } >= target.enough
             is Grounds -> target.legs.all { holds(it, offered) }
             else -> kept(target, offered) ?: target.parts().all { holds(it, offered) }
