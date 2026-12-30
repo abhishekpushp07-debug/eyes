@@ -37,8 +37,8 @@ Load before the first edit: `lean-context`, `nano-coding`, and here `.agents/ski
    Commit and push it. Do not wait for a "go": begin with pocket 1. The CTO reads it and writes if something must change.
 3. **Build.** One pocket, one commit, `P52.07: <title>`. Push after every pocket. Write its row into
    `docs/book3/ledger/sNN.csv` with the numbers that really came out.
-4. After the first five pockets of a phase, and at its end, merge `origin/book3/joined` into your branch and run what both
-   sides touched. Tell the keeper of the join (S11) by one line in your hand page: `JOIN <commit>`.
+4. Merge `origin/book3/joined` into your branch once after each round of the join and not in between, and run what both sides
+   touched. When your modules are green, write one line on your hand page: `JOIN <commit>`. The keeper takes it when the CTO has named it.
 5. Then your second phase the same way.
 
 ## What "built" means here
@@ -49,7 +49,7 @@ Load before the first edit: `lean-context`, `nano-coding`, and here `.agents/ski
 - **New files first.** An existing file is changed only by its owner in `CONTRACT.md`. You need a change in somebody else's
   file: write the exact patch you want into your hand page under `ASK`, go on behind an interface of your own.
 - The laws in `docs/laws.md` and Book 2's laws 13 to 15 hold. Old saves load. Level 0 plays. The engine stays pure.
-- Every feature works with a screen reader, at font scale 1.5, on a 360 dp phone, with reduced motion, and has a form
+- Every feature works with a screen reader, at letters of 2.0 on 360 x 568, with reduced motion, and has a form
   without sound, without 3D and without video.
 - Strings through the lexicon in Hinglish, Hindi and English. No brand, no real person, no look-alike of a real app.
 
@@ -65,13 +65,14 @@ A true `pending` is worth more to the owner than a false `done`.
 
 - `tools/book3/g.sh <gradle args>` runs one build at a time for the whole crew, keeps the log in `build/book3-logs/` and
   prints only the first failure. One module, one test class while building; the wider set after a merge.
-- The whole gate belongs to S11. Do not start GitHub Actions: Book 1 needs them. End every commit message title with nothing
+- The whole gate belongs to the keeper of the join. Do not start GitHub Actions: Book 1 needs them. End every commit message title with nothing
   extra, but put `[skip ci]` in its last line.
 
 ## Talking
 
 - **Hand page** `docs/book3/hand/sNN.md`, at most 40 lines, always overwritten, pushed at least every 15 minutes of work:
-  `NOW` (pocket and who), `DONE` (count by mark), `NEXT`, `ASK` (patches or decisions you need, from whom), `JOIN`, `RISK`.
+  first `HAND-IN` and `JOIN`, then `NOW` (pocket and who), `DONE` (count by mark), `NEXT`, `ASK` (patches or decisions you need, from whom),
+  `RISK`. No line over 280 characters. The first act of a new crew is to cut the inherited page to 40 lines.
   The CTO reads all fifteen every 15 minutes. That page is how you are seen: keep it true.
 - Message the CTO session only for these: a hand-in, a decision that blocks you and that you cannot take yourself, a seam that others
   wait for is published, a phase is finished. At most eight lines, plain words. For a purely technical choice take your own

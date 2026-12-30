@@ -1,6 +1,6 @@
 # Start again: Book 3 with fresh crews
 
-**A new team goes on from here (30 December 2026, 14:33 UTC, the owner's order; decision 146).** The last team has ended its work in good order and rests for good; nobody of it can be asked and nobody of it pushes any more. Everything it had stands on GitHub.
+**A new team goes on from here (30 December 2026, 14:33 UTC, the owner's order; decision 146).** The last team has ended its work in good order and rests for good; nobody of it can be asked, and nobody of it pushes after 15:00 UTC. Everything it had stands on GitHub.
 The CTO of the new team begins with `start/README.md`: the owner's prompt, the handbook, the work of every crew and the text with which each crew is started.
 A crew reads this page, then `README.md` (the rule book, still in force), then its own page `resume/sNN.md` on its own branch.
 Where pages differ, the order is: the owner's own words, `DECISIONS.md`, `start/`, this page, `CONTRACT.md`, `README.md`.
@@ -9,24 +9,24 @@ Where pages differ, the order is: the owner's own words, `DECISIONS.md`, `start/
 
 | Crew | Phases | Head of `book3/sNN` | Done, broken by a second agent | Built, not checked | Waits for a phone, the story or a build | Not begun |
 |---|---|---|---|---|---|---|
-| S01 | 51 + 55 | 8ddb0e11a | 12 | 25 | 0 | 13 |
-| S02 | 52 | 76b01c471 | 10 | 2 | 1 | 12 |
-| S03 | 53 + 61 | a0b40372a | 38 | 1 | 3 | 8 |
-| S04 | 54 + 56 | d525691df | 24 | 8 | 3 | 15 |
-| S05 | 57 + 60 | 5d8acb418 | 14 | 20 | 3 | 13 |
-| S06 | 58 + 66 | 0d85ed1f1 | 19 | 22 | 5 | 4 |
-| S07 | 59 | 64d27d4f9 | 10 | 12 | 1 | 2 |
-| S08 | 62 | 45ab736b0 | 8 | 16 | 0 | 1 |
-| S09 | 63 | 5908f5f18 | 3 | 19 | 1 | 2 |
-| S10 | 64 | 69a8687ee | 1 | 21 | 0 | 3 |
-| S11 | 65 + 75 | d4f354b74 | 2 | 32 | 3 | 13 |
-| S12 | 67 + 74 | 09ebdc908 | 14 | 8 | 0 | 28 |
-| S13 | 68 + 69 | 6828e6c31 | 26 | 10 | 1 | 13 |
-| S14 | 70 + 71 | 4f1329a08 | 25 | 8 | 0 | 17 |
-| S15 | 72 + 73 | 0e15a88a9 | 16 | 17 | 0 | 17 |
-| all | 25 phases, 625 pockets | `book3/joined` b1520ffa5 | 222 | 221 | 21 | 161 |
+| S01 | 51 + 55 | 502b93e0b | 12 | 25 | 0 | 13 |
+| S02 | 52 | 0fb1eb69a | 10 | 6 | 1 | 8 |
+| S03 | 53 + 61 | f90d1db1e | 38 | 1 | 3 | 8 |
+| S04 | 54 + 56 | 45f0fe239 | 24 | 8 | 3 | 15 |
+| S05 | 57 + 60 | ea65771e7 | 14 | 20 | 3 | 13 |
+| S06 | 58 + 66 | 916432ece | 19 | 22 | 5 | 4 |
+| S07 | 59 | 732652ce4 | 10 | 12 | 1 | 2 |
+| S08 | 62 | 34cafce5e | 8 | 16 | 0 | 1 |
+| S09 | 63 | ef585aab6 | 3 | 19 | 1 | 2 |
+| S10 | 64 | 380c1971e | 1 | 21 | 0 | 3 |
+| S11 | 65 + 75 | 4ecaa34b6 | 2 | 32 | 3 | 13 |
+| S12 | 67 + 74 | 84a36dd76 | 14 | 8 | 0 | 28 |
+| S13 | 68 + 69 | 24006acec | 26 | 10 | 1 | 13 |
+| S14 | 70 + 71 | 0c6575d2f | 25 | 8 | 0 | 17 |
+| S15 | 72 + 73 | dc4632b6f | 16 | 17 | 0 | 17 |
+| all | 25 phases, 625 pockets | `book3/joined` 65b9437c2 | 222 | 225 | 21 | 157 |
 
-**Saved work** lies as patches in `docs/book3/wip/` of each crew's own branch; the base stands in the first line. They were tried last at 01:55 UTC of 30 December, the newer ones by their crews only. S11's older `.mbox` files have a note in their first line: `sed 1d file | git am -3`.
+**Saved work** lies as patches in `docs/book3/wip/` of each crew's own branch; the base stands in the first line. The first lines of the newer ones also say what ran and what never compiled; the crews wrote them anew on 30 December between 14:36 and 14:46 UTC. S11's older `.mbox` files have a note in their first line: `sed 1d file | git am -3`.
 
 The table counts only the 25 pockets of each phase. The board also counts the message forms of Phase 63 (P63.26 and up), so its numbers are higher.
 
@@ -35,6 +35,8 @@ What the marks mean stands in `README.md`. **Built** is written and green, but n
 Nothing has run on a real phone. Seven phases (55, 56, 60, 66, 69, 74, 75) can only be finished when the final story is there; their machinery is what is being built. Phases 26 to 50 (Book 2) are being built beside us
 on `book2/work-*` by another team: read them, never touch them. Our Phase 75 is finished only after Book 2 has passed its Phase 50 and both are one tree. `BOOK2.md` names the 22 places where the two differ.
 
+**What stands above round fifteen** and may go into round sixteen: `start/WORK.md`.
+
 ## The way from here, in this order
 
 **1. Common ground first.** `book3/joined` holds round fifteen: code 1fdc4a617 (b1520ffa5 with its pages), joined by S11 on 30 December at 14:08 UTC. It is round fourteen (cb34c1920) and above it: S07 4ffa28c1d, S09 d896e8590, S10 b3969451b, S04 7a815f0e7, S08 36cf26f72, S05 82e3ecdd3, S01 a0362c39a, S14 9f33042e8, S06 8012e73b8. Pure modules whole 4,726 tests, 0 failed, `compileTitles` and `simTitles` with them. Android, all twenty modules whole: 4,750 tests, 1 red, `ChannelSheetShotsTest` (S03; green alone); `:app` 444, 0 failed. Guards, seams, API pages, every test source and the APK are green on the commit itself.
@@ -42,7 +44,7 @@ One speed limit (`ReplayerTest`) is red beside another build and green alone (37
 The numbers per module: `resume/s11.md`, section 1. **Not run:** a phone, `fresh.sh`, the tool tests, detekt and ktlint anew. The owner has had a test app of round fourteen (cb34c1920, sixteen practice titles, no story) since 30 December, 13:55 UTC: what is reported from a real phone comes before everything below.
 Each crew takes this `joined` in once and reads its lines on `hand/s11.md`, and **its lines in `AUDIT-6.md` (23 findings, 12 serious) with decisions 141 to 145.** The serious ones come first, each with its red test before the mend. Then each crew's next piece (the newest word is each crew's own `resume/sNN.md` and `start/WORK.md`; where a line below is already done, theirs is right):
 - **These want a breaker who did not build:** writer-1 and writer-5 (S14's compiler rules, P70.06, P70.10, P71.11, P71.12: S01 breaks), the shut lock and the open question (S06 P58.08, P66.07, P58.17: S14 breaks), the robot's hands (S01 P55.01, P55.10: S09 breaks), the case table in the save (S15 P72.07: S07 breaks), the early builds and the two report pages (S05 P57.13, P60.11, P57.06: S15 breaks), the open bench (S08 P62.21, P62.07: S10 breaks).
-- **S01:** honest-1 with writer-3 (`InHand`), honest-3 with writer-3 (`FairPlay.picture()`), writer-2, honest-2 with S06 (decision 145), writer-4, reach-4; `wip/s01-rows.patch` was never compiled; the breaks that no test noticed.
+- **S01:** writer-2, writer-4, reach-4; `wip/s01-rows.patch`; the breaks that no test noticed. honest-1, honest-3 and writer-3 are S15's, honest-2 is mended by S06, whatever `AUDIT-6.md` or an older page says.
 - **S02:** `wip/s02-k1.patch` (a kept frame, 21 of 21 green, not joined) and `wip/s02-d.patch` (`Device.folders`, compiled, not run; S06 waits for it), then the nine red tests of P52.09 to .12.
 - **S03:** its four patches and five red tests (`resume/s03.md`); `ChannelSheetShotsTest`; a second agent for the kept pages.
 - **S04:** a film page starts again after the phone was killed (`wip/s04-film-page.patch`), the lost line, together-4, the wall, `wip/s04-K2.patch`.

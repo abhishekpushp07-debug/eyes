@@ -8,6 +8,7 @@ t=Counter(); rows=[]
 for c,p in P.items():
     n=50 if '+' in p else 25
     m=Counter(r["status"] for r in csv.DictReader(io.StringIO(git("show",f"origin/book3/{c}:docs/book3/ledger/{c}.csv"))) if r.get("id") and int(r["id"][1:3]) in map(int,p.split(' + ')) and re.fullmatch(r"P\d\d\.(0[1-9]|1\d|2[0-5])",r["id"]))
+    m["built"]+=m["back"]  # rejected by the CTO: written, not accepted
     w=sum(v for k,v in m.items() if k.startswith("pending") or k=="blocked")
     o=n-m["done"]-m["built"]-w
     t.update(d=m["done"],b=m["built"],w=w,o=o)

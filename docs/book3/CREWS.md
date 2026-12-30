@@ -44,8 +44,8 @@ an app. Judge your work by it. **Read** names the surveys in `survey/` worth you
   search with a stated number.
 - **S10.** Publish the countdown owner and the call model in the first hour. Spoken calls first: the season has 52. Video calls after them, voice-only
   always a full citizen.
-- **S11.** Joining comes before building, always. Your half of the foundation first; then every 30 minutes at the longest: fetch, join what says
-  `JOIN`, run the gate for what changed, push `book3/joined`, write what you refused and why. One of your four does nothing else.
+- **S11.** The keeper of the join (now in the CTO's session): about every 90 minutes the hashes the CTO names, merged on a trial tree, everything run, then `book3/joined`
+  one plain step forward, and what was refused and why.
 - **S12.** Gaps, clashes, clocks that disagree, call records as papers, the chronology. 74: ending reach, open threads, unread flags for a season.
 - **S13.** Publish `FloorPlan` in the first hour. Everything that needs no Blender first: template script, checker, stills, viewer with the fake. 69: budget
   gate of clips and places, the second look that binds a beat again.

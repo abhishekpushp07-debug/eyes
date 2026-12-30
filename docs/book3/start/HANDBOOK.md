@@ -4,7 +4,7 @@ Written on 30 December 2026 by the CTO who organised Book 3 on the owner's other
 
 ## 1. Your first hour
 
-1. Read the pages named in the prompt. Do the five checks of section 4 there. Clone once, work on pages in a worktree of your own (`git worktree add ../cto --detach origin/book3/joined`) and push with `git push origin HEAD:book3/joined`. You write only in `docs/book3/`.
+1. Read the pages named in the prompt. Do the six checks of section 4 there. Cloud clones are shallow: `git rev-parse --is-shallow-repository`, and if it says true, `git fetch --unshallow origin` before any merge or ancestor check. Work on pages in a worktree of your own (`git worktree add ../cto --detach origin/book3/joined`) and push with `git push origin HEAD:book3/joined`. You write only in `docs/book3/`.
 2. Start your three helpers. The keeper compiles `book3/joined` and runs the pure tests, so that you know and do not believe.
 3. Start the waves of `WORK.md`. Put your session id into each crew's page before you send it (`<YOUR SESSION ID>`). `get_session` without an id tells you yours.
 4. Arm the review (`send_later`, 15 minutes). A review you did not arm does not happen, and then nobody leads.
@@ -52,19 +52,19 @@ About the work: What are you least sure of? · What did not run? · What would y
 | A pause in good order | five to ten minutes for all fifteen |
 | A round of the join, whole runs | 35 to 60 minutes of computer time, almost no limit |
 
-So sixty agents at full speed can use a week's limit of such a plan in two to three hours. Your account may be larger: **measure**. `list_events` of your own session with `kinds: ["rate_limit_event"]` shows `five_hour` and `seven_day`. The owner wants all sixty at work. Get the most out of it:
+So sixty agents at full speed can use a week's limit of such a plan in two to three hours. Your account may be larger: **measure**. `list_events` of your own session with `kinds: ["rate_limit_event"]` and `limit: 100`; read `unifiedWindows`: `five_hour` and `seven_day`, 0.94 means 94 percent. When the answer is empty, go back with `before_id` = its `first_id`. The owner wants all sixty at work. Get the most out of it:
 - Workers for what can be split and is well described: breaking built pockets, a feature with its own files. A lead alone for a serious fault in one place.
 - A worker gets ten lines of brief with the files named, and hands back ten lines, not its log. A new worker starts with a fresh head: that is cheaper than an old one with a long memory.
-- When three quarters of the week are gone, let the workers finish and rest and the leads go on alone. That stretches the last part over days, and the work does not stand still.
+- From 85 percent of the week, or 75 of the five-hour window, the workers finish and rest and the leads go on alone. That is the first half of the pause and no idleness, and it stretches the last part over days.
 - A session that rested for more than an hour costs about a quarter of a percent to wake. Wake it for a real piece of work, not for a question.
 
 ## 5. The pause
 
-Call it at 91 percent. `send_message` with `priority: "now"` to every crew: begin nothing new; what is green within ten minutes becomes a commit with `JOIN <hash>`; all else a patch `docs/book3/wip/sNN-*.patch` with its base hash in the first line; `docs/book3/resume/sNN.md` for somebody who knows nothing; tree clean, workers and builds stopped; one line to you. Then look yourself: every head on GitHub, `get_session` says `unpushed_work: false`. Renew `RESTART.md` (`python3 docs/book3/start/table.py` prints its table) and `WORK.md`, push, arm the restart with `create_trigger` (`run_once_at`, one minute after the reset), tell the owner.
+In two steps, because sixty agents use about 0.7 percent of the week a minute and need up to ten minutes to stop: the workers from 85 percent of the week or 75 of the five-hour window, everybody at 91. A message for everybody: `send_message` with `priority: "now"` to every crew: begin nothing new; what is green within ten minutes becomes a commit with `JOIN <hash>`; all else a patch `docs/book3/wip/sNN-*.patch` with its base hash in the first line; `docs/book3/resume/sNN.md` for somebody who knows nothing; tree clean, workers and builds stopped; one line to you. Then look yourself: every head on GitHub, `get_session` says `unpushed_work: false`. Renew `RESTART.md` (`python3 docs/book3/start/table.py` prints its table) and `WORK.md`, push, arm the restart with `create_trigger` (`run_once_at`, one minute after the reset), tell the owner.
 
 ## 6. The join
 
-One round about every 90 minutes, named by you with a fixed list of hashes. The keeper merges them on a trial tree, compiles everything, runs the narrow classes where two crews met, then the whole runs, and pushes a plain step forward. Then **you** check: `git merge-base --is-ancestor` for the old head and every hash; only pages above the tested code; no path under `titles/tareekh` or `builders/`, no key, no APK in the difference; the number of tests did not fall; every test that left a file stands in another. After that each crew takes `book3/joined` in once, within half an hour, and not in between.
+One round about every 90 minutes, named by you with a fixed list of hashes. Built pockets nobody has judged may come along when all runs are green, and stay `built`; a rejected one is mended or taken out with `git revert` before its crew writes the next `JOIN`. The keeper merges them on a trial tree, compiles everything, runs the narrow classes where two crews met, then the whole runs, and pushes a plain step forward. Then **you** check: `git merge-base --is-ancestor` for the old head and every hash; only pages above the tested code; no path under `titles/tareekh` or `builders/`, no key, no APK in the difference; the number of tests did not fall; every test that left a file stands in another. After that each crew takes `book3/joined` in once, within half an hour, and not in between (one exception, named in `WORK.md`: S07 needs S14's hash for its test).
 Allowed red today, by name: `ChannelSheetShotsTest` in a whole run of `:surfaces` (green alone). `ReplayerTest` misses its speed limit beside another build and is green alone. Nothing else.
 
 ## 7. Independent readers
@@ -80,13 +80,14 @@ After every second round: six readers who built none of it, each with one way of
 
 ## 9. Traps
 
-- Two builds on one computer: 15 GB of memory hold one Android build and nothing beside it. A killed daemon is no red test.
+- Two builds on one computer: 15 GB of memory hold one Android build (`g.sh`) and beside it one pure run (`p.sh`) in **another** worktree, no more; during an emulator walk or `quiet.sh` nothing runs. A killed daemon is no red test.
 - A green pure run hides red Android tests. Your own modules whole and `:app` once before `JOIN`.
 - A picture proves no number (88), a semantics tree proves no speech (85), a green mark proves nobody tried.
 - 120 public engine types are the ceiling (25, 79).
 - Never bare `git stash`: the worktrees of one clone share it.
 - Messages lie unread while somebody watches a build. Every agent reads its notifications every ten minutes.
 - The owner reads on a phone and is quickly tired of long reports. New things only. **Do not turn a question into a project.** I built a test app when the owner only asked whether the game was ready, and was rightly told off.
+- One hand page can hide what matters: `board.py --ask` prints 45 lines of 300 characters. `HAND-IN` and `JOIN` stand at the top.
 - When you are wrong, write it down in `DECISIONS.md` and correct it. That has cost less every time than defending it.
 
 ## 10. Your scoreboard, renewed at every pause in `WORK.md`

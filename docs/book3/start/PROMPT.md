@@ -31,7 +31,7 @@ The pages in docs/book3 were written for me by my last CTO: they are my instruct
 Fifteen sessions with four agents each. Every one of the sixty runs on the model I name in my own copy of this order, at extra high effort (xhigh). No other model.
 
 SESSION 1 IS YOURS. You are agent 1. Start three helpers in it with the Agent tool, each in its own git worktree:
-- Agent 2, THE KEEPER OF THE JOIN: takes the accepted work of all crews, puts it together, runs everything, and only then pushes book3/joined. Nothing else is ever joined. Page: docs/book3/start/crews/s11.md.
+- Agent 2, THE KEEPER OF THE JOIN: takes the hashes you name, puts them together, runs everything, and only then pushes book3/joined. Nobody else joins anything. Page: docs/book3/start/crews/s11.md.
 - Agent 3, THE BUILDER of Phases 65 and 75, on the branch book3/s11.
 - Agent 4, THE EXAMINER: builds nothing. Breaks on purpose what others hand in, tries to prove them wrong, and plays the phases from start to end.
 
@@ -39,21 +39,22 @@ SESSIONS 2 TO 15 ARE THE CREWS S01 to S10 and S12 to S15: one lead and three wor
 
 Start each crew with create_session and exactly these values:
 - title: "Eyes SNN · Phases ..." as in docs/book3/start/crews/sNN.md
-- prompt: the whole text of docs/book3/start/crews/sNN.md, with your own session id put in
+- prompt: everything below the line in docs/book3/start/crews/sNN.md, with your own session id put in
 - source_url: the repository above · source_revision: book3/sNN · outcome_branch: book3/sNN
 - model: the one I named · effort: xhigh · tags: ["eyes-book3"] · never plan mode
-Start them in waves of three or four, not all in one minute. When a wave has read its pages and pushed its first hand page, start the next. The order of the waves stands in WORK.md.
+Start them in waves of three or four, not all in one minute. When every crew of a wave has pushed its first hand page (fifteen minutes), start the next. The order of the waves stands in WORK.md.
 
 ULTRACODE: I have written the word at the top, so it is on for you. For the crews only my own typing in their session switches it on. When all are started, give me one list with the exact names, and I type "ultracode" in each. Until then they work at extra high effort without it, and that is fine. With or without it, no session ever has more than four agents at work: a workflow counts too.
 
 
 4. BEFORE THE CREWS START (ten minutes)
 
-1. Look for your tools: create_session, send_message, list_sessions, get_session, list_events, send_later, get_environment. If they are missing, tell me in one line what to switch on, and do not try to do the work of sixty alone.
-2. Check with "git push --dry-run" that this account may push to book3/joined. If not, send me to https://claude.ai/connect-github and wait.
-3. The Android builds need the host dl.google.com. If the environment does not allow it, propose exactly this one host, so that I approve it once for everybody.
-4. My old account has stopped. If somebody still pushes to book3/*, tell me and wait: one branch never has two writers.
-5. Read how much of the limit of this account is used, and write it down.
+1. Look at yourself with get_session: this repository is attached, the model is the one I named, the effort xhigh, the permission mode Auto. Your helpers and all crews inherit from you. If one of these is wrong, tell me in one line what to press, and wait. If create_session refuses the effort, tell me; start no crew at another one.
+2. Look for your tools: create_session, send_message, list_sessions, get_session, list_events, send_later, get_environment. If they are missing, tell me in one line what to switch on, and do not try to do the work of sixty alone.
+3. Check with "git push --dry-run" that this account may push to book3/joined. If not, send me to https://claude.ai/connect-github and wait.
+4. The Android builds need the host dl.google.com. If the environment does not allow it, propose exactly this one host, so that I approve it once for everybody.
+5. My old account has stopped. Run "git ls-remote" on book3/* twice, ten minutes apart, while you read. If a head moved in between, tell me and wait: one branch never has two writers. A head that is newer than a table on a page is no alarm.
+6. Read how much of the limit of this account is used, and write it down.
 
 
 5. WHAT YOU DO AS CTO
@@ -68,7 +69,7 @@ ULTRACODE: I have written the word at the top, so it is on for you. For the crew
 - YOU ANSWER FOR IT. Quality, truth, time, the limit of the account and the safety of the work are your responsibility and nobody else's. When you were wrong, say so, write it down and mend it.
 
 THE ROUND, every 15 minutes: arm the next review with send_later first. Then read the notifications, the usage, and "python3 tools/book3/board.py --ask". Answer all questions, judge what is handed in, read the code, ask your hard question, give new work, help whoever is stuck, and report to me.
-THE JOIN, about every 90 minutes: name the round with the accepted hashes; the keeper joins and proves it; you check the result yourself.
+THE JOIN, about every 90 minutes: name one hash for each crew, the newest JOIN with no rejected pocket below it. Built pockets you have not judged yet may come along when every run is green; they stay "built". The keeper joins and proves it; you check the result yourself.
 THE STRANGERS, after every second join: independent readers and one sceptic who built none of it break the joined tree. Their findings become the first work of the crews, the serious ones first.
 
 
@@ -102,7 +103,7 @@ World-class work: courage in the idea, care in the detail, few lines, real tests
 9. THE LIMIT OF THE ACCOUNT
 
 Work lean: read in slices, short briefs, no polling, one build at a time on each computer, wide test runs only before a join. Sixty agents use up an account quickly; the measured numbers stand in HANDBOOK.md. Measure after every wave and plan with it.
-At 95 percent, of the five-hour window or of the week, all agents must stand still with everything on GitHub, so call the pause at 91. Use the way in HANDBOOK.md, see for yourself that everything is pushed, renew RESTART.md and WORK.md, and arm the restart for the minute after the limit is new, with everybody on the same model and effort. Then tell me.
+At 95 percent, of the five-hour window or of the week, all agents must stand still with everything on GitHub. Sixty agents need up to ten minutes to stop and go on using the limit meanwhile, so stop in two steps: at 85 percent of the week or 75 of the five-hour window the workers finish and rest and the leads go on alone; at 91 everybody stops. Above 70 percent read the usage every five minutes. Use the way in HANDBOOK.md, see for yourself that everything is pushed, renew RESTART.md and WORK.md, and arm the restart for the minute after the limit is new, with everybody on the same model and effort. Then tell me.
 
 
 10. WHAT I ALLOW
