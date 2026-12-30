@@ -4,6 +4,49 @@ Isolated Kotlin/JVM draft for `:platform`. The 39 memory tests cover pressure, a
 reservations and strip refunds. The strip harness adds three JVM tests and its optional shared run adds five more
 plus the P48.04 decoder regressions. See [strips.md](strips.md) for these commands.
 
+## A visible picture beside a growing decode
+
+The P47.04 cache admits a new total for its peers atomically. If a visible picture or an
+unfinished decode prevents a full trim, the cache rejects the request before evicting
+anything. A single request for zero resident bytes can therefore strand offscreen images.
+
+Use one `ViewportPool(budget, cache::accountedBytes, cache::tryOtherBytes)` with a cache
+constructed at `budget.hardBytes`. Register it once, directly or inside the sole picture
+owner. Its reading includes retained and pending picture bytes exactly once. On one serialized
+owner, mirror the complete charge outside that cache with `pictures.tryOtherBytes(total)`
+before peer growth and after releases. Include outstanding reservations, even within the
+picture pool. Refusal leaves the prior charge intact. Do not also reserve the same decoded
+backing with the budget. Keep other writers out of the cache's peer callback.
+
+During a trim, the pool temporarily tightens the cache bound. After a refusal it tries
+reclaiming one byte. If even that fails, all remaining entries are protected. Otherwise
+it measures what remains and halves the search interval until it reaches the pin floor.
+The real peer limit is restored even if a reading throws. The temporary limit never
+enters either peak. Do not dispatch or change visibility during this search.
+
+An entirely pinned cache takes at most two failed proposals and one restore. For a mixed
+cache of at most 80 MiB, at most 28 iterations take up to two proposals each, plus one
+restore. Each H83 attempt may rebuild and sort its eviction candidates. UI cost is
+unmeasured. Prefer a direct partial-trim operation if the decoder supplies one later.
+
+Run the 39 memory, 11 tier and five viewport tests together with the existing jars and H
+P36.17 at `856d813785b038d59d7624a12d1a7d80dc41a5da`. The runner verifies the H source
+and the P47.04 wrapper and tests from `acce735ce4185c496a485a736c24a2a4c1c1602c`.
+
+```bash
+bash K/P47.05/viewport.sh lib build-viewport \
+  "$H/proposals/book2/H/P36.17/src/main/kotlin/studio/media/image/SizedDecode.kt"
+```
+
+With 640 bytes available, critical pressure keeps a 288-byte visible slot or tile and
+288 pending bytes. It evicts 64 cold bytes before the next growth. Exactly 64 now fit
+and 65 fail. Two visible variants also survive each pressure level with an independent
+reservation. A fake meter interrupts a mixed trim and tests retry after a weaker signal.
+All workloads are synthetic. Actual peer synchronization, worker scheduling, backing
+measurement, foreground delivery and device performance remain open.
+
+## Paired views and sensor fallback
+
 For ten additional Mid swap checks, point `h` at the H proposals from
 `4b07c471c399365892e3a164186a8f34259f152c` and run
 `bash K/P47.05/strips.sh lib build-pair "$h/P37.13" K "$h/P37.14"`.
