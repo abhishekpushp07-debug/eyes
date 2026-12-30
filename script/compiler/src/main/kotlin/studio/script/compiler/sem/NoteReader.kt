@@ -63,8 +63,21 @@ public object NoteReader {
         val words = line.removePrefix(word.text).removePrefix(":").trim()
         val note = word.read(words, ref)
         val form = "'# ${word.text}: ${word.form}'${word.limit}"
-        val problem = if (note == null) noteProblem("Write it as $form.", ref) else null
+        val problem = if (note == null) noteProblem("Write it as $form.", ref) else idleDate(words, note, ref)
         return NoteReading(word, words, note, problem)
+    }
+
+    /** Without an hour a date is a remark. Whoever meant one is told that the clock stays where it is. */
+    private fun idleDate(
+        words: String,
+        note: StoryNote,
+        ref: SourceRef,
+    ): Problem? {
+        if (note !is StoryNote.Phone || note.from != null) return null
+        val said = words.split(',').drop(ONE).map(String::trim)
+        val date = said.firstOrNull { DayPhrase.read(it) != null } ?: return null
+        val told = "'$date' has no hour, so it is for people and the clock stays where it is."
+        return noteProblem("$told To set a time write 'from 09:00, the next day'.", ref, Severity.WARNING)
     }
 
     private fun slip(

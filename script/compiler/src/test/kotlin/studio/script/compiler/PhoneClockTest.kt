@@ -4,6 +4,7 @@ import org.junit.Rule
 import org.junit.Test
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
+import studio.kernel.Severity
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import kotlin.test.assertContains
@@ -16,6 +17,10 @@ internal class PhoneClockTest {
     val rig = PhoneRig()
 
     private val end = "! 23:59 · Later"
+
+    /** The line of the second note in [taken]. */
+    private val noteLine = 5
+    private val hour = Regex("[0-9]{2}:[0-9]{2}")
 
     @Test
     fun onlyAWholePhraseRightAfterTheHourSpeaksOfTheDate() {
@@ -130,6 +135,21 @@ internal class PhoneClockTest {
             assertEquals(day, said.last().substringBefore(","), words)
         }
         assertClock(5, "could be 1 Jan 2030 or 2 Jan 2030", rig.errors(night("from 20:00, tomorrow evening")))
+    }
+
+    /** Such a note is allowed, for its words may be for people. Whoever meant a date hears that no clock has moved. */
+    @Test
+    fun aDateWithoutItsHourMovesNoClockAndThatIsTold() {
+        fun told(note: String) = rig.problems(taken(note)).filter { it.ref?.line == noteLine }
+        for (words in listOf("next week", "2 days later, from his coat", "left on the stairs, yesterday", "अगले दिन")) {
+            val word = told(words).single()
+            assertEquals(Severity.WARNING, word.severity, words)
+            assertContains(word.message, "has no hour")
+            assertContains(word.message, "'from 09:00, the next day'")
+        }
+        for (words in listOf("left on the stairs", "against the wall", "from 18:00, the next day")) {
+            assertEquals(emptyList(), told(words), words)
+        }
     }
 
     /** The words need the hour, or the clock would not know where to go. */
@@ -252,9 +272,9 @@ internal class PhoneClockTest {
     private fun taken(note: String) =
         "# PHONE: Ash, from 09:00\n@ Kit\n17:30 Kit: Look.\n# PHONE: Kit, $note\n@ Ash\n${minute(note)} Ash: Yes.\n$end"
 
-    /** One minute after the hour of the note. */
+    /** One minute after the hour of the note, and after the last line where it has none. */
     private fun minute(note: String): String =
-        note.substringAfter("from ").take(4) + note.substringAfter("from ")[4].inc()
+        hour.find(note)?.value?.let { it.dropLast(1) + it.last().inc() } ?: "17:31"
 
     /** The road opens in line 8 and its END stands in line 12. */
     private fun road(

@@ -70,8 +70,8 @@ No line here is needed for any of this. The names are Asha, Ravi and Nana; the g
   `from 09:05, in the kitchen, the same morning again`. `tomorrow` and `the following day` are `the next day`, `tomorrow morning` is
   `the next morning`.
 - All other words are for people. Behind an hour, a date that a note cannot set is refused: `the next week`, `two days later`,
-  `yesterday`, `3 Jan 2030`, `at home the next day`. A later date begins a chapter of its own. A note without an hour moves no clock, and
-  `two days later` in it is for people too.
+  `yesterday`, `3 Jan 2030`, `at home the next day`. A later date begins a chapter of its own. A note without an hour moves no clock:
+  `two days later` in it is for people, and a warning says so.
 - Where the words could mean two dates, the note is refused and both are named: `from 20:00, the next evening` after 00:30.
   `later the same day` and `the next day` always mean one.
 - An `% IF` that goes to another phone may run long. The next line after it, or the next note, may not lie before its last minute, and
