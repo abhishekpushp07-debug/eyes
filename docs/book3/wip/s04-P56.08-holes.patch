@@ -1,4 +1,18 @@
-Base c5bbf3a45. S04, P56.08: a release with holes does not stay green. NOT COMPILED, NOT RUN (the unattended run holds the machine). Holds the breaker's red tests too. In it: a reel, a broadcast and a filmed call ask for their row, a photo is no moving picture, plain names in the report;a line with two tags has two files, each season its own names, a photo of an old day is refused;tests for the moving picture and for every tag of an old day;what an app remembers ends with its season;tests for lines with two tags, no test file over 300 lines;seeds.toml is an old day too;a tag in the words of an answer is refused like one of an old day;a reel may play the film of an evening before it, held by a test
+Base c5bbf3a45. S04, P56.08: a release with holes does not stay green. NOT COMPILED, NOT RUN (the unattended run holds the machine). Holds the breaker's red tests too. In it: a reel, a broadcast and a filmed call ask for their row, a photo is no moving picture, plain names in the report;a line with two tags has two files, each season its own names, a photo of an old day is refused;tests for the moving picture and for every tag of an old day;what an app remembers ends with its season;tests for lines with two tags, no test file over 300 lines;seeds.toml is an old day too;a tag in the words of an answer is refused like one of an old day;a reel may play the film of an evening before it, held by a test;a record that says stand_in = "yes" or 1 is a stand-in, it shipped as the real file
+diff --git a/docs/assets.md b/docs/assets.md
+index c1b34e564..1f3678c75 100644
+--- a/docs/assets.md
++++ b/docs/assets.md
+@@ -56,6 +56,9 @@ stand_in = false
+ speaker = "nell"
+ ```
+ 
++A file is the real one when `stand_in` says `false` or is not there. Every other word there makes it a stand-in, and a release
++stops at it.
++
+ `speaker` belongs to a voice note: the id in `cast.toml` of whoever is heard. `studioc missing` names a note whose record
+ gives nobody, and one that somebody else sends in the script. A release stops at both. Whose voice a forwarded note
+ holds the script does not say, so there only a missing name is told.
 diff --git a/script/cli/src/test/kotlin/studio/script/cli/MissingReportTest.kt b/script/cli/src/test/kotlin/studio/script/cli/MissingReportTest.kt
 index 64ee6d903..cf8db0a68 100644
 --- a/script/cli/src/test/kotlin/studio/script/cli/MissingReportTest.kt
@@ -266,7 +280,7 @@ index 000000000..b7bf06056
 +    }
 +}
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/emit/Missing.kt b/script/compiler/src/main/kotlin/studio/script/compiler/emit/Missing.kt
-index b8aabed4f..171ff0715 100644
+index b8aabed4f..0ea9554f2 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/emit/Missing.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/emit/Missing.kt
 @@ -7,9 +7,11 @@ import studio.kernel.Severity
@@ -401,6 +415,26 @@ index b8aabed4f..171ff0715 100644
 +        private val OWN_FRAMES = setOf(FilmRows.TABLE.name, FieldSpecs.TABLE.name)
  
          public const val RECORD_FILE: String = ".asset.toml"
+ 
+@@ -248,13 +278,14 @@ public class Missing(
+                 } ?: SourceRef(TITLE_FILE, FIRST)
+             }
+ 
+-        /** A record nobody can read is no record. */
++        /** A record nobody can read is no record. Only a plain false, or nothing, says that a file is no stand-in. */
+         private fun read(path: Path): AssetRecord? =
+-            TomlSource.read(path).getOrNull()?.let {
++            TomlSource.read(path).getOrNull()?.let { told ->
++                val standIn = told.keys.filter { it.filter(Char::isLetter).lowercase() == "standin" }
+                 AssetRecord(
+-                    it.string("licence"),
+-                    it.data["stand_in"].toString() == "true",
+-                    it.string("speaker"),
++                    told.string("licence"),
++                    standIn.any { told.data[it].toString() != "false" },
++                    told.string("speaker"),
+                 )
+             }
  
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/emit/Placeholders.kt b/script/compiler/src/main/kotlin/studio/script/compiler/emit/Placeholders.kt
 index 262a4f76d..78a228c45 100644
@@ -882,15 +916,18 @@ index 000000000..940c40d6f
 +}
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/emit/MissingWordsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/emit/MissingWordsTest.kt
 new file mode 100644
-index 000000000..a1c56cf59
+index 000000000..8dc90d866
 --- /dev/null
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/emit/MissingWordsTest.kt
-@@ -0,0 +1,38 @@
+@@ -0,0 +1,57 @@
 +package studio.script.compiler.emit
 +
 +import studio.kernel.SourceRef
 +import studio.script.compiler.RoundRelease
 +import studio.script.compiler.report.MissingPage
++import java.nio.file.Files
++import kotlin.io.path.createTempDirectory
++import kotlin.io.path.writeText
 +import kotlin.test.Test
 +import kotlin.test.assertContains
 +import kotlin.test.assertEquals
@@ -911,6 +948,22 @@ index 000000000..a1c56cf59
 +        assertContains(page, "<p><a href=#e1>Episode 1</a> 1 · <a href=#e2>Episode 2</a> 1")
 +        val one = MissingPage.of(listOf(gate))
 +        assertTrue("href=#e2" !in one && "No words:" !in one, one)
++    }
++
++    /** Whoever writes "yes" or 1, or the key with a hyphen, means a stand-in. It may not ship as the real one. */
++    @Test
++    fun onlyAPlainFalseSaysThatAFileIsNoStandIn() {
++        val dir = createTempDirectory()
++        val folder = Files.createDirectories(dir.resolve("assets/img/e1"))
++
++        fun standIn(line: String): Boolean? {
++            folder.resolve("slip.asset.toml").writeText("licence = \"CC0\"\n$line\n")
++            val file = AssetFile("assets/img/e1/slip.webp", "image", 1L, "hash", AssetFacts())
++            return Missing.records(dir)(file)?.standIn
++        }
++        for (line in listOf("", "stand_in = false")) assertEquals(false, standIn(line), line)
++        val meant = listOf("true", "\"yes\"", "\"true\"", "1").map { "stand_in = $it" }
++        for (line in meant + "stand-in = true" + "standin = true") assertEquals(true, standIn(line), line)
 +    }
 +
 +    /** The owner says yes to a file. That the phone cannot play it without its row is no matter of the file. */
