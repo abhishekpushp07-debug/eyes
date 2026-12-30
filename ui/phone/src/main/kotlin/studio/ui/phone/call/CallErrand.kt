@@ -36,8 +36,9 @@ internal fun CallPlace.errand(host: AppPluginHost): CallErrand? {
     val name = word ?: ownToolName(tool)
     return remember(this, host, asked, name) {
         CallErrand(asked.prompt.without(word.orEmpty()), name) {
-            if (asked.present == Presentation.TOOL) host.nav.showSurface(SurfaceRequest(tool, asked))
+            // In this order: the phone tells at once that a tool lies over its page, and has to know that he looks at it for her.
             leaveFor(asked)
+            if (asked.present == Presentation.TOOL) host.nav.showSurface(SurfaceRequest(tool, asked))
         }
     }
 }

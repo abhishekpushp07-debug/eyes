@@ -103,6 +103,14 @@ internal class CallScene(
 
     fun shown() = view.shellText().filter { it == CALL_ROOM || it == OPEN_CHAT }
 
+    /** Everywhere he was while this happened, also where he was for a moment only. */
+    fun places(act: () -> Unit): Set<OpContext?> {
+        val places = mutableSetOf<OpContext?>()
+        time.observe(owner.state) { places += it.director.focus }
+        act()
+        return places
+    }
+
     fun press() {
         activity.get().onBackPressedDispatcher.onBackPressed()
         settle()

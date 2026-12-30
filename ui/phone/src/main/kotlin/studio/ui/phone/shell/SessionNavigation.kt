@@ -144,7 +144,7 @@ internal fun <R> bindNavigation(
     }
     LocalGlass.current?.Tells()
     val call = LocalCallPlace.current
-    reportPhoneFocus(reporter, { controller.state }, opening) { call?.open == true }
+    reportPhoneFocus(reporter, { controller.state }, opening, { call?.keeps == true }) { call?.open == true }
 }
 
 private data class Visibility(

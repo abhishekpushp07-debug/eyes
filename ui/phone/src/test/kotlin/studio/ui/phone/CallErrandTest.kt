@@ -58,6 +58,14 @@ internal class CallErrandTest {
             assertEquals(listOf(OPEN_CHAT), shown(), "The phone is where he left it")
         }
 
+    /** Had the phone told of its page for one moment only, she would have stopped and the tool would have gone again. */
+    @Test
+    fun heNeverLeavesTheLineForWhatHeLooksAt() =
+        asked {
+            assertEquals(setOf(joLine), places { tapChip(LOOK) })
+            assertTrue(TAPE_STOPS in view.readAloud())
+        }
+
     /** Back belongs to the call, and not to a page that nobody sees. An answer is said on the line, so then he is there. */
     @Test
     fun aCallThatHeMadeSmallHimselfStaysSmallUntilHeAnswers() =

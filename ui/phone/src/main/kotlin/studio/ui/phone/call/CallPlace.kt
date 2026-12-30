@@ -56,7 +56,10 @@ internal class CallPlace(
         private set
 
     /** The question for which he has put the call down. He is on the line all the time, and it comes back when that is done. */
-    private var errand: Int? = null
+    private var errand by mutableStateOf<Int?>(null)
+
+    /** Whatever page of the phone lies in front of him, he looks at it for her and is on the line. */
+    val keeps: Boolean get() = errand != null
 
     /** For a page: how to call this person. The story decides whom, and a call that is small is come back to. */
     val calling: (ContactId) -> (() -> Unit)? = { who -> if (who == within) ::back else null }
@@ -90,8 +93,8 @@ internal class CallPlace(
     /** Somebody on the line wants him to look at something. */
     fun leaveFor(question: InteractionView) {
         if (!open) return
-        leave()
         errand = question.index
+        leave()
     }
 
     /** A tap on the chip never answers: a phone that rings is only looked at again. */
