@@ -191,6 +191,20 @@ class ProvenanceTest {
         check(stale[path] == Provenance.Finding(Issue.ASSET_CHECKSUM_MISMATCH, true))
     }
 
+    @Test fun aMissingFieldScanCannotClearAnImageForRelease() {
+        val root = temp.root.toPath()
+        imageBytes(1)
+        stage(intake)
+        val image = AssetsLedger.Image(path, "fixture", 1, 1, 1, hash(1), true, false, false)
+        fun verify(keys: Sequence<String>) = AssetsLedger.verifyRelease(
+            root.resolve("out"), root, listOf(image), mapOf(path to hash(1)), mapOf("a-b_2" to hash(1)), keys,
+        )
+        check(!verify(emptySequence()))
+        check(!verify(sequenceOf("maker", "path").constrainOnce()))
+        check(verify(sequenceOf("path").constrainOnce()))
+        check(AssetsLedger.verifyRelease(root.resolve("out"), root, emptyList(), emptyMap(), emptyMap(), emptySequence()))
+    }
+
     @Test fun releaseRechecksStageEvenWhenTheDecodedMapStillMatches() {
         val root = temp.root.toPath()
         val image = AssetsLedger.Image(path, "fixture", 1, 1, 1, hash(1), true, false, false)

@@ -92,3 +92,8 @@ Release refuses every one, even when the asset map agrees. Removing the main
 file after measurement also returns false on a missing file. Re-intake restores
 the image. Other I/O errors still abort. The caller must enumerate every image
 field from the decoded pack. The test supplies synthetic keys independently.
+
+Run ProvenanceTest.aMissingFieldScanCannotClearAnImageForRelease with the same command.
+An image batch with no decoded field names fails. An empty batch can have no fields.
+The scan accepts a single-use sequence and checks the first field too. The caller
+still owns traversal of every decoded object. A partial enumeration cannot be detected here.

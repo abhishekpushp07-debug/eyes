@@ -27,7 +27,9 @@ internal object AssetsLedger {
         decodedImageKeys: Sequence<String>,
         expectedLock: String? = null,
     ): Boolean {
-        if (Provenance.forbiddenKey(decodedImageKeys)) return false
+        val keys = decodedImageKeys.iterator()
+        if (images.isNotEmpty() && !keys.hasNext()) return false
+        if (Provenance.forbiddenKey(keys.asSequence())) return false
         val findings = try {
             writeFromIntake(buildDir, stage, images, true, expectedLock)
         } catch (_: java.nio.file.NoSuchFileException) {
