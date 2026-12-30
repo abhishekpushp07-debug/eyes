@@ -50,14 +50,14 @@ class SeasonLimitsTest(unittest.TestCase):
             self.assertEqual(({}, [f"a: {value!r} is no limit"]), self.one(value=value, why="None."))
 
     def test_one_byte_over_fails_with_the_number_of_the_episode(self):
-        self.assertEqual(PASSED, weigh(media(12_000_000, 0, 0)).word)
-        claim = weigh(media(0, 12_000_001, 0, 0))
+        self.assertEqual(PASSED, weigh(media(12_000_000, 5, 5)).word)
+        claim = weigh(media(5, 12_000_001, 5, 5))
         self.assertEqual((FAILED, ("media: episode 2 has 12000001 bytes without its films, at most 12000000",)), claim[:2])
 
     def test_one_byte_of_film_too_much_fails_in_each_size(self):
         for share, most, words in (("films_small_bytes", 8_000_000, "in small films"), ("films_large_bytes", 24_000_000, "in large films")):
-            self.assertEqual(PASSED, weigh(media(0, 0, **{f"{share}_2": most})).word)
-            claim = weigh(media(0, 0, **{f"{share}_2": most + 1}))
+            self.assertEqual(PASSED, weigh(media(5, 5, **{f"{share}_2": most})).word)
+            claim = weigh(media(5, 5, **{f"{share}_2": most + 1}))
             self.assertEqual((FAILED, (f"media: episode 2 has {most + 1} bytes {words}, at most {most}",)), claim[:2])
 
     def test_films_do_not_count_into_the_rest_nor_into_the_mean(self):
@@ -72,12 +72,12 @@ class SeasonLimitsTest(unittest.TestCase):
             self.assertEqual((WAITING, (f"media: of 2 episodes these have a weight {words}: 1",)), weigh(claim)[:2])
 
     def test_from_four_fifths_on_it_is_yellow_and_passes(self):
-        self.assertEqual((PASSED, ()), weigh(media(9_599_999, 0, films_small_bytes_2=6_399_999, films_large_bytes_2=19_199_999))[:2])
-        claim = weigh(media(9_600_000, 0, films_small_bytes_2=6_400_000, films_large_bytes_2=19_200_000))
+        self.assertEqual((PASSED, ()), weigh(media(9_599_999, 5, films_small_bytes_2=6_399_999, films_large_bytes_2=19_199_999))[:2])
+        claim = weigh(media(9_600_000, 5, films_small_bytes_2=6_400_000, films_large_bytes_2=19_200_000))
         self.assertEqual((PASSED, ("media: yellow, episode 1 has 9600000 of 12000000 bytes without its films",
                                    "media: yellow, episode 2 has 6400000 of 8000000 bytes in small films",
                                    "media: yellow, episode 2 has 19200000 of 24000000 bytes in large films")), claim[:2])
-        both = weigh(media(12_000_001, 9_600_000, 0, 0))
+        both = weigh(media(12_000_001, 9_600_000, 5, 5))
         self.assertEqual((FAILED, ["episode 1 has", "yellow, episode 2"]), (both.word, [" ".join(reason.split()[1:4]) for reason in both.reasons]))
 
     def test_a_limit_is_read_from_the_report_and_nobody_raises_it_alone(self):
@@ -107,6 +107,9 @@ class SeasonLimitsTest(unittest.TestCase):
         for claim, episodes in ((media(5, 5), 3), (media(5, 5, 5), 2), (media(12_000_001, episode_bytes_01=5), 2)):
             self.assertEqual(WAITING, weigh(claim, episodes).word)
         self.assertEqual("media: of 3 episodes these have a weight without its films: 1, 2", weigh(media(5, 5), 3).reasons[0])
+
+    def test_no_episode_weighs_nothing(self):
+        self.assertEqual((WAITING, ("media: of 2 episodes these have a weight without its films: 1",)), weigh(media(5, 0))[:2])
 
     def test_the_command_ends_with_the_word_of_the_weights(self):
         with patch.object(limits.reports, "build_of", return_value=limits.reports.Build("p75", "abc", "e1", 2, 3)), redirect_stdout(io.StringIO()):
