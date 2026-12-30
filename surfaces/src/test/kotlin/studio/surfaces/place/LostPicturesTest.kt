@@ -67,7 +67,7 @@ internal class LostPicturesTest {
                     for (end in ends) touch(place.label, hand.plan(end))
                     assertEquals("$tier", ends, hand.state.tape)
                 }
-                assertEquals("$tier", 70, hand.reading?.centimetres)
+                assertEquals("$tier", HATCH, hand.reading?.centimetres)
             }
         }
     }
@@ -120,6 +120,7 @@ internal class LostPicturesTest {
 
     private companion object {
         const val A_FEW = 20
+        const val HATCH = 70
         const val ONE_FRAME = 16L
     }
 }

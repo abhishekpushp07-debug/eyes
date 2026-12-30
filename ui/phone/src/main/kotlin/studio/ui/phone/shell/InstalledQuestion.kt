@@ -93,6 +93,7 @@ internal fun installedQuestion(
             CompositionLocalProvider(LocalToolAside provides aside) {
                 questionFrame(
                     bar?.takeIf { state.modal == null },
+                    initiallyExpanded = offer && pulse.earned,
                     opened = dismiss,
                     actions = actions,
                     content = content,
@@ -194,6 +195,9 @@ private class OptionPulse(
 ) {
     private val opacity = Animatable(OPAQUE)
     private var announced = initiallyOffered
+
+    /** What came while he was inside the tool lies open when he is back. Folded away, nobody would find it. */
+    val earned = !initiallyOffered
     val layer = Modifier.graphicsLayer { alpha = opacity.value }
 
     @Composable

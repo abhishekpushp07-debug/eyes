@@ -2,6 +2,7 @@ package studio.script.cli
 
 /** The report for the gate of the season instead of the page for whoever makes the files. */
 internal const val MISSING_REPORT = "missing --json"
+internal const val MEDIA_REPORT = "media --json"
 
 internal data class Args(
     val command: String,
@@ -18,7 +19,6 @@ internal data class Args(
                 "compile",
                 "stats",
                 "missing",
-                "ledger",
                 "threads",
                 "endings",
                 "art-brief",
@@ -34,6 +34,7 @@ internal data class Args(
                 "diff",
                 "save",
             )
+        private val reports = setOf("missing", "media")
         private val briefs = setOf("art-brief", "voice-brief", "writing-brief", "needs", "clues", "branches")
 
         /** What may be asked for besides. Some pages hold words of the story only then. */
@@ -56,8 +57,8 @@ internal data class Args(
         ): Args? {
             if (command == "save") return save(rest.iterator())
             if (command == "diff") return diff(rest)
-            if (command == "missing" && rest.lastOrNull() == "--json") {
-                return standard(MISSING_REPORT, rest.dropLast(FIRST_OPERAND))
+            if (command in reports && rest.lastOrNull() == "--json") {
+                return standard("$command --json", rest.dropLast(FIRST_OPERAND))
             }
             // The report of the season is written every time. The word says so for the scripts that ask for it.
             if (command == "endings" &&

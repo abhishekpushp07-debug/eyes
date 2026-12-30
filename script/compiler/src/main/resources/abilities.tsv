@@ -17,7 +17,7 @@ PROMPT	film	ready	a place or a moment in a film
 PROMPT	leak	ready	who passed it on
 PROMPT	night	ready	a thought kept for the night
 PROMPT	objection	ready	an objection in a hearing
-PROMPT	place	ready	a thing in a room to turn
+PROMPT	place	ready	a question that is answered in a room
 PROMPT	plea	70	a paper to sign or to refuse
 PROMPT	proof	ready	show a paper
 PROMPT	reply	ready	an answer in a chat

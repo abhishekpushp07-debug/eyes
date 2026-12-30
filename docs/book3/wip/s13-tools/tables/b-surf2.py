@@ -4,7 +4,7 @@ TESTS = [P + t for t in ('PlaceA11yTest', 'LargeLettersTest', 'PlaceBarTest', 'T
                          'PlaceSessionTest', 'CarriedLengthTest', 'PlaceAnswerTest', 'OpenPlaceTest', 'PlaceMemoryTest')]
 D = 'surfaces/src/main/kotlin/studio/surfaces/place/'
 A, B, L, S, G = (D + n + '.kt' for n in ('PlaceA11y', 'PlaceBar', 'PlaceSlip', 'PlaceSession', 'PlacePage'))
-T, V, M, O, W = (D + n + '.kt' for n in ('Tape', 'TapeView', 'PlaceMarks', 'OpenPlace', 'PlaceAnswer'))
+T, V, M, O, W = (D + n + '.kt' for n in ('Tape', 'TapeView', 'PlaceMarks', 'OpenPlace', 'PlaceDelivery'))
 BREAKS = [
     # P68.22
     ('22-stand-unchosen', S, 'state.at.stand.takeIf { state.stood }', 'state.at.stand'),
@@ -47,7 +47,7 @@ BREAKS = [
     ('21-given-twice', W, 'Places.answered(frame, target)', 'false'),
     # P68.18
     ('18-level-lost', S, 'level.takeIf { it in levels } ?: fresh.at.level', 'fresh.at.level'),
-    ('18-short-save', S, 'saved.size < TAPE_FROM', 'saved.size < TAPE_FROM - 2'),
+    ('18-short-save', S, 'saved.getOrNull(BEEN)?.toBooleanStrictOrNull() ?: return fresh', 'saved.getOrNull(BEEN)?.toBooleanStrictOrNull() ?: false'),
     ('18-view-gone', S, 'Showing.entries.find { it.name == showing } ?: Showing.ROOM', 'Showing.entries.find { it.name == showing } ?: Showing.PLAN'),
     ('18-foreign-ends', S, 'saved.drop(TAPE_FROM).filter { it in points }', 'saved.drop(TAPE_FROM)'),
     ('18-tier-rises', S, 'means.tier(top)', 'means.tier()'),
@@ -58,3 +58,6 @@ BREAKS = [
     ('18-model-of-none', S, 'state.tier.house(Showing.PLAN)', 'Showing.MODEL'),
 ]
 BREAKS = [b for b in BREAKS if b[0] != '18-no-step-with-tape']
+
+DONE = ('22-stand-unchosen', '22-stand-same', '22-always-alive', '22-slip-quarter', '22-slip-on-rows', '22-chosen-hidden', '22-line-thing', '22-line-ends', '22-slip-whole', '22-no-top')
+BREAKS = [b for b in BREAKS if b[0] not in DONE]

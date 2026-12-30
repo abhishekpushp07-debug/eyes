@@ -10,6 +10,7 @@ import studio.script.compiler.emit.Emitter
 import studio.script.compiler.emit.Look
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.report.EndingReport
+import studio.script.compiler.report.MediaReport
 import studio.script.compiler.report.MissingReport
 import studio.script.model.pack.TitlePack
 import java.io.PrintStream
@@ -22,16 +23,31 @@ internal class SeasonReports(
     private val output: PrintStream,
     private val explain: (List<Problem>) -> Int,
 ) {
-    fun missing(source: TitleSource): Int {
-        val id = source.manifest.id.value
+    fun missing(source: TitleSource): Int =
+        report(source, "missing") { index, look ->
+            Outcome.Ok("${MissingReport.of(source.manifest.id.value, engineOf(root), index, look)}")
+        }
+
+    /** What the pictures, films and rooms weigh, and what of them is wrong. */
+    fun media(source: TitleSource): Int =
+        report(source, "media") { index, look ->
+            MediaReport.of(source, released(source)).map { it.json(index, engineOf(root), look.digests) }
+        }
+
+    /** Every report belongs to one build of the title, and says how much of it the sources of today still give. */
+    private fun report(
+        source: TitleSource,
+        name: String,
+        of: (ByteArray, Look) -> Outcome<String>,
+    ): Int {
         val index = index(source)
         if (index == null) {
             output.appendLine("Compile the title first: a report belongs to one build")
             return CONTENT_ERROR
         }
-        val found = look(source)
-        val look = found.getOrNull() ?: return explain(found.problemsOrEmpty())
-        write("missing", "${MissingReport.of(id, engineOf(root), index, look)}\n")
+        val said = look(source).flatMap { of(index, it) }
+        val text = said.getOrNull() ?: return explain(said.problemsOrEmpty())
+        write(name, "$text\n")
         return SUCCESS
     }
 
@@ -58,10 +74,10 @@ internal class SeasonReports(
         build(source).resolve(INDEX).takeIf(Files::isRegularFile)?.let(Files::readAllBytes)
 
     /** The sources as they would be compiled now, in the way in which they were. */
-    private fun look(source: TitleSource): Outcome<Look> {
-        val compiled = TitlePack.decode(Files.readAllBytes(build(source).resolve(TITLE_PACK))).getOrNull()
-        return Emitter.look(source, release = compiled?.release == true)
-    }
+    private fun look(source: TitleSource): Outcome<Look> = Emitter.look(source, release = released(source))
+
+    private fun released(source: TitleSource): Boolean =
+        TitlePack.decode(Files.readAllBytes(build(source).resolve(TITLE_PACK))).getOrNull()?.release == true
 
     private fun write(
         name: String,

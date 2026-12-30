@@ -8,7 +8,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.engine.place.Places
 import studio.engine.place.Places.Ask
-import studio.engine.place.Slip
+import studio.engine.place.Places.Slip
 import studio.kernel.AssetId
 import studio.script.model.LexKeys
 import studio.script.model.Words
