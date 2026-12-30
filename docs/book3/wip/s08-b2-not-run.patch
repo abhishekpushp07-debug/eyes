@@ -50,23 +50,3 @@ index 5db515ff8..d807003d8 100644
      /** Voice, something plain behind it and something hidden, all at once: only the line that says least may be cut. */
      @Test
      fun whatIsHeardPlainlyIsWholeEvenWhenSomethingIsHiddenBesideIt() {
-diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/LongRecordingTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/LongRecordingTest.kt
-index 1bfbe2a35..3117c49bf 100644
---- a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/LongRecordingTest.kt
-+++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/LongRecordingTest.kt
-@@ -103,4 +103,15 @@ internal class LongRecordingTest {
-             }
-         }
-     }
-+
-+    /** Ran RED on 29e98604e, 30 Dec 06:04 UTC: Strip.kt:250 throws for a recording shorter than 200 ms, which `valid()` lets through. */
-+    @Test
-+    fun aVeryShortRecordingOpensToo() {
-+        val short = SoundBench(AssetId("short"), AssetId("layers"), 150L, listOf(room), emptyList())
-+        assertTrue(short.valid())
-+        val scene = StripScene(short, listOf(LayerInk(LayerKind.ROOM, picture, Color.White)), Color.Black, Color.Black)
-+        fingerScreen({
-+            Box { Box(Modifier.size(300.dp, 200.dp)) { strip(scene, Reel(0L), { Hands() }, Modifier.fillMaxSize()) } }
-+        }) { pause(50) }
-+    }
- }

@@ -96,16 +96,16 @@ internal class SilenceTest {
                 assertEquals(By.WORDS, desk.by)
                 audio.mute.value = false
                 assertEquals(emptyList(), told())
-                assertEquals(if (level == 0) By.WORDS else By.EAR, desk.by)
+                assertEquals(if (level == 0) By.WORDS else By.BOTH, desk.by)
                 audio.run.value = BenchRun.BROKEN
                 assertEquals(listOf(words.text(P62Words.GONE)), told(), "volume $level")
             }
         }
     }
 
-    /** The volume is up, but he reads. When he presses, the strip goes back to where the words began. */
+    /** The volume is up and he reads. The strip stays where he stops it, and the mark lies where the words began. */
     @Test
-    fun whoReadsCaptionsStopsWhereTheWordsBeganAlthoughThePhoneIsLoud() {
+    fun whoReadsCaptionsWithALoudPhoneStopsWhereHeWillAndMarksWhereTheWordsBegan() {
         volume(5)
         shadowOf(phone.getSystemService(CaptioningManager::class.java)).setEnabled(true)
         val audio = QuietAudio(START)
@@ -120,7 +120,9 @@ internal class SilenceTest {
                 nodes()
             }
             press(words.text(P62Words.PAUSE))
-            assertTrue(desk.reel.placeMs in 8_000L..8_020L, "the tone is 26 signs long: ${desk.reel.placeMs}")
+            assertEquals(9_800L, desk.reel.placeMs)
+            press(words.text(P62Words.MARK))
+            assertTrue(checkNotNull(desk.mark.pinMs) in 8_000L..8_020L, "the tone is 26 signs long: ${desk.mark.pinMs}")
         }
     }
 

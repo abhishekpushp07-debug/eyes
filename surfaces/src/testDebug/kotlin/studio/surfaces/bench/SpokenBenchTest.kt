@@ -142,7 +142,7 @@ internal class SpokenBenchTest {
                 for ((says, left) in listOf(P62Words.MUTE to 0f, P62Words.BRING_BACK to 30f)) {
                     val press = named(name).config[SemanticsActions.OnClick]
                     assertEquals(words.text(says), press.label, "what a double tap will do")
-                    press.action?.invoke()
+                    assertEquals(true, press.action?.invoke())
                     assertEquals(left, desk.hands.level(kind))
                 }
             }

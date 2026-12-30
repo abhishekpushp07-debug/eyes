@@ -103,4 +103,15 @@ internal class LongRecordingTest {
             }
         }
     }
+
+    /** The compiler and the phone let such a recording through, so the page must stand it. */
+    @Test
+    fun aVeryShortRecordingOpensToo() {
+        val short = SoundBench(AssetId("short"), AssetId("layers"), 150L, listOf(room), emptyList())
+        assertTrue(short.valid())
+        val scene = StripScene(short, listOf(LayerInk(LayerKind.ROOM, picture, Color.White)), Color.Black, Color.Black)
+        fingerScreen({
+            Box { Box(Modifier.size(300.dp, 200.dp)) { strip(scene, Reel(0L), { Hands() }, Modifier.fillMaxSize()) } }
+        }) { pause(50) }
+    }
 }
