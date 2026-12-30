@@ -160,7 +160,7 @@ internal class CaseA11y(
         return Hearing(lines, note, switch, commit)
     }
 
-    class Exhibit(val name: String, val slot: Int?, val actions: List<Action>)
+    class Exhibit(val focusKey: Any, val name: String, val slot: Int?, val actions: List<Action>)
     class Board(val asker: String, val demand: String, val exhibits: List<Exhibit>, val commit: Action?)
     class BoardWords(
         val open: String,
@@ -216,7 +216,7 @@ internal class CaseA11y(
             }
             val number = numbers?.get(item)
             val label = if (number == null) names[index] else "$number. ${names[index]}"
-            Exhibit(label, if (placed) index + 1 else null, actions)
+            Exhibit(question to item, label, if (placed) index + 1 else null, actions)
         }
         val commit = shown?.let { page.answer { question.submit(it, send) } }?.let {
             Action(words.order(it.label, entries.take(slots.size).map(Exhibit::name)), it.perform)

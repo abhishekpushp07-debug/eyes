@@ -1027,8 +1027,16 @@ class CaseA11yTest {
         assertEquals("Send Card 3. Paper, Card 1. Paper, Card 4. Seal, Card 2. Card 1. Paper", read().commit?.label)
         assertTrue(requireNotNull(read().commit).perform())
         val armed = read()
-        assertTrue(armed.exhibits.first().actions.single { it.label == "Move later" }.perform())
+        val focused = armed.exhibits.first()
+        val stale = focused.actions.single { it.label == "Return" }
+        assertTrue(focused.actions.single { it.label == "Move later" }.perform())
+        assertFalse(stale.perform())
+        assertNull(pending)
         assertFalse(requireNotNull(armed.commit).perform())
+        val moved = read().exhibits.single { it.focusKey == focused.focusKey }
+        assertEquals(labels[2], moved.name)
+        assertEquals(2, moved.slot)
+        assertFalse(stale.perform())
         val order = "Card 1. Paper, Card 3. Paper, Card 4. Seal, Card 2. Card 1. Paper"
         val send = requireNotNull(read().commit)
         assertEquals("Send $order", send.label)
