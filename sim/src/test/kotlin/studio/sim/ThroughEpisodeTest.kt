@@ -78,6 +78,20 @@ internal class ThroughEpisodeTest {
         )
     }
 
+    /** An envelope stands in the book of the case, and its line there is no line of this script. */
+    @Test
+    fun whatABookLaysIntoTheEveningHasNoLineOfItsOwn() {
+        val side = Op.JumpUnless(FlagExpr(listOf(FlagExpr.Term(FlagId("NOBODY_SETS_IT"), false))), 4)
+        val say = Op.Say(player, Body.Text("Behind the door"))
+        val script = episode(listOf(Op.Ask(0), side, say, say, Op.Lock("End", true)), listOf(OptionDef("On")))
+        val refs = script.sources.refs.mapIndexed { pc, ref -> if (pc == 2) SourceRef("book/case.toml", 5) else ref }
+        val laid = script.copy(sources = OpSourceMap(refs))
+        assertEquals(listOf("s1.e1:40 is never entered"), unfinished(laid))
+        val typo = "s1.e1:5 is said to be closed, and it is no line of an episode that was played"
+        assertEquals(listOf(typo), unfinished(laid, setOf("s1.e1:5", "s1.e1:40")))
+        assertEquals(listOf(null, 10, 40, 40, null), listOf(-1, 0, 2, 3, 5).map(laid::line))
+    }
+
     @Test
     fun aSeasonThatStopsAndAnOptionThatNobodyCanGiveAreNamed() {
         val stuck = unfinished(episode(listOf(Op.Ask(0), Op.Lock("End", true)), emptyList()))

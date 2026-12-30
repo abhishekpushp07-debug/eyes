@@ -18,17 +18,22 @@ import studio.script.compiler.emit.Need
 import studio.script.compiler.read.ManifestReader
 import java.nio.file.Files
 import java.nio.file.Path
+import kotlin.io.path.readBytes
 
 /** The title of a round as it is before it is sealed: compiled, and cut after the last episode. */
 internal class RoundTitle private constructor(
     val released: ReleasedTitle,
     /** Everything a player meets in the whole title, with where he meets it first. */
     val met: List<Pair<Need, StandIn>>,
+    private val rules: ByteArray,
 ) {
     val language: PanelLanguage = languageOf(released.folder.pack.manifest.locale)
 
-    /** By this a report says what it was made of. The index holds the digest of every file, so one word is enough. */
-    val digest: String by lazy { Hash.sha256(released.folder.index()).hex }
+    /**
+     * By this a report says what it was made of. The index holds the digest of every file, so one word is enough. What the
+     * writer expects of a season stands in no build, and seasons that were played before he said so prove nothing of it.
+     */
+    val digest: String by lazy { Hash.sha256(released.folder.index() + rules).hex }
 
     private fun mustBe(title: String) {
         val here = released.folder.pack.manifest.id.value
@@ -38,6 +43,7 @@ internal class RoundTitle private constructor(
     companion object {
         private const val BUILDERS = "builders"
         private const val NONE = 0
+        private const val RULES = "rules.toml"
 
         fun of(
             folder: Path,
@@ -70,6 +76,7 @@ internal class RoundTitle private constructor(
             if (folder.any { "$it".equals(BUILDERS, ignoreCase = true) }) refuse("This is not the folder of a title")
             val read = ManifestReader.read(folder)
             val source = read.getOrNull() ?: refuse(faults(read.problemsOrEmpty().size))
+            val rules = folder.resolve(RULES).takeIf(Files::isRegularFile)?.readBytes() ?: byteArrayOf()
             val stage = Files.createTempDirectory("round-")
             try {
                 val emitted = Emitter.emit(source, stage, options)
@@ -78,7 +85,7 @@ internal class RoundTitle private constructor(
                 val needs = Emitter.needs(source).run { getOrNull() ?: refuse(faults(problemsOrEmpty().size)) }
                 val released = whole.releasedThrough(through)
                 val files = AssetManifest.collect(source).files
-                return RoundTitle(released, released.met(EpisodeFile.all(whole), needs, files))
+                return RoundTitle(released, released.met(EpisodeFile.all(whole), needs, files), rules)
             } finally {
                 stage.toFile().deleteRecursively()
             }

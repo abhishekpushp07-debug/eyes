@@ -39,7 +39,7 @@ internal class ThroughReport(
         listOf("${seasons.title} through ${seasons.episodes.last().name}: ${seasons.seasons} seasons, seed ${seasons.seed}") +
             rows().atMost(EPISODES) +
             listOfNotNull(shut()) +
-            "Put down ${putDown.pauses.values.sum()} times in ${putDown.seasons} more: ${pauses()}" +
+            "Played again, with the phone put down ${putDown.pauses.values.sum()} times: ${pauses()}" +
             "Choices: ${carried.decisions.size}, not remembered later in this round: ${carried.small.size}" +
             carried.small.map { "${it.place()} ${it.told()}" }.atMost(CHOICES) +
             findings.map { "${it.clears.says} · ${it.says}" }.atMost(FINDINGS) +
@@ -94,8 +94,8 @@ internal class ThroughReport(
     private fun rows(): List<String> {
         val said = seasons.episodes.map { it.name to it.told() }
         val firsts = said.indices.filter { it == NONE || said[it].second != said[it.dec()].second }
-        return firsts.zip(firsts.drop(1) + said.size) { first, next ->
-            val name = said[first].first + if (next - first > 1) " to ${said[next.dec()].first}" else ""
+        return firsts.zip(firsts.drop(ONE) + said.size) { first, next ->
+            val name = said[first].first + if (next.dec() > first) " to ${said[next.dec()].first}" else ""
             "$name: ${said[first].second}"
         }
     }
@@ -161,6 +161,7 @@ internal class ThroughReport(
     companion object {
         const val ENOUGH = 10_000
         private const val NONE = 0
+        private const val ONE = 1
         private const val NUMBER = ".e"
 
         /** The page has forty lines at most: these, the head, the closed places, the two sums and the end. */

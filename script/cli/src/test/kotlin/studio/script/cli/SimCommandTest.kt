@@ -31,7 +31,7 @@ internal class SimCommandTest {
     @Test
     fun wholeSeasonsGoToTheRobotsAndNeverWithOneEpisode() {
         val calls = mutableListOf<RobotsCall>()
-        val robots = { call: RobotsCall, _: (String) -> Unit -> CONTENT_ERROR.also { calls.add(call) } }
+        val robots: (RobotsCall, (String) -> Unit) -> Int = { call, _ -> CONTENT_ERROR.also { calls.add(call) } }
         val sim = SimCommand(robots) { error("one episode was played") }
 
         fun run(words: String) = sim.run(listOf("sample") + words.split(' '), ::error)
