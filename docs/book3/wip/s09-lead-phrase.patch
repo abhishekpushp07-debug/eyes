@@ -1,0 +1,993 @@
+# base: d4ddb712e with s09-b-answers.patch on top · phrase(..), decision 141: WordChoice.kt (engine), WordSheet.kt (ui:phone), LocalWordAsk in rememberHandIn and in the search, AnswerPrompt asks once, the small title p63-words, WordsHand, WordsWalkTest, WordChoiceTest. NOTHING OF IT HAS COMPILED, no test has run. To do: words with the key social. in front, apiDump, the row of phrase(..) to ready
+diff --git a/app/src/test/kotlin/studio/app/walk/WordsWalkTest.kt b/app/src/test/kotlin/studio/app/walk/WordsWalkTest.kt
+new file mode 100644
+index 000000000..4fba66c14
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/walk/WordsWalkTest.kt
+@@ -0,0 +1,30 @@
++package studio.app.walk
++
++import org.junit.Test
++import org.robolectric.annotation.Config
++import studio.kernel.TitleId
++import studio.sim.walk.Road
++
++/**
++ * Decision 141: a few words out of a message, a line and a row are the answer, on the mounted phone. He touches the thing as
++ * for any answer, and then the first and the last of its words.
++ */
++@Config(application = WordsWalkTest.App::class)
++internal class WordsWalkTest : WalkCase() {
++    @Test fun `whoever takes too many words first gets to the right ones`() =
++        stage {
++            it.play(
++                it.season(Road.WrongFirst),
++            )
++        }
++
++    @Test fun `somebody who only hears the phone takes them too`() =
++        stage(HeldPhone("read aloud", spoken = true)) { it.play(it.season()) }
++
++    @Config(qualifiers = "w360dp-h568dp-mdpi")
++    @Test
++    fun `on a small phone with letters twice as large`() =
++        stage(HeldPhone("small, twice as large", letters = HeldPhone.TWICE)) { it.play(it.season()) }
++
++    internal class App : WalkApp(TitleId("p63-words"))
++}
+diff --git a/app/src/test/kotlin/studio/app/walk/hands/ActHand.kt b/app/src/test/kotlin/studio/app/walk/hands/ActHand.kt
+index c67afbd94..7e28502a3 100644
+--- a/app/src/test/kotlin/studio/app/walk/hands/ActHand.kt
++++ b/app/src/test/kotlin/studio/app/walk/hands/ActHand.kt
+@@ -14,8 +14,9 @@ internal object ActHand : Hand {
+     override fun play(
+         glass: Glass,
+         asked: Asked,
+-    ) = when (val target = asked.targets.firstOrNull()) {
++    ) = when (val target = asked.targets.firstOrNull()?.thing) {
+         is Target.Thread -> asked.goTo(target.id)
++        is Target.Message -> glass.handInMessage(asked, target).also { glass.sayYes(asked) }
+         null -> throw Lost("Nothing on the screen answers this: the story names nothing to touch")
+         else -> throw Lost("No hand yet for an act on ${target::class.simpleName}")
+     }
+diff --git a/app/src/test/kotlin/studio/app/walk/hands/Found.kt b/app/src/test/kotlin/studio/app/walk/hands/Found.kt
+index d4db73cf4..fdf9e61e0 100644
+--- a/app/src/test/kotlin/studio/app/walk/hands/Found.kt
++++ b/app/src/test/kotlin/studio/app/walk/hands/Found.kt
+@@ -26,8 +26,7 @@ internal fun Glass.showWhereItStands(
+         press(await("the button beside the line") { button(asked.words.text(LexKeys.EVIDENCE_USE)) })
+     }
+     // The phone asks once more, and does not take a double tap for a yes.
+-    pause(OPENING)
+-    confirm(asked)
++    sayYes(asked)
+ }
+ 
+ /**
+diff --git a/app/src/test/kotlin/studio/app/walk/hands/SearchHand.kt b/app/src/test/kotlin/studio/app/walk/hands/SearchHand.kt
+index e585c8bee..9245cd70e 100644
+--- a/app/src/test/kotlin/studio/app/walk/hands/SearchHand.kt
++++ b/app/src/test/kotlin/studio/app/walk/hands/SearchHand.kt
+@@ -31,7 +31,7 @@ internal object SearchHand : Hand {
+         glass: Glass,
+         asked: Asked,
+     ) {
+-        when (val target = asked.targets.firstOrNull()) {
++        when (val target = asked.targets.firstOrNull()?.thing) {
+             is Target.Message -> glass.message(asked, target)
+             is Target.Text -> glass.word(asked, target.folded)
+             is PostTarget -> glass.handInPost(asked, target)
+@@ -79,16 +79,7 @@ internal object SearchHand : Hand {
+                     shown.any { row -> isFound(row) && it.isOf(row) }
+             },
+         )
+-        pause(OPENING)
+-        confirm(asked)
+-    }
+-
+-    /** An answer that names only the row is looked for by what stands in it. */
+-    private fun Asked.saidAt(target: Target.Message): String {
+-        val row = (input as? Input.Submit)?.seq
+-        val bubble =
+-            frame.view.items(OpContext.InThread(target.thread)).firstOrNull { it.seq == row } as? Item.Bubble
+-        return (bubble?.body as? Body.Text)?.text ?: throw Lost("Row $row of the conversation has no words to look for")
++        sayYes(asked)
+     }
+ 
+     /** Beside its line, or right under it where the letters are large. */
+@@ -97,3 +88,11 @@ internal object SearchHand : Hand {
+ 
+     private const val NEAR = 8f
+ }
++
++/** An answer that names only the row is looked for by what stands in it. */
++internal fun Asked.saidAt(target: Target.Message): String {
++    val row = (input as? Input.Submit)?.seq
++    val bubble =
++        frame.view.items(OpContext.InThread(target.thread)).firstOrNull { it.seq == row } as? Item.Bubble
++    return (bubble?.body as? Body.Text)?.text ?: throw Lost("Row $row of the conversation has no words to look for")
++}
+diff --git a/app/src/test/kotlin/studio/app/walk/hands/WordsHand.kt b/app/src/test/kotlin/studio/app/walk/hands/WordsHand.kt
+new file mode 100644
+index 000000000..a1c0ac439
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/walk/hands/WordsHand.kt
+@@ -0,0 +1,58 @@
++package studio.app.walk.hands
++
++import studio.app.walk.Asked
++import studio.app.walk.Can
++import studio.app.walk.Glass
++import studio.app.walk.Seen
++import studio.app.walk.await
++import studio.app.walk.button
++import studio.app.walk.find
++import studio.script.model.LexKeys
++import studio.script.model.ir.Phrase
++import studio.script.model.ir.Target
++
++/** The thing in which the answer stands. For a few words of it he touches the same thing as for all of it. */
++internal val Target.thing: Target get() = (this as? Phrase)?.of ?: this
++
++/** He says yes to all of it, or takes the words that are asked for: the first, the last, and only then yes. */
++internal fun Glass.sayYes(asked: Asked) {
++    pause(OPENING)
++    val phrase = asked.targets.first() as? Phrase ?: return confirm(asked)
++    val words = phrase.words.split(' ')
++    press(find("the first of the words") { it == run(words)?.first() })
++    pause(OPENING)
++    if (words.size > ONE) press(find("the last of the words") { it == run(words)?.last() })
++    pause(OPENING)
++    val yes = asked.words.text(LexKeys.DECISION_CONFIRM)
++    press(find("the button that confirms") { it.says(yes) && Can.PRESS in it.can })
++}
++
++/** These words one after the other, each a button. A stop belongs to its word and to nobody's answer. */
++private fun Glass.run(words: List<String>): List<Seen>? {
++    val keys = shown.filter { Can.PRESS in it.can && it.words.isNotEmpty() }
++    return keys.windowed(words.size).firstOrNull { run ->
++        run.zip(words).all { (key, word) ->
++            key.words.any {
++                it.bare ==
++                    word.bare
++            }
++        }
++    }
++}
++
++private val String.bare: String get() = trim { !it.isLetterOrDigit() }
++
++/** Whoever holds a message finds the word for it among what can be done with it. */
++internal fun Glass.handInMessage(
++    asked: Asked,
++    target: Target.Message,
++) {
++    asked.goTo(target.thread)
++    pause(OPENING)
++    val said = target.fragment.ifEmpty { asked.saidAt(target) }
++    hold(find("the message") { said in it.words.joinToString(" ") && Can.HOLD in it.can })
++    pause(OPENING)
++    press(await("the word that hands it in") { button(asked.words.text(LexKeys.EVIDENCE_USE)) })
++}
++
++private const val ONE = 1
+diff --git a/engine/src/main/kotlin/studio/engine/query/InteractionView.kt b/engine/src/main/kotlin/studio/engine/query/InteractionView.kt
+index c12b09724..b71dd7e51 100644
+--- a/engine/src/main/kotlin/studio/engine/query/InteractionView.kt
++++ b/engine/src/main/kotlin/studio/engine/query/InteractionView.kt
+@@ -34,6 +34,7 @@ import studio.script.model.ir.InteractionDef
+ import studio.script.model.ir.LogRowTarget
+ import studio.script.model.ir.Nothing
+ import studio.script.model.ir.OpContext
++import studio.script.model.ir.Phrase
+ import studio.script.model.ir.PostTarget
+ import studio.script.model.ir.Resolution
+ import studio.script.model.ir.Target
+@@ -235,7 +236,7 @@ public fun TitleSession.argumentMessage(
+ ): Target.Message? = visibleArgumentMessage(frame, thread, seq)
+ 
+ /** A locked, hidden or superseded question has no active controls. */
+-private fun TitleSession.activeTargets(
++internal fun TitleSession.activeTargets(
+     frame: SessionState,
+     question: InteractionView? = frame.interaction,
+ ): List<Target>? {
+@@ -262,11 +263,11 @@ public fun TitleSession.clockInputs(frame: SessionState): InteractionView.ClockI
+ public fun TitleSession.fileAnswers(frame: SessionState): InteractionView.FileAnswers? {
+     val targets = activeTargets(frame) ?: return null
+     return InteractionView.FileAnswers(
+-        line = targets.any { it is Target.Line },
++        line = targets.wants { it is Target.Line },
+         text = targets.any { it is Target.Text },
+-        row = targets.any { it is LogRowTarget },
++        row = targets.wants { it is LogRowTarget },
+         gap = targets.any { it is Target.Time },
+-        message = targets.any { it is Target.Message },
++        message = targets.wants { it is Target.Message },
+         region = targets.any { it is Target.Hotspot },
+         detail = targets.any { it is DetailTarget },
+         post = targets.any { it is PostTarget },
+@@ -274,6 +275,9 @@ public fun TitleSession.fileAnswers(frame: SessionState): InteractionView.FileAn
+     )
+ }
+ 
++/** A question that wants a few words is answered at the thing in which they stand. */
++private fun List<Target>.wants(kind: (Target) -> Boolean) = any { kind((it as? Phrase)?.of ?: it) }
++
+ /** An active manual offer can replace a personal save only on its own visible group page. */
+ public fun SessionState.infoGrant(target: InfoTarget): PinId? = matchingInfoGrant(target)
+ 
+diff --git a/engine/src/main/kotlin/studio/engine/query/WordChoice.kt b/engine/src/main/kotlin/studio/engine/query/WordChoice.kt
+new file mode 100644
+index 000000000..f3939e05b
+--- /dev/null
++++ b/engine/src/main/kotlin/studio/engine/query/WordChoice.kt
+@@ -0,0 +1,76 @@
++package studio.engine.query
++
++import kotlinx.collections.immutable.PersistentList
++import kotlinx.collections.immutable.toPersistentList
++import studio.engine.session.SessionState
++import studio.engine.session.TitleSession
++import studio.engine.vm.Input
++import studio.engine.vm.selection
++import studio.script.model.ir.LogRowTarget
++import studio.script.model.ir.Nothing
++import studio.script.model.ir.Phrase
++import studio.script.model.ir.Target
++
++/**
++ * The question wants words out of what he hands in, and not all of it (decision 141). He takes them from the first to the
++ * last. That it is the right message, line or row is not said here: every one of its kind is asked like this.
++ */
++public class WordChoice internal constructor(
++    private val of: Target,
++    /** As they stand there, one after the other. */
++    public val words: PersistentList<String>,
++    /** The question takes all of it as well. */
++    public val whole: Boolean,
++) {
++    /** In whichever order he has touched them. */
++    public fun between(
++        one: Int,
++        other: Int,
++    ): String = words.subList(minOf(one, other), maxOf(one, other).inc()).joinToString(" ")
++
++    public fun phrase(
++        one: Int,
++        other: Int,
++    ): Target = Phrase(of, between(one, other))
++}
++
++/** What he may take out of the thing in [answer]. Null when the question wants the thing itself, or something else. */
++public fun TitleSession.wordChoice(
++    frame: SessionState,
++    answer: Input.Submit,
++): WordChoice? {
++    val asked = activeTargets(frame, frame.question(answer.interaction)).orEmpty()
++    val kind = answer.target::class
++    if (asked.none { it is Phrase && it.of::class == kind }) return null
++    val thing = frame.view.raw.selection(answer.target, answer.seq) ?: return null
++    val words = passage(frame, thing).orEmpty().split(blank).filter { it.isNotEmpty() }
++    return WordChoice(thing, words.toPersistentList(), asked.any { it::class == kind }).takeIf { words.isNotEmpty() }
++}
++
++/** Whatever he can hand in now is asked for its words, so he says yes there and nowhere before. */
++public fun TitleSession.wantsWords(frame: SessionState): Boolean {
++    val asked = activeTargets(frame).orEmpty()
++    return asked.any { it is Phrase } && asked.all { it is Phrase || it == Nothing }
++}
++
++/** The words of a message as they stand there now, of a line, or of the cells of a row. */
++private fun TitleSession.passage(
++    frame: SessionState,
++    thing: Target,
++): String? {
++    val file =
++        when (thing) {
++            is Target.Message -> return frame.shownMessage(thing)?.visibleFragment()
++            is Target.Line -> thing.file
++            is LogRowTarget -> thing.file
++            else -> return null
++        }
++    val paper = revealedFiles(frame)?.files?.firstOrNull { it.id == file } ?: return null
++    return frame.view.pack
++        ?.filePage(paper)
++        ?.passages
++        ?.firstOrNull { it.first == thing }
++        ?.second
++}
++
++private val blank = Regex("\\s+")
+diff --git a/engine/src/main/kotlin/studio/engine/vm/TargetForms.kt b/engine/src/main/kotlin/studio/engine/vm/TargetForms.kt
+index f2ceb7ac3..8abfec4d1 100644
+--- a/engine/src/main/kotlin/studio/engine/vm/TargetForms.kt
++++ b/engine/src/main/kotlin/studio/engine/vm/TargetForms.kt
+@@ -36,9 +36,22 @@ private fun Target.timedMatch(submitted: Target): Boolean =
+         else -> this == submitted
+     }
+ 
+-/** No word more is allowed. */
++/** No word more is allowed. A stop or a quotation mark at either end is no word. */
+ private fun Phrase.accepts(selected: Phrase?): Boolean =
+-    selected != null && of.matches(selected.of) && words.asItStands() == selected.words.asItStands()
++    selected != null && of.matches(selected.of) && words.bare() == selected.words.bare()
++
++private fun String.bare(): String = asItStands().run { trim { it.category in marks }.ifEmpty { this } }
++
++private val marks =
++    setOf(
++        CharCategory.CONNECTOR_PUNCTUATION,
++        CharCategory.DASH_PUNCTUATION,
++        CharCategory.START_PUNCTUATION,
++        CharCategory.END_PUNCTUATION,
++        CharCategory.INITIAL_QUOTE_PUNCTUATION,
++        CharCategory.FINAL_QUOTE_PUNCTUATION,
++        CharCategory.OTHER_PUNCTUATION,
++    )
+ 
+ private fun Details.accepts(selected: Details?): Boolean = selected != null && of.matches(selected.of)
+ 
+diff --git a/engine/src/test/kotlin/studio/engine/social/WordChoiceTest.kt b/engine/src/test/kotlin/studio/engine/social/WordChoiceTest.kt
+new file mode 100644
+index 000000000..68c64a464
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/social/WordChoiceTest.kt
+@@ -0,0 +1,124 @@
++package studio.engine.social
++
++import studio.engine.SessionClock
++import studio.engine.director.Pace
++import studio.engine.query.fileAnswers
++import studio.engine.query.submitAnswer
++import studio.engine.query.wantsWords
++import studio.engine.query.wordChoice
++import studio.engine.session.Intent
++import studio.engine.sessionClock
++import studio.engine.vm.Input
++import studio.engine.world.Item
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Nothing
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.Phrase
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
++import studio.script.model.ir.Target
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertNotNull
++import kotlin.test.assertNull
++import kotlin.test.assertTrue
++
++/** Decision 141: he takes a few words out of what he touches, from the first to the last. */
++@Suppress("MagicNumber")
++internal class WordChoiceTest {
++    private val here = OpContext.InThread(talk)
++    private val lay = Target.Message(talk, "The key lay under")
++
++    private fun asked(
++        vararg answers: Target,
++        act: (SessionClock) -> Unit,
++    ) {
++        val options = answers.mapIndexed { at, target -> OptionDef("Way $at", targets = listOf(target)) }
++        val asked = InteractionDef(Presentation.TOOL, "search", Resolution.RETRY, "Where?", null, options)
++        val ops =
++            listOf(
++                Op.Enter(here),
++                say("The key lay  under the \"third\" step.", day(1, 20)),
++                say("Good night", day(1, 20, 1)),
++                Op.Ask(0),
++                Op.Lock("Night", true),
++            )
++        (villageTitle to EpisodePack(pack(1, ops).header, ops, listOf(asked))).sessionClock().use { time ->
++            for (one in listOf(Intent.SetPace(Pace.INSTANT), Intent.Unlock(), Intent.Focus(here))) {
++                time.director.intent(one)
++                time.advanceUntilIdle()
++            }
++            act(time)
++        }
++    }
++
++    private fun SessionClock.touch(words: String): Input.Submit {
++        val row =
++            director.state.value.view
++                .items(here)
++                .filterIsInstance<Item.Bubble>()
++                .single { words in it.body.toString() }
++        return Input.Submit(0, talk, row.seq)
++    }
++
++    /** What becomes of the words from one to another: taken, a miss, or refused. */
++    private fun SessionClock.hand(
++        from: Int,
++        to: Int,
++    ): String {
++        var told = "taken"
++        val frame = director.state.value
++        val touched = touch("The key lay")
++        val phrase = assertNotNull(director.wordChoice(frame, touched)).phrase(from, to)
++        if (!director.submitAnswer(frame, touched.copy(target = phrase)) { told = "miss" }) told = "refused"
++        advanceUntilIdle()
++        return told
++    }
++
++    @Test
++    fun theWordsAreThoseOfTheThingHeTouched() =
++        asked(Phrase(lay, "under the \"third\" step")) { time ->
++            val frame = time.director.state.value
++            assertEquals(true, time.director.fileAnswers(frame)?.message, "the chat offers it as for a whole message")
++            assertTrue(time.director.wantsWords(frame))
++            val choice = assertNotNull(time.director.wordChoice(frame, time.touch("The key lay")))
++            assertEquals(listOf("The", "key", "lay", "under", "the", "\"third\"", "step."), choice.words)
++            assertFalse(choice.whole)
++            assertEquals("under the", choice.between(4, 3), "in whichever order he touches them")
++            val other = assertNotNull(time.director.wordChoice(frame, time.touch("Good night")))
++            assertEquals(listOf("Good", "night"), other.words, "nobody tells him that it is the wrong message")
++        }
++
++    /** The stop at the end belongs to the sentence, and one word more is another answer. */
++    @Test
++    fun fromTheFirstToTheLastAndNoWordMore() {
++        val right = Phrase(lay, "under the \"third\" step")
++        for ((ends, told) in mapOf((3 to 6) to "taken", (6 to 3) to "taken", (2 to 6) to "miss", (3 to 5) to "miss")) {
++            asked(right) { assertEquals(told, it.hand(ends.first, ends.second), "$ends") }
++        }
++        asked(Phrase(lay, "the third")) { assertEquals("miss", it.hand(4, 5), "a mark inside is part of the words") }
++        asked(Phrase(lay, "third")) { assertEquals("taken", it.hand(5, 5)) }
++    }
++
++    @Test
++    fun whereTheThingItselfIsAskedForNobodyAsksForItsWords() {
++        asked(lay) { time ->
++            assertNull(time.director.wordChoice(time.director.state.value, time.touch("The key lay")))
++            assertFalse(time.director.wantsWords(time.director.state.value))
++        }
++        asked(Phrase(lay, "third"), lay) { time ->
++            val frame = time.director.state.value
++            assertEquals(true, time.director.wordChoice(frame, time.touch("The key lay"))?.whole)
++            assertFalse(time.director.wantsWords(frame), "then he says yes on the page as well")
++        }
++        asked(Phrase(lay, "third"), Nothing) { assertTrue(it.director.wantsWords(it.director.state.value)) }
++        asked(Phrase(Target.Text("key"), "key")) { time ->
++            assertNull(time.director.wordChoice(time.director.state.value, time.touch("The key lay")))
++            assertEquals(false, time.director.fileAnswers(time.director.state.value)?.message)
++        }
++    }
++}
+diff --git a/script/model/src/main/kotlin/studio/script/model/words/P63Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P63Words.kt
+index 995525538..7f6d80cb6 100644
+--- a/script/model/src/main/kotlin/studio/script/model/words/P63Words.kt
++++ b/script/model/src/main/kotlin/studio/script/model/words/P63Words.kt
+@@ -38,6 +38,9 @@ public object P63Words {
+     public const val CLIP_ALONE: String = "social.clip.alone"
+     public const val KEEP: String = "social.keep"
+     public const val SAY_NOTHING: String = "social.say.nothing"
++    public const val WHICH_WORDS: String = "social.answer.words"
++    public const val WORDS_HOW: String = "social.answer.words.how"
++    public const val ALL_OF_IT: String = "social.answer.words.all"
+     public const val KEPT: String = "social.kept"
+     public const val RELEASE: String = "social.release"
+     public const val STORY_HEADING: String = "social.story.heading"
+@@ -156,6 +159,14 @@ public object P63Words {
+             CLIP_ALONE to Line("Clip", "क्लिप", "Clip"),
+             KEEP to Line("Rakh lo", "रख लो", "Keep"),
+             SAY_NOTHING to Line("Kuch mat bolo", "कुछ मत बोलो", "Say nothing"),
++            WHICH_WORDS to Line("Kaun se shabd?", "कौन से शब्द?", "Which words?"),
++            WORDS_HOW to
++                Line(
++                    "Pehle aur aakhri shabd ko chhuo.",
++                    "पहले और आख़िरी शब्द को छुओ।",
++                    "Touch the first word and the last.",
++                ),
++            ALL_OF_IT to Line("Poora", "पूरा", "All of it"),
+             KEPT to Line("Rakha hua", "रखा हुआ", "Kept"),
+             RELEASE to Line("Chhod do", "छोड़ दो", "Let go"),
+             STORY_HEADING to Line("Abhi lagi hain", "अभी लगी हैं", "Up for now"),
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/search/ConversationSearch.kt b/surfaces/src/main/kotlin/studio/surfaces/search/ConversationSearch.kt
+index d1812e2e9..0e03ddf5b 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/search/ConversationSearch.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/search/ConversationSearch.kt
+@@ -30,8 +30,11 @@ import kotlinx.collections.immutable.ImmutableList
+ import kotlinx.coroutines.delay
+ import kotlinx.coroutines.flow.collectLatest
+ import kotlinx.coroutines.withContext
++import studio.engine.query.routeAnswer
+ import studio.engine.search.PhoneSearch
+ import studio.engine.session.SessionState
++import studio.engine.session.TitleSession
++import studio.engine.vm.Input
+ import studio.engine.world.Item
+ import studio.kernel.ThreadId
+ import studio.script.model.LexKeys
+@@ -43,6 +46,8 @@ import studio.ui.kit.components.QuietButton
+ import studio.ui.kit.components.StudioLazyColumn
+ import studio.ui.kit.components.Text
+ import studio.ui.phone.plugin.rememberAnswerPrompt
++import studio.ui.phone.shell.LocalWordAsk
++import studio.ui.phone.shell.WordAsk
+ import studio.ui.phone.shell.rememberAsked
+ import studio.ui.phone.shell.rememberYes
+ import kotlin.coroutines.CoroutineContext
+@@ -65,7 +70,7 @@ internal class SearchActions(
+     private val background: CoroutineContext,
+     val avatar: @Composable (ThreadId) -> Unit,
+     val chips: ImmutableList<FilterChip>,
+-    private val answer: SearchAnswer? = null,
++    val answer: SearchAnswer? = null,
+ ) {
+     suspend fun lookup(
+         request: SearchRequest<SearchScope>,
+@@ -91,6 +96,21 @@ internal class SearchActions(
+     }
+ }
+ 
++/** The question wants words out of the message, and a sheet over the search asks which. False: it wants the message. */
++private fun SearchActions.asksWords(
++    ask: WordAsk,
++    session: TitleSession,
++    frame: SessionState,
++    row: FoundRow,
++): Boolean {
++    val to = answer.takeIf { row.address.earlier == null } ?: return false
++    val item = row.current(frame) ?: return false
++    val question = frame.interaction?.index ?: return false
++    return ask(frame, Input.Submit(question, row.address.thread, item.seq)) { now, words ->
++        session.routeAnswer(now, words, to.missed) { session.playFrom(now, it) { taken, _ -> to.completed(taken) } }
++    }
++}
++
+ /** A date window only removes ranked hits. Its endpoints cannot change their scores or order. */
+ @Composable
+ private fun SearchActions.ObserveWindow(
+@@ -188,6 +208,7 @@ private fun Results(
+             Answerable<Int, SearchKind, FoundRow> { it.address.kind }.apply { update(question, MESSAGE_KINDS) }
+         }
+     val prompt = key(control) { rememberAnswerPrompt() }
++    val ask = LocalWordAsk.current
+     val yes = page.session.rememberYes(frame.playback, question)
+     prompt.Show()
+     ResultRows(page, frame, actions, enabled) { row ->
+@@ -199,7 +220,7 @@ private fun Results(
+             control.confirm(ticket) { _, _ ->
+                 yes?.invoke { now ->
+                     val found = page.rows.firstOrNull { it.address.key == row.address.key }
+-                    found != null && actions.confirm(now, found)
++                    found != null && (actions.asksWords(ask, page.session, now, found) || actions.confirm(now, found))
+                 }
+             }
+         }
+diff --git a/titles/_fixtures/p63-words/cast.toml b/titles/_fixtures/p63-words/cast.toml
+new file mode 100644
+index 000000000..18c1cb4c8
+--- /dev/null
++++ b/titles/_fixtures/p63-words/cast.toml
+@@ -0,0 +1,26 @@
++[[contacts]]
++id = "nell"
++name = "Nell"
++aliases = ["ME"]
++kind = "ME"
++[[contacts]]
++id = "ida"
++name = "Ida"
++[[contacts]]
++id = "ole"
++name = "Ole"
++
++[[threads]]
++id = "ida"
++written = "Ida"
++title = "Ida"
++kind = "CHAT"
++host = "chat"
++members = ["nell", "ida"]
++[[threads]]
++id = "ole"
++written = "Ole"
++title = "Ole"
++kind = "CHAT"
++host = "chat"
++members = ["nell", "ole"]
+diff --git a/titles/_fixtures/p63-words/files.toml b/titles/_fixtures/p63-words/files.toml
+new file mode 100644
+index 000000000..3dc09e1e3
+--- /dev/null
++++ b/titles/_fixtures/p63-words/files.toml
+@@ -0,0 +1,21 @@
++[[folder]]
++id = "papers"
++name = "Papers"
++
++[[file]]
++id = "book"
++folder = "papers"
++name = "The caretaker's book"
++kind = "document"
++date = "9 Mar 2031"
++doc = "book"
++visibleFrom = "always"
++
++[[file]]
++id = "door"
++folder = "papers"
++name = "The door"
++kind = "log"
++date = "9 Mar 2031"
++log = "door"
++visibleFrom = "always"
+diff --git a/titles/_fixtures/p63-words/seasons/s1/e1.bind.toml b/titles/_fixtures/p63-words/seasons/s1/e1.bind.toml
+new file mode 100644
+index 000000000..02cece335
+--- /dev/null
++++ b/titles/_fixtures/p63-words/seasons/s1/e1.bind.toml
+@@ -0,0 +1,45 @@
++[[doc]]
++id = "book"
++template = "typed"
++pages = ["The lamp on the stairs is broken.\nI rang at his flat at four and nobody was at home."]
++
++[[log]]
++id = "door"
++rows = [{ time = "22:10", text = "Ida Holm, key 4" }, { time = "04:30", text = "Ole Berg, key 9" }]
++
++[[choice]]
++at = "FIND · Which words tell"
++[[choice.option]]
++at = "Where"
++targets = ['phrase(message(ole, "I was at home"), "at home")']
++[[choice.option]]
++at = "How long"
++targets = ['phrase(message(ole, "I was at home"), "at home all night")']
++
++[[choice]]
++at = "Point at the place"
++present = "action"
++[[choice.option]]
++at = "The step"
++targets = ['phrase(message(ida, "The key lay"), "under the third step")']
++[[choice.option]]
++at = "The key"
++targets = ['phrase(message(ida, "The key lay"), "The key")']
++
++[[choice]]
++at = "FIND · Which words in his book"
++[[choice.option]]
++at = "Nobody"
++targets = ['phrase(line(book, 2), "nobody was at home")']
++[[choice.option]]
++at = "The lamp"
++targets = ['phrase(line(book, 1), "is broken")']
++
++[[choice]]
++at = "FIND · Whose name"
++[[choice.option]]
++at = "His"
++targets = ['phrase(row(door, 2), "Ole Berg")']
++[[choice.option]]
++at = "Mine"
++targets = ['phrase(row(door, 1), "Ida Holm")']
+diff --git a/titles/_fixtures/p63-words/seasons/s1/e1.story b/titles/_fixtures/p63-words/seasons/s1/e1.story
+new file mode 100644
+index 000000000..fff60fde6
+--- /dev/null
++++ b/titles/_fixtures/p63-words/seasons/s1/e1.story
+@@ -0,0 +1,22 @@
++= EP 1 | The Third Step | 10 Mar 2031 | One lie stands in the middle of a true sentence.
++# A few words out of a message, out of a line and out of a row.
++@ Ole
++08:50 Ole: I was at home all night, and I heard the door twice.
++@ Ida
++09:00 Ida: The key lay under the third step. Where does he say he was?
++? FIND · Which words tell where he was?
++- [ok] Where => Ida: "At home. And from there he hears a door?"
++- [x] How long => Ida: "Only where. Not how long."
++09:05 Ida: And where did I find it? Point at my own words.
++? Point at the place.
++- [ok] The step => Ida: "Under the third step. Remember that."
++- [x] The key => Ida: "Not what. Where."
++09:10 Ida: The caretaker keeps a book.
++? FIND · Which words in his book speak against Ole?
++- [ok] Nobody => Ida: "Nobody was there. So he was not."
++- [x] The lamp => Ida: "The lamp speaks against nobody."
++09:15 Ida: And the door writes down who opens it.
++? FIND · Whose name did the door write down?
++- [ok] His => Ida: "There he is, at half past four."
++- [x] Mine => Ida: "That is me, and I live here."
++! 09:20 · Ida: Come up. Bring the key.
+diff --git a/titles/_fixtures/p63-words/title.toml b/titles/_fixtures/p63-words/title.toml
+new file mode 100644
+index 000000000..adaabb34b
+--- /dev/null
++++ b/titles/_fixtures/p63-words/title.toml
+@@ -0,0 +1,29 @@
++# Decision 141: four times a few words out of a thing are the answer, never all of it. Everybody and everything in it is invented.
++id = "p63-words"
++name = "The Third Step"
++version = 1
++engineApi = 1
++locale = "en"
++blurb = "One lie stands in the middle of a true sentence."
++
++[[seasons]]
++id = "s1"
++name = "One Morning"
++episodes = [{ id = "e1", number = 1, file = "e1.story", name = "The Third Step" }]
++
++[vocab]
++me = "ME"
++tools = { FIND = "search" }
++appNames = []
++
++[[apps]]
++id = "chat"
++kind = "chat"
++label = "Talk"
++[[apps]]
++id = "files"
++kind = "files"
++label = "Papers"
++
++[phone]
++owner = "Nell"
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/plugin/AnswerPrompt.kt b/ui/phone/src/main/kotlin/studio/ui/phone/plugin/AnswerPrompt.kt
+index f4a367087..ee91ba0b8 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/plugin/AnswerPrompt.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/plugin/AnswerPrompt.kt
+@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.DisposableEffect
+ import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.Stable
++import androidx.compose.runtime.compositionLocalOf
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+@@ -40,10 +41,14 @@ import studio.ui.phone.shell.PageBackHandler
+ import studio.ui.phone.shell.ResumeAccess
+ import studio.ui.phone.shell.rememberPageAccess
+ 
++/** What he picks here is asked for its words before it is handed in. */
++internal val LocalAsksLater = compositionLocalOf { false }
++
+ /** Keep the offer with its displayed source. Leaving the page retires every captured callback. */
+ @Composable
+ public fun rememberAnswerPrompt(): AnswerPrompt {
+     val prompt = remember { AnswerPrompt() }
++    prompt.asksLater = LocalAsksLater.current
+     DisposableEffect(prompt) { onDispose { prompt.close() } }
+     return prompt
+ }
+@@ -55,6 +60,8 @@ public class AnswerPrompt internal constructor() {
+         val submit: () -> Unit,
+     )
+ 
++    /** He says yes on the page that comes next, so nobody asks him twice. */
++    internal var asksLater = false
+     private var active = true
+     private var pending by mutableStateOf<Offer?>(null)
+ 
+@@ -64,7 +71,11 @@ public class AnswerPrompt internal constructor() {
+         preview: String,
+         submit: () -> Unit,
+     ) {
+-        if (active) pending = Offer(preview, submit)
++        when {
++            !active -> Unit
++            asksLater -> submit()
++            else -> pending = Offer(preview, submit)
++        }
+     }
+ 
+     internal fun close() {
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/PhoneOverlayHost.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/PhoneOverlayHost.kt
+index a1b639c2a..eed874b46 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/PhoneOverlayHost.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/PhoneOverlayHost.kt
+@@ -104,24 +104,28 @@ internal fun phoneOverlayLayer(
+     val state = surfaces.mount.controller.state
+     val layer = state.overlay?.takeUnless { state.locked }
+     val occupied = layer != null && !layer.pinned
++    val words = remember(phone) { WordSheet(phone.owner) }
+     // The same feedback row must stay visible above both the page and a full-screen tool.
+     feedback.Provide {
+-        val covered = occupied || slot.showing
+-        // Clearing semantics hides the page but cannot revoke an action held by an accessibility service.
+-        val interval = if (covered) null else remember { Any() }
+-        val current by rememberUpdatedState(interval)
+-        val allowed = remember(interval) { { interval != null && interval === current } }
+-        val page = if (covered) coveredPage else Modifier
+-        Box(page.fillMaxSize()) {
+-            CompositionLocalProvider(
+-                LocalPhoneOverlay provides slot,
+-                LocalAlertAccess provides allowed,
+-                LocalAnswerLead provides surfaces.lead,
+-                content = content,
+-            )
++        // It asks about a thing on the page and about one in a tool alike, so it lies over both.
++        words.Provide {
++            val covered = occupied || slot.showing
++            // Clearing semantics hides the page but cannot revoke an action held by an accessibility service.
++            val interval = if (covered) null else remember { Any() }
++            val current by rememberUpdatedState(interval)
++            val allowed = remember(interval) { { interval != null && interval === current } }
++            val page = if (covered) coveredPage else Modifier
++            Box(page.fillMaxSize()) {
++                CompositionLocalProvider(
++                    LocalPhoneOverlay provides slot,
++                    LocalAlertAccess provides allowed,
++                    LocalAnswerLead provides surfaces.lead,
++                    content = content,
++                )
++            }
++            slot.render(occupied || state.locked)
++            if (layer != null) surfaces.draw(layer)
+         }
+-        slot.render(occupied || state.locked)
+-        if (layer != null) surfaces.draw(layer)
+     }
+ }
+ 
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/WordSheet.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/WordSheet.kt
+new file mode 100644
+index 000000000..232070116
+--- /dev/null
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/WordSheet.kt
+@@ -0,0 +1,155 @@
++package studio.ui.phone.shell
++
++import androidx.compose.foundation.background
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.FlowRow
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.sizeIn
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.ProvidableCompositionLocal
++import androidx.compose.runtime.Stable
++import androidx.compose.runtime.collectAsState
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
++import androidx.compose.runtime.staticCompositionLocalOf
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.semantics.LiveRegionMode
++import androidx.compose.ui.semantics.liveRegion
++import androidx.compose.ui.semantics.selected
++import androidx.compose.ui.semantics.semantics
++import studio.engine.query.WordChoice
++import studio.engine.query.wantsWords
++import studio.engine.query.wordChoice
++import studio.engine.session.SessionState
++import studio.engine.session.TitleSession
++import studio.engine.vm.Input
++import studio.script.model.LexKeys
++import studio.script.model.ir.Target
++import studio.script.model.words.P63Words
++import studio.ui.kit.Studio
++import studio.ui.kit.components.BottomSheet
++import studio.ui.kit.components.OverlayHost
++import studio.ui.kit.components.Pressable
++import studio.ui.kit.components.PrimaryButton
++import studio.ui.kit.components.QuietButton
++import studio.ui.kit.components.Text
++import studio.ui.phone.plugin.LocalAsksLater
++
++/** Hands an answer to the story as it stands now. False: the story has not heard it. */
++public typealias HandIn = (now: SessionState, answer: Input.Submit) -> Boolean
++
++/**
++ * Asked before anything is handed in. True: the question wants words out of it, a sheet lies open now, and what he takes
++ * there goes the way of [HandIn].
++ */
++public typealias WordAsk = (frame: SessionState, answer: Input.Submit, hand: HandIn) -> Boolean
++
++public val LocalWordAsk: ProvidableCompositionLocal<WordAsk> = staticCompositionLocalOf { { _, _, _ -> false } }
++
++/**
++ * Decision 141: the words of what he touched, each a button of its own. He touches the first and the last and says yes.
++ * Nobody pulls a finger over letters, which neither a small phone nor a screen reader can do.
++ */
++@Stable
++internal class WordSheet(
++    private val owner: TitleSession,
++) {
++    private class Asked(
++        val answer: Input.Submit,
++        val choice: WordChoice,
++        val hand: HandIn,
++    )
++
++    private var asked by mutableStateOf<Asked?>(null)
++
++    private val ask: WordAsk = { frame, answer, hand ->
++        val choice = owner.wordChoice(frame, answer)
++        if (choice != null) asked = Asked(answer, choice, hand)
++        choice != null
++    }
++
++    @Composable
++    fun Provide(content: @Composable () -> Unit) {
++        val frame by owner.state.collectAsState()
++        val open = asked
++        val yes = owner.rememberYes(frame.playback, open?.answer?.interaction)
++        val stands = open != null && frame.stillAsks(open.answer.interaction)
++        LaunchedEffect(open, stands) { if (!stands) asked = null }
++        val title = Studio.lexicon.text(P63Words.WHICH_WORDS)
++        val sheet =
++            remember(open, yes, title) {
++                if (open == null || yes == null) return@remember null
++                BottomSheet(title) {
++                    WordPicker(open.choice) { words ->
++                        asked = null
++                        yes { now -> open.hand(now, words?.let { open.answer.copy(target = it) } ?: open.answer) }
++                    }
++                }
++            }
++        val later = owner.rememberAsked(frame) { now -> wantsWords(now).takeIf { it } } == true
++        CompositionLocalProvider(LocalWordAsk provides ask, LocalAsksLater provides later) {
++            OverlayHost(sheet, { asked = null }, content = content)
++        }
++    }
++}
++
++/** [take] is given the words he has chosen, or nothing for all of it. */
++@Composable
++internal fun WordPicker(
++    choice: WordChoice,
++    take: (Target?) -> Unit,
++) {
++    val lex = Studio.lexicon
++    val size = Studio.dimens
++    var first by remember(choice) { mutableStateOf<Int?>(null) }
++    var last by remember(choice) { mutableStateOf<Int?>(null) }
++    val from = first
++    val to = last ?: first
++    val chosen = if (from == null || to == null) IntRange.EMPTY else minOf(from, to)..maxOf(from, to)
++    Text(lex.text(P63Words.WORDS_HOW), color = Studio.colors.onSurfaceMedium)
++    FlowRow(
++        horizontalArrangement = Arrangement.spacedBy(size.space4),
++        verticalArrangement = Arrangement.spacedBy(size.space4),
++    ) {
++        choice.words.forEachIndexed { place, word ->
++            WordKey(word, place in chosen) {
++                // The third touch begins anew.
++                if (first == null || last != null) {
++                    first = place
++                    last = null
++                } else {
++                    last = place
++                }
++            }
++        }
++    }
++    if (from != null && to != null) {
++        val said = lex.text(LexKeys.ANSWER_WITH_ITEM, "item" to choice.between(from, to))
++        Text(said, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
++        PrimaryButton(lex.text(LexKeys.DECISION_CONFIRM), { take(choice.phrase(from, to)) }, Modifier.fillMaxWidth())
++    }
++    if (choice.whole) QuietButton(lex.text(P63Words.ALL_OF_IT), { take(null) }, Modifier.fillMaxWidth())
++}
++
++@Composable
++private fun WordKey(
++    word: String,
++    chosen: Boolean,
++    touch: () -> Unit,
++) {
++    val size = Studio.dimens
++    Pressable(touch, Modifier.semantics { selected = chosen }) {
++        val face = if (chosen) Studio.colors.accent else Studio.colors.surface2
++        val room = Modifier.sizeIn(minWidth = size.minTouchTarget, minHeight = size.minTouchTarget)
++        Box(room.background(face, Studio.shapes.card).padding(horizontal = size.space12), Alignment.Center) {
++            Text(word, color = if (chosen) Studio.colors.surface0 else Studio.colors.onSurfaceHigh)
++        }
++    }
++}
