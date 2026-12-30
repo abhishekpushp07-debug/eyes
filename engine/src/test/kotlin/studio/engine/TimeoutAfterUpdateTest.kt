@@ -117,9 +117,9 @@ internal class TimeoutAfterUpdateTest {
         assertClosed(played(named, Input.Timeout(FIRST, GONE)))
     }
 
-    /** Only the session knows what came. Whoever sends a timeout cannot choose the answer with it. */
+    /** Only a journal says what came. Whoever sends an answer with a timeout is refused, and the time runs on to its own end. */
     @Test
-    fun aLiveTimeoutIsJudgedAsIfItSaidNothing() {
+    fun aLiveTimeoutThatNamesItsAnswerIsRefused() {
         for (claimed in listOf(NOW, NONE, GONE)) {
             Phone(named).use { phone ->
                 phone.asked()
@@ -127,8 +127,7 @@ internal class TimeoutAfterUpdateTest {
                 assertEquals(listOf<Input>(Input.Timeout(FIRST, LATE)), phone.session.journal.inputs, "$claimed")
                 assertEquals(listOf(ASKED, OVER, AFTER), phone.rows(), "$claimed")
             }
-            val live = assertNotNull(Vm.apply(named, waiting(named), Input.Timeout(FIRST, claimed)).getOrNull())
-            assertEquals(LATE, live.world.settled(), "$claimed")
+            assertNull(Vm.apply(named, waiting(named), Input.Timeout(FIRST, claimed)).getOrNull(), "$claimed")
         }
     }
 
