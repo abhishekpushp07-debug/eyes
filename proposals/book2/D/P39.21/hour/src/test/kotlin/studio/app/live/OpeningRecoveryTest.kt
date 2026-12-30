@@ -970,7 +970,24 @@ class OpeningRecoveryTest {
     @Test fun aWakeDuringLostReplyRecoveryStillNeedsTheOriginalWithdrawal() =
         collideDuringCleanup(Delayed.Acknowledgment, Delayed.Withdrawal, RetryWake.LostReply, duringProof = true)
 
-    private enum class ProofReply { Earlier, Missing, Foreign, Throwing, DoubleFailure, LostRead }
+    private enum class ProofReply {
+        Earlier, Missing, Foreign, Throwing, DoubleFailure, LostRead,
+        MissingBudget, ForeignBudget, ForeignPlatform, ForeignInstallation, ForeignPost, ForeignSelection,
+    }
+
+    private fun incomplete(reply: ProofReply, reading: Reading): Reading {
+        val other = key.copy(occurrence = key.occurrence + 1)
+        fun foreign(slot: Slot) = slot.copy(registration = slot.registration.copy(key = other))
+        return when (reply) {
+            ProofReply.MissingBudget -> reading.copy(budget = null)
+            ProofReply.ForeignBudget -> reading.copy(budget = foreign(assertNotNull(reading.budget)))
+            ProofReply.ForeignPlatform -> reading.copy(platform = foreign(assertNotNull(reading.platform)))
+            ProofReply.ForeignInstallation -> reading.copy(installed = foreign(assertNotNull(reading.installed)))
+            ProofReply.ForeignPost -> reading.copy(posted = foreign(assertNotNull(reading.posted)))
+            ProofReply.ForeignSelection -> reading.copy(authorized = other)
+            else -> error("expected an incomplete reading")
+        }
+    }
 
     @Test fun aLaterAlarmInvalidatesTheOriginalRegistration() = rollbackAfterProof(ProofReply.Earlier)
     @Test fun aMissingReceiptCannotHideTheLaterAlarm() = rollbackAfterProof(ProofReply.Missing)
@@ -1006,6 +1023,10 @@ class OpeningRecoveryTest {
                 ProofReply.Missing -> null
                 ProofReply.Foreign -> stale.copy(next = first.copy(id = 32))
                 ProofReply.Throwing, ProofReply.DoubleFailure, ProofReply.LostRead -> throw lost
+                else -> {
+                    direct = incomplete(reply, withdrawn(last))
+                    stale
+                }
             }
         }
         if (reply == ProofReply.Throwing) {
@@ -1234,6 +1255,10 @@ class OpeningRecoveryTest {
                     if (reply == ProofReply.DoubleFailure) readFailure = secondary
                     missingRead = reply == ProofReply.LostRead
                     throw lost
+                }
+                else -> {
+                    replayedReading = incomplete(reply, effects.retained(authorized))
+                    first
                 }
             }
         }
@@ -1607,6 +1632,36 @@ class OpeningRecoveryTest {
         rearmBeforeCompletion(withdrawal = false, wakes = 3, reply = ProofReply.LostRead)
     @Test fun aThrowingRearmReplyCannotRestoreAnEarlierAlarm() =
         rearmBeforeCompletion(withdrawal = false, wakes = 3, reply = ProofReply.Throwing)
+
+    @Test fun retirementWithMissingBudgetHoldsBothSaves() {
+        rollbackAfterProof(ProofReply.MissingBudget)
+        rearmBeforeCompletion(withdrawal = true, wakes = 3, reply = ProofReply.MissingBudget)
+    }
+
+    @Test fun retirementWithForeignBudgetHoldsBothSaves() {
+        rollbackAfterProof(ProofReply.ForeignBudget)
+        rearmBeforeCompletion(withdrawal = false, wakes = 3, reply = ProofReply.ForeignBudget)
+    }
+
+    @Test fun retirementWithForeignPlatformHoldsBothSaves() {
+        rollbackAfterProof(ProofReply.ForeignPlatform)
+        rearmBeforeCompletion(withdrawal = true, wakes = 3, reply = ProofReply.ForeignPlatform)
+    }
+
+    @Test fun retirementWithForeignInstallationHoldsBothSaves() {
+        rollbackAfterProof(ProofReply.ForeignInstallation)
+        rearmBeforeCompletion(withdrawal = false, wakes = 3, reply = ProofReply.ForeignInstallation)
+    }
+
+    @Test fun retirementWithForeignPostHoldsBothSaves() {
+        rollbackAfterProof(ProofReply.ForeignPost)
+        rearmBeforeCompletion(withdrawal = true, wakes = 3, reply = ProofReply.ForeignPost)
+    }
+
+    @Test fun retirementWithForeignSelectionHoldsBothSaves() {
+        rollbackAfterProof(ProofReply.ForeignSelection)
+        rearmBeforeCompletion(withdrawal = false, wakes = 3, reply = ProofReply.ForeignSelection)
+    }
 
     @Test fun aNewSelectionCannotBorrowEvenOneSlotFromTheUnconfirmedRemoval() {
         val old = Slot(Registration(key, 31, key.initialEnd, 4), true)

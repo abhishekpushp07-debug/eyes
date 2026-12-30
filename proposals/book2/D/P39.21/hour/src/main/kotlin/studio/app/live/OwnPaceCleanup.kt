@@ -231,7 +231,8 @@ internal class OwnPaceCleanup(
                 if (failure !== read) failure.addSuppressed(read)
                 throw failure
             }
-            if (after == null) uncertainWake = next
+            // A missing or foreign slot cannot rule out a later wake even when both local copies agree.
+            if (after?.matchesRearm(next, grant) != true) uncertainWake = next
             if (!proof.getOrThrow() || after != actual) return@claim false
             pending = null
             rearmed = actual.budget
