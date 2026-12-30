@@ -1,0 +1,690 @@
+diff --git a/app/src/test/kotlin/studio/app/book3/BrokenToolRoadsTest.kt b/app/src/test/kotlin/studio/app/book3/BrokenToolRoadsTest.kt
+new file mode 100644
+index 000000000..5cb81d0f8
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/BrokenToolRoadsTest.kt
+@@ -0,0 +1,73 @@
++@file:Suppress("MagicNumber") // The numbers are those of the story, its papers and its evenings.
++
++package studio.app.book3
++
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.app.ActivityFrames
++import studio.app.Disturbance
++import studio.app.InterruptionApp
++import studio.app.SliceAudio
++import studio.app.SlicePlayer
++import studio.app.disturb
++import studio.engine.session.SessionStatus
++import kotlin.test.assertEquals
++
++/** Where the work on his table is lost (decision 133). These are red until it is mended. */
++@RunWith(RobolectricTestRunner::class)
++@Config(
++    shadows = [SliceAudio::class],
++    sdk = [Config.NEWEST_SDK],
++    application = InterruptionApp::class,
++    qualifiers = "w360dp-h740dp-mdpi",
++)
++internal class BrokenToolRoadsTest {
++    @get:Rule val frames = ActivityFrames()
++
++    /** From the second evening on. He begins it when the first one is over, and in between he goes to the library. */
++    @Test
++    @Config(application = SecondEveningApp::class)
++    fun onTheSecondEveningTheLibraryTakesNothingOffTheTable() =
++        onTheSecondEvening { player, laid ->
++            player.leave()
++            player.openParcel()
++            player.openTable(FIRST_NOTE)
++            assertEquals(laid, player.strip())
++        }
++
++    @Test
++    @Config(application = SecondEveningApp::class)
++    fun onTheSecondEveningTheEndOfTheAppTakesNothingOffTheTable() =
++        onTheSecondEvening { player, laid ->
++            player.disturb(Disturbance.RECREATE) {}
++            player.openTable(FIRST_NOTE)
++            assertEquals(laid, player.strip())
++        }
++
++    @Test
++    @Config(application = AgainApp::class)
++    fun aWrongAnswerThatMayBeTriedAgainLeavesTheLettersOnTheTable() =
++        frames.atTheNotes { player ->
++            val laid = player.lay("Lean of the tall", "Joins between")
++            val before = player.state.committedInputs
++            player.say("Two hands")
++            player.goOn("the same question") {
++                player.state.run { interaction?.index == 0 && committedInputs > before }
++            }
++            player.openTable(FIRST_NOTE)
++            assertEquals(laid, player.strip())
++        }
++
++    private fun onTheSecondEvening(game: (SlicePlayer, List<String>) -> Unit) =
++        SlicePlayer(frames).use { player ->
++            player.openParcel()
++            player.goOn("the end of the first evening") { player.state.status == SessionStatus.EPISODE_ENDED }
++            player.leave()
++            player.toTheNotes()
++            assertEquals(2, player.state.episode.episode)
++            game(player, player.lay())
++        }
++}
+diff --git a/app/src/test/kotlin/studio/app/book3/Rebound.kt b/app/src/test/kotlin/studio/app/book3/Rebound.kt
+new file mode 100644
+index 000000000..8bf8cc07b
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/Rebound.kt
+@@ -0,0 +1,175 @@
++@file:Suppress("MagicNumber") // The numbers are those of the story, its papers and its evenings.
++
++package studio.app.book3
++
++import kotlinx.serialization.json.Json
++import kotlinx.serialization.json.JsonArray
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.JsonPrimitive
++import kotlinx.serialization.json.jsonArray
++import kotlinx.serialization.json.jsonObject
++import studio.app.InterruptionApp
++import studio.engine.session.PackSource
++import studio.engine.world.EpisodeKey
++import studio.kernel.AppId
++import studio.kernel.ContactId
++import studio.kernel.Outcome
++import studio.kernel.PhoneId
++import studio.kernel.ThreadId
++import studio.kernel.TitleId
++import studio.script.model.Cast
++import studio.script.model.ThreadDef
++import studio.script.model.ThreadKind
++import studio.script.model.TitleManifest
++import studio.script.model.ir.Body
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++import studio.script.model.ir.Resolution
++import studio.script.model.ir.SysEvent
++import studio.script.model.pack.TitlePack
++import studio.script.model.story.Device
++import studio.script.model.story.PhoneTurns
++import studio.script.model.story.PhonesTable
++import studio.script.model.story.StoryEvents
++
++/** "The Grey Parcel", bound by another writer. Every operation keeps its place, so its papers stay with their questions. */
++internal class Rebound(
++    private val packs: PackSource,
++    private val cover: (TitlePack) -> TitlePack = { it },
++    private val change: (EpisodePack) -> EpisodePack,
++) : PackSource by packs {
++    override suspend fun title(id: TitleId): Outcome<TitlePack> =
++        packs.title(id).map { if (id == PARCEL) cover(it) else it }
++
++    /** A second evening that only a test knows is made of the first. */
++    override suspend fun episode(key: EpisodeKey): Outcome<EpisodePack> {
++        if (key.title != PARCEL) return packs.episode(key)
++        return packs.episode(key.copy(episode = 1)).map { change(it.of(key.episode)) }
++    }
++
++    companion object {
++        val PARCEL = TitleId("p59")
++        const val ASK = 5
++        val KIT = PhoneId("kit")
++        val PIP = PhoneId("pip")
++        private val wren = ContactId("wren")
++        private val pip = ContactId("pip")
++        private val hers = ThreadId("kit-pip")
++
++        private fun wren(words: String): Op = Op.Say(wren, Body.Text(words))
++
++        /** What follows the first question gives way to [lines]. */
++        fun EpisodePack.after(
++            first: Resolution,
++            lines: List<Op> = emptyList(),
++            more: Map<String, JsonObject> = emptyMap(),
++        ): EpisodePack {
++            val asked =
++                interactions.mapIndexed { index, one ->
++                    if (index > 0) return@mapIndexed one
++                    one.run { InteractionDef(present, tool, first, prompt, anchor, options, closesAt) }
++                }
++            val rest = ops.take(ASK + 1) + lines + ops.drop(ASK + 1 + lines.size)
++            return EpisodePack(header, rest, asked, pages, pins, places, assets, direction, infoPages, tables + more)
++        }
++
++        private fun EpisodePack.of(evening: Int) =
++            EpisodePack(
++                header.copy(episode = evening),
++                ops,
++                interactions,
++                pages,
++                pins,
++                places,
++                assets,
++                direction,
++                infoPages,
++                tables,
++            )
++
++        /** Two lines on the first evening, and all the papers on the second. */
++        fun shortFirst(pack: EpisodePack): EpisodePack {
++            if (pack.header.episode > 1) return pack
++            return pack.run {
++                EpisodePack(
++                    header,
++                    ops.take(ASK) + ops.takeLast(2),
++                    emptyList(),
++                    pages,
++                    pins,
++                    places,
++                    assets,
++                )
++            }
++        }
++
++        fun twoEvenings(title: TitlePack): TitlePack {
++            val form = TitleManifest.serializer()
++            val whole = Json.encodeToJsonElement(form, title.manifest).jsonObject
++            val season =
++                whole
++                    .getValue("seasons")
++                    .jsonArray
++                    .single()
++                    .jsonObject
++            val first =
++                season
++                    .getValue("episodes")
++                    .jsonArray
++                    .single()
++                    .jsonObject
++            val second = JsonObject(first + mapOf("id" to JsonPrimitive("e2"), "number" to JsonPrimitive(2)))
++            val both = JsonObject(season + ("episodes" to JsonArray(listOf(first, second))))
++            val manifest = JsonObject(whole + ("seasons" to JsonArray(listOf(both))))
++            return title.copy(manifest = Json.decodeFromJsonElement(form, manifest))
++        }
++
++        /** After the first question he holds her phone, writes one line as she, and gets his own back. */
++        fun handedOver(pack: EpisodePack): EpisodePack {
++            val lines =
++                listOf(
++                    hand(KIT, wren),
++                    Op.Enter(OpContext.InThread(hers)),
++                    wren("He takes long."),
++                    hand(PIP, pip),
++                    Op.Enter(OpContext.InThread(ThreadId("wren"))),
++                    wren("There you are."),
++                )
++            val begins = PhoneTurns.TABLE.run { mapOf(name to encode(PhoneTurns(PIP, pip))) }
++            return pack.after(Resolution.COMMIT, lines, begins)
++        }
++
++        fun twoPhones(title: TitlePack): TitlePack {
++            val chat = ThreadDef(hers, "Pip", ThreadKind.CHAT, "Pip", AppId("chat"), listOf(pip, wren))
++            val phones =
++                listOf(Device(PIP, pip, title.cast.threads.map { it.id }), Device(KIT, wren, listOf(hers)))
++            return title.copy(
++                cast = Cast(title.cast.contacts, title.cast.threads + chat),
++                tables = title.tables + PhonesTable.TABLE.run { name to encode(PhonesTable(phones)) },
++            )
++        }
++
++        private fun hand(
++            phone: PhoneId,
++            holder: ContactId,
++        ): Op = Op.Sys(SysEvent(StoryEvents.HANDOVER, mapOf("phone" to phone.value, "holder" to holder.value)))
++    }
++}
++
++/** A wrong answer may be tried again: this is what a tool question is when its writer says nothing about it. */
++internal class AgainApp : InterruptionApp() {
++    override fun source(): PackSource = with(Rebound) { Rebound(super.source()) { it.after(Resolution.RETRY) } }
++}
++
++/** Between two questions he holds the phone of Wren. */
++internal class TwoPhonesApp : InterruptionApp() {
++    override fun source(): PackSource = with(Rebound) { Rebound(super.source(), { twoPhones(it) }) { handedOver(it) } }
++}
++
++/** The story has two evenings, and the papers come on the second. */
++internal class SecondEveningApp : InterruptionApp() {
++    override fun source(): PackSource =
++        with(Rebound) { Rebound(super.source(), { twoEvenings(it) }) { shortFirst(it) } }
++}
+diff --git a/app/src/test/kotlin/studio/app/book3/TableHands.kt b/app/src/test/kotlin/studio/app/book3/TableHands.kt
+new file mode 100644
+index 000000000..ca0da617b
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/TableHands.kt
+@@ -0,0 +1,84 @@
++package studio.app.book3
++
++import kotlinx.coroutines.launch
++import studio.app.ActivityFrames
++import studio.app.RootHost
++import studio.app.RootState
++import studio.app.SlicePlayer
++import studio.app.action
++import studio.app.labels
++import studio.engine.director.DirectorMode
++import studio.engine.phone.Phones
++import studio.engine.session.Intent
++import studio.kernel.PhoneId
++import kotlin.test.assertEquals
++
++/** He sits before the two notes of "The Grey Parcel", and nothing is laid out. */
++internal fun ActivityFrames.atTheNotes(game: (SlicePlayer) -> Unit) =
++    SlicePlayer(this).use { player ->
++        player.toTheNotes()
++        game(player)
++    }
++
++internal fun SlicePlayer.holds(phone: PhoneId) = Phones.inHand(state)?.phone == phone
++
++internal fun SlicePlayer.leave() {
++    host.exit()
++    advanceUntil("the library") { host.state.value is RootState.Hub }
++    settle(FEW_FRAMES)
++}
++
++internal fun SlicePlayer.inTheLibrary(does: suspend RootHost.() -> Boolean) {
++    var done: Boolean? = null
++    val here = host
++    here.scope.launch { done = here.does() }
++    advanceUntil("done in the library") { done != null }
++    assertEquals(true, done)
++}
++
++internal fun SlicePlayer.toTheNotes() {
++    openParcel()
++    reachDecision()
++    openTable(FIRST_NOTE)
++}
++
++internal fun SlicePlayer.lay(vararg traits: String = arrayOf("Tail of the g", "Dot of the i")): List<String> {
++    for (trait in traits) repeat(BOTH_NOTES) { liftOut(trait) }
++    return strip().also { assertEquals(traits.size, it.size, "$it") }
++}
++
++internal fun SlicePlayer.back() {
++    activity.onBackPressedDispatcher.onBackPressed()
++    settle(FEW_FRAMES)
++}
++
++/** He unlocks what lies in his hand and looks where the story shows something. */
++internal fun SlicePlayer.goOn(
++    wanted: String,
++    ready: () -> Boolean,
++) {
++    settle()
++    repeat(MANY_LOOKS) {
++        if (ready()) return
++        val now = state.director
++        // The phone that has just come up refuses the first touches.
++        if (now.locked &&
++            nodes().firstOrNull { "Unlock" in it.labels() && it.action() != null }?.action()?.invoke() == true
++        ) {
++            settle(FEW_FRAMES)
++        }
++        if (now.mode == DirectorMode.WAITING_FOCUS) {
++            now.notices.lastOrNull()?.let { session.intent(Intent.Focus(it.context)) }
++        }
++        pass()
++        settle(FEW_FRAMES)
++    }
++    error("$wanted: ${state.director.mode} ${state.interaction?.index} ${nodes().flatMap { it.labels() }}")
++}
++
++internal fun SlicePlayer.strip() = nodes().flatMap { it.labels() }.filter { "Take off" in it }
++
++private const val BOTH_NOTES = 2
++internal const val FEW_FRAMES = 30
++private const val MANY_LOOKS = 60
++internal const val FIRST_NOTE = "Note without a name"
+diff --git a/app/src/test/kotlin/studio/app/book3/ToolTableTest.kt b/app/src/test/kotlin/studio/app/book3/ToolTableTest.kt
+new file mode 100644
+index 000000000..ff70defbe
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/ToolTableTest.kt
+@@ -0,0 +1,195 @@
++@file:Suppress("MagicNumber") // The numbers are those of the story, its papers and its evenings.
++
++package studio.app.book3
++
++import android.os.Bundle
++import android.os.Parcel
++import androidx.compose.ui.semantics.SemanticsActions
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.app.ActivityFrames
++import studio.app.Disturbance
++import studio.app.InterruptionApp
++import studio.app.RootState
++import studio.app.SliceAudio
++import studio.app.SlicePlayer
++import studio.app.action
++import studio.app.disturb
++import studio.app.labels
++import studio.app.select
++import studio.engine.session.Intent
++import studio.engine.vm.Input
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** What a player does at his table, and what must not lie there when he comes back (decision 133). */
++@RunWith(RobolectricTestRunner::class)
++@Config(
++    shadows = [SliceAudio::class],
++    sdk = [Config.NEWEST_SDK],
++    application = InterruptionApp::class,
++    qualifiers = "w360dp-h740dp-mdpi",
++)
++internal class ToolTableTest {
++    @get:Rule val frames = ActivityFrames()
++
++    @Test
++    @Config(application = AgainApp::class)
++    fun marksThatProveNothingStayWhereTheyAre() =
++        frames.atTheNotes { player ->
++            val laid = player.lay()
++            player.say("Two hands")
++            player.settle(FEW_FRAMES)
++            assertEquals(laid, player.strip())
++        }
++
++    @Test
++    fun aMessageHeKeepsMeanwhileTakesNothingOffTheTable() =
++        frames.atTheNotes { player ->
++            val laid = player.lay()
++            player.back()
++            val line =
++                player.nodes().last { node ->
++                    SemanticsActions.OnLongClick in node.config &&
++                        (node.labels() + node.children.flatMap { it.labels() }).any { "I put all the paper" in it }
++                }
++            val before = player.state.committedInputs
++            check(line.config[SemanticsActions.OnLongClick].action?.invoke() == true)
++            player.settle(FEW_FRAMES)
++            val menu = player.nodes().filter { it.action() != null }
++            val save = menu.firstOrNull { node -> node.labels().any { it.startsWith("Save") } }
++            player.press("save", checkNotNull(save) { "${menu.map { it.labels() }}" })
++            player.goOn("it is kept") { player.state.committedInputs > before }
++            player.settle(FEW_FRAMES)
++            player.openTable(FIRST_NOTE)
++            assertEquals(laid, player.strip())
++        }
++
++    /** He gives his answer at the table, holds the phone of Wren for a line, and gets his own back at the next question. */
++    @Test
++    @Config(application = TwoPhonesApp::class)
++    fun nothingOfHisTableLiesOnTheNextPhoneNorOnHisOwnAfterIt() =
++        frames.atTheNotes { player ->
++            player.lay("Tail of the g", "Dot of the i", "Cross-stroke")
++            player.say("One hand")
++            player.goOn("the phone of Wren") { player.holds(Rebound.KIT) }
++            repeat(HELD) {
++                player.settle(1)
++                assertEquals(emptyList(), player.strip(), "frame $it")
++            }
++            player.goOn("his own phone") {
++                assertEquals(emptyList(), player.strip())
++                player.holds(Rebound.PIP) && player.state.interaction?.index == LAST_PAPER
++            }
++            assertTrue(player.saved().keys.none { "$it".endsWith("/0") }, "${player.saved().keys}")
++        }
++
++    @Test
++    fun aStoryBegunAgainHasAnEmptyTableAlsoInTheNextProcess() =
++        frames.atTheNotes { player ->
++            player.lay()
++            player.leave()
++            player.inTheLibrary { restart(Rebound.PARCEL) }
++            player.toTheNotes()
++            assertEquals(emptyList(), player.strip(), "begun again")
++            player.disturb(Disturbance.RECREATE) {}
++            player.openTable(FIRST_NOTE)
++            assertEquals(emptyList(), player.strip(), "the next process")
++        }
++
++    /** He lays the letters down in one story, looks into another one, throws the first away and begins it again. */
++    @Test
++    fun aStoryThrownAwayAfterAnotherOneWasOpenHasAnEmptyTable() =
++        frames.atTheNotes { player ->
++            player.lay()
++            player.leave()
++            player.select("library", "The Return Slot")
++            player.advanceUntil("the other story") {
++                player.nodes().firstOrNull { "Play" in it.labels() && it.action() != null }?.let {
++                    player.press(
++                        "play",
++                        it,
++                    )
++                }
++                player.host.state.value is RootState.InTitle && player.host.title.value != null
++            }
++            player.settle(FEW_FRAMES)
++            player.leave()
++            player.inTheLibrary { reset(Rebound.PARCEL) }
++            player.toTheNotes()
++            assertEquals(emptyList(), player.strip())
++        }
++
++    /** Android ends an app that hands over a megabyte. A tenth of it is what everything together may weigh. */
++    @Test
++    fun thirtyTwoOfTheFullestTablesWeighLessThanAHundredKilobytes() =
++        frames.atTheNotes { player ->
++            player.lay("Tail of the g", "Dot of the i", "Cross-stroke", "Lean of the tall", "Joins between")
++            val kept = Bundle()
++            player.owner.saveInstanceState(kept)
++            val alone = kept.weight()
++            val place = checkNotNull(kept.place(TOOLS)) { "$kept" }
++            val (name, table) = (place.single() as Map<*, *>).entries.single()
++            val many = listOf(LinkedHashMap((0 until 32).associate { "$name:thread:$it" to table })).weight()
++            val whole = alone - place.weight() + many
++            System.out.appendLine("The activity with one table $alone bytes, with thirty-two $whole, their own $many")
++            assertTrue(whole < 100_000, "$whole bytes")
++        }
++
++    @Test
++    fun aQuestionAnsweredWhileItsTableIsAwayLeavesNothingForTheNextTime() =
++        frames.atTheNotes { player ->
++            player.lay()
++            player.back()
++            player.session.intent(Intent.Play(Input.Choose(0, 0)))
++            player.goOn("the next question") { player.state.interaction?.index == 1 }
++            player.leave()
++            player.inTheLibrary { restart(Rebound.PARCEL) }
++            player.toTheNotes()
++            assertEquals(emptyList(), player.strip())
++        }
++
++    private fun Any.weight(): Int {
++        val parcel = Parcel.obtain()
++        parcel.writeValue(this)
++        return parcel.dataSize().also { parcel.recycle() }
++    }
++
++    /** The last thing a test does: the activity stands still after it. */
++    private fun SlicePlayer.saved(): Map<*, *> {
++        val kept = Bundle()
++        owner.saveInstanceState(kept)
++        return checkNotNull(kept.place(TOOLS)) { "$kept" }.single() as Map<*, *>
++    }
++
++    /** The list under this name, wherever it lies in what the activity keeps. */
++    @Suppress("DEPRECATION")
++    private fun Bundle.place(name: String): List<*>? =
++        keySet().firstNotNullOfOrNull { key ->
++            when (val value = get(key)) {
++                null -> {
++                    null
++                }
++
++                is Bundle -> {
++                    value.place(name)
++                }
++
++                // Compose hands over a parcel of its own.
++                else -> {
++                    runCatching { value.javaClass.getMethod("getMap").invoke(value) as Map<*, *> }
++                        .getOrNull()
++                        ?.get(name) as? List<*>
++                }
++            }
++        }
++
++    private companion object {
++        const val HELD = 170
++        const val LAST_PAPER = 5
++        const val TOOLS = "studio.tools"
++    }
++}
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/ParceledToolMemoryTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/ParceledToolMemoryTest.kt
+new file mode 100644
+index 000000000..7ec40b8fa
+--- /dev/null
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/ParceledToolMemoryTest.kt
+@@ -0,0 +1,133 @@
++@file:Suppress("MagicNumber") // The numbers are those of the story, its papers and its evenings.
++
++package studio.ui.phone
++
++import android.os.Bundle
++import android.os.Parcel
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.key
++import androidx.compose.runtime.mutableIntStateOf
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.saveable.rememberSaveable
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.platform.ComposeView
++import kotlinx.coroutines.CoroutineDispatcher
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.session.SessionState
++import studio.engine.session.TitleSession
++import studio.script.model.pack.PackCodec
++import studio.script.model.pack.TitlePack
++import studio.testkit.Fixtures
++import studio.testkit.VirtualDirector
++import studio.ui.phone.shell.Steady
++import studio.ui.phone.shell.ToolMemory
++import studio.ui.phone.shell.nameOf
++import kotlin.coroutines.ContinuationInterceptor
++import kotlin.test.Test
++import kotlin.test.assertContains
++import kotlin.test.assertEquals
++
++/** The home of what he laid out, sent through Android as it is when the app is ended and begins again (decision 133). */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class ParceledToolMemoryTest {
++    private val id = Fixtures.read("script/model/src/test/fixtures/catalog-ids.txt").lineSequence().first()
++    private val title = checkNotNull(TitlePack.decode(Fixtures.bytes("build/titles/$id/title.pack")).getOrNull())
++    private val source = checkNotNull(PackCodec.V1.decode(Fixtures.bytes("build/titles/$id/s1/e03.pack")).getOrNull())
++
++    @Test
++    fun inTheNextProcessThePageGoesThatNobodyHasLookedAtForLongest() =
++        atTheStory { frame ->
++            val pages = List(MOST) { "film:thread:$it" }
++            val kept = afterVisits(frame, null, pages)
++            assertEquals(pages.map(frame::nameOf).toSet(), kept.names().toSet())
++            val next = afterVisits(frame, kept.parceled(), listOf("film:thread:$MOST"))
++            assertEquals((pages.drop(1) + "film:thread:$MOST").map(frame::nameOf).toSet(), next.names().toSet())
++        }
++
++    @Test
++    fun thirtyTwoPagesHeOpensDoNotTakeTheTableOfTheOpenQuestion() =
++        atTheStory { frame ->
++            val kept = afterVisits(frame, null, listOf(QUESTION) + List(MOST) { "film:thread:$it" })
++            assertContains(kept.names(), frame.nameOf(QUESTION))
++        }
++
++    /** He opens one after the other, and the activity is saved at the end. */
++    private fun afterVisits(
++        frame: SessionState,
++        before: Bundle?,
++        names: List<String>,
++    ): Bundle {
++        val memory = ToolMemory()
++        val open = mutableStateOf<String?>(null)
++        val saved = Bundle()
++        withShell({
++            memory.SavedWithTheActivity()
++            open.value?.let { name ->
++                key(Steady(name)) {
++                    memory.Keep(frame.nameOf(name), { true }) {
++                        var marks by rememberSaveable { mutableIntStateOf(0) }
++                        marks = 1
++                    }
++                }
++            }
++        }, before, saved) { view ->
++            for (name in names) view.visit { shown -> open.value = name.takeIf { shown } }
++        }
++        return saved
++    }
++
++    private fun ComposeView.visit(show: (Boolean) -> Unit) {
++        for (shown in listOf(true, false)) {
++            show(shown)
++            settleShell()
++        }
++    }
++
++    private fun Bundle.names(): List<String> =
++        (checkNotNull(place()) { "$this" }.single() as Map<*, *>).keys.map { "$it" }
++
++    @Suppress("DEPRECATION")
++    private fun Bundle.place(): List<*>? =
++        keySet().firstNotNullOfOrNull { key ->
++            when (val value = get(key)) {
++                null -> {
++                    null
++                }
++
++                is Bundle -> {
++                    value.place()
++                }
++
++                // Compose hands over a parcel of its own.
++                else -> {
++                    runCatching { value.javaClass.getMethod("getMap").invoke(value) as Map<*, *> }
++                        .getOrNull()
++                        ?.get("studio.tools") as? List<*>
++                }
++            }
++        }
++
++    private fun Bundle.parceled(): Bundle {
++        val parcel = Parcel.obtain()
++        parcel.writeBundle(this)
++        parcel.setDataPosition(0)
++        return checkNotNull(parcel.readBundle(ToolMemory::class.java.classLoader)).also { parcel.recycle() }
++    }
++
++    private fun atTheStory(game: (SessionState) -> Unit) =
++        VirtualDirector<TitleSession, SessionState>(
++            { scope, clock ->
++                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
++                TitleSession(scope, title, source, clock, dispatcher = dispatcher)
++            },
++            { it.state },
++        ).use { time -> game(time.director.state.value) }
++
++    private companion object {
++        const val MOST = 32
++        const val QUESTION = "0"
++    }
++}
