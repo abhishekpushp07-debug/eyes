@@ -35,6 +35,10 @@ import studio.ui.kit.layout.safeBottom
 import studio.ui.kit.layout.safeTop
 import studio.ui.kit.tokens.minimumTouchTarget
 import studio.ui.phone.media.PictureSheetState
+import studio.ui.phone.media.activeRegions
+import studio.ui.phone.media.photoGestures
+import studio.ui.phone.media.pictureSheet
+import studio.ui.phone.media.viewerTransform
 import studio.ui.phone.plugin.evidenceViewer
 
 @Immutable
@@ -51,9 +55,9 @@ internal data class ViewerDetails(
 internal data class ViewerActions(
     val close: () -> Unit,
     val save: () -> Unit,
-    val tap: (Offset) -> Unit = {},
     val onRegionTap: ((String) -> Unit)? = null,
     val readInfo: () -> Unit = {},
+    val sheet: ViewerSheet = { state, modifier -> pictureSheet(state, modifier) },
 )
 
 private const val CHOICES_HEIGHT = 180
@@ -116,7 +120,7 @@ private fun viewerFooter(
     actions: ViewerActions,
 ) {
     if (info != null) {
-        viewerInfo(info, bottom)
+        viewerInfo(info, actions.sheet, bottom)
     } else {
         val panel = bottom.safeBottom().heightIn(max = CHOICES_HEIGHT.dp)
         regionChoices(comparison.regions, actions.onRegionTap, panel)
@@ -159,7 +163,7 @@ internal class ViewerComparison(
     val regions = picture?.activeRegions(actions.onRegionTap != null).orEmpty().toPersistentList()
     val tap: (Offset) -> Unit =
         if (actions.onRegionTap == null) {
-            actions.tap
+            {}
         } else {
             regionTapHandler(state, density, regions, actions.onRegionTap)
         }
@@ -170,33 +174,6 @@ internal fun PhotoActions.forPicture(details: ViewerDetails): PhotoActions =
     copy(
         description = MediaA11y.photo(details.picture?.alt, details.sender, details.time, LocalMediaWords.current),
     )
-
-private fun GraphicsLayerScope.viewerTransform(
-    state: ZoomState,
-    origin: PhotoBounds?,
-    progress: Float,
-) {
-    val layer = state.layer
-    val fitted = state.geometry.fitted
-    val center = state.geometry.center
-    if (origin == null || fitted.x <= CLOSED || fitted.y <= CLOSED) {
-        translationX = layer.offset.x
-        translationY = layer.offset.y
-        scaleX = layer.scale
-        scaleY = layer.scale
-        alpha = progress
-        return
-    }
-    val startX = origin.left + origin.width * HALF - center.x
-    val startY = origin.top + origin.height * HALF - center.y
-    val initialX = origin.width / fitted.x
-    val initialY = origin.height / fitted.y
-    translationX = startX * (OPEN - progress) + layer.offset.x * progress
-    translationY = startY * (OPEN - progress) + layer.offset.y * progress
-    scaleX = initialX * (OPEN - progress) + layer.scale * progress
-    scaleY = initialY * (OPEN - progress) + layer.scale * progress
-    alpha = OPEN
-}
 
 @Composable
 internal fun viewerToolbar(

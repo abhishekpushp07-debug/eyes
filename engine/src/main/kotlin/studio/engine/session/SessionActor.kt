@@ -16,6 +16,7 @@ import studio.engine.director.RevealedWorld
 import studio.engine.director.Sleeper
 import studio.engine.field.stopsClock
 import studio.engine.files.SessionFileIndex
+import studio.engine.phone.tried
 import studio.engine.query.hasPinRoom
 import studio.engine.vm.Input
 import studio.engine.vm.Journal
@@ -220,6 +221,7 @@ internal class SessionActor(
         val input = kept(asked) ?: return
         val before = world
         val step = output.accepted(Vm.applyNow(episode, before, input), input, loop) ?: return
+        update(tried(input))
         for (index in indexes) index.append(step)
         journal = journal.append(input, before, step)
         world = step.world

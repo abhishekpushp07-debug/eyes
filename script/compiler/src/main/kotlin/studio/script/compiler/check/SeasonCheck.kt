@@ -133,6 +133,8 @@ internal class SeasonRules(
                 // 57
                 // 58
                 PhotoCheck,
+                ExamCheck,
+                LockCheck,
                 // 59
                 PaperRules,
                 // 61
@@ -149,6 +151,7 @@ internal class SeasonRules(
                 // 64
                 // 65
                 SeasonCheck(::fieldProblems),
+                ActionCheck, // 66
                 // 67
                 SeasonCheck { TwoPlacesCheck(it, it.times).check() },
                 SeasonCheck { TimelineAnswerCheck(it, it.times).check() },

@@ -1,6 +1,7 @@
 package studio.engine.files
 
 import studio.engine.director.DirectorMode
+import studio.engine.phone.shutDoors
 import studio.engine.session.Restored
 import studio.engine.session.SessionIndex
 import studio.engine.session.SessionState
@@ -15,6 +16,7 @@ import studio.script.model.ir.FileContent
 import studio.script.model.ir.FileVisibility
 import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
+import studio.script.model.story.LockDef
 
 /** A checkpoint per unlock, never a retained step or an extra copy of the message history. */
 internal class FileTimeline private constructor(
@@ -116,7 +118,8 @@ internal class SessionFileIndex(
         if (state.playback != frame.playback || state.status != SessionStatus.PLAYING) return null
         if (director.locked || director.gate != null || director.mode == DirectorMode.PAUSED) return null
         if (director.revealed != state.view.revealed) return null
-        return frame.files.at(state.view.revealed)
+        val folders = state.shutDoors().filterIsInstance<LockDef.Door.Folder>().mapTo(mutableSetOf()) { it.id }
+        return frame.files.at(state.view.revealed).behind(folders)
     }
 
     override fun clear() {

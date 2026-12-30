@@ -4,6 +4,8 @@ import kotlinx.serialization.descriptors.StructureKind
 import kotlinx.serialization.descriptors.elementNames
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import studio.script.compiler.bind.story.examRows
+import studio.script.compiler.bind.story.lockRows
 import studio.script.compiler.bind.story.photoRows
 import studio.script.compiler.check.MadeTables
 import studio.script.compiler.check.SeasonInput
@@ -95,6 +97,8 @@ internal class StoryTables(
                 // 57
                 // 58
                 WriterTable(photoRows),
+                WriterTable(examRows),
+                WriterTable(lockRows),
                 // 59
                 WriterTable(writtenPapers),
                 // 61

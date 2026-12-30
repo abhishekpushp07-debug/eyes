@@ -41,6 +41,12 @@ targets = ['hotspot(shelf-late, lamp)']
 [[choice]]
 at = "List 7 is still on the desk."
 present = "action"
+[[choice.option]]
+at = "File it"
+targets = ['thread(tess-nora)']
+[[choice.option]]
+at = "Leave it"
+targets = ['thread(tess-bram)']
 
 [[choice]]
 at = "CROSS · Which slip speaks against list 8?"
@@ -102,6 +108,12 @@ targets = ['hotspot(shelf-late, lamp)']
 [[choice]]
 at = "List 17 is still on the desk."
 present = "action"
+[[choice.option]]
+at = "File it"
+targets = ['thread(tess-dorn)']
+[[choice.option]]
+at = "Leave it"
+targets = ['thread(tess-bram)']
 
 [[choice]]
 at = "CROSS · Which slip speaks against list 18?"
@@ -163,6 +175,12 @@ targets = ['hotspot(shelf-late, lamp)']
 [[choice]]
 at = "List 27 is still on the desk."
 present = "action"
+[[choice.option]]
+at = "File it"
+targets = ['thread(tess-sms-dorn)']
+[[choice.option]]
+at = "Leave it"
+targets = ['thread(tess-bram)']
 
 [[choice]]
 at = "CROSS · Which slip speaks against list 28?"
@@ -224,6 +242,12 @@ targets = ['hotspot(shelf-late, lamp)']
 [[choice]]
 at = "List 37 is still on the desk."
 present = "action"
+[[choice.option]]
+at = "File it"
+targets = ['thread(olin-bram)']
+[[choice.option]]
+at = "Leave it"
+targets = ['thread(olin-nora)']
 
 [[choice]]
 at = "CROSS · Which slip speaks against list 38?"

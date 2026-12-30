@@ -1,0 +1,587 @@
+# Base: a02244f4baf5e5ed0337e029e1d1ec56ea2d3d38 (s06-c). NEVER COMPILED, NEVER RUN. The walk learns to read what is on the glass (P66.08, P66.10, P66.24).
+# Reader: each told line stands in the chat, in order, on the right side, in readable ink (breaks a, b, d). Stray: on the road 'wrong' one answer that nobody has named, and the phone must say so (break c).
+# StopFinding: an answer bound to another time than the one in its words; an answer in the colour of its ground. LyingGlassTest: four glasses that lie in one thing each. walk.sh: mkdir -p build.
+# Not in it: a test for misbound(), the lines for docs/book3/walk.md. git apply skips these lines.
+diff --git a/app/src/test/kotlin/studio/app/walk/Glass.kt b/app/src/test/kotlin/studio/app/walk/Glass.kt
+index 5397c68c..364b1ca9 100644
+--- a/app/src/test/kotlin/studio/app/walk/Glass.kt
++++ b/app/src/test/kotlin/studio/app/walk/Glass.kt
+@@ -31,6 +31,9 @@ internal interface Glass {
+     /** From top to bottom. What is scrolled away or behind an open sheet is not here. */
+     val shown: List<Seen>
+ 
++    /** How far the strongest colour in [place] stands out from the commonest one: 1 is nothing at all, 21 black on white. */
++    fun ink(place: Rect): Float
++
+     fun press(it: Seen)
+ 
+     fun hold(it: Seen)
+diff --git a/app/src/test/kotlin/studio/app/walk/LyingGlassTest.kt b/app/src/test/kotlin/studio/app/walk/LyingGlassTest.kt
+new file mode 100644
+index 00000000..477f7b27
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/walk/LyingGlassTest.kt
+@@ -0,0 +1,67 @@
++package studio.app.walk
++
++import androidx.compose.ui.geometry.Rect
++import org.junit.Test
++import studio.engine.world.Item
++import studio.script.model.LexKeys
++import studio.script.model.ir.Body
++import studio.script.model.ir.OpContext
++import studio.sim.walk.Road
++import kotlin.test.assertContains
++import kotlin.test.assertFailsWith
++
++/** The first evening behind glasses that each lie in one thing. The story goes on as it should, and the walk must not believe it. */
++internal class LyingGlassTest : WalkCase() {
++    @Test fun `a second message of the same person that is not drawn`() =
++        lies("does not stand in the chat") { stage ->
++            val hidden = stage.repeated()
++            glass.shown.filterNot { thing -> hidden.any(thing::says) }
++        }
++
++    @Test fun `everybody's words on the other side`() =
++        lies("on the side of somebody who has not said it") {
++            val seen = glass.shown
++            val width = seen.maxOf { it.bounds.right }
++            seen.map { with(it.bounds) { it.copy(bounds = Rect(width - right, top, width - left, bottom)) } }
++        }
++
++    @Test fun `words in the colour of their bubble`() = lies("cannot be read", ink = 1f) { glass.shown }
++
++    @Test fun `silence after a wrong answer that nobody has named`() =
++        lies("a word about the wrong answer") { stage ->
++            glass.shown.filterNot { it.says(stage.words.text(LexKeys.TOOL_MISS_DEFAULT)) }
++        }
++
++    private fun lies(
++        said: String,
++        ink: Float? = null,
++        look: Lying.(WalkStage) -> List<Seen>,
++    ) = stage { stage ->
++        stage.enter()
++        val lying = Lying(stage.glass, ink) { look(stage) }
++        val walk = Walk(lying, stage.words) { stage.player.session }
++        val parting = assertFailsWith<Parting> { walk.play(stage.season(Road.WrongFirst).first()) }
++        assertContains(parting.message.orEmpty(), said)
++    }
++
++    private class Lying(
++        val glass: Glass,
++        private val ink: Float?,
++        private val look: Lying.() -> List<Seen>,
++    ) : Glass by glass {
++        override val shown get() = look()
++
++        override fun ink(place: Rect) = ink ?: glass.ink(place)
++    }
++
++    /** What somebody says directly after another message of his. */
++    private fun WalkStage.repeated(): List<String> {
++        val chat = player.state.director.focus as? OpContext.InThread ?: return emptyList()
++        return player.state.view
++            .items(chat)
++            .zipWithNext { first, next ->
++                val again = first is Item.Bubble && next is Item.Bubble && first.from == next.from
++                ((next as? Item.Bubble)?.body as? Body.Text)?.text.takeIf { again }
++            }.filterNotNull()
++    }
++}
+diff --git a/app/src/test/kotlin/studio/app/walk/Reader.kt b/app/src/test/kotlin/studio/app/walk/Reader.kt
+new file mode 100644
+index 00000000..6b038b6e
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/walk/Reader.kt
+@@ -0,0 +1,115 @@
++package studio.app.walk
++
++import androidx.compose.ui.geometry.Rect
++import studio.engine.director.DirectorMode
++import studio.engine.session.SessionState
++import studio.engine.world.Item
++import studio.script.model.ContactKind
++import studio.script.model.ir.Body
++import studio.script.model.ir.OpContext
++import studio.script.model.pack.TitlePack
++
++/**
++ * Reads a conversation while it is told. The story of the phone can be right and its glass still tell another one, and no
++ * answer would ever show it. So the eye looks at what the finger never touches: each line stands there, in its order, on the
++ * side of whoever said it, in an ink that can be read.
++ */
++internal class Reader(
++    private val glass: Glass,
++    title: TitlePack,
++) {
++    private val me =
++        title.cast.contacts
++            .firstOrNull { it.kind == ContactKind.ME }
++            ?.id
++    private var last: Item? = null
++    private var read: Item? = null
++
++    /** Looks once at each new line, when it has stood still since the look before. */
++    fun look(now: SessionState) {
++        val rows = now.rows() ?: return
++        val newest = rows.lastOrNull()
++        val stands = newest == last
++        last = newest
++        if (newest != null && stands && newest != read) read(now, rows)
++    }
++
++    /** The story waits. Whatever has come last has the time to slide in. */
++    fun rest(now: SessionState) {
++        val rows = now.rows() ?: return
++        if (rows.isEmpty() || rows.last() == read) return
++        glass.pause(ARRIVED)
++        read(now, rows)
++    }
++
++    private fun SessionState.rows(): List<Item>? = (director.focus as? OpContext.InThread)?.let(view::items)
++
++    private fun read(
++        now: SessionState,
++        rows: List<Item>,
++    ) {
++        read = rows.last()
++        val lines = rows.filter { it.said != null }
++        val shown = glass.shown
++        val drawn = lines.on(shown)
++        val oldest = lines.indexOfFirst { it in drawn }
++        // While the story is told nothing lies over the chat. A question may cover all of it.
++        val told = now.director.mode == DirectorMode.REVEALING && lines.lastOrNull() == rows.last()
++        val missing = if (oldest < FIRST) lines.takeLast(ONE).filter { told } else lines.drop(oldest) - drawn.keys
++        missing.firstOrNull()?.let { throw Lost("Row ${it.seq} has been told and does not stand in the chat") }
++        val width = shown.maxOf { it.bounds.right }
++        for ((line, thing) in drawn) {
++            val from = (line as? Item.Bubble)?.from
++            if (from != null && (width - thing.bounds.right < thing.bounds.left) != (from == me)) {
++                throw Lost("Row ${line.seq} stands on the side of somebody who has not said it")
++            }
++            // What rolls out under the edge shows only a strip of itself.
++            if (thing.bounds.height < WHOLE) continue
++            val words = if (from == null) thing.bounds else thing.bounds.start()
++            if (glass.ink(words) < READABLE) throw Lost("Row ${line.seq} is there and cannot be read")
++        }
++    }
++
++    /** From the newest line upwards, each at the next place above. The rest has rolled off the glass. */
++    private fun List<Item>.on(shown: List<Seen>): Map<Item, Seen> {
++        var above = shown
++        return buildMap {
++            for (line in asReversed()) {
++                val said = line.said
++                val place =
++                    above.indexOfLast {
++                        it.isLine &&
++                            it.words.any { word -> word == said || word.startsWith("$said, ") }
++                    }
++                if (place < FIRST) continue
++                put(line, above[place])
++                above = above.take(place)
++            }
++        }
++    }
++
++    /** A quotation and an answer say the same words, and both are buttons. */
++    private val Seen.isLine: Boolean get() = role == null
++
++    /** What is written there word for word: a message, or the first sentence of what is told between them. */
++    private val Item.said: String?
++        get() =
++            when (this) {
++                is Item.Bubble -> (body as? Body.Text)?.text
++                is Item.Narration -> beats.firstOrNull().takeIf { forwardedCount == null }
++                else -> null
++            }
++
++    /** Where every line of a message begins. The time and the ticks stand at the other end. */
++    private fun Rect.start() = Rect(left + EDGE, top + EDGE, left + width / START, bottom - EDGE)
++
++    private companion object {
++        const val FIRST = 0
++        const val ONE = 1
++        const val ARRIVED = 704L
++        const val READABLE = 3f
++        const val EDGE = 8f
++        const val WHOLE = 20f
++        const val START = 3
++    }
++}
+diff --git a/app/src/test/kotlin/studio/app/walk/RobolectricGlass.kt b/app/src/test/kotlin/studio/app/walk/RobolectricGlass.kt
+index 7c2c11ea..5fdaca11 100644
+--- a/app/src/test/kotlin/studio/app/walk/RobolectricGlass.kt
++++ b/app/src/test/kotlin/studio/app/walk/RobolectricGlass.kt
+@@ -4,6 +4,9 @@ import android.os.SystemClock
+ import android.view.MotionEvent
+ import android.view.View
+ import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.geometry.Rect
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.luminance
+ import androidx.compose.ui.semantics.AccessibilityAction
+ import androidx.compose.ui.semantics.SemanticsActions
+ import androidx.compose.ui.semantics.SemanticsNode
+@@ -11,6 +14,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
+ import androidx.compose.ui.semantics.SemanticsPropertyKey
+ import androidx.compose.ui.semantics.getOrNull
+ import androidx.compose.ui.text.AnnotatedString
++import androidx.compose.ui.unit.roundToIntRect
+ import org.robolectric.shadows.ShadowSystemClock
+ import studio.app.ActivityFrames
+ import studio.app.SlicePlayer
+@@ -40,6 +44,20 @@ internal class RobolectricGlass(
+                 }.sortedWith(compareBy({ it.bounds.top }, { it.bounds.left }))
+         }
+ 
++    override fun ink(place: Rect): Float {
++        val frame = player.root.photo()
++        val area = place.intersect(Rect(NONE, NONE, frame.width.toFloat(), frame.height.toFloat())).roundToIntRect()
++        if (area.width <= NOT_YET || area.height <= NOT_YET) return NO_INK
++        val colours = IntArray(area.width * area.height)
++        frame.getPixels(colours, NOT_YET, area.width, area.left, area.top, area.width, area.height)
++        frame.recycle()
++        val count = colours.toList().groupingBy { it }.eachCount()
++        val ground = Color(count.maxBy { it.value }.key).luminance()
++        return count.keys.maxOf { Color(it).luminance() against ground }
++    }
++
++    private infix fun Float.against(other: Float): Float = (maxOf(this, other) + FLARE) / (minOf(this, other) + FLARE)
++
+     override fun press(it: Seen) {
+         it.needs(Can.PRESS)
+         finger(resting(it).bounds.center, SHORT_PRESS)
+@@ -205,6 +223,10 @@ internal class RobolectricGlass(
+         const val HALF = 0.5f
+         const val LOW = 0.7f
+         const val NO_META = 0
++        const val NO_INK = 1f
++
++        /** Light that every glass throws back, as the rule for readable text counts it. */
++        const val FLARE = 0.05f
+     }
+ }
+ 
+diff --git a/app/src/test/kotlin/studio/app/walk/StopFinding.kt b/app/src/test/kotlin/studio/app/walk/StopFinding.kt
+index f8b91db5..40acc81e 100644
+--- a/app/src/test/kotlin/studio/app/walk/StopFinding.kt
++++ b/app/src/test/kotlin/studio/app/walk/StopFinding.kt
+@@ -2,8 +2,12 @@ package studio.app.walk
+ 
+ import studio.app.SlicePlayer
+ import studio.engine.query.InteractionView
++import studio.engine.query.OptionView
+ import studio.kernel.Lexicon
++import studio.kernel.StoryClock
+ import studio.script.model.Words
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Target
+ import studio.sim.walk.WalkPlan
+ import studio.ui.testkit.audit.JourneyAudit
+ 
+@@ -42,7 +46,11 @@ internal class StopFinding(
+         glass.pause(ARRIVED)
+         colours = plan.title.manifest.phone.tokens
+         dark = plan.title.manifest.phone.dark
+-        look("e${plan.pack.header.episode}-${answer.inc()}", player.state.interaction)
++        val stage = "e${plan.pack.header.episode}-${answer.inc()}"
++        val question = player.state.interaction
++        look(stage, question)
++        val asked = question?.let { plan.pack.interactions[it.index] } ?: return
++        asked.misbound().forEach { more += "$stage: answer $it is bound to another time than the one in its words" }
+     }
+ 
+     fun look(
+@@ -58,11 +66,18 @@ internal class StopFinding(
+                 .groupBy { it.label }
+                 .values
+                 .filter { it.size > ONE }
++        val faint = question?.options.orEmpty().filter { !it.tried && it.isFaint() }
++        faint.forEach { more += "$stage: answer ${it.index.inc()} cannot be read" }
+         same.forEach { rows -> more += "$stage: answers ${rows.map { it.index.inc() }} read the same" }
+         val keys = glass.shown.flatMap(Seen::words).mapNotNullTo(sortedSetOf()) { foreign[it.trim()] }
+         keys.forEach { more += "$stage: \"$it\" is not in the language that the player chose" }
+     }
+ 
++    /** The answer lies on the glass, and its words have nearly the colour of what they stand on. */
++    private fun OptionView.isFaint(): Boolean =
++        glass.shown.firstOrNull { it.says(label) && Can.PRESS in it.can }?.let { glass.ink(it.bounds) < READABLE } ==
++            true
++
+     /** One line for each finding, in the order of the stops. */
+     fun found(): List<String> {
+         val seen = runCatching { audit.verify(colours) }.exceptionOrNull()
+@@ -76,6 +91,7 @@ internal class StopFinding(
+ 
+     private companion object {
+         const val USUAL = 1f
++        const val READABLE = 3f
+         const val ARRIVED = 480L
+         const val ONE = 1
+ 
+@@ -93,3 +109,23 @@ internal class StopFinding(
+             )
+     }
+ }
++
++/**
++ * The answers whose words name one time and whose binding another, counted from one. The engine takes them all the same: who
++ * presses the words is right, and who points at that time on a clock is wrong.
++ */
++internal fun InteractionDef.misbound(): List<Int> =
++    options.withIndex().mapNotNull { (index, option) ->
++        val said = CLOCK.findAll(option.label).mapNotNull { StoryClock.parse(it.value).getOrNull() }.toList()
++        val bound = option.targets.filterIsInstance<Target.Time>()
++        index.inc().takeIf { said.isNotEmpty() && bound.isNotEmpty() && bound.none { time -> said.any(time::holds) } }
++    }
++
++/** A span may run over midnight. */
++private fun Target.Time.holds(time: StoryClock): Boolean {
++    val minute = time.minuteOfDay
++    val (first, last) = from.minuteOfDay to to.minuteOfDay
++    return if (first <= last) minute in first..last else minute >= first || minute <= last
++}
++
++private val CLOCK = Regex("""\b[0-9]{1,2}[:.][0-9]{2}\b""")
+diff --git a/app/src/test/kotlin/studio/app/walk/Stray.kt b/app/src/test/kotlin/studio/app/walk/Stray.kt
+new file mode 100644
+index 00000000..664fa23f
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/walk/Stray.kt
+@@ -0,0 +1,64 @@
++package studio.app.walk
++
++import kotlinx.serialization.json.JsonArray
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.JsonPrimitive
++import studio.engine.query.argumentView
++import studio.engine.vm.Input
++import studio.kernel.ClaimId
++import studio.script.model.LexKeys
++import studio.script.model.ir.Target
++
++/**
++ * A wrong answer that no writer has named. The engine never hears of it, so nothing but the glass can say that it was wrong.
++ * Null: this question takes no such answer, or no hand can give one yet.
++ */
++internal fun Asked.stray(): Input.Submit? {
++    val named = pack.interactions[question.index].options.flatMap { it.targets }
++    val codes = named.filterIsInstance<Target.Text>().map { it.folded }
++    val other =
++        when (way) {
++            "search" -> {
++                Target.Text(NONSENSE).takeIf { codes.isNotEmpty() }
++            }
++
++            "unlock" -> {
++                codes
++                    .firstOrNull()
++                    ?.let { code ->
++                        code.turned().firstOrNull { it !in codes }
++                    }?.let(Target::Text)
++            }
++
++            "cross" -> {
++                unnamed(named)
++            }
++
++            else -> {
++                null
++            }
++        }
++    return other?.let { Input.Submit(question.index, it) }
++}
++
++/** The same keys in another order: as long as the right code, and a pattern stays a pattern. */
++private fun String.turned(): List<String> = indices.map { drop(it) + take(it) } + reversed()
++
++/** One proof against one claim. */
++private fun Asked.unnamed(named: List<Target>): Target? {
++    val view = frame.argumentView(question) ?: return null
++    if (ONE !in view.lengths) return null
++    val claims =
++        (view.fields["claim"] as? JsonArray).orEmpty().mapNotNull {
++            ((it as? JsonObject)?.get("id") as? JsonPrimitive)?.content
++        }
++    val pins = view.evidence.map { it.first }.filterIsInstance<Target.Pin>()
++    return claims.flatMap { claim -> pins.map { Target.Against(ClaimId(claim), it) } }.firstOrNull { it !in named }
++}
++
++/** What the phone says to an answer that nobody has named. */
++internal val Asked.missLine: String
++    get() = frame.toolMissLine ?: words.text(LexKeys.TOOL_MISS_DEFAULT)
++
++private const val NONSENSE = "qwzx"
++private const val ONE = 1
+diff --git a/app/src/test/kotlin/studio/app/walk/Walk.kt b/app/src/test/kotlin/studio/app/walk/Walk.kt
+index 55afbdec..bb9e9ccb 100644
+--- a/app/src/test/kotlin/studio/app/walk/Walk.kt
++++ b/app/src/test/kotlin/studio/app/walk/Walk.kt
+@@ -7,6 +7,7 @@ import studio.engine.session.SessionStatus
+ import studio.engine.session.TitleSession
+ import studio.kernel.Lexicon
+ import studio.sim.walk.Beat
++import studio.sim.walk.Road
+ import studio.sim.walk.Stand
+ import studio.sim.walk.WalkPlan
+ 
+@@ -34,6 +35,9 @@ internal class Walk(
+ ) {
+     private val state: SessionState get() = session().state.value
+ 
++    /** The questions that have already heard an answer of nobody's. */
++    private val astray = mutableSetOf<Int>()
++
+     /** From the first frame of the episode to its end. */
+     fun play(plan: WalkPlan) {
+         val way = Way(glass, plan.title, words) { state }
+@@ -47,6 +51,10 @@ internal class Walk(
+                 }
+                 compare(plan, index, plan.beats.getOrNull(index.dec())?.after ?: plan.opening)
+             }
++            if (plan.road == Road.WrongFirst) {
++                step(plan, index) { astray(plan, beat, way) }
++                compare(plan, index, plan.beats.getOrNull(index.dec())?.after ?: plan.opening)
++            }
+             step(plan, index) { answer(plan, beat, index, way) }
+             compare(plan, index, beat.after)
+             step(plan, index) { way.toQuestion() }
+@@ -56,23 +64,35 @@ internal class Walk(
+         }
+     }
+ 
++    private fun asked(
++        plan: WalkPlan,
++        beat: Beat,
++        way: Way,
++    ) = Asked(beat.input, state, plan.title, plan.pack, words, way::toThread, way::toAppOf, session)
++
++    /** Who errs also tries what no writer has thought of. The phone says that it was wrong, and the story has not moved. */
++    private fun astray(
++        plan: WalkPlan,
++        beat: Beat,
++        way: Way,
++    ) {
++        val asked = asked(plan, beat, way)
++        val other = asked.stray() ?: return
++        if (!astray.add(other.interaction)) return
++        hands.play(glass, asked.with(other))
++        val said = asked.missLine
++        glass.await("a word about the wrong answer", SOON) { shown.firstOrNull { it.tells(said) } }
++        glass.back()
++        way.toQuestion()
++    }
++
+     private fun answer(
+         plan: WalkPlan,
+         beat: Beat,
+         index: Int,
+         way: Way,
+     ) {
+-        val asked =
+-            Asked(
+-                beat.input,
+-                state,
+-                plan.title,
+-                plan.pack,
+-                words,
+-                way::toThread,
+-                way::toAppOf,
+-                session,
+-            )
++        val asked = asked(plan, beat, way)
+         glass.picture("e${plan.pack.header.episode}-${index.inc()}-${asked.way}")
+         hands.play(glass, asked)
+         var left = PATIENCE
+@@ -115,6 +135,7 @@ internal class Walk(
+ }
+ 
+ private const val NONE = 0L
++private const val SOON = 1_000L
+ 
+ /** The first beat at which the walk could not go on or was no longer where the engine is. */
+ internal class Parting(
+diff --git a/app/src/test/kotlin/studio/app/walk/WalkCamera.kt b/app/src/test/kotlin/studio/app/walk/WalkCamera.kt
+index 7330da75..6365fc2c 100644
+--- a/app/src/test/kotlin/studio/app/walk/WalkCamera.kt
++++ b/app/src/test/kotlin/studio/app/walk/WalkCamera.kt
+@@ -6,6 +6,22 @@ import android.graphics.Picture
+ import android.view.View
+ import java.io.File
+ 
++/** What stands on the glass now, colour by colour. */
++internal fun View.photo(): Bitmap {
++    val view = this
++    val picture =
++        object : Picture() {
++            override fun getWidth() = view.width
++
++            override fun getHeight() = view.height
++
++            override fun requiresHardwareAcceleration() = true
++
++            override fun draw(canvas: Canvas) = view.draw(canvas)
++        }
++    return Bitmap.createBitmap(picture, width, height, Bitmap.Config.ARGB_8888)
++}
++
+ /** Pictures of a walk, for whoever reads a red one. Only where it was lost, or at every answer with `STUDIO_WALK=all`. */
+ internal class WalkCamera(
+     private val folder: File,
+@@ -17,17 +33,7 @@ internal class WalkCamera(
+         shown: List<Seen>,
+     ) {
+         if (!all && name !in ALWAYS) return
+-        val picture =
+-            object : Picture() {
+-                override fun getWidth() = root.width
+-
+-                override fun getHeight() = root.height
+-
+-                override fun requiresHardwareAcceleration() = true
+-
+-                override fun draw(canvas: Canvas) = root.draw(canvas)
+-            }
+-        val frame = Bitmap.createBitmap(picture, root.width, root.height, Bitmap.Config.ARGB_8888)
++        val frame = root.photo()
+         folder.mkdirs()
+         File(folder, "$name.png").outputStream().use { frame.compress(Bitmap.CompressFormat.PNG, FULL, it) }
+         frame.recycle()
+diff --git a/app/src/test/kotlin/studio/app/walk/Way.kt b/app/src/test/kotlin/studio/app/walk/Way.kt
+index 0bd36acc..a53cd093 100644
+--- a/app/src/test/kotlin/studio/app/walk/Way.kt
++++ b/app/src/test/kotlin/studio/app/walk/Way.kt
+@@ -21,14 +21,17 @@ internal class Way(
+     private val words: Lexicon,
+     private val state: () -> SessionState,
+ ) {
+-    /** Until the story asks for something or has ended. */
++    private val reader = Reader(glass, title)
++
++    /** Until the story asks for something or has ended. He reads what is told on the way. */
+     fun toQuestion() {
+         var waited = NONE
+         while (waited < LONGEST) {
+             val now = state()
+             now.lastRejection?.let { throw Lost("Refused: ${it.message}") }
+             if (now.status == SessionStatus.FAULTED) throw Lost("The story has stopped with a fault")
+-            if (now.waits()) return
++            if (now.waits()) return reader.rest(now)
++            reader.look(now)
+             if (now.isElsewhere()) follow(now) else glass.pause(STEP)
+             waited += STEP
+         }
+diff --git a/tools/book3/walk.sh b/tools/book3/walk.sh
+index 4aab1e7c..301a1f50 100755
+--- a/tools/book3/walk.sh
++++ b/tools/book3/walk.sh
+@@ -17,6 +17,7 @@ while [ $# -gt 0 ]; do
+   shift
+ done
+ [ -n "$title" ] || usage
++mkdir -p build
+ # One evening: everything it has. A season: the best road, because every other evening of a cover would begin somewhere else.
+ roads=${roads:-$([ -n "$episode" ] && echo cover || echo best)}
+ results=app/build/test-results/testDebugUnitTest

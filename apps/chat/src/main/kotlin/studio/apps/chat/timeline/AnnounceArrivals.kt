@@ -26,7 +26,6 @@ import studio.apps.chat.composer.announcement
 import studio.apps.chat.composer.rememberIncomingAnnouncements
 import studio.apps.chat.live.ChatPlayback
 import studio.apps.chat.media.Transcript
-import studio.apps.chat.media.mediaSender
 import studio.engine.edit.worded
 import studio.engine.query.mediaPreview
 import studio.engine.world.Item
@@ -36,6 +35,7 @@ import studio.script.model.LexKeys
 import studio.script.model.ir.Body
 import studio.script.model.ir.OpContext
 import studio.script.model.words.P63Words
+import studio.ui.phone.media.mediaSender
 
 private const val EMPTY = 0
 private const val UNSET = -1

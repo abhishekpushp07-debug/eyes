@@ -14,8 +14,8 @@ internal class WrittenTitle : TemporaryFolder() {
         script: String,
         cast: String,
     ): CompiledInputs {
-        val root = newFolder(ID).toPath()
-        val out = newFolder("packs").toPath()
+        val root = newFolder().toPath()
+        val out = newFolder().toPath()
         for ((name, text) in mapOf("title.toml" to MANIFEST, "cast.toml" to cast, "seasons/s1/e1.story" to script)) {
             val file = root.resolve(name)
             Files.createDirectories(file.parent)

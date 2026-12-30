@@ -61,6 +61,8 @@ No line here is needed for any of this. The names are Asha, Ravi and Nana; the g
   before, so it is refused: what came before stands under `AWAY`, and a later part of the day gets its own note.
 - `# AWAY: 09:00 to 09:20` to `# AWAY END` holds what came to this phone, or was sent from it, before it was taken up. It stands right
   under the note, begins no earlier than the last minute this phone has shown, and may begin the evening before: `# AWAY: 23:00 to 07:30`.
+- A message with a day in place of a minute (`01 May 2031 Rosa: …`) lies on the phone when it is taken up, without any note. It never plays
+  as if it came now, also not inside an `% IF`.
 
 ## The file
 

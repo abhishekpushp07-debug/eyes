@@ -72,8 +72,12 @@ public object ChoiceContext {
                 val location = contexts[item.ref]
                 // A named event belongs to one chat without switching the rest of the scene.
                 if (item is Item.Event && location is Context.InThread) continue
-                if (location != null && (location != Context.InScene || item is Item.BranchClose)) current = location
+                if (location != null && (location != Context.InScene || item.closesChats())) current = location
                 if (item is Item.Choice) put(item.ref, current)
             }
         }
+
+    /** What was open on one phone is not open on the next, so a question there stands in the scene until a heading comes. */
+    private fun Item.closesChats(): Boolean =
+        this is Item.BranchClose || (this is Item.Note && NoteWord.PHONE.opens(text.trim()))
 }

@@ -110,7 +110,7 @@ internal fun EpisodePack.offerOptions(
 ): Boolean {
     val kind = interactions.getOrNull(index)?.tool
     val fields = choiceDirection(index)
-    if (kind == "compare" && header.release && fields != null && comparisonUnavailable(fields)) return true
+    if (nothingToTouch(kind, fields)) return true
     val policy = (fields?.get("optionPolicy") as? JsonPrimitive)?.content
     if (policy != null) return policy == "always"
     val delay = (fields?.get("optionDelayMs") as? JsonPrimitive)?.intOrNull
@@ -119,6 +119,17 @@ internal fun EpisodePack.offerOptions(
     val cap = configured ?: ToolKinds.missLimit(kind) ?: return false
     return misses >= cap
 }
+
+/** A clock without a paper, or two pictures that are not there: without its list the player would stand before an empty page. */
+private fun EpisodePack.nothingToTouch(
+    kind: String?,
+    fields: JsonObject?,
+): Boolean =
+    when (kind) {
+        "clock" -> fields?.get("artifact") == null
+        "compare" -> header.release && fields != null && comparisonUnavailable(fields)
+        else -> false
+    }
 
 /** A release cannot show diagnostic art. Its list must be usable without deliberately missing first. */
 private fun EpisodePack.comparisonUnavailable(fields: JsonObject): Boolean {

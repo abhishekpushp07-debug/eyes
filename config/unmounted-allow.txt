@@ -11,9 +11,8 @@ sim/src/main/kotlin/studio/sim/SameStory.kt S13 publishes this for the other cre
 tools/book3/compose/stand/src/main/kotlin/Robolectric.kt S14's look.sh stands in for this class, which only tests name.
 media/video/src/main/kotlin/studio/media/video/opening/OpeningPlay.kt S04's opening film, mounted with the player of P54.13.
 apps/photos/src/main/kotlin/studio/apps/photos/PhotosPlugin.kt S06's photos, mounted with Phase 58's wiring.
-engine/src/main/kotlin/studio/engine/query/GalleryPictures.kt S06's albums, read by the photos of Phase 58.
 sim/src/main/kotlin/studio/sim/ExamMoves.kt S06's moves of a robot on a borrowed phone, used by the campaign of Phase 58.
-ui/phone/src/main/kotlin/studio/ui/phone/examine/TimeOver.kt S06's last page of an examination, mounted with Phase 58's wiring.
+sim/src/main/kotlin/studio/sim/walk/CarriedOn.kt S06's beginnings of an evening, walked by the tests of Phase 66 and by the season run of Phase 75.
 surfaces/src/main/kotlin/studio/surfaces/field/FieldPlugin.kt P65.23 puts the field kit into the phone and takes this line out.
 panel/src/main/kotlin/studio/panel/round/Remark.kt S05's remark of a panel round, read by the desk of Phase 60.
 surfaces/src/main/kotlin/studio/surfaces/place/PlaceDelivery.kt S13's place, mounted with P68.23.

@@ -49,7 +49,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `choice.claim` | `from` | message anchor or verbatim quote | required | `text("I found it")` |
 | `choice.option` | `at` | string | required | `Open the notes` |
 | `choice.option` | `say` | boolean or text | inferred | `false` |
-| `choice.option` | `onTimeout` | boolean | false | `true` on one option requires a deadline |
+| `choice.option` | `onTimeout` | boolean | false | `true` on one option, which always ends the question; it needs a `deadline`, or a phone under `[[exam]]` with `minutes` in the player's hand |
 | `choice.option` | `targets` | target array | empty | `[pin(P01)]` |
 | `choice.option` | `glyph` | action name | absent | `"opened"` on a silent option |
 | `choice.option` | `call` | `answer`, `decline`, `message` or `ringout` | absent | `"answer"` |
@@ -122,6 +122,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `doc` | `pages` | string array | empty | `[Receipt contents]` |
 | `doc` | `pin` | pin ID | absent | `P01` |
 | `log` | `id` | string | required | `gate-log` |
+| `log` | `kind` | string | a plain register | `cars` |
 | `log` | `columns` | string array | empty | `["Gate", "Badge"]` |
 | `log` | `form` | string | a printed list | `"book"` |
 | `log` | `rows` | table array | empty | `[{time="06:05", text="Opened"}]` |
@@ -154,7 +155,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `page` | `index` | integer | required | `1` |
 | `page` | `bank` | string array | generated | `[early, late]` |
 
-Presentation values are `reply`, `proof`, `tool`, `card`, `action` and `dialog`. Resolution values are `commit`, `retry`, `patience` and `optional`. A route is `thread(id)`, `app(id)` or `scene`. A hold is unskippable and may last up to 12 seconds. For regions, use `rect` with x, y, width and height, `circle` with center x, center y and radius, or `polygon` with successive x and y pairs. Coordinates are normalized to the image. A place that is drawn by hand remembers its picture as `cut`: when the picture is made anew, the compiler asks once whether the place still fits. Nobody has to type it, and a region without it is never asked about.
+Presentation values are `reply`, `proof`, `tool`, `card`, `action` and `dialog`. Resolution values are `commit`, `retry`, `patience` and `optional`. A route is `thread(id)`, `app(id)` or `scene`. An `action` has no buttons: the player answers it by what he touches in the phone, so at least one of its options names such a thing in `targets`. A draft warns of one that names none, a release refuses it. A hold is unskippable and may last up to 12 seconds. For regions, use `rect` with x, y, width and height, `circle` with center x, center y and radius, or `polygon` with successive x and y pairs. Coordinates are normalized to the image. A place that is drawn by hand remembers its picture as `cut`: when the picture is made anew, the compiler asks once whether the place still fits. Nobody has to type it, and a region without it is never asked about.
 
 ## Clocks
 

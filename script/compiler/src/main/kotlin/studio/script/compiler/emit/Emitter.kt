@@ -17,6 +17,7 @@ import studio.script.compiler.bind.creditProblems
 import studio.script.compiler.bind.over
 import studio.script.compiler.bindSeason
 import studio.script.compiler.book.TimelineStep
+import studio.script.compiler.check.ActionCheck
 import studio.script.compiler.check.WaitsFor
 import studio.script.compiler.checkBoundSeason
 import studio.script.compiler.lower.player
@@ -89,11 +90,13 @@ public object Emitter {
     ): Outcome<Path> =
         try {
             val prepared = prepare(source, options)
-            val stops = if (options.release) prepared.needs.stops() else emptyList()
+            val stops = if (options.release) prepared.stops() else emptyList()
             // The list names every missing file with its place and in the order of the story, so nothing says it twice.
+            val said = stops.mapTo(mutableSetOf()) { it.ref to it.message }
             val others =
-                prepared.compilation.problems.filter {
-                    stops.isEmpty() || it.code != ProblemCode.ASSET_MISSING
+                prepared.compilation.problems.filterNot { problem ->
+                    problem.ref to problem.message in said ||
+                        stops.isNotEmpty() && problem.code == ProblemCode.ASSET_MISSING
                 }
             val diagnostics = stops + others + prepared.media(options.release)
             if (diagnostics.any { it.severity == Severity.ERROR }) {
@@ -104,6 +107,8 @@ public object Emitter {
         } catch (_: IOException) {
             Outcome.Err(listOf(Problem(ProblemCode.IO_PACK_WRITE, Severity.ERROR, "Cannot write compiled title")))
         }
+
+    private fun PreparedTitle.stops() = needs.stops() + seasons.flatMap { ActionCheck.stops(it.tree) }
 
     internal fun prepare(
         source: TitleSource,

@@ -81,7 +81,7 @@ internal fun SessionState.withScroll(
 ): ViewState {
     val thread = OpContext.InThread(intent.thread)
     if (intent.playback != playback || status != SessionStatus.PLAYING || !screen.interactive()) return viewState
-    if (!visiting(thread, screen)) return viewState
+    if (!visiting(thread, screen) && !rereading(thread, screen)) return viewState
     val saved = viewState.scroll
     val row = intent.anchor ?: return viewState.copy(scroll = saved.removing(thread.id))
     if (row.offset !in START until intent.rowHeight || row.seq > screen.revealed) return viewState
@@ -93,6 +93,15 @@ private fun SessionState.visiting(
     thread: OpContext.InThread,
     screen: DirectorState,
 ): Boolean = screen.focus == thread && director.focus == thread && viewState.openThread == thread.id
+
+/** A conversation that was over before the story began is read in the files, where no thread is in front. */
+private fun SessionState.rereading(
+    thread: OpContext.InThread,
+    screen: DirectorState,
+): Boolean {
+    val last = view.items(thread).lastOrNull() ?: return false
+    return last.seq < START && screen.focus is OpContext.InApp && director.focus == screen.focus
+}
 
 /** Read marks are UI state. Never journal them as story actions, or infer them from navigation. */
 internal fun SessionState.withReadMark(

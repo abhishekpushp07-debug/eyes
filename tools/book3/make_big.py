@@ -29,7 +29,7 @@ class Episode:
         self.bind = ["# Written by tools/book3/make_big.py. Change the script, not this file."]
         self.seed, self.clock = 51, 6 * 60
         self.said = self.blocks = self.asked = self.papers = 0
-        self.holder = self.place = self.last = None
+        self.holder = self.place = self.earlier = self.last = None
         self.flags, self.unread = [], []
 
     def below(self, limit):
@@ -46,7 +46,8 @@ class Episode:
         self.lines += lines
 
     def enter(self, place):
-        self.place = place
+        if place != self.place:
+            self.earlier, self.place = self.place, place
         self.add(f"@ {place}")
 
     def friend(self):
@@ -179,7 +180,8 @@ class Episode:
         prompt = f"List {n} is still on the desk."
         self.add(f"? {prompt}", f"- [ok] File it => The drawer closes. {self.flag('A')}",
                  f"- [ok] Leave it => It stays under the lamp. {self.flag('B')}")
-        self.tool(prompt, ['present = "action"'], {})
+        here, there = (f"thread({IDS[self.holder]}-{IDS[place]})" for place in (self.place, self.earlier))
+        self.tool(prompt, ['present = "action"'], {"File it": here, "Leave it": there})
 
     def ask_dialog(self, n):
         prompt = f"Share list {n} with the office?"

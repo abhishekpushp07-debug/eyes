@@ -182,6 +182,7 @@ public data class PhotoTable private constructor(
         /** The phone of a title without a phones table, which is one phone and has no name for it. */
         public val ONLY_PHONE: PhoneId = PhoneId("phone")
 
-        public val TABLE: StoryTable<PhotoTable> = wholeTable("photos", serializer(), PhotoTable::faults)
+        public val TABLE: StoryTable<PhotoTable> =
+            wholeTable("photos", serializer(), PhotoTable::faults, picture = true)
     }
 }

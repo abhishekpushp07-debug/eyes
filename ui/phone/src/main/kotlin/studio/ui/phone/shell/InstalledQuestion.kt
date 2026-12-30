@@ -11,6 +11,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -30,11 +31,18 @@ import studio.ui.kit.a11y.usingScreenReader
 import studio.ui.kit.components.BottomSheet
 import studio.ui.kit.components.PrimaryButton
 import studio.ui.kit.components.QuietButton
+import studio.ui.phone.examine.LocalShutPhone
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
 
 private val PhoneUiState<*>.showsPhoneStatus: Boolean
     get() = !locked && scene == null
+
+/** The glass of a shut phone has a clock of its own, like every lock. */
+@Composable
+private fun PhoneUiState<*>.ifOpen(status: @Composable () -> Unit) {
+    if (showsPhoneStatus && LocalShutPhone.current == null) status()
+}
 
 /** The question belongs to this playback. Opening a file or putting the phone to sleep does not answer it. */
 @Composable
@@ -51,15 +59,19 @@ internal fun installedQuestion(
     val prompt = installation.askedAtTheBar(state)
     val kind = prompt?.tool.orEmpty()
     val bar = QuestionBar.visible(prompt?.prompt, kind, state.locked)
+    val shut = LocalShutPhone.current != null
     val tool = installation.toolLabel(kind, prompt?.prompt.orEmpty())
     val dismiss = { if (prompt != null) seen.value += prompt.index }
+    // The glass has asked for the code. No card asks for it again on the phone that it opened.
+    if (shut) SideEffect(dismiss)
     val open = { selected: String ->
         if (prompt != null) {
             dismiss()
             surfaces.present(PluginRequest(selected, prompt))
         }
     }
-    val fresh = prompt?.takeIf { it.index !in seen.value && state.modal == null && installation.hasReadOn(it) }
+    val fresh =
+        prompt?.takeIf { !shut && it.index !in seen.value && state.modal == null && installation.hasReadOn(it) }
     val intro = toIntroduce(fresh, open)?.let { introSheet(it.prompt, tool) { open(kind) } }
     val offer = installation.hasOptions(prompt)
     val pulse = rememberOptionPulse(prompt?.index, offer, state.modal == null && intro == null)
@@ -67,7 +79,7 @@ internal fun installedQuestion(
     PhoneOverlayHost(intro, dismiss) {
         Column {
             CompositionLocalProvider(LocalQuestion provides (bar != null)) {
-                if (state.showsPhoneStatus) status()
+                state.ifOpen(status)
             }
             val actions: @Composable () -> Unit = {
                 questionActions(tool.takeIf { kind.isNotBlank() }, offer, pulse) {
@@ -89,9 +101,7 @@ internal fun installedQuestion(
 /** Not in a scene, not under a lock, not while he has put it aside, and not where the composer asks it already. */
 @Composable
 private fun PhoneInstallation.askedAtTheBar(state: PhoneUiState<AppRoute>): InteractionView? =
-    currentTool()?.takeIf {
-        state.showsPhoneStatus && !state.away && state.overlay?.pinned != true && !inComposer(it, state)
-    }
+    currentTool(state)?.takeIf { !state.away && state.overlay?.pinned != true }
 
 /** [open] is given the card of all answers, or nothing for the tool itself. */
 @Composable
@@ -132,10 +142,10 @@ internal fun rememberSeenIntros(installation: PhoneInstallation): MutableState<S
 }
 
 @Composable
-private fun PhoneInstallation.currentTool(): InteractionView? {
+private fun PhoneInstallation.currentTool(state: PhoneUiState<AppRoute>): InteractionView? {
     val questions = remember(owner) { owner.state.map { it.visibleTool() }.distinctUntilChanged() }
     val current by questions.collectAsState(owner.state.value.visibleTool())
-    return current
+    return current?.takeIf { state.showsPhoneStatus && !inComposer(it, state) }
 }
 
 /** The sheet lies over the line that asks. It comes when he can have read it, and never under a reading finger. */

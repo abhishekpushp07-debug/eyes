@@ -4,9 +4,9 @@ import studio.apps.chat.media.ImagePoint
 import studio.apps.chat.media.MediaA11y
 import studio.apps.chat.media.PictureRegion
 import studio.apps.chat.media.RegionChoice
-import studio.apps.chat.media.RegionShape
 import studio.apps.chat.media.Transcript
 import studio.apps.chat.media.VoiceAction
+import studio.ui.phone.media.RegionShape
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

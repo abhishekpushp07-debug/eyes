@@ -37,11 +37,13 @@ import studio.script.model.pack.TitlePack
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
 import studio.ui.kit.tokens.ColorTokens
+import studio.ui.phone.examine.LocalShutPhone
 import studio.ui.phone.plugin.AppPlugin
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.ImageServices
 import studio.ui.phone.plugin.PhoneImage
+import studio.ui.phone.plugin.SurfaceRequest
 
 @Stable
 internal class InstalledDesktop(
@@ -136,13 +138,17 @@ internal fun TitlePack.launcher(
     return HomeLayout(entries, icons)
 }
 
-/** Retain only the last route and measured icon bounds when a page is covered. */
+/** Retain only the last route and measured icon bounds when a page is covered. A shut phone has no pages. */
 @Composable
 internal fun InstalledDesktop.desktop(
     route: AppRoute?,
     travel: () -> Animatable<Float, AnimationVector1D>,
     wallpaper: @Composable () -> Unit,
 ) {
+    LocalShutPhone.current?.let { phone ->
+        phone.bringPad { host.nav.showSurface(SurfaceRequest(it.tool.orEmpty(), it)) }
+        return phone.glass()
+    }
     var previous by remember { mutableStateOf(route) }
     LaunchedEffect(route) { if (route != null) previous = route }
     val current = route ?: previous

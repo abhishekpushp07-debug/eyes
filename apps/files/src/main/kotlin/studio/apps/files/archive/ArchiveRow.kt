@@ -3,14 +3,12 @@ package studio.apps.files.archive
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -19,16 +17,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextDecoration.Companion.Underline
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import studio.apps.files.evidenceButton
 import studio.apps.files.fileActionButton
+import studio.apps.files.rememberAnswer
 import studio.apps.files.withRowChoice
 import studio.script.model.LexKeys
 import studio.script.model.ir.SeedEntry
@@ -44,28 +46,38 @@ internal fun marked(
 ): AnnotatedString {
     if (search == null) return remember(row) { AnnotatedString(row.entry.text) }
     val finds by search.finds.collectAsState()
-    val accent = Studio.colors.accent
-    return remember(row, finds, accent) {
+    val colors = Studio.colors
+    return remember(row, finds, colors) {
         buildAnnotatedString {
             append(row.entry.text)
             for (mark in finds.on(row.line)) {
-                val here = mark === finds.current
-                val line = if (here) TextDecoration.Underline else TextDecoration.None
                 val style =
-                    SpanStyle(background = accent.copy(alpha = if (here) HERE else MARKER), textDecoration = line)
+                    if (mark === finds.current) {
+                        SpanStyle(colors.onAccent, background = colors.accent, textDecoration = Underline)
+                    } else {
+                        SpanStyle(background = colors.accent.copy(alpha = MARKER))
+                    }
                 addStyle(style, mark.glyphs.first, mark.glyphs.last.inc())
             }
         }
     }
 }
 
-/** A find is read with what stands before and after it. */
-internal suspend fun LazyListState.showInTheMiddle(row: Int) {
-    scrollToItem(row)
-    val view = layoutInfo
-    val item = view.visibleItemsInfo.firstOrNull { it.index == row } ?: return
-    val free = view.viewportEndOffset - view.viewportStartOffset - item.size
-    scrollBy(item.offset - free.coerceAtLeast(FIRST) / HALF)
+/** How far below the top of its message a glyph stands. The words are laid out exactly as [archiveRow] does it. */
+@Composable
+internal fun glyphDepth(): (text: String, glyph: Int, width: Int) -> Float {
+    val measurer = rememberTextMeasurer()
+    val style = Studio.type.body
+    val edge = Studio.dimens.space12
+    val density = LocalDensity.current
+    return { text, glyph, width ->
+        with(density) {
+            val room = minOf(width, MAXIMUM.dp.roundToPx()) - edge.roundToPx() * SIDES
+            val laid = measurer.measure(text, style, constraints = Constraints(maxWidth = room.coerceAtLeast(FIRST)))
+            val line = laid.getLineForOffset(glyph)
+            edge.toPx() + (laid.getLineTop(line) + laid.getLineBottom(line)) / SIDES
+        }
+    }
 }
 
 @Composable
@@ -78,7 +90,7 @@ internal fun archiveSelection(
     Row(Modifier.fillMaxWidth().background(Studio.colors.surface2)) {
         fileActionButton(Studio.lexicon.text(LexKeys.EVIDENCE_SAVE), current) { actions.save(seq) }
         val attach = LocalArgumentLinks.current?.message(entry.thread, seq.toInt())
-        evidenceButton(attach, actions.answer?.let { send -> { send(seq) } }, entry.text, current)
+        evidenceButton(attach, rememberAnswer(seq, actions.answer), entry.text, current)
     }
 }
 
@@ -131,7 +143,6 @@ internal fun archiveRow(
 }
 
 private const val FIRST = 0
-private const val HALF = 2f
+private const val SIDES = 2
 private const val MAXIMUM = 280
 private const val MARKER = .35f
-private const val HERE = .7f

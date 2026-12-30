@@ -13,6 +13,7 @@ import studio.script.compiler.bind.SealPill
 import studio.script.compiler.bind.SealPills
 import studio.script.compiler.bind.SeedBinding
 import studio.script.compiler.bind.StoryNames
+import studio.script.compiler.bind.fileDeclarations
 import studio.script.compiler.bind.forwardedCount
 import studio.script.compiler.bind.setForLater
 import studio.script.compiler.check.NightAsk
@@ -138,7 +139,7 @@ private class LoweringRun(
 
     private fun tables(played: List<Op>): Outcome<StoryData> {
         val file = overrides.file ?: return Outcome.Ok(StoryData())
-        val lines = ScriptLines(Anchors(season, episode), file, played, refs)
+        val lines = ScriptLines(Anchors(season, episode, source.fileDeclarations().getOrNull()), file, played, refs)
         return StoryDataReader(StoryNames(source, listOf(season)), lines).also { file.story?.let(it::episode) }.result()
     }
 

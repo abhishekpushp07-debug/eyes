@@ -14,6 +14,7 @@ tasks.withType<Test>().configureEach {
     inputs.file(rootProject.file("docs/dsl-diagnostics.md"))
     inputs.file(rootProject.file("docs/bindings.md"))
     inputs.file(rootProject.file("tools/book3/make_big.py"))
+    inputs.file(rootProject.file("tools/book3/make_p58.py"))
     inputs.dir(rootProject.file("docs/bindings"))
     inputs.dir(layout.projectDirectory.dir("src/test/fixtures"))
     inputs.files(
