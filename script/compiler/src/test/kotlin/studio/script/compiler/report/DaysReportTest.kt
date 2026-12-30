@@ -25,6 +25,7 @@ internal class DaysReportTest {
             = EP 1 | A quiet evening | 28 Feb 2028 | A library closes while nobody counts the returns at all.
             * 19:30 · You are at West Library · the lamps go out
             * 19:40 · Kit: "The lamps are out."
+            * 19:50 · You are at Old Mill · Kit: "Mind the step."
             + P01 | Tram ticket | Stamped at 21.27.
             ? Where do you look first?
             - [ok] The mill => You take the lane. {MILL}
@@ -34,6 +35,7 @@ internal class DaysReportTest {
             % IF HUT | the path
             21:39 Nell: I saw your lamp at the hut.
             % END
+            21:41 Nell: Good night.
             ! 23:20 · Catalogue · Nothing is due.
         """
         const val SAME_EVENING = """
@@ -43,6 +45,9 @@ internal class DaysReportTest {
         """
         val BOOK =
             """
+            [[lane]]
+            id = "red-phone"
+            name = "The red phone"
             [[fact]]
             source = "pin(P01)"
             who = "nell"
@@ -52,6 +57,9 @@ internal class DaysReportTest {
             [[fact]]
             source = 'message(nell, 21:38, "Are you")'
             place = "West Library"
+            [[fact]]
+            source = 'message(nell, 21:41, "Good night")'
+            who = "red-phone"
             """.trimIndent()
         val FIRST =
             """
@@ -60,15 +68,21 @@ internal class DaysReportTest {
 
             ## Ash
             - 19:30 to 19:40 · West Library · You are at West Library · e1.story line 2 · and 1 more
+            - 19:50 · Old Mill · You are at Old Mill · e1.story line 4
 
             ## Nell
-            - about 27 Feb 2028, 21:27 · Old Mill · Tram ticket · timeline.toml line 1
+            - about 27 Feb 2028, 21:27 · Old Mill · Tram ticket · timeline.toml line 4
             - **27 Feb 2028, 21:27 to 21:38 · nobody speaks for these 24 h 11 min**
-            - 21:38 · West Library · Are you coming? · timeline.toml line 7
-            - 21:39 · writes · I saw your lamp at the hut. · e1.story line 11 · only with HUT
+            - 21:38 · West Library · Are you coming? · timeline.toml line 10
+            - 21:39 · writes · I saw your lamp at the hut. · e1.story line 12 · only with HUT
+            - 21:41 · writes · Good night. · e1.story line 14
 
             ## Kit
             - 19:40 · West Library · Kit: "The lamps are out." · e1.story line 3
+            - 19:50 · Old Mill · Kit: "Mind the step." · e1.story line 4
+
+            ## The red phone
+            - 21:41 · writes · Good night. · timeline.toml line 13
             """.trimIndent()
         val SECOND =
             """
