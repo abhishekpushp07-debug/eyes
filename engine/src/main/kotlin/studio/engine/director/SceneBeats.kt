@@ -4,6 +4,7 @@ import kotlinx.collections.immutable.persistentListOf
 import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.words
 
 /** Keep the VM cursor and full narration hidden until its last beat is actually displayed. */
 internal fun Playback.enqueueSceneBeats(
@@ -34,6 +35,19 @@ internal fun Playback.readingAfter(item: Item): Long {
             else -> null
         }
     return words?.let(pacing::readingFor) ?: ZERO_MS
+}
+
+/** In a conversation the lines do not wait for the reader, he is behind them. Only a question waits until he has caught up. */
+internal fun Playback.readOn(item: Item): Long {
+    val now = clock.monotonicMs()
+    val reading =
+        when {
+            item !is Item.Bubble -> readingAfter(item)
+            item.from == player -> ZERO_MS
+            else -> pacing.readingFor(item.body.words())
+        }
+    readBy = maxOf(readBy, now) + pacing.scale(reading, paceNow())
+    return readBy - now
 }
 
 /** Background delivery, history and instant replay always publish the original whole row. */

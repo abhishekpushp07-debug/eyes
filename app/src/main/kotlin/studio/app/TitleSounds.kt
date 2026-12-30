@@ -28,7 +28,7 @@ import java.nio.file.StandardCopyOption
 internal class TitleCues(
     val sounds: SoundSet = SoundSet(),
     val shell: ShellCueOverrides = ShellCueOverrides(),
-    val notices: DirectedNotices? = null,
+    var notices: DirectedNotices? = null,
     overrides: JsonObject? = null,
 ) {
     val heartbeat = heartbeatMode(overrides)

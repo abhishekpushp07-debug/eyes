@@ -2,11 +2,12 @@ package studio.script.compiler.bind
 
 import studio.kernel.AssetId
 import studio.kernel.ContactId
-import studio.kernel.Fold
 import studio.kernel.PinId
 import studio.kernel.ThreadId
 import studio.script.compiler.ast.Item
+import studio.script.compiler.lower.words
 import studio.script.compiler.resolve.Context
+import studio.script.model.Cast
 import studio.script.model.ContactKind
 import studio.script.model.ThreadKind
 import studio.script.model.ir.DetailTarget
@@ -81,7 +82,7 @@ internal class ProofVoices(
 internal fun Anchors.line(message: Target.Message): Item.Message? =
     items.filterIsInstance<Item.Message>().firstOrNull {
         val thread = tree.resolved.contexts[it.ref] as? Context.InThread
-        thread?.id == message.thread && message.fragment in Fold.normalize(it.text)
+        thread?.id == message.thread && message.fragment == episode.words(it)
     }
 
 /** What the pins of this file were cut from. A source that is no message and no paper has no voice to lend. */

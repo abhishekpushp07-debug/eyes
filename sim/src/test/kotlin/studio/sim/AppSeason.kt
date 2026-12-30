@@ -46,7 +46,7 @@ internal fun CompiledInputs.evening(
             assertEquals(rows(alone, twin.world), rows(session.state.value.view, twin.world), "Season $seed")
         }
         val player =
-            LiveSession(session, title, pack, time::advance, carry) { input ->
+            LiveSession(session, title, pack, time::advance, Vm.run(pack, World.start(title, pack, carry))) { input ->
                 same()
                 twin = checkNotNull(Vm.apply(pack, twin.world, input).getOrNull())
             }

@@ -94,7 +94,7 @@ private class LoweringRun(
         var index = ast.items.indices.first
         while (index < ast.items.size) {
             val item = ast.items[index]
-            phones.before(item, ast.items.getOrNull(index.inc()))?.let { emit(item, listOf(it)) }
+            phones.before(item)?.let { emit(item, listOf(it)) }
             if (item is Item.BranchOpen) {
                 beforeBranch = entered
                 branches.open(ops.size)

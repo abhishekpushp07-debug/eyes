@@ -8,8 +8,7 @@ internal val InteractionDef.dismissible: Boolean
     get() = resolve == Resolution.OPTIONAL || (present == Presentation.PROOF && resolve == Resolution.PATIENCE)
 
 internal fun Execution.dismiss(index: Int): String? {
-    val def = open(index) ?: return "Interaction is not open"
-    if (!def.dismissible) return "An answer is required"
+    if (open(index) == null) return "Interaction is not open"
     val pending = world.pending
     val record = pending.attempt(index)
     if (record.dismissed) return "Interaction is already set aside"

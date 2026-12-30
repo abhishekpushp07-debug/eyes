@@ -11,6 +11,7 @@ import studio.engine.vm.Step
 import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.kernel.StoryInstant
+import studio.kernel.ThreadId
 import studio.kernel.WallClock
 import studio.script.model.ContactKind
 import studio.script.model.PacingProfile
@@ -53,6 +54,7 @@ internal class Playback(
     var fixed = false
     var readingScene = false
     var unreadMs = ZERO_MS
+    var readBy = ZERO_MS
     var skipping = false
     var known = false
     var paused: Interruption? = null
@@ -74,6 +76,7 @@ internal class Playback(
     var nudgeIn: Long? = null
     val queue = ArrayDeque<Playback.() -> Unit>()
     var previous: Item? = null
+    var read: Map<ThreadId, Int> = emptyMap()
 
     /** The rows of this step that move the evening on, and the minute it has reached. */
     val ahead = ArrayDeque<Item>()
@@ -183,6 +186,7 @@ internal class Playback(
                 callScript = calls.script,
                 scene = current.scene?.completeBeats(),
                 threadBeats = null,
+                readMs = if (ctx == current.focus) readOn(item) else current.readMs,
             )
         previous = item
         passMoment(event)

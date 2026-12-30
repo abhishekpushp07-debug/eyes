@@ -9,6 +9,8 @@ import studio.script.compiler.ast.Item
 import studio.script.compiler.resolve.Context
 import studio.script.compiler.resolve.MediaTags
 import studio.script.compiler.resolve.NoteBinder
+import studio.script.compiler.sem.DayPhrase
+import studio.script.compiler.sem.DayWord
 import studio.script.compiler.sem.NoteReader
 import studio.script.compiler.sem.NoteWord
 import studio.script.compiler.sem.StoryNote
@@ -29,9 +31,18 @@ internal class StoryNotesTest {
     fun everyFormReadsIntoValues() {
         val forms =
             mapOf(
-                "PHONE: Asha, from 09:05, the same morning again" to StoryNote.Phone("Asha", clock("09:05"), AT),
+                "PHONE: Asha, from 09:05, the same morning again" to
+                    StoryNote.Phone("Asha", clock("09:05"), AT, DayPhrase(DayWord.AGAIN, "morning")),
+                "PHONE: Asha, from 09:05, the next day, late" to
+                    StoryNote.Phone("Asha", clock("09:05"), AT, DayPhrase(DayWord.NEXT, "day")),
+                "PHONE: Asha, from 23:55, later the same day" to
+                    StoryNote.Phone("Asha", clock("23:55"), AT, DayPhrase(DayWord.LATER, "day")),
+                "PHONE: Asha, from 09:05, against the wall" to StoryNote.Phone("Asha", clock("09:05"), AT),
                 "PHONE: Asha, 9.05" to StoryNote.Phone("Asha", clock("09:05"), AT),
                 "PHONE: Asha" to StoryNote.Phone("Asha", null, AT),
+                "PHONE: Asha, held by Ravi, from 09:05, the next day" to
+                    StoryNote.Phone("Asha", clock("09:05"), AT, DayPhrase(DayWord.NEXT, "day"), holder = "Ravi"),
+                "PHONE: Asha, held by Ravi" to StoryNote.Phone("Asha", null, AT, holder = "Ravi"),
                 "AWAY: 09:00 to 09:20" to StoryNote.Away(clock("09:00"), clock("09:20"), AT),
                 "AWAY: 09:00–09:20, in a drawer" to StoryNote.Away(clock("09:00"), clock("09:20"), AT),
                 "AWAY END" to StoryNote.AwayEnd(AT),

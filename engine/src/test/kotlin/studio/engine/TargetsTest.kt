@@ -50,10 +50,13 @@ internal class TargetsTest {
     @Test
     fun messagesMatchFragmentsOnlyWithinTheirThread() {
         val key = Target.Message(room, "Café 16.21")
-        assertTrue(key.matches(Target.Message(room, "The cafe 16:21 sharp")))
+        assertTrue(key.matches(Target.Message(room, "The CAFÉ  16.21 sharp")))
+        for (near in listOf("The cafe 16.21 sharp", "The café 16:21 sharp")) {
+            assertFalse(key.matches(Target.Message(room, near)), "A sign more or less is another message: $near")
+        }
         assertTrue(key.matches(key))
-        assertFalse(key.matches(Target.Message(desk, "cafe 16.21")))
-        assertFalse(key.matches(Target.Message(room, "16:21")))
+        assertFalse(key.matches(Target.Message(desk, "Café 16.21")))
+        assertFalse(key.matches(Target.Message(room, "16.21")))
         assertFalse(key.matches(Target.Text(key.fragment)))
     }
 

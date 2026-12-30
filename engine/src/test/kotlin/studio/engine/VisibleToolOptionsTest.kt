@@ -13,21 +13,32 @@ import studio.engine.session.Intent
 import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.kernel.AppId
+import studio.kernel.AssetId
 import studio.kernel.PinId
 import studio.kernel.StoryClock
 import studio.script.model.ContactKind
 import studio.script.model.ir.Body
+import studio.script.model.ir.Details
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.FileContent
+import studio.script.model.ir.FileDef
+import studio.script.model.ir.FileDetails
+import studio.script.model.ir.FileDirectory
+import studio.script.model.ir.FileFolder
+import studio.script.model.ir.FileOrigin
+import studio.script.model.ir.FileVisibility
 import studio.script.model.ir.GrantMode
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.OptionDef
+import studio.script.model.ir.Phrase
 import studio.script.model.ir.PinDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
+import studio.script.model.ir.words
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -43,6 +54,16 @@ internal class VisibleToolOptionsTest {
     private val ticket = PinId("ticket")
     private val map = PinId("map")
     private val held = listOf(ticket, map)
+    private val files =
+        fixture.second.header.run {
+            val gates = listOf(FileVisibility.Always, FileVisibility.Granted(PinId("later"), season))
+            val rows =
+                gates.mapIndexed { index, gate ->
+                    val paper = FileContent.Document("paper$index", FileOrigin(season, episode), SECOND)
+                    FileDef(AssetId("paper$index"), FileDetails("box", "Paper", date), paper, gate)
+                }
+            FileDirectory(listOf(FileFolder("box", "Box")), rows)
+        }
     private val pinOptions =
         listOf(
             option("Map", Target.Pin(map)),
@@ -72,7 +93,7 @@ internal class VisibleToolOptionsTest {
             time.advanceUntilIdle()
             assertFalse(session.confirmLocalToolOption(frame, row, NONE, DELAY_MS, receipts::add))
             assertEquals(listOf(true), receipts)
-            assertEquals(Input.Submit(FIRST, Target.Pin(ticket)), session.journal.inputs.single())
+            assertEquals(Input.Choose(FIRST, SECOND), session.journal.inputs.single())
         }
     }
 
@@ -138,7 +159,7 @@ internal class VisibleToolOptionsTest {
             time.advanceUntilIdle()
             assertTrue(session.searchOptions(frame, NONE, DELAY_MS).isEmpty())
             assertEquals(listOf(true), receipts)
-            assertEquals(Input.Submit(FIRST, thread.id, message.seq), session.journal.inputs.single())
+            assertEquals(Input.Choose(FIRST, SECOND), session.journal.inputs.single())
         }
     }
 
@@ -187,6 +208,53 @@ internal class VisibleToolOptionsTest {
         assertEquals(listOf("Map"), rows(sources.size))
     }
 
+    /** A pin he does not hold, a paper that is not open yet, and what belongs to one of them: he cannot hand it in. */
+    @Test
+    fun aSetIsListedWithoutWhatHeMayNotHandInYet() {
+        val (open, closed) = files.files.map { Target.File(it.id) }
+        val later = Target.Pin(PinId("later"))
+        val fields = buildJsonObject { put("missLimit", LIMIT) }
+        val own = listOf(Target.Message(thread.id, "ticket"), open)
+        for (missing in listOf(later, closed, Details(later), Details(closed), Phrase(later, "words"))) {
+            for ((enough, label) in listOf(own.size to "Enough", own.size.inc() to null)) {
+                val set = option("Enough", SetOf((own + missing).toSet(), enough))
+                open("exhibit", listOf(set, option("Map", Target.Pin(map))), fields).use { time ->
+                    val session = time.director
+                    val frame = session.state.value
+                    val rows = session.localToolOptions(frame, LIMIT, NO_TIME)
+                    assertEquals(listOfNotNull(label, "Map"), rows.map { it.label }, "$missing")
+                    val receipts = mutableListOf<Boolean>()
+                    assertTrue(session.confirmLocalToolOption(frame, rows.first(), LIMIT, NO_TIME, receipts::add))
+                    time.advanceUntilIdle()
+                    assertEquals(listOf(true), receipts)
+                }
+            }
+        }
+    }
+
+    /** Two notes of the same length read alike in the list of his things. The answer still means one of them. */
+    @Test
+    fun theListHoldsTheRightVoiceNote() {
+        val notes =
+            listOf(
+                "he left at nine",
+                "nobody left",
+            ).map { Body.Media("voice", seconds = LENGTH, transcript = it) }
+        val fields = buildJsonObject { put("missLimit", LIMIT) }
+        for ((place, note) in notes.withIndex()) {
+            val options = notes.map { option(it.words(), Target.Message(thread.id, it.words())) }
+            open("exhibit", options, fields, notes).use { time ->
+                val session = time.director
+                val frame = session.state.value
+                val rows = session.localToolOptions(frame, LIMIT, NO_TIME)
+                assertEquals(notes.map { it.words() }, rows.map { it.label })
+                assertTrue(session.confirmLocalToolOption(frame, rows[place], LIMIT, NO_TIME) {})
+                time.advanceUntilIdle()
+                assertEquals(Input.Choose(FIRST, place), session.journal.inputs.single(), note.words())
+            }
+        }
+    }
+
     private fun option(
         label: String,
         target: Target,
@@ -196,8 +264,9 @@ internal class VisibleToolOptionsTest {
         tool: String,
         options: List<OptionDef>,
         fields: JsonObject,
+        lines: List<Body> = listOf(Body.Text("Platform ticket")),
     ): SessionClock {
-        val title = fixture.first
+        val title = fixture.first.copy(files = files)
         val me =
             title.cast.contacts
                 .first { it.kind == ContactKind.ME }
@@ -205,7 +274,7 @@ internal class VisibleToolOptionsTest {
         val sender = thread.members.first { it != me }
         val question = InteractionDef(Presentation.TOOL, tool, Resolution.COMMIT, "Which?", null, options)
         val before =
-            listOf(Op.Enter(chat), Op.Say(sender, Body.Text("Platform ticket"))) +
+            listOf(Op.Enter(chat)) + lines.map { Op.Say(sender, it) } +
                 held.map { Op.Grant(it, GrantMode.AUTO) }
         val episode =
             EpisodePack(
@@ -229,6 +298,7 @@ internal class VisibleToolOptionsTest {
         const val NONE = 0
         const val EIGHT = 480
         const val LIMIT = 2
+        const val LENGTH = 10
         const val NO_TIME = 0L
         const val DELAY_MS = 900L
     }

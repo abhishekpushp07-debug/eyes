@@ -3,6 +3,7 @@ package studio.engine.phone
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import studio.engine.director.RevealedWorld
 import studio.engine.query.incomingMessages
 import studio.engine.session.SessionState
 import studio.engine.world.Cursor
@@ -41,15 +42,26 @@ internal fun SessionState.meanwhile(since: Int): Meanwhile {
         view.raw.threads.keys
             .map { OpContext.InThread(it) } + view.raw.timelines.keys
     val waiting =
-        view.incomingMessages().mapNotNull { (thread, incoming) ->
-            val unread = incoming.filter { it in rows && it > (readThrough[thread] ?: FIRST) }
-            val newest = view.items(OpContext.InThread(thread)).lastOrNull { it.seq == unread.lastOrNull() }
-            newest?.let { Meanwhile.Waiting(thread, unread.size, it) }
+        view.unreadAway(since, readThrough).map { (thread, unread) ->
+            Meanwhile.Waiting(thread, unread.size, unread.last())
         }
     return Meanwhile(
         rows = places.sumOf { place -> view.items(place).count { it.seq in rows } },
         conversations = waiting.sortedByDescending { it.newest.seq }.toPersistentList(),
     )
 }
+
+/** The messages of others that came from [since] on and lie behind no read mark. */
+internal fun RevealedWorld.unreadAway(
+    since: Int,
+    read: Map<ThreadId, Int>,
+): Map<ThreadId, List<Item>> =
+    buildMap {
+        for ((thread, incoming) in incomingMessages()) {
+            val from = maxOf(since, (read[thread] ?: FIRST).inc())
+            val unread = incoming.filterTo(HashSet()) { it >= from && raw.cameAway(it) }
+            if (unread.isNotEmpty()) put(thread, items(OpContext.InThread(thread)).filter { it.seq in unread })
+        }
+    }
 
 private const val FIRST = 0

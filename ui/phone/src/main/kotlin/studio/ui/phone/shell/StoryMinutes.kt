@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import studio.engine.phone.Phones
 import studio.engine.session.SessionState
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
@@ -19,6 +20,7 @@ private const val FRAME_MS = 16L
 
 private data class MinuteWindow(
     val playback: Long,
+    val hand: Int?,
     val start: StoryInstant?,
     val end: StoryInstant?,
     val deadlineMs: Long?,
@@ -48,6 +50,7 @@ private fun SessionState.minuteWindow(initial: StoryInstant?): MinuteWindow {
     val deadline = director.clockWaitUntilMs
     return MinuteWindow(
         playback,
+        Phones.inHand(this)?.since,
         storyClock ?: initial ?: view.openingMinute,
         next.takeIf { deadline != null },
         deadline,
@@ -60,14 +63,14 @@ internal suspend fun StateFlow<SessionState>.walkStoryMinutes(
     show: (StoryInstant?) -> Unit,
 ) {
     val initialPlayback = value.playback
-    var playback = initialPlayback
+    var last: MinuteWindow? = null
     var displayed: StoryInstant? = null
     map { frame -> frame.minuteWindow(initial.takeIf { frame.playback == initialPlayback }) }
         .distinctUntilChanged()
         .collectLatest { window ->
-            // A playback change is the boundary at which the phone may start at an earlier minute.
-            val previous = displayed.takeIf { window.playback == playback }
-            playback = window.playback
+            // Only another playback or another phone in the hand may start at an earlier minute.
+            val previous = displayed.takeIf { last?.playback == window.playback && last?.hand == window.hand }
+            last = window
             val authored = window.start
             val from = if (authored != null && previous != null) maxOf(authored, previous) else authored ?: previous
             displayed = from

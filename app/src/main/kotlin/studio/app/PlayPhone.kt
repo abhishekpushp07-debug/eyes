@@ -50,6 +50,7 @@ import studio.ui.phone.plugin.PhotoServices
 import studio.ui.phone.plugin.VideoServices
 import studio.ui.phone.shell.LocalLockWallpaperImage
 import studio.ui.phone.shell.LocalLockWallpaperMotion
+import studio.ui.phone.shell.LocalPhoneSets
 import studio.ui.phone.shell.MessageLinks
 import studio.ui.phone.shell.PhoneInstallation
 import studio.ui.phone.shell.PhoneTools
@@ -140,6 +141,7 @@ private fun MountedPhone(
                     LocalLockWallpaperImage provides { background()?.image },
                     LocalLockWallpaperMotion provides rememberLockMotion(background()),
                     LocalDirectedCues provides true,
+                    LocalPhoneSets provides rememberPhoneSets(host.graph, title, feedback.cues, background),
                     LocalOpenSettings provides host::openPlayerSettings,
                     LocalPlayerClock provides remember(host) { PlayerClock(host.graph.settings, host.scope) },
                     LocalEvidenceAnchors provides dock.anchors,
@@ -171,7 +173,7 @@ private fun FramedPhone(
 }
 
 @Composable
-private fun rememberLockMotion(value: LockWallpaper?): Modifier = remember(value) { value?.motion() ?: Modifier }
+internal fun rememberLockMotion(value: LockWallpaper?): Modifier = remember(value) { value?.motion() ?: Modifier }
 
 @Composable
 private fun rememberImages(host: RootHost): AppImages {
