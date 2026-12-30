@@ -1,7 +1,7 @@
 # Objects through the interface
 
 P37.21 is a synthetic JVM draft for `:app`. ObjectsUiTest runs three questions
-in eighteen modes for 54 cases. Compile the internal drafts together for this check only.
+in nineteen modes for 57 cases. Compile the internal drafts together for this check only.
 
 The test host drags the P37.06 handle to 90° azimuth and 8° elevation, saves
 the pose and reloads it into a fresh strip. The lower object starts with a
@@ -38,6 +38,21 @@ the first pick. Inspect their pixel arrays directly while the counter is down.
 The queued hit must still answer exactly once. Restore the counter after
 dispatch and check that the pair and wipe stay on stills with the same poses,
 no additional loads and usage back at baseline before closing.
+
+## Delayed tap after renderer loss
+
+DELAYED_LOSS distinguishes a callback for an old draw from an input still
+waiting for dispatch. In the state, light and pair runs, x=19, 49 and 79
+respectively miss the live object but hit a region on its replacement still.
+Draw the fallback first, then deliver the old callback. The upper control
+checks its own frame. For the lower side the host checks the exact drawn
+frame before calling ObjectPair, which otherwise picks the latest draw.
+
+The late callback must leave the question open and the queued miss untouched.
+Two fresh taps at the same coordinate then produce the exact answer once.
+To reproduce the lower failure, remove `if (lower === drawnLower)` and its
+`assertTrue(it === lower)` in a temporary copy. Run ObjectsUiTest below.
+The old lower miss then answers the pair question on the new still.
 
 ## Mid replacement during replay
 

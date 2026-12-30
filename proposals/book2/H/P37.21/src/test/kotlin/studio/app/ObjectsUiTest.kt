@@ -31,7 +31,7 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
         val workerBytes: Long = 0,
         val vetoBytes: Long? = null,
     ) {
-        LIVE, STILLS, FAULT, LAST_BYTE, DENIED, GROW_TO_LIMIT, GROW_OVER_LIMIT,
+        LIVE, STILLS, FAULT, DELAYED_LOSS, LAST_BYTE, DENIED, GROW_TO_LIMIT, GROW_OVER_LIMIT,
         MISSING({ null }), NEGATIVE({ -1L }), THROWING({ error("shared counter unavailable") }),
         OUT_OF_MEMORY({ throw OutOfMemoryError("shared counter") }),
         MID_EXACT(replacementStaging = 9), MID_DENIED(replacementStaging = 10),
@@ -113,6 +113,7 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
     private val answers = mutableListOf<Pair<String, String>>()
     private lateinit var upper: StateSwitch
     private lateinit var pair: ObjectPair
+    private lateinit var drawnLower: ObjectPair.Frame
     private lateinit var view: () -> Unit
 
     private fun item(id: String, pose: ViewPose) = ObjectPair.Item(
@@ -244,8 +245,7 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
         }
     }
 
-    private fun dispatch(frame: StateSwitch.Frame) {
-        val tap = pending.removeFirst()
+    private fun dispatch(frame: StateSwitch.Frame, lower: ObjectPair.Frame, tap: Tap = pending.removeFirst()) {
         if (answers.isNotEmpty()) return
         fun submit(asset: String, id: String) {
             assertEquals(1, pending.size) // The first hit must succeed before its repeat.
@@ -255,25 +255,36 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
             Side.Upper -> upper.pick(frame, tap.x / 100f, {
                 hit(frame.asset, it.pose, it.still, tap)
             }, ::submit)
-            Side.Lower -> pair.pick(tap.side, 100.0, {
+            // StateSwitch already checks frame identity. ObjectPair picks its most recent draw.
+            Side.Lower -> if (lower === drawnLower) pair.pick(tap.side, 100.0, {
+                assertTrue(it === lower)
                 hit(it.asset, it.pose, it.still, tap)
             }, ::submit)
         }
     }
 
     private fun drawAndDispatch() {
+        val previous = checkNotNull(upper.frame())
+        val previousLower = drawnLower
+        val late = if (mode == Mode.DELAYED_LOSS) Tap(question.side, question.x - 1) else null
+        if (late != null) {
+            val pose = if (late.side == Side.Lower) previousLower.pose else (previous.incoming ?: previous.shown).pose
+            assertNull(hit(question.answer.first, pose, null, late))
+            host.showNearestStill()
+        }
         if (mid) {
             // Pick the displayed lower still first. Its miss requests a swap while three taps are queued.
-            dispatch(checkNotNull(upper.frame()))
+            dispatch(previous, previousLower)
             assertTrue(answers.isEmpty())
             assertEquals(3, pending.size)
             assertEquals(ObjectPair.Usage(shared, 32, 0, mode.workerBytes), slots.measure())
         }
         val frames = pair.frames(100.0)
+        drawnLower = frames.last()
         // A Mid swap can retire the upper slot while the lower one is still live.
         if (!frames.first().live) upper.useStills()
         val frame = checkNotNull(upper.frame())
-        val upperLive = admitted && !mid && mode != Mode.FAULT &&
+        val upperLive = admitted && !mid && mode != Mode.FAULT && mode != Mode.DELAYED_LOSS &&
             mode != Mode.GROW_OVER_LIMIT && mode.failedRead == null
         val lowerLive = upperLive || replaced
         assertEquals(listOf(upperLive, lowerLive), frames.map { it.live })
@@ -297,7 +308,15 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
                 assertEquals("a-side", frame.incoming.still)
             }
         }
-        while (pending.isNotEmpty()) dispatch(frame)
+        if (late != null) {
+            // A live miss lies inside the replacement region. Only a fresh tap may use it.
+            assertTrue(previous !== frame && previousLower !== drawnLower)
+            dispatch(previous, previousLower, late)
+            assertTrue("retired tap reached the still", answers.isEmpty())
+            assertEquals(1, pending.size)
+            repeat(2) { pending.add(late.copy()) }
+        }
+        while (pending.isNotEmpty()) dispatch(frame, drawnLower)
     }
 
     private fun replay() {
@@ -324,13 +343,14 @@ class ObjectsUiTest(private val question: Question, private val mode: Mode) {
     }
 
     private fun queueTaps(lower: ObjectPair.Frame) {
+        drawnLower = lower
         if (mid) {
             assertEquals("b-side", lower.still)
             pending.add(Tap(Side.Lower, 0))
         }
         // At the divider, x=50 must miss on the old layer even though it hits h2 on the new one.
         pending.add(Tap(question.side, if (question == Question.STATE) 50 else 0))
-        repeat(2) { pending.add(Tap(question.side, question.x)) }
+        if (mode != Mode.DELAYED_LOSS) repeat(2) { pending.add(Tap(question.side, question.x)) }
         when (mode) {
             Mode.FAULT -> fault()
             Mode.GROW_TO_LIMIT, Mode.GROW_OVER_LIMIT -> {
