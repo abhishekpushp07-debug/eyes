@@ -109,7 +109,7 @@ internal class SmallTitleTest {
     ) {
         val places = screen.nodes().filter { word in it.said() }
         val place = if (last) places.last() else places.single()
-        checkNotNull(place.config.getOrNull(SemanticsActions.OnClick)?.action)()
+        assertTrue(checkNotNull(place.config.getOrNull(SemanticsActions.OnClick)?.action)())
         settle()
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(TAPS))
         settle()
