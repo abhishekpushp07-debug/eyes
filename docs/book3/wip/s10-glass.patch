@@ -1,0 +1,1330 @@
+base 29e98604e · s10-glass, the lead: whoever covers the phone tells the shell (decision 134), a missed call with a colon, the story's number beside the first countdown. NOT proved yet
+diff --git a/app/src/main/kotlin/studio/app/book3/PhaseWiring.kt b/app/src/main/kotlin/studio/app/book3/PhaseWiring.kt
+index a6289b82e..22de3472e 100644
+--- a/app/src/main/kotlin/studio/app/book3/PhaseWiring.kt
++++ b/app/src/main/kotlin/studio/app/book3/PhaseWiring.kt
+@@ -1,11 +1,14 @@
+ package studio.app.book3
+ 
+ import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.runtime.Stable
+ import androidx.compose.runtime.remember
+ import studio.app.RootHost
+ import studio.script.model.pack.TitlePack
+ import studio.surfaces.coach.Gesture
++import studio.ui.phone.glass.Glass
++import studio.ui.phone.glass.LocalGlass
+ import studio.ui.phone.plugin.AppPlugin
+ import studio.ui.phone.plugin.SurfacePlugin
+ 
+@@ -82,7 +85,8 @@ internal fun AroundPhone(
+     content: @Composable () -> Unit,
+ ) {
+     val phone = remember(at, content) { nested(content) { phase, inner -> phase.Around(at, inner) } }
+-    phone()
++    // Outside of every phase, so that a page around the phone and the call inside it know of each other.
++    CompositionLocalProvider(LocalGlass provides remember(at.owner) { Glass(at.owner) }, phone)
+ }
+ 
+ @Composable
+diff --git a/app/src/test/kotlin/studio/app/book3/CoveredGlassTest.kt b/app/src/test/kotlin/studio/app/book3/CoveredGlassTest.kt
+new file mode 100644
+index 000000000..b0a68ecb5
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/CoveredGlassTest.kt
+@@ -0,0 +1,229 @@
++package studio.app.book3
++
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import kotlinx.coroutines.ExperimentalCoroutinesApi
++import kotlinx.serialization.json.JsonArray
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.JsonPrimitive
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++import org.robolectric.shadows.ShadowSystemClock
++import studio.app.ActivityFrames
++import studio.app.FrameApp
++import studio.app.SlicePlayer
++import studio.app.labels
++import studio.app.visibleAtCheckpoint
++import studio.engine.session.CallState
++import studio.engine.session.Intent
++import studio.engine.session.PackSource
++import studio.engine.session.call
++import studio.engine.world.EpisodeKey
++import studio.kernel.Outcome
++import studio.kernel.TitleId
++import studio.script.model.ir.Body
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
++import studio.script.model.ir.SysEvent
++import studio.testkit.Fixtures
++import java.time.Duration
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertNull
++import kotlin.test.assertTrue
++
++/** He sits at the bench with a voice note, and in the story behind it something happens that cannot wait for him. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w412dp-h915dp-mdpi")
++internal class CoveredGlassTest {
++    @get:Rule val frames = ActivityFrames()
++
++    /** The phone rings over everything. When nobody has taken it, the bench stands there as he left it. */
++    @Test
++    @Config(application = RingingPhone::class)
++    fun aCallComesOverTheBenchAndTheBenchIsThereAgain() =
++        atTheBench {
++            pass("the ring") { state.call is CallState.Ringing }
++            settle(A_WHILE)
++            assertTrue(sees("Answer"), "Nobody sees that somebody calls: ${words()}")
++            assertTrue(!benchIsOpen(), "The bench still lies over the call")
++            pass("the end of the ring") { state.call == CallState.Idle }
++            settle(A_WHILE)
++            assertTrue(benchIsOpen(), "The bench is gone: ${words()}")
++        }
++
++    /** A question with eight seconds waits for him behind the page, however long he listens. */
++    @Test
++    @Config(application = AskingPhone::class)
++    fun aQuestionBehindTheBenchKeepsAllItsTime() =
++        atTheBench {
++            pass("the question") { state.interaction != null }
++            repeat(A_MINUTE) { step() }
++            assertNull(state.director.deadline)
++            assertNotNull(state.interaction)
++            val inputs = state.committedInputs
++            press("back", nodes().last { "Back" in it.labels() && it.config.contains(SemanticsActions.OnClick) })
++            settle(A_WHILE)
++            assertTrue(!benchIsOpen())
++            step()
++            assertEquals(FUSE_MS, assertNotNull(state.director.deadline).totalMs)
++            assertEquals(inputs, state.committedInputs)
++        }
++
++    /** A tool opens by itself, and he would never learn of it behind the page. */
++    @Test
++    @Config(application = ToolPhone::class)
++    fun aQuestionForAToolClosesTheBench() =
++        atTheBench {
++            pass("the question") { state.interaction != null }
++            settle(A_WHILE)
++            assertTrue(!benchIsOpen(), "The bench lies over the question: ${words()}")
++        }
++
++    private fun atTheBench(play: SlicePlayer.() -> Unit) =
++        SlicePlayer(frames).use { phone ->
++            phone.boot(NOTES)
++            phone.pass("the lock") {
++                phone.state.director.notices
++                    .isNotEmpty()
++            }
++            phone.session.intent(
++                Intent.Unlock(
++                    phone.state.director.notices
++                        .last(),
++                ),
++            )
++            phone.pass("the note") { phone.handle() != null }
++            assertTrue(checkNotNull(phone.handle())())
++            phone.settle(A_WHILE)
++            assertTrue(phone.benchIsOpen(), "The bench does not open: ${phone.words()}")
++            phone.play()
++        }
++
++    /** The pull on a voice note, as a screen reader offers it. */
++    private fun SlicePlayer.handle(): (() -> Boolean)? =
++        nodes()
++            .flatMap { it.config.getOrNull(SemanticsActions.CustomActions).orEmpty() }
++            .firstOrNull { it.label == APART }
++            ?.action
++
++    /** Its page is called after the note: who sent it, and when. */
++    private fun SlicePlayer.benchIsOpen() =
++        seen().mapNotNull { it.config.getOrNull(SemanticsProperties.PaneTitle) }.any { OWNER in it && ":" in it }
++
++    private fun SlicePlayer.seen() = nodes().filter(SemanticsNode::visibleAtCheckpoint)
++
++    private fun SlicePlayer.words() = seen().flatMap { it.labels() }.distinct()
++
++    private fun SlicePlayer.sees(word: String) = seen().any { node -> node.labels().any { it.startsWith(word) } }
++
++    private fun SlicePlayer.pass(
++        what: String,
++        there: () -> Boolean,
++    ) {
++        var steps = NONE
++        while (!there()) {
++            check(steps++ < A_MINUTE * TWO) { "Never came: $what. ${state.director}" }
++            step()
++        }
++    }
++
++    @OptIn(ExperimentalCoroutinesApi::class)
++    private fun SlicePlayer.step() {
++        ShadowSystemClock.advanceBy(Duration.ofMillis(STEP_MS))
++        (RuntimeEnvironment.getApplication() as FrameApp).tasks.scheduler.advanceTimeBy(STEP_MS)
++        frames.step()
++    }
++
++    /** The first notes of the small title, and then the story takes another way. */
++    internal abstract class Phone : FrameApp() {
++        abstract val question: Map<String, JsonPrimitive>
++        abstract val before: List<SysEvent>
++        open val roles: List<String> = emptyList()
++        open val tool: String? = null
++
++        override fun source(): PackSource {
++            val packs = super.source()
++            return object : PackSource by packs {
++                override suspend fun episode(key: EpisodeKey): Outcome<EpisodePack> =
++                    packs.episode(key).map { if (key.title == NOTES) it.turned() else it }
++            }
++        }
++
++        private fun EpisodePack.turned(): EpisodePack {
++            val kept = ops.take(ops.indexOfFirst { it is Op.Ask })
++            val una = kept.filterIsInstance<Op.Say>().last().from
++            val after = listOf(Op.Say(una, Body.Text("Never mind.")), Op.Lock("End", true))
++            val story = kept + before.map(Op::Sys) + Op.Ask(NONE) + after
++            val options = listOf("Yes", "No").map { OptionDef(it) }
++            val present = if (tool == null) Presentation.DIALOG else Presentation.TOOL
++            val told =
++                question + if (roles.isEmpty()) emptyMap() else mapOf("call" to JsonArray(roles.map(::JsonPrimitive)))
++            return EpisodePack(
++                header,
++                story,
++                listOf(InteractionDef(present, tool, Resolution.COMMIT, "Now?", null, options)),
++                direction =
++                    direction.filterKeys { (it.substringAfterLast('.').toIntOrNull() ?: NONE) < kept.size } +
++                        ("choice.${story.indexOf(Op.Ask(NONE))}" to JsonObject(told)),
++                tables = tables,
++            )
++        }
++    }
++
++    internal class RingingPhone : Phone() {
++        override val before = listOf(SysEvent("call.incoming", mapOf("kind" to "voice", "who" to OWNER)))
++        override val roles = listOf("answer", "ringout")
++        override val question = mapOf("deadline" to JsonPrimitive(RING_S), "onTimeout" to JsonPrimitive(1))
++    }
++
++    internal class AskingPhone : Phone() {
++        override val before = emptyList<SysEvent>()
++        override val question = mapOf("deadline" to JsonPrimitive(FUSE_S), "onTimeout" to JsonPrimitive(1))
++    }
++
++    internal class ToolPhone : Phone() {
++        override val before = emptyList<SysEvent>()
++        override val question = emptyMap<String, JsonPrimitive>()
++        override val tool = "search"
++    }
++
++    private companion object {
++        val NOTES = TitleId("p62")
++        const val OWNER = "Una"
++        const val APART = "Hear its sounds apart"
++        const val STEP_MS = 100L
++        const val A_WHILE = 40
++        const val A_MINUTE = 600
++        const val RING_S = 12
++        const val FUSE_S = 8
++        const val FUSE_MS = 8_000L
++        const val NONE = 0
++        const val TWO = 2
++    }
++}
++
++/** The next page that somebody lays over the phone has to know of the glass too, or a call is lost behind it. */
++internal class GlassRuleTest {
++    @Test
++    fun onlyTheGlassOpensAWindowOfItsOwn() {
++        val windows =
++            listOf("apps", "surfaces", "ui/phone").flatMap { module ->
++                Fixtures.repoRoot().resolve(module).toFile().walk().filter {
++                    it.extension == "kt" && "/src/main/" in it.invariantSeparatorsPath &&
++                        "import androidx.compose.ui.window.Dialog\n" in it.readText()
++                }
++            }
++        assertEquals(listOf("Glass.kt"), windows.map { it.name })
++    }
++}
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/list/RowMenu.kt b/apps/chat/src/main/kotlin/studio/apps/chat/list/RowMenu.kt
+index 5b72bfc70..f057094a4 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/list/RowMenu.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/list/RowMenu.kt
+@@ -55,6 +55,7 @@ import studio.script.model.ir.Target
+ import studio.ui.kit.Studio
+ import studio.ui.kit.components.QuietButton
+ import studio.ui.kit.components.Surface
++import studio.ui.phone.glass.LocalGlass
+ import studio.ui.phone.plugin.LocalArgumentLinks
+ 
+ private const val SINGLE_OWNER = 1
+@@ -102,6 +103,9 @@ internal fun rowMenu(
+     // The popup owns another view. Keep the launching page's access for every option.
+     val access = LocalThreadAccess.current
+     val session = remember(menu, access) { MenuSession(access) { close.value() } }
++    // A menu is a window too, and nobody misses it when the phone rings.
++    val called = LocalGlass.current?.called == true
++    LaunchedEffect(called) { if (called) session.close() }
+     Popup(RowMenuPosition, onDismissRequest = session::close, properties = PopupProperties(focusable = true)) {
+         rowMenuSurface(menu, label, style, session)
+     }
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/media/DocCardView.kt b/apps/chat/src/main/kotlin/studio/apps/chat/media/DocCardView.kt
+index 8a1764b22..573987389 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/media/DocCardView.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/media/DocCardView.kt
+@@ -28,7 +28,6 @@ import androidx.compose.ui.text.TextStyle
+ import androidx.compose.ui.text.rememberTextMeasurer
+ import androidx.compose.ui.unit.Constraints
+ import androidx.compose.ui.unit.dp
+-import androidx.compose.ui.window.Dialog
+ import studio.apps.chat.ChatServices
+ import studio.apps.chat.chatPlayback
+ import studio.engine.query.documentPreview
+@@ -36,6 +35,7 @@ import studio.engine.world.Item
+ import studio.kernel.Graphemes
+ import studio.kernel.Lexicon
+ import studio.script.model.LexKeys
++import studio.ui.phone.glass.GlassWindow
+ import studio.ui.phone.plugin.AppPluginHost
+ 
+ private const val CARD_WIDTH = 276
+@@ -126,7 +126,7 @@ private fun mountedDocument(
+         }
+     }
+     if (sheet != null) {
+-        Dialog(onDismissRequest = { sheet = null }) {
++        GlassWindow({ sheet = null }) {
+             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) { documentPanel(document, page) }
+         }
+     }
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/media/LiveAttachment.kt b/apps/chat/src/main/kotlin/studio/apps/chat/media/LiveAttachment.kt
+index 137d27c06..0d654d540 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/media/LiveAttachment.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/media/LiveAttachment.kt
+@@ -15,7 +15,6 @@ import androidx.compose.ui.platform.LocalDensity
+ import androidx.compose.ui.platform.LocalWindowInfo
+ import androidx.compose.ui.unit.DpSize
+ import androidx.compose.ui.unit.IntSize
+-import androidx.compose.ui.window.Dialog
+ import androidx.compose.ui.window.DialogProperties
+ import kotlinx.coroutines.CoroutineStart
+ import kotlinx.coroutines.launch
+@@ -39,6 +38,7 @@ import studio.script.model.ir.AssetRef
+ import studio.script.model.ir.Body
+ import studio.script.model.ir.OpContext
+ import studio.ui.kit.Studio
++import studio.ui.phone.glass.GlassWindow
+ import studio.ui.phone.media.displaySize
+ import studio.ui.phone.plugin.AppPluginHost
+ 
+@@ -197,7 +197,7 @@ internal fun openedPicture(
+     val properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+     val container = LocalWindowInfo.current.containerSize
+     LocalViewerCoverage.current?.cover()
+-    Dialog(close, properties) {
++    GlassWindow(close, properties) {
+         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+             val window = IntSize(constraints.maxWidth, constraints.maxHeight).photoWindow(container)
+             val save: (PhotoPage) -> Unit = { selected ->
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/media/LiveMediaGrid.kt b/apps/chat/src/main/kotlin/studio/apps/chat/media/LiveMediaGrid.kt
+index 99f86e903..11da009cc 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/media/LiveMediaGrid.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/media/LiveMediaGrid.kt
+@@ -16,7 +16,6 @@ import androidx.compose.runtime.setValue
+ import androidx.compose.runtime.staticCompositionLocalOf
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.unit.IntSize
+-import androidx.compose.ui.window.Dialog
+ import studio.apps.chat.ChatMedia
+ import studio.apps.chat.ChatServices
+ import studio.apps.chat.chatPlayback
+@@ -29,6 +28,7 @@ import studio.script.model.ir.AssetRef
+ import studio.script.model.ir.Body
+ import studio.script.model.ir.OpContext
+ import studio.ui.kit.tokens.minimumTouchTarget
++import studio.ui.phone.glass.GlassWindow
+ import studio.ui.phone.plugin.AppPluginHost
+ 
+ private val LocalShowInChat = staticCompositionLocalOf<(() -> Unit)?> { null }
+@@ -99,13 +99,13 @@ private fun galleryContents(
+             }
+ 
+             MediaTab.VOICE -> {
+-                Dialog(close) {
++                GlassWindow(close) {
+                     galleryPanel { media.voice.bubble(target.thread, target.item, media.transcripts) }
+                 }
+             }
+ 
+             MediaTab.DOCUMENTS -> {
+-                Dialog(close) {
++                GlassWindow(close) {
+                     galleryPanel { mediaText(item.label, Modifier.fillMaxWidth().padding(MediaTokens.inset)) }
+                 }
+             }
+diff --git a/apps/evidence/src/main/kotlin/studio/apps/evidence/object/ObjectViewer.kt b/apps/evidence/src/main/kotlin/studio/apps/evidence/object/ObjectViewer.kt
+index cab657f6b..d5af5fba3 100644
+--- a/apps/evidence/src/main/kotlin/studio/apps/evidence/object/ObjectViewer.kt
++++ b/apps/evidence/src/main/kotlin/studio/apps/evidence/object/ObjectViewer.kt
+@@ -37,7 +37,6 @@ import androidx.compose.ui.layout.onPlaced
+ import androidx.compose.ui.semantics.LiveRegionMode
+ import androidx.compose.ui.semantics.liveRegion
+ import androidx.compose.ui.semantics.semantics
+-import androidx.compose.ui.window.Dialog
+ import androidx.compose.ui.window.DialogProperties
+ import studio.apps.evidence.board.LocalBoardClue
+ import studio.render.scene3d.api.Availability
+@@ -50,6 +49,7 @@ import studio.ui.kit.components.SecondaryButton
+ import studio.ui.kit.components.Text
+ import studio.ui.kit.effects.DeviceTier
+ import studio.ui.kit.effects.LocalDeviceTier
++import studio.ui.phone.glass.GlassWindow
+ import studio.ui.phone.plugin.evidenceViewer
+ 
+ private const val OPAQUE = 1f
+@@ -148,7 +148,7 @@ private fun OpenObject(
+         opacity.floatValue = state.stillAlpha(SystemClock.uptimeMillis())
+         state.fade { opacity.floatValue = it }
+     }
+-    Dialog(dismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
++    GlassWindow(dismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+         ObjectPage({ opening }, dismiss, { opacity.floatValue }, Expansion(origin) { expanding.value }) {
+             if (viewer != null) {
+                 SceneSurface({ viewer }, Modifier.fillMaxSize().viewerGestures(viewer, reduce, opening.pickForQuestion))
+diff --git a/engine/src/main/kotlin/studio/engine/director/ClockTrack.kt b/engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
+index 2d49579fa..6c15e5219 100644
+--- a/engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
++++ b/engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
+@@ -27,6 +27,9 @@ internal class ClockTrack {
+     /** After hours away he reads first what has happened. No clock runs behind it. */
+     var covered = false
+ 
++    /** A page lies over the phone. A question that he has not seen waits behind it, and one that he has seen runs on. */
++    var behind = false
++
+     /** An evening in real time stands with its clock. A story at his pace may go on behind the page. */
+     val stands: Boolean get() = covered && keepsTime
+     private var fuse: Fuse? = null
+@@ -161,7 +164,7 @@ internal fun Playback.runClocks(live: Boolean) {
+     val seen = live && !clocks.covered
+     if (seen && clocks.overdue) endClocks()
+     clocks.closeSpent()
+-    val hidden = calls.asksBehindTheRing && calls.waits
++    val hidden = (calls.asksBehindTheRing && calls.waits) || (clocks.behind && !clocks.seen)
+     val asked = if (current.mode == DirectorMode.IDLE) queue.isEmpty() && !hidden else awaitsReturn()
+     clocks.run(seen && (!current.locked || calls.line != null), asked)
+     showClocks()
+@@ -171,6 +174,13 @@ internal fun Playback.runClocks(live: Boolean) {
+ private fun Playback.awaitsReturn(): Boolean =
+     current.mode == DirectorMode.WAITING_FOCUS && watching == null && clocks.seen
+ 
++/** The page comes or goes in the middle of another wait. */
++internal fun Playback.cover(behind: Boolean) {
++    if (clocks.behind == behind) return
++    interrupt()
++    clocks.behind = behind
++}
++
+ /** Seen or not, nobody needs to come back for a question whose time is over. */
+ internal fun Playback.endClocks() {
+     val index = clocks.expired() ?: return
+diff --git a/engine/src/main/kotlin/studio/engine/director/RevealLoop.kt b/engine/src/main/kotlin/studio/engine/director/RevealLoop.kt
+index fdbbe7d1c..6f9c688ef 100644
+--- a/engine/src/main/kotlin/studio/engine/director/RevealLoop.kt
++++ b/engine/src/main/kotlin/studio/engine/director/RevealLoop.kt
+@@ -168,6 +168,10 @@ public class RevealLoop(
+         mailbox.trySend { changeAutoSend(enabled) }
+     }
+ 
++    internal fun covered(on: Boolean) {
++        mailbox.trySend { cover(on) }
++    }
++
+     internal fun setTimePolicy(policy: TimePolicy) {
+         mailbox.trySend { changeTimePolicy(policy) }
+     }
+diff --git a/engine/src/main/kotlin/studio/engine/phone/ExamTouch.kt b/engine/src/main/kotlin/studio/engine/phone/ExamTouch.kt
+index f1dc4cfbb..b1f9aaa31 100644
+--- a/engine/src/main/kotlin/studio/engine/phone/ExamTouch.kt
++++ b/engine/src/main/kotlin/studio/engine/phone/ExamTouch.kt
+@@ -22,7 +22,8 @@ internal fun Intent.touches(waiting: InteractionView?): Boolean =
+ 
+         is Intent.Focus, is Intent.Route, is Intent.View, is Intent.Scroll, is Intent.CoachSeen, is Intent.EditPage,
+         is Intent.Write, is Intent.Look, is Intent.KeepOrder,
+-        is Intent.Unlock, is Intent.SetPace, is Intent.StartEpisode, is Intent.DismissRecap, is Intent.Slot,
++        is Intent.Covered, is Intent.Unlock, is Intent.SetPace, is Intent.StartEpisode, is Intent.DismissRecap,
++        is Intent.Slot,
+         Intent.Hurry, Intent.Pause, Intent.Resume, Intent.ClearGate, Intent.AcknowledgeNotice, Intent.RetryStep,
+         Intent.Close,
+         -> {
+diff --git a/engine/src/main/kotlin/studio/engine/session/Intent.kt b/engine/src/main/kotlin/studio/engine/session/Intent.kt
+index 478c177f9..fc8a73a2c 100644
+--- a/engine/src/main/kotlin/studio/engine/session/Intent.kt
++++ b/engine/src/main/kotlin/studio/engine/session/Intent.kt
+@@ -94,6 +94,11 @@ public sealed interface Intent {
+         val notice: Notice? = null,
+     ) : Intent
+ 
++    /** A page of the player lies over the whole phone, or no longer. The story goes on, but no question runs out unseen. */
++    public data class Covered(
++        val on: Boolean,
++    ) : Intent
++
+     public data object Hurry : Intent
+ 
+     public data class SetPace(
+diff --git a/engine/src/main/kotlin/studio/engine/session/Navigation.kt b/engine/src/main/kotlin/studio/engine/session/Navigation.kt
+index dd84eabbf..649918532 100644
+--- a/engine/src/main/kotlin/studio/engine/session/Navigation.kt
++++ b/engine/src/main/kotlin/studio/engine/session/Navigation.kt
+@@ -80,6 +80,7 @@ internal fun RevealLoop.navigate(intent: Intent) {
+         is Intent.Focus -> focus(intent.ctx)
+         is Intent.Unlock -> unlock(intent.notice)
+         is Intent.SetPace -> setPace(intent.pace)
++        is Intent.Covered -> covered(intent.on)
+         Intent.Hurry -> hurry()
+         Intent.Resume -> resume()
+         Intent.Pause -> pause()
+diff --git a/engine/src/test/kotlin/studio/engine/CoveredQuestionTest.kt b/engine/src/test/kotlin/studio/engine/CoveredQuestionTest.kt
+new file mode 100644
+index 000000000..f32c581b5
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/CoveredQuestionTest.kt
+@@ -0,0 +1,84 @@
++package studio.engine
++
++import studio.engine.session.Intent
++import studio.engine.vm.Input
++import studio.script.model.ir.Op
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNull
++
++/** A photo, a room or the bench lies over the whole phone while a question with eight seconds comes into the chat behind it. */
++internal class CoveredQuestionTest {
++    private val pack =
++        ClockStory.pack(
++            listOf(Op.Enter(ClockStory.chat), ClockStory.line("Tell me."), ClockStory.ask),
++            ClockStory.seconds(FUSE_S),
++        )
++    private val expired = listOf<Input>(Input.Timeout(ClockStory.QUESTION, ClockStory.LATE))
++
++    private fun phone(play: ClockedSession.() -> Unit) =
++        ClockStory.session(pack).use { v ->
++            v.now(Intent.Unlock(), Intent.Focus(ClockStory.chat))
++            v.play()
++        }
++
++    private fun ClockedSession.untilAsked() {
++        var waited = 0
++        while (screen.revealed < FIRST_LINE || screen.deadline == null) {
++            advance(TICK)
++            check(waited++ < A_MINUTE) { "Nobody asked" }
++        }
++    }
++
++    /** The story goes on behind the page, and he finds the question with all its time. */
++    @Test
++    fun nobodyLosesAQuestionThatHeHasNotSeen() =
++        phone {
++            now(Intent.Covered(true))
++            advance(A_MINUTE.toLong())
++            assertEquals(FIRST_LINE, screen.revealed)
++            assertNull(screen.deadline)
++            assertEquals(emptyList(), inputs)
++            now(Intent.Covered(false))
++            assertEquals(FUSE_MS to FUSE_MS, screen.deadline?.run { totalMs to remainingMs })
++            advance(FUSE_MS - TICK)
++            assertEquals(emptyList(), inputs)
++            advance(TICK)
++            assertEquals(expired, inputs)
++        }
++
++    /** He has seen it and looks at a picture before he answers. That is his time. */
++    @Test
++    fun whoHasSeenItCannotStopItWithAPicture() =
++        phone {
++            untilAsked()
++            now(Intent.Covered(true))
++            advance(FUSE_MS)
++            assertEquals(expired, inputs)
++        }
++
++    /** The page comes and goes twice in the middle of a wait. No row is lost and none comes earlier. */
++    @Test
++    fun aPageChangesNoOtherWait() {
++        fun rows(turns: Int): List<Long> =
++            ClockStory.session(pack).use { v ->
++                v.now(Intent.Unlock(), Intent.Focus(ClockStory.chat))
++                repeat(turns) {
++                    v.now(Intent.Covered(it % 2 == 0))
++                    v.advance(SHORT)
++                }
++                v.advance(A_MINUTE.toLong() - turns * SHORT)
++                v.timeline().distinctBy { it.state.director.revealed }.map { it.atMs }
++            }
++        assertEquals(rows(turns = 0), rows(turns = 4))
++    }
++
++    private companion object {
++        const val FUSE_S = 8
++        const val FUSE_MS = 8_000L
++        const val TICK = 10L
++        const val SHORT = 130L
++        const val FIRST_LINE = 1
++        const val A_MINUTE = 60_000
++    }
++}
+diff --git a/engine/src/test/kotlin/studio/engine/phone/ExamTouchTest.kt b/engine/src/test/kotlin/studio/engine/phone/ExamTouchTest.kt
+index 9b27395c2..6b9ba6de2 100644
+--- a/engine/src/test/kotlin/studio/engine/phone/ExamTouchTest.kt
++++ b/engine/src/test/kotlin/studio/engine/phone/ExamTouchTest.kt
+@@ -53,6 +53,7 @@ class ExamTouchTest {
+                 1,
+                 Composition.of(Statement(StoryLine(SeasonId("s1"), 1, 1), Statement.Kind.REPLY, emptyList())),
+             ),
++            Intent.Covered(true),
+             Intent.Unlock(),
+             Intent.SetPace(Pace.NORMAL),
+             Intent.StartEpisode(1),
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/sem/DefaultGrammar.kt b/script/compiler/src/main/kotlin/studio/script/compiler/sem/DefaultGrammar.kt
+index d234f588e..1fff8d70c 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/sem/DefaultGrammar.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/sem/DefaultGrammar.kt
+@@ -83,7 +83,7 @@ private val conversationRules =
+ internal val missedCallRule =
+     EventRule(
+         EventKinds.CALL_MISSED,
+-        "^Missed voice call · (?<who>.+) · (?<at>[\\d.]+)$|^(?<n>\\d+) missed voice calls · (?<who2>.+)$",
++        "^Missed voice call · (?<who>.+) · (?<at>[\\d.:]+)$|^(?<n>\\d+) missed voice calls · (?<who2>.+)$",
+     )
+ 
+ private val messageRules =
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/TimeResolverTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/TimeResolverTest.kt
+index bbc46c277..34a135b86 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/TimeResolverTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/TimeResolverTest.kt
+@@ -115,6 +115,7 @@ internal class TimeResolverTest {
+             * Missed voice call · Alex · 00.06
+             * 0:08 · Missed voice call · Alex · 00.07
+             * 2 missed voice calls · Alex
++            * Missed voice call · Alex · 00:09
+             * Call from Alex at 00.10
+             """.trimIndent()
+         val episode = assertNotNull(AstFixture.parse(script).getOrNull())
+@@ -127,6 +128,7 @@ internal class TimeResolverTest {
+                 instant(afterMidnight, "00:06"),
+                 instant(afterMidnight, "00:08"),
+                 instant(afterMidnight, "00:08"),
++                instant(afterMidnight, "00:09"),
+             ),
+             events.dropLast(CUSTOM_EVENT_COUNT).map { defaults[it.ref] },
+         )
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt
+index bc2f2de8e..f3afeb5f0 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt
+@@ -23,19 +23,17 @@ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.graphics.graphicsLayer
+ import androidx.compose.ui.input.pointer.pointerInput
++import androidx.compose.ui.layout.layout
+ import androidx.compose.ui.semantics.clearAndSetSemantics
+ import androidx.compose.ui.semantics.paneTitle
+ import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.text.style.TextOverflow
+ import kotlinx.collections.immutable.toPersistentList
+ import studio.engine.bench.Bench
+-import studio.engine.session.SessionState
+-import studio.engine.session.SessionStatus
+ import studio.engine.session.TitleSession
+ import studio.script.model.LexKeys
+ import studio.script.model.ir.AssetRef
+ import studio.script.model.ir.EpisodePack
+-import studio.script.model.ir.Presentation
+ import studio.script.model.story.SoundTable
+ import studio.ui.kit.Studio
+ import studio.ui.kit.components.Icon
+@@ -44,6 +42,7 @@ import studio.ui.kit.components.Text
+ import studio.ui.kit.icons.Icons
+ import studio.ui.kit.layout.safeBottom
+ import studio.ui.kit.layout.safeTop
++import studio.ui.phone.glass.LocalGlass
+ import studio.ui.phone.plugin.AudioSlot
+ import studio.ui.phone.plugin.VoicePlayback
+ import studio.ui.phone.plugin.VoiceTarget
+@@ -98,36 +97,46 @@ public class BenchDoor(
+         val desk = memory.desk(benches.getValue(note.target.asset.id).note) ?: return
+         // A note that was never played has no place of its own.
+         if (note.status.selected) desk.reel.jump(note.placeMs)
+-        opened = OpenNote(note, desk, frame.question())
++        opened = OpenNote(note, desk)
+     }
+ 
+     /** The phone, and the opened note over all of it. */
+     @Composable
+     public fun Around(content: @Composable () -> Unit) {
+         memory.keep(playing)
++        val glass = LocalGlass.current
++        val aside = opened?.let { key(it) { glass?.Covered { opened = null } } } == true
+         Box(Modifier.fillMaxSize()) {
+-            Box(if (opened == null) Modifier else Modifier.clearAndSetSemantics { }) { content() }
+-            opened?.let { key(it) { openNote(it) } }
++            Box(if (opened == null || aside) Modifier else Modifier.clearAndSetSemantics { }) { content() }
++            opened?.let { key(it) { openNote(it, aside) } }
+         }
+     }
+ 
+     @Composable
+-    private fun openNote(now: OpenNote) {
++    private fun openNote(
++        now: OpenNote,
++        aside: Boolean,
++    ) {
+         val frame by session.state.collectAsState()
+-        val stays = frame.status == SessionStatus.PLAYING && !frame.director.locked && frame.question() in now.known
+-        LaunchedEffect(stays) { if (!stays) opened = null }
+         LaunchedEffect(now) { now.note.watch() }
+         val silent by rememberUpdatedState(phone.titleSilent())
+         val leave = {
+             now.note.back(now.desk.reel.placeMs, now.desk.run == BenchRun.RUNS && !silent)
+             opened = null
+         }
+-        PageBackHandler(leave)
++        PageBackHandler(enabled = !aside, close = leave)
+         val name = shownName(Bench.sent(frame, now.desk.bench.note))
+         val hours = remember(frame) { memory.shown(Bench.revealed(session, frame)) }.hours
+         val shared = remember(now) { phone.after(now.note) }
+         LaunchedEffect(now.desk.audio) { (now.desk.audio as? Handover)?.meet() }
+-        Column(comesDown().semantics { paneTitle = name }.safeTop().safeBottom()) {
++        Column(
++            Modifier
++                .standsAside(aside)
++                .then(comesDown())
++                .semantics { paneTitle = name }
++                .safeTop()
++                .safeBottom(),
++        ) {
+             noteBar(name, leave)
+             Box(Modifier.weight(WHOLE)) {
+                 benchScreen(now.desk, shared, remember(hours) { hours.toPersistentList() }) { words ->
+@@ -140,16 +149,9 @@ public class BenchDoor(
+     private class OpenNote(
+         val note: PlayingNote,
+         val desk: BenchDesk,
+-        asked: Int?,
+-    ) {
+-        /** The question that stood there already does not close the bench. A new one that opens a tool does. */
+-        val known: Set<Int?> = setOf(null, asked)
+-    }
++    )
+ }
+ 
+-/** A choice in the chat waits until the player comes back. A tool opens by itself, so nothing may cover it. */
+-private fun SessionState.question(): Int? = interaction?.takeIf { it.present == Presentation.TOOL }?.index
+-
+ /** The same phone, with a sound that takes over from [note] if that is playing. */
+ private fun BenchPhone.after(note: PlayingNote): BenchPhone =
+     BenchPhone(
+@@ -168,6 +170,13 @@ private fun BenchPhone.after(note: PlayingNote): BenchPhone =
+         words,
+     )
+ 
++/** The page stays as it is and has no place on the screen: nobody sees, hears or touches it. */
++private fun Modifier.standsAside(aside: Boolean): Modifier =
++    layout { page, room ->
++        val laid = page.measure(room)
++        layout(room.maxWidth, room.maxHeight) { if (!aside) laid.place(NOTHING, NOTHING) }
++    }
++
+ /** The page follows the pull from above and lies on the phone. No finger reaches through it. */
+ @Composable
+ private fun comesDown(): Modifier {
+@@ -196,3 +205,4 @@ private fun noteBar(
+ }
+ 
+ private const val BENCH = "bench"
++private const val NOTHING = 0
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PlaceCover.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceCover.kt
+index 7a0e22f46..beb5de70a 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/place/PlaceCover.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceCover.kt
+@@ -26,7 +26,6 @@ import androidx.compose.ui.semantics.contentDescription
+ import androidx.compose.ui.semantics.heading
+ import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.unit.dp
+-import androidx.compose.ui.window.Dialog
+ import androidx.compose.ui.window.DialogProperties
+ import studio.script.model.LexKeys
+ import studio.script.model.scene.PlaceRef
+@@ -34,6 +33,7 @@ import studio.script.model.words.P68Words
+ import studio.ui.kit.Studio
+ import studio.ui.kit.components.QuietButton
+ import studio.ui.kit.components.Text
++import studio.ui.phone.glass.GlassWindow
+ import studio.ui.phone.plan.PlanDrawing
+ 
+ private const val COVER_DP = 168
+@@ -123,7 +123,7 @@ public fun PlaceWindow(
+     close: () -> Unit,
+     page: @Composable () -> Unit,
+ ) {
+-    Dialog(close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
++    GlassWindow(close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+         Column(Modifier.fillMaxSize().background(Studio.colors.surface0).safeDrawingPadding()) {
+             Row(
+                 Modifier.fillMaxWidth().padding(horizontal = Studio.dimens.space16),
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/call/CallLayer.kt b/ui/phone/src/main/kotlin/studio/ui/phone/call/CallLayer.kt
+index 62cfab1cd..f4c826c67 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/call/CallLayer.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/call/CallLayer.kt
+@@ -6,8 +6,10 @@ import androidx.compose.foundation.layout.BoxScope
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.DisposableEffect
+ import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.ProvidableCompositionLocal
++import androidx.compose.runtime.SideEffect
+ import androidx.compose.runtime.compositionLocalOf
+ import androidx.compose.runtime.derivedStateOf
+ import androidx.compose.runtime.getValue
+@@ -27,6 +29,7 @@ import studio.script.model.ContactKind
+ import studio.script.model.words.P64Words
+ import studio.ui.kit.Studio
+ import studio.ui.kit.layout.safeTop
++import studio.ui.phone.glass.LocalGlass
+ import studio.ui.phone.plugin.AppPluginHost
+ import studio.ui.phone.plugin.maskedNumber
+ 
+@@ -65,6 +68,9 @@ internal fun callLayer(
+     LaunchedEffect(place, lifecycle) {
+         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { owner.state.collect(place::follow) }
+     }
++    val glass = LocalGlass.current
++    SideEffect { glass?.called = place.open }
++    DisposableEffect(glass) { onDispose { glass?.called = false } }
+     val light = remember { Animatable(if (place.open) HERE else AWAY) }
+     val motion = Studio.motion
+     LaunchedEffect(place.open) { light.animateTo(if (place.open) HERE else AWAY, motion.pillIn.spec) }
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/clock/PlayerTime.kt b/ui/phone/src/main/kotlin/studio/ui/phone/clock/PlayerTime.kt
+index 9b83db11d..c8aa1b27b 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/clock/PlayerTime.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/clock/PlayerTime.kt
+@@ -25,8 +25,8 @@ public data class PlayerTime(
+     public fun policy(counts: Boolean): TimePolicy = if (met || !counts) suggested else TimePolicy.Untimed
+ }
+ 
+-/** The written length of what begins to run now: the open question, or the stretch around it. */
++/** What the story has written for the clock that begins to run now, on the question or the stretch around it. */
+ public val DirectorState.countdownMs: Long?
+-    get() = deadline?.totalMs ?: span?.totalMs?.takeIf { it > NO_TIME }
++    get() = (deadline?.totalMs ?: span?.totalMs?.takeIf { it > NO_TIME })?.div(timePolicy.allowance)
+ 
+ private const val NO_TIME = 0L
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/glass/Glass.kt b/ui/phone/src/main/kotlin/studio/ui/phone/glass/Glass.kt
+new file mode 100644
+index 000000000..62e0db7f5
+--- /dev/null
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/glass/Glass.kt
+@@ -0,0 +1,96 @@
++package studio.ui.phone.glass
++
++import android.view.View
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.DisposableEffect
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.ProvidableCompositionLocal
++import androidx.compose.runtime.SideEffect
++import androidx.compose.runtime.Stable
++import androidx.compose.runtime.collectAsState
++import androidx.compose.runtime.derivedStateOf
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableIntStateOf
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.rememberUpdatedState
++import androidx.compose.runtime.setValue
++import androidx.compose.runtime.snapshotFlow
++import androidx.compose.runtime.staticCompositionLocalOf
++import androidx.compose.ui.platform.LocalView
++import androidx.compose.ui.window.Dialog
++import androidx.compose.ui.window.DialogProperties
++import androidx.compose.ui.window.DialogWindowProvider
++import studio.engine.session.Intent
++import studio.engine.session.SessionState
++import studio.engine.session.SessionStatus
++import studio.engine.session.TitleSession
++import studio.script.model.ir.Presentation
++
++/**
++ * Who has the glass. A photo, a paper, a room or the bench lies over the whole phone, in a window of its own or around it, and
++ * the phone cannot draw over that. So it says that it is there: behind it no clock begins on a question that nobody has seen.
++ * And when somebody calls it steps aside, stays as it was left, and is there again when the call is over or small.
++ */
++@Stable
++public class Glass(
++    private val owner: TitleSession,
++) {
++    private var pages by mutableIntStateOf(NOBODY)
++
++    /** A call stands in front. */
++    public var called: Boolean by mutableStateOf(false)
++        internal set
++    private val covered get() = pages > NOBODY && !called
++
++    /**
++     * The page around this lies over the phone. While the answer is true a call or the lock stands in front, and nobody may
++     * see, hear or touch the page. It has to [close] with the evening, and when a question comes that opens a tool by itself.
++     */
++    @Composable
++    public fun Covered(close: () -> Unit): Boolean {
++        val state = owner.state.collectAsState()
++        val known = remember(this) { state.value.tool() }
++        val stays by remember(this) {
++            derivedStateOf { state.value.run { status == SessionStatus.PLAYING && (tool() ?: known) == known } }
++        }
++        val leave by rememberUpdatedState(close)
++        LaunchedEffect(stays) { if (!stays) leave() }
++        DisposableEffect(this) {
++            pages++
++            onDispose { pages-- }
++        }
++        val locked by remember(this) { derivedStateOf { state.value.director.locked } }
++        return called || locked
++    }
++
++    @Composable
++    internal fun Tells() {
++        LaunchedEffect(this) { snapshotFlow { covered }.collect { owner.intent(Intent.Covered(it)) } }
++    }
++
++    private companion object {
++        const val NOBODY = 0
++    }
++}
++
++/** The question whose tool opens by itself. One that is asked in the chat waits there. */
++private fun SessionState.tool(): Int? = interaction?.takeIf { it.present == Presentation.TOOL }?.index
++
++/** Null where no phone is played, such as in a picture of one page. */
++public val LocalGlass: ProvidableCompositionLocal<Glass?> = staticCompositionLocalOf { null }
++
++/** The one way to a window of its own over the phone. */
++@Composable
++public fun GlassWindow(
++    close: () -> Unit,
++    properties: DialogProperties = DialogProperties(),
++    page: @Composable () -> Unit,
++) {
++    val aside = LocalGlass.current?.Covered(close) == true
++    Dialog(close, properties) {
++        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
++        SideEffect { window?.decorView?.visibility = if (aside) View.GONE else View.VISIBLE }
++        page()
++    }
++}
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/PageBackHandler.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/PageBackHandler.kt
+index 93296239a..3af721b26 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/PageBackHandler.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/PageBackHandler.kt
+@@ -8,3 +8,12 @@ import androidx.compose.runtime.Composable
+ public fun PageBackHandler(close: () -> Unit) {
+     BackHandler(onBack = close)
+ }
++
++/** The same for a page that may stand aside for a while. */
++@Composable
++public fun PageBackHandler(
++    enabled: Boolean,
++    close: () -> Unit,
++) {
++    BackHandler(enabled, close)
++}
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/SessionNavigation.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/SessionNavigation.kt
+index 2615331d4..8e6bdb823 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/SessionNavigation.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/SessionNavigation.kt
+@@ -23,6 +23,7 @@ import studio.kernel.PlaceId
+ import studio.kernel.ThreadId
+ import studio.script.model.ir.OpContext
+ import studio.ui.phone.call.LocalCallPlace
++import studio.ui.phone.glass.LocalGlass
+ 
+ internal fun DirectorState.awaitingInput(context: Ctx): Boolean =
+     mode == DirectorMode.WAITING_FOCUS && focus != context &&
+@@ -141,6 +142,7 @@ internal fun <R> bindNavigation(
+                 }.collect(navigation::update)
+         }
+     }
++    LocalGlass.current?.Tells()
+     val call = LocalCallPlace.current
+     reportPhoneFocus(reporter, { controller.state }, opening) { call?.open == true }
+ }
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/CallLayerTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/CallLayerTest.kt
+index 56921f3e7..d9b6f138f 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/CallLayerTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/CallLayerTest.kt
+@@ -1,5 +1,6 @@
+ package studio.ui.phone
+ 
++import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.ui.semantics.SemanticsActions
+ import kotlinx.serialization.json.JsonObject
+ import kotlinx.serialization.json.JsonPrimitive
+@@ -14,6 +15,7 @@ import studio.engine.session.callLine
+ import studio.script.model.ir.Body
+ import studio.script.model.ir.Op
+ import studio.script.model.ir.SysEvent
++import studio.ui.phone.call.LocalCallSlot
+ import kotlin.test.assertEquals
+ import kotlin.test.assertFalse
+ import kotlin.test.assertIs
+@@ -243,7 +245,7 @@ internal class CallLayerTest {
+ 
+     @Test
+     fun aTitleWithoutTheRoomKeepsItsPhone() =
+-        withCall(roomOverChat, room = false) {
++        withCall(roomOverChat, around = { CompositionLocalProvider(LocalCallSlot provides null, content = it) }) {
+             pass(A_MINUTE_MS)
+             assertEquals(listOf(OPEN_CHAT), shown())
+             assertNull(chip())
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/CallScene.kt b/ui/phone/src/test/kotlin/studio/ui/phone/CallScene.kt
+index dc43e049d..057df11f9 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/CallScene.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/CallScene.kt
+@@ -27,6 +27,8 @@ import studio.ui.kit.icons.Icons
+ import studio.ui.phone.call.CallSlot
+ import studio.ui.phone.call.LocalCallSlot
+ import studio.ui.phone.call.LocalCalling
++import studio.ui.phone.glass.Glass
++import studio.ui.phone.glass.LocalGlass
+ import studio.ui.phone.plugin.AppPlugin
+ import studio.ui.phone.plugin.AppPluginHost
+ import studio.ui.phone.plugin.AppRoute
+@@ -108,8 +110,8 @@ internal class CallScene(
+ internal fun withCall(
+     ops: List<Op>,
+     locked: Boolean = false,
+-    room: Boolean = true,
+     direction: Map<String, JsonObject> = emptyMap(),
++    around: @Composable (phone: @Composable () -> Unit) -> Unit = { it() },
+     play: CallScene.() -> Unit,
+ ) {
+     val program = NoticeProgram(ops, follow = true, calls = Calls(callLines, direction))
+@@ -133,9 +135,10 @@ internal fun withCall(
+                 BasicText(CALL_ROOM)
+             }
+         }
++        val glass = Glass(owner)
+         withShellActivity({
+-            CompositionLocalProvider(LocalCallSlot provides slot.takeIf { room }) {
+-                StudioTheme(reduceMotion = true) { StoryPhone(phone, { null }, {}, {}) }
++            CompositionLocalProvider(LocalCallSlot provides slot, LocalGlass provides glass) {
++                StudioTheme(reduceMotion = true) { around { StoryPhone(phone, { null }, {}, {}) } }
+             }
+         }) { activity, view ->
+             CallScene(activity, view, time, heard).play()
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/DrawnClockTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/DrawnClockTest.kt
+new file mode 100644
+index 000000000..bda8d7189
+--- /dev/null
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/DrawnClockTest.kt
+@@ -0,0 +1,99 @@
++package studio.ui.phone
++
++import android.graphics.Bitmap
++import android.graphics.Canvas
++import android.graphics.Color
++import androidx.compose.foundation.layout.Column
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.platform.ComposeView
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.director.TimePolicy
++import studio.kernel.StoryInstant
++import studio.script.model.Words
++import studio.ui.kit.LocalStudioLexicon
++import studio.ui.kit.Studio
++import studio.ui.kit.StudioTheme
++import studio.ui.phone.clock.FuseLine
++import studio.ui.phone.clock.LocalStretch
++import studio.ui.phone.shell.StatusProfile
++import studio.ui.phone.shell.statusBar
++import studio.ui.testkit.ViewFrames
++import kotlin.math.abs
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** What stands on the glass. A thin line is lost in the tolerance of a picture, so its pixels are read here. */
++@Suppress("MagicNumber") // Tenths of a time and a story minute.
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w412dp-h915dp-mdpi")
++internal class DrawnClockTest {
++    private val frames = ViewFrames()
++
++    @Test
++    fun theLineEndsWhereTheTimeDoes() {
++        val left = mutableStateOf(FULL_MS)
++        show({ FuseLine(TimePolicy.Deadline(QUESTION, FULL_MS, left.value, null)) }) { view ->
++            for (tenth in listOf(10, 8, 5, 3, 1)) {
++                left.value = FULL_MS * tenth / 10
++                frames.advance(A_FRAME)
++                val end = view.columns().last() / view.width.toFloat()
++                assertTrue(abs(end - tenth / 10f) < NEAR, "$tenth tenths are left, and the line ends at $end")
++            }
++        }
++    }
++
++    /** The minute goes round the clock of the phone itself, not only in a picture of it. */
++    @Test
++    fun theClockOfThePhoneWearsTheRing() {
++        val now = StoryInstant(1_267)
++        val half = TimePolicy.Span(totalMs = 60_000, remainingMs = 30_000, endsAt = now + 1, startsAt = now)
++        val stretch = mutableStateOf<TimePolicy.Span?>(null)
++        show({
++            CompositionLocalProvider(LocalStretch provides stretch.value) {
++                val ink = Studio.type.meta.copy(color = Studio.colors.onSurfaceHigh)
++                statusBar(mutableStateOf(now), StatusProfile("Mira", 72, now), ink, Modifier) {}
++            }
++        }) { view ->
++            val bare = view.columns().first()
++            stretch.value = half
++            frames.advance(A_FRAME)
++            val worn = view.columns()
++            stretch.value = null
++            frames.advance(A_FRAME)
++            assertEquals(bare, view.columns().first())
++            assertTrue(worn.first() < bare || worn.size > view.columns().size, "Nothing goes round the clock")
++        }
++    }
++
++    /** Every column in which something bright stands, from the left. */
++    private fun ComposeView.columns(): List<Int> {
++        val picture = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
++        draw(Canvas(picture))
++        return (0 until width).filter { x -> (0 until height).any { Color.red(picture.getPixel(x, it)) > BRIGHT } }
++    }
++
++    private fun show(
++        content: @Composable () -> Unit,
++        check: (ComposeView) -> Unit,
++    ) = frames.mount { view ->
++        view.setContent {
++            StudioTheme { CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) { Column { content() } } }
++        }
++        frames.advance(A_FRAME)
++        check(view)
++    }
++
++    private companion object {
++        const val QUESTION = 1
++        const val FULL_MS = 20_000L
++        const val A_FRAME = 100L
++        const val BRIGHT = 170
++        const val NEAR = 0.03f
++    }
++}
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/FirstCountdownTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/FirstCountdownTest.kt
+index 51e7408a4..f4c21feec 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/FirstCountdownTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/FirstCountdownTest.kt
+@@ -128,6 +128,20 @@ internal class FirstCountdownTest {
+         assertEquals(TimePolicy.Extended, next.copy(met = true).policy(counts = true))
+     }
+ 
++    /** He takes three times as long in every title. The next one still says what its story has written. */
++    @Test
++    fun theStoryKeepsItsOwnNumberWhenHeHasMoreTime() {
++        time.value = PlayerTime(chosen = TimePolicy.Extended)
++        val longer = running.deadline?.copy(totalMs = WRITTEN_MS * TimePolicy.Extended.allowance)
++        state.value = running.copy(timePolicy = TimePolicy.Extended, deadline = longer)
++        phone { screen ->
++            assertEquals(
++                listOf("Three times as long: 60 seconds", "As in the story: 20 seconds", "Without a clock"),
++                screen.ways(),
++            )
++        }
++    }
++
+     @Test
+     fun aLongClockSpeaksInMinutes() {
+         state.value = running.copy(deadline = running.deadline?.copy(totalMs = 150_000))
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/glass/GlassWindowTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/glass/GlassWindowTest.kt
+new file mode 100644
+index 000000000..e0066030c
+--- /dev/null
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/glass/GlassWindowTest.kt
+@@ -0,0 +1,150 @@
++package studio.ui.phone.glass
++
++import android.view.View
++import androidx.compose.foundation.text.BasicText
++import androidx.compose.runtime.DisposableEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.setValue
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.JsonPrimitive
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import org.robolectric.shadows.ShadowDialog
++import studio.engine.session.CallState
++import studio.engine.session.Intent
++import studio.engine.session.SessionStatus
++import studio.engine.session.call
++import studio.script.model.ir.Body
++import studio.script.model.ir.Op
++import studio.script.model.ir.SysEvent
++import studio.ui.phone.A_MINUTE_MS
++import studio.ui.phone.CALL_ROOM
++import studio.ui.phone.CallScene
++import studio.ui.phone.NoticePlayback
++import studio.ui.phone.OPEN_CHAT
++import studio.ui.phone.joLine
++import studio.ui.phone.withCall
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertIs
++import kotlin.test.assertNotNull
++import kotlin.test.assertNull
++import kotlin.test.assertTrue
++
++/** A photo, a paper or a room is a window of its own. No call can be drawn over it, so it steps aside for one. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w412dp-h915dp-mdpi")
++internal class GlassWindowTest {
++    private val jo = NoticePlayback.sender
++    private val hello = listOf(Op.Enter(NoticePlayback.chat), Op.Say(jo, Body.Text("Look at this")))
++    private val ring = Op.Sys(SysEvent("call.incoming", mapOf("kind" to "voice", "who" to "Jo Carter")))
++    private val end = Op.Sys(SysEvent("call.ended", mapOf("who" to "Jo Carter", "dur" to "0 min 20 sec")))
++    private val talk = listOf(Op.Enter(joLine), Op.Say(jo, Body.Text("At last.")), end)
++    private var open by mutableStateOf(false)
++    private var births = 0
++    private val paper get() = ShadowDialog.getLatestDialog()
++    private val inFront get() = paper.isShowing && paper.window?.decorView?.visibility == View.VISIBLE
++
++    @Test
++    fun itStepsAsideForACallAndIsThereAgainAsItWas() =
++        withPaper(hello + ring + talk + hello) {
++            assertTrue(inFront)
++            untilCall()
++            assertFalse(inFront, "The paper lies over the call")
++            assertEquals(listOf(CALL_ROOM), shown())
++            owner.intent(Intent.Focus(joLine))
++            settle()
++            assertIs<CallState.Connected>(state.call)
++            assertFalse(inFront)
++            until { state.call == CallState.Idle }
++            settle()
++            assertTrue(inFront, "The paper is gone after the call")
++            assertEquals(ONCE, births, "It is not the paper he left")
++        }
++
++    /** He makes the call small, and what he looked at is there again. */
++    @Test
++    fun itComesBackWhenTheCallIsMadeSmall() =
++        withPaper(hello + ring + talk) {
++            untilCall()
++            press()
++            assertTrue(inFront)
++            assertEquals(listOf(OPEN_CHAT), shown())
++            assertIs<CallState.Ringing>(state.call)
++        }
++
++    /** What he has never seen has not begun. What he has seen goes on, whatever he looks at meanwhile. */
++    @Test
++    fun aQuestionBehindItKeepsItsTimeUntilHeHasSeenIt() {
++        val clock = mapOf("deadline" to JsonPrimitive(FUSE_S), "onTimeout" to JsonPrimitive(FIRST))
++        withPaper(hello + Op.Ask(FIRST) + hello, mapOf("choice.${hello.size}" to JsonObject(clock))) {
++            until { state.interaction != null }
++            pass(A_MINUTE_MS)
++            assertNotNull(state.interaction)
++            assertNull(state.director.deadline)
++            open = false
++            settle()
++            val left = assertNotNull(state.director.deadline).totalMs
++            open = true
++            settle()
++            pass(left)
++            assertEquals(ONCE, state.committedInputs, "A paper stops a clock that he has seen")
++        }
++    }
++
++    /** The screen goes dark over it. He unlocks the phone and is where he was. */
++    @Test
++    fun theLockLiesOverItToo() =
++        withPaper(hello + Op.Lock("Later", false) + hello) {
++            until { state.director.locked }
++            settle()
++            assertFalse(inFront, "The paper lies over the lock")
++            owner.intent(Intent.Unlock())
++            settle()
++            assertTrue(inFront)
++            assertEquals(ONCE, births)
++        }
++
++    @Test
++    fun itClosesWithTheEvening() =
++        withPaper(hello + Op.Lock("End", true)) {
++            until { state.status == SessionStatus.EPISODE_ENDED }
++            settle()
++            assertFalse(open)
++            assertFalse(paper.isShowing)
++        }
++
++    private fun withPaper(
++        ops: List<Op>,
++        direction: Map<String, JsonObject> = emptyMap(),
++        play: CallScene.() -> Unit,
++    ) = withCall(
++        ops,
++        direction = direction,
++        around = { phone ->
++            phone()
++            if (open) {
++                GlassWindow({ open = false }) {
++                    DisposableEffect(Unit) {
++                        births++
++                        onDispose { }
++                    }
++                    BasicText("A paper")
++                }
++            }
++        },
++    ) {
++        open = true
++        settle()
++        play()
++    }
++
++    private companion object {
++        const val ONCE = 1
++        const val FIRST = 0
++        const val FUSE_S = 8
++    }
++}

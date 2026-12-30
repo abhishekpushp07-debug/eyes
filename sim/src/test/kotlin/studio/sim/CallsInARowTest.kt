@@ -1,0 +1,166 @@
+package studio.sim
+
+import org.junit.Rule
+import org.junit.Test
+import studio.engine.director.TimePolicy
+import studio.engine.query.CallLog.Way
+import studio.engine.query.callLog
+import studio.engine.query.callWords
+import studio.engine.session.CallState
+import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
+import studio.engine.session.call
+import studio.engine.vm.Input
+import studio.engine.world.Item
+import kotlin.test.assertEquals
+
+/** She rings, he lets it go, she rings again, and then somebody else does. The phone may die in every moment of it. */
+internal class CallsInARowTest {
+    @get:Rule
+    val title = WrittenTitle()
+    private val data by lazy { title.compile(NIGHT, CAST, RINGS) }
+
+    @Test
+    fun wheneverThePhoneDiesTheSameCallsGoOn() {
+        for ((ring, first) in listOf(FIRST to (Way.Answered to FIRST_CALL), SECOND to (Way.Declined to null))) {
+            for ((bye, seconds) in listOf(FIRST to LONG, SECOND to SHORT)) {
+                val answers =
+                    listOf(RING to ring, ON_THE_LINE to bye).associate { (at, it) ->
+                        at to
+                            Input.Choose(at, it)
+                    }
+                val whole = play(answers)
+                val log = listOf(HER to first, HER to (Way.Answered to seconds), HIM to (Way.Answered to SHORTEST))
+                assertEquals<Any>(log, whole.last().log())
+                for (policy in TimePolicy.entries) assertEquals(whole.last().log(), play(answers, policy).last().log())
+                val moments = whole.distinctBy { it.at() }
+                for (moment in moments.dropLast(SECOND)) survives(moment, answers, whole.last())
+            }
+        }
+    }
+
+    /** She has not said a word yet. What she said the last time went with that call. */
+    @Test
+    fun aNewCallBeginsWithoutTheWordsOfTheLastOne() {
+        val frames = play(listOf(RING, ON_THE_LINE).associateWith { Input.Choose(it, FIRST) })
+        val taken =
+            frames.zipWithNext().filter { (before, now) ->
+                before.call is CallState.Ringing && now.call is CallState.Connected
+            }
+        assertEquals(List(THREE) { emptyList<Item>() }, taken.map { (_, now) -> now.callWords().toList() })
+    }
+
+    private fun survives(
+        moment: SessionState,
+        answers: Map<Int, Input>,
+        end: SessionState,
+    ) = StoredPhone(data.title, data.episodes, answers).use { phone ->
+        val first = phone.open()
+        val before = phone.play(first) { it.at() == moment.at() }.last()
+        phone.stop(first)
+        val again = phone.open()
+        val after = again.state.value
+        val told = "${before.at()}"
+        // Before the first word nobody has heard that he picked up, and it rings again. A line just closed closes again.
+        if (before.call is CallState.Ringing || before.callWords().isNotEmpty()) {
+            assertEquals(before.who(), after.who(), told)
+            assertEquals(before.callWords(), after.callWords(), told)
+        }
+        assertEquals(before.director.deadline?.remainingMs, after.director.deadline?.remainingMs, told)
+        assertEquals(end.log(), phone.play(again) { it.status == SessionStatus.EPISODE_ENDED }.last().log(), told)
+    }
+
+    private fun play(
+        answers: Map<Int, Input>,
+        policy: TimePolicy = TimePolicy.Standard,
+    ): List<SessionState> =
+        StoredPhone(data.title, data.episodes, answers).use { phone ->
+            val session = phone.open()
+            session.setTimePolicy(policy)
+            phone.play(session) { it.status == SessionStatus.EPISODE_ENDED }
+        }
+
+    private fun SessionState.at() = Triple(view.revealed, call::class.simpleName, director.mode)
+
+    private fun SessionState.who(): String? =
+        when (val now = call) {
+            is CallState.Ringing -> now.from.value
+            is CallState.Connected -> now.with.value
+            else -> null
+        }
+
+    private fun SessionState.log() = callLog().calls.map { it.contact?.value to (it.way to it.seconds) }
+
+    private companion object {
+        const val RING = 0
+        const val ON_THE_LINE = 1
+        const val FIRST = 0
+        const val SECOND = 1
+        const val THREE = 3
+        const val FIRST_CALL = 7
+        const val SHORT = 5
+        const val LONG = 40
+        const val SHORTEST = 9
+        const val HER = "kavita"
+        const val HIM = "ravi"
+        const val NIGHT = """
+            = EP 1 | रात | 3 Nov 2030 | फ़ोन बजता है।
+            @ कविता
+            21:00 कविता: जाग रहे हो?
+            * 21:01 · Incoming voice call · कविता
+            ? वह बुला रही है
+            - [ok] हाँ। => You pick up. {TAKEN}
+            - [ok] अभी नहीं। => The screen goes dark. {LEFT}
+            % IF TAKEN | At once
+            @ CALL · कविता
+            21:01 कविता: पहली बार में ही?
+            * Voice call ended · कविता · 0 min 07 sec
+            % END
+            * 21:02 · Incoming voice call · कविता
+            @ CALL · कविता
+            21:02 कविता: अब बताओ।
+            ? Reply
+            - [ok] रुको। => कविता: "कितनी देर?"
+            - [ok] फिर मिलेंगे। => * Voice call ended · कविता · 0 min 05 sec {BYE}
+            % IF -BYE | He stays
+            21:03 कविता: ठीक है।
+            * Voice call ended · कविता · 0 min 40 sec
+            % END
+            @ रवि
+            * 21:03 · Incoming voice call · रवि
+            @ CALL · रवि
+            21:03 रवि: कविता कहती है तुम जाग रहे हो।
+            * Voice call ended · रवि · 0 min 09 sec
+            @ कविता
+            21:05 कविता: शुभ रात्रि।
+            ! 21:05 · कविता: शुभ रात्रि।
+        """
+        const val CAST = """
+            contacts = [
+                { id = 'asha', name = 'आशा', aliases = ['ME'], kind = 'ME' },
+                { id = 'kavita', name = 'कविता' },
+                { id = 'ravi', name = 'रवि' },
+            ]
+        """
+        const val RINGS = """
+            [[choice]]
+            at = "वह बुला रही है"
+
+            [[choice.option]]
+            at = "हाँ।"
+            call = "answer"
+
+            [[choice.option]]
+            at = "अभी नहीं।"
+            call = "decline"
+
+            [[choice]]
+            at = "Reply"
+            deadline = 8
+
+            [[choice.option]]
+            at = "फिर मिलेंगे।"
+            onTimeout = true
+        """
+    }
+}
