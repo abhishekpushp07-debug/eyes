@@ -36,6 +36,8 @@ internal class AssetFileTest {
 
         assertEquals(listOf(room, door, window), all.thing("place", "hall"))
         assertEquals(listOf(photo, depth), all.thing("image", "hall-photo.webp"))
+        val poster = file("img/e1/hall.webp", "image")
+        assertEquals(listOf(poster), (all + poster).thing("image", "hall"), "a photo has no views")
         assertEquals(listOf(film), all.thing("clip", "yard"), "the large film comes to no phone")
         assertEquals(emptyList(), (all - room).thing("place", "hall"), "views of a room that is not there")
         assertEquals(film.sha256, all.thing("clip", "yard").digest(), "one file has its own digest")
@@ -47,6 +49,7 @@ internal class AssetFileTest {
             listOf(
                 listOf(room, door.copy(sha256 = window.sha256), window.copy(sha256 = door.sha256)),
                 listOf(room, door),
+                listOf(room, door, window.copy(path = "assets/place/hall-yard.webp")),
                 listOf(room.copy(sha256 = "other"), door, window),
             )
         assertEquals(

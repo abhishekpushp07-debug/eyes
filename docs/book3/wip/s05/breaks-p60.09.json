@@ -38,12 +38,6 @@
   ],
   [
    [
-    "aThingComesWithItsPartsAndHasOneDigestForAll",
-    "script/compiler/src/main/kotlin/studio/script/compiler/emit/AssetFile.kt",
-    "${it.id} ${it.sha256}",
-    "${it.sha256}"
-   ],
-   [
     "aPictureInAMessageAndOnACardNeedsItsWordsTwice",
     "script/compiler/src/main/kotlin/studio/script/compiler/emit/Missing.kt",
     "messages.filter { it.kind == \"voice\" }.map",
@@ -76,12 +70,6 @@
     "listOf(\"clip\", \"place\")"
    ],
    [
-    "aPhotoLacksWhatItsDepthMapLacks",
-    "script/compiler/src/main/kotlin/studio/script/compiler/emit/Missing.kt",
-    "else lacks(file.kind, file.id) + setOf",
-    "else lacks(file) + setOf"
-   ],
-   [
     "aViewThatIsAStandInIsAskedAboutByItsName",
     "script/compiler/src/main/kotlin/studio/script/compiler/emit/Missing.kt",
     "            lacks + lacks(kind, file?.id ?: id),",
@@ -94,7 +82,23 @@
     "script/cli/src/main/kotlin/studio/script/cli/round/RoundStandIns.kt",
     "need.kind, id, thing.digest(), season",
     "need.kind, id, thing.firstOrNull()?.sha256, season"
+   ]
+  ],
+  [
+   [
+    "aThingComesWithItsPartsAndHasOneDigestForAll",
+    "script/compiler/src/main/kotlin/studio/script/compiler/emit/AssetFile.kt",
+    "${it.id} ${it.sha256}",
+    "${it.sha256}"
    ],
+   [
+    "aPhotoLacksWhatItsDepthMapLacks",
+    "script/compiler/src/main/kotlin/studio/script/compiler/emit/Missing.kt",
+    "else lacks(file.kind, file.id) + setOf",
+    "else lacks(file) + setOf"
+   ]
+  ],
+  [
    [
     "aThingComesWithItsPartsAndHasOneDigestForAll",
     "script/compiler/src/main/kotlin/studio/script/compiler/emit/AssetFile.kt",
