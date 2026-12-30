@@ -42,7 +42,7 @@ internal class OwnPaceCleanup(
             val intervening: List<Reading> = emptyList(),
         )
 
-        /** The dispatcher observed one more early wake after retirement and before another command. */
+        /** The dispatcher observed one early wake with no outstanding removal. */
         data class Rearm(val previous: Registration, val next: Registration)
 
         /** The command itself is the one-use permit. Neither a title nor a report can recreate it. */
@@ -70,7 +70,13 @@ internal class OwnPaceCleanup(
                 pending = this
                 return when (effect(this)) {
                     Dispatch.Rejected -> {
-                        if (!attempted && pending === this) pending = prior
+                        if (!attempted && pending === this) {
+                            if (expected.installed?.present == true) {
+                                // Nothing was issued. Only this verified alarm can anchor the next early wake.
+                                pending = null
+                                rearmed = expected.budget
+                            } else pending = prior
+                        }
                         false
                     }
                     Dispatch.Unconfirmed -> false
@@ -120,8 +126,9 @@ internal class OwnPaceCleanup(
             val target = actual.budget?.registration ?: return@claim false
             if (actual != expected || actual.authorized != target.key || actual.platform?.registration != target ||
                 actual.installed?.registration != target || actual.posted?.registration != target) return@claim false
-            val current = rearmed?.registration
-            if (current?.key == target.key && current != target) return@claim false
+            val current = rearmed
+            if (current?.registration?.key == target.key &&
+                (current.registration != target || !current.present && actual.budget.present)) return@claim false
             val prior = pending
             if (prior != null && prior.target.key == target.key && !prior.confirmedBy(actual)) return@claim false
             effect()

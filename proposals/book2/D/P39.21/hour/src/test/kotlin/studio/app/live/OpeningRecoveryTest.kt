@@ -686,7 +686,51 @@ class OpeningRecoveryTest {
         assertEquals(0, sends + releases)
     }
 
-    private fun collideDuringCleanup(delay: Delayed) {
+    private fun declineAndRearm(next: CleanupEffects, old: Registration, restoreBoth: () -> Unit) {
+        val dispatch = next.dispatch
+        val before = next.retained(authorized)
+        var declined = 0
+        next.dispatch = {
+            declined++
+            Dispatch.Rejected
+        }
+        assertFalse(consumer().reconcile())
+        next.dispatch = dispatch
+        assertEquals(1, declined)
+        assertEquals(before, next.retained(authorized))
+        val previous = next.target
+        now = start - 60_000
+        val proof = assertNotNull(next.earlyRearm(now))
+        assertEquals(Owner.Rearm(previous, previous.copy(revision = previous.revision + 1)), proof)
+        val current = next.retained(authorized)
+        val selected = Triple(preference, durable, notice)
+        val installed = alarm
+        assertEquals(before.budget?.present, current.budget?.present)
+        restoreBoth()
+        rearm = { proof.copy(previous = old) }
+        assertNull(consumer().state())
+        rearm = { proof }
+        next.observe = { before }
+        assertNull(consumer().state())
+        next.observe = { it }
+        rearm = {
+            next.posted = false
+            proof
+        }
+        assertNull(consumer().state())
+        next.posted = true
+        rearm = { null }
+        assertNull(consumer().state())
+        assertEquals(selected, Triple(preference, durable, notice))
+        assertSame(installed, alarm)
+        assertEquals(current, next.retained(authorized))
+        assertEquals(0, releases + sends)
+        rearm = { proof }
+        assertNotNull(consumer().state(), "independent rearm after rejection")
+        rearm = { null }
+    }
+
+    private fun collideDuringCleanup(delay: Delayed, retry: Delayed? = null) {
         val live = Triple(preference, durable, notice)
         val old = shiftedWait()
         val copies = listOf(live, Triple(preference, durable, notice))
@@ -699,11 +743,6 @@ class OpeningRecoveryTest {
         assertTrue(next.shifted.id > old.shifted.id)
         assertEquals(old.target.copy(key = key), next.target)
         assertNotEquals(old.target.key.occurrence, key.occurrence)
-        beforeRemoval(next, delay)
-        val complete = interrupt(next, throws = false)
-        val pending = next.retained(authorized)
-        val installed = alarm
-        val selected = Triple(preference, durable, notice)
         fun restoreBoth() {
             for ((prefs, saved, receipt) in copies) {
                 assertNull(LiveSettings.Visit.recover(selection, prefs, cadence, false, NotificationPermission.Granted, null))
@@ -721,6 +760,13 @@ class OpeningRecoveryTest {
                 assertEquals(withdrawn, old.withdrawals)
             }
         }
+        val removal = retry ?: delay
+        beforeRemoval(next, removal)
+        if (retry != null) declineAndRearm(next, old.target, ::restoreBoth)
+        val complete = interrupt(next, throws = false)
+        val pending = next.retained(authorized)
+        val installed = alarm
+        val selected = Triple(preference, durable, notice)
         restoreBoth()
         assertEquals(pending, next.retained(authorized))
         assertSame(installed, alarm)
@@ -740,7 +786,8 @@ class OpeningRecoveryTest {
         assertEquals("lost release reply", assertFailsWith<IllegalStateException> { playOwn(consumer()) }.message)
         restoreBoth()
         assertNull(durable.current)
-        assertEquals(if (delay == Delayed.Dismissal) 2 else 1, next.cancellationAttempts)
+        val attempts = if (removal == Delayed.Dismissal || retry == Delayed.Alarm) 2 else 1
+        assertEquals(attempts, next.cancellationAttempts)
         next.verify(pending = false)
         assertEquals(1, releases)
         assertEquals(0, sends)
@@ -750,6 +797,52 @@ class OpeningRecoveryTest {
     @Test fun overlappingAlarmsWithEqualIdsNeedSeparateAuthority() = collideDuringCleanup(Delayed.Alarm)
     @Test fun overlappingDismissalsWithEqualIdsNeedSeparateAuthority() = collideDuringCleanup(Delayed.Dismissal)
     @Test fun overlappingAcknowledgmentsWithEqualIdsNeedSeparateAuthority() = collideDuringCleanup(Delayed.Acknowledgment)
+
+    @Test fun declinedWithdrawalNeedsTheNewRearm() = collideDuringCleanup(Delayed.Withdrawal, Delayed.Withdrawal)
+    @Test fun declinedAlarmCannotReviveTheGrant() = collideDuringCleanup(Delayed.Alarm, Delayed.Alarm)
+    @Test fun oldDismissalCannotTakeARetriedWithdrawal() = collideDuringCleanup(Delayed.Dismissal, Delayed.Withdrawal)
+    @Test fun oldAcknowledgmentCannotTakeARetriedAlarm() = collideDuringCleanup(Delayed.Acknowledgment, Delayed.Alarm)
+
+    @Test fun outerRejectionCannotReleaseANewerReservation() {
+        val old = Registration(key, 31, key.initialEnd, 1)
+        val next = old.copy(key = key.copy(occurrence = key.occurrence + 1))
+        fun reading(target: Registration): Reading {
+            val slot = Slot(target, true)
+            return Reading(target.key, slot, slot, slot, slot)
+        }
+        var current = reading(old)
+        val owner = Owner { current }
+        lateinit var accepted: Owner.Removal
+        assertFalse(owner.remove(old, current) {
+            current = reading(next)
+            assertFalse(owner.remove(next, current) { command ->
+                accepted = command
+                Dispatch.Unconfirmed
+            })
+            Dispatch.Rejected
+        })
+        assertFalse(owner.remove(next, current) { fail("duplicate removal") })
+        assertTrue(accepted.mutate { current = current.copy(budget = Slot(next, false)) })
+        assertFalse(accepted.mutate { fail("second withdrawal") })
+    }
+
+    @Test fun aDeclinedCancellationCannotRestoreTheSameWithdrawnGrant() {
+        val registration = Registration(key, 31, key.initialEnd, 1)
+        val slot = Slot(registration, true)
+        val live = Reading(key, slot, slot, slot, slot.copy(present = false))
+        val withdrawn = live.copy(budget = slot.copy(present = false))
+        var current = live
+        val owner = Owner { current }
+        assertTrue(owner.remove(registration, live) {
+            assertTrue(it.mutate { current = withdrawn })
+            Dispatch.Completed
+        })
+        assertFalse(owner.remove(registration, withdrawn) { Dispatch.Rejected })
+        current = live
+        assertFalse(owner.applyIfCurrent(live) { fail("withdrawn grant revived") })
+        current = withdrawn
+        assertTrue(owner.applyIfCurrent(withdrawn) { true })
+    }
 
     private fun rearmAfterRetirement(
         effects: CleanupEffects,

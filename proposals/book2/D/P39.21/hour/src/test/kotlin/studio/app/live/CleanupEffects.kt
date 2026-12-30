@@ -123,6 +123,13 @@ internal class CleanupEffects(
 
     fun read(authorized: Key?) = observe(retained(authorized))
 
+    private fun issue(command: Owner.Removal, mutate: () -> Unit): Dispatch {
+        issued = command
+        val status = dispatch(mutate)
+        if (status == Dispatch.Rejected && issued === command) issued = null
+        return status
+    }
+
     fun withdraw(command: Owner.Removal): Dispatch {
         val expected = command.target
         assertEquals(Slot(expected, true), budgetSlot)
@@ -130,8 +137,7 @@ internal class CleanupEffects(
         var status = Dispatch.Rejected
         link.cancel(expected.key.occurrence, registered, mirror) {
             assertEquals(shifted, it)
-            issued = command
-            status = dispatch {
+            status = issue(command) {
                 command.mutate {
                     withdrawals++
                     budget.withdraw(it.id)
@@ -165,8 +171,7 @@ internal class CleanupEffects(
         assertEquals(Slot(expected, false), budgetSlot)
         assertEquals(Slot(expected, alarmPresent), slot(registered))
         assertEquals(registered, device)
-        issued = command
-        return dispatch {
+        return issue(command) {
             command.mutate {
                 if (alarmPresent) {
                     alarms.opened(expected.key.title)

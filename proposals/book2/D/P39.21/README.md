@@ -325,3 +325,21 @@ the new removal. Finish the new command, request play explicitly and lose
 its reply. Restoring either old save still yields one release in total and
 no notification. These checks use one independent in-memory writer. Durable
 recovery, Android effects, SHOT, device and previous holds remain open.
+
+## Declined removal followed by an early wake
+
+A definite rejection issues no command. If the alarm was installed, keep
+the verified registration and budget presence outside both saves. Accept
+only a separate dispatcher Rearm to its immediate successor. Recheck the
+retained slots after that read. A missing receipt, changed observation or
+another occurrence at the same deadline holds the retry. A rejection that
+returns after a newer reservation cannot clear that reservation. A throw
+or uncertain reply still requires independent confirmation or retirement.
+
+Run check-hour.sh. In OpeningRecoveryTest decline a fresh withdrawal or
+alarm cancellation, roll the clock back and rearm at the same deadline.
+Replay the former occurrence's callback before and during the retry, then
+again after a lost play reply. Both old saves remain stale. The new
+occurrence withdraws once and removes the alarm and post once. Only
+explicit play spends its release. The nested rejection case also keeps the
+newer pending command live. These are serial, synthetic JVM checks only.
