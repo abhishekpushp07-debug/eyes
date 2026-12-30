@@ -1,0 +1,99 @@
+base c1dea7b88 (s06-w2). The night: after more than six hours the question under his finger is lost, because rememberYes hangs on the LifecycleOwner that the recap puts in place of the old one.
+AnswerLeadTest ran on the code without the mend (17b0df7f6): 6 tests, 1 RED (aNightAwayLeavesTheQuestionOnThePicture), the short absence green. The mend in OpenQuestion.kt was NEVER COMPILED and never run. No ktlint.
+NEXT STEP: git apply, compile :ui:phone, run AnswerLeadTest, OpenQuestionTest, HomeAnswerTest, PictureAnswersTest.
+
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/OpenQuestion.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/OpenQuestion.kt
+index 7f11ae8..52546dd 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/OpenQuestion.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/OpenQuestion.kt
+@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.collectAsState
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.remember
++import androidx.compose.runtime.rememberUpdatedState
+ import androidx.lifecycle.compose.LocalLifecycleOwner
+ import androidx.lifecycle.lifecycleScope
+ import kotlinx.coroutines.CoroutineStart
+@@ -28,8 +29,9 @@ public fun TitleSession.rememberYes(
+     question: Int?,
+ ): Yes? {
+     if (question == null) return null
+-    val life = LocalLifecycleOwner.current
+-    return remember(this, question, playback, life) {
++    // Under a recap and under the settings the page has another owner for a while. That is no reason to ask him anew.
++    val life by rememberUpdatedState(LocalLifecycleOwner.current)
++    return remember(this, question, playback) {
+         var waiting: Job? = null
+         { act ->
+             waiting?.cancel()
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/AnswerLeadTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/AnswerLeadTest.kt
+index a5cd522..373d016 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/AnswerLeadTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/AnswerLeadTest.kt
+@@ -1,5 +1,6 @@
+ package studio.ui.phone
+ 
++import androidx.activity.ComponentActivity
+ import androidx.compose.foundation.clickable
+ import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.text.BasicText
+@@ -13,6 +14,7 @@ import androidx.compose.ui.platform.ComposeView
+ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.annotation.Config
++import studio.engine.director.Recap
+ import studio.engine.session.Intent
+ import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
+@@ -113,6 +115,14 @@ internal class AnswerLeadTest {
+             phone.arrives(RIGHT)
+         }
+ 
++    /** Somebody rings him up while the phone asks whether he means it. */
++    @Test
++    fun aShortAbsenceLeavesTheQuestionOnThePicture() = inThePicture { it.saysYesAfter(Recap.RETURN_AFTER_MS) }
++
++    /** He sleeps on it. The day begins with what he has seen before, and under it the phone still asks. */
++    @Test
++    fun aNightAwayLeavesTheQuestionOnThePicture() = inThePicture { it.saysYesAfter(Recap.RETURN_AFTER_MS + 1) }
++
+     private class Phone(
+         val view: ComposeView,
+         val time: VirtualDirector<TitleSession, SessionState>,
+@@ -130,6 +140,36 @@ internal class AnswerLeadTest {
+             view.tapShell("Confirm")
+         }
+ 
++        /** He has read the question and put its sheet aside before he looks at the picture. */
++        fun saysYesAfter(ms: Long) {
++            goOn()
++            (view.context as ComponentActivity).onBackPressedDispatcher.onBackPressed()
++            goOn()
++            view.tapShell("Made")
++            view.settleShell(AFTER_DOUBLE_TAP)
++            assertTrue("Confirm" in view.shellText())
++            isAway(ms)
++            view.settleShell(AFTER_DOUBLE_TAP)
++            assertTrue("Confirm" in view.shellText(), "He is no longer asked. He sees ${view.shellText()}")
++            view.tapShell("Confirm")
++            arrives(RIGHT)
++        }
++
++        private fun isAway(ms: Long) {
++            val owner = time.director
++            owner.intent(Intent.Pause)
++            time.advance(NOW)
++            view.settleShell()
++            time.advance(ms)
++            owner.intent(Intent.Resume)
++            time.advance(NOW)
++            view.settleShell()
++            assertEquals(ms > Recap.RETURN_AFTER_MS, owner.state.value.director.recap?.page == true)
++            owner.intent(Intent.DismissRecap(owner.state.value.playback))
++            time.advance(NOW)
++            view.settleShell()
++        }
++
+         /** The clock of the story and that of the screen go side by side, or the story would be over before the next frame. */
+         private fun goOn() =
+             repeat(FRAMES) {
