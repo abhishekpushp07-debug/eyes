@@ -14,7 +14,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -32,38 +36,58 @@ import kotlin.math.roundToInt
 
 /**
  * The room above the page, dim, with the light on whoever speaks. [folded] leaves one line of it, and so do large letters.
- * [wall] is what hangs on the wall. [still] is the title's own picture of the room; without one the room is drawn.
+ * [wall] is the clock on the wall of a room in which somebody may be held only so long. [still] is the title's own picture of the room; without one the room is drawn.
  */
 @Composable
 internal fun room(
     plan: RoomPlan,
     folded: Boolean,
     modifier: Modifier = Modifier,
-    wall: (@Composable () -> Unit)? = null,
+    wall: WallTime? = null,
     still: (@Composable () -> Unit)? = null,
 ) {
     val lexicon = Studio.lexicon
     val spoken = plan.spoken(lexicon)
     val said = Modifier.clearAndSetSemantics { contentDescription = spoken }
+    // What a touch on the clock says stands there until the story's time moves on, or a second touch.
+    var told by remember(wall) { mutableStateOf(false) }
+    val hours = wall?.takeIf { told }?.spoken(lexicon)
     Box(modifier.fillMaxWidth().background(Studio.colors.onPaper)) {
         if (folded || LocalDensity.current.fontScale >= LARGE_LETTERS) {
             Row(Modifier.heightIn(min = Studio.dimens.minTouchTarget), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    plan.now(lexicon),
+                    hours ?: plan.now(lexicon),
                     said.weight(WHOLE).padding(horizontal = INSET.dp, vertical = LINE_ROOM.dp),
                     Studio.type.bodySmall,
                     Studio.colors.paper,
                 )
-                if (wall != null) wall()
+                if (wall != null) wallClock(wall, { told = !told })
             }
         } else {
             Box(Modifier.height(STRIP.dp).fillMaxWidth().clipToBounds()) {
                 people(plan, still, said)
-                if (wall != null) Box(Modifier.align(Alignment.TopCenter).padding(top = LINE_ROOM.dp)) { wall() }
+                val corner = if (plan.across) Alignment.TopCenter else Alignment.TopEnd
+                if (hours != null) wallWords(hours)
+                if (wall != null) wallClock(wall, { told = !told }, Modifier.align(corner).padding(LINE_ROOM.dp))
             }
         }
     }
 }
+
+/** Along the lower edge like the words under a film. Whoever listens has heard them from the clock itself. */
+@Composable
+private fun BoxScope.wallWords(words: String) =
+    Text(
+        words,
+        Modifier
+            .align(Alignment.BottomCenter)
+            .fillMaxWidth()
+            .background(Studio.colors.onPaper)
+            .padding(horizontal = INSET.dp, vertical = LINE_ROOM.dp)
+            .clearAndSetSemantics {},
+        Studio.type.bodySmall.copy(textAlign = TextAlign.Center),
+        Studio.colors.paper,
+    )
 
 @Composable
 private fun BoxScope.people(

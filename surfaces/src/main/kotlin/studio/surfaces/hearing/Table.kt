@@ -75,12 +75,11 @@ internal class Table {
     private var given by mutableStateOf<String?>(null)
 
     /** The last used on top, then as he received them. */
-    val papers: PersistentList<TablePaper>
-        get() =
-            held
-                .filter { it.id != given }
-                .sortedBy { paper -> used.indexOf(paper.id).takeIf { it >= NONE } ?: used.size }
-                .toPersistentList()
+    val pile: List<TablePaper>
+        get() = held.sortedBy { paper -> used.indexOf(paper.id).takeIf { it >= NONE } ?: used.size }
+
+    /** The same without the paper that lies before the bench. */
+    val papers: PersistentList<TablePaper> get() = pile.filter { it.id != given }.toPersistentList()
 
     val reading: TablePaper? get() = held.firstOrNull { it.id == open }
 
@@ -89,6 +88,19 @@ internal class Table {
     }
 
     fun markOn(id: String): Int? = marks[id]
+
+    /** A flag that was there before: nothing he does now. */
+    fun markAgain(
+        id: String,
+        line: Int,
+    ) {
+        marks[id] = line
+    }
+
+    /** These lay on top when he left, in this order. Whatever he has touched since then lies over them. */
+    fun layOver(ids: List<String>) {
+        used = (used + ids).distinct().toPersistentList()
+    }
 
     fun pull(id: String) {
         open = id

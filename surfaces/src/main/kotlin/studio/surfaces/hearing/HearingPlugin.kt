@@ -1,32 +1,38 @@
 package studio.surfaces.hearing
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
-import studio.engine.director.DirectorState
-import studio.engine.director.TimePolicy
 import studio.engine.query.InteractionView
 import studio.engine.query.roaming
+import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.sitting.SittingReader
 import studio.engine.sitting.SittingReader.Tender
 import studio.engine.sitting.SittingView
 import studio.engine.sitting.tender
-import studio.engine.vm.Input
 import studio.script.model.Cast
+import studio.script.model.ir.Nothing
 import studio.script.model.ir.PinDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 import studio.ui.kit.Studio
 import studio.ui.kit.components.LocalHapticPlayer
+import studio.ui.phone.plugin.ArgumentOffers
 import studio.ui.phone.plugin.LocalArgumentLinks
 import studio.ui.phone.plugin.ScenePlugin
 import studio.ui.phone.plugin.SurfaceHost
@@ -47,10 +53,14 @@ public class HearingPlugin(
     private val card: SurfacePlugin,
     private val sound: RoomSound = RoomSound,
     private val choices: ToolChoices? = null,
+    /** Shows once how a paper is pulled up. */
+    private val coached: Boolean = true,
     override val kind: String = "exhibit",
 ) : SurfacePlugin,
     ScenePlugin {
     private val reader = SittingReader(session)
+
+    private val coach = TableCoach(session)
 
     // The marks on his papers outlast the question they were made for.
     private var place: HearingPlace? = null
@@ -73,18 +83,49 @@ public class HearingPlugin(
         val state by session.state.collectAsState()
         val view = remember(state) { reader.view(state) } ?: return
         val asked = state.interaction
-        val host = remember(state) { Answers(session, state, view.move?.ask) { place?.state?.hush?.paper != null } }
-        val breath = rememberBreath(state, view, host)
+        val words = rememberAnswers(state.playback, asked?.index)
+        val breath = rememberBreath(state, view, words)
         val rows =
             when {
                 asked?.tool == OBJECTION -> breath == null
-                asked?.present == Presentation.TOOL -> remember(state) { hasRows(state) }
+                asked?.present == Presentation.TOOL -> hasRows(state)
                 else -> asked != null
             }
-        room(state, view, state.roaming, host, breath, hurry.takeIf { asked == null }, covered) {
-            if (rows && asked != null) card.Surface(SurfaceRequest(card.kind, asked), host)
+        Box(Modifier.fillMaxSize(), Alignment.TopCenter) {
+            val papers = rememberAnswers(state.playback, view.move?.ask)
+            room(state, view, state.roaming, papers, breath, hurry.takeIf { asked == null }, covered) {
+                if (rows && asked != null) card.Surface(remember(asked) { SurfaceRequest(card.kind, asked) }, words)
+            }
+            val open = state.roaming.takeIf { coached && breath == null && !covered }
+            if (open != null) coach.show(placeIn(state, view), open)
         }
     }
+
+    /** Made once for a question and kept: a new one would take out of his hand what he is about to give. */
+    @Composable
+    private fun rememberAnswers(
+        playback: Long,
+        ask: Int?,
+    ): SurfaceHost<Target> {
+        val scope = rememberCoroutineScope()
+        val lexicon by rememberUpdatedState(Studio.lexicon)
+        return remember(this, playback, ask) {
+            val hearers =
+                Hearers(
+                    quiet = { place?.state?.hush?.paper != null },
+                    passed = { place?.state?.passed(lexicon, linesNow()) },
+                    choices,
+                )
+            Answers(session, playback, ask ?: NOTHING, scope, hearers)
+        }
+    }
+
+    private fun linesNow(): Int =
+        reader
+            .view(session.state.value)
+            ?.record
+            ?.lines
+            ?.size ?: NONE
 
     /** What a paper question offers in words when he has missed it often enough. */
     private fun hasRows(frame: SessionState) = choices?.options(frame)?.isNotEmpty() == true
@@ -118,11 +159,16 @@ public class HearingPlugin(
         covered: Boolean = false,
         words: @Composable () -> Unit = {},
     ) {
-        val here = remember(state.playback, view.id) { placeIn(state, view) }
-        here.asks(view.move)
+        val here = remember(this, state.playback, view.id) { placeIn(state, view) }
+        here.asks(view.move) { reader.laid(state, it) }
         val papers = remember(state) { session.hisPapers(state, pins) }
-        LaunchedEffect(here, papers) { here.has(papers) }
-        LaunchedEffect(here, view.record.lines.size) { here.state.word = null }
+        LaunchedEffect(here, state) {
+            here.has(papers)
+            state.roaming?.let { question -> here.comesBack { session.fetchedAgain(state, question, it) } }
+        }
+        val table = here.table()
+        LaunchedEffect(here, table) { keep(state, table) }
+        LaunchedEffect(here, view.record.lines.size) { here.state.heard(view.record.lines.size) }
         val links = LocalArgumentLinks.current
         val turn = hisTurn(state, view, host)
         val acts =
@@ -133,12 +179,8 @@ public class HearingPlugin(
                 fetch = {
                     if (wanted == null) {
                         here.state.tooSoon(turn.around.lexicon, view)
-                    } else if (links != null) {
-                        // Every step through his phone is a new picture of the story, and the thing he picks lies in the newest.
-                        here.fetch(links, state) { thing ->
-                            val now = session.state.value
-                            now.roaming?.let { question -> session.fetched(now, question, thing) }
-                        }
+                    } else {
+                        links?.let { goThrough(here, it, state) }
                     }
                 },
                 takeOut = here::takeOut,
@@ -147,7 +189,34 @@ public class HearingPlugin(
         val shown = here.before ?: view
         val sheet = remember(shown, breath) { shown.sheet(cast).copy(breath = breath) }
         val plan = remember(shown) { shown.plan() }
-        hearing(sheet, plan, here.state, acts, covered = covered, asked = state.interaction?.index, words = words)
+        val wall = remember(shown) { shown.wall() }
+        val asked = state.interaction?.index
+        hearing(sheet, plan, here.state, acts, wall = wall, covered = covered, asked = asked, words = words)
+    }
+
+    /** Every step through his phone is a new picture of the story, and the thing he picks lies in the newest. */
+    private fun goThrough(
+        here: HearingPlace,
+        links: ArgumentOffers,
+        state: SessionState,
+    ) = here.fetch(
+        links,
+        state,
+        find = { thing ->
+            val now = session.state.value
+            now.roaming?.let { question -> session.fetched(now, question, thing) }
+        },
+        keeps = { keep(session.state.value, here.table()) },
+    )
+
+    /** After every touch of his, so that nothing he has done is lost with the phone. An untouched table is not worth a line in the save. */
+    private fun keep(
+        state: SessionState,
+        table: Pair<Int, List<Target>>?,
+    ) {
+        val (question, things) = table ?: return
+        if (things.all { it == Nothing } && reader.laid(state, question).isEmpty()) return
+        session.intent(Intent.Lay(state.playback, question, things.toPersistentList()))
     }
 
     @Composable
@@ -179,16 +248,22 @@ public class HearingPlugin(
         turn: HisTurn,
     ) {
         if (state.hush.paper != null) return
-        if (turn.frame.interaction == null) return state.tooSoon(turn.around.lexicon, turn.view)
+        // Weighed as the story stands when he lets go, and never put to a question he has not seen.
+        val now = session.state.value
+        val view = reader.view(now) ?: return
+        if (now.interaction == null) return state.tooSoon(turn.around.lexicon, view)
+        if (view.move?.ask != turn.view.move?.ask) {
+            state.table.putBack()
+            return state.passed(turn.around.lexicon, view.record.lines.size)
+        }
         val items = gather(paper, mark, turn.around) ?: return
         var answer: Target? = null
         val hurried = session.state.value.director.runsOut
-        val tender = reader.tender(turn.frame, items, line) { answer = it.target }
+        val tender = reader.tender(now, items, line) { answer = it.target }
         turn.scope.launch(start = CoroutineStart.UNDISPATCHED) {
             if (tender.weighed) {
                 if (hurried) turn.around.senses.land() else quiet(turn.view, turn.around)
             }
-            answer?.let(turn.host::submit)
             weighed(paper, mark, tender)
             if (tender == Tender.Gone) forget { !session.stillSays(it) }
             state.answered(
@@ -197,6 +272,8 @@ public class HearingPlugin(
                 turn.view.called,
             ) { name -> cast.contacts.any { it.name == name } }
             if (tender == Tender.Unmoved) turn.around.missed(session.state.value)
+            // Last, so that a word about a question that passed in the quiet is not wiped away.
+            answer?.let(turn.host::submit)
         }
     }
 
@@ -210,33 +287,6 @@ public class HearingPlugin(
     }
 }
 
-/** Something ends without him: his question, a stretch of real time, or the wait before his own words are sent. */
-internal val DirectorState.runsOut: Boolean
-    get() = ready?.autoSendRemainingMs != null || (timePolicy != TimePolicy.Untimed && (deadline ?: span) != null)
-
-/** His answers from within the room: a line of the question that is asked, or a paper for the one that takes papers. */
-private class Answers(
-    private val session: TitleSession,
-    private val frame: SessionState,
-    private val papers: Int?,
-    /** While his paper lies on the rail nothing else is said. */
-    private val quiet: () -> Boolean,
-) : SurfaceHost<Target> {
-    override fun submit(target: Target) {
-        papers?.let { play(Input.Submit(it, target)) }
-    }
-
-    override fun choose(optionIndex: Int) {
-        val asked = frame.interaction?.takeUnless { quiet() } ?: return
-        play(Input.Choose(asked.index, optionIndex))
-    }
-
-    /** Nobody leaves the room by a gesture. */
-    override fun dismiss(): Unit = Unit
-
-    private fun play(input: Input) = session.playFrom(frame, input) { _, _ -> }
-}
-
 private class HisTurn(
     val frame: SessionState,
     val view: SittingView,
@@ -244,3 +294,5 @@ private class HisTurn(
     val around: Around,
     val scope: CoroutineScope,
 )
+
+private const val NOTHING = -1
