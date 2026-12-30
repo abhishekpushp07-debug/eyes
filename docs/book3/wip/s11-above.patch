@@ -1,0 +1,692 @@
+# base 6f10b1abb (the bundle, whole). 16:33 UTC. the watch and its clock (compiled, red before), a call over a scene, who asks for frames (not run yet)
+diff --git a/app/src/test/kotlin/studio/app/book3/EveningPhone.kt b/app/src/test/kotlin/studio/app/book3/EveningPhone.kt
+index ac50eea59..daa9c5407 100644
+--- a/app/src/test/kotlin/studio/app/book3/EveningPhone.kt
++++ b/app/src/test/kotlin/studio/app/book3/EveningPhone.kt
+@@ -231,6 +231,8 @@ internal class EveningPhone(
+ 
+     fun settle() = window.settle()
+ 
++    fun asked(ms: Long): Int = window.asked(ms)
++
+     fun nodes(): List<SemanticsNode> = window.nodes()
+ 
+     fun said(): List<String> = window.said()
+diff --git a/app/src/test/kotlin/studio/app/book3/FieldKitTest.kt b/app/src/test/kotlin/studio/app/book3/FieldKitTest.kt
+index bcb13e80e..e70eb26dc 100644
+--- a/app/src/test/kotlin/studio/app/book3/FieldKitTest.kt
++++ b/app/src/test/kotlin/studio/app/book3/FieldKitTest.kt
+@@ -28,6 +28,10 @@ private val THREADS = listOf("moss", "team", "ulme")
+ private const val PATIENCE = 4_000
+ private const val STEP_MS = 250L
+ 
++/** Longer than any call of these scenes is read, and then ten seconds in which nothing moves. */
++private const val A_CALL = 9_000L
++private const val STILL_MS = 10_000L
++
+ /** The fixture title from its first line to its last, with fingers, in the phone of the app. Three evenings, three ends. */
+ @RunWith(RobolectricTestRunner::class)
+ @Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-night")
+@@ -56,19 +60,61 @@ internal class FieldKitTest {
+             raid()
+         }
+ 
++    /** He thinks, and nothing happens. Every picture that is asked for all the same is battery for nothing. */
++    @Test
++    fun aSceneThatRestsLetsThePhoneSleep() =
++        onThePhone {
++            opens(WATCH)
++            until("the end of the watch") { said().any { word(P65Words.OVER) in it } }
++            rests("The watch is over")
++            touch(word(P65Words.DOWN))
++            rests("He is asked whether that is enough")
++            touch(word(P65Words.YES))
++            over(WATCH)
++            opens(WALK)
++            rests("The first corner")
++            touch("Down to the river")
++            touch(word(P65Words.FAR))
++            touch(word(P65Words.GO))
++            until("the call") { said().any { "I cannot see him" in it } }
++            goOn(A_CALL)
++            rests("He is out of sight, and the call was heard")
++            touch("Back to the stalls")
++            touch(word(P65Words.FAR))
++            touch(word(P65Words.GO))
++            touch(word(P65Words.ON))
++            over(WALK)
++            opens(RAID)
++            rests("The empty plan")
++            touch("Unit 1")
++            touch("Back door")
++            rests("One unit has its door")
++        }
++
++    private fun EveningPhone.rests(where: String) {
++        goOn(A_CALL)
++        settle()
++        assertEquals(0, asked(STILL_MS), where)
++    }
++
++    private fun onThePhone(play: EveningPhone.() -> Unit) =
++        EveningPhone("en", Evening("p65")).use { phone ->
++            phone.show(null, dark = true, app = "talk")
++            phone.play()
++        }
++
+     private fun evening(
+         vararg ends: String,
+         play: EveningPhone.() -> Unit,
+-    ) = EveningPhone("en", Evening("p65")).use { phone ->
+-        phone.show(null, dark = true, app = "talk")
+-        phone.play()
+-        phone.asks(PROOF)
+-        phone.touch(PROOF)
+-        phone.touch(SCRAP)
+-        phone.until("the last line") { phone.state.view.ended }
+-        val told = THREADS.flatMap { phone.told(it) }
++    ) = onThePhone {
++        play()
++        asks(PROOF)
++        touch(PROOF)
++        touch(SCRAP)
++        until("the last line") { state.view.ended }
++        val told = THREADS.flatMap { told(it) }
+         for (end in ends) assertEquals(1, told.count { end in it }, "$end in $told")
+-        assertEquals(SessionStatus.EPISODE_ENDED, phone.state.status)
++        assertEquals(SessionStatus.EPISODE_ENDED, state.status)
+     }
+ 
+     private fun EveningPhone.told(thread: String): List<String> =
+diff --git a/app/src/test/kotlin/studio/app/book3/FieldRoadsTest.kt b/app/src/test/kotlin/studio/app/book3/FieldRoadsTest.kt
+index 10b9bab54..2064c2b01 100644
+--- a/app/src/test/kotlin/studio/app/book3/FieldRoadsTest.kt
++++ b/app/src/test/kotlin/studio/app/book3/FieldRoadsTest.kt
+@@ -3,6 +3,8 @@ package studio.app.book3
+ import androidx.compose.ui.semantics.SemanticsNode
+ import androidx.compose.ui.semantics.SemanticsProperties
+ import androidx.compose.ui.semantics.getOrNull
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
+ import org.junit.Rule
+ import org.junit.Test
+ import org.junit.runner.RunWith
+@@ -18,14 +20,26 @@ import studio.app.TestPacks
+ import studio.app.action
+ import studio.app.disturb
+ import studio.app.labels
++import studio.engine.session.CallState
+ import studio.engine.session.PackSource
++import studio.engine.session.call
+ import studio.engine.vm.Input
++import studio.engine.world.EpisodeKey
++import studio.kernel.AppId
++import studio.kernel.ContactId
++import studio.kernel.ThreadId
+ import studio.kernel.TitleId
++import studio.script.model.Cast
++import studio.script.model.ThreadDef
++import studio.script.model.ThreadKind
+ import studio.script.model.Words
++import studio.script.model.ir.Body
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++import studio.script.model.ir.SysEvent
+ import studio.script.model.story.Order
+ import studio.script.model.words.P65Words
+-import kotlin.test.assertEquals
+-import kotlin.test.assertTrue
+ 
+ private val EVENING = TitleId("p65")
+ private const val AT_REST = 30
+@@ -34,6 +48,53 @@ internal class FieldApp : InterruptionApp() {
+     override fun source(): PackSource = TestPacks(listOf(EVENING))
+ }
+ 
++/** Brack rings before he asks who stands where, and stays on the line until the men are home. */
++internal class FieldLineApp : InterruptionApp() {
++    override fun source(): PackSource = OnTheLine(TestPacks(listOf(EVENING)))
++
++    private class OnTheLine(
++        private val packs: PackSource,
++    ) : PackSource by packs {
++        override suspend fun title(id: TitleId) =
++            packs.title(id).map { title ->
++                val call = ThreadDef(line.id, "CALL · Brack", ThreadKind.CALL, "Brack", AppId("chat"), listOf(brack))
++                title.copy(cast = Cast(title.cast.contacts, title.cast.threads + call))
++            }
++
++        override suspend fun episode(key: EpisodeKey) = packs.episode(key).map { it.rung() }
++
++        /** The last three rows before the question become the call, so that everything keeps its number. */
++        private fun EpisodePack.rung(): EpisodePack {
++            val asks = ops.indexOfLast { op -> op is Op.Ask && interactions[op.interaction].prompt == FieldRoadsTest.RAID }
++            val call =
++                listOf(
++                    Op.Sys(SysEvent("call.incoming", mapOf("kind" to "voice", "who" to "Brack"))),
++                    Op.Enter(line),
++                    Op.Say(brack, Body.Text("I am at the light. Say who goes where.")),
++                )
++            val over = Op.Sys(SysEvent("call.ended", mapOf("who" to "Brack", "dur" to "2 min")))
++            val story = ops.take(asks - call.size) + call + ops[asks] + over + ops.drop(asks + 1)
++            return EpisodePack(
++                header,
++                story,
++                interactions,
++                pages,
++                pins,
++                places,
++                assets,
++                direction.filterKeys { (it.substringAfterLast('.').toIntOrNull() ?: 0) <= asks },
++                infoPages,
++                tables = tables,
++            )
++        }
++    }
++
++    private companion object {
++        val brack = ContactId("brack")
++        val line = OpContext.InThread(ThreadId("call-brack"))
++    }
++}
++
+ /**
+  * He is in the middle of a scene and goes away, on every road the phone has. What he had in his hand lies there when he comes
+  * back, and he has seen no second twice (decision 133). An order that was given for good is never asked for again.
+@@ -100,11 +161,45 @@ internal class FieldRoadsTest {
+             assertEquals(listOf(words.text(P65Words.TEXT)), turnedOn(), "the next scene")
+         }
+ 
++    /** They are on their way, and he looks at the call again. No door opens and nobody is held where he cannot see it. */
++    @Test
++    @Config(application = FieldLineApp::class)
++    fun theMenStandStillWhileTheCallIsInFront() =
++        at(RAID) {
++            touch("Unit 3")
++            touch("Back door")
++            touch(words.text(P65Words.ORDER))
++            touch(words.text(P65Words.SEND))
++            settle(A_WHILE)
++            val inputs = state.committedInputs
++            val before = minute()
++            touch(BACK_TO_HIM)
++            settle(A_CALL)
++            assertEquals(inputs, state.committedInputs, "The run was over behind the call: ${said()}")
++            open(RAID)
++            assertEquals(before, minute(), "$before before the call: ${said()}")
++            settle(A_WHILE)
++            assertEquals(before, minute(), "It goes on without his touch")
++            touch(words.text(P65Words.ON))
++            advanceUntil("the end of the run") { state.committedInputs > inputs }
++        }
++
++    private fun SlicePlayer.minute(): String = said().first { MINUTE.matches(it) }
++
++    private fun SlicePlayer.takesTheCall() {
++        if (state.call !is CallState.Ringing) return
++        advanceUntil("his voice") {
++            nodes().firstOrNull { "Answer" in it.labels() && it.action() != null }?.let { press("answer", it) }
++            state.call is CallState.Connected
++        }
++    }
++
+     private fun at(
+         question: String,
+         play: SlicePlayer.() -> Unit,
+     ) = SlicePlayer(frames).use { player ->
+         player.boot(EVENING)
++        player.progress = { player.takesTheCall() }
+         player.reach(question)
+         player.open(question)
+         player.play()
+@@ -186,7 +281,10 @@ internal class FieldRoadsTest {
+         return (hours.toInt() * SIXTY + minutes.toInt() - START_MINUTE) * SIXTY + seconds.toInt()
+     }
+ 
+-    private companion object {
++    companion object {
++        private const val BACK_TO_HIM = "Back to the call with Brack"
++        private val MINUTE = Regex("""\d+\u00A0min""")
++        private const val A_CALL = 2_500
+         const val WATCH = "Which pictures do you keep?"
+         const val WALK = "Where does he go?"
+         const val RAID = "Who stands where?"
+diff --git a/app/src/test/kotlin/studio/app/book3/PhoneWindow.kt b/app/src/test/kotlin/studio/app/book3/PhoneWindow.kt
+index ba1b26cd8..4ce04a2b9 100644
+--- a/app/src/test/kotlin/studio/app/book3/PhoneWindow.kt
++++ b/app/src/test/kotlin/studio/app/book3/PhoneWindow.kt
+@@ -54,6 +54,13 @@ internal class PhoneWindow(
+ 
+     fun settle() = repeat(SETTLE) { frame() }
+ 
++    /** In how many of the pictures of this time somebody has asked for one more. A page that rests lets the phone sleep. */
++    fun asked(ms: Long): Int =
++        (FRAME_MS..ms step FRAME_MS).count {
++            frame()
++            clock.hasAwaiters
++        }
++
+     private fun frame() {
+         advance(FRAME_MS)
+         Snapshot.sendApplyNotifications()
+diff --git a/docs/bindings/field.md b/docs/bindings/field.md
+index c7d2cab00..0528907f5 100644
+--- a/docs/bindings/field.md
++++ b/docs/bindings/field.md
+@@ -61,7 +61,8 @@ scene looks at. The third watch, walk or raid of a season is not refused, but th
+ 
+ An end is **clean**, **costly** or **lost**. Every end that some order reaches needs exactly one option. The compiler plays the scene and names an
+ order for each end you forgot. When the time of the question runs out, the option with `onTimeout = true` is taken, else that of `order()`. A walk
+-has no empty order, so a walk with a `deadline` needs `onTimeout = true`.
++has no empty order, so a walk with a `deadline` needs `onTimeout = true`. The clock of a watch begins with the question: it has to leave ten seconds
++after the last picture that counts has come, or the compiler refuses it and says how many.
+ 
+ The options are the ends, so a list of them would tell him everything. `optionDelayMs` and `optionPolicy = "always"` are refused at a field question.
+ 
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingFile.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingFile.kt
+index 02a10368c..cd1116e41 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingFile.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingFile.kt
+@@ -26,6 +26,9 @@ public class BindingBlock internal constructor(
+ ) {
+     public operator fun get(key: String): String? = (data[key] as? JsonPrimitive)?.content
+ 
++    /** The line on which [key] itself stands. */
++    internal fun at(key: String): SourceRef = ref.copy(line = line(key))
++
+     public fun strings(key: String): List<String> =
+         (data[key] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.content }
+ 
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/FieldCheck.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/FieldCheck.kt
+index 379797ffe..658ce33d3 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/FieldCheck.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/FieldCheck.kt
+@@ -5,6 +5,7 @@ import studio.kernel.Problem
+ import studio.kernel.ProblemCode
+ import studio.kernel.Severity
+ import studio.kernel.SourceRef
++import studio.kernel.StoryClock
+ import studio.script.compiler.bind.FieldFault
+ import studio.script.compiler.bind.FieldSpec
+ import studio.script.compiler.bind.FieldSpecs
+@@ -27,6 +28,7 @@ import studio.script.model.story.FieldTable
+ import studio.script.model.story.FieldTruth
+ import studio.script.model.story.Order
+ import studio.script.model.story.StoryLine
++import studio.script.model.story.opensMs
+ import studio.script.model.story.play
+ 
+ /** Each scene goes into the pack of its own episode, under the number of the question that plays it. */
+@@ -110,7 +112,7 @@ private class FieldRules(
+         if (question == null) return listOf(fault(index, FieldFault("at", NO_SCENE)))
+         if (rows.take(index).any { it.at == row.at }) return listOf(fault(index, FieldFault("at", TWICE)))
+         if (scene == null) return listOf(fault(index, FieldFault("", KIND)))
+-        val broken = row.faults().map { fault(index, it) } + listOfNotNull(asked(row, question))
++        val broken = row.faults().map { fault(index, it) } + listOfNotNull(asked(row, question) ?: hurried(scene, question))
+         return broken.ifEmpty { played(index, scene, question) }
+     }
+ 
+@@ -136,7 +138,7 @@ private class FieldRules(
+         question: Int,
+     ): Problem? {
+         val binding = binding(question)
+-        val runsOut = binding?.block?.get("deadline") != null && binding.onTimeout == null
++        val runsOut = binding?.block?.get(DEADLINE) != null && binding.onTimeout == null
+         val listed = binding?.block?.let { it["optionDelayMs"] != null || it["optionPolicy"] == "always" } == true
+         val text =
+             when {
+@@ -148,6 +150,33 @@ private class FieldRules(
+         return broken(question(question), text)
+     }
+ 
++    /**
++     * The clock begins with the question and not at the gate. A picture that comes when the time is over, or too late for
++     * any hand, was never shown to him, and the story would hold it against him all the same.
++     */
++    private fun hurried(
++        scene: FieldScene,
++        question: Int,
++    ): Problem? {
++        val block = binding(question)?.block ?: return null
++        val seconds = episode.pack.direction["choice.${asks(question)}"].number(DEADLINE) ?: return null
++        val watch = scene.brief as? FieldBrief.Watch ?: return null
++        val opens = watch.sights.opensMs(watch.fps)
++        val (comes, degree) =
++            (scene.truth as FieldTruth.Watch)
++                .windows
++                .map { window -> opens.filterKeys { it in window.from..window.to }.values.min() to window.degree }
++                .maxByOrNull { it.first } ?: return null
++        val after = (comes + SECOND_MS - ONE) / SECOND_MS
++        if (seconds >= after + AT_THE_GATE) return null
++        val key = if ("seconds" in block.data || StoryClock.parse(block[DEADLINE].orEmpty()).getOrNull() != null) "seconds" else DEADLINE
++        return broken(
++            block.at(DEADLINE),
++            "The time is up after $seconds seconds, and the picture that ends ${degree.words()} comes $after seconds into the " +
++                "watch. Nobody could keep it. Write $key = ${after + AT_THE_GATE} or more, or let it come earlier.",
++        )
++    }
++
+     private fun played(
+         row: Int,
+         scene: FieldScene,
+@@ -305,6 +334,11 @@ private const val FIRST = 0
+ private const val ONE = 1
+ private const val OFTEN = 2
+ private const val MOST = 20_000
++private const val DEADLINE = "deadline"
++private const val SECOND_MS = 1_000L
++
++/** Seconds from the question to the camera, and then the four that a picture needs before a hand has it. */
++private const val AT_THE_GATE = 10
+ private const val WORN = "Twice in a season is an evening he remembers, more is a habit. Ask whether the story needs it."
+ private const val BARE = "The tool 'field' needs a scene. Write a [[field]] with the first words of this question."
+ private const val NO_SCENE =
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/FieldBindingTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/FieldBindingTest.kt
+index de6afb4ca..3916abde2 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/FieldBindingTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/FieldBindingTest.kt
+@@ -193,7 +193,7 @@ internal class FieldBindingTest {
+     /** A watch that runs out has kept nothing, which is an order. A walk needs to be told what silence means. */
+     @Test
+     fun aDeadlineIsFineWhereSilenceHasAnEnd() {
+-        val watch = BINDING.swap("[[choice]] # watch\n", "[[choice]] # watch\ndeadline = 3\n")
++        val watch = BINDING.swap("[[choice]] # watch\n", "[[choice]] # watch\ndeadline = 21\n")
+         assertEquals(emptyList(), fieldTitle(watch).faults())
+         val walk =
+             BINDING
+@@ -202,6 +202,24 @@ internal class FieldBindingTest {
+         assertEquals(emptyList(), fieldTitle(walk).faults())
+     }
+ 
++    /** The plate shines ten and a half seconds into the watch. A clock that ends before asks him for what he never saw. */
++    @Test
++    fun aClockThatEndsBeforeThePictureComesIsRefused() {
++        fun after(clock: String) =
++            fieldTitle(BINDING.swap("[[choice]] # watch\n", "[[choice]] # watch\n$clock\n")).faultsOfTheEvening()
++        val row = BINDING.lines().indexOf("[[choice]] # watch") + TWO
++        for (seconds in listOf(ONCE, TENTH, TENTH * TWO)) {
++            val fault = after("deadline = $seconds").single()
++            assertEquals("e1.bind.toml:$row", fault.substringBefore(' '))
++            assertContains(fault, "ends clean comes 11 seconds into the watch")
++            assertContains(fault, "Write deadline = 21 or more")
++        }
++        assertContains(after("seconds = 9\ndeadline = \"09:10\"").single(), "Write seconds = 21 or more")
++        // Exactly what it says is enough, and the picture is still there to be kept.
++        assertEquals(emptyList(), after("deadline = 21"))
++        assertEquals(emptyList(), after("seconds = 21\ndeadline = \"09:10\""))
++    }
++
+     @Test
+     fun aPlanWithTooManyOrdersSaysWhereTheProofStopped() {
+         val problem = fieldTitle(CROWDED).season().problems.single { "20000" in it.shown() }
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt b/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt
+index b48d53e08..4f2f1af48 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt
+@@ -78,6 +78,16 @@ internal class SpokenScreen(
+         }
+     }
+ 
++    /**
++     * In how many of the pictures of this time somebody has asked for one more. A page that rests asks for none: each
++     * of them wakes the phone, also where nothing on it changes.
++     */
++    fun asked(duration: Long): Int =
++        (FRAME..duration step FRAME).count {
++            advance(FRAME)
++            clock.hasAwaiters
++        }
++
+     fun nodes(): List<SemanticsNode> = measuredNodes(SETTLE)
+ 
+     /** Measure without sending even one recomposition frame. */
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/field/FieldEvening.kt b/surfaces/src/test/kotlin/studio/surfaces/field/FieldEvening.kt
+index f48d04221..41b1ae139 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/field/FieldEvening.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/field/FieldEvening.kt
+@@ -31,6 +31,8 @@ import studio.surfaces.clickable
+ import studio.surfaces.label
+ import studio.surfaces.spokenScreen
+ import studio.ui.kit.components.Text
++import studio.ui.phone.glass.Glass
++import studio.ui.phone.glass.LocalGlass
+ import studio.ui.phone.plugin.SurfaceHost
+ import studio.ui.phone.plugin.SurfacePlugin
+ import studio.ui.phone.plugin.SurfaceRequest
+@@ -75,17 +77,20 @@ internal class FieldPhone(
+     /** The voices it was asked for, and how long each of them speaks. Without sound that is no time at all. */
+     val voices = mutableListOf<String>()
+     var voiceMs = SILENT
++    var speaks = false
++        private set
+     var open by mutableStateOf(true)
+     private val request = SurfaceRequest(Field.KIND, checkNotNull(run.state.interaction))
+     private val media = FieldMedia(::plan, GateSample.stills) { ::speak }
+     private val plugin = fieldSurface(run.session, Card, media) { time }
+ 
+-    /** The memory of the phone stands above the page, as in the app. */
++    /** The memory of the phone stands above the page, as in the app, and a call may come in front of it. */
+     private val memory = ToolMemory()
++    val glass = Glass(run.session)
+ 
+     @Composable
+     fun page() =
+-        CompositionLocalProvider(LocalToolMemory provides memory) {
++        CompositionLocalProvider(LocalToolMemory provides memory, LocalGlass provides glass) {
+             if (open) memory.Page(run.state, "question") { plugin.Surface(request, this) }
+         }
+ 
+@@ -109,7 +114,12 @@ internal class FieldPhone(
+ 
+     private suspend fun speak(voice: AssetId) {
+         voices += voice.value
+-        if (voiceMs > SILENT) stay(voiceMs)
++        speaks = true
++        try {
++            if (voiceMs > SILENT) stay(voiceMs)
++        } finally {
++            speaks = false
++        }
+     }
+ 
+     private fun plan(id: String): FloorPlan? = listOf(HouseSample.plan, StreetSample.plan).find { it.id == id }
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/field/FieldRestTest.kt b/surfaces/src/test/kotlin/studio/surfaces/field/FieldRestTest.kt
+new file mode 100644
+index 000000000..16f703fc2
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/field/FieldRestTest.kt
+@@ -0,0 +1,66 @@
++package studio.surfaces.field
++
++import androidx.compose.runtime.SideEffect
++import kotlinx.collections.immutable.persistentListOf
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.script.model.Words
++import studio.script.model.story.RadioCall
++import studio.script.model.words.P65Words
++import studio.surfaces.spokenScreen
++import kotlin.test.assertEquals
++
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++@Suppress("MagicNumber")
++internal class FieldRestTest {
++    private val words = Words.of("en")
++    private val call = RadioCall("lost.bridge", "Desk", "Stay where you are. Somebody else takes him from the ferry.")
++
++    @Test
++    fun probeBuiltInside() {
++        var times = 0
++        spokenScreen({
++            fieldDesk {
++                val view = StreetSample.walk("lamps.near", "over.far").view
++                val last = view.run.moments.last()
++                val moments = view.run.moments.replacingAt(view.run.moments.lastIndex, last.copy(calls = persistentListOf(call)))
++                followScene(Walk(view.copy(run = view.run.copy(moments = moments)), StreetSample::next), StreetSample.plan, "Stay.")
++                SideEffect { times++ }
++            }
++        }) {
++            nodes()
++            val asked = asked(2_000)
++            println("PROBE inside: composed $times, asked $asked")
++        }
++    }
++
++    @Test
++    fun probeBuiltOutside() {
++        val view = StreetSample.walk("lamps.near", "over.far").view
++        val last = view.run.moments.last()
++        val moments = view.run.moments.replacingAt(view.run.moments.lastIndex, last.copy(calls = persistentListOf(call)))
++        val walk = Walk(view.copy(run = view.run.copy(moments = moments)), StreetSample::next)
++        spokenScreen({ fieldDesk { followScene(walk, StreetSample.plan, "Stay.") } }) {
++            nodes()
++            println("PROBE outside: asked ${asked(2_000)}")
++        }
++    }
++
++    @Test
++    fun probeRealPage() =
++        fieldEvening(StreetSample.scene.copy(calls = listOf(call)), StreetSample.lost).play { phone ->
++            println("PROBE page at the first corner: asked ${asked(2_000)}")
++            for (label in listOf("Past the lamp maker", words.text(P65Words.NEAR), words.text(P65Words.GO))) pick(label)
++            phone.settle(this)
++            println("PROBE page at the bridge: asked ${asked(2_000)}")
++            for (label in listOf("Over the bridge", words.text(P65Words.FAR), words.text(P65Words.GO))) pick(label)
++            phone.settle(this)
++            println("PROBE page with a call, first 2 s: asked ${asked(2_000)}")
++            advance(20_000)
++            phone.settle(this)
++            println("PROBE page with a call, after 20 s: asked ${asked(2_000)}")
++        }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/field/FieldUnderACallTest.kt b/surfaces/src/test/kotlin/studio/surfaces/field/FieldUnderACallTest.kt
+new file mode 100644
+index 000000000..10326e7e3
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/field/FieldUnderACallTest.kt
+@@ -0,0 +1,108 @@
++package studio.surfaces.field
++
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.script.model.Words
++import studio.script.model.ir.Target
++import studio.script.model.story.Degree
++import studio.script.model.story.FieldScene
++import studio.script.model.story.FieldTruth
++import studio.script.model.story.Order
++import studio.script.model.words.P65Words
++import studio.surfaces.SpokenScreen
++import studio.surfaces.bench.inFront
++import studio.surfaces.label
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++/**
++ * A call stands in front of the scene. What nobody sees does not pass, and what nobody should hear is not said: it all
++ * stands where he left it, and goes on only by his own touch (decision 139).
++ */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class FieldUnderACallTest {
++    private val words = Words.of("en")
++    private val order = HouseSample.late
++    private val calls = HouseSample.run(order).calls().map { it.words }
++    private val raid = fieldEvening(HouseSample.scene, order)
++    private val gate = GateSample.watch.sights[2].frame
++    private val watch =
++        fieldEvening(
++            FieldScene(GateSample.watch, FieldTruth.Watch(listOf(FieldTruth.Window(gate, gate, Degree.CLEAN)))),
++            Order(listOf(Order.Move(GateSample.watch.clip.value, "$gate"))),
++        )
++
++    @Test
++    fun theWatchWaitsAtItsSecond() =
++        watch.play { phone ->
++            advance(A_LOOK)
++            val before = clock()
++            phone.away(this)
++            assertEquals(before, clock(), "The gate went on behind the call")
++            pick(word(P65Words.WATCH))
++            advance(A_LOOK)
++            assertTrue(clock() > before, "His own touch does not let it go on: ${clock()}")
++        }
++
++    /** They stand on their way, and nobody speaks under the ring. No minute of theirs is lost to him, and no word. */
++    @Test
++    fun theMenWaitOnTheirWayAndNobodySpeaks() =
++        raid.play { phone ->
++            phone.voiceMs = A_CALL
++            phone.send(this, order)
++            while (calls.last() !in said()) advance(A_FRAME)
++            advance(A_LOOK)
++            assertTrue(phone.speaks)
++            val before = labels()
++            phone.away(this) { assertFalse(phone.speaks, "He speaks under the call") }
++            assertEquals(calls.asReversed(), said())
++            assertEquals(before.filterNot { it == word(P65Words.FASTER) }, labels().filterNot { it == word(P65Words.ON) })
++            assertTrue(phone.sent.isEmpty(), "The story went on behind the call")
++            pick(word(P65Words.ON))
++            advance(A_CALL)
++            phone.settle(this)
++            assertEquals(listOf<Target>(order.target()), phone.sent)
++            assertEquals(calls.asReversed(), said())
++        }
++
++    /** Somebody calls in the moment in which he gives the order. He sees the first minute, and not the fourth. */
++    @Test
++    fun anOrderGivenUnderACallIsPlayedFromItsFirstMinute() =
++        raid.play { phone ->
++            phone.send(this, order)
++            phone.away(this)
++            assertEquals(emptyList(), said())
++            assertTrue(words.minutes(0) in labels(), "${labels()}")
++        }
++
++    /** The call is there, for as long as somebody talks, and it is over. */
++    private fun FieldPhone.away(
++        screen: SpokenScreen,
++        during: () -> Unit = {},
++    ) = with(screen) {
++        glass.inFront(true)
++        advance(A_CALL)
++        during()
++        glass.inFront(false)
++        advance(A_CALL)
++    }
++
++    private fun word(key: String) = words.text(key)
++
++    private fun SpokenScreen.labels() = nodes().map { it.label }.filter(String::isNotEmpty)
++
++    private fun SpokenScreen.said() = labels().filter { it in calls }
++
++    private fun SpokenScreen.clock(): String = labels().single { CLOCK.matches(it) }
++
++    private companion object {
++        val CLOCK = Regex("""\d\d:\d\d:\d\d""")
++        const val A_FRAME = 16L
++        const val A_LOOK = 3_000L
++        const val A_CALL = 40_000L
++    }
++}
+diff --git a/tools/device/test_season_health.py b/tools/device/test_season_health.py
+index 5b4042dd8..c8b131922 100644
+--- a/tools/device/test_season_health.py
++++ b/tools/device/test_season_health.py
+@@ -112,7 +112,7 @@ class SeasonHealthTest(unittest.TestCase):
+             code, said, claim = self.run_season(Phone(*run_samples.WHOLE, thermalservice=heat))
+             self.assertEqual((1, (FAILED, "3.0 of at most 2, episode 2")), (code, said.pop("thermal_status")))
+             self.assertEqual({PASSED}, {word for word, _ in said.values()})
+-        self.assertEqual((FAILED, ("phone-floor: episode 2, phone thermal_status: over_limit",)), claim[:2])
++        self.assertEqual((FAILED, ("phone-floor: episode 2, phone thermal_status: over limit",)), claim[:2])
+ 
+     def test_each_kind_of_phone_has_its_own_limit(self):
+         for tier, word in {"floor": PASSED, "middle": PASSED, "reference": FAILED}.items():
