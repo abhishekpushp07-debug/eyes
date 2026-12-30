@@ -29,7 +29,7 @@ internal class AskedNight(
 
     /** Only what touches an answer is worth looking at on every road. */
     fun watched(asked: List<Asked>): Set<Fact> {
-        val near = things.filter { thing -> asked.any { thing.touches(it) } }
+        val near = things.filter { thing -> asked.any { thing.touches(it.long() ?: it) } }
         val clocks = dials.filter { dial -> near.any { it.fact.clock == dial.clock.id } }
         val branches = near.flatMap { it.past + listOfNotNull(it.through) }.mapNotNull { it.step() }
         return (near.map(needs::get) + clocks.map(told::get)).flatMapTo(branches.toMutableSet()) { it.orEmpty() }
@@ -101,6 +101,10 @@ internal class AskedNight(
 
     fun known(road: Road): Set<String> = dials.filter { told[it].isMet(road) }.mapTo(mutableSetOf()) { it.clock.id }
 
+    /** A silence of days is one night only while somebody else is there in between, so everybody has a say about it. */
+    private fun Asked.long(): Asked? =
+        (this as? Asked.Silence)?.takeIf { it.to - it.from > TWO_DAYS }?.copy(lane = null)
+
     /** Whether it has a say about an answer, by the clock it shows or by the true one. */
     private fun LineThing.touches(asked: Asked): Boolean =
         when (asked) {
@@ -138,6 +142,9 @@ internal class AskedNight(
     private companion object {
         const val RIGHT = 0
         const val PAIR = 2
+
+        /** As `nights` cuts them. */
+        const val TWO_DAYS = 2_880
 
         /** As many as the tool itself tries. */
         const val MOST_CLOCKS = 8

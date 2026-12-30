@@ -1,0 +1,6 @@
+Breaks of s09-b-p6309e.json on 4469e9299, round twelve. All four ran, each is red for its own reason.
+unbroken: {} ['17 tests']
+RED | 09 a post is lost with its words | aChangeOfWordsTakesNothingElse
+RED | 09 a picture gets words | aChangeWithoutARowIsOneOfTheLastWords
+RED | 09 other words bring a deleted post back | aChangeOfWordsTakesNothingElse
+RED | 08 only the first reel of a picture counts | aPictureIsThereWhileItsReelIsUp

@@ -22,12 +22,14 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 /** The phone hosts the tools, and for them the scene gives way. What is asked in a room is answered in it. */
 internal class RoomSceneTest {
     @Test
     fun aQuestionOfTheRoomLeavesTheRoomStanding() {
-        val stands = listOf("exhibit", "chain", "objection", "plea", "cross", "compare").associateWith(::sceneAt)
+        val tools = listOf("exhibit", "chain", "objection", "plea", "cross", "compare", "timeline", "case")
+        val stands = tools.associateWith(::sceneAt)
         assertEquals(listOf("exhibit", "chain", "objection", "plea"), stands.filterValues { it }.keys.toList())
     }
 
@@ -48,6 +50,47 @@ internal class RoomSceneTest {
                 }
             }
         assertEquals(listOf("exhibit", "chain"), seen.filterValues { it }.keys.toList())
+    }
+
+    /** From his files he goes on to a conversation, for the paper may lie there. The room still stands. */
+    @Test
+    fun theRoomStandsHoweverFarHeWalksInHisPhone() {
+        val kept =
+            at("chain") { time ->
+                val director = time.director.state
+                val room = assertNotNull(director.value.director.scene)
+                for (place in listOf(files, OpContext.InThread(desk), files)) {
+                    time.perform(Intent.Focus(place))
+                    assertEquals<Any?>(place, director.value.director.focus)
+                    assertEquals(room, director.value.director.scene)
+                }
+                time.perform(Intent.Focus(OpContext.InScene))
+                room == director.value.director.scene
+            }
+        assertTrue(kept, "back in the room")
+    }
+
+    /** A table may stay open while he is asked something else. He goes for the paper then too. */
+    @Test
+    fun aTableBesideAQuestionLetsHimGoForAPaper() {
+        val table = asking("exhibit", Resolution.OPTIONAL)
+        val asked =
+            InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "Who else?", null, listOf(OptionDef("Go on")))
+        val ops = leading + Op.Ask(ASK.inc()) + Op.Ask(ASK.inc().inc()) + Op.Lock("End", true)
+        val evening = Room(ops, listOf(table, asked, asked))
+        (evening.title to evening.pack).sessionClock().use { time ->
+            val director = time.director.state
+            time.perform(Intent.Unlock())
+            time.perform(Intent.SetPace(Pace.INSTANT))
+            time.perform(Intent.Focus(files))
+            assertEquals<Any?>(files, director.value.director.focus)
+            assertNotNull(director.value.director.scene)
+            time.perform(Intent.Focus(OpContext.InScene))
+            time.perform(Intent.Play(Input.Choose(ASK, ASK)))
+            time.perform(Intent.Play(Input.Choose(ASK.inc(), ASK)))
+            time.perform(Intent.Focus(files))
+            assertNotEquals<Any?>(files, director.value.director.focus, "nobody waits for a paper now")
+        }
     }
 
     /** Once the paper lies there nobody waits for one: he does not walk out before his own words are said. */
@@ -111,8 +154,10 @@ internal class RoomSceneTest {
     private val leading =
         listOf(Op.Enter(OpContext.InScene), Op.Narrate(listOf("Rain on the glass.")), Op.Ask(ASK))
 
-    private fun asking(tool: String) =
-        InteractionDef(Presentation.TOOL, tool, Resolution.COMMIT, "Which?", null, listOf(OptionDef("Go on")))
+    private fun asking(
+        tool: String,
+        resolution: Resolution = Resolution.COMMIT,
+    ) = InteractionDef(Presentation.TOOL, tool, resolution, "Which?", null, listOf(OptionDef("Go on")))
 
     private fun sceneAt(tool: String): Boolean = at(tool) { it.director.state.value.director.scene != null }
 

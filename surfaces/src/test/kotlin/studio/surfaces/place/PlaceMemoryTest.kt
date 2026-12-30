@@ -70,7 +70,7 @@ internal class PlaceMemoryTest {
     fun whoSawItFromOutsideOnlyComesFromNowhereTheNextTimeToo() {
         val memory = PlaceMemory(FIRST)
         val means = PlaceMeans(model = true, rounds = true)
-        repeat(2) { memory.leave(memory.open(place, null, means)) }
+        repeat(BOTH) { memory.leave(memory.open(place, null, means)) }
         assertFalse(
             memory
                 .open(place, null, means)
@@ -159,6 +159,7 @@ internal class PlaceMemoryTest {
 
     private companion object {
         const val FIRST = 0L
+        const val BOTH = 2
         const val A_MOMENT = 1_000L
     }
 }

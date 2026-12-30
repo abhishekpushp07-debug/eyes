@@ -111,7 +111,10 @@ public data class DirectorState(
     /** Where the piece of film stands that began last in this call. */
     @IntroducedAt("1.4")
     internal val callPiece: Int? = null,
-    /** Until when he reads what came, at his pace. Monotonic, like [clockWaitUntilMs]; zero when he owes nothing. */
+    /**
+     * Until when he reads what came, at his pace. Monotonic, like [clockWaitUntilMs]. Zero when he owes nothing, and as soon
+     * as he has read before the question of a tool.
+     */
     @IntroducedAt("1.4")
     val readUntilMs: Long = 0,
 ) {

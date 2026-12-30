@@ -134,17 +134,15 @@ private fun EvidenceScreen(
     links: EvidenceActions?,
 ) {
     var selected by rememberBoardClue(host, board)
-    val labels = links?.media?.recent?.names ?: remember { mutableStateOf(emptyMap<String, String>()) }
-    var names by labels
-    val saved = remember(names) { PlayerPins(BOOKMARK_LIMIT, names) }
+    val saved = remember { PlayerPins(BOOKMARK_LIMIT) }
     val owner = selected
-    val current = owner?.let { board[it.key] }?.let(saved::display)
+    val current = owner?.let { board[it.key] }
     if (current == null) {
         val render: @Composable (HeldPin) -> Unit =
-            remember(saved, tile, owner) {
+            remember(tile, owner) {
                 { pin ->
                     val open = { selected = BoardClue(pin, host.session::clueScope) }
-                    BoardTile({ selected === owner }, open) { tile(saved.display(pin)) }
+                    BoardTile({ selected === owner }, open) { tile(pin) }
                 }
             }
         return BoardContent(board, tile = render)
@@ -155,7 +153,7 @@ private fun EvidenceScreen(
     if (current.isReadOnlyBookmark && links?.bookmarks != null) {
         return BookmarkDetail(current, links.bookmarks, active, close)
     }
-    val actions = current.detailActions(host, saved, active, close) { names = saved.snapshot() }
+    val actions = current.detailActions(host, saved, active, close)
     CompositionLocalProvider(LocalBoardClue provides owner) {
         MountedPinDetail(current, actions, links, LocalEvidencePhotos.current)
     }
@@ -166,17 +164,17 @@ private fun HeldPin.detailActions(
     saved: PlayerPins,
     active: () -> Boolean,
     close: () -> Unit,
-    changed: () -> Unit,
 ): DetailActions =
     DetailActions(
         back = close,
         active = active,
-        rename = { value -> active() && saved.rename(this, value).also { if (it) changed() } },
+        rename = { value ->
+            active() && saved.rename(this, value) { host.intent(Intent.NamePin(PinId(key), it)) }
+        },
         remove = {
             val drop = Input.DropPin.of(PinId(key))
             if (active() && player && drop != null) {
                 saved.remove(this) { host.intent(Intent.Play(drop)) }
-                changed()
                 close()
             }
         },

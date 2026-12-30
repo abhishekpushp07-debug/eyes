@@ -1,0 +1,106 @@
+{
+ "w1": [
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/NextSound.kt",
+   "heard.firstOrNull { it > atMs }",
+   "heard.firstOrNull { it >= atMs }"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Silence.kt",
+   "    manager?.addCaptioningChangeListener(listener)\n",
+   ""
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Page.kt",
+   "unheard || (shown && phone.captions)",
+   "unheard || (shown && phone.reader)"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Page.kt",
+   "mute && !titleSilent && !phone.silent ->",
+   "mute && !titleSilent ->"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt",
+   "val aloud = desk.run != BenchRun.RUNS || reasons.unheard",
+   "val aloud = desk.run != BenchRun.RUNS"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt",
+   "set(hands().stepped(kind, to))",
+   "set(hands().moved(kind, to))"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Strip.kt",
+   "val stands = told.coerceIn(TENTH_MS, lengthMs - TENTH_MS)",
+   "val stands = told"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/WrittenSound.kt",
+   "        if (scroll.canScrollForward) more(ground, light)\n",
+   ""
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt",
+   "if (LocalDensity.current.fontScale > WHOLE) Studio.dimens.minTouchTarget else HEIGHT.dp",
+   "if (LocalDensity.current.fontScale > WHOLE) HEIGHT.dp else HEIGHT.dp"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/TapeBrush.kt",
+   "            val front = hands.front()\n",
+   "            val front = listOf(hands.front()).first()\n"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Pictures.kt",
+   "            for (ink in inks) ink.forget(near)\n",
+   ""
+  ],
+  [
+   "script/model/src/main/kotlin/studio/script/model/story/SoundBench.kt",
+   "            mark.channel == it.left ||\n                mark.channel == it.right\n",
+   "            mark.channel in setOf(it.left, it.right)\n"
+  ]
+ ],
+ "w2": [
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/NextSound.kt",
+   "mapNotNull { clearFrom(it, mix) }.sorted()",
+   "map { clearFrom(it, mix) ?: it.fromMs }.sorted()"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Strip.kt",
+   "if (abs(swipe) <= SWIPE_MS) reel.placeMs + swipe else asked",
+   "if (abs(swipe) <= SWIPE_MS) stands + swipe else asked"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchPlugin.kt",
+   "    LaunchedEffect(desk, form) { if (form != Bench.Form.SIDE) desk.set(desk.hands.turned(Hands.NONE)) }\n",
+   ""
+  ],
+  [
+   "script/model/src/main/kotlin/studio/script/model/words/P62Words.kt",
+   "            SoundSide.LEFT -> LEFT\n",
+   "            SoundSide.LEFT -> RIGHT\n"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt",
+   "        if (asksHour) hourRail(hours, desk.clock, desk::lay, space)\n        faders()\n",
+   "        faders()\n        if (asksHour) hourRail(hours, desk.clock, desk::lay, space)\n"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt",
+   "if (level > FIRST) P62Words.MUTE else P62Words.BRING_BACK",
+   "if (level > FIRST) P62Words.BRING_BACK else P62Words.MUTE"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Silence.kt",
+   "    manager?.addTouchExplorationStateChangeListener(listener)\n",
+   ""
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Page.kt",
+   "if (page.something) said + text(P62Words.SOMETHING) else said",
+   "if (page.something && said.isEmpty()) said + text(P62Words.SOMETHING) else said"
+  ]
+ ]
+}

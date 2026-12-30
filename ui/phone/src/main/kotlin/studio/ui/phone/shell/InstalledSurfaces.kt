@@ -16,14 +16,17 @@ import androidx.compose.ui.Modifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import studio.engine.query.InteractionView
 import studio.engine.query.NotebookReader
 import studio.engine.session.SessionState
+import studio.engine.world.Ctx
 import studio.script.model.LexKeys
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 import studio.ui.kit.Studio
+import studio.ui.phone.call.LocalCallPlace
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.ArgumentLinks
 import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
@@ -52,6 +55,9 @@ internal class InstalledSurfaces(
     private var host: SurfaceLayer<Target, InteractionView>? = null
     private var pulseRevision by mutableIntStateOf(INITIAL_PULSE)
 
+    /** Says it where every refusal is said. */
+    var late: () -> Unit = {}
+
     val showingSheet: Boolean get() = mount.controller.state.modal != null && shown?.usesSheet == true
 
     val arguments =
@@ -61,6 +67,9 @@ internal class InstalledSurfaces(
             val put = tool?.roams == true && host != null && phone.overlay?.pinned == true
             put || phone.away
         }
+
+    /** The page has gone when this is over, so the story can begin to speak. */
+    val lead: suspend (Ctx) -> Unit = { to -> scope.launch { mount.navigation.followChoice(to) }.join() }
 
     /** He goes through his phone. A tool waits under its bar, and the room of a scene waits as he left it. */
     private fun lookAround(away: Boolean) {
@@ -73,17 +82,19 @@ internal class InstalledSurfaces(
 
     /** A restored prompt must already own the first frame. The watcher starts only after commit. */
     fun prepare(frame: SessionState) {
-        val request = visiblePrompt(frame)?.automaticRequest(frame.director.scene != null) ?: return
-        install(request.forScene(frame.director.scene != null))?.prepare()
+        val prompt = visiblePrompt(frame) ?: return
+        val covered = prompt.coveredByRoom(frame.director)
+        install((prompt.automaticRequest(covered) ?: return).forScene(covered))?.prepare()
     }
 
     fun present(input: PluginRequest) {
-        val request = input.forScene(session.state.value.director.scene != null)
-        val prompt = request.interaction
+        val prompt = input.interaction
+        val request = input.forScene(prompt.coveredByRoom(session.state.value.director))
         val key = prompt.index.toString()
         val old = mount.controller.state.overlay
-        if (old?.pinned == true && shown == request) {
-            if (!arguments.resume()) host?.pin(false)
+        if (old != null && shown == request) {
+            // It lies there as he left it.
+            if (old.pinned && !arguments.resume()) host?.pin(false)
             return
         }
         if (old?.required == true && old.key != key) return
@@ -91,10 +102,10 @@ internal class InstalledSurfaces(
     }
 
     private fun install(request: PluginRequest): SurfaceLayer<Target, InteractionView>? {
-        val inScene = session.state.value.director.scene != null
-        val layer = request.layer(request.interaction.index.toString(), inScene)
+        val prompt = request.interaction
+        val layer = request.layer(prompt.index.toString(), prompt.coveredByRoom(session.state.value.director))
         val choices = if (request.kind == "card") installation.tools.choices else null
-        val next = mount.sessionSurface(session, layer, scope, choices) ?: return null
+        val next = mount.sessionSurface(session, layer, scope, choices) { late() } ?: return null
         host = next
         shown = request
         return next
@@ -143,8 +154,8 @@ internal class InstalledSurfaces(
                         }
                         host = null
                         shown = null
-                        val request =
-                            prompt?.automaticRequest(session.state.value.director.scene != null) ?: return@collect
+                        val covered = prompt?.coveredByRoom(session.state.value.director) == true
+                        val request = prompt?.automaticRequest(covered) ?: return@collect
                         mount.navigation.beforeModal()
                         present(request)
                     }
@@ -200,7 +211,8 @@ internal class InstalledSurfaces(
 
     @Composable
     private fun phoneBack(overlay: Overlay) =
-        BackHandler(enabled = !overlay.pinned) {
+        // Under an open call the question waits: back belongs to the call.
+        BackHandler(enabled = !overlay.pinned && LocalCallPlace.current?.open != true) {
             val state = mount.controller.state
             if (state.modal === overlay) back(PhoneReducer.backTarget(state))
         }

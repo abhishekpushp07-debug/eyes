@@ -180,12 +180,18 @@ private fun World.rowInside(target: Target): Int? {
  * A bubble of its own for each of these messages, for as many as there are bubbles. Two loose parts may both fit the first
  * bubble that holds their words. The simulator hands in a set by the same lookup.
  */
-public fun World.messageSequences(targets: List<Target.Message>): PersistentMap<Target, Int> {
+public fun World.messageSequences(targets: List<Target.Message>): PersistentMap<Target, Int> =
+    messageSequences(targets, ::candidates)
+
+internal fun messageSequences(
+    targets: List<Target.Message>,
+    candidates: (Target.Message) -> List<Item>,
+): PersistentMap<Target, Int> {
     val rows = pairUp(targets.map { line -> candidates(line).map { it.seq } })
     return rows.mapKeys<_, _, Target> { (index, _) -> targets[index] }.toPersistentMap()
 }
 
-private fun World.candidates(target: Target.Message): List<Item> =
+internal fun World.candidates(target: Target.Message): List<Item> =
     threads[target.thread]?.items.orEmpty().bubblesOf(target)
 
 /**

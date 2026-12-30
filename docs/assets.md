@@ -34,14 +34,14 @@ Story tables that belong to the whole title live beside the assets in `book/<nam
 | Voice | Opus in Ogg, mono, at most 48 kbps |
 | Cue | Ogg, at most 120 KB |
 | Model | Binary glTF, at most 20,000 triangles and 1 MB including textures |
-| Clip | MP4 with its index; the small size at most 8 MB, the large at most 24 MB |
+| Clip | MP4 with its index; the small size at most 8,000 KB, the large at most 12,000 KB |
 | Place | Binary glTF, views and coordinates together at most 3,000,000 bytes; longest side of a view at most 4096 px |
 | Sound bench | Opus in Ogg, at most 48 kbps for each channel |
 | Episode pack without media | At most 60 KB compressed |
-| One episode | At most 16 MB installed, of it at most 8 MB small films |
-| Season media | Installed at most 8 MB an episode on average across the season |
+| One episode | At most 12,000 KB without its films, 8,000 KB of small films, 24,000 KB of large films |
+| Season media | On average for each episode at most 8,000 KB without films, 8,000 KB of small films, 24,000 KB of large films |
 
-For a season with six episodes, the average allows 48 MB of media in total, and one episode may take more than its share.
+KB is a thousand bytes. The sums are weighed apart, so a film never uses up the room of the pictures. A season of six episodes may hold 48,000 KB without its films, and one episode may take more than its share.
 The large size of a film is never installed, so it does not count here, and a release refuses it until there is a way to deliver it.
 Every asset must be original or licensed. Record its path, author, source,
 licence and any required attribution in `assets/LICENSES.md` before shipping.

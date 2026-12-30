@@ -152,6 +152,32 @@ internal class PagesTest {
             assertFalse(sees("New post") || sees("Comment to Ann"), "nothing waits any more")
         }
 
+    /** He writes something and takes it back. It never goes anywhere, so nothing says where, and nothing puts it up. */
+    @Test
+    fun whatIsDeletedAgainGoesNowhere() {
+        val almost =
+            evening(
+                Op.Enter(OpContext.InThread(pond)),
+                say(ann, HOME, 20),
+                Op.Sys(SysEvent("draft.deleted", mapOf("text" to MINE))),
+                say(me, LATER, 22),
+                Op.Lock("Night", true),
+            )
+        played(almost, pace = Pace.NORMAL) {
+            time.director.intent(Intent.Focus(OpContext.InApp(square)))
+            val lines = mutableSetOf<String>()
+            repeat(LONG) {
+                time.advance(LETTER)
+                screen.advance(FRAME)
+                if (frame.director.draft == null) return@repeat
+                screen.advance(FRAME)
+                lines += screen.said().filter { it.isNotEmpty() && MINE.startsWith(it) }
+                assertFalse(sees("New post") || "Post" in screen.said(), "${screen.said()}")
+            }
+            assertTrue(MINE in lines && lines.size > 3, "$lines")
+        }
+    }
+
     /** Every letter is a frame of the story. The feed behind the line has nothing to do with it. */
     @Test
     fun whileSomebodyTypesThePagesAreNotDrawnAnew() =

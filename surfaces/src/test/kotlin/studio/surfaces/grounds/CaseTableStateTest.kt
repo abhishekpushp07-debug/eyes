@@ -50,6 +50,19 @@ class CaseTableStateTest {
     }
 
     @Test
+    fun `a paper whose row comes a moment later is kept and lies there again`() {
+        val kept = mutableListOf<Laid>()
+        val table = CaseTableState(keep = kept::add)
+        listOf(rows.first().target, note).forEach(table::lay)
+        table.fit(listOf(key), rows.drop(1))
+        assertEquals(listOf<Target>(note), table.papers())
+        table.take(note)
+        assertEquals(listOf(rows.first().target), kept.last().papers.toList())
+        table.fit(listOf(key), rows)
+        assertEquals(listOf(rows.first().target), table.papers())
+    }
+
+    @Test
     fun `a paper that already lies there brings him back without a double`() {
         val table = laid(tag)
         assertTrue(assertNotNull(table.send()).land(tag))

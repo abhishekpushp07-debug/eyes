@@ -167,22 +167,19 @@ private fun HoleBand(
     )
 }
 
-/** A film in the conversation: its picture with its length. */
+/** A film in the conversation: its first picture, a play sign and its length. The time of the message goes on the right. */
 @Composable
 internal fun FilmRow(
     film: FilmDef,
-    open: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val length = film.size.time(film.size.frames).substringBefore('.')
-    Pressable(open, modifier.clip(Studio.shapes.card)) {
-        Box(contentAlignment = Alignment.BottomEnd) {
-            Stills(film, listOf(START), Modifier.fillMaxWidth().aspectRatio(film.size.shape))
-            Label {
-                Icon(Icons.Play, Studio.lexicon.text(P54Words.PLAY), Modifier.size(SMALL.dp), Color.White)
-                Text(length, style = Studio.type.meta, color = Color.White)
-            }
+    Box(modifier, Alignment.Center) {
+        Stills(film, listOf(START), Modifier.fillMaxWidth().aspectRatio(film.size.shape))
+        Box(Modifier.size(SIGN.dp).background(shade, Studio.shapes.pill), Alignment.Center) {
+            Icon(Icons.Play, null, Modifier.size(PLAY.dp), Color.White)
         }
+        Label(Modifier.align(Alignment.BottomStart)) { Text(length, style = Studio.type.meta, color = Color.White) }
     }
 }
 
@@ -224,12 +221,15 @@ internal fun WallRow(
 
 /** Words on a picture have a ground of their own, dark enough for every film. */
 @Composable
-private fun Label(content: @Composable RowScope.() -> Unit) {
+private fun Label(
+    modifier: Modifier = Modifier,
+    content: @Composable RowScope.() -> Unit,
+) {
     val space = Studio.dimens
     Row(
-        Modifier
+        modifier
             .padding(space.space8)
-            .background(Color.Black.copy(alpha = SHADE), Studio.shapes.pill)
+            .background(shade, Studio.shapes.pill)
             .padding(space.space8, space.space4),
         Arrangement.spacedBy(space.space4),
         Alignment.CenterVertically,
@@ -246,8 +246,9 @@ private const val START = 0
 private const val LEAST = 6
 private const val EDGE = 2
 private const val MINUTE_MS = 60_000L
-private const val SMALL = 12
+private const val SIGN = 48
+private const val PLAY = 24
 private const val WIDE = 16f / 9
 private const val PAIR = 2
 private const val GAP = 2
-private const val SHADE = 0.7f
+private val shade = Color.Black.copy(alpha = 0.7f)

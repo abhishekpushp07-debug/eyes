@@ -28,7 +28,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import studio.apps.chat.ChatServices
 import studio.apps.chat.chatPlayback
 import studio.engine.query.documentPreview
@@ -36,6 +35,7 @@ import studio.engine.world.Item
 import studio.kernel.Graphemes
 import studio.kernel.Lexicon
 import studio.script.model.LexKeys
+import studio.ui.phone.glass.GlassWindow
 import studio.ui.phone.plugin.AppPluginHost
 
 private const val CARD_WIDTH = 276
@@ -126,7 +126,7 @@ private fun mountedDocument(
         }
     }
     if (sheet != null) {
-        Dialog(onDismissRequest = { sheet = null }) {
+        GlassWindow({ sheet = null }) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) { documentPanel(document, page) }
         }
     }

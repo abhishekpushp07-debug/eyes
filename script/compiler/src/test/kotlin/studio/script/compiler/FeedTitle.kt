@@ -21,6 +21,8 @@ internal class Evening(
 internal class FeedTitle(
     private vararg val evenings: Evening,
     private val files: Map<String, String> = emptyMap(),
+    /** The kind of the app Noticeboard. With any other one the title has no feed. */
+    private val board: String = "social",
 ) {
     val season: CheckedSeason by lazy { read { checkSeason(it, it.manifest.seasons.single()) } }
 
@@ -54,7 +56,7 @@ internal class FeedTitle(
         val folder = root.resolve("seasons/s1").createDirectories()
         val numbers = evenings.indices.map(Int::inc)
         val list = numbers.joinToString { "{id=\"e$it\", number=$it, file=\"e$it.story\", name=\"Part $it\"}" }
-        root.resolve("title.toml").writeText("$HEAD\nepisodes = [$list]\n$APPS")
+        root.resolve("title.toml").writeText("$HEAD\nepisodes = [$list]\n${APPS.replace("social", board)}")
         root.resolve("cast.toml").writeText(CAST)
         evenings.forEachIndexed { index, evening ->
             val number = index.inc()

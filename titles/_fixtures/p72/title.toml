@@ -40,6 +40,10 @@ id = "evidence"
 kind = "evidence"
 label = "Papers"
 [[apps]]
+id = "casefile"
+kind = "casefile"
+label = "Case file"
+[[apps]]
 id = "bus"
 kind = "external"
 label = "Bus"

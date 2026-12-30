@@ -143,10 +143,11 @@ internal class SittingCheckTest {
         ) = problems(
             PAPER to "$known\n% IF $paper | He has it\n$PAPER\n% END\n$between".trimEnd(),
             TABLE to "% IF $question | She is asked\n$TABLE\n% END",
-        ).map { it.code }
-        val never = listOf(ProblemCode.STORY_ANSWER_ABSENT)
+        ).map { it.code to it.severity }
+        val never = listOf(ProblemCode.STORY_ANSWER_ABSENT to Severity.ERROR)
         assertEquals(never, played(paper = "-KNOWN", question = "KNOWN"))
-        assertEquals(emptyList(), played(paper = "-KNOWN", question = "KNOWN", between = again))
+        val some = listOf(ProblemCode.STORY_ANSWER_ABSENT to Severity.WARNING) // whoever says yes at once has no paper
+        assertEquals(some, played(paper = "-KNOWN", question = "KNOWN", between = again))
         assertEquals(emptyList(), played(paper = "-KNOWN", question = "-KNOWN"))
         assertEquals(never, played(paper = "KNOWN", question = "-KNOWN", between = again), "a flag is never taken back")
     }

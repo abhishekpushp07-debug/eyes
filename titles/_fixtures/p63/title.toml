@@ -16,7 +16,7 @@ episodes = [
 
 [vocab]
 me = "ME"
-tools = {}
+tools = { FIND = "search" }
 replyPrompts = ["Reply"]
 appNames = ["Pinboard", "Beam"]
 

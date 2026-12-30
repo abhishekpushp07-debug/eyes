@@ -37,5 +37,8 @@ The lock is shut from the beginning of the episode until that question has its r
   after one wrong code.
 - At most one in five of the codes that fit the marks can be tried before the time is over. Four different marks are 24 codes, so four tries.
 - What lies behind the lock is seen nowhere before the question, and no earlier question asks for it.
+- A lock that can stay shut (a deadline, or an answer that gives up) needs a flag on its right answer. A question that only things behind it can answer
+  stands inside `% IF` with that flag, or has an answer that leads on without them. Else the player would stand there for good, and it is refused.
+  Two answers behind two such locks are not enough: he may have left both shut.
 - The player sees the name of a locked folder or album in its list, with a lock and nothing more, as soon as something lies in it. So one thing
   in there comes before the question, by `visibleFrom` of a file or `at` of a photo.

@@ -1,0 +1,164 @@
+# base 1775af26b, two commits of D3 for P67.18 (add197ffa, a7af38c4a), compiled, 88 tests of compiler.book green before the split, the whole module NOT run. Read by the lead, no fault found.
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/CheckedSeason.kt b/script/compiler/src/main/kotlin/studio/script/compiler/CheckedSeason.kt
+index 7f474e3f4..559d70269 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/CheckedSeason.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/CheckedSeason.kt
+@@ -46,12 +46,12 @@ public fun checkSeason(
+     strict: Boolean = false,
+     authorRules: Path? = null,
+ ): CheckedSeason {
+-    // A file of the whole title may point into any season, so the others are read too, but only then.
+-    val others = if (source.book.isEmpty()) emptyList() else source.manifest.seasons - season
+-    val times = TimelineStep.of(source, (listOf(season) + others).map { bindSeason(source, it, strict) })
++    // A file of the whole title may point into any season, so the others are read too, in their order, but only then.
++    val all = if (source.book.isEmpty()) listOf(season) else source.manifest.seasons
++    val times = TimelineStep.of(source, all.map { bindSeason(source, it, strict) })
+     return times
+         .finish { checkBoundSeason(source, it, SeedBinding.compileTitle(source, listOf(it)), authorRules) }
+-        .first()
++        .first { it.tree.season.id == season.id }
+ }
+ 
+ /**
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/book/LineThings.kt b/script/compiler/src/main/kotlin/studio/script/compiler/book/LineThings.kt
+index 74b7f5591..c39c8f84f 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/book/LineThings.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/book/LineThings.kt
+@@ -106,10 +106,8 @@ internal class LineThings(
+         source: Target,
+         home: Home,
+     ): Ways {
+-        if (source is Target.Pin) {
+-            // An earlier season gave it, and nobody walks through that one again.
+-            return papers.of(source, question)?.ifEmpty { if (book.isBefore(home.origin, here)) null else NEVER }
+-        }
++        // A season begins with empty hands, so a clue travels only through its own.
++        if (source is Target.Pin) return papers.of(source, question)
+         if (home.origin != here) return NEVER
+         return when (source) {
+             is Target.Line -> papers.of(Target.File(source.file), question)
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/book/NoAnswer.kt b/script/compiler/src/main/kotlin/studio/script/compiler/book/NoAnswer.kt
+index 6bb2e76aa..e41ad3e67 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/book/NoAnswer.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/book/NoAnswer.kt
+@@ -1,5 +1,6 @@
+ package studio.script.compiler.book
+ 
++import studio.kernel.SeasonId
+ import studio.kernel.StoryInstant
+ import studio.script.compiler.check.Fact
+ import studio.script.compiler.check.Road
+@@ -20,6 +21,7 @@ internal class NoAnswer(
+     private val words: RoadWords,
+     private val book: TimelineBook,
+     private val cast: Cast,
++    private val season: SeasonId,
+ ) {
+     /** The two ends of a silence. */
+     private class End(
+@@ -163,8 +165,9 @@ internal class NoAnswer(
+         home: FileOrigin,
+     ): String {
+         if (!ways.isNullOrEmpty()) return ways.joinToString(" or ", transform = ::absent)
+-        val here = FileOrigin(home.season, night.question.episode)
++        val here = FileOrigin(season, night.question.episode)
+         return when {
++            home.season != season -> "belongs to another season, and no clue travels so far"
+             home == here -> "never reaches him"
+             book.isBefore(home, here) -> "belongs to episode ${home.episode}, and only a clue is told again"
+             else -> "comes only in episode ${home.episode}"
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/book/TimelineAnswerCheck.kt b/script/compiler/src/main/kotlin/studio/script/compiler/book/TimelineAnswerCheck.kt
+index fbccc1334..d04f08256 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/book/TimelineAnswerCheck.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/book/TimelineAnswerCheck.kt
+@@ -64,7 +64,7 @@ internal class TimelineAnswerCheck(
+         val asked = answers.flatMap { it.second }
+         return when (val roads = Roads.of(packs, night.watched(asked) + place, input.source.player)) {
+             is Outcome.Ok -> {
+-                val why = NoAnswer(night, words, book, input.source.cast)
++                val why = NoAnswer(night, words, book, input.source.cast, input.tree.season.id)
+                 val here = roads.value.at(place)
+                 answers.mapNotNull { (option, some) ->
+                     val bad = here.filterNot { night.has(option, some, it) }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/book/TimelineStepTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/book/TimelineStepTest.kt
+index 61beadd64..34a0a3179 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/book/TimelineStepTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/book/TimelineStepTest.kt
+@@ -25,6 +25,7 @@ import studio.script.model.story.TimelineTable
+ import java.nio.file.Files
+ import java.nio.file.Path
+ import kotlin.test.Test
++import kotlin.test.assertContains
+ import kotlin.test.assertEquals
+ import kotlin.test.assertNotNull
+ import kotlin.test.assertTrue
+@@ -106,10 +107,7 @@ internal class TimelineStepTest {
+     @Test
+     fun aFactMayStandInAnySeasonOfTheTitle() {
+         title(NIGHT, fact("message(nell, 23:00, \"The camera\")"))
+-        val more = "[[seasons]]\nid = \"s2\"\nname = \"Later\"\nepisodes = [{id=\"n1\", number=1, file=\"n1.story\"}]"
+-        write("title.toml", Files.readString(folder.resolve("title.toml")).replace("[vocab]", "$more\n\n[vocab]"))
+-        write("seasons/s2/n1.story", "$HEAD@ Nell\n23:00 Nell: The camera was slow.\n$END")
+-        val source = assertNotNull(ManifestReader.read(folder).getOrNull())
++        val source = later("@ Nell\n23:00 Nell: The camera was slow.\n")
+         val counts =
+             source.manifest.seasons.map { season ->
+                 val done = checkSeason(source, season)
+@@ -122,6 +120,47 @@ internal class TimelineStepTest {
+         assertEquals(listOf(null, ONE), counts)
+     }
+ 
++    /** Whoever compiles one season alone gets the night that the phone gets: what the first one told is known in the second. */
++    @Test
++    fun aSeasonStandsBehindTheOnesBeforeIt() {
++        val clock = "[[clock]]\nid = \"gate\"\nname = \"Gate register\"\nfast = 7\nlearned = '$SAID'\n"
++        title(NIGHT, clock + fact("pin(P01)", "who = \"nell\"\nat = \"28 Feb 2028 · 23:10\"\nclock = \"gate\""))
++        val source = later("@ Nell\n23:00 Nell: Look.\n+ P01 | Tram ticket | Stamped at 23.10.\n")
++        val sent = Emitter.prepare(source, CompileOptions()).files.getValue("s2/e01.pack")
++        val table = TimelineTable.TABLE.of(assertNotNull(PackCodec.V1.decode(sent).getOrNull()))
++        assertEquals(listOf("gate"), table?.clocks?.map { it.id })
++        val season = checkSeason(source, source.manifest.seasons.last())
++        assertEquals("s2", season.tree.season.id.value)
++        assertEquals(table, TimelineTable.TABLE.of(season.episodes.single().pack))
++    }
++
++    /** A season begins with empty hands, and its packs do not know the clues of the one before. */
++    @Test
++    fun aClueStaysInItsSeason() {
++        val clue = "+ P01 | Tram ticket | Stamped at 21.10.\n"
++        title(NIGHT + clue, fact("pin(P01)", "who = \"nell\"\nat = \"28 Feb 2028 · 21:10\""))
++        val asked = AskedEvening.span("21:10", "21:20")
++        write("seasons/s2/e1.bind.toml", QUESTION + "targets = ['$asked']\n")
++        val question = "? When did nobody see her?\n- [ok] Ten minutes => Good.\n- [x] Never => No.\n21:40 Nell: So?\n"
++        val source = later(NIGHT + question)
++        val done = checkSeason(source, source.manifest.seasons.last())
++        val pack = done.episodes.single().pack
++        assertEquals(emptyList(), pack.pins)
++        val (told) = done.problems.filter { it.code == ProblemCode.BIND_TIMELINE_NO_ANSWER }.map { it.message }
++        assertContains(
++            told,
++            "nobody can find that: pin(P01) of 21:10 belongs to another season, and no clue travels so far.",
++        )
++    }
++
++    /** The title with a second season of one evening. */
++    private fun later(script: String): TitleSource {
++        val more = "[[seasons]]\nid = \"s2\"\nname = \"Later\"\nepisodes = [{id=\"n1\", number=1, file=\"n1.story\"}]"
++        write("title.toml", Files.readString(folder.resolve("title.toml")).replace("[vocab]", "$more\n\n[vocab]"))
++        write("seasons/s2/n1.story", HEAD + script + END)
++        return assertNotNull(ManifestReader.read(folder).getOrNull())
++    }
++
+     private fun title(
+         script: String,
+         book: String,
+@@ -154,6 +193,9 @@ internal class TimelineStepTest {
+                 "* 20:00 · You are at West Library · the lamps go out\n"
+         const val NIGHT = "@ Nell\n21:20 Nell: Good night.\n"
+         const val END = "! 23:20 · Catalogue · Nothing is due.\n"
++        const val QUESTION =
++            "[[choice]]\nat = \"When did nobody\"\npresent = \"tool\"\ntool = \"timeline\"\n" +
++                "[[choice.option]]\nat = \"Ten minutes\"\n"
+         const val SAID = "message(nell, 21:20, \"Good night\")"
+         const val CALLS = """[[lane]]
+ id = "red-phone"
