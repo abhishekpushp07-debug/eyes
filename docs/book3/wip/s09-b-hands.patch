@@ -1,4 +1,4 @@
-base 368244376 · a hand for a lone camera(..), and a test on a screen for each way of asking (search, action, another tool). Nothing of it was ever compiled for Android. The rows of abilities.tsv then name PaperAnswerTest and CameraAnswerTest.
+base 368244376 · a hand for a lone camera(..), and a test on a screen for each way of asking (search, action, another tool). Never compiled for Android. Open: the row of camera in 368244376 says ready and has no hand without this patch, so it must say waits or unproved until then. s06-w1-compiler.patch (0a568ae1c, NoHand.kt) is a second table for the same answers: take only one of them; what it knows more is that an action does hear file(..) and details(..) of a photo.
 diff --git a/app/src/test/kotlin/studio/app/walk/SilenceWalkTest.kt b/app/src/test/kotlin/studio/app/walk/SilenceWalkTest.kt
 index 776d8674c..dd523424b 100644
 --- a/app/src/test/kotlin/studio/app/walk/SilenceWalkTest.kt

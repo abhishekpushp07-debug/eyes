@@ -1,4 +1,4 @@
-base 368244376 · the robot asks the rows ANSWER (VmMoves). Ran: :sim:test whole, 3 red: HeldPapersTest (mended here, not run again), CrossJvmTest and RouteGoldensTest: sim/expected-hash.txt and reference-wrong_first-1.txt have to be recorded again, because the robot no longer types words into an action, which no player can. AnswerInHandTest was green before its last edit.
+base 368244376 · the robot asks the rows ANSWER (VmMoves). Ran: :sim:test whole, 396 tests, 3 red: HeldPapersTest (mended here, not run again), CrossJvmTest and RouteGoldensTest (reference-wrong_first-1.txt line 79). The cause is read, not proved: the robot no longer types words into an action. Record nothing: first CrossJvmTest once without this patch and once with only that one line, both hashes here, then the CTO decides. AnswerInHandTest was green before its last edit.
 diff --git a/sim/src/main/kotlin/studio/sim/VmMoves.kt b/sim/src/main/kotlin/studio/sim/VmMoves.kt
 index dafd53223..927b368ba 100644
 --- a/sim/src/main/kotlin/studio/sim/VmMoves.kt
