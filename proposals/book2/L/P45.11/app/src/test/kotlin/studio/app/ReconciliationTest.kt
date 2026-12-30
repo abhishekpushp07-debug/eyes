@@ -4,6 +4,7 @@ import java.nio.file.Files
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -304,7 +305,11 @@ class ReconciliationTest {
         }
     }
 
-    @Test fun aLateAcknowledgementCannotClearTheMarkerForAReissuedPass() = runBlocking {
+    @Test fun aLateAcknowledgementCannotClearTheMarkerForAReissuedPass() = reissue(interrupt = false)
+
+    @Test fun interruptedReplacementReopensOfflineAndRetriesOnlyTheNewToken() = reissue(interrupt = true)
+
+    private fun reissue(interrupt: Boolean) = runBlocking {
         for (accepted in listOf(true, false)) {
             val dir = files.newFolder().toPath()
             val file = dir.resolve("held")
@@ -322,7 +327,10 @@ class ReconciliationTest {
             val calls = mutableListOf<String>()
             val commits = mutableListOf<RevokePolicy>()
             var publications = 0
+            var reads = 0
             val source = object : Store by fake {
+                override suspend fun owned() = fake.owned().also { reads++ }
+
                 override suspend fun acknowledge(token: String): StoreResult<Unit> {
                     calls += token
                     if (token == paid.token) {
@@ -331,7 +339,7 @@ class ReconciliationTest {
                         releaseOld.await()
                         return reply ?: fake.acknowledge(token).also { check(it == Failure(StoreFailure.NotOwned)) }
                     }
-                    check(token == replacement.token && holds(replacement) && commits.size == 2)
+                    check(token == replacement.token && holds(replacement) && commits.size == calls.size)
                     releaseNew.await()
                     return fake.acknowledge(token)
                 }
@@ -367,21 +375,38 @@ class ReconciliationTest {
             check(fake.buy(next).last() == BuyState.Pending)
             Files.writeString(marker, next.value)
             check(fake.settle(checkNotNull(fake.pendingAttempt(next)), replacement))
-            val retry = async(start = CoroutineStart.UNDISPATCHED) { current.refresh() }
+            var retry = async(start = CoroutineStart.UNDISPATCHED) { current.refresh() }
             val saved = Files.readAllBytes(file)
+            val expected = rows.map { it.token }.toMutableList()
             fun checkWaiting() {
-                check(!retry.isCompleted && calls == rows.map { it.token } && fake.acknowledgements.isEmpty())
+                check(calls == expected && fake.acknowledgements.isEmpty())
                 check(holds(replacement) && !holds(paid) && Files.readAllBytes(file).contentEquals(saved))
-                check(commits.size == 2 && commits.all { it.removals.isEmpty() })
+                check(commits.size == expected.size && commits.all { it.removals.isEmpty() })
                 check(publications == 0 && Files.readString(marker) == next.value)
             }
+            check(!retry.isCompleted && reads == 2)
             checkWaiting()
+            if (interrupt) {
+                retry.cancelAndJoin()
+                check(retry.isCancelled)
+                val reopened = host(sessions.replace())
+                fake.failure = StoreFailure.Unavailable
+                check(current.refresh() == Failure(StoreFailure.Rejected))
+                check(reopened.refresh() == Failure(StoreFailure.Unavailable) && reads == 3)
+                checkWaiting()
+                fake.failure = null
+                expected += replacement.token
+                retry = async(start = CoroutineStart.UNDISPATCHED) { reopened.refresh() }
+                check(!retry.isCompleted && reads == 4)
+                checkWaiting()
+            }
             releaseOld.complete(Unit)
             check(oldReply.await() == Failure(StoreFailure.Rejected))
+            check(!retry.isCompleted)
             checkWaiting()
             releaseNew.complete(Unit)
             check((retry.await() as Value).value.purchased() == setOf(next))
-            check(fake.acknowledgements == setOf(replacement.token) && calls == rows.map { it.token })
+            check(fake.acknowledgements == setOf(replacement.token) && calls == expected)
             check(publications == 1 && !Files.exists(marker) && Files.readAllBytes(file).contentEquals(saved))
         }
     }

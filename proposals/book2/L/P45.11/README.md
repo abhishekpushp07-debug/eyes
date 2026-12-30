@@ -26,7 +26,7 @@ An installed P45.10 planner returns null to reject the entire query, including
 verified additions. The previous policy stays in force. A refusal proves no loss.
 Production still needs a source of authoritative reasons.
 
-The two standalone suites and 29 JUnit methods (21 coordinator, eight reconciliation)
+The two standalone suites and 30 JUnit methods (21 coordinator, nine reconciliation)
 include a readable account with an acknowledged pass and a new pending payment.
 Settle the exact fake attempt. A spurious refund for the retained pass rejects the
 addition before acknowledgement lookup. The account and marker bytes stay intact.
@@ -71,6 +71,15 @@ the old response. It returns Rejected to the retired host. Reopen the file
 with each receipt verifier separately. Only the replacement verifies.
 The marker remains and nothing publishes until the new token succeeds.
 The synthetic verifier does not establish production token provenance.
+
+Repeat both old responses with the replacement acknowledgement cancelled
+after the new receipt commits and before the fake accepts the new token.
+Retire that coordinator and reopen offline. The failed query leaves the
+new receipt bytes, pending marker and two prior decisions intact. The next
+complete query retries only the replacement token. Release the old response
+while that retry is suspended. Only the retry clears the marker and publishes,
+once, with the same receipt bytes. This models cancellation on one writer.
+Process death and durable account binding remain open.
 
 The account-switch test crosses a delayed acceptance or refusal of the second
 acknowledgement with the first or second purchase missing on retry. Switching from
