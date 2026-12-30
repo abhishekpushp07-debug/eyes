@@ -72,7 +72,7 @@ public class FilmPlugin(
             if (pages.covered) return@Box
             when {
                 wall != null -> {
-                    Wall(wall, asked, give)
+                    Wall(wall, asked, WallAnswers(give, asks = question.asks))
                 }
 
                 question != null && films.isNotEmpty() -> {
@@ -113,12 +113,12 @@ public class FilmPlugin(
     private fun Wall(
         wall: WallClock,
         asked: InteractionView,
-        give: (Target) -> Unit,
+        answers: WallAnswers,
     ) {
         val state = remember(wall, asked.index) { pages.memory.wall(wall, asked.index) }
         DisposableEffect(state) { onDispose(state::pause) }
         pages.Pictured(remember(wall) { wall.stills() }) {
-            WallPage(asked.prompt, state, rememberWallLook(engine), answers = WallAnswers(give))
+            WallPage(asked.prompt, state, rememberWallLook(engine), answers = answers)
         }
     }
 }

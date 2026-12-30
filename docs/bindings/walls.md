@@ -72,6 +72,7 @@ targets = ['span("07 Oct 2031, 17.08", "07 Oct 2031, 17.12", depot-wall)']
 | Answer | What the player does |
 |---|---|
 | `span(.., .., depot-wall)` | marks the minutes in which no camera saw anything. Wrong clocks hide them until he sets them right. |
+| `camera(depot-wall, gate)` | brings that camera to the front and says that this is it. |
 | `sequence(camera(depot-wall, gate), camera(depot-wall, yard))` | follows somebody from camera to camera through the exits. |
 | `moment(..)` `stretch(..)` `thing(..)` | finds it in one of the films on the wall, as in a question about a film. |
 
