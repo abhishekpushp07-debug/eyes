@@ -86,11 +86,11 @@ internal class MarksInOrderTest {
         assertEquals(listOf("|Why eight?"), asks().answer(FIRST).marks(), "nobody wrote it out")
     }
 
-    /** Nobody says a word to it, so both papers fall at one moment: his first, and then theirs. */
+    /** Nobody says a word to it and the title does not show what he chose: both papers fall at one moment, his first. */
     @Test
     fun theirPaperLiesBehindHisAndHasItsOwnName() {
         val answers = { by: ContactId -> listOf(Sitting.Answer("Slip", by, line)) }
-        val theirs = hearing(exhibit(paper, answers = answers(nell))).answer(FIRST)
+        val theirs = hearing(exhibit(paper, answers = answers(nell)), showActions = false).answer(FIRST)
         assertEquals(listOf("D-1", "P-1"), theirs.marks().map { it.substringBefore('|') })
         assertTrue(assertNotNull(theirs.view()).record.lines.none { it.struck }, "only one answer strikes")
         val unknown = assertNotNull(hearing(exhibit(paper, answers = answers(caller))).answer(FIRST).view())

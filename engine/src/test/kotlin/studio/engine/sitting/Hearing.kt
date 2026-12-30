@@ -49,6 +49,7 @@ internal fun hearing(
     vararg rounds: Round,
     before: List<Op> = emptyList(),
     floor: ContactId? = null,
+    showActions: Boolean = true,
     seat: (Sitting.Seat) -> Sitting.Seat = { it },
 ): Room {
     val opening =
@@ -77,7 +78,7 @@ internal fun hearing(
                     },
                 ),
         )
-    return Room(ops, rounds.map { it.ask() }, notes, sittings = mapOf("first" to sitting))
+    return Room(ops, rounds.map { it.ask() }, notes, sittings = mapOf("first" to sitting), showActions = showActions)
 }
 
 /** Every mark on the record, with its number. */
