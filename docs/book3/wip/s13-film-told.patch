@@ -1,0 +1,101 @@
+S13 for S04, 30 December 2026, base a5f9ff5b1. NOTHING of this has compiled or run. A new fault for the compiler, BIND_ANSWER_UNTOLD: a right moment or stretch that no line of the film begins or ends in.
+Why: whoever has the film read to him touches the right line, stands at its first or last frame and is told that he is wrong. Our p69 has it three times. WallBindingTest wants a case for it, p69 needs wider answers (2.76, 2.4 and 0.92). lint: fault() is one too complex.
+
+diff --git a/docs/bindings/walls.md b/docs/bindings/walls.md
+index 4ad42c788..ac35dbcc7 100644
+--- a/docs/bindings/walls.md
++++ b/docs/bindings/walls.md
+@@ -86,6 +86,7 @@ wrong, and refused with one of these names:
+ | `BIND_ANSWER_TIGHT` | Less than half a second beside it counts. | Leave the last number out, or write 0.5 or more. |
+ | `BIND_ANSWER_EDGE` | It takes in the first or the last frame, where a film stands by itself. | Move it into the film. |
+ | `BIND_ANSWER_UNSEEN` | No still shows it. | A `[[film.seen]]` with a `still`, no longer than what counts. |
++| `BIND_ANSWER_UNTOLD` | A right answer lies beside every line of the film. Whoever has the film read to him touches the right line, stands at its beginning or its end, and is told that he is wrong. | Let a `[[film.seen]]` begin or end inside what counts, or let more count. |
+ | `BIND_ANSWERS_TOUCH` | Another option of the question accepts the same, or begins where it ends. | Move them apart, or let less count. |
+ | `BIND_STRETCH_SHORT` | A stretch is shorter than a second. | Take a longer part, or ask for a moment. |
+ | `BIND_THING_HIDDEN` | The film has no such thing in its picture. | Write its path under `[[film.things]]`. |
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/film/FairAnswer.kt b/script/compiler/src/main/kotlin/studio/script/compiler/film/FairAnswer.kt
+index 0209c7296..e8902f034 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/film/FairAnswer.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/film/FairAnswer.kt
+@@ -14,6 +14,7 @@ import studio.script.model.story.FilmTable
+ import studio.script.model.story.WallSpec
+ import studio.script.model.story.WallTable
+ import studio.script.model.story.gap
++import studio.script.model.story.spoken
+ 
+ private const val FIRST = 0
+ private const val HALVES = 2
+@@ -31,6 +32,10 @@ internal enum class Unfair(
+         "no still shows it to somebody whose phone cannot play the film",
+         "Give the moment a [[film.seen]] with a still of its own, no longer than what counts",
+     ),
++    BIND_ANSWER_UNTOLD(
++        "whoever has the film read to him touches its line and stands beside it",
++        "Let a [[film.seen]] begin or end inside what counts, or let more count",
++    ),
+     BIND_ANSWERS_TOUCH(
+         "another option accepts the same, or begins where it ends",
+         "Move them apart, or let less count",
+@@ -78,12 +83,35 @@ internal class FairAnswer(
+         option: OptionDef,
+     ): Pair<OptionDef, Unfair>? =
+         when (target) {
+-            is Moment -> films[target.clip]?.moment(target)
+-            is Stretch -> films[target.clip]?.stretch(target)
+-            is RegionAt -> films[target.clip]?.thing(target)
+-            is SpanTarget -> target.lane?.let(walls::get)?.hole(target, option.result == ChoiceResult.RIGHT)
+-            is Target.Sequence -> trail(target)
+-            else -> null
++            is Moment -> {
++                films[target.clip]?.run {
++                    moment(target)
++                        ?: untold(option, target.frame, within = target.within)
++                }
++            }
++
++            is Stretch -> {
++                films[target.clip]?.run {
++                    stretch(target)
++                        ?: untold(option, target.from, target.to, within = target.within)
++                }
++            }
++
++            is RegionAt -> {
++                films[target.clip]?.thing(target)
++            }
++
++            is SpanTarget -> {
++                target.lane?.let(walls::get)?.hole(target, option.result == ChoiceResult.RIGHT)
++            }
++
++            is Target.Sequence -> {
++                trail(target)
++            }
++
++            else -> {
++                null
++            }
+         }?.let { option to it }
+ 
+     private fun WallSpec.hole(
+@@ -186,6 +214,20 @@ private fun FilmDef.isSeen(frames: LongRange): Boolean {
+     return onStrip || words.seen.any { it.still != null && it.from in frames && it.to in frames }
+ }
+ 
++/**
++ * In the list of a film the first touch goes to the beginning of a line and the second to its end, and nobody counts frames
++ * there. So whoever knows the right line has to stand on the right answer. A wrong one needs no line of its own.
++ */
++private fun FilmDef.untold(
++    option: OptionDef,
++    vararg ends: Int,
++    within: Int,
++): Unfair? {
++    val places = spoken().flatMap { listOf(it.frames.first, it.frames.last) }
++    val lost = option.result != ChoiceResult.WRONG && ends.any { end -> places.none { it in end.around(within) } }
++    return Unfair.BIND_ANSWER_UNTOLD.takeIf { lost && places.isNotEmpty() }
++}
++
+ /** Two things at one place at one time: a finger on one is a finger on the other. */
+ private fun FilmDef.overlap(
+     one: RegionAt,

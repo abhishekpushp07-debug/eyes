@@ -1,0 +1,386 @@
+S13, P69.12, 30 December 2026, base a5f9ff5b1. NOTHING of this has compiled or run. The second look of p69 walked on the real screens: strong phone, weak phone, a phone without pictures by names alone; FilmHand answers in a film by its list.
+Expected red at first: by names the right line of the film leads beside the answer (frame 162, what counts begins at 165), see s13-film-told.patch. Apply with git apply; it touches S06's WalkStage, WalkTitle, Hands and TestPacks by a few lines.
+
+diff --git a/app/build.gradle.kts b/app/build.gradle.kts
+index 4e7d7a0a4..09fc8d3d9 100644
+--- a/app/build.gradle.kts
++++ b/app/build.gradle.kts
+@@ -111,8 +111,9 @@ androidComponents {
+ 
+ // Plugin coverage reads compiled title metadata and the unbuilt starter manifest.
+ tasks.withType<Test>().configureEach {
+-    dependsOn(":compileTitles")
++    dependsOn(":compileTitles", ":script:compiler:cartFixture")
+     inputs.dir(rootProject.layout.buildDirectory.dir("titles"))
++    inputs.dir(rootProject.file("script/compiler/build/fixtures/cart"))
+     inputs.file(rootProject.file("script/model/src/test/fixtures/catalog-ids.txt"))
+     inputs.file(layout.projectDirectory.file("src/test/fixtures/second-title.id"))
+     inputs.file(rootProject.file("titles/_template/title.toml"))
+diff --git a/app/src/test/kotlin/studio/app/MediaTwinTest.kt b/app/src/test/kotlin/studio/app/MediaTwinTest.kt
+new file mode 100644
+index 000000000..0a0e102c0
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/MediaTwinTest.kt
+@@ -0,0 +1,98 @@
++package studio.app
++
++import android.app.Application
++import kotlinx.coroutines.CoroutineDispatcher
++import kotlinx.coroutines.Dispatchers
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.ParameterizedRobolectricTestRunner
++import org.robolectric.ParameterizedRobolectricTestRunner.Parameters
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++import studio.app.book3.Aside
++import studio.app.book3.DrawnModel
++import studio.app.book3.phoneWithDecoder
++import studio.app.walk.HeldPhone
++import studio.app.walk.WalkApp
++import studio.app.walk.WalkCase
++import studio.app.walk.WalkSave
++import studio.app.walk.WalkTitle
++import studio.engine.session.PackSource
++import studio.kernel.TitleId
++import studio.platform.AssetPackSource
++import studio.platform.PackReader
++import studio.platform.Quality
++import studio.sim.walk.Road
++import studio.testkit.Fixtures
++import java.io.File
++import kotlin.coroutines.ContinuationInterceptor
++
++/**
++ * Phase 69 on the real screens. The second look of `p69`, its film and its room, on every road of both evenings and on
++ * three phones: one that runs the film and turns the model, one that shows stills, and one that can read no picture at all
++ * and is held by somebody who does not see it. After every answer the story is the one that the engine tells alone.
++ */
++@RunWith(ParameterizedRobolectricTestRunner::class)
++@Suppress("MagicNumber") // The memory of three phones, and two evenings.
++@Config(application = MediaTwinTest.Phone::class, shadows = [DrawnModel::class])
++internal class MediaTwinTest(
++    private val kind: Kind,
++    private val evening: Int,
++    private val road: Road,
++) : WalkCase() {
++    internal enum class Kind(
++        val bytes: Long,
++        val quality: Quality,
++        val spoken: Boolean = false,
++    ) {
++        STRONG(8_000_000_000, Quality.HIGH),
++        WEAK(1_000_000_000, Quality.LOW),
++        BARE(1_000_000_000, Quality.LOW, spoken = true),
++    }
++
++    @Test fun `it is the story that the engine tells alone`() {
++        phoneWithDecoder(kind.bytes)
++        if (kind == Kind.BARE) losesItsPictures()
++        val held = HeldPhone("$kind $evening $road", spoken = kind.spoken) { it.copy(quality = kind.quality) }
++        stage(held) { it.play(listOf(it.title.evening(evening, road)), atStop = listOf(WalkSave(it.player))) }
++    }
++
++    /** The film's file stays: a phone that cannot even open it asks the question on a card. */
++    private fun losesItsPictures() {
++        val home = home(RuntimeEnvironment.getApplication())
++        val pack = checkNotNull(PackReader.readTitle(home.resolve("title.pack").readBytes(), title).getOrNull())
++        val pictures = pack.assets.filterKeys { it.startsWith("storeroom") || it.startsWith("gate-") }
++        for (file in pictures.values.toSet()) check(home.resolve("assets/$file").delete())
++    }
++
++    /** The title lies where a download would lie, beside those of the app. */
++    internal class Phone : WalkApp(title, COMPILED_TWICE, alone = false) {
++        override val ports by lazy {
++            val turn = checkNotNull(tasks.dispatchers.default[ContinuationInterceptor]) as CoroutineDispatcher
++            TestGraph(tasks.dispatchers.copy(default = Aside(turn)), source())
++        }
++
++        override fun source(): PackSource {
++            val compiled = Fixtures.repoRoot().resolve(home).resolve(title.value)
++            compiled.toFile().copyRecursively(home(this), overwrite = true)
++            return AssetPackSource(this, tasks.dispatchers.copy(io = Dispatchers.IO), release = false)
++        }
++    }
++
++    internal companion object {
++        private val title = TitleId("p69")
++
++        /** `:script:compiler:cartFixture` writes the title as it was, and after its second look. */
++        private const val COMPILED_TWICE = "script/compiler/build/fixtures/cart/after"
++
++        private fun home(app: Application) = File(app.filesDir, "titles/${title.value}")
++
++        @JvmStatic
++        @Parameters(name = "{0}, evening {1}, {2}")
++        fun walks(): List<Array<Any>> {
++            val known = WalkTitle(title, COMPILED_TWICE)
++            val roads = (1..2).flatMap { evening -> known.cover(evening).map { evening to it } }
++            return Kind.entries.flatMap { kind -> roads.map { (evening, road) -> arrayOf(kind, evening, road) } }
++        }
++    }
++}
+diff --git a/app/src/test/kotlin/studio/app/TestGraph.kt b/app/src/test/kotlin/studio/app/TestGraph.kt
+index da422d5fb..e5d686460 100644
+--- a/app/src/test/kotlin/studio/app/TestGraph.kt
++++ b/app/src/test/kotlin/studio/app/TestGraph.kt
+@@ -129,11 +129,16 @@ internal class MemorySpace(
+     }
+ }
+ 
++/** Where `compileTitles` leaves a title. */
++internal const val COMPILED = "build/titles"
++
+ /** Snapshot genuine compiler output before creating the startup spy. */
++
+ internal class TestPacks(
+     ids: List<TitleId> = listOf(MINI_ID),
++    home: String = COMPILED,
+ ) : PackSource {
+-    private val raw = ids.associateWith { id -> Fixtures.bytes("build/titles/${id.value}/title.pack") }
++    private val raw = ids.associateWith { id -> Fixtures.bytes("$home/${id.value}/title.pack") }
+     private val titles = raw.mapValues { (id, bytes) -> checkNotNull(PackReader.readTitle(bytes, id).getOrNull()) }
+     private val episodes =
+         buildMap {
+@@ -142,7 +147,7 @@ internal class TestPacks(
+                     for (episode in season.episodes) {
+                         val key = EpisodeKey(id, season.id, episode.number)
+                         val number = episode.number.toString().padStart(DIGITS, '0')
+-                        val bytes = Fixtures.bytes("build/titles/${id.value}/${season.id.value}/e$number.pack")
++                        val bytes = Fixtures.bytes("$home/${id.value}/${season.id.value}/e$number.pack")
+                         put(key, bytes)
+                     }
+                 }
+diff --git a/app/src/test/kotlin/studio/app/book3/PlaceWalk.kt b/app/src/test/kotlin/studio/app/book3/PlaceWalk.kt
+index 0542a339b..aa4ec008e 100644
+--- a/app/src/test/kotlin/studio/app/book3/PlaceWalk.kt
++++ b/app/src/test/kotlin/studio/app/book3/PlaceWalk.kt
+@@ -44,7 +44,7 @@ private const val NO_KEYS = 0
+ 
+ /** Runs what [turn] hands out on a thread of its own and waits for it: files are read off the main thread, in order. */
+ @OptIn(InternalCoroutinesApi::class)
+-private class Aside(
++internal class Aside(
+     private val turn: CoroutineDispatcher,
+ ) : CoroutineDispatcher(),
+     Delay by turn as Delay {
+diff --git a/app/src/test/kotlin/studio/app/walk/Hands.kt b/app/src/test/kotlin/studio/app/walk/Hands.kt
+index a8bc24942..1008b416c 100644
+--- a/app/src/test/kotlin/studio/app/walk/Hands.kt
++++ b/app/src/test/kotlin/studio/app/walk/Hands.kt
+@@ -5,6 +5,7 @@ import studio.app.walk.hands.ClaimHand
+ import studio.app.walk.hands.ClockHand
+ import studio.app.walk.hands.CompareHand
+ import studio.app.walk.hands.CrossHand
++import studio.app.walk.hands.FilmHand
+ import studio.app.walk.hands.OptionHand
+ import studio.app.walk.hands.PageHand
+ import studio.app.walk.hands.PlaceHand
+@@ -71,6 +72,7 @@ internal class Hands(
+                     UnlockHand,
+                     CrossHand,
+                     PlaceHand,
++                    FilmHand,
+                     WaitHand,
+                     ClaimHand,
+                 ),
+diff --git a/app/src/test/kotlin/studio/app/walk/WalkStage.kt b/app/src/test/kotlin/studio/app/walk/WalkStage.kt
+index 00486200c..70226e763 100644
+--- a/app/src/test/kotlin/studio/app/walk/WalkStage.kt
++++ b/app/src/test/kotlin/studio/app/walk/WalkStage.kt
+@@ -8,6 +8,7 @@ import kotlinx.serialization.json.JsonPrimitive
+ import kotlinx.serialization.json.jsonObject
+ import org.robolectric.RuntimeEnvironment
+ import studio.app.ActivityFrames
++import studio.app.COMPILED
+ import studio.app.FrameApp
+ import studio.app.InterruptionApp
+ import studio.app.MINI_ID
+@@ -33,11 +34,15 @@ import studio.testkit.Fixtures
+ /** The app with one title installed, and a disc that outlives its process. A crew names its own title in one line. */
+ internal abstract class WalkApp(
+     val title: TitleId,
++    /** Where it lies compiled. */
++    val home: String = COMPILED,
++    /** No other title is on this phone. */
++    val alone: Boolean = true,
+ ) : InterruptionApp() {
+     /** The language of the words around the story. Null: as the title has them. */
+     var language: String? = null
+ 
+-    override fun source(): PackSource = TranslatedPacks(TestPacks(listOf(title))) { language }
++    override fun source(): PackSource = TranslatedPacks(TestPacks(listOf(title), home)) { language }
+ }
+ 
+ /** The same title with the phone's own words in another language. The story keeps its own. */
+@@ -64,7 +69,7 @@ internal class WalkStage(
+     camera: WalkCamera,
+ ) : AutoCloseable {
+     private val app = (RuntimeEnvironment.getApplication() as WalkApp).also { it.language = held.language }
+-    val title: WalkTitle = WalkTitle(app.title)
++    val title: WalkTitle = WalkTitle(app.title, app.home)
+     private val installed get() = title.pack
+     val words: Lexicon = titleLexicon(installed.lexicon, Words.of(held.language ?: installed.manifest.locale))
+     val player: SlicePlayer = SlicePlayer(frames)
+@@ -106,7 +111,16 @@ internal class WalkStage(
+         while (player.host.state.value !is RootState.InTitle) {
+             val before = player.host.detail.value
+             val name = installed.manifest.name
+-            glass.press(glass.await("the way into the title") { button("Play") ?: button("Continue") ?: button(name) })
++            val way = { glass.button("Play") ?: glass.button("Continue") ?: glass.button(name) }
++            // A phone with many titles has it further down.
++            glass.press(
++                if (app.alone) {
++                    glass.await("the way into the title") { way() }
++                } else {
++                    way()
++                        ?: glass.find(name) { it.says(name) }
++                },
++            )
+             player.advanceUntil("the next page") {
+                 player.host.state.value is RootState.InTitle ||
+                     player.host.detail.value != before
+diff --git a/app/src/test/kotlin/studio/app/walk/WalkTitle.kt b/app/src/test/kotlin/studio/app/walk/WalkTitle.kt
+index a9275486c..4ca4dbf39 100644
+--- a/app/src/test/kotlin/studio/app/walk/WalkTitle.kt
++++ b/app/src/test/kotlin/studio/app/walk/WalkTitle.kt
+@@ -1,5 +1,6 @@
+ package studio.app.walk
+ 
++import studio.app.COMPILED
+ import studio.app.TestPacks
+ import studio.engine.save.SaveFile
+ import studio.engine.world.EpisodeResult
+@@ -17,8 +18,9 @@ import studio.testkit.Fixtures
+ /** A compiled title, as `compileTitles` leaves it, and the plans for its evenings. */
+ internal class WalkTitle(
+     private val id: TitleId,
++    private val home: String = COMPILED,
+ ) {
+-    val pack: TitlePack = TestPacks(listOf(id)).installed(id)
++    val pack: TitlePack = TestPacks(listOf(id), home).installed(id)
+ 
+     private val episodes: List<EpisodePack> by lazy {
+         pack.manifest.seasons
+@@ -56,7 +58,7 @@ internal class WalkTitle(
+     }
+ 
+     private fun episode(number: Int): EpisodePack {
+-        val path = "build/titles/${id.value}/s1/e${number.toString().padStart(DIGITS, '0')}.pack"
++        val path = "$home/${id.value}/s1/e${number.toString().padStart(DIGITS, '0')}.pack"
+         return checkNotNull(PackCodec.V1.decode(Fixtures.bytes(path)).getOrNull())
+     }
+ 
+diff --git a/app/src/test/kotlin/studio/app/walk/hands/FilmHand.kt b/app/src/test/kotlin/studio/app/walk/hands/FilmHand.kt
+new file mode 100644
+index 000000000..f6561a4f3
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/walk/hands/FilmHand.kt
+@@ -0,0 +1,107 @@
++package studio.app.walk.hands
++
++import studio.app.walk.Asked
++import studio.app.walk.Can
++import studio.app.walk.Glass
++import studio.app.walk.Hand
++import studio.app.walk.Lost
++import studio.app.walk.await
++import studio.app.walk.button
++import studio.app.walk.find
++import studio.kernel.AssetId
++import studio.script.model.LexKeys
++import studio.script.model.ir.Moment
++import studio.script.model.ir.RegionAt
++import studio.script.model.ir.Stretch
++import studio.script.model.story.FilmDef
++import studio.script.model.story.FilmTable
++import studio.script.model.story.SpokenLine
++import studio.script.model.story.spoken
++import studio.script.model.words.P54Words
++
++/**
++ * Answers in a film by its list, as somebody does who cannot follow the picture: he touches the line in which it happens and
++ * says that this is it. He does not count frames. If the line leads him beside the answer, the title is unfair.
++ */
++internal object FilmHand : Hand {
++    override val answers = setOf("film")
++
++    override fun play(
++        glass: Glass,
++        asked: Asked,
++    ) {
++        val list = asked.words.text(P54Words.LIST)
++        // After a wrong answer he is still on the page, and it is still a list.
++        if (glass.button(list) == null) glass.openTool(asked)
++        val way = glass.await("the film as a list") { button(list) }
++        if (way.selected != true) glass.press(way)
++        glass.pause(OPENING)
++        when (val target = asked.targets.first()) {
++            is Moment -> {
++                glass.line(asked.film(target.clip).lineAt(target))
++                glass.give(asked, P54Words.MOMENT)
++            }
++
++            is Stretch -> {
++                val film = asked.film(target.clip)
++                glass.line(film.lineFrom(target.from, target.within))
++                glass.press(glass.await("the beginning") { button(asked.words.text(P54Words.FROM)) })
++                val last = film.lineTo(target.to, target.within)
++                glass.line(last)
++                glass.line(last)
++                glass.press(glass.await("the end") { button(asked.words.text(P54Words.TO)) })
++                glass.give(asked, P54Words.GIVE)
++            }
++
++            is RegionAt -> {
++                val film = asked.film(target.clip)
++                val thing =
++                    film.things.firstOrNull { it.id == target.region } ?: throw Lost("No ${target.region} in it")
++                glass.line(film.spoken().firstOrNull { thing in it.things } ?: throw Lost("No line has ${thing.label}"))
++                glass.press(glass.find(thing.label) { it.says(thing.label) && Can.PRESS in it.can })
++                glass.give(asked, P54Words.GIVE)
++            }
++
++            else -> {
++                throw Lost("A film is not answered with $target")
++            }
++        }
++    }
++
++    private fun Asked.film(id: AssetId): FilmDef =
++        FilmTable.TABLE.of(pack)?.get(id) ?: throw Lost("No film $id in this evening")
++
++    private fun FilmDef.lineAt(moment: Moment): SpokenLine =
++        spoken().filterNot { it.heard }.firstOrNull { moment.frame in it.frames }
++            ?: throw Lost("No line tells what is seen at frame ${moment.frame}")
++
++    private fun FilmDef.lineFrom(
++        frame: Int,
++        within: Int,
++    ): SpokenLine =
++        spoken().firstOrNull { it.frames.first in frame - within..frame + within }
++            ?: throw Lost("No line begins at $frame")
++
++    private fun FilmDef.lineTo(
++        frame: Int,
++        within: Int,
++    ): SpokenLine =
++        spoken().firstOrNull { it.frames.last in frame - within..frame + within }
++            ?: throw Lost("No line ends at $frame")
++
++    /** The first touch goes to its beginning, the second to its end. */
++    private fun Glass.line(line: SpokenLine) {
++        press(find(line.text) { Can.PRESS in it.can && it.words.any { said -> line.text in said } })
++        pause(OPENING)
++    }
++
++    /** It asks once more, and the second touch gives it. */
++    private fun Glass.give(
++        asked: Asked,
++        word: String,
++    ) {
++        press(await("the button of the film") { button(asked.words.text(word)) })
++        pause(OPENING)
++        press(await("the question whether it is sure") { button(asked.words.text(LexKeys.DECISION_CONFIRM)) })
++    }
++}

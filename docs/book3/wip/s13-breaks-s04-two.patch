@@ -1,0 +1,97 @@
+S13 for S04, on top of s13-breaks-s04.patch (base a5f9ff5b1 with that patch). NEVER compiled: two of the three owed tests, a film cut off by the edge stands in the menu above, and words that do not lie over the strip. The third, what lies below, is held by the mend of the lost line.
+
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/FilmConversation.kt b/surfaces/src/test/kotlin/studio/surfaces/FilmConversation.kt
+index 468914ed9..613196f80 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/FilmConversation.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/FilmConversation.kt
+@@ -87,6 +87,7 @@ internal abstract class FilmConversation {
+     private fun pack(
+         film: FilmDef,
+         meta: SayMeta,
++        more: List<String>,
+     ) = EpisodePack(
+         PackHeader(manifest.id, SeasonId("s"), 1, "", day, ""),
+         listOf(
+@@ -94,9 +95,8 @@ internal abstract class FilmConversation {
+             Op.Say(other.id, film(film.id, "The yard, last night."), at(41), meta),
+             Op.Say(other.id, film(AssetId("lost")), at(42)),
+             Op.Say(self.id, film(Yard.second.id), at(43)),
+-            Op.Say(self.id, Body.Text("Did you see it?"), at(44)),
+-            Op.Lock("", true),
+-        ),
++        ) + more.map { Op.Say(other.id, Body.Text(it), at(43)) } +
++            listOf(Op.Say(self.id, Body.Text("Did you see it?"), at(44)), Op.Lock("", true)),
+         emptyList(),
+         direction = mapOf("films" to FilmTable.TABLE.encode(FilmTable(listOf(film, Yard.second)))),
+     )
+@@ -137,16 +137,19 @@ internal abstract class FilmConversation {
+         override fun showSurface(request: SurfaceRequest) = Unit
+     }
+ 
++    /** Whatever of [more] she writes comes after his own film. */
++    @Suppress("LongParameterList") // Each test changes one thing.
+     protected fun conversation(
+         font: Float = 1f,
+         dark: Boolean = true,
+         film: FilmDef = Yard.film,
+         meta: SayMeta = SayMeta(),
++        more: List<String> = emptyList(),
+         play: FilmPhone.() -> Unit,
+     ) = VirtualDirector(
+         { scope, clock ->
+             val queue = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+-            TitleSession(scope, title, pack(film, meta), clock, dispatcher = queue)
++            TitleSession(scope, title, pack(film, meta, more), clock, dispatcher = queue)
+         },
+         { it.state },
+     ).use { time ->
+@@ -162,7 +165,7 @@ internal abstract class FilmConversation {
+                 pictures += name
+                 Yard.pictures.of(AssetId(name))
+             }
+-        val services = ChatServices(time.director, pack(film, meta), Services(pages), EpisodeMedia)
++        val services = ChatServices(time.director, pack(film, meta, more), Services(pages), EpisodeMedia)
+         SessionPhoneHost(time.director, title, Nowhere, services) {}.use { host ->
+             val screen = ChatPlugins.forTitle(title).first { it.kind == "chat" }
+             filmPhone(font, dark, { Phone { screen.Screen(AppRoute(thread.host, thread.id), host) } }) {
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/FilmVisitTest.kt b/surfaces/src/test/kotlin/studio/surfaces/FilmVisitTest.kt
+index ccdb08875..baa8652e0 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/FilmVisitTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/FilmVisitTest.kt
+@@ -164,6 +164,26 @@ internal class FilmVisitTest : FilmConversation() {
+             assertTrue(said, "Sent by itself at 22:41" in said)
+         }
+ 
++    /** Its picture has gone up under the edge and is too low for a finger. Then the menu above has it, as it has a photo. */
++    @Test
++    fun oneThatIsCutOffByTheEdgeStandsInTheMenu() =
++        conversation(more = List(12) { "I wait at the gate, and nobody comes. ($it)" }) {
++            sends()
++            val list = nodes().first { SemanticsActions.ScrollBy in it.config }
++            val up = checkNotNull(list.config[SemanticsActions.ScrollBy].action)
++            val seen = { nodes().firstOrNull { "The yard, last night." in it.said }?.boundsInRoot?.height ?: 0f }
++            var turns = 0
++            while (seen() !in 8f..40f) {
++                check(turns++ < 200) { "never cut off: ${seen()}" }
++                up(0f, -12f)
++                turn(8)
++            }
++            nodes().single { it.said == "Conversation options" }.press()
++            turn(30)
++            val menu = nodes().filter { SemanticsActions.OnClick in it.config }.map { it.said + it.label }
++            assertTrue("$menu", menu.any { "Video 0:10" in it && "The yard, last night." in it })
++        }
++
+     /** Nobody speaks in it, so its page has no words, and a finger finds it all the same. */
+     @Test
+     fun aFilmInWhichNobodySpeaksIsTouchedLikeAnyOther() =
+@@ -171,6 +191,9 @@ internal class FilmVisitTest : FilmConversation() {
+             sends()
+             films().last().press()
+             turn(60)
++            val said = page().single { SemanticsActions.ScrollBy in it.config }.boundsInRoot
++            val strip = page().single { SemanticsActions.SetProgress in it.config }.boundsInRoot
++            assertTrue("$said lies over $strip", said.bottom <= strip.top)
+             assertEquals(PlaybackState.Playing, runs())
+             checkNotNull(button("Pause")).press()
+             turn(5)
