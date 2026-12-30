@@ -170,6 +170,42 @@ class AppTonesTest {
         assertEquals(listOf(NoticeHaptic.PAIR, NoticeHaptic.SOFT), pulses)
     }
 
+    @Test fun silentArrivalDuringResolutionCancelsTheStaleStrangerWithoutSpendingItsSlot() {
+        val session = assertNotNull(AppTones.create(1, stranger = Sounds.call).getOrNull())
+        val live = session.start()
+        val first = chat.copy(fresh = true)
+        live.arrive(first, 0) {
+            live.arrive(message, 0) { cues.resolve(NoticeKind.DIRECT, Situation.LOCKED, Ringer.SILENT) }
+            default
+        }
+        assertEquals(emptyList(), sounds)
+        assertEquals(emptyList(), pulses)
+        live.arrive(first, 1) { error("superseded stranger") }
+        live.arrive(message, 1) { error("silent replay") }
+        live.arrive(message.copy(order = 2), 1) { default }
+        assertEquals(listOf(Sounds.receive), sounds)
+        assertEquals(listOf(NoticeHaptic.PAIR), pulses)
+    }
+
+    @Test fun vibrateArrivalInsideSoundKeepsOnlyItsOwnPulseAndTheSoundStillCounts() {
+        val session = tones(1)
+        lateinit var live: AppTones.Live
+        live = session.resume(-1, {
+            sounds += it
+            live.arrive(message, 0) { cues.resolve(NoticeKind.DIRECT, Situation.LOCKED, Ringer.VIBRATE) }
+        }, pulses::add)
+        live.arrive(chat, 0) { default }
+        assertEquals(listOf(NoticeHaptic.PAIR), pulses)
+        live.interrupt()
+        val next = session.start(1)
+        next.arrive(message, 1) { error("restored replay") }
+        next.arrive(chat.copy(order = 2), 999) { default }
+        assertEquals(listOf(Sounds.notify), sounds)
+        next.arrive(message.copy(order = 3), 1000) { default }
+        assertEquals(listOf(Sounds.notify, Sounds.receive), sounds)
+        assertEquals(listOf(NoticeHaptic.PAIR, NoticeHaptic.SOFT, NoticeHaptic.PAIR), pulses)
+    }
+
     @Test fun restoredAndPausedHistoryStaysSilentAcrossRebinding() {
         val session = tones()
         val old = session.start(199)

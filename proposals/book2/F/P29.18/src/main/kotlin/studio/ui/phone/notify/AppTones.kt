@@ -47,13 +47,16 @@ internal class AppTones private constructor(
             if (active === this) active = null
         }
 
+        // A newer arrival can take over during either callback without replacing this listener.
+        private fun current(arrival: Arrival) = active === this && lastOrder == arrival.order
+
         /** Only live background arrivals. Resolve the existing notice cell with current ringer policy. */
         fun arrive(arrival: Arrival, nowMs: Long, resolve: () -> NotifyCue) {
             if (active !== this || arrival.order <= lastOrder) return
             // A resolver or output may interrupt, re-enter or lose its acknowledgement.
             lastOrder = arrival.order
             val base = resolve()
-            if (active !== this) return
+            if (!current(arrival)) return
             val messages = arrival.source == Source.MESSAGES
             val tone = when {
                 base.sound == null -> null
@@ -63,7 +66,7 @@ internal class AppTones private constructor(
                     ?: if (messages) Sounds.receive else base.sound.token
             }
             if (tone != null && tone != "none" && reserve(nowMs)) sound(tone)
-            if (active === this && base.haptic != null) {
+            if (current(arrival) && base.haptic != null) {
                 haptic(if (messages) NoticeHaptic.PAIR else base.haptic)
             }
         }

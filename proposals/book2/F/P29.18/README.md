@@ -19,9 +19,11 @@ order per arrival, stable on retry, elapsed milliseconds and the corresponding b
 `NotifyCues.resolve` cell with ringer policy applied. Focused ticks, calls and the single combined
 return cue stay on their existing paths.
 
-An interruption may lose a cue. An attempted sound consumes its slot in the shared rolling second.
-Retired listeners cannot vibrate after resume. The host must supply the correct history boundary after
-restore. Compiler integration, profile wiring, durable recovery and physical playback remain open.
+An interruption may lose a cue. If a newer arrival runs inside a resolver or sound callback,
+it cancels any remaining output for the older arrival, even on the same listener. This includes
+silent arrivals. A skipped sound costs no slot. An attempted sound still counts in the shared
+rolling second. Retired listeners cannot vibrate after resume. The host must supply the correct history
+boundary after restore. Compiler integration, profile wiring, durable recovery and physical playback remain open.
 
 ## Proposed compiler binding
 
