@@ -40,10 +40,13 @@ Return `Publication.Refused` only when the staged transition could not be publis
 timer claim or VM error returns `Publication.Fault`. Only a refusal retains the Step needed
 to retry. The ordinary `play` overloads still return a RunTrace and treat errors as faults.
 
-To restore, read the saved visit, its committed journal and the last StoredRun. With the same
+To restore, capture the saved visit and committed journal together. Keep the last StoredRun. With the same
 compiled pack, `rebuild` runs the original starting World through the committed inputs in memory.
-Its clock callback restores the recorded story time before each Timeout. Replay must have no
-publication or cue side effects. A host that already restored the full Step can use it directly.
+Its clock callback restores the recorded story time before each Timeout. Replay has no publication
+or cue side effects. At the end, `stillCurrent` must compare the live save with that entire checkpoint,
+including revision, remaining time and closing minute. Discard a stale reconstruction. Pair the
+rebuilt Step only with the captured timer and still compare it atomically when claiming ownership.
+A host that already restored the full Step can use it directly.
 
 Pass that Step, journal, previous StoredRun, policy and original episode seed to `resume`.
 Each StoredRun retains the original episode seed. A different seed, including an already advanced
@@ -165,6 +168,10 @@ question with no budget to offer it. The budget stops remain campaign failures. 
 its uninterrupted twin. At the third expiry, changing the bound option, duration or pack content hash
 rejects the retry even if the reconstructed Step is equal. A separate case changes only the host domain.
 Blank synthetic hashes do not establish full pack identity.
+
+During replay of the second committed timeout, the store fixture changes the third timer's revision,
+its closing minute, or both. Each change rejects reconstruction before any retry offer or write.
+With the original checkpoint, a single retry commits timeout to option zero at the saved minute.
 
 Production pack loading and lowering, world startup, real queries, session clock persistence, durable restore,
 CLI reporting, mini and Episodes 1–4 remain open. No chapter coverage or title acceptance is inferred.

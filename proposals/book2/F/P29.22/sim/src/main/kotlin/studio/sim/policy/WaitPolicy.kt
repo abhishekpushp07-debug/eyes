@@ -177,13 +177,19 @@ internal class VmDeadlines(private val pack: EpisodePack, sites: Collection<Expi
     }
 
     /** Replay only committed inputs in memory. The host reapplies the recorded story clock before each timeout. */
-    fun rebuild(start: World, committed: List<Input>, atTimeout: (World, Input.Timeout) -> World): Step {
+    fun rebuild(
+        start: World,
+        committed: List<Input>,
+        stillCurrent: () -> Boolean,
+        atTimeout: (World, Input.Timeout) -> World,
+    ): Step {
         requireCompiled()
         var step = Vm.run(pack, start)
         for (input in committed) {
             val world = if (input is Input.Timeout) atTimeout(step.world, input) else step.world
             step = requireNotNull(Vm.apply(pack, world, input).getOrNull()) { "Invalid committed input" }
         }
+        require(stillCurrent()) { "Saved visit changed during replay" }
         return step
     }
 

@@ -212,7 +212,6 @@ internal class WaitBindingTest {
         private lateinit var offered: DeadlineSave
         private var rejected = false
         var saved = restored ?: open(Vm.run(episode, clean.copy(clock = before)), emptyList())
-            private set
         override val current get() = saved.save
         var refuse = false
         var staged = 0
@@ -254,18 +253,20 @@ internal class WaitBindingTest {
             return true
         }
 
-        fun restart(): VmStore {
-            val journal = saved.journal.map {
+        fun restart(duringReplay: (Input.Timeout) -> Unit = {}): VmStore {
+            val checkpoint = saved
+            val journal = checkpoint.journal.map {
                 when (it) {
                     is Input.Choose -> it.copy()
                     is Input.Timeout -> it.copy()
                     else -> error("Unexpected saved input")
                 }
             }
-            val step = active.rebuild(clean.copy(clock = before), journal) { world, input ->
+            val step = active.rebuild(clean.copy(clock = before), journal, { saved == checkpoint }) { world, input ->
+                duringReplay(input)
                 world.copy(clock = StoryInstant(closes.epochMinute + 20L * input.interaction))
             }
-            val save = current.copy(wait = checkNotNull(current.wait).copy())
+            val save = checkpoint.save.copy(wait = checkNotNull(checkpoint.save.wait).copy())
             return VmStore(episode, SavedStep(save, step, journal))
         }
 
@@ -688,6 +689,39 @@ internal class WaitBindingTest {
         )
     }
 
+    @Test fun reconstructionRejectsAChangedTimerBeforeRetryingTheThirdExpiry() {
+        val seed = Rng(31)
+        val original = VmStore(moreAsks(0))
+        val refusal = original.begin(Policy { moves, history, _ ->
+            original.refuse = history.size == 2
+            moves.single { it.input is Input.Timeout }
+        }, seed, budget = 3)
+        val prefix = original.saved
+        val timer = prefix.save
+        val wait = checkNotNull(timer.wait)
+        check(prefix.journal == listOf(timeout, secondTimeout))
+        check(wait == DeadlineState(2, 25_000, 0, StoryInstant(160)))
+        val later = wait.copy(closesAt = StoryInstant(161))
+        for (changed in listOf(
+            timer.copy(revision = timer.revision + 1),
+            timer.copy(wait = later),
+            timer.copy(revision = timer.revision + 1, wait = later),
+        )) {
+            val live = VmStore(original.episode, prefix)
+            assertThrows(IllegalArgumentException::class.java) {
+                live.restart { input ->
+                    if (input == secondTimeout) live.saved = prefix.copy(save = changed)
+                }
+            }
+            check(live.saved == prefix.copy(save = changed) && live.offers == 0 && live.staged == 0)
+        }
+        val recovered = original.restart()
+        val trace = recovered.resume(refusal, WaitPolicy(0, expiry = recovered.active::expiry), seed).trace
+        check(trace.stop == Stop.ENDED && trace.world.clock == wait.closesAt)
+        check(trace.journal == prefix.journal + Input.Timeout(2) && trace.picks[OptionKey(2, 0)] == 1)
+        check(recovered.offers == 1 && recovered.staged == 1 && recovered.current.wait == null)
+    }
+
     @Test fun retryCannotRetargetAnAlreadyDueQuestionAfterTwoCommittedInputs() {
         val seed = Rng(31)
         val original = VmStore(moreAsks(1))
@@ -889,7 +923,7 @@ internal class WaitBindingTest {
             assertThrows(IllegalArgumentException::class.java) { store.resume(run, due, rng, 2) }
         }
         assertThrows(IllegalArgumentException::class.java) {
-            active.rebuild(clean, listOf(Input.Send)) { _, _ -> error("Not a timeout") }
+            active.rebuild(clean, listOf(Input.Send), { true }) { _, _ -> error("Not a timeout") }
         }
         check(store.saved === saved && store.staged == 0)
     }
