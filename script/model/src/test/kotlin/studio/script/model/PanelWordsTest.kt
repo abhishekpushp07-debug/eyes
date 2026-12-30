@@ -68,6 +68,16 @@ internal class PanelWordsTest {
         assertEquals(emptyList(), tries.filter { " try " in heard(it) }, "he is not told to try again")
     }
 
+    /** "Noted" is a promise. A phone without room says that it is not, and what helps. */
+    @Test
+    fun aFullPhoneSaysThatNothingIsNotedAndToComeBack() {
+        val expected = listOf("nahi" to "wapas", "नहीं" to "वापस", "not" to "back")
+        for ((text, words) in forms(P57Words.LOST_FULL).zip(expected)) {
+            val (not, back) = words
+            assertTrue(" $not " in heard(text.substringBefore(':')) && " $back " in heard(text), text)
+        }
+    }
+
     /** `PanelFile` writes lines for a computer. Whoever is told to read them believes that something is broken. */
     @Test
     fun nobodyIsSentToReadTheFile() {
