@@ -19,7 +19,7 @@ grant node. Multiple branches may grant the same target. Errors point to the sta
 Production TOML, graph extraction, pack output and actual chapter verification remain open.
 
 For an IR-verified main program, readProgramViewingStages takes the pinned
-Op list, guaranteed Say/Sys delivery PCs and committed Grant PCs. It derives successors from
+Op list, guaranteed Say/Sys/chat Narrate delivery PCs and committed Grant PCs. It derives successors from
 Jump, both JumpUnless edges and ordinary fallthrough. Backward or off-program jumps fail closed.
 Do not include a delivery if it may be skipped at that instruction. Supply only grants known to persist. File and thread access remain explicit.
 The adapter derives pin names from instructions and checks every path for a previous delivery
@@ -34,3 +34,8 @@ The focused command compiles DeliveryOrder from ForeseenBinding.kt and its issue
 model. Compiling the whole sibling compiler directory also pulls in unrelated
 pack and source adapters without their dependencies. Use binding.sh for the
 combined reader and delivery graph checks, including the focused tests.
+
+Include delivered chat narration in the delivery set alongside Say and Sys.
+A multi-line forwarded narration counts as one delivered operation. A suppressed
+narration is absent from the set and cannot establish a prior delivery. The
+binding.sh regression checks both paths and rejects a Hold as a delivery.

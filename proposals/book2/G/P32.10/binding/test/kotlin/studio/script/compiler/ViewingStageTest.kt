@@ -90,13 +90,14 @@ internal class ViewingStageTest {
         deliveries: Set<Int> = setOf(0, 5),
         jump: Int = 5,
         bypass: Int = 4,
+        opening: Op = Op.Sys(SysEvent("card")),
         others: Map<ViewKey, Set<Int>> = emptyMap(),
     ) = run {
         val root = JsonObject(mapOf("stage" to JsonArray(listOf(JsonObject(stage)))))
         TomlSource.input = TomlSource(root, mapOf("stage[0]" to 17))
         val event = Op.Sys(SysEvent("card"))
         val guard = Op.JumpUnless(FlagExpr.parse("OK").getOrNull()!!, bypass)
-        val ops = listOf(event, guard, Op.Grant(PinId("a")), Op.Jump(jump), second, event)
+        val ops = listOf(opening, guard, Op.Grant(PinId("a")), Op.Jump(jump), second, event)
         readProgramViewingStages(path, ops, mapOf(5 to site), deliveries, committed, others) { 5 }
     }
 
@@ -148,5 +149,14 @@ internal class ViewingStageTest {
         val problem = result.problemsOrEmpty().single()
         assertEquals("BIND_VIEWING_SITE", problem.message)
         assertEquals(17, problem.ref?.line)
+    }
+
+    @Test fun deliveredChatNarrationCanPrecedeAStagedArrivalButContextCannot() {
+        val narration = Op.Narrate(listOf("a", "b"), forwardedCount = 2)
+        assertEquals(pin, program(opening = narration).getOrNull()?.cues?.get(5)?.target)
+        val first = program(opening = narration, deliveries = setOf(5))
+        assertEquals("BIND_VIEWING_FIRST", first.problemsOrEmpty().single().message)
+        val hold = program(opening = Op.Hold(1))
+        assertEquals("BIND_VIEWING_PROGRAM", hold.problemsOrEmpty().single().message)
     }
 }

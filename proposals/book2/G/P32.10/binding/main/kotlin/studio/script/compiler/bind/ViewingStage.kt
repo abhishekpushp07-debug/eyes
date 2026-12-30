@@ -74,7 +74,10 @@ internal fun readProgramViewingStages(
         }
     }
     val order = DeliveryOrder.build(0, edges) ?: return bad()
-    if (deliveries.any { program.getOrNull(it) !is Op.Say && program.getOrNull(it) !is Op.Sys }) return bad()
+    for (pc in deliveries) {
+        val op = program.getOrNull(pc)
+        if (op !is Op.Say && op !is Op.Sys && op !is Op.Narrate) return bad()
+    }
     if (otherAccess.any { (key, pcs) -> key.kind == ViewKind.PIN || pcs.any { it !in program.indices } }) return bad()
     val pins = mutableMapOf<ViewKey, MutableSet<Int>>()
     for (pc in committedPins) {
