@@ -274,9 +274,11 @@ internal fun SpokenScreen.nextUntil(
     words: Lexicon,
     text: String,
 ) {
+    // Only what is said of the sound: the question above may have the same words in it.
+    fun said() = nodes().any { SemanticsProperties.LiveRegion in it.config && text in it.description }
     repeat(BenchFixture.bench.marks.size) {
-        if (nodes().any { text in it.description }) return
+        if (said()) return
         custom(words.text(P62Words.NEXT_SOUND))
     }
-    check(nodes().any { text in it.description }) { text }
+    check(said()) { text }
 }
