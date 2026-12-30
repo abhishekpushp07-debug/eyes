@@ -73,7 +73,7 @@ internal class ProofInHand(
 internal class Evening(
     private val episode: LoweredEpisode,
     hand: InHand,
-    earlier: List<String> = emptyList(),
+    before: Evening? = null,
 ) {
     class Seen(
         val road: List<String>,
@@ -88,14 +88,18 @@ internal class Evening(
 
     var hand: InHand = hand
         private set
-    var road: List<String> = earlier
+    var road: List<String> = before?.road.orEmpty()
         private set
+
+    /** Every paper that ever lay there to be taken. Whoever left it lying was asked for something that he could know. */
+    private var offered: Set<PinId> = before?.offered.orEmpty()
     val questions = linkedMapOf<Int, Seen>()
     private val given = mutableMapOf<Int, Set<Int>>()
 
     fun observe(step: Step) {
         hand = hand.after(step)
         val pending = step.world.pending
+        offered += pending.offers.keys
         for ((question, seen) in questions) {
             val tried = pending.attempt(question).tried
             if (tried.isNotEmpty() && seen.optional && seen.proved.isEmpty()) seen.tells = false
@@ -106,12 +110,11 @@ internal class Evening(
         }
         for (question in pending.optional + listOfNotNull(pending.interaction)) {
             val seen = questions.getOrPut(question) { Seen(road, question in pending.optional) }
-            seen.proved += episode.pack.interactions[question].proved(pending.offers.keys)
+            seen.proved += episode.pack.interactions[question].proved()
         }
     }
 
-    /** A paper that lies there to be taken is as good as in his hand. */
-    private fun InteractionDef.proved(offered: Set<PinId>): List<Int> =
+    private fun InteractionDef.proved(): List<Int> =
         options.indices.filter { index ->
             val option = options[index]
             val pins = if (present == Presentation.PROOF) option.pins.map(Target::Pin) else emptyList()

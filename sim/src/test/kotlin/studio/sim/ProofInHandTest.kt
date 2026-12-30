@@ -18,6 +18,7 @@ internal class ProofInHandTest {
         first: String,
         second: String = "10:00 Nell: Good night.",
         binding: String = ASK,
+        papers: String = PAPERS,
     ): PlaytestResult {
         val root = folder.newFolder().toPath().resolve("lamp")
         val season = root.resolve("seasons/s1").createDirectories()
@@ -27,7 +28,7 @@ internal class ProofInHandTest {
         val (here, later) = if ("FIND" in second) "" to binding else binding to ""
         season.resolve("e1.story").writeText("= EP 1 | One | 3 Mar 2031 | One\n$first\n! End\n")
         season.resolve("e2.story").writeText("= EP 2 | Two | 4 Mar 2031 | Two\n@ Nell\n$second\n! End\n")
-        season.resolve("e1.bind.toml").writeText(PAPERS + here)
+        season.resolve("e1.bind.toml").writeText(papers + here)
         season.resolve("e2.bind.toml").writeText(later)
         val made = EmittedTitle(root, folder.newFolder().toPath())
         return Playtest(made.inputs.title, made.episodes, emptyList()).run(20, 1)
@@ -68,6 +69,16 @@ internal class ProofInHandTest {
         assertEquals(ended, play("'P01'", "$HELLO\n$pin\n$FIND").stops.first())
         assertEquals(ended, play("'P01'", "$HELLO\n$pin", FIND).stops.last())
         assertEquals(still, play("'P01'", "$HELLO\n$FIND\n$pin").stops.first())
+    }
+
+    /** A paper that he left lying was within his reach. He stands still all the same, and that is told as what it is. */
+    @Test
+    fun aPaperThatHeLeftLyingWasNoSecret() {
+        val pin = "+ P01 | The list | Who has a key."
+        val taken = "[[pin]]\nid = \"P01\"\nsource = 'message(nell, \"Look at\")'\ngrant = \"manual\"\n"
+        val season = play("'P01'", "$HELLO\n$pin\n$WAY", FIND, papers = PAPERS + taken)
+        assertEquals(setOf(Stop.ENDED, Stop.SOFT_LOCK), season.stops.last().keys)
+        assertEquals(emptyList(), season.found)
     }
 
     @Test

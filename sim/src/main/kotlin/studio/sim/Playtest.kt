@@ -80,7 +80,7 @@ internal class Playtest(
         val carry = previous?.takeIf { it.episode.season == pack.header.season }?.result?.carry ?: Carry()
         val start = World.start(title, pack, carry)
         val last = if (previous == null) null else evenings.remove(run)
-        val evening = Evening(episodes[episode.dec()], InHand(title, pack, start, last?.hand), last?.road.orEmpty())
+        val evening = Evening(episodes[episode.dec()], InHand(title, pack, start, last?.hand), last)
         val evidence =
             RouteEvidence(
                 pack,

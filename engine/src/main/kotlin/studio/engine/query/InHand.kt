@@ -71,7 +71,7 @@ public class InHand private constructor(
         messageSequences(messages, ::readable)
 
     /**
-     * Whether all of [target] is in his hands, or among the [offered] papers that he only has to take. True as well for what
+     * Whether all of [target] is in his hands, or among the [offered] papers or in the files behind one of them. True as well for what
      * no phone keeps, such as words he types or a time he sets.
      */
     public fun holds(
@@ -81,9 +81,9 @@ public class InHand private constructor(
         when (target) {
             is Target.Message -> sequence(target) != null
             is Target.Pin -> target.id in world.inventory.pins || target.id in offered
-            is Target.File -> opens(target.id)
-            is Target.Line -> opens(target.file)
-            is LogRowTarget -> opens(target.file)
+            is Target.File -> opens(target.id, offered)
+            is Target.Line -> opens(target.file, offered)
+            is LogRowTarget -> opens(target.file, offered)
             is Target.Hotspot -> shows(target.asset)
             is DetailTarget -> shows(target.asset)
             is SetOf -> target.items.count { holds(it, offered) } >= target.enough
@@ -104,12 +104,18 @@ public class InHand private constructor(
         return row.seq >= FIRST_ARGUMENT_ROW || files.fragment(world.cast, thread, row) != null
     }
 
-    private fun opens(file: AssetId): Boolean =
-        files.has(file) ||
+    private fun opens(
+        file: AssetId,
+        offered: Set<PinId>,
+    ): Boolean {
+        val papers =
             title.files
                 ?.files
                 .orEmpty()
-                .none { it.id == file }
+                .filter { it.id == file }
+        val near = papers.any { (it.visibleFrom as? FileVisibility.Granted)?.pin in offered }
+        return near || papers.isEmpty() || files.has(file)
+    }
 
     /** A picture that no message, no file and no gallery brings belongs to a room, to a film or to the question itself. */
     private fun shows(picture: AssetId): Boolean {
