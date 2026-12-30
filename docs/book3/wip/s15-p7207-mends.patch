@@ -1,4 +1,4 @@
-base f39b5302c (P72.07, the three faults of the stranger: with a test for the released build (P73.03), not compiled yet)
+base f39b5302c (P72.07, the three faults of the stranger: not compiled yet; JOIN f39b5302c)
 diff --git a/docs/bindings/photos.md b/docs/bindings/photos.md
 index b456434dc..b17c753bf 100644
 --- a/docs/bindings/photos.md
