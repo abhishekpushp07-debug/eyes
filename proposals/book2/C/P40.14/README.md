@@ -36,7 +36,13 @@ once on the serialized writer. A wrong run or inactive visit returns null and
 leaves the original writer usable. On success install only the returned
 counter. It retains the completed visits, pending steps and director clock.
 The old counter no longer accepts writes, exposes history or joins a replay.
-Creating a second counter with the same handle would bypass this transfer.
+Constructing a second counter with that handle fails even after an answer.
+
+If the transfer reply is lost, the selected owner calls
+`run.pending(episode, visit)` on the same writer thread. It returns the
+current counter for that pending visit or null. Stop on null. The read
+neither transfers ownership nor submits a hint. Keep the run handle out
+of delayed controls. They must stay bound to their original counter.
 
 After a lost hint acknowledgement, retire the interrupted ladder. From
 the selected writer read `committed(run, visit)` before showing controls.

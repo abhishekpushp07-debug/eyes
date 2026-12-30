@@ -76,6 +76,48 @@ private fun pendingReceipts() {
     println("P40.14 two same-number runs, detached prefix, wrong owners and retired visits rejected")
 }
 
+private fun lostTransfer(committed: Boolean) {
+    val run = Run()
+    val peerRun = Run()
+    val first = Visit(4, 2)
+    val visit = Visit(4, 3)
+    val old = HelpStats(2, run)
+    val peer = HelpStats(2, peerRun)
+    fun duplicate(episode: Int) {
+        check(runCatching { HelpStats(episode, run) }.exceptionOrNull() is IllegalArgumentException)
+    }
+    check(run.pending(2, visit) == null)
+    check(old.open(first, 1) && old.answer(first, 3, 2, false, true))
+    check(old.open(visit, 5) && peer.open(visit, 5))
+    duplicate(2)
+    check(run.pending(2, visit) === old && peerRun.pending(2, visit) === peer)
+    if (committed) check(old.accept(visit, 0, Kind.Kind, 8))
+    check(old.replace(run, visit) != null) // The handoff succeeded but its result was lost.
+    check(run.pending(1, visit) == null && run.pending(2, first) == null)
+    val middle = checkNotNull(run.pending(2, visit))
+    check(middle !== old && old.replace(run, visit) == null && middle.replace(peerRun, visit) == null)
+    duplicate(3)
+    check(middle.replace(run, visit) != null)
+    val live = checkNotNull(run.pending(2, visit))
+    check(live !== middle && run.pending(2, visit) === live)
+    for (stale in listOf(old, middle)) {
+        check(!stale.accept(visit, 0, Kind.Kind, 8) && !stale.answer(visit, 9, 0, false, false))
+        check(stale.committed(run, visit) == null && stale.questions().isEmpty())
+    }
+    val prefix = checkNotNull(live.committed(run, visit))
+    check(prefix == if (committed) listOf(Kind.Kind) else emptyList())
+    if (prefix.isEmpty()) check(live.accept(visit, 0, Kind.Kind, 8))
+    check(!live.accept(visit, 0, Kind.Kind, 9) && !live.answer(visit, 7, 0, false, false))
+    var assisted = 0
+    repeat(2) { if (live.answer(visit, 9, 0, false, false)) assisted++ }
+    check(assisted == 1 && run.pending(2, visit) == null)
+    duplicate(2)
+    check(live.totals() == Totals(2, mapOf(Kind.Kind to 1), 0, 1, 6))
+    check(live.matches(2, listOf(first, visit), run) && !live.matches(2, listOf(visit, first), run))
+    check(peerRun.pending(2, visit) === peer && peer.committed(peerRun, visit)?.isEmpty() == true)
+    println("P40.14 committed=$committed, two lost handoffs, one Kind, one assisted answer, untouched peer")
+}
+
 private fun replaceWriter() {
     val run = Run()
     val peer = Run()
@@ -117,6 +159,8 @@ private fun replaceWriter() {
 }
 
 fun main() {
+    lostTransfer(false)
+    lostTransfer(true)
     replaceWriter()
     pendingReceipts()
     directorRollback()

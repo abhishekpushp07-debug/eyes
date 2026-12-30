@@ -1,11 +1,35 @@
 package studio.engine.query
 
 /** One episode, on the engine writer only. No world dependency or player selector. */
-internal class HelpStats(val episode: Int, private val run: Run? = null) {
-    init { require(episode > 0) }
+internal class HelpStats {
+    val episode: Int
+    private val run: Run?
+
+    constructor(episode: Int, run: Run? = null) {
+        require(episode > 0)
+        this.episode = episode
+        this.run = run
+        run?.attach(this)
+    }
 
     /** The host retains one identity per installed player, title revision and episode run. */
-    class Run
+    class Run {
+        private var writer: HelpStats? = null
+
+        fun attach(first: HelpStats) {
+            require(first.run === this && writer == null) { "A run can have only one initial writer" }
+            writer = first
+        }
+
+        /** Recover a lost transfer reply without minting a second writer or replaying any step. */
+        fun pending(episode: Int, visit: Visit): HelpStats? =
+            writer?.takeIf { it.episode == episode && it.active == visit }
+
+        fun replace(old: HelpStats, visit: Visit): HelpStats? {
+            if (writer !== old || old.active != visit) return null
+            return HelpStats(old).also { writer = it }
+        }
+    }
 
     enum class Kind { Written, Kind, Place, Options }
     data class Visit(val interaction: Int, val occurrence: Long)
@@ -53,19 +77,20 @@ internal class HelpStats(val episode: Int, private val run: Run? = null) {
         if (run === this.run && visit == active) java.util.Collections.unmodifiableList(steps.toList()) else null
 
     /** Transfer one pending visit and its history on the serialized writer, then invalidate stale callbacks. */
-    fun replace(run: Run, visit: Visit): HelpStats? {
-        if (run !== this.run || visit != active) return null
-        val next = HelpStats(episode, run)
-        next.completed.putAll(completed)
-        next.active = visit
-        next.start = start
-        next.lastEvent = lastEvent
-        next.steps.addAll(steps)
-        retired = true
-        active = null
-        completed.clear()
-        steps.clear()
-        return next
+    fun replace(run: Run, visit: Visit): HelpStats? = run.replace(this, visit)
+
+    private constructor(old: HelpStats) {
+        episode = old.episode
+        run = old.run
+        completed.putAll(old.completed)
+        active = old.active
+        start = old.start
+        lastEvent = old.lastEvent
+        steps.addAll(old.steps)
+        old.retired = true
+        old.active = null
+        old.completed.clear()
+        old.steps.clear()
     }
 
     fun answer(visit: Visit, directorMs: Long, misses: Int, optionsUsed: Boolean, coachShown: Boolean): Boolean {
