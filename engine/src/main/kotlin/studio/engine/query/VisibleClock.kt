@@ -11,11 +11,11 @@ import studio.kernel.ThreadId
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileContent
 import studio.script.model.ir.FileDef
-import studio.script.model.ir.FileOrigin
 import studio.script.model.ir.InfoTarget
 import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Target
 import studio.script.model.ir.VisibleInfo
+import studio.script.model.story.recordIn
 import java.time.YearMonth
 
 /** A fallback label cannot point at evidence outside the named artifact's revealed clock. */
@@ -106,8 +106,7 @@ private fun EpisodePack.documentTarget(
     target: Target,
 ): Boolean {
     val doc = file.source as? FileContent.Document ?: return false
-    if (doc.origin != FileOrigin(header.season, header.episode)) return false
-    if (direction["doc.${doc.id}"]?.get("id") != JsonPrimitive(doc.id)) return false
+    if (direction[doc.recordIn(header)]?.get("id") != JsonPrimitive(doc.id)) return false
     return target is Target.Line && filePage(file).passages.any { it.first == target }
 }
 

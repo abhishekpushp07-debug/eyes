@@ -1,30 +1,42 @@
 package studio.engine.files
 
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import studio.engine.FirstRight
 import studio.engine.MemoryFileSpace
 import studio.engine.SamplePacks
 import studio.engine.SaveRig
 import studio.engine.director.DirectorSnapshot
 import studio.engine.ending.Seasons
+import studio.engine.forTitle
 import studio.engine.query.filePage
+import studio.engine.query.revealedPages
 import studio.engine.randomPlay
 import studio.engine.referenceId
 import studio.engine.sample
 import studio.engine.save.AtomicStore
 import studio.engine.save.CurrentEpisode
 import studio.engine.save.SaveFile
+import studio.engine.session.Intent
+import studio.engine.session.compact
 import studio.engine.vm.Journal
 import studio.engine.vm.ReplayResult
 import studio.engine.vm.Replayer
 import studio.engine.vm.WorldHash
+import studio.engine.world.Carry
 import studio.engine.world.World
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileContent
 import studio.script.model.ir.FileDef
 import studio.script.model.ir.FileOrigin
 import studio.script.model.ir.PackHeader
+import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 import studio.script.model.story.recordIn
+import studio.testkit.EngineDriver
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -112,6 +124,55 @@ internal class HeldPagesTest {
         }
     }
 
+    /** In the middle of the second evening an update mends a word on last evening's note. He reads the page as it stands now. */
+    @Test
+    fun aPaperCorrectedByAnUpdateReadsAsItStandsNow() {
+        val season = Seasons("p70")
+        val (file, world) = season.halfway(2)
+        val note =
+            season.title
+                .papers()
+                .single { (paper) -> paper.id.value == "repair" }
+                .first
+        val pack = season.pack(2).corrected(note)
+        assertEquals(checkNotNull(file.current).structureHash, pack.header.structureHash)
+        val pins = persistentListOf(Target.Line(note.id, 1))
+        val view = file.view.copy(player = file.view.player.copy(linePins = pins))
+        val store = AtomicStore(MemoryFileSpace())
+        checkNotNull(store.save(file.copy(view = view)).getOrNull())
+        val packs = SamplePacks { id, number -> if (number == 2) season.title to pack else sample(id, number) }
+        SaveRig(store, file.titleId, packs).use { rig ->
+            val session = rig.open()
+            session.intent(Intent.Unlock())
+            rig.time.advance(0)
+            val frame = session.state.value
+            assertNull(frame.notice)
+            assertEquals(WorldHash.of(world), WorldHash.of(session.world))
+            val page = session.revealedPages(frame).single { it.file.id == note.id }
+            assertEquals(listOf(MENDED), page.passages.map { it.second })
+            assertEquals(listOf(MENDED), session.savedLines(frame).map { it.excerpt }, "his own note of it too")
+            rig.close(session)
+        }
+    }
+
+    private fun EpisodePack.corrected(paper: FileDef): EpisodePack {
+        val name = paper.recordIn(header)
+        val page = JsonObject(direction.getValue(name) + ("pages" to JsonArray(listOf(JsonPrimitive(MENDED)))))
+        val mended = direction + (name to page)
+        return EpisodePack(
+            header,
+            ops,
+            interactions,
+            pages,
+            pins,
+            places,
+            assets,
+            mended,
+            infoPages,
+            tables,
+        ).withHashes()
+    }
+
     /** Half of a later evening, played and saved on the pack as it was. */
     private fun Seasons.halfway(evening: Int): Pair<SaveFile, World> {
         var file = SaveFile(title.manifest.id, title.manifest.version)
@@ -161,7 +222,54 @@ internal class HeldPagesTest {
             else -> error("No paper")
         }
 
+    /** Found on `p61`: Harm sent the label of the bag on the second evening, and on the third it was gone. */
+    @Test
+    fun theLabelOfTheBagIsThereOnTheThirdEvening() {
+        val (title, last) = seasonUntil("p61", 2)
+        val store = AtomicStore(MemoryFileSpace())
+        checkNotNull(store.save(last).getOrNull())
+        SaveRig(store, title.manifest.id, SamplePacks(::sample)).use { rig ->
+            val session = rig.open()
+            session.intent(Intent.StartEpisode(3))
+            session.intent(Intent.Unlock())
+            rig.time.advance(0)
+            assertEquals(listOf("bag-31"), session.revealedFiles(session.state.value)?.files?.map { it.id.value })
+        }
+    }
+
+    /** The save after [evenings] played to their end, always with the first option that is right. */
+    private fun seasonUntil(
+        id: String,
+        evenings: Int,
+    ): Pair<TitlePack, SaveFile> {
+        var journal = Journal()
+        val driver = EngineDriver.forTitle(id) { _, input -> if (input != null) journal = journal.append(input) }
+        val title = sample(id).first
+        var file = SaveFile(title.manifest.id, title.manifest.version)
+        for (number in 1..evenings) {
+            journal = Journal()
+            driver.start(number)
+            val world = driver.runPolicy(FirstRight).world
+            val pack = driver.fixture.second
+            val current =
+                CurrentEpisode(
+                    world.episode,
+                    pack.header.contentHash,
+                    pack.header.structureHash,
+                    carry =
+                        file.season.results
+                            .lastOrNull()
+                            ?.carry ?: Carry(),
+                    journal = journal,
+                    director = DirectorSnapshot(revealed = world.seq, ended = true),
+                )
+            file = file.copy(current = current).compact(title, pack, world)
+        }
+        return title to file
+    }
+
     private companion object {
         const val SEED = 7L
+        const val MENDED = "Runs fast, nine to twelve minutes."
     }
 }

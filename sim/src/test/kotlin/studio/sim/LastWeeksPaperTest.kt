@@ -4,26 +4,30 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.serialization.json.JsonObject
 import studio.engine.director.Pace
 import studio.engine.query.Ledgers
+import studio.engine.query.confirmLocalToolOption
+import studio.engine.query.localToolOptions
+import studio.engine.query.revealedPages
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
+import studio.engine.vm.Input
 import studio.engine.world.Carry
 import studio.kernel.AssetId
-import studio.kernel.Severity
 import studio.kernel.StoryClock
 import studio.kernel.ThreadId
-import studio.script.compiler.emit.Emitter
-import studio.script.compiler.read.ManifestReader
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileContent
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
 import studio.script.model.story.recordIn
+import studio.sim.PaperTitle.FILES
+import studio.sim.PaperTitle.LETTER
+import studio.sim.PaperTitle.RECEIPT
+import studio.sim.PaperTitle.compile
+import studio.sim.PaperTitle.threeEvenings
 import studio.testkit.Fixtures
 import studio.testkit.VirtualDirector
-import java.nio.file.Files
-import java.nio.file.Path
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -82,18 +86,75 @@ internal class LastWeeksPaperTest {
         assertEquals(rows.first(), rows.last())
     }
 
+    /** A letter is asked about like a register. Every line that he may point at is taken. */
+    @Test
+    fun aLetterOfTheEveningBeforeCanBeAskedAboutToo() {
+        val (title, faults) = compile(LETTER)
+        val paper = assertNotNull(title, "$faults")
+        val letter = AssetId("letter")
+        play(paper.episodes[1], Carry(), paper) {
+            val frame = state.value
+            assertNotNull(revealedFiles(frame)?.files?.single { it.id == letter }, "he has it still")
+            val asked = assertNotNull(frame.interaction).index
+            intent(Intent.Play(Input.Submit(asked, Target.Line(letter, 2))))
+        }
+    }
+
+    /** Whoever has pointed at too many wrong lines takes the answer from a list, and that list is never empty. */
+    private fun TitleSession.answersFromTheList() {
+        val frame = state.value
+        val rows = localToolOptions(frame, MISSES, NO_TIME)
+        assertEquals(listOf("Before eight", "Before eleven"), rows.map { it.label })
+        assertTrue(confirmLocalToolOption(frame, rows.last(), MISSES, NO_TIME) { assertTrue(it) })
+    }
+
+    /** He saw it on the first evening, nobody spoke of it on the second, and on the third somebody asks. */
+    @Test
+    fun aPaperIsAskedAboutOneAndTwoEveningsLater() {
+        for (first in listOf(FILES, LETTER)) {
+            for (files in listOf(first, first.threeEvenings())) {
+                val (title, faults) = compile(files)
+                val paper = assertNotNull(title, "$faults")
+                play(paper.episodes.last(), Carry(), paper) { answersFromTheList() }
+            }
+        }
+    }
+
+    /** The third evening brings a paper of its own. Before it, no list, no page and no pack has a word of it. */
+    @Test
+    fun aPaperOfALaterEveningIsNowhereBeforeItsTime() {
+        val (title, faults) = compile(FILES.threeEvenings())
+        val paper = assertNotNull(title, "$faults")
+        val names =
+            paper.episodes.map { pack ->
+                val seen = mutableSetOf<String>()
+                paper.evening(pack, Carry(), 1, Pace.NORMAL) { session, frame ->
+                    for (page in session.revealedPages(frame)) {
+                        seen += page.file.details.name
+                        assertTrue(page.passages.isNotEmpty(), "A name with nothing behind it")
+                    }
+                }
+                val holds = pack.direction.values.any { RECEIPT in "$it" }
+                assertEquals(pack.header.episode == 3, holds, "pack ${pack.header.episode}")
+                seen
+            }
+        assertEquals(listOf(setOf("Label"), setOf("Label"), setOf("Label", "Receipt")), names)
+    }
+
     @Test
     fun aQuestionAboutAPaperOfALaterEveningIsRefused() {
-        fun evening(
+        fun Map<String, String>.evening(
             from: Int,
             to: Int,
         ) = listOf("bind.toml", "story").associate { kind ->
-            val text = FILES.getValue("seasons/s1/e$from.$kind")
+            val text = getValue("seasons/s1/e$from.$kind")
             "seasons/s1/e$to.$kind" to text.replace("EP $from", "EP $to").replace("$from Mar 2031", "$to Mar 2031")
         }
-        val turned = FILES + evening(1, 2) + evening(2, 1)
-        assertEquals(listOf("e1.bind.toml 1"), compile(turned).second.map { (at) -> at })
-        assertEquals(emptyList(), compile(FILES + evening(1, 1) + evening(2, 2)).second)
+        for (files in listOf(FILES, LETTER)) {
+            val turned = files + files.evening(1, 2) + files.evening(2, 1)
+            assertEquals(listOf("e1.bind.toml 1"), compile(turned).second.map { (at) -> at })
+            assertEquals(emptyList(), compile(files + files.evening(1, 1) + files.evening(2, 2)).second)
+        }
     }
 
     private fun CompiledInputs.rows(evening: EpisodePack): JsonObject? {
@@ -116,6 +177,7 @@ internal class LastWeeksPaperTest {
     private fun play(
         pack: EpisodePack,
         carry: Carry,
+        title: CompiledInputs = this.title,
         look: TitleSession.() -> Unit,
     ) = VirtualDirector<TitleSession, SessionState>(
         { scope, clock ->
@@ -137,127 +199,12 @@ internal class LastWeeksPaperTest {
     private companion object {
         val LABEL = AssetId("label")
         val EMPTY = stretch(8, 11)
+        const val MISSES = 9
+        const val NO_TIME = 0L
 
         fun stretch(
             from: Int,
             to: Int,
         ) = Target.Time(StoryClock(from * 60), StoryClock(to * 60))
-
-        /** The title as the phone reads it, and every fault with the place where it stands. */
-        fun compile(files: Map<String, String>): Pair<CompiledInputs?, List<Pair<String, String>>> {
-            val root = Files.createTempDirectory("paper")
-            try {
-                val folder = root.resolve("paper")
-                for ((name, text) in files) write(folder.resolve(name), text)
-                val source = assertNotNull(ManifestReader.read(folder).getOrNull())
-                val problems = Emitter.emit(source, root.resolve("packs")).problemsOrEmpty()
-                val faults = problems.filter { it.severity == Severity.ERROR }
-                val title = if (faults.isEmpty()) CompiledInputs.read(root.resolve("packs/paper")).getOrNull() else null
-                return title to faults.map { "${it.ref?.file?.substringAfterLast('/')} ${it.ref?.line}" to it.message }
-            } finally {
-                root.toFile().deleteRecursively()
-            }
-        }
-
-        fun write(
-            file: Path,
-            text: String,
-        ) {
-            Files.createDirectories(file.parent)
-            Files.writeString(file, text.trimIndent() + "\n")
-        }
-
-        val FILES =
-            mapOf(
-                "title.toml" to
-                    """
-                    id = "paper"
-                    name = "Paper"
-                    version = 1
-                    engineApi = 1
-                    vocab = { me = "ME", tools = { CLOCK = "clock" } }
-                    seasons = [{ id = "s1", name = "One", episodes = [
-                      { id = "e1", number = 1, file = "e1.story" },
-                      { id = "e2", number = 2, file = "e2.story" },
-                    ] }]
-                    apps = [{ id = "chat", kind = "chat", label = "Chats" }, { id = "files", kind = "files", label = "Files" }]
-                    """,
-                "cast.toml" to
-                    """
-                    contacts = [
-                      { id = "ona", name = "Ona", kind = "ME" },
-                      { id = "tove", name = "Tove", kind = "PERSON" },
-                      { id = "rask", name = "Rask", kind = "PERSON" },
-                    ]
-                    threads = [
-                      { id = "tove", written = "Tove", title = "Tove", kind = "CHAT", host = "chat", members = ["ona", "tove"] },
-                      { id = "rask", written = "Rask", title = "Rask", kind = "CHAT", host = "chat", members = ["ona", "rask"] },
-                    ]
-                    """,
-                "files.toml" to
-                    """
-                    folder = [{ id = "box", name = "Box" }]
-                    [[file]]
-                    id = "label"
-                    folder = "box"
-                    name = "Label"
-                    kind = "log"
-                    log = "label"
-                    date = "1 Mar 2031"
-                    visibleFrom = "always"
-                    """,
-                // Two rows for one page, as for a page that is true in one world and lies in the other.
-                "book/ledger.toml" to
-                    """
-                    paper = [
-                      { file = "label", thing = "spare key", who = 1, until = 2 },
-                      { file = "label", thing = "spare key", who = 1, until = 2 },
-                    ]
-                    """,
-                "seasons/s1/e1.bind.toml" to
-                    """
-                    [[log]]
-                    id = "label"
-                    columns = ["Taken by", "Until"]
-                    rows = [
-                      { time = "07:00", text = "Hook", cells = ["Tove", "08:00"] },
-                      { time = "08:00", text = "Hook", cells = ["Rask", "09:30"] },
-                      { time = "11:00", text = "Hook", cells = ["Tove", "still here"] },
-                    ]
-                    """,
-                "seasons/s1/e1.story" to
-                    """
-                    = EP 1 | The hook | 1 Mar 2031 | A spare key hangs on a hook, and everybody signs for it.
-                    @ Tove
-                    12:00 Tove: Whoever takes the key signs the label.
-                    * Tove sent a document · Label
-                    12:01 Tove: Keep it for me.
-                    ! Done
-                    """,
-                "seasons/s1/e2.bind.toml" to
-                    """
-                    [[choice]]
-                    at = "CLOCK"
-                    present = "tool"
-                    tool = "clock"
-                    artifact = "log(label)"
-                    [[choice.option]]
-                    at = "Before eight"
-                    targets = ["time(07:00,08:00)"]
-                    [[choice.option]]
-                    at = "Before eleven"
-                    targets = ["time(08:00,11:00)"]
-                    """,
-                "seasons/s1/e2.story" to
-                    """
-                    = EP 2 | The hour | 2 Mar 2031 | Somebody else had the key, and the label knows when.
-                    @ Tove
-                    09:00 Tove: You still have the label.
-                    ? CLOCK · When did nobody have the key?
-                    - [x] Before eight => Tove: "Then it was with me."
-                    - [ok] Before eleven => Tove: "So long?"
-                    ! Done
-                    """,
-            )
     }
 }

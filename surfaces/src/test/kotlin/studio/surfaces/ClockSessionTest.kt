@@ -135,15 +135,18 @@ internal class ClockSessionTest {
         }
     }
 
+    /** Also on the evening after the one on which he read it. */
     @Test
     fun documentTargetsRetainOriginalFileIdAndLineAcrossPageBreaks() {
         val line = Target.Line(DOCUMENT, THREE)
-        ClockFixture(line).use { run ->
-            run.uncover()
-            val clock = checkNotNull(run.open(run.file(DOCUMENT), rows))
-            check(clock.statements.last().text == "C" && clock.dots.isEmpty())
-            check(clock.row(TWO))
-            run.assertOnly(Input.Submit(ZERO, line))
+        for (evening in listOf(ONE, TWO)) {
+            ClockFixture(line, policy = ClockPolicy(evening = evening)).use { run ->
+                run.uncover()
+                val clock = checkNotNull(run.open(run.file(DOCUMENT), rows)) { "Evening $evening" }
+                check(clock.statements.last().text == "C" && clock.dots.isEmpty())
+                check(clock.row(TWO))
+                run.assertOnly(Input.Submit(ZERO, line))
+            }
         }
     }
 

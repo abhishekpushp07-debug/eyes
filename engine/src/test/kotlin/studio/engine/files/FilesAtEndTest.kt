@@ -90,6 +90,11 @@ internal class FilesAtEndTest {
                 title.filesAt(room.frame(revealed).view),
             )
         }
+        val kept = listOf("elsewhere", "missing").mapTo(mutableSetOf(), gates::getValue)
+        assertEquals(
+            timeline.keeping(kept).at(step.world.seq).visible,
+            title.filesAt(room.frame(step.world.seq).view, kept),
+        )
         assertEquals(listOf(listOf("always", "said"), listOf("always", "said", "later", "granted")), his)
     }
 

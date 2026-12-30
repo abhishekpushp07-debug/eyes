@@ -126,7 +126,7 @@ public class TitleSession(
 
     /** The same files for a reader of papers, who may ask when the phone is locked or the episode is over. */
     @JvmSynthetic
-    internal fun filesAt(view: RevealedWorld): FileDirectory? = title.filesAt(view)
+    internal fun filesAt(view: RevealedWorld): FileDirectory? = title.filesAt(view, actor.files.kept)
 
     public class SavedLine internal constructor(
         public val line: Target.Line,

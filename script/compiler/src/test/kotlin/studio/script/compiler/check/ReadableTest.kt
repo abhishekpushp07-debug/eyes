@@ -19,14 +19,16 @@ internal class ReadableTest {
         vararg episodes: String,
         watch: String = "",
         bind: String = "",
+        phones: String? = null,
     ) {
         private val title = SmallTitle(*episodes).also { if (bind.isNotEmpty()) it.bind(1, bind) }
-        private val checked = title.with("watch" to watch).also { assertEquals(emptyList(), it.bookFaults()) }
+        private val books = listOfNotNull("watch" to watch, phones?.let { "phones" to it })
+        private val checked = title.with(*books.toTypedArray()).also { assertEquals(emptyList(), it.bookFaults()) }
         private val tables =
             checked.episodes
                 .mapNotNull { one -> WatchTable.TABLE.of(one.pack)?.let { one.pack.header.episode to it } }
                 .toMap()
-        val readable = Readable(title.source.cast, title.season, title.episodes, tables)
+        val readable = Readable(title.source.cast, title.season, title.episodes, tables, title.source.phones)
 
         fun line(words: String): SourceRef {
             val all = readable.talk.speeches
@@ -142,6 +144,27 @@ internal class ReadableTest {
             season.ask("It rains", "runa", "Late."),
             "nobody is named, so anybody can have been there",
         )
+    }
+
+    @Test
+    fun whoeverHoldsAPhoneReadsWhatComesOnIt() {
+        val season =
+            Season(
+                """
+                # PHONE: Rask, from 09:00
+                @ Tove
+                09:01 Tove: The key is with me.
+                # PHONE: Runa, from 09:05
+                @ Tove
+                09:06 Tove: Who had your phone?
+                @ Rask
+                09:10 Rask: What did she say?
+                """,
+                phones = "[[phone]]\nid = 'runa'\nowner = 'runa'\nguests = ['rask']",
+            )
+        assertEquals(Reach.Yes, season.ask("The key", "rask", "What did"), "it was in his hand")
+        assertEquals(Reach.No, season.ask("Who had", "rask", "What did"), "he has given it back")
+        assertEquals(Reach.Yes, season.ask("Who had", "runa", "What did"))
     }
 
     @Test

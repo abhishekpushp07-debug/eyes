@@ -11,6 +11,7 @@ import studio.engine.edit.changesAnother
 import studio.engine.edit.edits
 import studio.engine.edit.isAhead
 import studio.engine.edit.worded
+import studio.engine.files.RevealedFiles
 import studio.engine.paper.WrittenPaper
 import studio.engine.paper.papers
 import studio.engine.query.NotebookPage
@@ -136,11 +137,29 @@ internal class History(
     ): Set<FileVisibility.AtAnchor> =
         mutex.withLock {
             if (season !== cached) update(key, season)
-            val before = episodes.take(key.episode.dec())
-            lines.filterTo(mutableSetOf()) { line ->
-                before.getOrNull(line.origin.episode.dec())?.places?.playedAt(line.pc) != null
-            }
+            opened(key, lines)
         }
+
+    private fun opened(
+        key: EpisodeKey,
+        lines: Set<FileVisibility.AtAnchor>,
+    ): Set<FileVisibility.AtAnchor> {
+        val before = episodes.take(key.episode.dec())
+        return lines.filterTo(mutableSetOf()) { line ->
+            before.getOrNull(line.origin.episode.dec())?.places?.playedAt(line.pc) != null
+        }
+    }
+
+    /** What was open when this evening began, by the lines he had seen and the pins he brought. */
+    private fun kept(
+        key: EpisodeKey,
+        season: SeasonState,
+    ): Set<FileVisibility> =
+        opened(key, RevealedFiles.start(title).before(key)) +
+            season
+                .carryFor(key.episode)
+                .inventory.pins.keys
+                .map { FileVisibility.Granted(it, key.season) }
 
     /** [input] with the story's own pin for it. Null when the player never had this row, or [input] names a part that is not in it. */
     suspend fun found(
@@ -238,7 +257,7 @@ internal class History(
                 .mapNotNull { pack.signedPage(world, it) }
         val rows = story.build()
         // Papers are written here, where the pack still has its operations, pins and notes.
-        val papers = RevealedWorld(world, world.seq, pack, rows).papers(title)
+        val papers = RevealedWorld(world, world.seq, pack, rows).papers(title, kept(key, season))
         val end = RevealedWorld(world, world.seq, pack.finished(), rows)
         return Transcript(end, pages, pack.pinSources(), chapter = Chapter(title, end, pack), papers = papers)
     }

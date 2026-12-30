@@ -6,7 +6,7 @@
 
 Only N2, N3, N4 and H1 have run (30 December, :engine and :script:compiler): each was caught, with the tests of s03-second-reader.patch.
 A page for outside apps, F S kept pages in apps/files and the clock, E N kept pages in compiler and engine, T touch audit, U audit at rest,
-B arrow of the chat (B7, B8, B9, B11 need s03-second-reader.patch), H1 who hears a phone, 1 2 3 the rounds for P53.15 to .20 and P61.18.
+B arrow of the chat (B7 to B11 need s03-arrow-counts.patch), O more on the kept pages, H1 who hears a phone, 1 2 3 the rounds for P53.15 to .20 and P61.18.
 """
 import sys
 U='ui/phone/src/main/kotlin/studio/ui/phone/'; F='apps/files/src/main/kotlin/studio/apps/files/'
@@ -60,6 +60,19 @@ M={
 'N4':(E+'session/SessionActor.kt','if (run != owner) return@trySend\n                files.keep','if (run < owner) return@trySend\n                files.keep'),
 }
 M['H1']=(S+'check/Worlds.kt','person == line.from || person == line.holder || person == talk.player ||','person == line.from || person == talk.player ||')
+# O: my own on the kept pages, NONE has run. O9 and O10 are on f6aa142d3, O1 and O7 on 82e9c04eb.
+M.update({
+'O1':(S+'bind/Binder.kt','                    papers += data','                    papers.clear()\n                    papers += data'),
+'O2':(E+'files/SessionFileIndex.kt','changes.map { (seq, files) -> seq to files.keeping(opened) }','changes'),
+'O3':(E+'session/SessionActor.kt','                publish(fresh = true)\n','                publish()\n'),
+'O4':(E+'session/History.kt','?.places?.playedAt(line.pc) != null','?.end?.playedAt(line.pc) != null'),
+'O5':(E+'files/RevealedFiles.kt','it.origin.season == now.season && it.origin.episode < now.episode','it.origin.season == now.season && it.origin.episode == now.episode.dec()'),
+'O6':(E+'session/History.kt','?.places?.playedAt(line.pc) != null','?.places != null'),
+'O7':(S+'bind/Binder.kt','papers += data.documents.filter { it.kind != "info" }','papers += data.documents.filter { it.kind == "log" }'),
+'O8':(E+'session/SessionActor.kt','            openingCarry.inventory.pins.keys\n','            world.inventory.pins.keys.take(0)\n'),
+'O9':(E+'files/FilesAtEnd.kt','                    in kept -> true\n',''),
+'O10':(E+'session/History.kt','.map { FileVisibility.Granted(it, key.season) }','.take(NONE).map { FileVisibility.Granted(it, key.season) }'),
+})
 Q='ui/phone/src/main/kotlin/studio/ui/phone/shell/ChannelQuestion.kt'
 C='apps/chat/src/main/kotlin/studio/apps/chat/'
 L='apps/evidence/src/main/kotlin/studio/apps/evidence/custody/CustodyLabel.kt'
