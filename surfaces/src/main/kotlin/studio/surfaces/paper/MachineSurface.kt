@@ -59,7 +59,7 @@ internal fun PaperDesk.machineSurface(opened: List<String> = emptyList()) {
                 }
             }
         }
-        val proof = kept.map { Target.Hotspot(later.file, it) }
+        val proof = kept.map { Target.Hotspot(later.file, it) }.toImmutableList()
         verdict(proof, P59Words.ONE_MACHINE, P59Words.TWO_MACHINES, P59Words.START_MACHINE)
     }
 }

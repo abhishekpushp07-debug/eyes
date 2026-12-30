@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.launch
 import studio.script.model.story.PaperPoint
 import studio.script.model.story.PaperSize
@@ -57,7 +58,7 @@ internal fun foldTime(): Int = if (Studio.reduceMotion) NOW else FOLD_MS
 internal fun foldStage(
     table: FoldTable,
     letter: DrawnPaper,
-    envelopes: List<PaperSize>,
+    envelopes: ImmutableList<PaperSize>,
     image: @Composable (String) -> ImageBitmap?,
     modifier: Modifier,
 ) {

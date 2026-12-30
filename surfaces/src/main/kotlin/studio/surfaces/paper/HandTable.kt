@@ -8,6 +8,8 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 import studio.engine.paper.Papers
 import studio.script.model.ir.Target
 import studio.script.model.story.PaperBox
@@ -58,7 +60,11 @@ internal class HandTable(
     }
 
     /** The places always lie on the later paper. */
-    fun proof(): List<Target.Hotspot> = strip.pairs.map { Target.Hotspot(sheets.last().file, it) }
+    fun proof(): ImmutableList<Target.Hotspot> =
+        strip.pairs
+            .map {
+                Target.Hotspot(sheets.last().file, it)
+            }.toImmutableList()
 
     private fun laid(cut: Cut<String>) = strip.tap(cut.id, cut.second)
 

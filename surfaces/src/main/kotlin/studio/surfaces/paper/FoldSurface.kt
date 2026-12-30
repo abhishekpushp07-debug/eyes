@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpSize
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 import studio.kernel.Lexicon
 import studio.script.model.ir.Target
@@ -32,7 +33,7 @@ internal fun PaperDesk.foldSurface(
     folds: PaperFolds,
     opened: FoldOpening = FoldOpening(),
 ) {
-    val envelopes = question.others.map { drawn(it) }
+    val envelopes = question.others.map { drawn(it) }.toImmutableList()
     var chosen by rememberSaveable(key) { mutableStateOf(opened.envelope) }
     val envelope = envelopes.firstOrNull { it.sheet.file.value == chosen }
     val sheet = remember(key) { FoldedSheet(question.held.size, folds) }
@@ -50,7 +51,7 @@ internal fun PaperDesk.foldSurface(
         foldStage(
             table,
             drawn(question.held),
-            envelopes.map { it.sheet.size },
+            envelopes.map { it.sheet.size }.toImmutableList(),
             image,
             Modifier.weight(FILL).fillMaxWidth(),
         )

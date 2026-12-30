@@ -151,6 +151,19 @@ internal class PaperReaderTest {
             }
         }
 
+    /** His finger is on the word, and in that moment the story shows something new. Decision 124: his yes still counts. */
+    @Test
+    fun whatHeSaysWhileTheStoryPublishesIsHeard() =
+        PaperRound().use { round ->
+            round.read {
+                PaperRound.marks(this)
+                val yes = ready("One hand")
+                round.publish()
+                yes()
+                assertEquals(listOf("sent"), round.heard)
+            }
+        }
+
     /** The halves are wider than high. A page in the shape of a whole sheet has its first lines above their edge. */
     @Test
     fun aTornPageShowsItsWritingFromTheTopOn() =

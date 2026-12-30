@@ -2,6 +2,7 @@ package studio.surfaces.paper
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -11,6 +12,7 @@ import androidx.compose.runtime.setValue
 import studio.script.model.story.PaperSize
 
 /** The envelope on the table, the creases that are turned, and whether the packet has been pushed in, when the page opens. */
+@Immutable
 internal class FoldOpening(
     val envelope: String? = null,
     val pose: FoldPose = FoldPose(),

@@ -49,7 +49,7 @@ internal class CompareKit(
     val image: @Composable (String) -> ImageBitmap?,
 )
 
-/** One open question on one published frame. An answer from an older frame is never sent. */
+/** One open question. What he hands in goes to the story as it stands then, and to no other question. */
 internal class CompareScene(
     val request: SurfaceRequest,
     val host: SurfaceHost<Target>,
@@ -62,7 +62,7 @@ internal class CompareScene(
         kit: CompareKit,
         target: Target,
     ) {
-        if (kit.session.state.value === state) host.submit(target)
+        if (now(kit) != null) host.submit(target)
     }
 
     /** The host closes the tool with whatever it is handed. What no option speaks of stays here, and so does all that lies on the table. */
@@ -72,8 +72,15 @@ internal class CompareScene(
         miss: (SessionState) -> Unit,
     ) {
         val input = Input.Submit(request.interaction.index, target)
-        kit.session.routeAnswer(state, input, miss) { host.submit(it.target) }
+        val now = now(kit) ?: return
+        kit.session.routeAnswer(now, input, miss) { host.submit(it.target) }
     }
+
+    /** The newest frame, if it still asks this. The one on the screen may be older by a moment, and he cannot know that. */
+    private fun now(kit: CompareKit): SessionState? =
+        kit.session.state.value.takeIf {
+            it.playback == state.playback && it.interaction?.index == request.interaction.index
+        }
 }
 
 internal typealias CompareForm = @Composable CompareKit.(CompareScene) -> Unit

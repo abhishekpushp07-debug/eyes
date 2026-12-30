@@ -75,11 +75,12 @@ internal class Ink(
 /**
  * Lays the second cut on the first as a hand does, pushing and turning it until the most ink falls on ink. It does so for any
  * two cuts and says nothing about them: strokes that another hand made stand out, however the cut is turned. It waits for its
- * [turn] before each try, so that no frame has to carry the whole search.
+ * [turn] before each try, so that no frame has to carry the whole search. [height] is that of the second in heights of the first.
  */
 internal suspend fun lay(
     first: Ink,
     second: Ink,
+    height: Float,
     turn: suspend () -> Unit,
 ): Laid {
     val dots = second.dots
@@ -91,7 +92,7 @@ internal suspend fun lay(
         }
     val best = tries.maxBy { it.common }
     val unit = WHOLE / first.tall
-    return Laid(best.right * unit, best.down * unit, second.tall * unit, best.angle)
+    return Laid(best.right * unit, best.down * unit, height, best.angle)
 }
 
 private class Meeting(

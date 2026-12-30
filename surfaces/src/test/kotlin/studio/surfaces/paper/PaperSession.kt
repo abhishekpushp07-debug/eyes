@@ -7,7 +7,9 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.director.Pace
 import studio.engine.query.InteractionView
+import studio.engine.save.AtomicStore
 import studio.engine.session.Intent
+import studio.engine.session.SessionStorage
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.kernel.AssetId
@@ -35,6 +37,7 @@ import studio.script.model.pack.TitlePack
 import studio.script.model.story.PAPERS
 import studio.script.model.story.PaperSheet
 import studio.script.model.story.PaperTable
+import studio.surfaces.ToolStorage
 import studio.testkit.VirtualDirector
 import kotlin.coroutines.ContinuationInterceptor
 
@@ -107,11 +110,13 @@ internal class PaperSession(
                             JsonObject(mapOf("pages" to JsonArray(listOf(JsonPrimitive(lines.joinToString("\n"))))))
                     } + (PaperTable.NAME to PAPERS.encode(sheets.mapKeys { it.key.id })),
         )
+    private val disk = ToolStorage()
     private val time =
         VirtualDirector(
             { scope, clock ->
                 val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
-                TitleSession(scope, title, pack, clock, dispatcher = dispatcher)
+                val storage = SessionStorage(AtomicStore(disk), dispatcher)
+                TitleSession(scope, title, pack, clock, dispatcher = dispatcher, storage = storage)
             },
             TitleSession::state,
         )
@@ -125,6 +130,17 @@ internal class PaperSession(
 
     /** The open question, or null when every one of them is answered. */
     val prompt: InteractionView? get() = session.state.value.interaction
+
+    /** What the phone would find after a restart: every file with its text. */
+    fun saved(): Map<String, String> = disk.list().associateWith { checkNotNull(disk.read(it)).decodeToString() }
+
+    /** A new frame that asks the same question. */
+    fun publish() {
+        val before = session.state.value
+        session.intent(Intent.CoachSeen(before.playback, checkNotNull(prompt).index, "compare"))
+        time.advanceUntilIdle()
+        check(session.state.value !== before && session.state.value.interaction == before.interaction)
+    }
 
     fun submit(target: Target) {
         session.intent(Intent.Play(Input.Submit(checkNotNull(prompt).index, target)))

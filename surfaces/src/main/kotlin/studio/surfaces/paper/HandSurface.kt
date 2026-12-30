@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.toImmutableList
 import studio.kernel.Lexicon
 import studio.script.model.words.P59Words
 import studio.ui.kit.Studio
@@ -79,7 +80,7 @@ private fun PaperDesk.note(
     val haptics = LocalHapticPlayer.current
     val (felt, back) = Studio.haptics.run { tick to soft }
     val away = flights.now?.takeIf { !it.stays && it.cut.second == second }
-    val holes = table.holes(second) + listOfNotNull(away?.place)
+    val holes = (table.holes(second) + listOfNotNull(away?.place)).toImmutableList()
     val actions = table.actions(second, lex)
     sheetView(
         paper,

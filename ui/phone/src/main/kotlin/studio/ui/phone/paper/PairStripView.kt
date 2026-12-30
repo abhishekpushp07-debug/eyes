@@ -111,7 +111,7 @@ public fun <T : Any> PairStripView(
                         val says = words.says(id, Studio.lexicon)
                         Box(
                             Modifier.held(says) { held = if (it) id else null }.padding(BETWEEN.dp),
-                        ) { both(id, cut) }
+                        ) { both(id, words.lay(id).height, cut) }
                     }
                 }
             }
@@ -178,13 +178,19 @@ private fun slot() {
     Box(Modifier.size(SLOT.dp, LOW.dp).drawBehind { drawRect(pen, style = dashes) })
 }
 
+/** Both at one scale: the second is [tall] heights of the first. The taller one fills the strip, so its cards are all as high. */
 @Composable
 private fun <T : Any> both(
     id: T,
+    tall: Float,
     cut: @Composable (Cut<T>, Modifier) -> Unit,
 ) {
-    val size = Modifier.height(LOW.dp)
-    CutPair(false, first = { cut(Cut(id, false), size) }, second = { cut(Cut(id, true), size) })
+    val first = LOW / tall.coerceAtLeast(ALIKE)
+    CutPair(
+        false,
+        first = { cut(Cut(id, false), Modifier.height(first.dp)) },
+        second = { cut(Cut(id, true), Modifier.height((first * tall).dp)) },
+    )
 }
 
 /** The pair above the hand that holds it. The two cuts slide together before the player's eyes; without motion they lie there at once. */
@@ -275,6 +281,7 @@ private const val NOTHING = 0
 private const val PAD = 8
 private const val BETWEEN = 4
 private const val LOW = 56
+private const val ALIKE = 1f
 private const val CARD = 64
 
 /** An empty strip is as high as a full one, so nothing around it moves. */

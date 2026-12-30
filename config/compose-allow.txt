@@ -116,3 +116,26 @@ social.studio.apps.social.story.rememberTurner | Returns what turns the pages, b
 social.studio.apps.social.story.ringPart | Returns the running length of a ring, read while drawing only.
 social.studio.apps.social.story.turnedByKeys | Returns the modifier that lets the side arrows of a keyboard turn the page.
 social.studio.apps.social.story.turnedUpAndDown | Returns the modifier that lets the upright arrows of a keyboard turn the page.
+files.studio.apps.files.paper.LiftableImage | Takes the pack, its picture and its file as the reader has them. All three stay the same objects as long as the page is open.
+phone.studio.ui.phone.paper.TypedLine | Its marks are the spans of one search, made once for the line and kept by the reader.
+phone.studio.ui.phone.paper.both | The name of a thing is the caller's own type. It is compared by what it says.
+phone.studio.ui.phone.paper.card | The name of a thing is the caller's own type. It is compared by what it says.
+phone.studio.ui.phone.paper.pairStage | The name of a thing is the caller's own type. It is compared by what it says.
+phone.studio.ui.phone.paper.pageHeard | Returns whether a screen reader reads the page now, and changes with it.
+phone.studio.ui.phone.paper.shown | Returns the line of a page that shows a habit, found once for each page.
+phone.studio.ui.phone.paper.twoRows | Returns the two rows between which the gap of a machine shows, found once for each page.
+phone.studio.ui.phone.paper.still | One of the three pictures of a page in low light. The loader keeps it as the same object.
+surfaces.studio.surfaces.paper.BarSheet.lay | Returns the modifier that lays a page or its copy on the table in the current colours.
+surfaces.studio.surfaces.paper.BarSpots.mark | Returns the modifier that remembers where a bar lies while it is on the screen.
+surfaces.studio.surfaces.paper.DrawnPaper.ratio | Returns width by height of a page, or of its picture as soon as that has come.
+surfaces.studio.surfaces.paper.PaperDesk.drawn | Returns the paper with its page, kept as long as sheet, page and language are the same.
+surfaces.studio.surfaces.paper.foldTime | Returns how long a fold takes, or nothing with less motion.
+surfaces.studio.surfaces.paper.handTable | Returns the table of this question, kept over Back and a killed app.
+surfaces.studio.surfaces.paper.lying | Returns how the two pages lie on each other, kept as long as the table is the same.
+surfaces.studio.surfaces.paper.machineSurface | What stands open at the start is read once and never again.
+surfaces.studio.surfaces.paper.paperForm | The scene is made once for a question. The papers behind it are remembered here and checked separately.
+surfaces.studio.surfaces.paper.rememberSlip | Returns the slip under the finger, kept as long as it is on the table.
+surfaces.studio.surfaces.paper.slides | Returns the modifier that pushes the packet into its envelope.
+surfaces.studio.surfaces.paper.slip | Returns the modifier that lets a slip of paper go with the finger and home again.
+surfaces.studio.surfaces.paper.told | Returns the words for one thing in the current language.
+surfaces.studio.surfaces.paper.tornLed | Returns the modifier that lets a paper go with the first steps of a finger.

@@ -18,10 +18,12 @@ import kotlin.math.roundToInt
 @Stable
 internal class Lying(
     private val table: HandTable,
+    private val apart: Float,
 ) {
     private val known = mutableStateMapOf<Pair<PaperBox, PaperBox>, Laid>()
 
-    fun of(trait: String): Laid = known[boxes(trait)] ?: Laid()
+    /** How large the cuts are is known at once. How they lie on one another is searched for. */
+    fun of(trait: String): Laid = boxes(trait).let { known[it] ?: Laid(height = it.tall(apart)) }
 
     suspend fun find(
         first: ImageBitmap,
@@ -41,7 +43,8 @@ internal fun PaperDesk.lying(
     table: HandTable,
 ): Lying {
     val (first, second) = papers.map { paper -> paper.scan?.let { image(it) } }
-    val lying = remember(table) { Lying(table) }
+    val (shape, other) = papers.map { it.ratio(image) }
+    val lying = remember(table, shape / other) { Lying(table, shape / other) }
     LaunchedEffect(lying, table.strip, first, second) {
         if (first != null && second != null) lying.find(first, second)
     }
@@ -56,8 +59,12 @@ internal suspend fun lie(
     turn: suspend () -> Unit,
 ): Laid {
     val cell = (boxes.first.height * first.height / first.width / CELLS).toFloat()
-    return lay(first.ink(boxes.first, cell), second.ink(boxes.second, cell), turn)
+    val apart = first.run { width.toFloat() / height } / second.run { width.toFloat() / height }
+    return lay(first.ink(boxes.first, cell), second.ink(boxes.second, cell), boxes.tall(apart), turn)
 }
+
+/** The height of the second cut in heights of the first. The first sheet is [apart] times as wide for its height as the second. */
+private fun Pair<PaperBox, PaperBox>.tall(apart: Float): Float = (second.height / first.height).toFloat() * apart
 
 private fun ImageBitmap.ink(
     place: PaperBox,

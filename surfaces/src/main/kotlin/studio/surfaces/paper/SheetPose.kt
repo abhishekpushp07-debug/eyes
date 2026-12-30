@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.center
 import studio.script.model.story.PaperBox
 
 /** One place of a trait on its sheet. */
@@ -30,13 +31,17 @@ internal class SheetPose {
     private var window = Size.Zero
     private var ratio = FITS
 
+    /** The eyes rest on the middle of the window, so what lies there stays there when the phone is turned. */
     fun lie(
         window: Size,
         ratio: Float,
     ) {
+        val old = this.window
+        val turned = old.width > START && old.width != window.width
+        val moved = if (turned) window.center - (old.center - at) * (window.width / old.width) else at
         this.window = window
         this.ratio = ratio
-        keep(at)
+        keep(moved)
     }
 
     /** What lies between the fingers stays between them. */

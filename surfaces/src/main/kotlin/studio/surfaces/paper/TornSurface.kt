@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -40,6 +41,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.zIndex
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 import studio.script.model.ir.Target
 import studio.script.model.story.TornEdge
@@ -47,9 +49,12 @@ import studio.script.model.words.P59Words
 import studio.surfaces.answer.answerAction
 import studio.surfaces.answer.answerBar
 import studio.ui.kit.Studio
+import studio.ui.kit.a11y.liveRegion
+import studio.ui.kit.a11y.say
 import studio.ui.kit.components.LocalHapticPlayer
 
 /** The piece on the table and where it lies when the page opens. */
+@Immutable
 internal class TornOpening(
     val piece: String? = null,
     val pose: TornPose = TornPose.DROPPED,
@@ -66,7 +71,7 @@ internal fun PaperDesk.tornSurface(
     val hand = remember(key) { TornHand() }
     val scope = rememberCoroutineScope()
     val time = if (Studio.reduceMotion) NOW else SETTLE_MS
-    val pieces = question.others.map { drawn(it) }
+    val pieces = question.others.map { drawn(it) }.toImmutableList()
     val loose = pieces.firstOrNull { it.sheet.file.value == chosen }
     paperTable {
         if (loose == null) {
@@ -99,6 +104,10 @@ internal fun PaperDesk.tornSurface(
     }
 }
 
+/** The button that laid the piece goes away with the touch. How it lies is said wherever the reader stands then. */
+@Composable
+private fun told(state: String) = Box(Modifier.say(state).liveRegion(polite = true).size(DOT.dp))
+
 /** The two pieces share one scale, so that a tear of the same length looks the same. */
 @Composable
 private fun ColumnScope.pair(
@@ -121,16 +130,15 @@ private fun ColumnScope.pair(
         table.moves(scope.launch { if (table.closes(move)) haptics?.invoke(tick) })
     }
     LaunchedEffect(hand) { hand.aside.go(time) }
-    val level = table.held.level
     BoxWithConstraints(
         Modifier.weight(UNIT).fillMaxWidth().zIndex(hand.height),
-        if (level) Alignment.TopCenter else Alignment.CenterStart,
+        if (table.held.level) Alignment.TopCenter else Alignment.CenterStart,
     ) {
         val length = table.held.length(DpSize(maxWidth, maxHeight), table.loose)
         val (px, near) = with(LocalDensity.current) { length.toPx() to REACH.dp.toPx() }
 
         fun letGo() = hands { hand.rest { release(near / px, time) } }
-        val start = if (level) START.dp else (maxWidth - length * table.whole) * MIDDLE
+        val start = if (table.held.level) START.dp else (maxWidth - length * table.whole) * MIDDLE
         val side = Modifier.along(table.held, start + length * table.place(table.held)).then(hand.aside.beside())
         held.cut(table.held, length, image, side)
         val state = lex.text(table.word())
@@ -147,6 +155,7 @@ private fun ColumnScope.pair(
                 .tornHands(table, px, hand) { reach -> hands { release(reach, time) } }
                 .semantics { stateDescription = state },
         )
+        told(state)
     }
     if (table.lies) {
         answerBar(loose.title, lex.text(P59Words.THIS_PIECE), body, submit)
@@ -203,3 +212,4 @@ private const val AIR = 0.12f
 private const val HELD = 260
 private const val NOW = 0
 private const val SETTLE_MS = 180
+private const val DOT = 4

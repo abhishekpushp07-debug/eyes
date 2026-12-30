@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -35,7 +37,12 @@ internal class PaperPlay(
         screen.advance(SETTLE)
     }
 
-    fun says(text: String): Boolean = screen.nodes().any { text in it.label || text in it.description }
+    /** What is on the screen has to reach the phone's own reader too: a thing that lies under a button is drawn and never told. */
+    fun says(text: String): Boolean {
+        val there = screen.nodes().any { text in it.label || text in it.description }
+        check(!there || screen.readAloud().any { text in it }) { "A reader is not told: $text" }
+        return there
+    }
 
     /** The same for the eye: what lies outside its paper is cut off and nobody can read it. */
     fun shows(text: String): Boolean = screen.nodes().any { text in it.label && !it.boundsInRoot.isEmpty }
@@ -49,6 +56,12 @@ internal class PaperPlay(
     fun pick(label: String) {
         screen.pick(label)
         screen.advance(SETTLE)
+    }
+
+    /** His finger is on the word already. What it does is done later, whatever has happened meanwhile. */
+    fun ready(label: String): () -> Unit {
+        val press = checkNotNull(screen.nodes().single { it.label == label }.click())
+        return { check(press()) }
     }
 
     /** Something that is described and not written. */
@@ -72,6 +85,29 @@ internal class PaperPlay(
     ) {
         val rail = screen.nodes().single { name in it.description && it.set() != null }
         check(rail.set()?.invoke(to) == true)
+    }
+
+    /** Where a thing that says [words] is seen. */
+    fun seen(words: String): Rect = bounds(words) { words in it.description || words in it.label }
+
+    /** Of two that bear one name the one on the table: it says how it lies, the small one in the tray says nothing. */
+    fun lying(words: String): Rect = bounds(words) { words in it.description && it.state().isNotEmpty() }
+
+    private fun bounds(
+        words: String,
+        what: (SemanticsNode) -> Boolean,
+    ): Rect =
+        screen.nodes().lastOrNull { what(it) && !it.boundsInRoot.isEmpty }?.boundsInRoot
+            ?: error("Nowhere to be seen: $words. Here is: ${spoken()}")
+
+    /** A fingertip in the middle of the thing itself. A line that only speaks of it is not to be pressed. */
+    fun tap(words: String) =
+        touch(listOf(bounds(words) { it.click() != null && (words in it.description || words in it.label) }.center))
+
+    /** A finger comes down on the first point and lifts at the last. */
+    fun touch(way: List<Offset>) {
+        screen.touch(way)
+        screen.advance(SETTLE)
     }
 
     fun actions(): List<CustomAccessibilityAction> =

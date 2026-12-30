@@ -46,6 +46,8 @@ internal class PaperRound(
     val prompt: InteractionView? get() = papers.prompt
     val coached: List<String> get() = papers.session.state.value.viewState.coached
 
+    val saved: Map<String, String> get() = papers.saved()
+
     /** In its order: `sent` is an answer that reached the host, which closes the tool, `missed` one that settled nothing. */
     val heard = mutableListOf<String>()
 
@@ -59,6 +61,9 @@ internal class PaperRound(
             ) { tool.Surface(request, Answers()) }
         }) { PaperPlay(this, emptyList()).play() }
     }
+
+    /** The story shows something new, and nothing of it has reached the screen yet. */
+    fun publish() = papers.publish()
 
     override fun close() = papers.close()
 

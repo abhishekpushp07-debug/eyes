@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.ImmutableList
 import studio.engine.paper.Papers
 import studio.kernel.Lexicon
 import studio.script.model.ir.FileContent
@@ -146,7 +147,7 @@ internal fun PaperDesk.answerWith(
 /** What can be laid on the table, side by side. All of it shares one scale, so many points a millimetre, and nothing looks better. */
 @Composable
 internal fun paperTray(
-    papers: List<DrawnPaper>,
+    papers: ImmutableList<DrawnPaper>,
     chosen: String?,
     choose: (String) -> Unit,
     thumb: @Composable (DrawnPaper, scale: Dp) -> Unit,
@@ -181,7 +182,7 @@ internal fun paperTray(
  */
 @Composable
 internal fun PaperDesk.verdict(
-    proof: List<Target.Hotspot>,
+    proof: ImmutableList<Target.Hotspot>,
     same: String,
     apart: String,
     start: String? = null,

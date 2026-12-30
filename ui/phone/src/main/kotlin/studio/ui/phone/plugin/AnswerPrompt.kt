@@ -148,7 +148,7 @@ public fun answerLine(
     val callbackToken = remember(preview, confirm) { Any() }
     val currentToken by rememberUpdatedState(callbackToken)
     answerLineContent(
-        { BasicText(preview, it, style = style, maxLines = SINGLE_LINE, overflow = TextOverflow.Ellipsis) },
+        { BasicText(preview, it, style = style, maxLines = TWO_LINES, overflow = TextOverflow.Ellipsis) },
         confirmLabel,
         style,
         enabled,
@@ -198,5 +198,8 @@ private fun answerLineContent(
 private const val TARGET_DP = 48
 private const val GUTTER_DP = 8
 private const val SINGLE_LINE = 1
+
+/** The name of a chosen thing at the largest letters of a small phone. */
+private const val TWO_LINES = 2
 private const val FILL = 1f
 private const val NO_CACHE = 0
