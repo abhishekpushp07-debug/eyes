@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import studio.engine.director.DirectorMode
+import studio.engine.query.InteractionView
 import studio.engine.session.CallState
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
@@ -50,6 +51,13 @@ internal class CallPlace(
         private set
     private var within by mutableStateOf<ContactId?>(null)
 
+    /** What he is asked while somebody is on the line. */
+    var asked by mutableStateOf<InteractionView?>(null)
+        private set
+
+    /** The question for which he has put the call down. He is on the line all the time, and it comes back when that is done. */
+    private var errand: Int? = null
+
     /** For a page: how to call this person. The story decides whom, and a call that is small is come back to. */
     val calling: (ContactId) -> (() -> Unit)? = { who -> if (who == within) ::back else null }
     private var last = OnLine()
@@ -59,12 +67,15 @@ internal class CallPlace(
     fun follow(frame: SessionState) {
         heard = frame.hasRoomForCalls
         val now = if (heard) OnLine(frame) else OnLine()
-        open = now.opens(last, open)
+        asked = frame.interaction.takeIf { now.call is CallState.Connected }
+        val done = errand != null && errand != asked?.index
+        if (done) errand = null
+        open = errand == null && ((done && now.call != CallState.Idle) || now.opens(last, open))
         last = now
         within = now.who
         small = now.small.takeIf { heard && !open }
         // The phone underneath reports its own page when it wakes up. He is still on the line.
-        if (open && !now.there && frame.needsHim && now.line != null) {
+        if ((open || errand != null) && !now.there && frame.needsHim && now.line != null) {
             owner.intent(Intent.Focus(now.line))
         }
     }
@@ -76,10 +87,18 @@ internal class CallPlace(
         small = OnLine(owner.state.value).small
     }
 
+    /** Somebody on the line wants him to look at something. */
+    fun leaveFor(question: InteractionView) {
+        if (!open) return
+        leave()
+        errand = question.index
+    }
+
     /** A tap on the chip never answers: a phone that rings is only looked at again. */
     fun back() {
         val frame = owner.state.value
         val line = frame.callLine
+        errand = null
         open = frame.call != CallState.Idle
         if (open) small = null
         if (line != null && (frame.call == CallState.Idle || frame.needsHim)) {

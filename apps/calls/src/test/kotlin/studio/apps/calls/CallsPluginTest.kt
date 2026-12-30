@@ -136,6 +136,25 @@ internal class CallsPluginTest {
             for (word in CallTale.HERS + CallTale.MINE + CallTale.BYE) assertFalse(shows(word), word)
         }
 
+    /** Somebody on the line asks him to look at something. The room has to say how he gets there. */
+    @Test
+    fun aQuestionForAToolIsNoDeadEnd() {
+        val tale = CallTale(tool = "FILM")
+        tale.ringing(asks = true, sheet = CallTale.Sheet.AtTheEnd) { session ->
+            tap("Answer")
+            until { shows(TAP) }
+            pass(AWAKE_MS)
+            assertFalse(shows("FILM"), "Nothing is asked yet")
+            tap("$TAP, ${CallTale.MINE}")
+            until { session.state.value.interaction != null }
+            pass(AWAKE_MS)
+            assertTrue(shows(CallTale.ASKS))
+            repeat(TWICE) { tap("FILM") }
+            assertEquals(TWICE, tale.gone, "It is no answer, so he may go again")
+            assertEquals(listOf(CallTale.MINE), session.answers())
+        }
+    }
+
     @Test
     fun whoeverNeedsMoreTimeHasALineThreeTimesAsLong() {
         val times =

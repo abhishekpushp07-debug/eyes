@@ -23,6 +23,7 @@ import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 import studio.ui.kit.Studio
+import studio.ui.phone.call.LocalCallPlace
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.ArgumentLinks
 import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
@@ -80,8 +81,9 @@ internal class InstalledSurfaces(
         val prompt = request.interaction
         val key = prompt.index.toString()
         val old = mount.controller.state.overlay
-        if (old?.pinned == true && shown == request) {
-            if (!arguments.resume()) host?.pin(false)
+        if (old != null && shown == request) {
+            // It lies there as he left it.
+            if (old.pinned && !arguments.resume()) host?.pin(false)
             return
         }
         if (old?.required == true && old.key != key) return
@@ -184,7 +186,8 @@ internal class InstalledSurfaces(
 
     @Composable
     private fun phoneBack(overlay: Overlay) =
-        BackHandler(enabled = !overlay.pinned) {
+        // Under an open call the question waits: back belongs to the call.
+        BackHandler(enabled = !overlay.pinned && LocalCallPlace.current?.open != true) {
             val state = mount.controller.state
             if (state.modal === overlay) back(PhoneReducer.backTarget(state))
         }

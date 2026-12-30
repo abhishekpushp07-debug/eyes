@@ -22,6 +22,8 @@ import studio.script.model.Words
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.StudioTheme
 import studio.ui.kit.tokens.HapticSpec
+import studio.ui.phone.call.CallErrand
+import studio.ui.phone.call.LocalCallErrand
 import studio.ui.phone.plugin.ImageSlot
 
 /** One ringing phone with everything a story can offer. */
@@ -78,6 +80,7 @@ internal object CallSample {
     val key = Thing(PinId("key"), "Spare key")
     val note = Thing(PinId("note"), "Note from Wim", shown = true)
     val wants = speaks.copy(turn = Turn.Show(QUESTION, listOf(key, note)), time = TalkTime(TO_MS))
+    val sends = speaks.copy(turn = Turn.Look(QUESTION), time = TalkTime(TO_MS))
     val lapses = Talk(ravi, Talk.Phase.Open, time = TalkTime(START_MS, LONG_MS, OVER_MS, lapse = true))
     val ended = Talk(ravi, Talk.Phase.Closed, lines, time = TalkTime(LONG_MS), note = "a clock strikes one")
 
@@ -132,11 +135,12 @@ internal fun sampleTalk(
     reduceMotion: Boolean = false,
     film: CallFilmSlot? = null,
     images: ImageSlot? = null,
+    errand: CallErrand? = null,
     leave: () -> Unit = {},
 ) {
     SideEffect { hand.turn(talk.turn) }
     LaunchedEffect(time, talk.time) { time.run(talk.time) }
-    CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) {
+    CompositionLocalProvider(LocalStudioLexicon provides Words.of("en"), LocalCallErrand provides errand) {
         StudioTheme(dark = true, reduceMotion = reduceMotion) {
             openCall(talk, hand, time, CallLook(ringing(), images, film), leave)
         }
