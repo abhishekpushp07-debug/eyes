@@ -83,7 +83,10 @@ class PurchasesSection(
 
     /** Retire on the writer before leaving settings or switching accounts, even on same-account re-entry. */
     fun retire() {
+        if (retired) return
         retired = true
+        // Invalidate queued taps before they can enter restore on a cancelled visit.
+        controls = Controls()
         active = null
         displayedIds = emptySet()
         passes = emptyList()

@@ -43,6 +43,7 @@ object PurchasesSectionTest {
             val single = disk.read()
             replacedControls(y, second, empty, single, disk.read())
             replaceDuringHistory(y, second, single, disk.read(), disk.read())
+            replaceVisitDuringLaunch(y, second, single, empty)
             val retry = restore()
             section.restored(request, single)
             check(section.rows.isEmpty())
@@ -347,6 +348,78 @@ object PurchasesSectionTest {
         fresh.controls.openOrderHistoryAndRefunds { false }
         check(fresh.historyError != null && fresh.status == null)
     }
+
+    private fun replaceVisitDuringLaunch(id: ProductId, pass: OwnedPass, owned: Entitlements, empty: Entitlements) =
+        runBlocking {
+            for (throws in listOf(false, true)) for (success in listOf(false, true)) {
+                val session = RestorePurchases.Sessions().replace()
+                val old = PurchasesSection(mapOf(id to pass), owned, session::current)
+                val queued = old.controls
+                val late = CompletableDeferred<StoreResult<Entitlements>>()
+                val next = CompletableDeferred<StoreResult<Entitlements>>()
+                var calls = 0
+                val service = RestorePurchases.start(session::current, {
+                    when (++calls) {
+                        1 -> StoreResult.Value(owned)
+                        2 -> late.await()
+                        3 -> next.await()
+                        else -> error("Unexpected restore")
+                    }
+                }) {}
+                val pending = launch(start = CoroutineStart.UNDISPATCHED) {
+                    queued.restore(service) { error("Retired visit published") }
+                }
+                check(!pending.isCompleted && calls == 2)
+                val failure = IllegalStateException("Synthetic launch failure")
+                lateinit var fresh: PurchasesSection
+                val thrown = runCatching {
+                    queued.openOrderHistoryAndRefunds {
+                        old.retire()
+                        fresh = PurchasesSection(mapOf(id to pass.copy()), owned, session::current)
+                        fresh.controls.openOrderHistoryAndRefunds { false }
+                        check(fresh.historyError != null && fresh.rows == listOf(pass))
+                        if (throws) throw failure
+                        true
+                    }
+                }.exceptionOrNull()
+                check(thrown === if (throws) failure else null)
+                check(session.current() && old.rows.isEmpty() && old.historyError == null && old.actions.isEmpty())
+                var ignored = false
+                launch {
+                    cancel()
+                    queued.restore(service)
+                    ignored = true
+                }.join()
+                check(ignored) { "Retired control entered restore in a cancelled caller" }
+                ignoredActions(service, queued)
+                val current = fresh.controls
+                val published = mutableListOf<Entitlements>()
+                val retry = launch(start = CoroutineStart.UNDISPATCHED) {
+                    current.restore(service) { published += it }
+                }
+                val found = StoreResult.Value(empty)
+                val offline = StoreResult.Failure(StoreFailure.Unavailable)
+                late.complete(if (success) offline else found)
+                pending.join()
+                ignoredActions(service, queued)
+                check(calls == 3 && !retry.isCompleted && published.isEmpty())
+                check(current === fresh.controls && current.pressRestore() == null && fresh.status == null)
+                check(fresh.historyError != null && fresh.rows == listOf(pass))
+                next.complete(if (success) found else offline)
+                retry.join()
+                ignoredActions(service, queued, current)
+                fresh.controls.openOrderHistoryAndRefunds { true }
+                check(calls == 3 && fresh.historyError == null && old.status == null && old.rows.isEmpty())
+                if (success) {
+                    check(published.single() === empty && fresh.rows.isEmpty())
+                    check(fresh.status == "No passes found on this store account.")
+                } else {
+                    check(published.isEmpty() && fresh.rows == listOf(pass))
+                    check(fresh.status == "Could not reach the store. Try again later.")
+                }
+            }
+            println("Same-session replacement passed 4 launcher and restore cases")
+        }
 
     private fun replaceDuringRestore(id: ProductId, pass: OwnedPass, empty: Entitlements, owned: Entitlements) =
         runBlocking {
