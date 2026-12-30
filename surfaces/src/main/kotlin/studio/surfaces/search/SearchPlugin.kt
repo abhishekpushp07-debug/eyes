@@ -11,11 +11,13 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import studio.engine.phone.Phones
 import studio.engine.query.selectors
 import studio.engine.search.PhoneSearch
 import studio.engine.session.SessionState
@@ -67,7 +69,7 @@ public class SearchEntry(
         val frame by session.state.collectAsState()
         val memory =
             remember(this, frame.playback, thread) {
-                SearchMemory(frame.playback, null, background, initialThread = thread)
+                SearchMemory(null, background, initialThread = thread)
             }
         memory.show(session, title, { id, seq ->
             close()
@@ -88,7 +90,6 @@ private class SearchPlugin(
     }
 
     override val kind = "search"
-    private var saved: SearchMemory? = null
 
     @Composable
     override fun Surface(
@@ -96,13 +97,13 @@ private class SearchPlugin(
         host: SurfaceHost<Target>,
     ) {
         val frame by session.state.collectAsState()
-        if (request.kind != kind || !frame.stillAsks(request.interaction.index)) return
-        val memory =
-            remember(session, frame.playback, request.interaction.index) {
-                saved?.takeIf { it.playback == frame.playback && it.interaction == request.interaction.index }
-                    ?: SearchMemory(frame.playback, request.interaction.index, background, feedback).also { saved = it }
-            }
-        memory.show(session, title, jump, host)
+        if (request.kind != kind) return
+        val question = request.interaction.index
+        val phone = remember(frame) { Phones.inHand(frame)?.phone }
+        val fresh = { typed: String -> SearchMemory(question, background, feedback, typed = typed) }
+        val saver = searchSaver(title, phone, fresh)
+        val memory = rememberSaveable(session, frame.playback, question, phone, saver = saver) { fresh("") }
+        if (frame.stillAsks(question)) memory.show(session, title, jump, host)
     }
 }
 
@@ -144,14 +145,14 @@ private fun SearchMemory.show(
 }
 
 /** Retain only the user controls when the app navigates away. Re-query the current view on return. */
-private class SearchMemory(
-    val playback: Long,
+internal class SearchMemory(
     val interaction: Int?,
     val background: CoroutineContext,
     val feedback: SearchFeedback? = null,
     initialThread: ThreadId? = null,
+    typed: String = "",
 ) {
-    val input = TextFieldState()
+    val input = TextFieldState(typed)
     var thread by mutableStateOf(initialThread)
     var kind by mutableStateOf<SearchKind?>(null)
     var time by mutableStateOf<TimeSearch<StoryDate>?>(null)
