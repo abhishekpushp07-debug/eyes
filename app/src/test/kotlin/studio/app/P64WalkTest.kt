@@ -77,7 +77,7 @@ internal class P64WalkTest {
         policy: TimePolicy = TimePolicy.Standard,
         finger: Boolean = false,
         inCall: SlicePlayer.(CallState) -> Unit = {},
-    ) = SlicePlayer(frames, finger).use { P64Walk(it, road, policy, inCall).walk() }
+    ) = SlicePlayer(frames, finger = finger).use { P64Walk(it, road, policy, inCall).walk() }
 
     private companion object {
         const val LARGE = 1.5f

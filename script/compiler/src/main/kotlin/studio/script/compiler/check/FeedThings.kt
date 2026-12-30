@@ -8,6 +8,7 @@ import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.kernel.StoryInstant
 import studio.script.compiler.bind.Anchors
+import studio.script.compiler.bind.FieldSpecs
 import studio.script.compiler.bind.PinBinding
 import studio.script.compiler.bind.fileDeclarations
 import studio.script.compiler.resolve.SeasonEpisode
@@ -78,6 +79,7 @@ internal class FeedThings(
     private val changes = FeedChanges(input, lines, places).byMessage
     private val reels = rows.filterIsInstance<Reel>().groupBy({ it.clip }, { it.at })
     private val sent = sent()
+    private val watched = watched()
     private val shown: List<Pair<PinBinding, FeedThing>> =
         input.tree.episodes.flatMap { tree ->
             tree.bindings.overrides.pins.values
@@ -85,13 +87,14 @@ internal class FeedThings(
         }
 
     /** Every clip of the story. */
-    val clips: Set<AssetId> get() = reels.keys + sent.keys
+    val clips: Set<AssetId> get() = reels.keys + sent.keys + watched.keys
 
     /** What the pin shows: one thing, or all with the clip of its picture. Empty when it comes from somewhere else. */
     fun shownBy(pin: PinId): List<FeedThing> = shown.filter { (binding) -> binding.pin.id == pin }.map { it.second }
 
-    /** The reels with this clip, and the messages that bring it. */
-    fun showing(clip: AssetId): List<FeedThing> = (reels[clip].orEmpty() + sent[clip].orEmpty()).distinct().map(::thing)
+    /** The reels with this clip, the messages that bring it, and the watches that he keeps in it. */
+    fun showing(clip: AssetId): List<FeedThing> =
+        listOf(reels, sent, watched).flatMap { it[clip].orEmpty() }.distinct().map(::thing)
 
     fun pins(things: List<FeedThing>): Set<PinId> =
         shown.filter { (_, thing) -> things.any { it.line == thing.line } }.map { (pin) -> pin.pin.id }.toSet()
@@ -160,6 +163,17 @@ internal class FeedThings(
             .flatMap { (line, op) -> ((op as? Op.Say)?.body as? Body.Media)?.assets.orEmpty().map { it to line } }
             .groupBy({ it.first }, { it.second })
 
+    private fun watched(): Map<AssetId, List<StoryLine>> =
+        input.episodes
+            .flatMap {
+                it.tables
+                    .of(FieldSpecs.TABLE)
+                    ?.value
+                    ?.field
+                    .orEmpty()
+            }.mapNotNull { row -> row.watch?.let { AssetId(it.clip) to row.at } }
+            .groupBy({ it.first }, { it.second })
+
     private fun sources(
         tree: SeasonEpisode,
         pin: PinBinding,
@@ -171,6 +185,8 @@ internal class FeedThings(
         // What he keeps holds the words it has then. Only the first ones are this pin.
         return listOf(lines.line(place)).filter(lines::inFeed).map { thing(it) { false } }
     }
+
+    private fun post(line: StoryLine): String = if (lines.inFeed(line)) "the post" else "the message"
 
     private fun thing(line: StoryLine): FeedThing = thing(line) { true }
 
@@ -185,7 +201,7 @@ internal class FeedThings(
                 is Story -> "the story '${row.id}'"
                 is Reel -> "the reel '${row.id}'"
                 is Comment -> "the comment"
-                else -> if (lines.inFeed(line)) "the post" else "the message"
+                else -> if (watched.values.any { line in it }) "the watch" else post(line)
             }
         val ends = (row as? Story)?.let { lines.minute(line)?.plus(it.minutes.toLong()) }
         val host = (row as? Comment)?.let { named[it.on] }?.let { thing(it.at) }

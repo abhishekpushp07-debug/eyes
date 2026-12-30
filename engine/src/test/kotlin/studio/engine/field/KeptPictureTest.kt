@@ -8,6 +8,7 @@ import studio.engine.director.TimePolicy
 import studio.engine.query.KeptThings
 import studio.engine.query.heldThings
 import studio.engine.query.papers
+import studio.engine.query.selectors
 import studio.engine.query.visiblePins
 import studio.engine.save.AtomicStore
 import studio.engine.session.Intent

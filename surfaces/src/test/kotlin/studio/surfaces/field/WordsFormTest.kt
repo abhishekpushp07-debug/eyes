@@ -198,7 +198,7 @@ internal class WordsFormTest {
     }
 
     private fun SpokenScreen.keep() {
-        checkNotNull(nodes().single { it.keeps }.config[SemanticsActions.OnClick].action)()
+        val _ = checkNotNull(nodes().single { it.keeps }.config[SemanticsActions.OnClick].action)()
     }
 
     private val SemanticsNode.keeps: Boolean

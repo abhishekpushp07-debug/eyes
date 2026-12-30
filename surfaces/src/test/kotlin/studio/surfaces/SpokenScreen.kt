@@ -83,12 +83,6 @@ internal class SpokenScreen(
     /** Measure without sending even one recomposition frame. */
     fun initialNodes(): List<SemanticsNode> = measuredNodes(START_MS)
 
-    /** What the phone's own reader finds here. */
-    fun readAloud(): List<String> {
-        nodes()
-        return screen.readAloud()
-    }
-
     private fun measuredNodes(settleMs: Long): List<SemanticsNode> {
         advance(settleMs)
         val device = ShotConfig.PhoneTall
