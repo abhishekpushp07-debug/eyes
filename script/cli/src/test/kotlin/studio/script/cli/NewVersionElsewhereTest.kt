@@ -48,16 +48,21 @@ class NewVersionElsewhereTest {
 
     /** `[[doc]]` and `[[file]]`, a paper that opens at the line that begins with "The key hangs". */
     private fun paper(episode: Int) {
-        evening.season.resolve("e1.bind.toml").appendText("\n[[doc]]\nid = \"list\"\ntemplate = \"typed\"\npages = [\"One.\"]\n")
+        evening.season
+            .resolve(
+                "e1.bind.toml",
+            ).appendText("\n[[doc]]\nid = \"list\"\ntemplate = \"typed\"\npages = [\"One.\"]\n")
         val opens = "{ episode = $episode, anchor = 'message(rue, \"The key hangs\")' }"
         evening.place.resolve("files.toml").writeText(
-            "[[folder]]\nid = \"desk\"\nname = \"Desk\"\n\n[[file]]\nid = \"list\"\nfolder = \"desk\"\nname = \"The list\"\n" +
-                "kind = \"document\"\ndate = \"3 Mar 2031\"\ndoc = \"list\"\nvisibleFrom = $opens\n",
+            "[[folder]]\nid = \"desk\"\nname = \"Desk\"\n\n" +
+                "[[file]]\nid = \"list\"\nfolder = \"desk\"\nname = \"The list\"\n" +
+                "visibleFrom = $opens\nkind = \"document\"\ndate = \"3 Mar 2031\"\ndoc = \"list\"\n",
         )
         assertEquals(emptyList(), evening.move().faults)
     }
 
-    private val Moved.asked get() = questions.map { it.doubt }
+    /** A new title has open questions of its own; these are the ones about what is bound. */
+    private val Moved.asked get() = questions.map { it.doubt }.filter { it.code.startsWith("STORY_BINDING") }
 
     @Test
     fun aFileThatOpensAtALineThatIsGoneIsOneQuestionWithBothPlaces() {
@@ -88,6 +93,8 @@ class NewVersionElsewhereTest {
         val old = listOf("a one", "Rue: See you.", "")
         val version = NewVersion("e1.txt", old, listOf("a one ", "Rue: See you.\t", "  "))
         assertEquals(emptyList<Int>() to emptyList(), version.gone to version.fresh)
+        val back = NewVersion("e1.txt", listOf("a one ", "Rue: See you.\t", "  "), old)
+        assertEquals(emptyList<Int>() to emptyList(), back.gone to back.fresh)
         assertEquals(listOf(1), NewVersion("e1.txt", old, listOf(" a one") + old.drop(1)).gone)
     }
 
