@@ -302,3 +302,9 @@ READ BY A STRANGER NOW: P68.07, f526c9760 and 8cc36551a, which "nobody else has 
 HOLD ONLY AS A NUMBER: P58.03 (50 ms only warm). THIN: P59.10 (one rule broken).
 HOLD: all others, see draw.txt.
 NEXT: nothing to read. AUDIT-DONE.md is the page over all ten laps. Runs only when the CTO says so.
+
+## The proof in the pause (30 December, from 20:35 UTC)
+- `proof/proof.py` with its list `proof/plan.py`; table `proof.tsv`, logs `proof-logs/`, what did not run by 00:30 in `proof-did-not-run.tsv`. It first tries P75.14 as soon as nobody else builds, then waits for `/tmp/round17-android.done`, then goes through the list. Not tried before the stop line: the emulator walk ran until then.
+- Go on after an end: `cd /home/user/examiner-out/proof && python3 proof.py`. It goes on where the table ends, on the heads in `proof/heads.json`. A new night: remove `heads.json`.
+- How to read it: a patch that is green shows no fault, so my verdict on that pocket is wrong and is taken back. A red one counts only when the red test is the new one of the patch and CLEAN of its module is green. A break that stays green is a hole in the tests.
+- After 00:41: look at 9942ba597 (decision 168) and 5db436715 (decision 161) too.
