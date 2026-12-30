@@ -86,8 +86,7 @@ internal class CaseA11y(
     }
     class Hearing(val document: Group?, val note: Note, val switch: Action?, val answer: Action?)
 
-    private var lastNote: HeardAgainstRead<*>? = null
-    private var lastPlaying = false
+    private var lastPlayback: Pair<HeardAgainstRead<*>, Boolean>? = null
 
     fun <T : Any> hearing(
         question: HeardAgainstRead<T>,
@@ -106,7 +105,11 @@ internal class CaseA11y(
         // Playback belongs to the question. Confirmation belongs to the exact visible selection.
         fun sameReading() =
             question.answer === shown && question.showDocument == document && question.showTranscript == transcript
+        val previous = lastPlayback
         val page = reader.Page(question, if (document) shown else null, ::sameReading)
+        // A redraw during numbering must not inherit playback from a retired preview.
+        // A nested reading during preview lookup may already have published its own baseline.
+        if (!page.continued && lastPlayback === previous) lastPlayback = null
         // Number the whole document on a collision. A literal line may already begin with a number.
         val seen = hashSetOf<String>()
         val numbers = if (document && question.lines.any { !seen.add(it.words) }) {
@@ -144,12 +147,11 @@ internal class CaseA11y(
         }
         val answer = if (shown != null && question.canChoose) page.answer { question.submit(shown, send) } else null
         // Formatting may refresh or replace the view. Record the transition only with its live announcement.
-        val changed = page.continued && lastNote === question && lastPlaying != playing
+        val changed = page.continued && previous?.first === question && previous.second != playing
         val spoken = if (changed && page.observe { question.playing == playing }) playbackState?.invoke(playing) else null
         page.observe {
             if (question.playing != playing) return@observe false
-            lastNote = question
-            lastPlaying = playing
+            lastPlayback = question to playing
             spoken?.let(reader::arrival)
             true
         }

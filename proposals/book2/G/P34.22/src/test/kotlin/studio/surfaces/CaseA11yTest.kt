@@ -494,6 +494,52 @@ class CaseA11yTest {
         live.dismiss()
     }
 
+    @Test fun redrawDuringTheFirstReadingOfARestoredNoteCannotAnnounceRetiredPlayback() {
+        var preview = Any()
+        var redraw: (() -> Unit)? = null
+        val reader = ForensicsA11y(words, true, speech::add) { preview }
+        val host = CaseA11y(reader) { number ->
+            val refresh = redraw
+            redraw = null
+            refresh?.invoke()
+            number.toString()
+        }
+        val question = HeardAgainstRead(lines, notes, listOf(0L, 10L))
+        lateinit var page: CaseA11y.Hearing
+        val live = reader.Mount({
+            host.hearing(question, "Document", "Note", "Play", "Pause", { true }, chosen::add) {
+                if (it) "Playing" else "Paused"
+            }
+        }) { if (it != null) page = it }
+        assertTrue(requireNotNull(page.document?.radios?.last()?.choose).perform())
+        for (restoring in listOf(true, false)) {
+            for (playing in listOf(true, false)) {
+                if (restoring) assertTrue(requireNotNull(page.answer).perform())
+                val old = page
+                assertTrue(old.note.sample(playing, 10L))
+                if (restoring) preview = Any()
+                redraw = live::refresh
+                live.refresh()
+                assertNull(redraw)
+                assertFalse(old.note.sample(!playing, 0L))
+                assertFalse(requireNotNull(old.answer).perform())
+                assertTrue(requireNotNull(page.document).radios.last().selected)
+                assertEquals(if (playing) "Pause" else "Play", page.note.control?.label)
+                if (restoring) {
+                    assertEquals(listOf("Final"), speech)
+                    assertEquals("Send 3", page.answer?.label)
+                } else {
+                    assertEquals("Confirm 3", page.answer?.label)
+                }
+            }
+            if (restoring) assertTrue(requireNotNull(page.answer).perform())
+        }
+        assertEquals(listOf("Final", "Playing", "Paused"), speech)
+        assertTrue(requireNotNull(page.answer).perform())
+        assertEquals(listOf(3), chosen)
+        live.dismiss()
+    }
+
     @Test fun attachingAfterAPlayerSampleRefreshesOnlyTheCurrentNote() {
         val host = case(false)
         val question = HeardAgainstRead(lines, notes, listOf(10L, 20L))

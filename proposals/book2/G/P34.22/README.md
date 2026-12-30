@@ -76,6 +76,10 @@ leaves the current selection and any confirmation in place.
   preview lookup returns, the next pause is still announced once. Refreshing the same view while
   formatting either playback transition still announces it once. Replacing the view at that point
   starts silently with the same selected line and requires fresh Send and Confirm presses.
+  To check a redraw during restore, select the last of three lines with identical first and last
+  labels and arm Send. Take a player sample before the next draw. Change the preview identity
+  and refresh once inside the first line number lookup. Both Play and Pause must restore silently.
+  Repeat with the preview unchanged. Each transition must be spoken once and Confirm must remain armed.
   Audio controls leave document confirmation intact.
   Activating the checked radio again keeps the same line and its confirmation. Choosing another
   line, even one with identical text, requires a new Send and Confirm. A player transition already
