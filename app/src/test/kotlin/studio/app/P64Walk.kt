@@ -91,7 +91,7 @@ internal class P64Walk(
         player.press("show", find(give::contains))
     }
 
-    /** Whoever was away hears her last line again before he can answer. A tap that comes too soon is no answer yet. */
+    /** Whoever was away hears her last line again before he can reply yet. A tap that comes too soon counts for nothing. */
     private fun comesBack(from: () -> Unit) {
         from()
         player.reachDecision()
