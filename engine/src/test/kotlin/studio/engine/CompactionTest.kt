@@ -16,6 +16,7 @@ import studio.engine.vm.Replayer
 import studio.engine.vm.WorldHash
 import studio.engine.world.World
 import studio.testkit.EngineDriver
+import studio.testkit.Fixtures
 import studio.testkit.VirtualDirector
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -58,6 +59,14 @@ internal class CompactionTest {
                 rig.time.advance(AWAY)
             }
         }
+    }
+
+    /** What the next evening needs is in it, so a season of thirty evenings stays under 64 kB (decision 129). */
+    @Test
+    fun theRecordOfTheLongestEveningStaysSmall() {
+        val titles = listOf("big", Fixtures.read(CATALOG).lineSequence().first())
+        val heaviest = titles.maxOf { SaveCodec.encode(finishedEpisode(it, PLAY_SECONDS).after).size }
+        assertTrue(heaviest <= HEAVIEST, "$heaviest bytes")
     }
 
     @Test
@@ -104,6 +113,8 @@ internal class CompactionTest {
         const val VISITS = 3
         const val EDITION = 64
         const val FACT = 16
+        const val HEAVIEST = 2_048
+        const val CATALOG = "script/model/src/test/fixtures/catalog-ids.txt"
         const val SECOND_MS = 1_000L
         const val AWAY = 120_000L
     }
