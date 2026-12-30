@@ -10,8 +10,9 @@ internal const val TABLES_CAST = """
 """
 
 /**
- * At the first table the sentence is only said to whoever asked for it. While the second one lies open Finn has the
- * floor, and the story waits for nothing but a message. Beside the third somebody draws breath, and then it is over.
+ * At the first table the sentence is only said to whoever asked for it. While the second one lies open the story waits for
+ * nothing but a message, and the test gives Finn the floor there: a writer cannot, the desk refuses it. Beside the third
+ * somebody draws breath, and then it is over.
  */
 internal const val TABLES_STORY = """
     = EP 1 | Three Tables | 2 Mar 2028 | A table that lies open takes nothing.
@@ -110,7 +111,6 @@ internal const val TABLES_BINDING = """
     ]
     floors = [
       { from = 'event("All rise")', who = "ash" },
-      { from = 'event("Finn: "My turn.")', who = "finn" },
       { from = 'event("10:12 · Room One")', who = "ash" },
     ]
     moves = [

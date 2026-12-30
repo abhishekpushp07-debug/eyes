@@ -14,6 +14,7 @@ import studio.engine.vm.Input
 import studio.engine.vm.Vm
 import studio.engine.vm.declared
 import studio.engine.world.World
+import studio.kernel.ContactId
 import studio.kernel.Rng
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.EpisodePack
@@ -54,7 +55,7 @@ internal class RobotInTheRoomTest {
     /** A small hearing with every way in which a table can lie open and take nothing. */
     @Test
     fun whatNobodyCanLayTheRobotDoesNotLay() {
-        val pack = tables.episodes.single()
+        val pack = tables.episodes.single().whereFinnSpeaks()
         val seen = buildList { roads(tables, pack).all(::add) }.flatMap { compare(tables.title, pack, it) }
         val laid = seen.flatMap { it.papers }.map { it.ask }.toSet()
         assertEquals(setOf(pack.exhibits().first()), laid, "Only the first table ever takes a paper")
@@ -63,7 +64,7 @@ internal class RobotInTheRoomTest {
     /** The first sentence stands on one road only, and the search must not stop at the other. The other two tables have none. */
     @Test
     fun theDeskSaysNoWhereNobodyCanLayThePaper() {
-        val pack = tables.episodes.single()
+        val pack = tables.episodes.single().whereFinnSpeaks()
         val start = Vm.run(pack, World.start(tables.title, pack))
         val roads =
             pack.exhibits().map { ask ->
@@ -214,6 +215,19 @@ internal class RobotInTheRoomTest {
         return rows.filter { it.size == size }
     }
 
+    /** From the second table until they meet again. The desk refuses such a room, and the robot has to know it by itself. */
+    private fun EpisodePack.whereFinnSpeaks(): EpisodePack {
+        val written = assertNotNull(Sittings.TABLE.of(this))
+        val room =
+            written.mapValues { (_, one) ->
+                val table = one.moves.filter { it.kind == Sitting.MoveKind.EXHIBIT }[SECOND]
+                val (before, after) = one.floors.partition { it.from.pc < table.at.pc }
+                one.copy(floors = before + Sitting.Floor(table.at, ContactId("finn")) + after)
+            }
+        val told = direction + (Sittings.TABLE.name to Sittings.TABLE.encode(room))
+        return EpisodePack(header, ops, interactions, pages, pins, places, assets, told, infoPages, tables)
+    }
+
     private fun EpisodePack.exhibits(): List<Int> =
         sitting().moves.filter { it.kind == Sitting.MoveKind.EXHIBIT }.mapNotNull(::question)
 
@@ -227,6 +241,7 @@ internal class RobotInTheRoomTest {
     private companion object {
         const val SEED = 0L
         const val FIRST = 0
+        const val SECOND = 1
         val PAPERS = setOf(Sitting.MoveKind.EXHIBIT, Sitting.MoveKind.CHAIN)
 
         @ClassRule
