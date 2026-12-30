@@ -1,4 +1,5 @@
-base e0cea9d5e. Compiled clean, tests not finished (PhotosPageTest never compiled): P58.11 no price where nobody counts, one beat a key, tests of pads, glass, lock, photo pages and the walk SeizedLockWalkTest.
+# Base 7cb4fd02f. P58.11, half. :surfaces compiled with it once, its tests never ran in this form. LockViewTest and SeizedLockWalkTest: never compiled in this round.
+# Red before (keys of 37 dp in Hindi at letters 2.0, 425 dp of room): PadGlassTest "every key keeps the size of a finger". DigitPad.kt is the mend, unproved.
 diff --git a/app/src/test/kotlin/studio/app/walk/SeizedLockWalkTest.kt b/app/src/test/kotlin/studio/app/walk/SeizedLockWalkTest.kt
 new file mode 100644
 index 000000000..33fef5cb3
@@ -129,125 +130,6 @@ index 000000000..33fef5cb3
 +        const val FINGER = 48f
 +    }
 +}
-diff --git a/apps/photos/src/test/kotlin/studio/apps/photos/PhotosPageTest.kt b/apps/photos/src/test/kotlin/studio/apps/photos/PhotosPageTest.kt
-new file mode 100644
-index 000000000..a956ab58b
---- /dev/null
-+++ b/apps/photos/src/test/kotlin/studio/apps/photos/PhotosPageTest.kt
-@@ -0,0 +1,113 @@
-+package studio.apps.photos
-+
-+import androidx.compose.runtime.Composable
-+import androidx.compose.runtime.CompositionLocalProvider
-+import androidx.compose.runtime.getValue
-+import androidx.compose.runtime.mutableStateOf
-+import androidx.compose.runtime.setValue
-+import androidx.compose.ui.Modifier
-+import androidx.compose.ui.node.RootForTest
-+import androidx.compose.ui.platform.ComposeView
-+import androidx.compose.ui.semantics.SemanticsProperties
-+import androidx.compose.ui.semantics.getAllSemanticsNodes
-+import androidx.compose.ui.semantics.getOrNull
-+import androidx.compose.ui.unit.IntSize
-+import org.junit.runner.RunWith
-+import org.robolectric.RobolectricTestRunner
-+import org.robolectric.annotation.Config
-+import studio.script.model.Words
-+import studio.ui.kit.LocalStudioLexicon
-+import studio.ui.kit.StudioTheme
-+import studio.ui.phone.plugin.PhoneImage
-+import studio.ui.phone.plugin.PhotoSlot
-+import studio.ui.testkit.ViewFrames
-+import kotlin.test.Test
-+import kotlin.test.assertEquals
-+import kotlin.test.assertFalse
-+import kotlin.test.assertTrue
-+
-+/** What stands on a page of the app, and what the page asks the picture loader for. */
-+@RunWith(RobolectricTestRunner::class)
-+@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
-+@Suppress("MagicNumber") // Days of May and days that are left.
-+internal class PhotosPageTest {
-+    private val frames = ViewFrames()
-+    private val asked = mutableSetOf<String>()
-+    private val seat = Seat()
-+    private var page by mutableStateOf(gallery(emptyList()))
-+
-+    /** Paints nothing and remembers who was asked for. */
-+    private val slot =
-+        object : PhotoSlot by PaintedPictures {
-+            @Composable
-+            override fun Image(
-+                asset: PhoneImage,
-+                sizePx: IntSize,
-+                modifier: Modifier,
-+                contentDescription: String?,
-+            ) {
-+                asked += asset.ref.id
-+            }
-+        }
-+
-+    @Test
-+    fun `an empty bin does not say that this phone has no pictures yet`() =
-+        shown {
-+            assertTrue("No photos yet" in words())
-+            seat.move { it.go(Place.Bin) }
-+            frames.advance(100)
-+            assertTrue("Nothing here" in words())
-+            assertFalse("No photos yet" in words())
-+        }
-+
-+    @Test
-+    fun `the bin says how long each picture still lies there`() {
-+        page = gallery(emptyList(), bin = listOf(29, 1, 0).mapIndexed { at, left -> picture("p$at", 3).thrown(left) })
-+        seat.move { it.go(Place.Bin) }
-+        shown { assertEquals(listOf("29 days left", "1 day left", "Only today"), words().drop(1)) }
-+    }
-+
-+    /** The story closes or removes an album while he looks into it. He does not stay in a room that is gone. */
-+    @Test
-+    fun `an album that is gone puts him back before the list`() {
-+        val pictures = listOf(picture("p0", 9), picture("p1", 8))
-+        page = gallery(pictures, mapOf("family" to listOf(0), "work" to listOf(1)))
-+        seat.move { it.go(Place.Album("family")) }
-+        shown {
-+            assertTrue("family" in words())
-+            page = gallery(pictures, mapOf("family" to null, "work" to listOf(1)))
-+            frames.advance(100)
-+            assertTrue("Albums" in words(), "${words()}")
-+        }
-+    }
-+
-+    @Test
-+    fun `a clip is asked for by its poster and a picture that was never painted by nobody`() {
-+        val film = picture("film", 9, clip = clip("poster", seconds = 12))
-+        page = gallery(listOf(film, picture("plain", 9), picture("missing", 9, placeholder = true)))
-+        shown { assertEquals(setOf("poster", "plain"), asked) }
-+    }
-+
-+    private fun shown(play: ComposeView.() -> Unit) =
-+        frames.mount { view ->
-+            view.setContent {
-+                StudioTheme(dark = false, reduceMotion = true) {
-+                    CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) {
-+                        photosScreen(page, seat, slot)
-+                    }
-+                }
-+            }
-+            frames.advance(100)
-+            view.play()
-+        }
-+
-+    /** From top to bottom, and nothing that only a reader hears. */
-+    private fun ComposeView.words(): List<String> =
-+        (getChildAt(0) as RootForTest)
-+            .also { it.measureAndLayoutForTest() }
-+            .semanticsOwner
-+            .getAllSemanticsNodes(mergingEnabled = true)
-+            .sortedBy { it.boundsInRoot.top }
-+            .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }
-+            .map { it.text }
-+}
 diff --git a/engine/src/main/kotlin/studio/engine/query/LockView.kt b/engine/src/main/kotlin/studio/engine/query/LockView.kt
 index 306909265..b466a6635 100644
 --- a/engine/src/main/kotlin/studio/engine/query/LockView.kt
@@ -335,11 +217,83 @@ index c35d3348d..4862dbc95 100644
      /** The journal keeps the option. What the player typed is nowhere in it. */
      @Test
      fun aTypedCodeOpensTheLockAndAWrongOneIsHandedToTheScreen() {
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/unlock/DigitPad.kt b/surfaces/src/main/kotlin/studio/surfaces/unlock/DigitPad.kt
+new file mode 100644
+index 000000000..0b0b212a5
+--- /dev/null
++++ b/surfaces/src/main/kotlin/studio/surfaces/unlock/DigitPad.kt
+@@ -0,0 +1,53 @@
++package studio.surfaces.unlock
++
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.verticalScroll
++import androidx.compose.runtime.Composable
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.layout.Layout
++import androidx.compose.ui.layout.layoutId
++import androidx.compose.ui.unit.dp
++import studio.ui.kit.Studio
++
++/**
++ * The words keep the height they need, and the rows of keys share what is left, up to 72 dp each. In large letters
++ * on a small glass the gaps close first, then all of it scrolls. No key is ever smaller than a finger.
++ */
++@Composable
++internal fun digitPad(
++    modifier: Modifier,
++    content: @Composable () -> Unit,
++) {
++    val dimens = Studio.dimens
++    val scroll = rememberScrollState()
++    // A page that can scroll holds each press back for a moment. A pad that has room enough answers at once.
++    val room = modifier.verticalScroll(scroll, enabled = scroll.maxValue > NONE)
++    Layout(content, room.padding(horizontal = dimens.space24, vertical = dimens.space12)) { parts, glass ->
++        val loose = glass.copy(minWidth = NONE, minHeight = NONE)
++        val words = parts.filter { it.layoutId != KEYS }.associateWith { it.measure(loose) }
++        val rows = parts.size - words.size
++        val gaps = parts.size.dec()
++        val left = glass.minHeight - words.values.sumOf { it.height }
++        val finger = dimens.minTouchTarget.roundToPx()
++        val gap = ((left - rows * finger) / gaps).coerceIn(dimens.space4.roundToPx(), dimens.space12.roundToPx())
++        val key = ((left - gaps * gap) / rows).coerceIn(finger, KEY_DP.dp.roundToPx())
++        val placed = parts.map { words[it] ?: it.measure(loose.copy(minHeight = key, maxHeight = key)) }
++        val height = placed.sumOf { it.height } + gaps * gap
++        layout(glass.maxWidth, maxOf(height, glass.minHeight)) {
++            var top = (glass.minHeight - height).coerceAtLeast(NONE) / HALF
++            for (part in placed) {
++                part.place((glass.maxWidth - part.width) / HALF, top)
++                top += part.height + gap
++            }
++        }
++    }
++}
++
++/** What a row of keys is called here. Everything else on the pad is words. */
++internal fun Modifier.keys(): Modifier = layoutId(KEYS)
++
++private const val KEYS = "keys"
++private const val KEY_DP = 72
++private const val NONE = 0
++private const val HALF = 2
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/unlock/PadView.kt b/surfaces/src/main/kotlin/studio/surfaces/unlock/PadView.kt
-index 0c5c753ee..a559cbf3e 100644
+index 0c5c753ee..062a2b9f4 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/unlock/PadView.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/unlock/PadView.kt
-@@ -35,6 +35,7 @@ import studio.ui.kit.components.Text
+@@ -5,12 +5,10 @@ import androidx.compose.foundation.border
+ import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.Column
+-import androidx.compose.foundation.layout.ColumnScope
+ import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.aspectRatio
+ import androidx.compose.foundation.layout.fillMaxHeight
+ import androidx.compose.foundation.layout.fillMaxWidth
+-import androidx.compose.foundation.layout.heightIn
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.layout.widthIn
+@@ -35,6 +33,7 @@ import studio.ui.kit.components.Text
  /** A lock as the player sees it: what the glass shows, what a mistake costs. The code is nowhere near it. */
  internal data class PadFace(
      val pad: LockPad,
@@ -347,7 +301,7 @@ index 0c5c753ee..a559cbf3e 100644
      val minutes: Int,
  )
  
-@@ -54,7 +55,8 @@ internal fun unlockPad(
+@@ -54,26 +53,32 @@ internal fun unlockPad(
      val lamp = rememberLamp()
      val feel = LocalHapticPlayer.current
      val tick = Studio.haptics.tick
@@ -356,23 +310,43 @@ index 0c5c753ee..a559cbf3e 100644
 +    val draw = { step: (PadState) -> PadState ->
          change { old -> step(old).also { if (it.keys.size > old.keys.size) feel?.invoke(tick) } }
      }
-     Column(
-@@ -65,11 +67,11 @@ internal fun unlockPad(
-         if (!state.pattern) entered(state)
-         price(face, state.slip)
-         if (state.pattern) {
--            patternGrid(face.pad.marks, state, lamp, edit, Modifier.weight(SHARE, fill = false).widthIn(max = grid))
-+            patternGrid(face.pad.marks, state, lamp, draw, Modifier.weight(SHARE, fill = false).widthIn(max = grid))
-         } else {
--            digitRows(face.pad.marks, lamp) { digit -> edit { it.press(digit) } }
++    val decide: () -> Unit = {
++        var attempt: PadTry? = null
++        change { newest -> newest.decided().also { attempt = newest.attempt() } }
++        (attempt as? PadTry.Send)?.let { send(it.code) }
++    }
++    if (!state.pattern) {
++        digitPad(modifier) {
++            entered(state)
++            price(face, state.slip)
 +            digitRows(face.pad.marks, lamp) { digit -> change { it.press(digit) } }
-         }
++            padActions(state, change, decide)
++        }
++        return
++    }
+     Column(
+         modifier.padding(horizontal = Studio.dimens.space24, vertical = Studio.dimens.space12),
+         verticalArrangement = Arrangement.spacedBy(Studio.dimens.space12, Alignment.CenterVertically),
+         horizontalAlignment = Alignment.CenterHorizontally,
+     ) {
+-        if (!state.pattern) entered(state)
+         price(face, state.slip)
+-        if (state.pattern) {
+-            patternGrid(face.pad.marks, state, lamp, edit, Modifier.weight(SHARE, fill = false).widthIn(max = grid))
+-        } else {
+-            digitRows(face.pad.marks, lamp) { digit -> edit { it.press(digit) } }
+-        }
 -        padActions(state, edit) {
-+        padActions(state, change) {
-             var attempt: PadTry? = null
-             change { newest -> newest.decided().also { attempt = newest.attempt() } }
-             (attempt as? PadTry.Send)?.let { send(it.code) }
-@@ -109,7 +111,7 @@ private fun price(
+-            var attempt: PadTry? = null
+-            change { newest -> newest.decided().also { attempt = newest.attempt() } }
+-            (attempt as? PadTry.Send)?.let { send(it.code) }
+-        }
++        patternGrid(face.pad.marks, state, lamp, draw, Modifier.weight(SHARE, fill = false).widthIn(max = grid))
++        padActions(state, change, decide)
+     }
+ }
+ 
+@@ -109,7 +114,7 @@ private fun price(
          when (slip) {
              PadTry.KnownWrong -> words.text(P58Words.PAD_KNOWN)
              PadTry.TooShort -> words.text(P58Words.PAD_DOTS, "count" to LockPad.SHORTEST.toString())
@@ -381,14 +355,39 @@ index 0c5c753ee..a559cbf3e 100644
          }
      val ink = if (slip == null) Studio.colors.onSurfaceMedium else Studio.colors.onSurfaceHigh
      BasicText(
-@@ -191,6 +193,7 @@ private const val CLEAN = 0
+@@ -121,16 +126,15 @@ private fun price(
+     )
+ }
+ 
+-/** Keys of 72 dp that shrink together on a short screen, never under a safe target. */
+ @Composable
+-private fun ColumnScope.digitRows(
++private fun digitRows(
+     marks: List<Int>,
+     lamp: () -> Float,
+     press: (Int) -> Unit,
+ ) {
+     digits.forEachIndexed { row, keys ->
+         Row(
+-            Modifier.weight(SHARE, fill = false).heightIn(min = Studio.dimens.minTouchTarget, max = key),
++            Modifier.keys(),
+             horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space24),
+         ) {
+             keys.forEach { digit ->
+@@ -191,12 +195,11 @@ private const val CLEAN = 0
  private const val TOUCHED = 1
  private const val SHARE = 1f
  private const val SQUARE = 1f
 +private const val FREE = 0
  private const val PRICE_LINES = 2
  private const val LAST_DIGIT = 9
- private const val KEY_DP = 72
+-private const val KEY_DP = 72
+ private const val SLOT_DP = 14
+ private const val GRID_DP = 264
+ private val digits = (MIDDLE..LAST_DIGIT).chunked(PadState.SIDE) + listOf(listOf(ZERO))
+-private val key = KEY_DP.dp
+ private val slot = SLOT_DP.dp
+ private val grid = GRID_DP.dp
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/unlock/Hand.kt b/surfaces/src/test/kotlin/studio/surfaces/unlock/Hand.kt
 new file mode 100644
 index 000000000..5e49f82ab
@@ -684,7 +683,7 @@ index a81841283..6e31d010d 100644
      }
  }
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/unlock/PadTouchTest.kt b/surfaces/src/test/kotlin/studio/surfaces/unlock/PadTouchTest.kt
-index 8faa430b7..0dcc4c8da 100644
+index 8faa430b7..c0e1eae90 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/unlock/PadTouchTest.kt
 +++ b/surfaces/src/test/kotlin/studio/surfaces/unlock/PadTouchTest.kt
 @@ -1,7 +1,11 @@
@@ -715,7 +714,7 @@ index 8faa430b7..0dcc4c8da 100644
  
  /** Real fingers on the glass. The grid is 300 px wide, so a dot lies in the middle of each 100. */
  @RunWith(RobolectricTestRunner::class)
-@@ -100,6 +108,112 @@ internal class PadTouchTest {
+@@ -100,6 +108,124 @@ internal class PadTouchTest {
          }
      }
  
@@ -757,6 +756,18 @@ index 8faa430b7..0dcc4c8da 100644
 +            assertEquals(4, filled(4))
 +            touch(words.text(P58Words.PAD_DELETE))
 +            assertEquals(listOf(7, 7, 7), state.keys.toList())
++        }
++    }
++
++    /** Fast thumbs: the second key goes down before the glass has drawn the first. */
++    @Test
++    fun `two keys within one frame give two digits`() {
++        val face = PadFace(LockPad(LockPad.Kind.DIGITS, 4, emptyList()), minutes = 2)
++        state = PadState(pattern = false, length = 4)
++        shown({ unlockPad(face, state, ::edit, {}, Modifier.fillMaxSize()) }) {
++            val keys = listOf("7", "3").map { name -> nodes().single { name in it.spoken() } }
++            for (key in keys) assertEquals(true, key.config[SemanticsActions.OnClick].action?.invoke())
++            assertEquals(listOf(7, 3), state.keys.toList())
 +        }
 +    }
 +
@@ -828,7 +839,7 @@ index 8faa430b7..0dcc4c8da 100644
      /** What the button Try does now. A quick hand presses the same one twice. */
      private fun ComposeView.attempt(): () -> Boolean =
          checkNotNull(
-@@ -112,9 +226,7 @@ internal class PadTouchTest {
+@@ -112,9 +238,7 @@ internal class PadTouchTest {
      /** Things that begin with these words, up to a number in them. */
      private fun ComposeView.named(key: String): List<SemanticsNode> {
          val name = words.text(key).substringBefore('{')
@@ -839,7 +850,7 @@ index 8faa430b7..0dcc4c8da 100644
              .filter { node -> node.config.getOrNull(SemanticsProperties.Text)?.any { name in it.text } == true }
      }
  
-@@ -127,8 +239,10 @@ internal class PadTouchTest {
+@@ -127,8 +251,10 @@ internal class PadTouchTest {
          play: ComposeView.() -> Unit,
      ) = frames.mount { view ->
          view.setContent {
@@ -852,7 +863,7 @@ index 8faa430b7..0dcc4c8da 100644
              }
          }
          frames.advance(64)
-@@ -143,74 +257,4 @@ internal class PadTouchTest {
+@@ -143,74 +269,4 @@ internal class PadTouchTest {
                  row * 100f + 50f,
              )
          }

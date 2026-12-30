@@ -143,3 +143,11 @@ Run 4 of 4: a test of the old head noticed 3, now 4.
 - Written for 9, 17, 23, 27 and 30: PhotosPageTest, in s06-w3-pads.patch, never compiled. 15 has only its pure half to test (Visit.go), no test yet. For 58 and 204 (two keys inside one frame) nothing is written.
 - Never ran: 160 to 166 (P58.08), all modules whole, PhotosShotsTest and PadShotsTest after the mends, detekt, mountCheck, checkGenericity, checkPurity, StudioLint, ShutPhoneShotsTest wall with both pictures, SeizedLockWalkTest in its last form (its half "the app is killed between two keys" was green once).
 - Next: `git apply docs/book3/wip/s06-w3-pads.patch`, compile :surfaces and :apps:photos, run unlock. and photos., then commit P58.11 and P58.12.
+
+## Second round, over 6790a3ffd: what of the tables above is out of date
+
+- Photos: 9, 15, 17, 23, 27 and 30 are noticed now, and 42 breaks ran on the new source. The table is in `s06-p58.12-for-the-breaker.md`.
+- Shut phone: 76, 77 and 79 are noticed by ShutGlassTest, 82 by ShutPhoneShotsTest "wall". Number 0 on the same source: 15 tests, 0 failed.
+- Pads: 58 and 204 have a test in `s06-w3-pads.patch` (PadTouchTest). It never ran.
+- 160 to 166 never ran. The rule moved from LockCheck.kt to ShutLocks.kt, so the old patch does not fit. `s06-w3-on.py` holds the seven as edits of the new file; they compiled.
+- kill-2 (d07e78c4d): the code is read, no break is made and none ran.
