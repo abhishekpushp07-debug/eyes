@@ -79,6 +79,31 @@ class IntakeTest(unittest.TestCase):
         self.assertFalse((self.root / "provenance").exists())
         self.assertEqual(self.invoke("--as", "model-2")["path"], "assets/img/e2/model-2.webp")
 
+    def test_16_bit_grayscale_preserves_midtones(self):
+        image = Image.new("I;16", (96, 32))
+        image.putdata(([0] * 32 + [32768] * 32 + [65535] * 32) * 32)
+        image.save(self.original)
+        facts = self.invoke()
+        with Image.open(self.target) as encoded:
+            for x, expected in enumerate((0, 128, 255)):
+                for channel in encoded.convert("RGB").getpixel((32 * x + 16, 16)):
+                    self.assertAlmostEqual(channel, expected, delta=2)
+        self.assertEqual(facts, self.invoke())
+
+    def test_16_bit_key_or_profile_never_silently_clips(self):
+        image = Image.new("I;16", (2, 1))
+        image.putdata([0, 32768])
+        profile = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+        for options, reason in ((dict(transparency=32768), b"keyed"),
+                                (dict(icc_profile=profile), b"profiled"),
+                                (dict(transparency=32768, icc_profile=profile), b"keyed")):
+            image.save(self.original, **options)
+            result = subprocess.run(self.args + ["--licence", "ok"], capture_output=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn(reason, result.stderr)
+            self.assertFalse(self.target.exists())
+            self.assertFalse(self.sidecar.exists())
+
     def test_alpha_and_generation_record(self):
         Image.new("RGBA", (40, 20), (10, 10, 10, 128)).save(self.original)
         self.invoke("--source", "generated", "--tool", "local", "--model", "sample")

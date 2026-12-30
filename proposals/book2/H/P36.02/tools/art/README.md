@@ -43,3 +43,7 @@ when there was none. The last test simulates a busy image on first write and
 on a credit-only update, then retries. An interruption or rollback error still
 requires checking the pair against the original, including maker and licence.
 Identical image bytes alone cannot establish that a credit edit succeeded.
+
+The synthetic suite includes a 16-bit grayscale PNG with black, middle gray
+and white bands. Untagged opaque unsigned grayscale maps 0–65535 to 0–255
+before resizing. Convert keyed 16-bit transparency to RGBA and profiled 16-bit grayscale to sRGB before intake.

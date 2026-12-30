@@ -27,6 +27,13 @@ def encode(raw: bytes) -> tuple[bytes, int | None]:
         if getattr(original, "n_frames", 1) != 1:
             raise ValueError("expected one frame")
         image = ImageOps.exif_transpose(original)
+    if image.mode in ("I;16", "I;16B", "I;16L"):
+        if "transparency" in image.info:
+            raise ValueError("convert keyed 16-bit grayscale to RGBA first")
+        if image.info.get("icc_profile"):
+            raise ValueError("convert profiled 16-bit grayscale to sRGB first")
+        # Direct conversion clips all values above 255 rather than scaling the full range.
+        image = image.convert("I").point(lambda v: v / 257 + 0.5).convert("L")
     alpha = image.convert("RGBA").getchannel("A") if image.has_transparency_data else None
     profile = image.info.get("icc_profile")
     if profile:
