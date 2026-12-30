@@ -1,0 +1,24 @@
+{
+ "task": ":surfaces:testDebugUnitTest",
+ "slots": {
+  "case": [
+   "CaseKeptTest"
+  ]
+ },
+ "breaks": [
+  [
+   "engine/src/main/kotlin/studio/engine/query/ArgumentView.kt",
+   " + before[it.id].orEmpty()",
+   "",
+   "30 the screen leaves out the paper in its old words",
+   "case"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/OpenCase.kt",
+   "            .plus(before[thread].orEmpty().map { it to it.visibleFragment() })\n",
+   "",
+   "30 the case refuses the paper without a word",
+   "case"
+  ]
+ ]
+}

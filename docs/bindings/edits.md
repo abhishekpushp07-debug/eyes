@@ -19,6 +19,8 @@ of = 'message(page, 21:40, "Last train")'
 | `edit` | `of` | The message, further up under the same heading. A second change names the same message. |
 
 - The words change where the message stands. Search and previews follow. A pin keeps the words it was made from.
+- What the player kept he can lay on a table in the words he kept, also when the message is gone. Without a pin he has only the words of
+  now, so an answer that needs the old ones needs a reason to keep them, or a second way.
 - `This message was deleted` takes a message down. For new words, teach `title.toml` the wording once. The part called `text` is the new
   message, and `who` is its writer, for nobody else can change its words:
 

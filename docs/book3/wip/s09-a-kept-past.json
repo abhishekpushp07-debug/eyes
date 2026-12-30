@@ -1,0 +1,17 @@
+{
+ "task": ":apps:social:testDebugUnitTest",
+ "slots": {
+  "past": [
+   "EarlierEveningTest"
+  ]
+ },
+ "breaks": [
+  [
+   "engine/src/main/kotlin/studio/engine/session/SessionPast.kt",
+   "        return withContext(io) { archive.episodes(frame.episode, season) }",
+   "        val found = withContext(io) { archive.episodes(frame.episode, season) }\n        return if (actor.state.value === frame) found else persistentListOf()",
+   "15 last night is lost when the story goes on while it is read",
+   "past"
+  ]
+ ]
+}

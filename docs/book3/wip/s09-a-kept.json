@@ -1,0 +1,158 @@
+{
+ "where": {
+  "EditedAnswerTest": ":engine:test",
+  "StandingTest": ":engine:test",
+  "EditedRowsTest": ":engine:test",
+  "SocialWayBackTest": ":engine:test",
+  "SocialMorningTest": ":engine:test"
+ },
+ "breaks": [
+  [
+   "engine/src/main/kotlin/studio/engine/query/CaseBoard.kt",
+   "val words = held(pin.thread, pin.seq)?.visibleFragment()",
+   "val words = (view.items(OpContext.InThread(pin.thread)).find { it.seq == pin.seq } as? Item.Bubble)?.visibleFragment()",
+   "30 a pin on the line of an edit is missing from the board",
+   "EditedAnswerTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/CaseBoard.kt",
+   "        }.distinct()\n",
+   "        }\n",
+   "30 a word of a message is a second paper",
+   "EditedAnswerTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/OpenCase.kt",
+   "            .plus(before[thread].orEmpty().map { it to it.visibleFragment() })\n",
+   "",
+   "30 the case refuses the words he kept",
+   "EditedAnswerTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/OpenCase.kt",
+   "before[thread]?.find { it.seq == seq } ?: return",
+   "before[thread]?.find { it.seq < -99 } ?: return",
+   "30 the refused table comes back in the words of now",
+   "EditedAnswerTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/OpenCase.kt",
+   "papers.mapNotNull(::onTable).distinct()",
+   "papers.mapNotNull(::onTable)",
+   "30 a paper given back lies there twice",
+   "EditedAnswerTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/ArgumentView.kt",
+   " + before[it.id].orEmpty()",
+   "",
+   "30 the table of two offers only the words of now",
+   "EditedAnswerTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/SaidLines.kt",
+   "        .filterNot { view.reads(OpContext.InThread(it.thread), it.seq) }\n",
+   "",
+   "30 what he kept as it stands is offered twice",
+   "EditedAnswerTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/SaidLines.kt",
+   "        .distinct()\n        .groupBy",
+   "        .groupBy",
+   "30 a message kept whole and in part is offered twice",
+   "EditedAnswerTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/OpenCase.kt",
+   "            .plus(before[thread].orEmpty().map { it to it.visibleFragment() })\n",
+   "            .plus(before[thread].orEmpty().map { it.copy(at = null) to it.visibleFragment() })\n",
+   "30 the exhibit behind the words he kept is not known",
+   "StandingTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/HeldThings.kt",
+   "held(own.thread, own.seq) ?: continue",
+   "(view.items(studio.script.model.ir.OpContext.InThread(own.thread)).find { it.seq == own.seq } as? studio.engine.world.Item.Bubble) ?: continue",
+   "30 on a call he misses what he kept after a change",
+   "EditedRowsTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/session/StreamSelector.kt",
+   "isOfThisPhone(it) && view.isDue(it)",
+   "isOfThisPhone(it)",
+   "02 an ended broadcast stays over at the earlier minute",
+   "SocialWayBackTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Worded.kt",
+   "item.changesAnother && !isDue(item) &&",
+   "item.changesAnother && false &&",
+   "02 the search knows the later words",
+   "SocialWayBackTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Worded.kt",
+   " && raw.cast.threads.any { it.id == thread && it.kind == ThreadKind.APP }",
+   "",
+   "30 a chat goes back with the clock",
+   "SocialWayBackTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Worded.kt",
+   "(ahead + due.filter { it.op in away })",
+   "(due.filter { it.op in away })",
+   "02 a change that is still to come stands on the page",
+   "SocialWayBackTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Worded.kt",
+   "changes(ctx)?.ever?.behind(seq)",
+   "changes(ctx)?.wordings?.behind(seq)",
+   "02 what he kept later leads nowhere",
+   "SocialWayBackTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Worded.kt",
+   "?.ever?.writer(",
+   "?.wordings?.writer(",
+   "02 what he kept later is lost at the earlier minute",
+   "SocialWayBackTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Worded.kt",
+   "val strays = due.count",
+   "val strays = lines.count",
+   "02 the search does not read last night again",
+   "SocialWayBackTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/session/History.kt",
+   "view.lasting(id).filterNot { view.isAhead(id, it) }",
+   "view.lasting(id)",
+   "02 the post of last night has its later words",
+   "SocialWayBackTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/session/SessionPast.kt",
+   "boundary { it.playback == frame.playback } ?: return persistentListOf()",
+   "boundary { it === frame } ?: return persistentListOf()",
+   "15 the past is gone when the story goes on",
+   "SocialMorningTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/session/SessionPast.kt",
+   "        return withContext(io) { archive.episodes(frame.episode, season) }",
+   "        return withContext(io) { archive.episodes(frame.episode, season) }.takeIf { actor.state.value === frame } ?: persistentListOf()",
+   "15 the past is gone when the story goes on while it is read",
+   "SocialMorningTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/session/SessionPast.kt",
+   "boundary { it.playback == frame.playback } ?: return persistentListOf()",
+   "boundary { true } ?: return persistentListOf()",
+   "15 a run that is over still gets a past",
+   "SocialMorningTest"
+  ]
+ ]
+}
