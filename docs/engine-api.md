@@ -259,6 +259,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.session.Intent$ImportSave` | Validates and loads an exported slot in a debug session. |
 | `studio.engine.session.Intent$KeepOrder` | What he has decided so far in a scene outside. |
 | `studio.engine.session.Intent$Look` | One thing opened on the phone in hand, a wrong code included. |
+| `studio.engine.session.Intent$NamePin` | What the player calls a line he kept. His own word, never a story action. |
 | `studio.engine.session.Intent$Pause` | Suspends playback for the application lifecycle. |
 | `studio.engine.session.Intent$Play` | Submits a player action for validation. |
 | `studio.engine.session.Intent$Read` | Advances a displayed row mark only for its original playback and focused thread. |
@@ -281,6 +282,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.session.PackSource` | Lists installed titles, verifies packs and opens assets by identifier. |
 | `studio.engine.session.PackSource$DefaultImpls` | Holds the default bodies of the interface. |
 | `studio.engine.session.PackSourceKt` | Reads catalog metadata, binds a session to verified episode digests and drops prefetched data on memory pressure. |
+| `studio.engine.session.PinNamesKt` | `pinName`: a text as the name of a kept line, or null when no card can hold it. |
 | `studio.engine.session.Progress` | Summarizes the last saved progress for the title list. |
 | `studio.engine.session.SaveHealth` | Reports the durability of recent player progress. |
 | `studio.engine.session.SaveHealth$DefaultImpls` | Supplies the default save health implementation. |

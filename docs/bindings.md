@@ -348,7 +348,7 @@ Who reads along and who knows what have a file for the whole title: `bindings/wa
 - `BIND_PIN_SOURCE_UNREACHABLE` — place the source before its manual grant on every path. A picture `moment(clip, 288)` needs the clip above the pin. As a warning: no message matches, so give chat, time and first words, `message(maa, 21:04, "first words")`.
 - `BIND_CUE_UNKNOWN` — choose a default cue ID, declare the sound in the title's sounds.toml, or explicitly select none.
 - `ASSET_AUDIO_TOO_LARGE` — shorten or compress the audio file for its channel before packaging.
-- `BIND_REGION_BOUNDS` — move the region fully inside the normalized image coordinates. If the picture is a new one, draw the place again or say that it still fits.
+- `BIND_REGION_BOUNDS` — move the region fully inside the normalized image coordinates. As a warning in a feed: move it into the middle that the feed shows. If the picture is a new one, draw the place again or say that it still fits.
 - `BIND_REGION_OVERLAP` — separate regions so they overlap by at most half the smaller region.
 - `BIND_DEADLINE_RETRY` — take the deadline from a question that waits for the right answer, or let it accept any.
 - `BIND_DEADLINE_PASSED` — name a minute after the last message before the question.
