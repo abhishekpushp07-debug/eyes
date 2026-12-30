@@ -76,3 +76,11 @@ cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.ja
 java -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=2 -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -Werror -jvm-target 17 -classpath "$cp" -d "$out" P36.03/src P36.03/checks
 java -cp "$out:$cp" org.junit.runner.JUnitCore studio.script.compiler.ProvenanceTest studio.script.compiler.IntakeReleaseTest
 ```
+
+For each measured image set depth from the presence of its sibling
+`<stem>.depth.webp` in the same directory. The compiler treats this as a
+depth companion. It has a distinct packed digest under `<stem>.depth` and
+shares the image's ledger row. Run the ProvenanceTest suite above with the
+companion moved to a different episode or absent from the decoded map.
+Both fail even when the original image is unchanged. The caller still checks
+the companion bytes and half-size dimensions in the asset manifest.

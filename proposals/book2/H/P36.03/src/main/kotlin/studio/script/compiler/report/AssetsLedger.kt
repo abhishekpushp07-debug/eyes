@@ -29,7 +29,11 @@ internal object AssetsLedger {
         val findings = writeFromIntake(buildDir, stage, images, true, expectedLock)
         if (findings.isNotEmpty()) return false
         val indexed = manifest.filterKeys { it.startsWith("assets/img/") && it.endsWith(".webp") }
-        if (indexed.size != images.size || images.any { indexed[it.path] != it.sha256 }) return false
+        val companions = images.filter { it.depth }.mapTo(mutableSetOf()) {
+            it.path.removeSuffix(".webp") + ".depth.webp"
+        }
+        if (indexed.size != images.size + companions.size || !indexed.keys.containsAll(companions)) return false
+        if (images.any { indexed[it.path] != it.sha256 }) return false
         return Provenance.matchesPack(manifest.asSequence().map { it.toPair() }, assets)
     }
 

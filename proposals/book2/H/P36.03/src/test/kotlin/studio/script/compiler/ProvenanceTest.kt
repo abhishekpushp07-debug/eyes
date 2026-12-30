@@ -221,4 +221,27 @@ class ProvenanceTest {
             check(!AssetsLedger.verifyRelease(root.resolve("out"), root, listOf(image), files, packed))
         }
     }
+
+    @Test fun depthCompanionBelongsToItsExactImageAndStillNeedsAPackedDigest() {
+        val root = temp.root.toPath()
+        imageBytes(1)
+        stage(intake)
+        val image = AssetsLedger.Image(path, "fixture", 1, 2, 2, hash(1), true, false, true)
+        val depth = path.removeSuffix(".webp") + ".depth.webp"
+        val files = mapOf(path to hash(1), depth to hash(2))
+        val packed = mapOf("a-b_2" to hash(1), "a-b_2.depth" to hash(2))
+        fun verify(
+            fact: AssetsLedger.Image = image,
+            manifest: Map<String, String> = files,
+            decoded: Map<String, String> = packed,
+        ) = AssetsLedger.verifyRelease(root.resolve("out"), root, listOf(fact), manifest, decoded)
+
+        check(verify())
+        check(Files.readAllLines(root.resolve("out/assets-ledger.csv")).size == 2)
+        check(!verify(image.copy(depth = false)))
+        check(!verify(manifest = files - depth, decoded = packed - "a-b_2.depth"))
+        check(!verify(manifest = files - depth + (depth.replace("/e2/", "/e3/") to hash(2))))
+        check(!verify(decoded = packed - "a-b_2.depth"))
+        check(!verify(decoded = packed + ("a-b_2.depth" to hash(1))))
+    }
 }
