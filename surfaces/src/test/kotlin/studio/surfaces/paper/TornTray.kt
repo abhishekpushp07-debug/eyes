@@ -65,8 +65,7 @@ internal fun SpokenScreen.loose(on: List<SemanticsNode> = nodes()): SemanticsNod
 internal fun SpokenScreen.held(on: List<SemanticsNode> = nodes()): Rect =
     on.single { "Upper half" in it.description }.boundsInRoot
 
-internal fun SpokenScreen.state(): String =
-    loose()?.config?.getOrNull(SemanticsProperties.StateDescription).orEmpty()
+internal fun SpokenScreen.state(): String = loose()?.config?.getOrNull(SemanticsProperties.StateDescription).orEmpty()
 
 internal fun SpokenScreen.says(text: String) = nodes().any { text in it.label }
 

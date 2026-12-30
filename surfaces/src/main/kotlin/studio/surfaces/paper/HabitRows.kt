@@ -42,7 +42,7 @@ internal class HabitRow(
     val first: TypedPaper,
     val second: TypedPaper,
 ) {
-    /** Of a page in [bare] it only says that there is nothing to judge the habit by, for nobody can see it there either. */
+    /** Of a page in [bare] it only says that there is nothing to measure the habit by, for nobody can see it there either. */
     fun says(
         lex: Lexicon,
         bare: List<TypedPaper> = emptyList(),
