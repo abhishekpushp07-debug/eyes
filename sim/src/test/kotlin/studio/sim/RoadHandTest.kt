@@ -146,13 +146,10 @@ private class HandDraft(
         val asked = ops.indexOf(Op.Ask(questions.indexOfFirst { it.tool == "lock" }))
         val shut = LockDef("shut", LockPad(LockPad.Kind.DIGITS, 4, emptySet()), 1, door, line(asked))
         val photo = Photo(shots.last(), PhoneId("own"), at = line(lines[roll(lines.size)]))
-        val tables =
-            mapOf(
-                LockTable.TABLE.name to LockTable.TABLE.encode(LockTable(listOf(shut))),
-                PhotoTable.TABLE.name to PhotoTable.TABLE.encode(PhotoTable(emptyList(), listOf(photo))),
-            )
+        val locks = mapOf(LockTable.TABLE.name to LockTable.TABLE.encode(LockTable(listOf(shut))))
+        val photos = mapOf(PhotoTable.TABLE.name to PhotoTable.TABLE.encode(PhotoTable(emptyList(), listOf(photo))))
         val title = mini.title.copy(files = FileDirectory(folders, files))
-        return title to EpisodePack(header, ops, questions, pins = pins, tables = tables)
+        return title to EpisodePack(header, ops, questions, pins = pins).withTables(locks, photos)
     }
 
     private fun one() {
