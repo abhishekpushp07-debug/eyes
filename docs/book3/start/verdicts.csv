@@ -1,2 +1,8 @@
 id,verdict,commit,date,reason
 P62.07,accept,ca4bd852d + dc706745b,2026-12-30,"Read by the CTO: SoundRules and SoundQuestions whole. A stranger (S10) broke the mends 14 times, 12 noticed, 1 held by a new test, 1 is no rule; no fault. The deaf player has a road in every form and a mark never tells the answer. The new test comes in with S10 380c1971e."
+P65.10,accept,0b798d27f + 97284917d,2026-12-30,"Read by the CTO, code and test: 64 orders against a table worked out by hand, short and wrong orders refused. The examiner broke it 9 times, 9 noticed."
+P65.11,accept,808ecef95 + 9093b7c32,2026-12-30,"Read by the CTO, code and test: first and last frame, two windows over each other, every small roll. The examiner broke it 6 times, 6 noticed."
+P65.08,reject,4ecaa34b6,2026-12-30,"The code is right and nobody holds it: a door or a unit that loses its capitals stays green, so his order would be refused at Gate A. Convinces me: the examiner's test, red with the break."
+P65.09,reject,4ecaa34b6,2026-12-30,"The code is right and nobody holds it: the wrong unit speaks, or one says he is gone of a man just held. Two of 16 breaks unseen. Convinces me: the two tests, red with the breaks."
+P65.12,reject,4ecaa34b6,2026-12-30,"With more than 20,000 orders the compiler only warns, the phone locks an order the engine refuses, and he stands still for good. And decision 150: the roll counts when the time is over. Convinces me: both, red first."
+P65.13,reject,4ecaa34b6,2026-12-30,"Two of 24 breaks unseen, both in the save: the half-made plan after a killed app, an order given while the game is not playing. Convinces me: a test for each, red with the break."
