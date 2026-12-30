@@ -14,7 +14,7 @@ internal class ChainJoinTest {
     fun aJoinIsOpenOnlyWhileBothProofsLieThere() {
         for (place in listOf(NONE, ONE)) {
             val row = Chain(ONE + ONE)
-            repeat(ONE + ONE) { row.lay(ChainLink(TICKET, WEIGHT)) }
+            repeat(ONE + ONE) { row.lay(ChainLink(TICKET, "One van")) }
             assertNull(row.parted)
             row.part(NONE, ONE)
             assertEquals(NONE..ONE, row.parted)
