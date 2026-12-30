@@ -1,10 +1,10 @@
-# base c77bd010bbbc73d956885910f0ea49499c2943b3 · S13 worker A, the terminal phone for playing p59 (P59.24). NEVER compiled to the end, NEVER run; docs/book3/walk-59-by-s13.md says how to go on
+# base a5f9ff5b11e95031ca0dd30cdee542fc68c999b6 · S13 worker A, the terminal phone for playing p59 (P59.24). COMPILED once on this base (:app:printTestCp, warnings allowed), NEVER started; docs/book3/walk-59-by-s13.md says how to go on
 diff --git a/app/src/test/kotlin/studio/app/book3/PaperLookTest.kt b/app/src/test/kotlin/studio/app/book3/PaperLookTest.kt
 new file mode 100644
-index 000000000..cac0ecb76
+index 000000000..b2020b04b
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/book3/PaperLookTest.kt
-@@ -0,0 +1,406 @@
+@@ -0,0 +1,408 @@
 +@file:Suppress("all")
 +
 +package studio.app.book3
@@ -152,7 +152,9 @@ index 000000000..cac0ecb76
 +
 +    @Test
 +    fun look() {
++        if ("small" in setup) RuntimeEnvironment.setQualifiers("w360dp-h568dp-hdpi")
 +        if ("large" in setup) RuntimeEnvironment.setFontScale(1.5f)
++        if ("huge" in setup) RuntimeEnvironment.setFontScale(2f)
 +        if ("ear" in setup) listen()
 +        SlicePlayer(frames).use { player ->
 +            player.advanceUntil("catalog") { player.host.startup.value != null }
