@@ -44,6 +44,18 @@ internal class MachineSurfaceTest {
         }
     }
 
+    /** Whoever holds a proof knows how it is done, and the line is gone until nothing is held again. */
+    @Test
+    fun aBeginnerIsToldHowToStartUntilSomethingIsHeldAsProof() =
+        PaperPlay.of(PaperSample.machines) {
+            val start = "Touch a habit and look at both pages"
+            assertTrue(says(start))
+            keep("Left margin")
+            assertFalse(says(start))
+            keep("Left margin")
+            assertTrue(says(start))
+        }
+
     @Test
     fun tooLittleIsNoMissAndEnoughIsSentWithItsPlaces() =
         PaperPlay.of(PaperSample.machines) {
