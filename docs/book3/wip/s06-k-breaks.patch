@@ -1,0 +1,503 @@
+# Base: e101fbf98a3394b7f05026f7307a565b174e0cbe. DELIBERATE BREAKS, NEVER MERGE. 42 breaks for P66.24 and the second readings of P66.03 to .19, each asleep until -Dstudio.break=<name> (studio.kernel.broken). Replaces s06-c-breaks.patch and holds its 17.
+# Compiled once and it stopped: :engine, Compaction.kt, toPersistentSet without its import. The import is in now, but nothing was compiled after it, and no module behind :engine was reached. NO BREAK HAS EVER RUN.
+# Next: git apply this. BROKEN=1 CP_OUT is set by shards.compiled(root, <out>, ':app'), which writes <out>/app.json. Then python3 docs/book3/wip/s06-k-br.py <out> <report> @docs/book3/wip/s06-k-runs.txt: one Java for each line, no Gradle. Do it once on the old eyes, then with s06-k-eyes.patch, to see which were holes.
+diff --git a/app/src/test/kotlin/studio/app/walk/Hands.kt b/app/src/test/kotlin/studio/app/walk/Hands.kt
+index a8bc24942..29219b5b5 100644
+--- a/app/src/test/kotlin/studio/app/walk/Hands.kt
++++ b/app/src/test/kotlin/studio/app/walk/Hands.kt
+@@ -30,11 +30,11 @@ internal class Hands(
+                 .groupBy { it }
+                 .filterValues { it.size > ONE }
+                 .keys
+-        require(twice.isEmpty()) { "Two hands for $twice" }
++        require(twice.isEmpty() || studio.kernel.broken("g-twohands")) { "Two hands for $twice" }
+     }
+ 
+     fun of(way: String): Hand =
+-        all.singleOrNull { way in it.answers } ?: throw Lost("Nobody has brought a hand for \"$way\"")
++        all.singleOrNull { way in it.answers } ?: all.first().takeIf { studio.kernel.broken("g-nohand") } ?: throw Lost("Nobody has brought a hand for \"$way\"")
+ 
+     /**
+      * A question whose answers point at nothing in the phone is answered in the list under its bar, whatever tool it
+diff --git a/app/src/test/kotlin/studio/app/walk/RobolectricGlass.kt b/app/src/test/kotlin/studio/app/walk/RobolectricGlass.kt
+index dbefadfbc..c9d2d8146 100644
+--- a/app/src/test/kotlin/studio/app/walk/RobolectricGlass.kt
++++ b/app/src/test/kotlin/studio/app/walk/RobolectricGlass.kt
+@@ -33,7 +33,7 @@ internal class RobolectricGlass(
+ 
+     override val shown: List<Seen>
+         get() {
+-            val visible = player.root.sliceNodes().filter { it.visibleAtCheckpoint() }
++            val visible = player.root.sliceNodes().filter { it.visibleAtCheckpoint() || studio.kernel.broken("g-below") }
+             nodes = visible.associateBy { it.id }
+             return visible
+                 .mapIndexed {
+@@ -234,12 +234,12 @@ internal class RobolectricGlass(
+ /** [above] is drawn after this node, so what covers its middle there takes the finger. */
+ private fun SemanticsNode.seen(above: List<SemanticsNode>): Seen {
+     val covered =
+-        above.any {
++        !studio.kernel.broken("g-covered") && above.any {
+             it.boundsInWindow.contains(boundsInWindow.center) && it.takesFinger() &&
+                 !it.isPartOf(this)
+         }
+     val can =
+-        if (covered || SemanticsProperties.Disabled in config) {
++        if (covered || (SemanticsProperties.Disabled in config && !studio.kernel.broken("g-disabled"))) {
+             emptySet()
+         } else {
+             buildSet {
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/composer/OpenInteraction.kt b/apps/chat/src/main/kotlin/studio/apps/chat/composer/OpenInteraction.kt
+index d9b4112ab..b1b1088a8 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/composer/OpenInteraction.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/composer/OpenInteraction.kt
+@@ -51,7 +51,7 @@ internal fun BottomRequest.projectTray(
+     if (pending.kind != PendingKind.REPLY) return ProjectedBottom(request)
+     val options = view.options
+     if (options.isEmpty()) return idle
+-    val labels = options.map { ReplyOption(it.label, spokenLine = null, enabled = !it.tried) }
++    val labels = (if (studio.kernel.broken("neighbour")) options.asReversed() else options).map { ReplyOption(it.label, spokenLine = null, enabled = !it.tried) }
+     return ProjectedBottom(request, createTray(view, labels))
+ }
+ 
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/composer/ReplyChips.kt b/apps/chat/src/main/kotlin/studio/apps/chat/composer/ReplyChips.kt
+index e8b81e8e4..4c38f9c11 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/composer/ReplyChips.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/composer/ReplyChips.kt
+@@ -18,6 +18,7 @@ import androidx.compose.runtime.key
+ import androidx.compose.runtime.remember
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.input.pointer.pointerInput
+ import androidx.compose.ui.draw.drawWithContent
+ import androidx.compose.ui.draw.rotate
+ import androidx.compose.ui.graphics.Brush
+@@ -70,11 +71,13 @@ internal fun replyChips(
+                 .padding(SPACE.dp),
+             verticalArrangement = Arrangement.spacedBy(SPACE.dp),
+         ) {
+-            options.forEachIndexed { index, option ->
++            (if (studio.kernel.broken("hidden")) options.dropLast(1) else options).forEachIndexed { index, option ->
+                 key(index, option) { replyChip(index, option, disabledLabel, pick) }
+             }
+         }
+         moreBelow(scroll, style, Modifier.align(Alignment.BottomCenter))
++        val large = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.9f
++        if (studio.kernel.broken("pane") || (large && studio.kernel.broken("sheet"))) Box(Modifier.matchParentSize().pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } })
+     }
+ }
+ 
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/thread/ThreadHeader.kt b/apps/chat/src/main/kotlin/studio/apps/chat/thread/ThreadHeader.kt
+index 368509add..577ae9cf7 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/thread/ThreadHeader.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/thread/ThreadHeader.kt
+@@ -148,7 +148,7 @@ internal fun RowScope.headerFace(
+ ) {
+     Box(Modifier.size(HEADER_AVATAR_DP.dp).clip(style.shape)) { style.avatar(label) }
+     Column(Modifier.weight(WEIGHT, fill = false).padding(horizontal = GAP.dp)) {
+-        name(label.title)
++        name(if (studio.kernel.broken("header")) label.title.reversed() else label.title)
+         lines()
+     }
+ }
+@@ -255,7 +255,7 @@ private fun Modifier.headerControl(
+     return target.clearAndSetSemantics {
+         if (title) heading()
+         role = Role.Button
+-        contentDescription = label
++        if (!studio.kernel.broken("nameless")) contentDescription = label
+         if (active == null) disabled()
+     }
+ }
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessageGraphics.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessageGraphics.kt
+index f489725d1..56a85bc6b 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessageGraphics.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessageGraphics.kt
+@@ -191,13 +191,13 @@ internal class MessageCast(
+         typed: StoryInstant? = null,
+         edit: Reworded? = null,
+     ): BubbleInput {
+-        val name = if (group && first && item.from != player) sender(item.from) else null
++        val name = if (group && first && item.from != player) sender(if (studio.kernel.broken("name")) player else item.from) else null
+         val sent = typed ?: item.messageTime
+-        val print = listOfNotNull(sent?.clock?.format(), edit?.let { words.edited(it, sent) })
++        val print = listOfNotNull((if (studio.kernel.broken("minute")) sent?.plus(1) else sent)?.clock?.format(), edit?.let { words.edited(it, sent) })
+         val spoken = listOfNotNull(item.spokenMark(words), edit?.let { words.spokenEdit(it, sent) })
+         return BubbleInput(
+             item.seq.toLong(),
+-            (item.body as Body.Text).text,
++            (item.body as Body.Text).text.let { if (studio.kernel.broken("words")) it.substringBeforeLast(' ') else it },
+             name,
+             print.joinToString(BETWEEN),
+             mark = if (typed == null) item.mark else TimeMark.TYPED,
+@@ -249,7 +249,7 @@ internal fun ColorTokens.messageInk(outgoing: Boolean): BubbleInk =
+     BubbleInk(
+         (if (outgoing) bubbleOut else bubbleIn).value.toLong(),
+         accent.value.toLong(),
+-        (if (outgoing) onBubbleOut else onBubbleIn).value.toLong(),
++        (if (outgoing) (if (studio.kernel.broken("paleout")) bubbleOut else onBubbleOut) else if (studio.kernel.broken("palein")) bubbleIn else onBubbleIn).value.toLong(),
+         onSurfaceLow.value.toLong(),
+         accent.value.toLong(),
+     )
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessengerTimeline.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessengerTimeline.kt
+index c3e9a5248..c814d4ae1 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessengerTimeline.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessengerTimeline.kt
+@@ -144,7 +144,7 @@ private class Display(
+                         if (prefix == null) typing(presence) else activeNarration(host, prefix)
+                     }
+                 } else {
+-                    val model = messages.row(rows.size.dec() - index)
++                    val model = messages.row((rows.size.dec() - index).let { if (studio.kernel.broken("order") && (it xor 1) < messages.size) it xor 1 else it })
+                     val arrival = remember(visit, item.seq) { batch }
+                     val today = day.takeIf { model.date != null }
+                     withRowEpisode(messages, model) { row(model, rows.key(index), today, gestures, arrival) }
+@@ -194,6 +194,11 @@ private class Display(
+             Box(width.heightIn(min = hair())) { if (!archived) quoted.submittedRow(item.seq) }
+             return
+         }
++        if (studio.kernel.broken("second") && item is Item.Bubble && !row.first) return
++        if (studio.kernel.broken("third") && item is Item.Bubble && index % 3 == 2) return
++        if (studio.kernel.broken("silent") && item is Item.Narration) return
++        if (studio.kernel.broken("events") && item is Item.Pill) return
++        if (studio.kernel.broken("nopicture") && item is Item.Bubble && item.body !is Body.Text) return
+         val outgoing = row.outgoing(graphics.cast.player)
+         val first = row.first
+         val last = row.last
+@@ -212,7 +217,7 @@ private class Display(
+             if (divider?.first == key) {
+                 unreadDivider(divider, words::divider, Studio.type.label.copy(color = Studio.colors.accent))
+             }
+-            visibleReplacement(item, outgoing) { shown ->
++            repeat(if (studio.kernel.broken("twice") && item is Item.Bubble) 2 else 1) { visibleReplacement(item, outgoing) { shown ->
+                 if (shown is Item.Bubble) {
+                     graphics.groupRow(shown, first, last) {
+                         withMessageActions({ visit.shows(host, key) }) {
+@@ -222,7 +227,7 @@ private class Display(
+                 } else {
+                     quoted.event(shown, previous, next, events)
+                 }
+-            }
++            } }
+             quoted.submittedRow(item.seq)
+         }
+     }
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/Timeline.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/Timeline.kt
+index e2b4d0bc6..dc683dcd9 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/Timeline.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/Timeline.kt
+@@ -95,7 +95,7 @@ internal data class MessageRow(
+     val first get() = differentSender(previous)
+     val last get() = differentSender(next)
+ 
+-    fun outgoing(player: ContactId): Boolean = ((item as? Item.Bubble)?.from ?: (item as? Item.Deleted)?.from) == player
++    fun outgoing(player: ContactId): Boolean = (((item as? Item.Bubble)?.from ?: (item as? Item.Deleted)?.from) == player).let { if (studio.kernel.broken("side")) !it else it }
+ 
+     private fun differentSender(neighbour: Item?): Boolean =
+         item !is Item.Bubble || (neighbour as? Item.Bubble)?.from != item.from
+diff --git a/apps/ledger/src/main/kotlin/studio/apps/ledger/page/PageEntry.kt b/apps/ledger/src/main/kotlin/studio/apps/ledger/page/PageEntry.kt
+index 810d247d7..e3728bc27 100644
+--- a/apps/ledger/src/main/kotlin/studio/apps/ledger/page/PageEntry.kt
++++ b/apps/ledger/src/main/kotlin/studio/apps/ledger/page/PageEntry.kt
+@@ -21,7 +21,7 @@ internal fun LedgerPage.openEntry(
+     // The display order may differ from the original, seeded pack order.
+     val commit =
+         CommitPage(draft) { words ->
+-            dispatch(Input.Fill(number, words.map(bank::indexOf)))
++            dispatch(Input.Fill(number, words.map(bank::indexOf).let { if (studio.kernel.broken("page")) it.asReversed() else it }))
+         }
+     return PageEntry(chips, draft, commit)
+ }
+diff --git a/engine/src/main/kotlin/studio/engine/session/Compaction.kt b/engine/src/main/kotlin/studio/engine/session/Compaction.kt
+index 3a7b9a921..c45ddc4d5 100644
+--- a/engine/src/main/kotlin/studio/engine/session/Compaction.kt
++++ b/engine/src/main/kotlin/studio/engine/session/Compaction.kt
+@@ -1,5 +1,6 @@
+ package studio.engine.session
+ 
++import kotlinx.collections.immutable.toPersistentSet
+ import studio.engine.save.SaveFile
+ import studio.engine.save.SavedJournal
+ import studio.engine.world.EpisodeKey
+@@ -70,7 +71,8 @@ internal fun SaveFile.compact(
+             replay = ReplayCodes(title, pack, result).record(episode),
+             edition = pack.header.structureHash,
+         )
+-    return copy(current = null, season = season.record(finished))
++    val lesser = if (studio.kernel.broken("flag")) finished.copy(carry = finished.carry.copy(flags = finished.carry.flags.drop(1).toPersistentSet())) else finished
++    return copy(current = null, season = season.record(lesser))
+ }
+ 
+ private const val ZERO = 0L
+diff --git a/engine/src/main/kotlin/studio/engine/session/MountedControls.kt b/engine/src/main/kotlin/studio/engine/session/MountedControls.kt
+index 154aba171..4b8083357 100644
+--- a/engine/src/main/kotlin/studio/engine/session/MountedControls.kt
++++ b/engine/src/main/kotlin/studio/engine/session/MountedControls.kt
+@@ -83,7 +83,7 @@ internal fun SessionState.withScroll(
+ ): ViewState {
+     val thread = OpContext.InThread(intent.thread)
+     if (intent.playback != playback || status != SessionStatus.PLAYING || !screen.interactive()) return viewState
+-    if (!visiting(thread, screen) && !rereading(thread, screen)) return viewState
++    if (!visiting(thread, screen) && !(!studio.kernel.broken("reread") && rereading(thread, screen))) return viewState
+     val saved = viewState.scroll
+     val row = intent.anchor ?: return viewState.copy(scroll = saved.removing(thread.id))
+     if (row.offset !in START until intent.rowHeight || row.seq > screen.revealed) return viewState
+diff --git a/engine/src/main/kotlin/studio/engine/session/SessionSave.kt b/engine/src/main/kotlin/studio/engine/session/SessionSave.kt
+index bfea17ead..118a70dda 100644
+--- a/engine/src/main/kotlin/studio/engine/session/SessionSave.kt
++++ b/engine/src/main/kotlin/studio/engine/session/SessionSave.kt
+@@ -1,5 +1,6 @@
+ package studio.engine.session
+ 
++import kotlinx.collections.immutable.toPersistentList
+ import kotlinx.coroutines.CoroutineDispatcher
+ import kotlinx.coroutines.CoroutineScope
+ import kotlinx.coroutines.flow.MutableStateFlow
+@@ -65,7 +66,7 @@ internal class SessionSave(
+     private val writer =
+         Autosave<Revision>(
+             scope,
+-            storage.io,
++            if (studio.kernel.broken("disc")) kotlinx.coroutines.Dispatchers.Unconfined else storage.io,
+             clock,
+             report = { revision, health ->
+                 reported.value = health
+@@ -99,11 +100,13 @@ internal class SessionSave(
+             latest
+                 .copy(
+                     current = current,
+-                    view = view,
++                    view = if (studio.kernel.broken("view")) latest.view else view,
+                     updatedMs = clock.epochMs(),
+                     playSeconds = latest.playSeconds + current.playSeconds - credited,
+                 ).compact(title, state.pack, state.world)
+         val input = previous?.journal !== current.journal
++        if (studio.kernel.broken("journal") && input && state.journal.inputs.size == 2) return
++        if (studio.kernel.broken("onlyflush")) { kept = Revision(latest, run, state.journal.inputs.size, frame); return }
+         writer.offer(Revision(latest, run, state.journal.inputs.size, frame), input)
+     }
+ 
+@@ -121,7 +124,13 @@ internal class SessionSave(
+         reportedOp = current.opIndex
+     }
+ 
+-    suspend fun flush(): Boolean = writer.flush()
++    private var kept: Revision? = null
++
++    suspend fun flush(): Boolean {
++        kept?.let { writer.offer(it, true) }
++        kept = null
++        return writer.flush()
++    }
+ 
+     fun close() {
+         writer.close()
+@@ -130,6 +139,8 @@ internal class SessionSave(
+ 
+ private const val ZERO_SECONDS = 0L
+ 
++private fun Journal.shorter() = Journal(inputs.dropLast(1).toPersistentList())
++
+ private fun Checkpoint.episode(seconds: Long): CurrentEpisode =
+     CurrentEpisode(
+         key = world.episode,
+@@ -137,7 +148,11 @@ private fun Checkpoint.episode(seconds: Long): CurrentEpisode =
+         structureHash = pack.header.structureHash,
+         carry = carry,
+         seed = seed,
+-        journal = journal,
++        journal = when {
++            studio.kernel.broken("stale") -> journal.shorter()
++            studio.kernel.broken("swallow") && point.revealed < world.seq -> journal.shorter()
++            else -> journal
++        },
+         director = point,
+         opIndex = world.cursor.pc,
+         totalOps = pack.ops.size,
+diff --git a/engine/src/main/kotlin/studio/engine/session/UpdatePolicy.kt b/engine/src/main/kotlin/studio/engine/session/UpdatePolicy.kt
+index 0108bff74..c5b4f878d 100644
+--- a/engine/src/main/kotlin/studio/engine/session/UpdatePolicy.kt
++++ b/engine/src/main/kotlin/studio/engine/session/UpdatePolicy.kt
+@@ -1,6 +1,7 @@
+ package studio.engine.session
+ 
+ import kotlinx.collections.immutable.PersistentMap
++import kotlinx.collections.immutable.toPersistentList
+ import kotlinx.collections.immutable.persistentHashMapOf
+ import studio.engine.director.DirectorSnapshot
+ import studio.engine.files.FileTimeline
+@@ -47,7 +48,7 @@ internal fun restoreCurrent(
+         var media: PersistentMap<Int, MediaOrigin> = persistentHashMapOf()
+         val story = StoryRows.Builder()
+         val replay =
+-            current.replay(pack, start) { step ->
++            (if (studio.kernel.broken("restore")) current.copy(journal = Journal(current.journal.inputs.dropLast(1).toPersistentList())) else current).replay(pack, start) { step ->
+                 files = files.record(step)
+                 media = media.recordMediaOrigins(step)
+                 story.record(step)
+diff --git a/engine/src/main/kotlin/studio/engine/world/SeasonState.kt b/engine/src/main/kotlin/studio/engine/world/SeasonState.kt
+index 4216ef7bb..85f138391 100644
+--- a/engine/src/main/kotlin/studio/engine/world/SeasonState.kt
++++ b/engine/src/main/kotlin/studio/engine/world/SeasonState.kt
+@@ -16,7 +16,7 @@ public data class SeasonState(
+     public fun carryFor(episode: Int): Carry {
+         require(episode in FIRST..results.size.inc()) { "Missing previous episode result" }
+         val previous = episode.dec()
+-        return if (episode == FIRST) Carry() else results[previous - FIRST].carry
++        return if (episode == FIRST) Carry() else results[previous - FIRST].carry.let { if (studio.kernel.broken("empty")) Carry() else it }
+     }
+ 
+     public companion object {
+diff --git a/kernel/src/main/kotlin/studio/kernel/Broken.kt b/kernel/src/main/kotlin/studio/kernel/Broken.kt
+new file mode 100644
+index 000000000..46f1fb6ee
+--- /dev/null
++++ b/kernel/src/main/kotlin/studio/kernel/Broken.kt
+@@ -0,0 +1,4 @@
++package studio.kernel
++
++/** A break of P66.24 sleeps until its name is called. Never merge. */
++public fun broken(name: String): Boolean = System.getProperty("studio.break") == name
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/MountedCardView.kt b/surfaces/src/main/kotlin/studio/surfaces/MountedCardView.kt
+index 6a803b60b..819d2490f 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/MountedCardView.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/MountedCardView.kt
+@@ -96,11 +96,11 @@ internal fun mountedCardView(
+                 Modifier.semantics { collectionInfo = CollectionInfo(rows.size, ONE_COLUMN) },
+                 verticalArrangement = Arrangement.spacedBy(GAP.dp),
+             ) {
+-                for (row in rows) {
++                for (row in if (studio.kernel.broken("lost")) rows.dropLast(1) else rows) {
+                     key(row.id) {
+                         val commit: () -> Unit = {
+                             selected = null
+-                            card.choose(row.id)
++                            card.choose(if (studio.kernel.broken("card")) rows[(rows.indexOf(row) + 1) % rows.size].id else row.id)
+                         }
+                         val twoTaps = input.needsConfirm
+                         val action =
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/clock/ComposeClock.kt b/surfaces/src/main/kotlin/studio/surfaces/clock/ComposeClock.kt
+index 86484ca0b..303448ec9 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/clock/ComposeClock.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/clock/ComposeClock.kt
+@@ -74,7 +74,7 @@ internal fun clockPanel(
+                 }
+             }
+             itemsIndexed(question.options, contentType = { _, _ -> "answer" }) { index, row ->
+-                style.action.clockButton(row.label, enabled = !row.tried) { action.choose(index) }
++                style.action.clockButton(row.label, enabled = !row.tried) { action.choose(if (studio.kernel.broken("time")) (index + 1) % question.options.size else index) }
+             }
+         }
+         if (embedded && selected != null) clockPreview(rows[selected.statement].text, selected, style)
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/compare/ComparisonFrame.kt b/surfaces/src/main/kotlin/studio/surfaces/compare/ComparisonFrame.kt
+index 3d8de795c..40f560fcd 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/compare/ComparisonFrame.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/compare/ComparisonFrame.kt
+@@ -40,7 +40,7 @@ internal class ComparisonFrame(
+             if (elsewhere) {
+                 null
+             } else {
+-                spots.firstOrNull { it.contains(point) }?.let { Target.Hotspot(AssetId(asset), it.id) }
++                spots.firstOrNull { it.contains(point) }?.let { Target.Hotspot(AssetId(asset), if (studio.kernel.broken("compare")) spots.first { other -> other.id != it.id }.id else it.id) }
+             }
+         }
+     val ring = answer.selection
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/unlock/PadState.kt b/surfaces/src/main/kotlin/studio/surfaces/unlock/PadState.kt
+index 02cab8198..606d78e6c 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/unlock/PadState.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/unlock/PadState.kt
+@@ -32,7 +32,7 @@ internal data class PadState(
+     /** A pattern takes each dot once, and takes the free dot that lies exactly between two others. */
+     fun press(key: Int): PadState =
+         when {
+-            !pattern -> if (full) this else copy(keys = keys.adding(key), slip = null)
++            !pattern -> if (full) this else copy(keys = keys.adding(if (studio.kernel.broken("pad")) key.inc() % 10 else key), slip = null)
+             key in keys -> this
+             else -> copy(keys = keys.addingAll(listOfNotNull(between(key), key)), slip = null)
+         }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/unlock/UnlockPlugin.kt b/surfaces/src/main/kotlin/studio/surfaces/unlock/UnlockPlugin.kt
+index f2087cafc..cc7f5405d 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/unlock/UnlockPlugin.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/unlock/UnlockPlugin.kt
+@@ -65,7 +65,7 @@ private class UnlockPlugin(
+         val send: (String) -> Unit = send@{ code ->
+             val answer = Input.Submit(question, Target.Text(code))
+             val refused = { frame: SessionState ->
+-                miss(frame)
++                if (!studio.kernel.broken("codemiss")) miss(frame)
+                 // A wrong code takes its minutes on this phone like everything else that is tried on it.
+                 session.intent(Intent.Look(frame.playback, Target.Text(code)))
+                 state = state.refuse(code)
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/AnswerMiss.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/AnswerMiss.kt
+index b9116170e..9dd7d5cc9 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/AnswerMiss.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/AnswerMiss.kt
+@@ -93,7 +93,7 @@ internal class AnswerMiss(
+         val prompt = frame.interaction ?: return
+         choices?.missed(frame)
+         val justNow = SystemClock.uptimeMillis() - pressedMs < JUST_MS
+-        pending = Hint(prompt.index, prompt.tool, frame.toolMissLine, pressedAt.takeIf { justNow })
++        if (!studio.kernel.broken("miss")) pending = Hint(prompt.index, prompt.tool, frame.toolMissLine, pressedAt.takeIf { justNow })
+     }
+ 
+     @Composable
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledRoutes.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledRoutes.kt
+index 8da7944e8..ab4cf3d36 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledRoutes.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledRoutes.kt
+@@ -58,7 +58,7 @@ internal class InstalledRoutes(
+             val open = destination(pendingSend) ?: return home
+             return home.copy(stack = persistentListOf(PhoneRoute.Home, open))
+         }
+-        return restoreSaved(view, home)
++        return if (studio.kernel.broken("place")) home else restoreSaved(view, home)
+     }
+ 
+     private fun restoreSaved(
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledSurfaces.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledSurfaces.kt
+index 8dc461fc8..e138bba8c 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledSurfaces.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledSurfaces.kt
+@@ -116,6 +116,7 @@ internal class InstalledSurfaces(
+         if (target != PhoneReducer.backTarget(state)) return
+         if (!state.locked && state.scene == null && arguments.resume()) return
+         if (target == BackTarget.Pulse) pulseRevision++
++        if (target == BackTarget.DismissOverlay && studio.kernel.broken("stuck")) return
+         if (target == BackTarget.DismissOverlay && host != null) host?.dismiss() else mount.controller.back(target)
+     }
+ 
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/StatusBar.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/StatusBar.kt
+index 649b3c089..e2d8d9d35 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/StatusBar.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/StatusBar.kt
+@@ -57,7 +57,7 @@ internal fun installedStatus(
+     images: () -> ImageServices?,
+ ) {
+     val phone = installation.title.manifest.phone
+-    val profile = remember(phone) { StatusProfile(phone.carrier, phone.battery, installation.start) }
++    val profile = remember(if (studio.kernel.broken("oldbar")) Unit else phone) { StatusProfile(phone.carrier, phone.battery, installation.start) }
+     val style = Studio.type.meta.copy(color = Studio.colors.onSurfaceHigh)
+     val label = installation.title.lexicon["notice.notifications"] ?: "Notifications"
+     val stretch = installation.owner.stretch()
+@@ -124,7 +124,7 @@ internal fun statusBar(
+     gestures: Modifier,
+     indicators: @Composable RowScope.() -> Unit,
+ ) {
+-    val minute = time.value
++    val minute = time.value?.let { if (studio.kernel.broken("clock")) it + 1 else it }
+     val clock = remember(minute) { minute?.clock?.format() }
+     val battery = remember(minute, profile) { profile.chargeAt(minute).toString() + "%" }
+     Row(
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/Submission.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/Submission.kt
+index 471597468..5ad254638 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/Submission.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/Submission.kt
+@@ -46,7 +46,7 @@ public fun answersClose(
+  * Where he hears what the story says to his answer: where it was asked. A code is said to nobody. Whoever opens a phone
+  * stands on its home and has not opened a conversation.
+  */
+-internal val SessionState.repliesIn: Ctx? get() = decisionContext.takeIf { interaction?.tool != UNLOCK }
++internal val SessionState.repliesIn: Ctx? get() = decisionContext.takeIf { interaction?.tool != UNLOCK && !studio.kernel.broken("behind") }
+ 
+ /**
+  * The way of every page that takes an answer: he stands before the reply when it is told, as after a tool. If nobody
