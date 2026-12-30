@@ -1,3 +1,4 @@
+# S12 D4, mends for P67.20 (several phones in one title) and tests for P67.15, .21, .23, base 8d6e9e060 (the second commit of s12-d3.patch). Linted, never compiled.
 diff --git a/apps/files/src/test/kotlin/studio/apps/files/calls/CallScreen.kt b/apps/files/src/test/kotlin/studio/apps/files/calls/CallScreen.kt
 index fe3df2f6f..4b528dfc6 100644
 --- a/apps/files/src/test/kotlin/studio/apps/files/calls/CallScreen.kt

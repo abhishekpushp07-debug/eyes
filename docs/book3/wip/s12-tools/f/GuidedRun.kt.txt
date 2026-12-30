@@ -1,0 +1,126 @@
+package studio.sim
+
+import studio.engine.vm.Input
+import studio.engine.vm.Step
+import studio.engine.world.Carry
+import studio.engine.world.World
+import studio.kernel.PinId
+import studio.kernel.Rng
+import studio.script.compiler.report.RoadTurn
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.script.model.ir.Target
+import studio.script.model.ir.parts
+import java.util.BitSet
+
+/** The question at which a road broke, and what he would have needed for the answer that the road names. */
+internal data class RoadBreak(
+    val turn: RoadTurn,
+    val lacks: Set<PinId>,
+)
+
+/** A road that was played in the engine: the instructions that ran in each evening, and where it broke if it did. */
+internal class GuidedTrace(
+    val evenings: List<BitSet>,
+    val stop: Stop,
+    val broke: RoadBreak?,
+) {
+    /** Whether operation [op] of the evening at [index] ran before the road broke. */
+    fun came(
+        index: Int,
+        op: Int,
+    ): Boolean = broke == null && evenings.getOrNull(index)?.get(op) == true
+}
+
+/**
+ * Plays a road that the walk found, answer by answer, so that a promise becomes a road somebody has gone. Where the road
+ * names nothing the robot takes the first right answer.
+ */
+internal class GuidedRun(
+    private val inputs: CompiledInputs,
+    private val sources: List<MoveSource> = MoveSources.all,
+) {
+    fun play(turns: List<RoadTurn>): GuidedTrace {
+        var carry = Carry()
+        val evenings = mutableListOf<BitSet>()
+        for (pack in inputs.episodes) {
+            val guide = Guide(pack, turns.filter { it.episode == pack.header.episode })
+            val start = World.start(inputs.title, pack, carry)
+            val run = VmRun(pack, inputs.title.manifest.vocab, sources, observe = guide::look)
+            val trace = run.play(start, guide, Rng(SEED))
+            evenings.add(trace.ops)
+            val broke = guide.broke ?: guide.left()
+            if (broke != null || trace.stop != Stop.ENDED) return GuidedTrace(evenings, trace.stop, broke)
+            carry = checkNotNull(trace.world.result).carry
+        }
+        return GuidedTrace(evenings, Stop.ENDED, null)
+    }
+
+    private companion object {
+        const val SEED = 74L
+    }
+}
+
+/** One evening of a road. It takes a turn where the walk took it, for a flag that is set too early can shut a passage. */
+private class Guide(
+    private val pack: EpisodePack,
+    turns: List<RoadTurn>,
+) : Policy<Input> {
+    private val ahead = ArrayDeque(turns)
+    private val elsewhere = FirstRight<Input>()
+    private lateinit var step: Step
+    var broke: RoadBreak? = null
+        private set
+
+    fun look(step: Step) {
+        this.step = step
+        // Nobody has to do anything for a question that he leaves open until it is gone.
+        while (ahead.firstOrNull()?.let { it.option == null && it.at != it.op && it.at <= step.world.cursor.pc } == true) {
+            ahead.removeFirst()
+        }
+    }
+
+    /** A turn for which the story never stood still. */
+    fun left(): RoadBreak? = ahead.firstOrNull { it.option != null }?.let(::lacking)
+
+    override fun choose(
+        moves: List<Move<Input>>,
+        history: List<Input>,
+        rng: Rng,
+    ): Move<Input> {
+        val turn = ahead.firstOrNull()?.takeIf { broke == null && it.at <= step.world.cursor.pc }
+        val move = turn?.let { moves.taking(it) }
+        if (move != null) ahead.removeFirst()
+        if (turn != null && move == null) broke = lacking(turn)
+        if (move != null) return move
+        val later = ahead.mapNotNull(::question)
+        val free = moves.filterNot { it.key?.interaction in later || it.input in ahead.mapNotNull(::pin) }
+        return elsewhere.choose(free.ifEmpty { moves }, history, rng)
+    }
+
+    private fun List<Move<Input>>.taking(turn: RoadTurn): Move<Input>? {
+        val question = question(turn)
+        return when {
+            question == null -> find { it.input == pin(turn) }
+            turn.option == null -> find { it.leaves(question) }
+            else -> find { it.key == OptionKey(question, turn.option) }
+        }
+    }
+
+    /** He says that he has nothing to show, or lets the time run out. */
+    private fun Move<Input>.leaves(question: Int) =
+        input == Input.Dismiss(question) || (kind == MoveKind.WAIT && input == Input.Timeout(question))
+
+    private fun question(turn: RoadTurn): Int? = (pack.ops[turn.op] as? Op.Ask)?.interaction
+
+    private fun pin(turn: RoadTurn): Input? = (pack.ops[turn.op] as? Op.Grant)?.let { Input.PinIt(it.pin) }
+
+    private fun lacking(turn: RoadTurn): RoadBreak {
+        val option = question(turn)?.let { index -> turn.option?.let { pack.interactions[index].options[it] } }
+        val wanted = option?.run { pins + targets.flatMap { it.pins() } }.orEmpty().toSet()
+        return RoadBreak(turn, wanted - step.world.inventory.pins.keys)
+    }
+
+    private fun Target.pins(): List<PinId> =
+        if (this is Target.Pin) listOf(id) else parts().flatMap { it.pins() }
+}

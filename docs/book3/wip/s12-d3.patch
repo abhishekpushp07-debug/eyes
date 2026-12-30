@@ -1,4 +1,26 @@
-# base 1775af26b, two commits of D3 for P67.18 (add197ffa, a7af38c4a), compiled, 88 tests of compiler.book green before the split, the whole module NOT run. Read by the lead, no fault found.
+# S12 D3 and D4, two commits, base 46ceb2988, for git am. Ran with both: compiler 1,518 tests, 1 red (TimelineBookTest:118, the second commit); command line 271, 0 failed; TwoSeasonsLineTest 1 of 1; the rest of :sim did not run.
+From ff6e79a1120f7dfa832eecf413d16baa9db29a3c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 12:22:28 +0000
+Subject: [PATCH 1/2] P67.18: A season stands behind the ones before it, and a
+ clue stays in its own
+
+Two mends of D3 and the proof they waited for: two seasons, compiled and played one after the other. The engine starts
+episode 1 of a season with empty hands, and with the clue in his hands by force the packs of that season do not know it.
+
+[skip ci]
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_015M2SqEux4w3T3gGqf3kmsi
+---
+ .../studio/script/compiler/CheckedSeason.kt   |   8 +-
+ .../studio/script/compiler/book/LineThings.kt |   6 +-
+ .../studio/script/compiler/book/NoAnswer.kt   |   5 +-
+ .../compiler/book/TimelineAnswerCheck.kt      |   2 +-
+ .../script/compiler/book/TimelineStepTest.kt  |  50 ++++++-
+ .../kotlin/studio/sim/TwoSeasonsLineTest.kt   | 132 ++++++++++++++++++
+ 6 files changed, 189 insertions(+), 14 deletions(-)
+ create mode 100644 sim/src/test/kotlin/studio/sim/TwoSeasonsLineTest.kt
+
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/CheckedSeason.kt b/script/compiler/src/main/kotlin/studio/script/compiler/CheckedSeason.kt
 index 7f474e3f4..559d70269 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/CheckedSeason.kt
@@ -21,7 +43,7 @@ index 7f474e3f4..559d70269 100644
  
  /**
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/book/LineThings.kt b/script/compiler/src/main/kotlin/studio/script/compiler/book/LineThings.kt
-index 74b7f5591..c39c8f84f 100644
+index beb74534c..d5845eb38 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/book/LineThings.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/book/LineThings.kt
 @@ -106,10 +106,8 @@ internal class LineThings(
@@ -162,3 +184,292 @@ index 61beadd64..34a0a3179 100644
          const val SAID = "message(nell, 21:20, \"Good night\")"
          const val CALLS = """[[lane]]
  id = "red-phone"
+diff --git a/sim/src/test/kotlin/studio/sim/TwoSeasonsLineTest.kt b/sim/src/test/kotlin/studio/sim/TwoSeasonsLineTest.kt
+new file mode 100644
+index 000000000..412a289d0
+--- /dev/null
++++ b/sim/src/test/kotlin/studio/sim/TwoSeasonsLineTest.kt
+@@ -0,0 +1,132 @@
++package studio.sim
++
++import kotlinx.coroutines.CoroutineDispatcher
++import org.junit.Rule
++import org.junit.Test
++import org.junit.rules.TemporaryFolder
++import studio.engine.director.Pace
++import studio.engine.query.Timelines
++import studio.engine.session.Intent
++import studio.engine.session.SessionState
++import studio.engine.session.TitleSession
++import studio.engine.vm.Input
++import studio.engine.world.Carry
++import studio.engine.world.EpisodeResult
++import studio.engine.world.SeasonState
++import studio.engine.world.World
++import studio.kernel.PinId
++import studio.kernel.Rng
++import studio.kernel.ThreadId
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.OpContext
++import studio.testkit.Fixtures
++import studio.testkit.VirtualDirector
++import java.nio.file.Files
++import kotlin.coroutines.ContinuationInterceptor
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++
++/** Two seasons, played one after the other. The compiler counts on it: no question asks for a clue of another season. */
++internal class TwoSeasonsLineTest {
++    @get:Rule val temporary = TemporaryFolder()
++
++    private val made by lazy { EmittedTitle(title(), temporary.newFolder().toPath()).inputs }
++
++    @Test
++    fun aClueStaysInItsSeason() {
++        val (first, next, later) = made.episodes
++        val evening = played(first, Carry())
++        assertEquals(setOf(TICKET), evening.pins)
++        assertEquals("Nell 21:10", evening.line)
++        // The next evening of the same season still has it.
++        val season = SeasonState().record(evening.result)
++        val second = played(next, season.carryFor(next.header.episode))
++        assertEquals("Nell 21:10", second.line)
++        // Another season begins at its episode 1, and with empty hands.
++        assertEquals("s2" to first.header.episode, later.header.season.value to later.header.episode)
++        val another = played(later, season.record(second.result).carryFor(later.header.episode))
++        assertEquals(emptySet(), another.pins)
++        assertEquals("", another.line)
++        // The season that is over has no next evening of its own.
++        assertEquals("Episode is unavailable", second.refused)
++        // Even in his hands it would mean nothing there: the packs of that season do not know it.
++        assertEquals("", played(later, second.result.carry).line)
++    }
++
++    private class Played(
++        val result: EpisodeResult,
++        val line: String,
++        val refused: String?,
++    ) {
++        val pins: Set<PinId> = result.carry.inventory.pins.keys
++    }
++
++    private fun played(
++        pack: EpisodePack,
++        carry: Carry,
++    ): Played =
++        VirtualDirector<TitleSession, SessionState>(
++            { scope, clock ->
++                val worker = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
++                TitleSession(scope, made.title, pack, clock, carry = carry, dispatcher = worker)
++            },
++            { it.state },
++        ).use { time ->
++            val session = time.director
++
++            fun send(vararg intents: Intent) =
++                intents.forEach {
++                    session.intent(it)
++                    time.advanceUntilIdle()
++                }
++            send(Intent.SetPace(Pace.INSTANT), Intent.Unlock(), Intent.Focus(OpContext.InThread(ThreadId("nell"))))
++            val board = checkNotNull(Timelines.of(pack)).board(session, session.state.value)
++            val names = board.lanes.associate { it.id to it.name }
++            val line = board.entries.zip(board.facts()) { _, fact -> "${names[fact.lane]} ${fact.at.clock}" }
++            send(Intent.Play(Input.Choose(NONE, NONE)), Intent.StartEpisode(pack.header.episode.inc()))
++            val refused = session.state.value.lastRejection
++            val end = Bot.play(pack, World.start(made.title, pack, carry), FirstRight(), Rng(SEED)).world
++            Played(assertNotNull(end.result), line.joinToString(" | "), refused?.message)
++        }
++
++    private fun title() =
++        temporary.newFolder().toPath().also { root ->
++            val model = Fixtures.repoRoot().resolve("titles/_fixtures/mini")
++            Files.copy(model.resolve("cast.toml"), root.resolve("cast.toml"))
++            val list = Regex("(?s)episodes = \\[.*?\n]")
++            val seasons =
++                "episodes = [${episode("e1", ONE)}, ${episode("e2", TWO)}]\n\n" +
++                    "[[seasons]]\nid = \"s2\"\nname = \"Later\"\nepisodes = [${episode("n1", ONE)}]"
++            Files.writeString(
++                root.resolve("title.toml"),
++                Files.readString(model.resolve("title.toml")).replace(list, seasons),
++            )
++            val clue = "+ P01 | Tram ticket | Stamped at 21.10.\n"
++            for ((name, given) in listOf("s1/e1" to clue, "s1/e2" to "", "s2/n1" to "")) {
++                val script = root.resolve("seasons/$name.story")
++                Files.createDirectories(script.parent)
++                val number = if (name == "s1/e2") TWO else ONE
++                Files.writeString(script, HEAD.replace("EP 1", "EP $number") + given + END)
++            }
++            Files.createDirectories(root.resolve("book"))
++            val seen = "[[fact]]\nsource = 'pin(P01)'\nwho = \"nell\"\nat = \"28 Feb 2028 · 21:10\"\n"
++            Files.writeString(root.resolve("book/timeline.toml"), seen)
++        }
++
++    private fun episode(
++        id: String,
++        number: Int,
++    ) = "{id=\"$id\", number=$number, file=\"$id.story\", name=\"$id\"}"
++
++    private companion object {
++        const val SEED = 1L
++        const val NONE = 0
++        const val ONE = 1
++        const val TWO = 2
++        val TICKET = PinId("P01")
++        const val HEAD =
++            "= EP 1 | A quiet evening | 28 Feb 2028 | A library closes while nobody counts the returns at all.\n" +
++                "* 20:00 · You are at West Library · the lamps go out\n@ Nell\n21:20 Nell: Good night.\n"
++        const val END = "? Is there more?\n- [ok] No => You wait.\n! 23:20 · Catalogue · Nothing is due.\n"
++    }
++}
+-- 
+2.43.0
+
+
+From 8d6e9e0605f1d9c685e769fb3a45f096019259cd Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 30 Dec 2026 12:22:28 +0000
+Subject: [PATCH 2/2] P67.05: A camera without an id is no name to write
+
+[skip ci]
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_015M2SqEux4w3T3gGqf3kmsi
+---
+ .../script/compiler/book/BookCameras.kt       |  3 +
+ .../script/compiler/book/BookCamerasTest.kt   | 85 +++++++++++++++++++
+ 2 files changed, 88 insertions(+)
+
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/book/BookCameras.kt b/script/compiler/src/main/kotlin/studio/script/compiler/book/BookCameras.kt
+index f0f57e460..d7d075b52 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/book/BookCameras.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/book/BookCameras.kt
+@@ -28,6 +28,8 @@ internal class BookCameras(
+             }
+         walls
+             .flatMap { wall -> wall["cameras"].rows().map { "${wall.word("id")}/${it.word("id")}" to it } }
++            // An id that is not there is told at the wall.
++            .filterNot { (name) -> name.startsWith('/') || name.endsWith('/') }
+             .groupBy({ it.first }, { (_, camera) -> (camera["fast"] as? JsonPrimitive)?.intOrNull ?: RIGHT })
+             .mapValues { (_, seconds) -> seconds.toSet() }
+     }
+@@ -38,6 +40,7 @@ internal class BookCameras(
+         key: String,
+     ): Int? {
+         val name = row.text(key, "wall/camera") ?: return null
++        if (fast.isEmpty()) return row.say(key, "No wall of this title has a camera with an id")
+         val found =
+             fast[name]
+                 ?: return row.say(key, "No wall has a camera \"$name\". Write one of ${fast.keys.joinToString()}")
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/book/BookCamerasTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/book/BookCamerasTest.kt
+index 6eb63e51b..d04814671 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/book/BookCamerasTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/book/BookCamerasTest.kt
+@@ -1,6 +1,8 @@
+ package studio.script.compiler.book
+ 
++import org.junit.Rule
+ import org.junit.Test
++import org.junit.rules.TemporaryFolder
+ import studio.script.compiler.bind.WrittenTitle
+ import studio.script.model.story.TimelineTable
+ import studio.script.model.story.WallTable
+@@ -10,6 +12,9 @@ import kotlin.test.assertNotNull
+ 
+ /** The clock of the store runs fast. The wall says so in seconds, and the line takes it from there. */
+ internal class BookCamerasTest {
++    @get:Rule
++    val temp = TemporaryFolder()
++
+     @Test
+     fun theWallAndTheLineShowOneTrueMinute() {
+         for (seconds in listOf(FOUR, -TWO)) {
+@@ -33,6 +38,86 @@ internal class BookCamerasTest {
+         }
+     }
+ 
++    /** The book is one for the whole title, and each evening hangs its own walls. */
++    @Test
++    fun everyWallOfEveryEveningHasItsOwnClocks() {
++        val first = wall("depot", "store" to "fast = 240", "gate" to "") + wall("yard", "store" to "fast = -60")
++        val evenings = listOf(first, wall("mill", "store" to "fast = 120"))
++        val errors = listOf("depot/store", "yard/store", "mill/store").map { offset(it, evenings) }
++        assertEquals("-4, 1, -2", errors.joinToString())
++        assertContains(refusal("depot/gate", evenings), "The clock of \"depot/gate\" is right")
++    }
++
++    /** The same wall may hang there on two evenings. Its clock may not be wrong in two ways. */
++    @Test
++    fun aWallThatComesAgainIsOneWall() {
++        val wall = wall("depot", "store" to "fast = 240")
++        assertEquals("-4", "${offset("depot/store", listOf(wall, wall))}")
++        for (other in listOf("fast = 120", "")) {
++            val evenings = listOf(wall, wall("depot", "store" to other))
++            assertContains(refusal("depot/store", evenings), "Two walls have a camera \"depot/store\"")
++        }
++    }
++
++    /** A camera whose id the writer forgot is told at the wall, and is no name to write here. */
++    @Test
++    fun aNameThatNoWallHasIsRefusedWithTheNamesThereAre() {
++        val nameless = wall("yard", "gate" to "fast = 60").replace("id = \"gate\"\n", "")
++        val evenings = listOf(wall("depot", "store" to "fast = 240") + nameless, wall("mill", "gate" to ""))
++        val none = "No wall has a camera \"depot/gate\". Write one of depot/store, mill/gate"
++        assertEquals(none, refusal("depot/gate", evenings))
++        assertEquals("No wall of this title has a camera with an id", refusal("depot/gate", listOf("", "")))
++    }
++
++    @Test
++    fun aClockIsWrongInOneWay() {
++        val evenings = listOf(wall("depot", "store" to "fast = 240"))
++        for (more in listOf("fast = 4", "slow = 4")) {
++            assertContains(refusal("depot/store", evenings, more), "Write one: fast = 7, slow = 7, or camera")
++        }
++    }
++
++    private fun wall(
++        id: String,
++        vararg cameras: Pair<String, String>,
++    ) = "[[wall]]\nid = \"$id\"\n" +
++        cameras.joinToString("") { (name, fast) -> "[[wall.cameras]]\nid = \"$name\"\n$fast\n" }
++
++    private fun offset(
++        camera: String,
++        evenings: List<String>,
++    ): Int =
++        small(evenings)
++            .book(clock(camera))
++            .clocks
++            .single()
++            .clock.offset
++
++    private fun refusal(
++        camera: String,
++        evenings: List<String>,
++        more: String = "",
++    ): String {
++        val (said) = small(evenings).refused(clock(camera, more))
++        return said
++    }
++
++    private fun clock(
++        camera: String,
++        more: String = "",
++    ) = "[[clock]]\nid = \"gate\"\nname = \"Gate\"\ncamera = \"$camera\"\n$more\n" +
++        "learned = 'message(nell, 20:50, \"The gate\")'\n"
++
++    private fun small(evenings: List<String>): SmallTitle {
++        val scripts =
++            evenings.indices.map {
++                "= EP ${it.inc()} | An evening | 28 Feb 2028 | A library closes while nobody counts the returns.\n" +
++                    "@ Nell\n20:50 Nell: ${if (it == evenings.lastIndex) "The gate clock is wrong." else "Hello."}\n" +
++                    "! 23:20 · Catalogue · Nothing is due."
++            }
++        return SmallTitle(temp.newFolder().toPath(), scripts, evenings)
++    }
++
+     private fun errors(written: String): Pair<Long, Long> {
+         val pack =
+             title(written)
+-- 
+2.43.0
+

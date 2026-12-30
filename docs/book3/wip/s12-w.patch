@@ -1,4 +1,4 @@
-# base 29e98604e (round twelve), P67.16, NOT PROVED: the timeline in the app. Main sources compile (:app debug), tests never compiled. Next steps: resume/s12.md. Apply: git apply --3way
+# S12 W2, P67.16, the timeline in the app, base 74c768b5b. Conflicts settled by hand; nothing of it compiled or run since.
 diff --git a/app/src/main/kotlin/studio/app/PluginWiring.kt b/app/src/main/kotlin/studio/app/PluginWiring.kt
 index c85ea58cc..de596f3da 100644
 --- a/app/src/main/kotlin/studio/app/PluginWiring.kt
@@ -77,25 +77,27 @@ index 830da299b..aa3952817 100644
 +    }
 +}
 diff --git a/app/src/main/kotlin/studio/app/book3/PlayingTitle.kt b/app/src/main/kotlin/studio/app/book3/PlayingTitle.kt
-index 40bbe38d1..3e0995fc8 100644
+index d7783e141..024e5b31f 100644
 --- a/app/src/main/kotlin/studio/app/book3/PlayingTitle.kt
 +++ b/app/src/main/kotlin/studio/app/book3/PlayingTitle.kt
-@@ -7,6 +7,8 @@ import studio.engine.session.TitleSession
- import studio.script.model.ir.EpisodePack
+@@ -8,6 +8,8 @@ import studio.script.model.ir.EpisodePack
  import studio.script.model.pack.TitlePack
+ import studio.surfaces.film.FilmPages
  import studio.surfaces.sessionCard
 +import studio.surfaces.timeline.TimelineSurface
 +import studio.surfaces.timeline.timelineSurface
  import studio.ui.phone.plugin.SurfacePlugin
  
  /**
-@@ -27,4 +29,7 @@ internal class PlayingTitle(
+@@ -35,4 +37,9 @@ internal class PlayingTitle(
  
-     /** The registered card. A tool that cannot be drawn hands its question to it. */
-     val card: SurfacePlugin = sessionCard(owner, title.manifest.vocab.tools.keys, tools.feedback.choices)
+     /** One for the tool and the conversation, under all names, so that both know where he left it. Null without a player. */
+     val films: FilmPages? by lazy(LazyThreadSafetyMode.NONE) { if (first == null) P54Wiring.films(this) else first.films }
 +
-+    /** The night he lays out. A question and the board of his evidence open the same one. */
-+    val night: TimelineSurface by lazy { timelineSurface(owner, pack, title.manifest.phone.gestureCoach) }
++    /** The night he lays out, one under all names. A question and the board of his evidence open the same one. */
++    val night: TimelineSurface by lazy(LazyThreadSafetyMode.NONE) {
++        first?.night ?: timelineSurface(owner, pack, title.manifest.phone.gestureCoach)
++    }
  }
 diff --git a/app/src/test/kotlin/studio/app/book3/EveningPhone.kt b/app/src/test/kotlin/studio/app/book3/EveningPhone.kt
 index dea3e3b56..74b198291 100644
@@ -119,7 +121,7 @@ index dea3e3b56..74b198291 100644
              }
          window.show {
 diff --git a/apps/evidence/src/main/kotlin/studio/apps/evidence/EvidencePlugin.kt b/apps/evidence/src/main/kotlin/studio/apps/evidence/EvidencePlugin.kt
-index eea552faa..ee57dcc53 100644
+index f684e0ebe..010a9d6cf 100644
 --- a/apps/evidence/src/main/kotlin/studio/apps/evidence/EvidencePlugin.kt
 +++ b/apps/evidence/src/main/kotlin/studio/apps/evidence/EvidencePlugin.kt
 @@ -36,6 +36,8 @@ import studio.apps.evidence.board.HeldPin
@@ -139,8 +141,8 @@ index eea552faa..ee57dcc53 100644
  import studio.ui.phone.plugin.PhotoServices
  import studio.ui.phone.plugin.PhotoSlot
  
-@@ -147,7 +150,8 @@ private fun EvidenceScreen(
-                     BoardTile({ selected === owner }, open) { tile(saved.display(pin)) }
+@@ -145,7 +148,8 @@ private fun EvidenceScreen(
+                     BoardTile({ selected === owner }, open) { tile(pin) }
                  }
              }
 -        return BoardContent(board, tile = render)
@@ -149,7 +151,7 @@ index eea552faa..ee57dcc53 100644
      }
      val scope = rememberCoroutineScope()
      val active = { scope.isActive && selected === owner }
-@@ -205,11 +209,12 @@ private const val BOOKMARK_LIMIT = 60
+@@ -203,11 +207,12 @@ private const val BOOKMARK_LIMIT = 60
  internal fun BoardContent(
      board: BoardState,
      initial: PinFilter = PinFilter.All,
@@ -405,10 +407,10 @@ index 000000000..8d29ba1a1
 +    }
 +}
 diff --git a/apps/files/src/main/kotlin/studio/apps/files/DocumentSource.kt b/apps/files/src/main/kotlin/studio/apps/files/DocumentSource.kt
-index f5e30a0c9..79e8c2cc6 100644
+index a7766bee8..5fbcd7f89 100644
 --- a/apps/files/src/main/kotlin/studio/apps/files/DocumentSource.kt
 +++ b/apps/files/src/main/kotlin/studio/apps/files/DocumentSource.kt
-@@ -42,7 +42,7 @@ public fun documentSource(
+@@ -43,7 +43,7 @@ public fun documentSource(
      }
  }
  
@@ -523,10 +525,10 @@ index e3805dad8..4fde6f7ff 100644
          evidenceButton(attach, rememberAnswer(target, submit), if (gap == null) entry.text else value, current)
      }
 diff --git a/apps/files/src/main/kotlin/studio/apps/files/log/NightBook.kt b/apps/files/src/main/kotlin/studio/apps/files/log/NightBook.kt
-index b62c54662..ab7fc28bb 100644
+index 427e4aefb..94b6ca059 100644
 --- a/apps/files/src/main/kotlin/studio/apps/files/log/NightBook.kt
 +++ b/apps/files/src/main/kotlin/studio/apps/files/log/NightBook.kt
-@@ -186,6 +186,7 @@ private fun answerBar(
+@@ -187,6 +187,7 @@ private fun answerBar(
  ) {
      Row(Modifier.fillMaxWidth().background(Studio.colors.surface2).padding(Studio.dimens.space12)) {
          Text(shown, Modifier.weight(WHOLE), Studio.type.mono)
@@ -711,25 +713,11 @@ index 000000000..4e032ff25
 +        val ROW = Regex("^Row (\\d+), ")
 +    }
 +}
-diff --git a/config/unmounted-allow.txt b/config/unmounted-allow.txt
-index 0324c17da..44cd84cd5 100644
---- a/config/unmounted-allow.txt
-+++ b/config/unmounted-allow.txt
-@@ -16,9 +16,6 @@ surfaces/src/main/kotlin/studio/surfaces/field/FieldPlugin.kt P65.23 puts the fi
- panel/src/main/kotlin/studio/panel/round/Remark.kt S05's remark of a panel round, read by the desk of Phase 60.
- surfaces/src/main/kotlin/studio/surfaces/place/PlaceDelivery.kt S13's place, mounted with P68.23.
- surfaces/src/main/kotlin/studio/surfaces/place/PlaceScreen.kt S13's place, mounted with P68.23.
--surfaces/src/main/kotlin/studio/surfaces/timeline/NightBoard.kt S12's board of a night, mounted with the tool screen of Phase 67.
--surfaces/src/main/kotlin/studio/surfaces/timeline/NightCoach.kt S12's board of a night, mounted with the tool screen of Phase 67.
--surfaces/src/main/kotlin/studio/surfaces/timeline/NightSentences.kt S12's board of a night, mounted with the tool screen of Phase 67.
- engine/src/main/kotlin/studio/engine/paper/WrittenPapers.kt S14's papers, read from P71.20 and by the files app of S06.
- script/cli/src/main/kotlin/studio/script/cli/round/RoundLetters.kt S05's letters of a round, written by the build of P60.12; S05 takes the line out with that use.
- sim/src/main/kotlin/studio/sim/SittingMoves.kt S14's moves of a sitting for the robot, used with the gate of Phase 70.
 diff --git a/engine/api/engine.api b/engine/api/engine.api
-index c4187b939..389282635 100644
+index 87048310d..880eb5692 100644
 --- a/engine/api/engine.api
 +++ b/engine/api/engine.api
-@@ -2453,6 +2453,7 @@ public final class studio/engine/query/Timelines$Companion {
+@@ -2463,6 +2463,7 @@ public final class studio/engine/query/Timelines$Companion {
  public final class studio/engine/query/Timelines$Entry {
  	public final fun getClock ()Ljava/lang/String;
  	public final fun getFrom ()Ljava/lang/String;
@@ -776,17 +764,18 @@ index 0815cc76d..2437b7eb3 100644
      private fun SessionState.named(lane: Lane): Lane =
          lane.copy(name = lane.name ?: lane.contact?.let(view.raw.cast::shownName))
 diff --git a/script/compiler/src/main/resources/abilities.tsv b/script/compiler/src/main/resources/abilities.tsv
-index a3f3d323c..da3b48f84 100644
+index 929720bc2..9f442a854 100644
 --- a/script/compiler/src/main/resources/abilities.tsv
 +++ b/script/compiler/src/main/resources/abilities.tsv
-@@ -13,6 +13,7 @@ PROMPT	leak	61	who passed it on
- PROMPT	proof	ready	show a paper
+@@ -23,7 +23,7 @@ PROMPT	proof	ready	show a paper
  PROMPT	reply	ready	an answer in a chat
  PROMPT	search	ready	search the phone
-+PROMPT	timeline	ready	the night on a line
+ PROMPT	statement	71	a statement to put together and sign
+-PROMPT	timeline	67	the board of a night
++PROMPT	timeline	ready	the board of a night
+ PROMPT	unlock	ready	a lock to open
+ PROMPT	words	71	a written answer to put together
  SCREEN	calls	64	the call app
- SCREEN	casefile	72	the case file
- SCREEN	chat	ready	a chat
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/book/PracticeNightAnswerTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/book/PracticeNightAnswerTest.kt
 index 2d552cb8d..d00f6b0ba 100644
 --- a/script/compiler/src/test/kotlin/studio/script/compiler/book/PracticeNightAnswerTest.kt
@@ -881,10 +870,10 @@ index fcea7e743..47bc76bfb 100644
  
  /**
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightBook.kt b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightBook.kt
-index 561b5f534..26f421dc4 100644
+index 171e52ae0..3b0ca95a7 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightBook.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightBook.kt
-@@ -77,7 +77,7 @@ internal class NightBook(
+@@ -93,7 +93,7 @@ internal class NightBook(
  private fun Timelines.Board.face(): List<Any?> =
      listOf(
          lanes,
@@ -893,7 +882,7 @@ index 561b5f534..26f421dc4 100644
          facts(),
          clocks.map { clock -> clock to told(clock)?.let { it.text to it.from } },
      )
-@@ -98,7 +98,7 @@ private fun Timelines.Board.night(
+@@ -114,7 +114,7 @@ private fun Timelines.Board.night(
      val taken = facts.mapTo(mutableSetOf(), LaneFact::lane)
      return Night(
          lanes.filter { it.id in taken }.map { NightLane(it.id, it.name.orEmpty()) }.toImmutableList(),
@@ -902,31 +891,11 @@ index 561b5f534..26f421dc4 100644
          clocks
              .filter { clock -> own.any { it.clock == clock.id } }
              .map { clock ->
-diff --git a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightList.kt b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightList.kt
-index f90934f87..272dbb06f 100644
---- a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightList.kt
-+++ b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightList.kt
-@@ -52,7 +52,7 @@ internal fun nightList(
-         val tallest = maxHeight * LOW
-         Column(Modifier.fillMaxWidth()) {
-             clockChips(view)
--            LazyColumn(Modifier.fillMaxWidth()) {
-+            LazyColumn(Modifier.fillMaxWidth(), view.rows) {
-                 items(rows) { row ->
-                     if (row is NightRow.Name) name(row) else entry(view, row, deeds)
-                 }
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightView.kt b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightView.kt
-index 76e3758e2..0f0e1e1f7 100644
+index 159786d91..ed9ee32e8 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightView.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightView.kt
-@@ -1,5 +1,6 @@
- package studio.surfaces.timeline
- 
-+import androidx.compose.foundation.lazy.LazyListState
- import androidx.compose.runtime.Stable
- import androidx.compose.runtime.getValue
- import androidx.compose.runtime.mutableDoubleStateOf
-@@ -22,6 +23,9 @@ internal class NightView(
+@@ -23,6 +23,9 @@ internal class NightView(
      private val memory = StrandMemory()
      val marks = NightMarks()
      val peek = FactPeek()
@@ -937,10 +906,10 @@ index 76e3758e2..0f0e1e1f7 100644
          private set
      var chosen: List<LaneId> by mutableStateOf(before?.chosen.orEmpty().withAll(night.lanes.map(NightLane::id)))
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/timeline/TimelinePlugin.kt b/surfaces/src/main/kotlin/studio/surfaces/timeline/TimelinePlugin.kt
-index bb13da026..42cf39d74 100644
+index 77ff151db..161664a42 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/timeline/TimelinePlugin.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/timeline/TimelinePlugin.kt
-@@ -42,7 +42,7 @@ internal class TimelinePlugin(
+@@ -40,7 +40,7 @@ internal class TimelinePlugin(
      }
  
      @Composable
@@ -948,7 +917,7 @@ index bb13da026..42cf39d74 100644
 +    override fun Night(open: (Target, Int?) -> Unit) =
          laid(frame(), question = null, remember(open) { NightDeeds(open = open) })
  
-     /** Taken by its value: his answer belongs to the frame he saw, not to the one that is there when he lets go. */
+     @Composable
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/timeline/TimelineSurface.kt b/surfaces/src/main/kotlin/studio/surfaces/timeline/TimelineSurface.kt
 index 174d47a87..d39b1c6f6 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/timeline/TimelineSurface.kt

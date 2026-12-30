@@ -1,3 +1,4 @@
+# S12 F, P74.02, .04, .05, .06, base 46ceb2988. Ran: 13 tests of P74.04, 3 red, mended and not rerun. P74SeasonTest, ConstantGuards, GuardRoads and Unentered never compiled, p74 never through compileTitles.
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/ConstantGuards.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/ConstantGuards.kt
 new file mode 100644
 index 000000000..47b22eb5f

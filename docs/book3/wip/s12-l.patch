@@ -1,3 +1,4 @@
+# S12 lead, P67.17, base 74c768b5b. Ran 12:19 UTC: studio.engine.night 50 tests, 46 green, 4 red in ChronologyPaperTest: 3 only for the expected rows (now filled in, not rerun), 1 real: no paper for the pair GATE+MET. Android side not compiled.
 diff --git a/engine/src/main/kotlin/studio/engine/paper/EveningPapers.kt b/engine/src/main/kotlin/studio/engine/paper/EveningPapers.kt
 index 2e3ca3676..7a0ae2e5c 100644
 --- a/engine/src/main/kotlin/studio/engine/paper/EveningPapers.kt
