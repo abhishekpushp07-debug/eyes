@@ -1,0 +1,152 @@
+package studio.apps.calls
+
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.coroutines.startCoroutine
+import org.junit.Assert.*
+import org.junit.Test
+import studio.apps.calls.RealInterruptions.*
+import studio.apps.calls.screen.Caption
+import studio.engine.query.Kind
+import studio.engine.session.CallFact.*
+import studio.engine.session.CallSelector
+import studio.engine.session.CallState.Connected
+import studio.kernel.AssetId
+import studio.media.FakeLineClips
+import studio.media.audio.SpokenLinePlayer
+import studio.media.audio.SpokenResult
+import studio.media.call.*
+import studio.script.model.ir.SpokenMarks
+
+class CachedVisitTest {
+    @Test fun aTickInvalidatesTheCapturedReceiptWhileTheSameVisitKeepsListening() {
+        cachedStart(replaceListener = false)
+    }
+
+    @Test fun aNewListenerCanStartAndPauseOnTheSameTickBeforeTheCachedLineQueues() {
+        cachedStart(replaceListener = true)
+    }
+
+    private fun cachedStart(replaceListener: Boolean) {
+        val open = Open("q", "c", 41, Kind.Outgoing)
+        val key = Key(7, open, null)
+        val call = CallOccurrence(false)
+        val line = ConnectedSelection.Line("L3", Caption(open.id, "s", "x"), "clip")
+        var selected = ConnectedSelection(key, call, "bed", line)
+        var record = Receipt(key, Save(open, Connected("c", 59800, "s"), line.id, 300))
+        val journal = object : Journal {
+            override fun selected() = record
+            override fun replace(previous: Receipt, next: Receipt): Boolean {
+                if (record != previous) return false
+                record = next
+                return true
+            }
+        }
+        val selector = CallSelector().apply {
+            accept(open)
+            accept(Answer(open.id))
+            accept(Position(open.id, 59800, "s"))
+        }
+        var now = 400L
+        val path = VoicePath()
+        val mixes = mutableListOf<CallMix>()
+        val audio = CallAudio(path) { mixes += it }
+        assertTrue(audio.select(call))
+        fun writer() = ConnectedReturn(selector, journal, audio, selected) { selected }
+        fun gain(owner: ConnectedReturn) = checkNotNull(owner.recover(record.frame.copy()) { now }).also {
+            assertTrue(it.gain())
+        }
+        val first = writer()
+        val old = gain(first)
+        val grant = checkNotNull(path.current.value)
+        val clips = FakeLineClips()
+        val player = SpokenLinePlayer(clips, path)
+        val marks = SpokenMarks(AssetId("clip"), List(5) { it * 100 })
+        val results = mutableListOf<SpokenResult>()
+
+        fun start(index: Int, owner: ConnectedReturn, visit: Visit, expected: Receipt, afterRead: () -> Unit = {}) {
+            val work = suspend {
+                player.speakCall(marks, index, grant) {
+                    val live = owner.screen(visit) != null && record == expected && audio.holdsVoice(call, grant)
+                    afterRead()
+                    live
+                }
+            }
+            work.startCoroutine(Continuation(EmptyCoroutineContext) { results += it.getOrThrow() })
+        }
+
+        start(2, first, old, record)
+        val oldDrain = checkNotNull(clips.listener)
+        assertEquals(200L, clips.positionMs)
+        clips.drain(true)
+        val second = checkNotNull(first.advance(old) { selected = selected.copy(line = line.copy(id = "L4")) })
+        val current = gain(second)
+        val expected = record
+        assertEquals(4L, expected.revision)
+        assertEquals("L4", expected.frame.lineId)
+        assertEquals(Status.Active, expected.status)
+
+        var changed = false
+        var retired: Visit? = null
+        start(3, second, current, expected) {
+            // Invalidate only the admission snapshot. The final read has no side effects.
+            if (!changed) {
+                changed = true
+                if (replaceListener) {
+                    current.loss()
+                    retired = gain(writer()).also { it.loss() }
+                } else {
+                    now++
+                    current.sample()
+                }
+            }
+        }
+        assertTrue(changed)
+        assertEquals(listOf(SpokenResult.Played, SpokenResult.Shown), results)
+        if (replaceListener) {
+            assertEquals(expected.copy(revision = 7, status = Status.Paused), record)
+            assertTrue(audio.canListen(call))
+            assertNull(second.screen(current))
+        } else {
+            assertEquals(5L, record.revision)
+            assertEquals(301L, record.frame.activeMs)
+            assertNotNull(second.screen(current))
+            assertEquals(3, mixes.size)
+        }
+        val live = if (replaceListener) writer() else second
+        val fresh = if (replaceListener) gain(live) else current
+        val active = record
+        assertEquals(if (replaceListener) 8L else 5L, active.revision)
+        assertEquals(Status.Active, active.status)
+        start(3, second, current, expected)
+        assertEquals(listOf(SpokenResult.Played, SpokenResult.Shown, SpokenResult.Shown), results)
+        assertEquals(1, clips.plays)
+        assertNull(clips.listener)
+        assertSame(grant, path.current.value)
+
+        start(3, live, fresh, active)
+        val drain = checkNotNull(clips.listener)
+        oldDrain(false)
+        old.loss()
+        retired?.loss()
+        assertSame(drain, clips.listener)
+        assertEquals(active, record)
+        assertNotNull(live.screen(fresh))
+        assertEquals(300L, clips.positionMs)
+        assertEquals(400, clips.endMs)
+        assertEquals(30, clips.endFadeMs)
+        assertEquals(1, clips.opens)
+        assertEquals(2, clips.plays)
+        assertEquals(0, clips.cuts)
+        assertEquals(1, mixes.count { it.blip == "connect" })
+        clips.drain(true)
+        assertEquals(SpokenResult.Played, results.last())
+        assertTrue(audio.holdsVoice(call, grant))
+        fresh.loss()
+        assertTrue(audio.end(call))
+        start(3, live, fresh, active)
+        assertEquals(SpokenResult.Shown, results.last())
+        assertNull(path.current.value)
+        assertEquals(2, clips.plays)
+    }
+}

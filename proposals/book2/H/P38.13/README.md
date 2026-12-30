@@ -71,7 +71,7 @@ the fresh listener plays 200–300 ms with one open and a 30 ms fade. The generi
 ## A second line on the same call
 
 Capture the exact writer, visit and Active receipt for each request. Keep the final
-focus read synchronous and free of side effects. For D48, check the captured writer's
+focus read synchronous and free of side effects. For D49, check the captured writer's
 `screen(visit)` and `audio.holdsVoice(call, grant)` against the selected receipt.
 Never resolve a delayed request through the latest visit just because its call ID matches.
 
@@ -81,20 +81,39 @@ listener and replaces it on the same call and grant. The stale start and retry
 both return Shown. Only the fresh request queues 300–400 ms with a 30 ms fade.
 The two lines share one open. A stale drain cannot interrupt line 4, and a late
 start after call end leaves the path empty. The tests use synthetic receipt identities
-and the D48 call audio implementation. The actual director binding remains open.
+and D49 call audio.
+
+The separate `CachedVisitTest` runs the D49 selector, connected writer, visit and
+call audio together. A synthetic journal compares the full previous receipt before
+each write. Drain 200–300 ms, reveal the next line in the same clip and gain its
+listener at Active revision 4. During the first authorization read, either advance
+the clock by 1 ms or replace the listener and pause it on the same tick.
+
+- The tick leaves the writer listening at revision 5. Its screen is still valid.
+  Compare the captured receipt as well, or the delayed revision 4 request can play.
+- The listener change leaves the same grant paused at revision 7. Only a new writer
+  can resume the line at revision 8.
+
+In both cases, the stale request and its retry return Shown. The current request
+alone plays 300–400 ms. Replay the old loss and drain, then end the call. Expect
+one open, one connect cue, two plays, no cut and no grant after the call ends.
 
 ## Reproduce
 
-Set D to the D48 checkout (`f79a7111c2c8cd9eef36a4e346089a6eebf992c9`), LIB to the
+Set D to the D49 checkout (`5386738ecdd30f5c0097a14810cdfae9c870d714`), LIB to the
 existing Kotlin 2.5.0 jars with coroutines 1.11.0, JUnit 4.13.2 and Hamcrest 1.3,
-and use JDK 21. Run at the H checkout root. This isolated check uses the P37.02
+and use JDK 21. Run in Bash at the H checkout root. This isolated check uses the P37.02
 asset ID fixture and the P38.06 data class without serialization annotations.
+Keep the joint check outside the player source set. It needs the director's internal types.
 
 ```bash
 set -eu
-CALL_AUDIO="$D/proposals/book2/D/P28.12/media/src/main/kotlin/studio/media/call/CallAudio.kt"
-echo "68e05cca48ce9a70546672f7d48056f1a1a0bb56d72aaec1fb306cd34116aa9e  $CALL_AUDIO" | sha256sum -c
 p=proposals/book2/H
+peer="$D/proposals/book2/D"
+pins="$PWD/$p/P38.13/checks/d49.sha256"
+(cd "$peer" && sha256sum --quiet -c "$pins")
+sources=()
+while read -r digest file; do sources+=("$peer/$file"); done < "$pins"
 out=$(mktemp -d)
 trap 'rm -rf -- "$out"' EXIT
 sed '/^@/d; /^import kotlinx.serialization/d; /^import studio.script.model.AssetIdSerializer/d' \
@@ -103,8 +122,10 @@ cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.ja
 cp="$cp:$LIB/kotlinx-coroutines-core-jvm-1.11.0.jar"
 java -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=2 -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
   -no-stdlib -no-reflect -Werror -jvm-target 17 -classpath "$cp" -d "$out/classes" \
-  "$p/P37.02/checks/AssetId.kt" "$out/SpokenMarks.kt" "$CALL_AUDIO" "$p/P38.13/src"
-java -cp "$out/classes:$cp" org.junit.runner.JUnitCore studio.media.SpokenLinePlayerTest
+  "$p/P37.02/checks/AssetId.kt" "$out/SpokenMarks.kt" "${sources[@]}" \
+  "$p/P38.13/src" "$p/P38.13/checks/CachedVisitTest.kt"
+java -cp "$out/classes:$cp" org.junit.runner.JUnitCore \
+  studio.media.SpokenLinePlayerTest studio.apps.calls.CachedVisitTest
 ```
 
 For a separate full-source check, add kotlinx-serialization-core-jvm-1.10.0.jar to
