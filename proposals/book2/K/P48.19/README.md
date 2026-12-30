@@ -83,6 +83,17 @@ frame poll, fault, close or replacement, the newest open keeps the surface.
 An interrupted picture request returns null. A superseded policy emits no
 diagnostic. At 25 fps the new viewer keeps frame 13 and key.13 when its own
 decoder error selects still 25.
+A live decoder error or no-decoder report can itself pause the old visit.
+If a Paused observer opens another viewer immediately, the retiring visit
+records its original fault once before any fallible refund. The old visit
+cannot switch the replacement clock to stills. A failed refund keeps both
+charges until close or open succeeds. The regression reuses the same surface
+after frame 27 and injects late reports from the original visit. A natural
+Ended notification still retires a decoder report without a diagnostic.
+An immediate replay of that same visit also owns a new decoder. Only its
+own faults can move the replay to stills, even within the Ended observer.
+A seek from Ended retires the old fault too. Releasing the replay decoder
+under pressure cannot revive a completed decoder report.
 If opening inside an Ended observer fails during seek or pressure, defer
 replacement until the owner repairs accounting. The retired visit stays silent
 and its fault callbacks stay inert through both refund paths.

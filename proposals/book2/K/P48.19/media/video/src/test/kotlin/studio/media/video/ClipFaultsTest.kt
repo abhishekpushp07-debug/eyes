@@ -232,6 +232,146 @@ class ClipFaultsTest {
         }
     }
 
+    @Test fun liveDecoderFaultSurvivesReplacementInsidePause() = runBlocking {
+        for (fault in listOf(ClipFault.DECODER_ERROR, ClipFault.NO_DECODER)) {
+            for (failedRefund in listOf(false, true)) {
+                val images = Pictures()
+                val f = ClipFixture(images)
+                val surface = Surface()
+                val old = f.open()
+                old.attach(surface)
+                old.play()
+                val report = old.captureFaults()
+                lateinit var fresh: StillsPlayback
+                fun replace() {
+                    fresh = f.open(ref = f.clip.copy(fps = 25))
+                    fresh.attach(surface)
+                    fresh.seekTo(13)
+                    fresh.play()
+                }
+                val observer = launch(Dispatchers.Unconfined) {
+                    old.state.collect {
+                        if (it == PlaybackState.Paused(27)) {
+                            if (fault == ClipFault.NO_DECODER) {
+                                report(ClipFault.DECODER_ERROR)
+                                if (!failedRefund) f.lease.pressure()
+                            }
+                            if (failedRefund) {
+                                images.unreadable = { true }
+                                assertFailsWith<IllegalArgumentException> { replace() }
+                            } else replace()
+                        }
+                    }
+                }
+                f.now = 1125
+                try {
+                    report(fault)
+                } finally {
+                    observer.cancel()
+                }
+                assertEquals(listOf(fault), f.diagnostics)
+                assertEquals(ClipSize.STILLS, old.size)
+                assertEquals(27, old.frame())
+                assertNull(old.picture())
+                if (failedRefund) {
+                    assertTrue(f.lease.releasePending && !f.screen && !f.voice)
+                    images.unreadable = { false }
+                    assertEquals(4608L, f.lease.bytes())
+                    replace()
+                }
+                for (late in ClipFault.entries) report(late)
+                old.close()
+                assertEquals(27, f.releasedAt)
+                assertTrue(f.lease.active === fresh && f.screen && f.voice)
+                assertEquals(4608L, f.lease.bytes())
+                assertEquals(ClipPicture(13, 13, "key.13"), fresh.picture())
+                fresh.captureFaults()(ClipFault.DECODER_ERROR)
+                assertEquals(ClipPicture(13, 25, "key.13"), fresh.picture())
+                assertEquals(listOf(fault, ClipFault.DECODER_ERROR), f.diagnostics)
+                assertEquals(2, f.attempts.size)
+                fresh.close()
+                assertEquals(0L, f.lease.bytes())
+            }
+        }
+    }
+
+    @Test fun completedDecoderCannotFaultAnImmediateReplay() = runBlocking {
+        for (duringReplay in listOf(false, true)) {
+            val f = ClipFixture()
+            val p = f.open()
+            p.attach(Surface())
+            p.play()
+            val ended = p.captureFaults()
+            val observer = launch(Dispatchers.Unconfined) {
+                p.state.collect {
+                    if (it == PlaybackState.Ended) {
+                        p.play()
+                        if (duringReplay) p.captureFaults()(ClipFault.NO_DECODER)
+                    }
+                }
+            }
+            f.now = 5000
+            try {
+                ended(ClipFault.DECODER_ERROR)
+            } finally {
+                observer.cancel()
+            }
+            ended(ClipFault.DECODER_ERROR)
+            assertEquals(2, f.attempts.size)
+            if (!duringReplay) {
+                assertEquals(PlaybackState.Playing, p.state.value)
+                assertTrue(f.voice && f.screen && f.diagnostics.isEmpty())
+                assertEquals(4608L, f.lease.bytes())
+                p.captureFaults()(ClipFault.NO_DECODER)
+            }
+            assertEquals(listOf(ClipFault.NO_DECODER), f.diagnostics)
+            assertEquals(PlaybackState.Paused(0), p.state.value)
+            assertEquals(ClipSize.STILLS, p.size)
+            assertTrue(!f.voice && !f.screen)
+            assertEquals(512L, f.lease.bytes())
+            p.close()
+            assertEquals(0L, f.lease.bytes())
+        }
+    }
+
+    @Test fun completedDecoderCannotFaultAReturnedReplayOrSeek() = runBlocking {
+        for (replay in listOf(false, true)) {
+            val f = ClipFixture()
+            val p = f.open()
+            p.attach(Surface())
+            p.play()
+            val ended = p.captureFaults()
+            val observer = launch(Dispatchers.Unconfined) {
+                p.state.collect {
+                    if (it == PlaybackState.Ended) {
+                        if (replay) {
+                            p.play()
+                            f.lease.pressure()
+                        } else p.seekTo(13)
+                    }
+                }
+            }
+            f.now = 5000
+            try {
+                ended(ClipFault.DECODER_ERROR)
+            } finally {
+                observer.cancel()
+            }
+            ended(ClipFault.NO_DECODER)
+            assertEquals(PlaybackState.Paused(if (replay) 0 else 13), p.state.value)
+            assertEquals(ClipSize.LARGE, p.size)
+            assertTrue(!f.voice && !f.screen && f.diagnostics.isEmpty())
+            assertEquals(512L, f.lease.bytes())
+            assertEquals(if (replay) 2 else 1, f.attempts.size)
+            p.play()
+            p.captureFaults()(ClipFault.NO_DECODER)
+            assertEquals(ClipSize.STILLS, p.size)
+            assertEquals(listOf(ClipFault.NO_DECODER), f.diagnostics)
+            p.close()
+            assertEquals(0L, f.lease.bytes())
+        }
+    }
+
     @Test fun endObserverOwnsTheSurfaceUntilItsOwnFault() = runBlocking {
         for (command in 0..6) {
             val f = ClipFixture()

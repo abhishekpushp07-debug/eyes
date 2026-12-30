@@ -25,6 +25,12 @@ internal class StillsPlayback(
     private var lost = false
     private var attachment: Any? = null
     private val active get() = lease.active === this
+    private var pausingDecoder: Pair<Any, ClipFault>? = null
+    // Pressure may return a decoder during pause. Only an actual replacement supersedes it.
+    private fun replaced(decoder: Any?) = decoders.current != null && decoder !== decoders.current
+    private val liveFault get() = pausingDecoder?.takeIf {
+        !replaced(it.first) && state.value is PlaybackState.Paused
+    }?.second
 
     fun picture(): ClipPicture? {
         if (!active || state.value is PlaybackState.Failed) return null
@@ -62,12 +68,22 @@ internal class StillsPlayback(
                 }
                 ClipFault.DECODER_ERROR, ClipFault.NO_DECODER -> {
                     if (decoder == null || decoder !== decoders.current || lease.releasePending) return@report
+                    if (pausingDecoder?.first === decoder) return@report
                     true
                 }
                 ClipFault.DAMAGED_FILE, ClipFault.MODEL_DISABLED -> false
             }
-            // Sample completion and commit any live fault before the fallible refund.
-            if (!lease.freeze(this, player) || size == ClipSize.STILLS) return@report
+            // A synchronous Paused observer can close this visit before freeze returns.
+            val outer = pausingDecoder
+            if (decoderFault) pausingDecoder = checkNotNull(decoder) to reason
+            val frozen = try {
+                lease.freeze(this, player) && (!decoderFault || pausingDecoder != null)
+            } finally {
+                if (decoderFault) pausingDecoder = outer
+            }
+            if (!frozen || size == ClipSize.STILLS) return@report
+            // An Ended observer may already be replaying on a new decoder in this visit.
+            if (decoderFault && replaced(decoder)) return@report
             silence()
             if (!decoderFault || state.value != PlaybackState.Ended) useStills(reason)
             if (active) lease.release()
@@ -75,9 +91,10 @@ internal class StillsPlayback(
     }
 
     private fun useStills(reason: ClipFault) {
+        if (size == ClipSize.STILLS) return
         size = ClipSize.STILLS
-        clock.loseDecoder()
-        diagnose(reason)
+        if (active) clock.loseDecoder()
+        diagnose(liveFault ?: reason)
     }
 
     override fun attach(surface: Surface) {
@@ -124,6 +141,8 @@ internal class StillsPlayback(
 
     private fun sync() {
         if (!active) return
+        // A seek or replay can leave Ended before the original pause returns, even without a decoder.
+        if (state.value == PlaybackState.Ended) pausingDecoder = null
         if (state.value != PlaybackState.Playing) silence()
         if (state.value == PlaybackState.Ended || attachment == null || size == ClipSize.STILLS || lease.releasePending) {
             lease.release()
@@ -153,6 +172,7 @@ internal class StillsPlayback(
     override fun close() = lease.close(this) {
         attachment = null
         silence()
+        liveFault?.let(::useStills)
         player.close()
     }
 }
