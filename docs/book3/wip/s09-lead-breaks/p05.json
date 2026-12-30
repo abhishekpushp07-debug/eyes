@@ -1,0 +1,94 @@
+{
+ "where": {
+  "SocialWayBackTest": ":engine:test",
+  "EditedRowsTest": ":engine:test",
+  "WordingTest": ":engine:test",
+  "EditedSeasonTest": ":engine:test"
+ },
+ "breaks": [
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Wording.kt",
+   "line.event.kind == Edit.EDITED && plain",
+   "plain",
+   "05 a deletion with words changes them",
+   "WordingTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Wording.kt",
+   "else placed[of]",
+   "else placed[of] ?: lastBy(item.event)",
+   "05 a change for a road he did not take changes another message",
+   "WordingTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Worded.kt",
+   "changes.wordings.run { changed.associateWith { now(it)?.text } }",
+   "changes.wordings.run { changed.filter { now(it)?.text != null }.associateWith { now(it)?.text } }",
+   "06 the phone finds the words of a message that came down",
+   "EditedRowsTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Wording.kt",
+   "it.since <= moment",
+   "it.since < moment",
+   "05 a pin holds the words of the moment before",
+   "WordingTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Worded.kt",
+   "(ahead + due.filter { it.op in away })",
+   "ahead",
+   "30 a change of last night stands as a line of its own",
+   "EditedSeasonTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Wording.kt",
+   "seq >= earliest && it.from == writer",
+   "it.from == writer",
+   "05 a change of today reaches what stood there before the story",
+   "EditedSeasonTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Wording.kt",
+   "it.from == writer && it.plain",
+   "it.plain",
+   "05 a change takes the words of somebody else",
+   "WordingTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Wording.kt",
+   ".filter { it.wording.text != null }\n            .map { it.since }",
+   ".map { it.since }",
+   "05 a pin on a deletion holds nothing",
+   "WordingTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Wording.kt",
+   "edited && it.isNotBlank()",
+   "edited",
+   "05 empty words wipe a message",
+   "WordingTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Wording.kt",
+   "?.wording\n\n    /**",
+   "?.wording.takeIf { moment != seq }\n\n    /**",
+   "05 a message has no words in its own moment",
+   "WordingTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Worded.kt",
+   "item.changesAnother && !isDue(item) && raw.cast",
+   "item.changesAnother && isDue(item) && raw.cast",
+   "02 the feed has the words that come later",
+   "SocialWayBackTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Worded.kt",
+   "mapTo(mutableSetOf()) { it.seq }\n    val now",
+   "mapTo(mutableSetOf()) { it.seq.inc() }\n    val now",
+   "02 a change that is still to come stands as a line",
+   "SocialWayBackTest"
+  ]
+ ]
+}

@@ -1,0 +1,1860 @@
+# base 09f2c5b77 + s09-stop-b.patch, 2 of 3. s09-a at d396dd20c: P63.10 and p63 (160), new tests of P63.05, GreenLightTest, the red tests of P63.29 and P63.09. Chosen pure tests green; RoomFaceTest and MomentsTest never ran.
+diff --git a/app/src/test/kotlin/studio/app/SliceTools.kt b/app/src/test/kotlin/studio/app/SliceTools.kt
+index fe9eb739c..469bec957 100644
+--- a/app/src/test/kotlin/studio/app/SliceTools.kt
++++ b/app/src/test/kotlin/studio/app/SliceTools.kt
+@@ -114,7 +114,7 @@ internal fun SlicePlayer.searchMessage(
+     tap("confirm", lex.text(LexKeys.DECISION_CONFIRM))
+ }
+ 
+-/** Beside its line, or right under it where the letters are large. The button of the line before ends where this one begins. */
++/** Beside its line, or right under it where the letters are large. The next line has its own button a few pixels further down. */
+ private fun Rect.isOf(row: Rect) = !isEmpty && (center.y in row.top..row.bottom || abs(top - row.bottom) < NEAR)
+ 
+ private fun SlicePlayer.findResult(
+@@ -167,4 +167,4 @@ private const val MAX_SCROLLS = 12
+ 
+ private const val FIRST_CHOICE = 0
+ private const val HALF = 2f
+-private const val NEAR = 8f
++private const val NEAR = 2f
+diff --git a/app/src/test/kotlin/studio/app/walk/hands/SearchHand.kt b/app/src/test/kotlin/studio/app/walk/hands/SearchHand.kt
+index e585c8bee..223671a41 100644
+--- a/app/src/test/kotlin/studio/app/walk/hands/SearchHand.kt
++++ b/app/src/test/kotlin/studio/app/walk/hands/SearchHand.kt
+@@ -95,5 +95,5 @@ internal object SearchHand : Hand {
+     private fun Seen.isOf(row: Seen) =
+         bounds.center.y in row.bounds.top..row.bounds.bottom || abs(bounds.top - row.bounds.bottom) < NEAR
+ 
+-    private const val NEAR = 8f
++    private const val NEAR = 2f
+ }
+diff --git a/apps/social/src/main/kotlin/studio/apps/social/SocialWords.kt b/apps/social/src/main/kotlin/studio/apps/social/SocialWords.kt
+index 00b91eaef..665cc2f01 100644
+--- a/apps/social/src/main/kotlin/studio/apps/social/SocialWords.kt
++++ b/apps/social/src/main/kotlin/studio/apps/social/SocialWords.kt
+@@ -8,6 +8,7 @@ import studio.script.model.words.P63Words
+ import studio.ui.kit.Studio
+ 
+ private const val ONE = 1L
++private const val END = 1
+ private const val GAP = " "
+ private const val STOPS = ".!?…।"
+ 
+@@ -25,7 +26,32 @@ internal class SocialWords(
+         count: Long,
+         one: String,
+         many: String,
+-    ): String = if (count == ONE) lexicon.text(one) else lexicon.text(many, "count" to count.toString())
++    ): String = if (count == ONE) lexicon.text(one) else lexicon.text(many, "count" to grouped(count))
++
++    /** As this language parts a long number: the title's own example of one shows the sign and how many digits stand between two. */
++    private fun grouped(count: Long): String {
++        val digits = count.toString()
++        val example = lexicon.text(P63Words.NUMBER)
++        val sign = example.find { !it.isDigit() }?.toString() ?: return digits
++        val parts = example.split(sign)
++        val last = parts.last().length
++        val head = digits.dropLast(last)
++        if ("" in parts || head.isEmpty()) return digits
++        // The first group of an example may be a short one, so it says nothing.
++        val above =
++            parts
++                .drop(END)
++                .dropLast(END)
++                .lastOrNull()
++                ?.length ?: last
++        val groups =
++            head
++                .reversed()
++                .chunked(above)
++                .map(String::reversed)
++                .reversed()
++        return (groups + digits.takeLast(last)).joinToString(sign)
++    }
+ 
+     /** Two facts of one line. */
+     fun joined(
+diff --git a/apps/social/src/main/kotlin/studio/apps/social/live/RoomFace.kt b/apps/social/src/main/kotlin/studio/apps/social/live/RoomFace.kt
+index 8817468d4..209e56b73 100644
+--- a/apps/social/src/main/kotlin/studio/apps/social/live/RoomFace.kt
++++ b/apps/social/src/main/kotlin/studio/apps/social/live/RoomFace.kt
+@@ -127,4 +127,8 @@ internal fun SocialWords.newest(said: List<CommentFace>): String {
+ }
+ 
+ internal fun SocialWords.spoken(cheer: Cheer): String =
+-    this[P63Words.STREAM_A11Y_REACTION, "symbol" to cheer.sign, "count" to cheer.times.toString()]
++    if (cheer.times == ONE) {
++        this[P63Words.STREAM_A11Y_REACTION_ONE, "symbol" to cheer.sign]
++    } else {
++        this[P63Words.STREAM_A11Y_REACTION, "symbol" to cheer.sign, "count" to cheer.times.toString()]
++    }
+diff --git a/apps/social/src/test/kotlin/studio/apps/social/live/RoomFaceTest.kt b/apps/social/src/test/kotlin/studio/apps/social/live/RoomFaceTest.kt
+index cdf3ddf15..a78e1163b 100644
+--- a/apps/social/src/test/kotlin/studio/apps/social/live/RoomFaceTest.kt
++++ b/apps/social/src/test/kotlin/studio/apps/social/live/RoomFaceTest.kt
+@@ -4,7 +4,9 @@ import kotlinx.collections.immutable.persistentListOf
+ import studio.apps.social.ENGLISH
+ import studio.apps.social.HINDI
+ import studio.apps.social.SocialWords
++import studio.kernel.Lexicon
+ import studio.script.model.Words
++import studio.script.model.words.P63Words
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+ 
+@@ -19,6 +21,15 @@ internal class RoomFaceTest {
+         assertEquals(emptyList(), cheers(""))
+     }
+ 
++    /** Whoever only hears the phone hears a sentence, also when only one person threw it. */
++    @Test
++    fun oneSignIsSaidAsOne() {
++        val said = { language: String -> listOf(1, 5).map { SocialWords(Words.of(language)).spoken(Cheer("🔑", it)) } }
++        assertEquals(listOf("🔑 once", "5 times 🔑"), said(ENGLISH))
++        assertEquals(listOf("🔑 एक बार", "🔑 5 बार"), said(HINDI))
++        assertEquals(listOf("🔑 ek baar", "🔑 5 baar"), said("hi-Latn"))
++    }
++
+     @Test
+     fun aRoomWithoutANumberNamesNone() {
+         assertEquals("Live · 214 watching", words.live(RoomState.Live(214)))
+@@ -26,6 +37,32 @@ internal class RoomFaceTest {
+         assertEquals("Live", words.live(RoomState.Live()))
+     }
+ 
++    /** The script says 61,204, so the head of the room may not say 61204. In India a lakh is 1,00,000. */
++    @Test
++    fun aLongNumberIsPartedAsItsLanguageDoes() {
++        val live = { language: String, viewers: Long ->
++            SocialWords(Words.of(language)).live(RoomState.Live(viewers))
++        }
++        val india = listOf("0", "999", "1,204", "61,204", "1,00,000", "12,34,567", "1,23,45,678")
++        val west = listOf("0", "999", "1,204", "61,204", "100,000", "1,234,567", "12,345,678")
++        val counts = listOf(0L, 999, 1_204, 61_204, 100_000, 1_234_567, 12_345_678)
++        assertEquals(west.map { "Live · $it watching" }, counts.map { live(ENGLISH, it) })
++        assertEquals(india.map { "लाइव · $it देख रहे हैं" }, counts.map { live(HINDI, it) })
++        assertEquals(india.map { "Live · $it dekh rahe hain" }, counts.map { live("hi-Latn", it) })
++    }
++
++    /** The writer gives one number as his people write it. Whatever he writes there, the player reads a number. */
++    @Test
++    fun theTitleSaysHowItsNumbersAreParted() {
++        val live = { example: String ->
++            val own = Lexicon.layered(Words.of(ENGLISH), Lexicon(mapOf(P63Words.NUMBER to example)))
++            SocialWords(own).live(RoomState.Live(1_070_000))
++        }
++        assertEquals("Live · 1.070.000 watching", live("1.234.567"))
++        assertEquals("Live · 1,070,000 watching", live("1,234"))
++        for (none in listOf("1234567", "1,,234", ",", "")) assertEquals("Live · 1070000 watching", live(none), none)
++    }
++
+     @Test
+     fun whatIsSeenIsTheNewestBeatAndThenTheEnd() {
+         assertEquals("“I never said that he was here.”", words.seen(RoomSamples.live))
+diff --git a/docs/bindings/stream.md b/docs/bindings/stream.md
+index 2df38af5b..39a868184 100644
+--- a/docs/bindings/stream.md
++++ b/docs/bindings/stream.md
+@@ -30,9 +30,15 @@ end = 'event("Beam · The broadcast has ended")'
+ 
+ - What people write in the room are ordinary messages between `open` and `end`. They need no block.
+ - A scene in another place ends the broadcast. A caption or an effect below it never shows and is refused.
+-- The number of viewers comes from the script alone: a number in front of the word *watching* in the notice or a caption. Symbols become
+-  reactions when a caption quotes them after the word *chat*, as in `The chat fills with "🔑"`. The compiler counts once, part by part,
+-  so the numbers stay when somebody plays the story in another language.
+-- Your story does not say *watching*? Then count yourself. For the line `* Ines hält einen Schlüssel hoch · 70.000 schauen zu` write
++- The number of viewers comes from the script alone: a number in front of the word *watching* in the notice or a caption, as in
++  *61,204 watching* or *61,204 people watching*. A title with `locale = "hi-Latn"` may say *dekh rahe hain* as well, one with `locale = "hi"`
++  *देख रहे हैं*, with the digits of either script. Symbols become reactions when a caption quotes them after the word *chat* or *चैट*, as in
++  `The chat fills with "🔑"`. The compiler counts once, part by part, so the numbers stay when somebody plays the story in another language.
++- Your story says it in other words? Give the phone your words in `lexicon.toml`, and they count too:
++  `"social.stream.watching.count" = "{count} schauen zu"` and `"social.stream.watching.one" = "1 schaut zu"`.
++- Or count yourself. For the line `* Ines hält einen Schlüssel hoch · 70.000 schauen zu` write
+   `counts = [{ at = 'event("Ines hält einen Schlüssel")', beat = 2, viewers = 70000 }]`. A line that stands in `counts` is not read for
+   numbers, so this also mends a line that was counted wrongly. A part that the line does not have is refused.
++- When a part of a line begins with a number and nobody is counted in the whole broadcast, `validate` says so.
++- The phone writes a long number like `1,234,567`, in Hindi and Hinglish like `12,34,567`. Yours is `"social.number" = "1.234.567"`: write this
++  one number as your language does.
+diff --git a/docs/book3/ledger/s09.csv b/docs/book3/ledger/s09.csv
+index 14765b42a..854078854 100644
+--- a/docs/book3/ledger/s09.csv
++++ b/docs/book3/ledger/s09.csv
+@@ -8,7 +8,7 @@ P63.06,built,66ea6931d+e06b9a73b+6fe7e14e5,2026-12-29,"[JVM] engine/src/test/kot
+ P63.07,built,4d868a673+4da8cabb5+3b3f8cf68+7705c5a4b,2026-12-29,"[JVM] engine/src/test/kotlin/studio/engine/StreamSelectorTest.kt, engine/src/test/kotlin/studio/engine/social/SocialRoomTest.kt, StreamWordsTest 4: 0 failed","confirmed by AUDIT-2, then: a time of day is no number of viewers (S09/12); API engine"
+ P63.08,done,25775ca4e+0c1499571+4726b159c+68538c624,2026-12-30,[JVM] script/compiler/src/test/kotlin/studio/script/compiler/SocialRulesTest.kt and its neighbours: :script:compiler 0 failed,"AUDIT-4 held it at 897da75a7; 2nd: B, who built none of it, 16 breaks red, none green; whole pure run on 949f014cf; 57 own breaks over 08, 10, 27, 29 and 34: 56 red, one said nothing and is gone; a question on a page of a feed is refused; a picture as a source needs its clip above it, what names nothing is refused: 14 breaks red"
+ P63.09,built,fd0fc392e+0b2da22fd,2026-12-29,[JVM] script/compiler/src/test/kotlin/studio/script/compiler/SocialFairPlayTest.kt: 0 failed; breaks on purpose reported by B,"every road of check/Roads.kt to a question about the feed has a right answer that is still up or pinned by the story; read by the lead, second agent still to come; 30 Dec: words that only a vanished story said, BurnedWordsTest 4, red before; :script:compiler and :script:cli whole 1897, 0 failed; nobody has broken it yet"
+-P63.10,done,45b998806+77bd302eb+b24f6195f,2026-12-30,[JVM] script/compiler/src/test/kotlin/studio/script/compiler/StreamRulesTest.kt 0 failed,"AUDIT-4 held it at 897da75a7; 2nd: B, who built none of it, 18 breaks red, none green (wip/s09-b-p6309e-done.txt); whole pure run on 949f014cf; an app of kind stream only"
++P63.10,done,45b998806+77bd302eb+b24f6195f,2026-12-30,[JVM] script/compiler/src/test/kotlin/studio/script/compiler/StreamRulesTest.kt 0 failed,"AUDIT-4 held it at 897da75a7; 2nd: B, who built none of it, 18 breaks red, none green (wip/s09-b-p6309e-done.txt); whole pure run on 949f014cf; an app of kind stream only; since then it counts in the words and digits of the title's language and tells the writer when it cannot: 91 tests of the parts it touches 0 failed, 12 breaks red (wip/s09-a-p6310.txt); RoomFaceTest (Android) has NOT run on this; somebody else must break it"
+ P63.11,built,c448b09ca,2026-12-29,"[SIM][JVM] sim/src/test/kotlin/studio/sim/SocialTitleTest.kt 3: 2,000 runs end, 0 faults, every answer right and wrong at least 349 times, both endings met; who keeps nothing answers all three","written by the lead after a draft by B; two breaks on purpose, both red; the clip is a placeholder"
+ P63.12,built,44e6b9a3c+45e7d4c56,2026-12-29,"[DOC] docs/book3/social-look.md; [JVM] apps/social/src/test/kotlin/studio/apps/social/SocialWordsTest.kt, script/model/src/test/kotlin/studio/script/model/WordKeysTest.kt: every key of P51 to P75 in three languages","B, who drew none of it, signs the look with the walk"
+ P63.13,built,4bf66d45b+e847860d5+f7cf5147e+6d0edda72+0138dc8fc+05bef4afa,2026-12-29,"[JVM] apps/social/src/test/kotlin/studio/apps/social/feed/FeedScrollTest.kt, apps/social/src/test/kotlin/studio/apps/social/feed/FeedRowsTest.kt, apps/social/src/test/kotlin/studio/apps/social/feed/FacesTest.kt, apps/social/src/test/kotlin/studio/apps/social/PageFacesTest.kt: 0 failed; [SHOT] recorded, verified in a second run, looked at","a masked number stays masked (audit S09/6); second-checked by the lead (built by C): 6 breaks red; the stranger look by C, 118 pictures recorded again; what is open stands in resume/s09.md"
+@@ -23,7 +23,7 @@ P63.21,built,9826b4ca6+cde58327c+8af6aa98d+19618d09f+aae8bc4ed+916271402,2026-12
+ P63.22,built,c90492365,2026-12-29,"[JVM] apps/social/src/test/kotlin/studio/apps/social/SocialA11yTest.kt 12 (four at each of 1.0, 1.5, 2.0): 0 findings on 7 pages; still pages equal pixel for pixel","3 own breaks red: target of 32 dp, touch without a name, ring that runs without motion"
+ P63.23,pending-device,030ab7000+6c7600536+82ac891ef,2026-12-29,"[JVM] SocialBudgetTest: 200 posts, 600 comments, 40 changed, through the public door with a session: median 1.7 ms of 200 runs, own thread (limit 4)","the benchmark compiles (apps/social/src/benchmark, :app:compileBenchmarkKotlin exit 0), the [DEV] part needs a phone"
+ P63.26,done,b16e679b3+4da8cabb5,2026-12-29,"[JVM] engine/src/test/kotlin/studio/engine/SetForLaterTest.kt 5, script/model/src/test/kotlin/studio/script/model/SetForLaterSerialTest.kt 1: 0 failed","confirmed by AUDIT-2; before that A found a save that would send the wrong line after an update, mended with a test; API model"
+-P63.27,done,616d84fab+a5b2a15e7+903373c23+076c0d15a+18ebd18a6,2026-12-30,"[JVM] script/compiler/src/test/kotlin/studio/script/compiler/LaterBindingTest.kt: 0 failed; compiler and cli 752 tests, 0 failed; 12 titles, 70 files byte for byte as before","AUDIT-4 held it at 897da75a7; since then one annotation; 2nd: B, who built none of it, 8 breaks red; whole pure run on 949f014cf; the hook is in by decision 77; second agent still to come; the pack says minor 2 (decision 84)"
++P63.27,done,616d84fab+a5b2a15e7+903373c23+076c0d15a+18ebd18a6,2026-12-30,"[JVM] script/compiler/src/test/kotlin/studio/script/compiler/LaterBindingTest.kt: 0 failed; compiler and cli 752 tests, 0 failed; 12 titles, 70 files byte for byte as before","AUDIT-4 held it at 897da75a7; since then one annotation; 2nd: B, who built none of it, 8 breaks red; whole pure run on 949f014cf; the hook is in by decision 77; the pack says minor 2 (decision 84)"
+ P63.28,built,1f9c7a4a7,2026-12-29,"[JVM] apps/chat/src/test/kotlin/studio/apps/chat/SetForLaterUiTest.kt 4; [SHOT] six pictures; the whole of :apps:chat 751 tests, 1 failed: six pictures of S03 (P61.12)","built by C, pictures checked by the lead; at type 1.5 the mark has to grow, in work; a title cannot write it before S01 has the hook of P63.27"
+ P63.29,built,13bf908fd+96b5acfb2+6df50343d+abd88e33b+fb5d35085,2026-12-29,[JVM] script/compiler/src/test/kotlin/studio/script/compiler/EditRulesTest.kt: 0 failed,"; 30 Dec: nothing() broken by the lead, 18 breaks: 16 noticed, 1 dead code is out, 1 has a test but did not run again; phrase(..) waits as wip/s09-c-phrase.patch"
+ P63.30,built,bd4f5071e+12ecb5a21+daf961ec3+fed7352d5+18ebd18a6+6b5a4bf6c,2026-12-29,"[JVM] engine 203 tests; Android: chat 209 chosen tests, surfaces search, evidence: 0 failed; [JVM] engine/src/test/kotlin/studio/engine/edit/EditedAnswerTest.kt 7, 0 failed","whoever knows a message again knows it by its last words; search results stay alive when a line follows; not run: the whole of :apps:chat; API engine; an edit and a deletion make no noise (decision 84): engine/src/test/kotlin/studio/engine/ReminderAttentionTest.kt; a changed message answers with its last words; 10 of 14 breaks red, 1 survived (OpenCase.readable), 2 do not compile, 1 never finished"
+diff --git a/docs/book3/wip/s09-a-p6310.json b/docs/book3/wip/s09-a-p6310.json
+new file mode 100644
+index 000000000..0ad267ce0
+--- /dev/null
++++ b/docs/book3/wip/s09-a-p6310.json
+@@ -0,0 +1,91 @@
++{
++"where": {
++"StreamCountsTest,StreamRulesTest,StreamWordsTest,FindRulesTest": ":script:compiler:test"
++},
++"breaks": [
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamCounts.kt",
++"val phone = Words.of(input.source.manifest.locale)",
++"val phone = Words.of(null)",
++"10 the phone's words are always English",
++"StreamCountsTest,StreamRulesTest,StreamWordsTest,FindRulesTest"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamCounts.kt",
++"StreamWords.of(Lexicon.layered(phone, own))",
++"StreamWords.of(phone)",
++"10 the title's own word does not count",
++"StreamCountsTest,StreamRulesTest,StreamWordsTest,FindRulesTest"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamWords.kt",
++"listOf(many, one, WATCHING)",
++"listOf(many, WATCHING)",
++"10 one single viewer is not read in another language",
++"StreamCountsTest,StreamRulesTest,StreamWordsTest,FindRulesTest"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamWords.kt",
++"listOf(many, one, WATCHING)",
++"listOf(many, one)",
++"10 the English word counts in English titles only",
++"StreamCountsTest,StreamRulesTest,StreamWordsTest,FindRulesTest"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamWords.kt",
++"(?:$PEOPLE\\s+)?",
++"",
++"10 a word for people between the number and the verb",
++"StreamCountsTest,StreamRulesTest,StreamWordsTest,FindRulesTest"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamWords.kt",
++"listOf(\"chat\", \"चैट\")",
++"listOf(\"chat\")",
++"10 the chat has only its English name",
++"StreamCountsTest,StreamRulesTest,StreamWordsTest,FindRulesTest"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamWords.kt",
++".filter(Char::isDigit)",
++".filter { it in '0'..'9' }",
++"10 digits of another script are lost",
++"StreamCountsTest,StreamRulesTest,StreamWordsTest,FindRulesTest"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamRules.kt",
++".map { it.copy(severity = Severity.WARNING) }",
++"",
++"10 the hint stops the release",
++"StreamCountsTest,StreamRulesTest,StreamWordsTest,FindRulesTest"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamRules.kt",
++"if (told.any { it.viewers != null }) return null",
++"",
++"10 the hint comes though a number stands",
++"StreamCountsTest,StreamRulesTest,StreamWordsTest,FindRulesTest"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamRules.kt",
++"if (beat == FIRST) \"\"",
++"if (beat >= FIRST) \"\"",
++"10 the hint names the wrong part",
++"StreamCountsTest,StreamRulesTest,StreamWordsTest,FindRulesTest"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamRules.kt",
++"val told = stream.counts + ",
++"val told = ",
++"10 what the writer counted himself is no number",
++"StreamCountsTest,StreamRulesTest,StreamWordsTest,FindRulesTest"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/check/FindRules.kt",
++"if (pages.size == ONE) \"1 page\"",
++"if (pages.size == 0) \"1 page\"",
++"10 the phone shows 1 pages",
++"StreamCountsTest,StreamRulesTest,StreamWordsTest,FindRulesTest"
++]
++]
++}
+\ No newline at end of file
+diff --git a/docs/book3/wip/s09-a-p6310.txt b/docs/book3/wip/s09-a-p6310.txt
+new file mode 100644
+index 000000000..78f52ce7c
+--- /dev/null
++++ b/docs/book3/wip/s09-a-p6310.txt
+@@ -0,0 +1,15 @@
++breaks of P63.10 by the one who mended it, so a stranger has to break it once more. Plan: s09-a-p6310.json, run with s09-b-mutq.py (one class per break there; mine took a list with commas)
++12 breaks, 12 red. The last one was green at first and has an assertion of its own now.
++NOT run: anything of :apps:social (RoomFaceTest: one sign said as one, long numbers parted).
++RED | 10 the phone's words are always English | StreamCountsTest.aStoryInAnotherLanguageIsCountedInItsOwnWords: java.lang.AssertionError: 61,204 dekh rahe hain expected:<[61204]> but was:<[]>
++RED | 10 the title's own word does not count | StreamCountsTest.theTitlesOwnWordForItCounts: java.lang.AssertionError: expected:<[70000, 1]> but was:<[]>
++RED | 10 one single viewer is not read in another language | StreamCountsTest.theTitlesOwnWordForItCounts: java.lang.AssertionError: expected:<[70000, 1]> but was:<[70000]>; StreamCountsTest.aStoryInAnotherLanguageIsCountedInItsOwnWords: ja
++RED | 10 the English word counts in English titles only | StreamCountsTest.aStoryInAnotherLanguageIsCountedInItsOwnWords: java.lang.AssertionError: 61,204 watching expected:<[61204]> but was:<[]>
++RED | 10 a word for people between the number and the verb | StreamCountsTest.aStoryInAnotherLanguageIsCountedInItsOwnWords: java.lang.AssertionError: 61,204 log dekh rahe hain expected:<[61204]> but was:<[]>
++RED | 10 the chat has only its English name | StreamCountsTest.aStoryInAnotherLanguageIsCountedInItsOwnWords: java.lang.AssertionError: expected:<[🔑🔑]> but was:<[]>
++RED | 10 digits of another script are lost | StreamCountsTest.aStoryInAnotherLanguageIsCountedInItsOwnWords: java.lang.AssertionError: ६१,२०४ लोग देख रहे हैं expected:<[61204]> but was:<[]>
++RED | 10 the hint stops the release | StreamCountsTest.theWriterHearsThatHisNumberIsNotCounted: java.lang.AssertionError: expected:<[e1.bind.toml:3 "70.000 schauen zu" on line 3 is no number of viewers for the phone, which says "watching". 
++RED | 10 the hint comes though a number stands | StreamCountsTest.theTitlesOwnWordForItCounts: java.lang.AssertionError: expected:<[]> but was:<[e1.bind.toml:3 "70.000 schauen zu" on line 2 is no number of viewers for the phone, which says 
++RED | 10 the hint names the wrong part | StreamCountsTest.theWriterHearsThatHisNumberIsNotCounted: java.lang.AssertionError: expected:<[e1.bind.toml:3 "70.000 schauen zu" on line 3 is no number of viewers for the phone, which says "watching
++RED | 10 the phone shows 1 pages | FindRulesTest.aBlockIsOnlyForALongPaper: java.lang.AssertionError: expected:<[book/finds.toml:3 The phone shows 1 page. Write how long the whole paper is. If that is all of it, take the block
++RED | 10 what the writer counted himself is no number | StreamCountsTest.theWriterHearsThatHisNumberIsNotCounted: java.lang.AssertionError: he counted on the other line expected:<[]> but was:<[e1.bind.toml:3 "3 Schlüssel" on line 3 is no nu
+diff --git a/docs/book3/wip/s09-a-r16.txt b/docs/book3/wip/s09-a-r16.txt
+index 5fa8b22f3..c159f2a4d 100644
+--- a/docs/book3/wip/s09-a-r16.txt
++++ b/docs/book3/wip/s09-a-r16.txt
+@@ -24,13 +24,31 @@ GREEN | 06 on an evening without a post of its own the phone finds what ended la
+ GREEN | 07 what was taken down in the room still stands there | 
+ GREEN | 07 the room has the name of the page where the first word was | 
+ GREEN | 07 the later minute wins and not the later line | 
+-RED | 07 a cue with symbols alone takes the number away | StreamSelectorTest.halfALineShowsItsBeatsAndNothingElse: java.lang.AssertionError: expected:<Live(open=StoryLine(season=s, episode=1, pc=3), app=live, viewers=1204, caption=[The gate opens, the chat: �
++RED | 07 a cue with symbols alone takes the number away | StreamSelectorTest.halfALineShowsItsBeatsAndNothingElse: java.lang.AssertionError: expected:<Live(open=StoryLine(season=s, episode=1, pc=3), app=live, viewers=1204, caption=[The gate opens, the chat: 
+ RED | 07 the end of the evening is that of the view | SocialPhonesTest.theRoomIsTheOneOfThePhoneInHand: java.lang.AssertionError: expected:<(90, [Whose light is it?, Come down])> but was:<(null, [Whose light is it?, Come down])>; StreamSelectorTest.onlyThePlac
+ GREEN | 07 a scene without a clock does not count | 
+-== round 2, the unnoticed ones against the new tests; stopped by hand, what is not listed did NOT run
++== round 2, the unnoticed ones against the new tests; stopped by hand, the other 13 ran in round 3
+ RED | 02 two pages of an evening lie one after the other and not in the order of the evening | SocialReaderTest.twoPagesAreOneEveningAndAChangeStaysOnItsOwn: java.lang.AssertionError: expected:<[Since when?]> but was:<[]>
+ RED | 02 a comment without a name has none at all | SocialFeedTest.twoEpisodesMakeOneFeedNewestFirst: java.lang.AssertionError: a list with two of one name stops the phone expected:<[where, line-2-1]> but was:<[where, ]>
+ RED | 02 a change on one page takes the words from another | SocialReaderTest.twoPagesAreOneEveningAndAChangeStaysOnItsOwn: java.lang.AssertionError: expected:<[Home by nine, The boat is back, Last winter]> but was:<[The boat is back, The boat is gone, Last wi
+ RED | 03 who watches this very minute is missing | SocialFeedTest.aNumberStandsFromItsMinuteOn: java.lang.AssertionError: in its own minute expected:<[bo]> but was:<[]>
+ RED | 03 of two empty rings the older one stands first | StoryLifeTest.theOneThatIsAboutToGoStandsFirstAndTheEmptyOnesLast: java.lang.AssertionError: the one that has just gone out first expected:<[sleeve, lamp]> but was:<[lamp, sleeve]>
+ RED | 03 of two empty rings the older one stands first | StoryLifeTest.theOneThatIsAboutToGoStandsFirstAndTheEmptyOnesLast: java.lang.AssertionError: the one that has just gone out first expected:<[sleeve, lamp]> but was:<[lamp, sleeve]>
++== round 3, the 13 that were still open, on 292fb7742 with the tests of today; two of them needed a new one
++GREEN | 03 what he kept is known by its own pins | 
++RED | 04 in the morning nobody of last night has a page | SocialReaderTest.whoWroteOnlyLastNightStillHasHisPageThisMorning: java.lang.AssertionError: expected:<Boats and weather> but was:<null>
++RED | 04 who only comments has no page | SocialAccountTest.whoHasSaidNothingYetHasNoPageAndGivesNothingAway: java.lang.AssertionError: a comment is a word expected:<Nobody has heard of him> but was:<null>
++RED | 04 the picture is the first one for ever | SocialAccountTest.theLastEpisodeSaysWhatStandsUnderTheName: java.lang.AssertionError: expected:<AccountView(about=Early trains, picture=dawn, followers=12)> but was:<AccountView(about=Early t
++RED | 05 new words take a picture away | WordingTest.newWordsWithoutARowPassAPictureBy: java.lang.AssertionError: words cannot take the place of a picture expected: kotlinx.collections.immutable.implementations.immutableList.SmallPersiste
++RED | 05 a change without a minute has the minute of the one before | WordingTest.aChangeWithoutAMinuteHasNone: java.lang.AssertionError: expected:<(Home all night, null)> but was:<(Home all night, StoryInstant(epochMinute=30002383))>
++GREEN | 05 two lines that read alike are one | 
++RED | 06 his own words are not found by his name | SocialSearchTest.aWriterATagAndTheWordsOfAReelAreWaysToo: java.lang.AssertionError: his own name is one like the others expected:<[On my way]> but was:<[]>
++RED | 06 on an evening without a post of its own the phone finds what ended last night | SocialMorningTest.theSearchOfThePhoneFindsNothingThatEndedInTheNight: java.lang.AssertionError: 08:10 expected:<0> but was:<1>
++RED | 07 what was taken down in the room still stands there | SocialRoomTest.whatIsTakenDownWhileItRunsStandsThereWithoutItsWords: java.lang.AssertionError: expected:<[null]> but was:<[Text(text=I know that key)]>
++RED | 07 the room has the name of the page where the first word was | SocialRoomTest.theRoomIsNamedAfterThePageThatWroteLast: java.lang.AssertionError: expected:<[, Ann, Bo]> but was:<[, Ann, Ann]>
++RED | 07 the later minute wins and not the later line | StreamSelectorTest.theOneThatWasOpenedLastIsOnAlsoAtAnEarlierMinute: java.lang.AssertionError: expected:<Live(open=StoryLine(season=s, episode=1, pc=6), app=live, viewers=null, caption
++GREEN | 07 a scene without a clock does not count | 
++RED | 05 two lines that read alike are one | StandingTest.ofTwoLinesThatReadAlikeOnlyTheChangedOneIsGone: java.lang.AssertionError: line 1 was changed expected:<2> but was:<1>
++== green and no hole, by reading
++03 kept by its own pins: both ways ask the same list of wordings for the same pins (SocialFold.kt, kept and held).
++07 a scene without a clock: the engine gives such a scene the running minute (vm/OpsDeliver.kt, scene), so none is without one.
+diff --git a/docs/book3/wip/s09-a-sharper-tests.patch b/docs/book3/wip/s09-a-sharper-tests.patch
+new file mode 100644
+index 000000000..9a11b8981
+--- /dev/null
++++ b/docs/book3/wip/s09-a-sharper-tests.patch
+@@ -0,0 +1,95 @@
++base: s09-a f339ab1df. BurnedWordsTest ran: 9 tests, 3 red (one road, another answer: real; halfOfItIsNotIt: my test is wrong, 'night' is an everyday word). MomentsTest and PhotoAnswerTest here have NOT run.
++diff --git a/apps/social/src/test/kotlin/studio/apps/social/feed/MomentsTest.kt b/apps/social/src/test/kotlin/studio/apps/social/feed/MomentsTest.kt
++index 90dc746b4..7fee24223 100644
++--- a/apps/social/src/test/kotlin/studio/apps/social/feed/MomentsTest.kt
+++++ b/apps/social/src/test/kotlin/studio/apps/social/feed/MomentsTest.kt
++@@ -51,6 +51,17 @@ internal class MomentsTest {
++         assertEquals("last night, 23:40", said(at(14, 23, 40), at(15, 23, 50)))
++     }
++ 
+++    /** A night ends at four and a morning at twelve, and an evening begins at six. */
+++    @Test
+++    fun eachPartOfTheDayHasItsOwnHours() {
+++        val evening = at(15, 20)
+++        val today = listOf(at(15, 3, 59), at(15, 4), at(15, 11, 59), at(15, 12), at(15, 17, 59), at(15, 18))
+++        val told = listOf("last night, 03:59", "this morning, 04:00", "this morning, 11:59", "12:00", "17:59", "18:00")
+++        assertEquals(told, today.map { said(it, evening) })
+++        val later = listOf("yesterday, 03:59", "yesterday, 17:59", "last night, 18:00")
+++        assertEquals(later, listOf(at(15, 3, 59), at(15, 17, 59), at(15, 18)).map { said(it, at(16, 8)) })
+++    }
+++
++     @Test
++     fun whatIsLongerAgoHasItsDate() {
++         assertEquals("13 Mar 2030, 23:40", said(at(13, 23, 40), at(15, 8)))
++diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/BurnedWordsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/BurnedWordsTest.kt
++index 92595222a..974ee9376 100644
++--- a/script/compiler/src/test/kotlin/studio/script/compiler/BurnedWordsTest.kt
+++++ b/script/compiler/src/test/kotlin/studio/script/compiler/BurnedWordsTest.kt
++@@ -71,4 +71,44 @@ internal class BurnedWordsTest {
++         val meant = Evening(late.script.replace("? How", "# MEANT: he may only guess\n? How"))
++         assertEquals(emptyList(), told(night, meant))
++     }
+++
+++    /** Somebody says it again on one road, and he may have come by the other. */
+++    @Test
+++    fun whatIsSaidAgainOnOneRoadIsNotKnownOnTheOther() {
+++        val fork = Evening("$POSTED\n${FairEvenings.FORK}", STORY)
+++        val again = "@ Bruno\n08:06 Bruno: She talks about a night bus.\n"
+++        assertEquals(emptyList(), told(fork, card("08:05", before = again)))
+++        val one = told(fork, card("08:05", before = "% IF STAY | he waited\n$again% END\n@ Bruno\n")).single()
+++        assertContains(one, "cannot be answered on every road")
+++    }
+++
+++    /** An answer that was wrong, or that he did not choose, has told him nothing. */
+++    @Test
+++    fun whatAnotherAnswerWouldHaveSaidIsNotKnown() {
+++        val label = "? Is she well?\n- [ok] Yes. => He nods.\n- [ok] She took a night bus. => He nods.\n"
+++        val words = "? Is she well?\n- [ok] Yes. => He nods.\n- [ok] No. => Bruno: \"She took a night bus.\"\n"
+++        for (other in listOf(label, words)) {
+++            assertContains(told(night, card("08:05", before = other)).single(), "cannot be answered")
+++        }
+++    }
+++
+++    /** He hears it, but only after he has been asked. */
+++    @Test
+++    fun whatSomebodySaysAfterTheQuestionIsTooLate() {
+++        val late = Evening("${card("08:05").script}\n08:09 Bruno: She talks about a night bus.")
+++        assertContains(told(night, late).single(), "cannot be answered any more")
+++    }
+++
+++    /** Each word alone was said by somebody. Only the story said both together. */
+++    @Test
+++    fun halfOfItIsNotIt() {
+++        val halves = "08:06 Bruno: What a night.\n08:07 Bruno: The bus is late.\n"
+++        assertContains(told(night, card("08:05", before = halves)).single(), "cannot be answered any more")
+++        val turned = "08:06 Bruno: The bus at night is slow.\n"
+++        assertEquals(emptyList(), told(night, card("08:05", before = turned)))
+++    }
+++
+++    /** Words that everybody uses are no knowledge, whoever has said them. */
+++    @Test
+++    fun everydayWordsAreNoKnowledge() = assertEquals(emptyList(), told(night, card("08:05", right = "On the")))
++ }
++diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/check/PhotoAnswerTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/check/PhotoAnswerTest.kt
++index adb6bc9ae..d652c0e04 100644
++--- a/script/compiler/src/test/kotlin/studio/script/compiler/check/PhotoAnswerTest.kt
+++++ b/script/compiler/src/test/kotlin/studio/script/compiler/check/PhotoAnswerTest.kt
++@@ -58,6 +58,18 @@ internal class PhotoAnswerTest {
++         }
++     }
++ 
+++    /** What always lay in his own gallery is there, also when he sends it to her only after he has been asked. */
+++    @Test
+++    fun aPhotoOfHisOwnIsThereBeforeHeSendsIt() {
+++        val sent =
+++            THINGS + THINGS.substring(THINGS.indexOf("[[art]]")).replace("Look at", "Take this").replace("gate", "lamp")
+++        val story = STORY.replace("! Done", "10:05 ME: Take this. [photo]\n            ! Done")
+++        for (right in listOf("file(lamp)", "details(file(lamp))")) {
+++            val told = told(ACTION, right, release = true, story, sent.replace("[[art]]", "\n[[art]]"))
+++            assertEquals(emptyList(), told.absent() + told.hands(), right)
+++        }
+++    }
+++
++     /** The chat alone opens the panel and does not tell the story of it yet. The gallery does, and it has every photo of a chat. */
++     @Test
++     fun withoutAGalleryAPanelWaits() {
+diff --git a/docs/book3/wip/s09-breaks-P63.09-words.json b/docs/book3/wip/s09-breaks-P63.09-words.json
+new file mode 100644
+index 000000000..bba053d52
+--- /dev/null
++++ b/docs/book3/wip/s09-breaks-P63.09-words.json
+@@ -0,0 +1,84 @@
++{
++ "where": {
++  "BurnedWordsTest": ":script:compiler:test"
++ },
++ "breaks": [
++  [
++   "script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
++   ".filterNot { it is Item.Pin && it.id in pins }\n",
++   "\n",
++   "1 a pin that shows the post says it by itself",
++   "BurnedWordsTest"
++  ],
++  [
++   "script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
++   "Fold.normalize(words).split(' ').filterNot { it in EverydayWords }",
++   "Fold.normalize(words).split(' ')",
++   "2 small words count too",
++   "BurnedWordsTest"
++  ],
++  [
++   "script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
++   "        if (told.isEmpty()) return emptyList()\n        val from",
++   "        val from",
++   "3 an answer of small words alone is asked for",
++   "BurnedWordsTest"
++  ],
++  [
++   "script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
++   "said.takeWhile { (ref) -> ref != asked }",
++   "said",
++   "4 what is said after the question counts",
++   "BurnedWordsTest"
++  ],
++  [
++   "script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
++   "all.containsAll(told)",
++   "all.any(told::contains)",
++   "5 one of the words is enough",
++   "BurnedWordsTest"
++  ],
++  [
++   "script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
++   "if (null in feeds) emptyList() else feeds",
++   "feeds",
++   "6 it is no help that somebody says it again",
++   "BurnedWordsTest"
++  ],
++  [
++   "script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt",
++   "            is Target.Text -> leaf.folded\n",
++   "",
++   "7 a typed text needs nothing",
++   "BurnedWordsTest"
++  ],
++  [
++   "script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt",
++   "            is Target.Pick -> def.options.find { leaf in it.targets }?.label\n",
++   "",
++   "8 a card needs nothing",
++   "BurnedWordsTest"
++  ],
++  [
++   "script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt",
++   "words(leaf) == null && need.things.any(feed::holds)",
++   "need.things.any(feed::holds)",
++   "9 a note of the writer does not help",
++   "BurnedWordsTest"
++  ],
++  [
++   "script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt",
++   "alone != null ->",
++   "false ->",
++   "10 the writer does not hear which words",
++   "BurnedWordsTest"
++  ],
++  [
++   "script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt",
++   "val pins = if (leaf is Target.Pin) setOf(leaf.id) else feed.pins(things)",
++   "val pins = if (leaf is Target.Pin) setOf(leaf.id) else emptySet()",
++   "11 a pin of the post does not keep the words",
++   "BurnedWordsTest"
++  ]
++ ]
++}
+\ No newline at end of file
+diff --git a/docs/book3/wip/s09-breaks-P63.29-red.patch b/docs/book3/wip/s09-breaks-P63.29-red.patch
+new file mode 100644
+index 000000000..c084d4856
+--- /dev/null
++++ b/docs/book3/wip/s09-breaks-P63.29-red.patch
+@@ -0,0 +1,157 @@
++base: s09-a f339ab1df plus the commit that brings this file. The five tests were red as lists of stuck questions on f339ab1df; in this last shape with verdicts they have NOT been compiled.
++--- a/sim/src/test/kotlin/studio/sim/GreenLightTest.kt	2026-12-30 20:47:38.128579623 +0000
+++++ b/sim/src/test/kotlin/studio/sim/GreenLightTest.kt	2026-12-30 20:47:38.132578423 +0000
++@@ -7,6 +7,8 @@
++ import org.junit.rules.TemporaryFolder
++ import studio.engine.director.Pace
++ import studio.engine.query.gallery
+++import studio.engine.query.localToolOptions
+++import studio.engine.query.searchOptions
++ import studio.engine.query.selectors
++ import studio.engine.session.Intent
++ import studio.engine.session.SessionState
++@@ -36,12 +38,50 @@
++ 
++ /**
++  * What a release lets through, a player can answer. Each small season asks one question until it is answered right, and
++- * the phone says whether the right answer is anywhere on it: as a row of the chats or as a picture.
+++ * the phone says whether the right answer is anywhere on it: as a label of the list, as a row of the chats or as a picture.
++  */
++ @Suppress("MagicNumber")
++ internal class GreenLightTest {
++     @get:Rule val folder = TemporaryFolder()
++ 
+++    /** After a while the phone lists what he can hand in there, and no other label. */
+++    @Test
+++    fun aListThatComesAfterAWhileIsNoHand() {
+++        val asks = listOf("search", "cross").map { Ask(tool(it, LATER), STOP, LINE) }
+++        assertEquals(listOf(REFUSED, REFUSED, PLAYS), (asks + Ask(tool("cross", LATER), PAPER, LINE)).map(::verdict))
+++    }
+++
+++    /** A search that wants a message looks each label up first, also when its list lies open from the start. */
+++    @Test
+++    fun theListOfASearchForAMessageIsNoHand() =
+++        assertEquals(listOf(REFUSED, PLAYS), listOf(LINE, FILES_APP).map { verdict(Ask(tool("search", OPEN), STOP, it)) })
+++
+++    /** A camera has its hand in a film. Nobody can lay it on the table of another tool. */
+++    @Test
+++    fun eachToolTakesItsOwnAnswersAndNoOthers() {
+++        for (name in listOf("cross", "chain", "exhibit")) {
+++            assertEquals(PLAYS, verdict(Ask(tool(name), LINE, PAPER)), name)
+++            for (right in listOf(FILES_APP, "contact(nell)", "text(\"key\")", "time(10:00, 10:05)")) {
+++                assertEquals(REFUSED, verdict(Ask(tool(name), right, PAPER)), "$name $right")
+++            }
+++        }
+++        for (name in listOf("film", "leak", "place", "channel")) {
+++            assertEquals(REFUSED, verdict(Ask(tool(name), FILES_APP, PAPER)), name)
+++        }
+++    }
+++
+++    /** Kit has not written yet, so there is no row of his to touch, unless they knew each other before. */
+++    @Test
+++    fun aChatThatHasNotBegunIsNoThingToTouch() {
+++        val later = "@ Kit\n10:20 Kit: Not yet.\n"
+++        val asks =
+++            listOf(
+++                CHAT,
+++                "$CHAT, preexisting = true",
+++            ).map { Ask(ACTION, "thread(kit)", FILES_APP, START to later, it) }
+++        assertEquals(listOf(REFUSED, PLAYS), asks.map(::verdict))
+++    }
+++
++     /** A call, the feed of an app and an old conversation have no row that opens. */
++     @Test
++     fun aConversationThatNobodyOpensIsNoThingToTouch() {
++@@ -71,7 +111,21 @@
++         assertEquals(listOf(PLAYS, REFUSED, REFUSED, PLAYS, REFUSED, REFUSED), asks.map(::verdict))
++     }
++ 
+++    /** What was thrown away lies in the bin until its days are over, and then nowhere. */
+++    @Test
+++    fun aPhotoThatThePhoneHasForgottenIsNoThingToTouch() {
+++        val asks =
+++            listOf("", "deleted = \"1 Mar 2031, 9.00\"", "deleted = \"1 Jan 2031, 9.00\"").flatMap { row ->
+++                listOf(
+++                    "file(gate)",
+++                    "details(file(gate))",
+++                ).map { Ask(ACTION, it, FILES_APP, photo = "asset = \"gate\"\n$row") }
+++            }
+++        assertEquals(listOf(PLAYS, PLAYS, PLAYS, PLAYS, REFUSED, REFUSED), asks.map(::verdict))
+++    }
+++
++     /** One question, and the [way] in which it is asked. */
+++    @Suppress("LongParameterList") // All but the first three have a default.
++     private data class Ask(
++         val way: String,
++         val right: String,
++@@ -80,6 +134,8 @@
++         val around: Pair<String, String> = START to "",
++         /** How Kit stands in the cast. */
++         val kit: String = CHAT,
+++        /** The row of his gallery. */
+++        val photo: String? = null,
++     )
++ 
++     /** STUCK: a release lets it through, and the player looks for the right answer in vain. */
++@@ -106,11 +162,12 @@
++         for ((label, target) in listOf(RIGHT to ask.right, WRONG to ask.wrong)) {
++             rows += "[[choice.option]]\nat = \"$label\"\ntargets = ['$target']\n"
++         }
++-        if (PHOTO in before + after) {
+++        val sent = ask.around.toList().any { PHOTO in it }
+++        if (sent || ask.photo != null) {
++             root.resolve("files.toml").writeText(FILES)
++             val image = root.resolve("assets/img/e1").createDirectories().resolve("gate.webp")
++             Fixtures.repoRoot().resolve("titles/_fixtures/p59/assets/img/e1/pad.webp").copyTo(image)
++-            rows += ART
+++            rows += ask.photo?.let { "[[photo]]\n$it\n" } ?: ART
++         }
++         season.resolve("e1.bind.toml").writeText(rows)
++         return root
++@@ -145,7 +202,7 @@
++         }
++     }
++ 
++-    /** Whether the right answer is anywhere on it. */
+++    /** Whether the right answer is anywhere, however often he has tried and however long he has waited. */
++     private fun holds(
++         session: TitleSession,
++         made: EmittedTitle,
++@@ -158,7 +215,9 @@
++                 .interactions[asked.index]
++         val right = question.options.first()
++         assertEquals(RIGHT, right.label)
++-        return right.targets.single() in things(session, frame, made)
+++        val local = session.localToolOptions(frame, PATIENCE, LONG)
+++        val labels = asked.options + local + session.searchOptions(frame, PATIENCE, LONG)
+++        return labels.any { it.label == RIGHT } || right.targets.single() in things(session, frame, made)
++     }
++ 
++     /** What an action can touch here: a row of the chats, or a picture that lies in the gallery. */
++@@ -180,8 +239,15 @@
++         const val START = "@ Nell\n10:00 Nell: Where is the key?\n+ P01 | The slip | A slip.\n"
++         const val RIGHT = "Right one"
++         const val WRONG = "Wrong one"
+++        const val PATIENCE = 99
+++        const val LONG = 999_999L
++         const val ACTION = "present = \"action\""
+++        const val LATER = "optionDelayMs = 900"
+++        const val OPEN = "optionPolicy = \"always\""
+++        const val STOP = "control(recorder-stop)"
+++        const val PAPER = "pin(P01)"
++         const val FILES_APP = "app(files)"
+++        const val LINE = "message(nell, \"Where is\")"
++         const val PHOTO = "10:02 Nell: Look at my gate. [photo]\n"
++         const val KIT = "id = \"kit\", written = \"Kit\""
++         const val CHAT = "kind = \"CHAT\""
++@@ -226,5 +292,10 @@
++ aspect = "4:3"
++ alt = "A gate."
++ """
+++
+++        fun tool(
+++            name: String,
+++            rule: String = "",
+++        ) = "present = \"tool\"\ntool = \"$name\"\n$rule"
++     }
++ }
+diff --git a/docs/book3/wip/s09-breaks-P63.29.txt b/docs/book3/wip/s09-breaks-P63.29.txt
+new file mode 100644
+index 000000000..e73edfad9
+--- /dev/null
++++ b/docs/book3/wip/s09-breaks-P63.29.txt
+@@ -0,0 +1,53 @@
++base f339ab1df · breaks of P63.29 by a stranger. Plans: s09-b-p6329.json, s09-b-p6329b.json, and five of mine (A to E). Run with s09-b-mutq.py, the last block with a copy that lays one test on top.
++== s09-b-p6329.json, on 6fa0fd434
++unbroken: ActionCheckTest 2 tests
++unbroken: AnswerRowsTest 11 tests
++unbroken: PhotoAnswerTest 2 tests
++RED | 158 a release is built although no hand can answer | AnswerRowsTest.aRetriedActionNeedsAnotherThingThanTheWrongOne: java.lang.AssertionError: expected:<(ERROR, Nobody can answer this action)> but was:<(WARNING, Nobody can answer this action)>; AnswerRows
++RED | 158 an action waits for a list that never comes | AnswerRowsTest.anActionNeverOpensAList: java.lang.AssertionError: resolve = "retry" expected:<[control(recorder-stop), phrase(message(tove, "The key"), "key")]> but was:<[]>; AnswerRowsTest.aRetriedAction
++RED | 145 a tool whose list lies open is refused all the same | AnswerRowsTest.whereTheListLiesOpenHeTouchesTheOptionItself: java.lang.AssertionError: expected:<[]> but was:<[Problem(code=STORY_ANSWER_WAITS, severity=ERROR, message=No hand can give control(..)
++RED | 145 a search is taken for any other tool | AnswerRowsTest.aDraftHearsOfItAtTheLineOfTheAnswerAndAReleaseStops: java.lang.AssertionError: expected:<(WARNING, No hand can give control(..) to a search yet, so write app(..) with the app of the recorder, whic
++RED | 158 a photo of the gallery is taken for a paper | PhotoAnswerTest.anActionHearsOfAPhotoAndOfNoPaper: java.lang.AssertionError: expected:<[file(gate), details(file(gate)), file(lamp), details( file( lamp ) ), line(keys, 2), detail(gate, made)]> but was
++RED | 158 a photo of a message is taken for a paper | PhotoAnswerTest.aSearchTakesNeitherYet: java.lang.AssertionError: expected:<[(WARNING, No hand can give file(..) of a photo to a search yet, so ask it with present = "action", or write detai; PhotoAnswerTes
++RED | 158 every paper is taken for a photo | PhotoAnswerTest.anActionHearsOfAPhotoAndOfNoPaper: java.lang.AssertionError: expected:<[file(gate), details(file(gate)), file(lamp), details( file( lamp ) ), line(keys, 2), detail(gate, made)]> but was
++RED | 158 the word does not say that it speaks of a photo | PhotoAnswerTest.aSearchTakesNeitherYet: java.lang.AssertionError: expected:<[(WARNING, No hand can give file(..) of a photo to a search yet, so ask it with present = "action", or write detai
++RED | 158 the panel about a file is not seen to be about a photo | PhotoAnswerTest.anActionHearsOfAPhotoAndOfNoPaper: java.lang.AssertionError: expected:<[file(gate), details(file(gate)), file(lamp), details( file( lamp ) ), line(keys, 2), detail(gate, made)]>
++RED | 158 a space inside the bracket makes a paper of a photo | PhotoAnswerTest.anActionHearsOfAPhotoAndOfNoPaper: java.lang.AssertionError: expected:<[file(gate), details(file(gate)), file(lamp), details( file( lamp ) ), line(keys, 2), detail(gate, made)]> bu
++RED | 158 the wrong thing alone is enough where he is asked again | AnswerRowsTest.anActionThatNobodyCanAnswerIsToldOnce: java.lang.AssertionError: expected:<[No hand can give text(..) to an action]> but was:<[]>; AnswerRowsTest.aRetriedActionNeedsAnotherThing
++RED | 158 an action that goes on after any answer wants the right one | AnswerRowsTest.anActionThatNobodyCanAnswerIsToldOnce: java.lang.AssertionError: One thing to touch is enough expected:<[]> but was:<[No hand can give text(..) to an action]>; AnswerRowsTes
++RED | merge: an old conversation is a hand for the right answer | ActionCheckTest.aDraftIsWarnedOfAnActionThatNamesNothingToTouch: java.lang.AssertionError: expected:<[(WARNING, e1.bind.toml, 2), (WARNING, e1.bind.toml, 15), (WARNING, e1.bind.toml, 26), (WARNI
++GREEN | merge: an old conversation is a thing to touch | 
++RED | 138 typed words are a thing to touch | ActionCheckTest.aDraftIsWarnedOfAnActionThatNamesNothingToTouch: java.lang.AssertionError: expected:<[(WARNING, e1.bind.toml, 2), (WARNING, e1.bind.toml, 15), (WARNING, e1.bind.toml, 26), (WARNING, e1.bind.toml, 34)
++RED | 138 one fault is told twice | AnswerRowsTest.anActionThatNobodyCanAnswerIsToldOnce: java.lang.AssertionError: expected:<[Nobody can answer this action]> but was:<[No hand can give text(..) to an action, No hand can give contact(..) to
++RED | 138 a hand that is still to come is passed over where another thing is there | AnswerRowsTest.theSameAnswerIsToldByTheWayOfAsking: java.lang.AssertionError: expected:<[No hand can give control(..) to an action yet]> but was:<[]>
++GREEN | 158 a picture on a card is taken for one that a chat shows. MAY STAY GREEN: no test has such a picture | 
++== A to E and s09-b-p6329b.json, on f339ab1df
++unbroken: ActionCheckTest,AnswerRowsTest,PhotoAnswerTest 17 tests
++unbroken: AnswerRowsTest 11 tests
++unbroken: PhotoAnswerTest 4 tests
++RED | A an old conversation is a hand for AnswerHands | ActionCheckTest.aDraftIsWarnedOfAnActionThatNamesNothingToTouch: java.lang.AssertionError: expected:<[(WARNING, e1.bind.toml, 2), (WARNING, e1.bind.toml, 15), (WARNING, e1.bind.toml, 26), (WARNING, e1.bin
++RED | B an old conversation is a thing to touch for both | ActionCheckTest.aDraftIsWarnedOfAnActionThatNamesNothingToTouch: java.lang.AssertionError: expected:<[(WARNING, e1.bind.toml, 2), (WARNING, e1.bind.toml, 15), (WARNING, e1.bind.toml, 26), (WARNING, e1.
++GREEN | C a call is a chat to open | 
++GREEN | D the feed of an app is a chat to open | 
++GREEN | E an old conversation is a thing for ActionCheck alone | 
++NO BUILD | 158 a photo that comes after the question is a yes for an action | error: unresolved reference 'id' on receiver of type 'Target'.
++RED | 158 a photo that comes into the gallery after the question is a yes | PhotoAnswerTest.aPhotoThatComesOnlyAfterTheQuestionIsNoHand: java.lang.AssertionError: file(lamp) expected:<[(WARNING, On every road this question can come before its answer: the pictu
++GREEN | 158 a photo that always lay in the gallery. MAY STAY GREEN: only one that he sends himself later shows it | 
++RED | 158 the panel in a chat alone is promised | PhotoAnswerTest.withoutAGalleryAPanelWaits: java.lang.AssertionError: expected:<[(WARNING, No hand can give details(..) of a photo that only a chat shows to an action yet, so write file(..) with
++RED | 158 the gallery does not have what a chat shows | PhotoAnswerTest.anActionHearsOfAPhotoAndOfNoPaper: java.lang.AssertionError: expected:<[file(gate), details(file(gate)), file(lamp), details( file( lamp ) ), line(keys, 2), detail(gate, made)]> but was
++RED | 158 a photo of a message is taken for a paper | PhotoAnswerTest.aSearchTakesNeitherYet: java.lang.AssertionError: expected:<[(WARNING, No hand can give file(..) of a photo to a search yet, so ask it with present = "action", or write detai; PhotoAnswerTes
++RED | 158 a photo has no row of its own | PhotoAnswerTest.aSearchTakesNeitherYet: java.lang.AssertionError: expected:<[(WARNING, No hand can give file(..) of a photo to a search yet, so ask it with present = "action", or write detai; PhotoAnswerTest.anActionHe
++RED | 158 file(..) of a photo that only a chat shows is refused | PhotoAnswerTest.withoutAGalleryAPanelWaits: java.lang.AssertionError: expected:<[]> but was:<[(WARNING, No hand can give file(..) to an action yet, so ask it with tool = "search" for line(..) or
++RED | 158 the word does not say of which photo it speaks | PhotoAnswerTest.aSearchTakesNeitherYet: java.lang.AssertionError: expected:<[(WARNING, No hand can give file(..) of a photo to a search yet, so ask it with present = "action", or write detai; PhotoAnsw
++RED | 158 no form of details(..) is planned at all | AnswerRowsTest.everyAnswerHasAWordForEachWayOfAsking: java.lang.AssertionError: Nobody plans a hand for details at all
++== GreenLightTest (new), on f339ab1df, last run
++unbroken: 2 tests. RED: B, C, D, and '158 a photo that comes after the question is a yes for an action' (placed with Presentation.PROOF, because B's own text does not build)
++== judged
++14 and E change nothing for the writer: AnswerHands says the same word for an old conversation, and A and B are red. 18 has no test: a picture on a card. 'always lay in the gallery': test written, not run (s09-a-sharper-tests.patch).
++== holes: a release is green, the robot ends 20 of 20, the phone has no right answer (red tests: s09-breaks-P63.29-red.patch)
++1 optionDelayMs + control(..) with search or cross: the late list shows only what he can hand in (VisibleToolOptions.kt, visibleToolRows). Asking.liesOpen takes it for an open list.
++2 search + optionPolicy = always + control(..) beside a message(..): the plain list is hidden.
++3 one column for all tools: app, contact, text, time with cross, chain, exhibit; app with film, leak, place, channel.
++4 action on thread(kit) before Kit has written: no row in the list of chats (ThreadRows.kt:79).
++5 action on a photo that the phone has forgotten (deleted + 30 days).
++6 only read, not proven: a photo on another phone (PhoneReach.kt, else branch). Today STORY_NEED_PLANNED of Phase 52 stops every such title.
+diff --git a/engine/src/test/kotlin/studio/engine/edit/StandingTest.kt b/engine/src/test/kotlin/studio/engine/edit/StandingTest.kt
+index 4152705d9..b4e640f49 100644
+--- a/engine/src/test/kotlin/studio/engine/edit/StandingTest.kt
++++ b/engine/src/test/kotlin/studio/engine/edit/StandingTest.kt
+@@ -2,6 +2,7 @@ package studio.engine.edit
+ 
+ import kotlinx.serialization.json.JsonObject
+ import kotlinx.serialization.json.JsonPrimitive
++import studio.engine.CheckedVm
+ import studio.engine.SessionClock
+ import studio.engine.director.Pace
+ import studio.engine.followNotices
+@@ -14,6 +15,7 @@ import studio.engine.session.TitleSession
+ import studio.engine.sessionClock
+ import studio.engine.vm.Input
+ import studio.engine.world.Item
++import studio.engine.world.World
+ import studio.kernel.AppId
+ import studio.kernel.PinId
+ import studio.kernel.ThreadId
+@@ -127,6 +129,22 @@ internal class StandingTest {
+         assertEquals(listOf<Input>(Input.Choose(0, 0)), taken, "the answer was right, and nothing else was laid")
+     }
+ 
++    /** She says the same thing twice and takes the second one back. The first still says it, and the robot finds it there. */
++    @Test
++    fun ofTwoLinesThatReadAlikeOnlyTheChangedOneIsGone() {
++        val ops = listOf(Op.Enter(open), said("Yes", 0), said("Yes", 1), edited(ann, "No", 2))
++        for ((changed, standing) in listOf(2 to 1, 1 to 2)) {
++            val pack = episode(1, ops, Edit(line(3), line(changed)))
++            val world = CheckedVm.run(pack, World.start(title, pack)).world
++            assertEquals(
++                standing,
++                world.standingSequence(pack, Target.Message(well, "Yes")),
++                "line $changed was changed",
++            )
++            assertEquals(3, world.standingSequence(pack, Target.Message(well, "No")))
++        }
++    }
++
+     /** The writer calls the changed message exhibit NOTE, so the message laid on the table is that exhibit. */
+     @Test
+     fun aCaseKnowsTheExhibitBehindAChangedMessage() {
+diff --git a/engine/src/test/kotlin/studio/engine/social/SocialRoomTest.kt b/engine/src/test/kotlin/studio/engine/social/SocialRoomTest.kt
+index c395151d3..8535e0639 100644
+--- a/engine/src/test/kotlin/studio/engine/social/SocialRoomTest.kt
++++ b/engine/src/test/kotlin/studio/engine/social/SocialRoomTest.kt
+@@ -189,18 +189,41 @@ internal class SocialRoomTest {
+                 Op.Sys(SysEvent(Edit.DELETED), day(1, 22, 2)),
+                 Op.Lock("Night", true),
+             )
++        val room = opened(ops, EditTable(listOf(Edit(pc(3), pc(2)))))
++        assertEquals(listOf<Body?>(Body.Text("I know that key")), room(2).said.map { it.body })
++        assertEquals(listOf<Body?>(null), room(3).said.map { it.body })
++    }
++
++    /** The head of the room names the page on which somebody wrote last. */
++    @Test
++    fun theRoomIsNamedAfterThePageThatWroteLast() {
++        val ops =
++            listOf(
++                Op.Enter(OpContext.InThread(pond)),
++                Op.Sys(SysEvent("app.notice", mapOf("text" to "Ann is live")), day(1, 22)),
++                say("On her page", day(1, 22, 1)),
++                Op.Enter(OpContext.InThread(lake)),
++                say("On his page", day(1, 22, 2), bo),
++                Op.Lock("Night", true),
++            )
++        val room = opened(ops)
++        assertEquals(listOf("", "Ann", "Bo"), (1..3).map { room(it).name })
++        assertEquals(listOf("On her page", "On his page"), room(3).words())
++    }
++
++    /** A broadcast that opens with the second line of these [ops], after so many lines were told. */
++    private fun opened(
++        ops: List<Op>,
++        edits: EditTable = EditTable(),
++    ): (Int) -> Social.RoomView {
+         val table = StreamTable(listOf(StreamDef(square, pc(1))))
+-        val told = pack(1, ops, edits = EditTable(listOf(Edit(pc(3), pc(2)))))
++        val told = pack(1, ops, edits = edits)
+         val live = told.withTables(told.tables, mapOf(StreamTable.TABLE.name to StreamTable.TABLE.encode(table)))
+         val step = CheckedVm.run(live, World.start(villageTitle, live))
+         val lines = StoryRows.Builder().record(step).build()
+-
+-        fun said(revealed: Int): List<Body?> {
++        return { revealed ->
+             val view = RevealedWorld(step.world, revealed, live, lines)
+-            val frame = SessionState(view, DirectorState(revealed = revealed), SessionStatus.PLAYING)
+-            return Social.room(frame, square).said.map { it.body }
++            Social.room(SessionState(view, DirectorState(revealed = revealed), SessionStatus.PLAYING), square)
+         }
+-        assertEquals(listOf<Body?>(Body.Text("I know that key")), said(2))
+-        assertEquals(listOf<Body?>(null), said(3))
+     }
+ }
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/FindRules.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/FindRules.kt
+index 24479875a..88ee7c262 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/FindRules.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/FindRules.kt
+@@ -38,7 +38,8 @@ internal object FindRules : SeasonCheck {
+                 }
+ 
+                 paper.pages <= pages.size -> {
+-                    Fault("pages", "The phone shows ${pages.size} pages. $WHOLE")
++                    val shows = if (pages.size == ONE) "1 page" else "${pages.size} pages"
++                    Fault("pages", "The phone shows $shows. $WHOLE")
+                 }
+ 
+                 same != null -> {
+@@ -66,7 +67,10 @@ internal object FindRules : SeasonCheck {
+                 places >
+                     counts.getValue(words)
+             }
+-        val told = few.entries.joinToString(" and ") { (words, places) -> "\"$words\" $places times" }
++        val told =
++            few.entries.joinToString(" and ") { (words, places) ->
++                "\"$words\" ${if (places == ONE) "once" else "$places times"}"
++            }
+         return if (few.isEmpty()) null else Fault("counts", "The pages on the phone already hold $told. $FEWER")
+     }
+ 
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/StreamCounts.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/StreamCounts.kt
+index 2ca805c64..5c0e13ba3 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/StreamCounts.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/StreamCounts.kt
+@@ -1,39 +1,55 @@
+ package studio.script.compiler.check
+ 
++import studio.kernel.Lexicon
++import studio.script.compiler.read.LexiconReader
+ import studio.script.model.StreamCount
+ import studio.script.model.StreamDef
+ import studio.script.model.StreamTable
++import studio.script.model.Words
+ import studio.script.model.ir.Op
+ import studio.script.model.story.StoryLine
+ 
+ /** Reads out of the words of a broadcast how many watch and what the chat throws in. The phone gets it as numbers and symbols. */
+ internal object StreamCounts : TableMaker {
+-    private val words = StreamWords()
+-
+     override fun make(
+         input: SeasonInput,
+         into: MadeTables,
+     ) {
+         val lines = SeasonLines(input)
++        val words = words(input)
+         for (episode in input.episodes) {
+             val written = episode.tables.of(StreamTable.TABLE)?.value ?: continue
+-            val streams = written.stream.map { it.copy(counts = it.counts + it.found(lines)) }
++            val streams = written.stream.map { it.copy(counts = it.counts + found(it, lines, words)) }
+             into.put(episode.pack.header.episode, StreamTable.TABLE, StreamTable(streams))
+         }
+     }
+ 
++    /** What the phone of this title says, in its language and with the words of its own lexicon.toml. */
++    fun words(input: SeasonInput): StreamWords {
++        val phone = Words.of(input.source.manifest.locale)
++        val own = LexiconReader.read(input.source.titleDir).getOrNull() ?: return StreamWords.of(phone)
++        return StreamWords.of(Lexicon.layered(phone, own))
++    }
++
+     /** A line for which the writer gives the numbers himself is not read. */
+-    private fun StreamDef.found(lines: SeasonLines): List<StreamCount> =
+-        (listOf(open) + captions)
+-            .filterNot { line -> counts.any { it.at == line } }
+-            .flatMap { line -> lines.op(line).numbered().mapNotNull { (beat, text) -> count(line, beat, text) } }
++    fun read(stream: StreamDef): List<StoryLine> =
++        (listOf(stream.open) + stream.captions).filterNot { line -> stream.counts.any { it.at == line } }
++
++    fun found(
++        stream: StreamDef,
++        lines: SeasonLines,
++        words: StreamWords,
++    ): List<StreamCount> =
++        read(stream).flatMap { line ->
++            lines.op(line).numbered().mapNotNull { (beat, text) -> words.count(line, beat, text) }
++        }
+ 
+-    private fun count(
++    private fun StreamWords.count(
+         line: StoryLine,
+         beat: Int,
+         text: String,
+     ): StreamCount? =
+-        StreamCount(line, beat, words.countIn(text), words.symbolsIn(text))
++        StreamCount(line, beat, countIn(text), symbolsIn(text))
+             .takeIf { it.viewers != null || it.reactions != null }
+ }
+ 
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/StreamRules.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/StreamRules.kt
+index cb459b9ef..953b5bc10 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/StreamRules.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/StreamRules.kt
+@@ -2,19 +2,50 @@ package studio.script.compiler.check
+ 
+ import studio.kernel.Problem
+ import studio.kernel.ProblemCode
++import studio.kernel.Severity
+ import studio.script.model.StreamDef
+ import studio.script.model.StreamTable
+ import studio.script.model.ir.Op
+ import studio.script.model.story.StoryLine
++import studio.script.model.words.P63Words
+ 
+ /** A broadcast opens with a notice of its own app, and whatever its block names must be seen before it is over. */
+ internal object StreamRules : SeasonCheck {
++    private const val FIRST = 1
++
+     override fun check(input: SeasonInput): List<Problem> {
+         val lines = SeasonLines(input)
++        val words = StreamCounts.words(input)
+         return input.episodes.mapNotNull { it.tables.of(StreamTable.TABLE) }.flatMap { table ->
+-            table.faults("stream", table.value.stream, ProblemCode.BIND_STREAM_CUE) { Broadcast(it, lines).fault() }
++            val streams = table.value.stream
++            val faults = table.faults("stream", streams, ProblemCode.BIND_STREAM_CUE) { Broadcast(it, lines).fault() }
++            faults +
++                table
++                    .faults("stream", streams, ProblemCode.BIND_STREAM_CUE) { uncounted(it, lines, words) }
++                    .map { it.copy(severity = Severity.WARNING) }
+         }
+     }
++
++    /** A part of a line begins with a number, and the phone names none: this story says "watching" in words of its own. */
++    private fun uncounted(
++        stream: StreamDef,
++        lines: SeasonLines,
++        words: StreamWords,
++    ): Fault? {
++        val told = stream.counts + StreamCounts.found(stream, lines, words)
++        if (told.any { it.viewers != null }) return null
++        for (line in StreamCounts.read(stream)) {
++            val parts = lines.op(line).numbered().flatMap { (beat, text) -> text.split(" · ").map { beat to it } }
++            val (beat, part) = parts.find { (_, text) -> StreamWords.begins(text) != null } ?: continue
++            val known = words.viewers.joinToString(" or ") { "\"$it\"" }
++            val says = "\"$part\" on ${lines.number(line)} is no number of viewers for the phone, which says $known"
++            val where = if (beat == FIRST) "" else "beat = $beat, "
++            val counts = "counts = [{ at = that line, ${where}viewers = ${StreamWords.begins(part)} }]"
++            val own = "or your own word as ${P63Words.STREAM_WATCHING_COUNT} in lexicon.toml"
++            return Fault("open", "$says. If so many watch, write $counts, $own")
++        }
++        return null
++    }
+ }
+ 
+ private class Broadcast(
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/StreamWords.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/StreamWords.kt
+index e38fa8a31..cc5cfb988 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/StreamWords.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/StreamWords.kt
+@@ -1,24 +1,21 @@
+ package studio.script.compiler.check
+ 
++import studio.kernel.Lexicon
++import studio.script.model.words.P63Words
++
+ /**
+- * The two words of a title's language that make a number a count of viewers and make symbols a reaction.
++ * The words of a title's language that make a number a count of viewers and make symbols a reaction. The [viewers] are what the
++ * phone itself says behind its number, so the script may say it too.
+  */
+-internal data class StreamWords(
+-    val viewers: String = "watching",
+-    val chat: String = "chat",
++internal class StreamWords(
++    val viewers: List<String> = listOf(WATCHING),
++    chat: List<String> = listOf("chat", "चैट"),
+ ) {
+-    private val count = Regex("""(?i)$NUMBER_STARTS($THOUSANDS|$LAKHS|\d+)\s+${Regex.escape(viewers)}$WORD_ENDS""")
+-    private val reaction = Regex("""(?i)$WORD_STARTS${Regex.escape(chat)}$WORD_ENDS.*?($SYMBOLS)""")
++    private val count = Regex("""(?i)$NUMBER_STARTS($NUMBER)\s+(?:$PEOPLE\s+)?${viewers.anyOf()}$WORD_ENDS""")
++    private val reaction = Regex("""(?i)$WORD_STARTS${chat.anyOf()}$WORD_ENDS.*?($SYMBOLS)""")
+ 
+     /** The number that [text] puts before the word for viewers, the last one if there are several. A time of day is none. */
+-    fun countIn(text: String): Long? =
+-        count
+-            .findAll(text)
+-            .lastOrNull()
+-            ?.groupValues
+-            ?.last()
+-            ?.filter(Char::isDigit)
+-            ?.toLongOrNull()
++    fun countIn(text: String): Long? = count.findAll(text).lastOrNull()?.number()
+ 
+     /** The symbols that [text] puts after the word for the chat, with or without quotation marks. */
+     fun symbolsIn(text: String): String? =
+@@ -28,14 +25,39 @@ internal data class StreamWords(
+             ?.last()
+             ?.trim()
+ 
+-    private companion object {
++    companion object {
++        private const val WATCHING = "watching"
++        private const val PEOPLE = "(?:people|log|लोग)"
++
+         // A vowel sign is a part of its word.
+-        const val WORD_STARTS = """(?<![\p{L}\p{M}\p{N}])"""
+-        const val WORD_ENDS = """(?![\p{L}\p{M}\p{N}])"""
+-        const val GROUPED = """[.,\u00A0\u202F]"""
+-        const val NUMBER_STARTS = """(?<!\d)(?<!\d[.,:\u00A0\u202F])"""
+-        const val THOUSANDS = """\d{1,3}(?:$GROUPED\d{3})+"""
+-        const val LAKHS = """\d{1,2}(?:$GROUPED\d{2})+$GROUPED\d{3}"""
+-        const val SYMBOLS = """\p{So}[\p{So}\p{Sk}\p{Mn}\p{Cf}\s]*"""
++        private const val WORD_STARTS = """(?<![\p{L}\p{M}\p{N}])"""
++        private const val WORD_ENDS = """(?![\p{L}\p{M}\p{N}])"""
++        private const val GROUPED = """[.,\u00A0\u202F]"""
++        private const val NUMBER_STARTS = """(?<!\p{Nd})(?<!\p{Nd}[.,:\u00A0\u202F])"""
++        private const val THOUSANDS = """\p{Nd}{1,3}(?:$GROUPED\p{Nd}{3})+"""
++        private const val LAKHS = """\p{Nd}{1,2}(?:$GROUPED\p{Nd}{2})+$GROUPED\p{Nd}{3}"""
++        private const val NUMBER = """$THOUSANDS|$LAKHS|\p{Nd}+"""
++        private const val SYMBOLS = """\p{So}[\p{So}\p{Sk}\p{Mn}\p{Cf}\s]*"""
++        private val alone = Regex("""^($NUMBER)\s+\p{L}""")
++
++        /** As the phone says it in the [words] of this title. The English word is understood everywhere. */
++        fun of(words: Lexicon): StreamWords {
++            val many = words.text(P63Words.STREAM_WATCHING_COUNT, "count" to "").trim()
++            val one =
++                words
++                    .text(P63Words.STREAM_WATCHING_ONE)
++                    .trim()
++                    .removePrefix("1")
++                    .trim()
++            return StreamWords(listOf(many, one, WATCHING).filter(String::isNotEmpty).distinct())
++        }
++
++        /** The number with which this part of a line begins, before a word that says nothing of viewers. */
++        fun begins(part: String): Long? = alone.find(part)?.number()
++
++        private fun MatchResult.number(): Long? = groupValues.last().filter(Char::isDigit).toLongOrNull()
++
++        private fun List<String>.anyOf(): String =
++            joinToString("|", "(?:", ")") { word -> word.split(' ').joinToString("""\s+""") { Regex.escape(it) } }
+     }
+ }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/FeedTitle.kt b/script/compiler/src/test/kotlin/studio/script/compiler/FeedTitle.kt
+index 40b35db29..bd3a7ab88 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/FeedTitle.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/FeedTitle.kt
+@@ -1,5 +1,6 @@
+ package studio.script.compiler
+ 
++import studio.kernel.ProblemCode
+ import studio.kernel.Severity
+ import studio.script.compiler.read.ManifestReader
+ import studio.script.compiler.read.TitleSource
+@@ -23,6 +24,8 @@ internal class FeedTitle(
+     private val files: Map<String, String> = emptyMap(),
+     /** The kind of the app Noticeboard. With any other one the title has no feed. */
+     private val board: String = "social",
++    /** The language of the script, and of the words that the phone brings itself. */
++    private val locale: String = "en",
+ ) {
+     val season: CheckedSeason by lazy { read { checkSeason(it, it.manifest.seasons.single()) } }
+ 
+@@ -43,6 +46,13 @@ internal class FeedTitle(
+         season.problems.filter { it.severity == Severity.ERROR }.map { "${it.ref?.file}:${it.ref?.line} ${it.message}" }
+     }
+ 
++    /** What he should look at. Nothing waits for it. */
++    val hints: List<String> by lazy {
++        season.problems
++            .filter { it.severity == Severity.WARNING && it.code == ProblemCode.BIND_STREAM_CUE }
++            .map { "${it.ref?.file}:${it.ref?.line} ${it.message}" }
++    }
++
+     /** The instruction that came from a line of the script. */
+     fun pc(
+         line: Int,
+@@ -56,7 +66,9 @@ internal class FeedTitle(
+         val folder = root.resolve("seasons/s1").createDirectories()
+         val numbers = evenings.indices.map(Int::inc)
+         val list = numbers.joinToString { "{id=\"e$it\", number=$it, file=\"e$it.story\", name=\"Part $it\"}" }
+-        root.resolve("title.toml").writeText("$HEAD\nepisodes = [$list]\n${APPS.replace("social", board)}")
++        root.resolve("title.toml").writeText(
++            "${HEAD.replace("\"en\"", "\"$locale\"")}\nepisodes = [$list]\n${APPS.replace("social", board)}",
++        )
+         root.resolve("cast.toml").writeText(CAST)
+         evenings.forEachIndexed { index, evening ->
+             val number = index.inc()
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/FindRulesTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/FindRulesTest.kt
+index 4441c4e61..57949a483 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/FindRulesTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/FindRulesTest.kt
+@@ -44,9 +44,9 @@ internal class FindRulesTest {
+         assertEquals(emptyList(), faults("gate = 4, \"north gate\" = 2, lamp = 0"))
+         assertEquals(told("\"gate\" 4 times"), faults("gate = 3"))
+         assertEquals(told("\"North Gate\" 2 times"), faults("\"North Gate\" = 1"))
+-        assertEquals(told("\"boat\" 1 times"), faults("boat = 0"))
+-        assertEquals(told("\"tap tap\" 1 times"), faults("\"tap tap\" = 0"))
+-        assertEquals(told("\"gate\" 4 times and \"boat\" 1 times"), faults("gate = 3, lamp = 0, boat = 0"))
++        assertEquals(told("\"boat\" once"), faults("boat = 0"))
++        assertEquals(told("\"tap tap\" once"), faults("\"tap tap\" = 0"))
++        assertEquals(told("\"gate\" 4 times and \"boat\" once"), faults("gate = 3, lamp = 0, boat = 0"))
+     }
+ 
+     @Test
+@@ -79,6 +79,14 @@ internal class FindRulesTest {
+             listOf("book/finds.toml:3 The phone shows 2 pages. $whole"),
+             faults("", pages = 2),
+         )
++        val one = PAGES.replace("\", \"gate open", " gate open")
++        val files =
++            mapOf(
++                "files.toml" to FILES,
++                "book/finds.toml" to "[[paper]]\nfile = \"harbour-report\"\npages = 1\n",
++            )
++        val single = FeedTitle(Evening("* The lamp flickers.", one), files = files)
++        assertEquals(listOf("book/finds.toml:3 The phone shows 1 page. $whole"), single.faults)
+         val block = "[[paper]]\nfile = \"harbour-report\"\npages = 212\n"
+         assertEquals(
+             listOf("book/finds.toml:5 'harbour-report' has a block already"),
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/StreamCountsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/StreamCountsTest.kt
+index e27a1e3ad..5325dcea6 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/StreamCountsTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/StreamCountsTest.kt
+@@ -14,7 +14,23 @@ internal class StreamCountsTest {
+     private fun title(
+         rows: String,
+         script: String = ROOM,
+-    ) = FeedTitle(Evening(script, rows))
++        locale: String = "en",
++        files: Map<String, String> = emptyMap(),
++    ) = FeedTitle(Evening(script, rows), files = files, locale = locale)
++
++    /** What the phone will say about a broadcast whose notice and one caption read like this. */
++    private fun told(
++        locale: String,
++        notice: String,
++        caption: String = "Ines waves.",
++        lexicon: String = "",
++    ): FeedTitle {
++        val rows = "[[stream]]\napp = \"beam\"\nopen = 'event(\"23:10 · Beam\")'\ncaptions = ['event(\"Ines\")']"
++        val files = if (lexicon.isEmpty()) emptyMap() else mapOf("lexicon.toml" to lexicon)
++        return title(rows, "* 23:10 · Beam · $notice\n* $caption", locale, files)
++    }
++
++    private fun FeedTitle.viewers() = stream().counts.mapNotNull { it.viewers }
+ 
+     private fun FeedTitle.stream() = assertNotNull(StreamTable.TABLE.of(season.episodes.single().pack)).stream.single()
+ 
+@@ -71,6 +87,64 @@ internal class StreamCountsTest {
+         assertEquals(listOf(title.count(3, beat = 2, viewers = 70_000)), title.stream().counts)
+     }
+ 
++    /** Whoever writes in Hindi says it in his own words and may write his own digits. The number on the phone is the same. */
++    @Test
++    fun aStoryInAnotherLanguageIsCountedInItsOwnWords() {
++        val hinglish = listOf("61,204 dekh rahe hain", "61,204 log dekh rahe hain", "61,204 watching")
++        for (words in hinglish) {
++            assertEquals(
++                listOf(61_204L),
++                told("hi-Latn-IN", "Ines live hai · $words").viewers(),
++                words,
++            )
++        }
++        val hindi = listOf("61,204 देख रहे हैं", "६१,२०४ लोग देख रहे हैं", "६१,२०४ देख रहे हैं")
++        for (words in hindi) assertEquals(listOf(61_204L), told("hi", "Ines लाइव है · $words").viewers(), words)
++        assertEquals(listOf(1L), told("hi-Latn", "Ines live hai · 1 dekh raha hai").viewers())
++        assertEquals(listOf(1L), told("hi", "Ines लाइव है · १ देख रहा है").viewers())
++        assertEquals(listOf(120_400L), told("en", "Ines is live · 1,20,400 people watching").viewers())
++        val chat = told("hi", "Ines लाइव है", "Ines ने चाबी दिखाई · चैट: \"🔑🔑\"").stream().counts
++        assertEquals(listOf("🔑🔑"), chat.map { it.reactions })
++        assertEquals(emptyList(), told("en", "Ines is live · 61,204 dekh rahe hain").viewers(), "No word of this title")
++    }
++
++    /** The title has its own words for it in lexicon.toml. The phone says them, so the script may say them too. */
++    @Test
++    fun theTitlesOwnWordForItCounts() {
++        val words = "[social.stream.watching]\none = \"1 schaut zu\"\ncount = \"{count} schauen zu\""
++        val title = told("de", "Ines ist live · 70.000 schauen zu", "Ines winkt · 1 schaut zu", words)
++        assertEquals(listOf(70_000L, 1L), title.viewers())
++        assertEquals(emptyList(), title.hints)
++    }
++
++    /** Without this he sees a phone on which nobody watches, and nothing says why. */
++    @Test
++    fun theWriterHearsThatHisNumberIsNotCounted() {
++        val hint =
++            "e1.bind.toml:3 \"70.000 schauen zu\" on line 3 is no number of viewers for the phone, " +
++                "which says \"watching\". " +
++                "If so many watch, write counts = [{ at = that line, beat = 2, viewers = 70000 }], " +
++                "or your own word as social.stream.watching.count in lexicon.toml"
++        assertEquals(listOf(hint), told("de", "Ines ist live", "Ines winkt · 70.000 schauen zu").hints)
++        val first = hint.replace("line 3", "line 2").replace("beat = 2", "beat = 3")
++        assertEquals(listOf(first), told("de", "Ines ist live · 70.000 schauen zu").hints)
++        assertEquals(emptyList(), told("de", "Ines ist live · 21.30 Uhr", "Ines winkt").hints, "a time")
++        assertEquals(
++            emptyList(),
++            told("en", "Room 2 is open", "Ines holds up 3 keys").hints,
++            "a number inside a sentence",
++        )
++        assertEquals(emptyList(), told("en", "Ines is live · 12 watching", "Ines waves · 3 keys").hints, "it has one")
++        val own = "* 23:10 · Beam · Ines ist live · 70.000 schauen zu"
++        val rows = "[[stream]]\napp = \"beam\"\nopen = 'event(\"23:10 · Beam\")'\n"
++        val counts = "counts = [{ at = 'event(\"23:10 · Beam\")', beat = 1, viewers = 70000 }]"
++        assertEquals(1, title(rows, own).hints.size)
++        assertEquals(emptyList(), title("$rows$counts", own).hints)
++        val keys = "captions = ['event(\"Ines\")']\n"
++        val two = "$own\n* Ines winkt · 3 Schlüssel"
++        assertEquals(emptyList(), title("$rows$keys$counts", two).hints, "he counted on the other line")
++    }
++
+     @Test
+     fun aNumberThatWouldNeverComeIsRefused() {
+         val gone = "e1.bind.toml:5 Line 4 has no part 4. Between its dots it has 3"
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/StreamRulesTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/StreamRulesTest.kt
+index ce7331353..968be044a 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/StreamRulesTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/StreamRulesTest.kt
+@@ -105,6 +105,15 @@ internal class StreamRulesTest {
+         assertEquals(listOf(outside(2)), faults("effects = [{ at = 'event(\"A bell\")', show = \"cut\" }]"))
+     }
+ 
++    /** An effect that no phone knows would never show, so the writer reads the ones there are. */
++    @Test
++    fun anEffectOutsideTheSetIsRefused() {
++        val fault = { show: String -> faults("effects = [{ at = 'event(\"The lamp goes out\")', show = \"$show\" }]") }
++        for (known in listOf("lights-down", "white-out", "cut")) assertEquals(emptyList(), fault(known), known)
++        assertEquals(listOf("e1.bind.toml:4 Expected one of lights-down, white-out, cut"), fault("blackout"))
++        assertEquals(1, fault("LightsDown").size, "the name in our code is none for the writer")
++    }
++
+     @Test
+     fun aSceneInAnotherPlaceEndsTheBroadcast() {
+         fun caption(vararg between: String) =
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/StreamWordsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/StreamWordsTest.kt
+index b1b5d2f21..0be5ff092 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/StreamWordsTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/StreamWordsTest.kt
+@@ -18,8 +18,9 @@ internal class StreamWordsTest {
+         assertNull(words.countIn("watching 12 doors"))
+         assertNull(words.countIn("12 watchings"))
+         assertNull(words.countIn("99999999999999999999 watching"), "a number nobody can show")
+-        assertEquals(7, StreamWords(viewers = "zuschauer").countIn("7 Zuschauer"))
+-        assertNull(StreamWords(viewers = "zuschauer").countIn("7 watching"))
++        val german = StreamWords(viewers = listOf("zuschauer"))
++        assertEquals(7, german.countIn("7 Zuschauer"))
++        assertNull(german.countIn("7 watching"))
+     }
+ 
+     @Test
+@@ -35,7 +36,7 @@ internal class StreamWordsTest {
+ 
+     @Test
+     fun aVowelSignIsAPartOfItsWord() {
+-        val hindi = StreamWords(viewers = "लोग", chat = "बात")
++        val hindi = StreamWords(viewers = listOf("लोग"), chat = listOf("बात"))
+         assertEquals(7, hindi.countIn("7 लोग देख रहे हैं"))
+         assertNull(hindi.countIn("7 लोगों को नोटिस गया"))
+         assertEquals("🎈", hindi.symbolsIn("बात: 🎈"))
+@@ -48,7 +49,7 @@ internal class StreamWordsTest {
+         assertEquals("🎈🎈", words.symbolsIn("the chat: 🎈🎈"))
+         assertEquals("❤️ 👍🏽", words.symbolsIn("The chat fills up · \"❤️ 👍🏽\" · nobody leaves"))
+         assertEquals("🎈", words.symbolsIn("Chat: 🎈"), "The word may begin the line")
+-        assertEquals("🎈", StreamWords(chat = "Publikum").symbolsIn("das PUBLIKUM: 🎈"))
++        assertEquals("🎈", StreamWords(chat = listOf("Publikum")).symbolsIn("das PUBLIKUM: 🎈"))
+         assertEquals("👩\u200D🚒", words.symbolsIn("the chat: 👩\u200D🚒"), "Two signs that are one picture")
+         assertNull(words.symbolsIn("🎈 before the chat"))
+         assertNull(words.symbolsIn("they chatter 🎈"))
+diff --git a/script/model/src/main/kotlin/studio/script/model/words/P63Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P63Words.kt
+index 64ad43ff0..3e4c01a30 100644
+--- a/script/model/src/main/kotlin/studio/script/model/words/P63Words.kt
++++ b/script/model/src/main/kotlin/studio/script/model/words/P63Words.kt
+@@ -76,6 +76,9 @@ public object P63Words {
+     public const val CLIP_FRAME: String = "social.clip.frame"
+     public const val CLIP_BY_HAND: String = "social.clip.by.hand"
+     public const val CLIP_FAILED: String = "social.clip.failed"
++
++    /** The number 1234567 as the language writes it. Every long count of the app is parted like it. */
++    public const val NUMBER: String = "social.number"
+     public const val STREAM_LIVE: String = "social.stream.live"
+     public const val STREAM_WATCHING_ONE: String = "social.stream.watching.one"
+     public const val STREAM_WATCHING_COUNT: String = "social.stream.watching.count"
+@@ -95,6 +98,7 @@ public object P63Words {
+     public const val A11Y_STORY_ENDED: String = "social.a11y.story.ended"
+     public const val A11Y_STORY_GONE: String = "social.a11y.story.gone"
+     public const val STREAM_A11Y_REACTION: String = "social.stream.a11y.reaction"
++    public const val STREAM_A11Y_REACTION_ONE: String = "social.stream.a11y.reaction.one"
+     public const val MESSAGE_SET: String = "social.message.set"
+     public const val MESSAGE_ITSELF: String = "social.message.itself"
+     public const val A11Y_ITSELF: String = "social.a11y.itself"
+@@ -219,6 +223,7 @@ public object P63Words {
+                     "क्लिप नहीं चल रही। इसके शब्द नीचे हैं।",
+                     "The clip does not play. Its words are below.",
+                 ),
++            NUMBER to Line("12,34,567", "12,34,567", "1,234,567"),
+             STREAM_LIVE to Line("Live", "लाइव", "Live"),
+             STREAM_WATCHING_ONE to Line("1 dekh raha hai", "1 देख रहा है", "1 watching"),
+             STREAM_WATCHING_COUNT to Line("{count} dekh rahe hain", "{count} देख रहे हैं", "{count} watching"),
+@@ -259,6 +264,7 @@ public object P63Words {
+                     "{name}’s story, taken down: {time}.",
+                 ),
+             STREAM_A11Y_REACTION to Line("{symbol} {count} baar", "{symbol} {count} बार", "{count} times {symbol}"),
++            STREAM_A11Y_REACTION_ONE to Line("{symbol} ek baar", "{symbol} एक बार", "{symbol} once"),
+             MESSAGE_SET to
+                 Line("{date}, {time} par set kiya gaya", "{date}, {time} पर सेट किया गया", "Set at {time}, {date}"),
+             MESSAGE_ITSELF to
+diff --git a/sim/src/test/kotlin/studio/sim/GreenLightTest.kt b/sim/src/test/kotlin/studio/sim/GreenLightTest.kt
+new file mode 100644
+index 000000000..8e550a1c8
+--- /dev/null
++++ b/sim/src/test/kotlin/studio/sim/GreenLightTest.kt
+@@ -0,0 +1,230 @@
++package studio.sim
++
++import kotlinx.coroutines.CoroutineDispatcher
++import kotlinx.coroutines.flow.first
++import kotlinx.coroutines.runBlocking
++import org.junit.Rule
++import org.junit.rules.TemporaryFolder
++import studio.engine.director.Pace
++import studio.engine.query.gallery
++import studio.engine.query.selectors
++import studio.engine.session.Intent
++import studio.engine.session.SessionState
++import studio.engine.session.TitleSession
++import studio.engine.vm.Input
++import studio.kernel.Severity
++import studio.kernel.ThreadId
++import studio.script.compiler.CompileOptions
++import studio.script.compiler.emit.Emitter
++import studio.script.compiler.read.ManifestReader
++import studio.script.model.ThreadKind
++import studio.script.model.ir.Details
++import studio.script.model.ir.OpContext
++import studio.script.model.ir.Target
++import studio.sim.GreenLightTest.Verdict.PLAYS
++import studio.sim.GreenLightTest.Verdict.REFUSED
++import studio.sim.GreenLightTest.Verdict.STUCK
++import studio.testkit.Fixtures
++import studio.testkit.VirtualDirector
++import java.nio.file.Path
++import kotlin.coroutines.ContinuationInterceptor
++import kotlin.io.path.copyTo
++import kotlin.io.path.createDirectories
++import kotlin.io.path.writeText
++import kotlin.test.Test
++import kotlin.test.assertEquals
++
++/**
++ * What a release lets through, a player can answer. Each small season asks one question until it is answered right, and
++ * the phone says whether the right answer is anywhere on it: as a row of the chats or as a picture.
++ */
++@Suppress("MagicNumber")
++internal class GreenLightTest {
++    @get:Rule val folder = TemporaryFolder()
++
++    /** A call, the feed of an app and an old conversation have no row that opens. */
++    @Test
++    fun aConversationThatNobodyOpensIsNoThingToTouch() {
++        val said = "@ Kit\n10:01 Kit: Not yet.\n* Voice call ended · Kit · 1 min 06 sec\n@ Nell\n"
++        val asks =
++            listOf("SMS", "CALL", "APP", "ARCHIVE").flatMap { kind ->
++                listOf(FILES_APP, "thread(nell)").map { wrong ->
++                    Ask(ACTION, "thread(kit)", wrong, START + said to "", "kind = \"$kind\"")
++                }
++            }
++        assertEquals(listOf(PLAYS, PLAYS) + List(6) { REFUSED }, asks.map(::verdict))
++    }
++
++    /** The picture has its name from the first minute. He can open it once somebody has sent it to him. */
++    @Test
++    fun aPhotoThatIsStillToComeIsNoThingToTouch() {
++        val way = "? Which way?\n- [ok] Left => Fine.\n- [ok] Right => Fine. {RIGHT}\n"
++        val road = "$way% IF RIGHT | Right\n@ Nell\n$PHOTO% END\n@ Nell\n"
++        val asks =
++            listOf("file(gate)", "details(file(gate))").flatMap { photo ->
++                listOf(
++                    START + PHOTO to "",
++                    START to PHOTO,
++                    START + road to "",
++                ).map { Ask(ACTION, photo, FILES_APP, it) }
++            }
++        assertEquals(listOf(PLAYS, REFUSED, REFUSED, PLAYS, REFUSED, REFUSED), asks.map(::verdict))
++    }
++
++    /** One question, and the [way] in which it is asked. */
++    private data class Ask(
++        val way: String,
++        val right: String,
++        val wrong: String,
++        /** What the evening brings before the question, and what after it. */
++        val around: Pair<String, String> = START to "",
++        /** How Kit stands in the cast. */
++        val kit: String = CHAT,
++    )
++
++    /** STUCK: a release lets it through, and the player looks for the right answer in vain. */
++    private enum class Verdict { REFUSED, PLAYS, STUCK }
++
++    private fun verdict(ask: Ask): Verdict {
++        val root = written(ask)
++        return when {
++            !released(root) -> REFUSED
++            phone(EmittedTitle(root, folder.newFolder().toPath())) -> PLAYS
++            else -> STUCK
++        }
++    }
++
++    private fun written(ask: Ask): Path {
++        val root = folder.newFolder().toPath().resolve("lamp")
++        val season = root.resolve("seasons/s1").createDirectories()
++        root.resolve("title.toml").writeText(TITLE)
++        root.resolve("cast.toml").writeText(CAST.replace(KIT, "$KIT, ${ask.kit}"))
++        val asked = "? Where is it?\n- [ok] $RIGHT => Right.\n- [x] $WRONG => No.\n"
++        val (before, after) = ask.around
++        season.resolve("e1.story").writeText("= EP 1 | One | 3 Mar 2031 | One\n$before$asked$after! End\n")
++        var rows = "[[choice]]\nat = \"Where is it?\"\nresolve = \"retry\"\n${ask.way}\n"
++        for ((label, target) in listOf(RIGHT to ask.right, WRONG to ask.wrong)) {
++            rows += "[[choice.option]]\nat = \"$label\"\ntargets = ['$target']\n"
++        }
++        if (PHOTO in before + after) {
++            root.resolve("files.toml").writeText(FILES)
++            val image = root.resolve("assets/img/e1").createDirectories().resolve("gate.webp")
++            Fixtures.repoRoot().resolve("titles/_fixtures/p59/assets/img/e1/pad.webp").copyTo(image)
++            rows += ART
++        }
++        season.resolve("e1.bind.toml").writeText(rows)
++        return root
++    }
++
++    private fun released(root: Path): Boolean {
++        val source = checkNotNull(ManifestReader.read(root).getOrNull())
++        return Emitter
++            .emit(source, folder.newFolder().toPath(), CompileOptions(release = true))
++            .problemsOrEmpty()
++            .filterNot { it.code.name.startsWith("ASSET_") || it.code.name == "STORY_RULE_FAILED" }
++            .none { it.severity == Severity.ERROR }
++    }
++
++    private fun phone(made: EmittedTitle): Boolean {
++        val pack = made.inputs.episodes.single()
++        return VirtualDirector<TitleSession, SessionState>(
++            { scope, clock ->
++                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
++                TitleSession(scope, made.inputs.title, pack, clock, dispatcher = dispatcher)
++            },
++            { it.state },
++        ).use { time ->
++            val left = Intent.Play(Input.Choose(0, 0)).takeIf { pack.interactions.size > 1 }
++            val threads = made.inputs.title.cast.threads
++            val chats = (threads + threads).asReversed().map { Intent.Focus(OpContext.InThread(it.id)) }
++            for (intent in listOf(Intent.SetPace(Pace.INSTANT), Intent.Unlock()) + chats + listOfNotNull(left)) {
++                time.director.intent(intent)
++                time.advanceUntilIdle()
++            }
++            holds(time.director, made)
++        }
++    }
++
++    /** Whether the right answer is anywhere on it. */
++    private fun holds(
++        session: TitleSession,
++        made: EmittedTitle,
++    ): Boolean {
++        val frame = session.state.value
++        val asked = checkNotNull(frame.interaction)
++        val question =
++            made.inputs.episodes
++                .single()
++                .interactions[asked.index]
++        val right = question.options.first()
++        assertEquals(RIGHT, right.label)
++        return right.targets.single() in things(session, frame, made)
++    }
++
++    /** What an action can touch here: a row of the chats, or a picture that lies in the gallery. */
++    private fun things(
++        session: TitleSession,
++        frame: SessionState,
++        made: EmittedTitle,
++    ): List<Target> {
++        val rows = runBlocking { session.selectors.threadRows.first() }
++        val chats = rows.filter { it.kind in OPENED }.map { Target.Thread(it.id) }
++        val gallery = checkNotNull(session.gallery(frame, made.inputs.title))
++        val pictures = (gallery.pictures + gallery.bin).flatMap { it.frames }.map { Target.File(it.asset) }
++        return chats + pictures + pictures.map(::Details)
++    }
++
++    private companion object {
++        /** As RouteHost opens them. */
++        val OPENED = setOf(ThreadKind.CHAT, ThreadKind.SMS, ThreadKind.UNKNOWN_NUMBER)
++        const val START = "@ Nell\n10:00 Nell: Where is the key?\n+ P01 | The slip | A slip.\n"
++        const val RIGHT = "Right one"
++        const val WRONG = "Wrong one"
++        const val ACTION = "present = \"action\""
++        const val FILES_APP = "app(files)"
++        const val PHOTO = "10:02 Nell: Look at my gate. [photo]\n"
++        const val KIT = "id = \"kit\", written = \"Kit\""
++        const val CHAT = "kind = \"CHAT\""
++        const val TITLE = """
++id = "lamp"
++name = "Lamp"
++version = 1
++engineApi = 1
++apps = [
++  { id = "chat", kind = "chat", label = "Chats" }, { id = "files", kind = "files", label = "Files" },
++  { id = "drawer", kind = "evidence", label = "Drawer" }, { id = "photos", kind = "photos", label = "Photos" },
++]
++[[seasons]]
++id = "s1"
++name = "One"
++episodes = [{ id = "e1", number = 1, file = "e1.story" }]
++"""
++        const val CAST = """
++contacts = [{ id = "me", name = "ME", kind = "ME" }, { id = "nell", name = "Nell" }, { id = "kit", name = "Kit" }]
++threads = [
++  { id = "nell", written = "Nell", title = "Nell", kind = "CHAT", host = "chat", members = ["me", "nell"] },
++  { id = "kit", written = "Kit", title = "Kit", host = "chat", members = ["me", "kit"] },
++]
++"""
++        const val FILES = """
++[[folder]]
++id = "shed"
++name = "Shed"
++[[file]]
++id = "gate"
++folder = "shed"
++name = "gate"
++kind = "image"
++date = "1 Mar 2031"
++image = "gate"
++visibleFrom = "always"
++"""
++        const val ART = """
++[[art]]
++at = 'message(nell, "Look at")'
++assets = ["gate"]
++aspect = "4:3"
++alt = "A gate."
++"""
++    }
++}
+diff --git a/sim/src/test/kotlin/studio/sim/SocialTitleTest.kt b/sim/src/test/kotlin/studio/sim/SocialTitleTest.kt
+index e82e65067..0ce688586 100644
+--- a/sim/src/test/kotlin/studio/sim/SocialTitleTest.kt
++++ b/sim/src/test/kotlin/studio/sim/SocialTitleTest.kt
+@@ -148,6 +148,28 @@ internal class SocialTitleTest {
+         assertContains(says, "is gone at 8 Mar 2031, 07:10")
+     }
+ 
++    /** Pia held a brass key into her camera, and the light went out. Whoever saw it hears of it before he sits down with Rasmus. */
++    @Test
++    fun theBrassKeyOfTheNightIsSpokenOfInTheMorning() {
++        val morning = season { _, _ -> null }.last().world
++        val lines = morning.threads.values.flatMap { thread -> thread.items.filterIsInstance<Item.Bubble>() }
++        val key = lines.filter { "brass one" in (it.body as? Body.Text)?.text.orEmpty() }.sortedBy { it.at }
++        assertEquals(listOf("pia", "rasmus"), key.map { it.from.value })
++        val clocks = key.map { it.at?.clock.toString() }
++        assertTrue(clocks.first() < "08:00", "$clocks: before the first question of the morning")
++    }
++
++    /** At eight the roll proves that Rasmus stood at the till, so it says so itself. Nine minutes later it cannot have "no name on it". */
++    @Test
++    fun theTillRollSaysWhoStoodThere() {
++        val roll =
++            episodes
++                .first()
++                .pack.pins
++                .single { it.id == PinId("P03") }
++        assertContains(roll.description, "Rasmus")
++    }
++
+     /** What the writer is told when the [line] is not in his script. */
+     private fun without(
+         line: String,
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/search/ConversationSearch.kt b/surfaces/src/main/kotlin/studio/surfaces/search/ConversationSearch.kt
+index e6dcd1b39..a22534ccc 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/search/ConversationSearch.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/search/ConversationSearch.kt
+@@ -179,17 +179,24 @@ private fun Results(
+     scope: SearchScope,
+ ) {
+     val words = Studio.lexicon
+-    val enabled = actions.canAnswer(frame) && page.accepting(frame, input.text, scope)
+     val question = page.session.rememberAsked(frame) { it.interaction?.index }
+     // Another question or another search is another asking. A new frame is not: he still thinks about the same row.
+     val control =
+         remember(page, question, input.text.toString(), scope) {
+             Answerable<Int, SearchKind, FoundRow> { it.address.kind }.apply { update(question, MESSAGE_KINDS) }
+         }
++    // A frame that is overtaken before it is drawn takes nothing. The button stays, or the finger on it would open the chat.
++    val asked by rememberUpdatedState(actions)
++    val offered =
++        key(control) {
++            page.session.rememberAsked(frame) { now ->
++                Unit.takeIf { asked.canAnswer(now) && page.accepting(now, input.text, scope) }
++            }
++        }
+     val prompt = key(control) { rememberAnswerPrompt() }
+     val yes = page.session.rememberYes(frame.playback, question)
+     prompt.Show()
+-    ResultRows(page, frame, actions, enabled) { row ->
++    ResultRows(page, frame, actions, offered != null) { row ->
+         val item = row.current(frame) ?: return@ResultRows
+         if (row.address.earlier != null || !control.select(row)) return@ResultRows
+         val ticket = checkNotNull(control.pending)
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/search/SearchResults.kt b/surfaces/src/main/kotlin/studio/surfaces/search/SearchResults.kt
+index 82b7efc9e..c463123d9 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/search/SearchResults.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/search/SearchResults.kt
+@@ -125,7 +125,8 @@ internal class SearchResults(
+     ) {
+         if (!visible(session.state.value)) return
+         val timeOnly = scope.from != null || scope.to != null
+-        response = null
++        // The same words in the next frame of the story are the same search. Its button does not go away under his finger.
++        response = response?.takeIf { it.filters == scope && it.text == text }
+         queries.change(text, scope, nowMs, timeOnly)
+         published = queries.results
+         if (text.isBlank() && !timeOnly) emptyResponse = false
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/search/FoundLineStaysTest.kt b/surfaces/src/test/kotlin/studio/surfaces/search/FoundLineStaysTest.kt
+new file mode 100644
+index 000000000..b39a07b6f
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/search/FoundLineStaysTest.kt
+@@ -0,0 +1,129 @@
++package studio.surfaces.search
++
++import android.os.Handler
++import android.os.Looper
++import androidx.compose.ui.geometry.Rect
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.getOrNull
++import androidx.compose.ui.text.AnnotatedString
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.director.Pace
++import studio.engine.session.Intent
++import studio.engine.session.SessionState
++import studio.engine.session.TitleSession
++import studio.script.model.LexKeys
++import studio.script.model.ir.Target
++import studio.surfaces.SpokenScreen
++import studio.surfaces.label
++import studio.surfaces.spokenScreen
++import studio.testkit.VirtualDirector
++import studio.ui.kit.Studio
++import studio.ui.phone.plugin.SurfaceHost
++import studio.ui.phone.plugin.SurfaceRequest
++import kotlin.coroutines.EmptyCoroutineContext
++import kotlin.test.assertEquals
++import kotlin.test.assertNotSame
++import kotlin.test.assertTrue
++
++/**
++ * He has found the line, and his finger is on the way to the button when the story goes on. The button that went away for a
++ * moment let the finger fall on the line, and he stood in the chat instead of before the question.
++ */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w412dp-h915dp-mdpi")
++internal class FoundLineStaysTest : ConversationFixture() {
++    private var use = ""
++    private var yes = ""
++
++    @Test
++    fun aFingerOnTheButtonIsHeardWhileTheStoryGoesOn() =
++        found { run ->
++            Handler(Looper.getMainLooper()).postDelayed({ run.goOn() }, FRAME)
++            touch(listOf(uses().first().center), REST)
++            assertTrue(nodes().any { it.label == yes }, "He pressed and nobody asks: ${nodes().map { it.label }}")
++        }
++
++    @Test
++    fun theButtonStaysWhereItIsWhileThePageLooksAgain() =
++        found { run ->
++            val there = uses()
++            run.goOn()
++            repeat(MOMENTS) {
++                advance(FRAME)
++                assertEquals(there, uses(), "after $it frames")
++            }
++        }
++
++    /** What was found for other words is no answer to these. */
++    @Test
++    fun otherWordsTakeTheButtonAwayAtOnce() =
++        found {
++            type("receipt")
++            assertEquals(emptyList(), uses())
++            advance(SETTLED)
++            assertEquals(ONE, uses().size)
++        }
++
++    private fun found(play: SpokenScreen.(VirtualDirector<TitleSession, SessionState>) -> Unit) =
++        playing(target = TERM).use { run ->
++            val plugin =
++                searchSurface(
++                    run.director,
++                    title(),
++                    EmptyCoroutineContext,
++                    { _, _ -> error("In the chat") },
++                    SearchFeedback(run.director),
++                )
++            val request = SurfaceRequest(plugin.kind, checkNotNull(run.director.state.value.interaction))
++            spokenScreen({
++                use = Studio.lexicon.text(LexKeys.EVIDENCE_USE)
++                yes = Studio.lexicon.text(LexKeys.DECISION_CONFIRM)
++                plugin.Surface(request, NoHost)
++            }) {
++                type(TERM)
++                advance(SETTLED)
++                assertTrue(uses().isNotEmpty(), "nothing is found")
++                play(run)
++            }
++        }
++
++    /** Any news will do. The question is still the same one. */
++    private fun VirtualDirector<TitleSession, SessionState>.goOn() {
++        val before = director.state.value
++        director.intent(Intent.SetPace(Pace.FAST))
++        advanceUntilIdle()
++        assertNotSame(before, director.state.value)
++        assertEquals(
++            before.interaction?.index,
++            director.state.value.interaction
++                ?.index,
++        )
++    }
++
++    private fun SpokenScreen.uses(): List<Rect> = initialNodes().filter { it.label == use }.map { it.boundsInRoot }
++
++    private fun SpokenScreen.type(text: String) {
++        val edit = nodes().mapNotNull { it.config.getOrNull(SemanticsActions.SetText)?.action }.single()
++        assertTrue(edit(AnnotatedString(text)))
++        advance(FRAME)
++    }
++
++    private object NoHost : SurfaceHost<Target> {
++        override fun submit(target: Target) = error("Not yet")
++
++        override fun choose(optionIndex: Int) = error("No list")
++
++        override fun dismiss() = error("The search has gone away")
++    }
++
++    private companion object {
++        const val FRAME = 16L
++        const val REST = 64L
++        const val SETTLED = 500L
++        const val MOMENTS = 40
++        const val ONE = 1
++    }
++}
+diff --git a/titles/_fixtures/p63/seasons/s1/e1.story b/titles/_fixtures/p63/seasons/s1/e1.story
+index c447ab4b9..bcb27da20 100644
+--- a/titles/_fixtures/p63/seasons/s1/e1.story
++++ b/titles/_fixtures/p63/seasons/s1/e1.story
+@@ -10,7 +10,7 @@
+ * This message was deleted
+ 18:52 Nell: See you tomorrow.
+ * 19:10 · You are in the shop · The till is still warm.
+-+ P03 | The till roll | The last sale, 18.50.
+++ P03 | The till roll | The last sale, 18.50. Served by Rasmus.
+ @ Tove
+ 19:12 Tove: He asked me where I hang them. I still have the notice of what he wrote.
+ + P08 | The notice on Tove's phone | Rasmus: Which hook? 18.31.
+diff --git a/titles/_fixtures/p63/seasons/s1/e2.story b/titles/_fixtures/p63/seasons/s1/e2.story
+index f7565274b..e04050552 100644
+--- a/titles/_fixtures/p63/seasons/s1/e2.story
++++ b/titles/_fixtures/p63/seasons/s1/e2.story
+@@ -2,11 +2,12 @@
+ # The story ended at 07.10. The clip is still up, so the picture with the clock can still be taken out of it.
+ @ Pinboard · Quay Street
+ 07:40 Tove: Has anybody seen my keys?
++07:46 Pia: I found a brass one at my gate last night and held it up. This morning it is gone again.
+ @ Rasmus
+ 08:00 Rasmus: I was not in the shop after she shut it. Ask anybody.
+ ? Show him that he was.
+ - [pin P07] The clock over the door => Rasmus: "Ten to seven. That is my hand on the till."
+-- [pin P03] The till roll => Rasmus: "Ten to seven. All right."
++- [pin P03] The till roll => Rasmus: "Ten to seven, and my name. All right."
+ - [pin P01 x] The whole clip => Rasmus: "Twelve seconds of coins. Where do you see me?"
+ 08:05 Rasmus: And I had no idea that she was on the quay.
+ @ Tove
+@@ -17,8 +18,8 @@
+ ? Show him who knew it.
+ - [pin P02] Rasmus, on the list under her story => Rasmus: "You read those lists?"
+ - [pin P04] Rasmus, in his own words => Rasmus: "She showed you that."
+-- [pin P03 x] Somebody at the till => Rasmus: "No name on it."
+-08:15 Rasmus: I have the keys. Will you tell her?
++- [pin P03 x] Rasmus at the till => Rasmus: "That was ten to seven. She walked home after eleven."
++08:15 Rasmus: I have the keys. The brass one fell out at Pia's gate. Will you tell her?
+ ? Reply
+ - [ok] Say: "I will." => Rasmus: "Then I had better go first." {TOLD}
+ - [ok] Say: "Hang them back." => Rasmus: "On the brass hook. Thank you."
