@@ -2,6 +2,7 @@ package studio.engine.session
 
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import studio.engine.phone.rowsInHand
 import studio.engine.social.isDue
 import studio.engine.social.isOfThisPhone
 import studio.engine.world.Item
@@ -71,12 +72,14 @@ internal fun SessionState.broadcast(
     return Broadcast(stream, state, open, end)
 }
 
-/** Every line that the phone in hand has at this minute, wherever it stands. What it got later that evening is not there yet. */
+/**
+ * Every line that the phone in hand has at this minute, wherever it stands. A scene is of the phone he held in it. What it
+ * got later that evening is not there yet.
+ */
 private fun SessionState.arrivals(): List<Item> {
-    val contexts =
-        view.raw.threads.keys
-            .map { OpContext.InThread(it) } + view.raw.timelines.keys
-    return contexts.flatMap { view.items(it) }.filter { isOfThisPhone(it) && view.isDue(it) }
+    val said = view.raw.threads.keys.flatMap { view.rowsInHand(OpContext.InThread(it)) }
+    val others = view.raw.timelines.keys.flatMap { view.items(it) }.filter(::isOfThisPhone)
+    return (said + others).filter { view.isDue(it) }
 }
 
 /** Its own last line, or the first scene in another place on a road that does not have that line. */

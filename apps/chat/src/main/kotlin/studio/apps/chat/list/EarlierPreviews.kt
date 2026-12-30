@@ -5,6 +5,7 @@ import studio.apps.chat.RouteHost
 import studio.apps.chat.earlierEpisodes
 import studio.apps.chat.earlierText
 import studio.apps.chat.hasEarlierEpisodes
+import studio.engine.phone.Phones
 import studio.engine.query.ConversationRow
 import studio.engine.query.ThreadRow
 import studio.engine.session.HistoryItem
@@ -14,6 +15,7 @@ import studio.script.model.ContactKind
 import studio.script.model.LexKeys
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
+import studio.script.model.ir.OpContext
 
 private const val READ = 0
 private val lineBreaks = Regex("[\\r\\n\\u0085\\u2028\\u2029]+")
@@ -34,7 +36,7 @@ internal class EarlierPreviews(
                 add(if (previous == null || entry.row.preview.isNotEmpty()) entry else previous.withActivity(entry))
             }
             for ((id, entry) in past) {
-                if (id !in shown) add(if (id in typing) entry.copy(row = entry.row.copy(typing = true)) else entry)
+                if (id !in shown && host.holds(id)) add(if (id in typing) entry.copy(row = entry.row.copy(typing = true)) else entry)
             }
             addAll(seeds.filterNot { it.row.id in past })
         }
@@ -55,6 +57,12 @@ internal class EarlierPreviews(
 
     private fun ConversationRow.withActivity(current: ConversationRow): ConversationRow =
         copy(row = current.row.copy(preview = row.preview), time = current.time.ifBlank { time })
+}
+
+/** The finished episodes know every phone. Only what lies on the one in hand stands in its list. */
+private fun ChatHost.holds(chat: ThreadId): Boolean {
+    val frame = (this as? RouteHost)?.playback?.session?.state?.value ?: return true
+    return Phones.holds(frame, OpContext.InThread(chat))
 }
 
 internal suspend fun ChatHost.earlierPreviews(threads: Set<ThreadId>): EarlierPreviews {

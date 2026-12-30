@@ -1,8 +1,10 @@
 package studio.script.compiler.check
 
+import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
+import studio.script.compiler.bind.fileDeclarations
 import studio.script.compiler.lower.Written
 import studio.script.model.phoneColorRoles
 import studio.script.model.story.PhonesTable
@@ -11,7 +13,29 @@ import studio.script.model.story.PhonesTable
 internal object PhoneFile {
     fun check(input: SeasonInput): List<Problem> {
         val file = input.books.of(PhonesTable.TABLE) ?: return emptyList()
-        return guests(file) + names(file) + looks(input, file)
+        return guests(file) + names(file) + folders(input, file) + looks(input, file)
+    }
+
+    /** What is wrong in files.toml itself is told there. */
+    private fun folders(
+        input: SeasonInput,
+        file: Written<PhonesTable>,
+    ): List<Problem> {
+        val files = input.source.fileDeclarations()
+        if (files is Outcome.Err) return emptyList()
+        val known =
+            files
+                .getOrNull()
+                ?.folders
+                .orEmpty()
+                .map { it.id }
+        return file.value.devices.flatMapIndexed { row, device ->
+            device.folders.mapIndexedNotNull { place, folder ->
+                if (folder in known) return@mapIndexedNotNull null
+                val message = "'$folder' is no folder of files.toml: ${known.joinToString().ifEmpty { "it has none" }}."
+                fault(ProblemCode.BIND_PHONE_INVALID, message, file.at("$TITLE[$row].folders[$place]"))
+            }
+        }
     }
 
     /** A name in a note means one phone: its own, or the one on which it is a guest. */

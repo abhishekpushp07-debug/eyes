@@ -17,6 +17,7 @@ import studio.script.model.story.StoryTable
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 
 internal class PhonesTableTest {
@@ -48,6 +49,19 @@ internal class PhonesTableTest {
         assertFailsWith<IllegalArgumentException> { PhonesTable(emptyList()) }
         val loose = StoryTable("phones", Loose.serializer()).encode(Loose(shared))
         assertNull(PhonesTable.TABLE.of(title("phones" to loose)))
+    }
+
+    /** A table that says nothing of folders keeps every byte. */
+    @Test
+    fun aFolderLiesOnOnePhoneAndOneThatNobodyNamesOnTheFirst() {
+        val bag = second.copy(folders = listOf("bag"))
+        val own = PhonesTable(listOf(first.copy(folders = listOf("desk")), bag))
+        assertEquals(own, PhonesTable.TABLE.of(title(PhonesTable.TABLE.name to PhonesTable.TABLE.encode(own))))
+        assertEquals(listOf(first.id, second.id, first.id), listOf("desk", "bag", "shelf").map { own.deviceOfFolder(it).id })
+        assertEquals(first, phones.deviceOfFolder("bag"))
+        assertFalse("folders" in PhonesTable.TABLE.encode(phones).toString())
+        assertFailsWith<IllegalArgumentException> { PhonesTable(listOf(first.copy(folders = listOf("bag")), bag)) }
+        assertFailsWith<IllegalArgumentException> { PhonesTable(listOf(first.copy(folders = listOf("bag", "bag")))) }
     }
 
     @Test

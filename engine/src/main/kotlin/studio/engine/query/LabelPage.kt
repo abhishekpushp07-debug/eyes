@@ -31,7 +31,7 @@ internal fun SessionState.page(
 
 /** All whom he has not met, by their names. If a stranger is called like a friend, he reads the friend. */
 private fun SessionState.strangers(before: Set<ContactId>): Map<String, ContactId> {
-    val met = faces(before).toSet()
+    val met = before + metAnywhere()
     val (strangers, others) =
         view.raw.cast.contacts
             .partition { it.kind == ContactKind.PERSON && it.id !in met }

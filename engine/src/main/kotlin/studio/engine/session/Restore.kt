@@ -9,6 +9,7 @@ import studio.engine.director.EpisodeEnding
 import studio.engine.director.Notice
 import studio.engine.director.NoticeKind
 import studio.engine.director.Recap
+import studio.engine.director.RevealedWorld
 import studio.engine.director.attention
 import studio.engine.director.banners
 import studio.engine.director.displayedLockIndex
@@ -17,6 +18,9 @@ import studio.engine.director.notice
 import studio.engine.director.silent
 import studio.engine.files.FileTimeline
 import studio.engine.phone.examined
+import studio.engine.phone.holds
+import studio.engine.phone.onPhoneAt
+import studio.engine.phone.takingUp
 import studio.engine.save.SaveFile
 import studio.engine.vm.Block
 import studio.engine.vm.Emit
@@ -30,6 +34,7 @@ import studio.engine.world.Status
 import studio.engine.world.World
 import studio.kernel.Outcome
 import studio.kernel.ProblemCode
+import studio.kernel.ThreadId
 import studio.kernel.WallClock
 import studio.script.model.AttentionMode
 import studio.script.model.ir.EpisodePack
@@ -145,6 +150,7 @@ private fun DirectorSnapshot.previews(
     world: World,
 ): PersistentList<Notice> {
     if (notices.isEmpty()) return notices
+    val view = RevealedWorld(world, world.seq, pack)
     // The fixed hold ends before the next row can post. Replay may also have stopped for input.
     val limit = if (elapsedHoldMs > ZERO_MS) revealed.toLong() else revealed.toLong().inc()
     val through = minOf(world.seq.toLong(), limit).toInt()
@@ -153,7 +159,7 @@ private fun DirectorSnapshot.previews(
     val candidates = mutableMapOf<Notice, ArrayDeque<Notice>>()
     val unaddressed = mutableMapOf<Pair<Int?, Int>, Notice>()
     for (event in world.noticeEvents(through)) {
-        for (notice in event.previews(title, this, world.examined(pack, event.item.seq))) {
+        for (notice in event.previews(title, this, view.onPhoneAt(event.item.seq), world.examined(pack, event.item.seq))) {
             if (notice.kind == NoticeKind.BURST) {
                 unaddressed[notice.seq to notice.part] = notice
             } else {
@@ -191,6 +197,7 @@ private fun World.noticeEvents(limit: Int): List<Emit.ItemAdded> =
 private fun Emit.ItemAdded.previews(
     title: TitlePack,
     point: DirectorSnapshot,
+    here: (ThreadId) -> Boolean,
     examined: Boolean,
 ): List<Notice> {
     val pending = item.seq > point.revealed
@@ -199,7 +206,7 @@ private fun Emit.ItemAdded.previews(
         // Only a focus wait or a draft can suspend playback between posting and revealing this row.
         if (!alert.notify || (!alert.waitForFocus && title.draft(context, item).isEmpty())) return emptyList()
     }
-    val banners = title.banners(context, item)
+    val banners = title.banners(context, item, here)
     return when {
         banners.isNotEmpty() -> banners
         !pending && !examined && title.manifest.attention == AttentionMode.FOLLOW -> emptyList()
@@ -218,12 +225,15 @@ internal fun SessionState.restoring(
     val view = file.current?.let { file.view.withoutPendingDismissals(it.director.revealed) } ?: file.view
     val draft = view.draft?.let { restoredDraft(boot, it) }
     val saved = boot.point
+    val through = saved?.revealed ?: INITIAL
+    val closed = RevealedWorld(this.view.raw, minOf(through, this.view.revealed), this.view.pack)
+    val player = if (draft == view.draft) view else view.copy(player = view.player.copy(draft = draft))
     val notified = saved?.notices?.maxOfOrNull { it.seq ?: INITIAL } ?: INITIAL
     return copy(
         readThrough = file.view.readThrough,
-        viewState = if (draft == view.draft) view else view.copy(player = view.player.copy(draft = draft)),
+        viewState = player.takingUp(closed, this.view),
         notice = boot.notice,
-        restoredThrough = maxOf(saved?.revealed ?: INITIAL, notified),
+        restoredThrough = maxOf(through, notified),
         restoredRecap = restoredRecap,
         committedInputs =
             file.current
@@ -257,14 +267,15 @@ internal fun Restored.recap(
     if (saved.ended || saved.ending != null) return null
     val save = file ?: return null
     val now = clock.epochMs()
+    val view = RevealedWorld(step.world, through, pack)
     if (through <= INITIAL || !save.returningAfterBreak(now)) return null
     val earlier =
         step.world
             .noticeEvents(through)
             .asReversed()
             .asSequence()
-            .filter { it.item.seq > INITIAL }
-            .flatMap { event -> event.recapNotices(title) }
+            .filter { it.item.seq > INITIAL && view.holds(it.context, it.item.seq) }
+            .flatMap { event -> event.recapNotices(title, view.onPhoneAt(event.item.seq)) }
             .filterNot {
                 it.context == OpContext.InScene ||
                     (it.kind == NoticeKind.BURST && it.seq in save.view.player.dismissedNotices)
@@ -276,8 +287,11 @@ internal fun Restored.recap(
 private fun SaveFile.returningAfterBreak(now: Long): Boolean =
     updatedMs > ZERO_MS && now >= updatedMs && now - updatedMs > Recap.RETURN_AFTER_MS
 
-private fun Emit.ItemAdded.recapNotices(title: TitlePack): List<Notice> {
-    val batch = title.banners(context, item)
+private fun Emit.ItemAdded.recapNotices(
+    title: TitlePack,
+    here: (ThreadId) -> Boolean,
+): List<Notice> {
+    val batch = title.banners(context, item, here)
     if (batch.isNotEmpty()) return batch.asReversed()
     if (!title.attention(context, item, focus = null).notify) return emptyList()
     return listOf(title.notice(context, item))

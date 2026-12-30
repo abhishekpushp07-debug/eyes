@@ -3,6 +3,8 @@ package studio.engine.query
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.director.RevealedWorld
+import studio.engine.phone.conversationsInHand
+import studio.engine.phone.holds
 import studio.engine.world.Item
 import studio.kernel.ContactId
 import studio.kernel.StoryInstant
@@ -10,19 +12,24 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.OptionDef
 import studio.script.model.story.DeviceNames
+import studio.script.model.story.WatchRule
 import studio.script.model.story.WatchWay
 
 /** Everything that was let into the player's account in this episode, his own and any other, in the order it came. */
 internal fun Watching.devices(): PersistentList<Watch.Device> {
     val player = frame.view.raw.player
     return rules
-        .filter { it.through == player && it.way != WatchWay.IN_HAND }
+        .filter { it.through == player && it.way != WatchWay.IN_HAND && isOnThisPhone(it) }
         .map(::window)
         .filter { it.opened != null }
         .sortedBy { it.opened }
         .mapNotNull(::device)
         .toPersistentList()
 }
+
+/** Every phone has an account of its own. A rule without a conversation goes for all of them. */
+private fun Watching.isOnThisPhone(rule: WatchRule): Boolean =
+    rule.threads.isEmpty() || rule.threads.any { frame.view.holds(OpContext.InThread(it)) }
 
 /** A row for which the writer gave no name is no row. */
 private fun Watching.device(window: Window): Watch.Device? {
@@ -53,7 +60,7 @@ private fun Watching.lastActive(window: Window): StoryInstant? {
     // The player holds this phone, so his own words say nothing of another.
     val holder = rule.reader.takeIf { it != world.player }
     val used =
-        rule.threads.ifEmpty { world.cast.threads.map { it.id } }.mapNotNull { thread ->
+        rule.threads.ifEmpty { frame.view.conversationsInHand.map { it.id } }.mapNotNull { thread ->
             then.items(OpContext.InThread(thread)).lastOrNull { rule.threads.isNotEmpty() || it.from(holder) }?.seq
         }
     val last = maxOf(look.first, used.maxOrNull() ?: START)

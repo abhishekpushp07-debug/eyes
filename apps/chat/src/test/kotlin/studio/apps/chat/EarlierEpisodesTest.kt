@@ -14,8 +14,10 @@ import studio.engine.session.SessionStatus
 import studio.engine.session.SessionStorage
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
+import studio.kernel.PhoneId
 import studio.kernel.StoryClock
 import studio.kernel.StoryInstant
+import studio.kernel.ThreadId
 import studio.script.model.Cast
 import studio.script.model.ContactKind
 import studio.script.model.LexKeys
@@ -23,12 +25,16 @@ import studio.script.model.ThreadDef
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.SeedEntry
 import studio.script.model.ir.SeedHistory
 import studio.script.model.ir.SysEvent
 import studio.script.model.pack.TitlePack
+import studio.script.model.story.Device
 import studio.script.model.story.Edit
 import studio.script.model.story.EditTable
+import studio.script.model.story.PhoneTurns
+import studio.script.model.story.PhonesTable
 import studio.script.model.story.StoryLine
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.AppRoute
@@ -147,6 +153,36 @@ internal class EarlierEpisodesTest {
                     assertEquals(ONE, labels.count { it == first.date.format() })
                     assertFalse(graph.host.lex.text(LexKeys.CHAT_TODAY) in labels)
                     assertFalse(graph.host.lex.text(LexKeys.CHAT_YESTERDAY) in labels)
+                }
+            }
+        }
+    }
+
+    /** The evening before lies on the phone that was laid down. On this one nothing says that there is such a chat. */
+    @Test
+    fun theListHasNoConversationOfAnotherPhone() {
+        val own = ThreadDef(ThreadId("kit-own"), "Own", thread.kind, "Own", thread.host, thread.members)
+        val devices = listOf("ash" to thread, "kit" to own).map { (id, chat) -> Device(PhoneId(id), sender, listOf(chat.id)) }
+        val title =
+            fixture.title.copy(
+                cast = Cast(fixture.cast.contacts, listOf(thread, own)),
+                tables = mapOf(PhonesTable.TABLE.name to PhonesTable.TABLE.encode(PhonesTable(devices))),
+            )
+        val ops = listOf(Op.Enter(OpContext.InThread(own.id)), Op.Say(player, Body.Text("Continue")), end)
+        for ((phone, shown) in listOf("ash" to true, "kit" to false)) {
+            val turns = PhoneTurns.TABLE.encode(PhoneTurns(PhoneId(phone), sender))
+            val next = EpisodePack(current.header, ops).withTables(mapOf(PhoneTurns.TABLE.name to turns)).withHashes()
+            playing(title, next).use { time ->
+                val session = time.nextEpisode()
+                val graph = InstalledChat(session, title, next)
+                val plugin = ChatPlugins.forTitle(title).single { it.kind == "chat" }
+                graph.host.use {
+                    withConversation(content = {
+                        StudioTheme(reduceMotion = true) { plugin.Screen(AppRoute(thread.host), graph.host) }
+                    }) { view ->
+                        view.refresh(time)
+                        assertEquals(shown, EARLIER in view.preview(), phone)
+                    }
                 }
             }
         }

@@ -11,7 +11,7 @@ import studio.engine.casefile.book
 import studio.engine.director.RevealedWorld
 import studio.engine.paper.WrittenPaper
 import studio.engine.query.NotebookPage
-import studio.engine.query.faces
+import studio.engine.query.metAnywhere
 import studio.engine.world.SeasonState
 import studio.kernel.ContactId
 import studio.kernel.ThreadId
@@ -49,7 +49,7 @@ internal class SessionPast(
     /** Everybody whom he had met when this evening began. They stay the same while a playback runs. */
     suspend fun met(frame: SessionState): PersistentSet<ContactId> {
         before?.takeIf { it.first == frame.playback }?.let { return it.second }
-        val met = evenings(frame).flatMap { it.faces() }.toPersistentSet()
+        val met = evenings(frame).flatMap { it.metAnywhere() }.toPersistentSet()
         // An evening that went while its past was being read leaves nothing for the next one.
         if (actor.state.value.playback == frame.playback) before = frame.playback to met
         return met

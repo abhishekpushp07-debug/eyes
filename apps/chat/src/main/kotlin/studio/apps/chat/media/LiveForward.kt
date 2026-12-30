@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import studio.apps.chat.chatLinks
 import studio.apps.chat.chatPlayback
 import studio.engine.director.RevealedWorld
+import studio.engine.phone.Phones
 import studio.engine.query.mediaPreview
 import studio.engine.session.SessionState
 import studio.engine.world.Item
@@ -53,7 +54,8 @@ private fun SessionState.source(
     count: Int,
     lex: Lexicon,
 ): Source? {
-    if (!allowsMedia()) return null
+    // From a chat on another phone only the card itself came along: not its last lines, and no way there.
+    if (!allowsMedia() || !Phones.holds(this, OpContext.InThread(origin.id))) return null
     val current = view.items(OpContext.InThread(thread))
     val index = current.binarySearchBy(item.seq) { it.seq }
     if (current.getOrNull(index) !== item) return null
