@@ -105,9 +105,14 @@ internal class FilesAtEndTest {
     fun aFolderOfAPhoneHeNeverHeldGivesNothing() {
         val paper = assertNotNull(room.title.files).files.first().copy(visibleFrom = FileVisibility.Always)
         val folder = paper.details.folder
-        val chats = room.title.cast.threads.map { it.id }
+        val chats =
+            room.title.cast.threads
+                .map { it.id }
         val devices =
-            listOf(Device(ASH, ContactId("ash"), chats), Device(KIT, ContactId("kit"), emptyList(), folders = listOf(folder)))
+            listOf(
+                Device(ASH, ContactId("ash"), chats),
+                Device(KIT, ContactId("kit"), emptyList(), folders = listOf(folder)),
+            )
         val title =
             room.title.copy(
                 files = FileDirectory(listOf(FileFolder(folder, folder)), listOf(paper)),

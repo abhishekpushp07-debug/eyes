@@ -25,7 +25,8 @@ internal fun Playback.rehydrate(step: Step) {
     val places = calls.book.Places(step)
     val view = RevealedWorld(world, current.revealed, pack)
     // A change of phone is silent, so no arrival stands for it.
-    val changes = ArrayDeque(world.hands.map { it.since }.filter { it <= current.revealed && view.changeAt(it) != null })
+    val changes =
+        ArrayDeque(world.hands.map { it.since }.filter { it <= current.revealed && view.changeAt(it) != null })
     for (event in view.arrivals()) {
         if (changes.firstOrNull()?.let { it < event.item.seq } == true) {
             changes.removeAll { it < event.item.seq }

@@ -225,7 +225,10 @@ internal class FileSearchUiTest {
     @Test
     fun theTaleOverThePapersIsThatOfThePhoneInHand() {
         val chat = ThreadDef(ThreadId("ash-room"), "C", ThreadKind.CHAT, "C", AppId("chat"), listOf(player.id))
-        val devices = listOf("ash" to listOf(chat.id), "kit" to emptyList()).map { (id, own) -> Device(PhoneId(id), ContactId(id), own) }
+        val devices =
+            listOf("ash" to listOf(chat.id), "kit" to emptyList()).map { (id, own) ->
+                Device(PhoneId(id), ContactId(id), own)
+            }
         val told =
             title.copy(
                 cast = Cast(listOf(player), listOf(chat)),

@@ -162,7 +162,10 @@ internal class EarlierEpisodesTest {
     @Test
     fun theListHasNoConversationOfAnotherPhone() {
         val own = ThreadDef(ThreadId("kit-own"), "Own", thread.kind, "Own", thread.host, thread.members)
-        val devices = listOf("ash" to thread, "kit" to own).map { (id, chat) -> Device(PhoneId(id), sender, listOf(chat.id)) }
+        val devices =
+            listOf("ash" to thread, "kit" to own).map { (id, chat) ->
+                Device(PhoneId(id), sender, listOf(chat.id))
+            }
         val title =
             fixture.title.copy(
                 cast = Cast(fixture.cast.contacts, listOf(thread, own)),

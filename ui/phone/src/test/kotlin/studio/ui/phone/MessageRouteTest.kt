@@ -54,7 +54,10 @@ internal class MessageRouteTest {
         val turn = SysEvent(StoryEvents.HANDOVER, mapOf("phone" to "kit", "holder" to sender.value))
         val ops = lines.take(1) + Op.Sys(turn, null) + Op.Enter(group) + lines.take(1)
         val program = NoticeProgram(listOf(Op.Enter(chat)) + ops, follow = false)
-        val devices = listOf("ash" to chat, "kit" to group).map { (id, own) -> Device(PhoneId(id), sender, listOf(own.id)) }
+        val devices =
+            listOf("ash" to chat, "kit" to group).map { (id, own) ->
+                Device(PhoneId(id), sender, listOf(own.id))
+            }
         val title =
             program.title.copy(
                 tables = mapOf(PhonesTable.TABLE.name to PhonesTable.TABLE.encode(PhonesTable(devices))),
@@ -72,7 +75,13 @@ internal class MessageRouteTest {
             }
             val frame = owner.state.value
             assertFalse(frame.director.locked)
-            val (old, new) = listOf(chat, group).map { frame.view.items(it).first().seq }
+            val (old, new) =
+                listOf(chat, group).map {
+                    frame.view
+                        .items(it)
+                        .first()
+                        .seq
+                }
             assertNull(owner.messageRoute(frame, title, routes, chat.id, old))
             assertEquals(new.toLong(), owner.messageRoute(frame, title, routes, group.id, new)?.at)
         }

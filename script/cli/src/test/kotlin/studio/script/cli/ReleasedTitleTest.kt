@@ -152,7 +152,13 @@ internal class ReleasedTitleTest {
                 .with(whole.pack.copy(tables = tables))
                 .releasedThrough("s1/e01")
                 .folder.pack
-        assertEquals(listOf("desk"), PhonesTable.TABLE.of(cut)?.devices?.flatMap { it.folders })
+        assertEquals(
+            listOf("desk"),
+            PhonesTable.TABLE
+                .of(cut)
+                ?.devices
+                ?.flatMap { it.folders },
+        )
     }
 
     @Test

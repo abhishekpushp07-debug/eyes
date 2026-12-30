@@ -130,15 +130,21 @@ internal class PhoneFaultsTest {
             folders: String,
             files: String? = null,
         ) = rig
-            .errors(PhoneRig.HOUR, PHONES.replace("owner = \"kit\"", "owner = \"kit\"\nfolders = $folders"), papers = files)
-            .map { Triple(it.code, it.ref?.line, it.message) }
+            .errors(
+                PhoneRig.HOUR,
+                PHONES.replace("owner = \"kit\"", "owner = \"kit\"\nfolders = $folders"),
+                papers = files,
+            ).map { Triple(it.code, it.ref?.line, it.message) }
         val (code, line, message) = told("[\"bag\", \"desk\"]", FOLDER).single()
         assertEquals(ProblemCode.BIND_PHONE_INVALID to 7, code to line)
         assertContains(message, "'desk' is no folder of files.toml: bag")
         assertContains(told("[\"bag\"]").single().third, "it has none")
         assertEquals(emptyList(), told("[\"bag\"]", FOLDER))
         val twice = PHONES.replace("owner =", "folders = [\"bag\"]\nowner =")
-        assertEquals(setOf(ProblemCode.BIND_INVALID), rig.errors(PhoneRig.HOUR, twice, papers = FOLDER).map { it.code }.toSet())
+        assertEquals(
+            setOf(ProblemCode.BIND_INVALID),
+            rig.errors(PhoneRig.HOUR, twice, papers = FOLDER).map { it.code }.toSet(),
+        )
     }
 
     /** Every phone has its own colours, so each is looked at, and the fault stands in its own row. */

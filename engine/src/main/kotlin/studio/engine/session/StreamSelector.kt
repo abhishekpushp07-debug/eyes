@@ -77,8 +77,13 @@ internal fun SessionState.broadcast(
  * got later that evening is not there yet.
  */
 private fun SessionState.arrivals(): List<Item> {
-    val said = view.raw.threads.keys.flatMap { view.rowsInHand(OpContext.InThread(it)) }
-    val others = view.raw.timelines.keys.flatMap { view.items(it) }.filter(::isOfThisPhone)
+    val said =
+        view.raw.threads.keys
+            .flatMap { view.rowsInHand(OpContext.InThread(it)) }
+    val others =
+        view.raw.timelines.keys
+            .flatMap { view.items(it) }
+            .filter(::isOfThisPhone)
     return (said + others).filter { view.isDue(it) }
 }
 

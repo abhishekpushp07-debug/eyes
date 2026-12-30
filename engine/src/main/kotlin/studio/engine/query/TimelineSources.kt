@@ -72,11 +72,34 @@ internal class KeptThings(
 
     fun find(source: Target): Kept? =
         when (source) {
-            is Target.Message -> messages.firstOrNull { it.says(source) }
-            is Target.Pin -> clue(source)
-            is Target.Line -> passage(source.file, source).takeIf { inReach(source.file) || source in frame.viewState.linePins }
-            is LogRowTarget -> if (inReach(source.file) || source in frame.viewState.player.rowPins) row(source) else null
-            else -> null
+            is Target.Message -> {
+                messages.firstOrNull { it.says(source) }
+            }
+
+            is Target.Pin -> {
+                clue(source)
+            }
+
+            is Target.Line -> {
+                passage(source.file, source).takeIf {
+                    inReach(source.file) ||
+                        source in frame.viewState.linePins
+                }
+            }
+
+            is LogRowTarget -> {
+                if (inReach(source.file) ||
+                    source in frame.viewState.player.rowPins
+                ) {
+                    row(source)
+                } else {
+                    null
+                }
+            }
+
+            else -> {
+                null
+            }
         }
 
     private fun inReach(file: AssetId): Boolean = all && here?.files.orEmpty().any { it.id == file }
@@ -123,7 +146,13 @@ internal class KeptThings(
     }
 
     private fun page(id: AssetId): ArgumentFile? =
-        pages.getOrPut(id) { known?.visible?.files?.singleOrNull { it.id == id }?.let(pack::filePage) }
+        pages.getOrPut(id) {
+            known
+                ?.visible
+                ?.files
+                ?.singleOrNull { it.id == id }
+                ?.let(pack::filePage)
+        }
 
     private fun passage(
         file: AssetId,

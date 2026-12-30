@@ -45,7 +45,10 @@ internal class PhonesNoticesTest {
         check: (List<Pair<SessionState, NoticeFrame>>, () -> Unit, (Long) -> NoticeFrame) -> Unit,
     ) {
         val program = NoticeProgram(ops, follow = false, opening = nine)
-        val devices = listOf("ash" to chat, "kit" to group).map { (id, own) -> Device(PhoneId(id), sender, listOf(own.id)) }
+        val devices =
+            listOf("ash" to chat, "kit" to group).map { (id, own) ->
+                Device(PhoneId(id), sender, listOf(own.id))
+            }
         val title =
             program.title.copy(
                 tables = mapOf(PhonesTable.TABLE.name to PhonesTable.TABLE.encode(PhonesTable(devices))),

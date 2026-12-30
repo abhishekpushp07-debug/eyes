@@ -106,7 +106,14 @@ internal class WatchDevicesTest {
         val ops = listOf(inThread(ONA_CHAT), say(ONA), HandOverStory().handOver(KIT, null))
         val story = WatchStory(listOf(own("tablet"), there), ops, direction = words, elsewhere = listOf(TOVE_CHAT))
         assertEquals(listOf("Old tablet"), story.at(1).devices().map { it.name })
-        assertEquals(setOf("Old tablet", "Lamp desk"), story.at().devices().map { it.name }.toSet())
+        assertEquals(
+            setOf("Old tablet", "Lamp desk"),
+            story
+                .at()
+                .devices()
+                .map { it.name }
+                .toSet(),
+        )
     }
 
     @Test

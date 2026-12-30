@@ -179,7 +179,14 @@ internal class StreamSelectorTest {
     fun aBroadcastStaysOnItsPhone() {
         val road = Road(episode())
         for (held in listOf(true, false)) {
-            val seen = (1..road.rest.world.seq).map { road.at(road.rest.world, DirectorState(revealed = it), held = held) }
+            val seen =
+                (1..road.rest.world.seq).map {
+                    road.at(
+                        road.rest.world,
+                        DirectorState(revealed = it),
+                        held = held,
+                    )
+                }
             assertEquals(setOf<StreamState>(StreamState.None), seen.toSet())
         }
     }

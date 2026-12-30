@@ -49,7 +49,9 @@ import kotlin.test.assertTrue
 internal class SearchHandTest : ConversationFixture() {
     private val other = ThreadDef(ThreadId("two-one"), "C", chat.kind, "C", chat.host, chat.members)
     private val devices =
-        listOf("first" to chat, "two" to other).map { (id, thread) -> Device(PhoneId(id), sender.id, listOf(thread.id)) }
+        listOf("first" to chat, "two" to other).map { (id, thread) ->
+            Device(PhoneId(id), sender.id, listOf(thread.id))
+        }
     private val told =
         title().copy(
             cast = Cast(listOf(player, sender), listOf(chat, other)),

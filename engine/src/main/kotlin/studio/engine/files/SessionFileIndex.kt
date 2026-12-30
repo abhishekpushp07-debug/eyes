@@ -35,7 +35,8 @@ internal class FileTimeline private constructor(
         revealed: Int,
         shut: List<LockDef.Door>,
         held: Set<PhoneId>,
-    ): RevealedFiles = at(revealed).on(held, shut.filterIsInstance<LockDef.Door.Folder>().mapTo(mutableSetOf()) { it.id })
+    ): RevealedFiles =
+        at(revealed).on(held, shut.filterIsInstance<LockDef.Door.Folder>().mapTo(mutableSetOf()) { it.id })
 
     /** The same with everything from the start that earlier evenings [opened]. */
     fun keeping(opened: Set<FileVisibility>): FileTimeline =

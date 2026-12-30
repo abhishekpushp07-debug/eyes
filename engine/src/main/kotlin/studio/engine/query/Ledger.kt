@@ -3,8 +3,8 @@ package studio.engine.query
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.director.RevealedWorld
-import studio.engine.phone.holds
 import studio.engine.phone.Phones
+import studio.engine.phone.holds
 import studio.engine.session.SessionState
 import studio.engine.vm.Input
 import studio.engine.world.Item

@@ -137,8 +137,12 @@ internal class PhonesClockTest {
     /** He is still behind the lines when the phone goes out of his hand. That holds up no question on the next one. */
     @Test
     fun theTimeToReadBeginsAgainOnTheNextPhone() {
-        val many = List(TEN.toInt()) { hour.line(hour.old, "The gate was shut at nine and the bill says ten past nine. ".repeat(THIRDS)) }
-        val next = listOf(hour.handOver(KIT, ELEVEN), Op.Enter(hour.one), hour.line(hour.one, "Far"), Op.Lock("End", true))
+        val many =
+            List(
+                TEN.toInt(),
+            ) { hour.line(hour.old, "The gate was shut at nine and the bill says ten past nine. ".repeat(THIRDS)) }
+        val next =
+            listOf(hour.handOver(KIT, ELEVEN), Op.Enter(hour.one), hour.line(hour.one, "Far"), Op.Lock("End", true))
         val title = two.title()
         (title to directed(listOf(Op.Enter(hour.old)) + many + next)).sessionClock().use { time ->
             for (chat in listOf(hour.old, hour.one)) {

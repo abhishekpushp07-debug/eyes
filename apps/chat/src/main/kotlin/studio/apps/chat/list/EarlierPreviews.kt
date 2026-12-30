@@ -36,7 +36,11 @@ internal class EarlierPreviews(
                 add(if (previous == null || entry.row.preview.isNotEmpty()) entry else previous.withActivity(entry))
             }
             for ((id, entry) in past) {
-                if (id !in shown && host.holds(id)) add(if (id in typing) entry.copy(row = entry.row.copy(typing = true)) else entry)
+                if (id !in shown &&
+                    host.holds(id)
+                ) {
+                    add(if (id in typing) entry.copy(row = entry.row.copy(typing = true)) else entry)
+                }
             }
             addAll(seeds.filterNot { it.row.id in past })
         }
@@ -61,7 +65,12 @@ internal class EarlierPreviews(
 
 /** The finished episodes know every phone. Only what lies on the one in hand stands in its list. */
 private fun ChatHost.holds(chat: ThreadId): Boolean {
-    val frame = (this as? RouteHost)?.playback?.session?.state?.value ?: return true
+    val frame =
+        (this as? RouteHost)
+            ?.playback
+            ?.session
+            ?.state
+            ?.value ?: return true
     return Phones.holds(frame, OpContext.InThread(chat))
 }
 

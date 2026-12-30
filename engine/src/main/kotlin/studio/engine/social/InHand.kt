@@ -14,7 +14,9 @@ import studio.script.model.ir.OpContext
 
 /** The pages of [app] on the phone in hand. A title that is one phone has them all on it. */
 internal fun SessionState.pages(app: AppId): List<ThreadDef> =
-    view.raw.cast.pages(app).filter { view.holds(OpContext.InThread(it.id)) }
+    view.raw.cast
+        .pages(app)
+        .filter { view.holds(OpContext.InThread(it.id)) }
 
 /**
  * Whether [item] is there by [minute]. Only a change of phone sets the clock back, and what stood on a phone after that

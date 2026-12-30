@@ -159,7 +159,12 @@ private fun DirectorSnapshot.previews(
     val candidates = mutableMapOf<Notice, ArrayDeque<Notice>>()
     val unaddressed = mutableMapOf<Pair<Int?, Int>, Notice>()
     for (event in world.noticeEvents(through)) {
-        for (notice in event.previews(title, this, view.onPhoneAt(event.item.seq), world.examined(pack, event.item.seq))) {
+        for (notice in event.previews(
+            title,
+            this,
+            view.onPhoneAt(event.item.seq),
+            world.examined(pack, event.item.seq),
+        )) {
             if (notice.kind == NoticeKind.BURST) {
                 unaddressed[notice.seq to notice.part] = notice
             } else {

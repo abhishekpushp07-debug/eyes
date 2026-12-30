@@ -57,7 +57,10 @@ internal class PhonesTableTest {
         val bag = second.copy(folders = listOf("bag"))
         val own = PhonesTable(listOf(first.copy(folders = listOf("desk")), bag))
         assertEquals(own, PhonesTable.TABLE.of(title(PhonesTable.TABLE.name to PhonesTable.TABLE.encode(own))))
-        assertEquals(listOf(first.id, second.id, first.id), listOf("desk", "bag", "shelf").map { own.deviceOfFolder(it).id })
+        assertEquals(
+            listOf(first.id, second.id, first.id),
+            listOf("desk", "bag", "shelf").map { own.deviceOfFolder(it).id },
+        )
         assertEquals(first, phones.deviceOfFolder("bag"))
         assertFalse("folders" in PhonesTable.TABLE.encode(phones).toString())
         assertFailsWith<IllegalArgumentException> { PhonesTable(listOf(first.copy(folders = listOf("bag")), bag)) }

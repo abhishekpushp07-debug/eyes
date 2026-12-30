@@ -18,8 +18,8 @@ import studio.engine.social.goneLines
 import studio.engine.vm.Input
 import studio.engine.world.Ctx
 import studio.engine.world.Item
-import studio.kernel.PhoneId
 import studio.engine.world.PlayerPin
+import studio.kernel.PhoneId
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.ThreadKind
@@ -123,7 +123,8 @@ internal class SessionSearch(
         // The end of a story is rare. Then everything is indexed anew without it, as after a change of phone.
         val gone = state.goneLines(past?.past ?: Social.Past.None)
         val base =
-            snapshot?.takeIf { it.gone == gone && it.earlier === past }?.search ?: RevealedSearch.empty(past?.without(gone))
+            snapshot?.takeIf { it.gone == gone && it.earlier === past }?.search
+                ?: RevealedSearch.empty(past?.without(gone))
         val transcripts = session.shownTranscripts.snapshot(state)
         val updated = base.update(rows, displayed + transcripts.values, state.lastWords(gone))
         if (files() !== scope || session.state.value !== state) return clear()

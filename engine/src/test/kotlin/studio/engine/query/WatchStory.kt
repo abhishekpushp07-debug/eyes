@@ -105,14 +105,15 @@ internal class WatchStory(
 ) {
     private val mini = sample()
     private val told =
-        mini.first.copy(cast = cast) to EpisodePack(
-            mini.second.header,
-            ops + Op.Lock("End", true),
-            interactions,
-            emptyList(),
-            pins,
-            direction = direction,
-        )
+        mini.first.copy(cast = cast) to
+            EpisodePack(
+                mini.second.header,
+                ops + Op.Lock("End", true),
+                interactions,
+                emptyList(),
+                pins,
+                direction = direction,
+            )
     private val title = told.laidOut(elsewhere).first
     val pack = told.laidOut(elsewhere).second
     val steps = mutableListOf<Step>()

@@ -119,7 +119,11 @@ internal class LabelPageTest {
     @Test
     fun aNameLearnedOnAnotherPhoneCanBeRead() {
         val (there, back) = HandOverStory().run { handOver(KIT, null) to handOver(ASH, null) }
-        val old = watchCast.threads.first { it.id == TOVE_CHAT }.run { ThreadDef(id, written, kind, title, host, members, true) }
+        val old =
+            watchCast.threads
+                .first {
+                    it.id == TOVE_CHAT
+                }.run { ThreadDef(id, written, kind, title, host, members, true) }
         val cast = Cast(watchCast.contacts, watchCast.threads.filter { it.id != TOVE_CHAT } + old)
         val away = story(there, back, cast = cast, elsewhere = listOf(TOVE_CHAT))
         assertEquals(

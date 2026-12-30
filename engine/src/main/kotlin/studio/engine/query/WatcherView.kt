@@ -35,7 +35,9 @@ private fun Watching.given(pill: Int): Eyes? {
     val row = frame.view.pills("watch.seen").firstOrNull { it.seq == pill }
     val fields = row?.event?.fields ?: return null
     val reader = rules.firstOrNull { it.id == fields["rule"] }?.reader ?: return null
-    val chats = frame.view.raw.cast.threads.filter { frame.view.holds(OpContext.InThread(it.id)) }
+    val chats =
+        frame.view.raw.cast.threads
+            .filter { frame.view.holds(OpContext.InThread(it.id)) }
     return chats.firstOrNull { it.id.value == fields["thread"] }?.let { Eyes(reader, it.id) }
 }
 

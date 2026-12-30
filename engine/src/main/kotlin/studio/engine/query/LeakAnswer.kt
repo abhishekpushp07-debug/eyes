@@ -77,7 +77,10 @@ private fun SessionState.faces(before: Set<ContactId>): PersistentList<ContactId
 
 /** Everybody he has met, on whatever phone he has held. A name that he learned there he can read anywhere. */
 internal fun SessionState.metAnywhere(): PersistentList<ContactId> =
-    metIn(view.raw.cast.threads.filter { view.hasHeld(it.id) })
+    metIn(
+        view.raw.cast.threads
+            .filter { view.hasHeld(it.id) },
+    )
 
 private fun SessionState.metIn(
     chats: List<ThreadDef>,

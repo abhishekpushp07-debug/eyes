@@ -221,7 +221,10 @@ private class Packs(
     private fun TitlePack.onTwoPhones(): TitlePack {
         if (elsewhere.isEmpty()) return this
         val (there, here) = cast.threads.map { it.id }.partition { it in elsewhere }
-        val devices = listOf("here" to here, "there" to there).map { (id, chats) -> Device(PhoneId(id), ContactId(id), chats) }
+        val devices =
+            listOf("here" to here, "there" to there).map { (id, chats) ->
+                Device(PhoneId(id), ContactId(id), chats)
+            }
         return copy(tables = tables + (PhonesTable.TABLE.name to PhonesTable.TABLE.encode(PhonesTable(devices))))
     }
 

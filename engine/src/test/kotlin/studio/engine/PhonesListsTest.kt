@@ -103,7 +103,9 @@ internal class PhonesListsTest {
 
     @Test
     fun aFilmIsOpenedOnceTheMessageLayInHisHand() {
-        val chat = fixture.first.cast.threads.first()
+        val chat =
+            fixture.first.cast.threads
+                .first()
         val alone = film("alone")
         val sender = chat.members.first { it != ClockStory.me }
         val ops =
@@ -116,7 +118,11 @@ internal class PhonesListsTest {
         val pack = EpisodePack(fixture.second.header, ops, direction = films)
         val world = CheckedVm.run(pack, World.start(fixture.first, pack)).world
         val frame =
-            SessionState(RevealedWorld(world, world.seq, pack), DirectorState(revealed = world.seq), SessionStatus.PLAYING)
+            SessionState(
+                RevealedWorld(world, world.seq, pack),
+                DirectorState(revealed = world.seq),
+                SessionStatus.PLAYING,
+            )
         assertEquals(alone, frame.film(alone.id))
         assertEquals(alone, frame.onTwoPhones(listOf(chat.id), held = true).film(alone.id))
         assertNull(frame.onTwoPhones(listOf(chat.id)).film(alone.id))
@@ -151,7 +157,10 @@ internal class PhonesListsTest {
         val (same, early) = (nightTitle() to plain).onTwoPhones(listOf(HIDDEN))
         Night(early, title = same).use { assertEquals(listOf("home"), it.reach()) }
         // Nor does he know what a sentence there tells him of a clock.
-        for ((story, known) in listOf(nightTitle() to plain to SINGLE, (nightTitle() to plain).onTwoPhones(listOf(NEIGHBOUR)) to START)) {
+        for ((story, known) in listOf(
+            nightTitle() to plain to SINGLE,
+            (nightTitle() to plain).onTwoPhones(listOf(NEIGHBOUR)) to START,
+        )) {
             Night(story.second, title = story.first).use { night ->
                 night.goOn()
                 assertEquals(known, night.board().clocks.size)
@@ -166,8 +175,13 @@ internal class PhonesListsTest {
     /** Two chats with the same name at their heads. The banner on this phone means the one that lies here. */
     @Test
     fun aBannerMeansTheChatOnThePhoneInHand() {
-        val chat = fixture.first.cast.threads.first { it.kind == ThreadKind.CHAT }
-        val chats = listOf(ASH, KIT).associateWith { ThreadDef(ThreadId("$it-chat"), chat.written, chat.kind, chat.title, chat.host, chat.members) }
+        val chat =
+            fixture.first.cast.threads
+                .first { it.kind == ThreadKind.CHAT }
+        val chats =
+            listOf(ASH, KIT).associateWith {
+                ThreadDef(ThreadId("$it-chat"), chat.written, chat.kind, chat.title, chat.host, chat.members)
+            }
         val title = fixture.first.copy(cast = Cast(fixture.first.cast.contacts, chats.values.toList()))
         val pill = Item.Pill(1, null, SysEvent("banners", mapOf("list" to "\"${chat.title}: Look\"")))
         for ((phone, own) in chats) {

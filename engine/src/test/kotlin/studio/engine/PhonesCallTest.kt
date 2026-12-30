@@ -59,15 +59,15 @@ internal class PhonesCallTest {
     private val title =
         hour.title(AttentionMode.FREE).copy(
             cast = Cast(listOf(asha, ravi), chat.values + line.values),
-            tables = mapOf(PhonesTable.TABLE.name to PhonesTable.TABLE.encode(PhonesTable(listOf(ASH, KIT).map(::phone)))),
+            tables =
+                mapOf(PhonesTable.TABLE.name to PhonesTable.TABLE.encode(PhonesTable(listOf(ASH, KIT).map(::phone)))),
         )
     private val rings = listOf(enter(chat, ASH), ravi.says("Pick up"), event("incoming"))
     private val elsewhere = listOf(hour.handOver(KIT, ELEVEN), enter(chat, KIT), ravi.says("Here"))
     private val back = hour.handOver(ASH, ELEVEN + HALF)
     private val spoken = listOf(enter(line, ASH), ravi.says("At last"), ended())
 
-    private fun phone(id: PhoneId) =
-        Device(id, ContactId(id.value), listOf(chat, line).map { it.getValue(id).id })
+    private fun phone(id: PhoneId) = Device(id, ContactId(id.value), listOf(chat, line).map { it.getValue(id).id })
 
     private fun thread(
         phone: PhoneId,
@@ -124,7 +124,11 @@ internal class PhonesCallTest {
             time.perform(Intent.Unlock())
             assertIs<CallState.Ringing>(time.director.state.value.call)
             time.perform(Intent.Focus(time.director.state.value.callLine))
-            assertEquals(listOf(Way.Answered), time.director.state.value.ways())
+            assertEquals(
+                listOf(Way.Answered),
+                time.director.state.value
+                    .ways(),
+            )
             assertTrue(rung.all { it == ASH }, "$rung")
         }
     }
@@ -134,7 +138,16 @@ internal class PhonesCallTest {
     fun anOpenCallIsLaidDownWithItsPhoneAlsoAfterARestore() {
         val open = listOf(event("incoming"), enter(line, ASH), ravi.says("Listen"))
         val pack = story(rings.dropLast(SINGLE) + open + elsewhere + back + spoken)
-        SaveRig(AtomicStore(MemoryFileSpace()), source = SamplePacks { _, _ -> title to pack.withHashes() }).use { rig ->
+        SaveRig(
+            AtomicStore(MemoryFileSpace()),
+            source =
+                SamplePacks {
+                    _,
+                    _,
+                    ->
+                    title to pack.withHashes()
+                },
+        ).use { rig ->
             var session = rig.open()
             session.intent(Intent.Unlock())
             rig.time.advanceUntilIdle()
@@ -240,7 +253,10 @@ internal class PhonesCallTest {
     private fun banner(reopened: Boolean) {
         val banners = Op.Sys(SysEvent("banners", mapOf("list" to "\"Ravi: Look\"")))
         val before = listOf(enter(chat, ASH), ravi.says("Before"), hour.handOver(KIT, ELEVEN), enter(chat, KIT))
-        val pack = story(before + Op.Lock("Rest", false) + banners + Op.Lock("Pause", false) + ravi.says("Here")).withHashes()
+        val pack =
+            story(
+                before + Op.Lock("Rest", false) + banners + Op.Lock("Pause", false) + ravi.says("Here"),
+            ).withHashes()
         SaveRig(AtomicStore(MemoryFileSpace()), source = SamplePacks { _, _ -> title to pack }).use { rig ->
             var session = rig.open()
             repeat(PHONES) {
@@ -254,7 +270,9 @@ internal class PhonesCallTest {
             session.intent(Intent.Unlock())
             rig.time.advanceUntilIdle()
             repeat(PHONES) {
-                val shown = session.state.value.director.notices.map { it.context to it.preview }
+                val shown =
+                    session.state.value.director.notices
+                        .map { it.context to it.preview }
                 assertEquals(listOf(at(chat, KIT) to "Ravi: Look"), shown)
                 rig.close(session)
                 rig.time.advance(Recap.RETURN_AFTER_MS + STEP_MS)
@@ -318,7 +336,11 @@ internal class PhonesCallTest {
             assertEquals(DirectorMode.WAITING_FOCUS, frame.director.mode)
             assertEquals(at(line, KIT), frame.callLine)
             time.perform(Intent.Focus(at(line, KIT)))
-            assertEquals(listOf(Way.Placed), time.director.state.value.ways())
+            assertEquals(
+                listOf(Way.Placed),
+                time.director.state.value
+                    .ways(),
+            )
         }
     }
 
