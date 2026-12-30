@@ -3,6 +3,8 @@
 # a search and for an action. "ready" and the test in which a hand gives it so on a screen, "waits" and the pocket or phase that brings
 # the hand, or "no" where nobody plans one. The last column is what a writer does instead. On a card he touches the option itself.
 # A row with (photo) speaks of a picture that a chat or the gallery shows. The row without it then speaks of every other thing.
+# (chat photo) is one that a message brings to a phone without a gallery. Its row goes, and with it the word, when
+# ui/phone/src/main/kotlin/studio/ui/phone/media/PictureReading.kt of S06 is in: from then on the chat tells the story of the panel.
 PROMPT	action	ready	a button on the thing itself
 PROMPT	bench	ready	the sound bench
 PROMPT	card	ready	a question on a card
@@ -119,6 +121,7 @@ ANSWER	contact	ready LeakPluginTest	a person that he points at	no	no	ask it with
 ANSWER	control	waits 58	a recorder that he stops himself	waits 58	waits 58	write app(..) with the app of the recorder, which he touches
 ANSWER	detail	ready PictureAnswerTest	one line of the panel about a picture	ready PictureAnswerTest	ready PictureAnswerTest
 ANSWER	details	no	the panel about a thing	no	no	write details(file(..)) with the name of a photo that a chat or the gallery shows, and ask it with present = "action"
+ANSWER	details(chat photo)	no	the panel about a photo that only a chat shows	no	waits P66.04	write file(..) with its name, or give the title an app of kind = "photos"
 ANSWER	details(photo)	no	the panel about a photo	no	ready PhotoDetailsTest	ask it with present = "action", or write detail(..), one line of that panel
 ANSWER	file	ready TableTest	a file that he hands in	waits P66.04	waits P66.04	ask it with tool = "search" for line(..) or row(..). An action hears file(..) of a photo that a chat or the gallery shows, by the name of its picture
 ANSWER	file(photo)	ready TableTest	a photo that he hands in, or whose panel he opens	waits P66.04	ready PhotoDetailsTest	ask it with present = "action", or write detail(..), one line of its panel

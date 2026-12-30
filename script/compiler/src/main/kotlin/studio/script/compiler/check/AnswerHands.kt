@@ -74,7 +74,7 @@ internal object AnswerHands : SeasonCheck {
     private fun Asking.lacks(
         raw: String,
         asked: AskedAt,
-    ): Abilities.Row? = forms(raw).firstNotNullOfOrNull { (head, thing) -> lacks(head, asked.shows(thing)) }
+    ): Abilities.Row? = forms(raw).firstNotNullOfOrNull { (head, thing) -> lacks(head, asked.panel(thing)) }
 
     private fun forms(raw: String): Sequence<Pair<String, String>> =
         form.findAll(raw.replace(quoted, "")).map { it.destructured.run { component1() to component2().trim() } }

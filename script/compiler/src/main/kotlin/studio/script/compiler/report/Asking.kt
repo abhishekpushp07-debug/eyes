@@ -3,6 +3,7 @@ package studio.script.compiler.report
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.json.JsonPrimitive
 import studio.kernel.AssetId
+import studio.script.compiler.report.Abilities.Panel
 import studio.script.model.ir.Body
 import studio.script.model.ir.Details
 import studio.script.model.ir.EpisodePack
@@ -23,13 +24,13 @@ public enum class Asking(
 
     /** Whether a hand gives any form of [answer], the word before its bracket, or will do so one day. */
     internal fun plans(answer: String): Boolean =
-        listOf(false, true).mapNotNull { Abilities.answer(answer, it) }.any { it.hands.getValue(this).word != "no" }
+        Panel.entries.mapNotNull { Abilities.answer(answer, it) }.any { it.hands.getValue(this).word != "no" }
 
     /** The row of [answer] if no hand gives it. What is no answer of a writer has no row, as the papers of a case. */
     internal fun lacks(
         answer: String,
-        photo: Boolean,
-    ): Abilities.Row? = Abilities.answer(answer, photo)?.takeUnless { it.hands.getValue(this).ready }
+        panel: Panel,
+    ): Abilities.Row? = Abilities.answer(answer, panel)?.takeUnless { it.hands.getValue(this).ready }
 
     public companion object {
         /**
@@ -62,9 +63,10 @@ public enum class Asking(
         private fun Asking.gives(
             target: Target,
             pack: EpisodePack,
-        ): Boolean =
-            lacks(target.head, target.photo()?.let(pack::shows) == true) == null &&
-                target.parts().all { gives(it, pack) }
+        ): Boolean {
+            val panel = if (target.photo()?.let(pack::shows) == true) Panel.GALLERY else Panel.NONE
+            return lacks(target.head, panel) == null && target.parts().all { gives(it, pack) }
+        }
 
         /**
          * The same rule as the phone's: from the start for a tool that waits and where one option has nothing to touch, or after

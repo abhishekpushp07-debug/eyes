@@ -27,15 +27,15 @@ internal class AnswerRowsTest {
     private fun Abilities.Row.hands(word: String) = hands.values.filter { it.word == word }
 
     /** The word before its bracket. An answer about a photo can have a row of its own. */
-    private val Abilities.Row.head get() = name.removeSuffix(PHOTO)
+    private val Abilities.Row.head get() = name.substringBefore('(')
 
     private fun taken(way: Asking) = rows.filter { it.hands.getValue(way).ready }.map { it.head }.distinct()
 
     @Test
     fun everyAnswerHasAWordForEachWayOfAsking() {
-        val (photos, forms) = rows.partition { it.name.endsWith(PHOTO) }
+        val (photos, forms) = rows.partition { '(' in it.name }
         assertEquals(TargetHeads.all.keys.sorted(), forms.map { it.name })
-        assertEquals(listOf("details", "file"), photos.map { it.head })
+        assertEquals(listOf("details(chat photo)", "details(photo)", "file(photo)"), photos.map { it.name })
         for (row in rows) {
             assertEquals(Asking.entries, row.hands.keys.toList(), row.name)
             for (hand in row.hands.values) {
@@ -224,6 +224,5 @@ internal class AnswerRowsTest {
         const val TOOL = "present = \"tool\"\ntool = \"cross\""
         const val STOP = "control(recorder-stop)"
         const val CARD = "present = \"card\""
-        const val PHOTO = "(photo)"
     }
 }
