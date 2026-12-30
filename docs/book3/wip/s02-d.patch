@@ -1,4 +1,4 @@
-base 4af449befa75665302cab313870342e07c41d0ae (WIP of worker d, not proved)
+base 6ecdaaeb271449589760113e228d2370e0ec13f7 (WIP of worker d, not proved)
 diff --git a/apps/casefile/src/main/kotlin/studio/apps/casefile/CaseLinks.kt b/apps/casefile/src/main/kotlin/studio/apps/casefile/CaseLinks.kt
 index 067780ef..945ae5f4 100644
 --- a/apps/casefile/src/main/kotlin/studio/apps/casefile/CaseLinks.kt
@@ -435,159 +435,91 @@ index 0ee8303c..95bf311e 100644
      @Test
      fun onlyAdjacentLogRowsOfferAnAccessibleGapAndUseSubmitsThatInterval() {
          val start = StoryClock(START)
-diff --git a/docs/book3/hand/s02.md b/docs/book3/hand/s02.md
-index e46c9556..4bdd0857 100644
---- a/docs/book3/hand/s02.md
-+++ b/docs/book3/hand/s02.md
-@@ -1,14 +1,17 @@
- # S02 · phones in turn, and the model-and-engine half of the foundation
- 
--NOW    **At rest since 29 December, 21:12 UTC, by the CTO's word; back at 01:05.** `resume/s02.md` says how to go on. The inherited head has its whole run: pure 3,128 tests, 1 failed (`ReplayerTest`, a speed
--       beside other builds, not yet measured alone); `:ui:phone` 505, green after one class whose download broke was run again; `:app` compiles. The tests of `:app` and `:apps:chat` were not run.
--DONE   Finished 01, 03, 04, 05, 07, 08, 13, 15; built and not yet broken 02, 06, 09 to 12, 18, 22; 17 waits for a phone. New in the head: `PhoneSavesTest` (93 stops in the hour, closed and killed, same
--       end), the question sheet that waits until he has read (14 tests of its own green, not the wide run). As patches: P52.14 and P52.16, story side green, screens never compiled.
--NEXT   first `ReplayerTest` alone, then format 3 is closed with its hash here · B's 17 red attacks on P52.09 to 12 · P52.14 with the folders for S06 · P52.16 · no new pocket before the green join
-+NOW    Round twelve. `:app`, `:ui:phone`, `:ui:kit` run on e17e24f69 at this moment. **Lead:** mends of the question sheet above the JOIN (a checker found eight faults in it, three with a red test, all being mended).
-+       **M:** the 17 red attacks and 14 unguarded rules of P52.09 to 12. **D:** P52.14 on the new head. **Q:** breaks the question sheet, then looks at its pictures.
-+DONE   Finished 01, 03, 04, 05, 07, 08, 13, 15; built and not yet broken 02, 06, 09 to 12, 18, 22; 17 waits for a phone.
-+NEXT   the red ones of Android · 09 to 12 · P52.14 with `Device.folders` for S06 · P52.16 · no new pocket before the green join
- 
--JOIN   **7a7aa5f4f (API: `:script:model`, `:engine`), as before.** The next hash closes save format 3. New in it: `Submit.option`, `Present.option` and `.left`, `Timeout.option`,
--       `Fill.signed`, `Target.Message.row`, `Body.words()`, `String.asItStands()`, `Player.kept`, `EpisodeResult.edition`, `Carry.facts`, `PhoneView.callsThrough` and `.reelAt`. Rules: ADR-3052.
--       Codes: -23 is a proof with its result, -24 an option by question and place. The next free one is **-25**.
-+JOIN   **e17e24f69** (01:24 UTC; API: `:script:model`, `:engine`, `:ui:phone`, `:ui:kit`). Rounds ten and eleven are in it. **Pure whole: 3,344 tests, 0 failed**, titles, purity, genericity, mounts green. **Android compiles are
-+       not proved yet**, the run is going. **This hash closes save format 3.** `ReplayerTest` alone: 94,225 a second of 20,000. Decision 117: `ComposedJournalTest.aPageThatWasTakenIsNeverJudgedAgain`.
-+       New in the format: `Submit.option`, `Present.option` and `.left`, `Timeout.option`, `Fill.signed`, `Target.Message.row`, `Player.kept`, `EpisodeResult.edition`, `Carry.facts`. New beside it: `Body.words()`,
-+       `String.asItStands()`, `PhoneView.callsThrough` and `.reelAt`, `DirectorState.readMs` (**it becomes `readUntilMs` in my next hash, do not build on it**), `usingScreenReader()`, `LocalToolAside`. Rules: ADR-3052.
-+       Codes: -23 is a proof with its result, -24 an option by question and place; kept lines are written by S09's `KeptCodes.kt` with names. The next free one is **-25**.
-+       Two packs change their bytes on purpose, `tareekh` e01 and `demo-two` e02: an answer names a message as it stands (54); with the old fold put back every byte is the old one.
-+       A hash I named before with nine digits, ending in 8, was a slip of mine: git never had it.
- 
- **What the second reading found**, so that nobody builds on the old form: a proof was judged again after an update, with today's patience and today's source of the pin; a
- finished episode counted its options through all questions; two equal messages became one; a mended letter lost which thing it was; a refused table under a claim kept its words;
-diff --git a/docs/book3/resume/s02.md b/docs/book3/resume/s02.md
-index c80b73cc..55a02726 100644
---- a/docs/book3/resume/s02.md
-+++ b/docs/book3/resume/s02.md
-@@ -3,11 +3,11 @@
- Read first: `DECISIONS.md` 41, 42, 52 to 54, 65, 69, 72, 81 to 99, then `phase-52.md`, `ADR-3052` (save format 3), `hand/s02.md`, `ledger/s02.csv`, `roadmap/s02.md`.
- 
- ## What is proved, by runs of 29 December, 20:24 to 21:00 UTC
--- **The inherited head, 5ac3182ca** (fddc7b8e4, S07's question patch, the newest pages), whole Gradle run: **pure 3,128 tests, 1 failed** (kernel 65, model 363, engine 1,406, sim 182, testkit 22, compiler 906,
-+- **The inherited head, 5ac3182c2** (fddc7b8e4, S07's question patch, the newest pages), whole Gradle run: **pure 3,128 tests, 1 failed** (kernel 65, model 363, engine 1,406, sim 182, testkit 22, compiler 906,
-   cli 123, panel 61), `compileTitles`, `checkPurity`, `checkGenericity`, `mountCheck` green. The red one is `ReplayerTest.reproducesTwoHundred...`: 18,090 inputs a second of 20,000, beside three other
-   compilers. **It was not measured alone yet** (`tools/book3/quiet.sh :engine:test --tests '*ReplayerTest'`, with no worker running).
- - `:ui:phone` 505 tests, 1 failed to start (`AnswerAccessTest`: Maven answered 429 for its Android image), green in a run of its own (2 of 2). `:app:compileDebugUnitTestKotlin` green. **The tests of `:app` and `:apps:chat` were not run.**
--- **66f56d0d8, `PhoneSavesTest`**: the hour on three phones stopped at 93 moments (every row, every change of phone or lock, the middle of every wait), each once closed and once killed, opened again and
-+- **66f56d0d2, `PhoneSavesTest`**: the hour on three phones stopped at 93 moments (every row, every change of phone or lock, the middle of every wait), each once closed and once killed, opened again and
-   played on: the same rows, journal, facts and phone. Run outside Gradle with `one.sh`; only the seconds played may differ.
- 
- ## Save format 3: one step is left
-@@ -19,11 +19,11 @@ Measure `ReplayerTest` alone. When it is green, write the hash under JOIN on the
-   does not repeat it); the bare "dialog" is the real card. Green: `ReadOnTest` and 73 engine neighbours (outside Gradle, before the rule that his own line costs no time), 14 tests of `:ui:phone`, `:app` compiles.
-   **Not run with it:** the whole of `:engine`, `:ui:phone`, `:apps:chat`, `:surfaces`, `:app`. Nobody else has broken it, no picture was looked at. Found beside it: the word "Minimize" (`SurfaceDrawing.kt:120`) comes only from
-   the title's lexicon, so a Hindi title without `phone.minimize` shows English.
--- **P52.14 (D), `wip/s02-d.patch`** (branch head 8eafb646 of the worker, on 5ac3182ca; everything in one patch). Step 1, the old patch: engine 1,424 of 1,424, sim 181 of 182 outside Gradle (`FinalCampaignTest` wants a property that
-+- **P52.14 (D), `wip/s02-d.patch`** (branch head 8eafb646 of the worker, on 5ac3182c2; everything in one patch). Step 1, the old patch: engine 1,424 of 1,424, sim 181 of 182 outside Gradle (`FinalCampaignTest` wants a property that
-   Gradle sets). Steps 2 and 3 (call, real time, search memory, stream, call log, banners by phone; a phone never held gives nothing away): engine main compiles, 11 classes, 84 tests green, **the whole engine and sim were not run**.
-   **Never compiled: every Android change** (`:ui:phone`, `:surfaces`, `:apps:chat`, `:apps:files`). `Device.folders`: written with tests, never compiled, `wip/s02-d-folders.patch`, goes on top. No rule was broken on purpose, no lint,
-   no ledger row. New public: `Phones.holds`, `unread`, `clock`, `ClockSnapshot.elsewhere`. Every rule to break and the next steps: `wip/s02-d.md`.
--- **P52.16 (C), `wip/s02-c.patch`** (e97947ff, on 5ac3182ca). The story side: compiler `PhoneChoiceTest` 11 of 11, sim `PhoneChoiceTest` 4, `PhoneNightTest` 3, `ToolKindsTest` 2, `LooseCheckTest` 11, outside Gradle. **Not written: the card, its words,
-+- **P52.16 (C), `wip/s02-c.patch`** (e97947ff, on 5ac3182c2). The story side: compiler `PhoneChoiceTest` 11 of 11, sim `PhoneChoiceTest` 4, `PhoneNightTest` 3, `ToolKindsTest` 2, `LooseCheckTest` 11, outside Gradle. **Not written: the card, its words,
-   `Phones.offered`.** detekt is red (3 functions, 9 numbers). Found by reading and without a test: `BranchPage` counts X's questions twice and the pick as a question, `SimReport` can list a line of X twice, the question opens
-   the moment the last line appears (the question sheet mends that with `readMs`: put them together first). Steps and the design of the card: `wip/s02-c.md`.
- - **The check of P52.09 to 12 (B)**, stopped in the middle: 23 attacks, **17 red**, 63 rules broken, 14 not seen by any test. No verdict yet. `wip/s02-b.md`, tests in `wip/s02-b.patch`. After it P52.02, 18, 22.
-diff --git a/docs/book3/wip/s02-b-breaks.py b/docs/book3/wip/s02-b-breaks.py
+diff --git a/docs/book3/wip/s02-d-breaks.txt b/docs/book3/wip/s02-d-breaks.txt
 new file mode 100644
-index 00000000..f1d8f0d7
+index 00000000..bb54104d
 --- /dev/null
-+++ b/docs/book3/wip/s02-b-breaks.py
-@@ -0,0 +1,85 @@
-+import sys
-+R='/home/user/w/b/script/compiler/src/main/kotlin/studio/script/compiler/'
-+open(R+'Brk.kt','w').write('package studio.script.compiler\n\ninternal fun brk(id: String): Boolean = System.getProperty("brk") == id\n')
-+B='studio.script.compiler.brk'
-+muts=[
-+# P52.09
-+('09a','check/PhoneFile.kt','file.value.devices.mapTo(mutableSetOf()) { it.owner }','(if (%s) mutableSetOf() else file.value.devices.mapTo(mutableSetOf()) { it.owner })'),
-+('09b','check/PhoneFile.kt','file.at("$TITLE[$row].guests[$place]")','file.at(if (%s) "$TITLE[0]" else "$TITLE[$row].guests[$place]")'),
-+('09c','check/PhoneLooks.kt','device.profile?.takeIf { phones.looksItsOwn(device.id) }','device.profile?.takeIf { %s || phones.looksItsOwn(device.id) }'),
-+('09d','check/PhoneLooks.kt','faults(look).filter { it.message !in told }','faults(look).filter { %s || it.message !in told }'),
-+('09e','check/PhoneCheck.kt','turn.device.owner == player && known.size > ALONE ->','turn.device.owner == player && (%s || known.size > ALONE) ->'),
-+('09f','check/PhoneCheck.kt','turn.device.owner != player && turn.holder == player ->','!%s && turn.device.owner != player && turn.holder == player ->'),
-+('09g','resolve/PhoneDevices.kt','.distinctBy { it.id }','.distinctBy { if (%s) it else it.id }'),
-+('09h','resolve/PhoneGround.kt','ground - written + own','(if (%s) ground else ground - written) + own'),
-+('09i','resolve/PhoneGround.kt','(OWNER to JsonPrimitive(owner))','(OWNER to JsonPrimitive(if (%s) title.owner else owner))'),
-+('09j','resolve/PhoneCast.kt','devices.find { it.owner == who } ?: devices.find { who in it.guests }','(if (%s) devices.findLast { it.owner == who } else devices.find { it.owner == who }) ?: devices.find { who in it.guests }'),
-+('09k','check/PhoneFile.kt','input.source.manifest.apps, phoneColorRoles','(if (%s) emptyList() else input.source.manifest.apps), phoneColorRoles'),
-+# P52.10
-+('10a','resolve/PhoneCast.kt','(chat.members - setOfNotNull(player, device.owner))','(chat.members - (if (%s) setOfNotNull(player) else setOfNotNull(player, device.owner)))'),
-+('10b','resolve/PhoneCast.kt','if (chat.kind == ThreadKind.CALL) return chat.members - device.owner','if (!%s && chat.kind == ThreadKind.CALL) return chat.members - device.owner'),
-+('10c','resolve/PhoneCast.kt','it.kind == ThreadKind.CALL && it.id == here.id','!%s && it.kind == ThreadKind.CALL && it.id == here.id'),
-+('10d','lower/PhoneRows.kt','times[item.ref].takeIf { item.ref in notes }','times[item.ref].takeIf { %s || item.ref in notes }'),
-+('10e','lower/PhoneRows.kt','if (road) visit = true else return true','if (road && !%s) visit = true else return true'),
-+('10f','lower/PhoneRows.kt','if (last == null || last == turn) return null','if (last == null || last == turn || (%s && last.device == turn.device)) return null'),
-+('10g','check/PhoneChats.kt','if (who == player) turn.device.owner else who','if (who == player && !%s) turn.device.owner else who'),
-+('10h','check/PhoneChats.kt','heading == null && contexts[item.ref] == Context.InScene','heading == null && (%s || contexts[item.ref] == Context.InScene)'),
-+('10i','check/PhoneOwner.kt','owner == player -> emptyList()','!%s && owner == player -> emptyList()'),
-+('10j','check/PhoneOwner.kt','scene.isAway(ref) || turn.holder == owner','(scene.isAway(ref) && !%s) || turn.holder == owner'),
-+('10k','resolve/PhoneScript.kt','(?=: \\")"','${if (%s) "" else "(?=: \\")"}"'),
-+('10l','check/PhoneCheck.kt','is Item.Note, is Item.ThreadSwitch, is Item.BranchOpen','is Item.ThreadSwitch -> %s\n            is Item.Note, is Item.BranchOpen'),
-+('10m','check/PhoneCheck.kt','if (scene.turn(first.ref) != null) return','if (%s || scene.turn(first.ref) != null) return'),
-+('10n','resolve/PhoneScript.kt','if (!event.kind.startsWith("group.") || names','if ((!%s && !event.kind.startsWith("group.")) || names'),
-+('10o','check/PhoneChats.kt','if (turn != last) heading = null','if (turn != last && !%s) heading = null'),
-+('10p','sem/StoryNotes.kt','if (item is Item.BranchClose && !inside) return item.ref','if (!%s && item is Item.BranchClose && !inside) return item.ref'),
-+('10q','resolve/PhoneCast.kt','(it.kind == ThreadKind.GROUP && device.owner !in it.members)','(it.kind == ThreadKind.GROUP && device.owner !in it.members)'),
-+# P52.11
-+('11a','resolve/PhoneClock.kt','!used || before < begin ||','!used || (before < begin && !%s) ||'),
-+('11b','resolve/PhoneClock.kt','maxOf(latest, floor?.at ?: latest)','(if (%s) latest else maxOf(latest, floor?.at ?: latest))'),
-+('11c','resolve/PhoneClock.kt','roads.takeIf { short.date != start.date }','roads.takeIf { !%s && short.date != start.date }'),
-+('11d','resolve/PhoneClock.kt','to.date != taken.date && taken - to >','!%s && to.date != taken.date && taken - to >'),
-+('11e','resolve/PhoneClock.kt','time !in block.from..block.to','(time < block.from || (time > block.to && !%s))'),
-+('11f','resolve/PhoneClock.kt','meanwhile?.taken.takeIf { ref in ends }','meanwhile?.taken.takeIf { !%s && ref in ends }'),
-+('11g','resolve/PhoneDate.kt','phrase.word == NIGHT && here','!%s && phrase.word == NIGHT && here'),
-+('11h','resolve/PhoneDate.kt','phrase.word == ANY_HOUR || here','(phrase.word == ANY_HOUR && !%s) || here'),
-+('11i','resolve/PhoneDate.kt','phrase.word == EARLY && hour < DAWN','phrase.word == EARLY && (%s || hour < DAWN)'),
-+('11j','check/PhoneMinutes.kt','it.turn.note != row.turn.note','(%s || it.turn.note != row.turn.note)'),
-+('11k','check/PhoneMinutes.kt','it.turn.device == row.turn.device','(%s || it.turn.device == row.turn.device)'),
-+('11l','check/PhoneMinutes.kt','.find { pack.meet(it.pc, row.pc) }','.find { %s || pack.meet(it.pc, row.pc) }'),
-+('11m','resolve/TimeResolver.kt','if (phones.changes(ref) && !phones.sets(ref)) floors.add(unsaid())','if (!%s && phones.changes(ref) && !phones.sets(ref)) floors.add(unsaid())'),
-+('11n','resolve/TimeResolver.kt','if (phones.used) warn(it)','if (%s || phones.used) warn(it)'),
-+('11o','resolve/PhoneClock.kt','road == null || other','%s || road == null || other'),
-+('11p','resolve/PhoneClock.kt','problem("The first phone takes','if (!%s) problem("The first phone takes'),
-+('11q','resolve/PhoneDate.kt','from.lastBefore(latest)','from.lastBefore(if (%s) latest + -1L else latest)'),
-+('11r','resolve/TimeResolver.kt','times[ref] = maxOf(time, floor?.at ?: time)','times[ref] = if (%s) time else maxOf(time, floor?.at ?: time)'),
-+('11s','check/PhoneMinutes.kt','listOfNotNull(note.ref, blocks[note])','listOfNotNull(note.ref, blocks[note].takeIf { !%s })'),
-+# P52.12
-+('12a','check/SameCheck.kt','copy.sender != first.sender ->','!%s && copy.sender != first.sender ->'),
-+('12b','check/SameCheck.kt','copy.people != first.people ->','!%s && copy.people != first.people ->'),
-+('12c','check/SameCheck.kt','chat?.members.orEmpty().toSet() - player + owner','(if (%s) chat?.members.orEmpty().toSet() - player else chat?.members.orEmpty().toSet() - player + owner)'),
-+('12d','check/SameCheck.kt','phones.add(copy.turn?.device?.id ?: copy.copy.thread)','phones.add(if (%s) copy.copy.thread else copy.turn?.device?.id ?: copy.copy.thread)'),
-+('12e','lower/SameMessages.kt','it.thread == target.thread && it.words == target.fragment','it.thread == target.thread && (%s || it.words == target.fragment)'),
-+('12f','lower/SameMessages.kt','it.value.flatMap(::forms).distinct()','it.value.flatMap(::forms).let { all -> if (%s) all else all.distinct() }'),
-+('12g','lower/SameMessages.kt','return if (this is Target.Sequence && openTail)','return if (!%s && this is Target.Sequence && openTail)'),
-+('12h','check/PhoneTurnsMaker.kt','rows.zipWithNext { _, again -> PhoneTurns.Copy(rows.first(), again) }','rows.zipWithNext { before, again -> PhoneTurns.Copy(if (%s) before else rows.first(), again) }'),
-+('12i','check/PhoneTurnsMaker.kt','episode.pack.ops[it] is Op.Say &&','(%s || episode.pack.ops[it] is Op.Say) &&'),
-+('12j','check/PhoneTurnsMaker.kt','rows.first(), rows.last())','rows.first(), if (%s) rows.first() else rows.last())'),
-+('12k','check/AwayCheck.kt','is Item.LedgerLine, is Item.Notif -> true','is Item.LedgerLine -> true\n            is Item.Notif -> !%s'),
-+('12l','check/AwayCheck.kt','setOf(EventKinds.NARRATION, EventKinds.LOCATION, EventKinds.CALL_DIALING, EventKinds.PERM_REQUEST)','(if (%s) setOf(EventKinds.NARRATION, EventKinds.CALL_DIALING, EventKinds.PERM_REQUEST) else setOf(EventKinds.NARRATION, EventKinds.LOCATION, EventKinds.CALL_DIALING, EventKinds.PERM_REQUEST))'),
-+('12m','check/AwayCheck.kt','EventKinds.CALL_DIALING, EventKinds.PERM_REQUEST))\n','EventKinds.CALL_DIALING, EventKinds.PERM_REQUEST).filterNot { it == EventKinds.PERM_REQUEST && %s }.toSet())\n'),
-+('12n','check/AwayCheck.kt','if (above == null || above.ref in phones) return null','if (%s || above == null || above.ref in phones) return null'),
-+('12o','check/PhoneTurnsMaker.kt','PhoneTurns(first.device.id, first.holder,','PhoneTurns(first.device.id, if (%s) first.device.owner else first.holder,'),
-+('12p','check/SameCheck.kt','val ref get() = copy.message.ref','val ref get() = copy.message.ref'),
-+('12q','sem/StoryNotes.kt','it is StoryNote.AwayEnd || it is StoryNote.Away || it is StoryNote.Phone','it is StoryNote.AwayEnd || (it is StoryNote.Away && !%s) || it is StoryNote.Phone'),
-+('12r','sem/StoryNotes.kt','notes.notes<StoryNote.AwayEnd>().filterNot { it.note.ref.line in ends }','notes.notes<StoryNote.AwayEnd>().filterNot { %s || it.note.ref.line in ends }'),
-+]
-+ids=[]
-+for i,f,a,b in muts:
-+    if a==b: continue
-+    s=open(R+f).read()
-+    n=s.count(a)
-+    if n!=1: print('!!',i,f,n); continue
-+    open(R+f,'w').write(s.replace(a,b.replace('%s',B+'("'+i+'")')))
-+    ids.append(i)
-+open('/tmp/claude-0/s/312586872466/scratchpad/ids','w').write(' '.join(ids))
-+print(len(ids))
++++ b/docs/book3/wip/s02-d-breaks.txt
+@@ -0,0 +1,79 @@
++seen  stream 1/129 2s StreamSelectorTest.aBroadcastStaysOnItsPhone
++seen  calllog 3/129 0s PhonesCallTest.anOpenCallIsLaidDownWithItsPhoneAlsoAfterARestore | PhonesCallTest.hisCallIsTakenOnTheLineOfThePhoneItRingsOn | PhonesCallTest.aRingingCallIsLaidDownWithItsPhone
++ALIVE callwords 0/129 0s 
++ALIVE callwords2 0/129 0s 
++seen  callfold 4/129 0s PhonesCallTest.anOpenCallIsLaidDownWithItsPhoneAlsoAfterARestore | PhonesCallTest.aRingOnOnePhoneIsNotAnsweredOnAnother | PhonesCallTest.hisCallIsTakenOnTheLineOfThePhoneItRingsOn
++seen  faces 1/129 0s LeakAnswerTest.aFaceOnAnotherPhoneIsNotNamed
++ALIVE met-held 0/129 0s 
++seen  met-hand 1/129 0s LabelPageTest.aNameLearnedOnAnotherPhoneCanBeRead
++seen  versions 1/129 0s LedgersTest.whatHeSentFromAnotherPhoneIsNotBesideThisMessage
++seen  seen 1/129 0s WatcherViewTest.aConversationOnAnotherPhoneIsNotOpened
++seen  channel 1/129 0s ChannelAnswerTest.aChatOnAnotherPhoneIsNoWay
++seen  devices 1/129 0s WatchDevicesTest.aDeviceOnTheAccountOfAnotherPhoneIsNotOnThisPage
++seen  devices2 1/129 0s WatchDevicesTest.theLastMinuteOfADeviceIsThatOfThePhoneInHand
++seen  resort 1/129 0s PhonesListsTest.theLineHasWhatHeKeptAndWhatHeCanKeepHere
++seen  banner-cue 1/129 0s PhonesCallTest.aBannerMeansTheChatOnThePhoneInHand
++seen  rows 2/129 0s PhoneCountsTest.oneNightIsToldOnTwoPhones | PhoneCountsTest.afterEveryChangeOnlyThePhoneInHandCounts
++seen  incoming 4/129 0s PhoneCountsTest.afterEveryChangeOnlyThePhoneInHandCounts | PhonesSearchTest.theNightGoesOnAfterARestore | PhonesSearchTest.aPhoneThatHeHasNotHadGivesNothingAway
++seen  notices 5/129 0s PhoneCountsTest.oneNightIsToldOnTwoPhones | PhoneCountsTest.afterEveryChangeOnlyThePhoneInHandCounts | PhoneCountsTest.aNoticeLeftOpenIsThereAgain
++ALIVE notice-seq 0/129 0s 
++ALIVE recap-hand 0/129 0s 
++seen  asksHere 1/129 0s PhonesClockTest.aDeadlineOnThePhoneThatLiesElsewhereRunsOutUnseen
++seen  option 1/129 0s PhonesSearchTest.aQuestionOffersOnlyWhatLiesOnThePhoneInHand
++ALIVE search-other 0/129 0s 
++seen  search-past 1/129 0s PhonesSearchTest.anEarlierEpisodeIsSearchedOnThePhoneInHand
++seen  search-key 1/129 0s PhonesSearchTest.anEarlierEpisodeIsSearchedOnThePhoneInHand
++seen  search-base 1/129 0s PhonesSearchTest.anEarlierEpisodeIsSearchedOnThePhoneInHand
++seen  feed 1/129 0s SocialReaderTest.aFeedHasThePagesOfThePhoneInHand
++seen  argument 1/129 0s PhonesSearchTest.aQuestionOffersOnlyWhatLiesOnThePhoneInHand
++seen  decision 1/129 0s PhoneCountsTest.aQuestionOnThePhoneThatLiesElsewhereIsNotAnnounced
++ALIVE recap-rows 0/129 0s 
++ALIVE recap-seq 0/129 0s 
++seen  preview-here 1/129 0s PhonesCallTest.aBannerMeansTheChatOnThePhoneInHand
++seen  wording-pack 1/129 0s PhonesCallTest.aBannerMeansTheChatOnThePhoneInHand
++seen  route-late 1/129 0s PhonesLaidDownTest.aLateWordFromTheOldPhoneOpensNothingOnTheNewOne
++seen  route-lock 1/129 0s PhonesLaidDownTest.aLateWordFromTheOldPhoneOpensNothingOnTheNewOne
++seen  page-gone 1/129 0s PhonesLaidDownTest.aRouteThatNoLongerExistsOpensHome
++seen  page-exists 1/129 0s PhonesLaidDownTest.aRouteThatNoLongerExistsOpensHome
++seen  look-since 1/129 0s PhonesLaidDownTest.onlyALookOfThisStayIsLaidDownWithThePhone
++ALIVE look-evening 0/129 0s 
++seen  callsThrough 1/129 0s PhonesLaidDownTest.whatHeHasSeenOfItsCallsAndReelsStaysWithThePhone
++seen  reelAt 1/129 0s PhonesLaidDownTest.whatHeHasSeenOfItsCallsAndReelsStaysWithThePhone
++ALIVE same-phone 0/129 0s 
++seen  unread-laid 1/129 0s PhoneCountsTest.aLineOnThePhoneThatLiesElsewhereIsPassedInSilence
++ALIVE named 0/129 0s 
++ALIVE scene-all 0/129 0s 
++ALIVE row-seq 0/129 0s 
++seen  held-carriers 1/129 0s PhonesListsTest.aRecordingOnAPhoneHeNeverHadIsOnNoBench
++seen  held-message 1/129 0s PhonesListsTest.aRecordingOnAPhoneHeNeverHadIsOnNoBench
++seen  held-film 1/129 0s PhonesListsTest.aFilmIsOpenedOnceTheMessageLayInHisHand
++seen  held-voice 1/129 0s PhonesListsTest.aNameAndAPaperAreKnownFromEveryPhoneHeHeld
++seen  held-paper 1/129 0s PhonesListsTest.aNameAndAPaperAreKnownFromEveryPhoneHeHeld
++ALIVE held-told 0/129 0s 
++seen  held-first 4/129 0s PhonesListsTest.aFilmIsOpenedOnceTheMessageLayInHisHand | PhonesListsTest.theLineHasWhatHeKeptAndWhatHeCanKeepHere | PhonesListsTest.aRecordingOnAPhoneHeNeverHadIsOnNoBench
++ALIVE held-now 0/129 0s 
++seen  laid-leave 1/129 0s PhonesCallTest.anOpenCallIsLaidDownWithItsPhoneAlsoAfterARestore
++ALIVE laid-restore1 0/129 0s 
++seen  laid-restore2 1/129 0s PhonesCallTest.anOpenCallIsLaidDownWithItsPhoneAlsoAfterARestore
++seen  laid-screen 1/129 0s PhonesCallTest.anOpenCallIsLaidDownWithItsPhoneAlsoAfterARestore
++ALIVE hush 0/129 0s 
++seen  last-ring 1/129 0s PhonesCallTest.aRingingCallIsLaidDownWithItsPhone
++seen  call-line 1/129 0s PhonesCallTest.hisCallIsTakenOnTheLineOfThePhoneItRingsOn
++ALIVE track-line 0/129 0s 
++ALIVE free-line 0/129 0s 
++seen  by-hand 1/129 0s PhonesCallTest.heDialsFromThePhoneInHisHand
++seen  clock-over 2/129 0s PhonesClockTest.aStretchStandsStillWithItsPhoneAndGoesOnThere | PhonesClockTest.aGameClosedOnTheOtherPhoneKeepsIt
++seen  clock-save 1/129 0s PhonesClockTest.aGameClosedOnTheOtherPhoneKeepsIt
++seen  clock-null 1/129 0s PhonesClockTest.aGameClosedOnTheOtherPhoneKeepsIt
++seen  clock-load 1/129 0s PhonesClockTest.aGameClosedOnTheOtherPhoneKeepsIt
++seen  turned 1/129 0s PhonesClockTest.aStretchStandsStillWithItsPhoneAndGoesOnThere
++ALIVE turned-once 0/129 0s 
++seen  read-by 1/129 0s PhonesClockTest.theTimeToReadBeginsAgainOnTheNextPhone
++ALIVE here-start 0/129 0s 
++seen  here-over 1/129 0s PhonesCallTest.aBannerMeansTheChatOnThePhoneInHand
++seen  machine-else 1/129 0s PhoneCountsTest.aLineOnThePhoneThatLiesElsewhereIsPassedInSilence
++seen  machine-turn 4/129 0s PhoneCountsTest.afterEveryChangeOnlyThePhoneInHandCounts | PhonesLaidDownTest.onePhoneMoreInFrontOfThemMovesNothing | PhonesLaidDownTest.backOnThePhoneThePlayerStandsWhereHeLeftIt
++ALIVE machine-time 0/129 0s 
++seen  save-view 1/129 0s PhonesLaidDownTest.aSaveNeverPutsTheRouteOfOnePhoneOnTheOther
++ALIVE load-view 0/129 0s 
++ALIVE fault-view 0/129 0s 
 diff --git a/docs/book3/wip/s02-d-folders.patch b/docs/book3/wip/s02-d-folders.patch
 index 47598835..db74b312 100644
 --- a/docs/book3/wip/s02-d-folders.patch
@@ -836,7 +768,7 @@ index 47598835..db74b312 100644
  index 94045495..77fbfa35 100644
  --- a/script/cli/src/main/kotlin/studio/script/cli/TitleCut.kt
 diff --git a/docs/book3/wip/s02-d.md b/docs/book3/wip/s02-d.md
-index b7933b44..c1e1b154 100644
+index b7933b44..0be656cf 100644
 --- a/docs/book3/wip/s02-d.md
 +++ b/docs/book3/wip/s02-d.md
 @@ -1,32 +1,35 @@
@@ -849,8 +781,8 @@ index b7933b44..c1e1b154 100644
 +
 +- **Merge**: done in 363bc5a4. Engine main compiled with it. P64.07 had given each phone its own line too: `CallLines`, `CallLog.Entry.phone` and `lineTo(contact, phone)`
 +  are theirs and stay; of ours stay what they do not do (an open call and a stretch are laid down with the phone, also in a restore). `ClockSnapshot` is now `DirectorSnapshot.Clocks`.
-+- **After it, never compiled**: 75b89e26 (seven more lists ask whose phone it is) and 0774b0a6 (`readBy` begins again on the next phone; a test for the narration in Files).
-+- The tests of engine and sim have **not** run on any of it: the lead needed the computer from 01:10 on.
++- **01:27 UTC, on e17e24f69**: engine 1,542 of 1,542, sim 213 of 214 (`FinalCampaignTest` wants a property that only Gradle gives). Android still never compiled.
++- 79 breaks run against 129 tests (`s02-d-breaks.txt`): 55 noticed, 24 not (ALIVE). For those a test is missing or the rule is not needed.
  
  ## What the second commit does
  - A call is laid down with its phone after two rings, also in a restore; the same person has a line on each phone (`Cast.lineTo(contact, here)`); the call log is folded per phone.
@@ -7804,19 +7736,6 @@ index f27e10df..f6381bb1 100755
    done
  done
  echo "kc: exit $code"; exit $code
-diff --git a/docs/book3/wip/s02-tools/one.sh b/docs/book3/wip/s02-tools/one.sh
-index ab315f92..b548eb0a 100644
---- a/docs/book3/wip/s02-tools/one.sh
-+++ b/docs/book3/wip/s02-tools/one.sh
-@@ -11,7 +11,7 @@ P=$(j 'kotlin-serialization-compiler-plugin-embeddable-2.5.0.jar')
- L=$(find $M -name '*.jar' | grep -E 'kotlinx-(serialization-(core|json)-jvm-1.13|collections-immutable-jvm-0.5.2|coroutines-(core|test)-jvm-1.11)|/junit-4|hamcrest-core|tomlj-2.2|antlr4-runtime|checker-qual|kotlin-test(-junit)?-2.5|kotlin-stdlib-2.5.0.jar' | grep -v sources | paste -sd:)
- B=$(ls -d $BASE/{kernel,script/model,script/compiler,script/cli,engine,sim,testkit}/build/{classes/kotlin/main,resources/main} 2>/dev/null | paste -sd:)
- export JAVA_TOOL_OPTIONS= _JAVA_OPTIONS=
--kt() { java -Xmx1500m -cp "$K" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 -Xplugin=$P -module-name $(basename $m) "$@" 2>&1 | grep -E "error:|^exception" | sed "s#$PWD/##" | head -20; return ${PIPESTATUS[0]}; }
-+kt() { java -Xmx1500m -cp "$K" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 -Xplugin=$P -module-name "$(basename $(ls $BASE/$m/build/classes/kotlin/main/META-INF/*.kotlin_module) .kotlin_module)" "$@" 2>&1 | grep -E "error:|^exception" | sed "s#$PWD/##" | head -20; return ${PIPESTATUS[0]}; }
- [ "$MAIN" = 0 ] || kt -cp "$B:$L" -d $out/main $m/src/main/kotlin || exit 1
- files=$(for t in "$@"; do find $m/src/test/kotlin -name "$t.kt"; done)
- T=$BASE/$m/build/classes/kotlin/test
 diff --git a/engine/src/main/kotlin/studio/engine/bench/RevealedSound.kt b/engine/src/main/kotlin/studio/engine/bench/RevealedSound.kt
 index 091159c8..9769e180 100644
 --- a/engine/src/main/kotlin/studio/engine/bench/RevealedSound.kt
@@ -8230,40 +8149,6 @@ index 22da73c2..436d6c59 100644
      previous = world.lastChange(current.revealed)?.takeIf { it.seq > (previous?.seq ?: START) } ?: previous
      current.scene?.let { scene ->
          val beat = scene.partialBeats.lastOrNull()
-diff --git a/engine/src/main/kotlin/studio/engine/director/RevealLoop.kt b/engine/src/main/kotlin/studio/engine/director/RevealLoop.kt
-index 15b3e42c..f8df6542 100644
---- a/engine/src/main/kotlin/studio/engine/director/RevealLoop.kt
-+++ b/engine/src/main/kotlin/studio/engine/director/RevealLoop.kt
-@@ -68,21 +68,19 @@ public class RevealLoop(
-             }
-         }
- 
--    /** Whoever goes on playing has left the recap, also where no page of it was shown. */
--    override fun onStep(step: Step) {
--        mailbox.trySend {
--            clocks.covered = false
--            enqueue(step)
--        }
--    }
-+    override fun onStep(step: Step): Unit = onStep(step, null)
- 
--    /** Read marks belong to the session. The director only asks whether what waited on a phone was read. */
-+    /**
-+     * Whoever goes on playing has left the recap, also where no page of it was shown. Read marks belong to the session: the
-+     * director only asks whether what waited on a phone was read.
-+     */
-     internal fun onStep(
-         step: Step,
--        read: Map<ThreadId, Int>,
-+        read: Map<ThreadId, Int>?,
-     ) {
-         mailbox.trySend {
--            this.read = read
-+            read?.let { this.read = it }
-+            clocks.covered = false
-             enqueue(step)
-         }
-     }
 diff --git a/engine/src/main/kotlin/studio/engine/director/Revealed.kt b/engine/src/main/kotlin/studio/engine/director/Revealed.kt
 index 1e553515..07d0c5c4 100644
 --- a/engine/src/main/kotlin/studio/engine/director/Revealed.kt
@@ -8305,7 +8190,7 @@ index eea13661..95cf9bb7 100644
  /** How long the next moment is away. Null when nothing has to be on time. */
 diff --git a/engine/src/main/kotlin/studio/engine/phone/LaidDown.kt b/engine/src/main/kotlin/studio/engine/phone/LaidDown.kt
 new file mode 100644
-index 00000000..1d73ff5e
+index 00000000..a21acf7d
 --- /dev/null
 +++ b/engine/src/main/kotlin/studio/engine/phone/LaidDown.kt
 @@ -0,0 +1,39 @@
@@ -8323,7 +8208,7 @@ index 00000000..1d73ff5e
 +): ViewState {
 +    val old = Phones.handAt(before, before.revealed) ?: return this
 +    val new = Phones.handAt(after, after.revealed) ?: return this
-+    if (old.since == new.since || old.phone == new.phone) return this
++    if (old.phone == new.phone) return this
 +    val laid = PhoneView(route, openThread, lookOn(old, after), player.callsThrough, player.reelAt)
 +    val phones = player.phones.putting(old.phone, laid)
 +    val left = phones[new.phone]
@@ -8553,14 +8438,13 @@ index c58c4773..3caa573a 100644
          .map { it to lasting(it.id) }
          .filter { (thread, rows) -> thread.kind != ThreadKind.CALL || rows.any { it is Item.Bubble } }
 diff --git a/engine/src/main/kotlin/studio/engine/query/CallLog.kt b/engine/src/main/kotlin/studio/engine/query/CallLog.kt
-index 8e9604bb..3a1729c8 100644
+index 8e9604bb..5d44700f 100644
 --- a/engine/src/main/kotlin/studio/engine/query/CallLog.kt
 +++ b/engine/src/main/kotlin/studio/engine/query/CallLog.kt
-@@ -8,10 +8,11 @@ import studio.engine.director.CALL_INCOMING
+@@ -8,10 +8,10 @@ import studio.engine.director.CALL_INCOMING
  import studio.engine.director.CALL_MISSED
  import studio.engine.director.RevealedWorld
  import studio.engine.phone.Phones
-+import studio.engine.phone.conversationsInHand
 +import studio.engine.phone.phoneOf
  import studio.engine.session.CallState
  import studio.engine.session.SessionState
@@ -8569,25 +8453,7 @@ index 8e9604bb..3a1729c8 100644
  import studio.engine.world.Item
  import studio.kernel.ContactId
  import studio.kernel.PhoneId
-@@ -72,14 +73,15 @@ public fun SessionState.callWords(): PersistentList<Item> {
-             is CallState.Dialing, is CallState.Ringing, CallState.Idle -> return persistentListOf()
-         }
-     val spoken = setOf(CallLog.Way.Answered, CallLog.Way.Placed)
-+    val phone = Phones.inHand(this)?.phone
-     val from =
-         view
-             .calls()
--            .lastOrNull { it.contact == with && it.way in spoken }
-+            .lastOrNull { it.phone == phone && it.contact == with && it.way in spoken }
-             ?.rows
-             ?.first ?: return persistentListOf()
-     val lines =
--        view.raw.cast.threads
-+        view.conversationsInHand
-             .filter { it.kind == ThreadKind.CALL && it.members.singleOrNull() == with }
-     return lines
-         .flatMap { view.items(OpContext.InThread(it.id)) }
-@@ -87,7 +89,7 @@ public fun SessionState.callWords(): PersistentList<Item> {
+@@ -87,7 +87,7 @@ public fun SessionState.callWords(): PersistentList<Item> {
          .toPersistentList()
  }
  
@@ -8596,7 +8462,7 @@ index 8e9604bb..3a1729c8 100644
  internal fun RevealedWorld.calls(live: Boolean = false): List<CallLog.Entry> {
      val lines =
          raw.cast.threads
-@@ -103,7 +105,7 @@ internal fun RevealedWorld.calls(live: Boolean = false): List<CallLog.Entry> {
+@@ -103,7 +103,7 @@ internal fun RevealedWorld.calls(live: Boolean = false): List<CallLog.Entry> {
              val line = lines[context]
              items(context)
                  .filter { it.seq >= NONE && (line != null || it is Item.Pill) }
@@ -8605,7 +8471,7 @@ index 8e9604bb..3a1729c8 100644
          }
      val phones =
          rows.sortedBy { (item) -> item.seq }.groupBy { (_, _, phone) -> phone }.map { (phone, own) ->
-@@ -114,15 +116,6 @@ internal fun RevealedWorld.calls(live: Boolean = false): List<CallLog.Entry> {
+@@ -114,15 +114,6 @@ internal fun RevealedWorld.calls(live: Boolean = false): List<CallLog.Entry> {
      return phones.flatten().sortedBy { it.rows.first }
  }
  
@@ -8909,27 +8775,6 @@ index f8cd742a..bcdbd178 100644
              ?.id ?: return null
      return Watch.Seen(
          thread,
-diff --git a/engine/src/main/kotlin/studio/engine/save/SavedJournal.kt b/engine/src/main/kotlin/studio/engine/save/SavedJournal.kt
-index acdd316f..59efaf6b 100644
---- a/engine/src/main/kotlin/studio/engine/save/SavedJournal.kt
-+++ b/engine/src/main/kotlin/studio/engine/save/SavedJournal.kt
-@@ -12,6 +12,7 @@ import studio.engine.vm.hasText
- import studio.engine.vm.table
- import studio.script.model.ir.ClauseTarget
- import studio.script.model.ir.Target
-+import studio.script.model.story.Order
- 
- /** What nobody took is kept as a miss and no more. Only a table and a composed paper come back to him as he left them. */
- internal object SavedJournal : KSerializer<Journal> {
-@@ -33,6 +34,8 @@ internal object SavedJournal : KSerializer<Journal> {
- 
-     /** The first two formats kept an argument as it was made, words and all, to weigh it again. */
-     private fun Input.Submit.isForgotten(): Boolean {
-+        // The words of an order are names of the scene. It is the answer itself, and a later chapter asks who stood where.
-+        if ((target as? Target.Sequence)?.let(Order::of) != null) return false
-         val words = target.hasText() && (option != null || target !is Target.Against)
-         return words || (option == Input.UNANSWERED && target.table() == null && target !is ClauseTarget)
-     }
 diff --git a/engine/src/main/kotlin/studio/engine/search/EarlierMessages.kt b/engine/src/main/kotlin/studio/engine/search/EarlierMessages.kt
 index c3c70ef6..abf72260 100644
 --- a/engine/src/main/kotlin/studio/engine/search/EarlierMessages.kt
@@ -9512,29 +9357,15 @@ index cf8191ca..bdc9fdde 100644
              )
          }
  
-diff --git a/engine/src/test/kotlin/studio/engine/DirectorSnapshotTest.kt b/engine/src/test/kotlin/studio/engine/DirectorSnapshotTest.kt
-index 90190cfc..589c2f35 100644
---- a/engine/src/test/kotlin/studio/engine/DirectorSnapshotTest.kt
-+++ b/engine/src/test/kotlin/studio/engine/DirectorSnapshotTest.kt
-@@ -122,7 +122,9 @@ internal class DirectorSnapshotTest {
-         for ((index, event) in expected.withIndex()) {
-             val other = actual[index]
-             val message = "Change $index at seq ${event.state.revealed}, ${event.atMs}ms vs ${other.atMs}ms"
--            assertTrue(event == other, message)
-+            // He had the whole break to read what came before it: he owes less than without one, never more.
-+            assertTrue(other.state.readMs <= event.state.readMs, message)
-+            assertTrue(event.copy(state = event.state.copy(readMs = other.state.readMs)) == other, message)
-         }
-     }
- 
 diff --git a/engine/src/test/kotlin/studio/engine/PhoneCountsTest.kt b/engine/src/test/kotlin/studio/engine/PhoneCountsTest.kt
 new file mode 100644
-index 00000000..32f2b668
+index 00000000..e4fc51a9
 --- /dev/null
 +++ b/engine/src/test/kotlin/studio/engine/PhoneCountsTest.kt
-@@ -0,0 +1,247 @@
+@@ -0,0 +1,289 @@
 +package studio.engine
 +
++import kotlinx.collections.immutable.toPersistentList
 +import kotlinx.coroutines.flow.MutableStateFlow
 +import kotlinx.coroutines.flow.first
 +import kotlinx.coroutines.runBlocking
@@ -9552,8 +9383,16 @@ index 00000000..32f2b668
 +import studio.engine.TwoPhones.Companion.PHONES
 +import studio.engine.TwoPhones.Companion.ROUNDS
 +import studio.engine.director.Cue
++import studio.engine.director.DirectorState
++import studio.engine.director.Notice
++import studio.engine.director.NoticeKind
++import studio.engine.director.Recap
++import studio.engine.director.RevealedWorld
 +import studio.engine.phone.Phones
++import studio.engine.phone.hasHeld
++import studio.engine.phone.holds
 +import studio.engine.phone.inHand
++import studio.engine.phone.rowsInHand
 +import studio.engine.query.DayBreaks
 +import studio.engine.query.Selectors
 +import studio.engine.query.incomingMessages
@@ -9561,10 +9400,13 @@ index 00000000..32f2b668
 +import studio.engine.session.Intent
 +import studio.engine.session.SessionState
 +import studio.engine.session.SessionStatus
++import studio.engine.session.advance
++import studio.engine.world.World
 +import studio.kernel.AppId
 +import studio.kernel.Lexicon
 +import studio.kernel.PhoneId
 +import studio.kernel.PinId
++import studio.kernel.ThreadId
 +import studio.script.model.AttentionMode
 +import studio.script.model.ir.Body
 +import studio.script.model.ir.InteractionDef
@@ -9573,6 +9415,7 @@ index 00000000..32f2b668
 +import studio.script.model.ir.OptionDef
 +import studio.script.model.ir.Presentation
 +import studio.script.model.ir.Resolution
++import studio.script.model.ir.SysEvent
 +import kotlin.test.Test
 +import kotlin.test.assertEquals
 +import kotlin.test.assertNull
@@ -9758,6 +9601,35 @@ index 00000000..32f2b668
 +        }
 +    }
 +
++    /** A row of an app lies on the phone it came to, and so does its notice. A scene is nobody's, so every phone knows it. */
++    @Test
++    fun aRowOfAnAppHasItsPhoneAndASceneHasNone() {
++        val notes = OpContext.InApp(AppId("notes"))
++
++        fun note(label: String) = Op.Sys(SysEvent("reminder", mapOf("label" to label)), ELEVEN)
++        val before = listOf(Op.Enter(OpContext.InScene), Op.Narrate(listOf("A door.")), Op.Enter(notes), note("Tea"))
++        val ops = before + listOf(hour.handOver(KIT, ELEVEN), Op.Enter(notes), note("Rice"), Op.Lock("End", true))
++        val pack = hour.phones(ops)
++        val world = CheckedVm.run(pack, World.start(two.title(), pack)).world
++        val seqs = world.timelines.getValue(notes).map { it.seq }
++        val notices = seqs.map { Notice(notes, it, "", NoticeKind.SYSTEM) }.toPersistentList()
++        val played = DirectorState(notices = notices, recap = Recap(notices, START.toLong()))
++        for ((index, row) in seqs.withIndex()) {
++            val view = RevealedWorld(world, row, pack)
++            assertEquals(listOf(row), view.rowsInHand(notes).map { it.seq })
++            assertEquals(SINGLE, view.rowsInHand(OpContext.InScene).size)
++            val broken = SessionState(view, DirectorState(), SessionStatus.FAULTED).advance(played, view, restart = false, accepted = false)
++            for (screen in listOf(view.inHand(played), broken.director)) {
++                assertEquals(listOf(notices[index]), screen.notices)
++                assertEquals(listOf(notices[index]), screen.recap?.lastNotices)
++            }
++            // The machine knows the change before the player does.
++            assertEquals(index == SINGLE, view.hasHeld(hour.one.id))
++            // Nobody has listed a line that was never used. Its name says whose it is.
++            assertEquals(listOf(index == START, index == SINGLE), listOf(ASH, KIT).map { view.holds(OpContext.InThread(ThreadId("$it-call-lee"))) })
++        }
++    }
++
 +    /** The question is not even asked, so the lists cost what they cost before. */
 +    @Test
 +    fun aTitleThatIsOnePhoneIsNotAsked() {
@@ -9782,10 +9654,10 @@ index 00000000..32f2b668
 +}
 diff --git a/engine/src/test/kotlin/studio/engine/PhonesCallTest.kt b/engine/src/test/kotlin/studio/engine/PhonesCallTest.kt
 new file mode 100644
-index 00000000..43682224
+index 00000000..63823aa3
 --- /dev/null
 +++ b/engine/src/test/kotlin/studio/engine/PhonesCallTest.kt
-@@ -0,0 +1,269 @@
+@@ -0,0 +1,328 @@
 +package studio.engine
 +
 +import kotlinx.serialization.json.buildJsonObject
@@ -9803,6 +9675,7 @@ index 00000000..43682224
 +import studio.engine.HandOverStory.Companion.START
 +import studio.engine.director.DirectorMode
 +import studio.engine.director.NoticeKind
++import studio.engine.director.Recap
 +import studio.engine.query.CallLog.Way
 +import studio.engine.query.callLog
 +import studio.engine.query.callWords
@@ -9830,9 +9703,11 @@ index 00000000..43682224
 +import studio.script.model.story.Device
 +import studio.script.model.story.PhoneTurns
 +import studio.script.model.story.PhonesTable
++import studio.script.model.story.StoryEvents
 +import kotlin.test.Test
 +import kotlin.test.assertEquals
 +import kotlin.test.assertIs
++import kotlin.test.assertNotNull
 +import kotlin.test.assertNull
 +import kotlin.test.assertTrue
 +
@@ -9935,6 +9810,13 @@ index 00000000..43682224
 +                rig.time.advanceUntilIdle()
 +            }
 +            session.intent(Intent.Unlock())
++            // A line has come on the second phone when the game is closed. The call is no less gone.
++            while ("Here" !in session.state.value.texts(at(chat, KIT))) rig.time.advance(STEP_MS)
++            rig.close(session)
++            session = rig.open()
++            rig.time.advance(NOW)
++            assertEquals(KIT, held(session.state.value))
++            session.state.value.isQuiet()
 +            rig.time.advanceUntilIdle()
 +            session.intent(Intent.Unlock())
 +            rig.time.advanceUntilIdle()
@@ -9974,6 +9856,9 @@ index 00000000..43682224
 +                    it.callWords().map { row -> held(it) to row.text() }
 +                }
 +            assertEquals(setOf(ASH to "At last", KIT to "Kit?"), said)
++            // Once it is closed he stands where he was before, not on a dead line.
++            val after = time.timeline().map { it.state }.filter { it.call == CallState.Idle }
++            assertTrue(after.none { it.director.focus in listOf(ASH, KIT).map { phone -> at(line, phone) } })
 +        }
 +    }
 +
@@ -10013,21 +9898,65 @@ index 00000000..43682224
 +    fun aBannerMeansTheChatOnThePhoneInHand() {
 +        val banners = Op.Sys(SysEvent("banners", mapOf("list" to "\"Ravi: Look\"")))
 +        val before = listOf(enter(chat, ASH), ravi.says("Before"), hour.handOver(KIT, ELEVEN), enter(chat, KIT))
-+        val pack = story(before + banners + Op.Lock("Pause", false) + ravi.says("Here")).withHashes()
++        val pack = story(before + Op.Lock("Rest", false) + banners + Op.Lock("Pause", false) + ravi.says("Here")).withHashes()
 +        SaveRig(AtomicStore(MemoryFileSpace()), source = SamplePacks { _, _ -> title to pack }).use { rig ->
 +            var session = rig.open()
 +            repeat(PHONES) {
 +                session.intent(Intent.Unlock())
 +                rig.time.advanceUntilIdle()
 +            }
++            rig.close(session)
++            session = rig.open()
++            session.intent(Intent.Unlock())
++            rig.time.advanceUntilIdle()
 +            repeat(PHONES) {
 +                val shown = session.state.value.director.notices.map { it.context to it.preview }
 +                assertEquals(listOf(at(chat, KIT) to "Ravi: Look"), shown)
++                rig.close(session)
++                rig.time.advance(Recap.RETURN_AFTER_MS + STEP_MS)
++                session = rig.open()
++                rig.time.advanceUntilIdle()
++                val missed = assertNotNull(session.state.value.restoredRecap).lastNotices
++                assertEquals(setOf<Any>(at(chat, KIT)), missed.map { it.context }.toSet())
++            }
++            rig.close(session)
++        }
++    }
++
++    /** Somebody else takes the same phone while it rings. When the game is opened again it is silent. */
++    @Test
++    fun aRingEndsWhenAnotherPersonTakesThePhone() {
++        val guest = Op.Sys(SysEvent(StoryEvents.HANDOVER, mapOf("phone" to "$ASH", "holder" to ravi.id.value)), ELEVEN)
++        val pack = story(rings + guest + ravi.says("Here")).withHashes()
++        SaveRig(AtomicStore(MemoryFileSpace()), source = SamplePacks { _, _ -> title to pack }).use { rig ->
++            var session = rig.open()
++            session.intent(Intent.Unlock())
++            rig.time.advanceUntilIdle()
++            repeat(PHONES) {
++                assertTrue(session.state.value.director.locked)
++                assertEquals(CallState.Idle, session.state.value.call)
 +                rig.close(session)
 +                session = rig.open()
 +                rig.time.advanceUntilIdle()
 +            }
 +            rig.close(session)
++        }
++    }
++
++    /** Only its length is told. It rings until he takes it, on the line of this phone. */
++    @Test
++    fun aCallWithoutWordsAsksHimOnTheLineOfThisPhone() {
++        val here = listOf(hour.handOver(KIT, ELEVEN), enter(chat, KIT), event("incoming"), ended())
++        (title to story(listOf(enter(chat, ASH), ravi.says("Before")) + here)).sessionClock().use { time ->
++            repeat(PHONES) { time.perform(Intent.Unlock()) }
++            val frame = time.director.state.value
++            assertEquals(DirectorMode.WAITING_FOCUS, frame.director.mode)
++            assertEquals(
++                at(line, KIT),
++                frame.director.notices
++                    .last()
++                    .context,
++            )
 +        }
 +    }
 +
@@ -10053,6 +9982,8 @@ index 00000000..43682224
 +        const val PHONES = 2
 +        const val TWO_RINGS_MS = 6_000L
 +        const val SOON_MS = 1_000L
++        const val STEP_MS = 100L
++        const val NOW = 0L
 +    }
 +}
 diff --git a/engine/src/test/kotlin/studio/engine/PhonesClockTest.kt b/engine/src/test/kotlin/studio/engine/PhonesClockTest.kt
@@ -10223,10 +10154,10 @@ index 00000000..fdd45007
 +}
 diff --git a/engine/src/test/kotlin/studio/engine/PhonesLaidDownTest.kt b/engine/src/test/kotlin/studio/engine/PhonesLaidDownTest.kt
 new file mode 100644
-index 00000000..daaf289a
+index 00000000..0801e93f
 --- /dev/null
 +++ b/engine/src/test/kotlin/studio/engine/PhonesLaidDownTest.kt
-@@ -0,0 +1,222 @@
+@@ -0,0 +1,225 @@
 +package studio.engine
 +
 +import kotlinx.collections.immutable.persistentListOf
@@ -10263,6 +10194,7 @@ index 00000000..daaf289a
 +import kotlin.test.assertIs
 +import kotlin.test.assertNotNull
 +import kotlin.test.assertNull
++import kotlin.test.assertTrue
 +
 +/** A phone keeps the app, the conversation and the place in it where it was laid down. */
 +internal class PhonesLaidDownTest {
@@ -10389,6 +10321,7 @@ index 00000000..daaf289a
 +            val laid = PhoneView("app/reels", callsThrough = SINGLE, reelAt = FOUR)
 +            assertEquals(laid, here.player.phones[ASH])
 +        }
++        assertTrue(ash.viewState.player.phones.isEmpty(), "nothing is laid down before the change")
 +        val new = ViewState(ViewState.Player(callsThrough = SINGLE, reelAt = FOUR)).takingUp(ash.view, kit.view)
 +        assertEquals(null to null, new.player.callsThrough to new.player.reelAt)
 +    }
@@ -10399,8 +10332,9 @@ index 00000000..daaf289a
 +        val (ash, kit) = change()
 +        val key = ash.episode
 +        val look = ViewState.Look(key.season.value, key.episode, ASH, Target.Pick(START))
-+        for ((since, kept) in listOf(START to look.target, SINGLE to null)) {
-+            val player = ViewState.Player(looks = persistentListOf(look.copy(since = since)))
++        val others = listOf(look.copy(since = SINGLE), look.copy(episode = key.episode.inc()), look.copy(season = "other"))
++        for ((made, kept) in listOf(look to look.target) + others.map { it to null }) {
++            val player = ViewState.Player(looks = persistentListOf(made))
 +            val view = ViewState(player).takingUp(ash.view, kit.view)
 +            assertEquals(PhoneView("home", null, kept), view.player.phones[ASH])
 +        }
@@ -10451,7 +10385,7 @@ index 00000000..daaf289a
 +}
 diff --git a/engine/src/test/kotlin/studio/engine/PhonesListsTest.kt b/engine/src/test/kotlin/studio/engine/PhonesListsTest.kt
 new file mode 100644
-index 00000000..50038cb3
+index 00000000..7a7e29ec
 --- /dev/null
 +++ b/engine/src/test/kotlin/studio/engine/PhonesListsTest.kt
 @@ -0,0 +1,173 @@
@@ -10568,7 +10502,7 @@ index 00000000..50038cb3
 +                Op.Lock("End", true),
 +            )
 +        val films = mapOf(FilmTable.TABLE.name to FilmTable.TABLE.encode(FilmTable(listOf(alone))))
-+        val pack = EpisodePack(fixture.second.header, ops, tables = films)
++        val pack = EpisodePack(fixture.second.header, ops, direction = films)
 +        val world = CheckedVm.run(pack, World.start(fixture.first, pack)).world
 +        val frame =
 +            SessionState(RevealedWorld(world, world.seq, pack), DirectorState(revealed = world.seq), SessionStatus.PLAYING)
@@ -10860,19 +10794,6 @@ index 00000000..aca22d77
 +        val NOTHING = List(THREE + SINGLE) { START }
 +    }
 +}
-diff --git a/engine/src/test/kotlin/studio/engine/RecapClockTest.kt b/engine/src/test/kotlin/studio/engine/RecapClockTest.kt
-index 10a49f06..9e300ebd 100644
---- a/engine/src/test/kotlin/studio/engine/RecapClockTest.kt
-+++ b/engine/src/test/kotlin/studio/engine/RecapClockTest.kt
-@@ -12,7 +12,7 @@ import kotlin.test.assertNotNull
- /** He was away for hours, and a question with eight seconds still stands there. */
- internal class RecapClockTest {
-     private val pack = ClockStory.pack(listOf(Op.Enter(ClockStory.chat), ClockStory.ask), ClockStory.seconds(FUSE_S))
--    private val expired = listOf<Input>(Input.Timeout(ClockStory.QUESTION))
-+    private val expired = listOf<Input>(Input.Timeout(ClockStory.QUESTION, ClockStory.LATE))
- 
-     /** After hours away he reads first what has happened, and the question stands behind it. */
-     @Test
 diff --git a/engine/src/test/kotlin/studio/engine/StreamSelectorTest.kt b/engine/src/test/kotlin/studio/engine/StreamSelectorTest.kt
 index d65291d7..0c2339a0 100644
 --- a/engine/src/test/kotlin/studio/engine/StreamSelectorTest.kt
@@ -11083,58 +11004,6 @@ index 00000000..348cf477
 +    val pack = checkNotNull(view.pack).beginningOn(if (held) KIT else ASH)
 +    return copy(view = RevealedWorld(world, view.revealed, pack))
 +}
-diff --git a/engine/src/test/kotlin/studio/engine/field/KeptOrderTest.kt b/engine/src/test/kotlin/studio/engine/field/KeptOrderTest.kt
-index fb59f046..f3f28ff2 100644
---- a/engine/src/test/kotlin/studio/engine/field/KeptOrderTest.kt
-+++ b/engine/src/test/kotlin/studio/engine/field/KeptOrderTest.kt
-@@ -84,6 +84,14 @@ class KeptOrderTest {
- 
-     private fun Order.submitted() = Input.Submit(FieldSamples.QUESTION, target())
- 
-+    /** The orders as they were given. What came of each one stands beside it in the journal. */
-+    private fun Iterable<Input>.given() =
-+        map { input ->
-+            input as Input.Submit
-+            assertNotNull(input.option)
-+            input.copy(option = null)
-+        }
-+
-     @Test
-     fun `nobody learns what an order leads to before it is given`() {
-         for ((fixture, orders) in every) {
-@@ -131,7 +139,7 @@ class KeptOrderTest {
- 
-                     val past = assertNotNull(rig.open().world.result)
-                     val codes = ReplayCodes(fixture.first, fixture.second, past)
--                    assertEquals(listOf<Input>(order.submitted()), codes.journalOrNull()?.inputs?.toList())
-+                    assertEquals(listOf(order.submitted()), codes.journalOrNull()?.inputs?.given())
-                 }
-             }
-         }
-@@ -143,7 +151,7 @@ class KeptOrderTest {
-         val (title, pack) = raid
-         val episode = World.start(title, pack).episode
-         for (order in every.flatMap { it.second }) {
--            val journal = Journal().append(order.submitted())
-+            val journal = Journal().append(order.submitted().copy(option = TAKEN))
-             val current = CurrentEpisode(episode, "a", "b", journal = journal)
-             val slot = AtomicStore(MemoryFileSpace())
-             assertIs<Outcome.Ok<Unit>>(
-@@ -216,12 +224,13 @@ class KeptOrderTest {
-             rig.runOut(session)
-             assertNotNull(Field.run(session.frame, order), "he still watches it")
-             rig.tell(session, Intent.Play(order.submitted()))
--            assertEquals(listOf<Input>(order.submitted()), session.journal.inputs.toList())
-+            assertEquals(listOf(order.submitted()), session.journal.inputs.given())
-             assertEquals(order.target(), session.world.given(hurried.second, FieldSamples.QUESTION))
-         }
-     }
- 
-     private companion object {
-+        const val TAKEN = 0
-         const val ONE = 1
-     }
- }
 diff --git a/engine/src/test/kotlin/studio/engine/night/Night.kt b/engine/src/test/kotlin/studio/engine/night/Night.kt
 index 289274d1..f3971b47 100644
 --- a/engine/src/test/kotlin/studio/engine/night/Night.kt
@@ -11179,19 +11048,6 @@ index 289274d1..f3971b47 100644
      TitlePack(
          manifest,
          Cast(
-diff --git a/engine/src/test/kotlin/studio/engine/paper/ComposedJournalTest.kt b/engine/src/test/kotlin/studio/engine/paper/ComposedJournalTest.kt
-index 73227cc3..1ee519d7 100644
---- a/engine/src/test/kotlin/studio/engine/paper/ComposedJournalTest.kt
-+++ b/engine/src/test/kotlin/studio/engine/paper/ComposedJournalTest.kt
-@@ -176,7 +176,7 @@ internal class ComposedJournalTest {
-         val clauses = Desk.form.clauses.map { if (it.id == "monday") it.copy(retired = true) else it }
-         val better = Clause("noon", "On Monday, at noon.", slot = "day", says = listOf("day"))
-         val later = Desk.episode(Desk.form.copy(clauses = clauses + better))
--        val world = later.play(*journal.inputs.toTypedArray()).first
-+        val world = later.replay(journal)
-         val paper = RevealedWorld(world, world.seq, later.second).words().single()
-         assertEquals(listOf("On Monday I had the key." to false, "I opened the box." to false), paper.first)
-     }
 diff --git a/engine/src/test/kotlin/studio/engine/query/ChannelAnswerTest.kt b/engine/src/test/kotlin/studio/engine/query/ChannelAnswerTest.kt
 index 09d5c932..a6e75e9e 100644
 --- a/engine/src/test/kotlin/studio/engine/query/ChannelAnswerTest.kt
@@ -11232,7 +11088,7 @@ index 09d5c932..a6e75e9e 100644
              time.perform(Intent.Unlock())
              for (thread in listOf(CLUB, TOVE_CHAT)) time.perform(Intent.Focus(OpContext.InThread(thread)))
 diff --git a/engine/src/test/kotlin/studio/engine/query/LabelPageTest.kt b/engine/src/test/kotlin/studio/engine/query/LabelPageTest.kt
-index 00350815..aa7d7879 100644
+index 00350815..570d5359 100644
 --- a/engine/src/test/kotlin/studio/engine/query/LabelPageTest.kt
 +++ b/engine/src/test/kotlin/studio/engine/query/LabelPageTest.kt
 @@ -5,10 +5,14 @@ import kotlinx.serialization.json.JsonPrimitive
@@ -11250,18 +11106,19 @@ index 00350815..aa7d7879 100644
  import studio.script.model.Cast
  import studio.script.model.Contact
  import studio.script.model.ir.FileContent
-@@ -110,6 +114,25 @@ internal class LabelPageTest {
+@@ -110,6 +114,26 @@ internal class LabelPageTest {
          )
      }
  
-+    /** Tove writes to the second phone only. Whoever has held it can read her name on a paper, whatever he holds now. */
++    /** Tove has a chat on the second phone only. Whoever has held it can read her name on a paper, whatever he holds now. */
 +    @Test
 +    fun aNameLearnedOnAnotherPhoneCanBeRead() {
 +        val (there, back) = HandOverStory().run { handOver(KIT, null) to handOver(ASH, null) }
-+        val away = story(there, inThread(TOVE_CHAT), say(TOVE), back, elsewhere = listOf(TOVE_CHAT))
++        val old = watchCast.threads.map { if (it.id == TOVE_CHAT) it.copy(preexisting = true) else it }
++        val away = story(there, back, cast = Cast(watchCast.contacts, old), elsewhere = listOf(TOVE_CHAT))
 +        assertEquals(
-+            listOf(null, null, "Tove", "Tove"),
-+            (1..4).map { row ->
++            listOf(null, "Tove", "Tove"),
++            (1..3).map { row ->
 +                Ledgers
 +                    .page(away.frame(row), paper())
 +                    ?.lines
@@ -11276,7 +11133,7 @@ index 00350815..aa7d7879 100644
      @Test
      fun onlyARegisterOfThisEpisodeHasLines() {
          val frame = story().frame()
-@@ -123,11 +146,13 @@ internal class LabelPageTest {
+@@ -123,11 +147,13 @@ internal class LabelPageTest {
      private fun story(
          vararg more: Op,
          cast: Cast = watchCast,
@@ -11364,49 +11221,6 @@ index 533cdeda..fe96aefe 100644
 +        assertEquals(emptyList(), story.ledger(LedgerTable(rows)).others(1))
 +    }
  }
-diff --git a/engine/src/test/kotlin/studio/engine/query/SealWalk.kt b/engine/src/test/kotlin/studio/engine/query/SealWalk.kt
-index 46a981b4..7e7116c1 100644
---- a/engine/src/test/kotlin/studio/engine/query/SealWalk.kt
-+++ b/engine/src/test/kotlin/studio/engine/query/SealWalk.kt
-@@ -17,7 +17,7 @@ import studio.engine.session.SessionState
- import studio.engine.session.SessionStatus
- import studio.engine.session.call
- import studio.engine.vm.Input
--import studio.engine.vm.declared
-+import studio.engine.vm.grounds
- import studio.script.model.ir.EpisodePack
- import studio.script.model.ir.OpContext
- import studio.script.model.ir.SetOf
-@@ -99,11 +99,10 @@ internal class SealWalk(
-         frame: SessionState,
-         input: Input,
-     ) {
--        if (Cases.board(frame) == null) return act(Intent.Play(input))
--        val question = checkNotNull(frame.view.pack).interactions[(input as Input.Submit).interaction]
--        val laid = (input.target as SetOf).items
-+        if (Cases.board(frame) == null) return act(Intent.Play(input.asGiven()))
-+        val laid = ((input as Input.Submit).target as SetOf).items
-         // The journal says by number which grounds took his table.
--        val taken = laid.firstNotNullOf { it as? Target.Pick }.let(question::declared)
-+        val taken = frame.view.raw.grounds(checkNotNull(frame.view.pack), input.interaction, input.target)
-         val sentence = (taken as? Target.Against)?.claim
-         val table = Cases.Table(sentence, laid.filterNot { it is Target.Pick }.toPersistentList())
-         val close = { send: () -> Unit ->
-@@ -114,6 +113,14 @@ internal class SealWalk(
-         rig.time.advance(NOW)
-     }
- 
-+    /** A journal says what came of a paper as well. He himself only shows it. */
-+    private fun Input.asGiven(): Input =
-+        when (this) {
-+            is Input.Present -> copy(option = null, left = null)
-+            is Input.Submit -> copy(option = null)
-+            else -> this
-+        }
-+
-     private fun act(intent: Intent) {
-         session.intent(intent)
-         rig.time.advance(NOW)
 diff --git a/engine/src/test/kotlin/studio/engine/query/WatchDevicesTest.kt b/engine/src/test/kotlin/studio/engine/query/WatchDevicesTest.kt
 index 7f39a79a..3f6115a0 100644
 --- a/engine/src/test/kotlin/studio/engine/query/WatchDevicesTest.kt
@@ -11586,98 +11400,6 @@ index c627b287..3a6628b2 100644
      /** A mended letter or another number may not begin the evening of a player again. */
      @Test
      fun whatOnlyStandsOnTheScreenIsNoPartOfTheShapeOfAnEpisode() {
-diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/CallOnPhonesTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/CallOnPhonesTest.kt
-index 754b9cc5..bd84ab47 100644
---- a/script/compiler/src/test/kotlin/studio/script/compiler/CallOnPhonesTest.kt
-+++ b/script/compiler/src/test/kotlin/studio/script/compiler/CallOnPhonesTest.kt
-@@ -22,7 +22,9 @@ internal class CallOnPhonesTest {
-         for (ring in listOf("* 09:01 · Incoming voice call · Kit", "* 09:01 · Calling · Kit · ringing")) {
-             val lines = listOf("# PHONE: Kit, from 09:00", "@ Ash", ring, "@ CALL · Ash", "09:01 Ash: Yes?")
-             val end = "* Voice call ended · Ash · 0 min 40 sec"
--            assertUnknown("Nobody in the cast can be at the other end" to THIRD, errors(lines + end).single())
-+            // The phone says beside it that its owner is ME there, once for each line that names her.
-+            val found = errors(lines + end).single { it.code == ProblemCode.SEMANTIC_CONTACT_UNKNOWN }
-+            assertUnknown("Nobody in the cast can be at the other end" to THIRD, found)
-             assertEquals(emptyList(), errors(lines.map { it.replace("· Kit", "· Ash") } + end))
-         }
-     }
-@@ -47,7 +49,7 @@ internal class CallOnPhonesTest {
-     }
- 
-     private fun errors(lines: List<String>): List<Problem> =
--        rig.errors((lines + "! 23:59 · Kit: Later").joinToString("\n"))
-+        rig.errors((lines + "! 23:59 · Ash: Later").joinToString("\n"))
- 
-     private fun assertUnknown(
-         expected: Pair<String, Int>,
-diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/CartTitleTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/CartTitleTest.kt
-index d402d54e..7c220144 100644
---- a/script/compiler/src/test/kotlin/studio/script/compiler/CartTitleTest.kt
-+++ b/script/compiler/src/test/kotlin/studio/script/compiler/CartTitleTest.kt
-@@ -80,7 +80,7 @@ internal class CartTitleTest {
-             .first()
-             .options) {
-             val moment = assertIs<Moment>(option.targets.first())
--            val time = assertIs<Target.Message>(option.targets.last()).fragment.substringBefore(' ')
-+            val time = assertIs<Target.Message>(option.targets.last()).fragment.substringBefore(' ').replace('.', ':')
-             val told = film.words.seen.single { it.text.startsWith(time) }
-             assertTrue(moment.frame - moment.within in told.from.dec()..told.from.inc(), time)
-             assertTrue(moment.frame + moment.within in told.to.dec()..told.to.inc(), time)
-diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/ChainBindingTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/ChainBindingTest.kt
-index eb4b5f01..46907bb7 100644
---- a/script/compiler/src/test/kotlin/studio/script/compiler/ChainBindingTest.kt
-+++ b/script/compiler/src/test/kotlin/studio/script/compiler/ChainBindingTest.kt
-@@ -30,10 +30,10 @@ internal class ChainBindingTest {
- 
-     @Test
-     fun theSittingAroundTheQuestionSaysWhoseWordAPaperIs() {
--        val apart = listOf("pin(P01) and pin(P02)", "message(nell, \"i closed at noon\") and pin(P02)")
-+        val apart = listOf("pin(P01) and pin(P02)", "message(nell, \"I closed at noon.\") and pin(P02)")
-         assertEquals(apart, room().ways(FIRST))
-         val before = room("until = 'event(\"The bench rises\")'" to "until = 'event(\"A pause\")'")
--        val own = "pin(P01) and message(nell, \"i closed at noon\")"
-+        val own = "pin(P01) and message(nell, \"I closed at noon.\")"
-         assertEquals(listOf(own) + apart, before.ways(FIRST), "that sitting is over")
-         val after = room("from = 'event(\"All rise\")'" to "from = 'event(\"Kit writes\")'")
-         assertEquals(listOf(own) + apart, after.ways(FIRST), "that sitting has not begun")
-@@ -48,7 +48,7 @@ internal class ChainBindingTest {
-     @Test
-     fun aQuestionThatEndsTheSittingIsNoLongerInIt() {
-         val ways = room("until = 'event(\"The bench rises\")'" to "until = 'What carries it?'").ways(FIRST)
--        assertEquals("pin(P01) and message(nell, \"i closed at noon\")", ways.first())
-+        assertEquals("pin(P01) and message(nell, \"I closed at noon.\")", ways.first())
-     }
- 
-     @Test
-diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/PracticeHearingTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/PracticeHearingTest.kt
-index 2ce830c3..c2ebaf92 100644
---- a/script/compiler/src/test/kotlin/studio/script/compiler/PracticeHearingTest.kt
-+++ b/script/compiler/src/test/kotlin/studio/script/compiler/PracticeHearingTest.kt
-@@ -82,7 +82,7 @@ internal class PracticeHearingTest {
-         val question = room.pack.interactions[checkNotNull(room.pack.question(move))]
-         assertEquals("What carries it?" to "chain", question.prompt to question.tool)
-         val hers = listOf("pin(P01)", "pin(P02)", "line(register, 4)")
--        val driver = listOf("pin(P05)", "message(bea, \"i was at her side hatch \")")
-+        val driver = listOf("pin(P05)", "message(bea, \"I was at her side hatch \")")
-         val ways =
-             question.options
-                 .first()
-diff --git a/script/compiler/src/test/resources/old-packs.sha256 b/script/compiler/src/test/resources/old-packs.sha256
-index 67d8444f..f074854e 100644
---- a/script/compiler/src/test/resources/old-packs.sha256
-+++ b/script/compiler/src/test/resources/old-packs.sha256
-@@ -1,9 +1,9 @@
- edaae646238c648bd466516c665a3737dae3572acbdbb4c4636aa5b93c350488  demo-two/sources
- adf828795f56fafc9c8c6f0799711b0e8a444e5ade2223288da2d97859d5859c  demo-two/s1/e01.pack
--9213690768072f99a065060716af9b2b72e99d60ff8f6631c8c071cb2b4b3875  demo-two/s1/e02.pack
-+81e5e031ecd5a75af653a56141c92c06da4f81bbe91a89664c99771e3951cbdd  demo-two/s1/e02.pack
- 8795ca1ce8ae3df0c7759c77c418458ed4d15adb87e543a0d616c282aa985567  demo-two/title.pack
- 0fcba1282b01e35c5e13b181926622540301d469cf776b3f723bd73219ad19fd  tareekh/sources
--f7f65426b57638e1a22c8b1a8392190361d6b2413a5d98034946260efd5b4eeb  tareekh/s1/e01.pack
-+35c9a4e9988d112b1183b28bff1742a01268eaa9451b0f419559163002a61b16  tareekh/s1/e01.pack
- 64eb57cce10381f1c85d9ac941ac92420525f11da76dbf35bca762519f937f8b  tareekh/s1/e02.pack
- e5d16b308e46e3402b6fcd03f6b0aa5f36079d1c81d44b7e04a8e01c96aaf68c  tareekh/s1/e03.pack
- ef30a654b2bb0275343a11588e1efd0451efaf5d176cd1ac76f4e33a2dea183a  tareekh/s1/e04.pack
 diff --git a/sim/src/main/kotlin/studio/sim/LiveSession.kt b/sim/src/main/kotlin/studio/sim/LiveSession.kt
 index eed95171..4fbd55a3 100644
 --- a/sim/src/main/kotlin/studio/sim/LiveSession.kt
@@ -11914,19 +11636,6 @@ index 00000000..86c79c3d
 +            }
 +        }
 +}
-diff --git a/titles/_fixtures/p69/after/book/second-look.toml b/titles/_fixtures/p69/after/book/second-look.toml
-index cc4fb531..faaa5f15 100644
---- a/titles/_fixtures/p69/after/book/second-look.toml
-+++ b/titles/_fixtures/p69/after/book/second-look.toml
-@@ -3,7 +3,7 @@ item = "s1.e1.q1"
- answer = "yes"
- why = "The log says that a cart left, the film shows what stood on it."
- story = "edd2b87ac73f"
--earlier = "[[{\"type\":\"message\",\"thread\":\"rae\",\"fragment\":\"21:32 cart out one crate\"}],[{\"type\":\"message\",\"thread\":\"rae\",\"fragment\":\"21:04 cart in no load\"}],[{\"type\":\"message\",\"thread\":\"rae\",\"fragment\":\"21:19 nobody\"}]]"
-+earlier = "[[{\"type\":\"message\",\"thread\":\"rae\",\"fragment\":\"21.32 Cart out. One crate.\"}],[{\"type\":\"message\",\"thread\":\"rae\",\"fragment\":\"21.04 Cart in. No load.\"}],[{\"type\":\"message\",\"thread\":\"rae\",\"fragment\":\"21.19 Nobody.\"}]]"
- 
- [[look]]
- item = "s1.e1.q2"
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/notify/DirectorNotices.kt b/ui/phone/src/main/kotlin/studio/ui/phone/notify/DirectorNotices.kt
 index 07fc3fb9..a416c55f 100644
 --- a/ui/phone/src/main/kotlin/studio/ui/phone/notify/DirectorNotices.kt
@@ -11979,116 +11688,6 @@ index 1d16368b..1a2732f4 100644
              lastView = snapshot.view
          }
      }
-diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt
-index 5b5122c8..0e38e25a 100644
---- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt
-+++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt
-@@ -30,6 +30,7 @@ import studio.ui.kit.a11y.usingScreenReader
- import studio.ui.kit.components.BottomSheet
- import studio.ui.kit.components.PrimaryButton
- import studio.ui.kit.components.QuietButton
-+import studio.ui.phone.plugin.AppRoute
- import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
- 
- private val PhoneUiState<*>.showsPhoneStatus: Boolean
-@@ -47,15 +48,10 @@ internal fun installedQuestion(
-     val state = surfaces.mount.controller.state
-     // What he has put aside keeps its own line at the top: one line for one question.
-     val aside = state.overlay?.pinned == true
--    val prompt =
--        installation.currentTool()?.takeIf {
--            state.showsPhoneStatus && !aside && !installation.inComposer(it, state)
--        }
-+    val prompt = installation.askedAtTheBar(state)
-     val kind = prompt?.tool.orEmpty()
-     val bar = QuestionBar.visible(prompt?.prompt, kind, state.locked)
--    val options = Studio.lexicon.text(LexKeys.DECISION_SHOW_OPTIONS)
--    val tool =
--        installation.wordFor(kind, prompt?.prompt.orEmpty()) ?: ownToolName(kind) ?: kind.ifBlank { options }
-+    val tool = installation.toolLabel(kind, prompt?.prompt.orEmpty())
-     val dismiss = { if (prompt != null) seen.value += prompt.index }
-     val open = { selected: String ->
-         if (prompt != null) {
-@@ -63,11 +59,8 @@ internal fun installedQuestion(
-             surfaces.present(PluginRequest(selected, prompt))
-         }
-     }
--    val intro =
--        toIntroduce(
--            prompt?.takeIf { it.index !in seen.value && state.modal == null && installation.hasReadOn(it) },
--            open,
--        )?.let { introSheet(it.prompt, tool) { open(kind) } }
-+    val fresh = prompt?.takeIf { it.index !in seen.value && state.modal == null && installation.hasReadOn(it) }
-+    val intro = toIntroduce(fresh, open)?.let { introSheet(it.prompt, tool) { open(kind) } }
-     val offer = installation.hasOptions(prompt)
-     val pulse = rememberOptionPulse(prompt?.index, offer, state.modal == null && intro == null)
-     reportPhoneFrame(surfaces, intro != null, bar != null)
-@@ -77,11 +70,8 @@ internal fun installedQuestion(
-                 if (state.showsPhoneStatus) status()
-             }
-             val actions: @Composable () -> Unit = {
--                Row(Modifier.fillMaxWidth().background(Studio.colors.surface2)) {
--                    if (kind.isNotBlank()) QuietButton(tool, { open(kind) }, Modifier.weight(ACTION_WIDTH))
--                    if (offer) {
--                        QuietButton(options, { open("card") }, Modifier.weight(ACTION_WIDTH).then(pulse.layer))
--                    }
-+                questionActions(tool.takeIf { kind.isNotBlank() }, offer, pulse) {
-+                    open(it ?: kind)
-                 }
-             }
-             CompositionLocalProvider(LocalToolAside provides aside) {
-@@ -96,6 +86,28 @@ internal fun installedQuestion(
-     }
- }
- 
-+/** Not in a scene, not under a lock, not while he has put it aside, and not where the composer asks it already. */
-+@Composable
-+private fun PhoneInstallation.askedAtTheBar(state: PhoneUiState<AppRoute>): InteractionView? =
-+    currentTool()?.takeIf { state.showsPhoneStatus && state.overlay?.pinned != true && !inComposer(it, state) }
-+
-+/** [open] is given the card of all answers, or nothing for the tool itself. */
-+@Composable
-+private fun questionActions(
-+    tool: String?,
-+    offer: Boolean,
-+    pulse: OptionPulse,
-+    open: (String?) -> Unit,
-+) {
-+    Row(Modifier.fillMaxWidth().background(Studio.colors.surface2)) {
-+        if (tool != null) QuietButton(tool, { open(null) }, Modifier.weight(ACTION_WIDTH))
-+        if (offer) {
-+            val options = Studio.lexicon.text(LexKeys.DECISION_SHOW_OPTIONS)
-+            QuietButton(options, { open(CARD) }, Modifier.weight(ACTION_WIDTH).then(pulse.layer))
-+        }
-+    }
-+}
-+
- @Composable
- internal fun rememberSeenIntros(installation: PhoneInstallation): MutableState<Set<Int>> {
-     val registry = LocalSaveableStateRegistry.current
-@@ -185,6 +197,14 @@ private fun PhoneInstallation.hasOptions(prompt: InteractionView?): Boolean {
-     return prompt == frame.interaction && choices?.options(frame)?.isNotEmpty() == true
- }
- 
-+@Composable
-+private fun PhoneInstallation.toolLabel(
-+    kind: String,
-+    question: String,
-+): String =
-+    wordFor(kind, question) ?: ownToolName(kind)
-+        ?: kind.ifBlank { Studio.lexicon.text(LexKeys.DECISION_SHOW_OPTIONS) }
-+
- internal fun PhoneInstallation.wordFor(
-     kind: String,
-     question: String,
-@@ -214,6 +234,7 @@ private fun introSheet(
-         PrimaryButton(tool, open, Modifier.fillMaxWidth().padding(Studio.dimens.space16))
-     }
- 
-+private const val CARD = "card"
- private const val ACTION_WIDTH = 1f
- private const val OPAQUE = 1f
- private const val PULSE_ALPHA = 0.72f
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/MessageLinks.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/MessageLinks.kt
 index d741b495..fb62514b 100644
 --- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/MessageLinks.kt
