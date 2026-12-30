@@ -1,6 +1,9 @@
 package studio.script.compiler.assets
 
 import java.nio.ByteBuffer
+import java.nio.file.Files
+import java.nio.file.Path
+import studio.script.compiler.report.AssetsLedger
 import java.security.MessageDigest
 import java.util.HexFormat
 import studio.script.compiler.report.AssetsLedger.Image
@@ -12,6 +15,29 @@ internal object PreviewIndex {
     data class Entry(val width: Int, val height: Int, val preview: ByteArray)
 
     data class Pixels(val width: Int, val height: Int, val rgba: IntArray)
+
+    // Freeze the parent order before walking lazy pack data. Never collapse duplicate paths.
+    fun compileRelease(
+        buildDir: Path,
+        stage: Path,
+        images: List<Image>,
+        manifest: List<Pair<String, String>>,
+        assets: Map<String, String>,
+        decodedImages: Sequence<Map<String, *>>,
+        expectedLock: String?,
+        decode: (ByteArray) -> Pixels,
+    ): ByteArray {
+        val rows = images.toList()
+        val entries = manifest.toList()
+        val byPath = entries.toMap()
+        require(byPath.size == entries.size) { "Repeated release path" }
+        require(AssetsLedger.verifyRelease(buildDir, stage, rows, byPath, assets.toMap(), decodedImages, expectedLock)) {
+            "Invalid release image ledger"
+        }
+        return encodeManifest(entries, rows, { image ->
+            Files.newInputStream(stage.resolve(image.path)).use { it.readNBytes(image.size.toInt() + 1) }
+        }, decode)
+    }
 
     // Use the complete, release-verified manifest in final path order, before collapsing equal asset IDs.
     fun encodeManifest(

@@ -65,3 +65,17 @@ Only declared depth companions are skipped among WebP entries. The ledger
 verifies their contents. The caller must preserve the same validated input.
 The suite above checks repeated IDs, misplaced images, duplicate and missing
 companions, and a valid uppercase digest that previously failed at decode.
+
+Use compileRelease for staged release inputs. Supply the final ordered path
+list from the parent writer and keep that same order when writing the pack.
+This entry point replaces the two separate verification and encoding calls.
+It snapshots the manifest, image facts and asset IDs before walking the lazy
+pack data, and rejects repeated paths before pack traversal. After
+ledger validation, each read stops one byte beyond the measured size and
+only bytes matching the original digest reach the decoder.
+
+Run the suite above. In compileKeepsVerifiedRowsWhenThePackReaderReusesCollections,
+the lazy pack reader reverses two paths and clears the caller's other inputs.
+A second pass over those collections could drop the whole column or swap
+the two ordinals. Expect both original heights in order. The decoder here
+is synthetic. The actual pack writer, raster decoder and timing remain open.

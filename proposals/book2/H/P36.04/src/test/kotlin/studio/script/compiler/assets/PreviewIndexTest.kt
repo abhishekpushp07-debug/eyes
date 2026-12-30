@@ -1,6 +1,11 @@
 package studio.script.compiler.assets
 
+import java.nio.file.Files
+import java.security.MessageDigest
+import java.util.HexFormat
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import studio.script.compiler.report.AssetsLedger.Image
 
 class PreviewIndexTest {
@@ -143,5 +148,67 @@ class PreviewIndexTest {
             check(runCatching { build(bad) }.exceptionOrNull() is IllegalArgumentException)
             check(seen.isEmpty())
         }
+    }
+
+    @get:Rule val temp = TemporaryFolder()
+
+    @Test fun compileKeepsVerifiedRowsWhenThePackReaderReusesCollections() {
+        val stage = temp.root.toPath()
+        val path = "assets/img/e1/a.webp"
+        val bytes = byteArrayOf(7)
+        val sha = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))
+        val file = stage.resolve(path)
+        Files.createDirectories(file.parent)
+        Files.write(file, bytes)
+        val sidecar = stage.resolve("provenance/img/e1/a.asset.toml")
+        Files.createDirectories(sidecar.parent)
+        Files.writeString(sidecar, """
+            source = "illustrated"
+            maker = "test"
+            licence = "fixture"
+            date = "2026-01-01"
+            input_sha256 = "$sha"
+            output_sha256 = "$sha"
+        """.trimIndent())
+        val other = "assets/img/e1/b.webp"
+        val otherBytes = byteArrayOf(8)
+        val otherSha = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(otherBytes))
+        Files.write(stage.resolve(other), otherBytes)
+        Files.writeString(sidecar.resolveSibling("b.asset.toml"), Files.readString(sidecar).replace(sha, otherSha))
+        val manifest = mutableListOf(path to sha, other to otherSha)
+        val rows = mutableListOf(
+            second.copy(path = other, size = 1, sha256 = otherSha),
+            first.copy(path = path, size = 1, sha256 = sha),
+        )
+        val assets = mutableMapOf("a" to sha, "b" to otherSha)
+        val decoded = sequence {
+            rows.clear()
+            manifest.reverse()
+            assets.clear()
+            yield(mapOf("path" to path))
+            yield(mapOf("path" to other))
+        }
+        var calls = 0
+        val column = PreviewIndex.compileRelease(stage.resolve("build"), stage, rows, manifest, assets, decoded, null) {
+            calls++
+            when {
+                it.contentEquals(bytes) -> PreviewIndex.Pixels(1, 2, intArrayOf(-1, -1))
+                it.contentEquals(otherBytes) -> PreviewIndex.Pixels(2, 1, intArrayOf(-1, -1))
+                else -> error("unexpected bytes")
+            }
+        }
+        check(calls == 2)
+        check(PreviewIndex.read(column, 2, 0)?.height == 2)
+        check(PreviewIndex.read(column, 2, 1)?.height == 1)
+    }
+
+    @Test fun repeatedManifestPathFailsBeforePackTraversal() {
+        val stage = temp.root.toPath()
+        val row = "assets/mix.ogg" to first.sha256
+        val result = runCatching {
+            PreviewIndex.compileRelease(stage, stage, emptyList(), listOf(row, row), mapOf("mix" to row.second),
+                sequence<Map<String, *>> { error("unexpected traversal") }, null) { error("unexpected decode") }
+        }
+        check(result.exceptionOrNull() is IllegalArgumentException)
     }
 }
