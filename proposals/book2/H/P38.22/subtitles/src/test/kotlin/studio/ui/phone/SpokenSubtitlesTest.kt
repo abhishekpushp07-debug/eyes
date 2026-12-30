@@ -134,6 +134,53 @@ class SpokenSubtitlesTest {
         check(audio.end(call))
     }
 
+    @Test fun muteDuringPositionReadCannotLendTheRenewedCallClockToTheRetiredCaption() {
+        val audio = CallAudio(path) {}
+        val call = CallOccurrence(false)
+        check(audio.select(call))
+        fun focus() = checkNotNull(audio.listen(call, null, "line"))
+        val old = focus()
+        val grant = checkNotNull(path.current.value)
+        assertTrue(present(1, 0, grant = grant) { audio.listening(call, old) })
+        val first = captions.single().caption
+        val confirm = checkNotNull(clips.listener)
+        clips.loseCutReply = true
+        clips.onCut = { clips.drain(false) }
+        clips.onPosition = {
+            clips.onPosition = {}
+            host.output(readerOn = true, soundOn = false)
+            host.reconcile()
+            assertTrue(reads.isEmpty())
+            assertEquals(1, clips.cuts)
+            assertEquals(30, clips.cutMs)
+            confirm(false)
+            assertEquals(listOf("A • aa bb"), reads)
+            event(SpeechEvent.FINISHED)
+            event(SpeechEvent.DRAINED)
+            check(audio.pause(call, old))
+            val fresh = focus()
+            assertSame(grant, path.current.value)
+            host.output(readerOn = true, soundOn = true)
+            assertTrue(present(2, 1, grant = grant) { audio.listening(call, fresh) })
+            clips.positionMs = 550
+            assertEquals(150L, captions.last().caption.elapsedMs())
+        }
+        assertEquals(400L, first.elapsedMs())
+        confirm(false)
+        host.skip(1)
+        clips.onPosition = { fail("Retired caption sampled the new line") }
+        assertEquals(400L, first.elapsedMs())
+        clips.onPosition = {}
+        assertEquals(150L, captions.last().caption.elapsedMs())
+        assertEquals(1, clips.opens)
+        assertEquals(2, clips.plays)
+        assertEquals(1, clips.cuts)
+        clips.drain(true)
+        assertEquals(listOf("A • aa bb"), reads)
+        assertSame(grant, path.current.value)
+        check(audio.end(call))
+    }
+
     @Test fun losingCallFocusWhileOpeningReadsTheTranslationOnceAtTheSilentProfilePace() {
         val audio = CallAudio(path) {}
         val call = CallOccurrence(false)

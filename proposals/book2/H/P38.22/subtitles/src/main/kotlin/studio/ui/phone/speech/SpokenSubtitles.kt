@@ -1,6 +1,7 @@
 package studio.ui.phone.speech
 
 import kotlin.coroutines.CoroutineContext
+import studio.media.audio.FloatState
 import studio.media.audio.SilentPlay
 import studio.media.audio.SpokenLinePlayer
 import studio.media.audio.SpokenResult
@@ -33,9 +34,17 @@ internal class SpokenSubtitles(
     ): Boolean {
         val captured = marks.copy(startsMs = marks.startsMs.toList())
         var playback: SpokenResult? = SpokenResult.Shown
-        val bound = tables.bind(captured, index, durationMs, spoken, key, language) {
-            if (playback == null && host.isCurrent(occurrence)) player.fraction else null
+        fun playing() = playback == null && host.isCurrent(occurrence)
+        val clock = object : FloatState {
+            override val floatValue: Float
+                get() {
+                    // The position read can drain this line and start another on the same grant.
+                    if (!playing()) return 1f
+                    val position = player.fraction.floatValue
+                    return if (playing()) position else 1f
+                }
         }
+        val bound = tables.bind(captured, index, durationMs, spoken, key, language) { clock }
         val subtitle = bound?.withSilentClock(spoken) {
             playback == SpokenResult.Shown && host.isCurrent(occurrence)
         } ?: SubtitleLines.Line(spoken)

@@ -5,7 +5,7 @@ p=proposals/book2/H
 peer=${D:?Set D to the pinned checkout}/proposals/book2/D
 speech="$peer/P27.10/ui/phone/src/main/kotlin/studio/ui/phone/speech"
 audio="$peer/P28.12/media/src/main/kotlin/studio/media/call/CallAudio.kt"
-echo "b164070d5b2148c8609161015d891e8ccdc44ea18f8af69e4ef3d1ece74ad734  $audio" | sha256sum -c
+echo "8fd6583d2dd0acf5c30529ec64a1840403a60b44dab16b100fd144ffecdc560e  $audio" | sha256sum -c
 echo "75f801c9a9465b1602dd5796cef07f9621c4fe115779be0c3a33378226df544b  $speech/SpeechCaptions.kt" | sha256sum -c
 echo "975bbb1b0c6f43613653e525b67c65d9eb275b12f531837fa53b4be0fd283ba2  $speech/LevelMeter.kt" | sha256sum -c
 work=$(mktemp -d)
