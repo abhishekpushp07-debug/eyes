@@ -173,8 +173,9 @@ internal class RecordMarks(
                         .firstOrNull { it.who == by }
                         ?.mark
                         .orEmpty()
-                val count = numbered.values.count { it.mark.dropLastWhile(Char::isDigit) == side }.inc()
-                SittingView.Exhibit(side + count, by, paper, names.of(paper))
+                // The first number of the side that is free. Its mark may end in a digit itself.
+                val mark = generateSequence(1, Int::inc).map { side + it }.first { free -> numbered.values.none { it.mark == free } }
+                SittingView.Exhibit(mark, by, paper, names.of(paper))
             }.mark
     }
 

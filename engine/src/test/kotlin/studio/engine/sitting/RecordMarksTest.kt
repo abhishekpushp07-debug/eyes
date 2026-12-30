@@ -154,6 +154,16 @@ internal class RecordMarksTest {
         )
     }
 
+    /** The first witness of a side may be its "K1". Two papers under one number would be one paper in every line about them. */
+    @Test
+    fun aSideWhoseMarkEndsInADigitCountsItsPapersToo() {
+        val room = hearing(exhibit, chain, ours = "K1")
+        room.play(Input.Submit(FIRST, Target.Against(closed, second)))
+        room.play(Input.Choose(OTHER, FIRST))
+        assertEquals(listOf("K11", "P-1", "K12"), assertNotNull(room.view()).exhibits.map { it.mark })
+        assertEquals("K11 + K12", room.marks().last().substringBefore('|'))
+    }
+
     @Test
     fun whatAnAnswerWasWorthIsNotOnTheRecord() {
         val results = ChoiceResult.entries

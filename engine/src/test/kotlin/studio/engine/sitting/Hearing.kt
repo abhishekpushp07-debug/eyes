@@ -48,6 +48,7 @@ internal fun hearing(
     vararg rounds: Round,
     before: List<Op> = emptyList(),
     floor: ContactId? = null,
+    ours: String? = null,
 ): Room {
     val opening =
         listOf(
@@ -64,8 +65,10 @@ internal fun hearing(
             "choice.${ops.indexOf(Op.Ask(ask))}" to
                 JsonObject(claimNotes + round.note)
         }
+    val plain = sitting(OPENING, ops.lastIndex, moves)
     val sitting =
-        sitting(OPENING, ops.lastIndex, moves).copy(
+        plain.copy(
+            seats = plain.seats.map { if (it.who == ash && ours != null) it.copy(mark = ours) else it },
             floors =
                 listOfNotNull(
                     floor?.let {
