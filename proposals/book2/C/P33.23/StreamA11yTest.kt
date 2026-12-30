@@ -745,6 +745,7 @@ private fun guardedReturn(drainFirst: Boolean, reader: Boolean, rate: Rate) {
     lateinit var current: StreamA11y.PoliteQueue.Surface
     lateinit var denied: () -> Boolean
     var offers = 0
+    val results = mutableListOf<Boolean>()
     val old = queue.attach { words, active ->
         if (words == "prefix") ticket = active else {
             if (drainFirst) active.drained()
@@ -766,14 +767,14 @@ private fun guardedReturn(drainFirst: Boolean, reader: Boolean, rate: Rate) {
                 ticket = next
                 ++offers != 1
             }
-            denied = current.warning("X")
+            denied = current.warning("X") { results += it }
         }
     }
     queue("prefix")
     stale = old.warning("X")
     ticket.terminal()
     ticket.drained()
-    check(offers == 1 && !denied() && !stale())
+    check(offers == 1 && !denied() && !stale() && results == listOf(false))
     val saved = checkNotNull(director.projectionSample())
     val refused = ticket
     val ambiguous = current.warning("X")
@@ -794,7 +795,7 @@ private fun guardedReturn(drainFirst: Boolean, reader: Boolean, rate: Rate) {
         ticket = active
         if (drainFirst) active.drained() else active.terminal()
         throw IOException("after enqueue")
-    }.warning("X")
+    }.warning("X") { results += it }
     val uncertain = ticket
     var starts = 0
     val fresh = queue.attachChecked { _, active ->
@@ -802,14 +803,15 @@ private fun guardedReturn(drainFirst: Boolean, reader: Boolean, rate: Rate) {
         active.finished()
         active.drained()
         true
-    }.warning("X")
+    }.warning("X") { results += it }
     refused.terminal()
     refused.drained()
     check(starts == 0 && !failed() && !fresh() && director.projectionSample() === saved)
+    check(results == listOf(false))
     if (drainFirst) uncertain.terminal() else uncertain.drained()
     uncertain.finished()
     uncertain.drained()
-    check(starts == 1 && !failed())
+    check(starts == 1 && !failed() && results == listOf(false, false, true))
     old.pause()
     check(!withdrawn() && !ambiguous() && !denied() && !stale())
     var now = 601_199L
@@ -906,7 +908,36 @@ private fun cancelAfterReplacement(failure: Exception, drainFirst: Boolean) {
     check(starts == 1 && !stale() && fresh() && !fresh())
 }
 
+private fun supersededNotice(depart: Boolean) {
+    val queue = StreamA11y.PoliteQueue()
+    lateinit var prefix: StreamA11y.PoliteQueue.Ticket
+    val first = queue.attach { _, ticket -> prefix = ticket }
+    queue("prefix")
+    val results = mutableListOf<Boolean>()
+    lateinit var retry: () -> Boolean
+    val stale = first.warning("X") { completed ->
+        results += completed
+        val replacement = queue.attach { words, ticket ->
+            check(words == "X")
+            ticket.finished()
+            ticket.drained()
+        }
+        retry = replacement.warning("X") { results += it }
+    }
+    if (depart) checkNotNull(queue.nextVisit()) else queue.attach { _, _ -> error("Replaced inline") }
+    val expected = if (depart) listOf(false, false) else listOf(false)
+    check(results == expected && !stale() && !retry())
+    prefix.terminal()
+    check(results == expected && !retry())
+    prefix.drained()
+    check(results == if (depart) expected else expected + true)
+    check(!stale() && retry() == !depart && !retry())
+}
+
 fun main() {
+    supersededNotice(false)
+    supersededNotice(true)
+    println("P33.23 JVM 2 queued notices released once with inline rebind on replacement or departure")
     deniedCaption()
     uncertainCaption(IOException())
     uncertainCaption(CancellationException())

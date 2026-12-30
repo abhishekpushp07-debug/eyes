@@ -80,6 +80,17 @@ next visit until it ends and drains. Never bypass it with a separate queue.
 Inside a synchronous send use ticket.surface.pause() to withdraw before
 attach returns. A late pause on a superseded surface is harmless.
 
+When the presenter has already handed out a notice, use the overload
+`surface.warning(words) { completed -> view.finish(speech, completed) }`.
+Capture the exact speech from takeSpeech. The nonthrowing callback runs
+once on the same writer, possibly inline. A refused or withdrawn unissued
+notice releases immediately. An issued notice waits for its actual outcome,
+confirmed silence and start result. A throw, cut or withdrawal releases it
+as incomplete even if the old output later reports success. Bind a fresh
+reading on the selected replacement only after release. Do not also finish
+the reading from platform callbacks. Match the displayed button by identity
+before consuming the queue grant and performing that exact action.
+
 For a return warning, keep the director paused. Bind surface.warning(words)
 to a fresh Continue action. Report ticket.finished() in place of terminal()
 only for successful reading of that exact request. The first outcome wins.
@@ -88,8 +99,11 @@ drain. Reissue the warning after interruption or surface replacement. Only
 a successful reading and confirmed drain on the current surface enable one
 press. The start callback must also have returned. An inline end and drain
 cannot race a reader replacement in the callback. Withdrawal after drain
-revokes a still unused Continue. Resume the selected director on that press,
-after any other required return steps. The ordinary caption queue never
+revokes a still unused Continue. If the presenter already offered that
+button, it cannot issue another reading. Cancel it and recreate the
+presenter from the returned saved state with the director still paused.
+Read the fresh recap and notice before accepting a new press. Resume the
+selected director on that press, after any other required return steps. The ordinary caption queue never
 authorizes Continue.
 
 Sixteen synthetic returns queue a warning behind a prefix and try its

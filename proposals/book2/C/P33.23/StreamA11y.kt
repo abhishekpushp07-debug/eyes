@@ -25,34 +25,58 @@ internal class StreamA11y(
 
         init { output.current = this }
 
-        private val pending = ArrayDeque<Pair<String, Any?>>()
+        internal class Notice(private var result: ((Boolean) -> Unit)?) {
+            fun settle(completed: Boolean) {
+                val callback = result ?: return
+                result = null
+                callback(completed)
+            }
+        }
+
+        private val pending = ArrayDeque<Pair<String, Notice?>>()
         private var selected: Surface? = null
-        private var warning: Any? = null
-        private var read: Any? = null
+        private var warning: Notice? = null
+        private var read: Notice? = null
+
+        private fun select(next: Notice?) {
+            val old = warning
+            val completed = read
+            warning = next
+            read = null
+            // Publish the replacement first. Releasing an unissued reading may rebind inline.
+            if (old != null && old !== completed && old !== output.active?.id) {
+                pending.removeAll { it.second === old }
+                old.settle(false)
+            }
+        }
 
         /** Drop unissued speech at a visit boundary, retaining the actual in-flight request until silence. */
         fun nextVisit(): PoliteQueue? {
             if (output.current !== this) return null
-            selected?.pause()
+            selected = null
             pending.clear()
-            return PoliteQueue(output)
+            return PoliteQueue(output).also { select(null) }
         }
 
         inner class Surface internal constructor(internal val start: (String, Ticket) -> Boolean) {
             fun pause() {
                 if (selected !== this) return
                 selected = null
-                warning = null
-                read = null
+                select(null)
             }
 
             /** Bind this one-use check to a fresh Continue action. A cut never counts as a reading. */
-            fun warning(words: String): () -> Boolean {
-                if (selected !== this) return { false }
-                val id = Any()
-                warning = id
-                read = null
+            fun warning(words: String): () -> Boolean = warning(words) {}
+
+            /** Settle the exact consumed reading once, after any issued output ends and drains. */
+            fun warning(words: String, settle: (Boolean) -> Unit): () -> Boolean {
+                if (selected !== this) {
+                    settle(false)
+                    return { false }
+                }
+                val id = Notice(settle)
                 pending.addLast(words to id)
+                select(id)
                 dispatch()
                 return {
                     if (selected !== this || read !== id) false else {
@@ -64,7 +88,7 @@ internal class StreamA11y(
             }
         }
 
-        inner class Ticket internal constructor(val surface: Surface, private val id: Any?) {
+        inner class Ticket internal constructor(val surface: Surface, internal val id: Notice?) {
             private var success: Boolean? = null
             private var silent = false
             private var startSettled = false
@@ -90,8 +114,10 @@ internal class StreamA11y(
 
             private fun finish() {
                 if (!startSettled || success == null || !silent || output.active !== this) return
-                if (success == true && id != null && warning === id && selected === surface) read = id
+                val completed = success == true && id != null && warning === id && selected === surface
                 output.active = null
+                if (completed) read = id else if (warning === id) warning = null
+                id?.settle(completed)
                 dispatch()
             }
         }
@@ -104,8 +130,8 @@ internal class StreamA11y(
         /** Return false only for a definitive refusal with no output to drain. */
         fun attachChecked(start: (String, Ticket) -> Boolean) = Surface(start).also {
             if (output.current !== this) return@also
-            selected?.pause()
             selected = it
+            select(null)
             dispatch()
         }
 
@@ -145,10 +171,13 @@ internal class StreamA11y(
                         ticket.settleStart()
                     } else {
                         output.active = null
-                        if (id == null && output.current === visit) {
+                        if (id != null) {
+                            if (visit.warning === id) visit.warning = null
+                            id.settle(false)
+                        } else if (output.current === visit) {
                             // Keep an unspoken caption for the next surface without spinning on a refusal.
-                            surface.pause()
                             visit.pending.addFirst(words to null)
+                            surface.pause()
                         }
                     }
                 }
