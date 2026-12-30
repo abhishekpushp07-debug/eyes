@@ -1,0 +1,119 @@
+# base 4ffa28c1d · honest-4 (P59.22), two tests, both RED, cause not known yet. The pad is in his hand in the real app; the low lamp changes no pixel at its number (0.0) and nobody asks the sensor. Perhaps the fault, perhaps the test: Robolectric may pass for a weak phone (no shader, so no tilt by design; give it memory as phoneWithDecoder in FilmLooks does) and 40 frames may be too short for a picture from the pack. Look at the drawn page first. The println lines must go.
+diff --git a/app/src/test/kotlin/studio/app/book3/FilmLooks.kt b/app/src/test/kotlin/studio/app/book3/FilmLooks.kt
+index efae6c7f8..79936e611 100644
+--- a/app/src/test/kotlin/studio/app/book3/FilmLooks.kt
++++ b/app/src/test/kotlin/studio/app/book3/FilmLooks.kt
+@@ -92,7 +92,7 @@ internal fun SlicePlayer.picture(
+     error("$file is not what stands there, but this far away: $away")
+ }
+ 
+-private fun SlicePlayer.draw(place: Rect): Bitmap {
++internal fun SlicePlayer.draw(place: Rect): Bitmap {
+     val screen =
+         object : Picture() {
+             override fun getWidth() = root.width
+@@ -112,7 +112,7 @@ private fun SlicePlayer.draw(place: Rect): Bitmap {
+ private fun Bitmap.stamp() = Bitmap.createScaledBitmap(this, STAMP, STAMP, true).also { recycle() }
+ 
+ /** How far a colour is off, on average. */
+-private fun Bitmap.awayFrom(other: Bitmap): Double =
++internal fun Bitmap.awayFrom(other: Bitmap): Double =
+     (0 until width * height)
+         .map { getPixel(it % width, it / width) to other.getPixel(it % width, it / width) }
+         .flatMap { (here, there) -> COLOURS.map { abs((here shr it and BYTE) - (there shr it and BYTE)) } }
+diff --git a/app/src/test/kotlin/studio/app/book3/PaperFromFilesTest.kt b/app/src/test/kotlin/studio/app/book3/PaperFromFilesTest.kt
+new file mode 100644
+index 000000000..72c5eeb18
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/PaperFromFilesTest.kt
+@@ -0,0 +1,90 @@
++package studio.app.book3
++
++import android.hardware.Sensor
++import android.hardware.SensorManager
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.Shadows.shadowOf
++import org.robolectric.annotation.Config
++import org.robolectric.shadows.SensorBuilder
++import studio.app.ActivityFrames
++import studio.app.InterruptionApp
++import studio.app.SliceAudio
++import studio.app.SlicePlayer
++import studio.app.action
++import studio.app.labels
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/**
++ * He takes a paper out of Files into his hand. What was pressed into it has to come out under the lamp, and the lamp has to go
++ * with the phone. Both reach the sheet from the app alone (honest-4, P59.22).
++ */
++@RunWith(RobolectricTestRunner::class)
++@Config(
++    shadows = [SliceAudio::class],
++    sdk = [Config.NEWEST_SDK],
++    application = InterruptionApp::class,
++    qualifiers = "w360dp-h740dp-mdpi",
++)
++internal class PaperFromFilesTest {
++    @get:Rule val frames = ActivityFrames()
++
++    @Test
++    fun aLowLampBringsTheNumberOutOfThePad() =
++        withThePadInHisHand { player ->
++            val flat = player.number()
++            player.tap("a low lamp", "Low lamp on the left")
++            player.settle(WHILE)
++            val low = player.number()
++            System.out.appendLine("away ${low.awayFrom(flat)}")
++            assertTrue(low.awayFrom(flat) > SEEN, "the number stays hidden: ${low.awayFrom(flat)}")
++        }
++
++    @Test
++    fun theLampGoesWithThePhoneUntilHePutsThePaperDown() {
++        withThePadInHisHand { player ->
++            val sensors = shadowOf(player.activity.getSystemService(SensorManager::class.java))
++            System.out.appendLine("listeners ${sensors.listeners}")
++            assertEquals(1, sensors.listeners.size, "nobody asks how he holds the phone")
++            player.tap("away with it", "Put down")
++            assertEquals(0, sensors.listeners.size, "the sensor goes on for nobody")
++        }
++    }
++
++    private fun withThePadInHisHand(game: (SlicePlayer) -> Unit) =
++        SlicePlayer(frames).use { player ->
++            val sensors = player.activity.getSystemService(SensorManager::class.java)
++            shadowOf(sensors).addSensor(SensorBuilder.newBuilder().setType(Sensor.TYPE_GAME_ROTATION_VECTOR).build())
++            player.openParcel()
++            player.reachDecision()
++            for (step in 1..STEPS) {
++                val here = player.nodes()
++                System.out.appendLine("step $step ${here.filter { it.action() != null }.map { it.labels() }}")
++                val door =
++                    listOf("Lift", PAD, "Files", "Counter").firstNotNullOfOrNull { name ->
++                        here.lastOrNull { node ->
++                            node.action() != null &&
++                                node.labels().any { it == name || it.startsWith("$name,") }
++                        }
++                    }
++                if (door == null) player.back() else player.press("the way to the pad", door)
++                player.settle(FEW)
++                if (player.nodes().any { "Put down" in it.labels() }) break
++            }
++            player.settle(WHILE)
++            game(player)
++        }
++
++    private fun SlicePlayer.number() = draw(nodes().last { PAD in it.labels() }.boundsInWindow)
++
++    private companion object {
++        const val PAD = "Top sheet of the pad"
++        const val STEPS = 12
++        const val FEW = 10
++        const val WHILE = 40
++        const val SEEN = 1.0
++    }
++}
