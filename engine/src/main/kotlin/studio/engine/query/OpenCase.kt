@@ -101,8 +101,14 @@ internal class OpenCase private constructor(
         return Cases.Table(said?.claim, papers.distinct().toPersistentList())
     }
 
-    /** A message on the table says something else than when he laid it, or it is gone: the writer did that, not he. */
-    fun isReworded(): Boolean = frame.wordsOf(index)?.let { it != words(kept()?.papers.orEmpty()) } == true
+    /**
+     * Whether [papers] are the ones that lay there, and a message among them says something else than when he laid it, or
+     * is gone: the writer did that, not he. Other papers are his own doing.
+     */
+    fun isReworded(papers: List<Target>): Boolean {
+        val laid = kept()?.papers.orEmpty()
+        return papers.toSet() == laid.toSet() && frame.wordsOf(index)?.let { it != words(laid) } == true
+    }
 
     private fun submissions(): List<Input.Submit> =
         owner.journal.inputs

@@ -135,7 +135,7 @@ public object Cases {
         val answer = case.answer(table.sentence, table.papers) ?: return false
         val weak = { case.weakPoint(table.sentence, table.papers) }
         val holds = case.isHeld(answer)
-        if (case.isKnown(answer) || (!holds && case.isReworded())) {
+        if (case.isKnown(answer) || (!holds && case.isReworded(table.papers))) {
             refused(weak())
             return true
         }
