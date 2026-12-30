@@ -23,7 +23,7 @@ private const val CHANGE_FRAMES = 30
 private const val SINGLE_HOUR = 1L
 private val HOUR = Duration.ofHours(SINGLE_HOUR)
 
-internal class InterruptionApp : FrameApp() {
+internal open class InterruptionApp : FrameApp() {
     val ports by lazy { TestGraph(tasks, source()) }
 
     override fun createGraph() = AppGraph(ports)

@@ -46,33 +46,53 @@ picture of each stop, how long it takes a player, what could not be found or pre
 
 ## P66.01 [U] :sim: What a road is
 
-Files: `sim/src/main/kotlin/studio/sim/walk/WalkPlan.kt`, its test
+Files: `sim/src/main/kotlin/studio/sim/walk/WalkPlan.kt`, `sim/src/test/kotlin/studio/sim/walk/WalkPlanTest.kt`
 
-One episode on one road, from any title, season, episode and carry: the start and a list of beats. A beat is the input, the rows revealed and the
-hash of the world after it. Made by a `Policy`, never by hand, and the same for the same seed. The next episode starts from the carry of the last.
+One episode on one road, from any title, season, episode and carry: the start and a list of beats. A beat is the input and where the story stands after
+it: the rows told and the hash of the world. Made by a `Policy`, never by hand, and the same for the same seed. The next episode starts from the carry of the last.
 
 ```kotlin
-public data class Beat(val input: Input, val revealed: Int, val hash: String)
-public class WalkPlan(val road: Road, val pack: EpisodePack, val beats: List<Beat>, val carry: Carry)
-public sealed interface Road { data object Best; data object WrongFirst; data class Seeded(val seed: Long); data class Through(val ending: String); data class Taking(val options: Set<OptionKey>) }
+public data class Stand(val told: Int, val hash: String)
+public data class Beat(val input: Input, val after: Stand)
+public class WalkPlan(val title: TitlePack, val pack: EpisodePack, val road: Road, val before: Carry, val opening: Stand, val beats: List<Beat>, val after: Carry)
+public sealed interface Road { data object Best; data object WrongFirst; data class Seeded(val seed: Long) }
 ```
+
+- There is no road through a named ending or a named answer: a cover (P66.02) finds a seed for each, and a seed is shorter to write down and to play again.
+- A wrong thing that no option names is no beat. The tool on the screen counts it, and the engine never hears of it.
+- One answer can be handed in as its number, as the thing itself or from the list. The inputs differ then and the stands do not, so a walk compares stands.
 
 Done when:
 - [SIM] every episode of the practice title gives equal plans twice; a plan replayed through `Replayer` ends in its last hash
 
 ## P66.02 [U] :sim: The smallest set of roads
 
-Files: `sim/src/main/kotlin/studio/sim/walk/WalkRoads.kt`, its test
+Files: `sim/src/main/kotlin/studio/sim/walk/WalkRoads.kt`, `sim/src/test/kotlin/studio/sim/walk/WalkRoadsTest.kt`
 
 From robot runs: choose roads one after the other, each time the one that takes most of what is still untaken: options, tools, pages, endings, passages.
 Report what no run ever took, by row, never by its text.
 
+```kotlin
+public object WalkRoads { fun of(title: TitlePack, pack: EpisodePack, before: Carry = Carry(), runs: Int = 400): Cover }
+public class Cover(val roads: List<Road>, val untaken: List<Place>)
+public sealed interface Place { data class Passage(val op: Int); data class Answer(val op: Int, val option: Int); data class Ending(val row: Int) }
+```
+
+- The players are the best, the one who is wrong first, and `runs` random ones. What they leave is then looked for on purpose: `Road.Toward(goal, seed)`
+  answers what sets the flags around the place, fetches the pins its answer needs, and does all else right (even seed) or by dice (odd seed), twenty
+  ways for each place. When a player gets stuck there is no cover, but a sentence with his road.
+- A tool and a page are taken with the instruction that asks for them. An ending counts here when it can be decided on this evening alone; with an epilogue
+  its scenes are passages of that episode. What hangs on an earlier evening is P66.19's.
+- `untaken` is what the chosen roads leave out: usually what nobody could reach, and with twelve roads perhaps what found no room. What follows
+  a missing instruction is missing for the same reason and is not named again.
+
 Done when:
-- [SIM] the cover of each fixture takes every option that any of 400 runs took; an option nobody can reach is named; at most twelve roads an episode
+- [SIM] the cover of each fixture takes every option that any of 400 runs took; an option nobody can reach is named; at most twelve roads an episode;
+  a place behind eight right answers and one word not said is found with 40 random players
 
 ## P66.03 [U] :app: The glass
 
-Files: `app/src/test/kotlin/studio/app/walk/Glass.kt`, `RobolectricGlass.kt`, `SlicePlayer.kt` (uses it), test
+Files: `app/src/test/kotlin/studio/app/walk/Glass.kt`, `app/src/test/kotlin/studio/app/walk/RobolectricGlass.kt`, `app/src/test/kotlin/studio/app/walk/GlassTest.kt`
 
 All a hand may do: read what is shown, press a thing, press one of its named actions, scroll, type, drag, go back, wait a moment, take a picture. Lifted
 out of `SlicePlayer`, whose own tests stay green and unchanged. Written so that a real phone can stand behind it later (P66.22).
@@ -87,7 +107,7 @@ Done when:
 
 ## P66.04 [U] :app: A hand for each way to answer
 
-Files: `app/src/test/kotlin/studio/app/walk/Hand.kt`, `Hands.kt`, test
+Files: `app/src/test/kotlin/studio/app/walk/Hand.kt`, `app/src/test/kotlin/studio/app/walk/Hands.kt`, `app/src/test/kotlin/studio/app/walk/HandsTest.kt`
 
 A hand says which question it can answer and does it on the glass. `Hands.all` is the only list, one line each. The test holds it against `ToolKinds`,
 `Presentation` and `Input`: what has no hand is named with the crew that owns it.
@@ -101,28 +121,28 @@ Done when:
 
 ## P66.05 [U] :app: Hands of the plain phone
 
-Files: `walk/hands/ReplyHand.kt`, `SendHand.kt`, `CardHand.kt`, `PageHand.kt`
+Files: `app/src/test/kotlin/studio/app/walk/hands/OptionHand.kt`, `app/src/test/kotlin/studio/app/walk/hands/SendHand.kt`, `app/src/test/kotlin/studio/app/walk/hands/PageHand.kt`, `app/src/test/kotlin/studio/app/walk/WalkTest.kt`
 
 Send, reply, choose on a card, fill a page, act, claim or leave a pin, by what is written on the screen. Two options that read the same are a finding.
 - [JVM] the practice title's first episode walked with these four and nothing else, as far as its first tool
 
 ## P66.06 [U] :app: Hands of the first tools
 
-Files: `walk/hands/ProofHand.kt`, `CompareHand.kt`, `SearchHand.kt`, `ClockHand.kt`
+Files: `app/src/test/kotlin/studio/app/walk/hands/CompareHand.kt`, `app/src/test/kotlin/studio/app/walk/hands/SearchHand.kt`, `app/src/test/kotlin/studio/app/walk/hands/ClockHand.kt`, `app/src/test/kotlin/studio/app/walk/SpokenRoadTest.kt`
 
 From `SliceTools` and `SliceChat`, without their season's names and counts.
 - [JVM] each opens, answers right, answers wrong once, and answers by the spoken road (named actions only)
 
 ## P66.07 [S] :app: Hands of Book 3
 
-Files: one a tool in `walk/hands/`, brought by the crew that owns it; `docs/book3/hands.md` shows how in twenty lines
+Files: `app/src/test/kotlin/studio/app/walk/hands/UnlockHand.kt`, `app/src/test/kotlin/studio/app/walk/hands/CrossHand.kt`, `app/src/test/kotlin/studio/app/walk/SeizedPhoneWalkTest.kt`, `docs/book3/hands.md`
 
 Ours first: `UnlockHand` (pad and pattern), `PictureLineHand`. Then a round over every crew's tools: what is missing is written on the hand page.
 - [JVM] every kind in `ToolKinds` has its hand, or the gate says whose is missing
 
 ## P66.08 [U] :app: The walk
 
-Files: `walk/Walk.kt`, `walk/Parting.kt`, test
+Files: `app/src/test/kotlin/studio/app/walk/Walk.kt`, `app/src/test/kotlin/studio/app/walk/Way.kt`, `app/src/test/kotlin/studio/app/walk/WalkStage.kt`, `app/src/test/kotlin/studio/app/walk/PartingTest.kt`
 
 Beat by beat: wait until the story waits, open what must be opened (lock, notice, launcher, another phone), let the hand play, compare the hash. At the first
 difference stop and say what a person needs: the beat, both sides, the row where they part, the picture.
@@ -130,14 +150,14 @@ difference stop and say what a person needs: the beat, both sides, the row where
 
 ## P66.09 [U] :app: The same journal, the same save
 
-Files: `walk/WalkSave.kt`, test
+Files: `app/src/test/kotlin/studio/app/walk/WalkSave.kt`, `app/src/test/kotlin/studio/app/walk/WalkSaveTest.kt`
 
 At the end the journal on the disc holds exactly the inputs of the plan, and the save, opened anew, is the twin's last world with its looks, pins and phone.
 - [JVM] both, with a phone in turn, an examination and a map in one episode
 
 ## P66.10 [U] :app: What a stop shows
 
-Files: `walk/Stop.kt`, `walk/StopFinding.kt`, test
+Files: `app/src/test/kotlin/studio/app/walk/StopFinding.kt`, `app/src/test/kotlin/studio/app/walk/StopFindingTest.kt`
 
 At each stop, over the audits of Book 1: a thing to press without a name, under 48 dp or under another; words cut off; the same name twice; colour alone as the
 sign; text of a language nobody chose. Each finding once, with its picture and its row, never with the text of a story.
@@ -145,21 +165,21 @@ sign; text of a language nobody chose. Each finding once, with its picture and i
 
 ## P66.11 [U] :app: Interrupted
 
-Files: `walk/Interrupted.kt`, test
+Files: `app/src/test/kotlin/studio/app/walk/Interrupted.kt`, `app/src/test/kotlin/studio/app/walk/InterruptedTest.kt`
 
 After any input: the process dies, the phone turns, a call comes, Back is pressed at the wrong moment, the app sleeps for a night. The walk goes on to the same end.
 - [JVM] each kind at every tenth input of a road, and at every input of one short episode
 
 ## P66.12 [S] :app: The other ways to hold a phone
 
-Files: `walk/WalkSettings.kt`, test
+Files: `app/src/test/kotlin/studio/app/walk/WalkSettings.kt`, `app/src/test/kotlin/studio/app/walk/WalkSettingsTest.kt`
 
 Font 1.5, reduced motion, sound off, night, the three paces, each of the three languages, and by named actions only, as a screen reader works.
 - [JVM] every road of a fixture in each; the plan's hashes never change with a setting
 
 ## P66.13 [U] :app: A player who looks around
 
-Files: `walk/Curious.kt`, test
+Files: `app/src/test/kotlin/studio/app/walk/Curious.kt`, `app/src/test/kotlin/studio/app/walk/CuriousTest.kt`
 
 Between two inputs: open other apps, old chats, pictures, the notebook, search. None of it changes the story, and all of it is still there afterwards. Looks on an
 examined phone cost their minutes and stay the only thing that differs.
@@ -167,22 +187,34 @@ examined phone cost their minutes and stay the only thing that differs.
 
 ## P66.14 [S] :app: The page
 
-Files: `walk/WalkPage.kt`, `tools/book3/walk-page.html`, test
+Files: `app/src/test/kotlin/studio/app/walk/WalkPage.kt`, `app/src/test/kotlin/studio/app/walk/WalkPageTest.kt`, `tools/book3/walk-page.html`
 
 One local page for a walk: roads, stops as small pictures in order, findings first, playing time, and what is only a placeholder. It opens without a network.
 - [JVM] numbers on the page equal the run; a title's text is in its pictures only, and the page lies outside the repository's tracked files
 
 ## P66.15 [U] :sim: How long it takes
 
-Files: `sim/src/main/kotlin/studio/sim/walk/PlayingTime.kt`, test
+Files: `sim/src/main/kotlin/studio/sim/walk/PlayingTime.kt`, `sim/src/test/kotlin/studio/sim/walk/PlayingTimeTest.kt`
 
 The director's time, the reading time of what is not read aloud, and a thinking time for each kind of question, for a quick, a usual and a slow reader. The writer's range
 stands beside it.
-- [SIM] the practice title: numbers within a tenth of its measured walk; an episode outside its range is named
+
+```kotlin
+public enum class Reader { QUICK, USUAL, SLOW }
+public class PlayingTime { fun of(reader: Reader): Minutes; fun report(range: IntRange? = null): String
+  companion { fun of(plan: WalkPlan, session: TitleSession, advance: (Long) -> Unit): PlayingTime } }
+public data class Minutes(val told: Double, val read: Double, val thought: Double) { val all: Double }
+```
+
+- A real session plays the plan on a clock that only `advance` moves. He reads while the story is told, so reading counts only where it keeps the story
+  waiting. A sound is heard, not read. A question with a clock never takes longer than its clock.
+- The seconds of thinking (table `THINKING` in `Watch.kt`) and the words a minute are guesses. Nobody measured them; the first watched players correct them there.
+- No title says yet how long an episode should be. The range is a parameter until a key for it exists.
+- [SIM] the practice titles: within a tenth of a robot that really waits before each answer; an episode outside its range is named
 
 ## P66.16 [S] :app: What a walk weighs
 
-Files: `walk/WalkCost.kt`, test
+Files: `app/src/test/kotlin/studio/app/walk/WalkCost.kt`, `app/src/test/kotlin/studio/app/walk/WalkCostTest.kt`
 
 Work on the drawing thread for each input, late frames, reading the disc where nobody may, memory after the tenth road.
 - [JVM] no disc on the drawing thread; memory after ten roads within a tenth of after two
@@ -196,26 +228,48 @@ Files: `tools/book3/walk.sh`, `docs/book3/walk.md`
 
 ## P66.18 [U] :script:compiler: Every beat has a home
 
-Files: `script/compiler/src/main/kotlin/studio/script/compiler/report/Settled.kt`, test
+Files: `script/compiler/src/main/kotlin/studio/script/compiler/report/Settled.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/report/SettledTest.kt`
 
 Over S01's needs: each beat is bound, or left as plain text with a reason that somebody wrote. A picture, voice or film that is a placeholder is counted and named by row.
 - [JVM] a beat without a home stops the gate; a reason with no name under it is not a reason
 
 ## P66.19 [U] :sim: Three days later
 
-Files: `sim/src/main/kotlin/studio/sim/walk/CarriedOn.kt`, test
+Files: `sim/src/main/kotlin/studio/sim/walk/CarriedOn.kt`, `sim/src/test/kotlin/studio/sim/walk/CarriedOnTest.kt`, `app/src/test/kotlin/studio/app/walk/CarriedOnWalkTest.kt`
 
 An episode begins from every carry that the ones before can really leave: who knows what, open deeds, pins, the case file. The recap says no thing that this player never did.
+
+```kotlin
+public object CarriedOn { fun beginnings(title: TitlePack, before: List<EpisodePack>, runs: Int = 400): List<Beginning>
+  fun farthest(beginnings: List<Beginning>): Pair<Beginning, Beginning> }
+public class Beginning { val before: Carry; val way: List<Road> /* one for each evening before */ }
+```
+
+- Two beginnings are the same when their flags, pins and meters are. A long season has tens of thousands, so more than 2,000 are refused with a sentence;
+  fewer `runs` help.
+- The recap does not exist yet, so nothing tests it here.
 - [SIM] all distinct carries of the fixture season walked in the engine; the two farthest apart through the screens
 
 ## P66.20 [STORY] Episode 7: needs closed, bound, staged, every road walked
+
+Files: `app/src/test/kotlin/studio/app/walk/EpisodeSevenWalkTest.kt`
+
 - [SIM] every road that the cover names ends at its ending, on the glass as in the engine
 ## P66.21 [STORY] Episode 8: the same
+
+Files: `app/src/test/kotlin/studio/app/walk/EpisodeEightWalkTest.kt`
+
 - [SIM] the same
 ## P66.22 [STORY] Episode 9: the same, and the three on a real phone behind the same `Glass` (`DEV`)
+
+Files: `app/src/test/kotlin/studio/app/walk/EpisodeNineWalkTest.kt`
+
 - [SIM] the same
 - [DEV] one road of each on a phone
 ## P66.23 [STORY] 10,000 seasons through Episode 9, fair play, cold readers, thirty testers
+
+Files: `sim/src/test/kotlin/studio/sim/walk/ThreeEveningsTest.kt`
+
 - [SIM] 10,000 seeds end; nobody who read everything needed an answer that was not shown
 
 ## P66.24 [U] The walk of the walk

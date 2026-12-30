@@ -25,4 +25,12 @@ public fun decoderBudget(
         else -> TWO_FILMS
     }
 
+/**
+ * Whether the camera in front of a wall may move. A weak phone draws every camera from its stills, as the lanes are
+ * drawn everywhere: a wall asks for whole minutes and for cameras, which stills show as well, and it holds the pictures
+ * of all its films already. That stays so until a weak phone has been measured (decision 95). A film he watches alone
+ * keeps what [decoderBudget] lends it.
+ */
+public fun wallMoves(tier: String): Boolean = tier in STRONG
+
 private val STRONG = setOf("STANDARD", "HIGH")

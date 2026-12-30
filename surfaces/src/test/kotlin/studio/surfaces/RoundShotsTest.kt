@@ -8,6 +8,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.engine.place.Places
 import studio.render.scene3d.api.PlaceLook
 import studio.render.scene3d.api.PlaceView
 import studio.render.scene3d.camera.PlacePictures
@@ -29,7 +30,12 @@ internal class RoundShotsTest {
     private val place = StoreRoomPlace.place
     private val scene = StoreRoomPlace.scene
     private val chosen = PlaceMarks(chosen = point("crate"))
-    private val tape = PlaceMarks(tape = listOf(point("crate-a"), point("crate-b")), reading = "90 cm")
+    private val tape =
+        PlaceMarks(tape = listOf(point("crate-a"), point("crate-b")), reading = reading("crate-a", "crate-b"))
+
+    /** Read from the room, so that no picture shows a length that is not there. */
+    private fun reading(vararg ends: String) =
+        "${checkNotNull(Places.reading(place, ends.first(), ends.last())).centimetres} cm"
 
     private fun point(id: String) =
         (place.things.spots.associate { it.id to it.at } + place.things.tape.associate { it.id to it.at })

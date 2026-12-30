@@ -15,7 +15,11 @@ class ByteBuffer private constructor() {
 
     fun put(bytes: ByteArray): ByteBuffer = standIn()
 
+    fun put(index: Int, value: Byte): ByteBuffer = standIn()
+
     fun putInt(value: Int): ByteBuffer = standIn()
+
+    fun putLong(index: Int, value: Long): ByteBuffer = standIn()
 
     fun array(): ByteArray = standIn()
 

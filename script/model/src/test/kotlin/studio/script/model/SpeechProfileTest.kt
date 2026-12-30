@@ -10,8 +10,14 @@ internal class SpeechProfileTest {
     @Test
     fun aLineLastsAsLongAsItIsSpoken() {
         assertEquals(TWELVE_SECONDS, speech.durationMs(List(THIRTY) { "word" }.joinToString(" ") + "."))
-        assertEquals(NOTHING, speech.durationMs(" … — "))
         assertEquals(SIX_SECONDS, SpeechProfile(TWICE_AS_FAST).durationMs("word ".repeat(THIRTY)))
+    }
+
+    /** Whoever writes three dots wants them to be noticed. */
+    @Test
+    fun aLineWithoutAWordIsASilence() {
+        assertEquals(SILENCE, speech.durationMs(" … — "))
+        assertEquals(NOTHING, speech.durationMs(" "))
     }
 
     @Test
@@ -37,6 +43,7 @@ internal class SpeechProfileTest {
         const val BACKWARDS = -1
         const val TWO_WORDS = 800L
         const val BREATH = 250L
+        const val SILENCE = 1_000L
         const val NOTHING = 0L
     }
 }

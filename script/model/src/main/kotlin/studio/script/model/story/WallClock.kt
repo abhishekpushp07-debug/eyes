@@ -60,6 +60,9 @@ public class WallClock private constructor(
         return WallClock(wall, films, shifts + (feed.id to ms.coerceIn(-most, most)))
     }
 
+    /** The same wall at a later question: whatever was set at the [earlier] one stays set. */
+    public fun after(earlier: WallClock): WallClock = WallClock(wall, films, shifts + earlier.shifts)
+
     /** The wall as it is once the player has found every error. */
     public fun right(): WallClock = WallClock(wall, films, wall.feeds.associate { it.id to it.camera.fastMs })
 

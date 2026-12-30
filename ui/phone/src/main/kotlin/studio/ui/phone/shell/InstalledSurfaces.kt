@@ -18,9 +18,11 @@ import kotlinx.coroutines.flow.map
 import studio.engine.query.InteractionView
 import studio.engine.query.NotebookReader
 import studio.engine.session.SessionState
+import studio.script.model.LexKeys
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
+import studio.ui.kit.Studio
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.ArgumentLinks
 import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
@@ -150,8 +152,12 @@ internal class InstalledSurfaces(
     fun promptBar() {
         val request = shown ?: return roomBar()
         val receiver = host ?: return
-        val prompt = request.interaction.prompt.ifBlank { mount.host.title.manifest.name }
-        pinnedPrompt(prompt) { if (!arguments.resume()) receiver.pin(false) }
+        val prompt = request.interaction.prompt
+        val word = installation.wordFor(request.interaction.tool.orEmpty(), prompt)
+        val held = word?.takeIf { request.kind != "card" } ?: Studio.lexicon.text(LexKeys.DECISION_SHOW_OPTIONS)
+        pinnedPrompt(prompt.without(word.orEmpty()).ifBlank { mount.host.title.manifest.name }, held) {
+            if (!arguments.resume()) receiver.pin(false)
+        }
     }
 
     /** The way back into the room, under its name. */
@@ -169,11 +175,17 @@ internal class InstalledSurfaces(
         if (request.interaction.index.toString() != overlay.key) return
         key(receiver) {
             val pulse = if (overlay.required) questionPulse(pulseRevision) else Modifier
+            // Who comes last is asked first. A page over the whole screen may take Back, a sheet does not.
+            if (overlay.coversContext) phoneBack(overlay)
             toolVisibility(overlay.pinned) { Box { surfaceContent(request, receiver, overlay, pulse) } }
-            BackHandler(enabled = !overlay.pinned) {
-                val state = mount.controller.state
-                if (state.modal === overlay) back(PhoneReducer.backTarget(state))
-            }
+            if (!overlay.coversContext) phoneBack(overlay)
         }
     }
+
+    @Composable
+    private fun phoneBack(overlay: Overlay) =
+        BackHandler(enabled = !overlay.pinned) {
+            val state = mount.controller.state
+            if (state.modal === overlay) back(PhoneReducer.backTarget(state))
+        }
 }

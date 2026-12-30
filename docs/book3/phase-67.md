@@ -318,7 +318,8 @@ The player lays a night out when he wants to, not only when he is asked. The evi
 kept has a time. Same drawing, no answer. `ComparisonPaper` is the pattern: the app does not see the tool.
 
 Done when:
-- [JVM] P67WiringTest: the kind is listed once; a title without the table has no control; a touched fact opens its message or paper
+- [JVM] P67WiringTest: the kind is listed once; a title without the table has no control; a touched fact opens its message or paper at that very row, and the
+  row is marked there, also a row of a call record (G44)
 
 ## P67.17 [U] :engine: The finished line as a paper
 
@@ -333,7 +334,8 @@ time with the printed one beside it. It is computed from the table, what was rev
 binding of Phase 70 can point at row 4. Sentences come from the lexicon, facts from the papers.
 
 Done when:
-- [JVM] ChronologyPaperTest: seven facts and one silence give eight rows; the paper after a reload is equal; an unsettled question has none; two languages have the same rows
+- [JVM] ChronologyPaperTest: seven facts and one silence give eight rows; the paper after a reload is equal; an unsettled question has none; two languages have the same rows;
+  every row names the message, row or paper it stands on, so that a touch opens it (G49, G61, with S14's `WrittenPaper.Line`)
 
 ## P67.18 [U] :script:compiler: A question may only ask for what can be seen
 
@@ -364,7 +366,7 @@ holds together never clash. A clash that an option asks for is meant. Everything
 
 Done when:
 - [JVM] TwoPlacesCheckTest: two seeded clashes in a test script are found with their lines, and nothing else; the same two in two branches that exclude each other are not; the
-  practice title and `mini` give the number written down in the test
+  practice title and `mini` give the number written down in the test; somebody who says "about nine" (`about = 10`) clashes only where he does at every minute he may have meant (G45)
 
 ## P67.20 [S] :script:compiler: The writer's page of everybody's day
 

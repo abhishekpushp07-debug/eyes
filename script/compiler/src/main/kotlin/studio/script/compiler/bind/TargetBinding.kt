@@ -8,7 +8,7 @@ import studio.script.model.ir.Target
 public class TargetBinding(
     private val anchors: Anchors,
     private val file: BindingFile,
-    apps: Set<AppId> = anchors.tree.apps,
+    private val apps: Set<AppId> = anchors.tree.apps,
 ) {
     private val scope = TargetScope(anchors, file, apps)
     private val forms = ClauseBinding(anchors, file)
@@ -17,7 +17,9 @@ public class TargetBinding(
         val block = choice.block
         val tool = block["tool"] ?: anchors.tree.vocab.toolFor(choice.item.prompt)
         if (tool == "compare" && block["form"] == null) return Outcome.Ok(emptyMap())
-        val cases = GroundsBinding(choice) { scope.target(it, block.ref) }
+        // A ground may name any paper of the season: the check of cases knows the roads and says when one comes too late.
+        val season = TargetScope(anchors, file, apps, anchors.tree.pins.pins)
+        val cases = GroundsBinding(choice) { season.target(it, block.ref) }
         val parsed = if (tool == "case") cases.resolve() else collectTargets(choice, tool)
         val results = parsed.getOrNull() ?: return parsed
         val issue =
@@ -39,20 +41,21 @@ public class TargetBinding(
         val assigned = mutableMapOf<Target, Int>()
         val results = mutableMapOf<Int, List<Target>>()
         for ((index, option) in choice.options) {
+            val ref = option.ref ?: block.ref
             val resolved =
                 option.targets.map { raw ->
                     if (tool == "compare" && block.wrongImage(raw.trim())) {
                         return Outcome.Err(
-                            listOf(invalid(block.ref, "Wrong tapped image", ProblemCode.BIND_COMPARE_WRONG_IMAGE)),
+                            listOf(invalid(ref, "Wrong tapped image", ProblemCode.BIND_COMPARE_WRONG_IMAGE)),
                         )
                     }
                     val target =
-                        scope.target(raw.trim(), block.ref)
-                            ?: return Outcome.Err(listOf(invalid(block.ref, scope.advice(raw))))
+                        scope.target(raw.trim(), ref)
+                            ?: return Outcome.Err(listOf(invalid(ref, scope.advice(raw))))
                     val prior = assigned.put(target, index)
                     if (prior != null && prior != index) {
                         val problem =
-                            invalid(block.ref, "Two options share a target", ProblemCode.BIND_TARGET_SHARED)
+                            invalid(ref, "Two options share a target", ProblemCode.BIND_TARGET_SHARED)
                         return Outcome.Err(listOf(problem))
                     }
                     target

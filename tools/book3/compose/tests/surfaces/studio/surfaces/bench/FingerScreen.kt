@@ -1,7 +1,11 @@
 package studio.surfaces.bench
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.PointerEventType
+import java.io.File
+import javax.imageio.ImageIO
 import studio.ui.kit.StudioTheme
 import studio.ui.testkit.Desk
 import studio.ui.testkit.ShotConfig
@@ -23,11 +27,19 @@ internal class FingerScreen(private val desk: Desk) {
 
     fun pause(ms: Long) = desk.advance(ms)
 
+    fun light(x: Float, y: Float): Float {
+        val glass = ImageIO.read(desk.save(File.createTempFile("glass", ".png")))
+        return Color(glass.getRGB(x.toInt(), y.toInt())).luminance()
+    }
+
     private fun touch(type: PointerEventType, x: Float, y: Float) {
         desk.touch(type, x, y)
         desk.advance(FRAME)
     }
 }
+
+/** The desk has one clock for each picture anyway. */
+internal fun onOwnClock(play: () -> Unit) = play()
 
 /** The desk has no volume keys: it is never mute. */
 internal fun loudPhone() = Unit

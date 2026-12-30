@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.bench.BENCH
 import studio.engine.bench.visibleSound
 import studio.engine.phone.UNLOCK
+import studio.engine.place.Places
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
@@ -119,24 +120,30 @@ private fun TitleSession.concrete(
         else -> pattern.withParts { concrete(frame, it) }
     }
 
-/** As many parts as he can see, when they are enough. Each is a thing of its own, however loose two of them are. */
+/** As many parts as he can hand in now, when they are enough. Each is a thing of its own, however loose two of them are. */
 private fun TitleSession.shownSet(
     frame: SessionState,
     pattern: SetOf,
 ): Target? {
     val lines = pattern.items.filterIsInstance<Target.Message>()
     val sources = if (lines.isEmpty()) emptyList() else messageSources(frame).toList()
-    val rows = pairUp(lines.map { line -> sources.indices.filter { line.matches(sources[it]) } })
+    val rows = pairUp(lines.map { line -> sources.indices.filter { frame.isMeant(line, sources[it]) } })
     val shown =
         rows.values.map { sources[it] } +
-            pattern.items.filter { it !is Target.Message }.mapNotNull { concrete(frame, it) }
+            partsAtHand(frame, pattern.items.filter { it !is Target.Message }.mapNotNull { concrete(frame, it) })
     return shown.toSet().takeIf { it.size >= pattern.enough }?.let { SetOf(it) }
 }
 
 private fun TitleSession.visibleMessage(
     frame: SessionState,
     message: Target.Message,
-): Target? = (frame.leak()?.messages?.asSequence() ?: messageSources(frame)).firstOrNull { message.matches(it) }
+): Target? = (frame.leak()?.messages?.asSequence() ?: messageSources(frame)).firstOrNull { frame.isMeant(message, it) }
+
+/** The row says all of its words, what is said in a voice note too. The piece in his hand keeps that to itself. */
+private fun SessionState.isMeant(
+    declared: Target.Message,
+    piece: Target,
+): Boolean = view.raw.selection(piece)?.let(declared::matches) == true
 
 /** What lies in the chats comes before the pages of an old one. */
 private fun TitleSession.messageSources(frame: SessionState): Sequence<Target> =
@@ -167,7 +174,8 @@ private val TAKES =
         "clock" to { frame, input -> visibleClockTarget(frame, input) },
         "compare" to { frame, input -> frame.pickerRow(this, input.target) },
         "film" to { frame, input -> visibleFilmTarget(frame, input.target) },
-        "leak" to { frame, input -> frame.leak()?.holds(input.target) == true },
+        "leak" to { frame, input -> frame.leak(known(frame))?.holds(input.target) == true },
+        "place" to { frame, input -> Places.takes(frame, input.target) },
         BENCH to { frame, input -> visibleSound(frame, input.target) },
         TIMELINE to { frame, input -> standsOnLine(frame, input.target, listed = true) },
         UNLOCK to { frame, input -> frame.acceptsCode(input.target) },

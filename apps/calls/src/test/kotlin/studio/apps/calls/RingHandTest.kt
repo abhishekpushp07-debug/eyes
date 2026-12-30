@@ -2,7 +2,6 @@ package studio.apps.calls
 
 import studio.engine.query.OptionView
 import studio.script.model.CallRole
-import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -148,20 +147,18 @@ internal class RingHandTest {
     }
 
     @Test
-    fun threeDotsFillOneAfterAnotherAndNeverLieAboutTheTime() {
-        val fuse = RingFuse.of(RING_MS, RING_MS)
-        assertEquals("0 0 0", dots(fuse.after(NO_MS)))
-        assertEquals("100 50 0", dots(fuse.after(HALF_MS)))
-        assertEquals("100 0 0", dots(fuse.after(HALF_MS), whole = true))
-        assertEquals("100 100 100", dots(fuse.after(RING_MS + HALF_MS), whole = true))
-        assertEquals("100 50 0", dots(RingFuse.of(RING_MS, HALF_MS).copy(leftMs = null).after(RING_MS)))
-        assertEquals("100 100 100", dots(RingFuse.of(NO_MS, NO_MS).spent))
+    fun aRingThatHasNoClockEndsOnlyByHisHandAndOnlyOnce() {
+        val said = mutableListOf<Boolean>()
+        hand.offer(all)
+        hand.letPass(said::add)
+        assertEquals(listOf(false), said)
+        hand.wake()
+        hand.letPass(said::add)
+        assertEquals(RingAct(CallRole.RingOut), sent.single())
+        hand.press(CallRole.Answer)
+        hand.letPass(said::add)
+        assertEquals(listOf(false, true, false), said)
     }
-
-    private fun dots(
-        spent: Float,
-        whole: Boolean = false,
-    ) = (FIRST until RingFuse.DOTS).joinToString(" ") { "${(RingFuse.dot(it, spent, whole) * PERCENT).roundToInt()}" }
 
     private fun option(
         role: CallRole,
@@ -178,10 +175,5 @@ internal class RingHandTest {
         const val FAR = 1.4f
         const val FLICK = 4f
         const val TWICE = 2
-        const val FIRST = 0
-        const val PERCENT = 100
-        const val NO_MS = 0L
-        const val HALF_MS = 9_000L
-        const val RING_MS = 18_000L
     }
 }

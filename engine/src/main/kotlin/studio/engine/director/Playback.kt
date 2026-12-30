@@ -11,6 +11,7 @@ import studio.engine.vm.Step
 import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.kernel.StoryInstant
+import studio.kernel.ThreadId
 import studio.kernel.WallClock
 import studio.script.model.ContactKind
 import studio.script.model.PacingProfile
@@ -53,6 +54,9 @@ internal class Playback(
     var fixed = false
     var readingScene = false
     var unreadMs = ZERO_MS
+
+    /** What came where he does not look, and how long he needs for it once he opens it. */
+    val unseen = mutableMapOf<Ctx, Long>()
     var skipping = false
     var known = false
 
@@ -63,6 +67,7 @@ internal class Playback(
     var restoredDraft: Int? = null
     var typingMs = ZERO_MS
     var midLock = false
+    var examined: (Int) -> Boolean = { false }
     val cueBus = CueBus()
     var lastContext: Ctx? = null
     val composer = ComposerTrack()
@@ -76,6 +81,7 @@ internal class Playback(
     var nudgeIn: Long? = null
     val queue = ArrayDeque<Playback.() -> Unit>()
     var previous: Item? = null
+    var read: Map<ThreadId, Int> = emptyMap()
 
     /** The rows of this step that move the evening on, and the minute it has reached. */
     val ahead = ArrayDeque<Item>()
@@ -175,6 +181,7 @@ internal class Playback(
         receipts.reveal(ctx, item, paceNow())
         presence.reveal(ctx, item, paceNow())
         calls.reveal(ctx, item, rhythm) { event.pc }
+        owe(ctx, item)
         current =
             current.copy(
                 revealed = item.seq,
@@ -183,8 +190,10 @@ internal class Playback(
                 receipts = receipts.states,
                 call = calls.state,
                 callScript = calls.script,
+                callPiece = calls.piece,
                 scene = current.scene?.completeBeats(),
                 threadBeats = null,
+                readUntilMs = if (ctx == current.focus) readUntil(ctx) else current.readUntilMs,
             )
         previous = item
         passMoment(event)
@@ -262,7 +271,7 @@ internal class Playback(
     ) {
         if (timer != null || current.mode == DirectorMode.PAUSED) return
         val gated = awaitingGate()
-        if (waitingForRecap && !gated) return
+        if ((waitingForRecap || clocks.stands) && !gated) return
         if (!gated) drain()
         skipping = false
         runClocks(live = !gated)

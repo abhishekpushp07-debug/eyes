@@ -32,6 +32,7 @@ import studio.kernel.PinId
 import studio.kernel.StoryDate
 import studio.kernel.ThreadId
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.FileVisibility
 import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
 
@@ -126,6 +127,20 @@ internal class History(
             episodes.take(key.episode.dec()).mapNotNull { it.end }.toPersistentList()
         }
 
+    /** Which of these lines he had seen before [key], so that whatever opened there stays open. */
+    suspend fun passed(
+        key: EpisodeKey,
+        season: SeasonState,
+        lines: Set<FileVisibility.AtAnchor>,
+    ): Set<FileVisibility.AtAnchor> =
+        mutex.withLock {
+            if (season !== cached) update(key, season)
+            val before = episodes.take(key.episode.dec())
+            lines.filterTo(mutableSetOf()) { line ->
+                before.getOrNull(line.origin.episode.dec())?.places?.playedAt(line.pc) != null
+            }
+        }
+
     /** [input] with the story's own pin for it. Null when the player never had this row, or [input] names a part that is not in it. */
     suspend fun found(
         key: EpisodeKey,
@@ -173,6 +188,8 @@ internal class History(
             val transcript = asHePlayedIt(episode, results[index].edition, season)
             episodes.add(transcript)
             priorCount += transcript.end?.revealed ?: NONE
+            // Whoever waits may go before the last one is read. The next must know whose evenings these are.
+            cached = SeasonState(results.take(number).toPersistentList())
         }
         cached = season
         rows.clear()
@@ -202,7 +219,9 @@ internal class History(
         val corrected = edition.isNotEmpty() && installed?.header?.structureHash != edition
         val played = if (corrected) earlier(key, edition)?.takeIf { it.isEpisode(key) } else null
         val transcript = played?.let { replay(it, key, season) } ?: installed?.let { replay(it, key, season) }
-        return (transcript ?: EMPTY).copy(date = (played ?: installed)?.header?.date)
+        // The title counts the lines of the installed script. An evening of another edition is asked about them there.
+        val places = if (played == null) transcript?.end else installed?.let { replay(it, key, season) }?.end
+        return (transcript ?: EMPTY).copy(date = (played ?: installed)?.header?.date, places = places)
     }
 
     private fun replay(
@@ -223,13 +242,14 @@ internal class History(
         return Transcript(end, pages, pack.pinSources(), chapter = Chapter(title, end, pack), papers = papers)
     }
 
-    @Suppress("LongParameterList") // One for each kind of reader.
+    @Suppress("LongParameterList") // One record of one finished evening, made in one place.
     private data class Transcript(
         val end: RevealedWorld?,
         val pages: List<NotebookPage> = emptyList(),
         val sources: List<Pair<PinId, String>> = emptyList(),
         val date: StoryDate? = null,
         val chapter: Chapter? = null,
+        val places: RevealedWorld? = null,
         val papers: List<WrittenPaper> = emptyList(),
     )
 
@@ -256,14 +276,24 @@ internal fun SeasonState.replay(
     val start = World.start(title, pack, carryFor(key.episode), result.replay.seed)
     if (start.episode != key) return null
     val world = ReplayCodes(title, pack, result).journalOrNull()?.let { Replayer.history(pack, start, it, story) }
-    return world?.takeIf { it.result?.tells(result) == true }
+    return world?.takeIf { it.result?.tells(result, pack) == true }
 }
 
 /**
  * Whether the script still means the same by what was answered. An option is known by its number alone, so two that changed
- * places show only in what they leave behind. An update may leave more behind than before, but nothing may be missing.
+ * places show only in what they leave behind. An update may leave more behind than before, but nothing may be missing. A flag
+ * that no option leaves any more has got another name or is gone, and tells nothing of his answers. How many hints there were
+ * to take is the writer's.
  */
-internal fun EpisodeResult.tells(old: EpisodeResult): Boolean = attempts == old.attempts && flags.containsAll(old.flags)
+internal fun EpisodeResult.tells(
+    old: EpisodeResult,
+    pack: EpisodePack,
+): Boolean {
+    val known = pack.interactions.flatMapTo(mutableSetOf()) { question -> question.options.flatMap { it.flags } }
+    return answers() == old.answers() && flags.containsAll(old.flags.filter { it in known })
+}
+
+private fun EpisodeResult.answers() = attempts.map { it.copy(hints = NO_HINTS) }
 
 /** Every finished episode stays in memory, so it keeps only what a row can still lead to. Its operations weigh most. */
 private fun EpisodePack.finished(): EpisodePack {
@@ -273,3 +303,5 @@ private fun EpisodePack.finished(): EpisodePack {
 
 /** Groups of the direction whose keys end in the place of an operation. */
 private val BY_OPERATION = setOf("art", "choice", "pin", "stage")
+
+private const val NO_HINTS = 0

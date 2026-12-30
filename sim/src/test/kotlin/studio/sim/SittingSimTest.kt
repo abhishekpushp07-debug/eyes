@@ -4,6 +4,7 @@ import org.junit.ClassRule
 import org.junit.rules.TemporaryFolder
 import studio.engine.sitting.SittingView
 import studio.engine.vm.Input
+import studio.engine.vm.Journal
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Target
 import studio.script.model.story.Sitting
@@ -169,11 +170,17 @@ internal class SittingSimTest {
         assertTrue(met.any { it is Input.Timeout }, "He never lets a clock run out")
         for (road in some) {
             val evening = HearingEvening(data.title, pack, road, closing(road))
-            assertEquals(road.journal, evening.saved)
+            assertEquals(road.journal.kept(), evening.saved.kept())
             compare(road, evening.seen)
             compare(road, assertNotNull(records.open(evening.saved, road.step.world, closing(road))))
         }
     }
+
+    /** Of a thing that answered nothing only the miss is kept, and not which thing it was. */
+    private fun Journal.kept(): List<Any> =
+        inputs.map { input ->
+            if (input is Input.Submit && input.option == MISSED) input.interaction else input
+        }
 
     /** Of the many papers that lead to one answer the first will do. */
     private fun plain(input: Input) = input !is Input.Submit
@@ -190,6 +197,9 @@ internal class SittingSimTest {
 
     private companion object {
         const val OUTCOME = 1
+
+        /** How the journal writes that nothing took it. */
+        const val MISSED = -1
         const val DRIVER =
             "I was at her side hatch at ten past nine. She took his parcel in while I signed for my crates."
 

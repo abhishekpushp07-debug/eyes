@@ -47,6 +47,7 @@ internal class SealCommandTest {
             assertContentEquals(plain, verdict.read(path), path)
         }
         assertEquals(listOf("s1/e01"), verdict.statement?.episodes)
+        assertEquals(PracticeTitle.folder.pack.manifest.locale, verdict.statement?.language)
         assertContentEquals(released.index(), verdict.read(INDEX))
         assertIs<SealVerdict.Locked>(open(build) { null })
     }

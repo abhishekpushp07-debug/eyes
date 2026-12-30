@@ -1,6 +1,7 @@
 package studio.engine.session
 
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.CoroutineDispatcher
@@ -18,8 +19,10 @@ import studio.engine.files.RevealedFiles
 import studio.engine.files.documentBookmarks
 import studio.engine.files.editLine
 import studio.engine.files.editRow
+import studio.engine.files.editRows
 import studio.engine.files.filesAt
 import studio.engine.paper.WrittenPaper
+import studio.engine.phone.Phones
 import studio.engine.query.CallLog
 import studio.engine.query.NotebookPage
 import studio.engine.query.calls
@@ -32,6 +35,7 @@ import studio.engine.vm.WorldHash
 import studio.engine.world.Carry
 import studio.engine.world.Item
 import studio.engine.world.World
+import studio.kernel.ContactId
 import studio.kernel.ThreadId
 import studio.kernel.WallClock
 import studio.script.model.ir.EpisodePack
@@ -80,7 +84,7 @@ public class TitleSession(
             gate,
             episodes,
             storage,
-            archive::found,
+            archive,
         )
     private val past = SessionPast(actor, archive, storage?.io ?: EmptyCoroutineContext)
 
@@ -146,6 +150,13 @@ public class TitleSession(
         saved: Boolean,
     ): Boolean = setFilePin(frame, saved) { frame.editRow(it, row, saved) }
 
+    /** Several rows in one act and one frame: all of them, or none when one is refused or the places do not suffice. */
+    public suspend fun setRowPins(
+        frame: SessionState,
+        rows: PersistentList<LogRowTarget>,
+        saved: Boolean,
+    ): Boolean = setFilePin(frame, saved) { frame.editRows(it, rows, saved) }
+
     private suspend fun setFilePin(
         frame: SessionState,
         saved: Boolean,
@@ -199,21 +210,25 @@ public class TitleSession(
     public val state: StateFlow<SessionState> get() = actor.state
     public val cues: Flow<Cue> get() = actor.cues
 
-    /** Restrict selectors to authored indicators. An app cannot probe arbitrary story flags. */
-    public fun indicator(index: Int): Flow<Boolean> {
-        val definition =
-            title.manifest.phone.indicators
-                .getOrNull(index) ?: return kotlinx.coroutines.flow.flowOf(false)
-        return state.indicator(definition)
-    }
+    /** Restrict selectors to authored indicators of the phone in hand. An app cannot probe arbitrary story flags. */
+    public fun indicator(index: Int): Flow<Boolean> =
+        state.visibleWhen {
+            Phones
+                .profile(title, it)
+                .indicators
+                .getOrNull(index)
+                ?.condition
+        }
 
     /** Expose only a declared widget's visibility at the current reveal boundary. */
-    public fun widgetVisible(index: Int): Flow<Boolean> {
-        val definition =
-            title.manifest.phone.widgets
-                .getOrNull(index) ?: return kotlinx.coroutines.flow.flowOf(false)
-        return state.visibleWhen(definition.condition)
-    }
+    public fun widgetVisible(index: Int): Flow<Boolean> =
+        state.visibleWhen {
+            Phones
+                .profile(title, it)
+                .widgets
+                .getOrNull(index)
+                ?.condition
+        }
 
     /** One debug observer per reader. An older registration cannot detach a replacement. */
     public fun observeHurryAttempts(listener: () -> Unit): AutoCloseable {
@@ -263,6 +278,17 @@ public class TitleSession(
      */
     @JvmSynthetic
     internal suspend fun pastEpisodes(frame: SessionState): PersistentList<RevealedWorld> = past.episodes(frame)
+
+    /** The finished evenings, each as the last frame of its own, oldest first. They stay the same while a playback runs. */
+    @JvmSynthetic
+    internal suspend fun evenings(frame: SessionState): List<SessionState> = past.evenings(frame)
+
+    /** Whom he had met when this evening began. The first question of a playback waits for the past, later ones do not. */
+    @JvmSynthetic
+    internal suspend fun met(frame: SessionState): PersistentSet<ContactId> = past.met(frame)
+
+    @JvmSynthetic
+    internal fun known(frame: SessionState): PersistentSet<ContactId> = past.known(frame)
 
     /** The calls of finished episodes, for [callLog][studio.engine.query.callLog]. Empty when [frame] is no longer shown. */
     public suspend fun pastCalls(frame: SessionState): PersistentList<CallLog.Entry> =

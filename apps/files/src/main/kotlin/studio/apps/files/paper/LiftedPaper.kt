@@ -24,6 +24,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -59,7 +60,7 @@ internal fun Liftable(
     reader: @Composable (lift: (Int) -> Unit) -> Unit,
 ) {
     var page by rememberSaveable(file) { mutableStateOf<Int?>(null) }
-    val lifted = remember(file, page) { page?.let(sheet) }
+    val lifted = remember(file, page, sheet) { page?.let(sheet) }
     Box(Modifier.fillMaxSize()) {
         Box(if (lifted == null) Modifier else Modifier.clearAndSetSemantics { }) { reader { page = it } }
         if (lifted != null) LiftedPaper(lifted) { page = null }
@@ -81,7 +82,12 @@ internal fun LiftedPaper(
     var through by rememberSaveable { mutableStateOf(behind != null) }
     PageBackHandler(putDown)
     Column(
-        Modifier.fillMaxSize().background(Studio.colors.surface0).padding(EDGE.dp),
+        // It waits for nothing, but without it every finger beside a button would also touch the file below.
+        Modifier
+            .fillMaxSize()
+            .pointerInput(Unit) { }
+            .background(Studio.colors.surface0)
+            .padding(EDGE.dp),
         Arrangement.spacedBy(EDGE.dp),
     ) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(EDGE.dp)) {
@@ -115,7 +121,7 @@ private fun ColumnScope.held(
     strength: Int,
 ) {
     val layers = paper.layers
-    val lamp = rememberSaveable(saver = BackLamp.saver(layers)) { BackLamp(layers).apply { set(strength) } }
+    val lamp = rememberSaveable(layers, saver = BackLamp.saver(layers)) { BackLamp(layers).apply { set(strength) } }
     val image = LocalPaperPictures.current
     val lex = Studio.lexicon
     val size = paper.size

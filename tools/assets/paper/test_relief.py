@@ -15,6 +15,7 @@ import relief
 RECIPE = tomllib.loads((Path(__file__).parent / "p59.toml").read_text("utf-8"))
 HANDS, PAD = hand.hands(RECIPE), RECIPE["pressed"][0]
 SIZE = (hand.WIDTH, PAD["height"])
+FIXTURE = Path(__file__).parents[3] / "titles/_fixtures/p59"
 
 
 def beside(share: np.ndarray, box: tuple, bare: tuple) -> float:
@@ -27,13 +28,17 @@ class ReliefTest(unittest.TestCase):
     def setUpClass(cls):
         cls.files = relief.pressed(PAD, HANDS)
         cls.heights = relief.opened(cls.files["img/e1/pad-heights.webp"])
-        words = tomllib.loads(cls.files["img/e1/pad.paper.toml"].decode())["paper"][0]["light"]["dent"]
+        words = tomllib.loads(cls.files["img/e1/pad.paper.toml"].decode())["papers"]["pad"]["relief"]["dents"]
         cls.dents = {}
         for dent in words:
-            x, y, wide, high = dent["place"]
+            x, y, wide, high = dent["place"].values()
             box = [round(part * side) for part, side in zip((x, y, x + wide, y + high), SIZE * 2)]
             bare = [box[0], SIZE[1] - 20 - (box[3] - box[1]), box[2], SIZE[1] - 20]  # the empty foot of the sheet
             cls.dents[dent["id"]] = (tuple(box), tuple(bare), dent["sides"])
+
+    def test_the_compiler_reads_these_very_words(self):
+        for file in ("assets/img/e1/pad.paper.toml", "seasons/s1/e1.bind.toml"):
+            self.assertTrue(self.files["img/e1/pad.paper.toml"] in (FIXTURE / file).read_bytes(), file)
 
     def test_overhead_the_sheet_comes_back_and_the_dents_are_gone(self):
         flat = relief.light(np.full_like(self.heights, 180), SIZE, (0, 0))
@@ -79,6 +84,12 @@ class ReliefTest(unittest.TestCase):
         faint["dent"][1]["change"]["weight"] = 0.4
         with self.assertRaisesRegex(ValueError, "dent 'time', left"):
             relief.pressed(faint, HANDS)
+
+    def test_a_dent_for_one_side_shows_from_that_side_alone(self):
+        single = copy.deepcopy(PAD)
+        single["dent"][0]["sides"] = ["left"]
+        # The tool refuses a side that is named and hides, or shows and is not named.
+        self.assertEqual(self.files.keys(), relief.pressed(single, HANDS).keys())
 
     def test_what_stands_around_a_faint_dent_does_not_count_for_it(self):
         for name, left, top in (("a strong dent", 230, 650), ("the written line", 190, 250)):

@@ -15,7 +15,6 @@ import studio.script.compiler.check.RoadWords
 import studio.script.compiler.check.Roads
 import studio.script.compiler.check.SeasonInput
 import studio.script.compiler.check.Source
-import studio.script.compiler.check.guard
 import studio.script.compiler.check.openUntil
 import studio.script.compiler.check.written
 import studio.script.model.ir.Target
@@ -38,10 +37,7 @@ internal class PaperRoads(
     ): List<Problem> {
         val open = needs.mapNotNull { papers -> ways(papers, place)?.let { papers to it } }.toMap()
         if (open.isEmpty()) return emptyList()
-        val all = open.values.flatten()
-        val guards = all.map { it.guard } + packs.getValue(place.episode).guard(place.op)
-        val flags = guards.flatMap { it?.flags.orEmpty() }
-        val watched = all.map { it.fact } + flags.map(Fact::Flagged) + place
+        val watched = open.values.flatten().map { it.fact } + place
         return when (val roads = Roads.of(packs.values.toList(), watched, player)) {
             is Outcome.Err -> {
                 roads.problems.map { it.copy(severity = Severity.WARNING, ref = ref) }

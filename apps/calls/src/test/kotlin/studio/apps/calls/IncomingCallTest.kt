@@ -22,10 +22,11 @@ internal class IncomingCallTest {
     private fun ringing(
         offer: RingOffer = CallSample.offer,
         reduceMotion: Boolean = false,
+        time: CallTime = CallSample.halfGone,
         play: CallPhone.() -> Unit,
     ) {
         val hand = RingHand({}) { act, done -> done(sent.add(act)) }.apply { offer(offer) }
-        val ring = Ring(CallSample.ravi, video = false, offer, fuse = RingFuse.of(RING_MS, RING_MS))
+        val ring = Ring(CallSample.ravi, video = false, offer, time = time)
         onPhone({ sampleCall(ring, hand, reduceMotion = reduceMotion) { small = true } }, play)
     }
 
@@ -56,7 +57,7 @@ internal class IncomingCallTest {
     fun theFirstThingSaidIsWhoCallsAndNothingCountsDown() =
         ringing {
             val spoken = nodes().filter { it.words.isNotBlank() }.map { it.words }
-            assertEquals(listOf("Ravi", "Voice call", "It rings for a while", "Answer", "Decline", "Message"), spoken)
+            assertEquals(listOf("Ravi", "Voice call", "There is a clock here", "Answer", "Decline", "Message"), spoken)
             assertEquals(
                 listOf("Ravi, Voice call"),
                 nodes().mapNotNull { it.config.getOrNull(SemanticsProperties.PaneTitle) },
@@ -68,6 +69,16 @@ internal class IncomingCallTest {
             assertTrue(assertNotNull(name.config.getOrNull(SemanticsActions.CustomActions)).single().action())
             assertTrue(small)
             assertEquals(emptyList(), sent)
+        }
+
+    @Test
+    fun whereNoClockRunsTheRingEndsByHisHand() =
+        ringing(time = CallTime(waits = CallSample.halfGone.runs)) {
+            advance(AWAKE_MS)
+            assertTrue(nodes().none { it.words == "There is a clock here" })
+            push("Let it pass")
+            push("Let it pass")
+            assertEquals(listOf(RingAct(CallRole.RingOut)), sent)
         }
 
     @Test
@@ -125,7 +136,6 @@ internal class IncomingCallTest {
     private val SemanticsNode.state: String? get() = config.getOrNull(SemanticsProperties.StateDescription)
 
     private companion object {
-        const val RING_MS = 18_000L
         const val TEN_SECONDS = 10_000L
         const val AWAKE_MS = 480L
         const val MIDDLE_Y = 600f

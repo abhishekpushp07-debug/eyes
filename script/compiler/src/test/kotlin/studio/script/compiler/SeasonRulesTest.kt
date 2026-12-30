@@ -123,6 +123,19 @@ internal class SeasonRulesTest {
     }
 
     @Test
+    fun aLineOfALaterEpisodeIsFoundInThatEpisode() {
+        val season = finish(title("[[shelf]]\nname = \"late\"\nat = \"e2 pin(P04)\"\n")).single()
+        val books = assertNotNull(season.books.of(cellar))
+        val at =
+            books.value.shelf
+                .single()
+                .at
+        val last = season.episodes.last().pack
+        assertEquals(last.header.episode, at.episode)
+        assertIs<Op.Grant>(last.ops[at.pc])
+    }
+
+    @Test
     fun aFaultInABookHasItsLineAndSaysWhatToWrite() {
         fun fault(at: String): Problem = finish(title("[[shelf]]\nname = \"left\"\nat = '$at'\n")).faults().single()
         val alone = fault("pin(P01)")

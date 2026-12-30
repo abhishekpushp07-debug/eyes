@@ -26,7 +26,7 @@ internal class PlanShotsTest {
     @Test
     fun theStoreRoom() {
         val floor = StoreRoom.place.floors.first()
-        val pins = PlanPins(StoreRoom.place.pins(floor.id), chosen = setOf("crate"))
+        val pins = PlanPins(StoreRoom.place.pins(floor.id), chosen = setOf("crate"), from = "b")
         for (picture in pictures) {
             Shot.capture("PlanDrawing", picture) {
                 StudioTheme(dark = picture.dark) {

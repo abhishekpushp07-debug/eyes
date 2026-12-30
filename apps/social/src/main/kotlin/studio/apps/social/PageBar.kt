@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -63,7 +64,8 @@ internal fun TitleBar(
         Modifier
             .fillMaxWidth()
             .reportPhoneHeader()
-            .padding(start = size.space16, end = size.space4, top = size.space8, bottom = size.space8),
+            .padding(start = size.space16, end = size.space4, top = size.space8, bottom = size.space8)
+            .heightIn(min = size.minTouchTarget),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(title, Modifier.weight(FULL).heading(), Studio.type.title, maxLines = SINGLE)

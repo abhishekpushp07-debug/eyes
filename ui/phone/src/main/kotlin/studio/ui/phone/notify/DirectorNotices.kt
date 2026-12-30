@@ -16,6 +16,7 @@ import studio.script.model.ThreadKind
 import studio.script.model.Words
 import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
+import studio.ui.phone.outside.OUTSIDE
 import studio.ui.phone.plugin.isAnonymousNumber
 import studio.ui.phone.plugin.maskedNumber
 import studio.engine.director.NoticeKind as SourceKind
@@ -43,10 +44,22 @@ internal sealed interface NoticeTarget {
         dismiss: (Long) -> Unit,
     ) {
         when (this) {
-            is Open -> open(context)
-            is Reminder -> dismiss(row.seq)
-            is External -> dismiss(seq)
-            is DismissBurst -> dismiss(sequence.toLong())
+            is Open -> {
+                open(context)
+            }
+
+            is Reminder -> {
+                dismiss(row.seq)
+            }
+
+            is External -> {
+                dismiss(seq)
+                open(OpContext.InApp(app.app))
+            }
+
+            is DismissBurst -> {
+                dismiss(sequence.toLong())
+            }
         }
     }
 }
@@ -64,7 +77,7 @@ internal class DirectorNotices(
     private val apps = title.manifest.apps.associate { it.id to it.label }
     private val external =
         title.manifest.apps
-            .filter { it.kind == "external" }
+            .filter { it.kind == OUTSIDE }
             .associateBy { it.label }
     private val contexts =
         buildList {
@@ -123,7 +136,7 @@ internal class DirectorNotices(
                 }
                 row
             }
-        val passive = prefix.passive.filterNot { (it.seq shr Int.SIZE_BITS) in dismissed }
+        val passive = prefix.passive.filterNot { (it.seq shr Int.SIZE_BITS) in dismissed || it.standsOn(state.focus) }
         return NoticeSelection(
             (notices + passive).sortedBy { it.seq },
             prefix.badges(readThrough),
@@ -196,6 +209,8 @@ internal class DirectorNotices(
         if (notice.kind == SourceKind.REMINDER) return null
         if (notice.kind == SourceKind.BURST) return burstArrival(notice, id, surface)
         val thread = (notice.context as? OpContext.InThread)?.id?.let(threads::get)
+        // A call that waits stands in its own chip, and no page can show it.
+        if (notice.seq == null && thread?.kind == ThreadKind.CALL) return null
         val hidden = thread?.hidden(notice) == true
         val sender = notice.displaySender(hidden)
         val label = notice.label(thread, sender, hidden) ?: return null
@@ -207,7 +222,8 @@ internal class DirectorNotices(
                 deletedPhrase = deleted?.let { words.text(LexKeys.CHAT_DELETED) },
                 lockKeeps = deleted?.lockKeeps == true,
             )
-        val text = Previews.text(source, surface)
+        // Without news the name stands there, and once is enough.
+        val text = Previews.text(source, surface).takeUnless { it == label }.orEmpty()
         return Arrival(id, NoticeTarget.Open(notice.context), label, text, media?.glyph, yourTurn = notice.seq == null)
     }
 
@@ -227,6 +243,10 @@ internal class DirectorNotices(
         revealed: Int,
     ): Arrival<NoticeTarget>? = arrival(Notice(context, null, "", SourceKind.MESSAGE), revealed)
 }
+
+/** What the player reads on the page of the app needs no banner over that page. */
+private fun Arrival<NoticeTarget>.standsOn(focus: Ctx?): Boolean =
+    (context as? NoticeTarget.External)?.let { OpContext.InApp(it.app.app) == focus } == true
 
 /** Input can follow a message in free mode. Its route already exists on the message card. */
 private fun Notice.coveredByArrival(state: DirectorState): Boolean =

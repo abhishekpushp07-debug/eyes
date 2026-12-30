@@ -32,6 +32,11 @@ internal class FocusReporter<R, C : Any>(
         send(next)
     }
 
+    /** Somebody else has moved him since. The next page is told again, also when it is the same one. */
+    fun forget() {
+        reported = false
+    }
+
     fun visibleContext(
         phone: PhoneUiState<R>?,
         opening: Float,

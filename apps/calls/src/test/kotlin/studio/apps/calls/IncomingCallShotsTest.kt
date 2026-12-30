@@ -17,7 +17,7 @@ import kotlin.test.Test
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class IncomingCallShotsTest {
-    private val contact = Ring(CallSample.ravi, video = false, CallSample.offer, fuse = RingFuse(HALF, null))
+    private val contact = Ring(CallSample.ravi, video = false, CallSample.offer, time = CallSample.halfGone)
     private val stranger = Ring(CallSample.stranger, video = false, RingOffer())
     private val long =
         contact.copy(caller = CallSample.longName)

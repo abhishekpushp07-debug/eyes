@@ -66,7 +66,7 @@ internal class LightSurfaceTest {
         }
     }
 
-    /** Six pictures stand for all of them. The bench draws every stop on both roads, dark and light. */
+    /** Every stop on both roads stands here once, and dark for each of them. The bench draws them all, dark and light. */
     @Test
     fun aNumberStandsUpOutOfBlankPaper() {
         val small = ShotConfig.PhoneSmall
@@ -76,7 +76,10 @@ internal class LightSurfaceTest {
         shot("shader-above", DeviceTier.STANDARD, ShotConfig.PhoneTall.copy(dark = true)) {
             lightSurface(LampState(Offset(0f, -1f)))
         }
+        shot("shader-right", DeviceTier.STANDARD, small) { lightSurface(LampState(Offset(1f, 0f))) }
         shot("stills-left", DeviceTier.LOW, small) { lightSurface(left) }
+        shot("stills-above", DeviceTier.LOW, small) { lightSurface(LampState(Offset(0f, -1f))) }
+        shot("stills-right", DeviceTier.LOW, small.copy(dark = true)) { lightSurface(LampState(Offset(1f, 0f))) }
         shot("chosen", DeviceTier.LOW, small) { lightSurface(left, "number") }
         shot("chosen", DeviceTier.LOW, small.copy(fontScale = ShotConfig.ACCESSIBLE_FONT)) {
             lightSurface(left, "number")

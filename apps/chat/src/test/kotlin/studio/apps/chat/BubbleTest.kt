@@ -21,18 +21,6 @@ import kotlin.test.assertSame
 class BubbleTest {
     @Test
     fun highlightOnlyAddsAnOverlayAndReusesTheOriginalOutline() {
-        val input = BubbleInput(1, "Text", "Name", "12:00", mark = TimeMark.TYPED)
-        val clock = PixelOffset(80, 32)
-        val layout =
-            BubbleSpec
-                .measure(
-                    TextBounds(PixelSize(50, 20), 50, 20),
-                    PixelSize(60, 16),
-                    PixelSize(40, 14),
-                    140,
-                    1f,
-                ).copy(clock = clock)
-        val prepared = PreparedBubble(input, layout, input.body, input.name, input.meta)
         var builds = 0
         val paths =
             BubblePaths(4) { shape ->
@@ -53,8 +41,33 @@ class BubbleTest {
         assertEquals(1, builds)
     }
 
+    /** While its words change, a bubble is larger or smaller than they are. */
+    @Test
+    fun theSmallPrintKeepsToTheLowerCornerAndTheWordsToTheTop() {
+        val canvas = Trace()
+        val bubble =
+            Bubble(prepared, BubbleShape(layout.size, BubbleSpec.corners(false, true, 1f)), BubbleInk(1, 2, 3, 4, 5))
+        bubble.words(canvas, layout.size)
+        val before = canvas.places.toMap()
+        bubble.words(canvas, PixelSize(layout.size.width + 30, layout.size.height + 40))
+        val moved =
+            canvas.places.mapValues { (glyphs, at) ->
+                before.getValue(glyphs).let { at.x - it.x to at.y - it.y }
+            }
+        assertEquals(mapOf("Name" to (0 to 0), "Text" to (0 to 0), "Clock" to (30 to 40), "12:00" to (30 to 40)), moved)
+    }
+
+    private val clock = PixelOffset(80, 32)
+    private val input = BubbleInput(1, "Text", "Name", "12:00", mark = TimeMark.TYPED)
+    private val layout =
+        BubbleSpec
+            .measure(TextBounds(PixelSize(50, 20), 50, 20), PixelSize(60, 16), PixelSize(40, 14), 140, 1f)
+            .copy(clock = clock)
+    private val prepared = PreparedBubble(input, layout, input.body, input.name, input.meta)
+
     private class Trace : BubbleCanvas<BubbleShape, String> {
         val strokes = mutableListOf<String>()
+        val places = mutableMapOf<String, PixelOffset>()
 
         override fun fill(
             path: BubbleShape,
@@ -70,10 +83,12 @@ class BubbleTest {
             color: Long,
         ) {
             strokes.add("$glyphs $color")
+            places[glyphs] = position
         }
 
         override fun clock(position: PixelOffset) {
             strokes.add("Clock $position")
+            places["Clock"] = position
         }
     }
 }

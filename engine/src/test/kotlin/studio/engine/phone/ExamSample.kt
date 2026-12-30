@@ -2,15 +2,17 @@ package studio.engine.phone
 
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import studio.engine.SaveRig
 import studio.engine.SessionClock
+import studio.engine.director.DirectorMode
 import studio.engine.director.Pace
 import studio.engine.followNotices
 import studio.engine.perform
 import studio.engine.sample
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
 import studio.engine.sessionClock
-import studio.engine.world.Item
 import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.PhoneId
@@ -64,6 +66,7 @@ internal object ExamSample {
     val foreign = Target.Thread(ThreadId("unknown"))
     const val RIGHT = "2580"
     const val GUESS = "1111"
+    const val OTHER_GUESS = "3333"
     private val base = sample()
     private val ash = ContactId("ash")
     private val nell = ContactId("nell")
@@ -116,12 +119,14 @@ internal object ExamSample {
         fields: Map<String, Int> = mapOf("onTimeout" to 2),
         art: List<AssetRef> = listOf(AssetRef(picture.id.value, "image", placeholder = true, op = 5)),
         again: Boolean = false,
+        number: Int = 1,
+        front: Int = 0,
     ): EpisodePack {
         val copy =
             if (again) {
                 listOf(
                     Op.Enter(OpContext.InThread(group.id)),
-                    Op.Say(kit, Body.Media("photo"), at(543)),
+                    Op.Say(kit, Body.Media("photo", caption = "Once more"), at(543)),
                 )
             } else {
                 emptyList()
@@ -130,11 +135,13 @@ internal object ExamSample {
             listOf(
                 Op.Enter(OpContext.InThread(foreign.id)),
                 Op.Say(kit, Body.Text("Yours for an hour"), at(530)),
-                Op.Sys(SysEvent(StoryEvents.HANDOVER, mapOf("phone" to "spare", "holder" to "ash")), at(540)),
-                Op.Enter(OpContext.InThread(chat.id)),
-                Op.Say(nell, Body.Text("The shelf is empty"), at(541)),
-                Op.Say(nell, Body.Media("photo"), at(542)),
-            ) + copy +
+            ) + List(front) { Op.Say(kit, Body.Text("And one thing more"), at(531)) } +
+                listOf(
+                    Op.Sys(SysEvent(StoryEvents.HANDOVER, mapOf("phone" to "spare", "holder" to "ash")), at(540)),
+                    Op.Enter(OpContext.InThread(chat.id)),
+                    Op.Say(nell, Body.Text("The shelf is empty"), at(541)),
+                    Op.Say(nell, Body.Media("photo"), at(542)),
+                ) + copy +
                 listOf(
                     Op.Ask(0),
                     Op.Sys(SysEvent(StoryEvents.HANDOVER, mapOf("phone" to "own", "holder" to "ash")), at(600)),
@@ -143,23 +150,27 @@ internal object ExamSample {
                     Op.Ask(1),
                     Op.Lock("End", true),
                 )
-        val tables =
+        val tables = mapOf(PhoneTurns.TABLE.name to PhoneTurns.TABLE.encode(PhoneTurns(own, ash)))
+        val shown =
             mapOf(
-                PhoneTurns.TABLE.name to PhoneTurns.TABLE.encode(PhoneTurns(own, ash)),
                 ExamTable.TABLE.name to ExamTable.TABLE.encode(ExamTable(listOf(exam))),
                 LockTable.TABLE.name to LockTable.TABLE.encode(LockTable(listOfNotNull(lock))),
             ) + listOfNotNull(photos).associate { PhotoTable.TABLE.name to PhotoTable.TABLE.encode(it) }
         val header =
-            base.second.header.copy(assetRefs = art)
-        val direction = mapOf("choice.$ASK" to JsonObject(fields.mapValues { JsonPrimitive(it.value) }))
-        return EpisodePack(header, ops, questions(), direction = direction).withTables(tables)
+            base.second.header.copy(assetRefs = art, episode = number)
+        val direction = mapOf("choice.${ASK + front}" to JsonObject(fields.mapValues { JsonPrimitive(it.value) }))
+        return EpisodePack(header, ops, questions(), direction = direction).withTables(tables, shown)
     }
 
     private fun questions(): List<InteractionDef> {
         val reasons =
             listOf(
                 OptionDef("Down the middle", targets = listOf(Target.Text(RIGHT))),
-                OptionDef("Four times one", result = ChoiceResult.WRONG, targets = listOf(Target.Text(GUESS))),
+                OptionDef(
+                    "Four times one",
+                    result = ChoiceResult.WRONG,
+                    targets = listOf(GUESS, OTHER_GUESS).map(Target::Text),
+                ),
                 OptionDef("Give it back", result = ChoiceResult.WRONG),
             )
         val last = listOf(OptionDef("Yes"), OptionDef("No"))
@@ -183,21 +194,15 @@ internal object ExamSample {
             StoryLine(SeasonId("s1"), 1, ASK),
         )
 
-    fun open(episode: EpisodePack): SessionClock =
+    fun open(
+        episode: EpisodePack,
+        title: TitlePack = this.title,
+    ): SessionClock =
         (title to episode).sessionClock().also {
             it.perform(Intent.SetPace(Pace.INSTANT))
             it.perform(Intent.Unlock())
-            it.followNotices()
-            it.takeUp()
+            it.goOn()
         }
-
-    /** At a change of phone the story waits, until the other phone is taken up and opened. */
-    fun SessionClock.takeUp() {
-        val screen = director.state.value.director
-        if (!screen.locked || screen.lockText != null) return
-        perform(Intent.Unlock())
-        followNotices()
-    }
 
     fun contents(
         frame: SessionState,
@@ -211,8 +216,35 @@ internal object ExamSample {
     ): Look {
         val hand = checkNotNull(Phones.inHand(frame))
         val key = frame.episode
-        return Look(key.season.value, key.episode, hand.phone, target, hand.since)
+        return Look(key.season.value, key.episode, hand.phone, target, Phones.visit(frame.view, hand))
     }
 
     const val ASK = 6
 }
+
+/** Follows the story and takes up every phone that is laid before the player, until a question waits or the episode ends. */
+internal fun SessionClock.goOn() {
+    repeat(PHONES) {
+        followNotices()
+        if (!director.state.value.director.locked) return
+        perform(Intent.Unlock())
+    }
+    followNotices()
+}
+
+/** The same with a save under it. */
+internal fun SaveRig.goOn(session: TitleSession) {
+    repeat(PHONES) {
+        session.intent(Intent.Unlock())
+        time.advance(A_WHILE)
+        while (session.state.value.director.mode == DirectorMode.WAITING_FOCUS) {
+            val screen = session.state.value.director
+            val next = screen.notices.last()
+            session.intent(if (screen.locked) Intent.Unlock(next) else Intent.Focus(next.context))
+            time.advance(A_WHILE)
+        }
+    }
+}
+
+private const val PHONES = 3
+private const val A_WHILE = 60_000L

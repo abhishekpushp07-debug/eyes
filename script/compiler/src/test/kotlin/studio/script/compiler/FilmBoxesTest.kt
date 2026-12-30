@@ -4,11 +4,14 @@ import org.junit.Test
 import studio.script.compiler.assets.FilmFault
 import studio.script.compiler.assets.FilmReading
 import studio.script.compiler.assets.FilmSize
+import studio.script.compiler.assets.clockOf
 import studio.script.compiler.assets.faults
 import studio.script.compiler.assets.readFilm
 import studio.script.compiler.assets.samePictures
+import studio.script.model.story.FrameClock
 import java.nio.ByteBuffer
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** One good film, and what other programs would have written in its place. */
@@ -23,6 +26,8 @@ internal class FilmBoxesTest {
         val edits = box("elst", 1 shl 24, 1, 0, 1_000, 0, 0, 1 shl 16)
         val long = plain.put("mdhd", clock, table.take(3)).put("elst", edits, listOf("moov", "trak", "edts"))
         assertEquals(readFilm(plain), readFilm(long))
+        assertEquals(FrameClock.of(15, 15), clockOf(plain))
+        assertNull(clockOf(plain.copyOf(plain.size / 2)))
     }
 
     @Test

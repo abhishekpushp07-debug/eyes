@@ -183,7 +183,7 @@ the same frames, a strip of stills and the empty view. `intake.py` measures what
 half second, both sizes of equal length, called `<name>.mp4` and `<name>.large.mp4` for `assets/clip/e<N>/` (decision 29), no name of a place, a person or a device in the file. It repairs nothing silently.
 
 Done when:
-- [JVM] test_video_intake: both run on this computer; a film with a variable rate, one with sizes of different length and one with a place in its header are each refused by name
+- [TOOL] test_video_intake: both run on this computer; a film with a variable rate, one with sizes of different length and one with a place in its header are each refused by name
 
 ## P54.08 [S] :kernel or :script:compiler: Reading a film's header
 
@@ -249,8 +249,9 @@ Files:
 
 Builder C.
 
-Dull names. Four cameras, one of them four minutes fast, one hole of five minutes, one man followed through three of them, one film with a moment, a
-stretch and a thing, two takes in which one object moved, a proof won with the kept hole, and a wrong answer for each that the story goes on from.
+Dull names. Four cameras, one of them four minutes fast, one hole of four minutes, one man followed through three of them, one film with a moment, a
+stretch and a thing, two takes in which one object moved, a proof won with the kept hole, and a wrong answer for each that the story goes on from. The hole
+is as long as the clock is fast: a longer one shows before he has set the clock, and P54.10 refuses it.
 
 Done when:
 - [SIM] P54FixtureTest: the robot takes every option, misses each question three times and takes the list: 0 stuck, same hash twice
@@ -360,9 +361,11 @@ Depends on: P54.03, P54.04, P54.15's stage
 
 Files:
 - `surfaces/src/main/kotlin/studio/surfaces/wall/WallPage.kt`
-- `surfaces/src/main/kotlin/studio/surfaces/wall/WallLane.kt`
-- `surfaces/src/main/kotlin/studio/surfaces/wall/WallRail.kt`
+- `surfaces/src/main/kotlin/studio/surfaces/wall/WallState.kt`
 - `surfaces/src/test/kotlin/studio/surfaces/WallPageTest.kt`
+- `surfaces/src/test/kotlin/studio/surfaces/WallFilmTest.kt`
+
+Beside them in the same folders: WallLane, WallRail, CameraPicture, WallFilm, WallShotsTest, WallSample.
 
 Builder A.
 
@@ -383,7 +386,10 @@ Depends on: P54.05, P54.17
 Files:
 - `surfaces/src/main/kotlin/studio/surfaces/wall/WayOut.kt`
 - `surfaces/src/main/kotlin/studio/surfaces/wall/TrailBar.kt`
+- `surfaces/src/main/kotlin/studio/surfaces/answer/HeldAnswer.kt`
 - `surfaces/src/test/kotlin/studio/surfaces/WayOutTest.kt`
+
+Beside them in the same folders: Walk, LaneLine, WallHands, WayLookTest, HeldAnswerTest.
 
 Builder A.
 
@@ -403,6 +409,8 @@ Files:
 - `surfaces/src/main/kotlin/studio/surfaces/wall/LaneSlide.kt`
 - `surfaces/src/main/kotlin/studio/surfaces/wall/HoleMark.kt`
 - `surfaces/src/test/kotlin/studio/surfaces/LaneSlideTest.kt`
+
+Changed for it in the same folders: WallState, WallPage, WallLane, LaneLine, Walk, WayOut, TrailBar and their tests.
 
 Builder A.
 
@@ -461,6 +469,9 @@ Builder L.
 The screen reader gets a list of what is seen, by time, for the camera in front, and gives every answer from it: choose "this moment", "from here", "to
 here", a thing, a camera to go to, a clock to move, a hole to mark. It reads what is seen and never that it matters. What is heard is always written.
 
+The list stands under the picture for everybody who opens it, on a film and on a wall. A touch on a line moves the picture there and nothing else;
+the answer goes through the same buttons as everybody's. So there is one way to answer, and nothing in the list can be right or wrong.
+
 Done when:
 - [SIM] FilmSpokenTest: the fixture solved through that list alone
 - [SHOT] font 2.0 in the three languages without a cut word
@@ -476,7 +487,8 @@ Files:
 
 Builder L.
 
-`VideoSlot`, the tool `film`, the pages. The app opens no player before a film is opened. ADR-3054: H.264 only, two sizes, a texture and not a window of its own, decoder permits.
+`VideoSlot`, the tool `film`, the pages. Beside it `FilmStills.kt` with its test: posters, strips and empty views in the size of their file, read on
+another thread. The app opens no player before a film is opened. ADR-3054: H.264 only, two sizes, a texture and not a window of its own, decoder permits.
 
 Done when:
 - [BUILD] `mountCheck` and the release build

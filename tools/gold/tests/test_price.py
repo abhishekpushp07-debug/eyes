@@ -46,18 +46,18 @@ class PriceTest(unittest.TestCase):
         clip.mkdir(parents=True)
         img.mkdir(parents=True)
         self.put("assets/clip/e1/yard", 'money = "9.00"\ncurrency = "INR"', "mp4", 500)
-        (img / "yard.poster.webp").write_bytes(b"x" * 40)
-        (img / "yard.asset.toml").write_text('part_of = "assets/clip/e1/yard.mp4"\n')
+        (img / "yard-poster.webp").write_bytes(b"x" * 40)
+        (img / "yard-poster.asset.toml").write_text('part_of = "assets/clip/e1/yard.mp4"\n')
         row, = price.read(self.folder)
         self.assertEqual(("yard", "film", 540, Decimal(9)), (row["name"], row["kind"], row["bytes"], row["money"]))
-        (img / "yard.asset.toml").write_text('part_of = "assets/clip/e1/gate.mp4"\n')
+        (img / "yard-poster.asset.toml").write_text('part_of = "assets/clip/e1/gate.mp4"\n')
         with self.assertRaisesRegex(price.Refused, "gate.mp4"):
             price.read(self.folder)
 
     def test_a_file_without_a_record_is_unknown_and_not_left_out(self):
         self.put("door", 'hours = 1\ntries = 1\nseconds = 0\nmoney = "10.00"\ncurrency = "INR"')
         (self.folder / "lost.mp4").write_bytes(b"x" * 300)
-        (self.folder / "lost.strip.webp").write_bytes(b"x" * 50)
+        (self.folder / "lost.large.mp4").write_bytes(b"x" * 50)
         (self.folder / "LICENSES.md").write_text("not an asset")
         rows = price.read(self.folder)
         self.assertEqual([("door", "picture", 1000), ("lost", "film", 350)], [(r["name"], r["kind"], r["bytes"]) for r in rows])

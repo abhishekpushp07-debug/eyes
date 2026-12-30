@@ -5,6 +5,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
 import studio.script.model.story.PaperSize
 
@@ -74,6 +76,19 @@ internal class FoldTable(
     }
 
     companion object {
+        /** Whether the packet was pushed in, and the numbers of its turned creases. A crease the sheet has no more is left out. */
+        fun saver(
+            sheet: FoldedSheet,
+            laid: PaperSize?,
+        ): Saver<FoldTable, Any> =
+            listSaver(
+                { table -> listOf(table.stopped) + table.pose.turned.map(sheet.creases::indexOf) },
+                { kept ->
+                    val turned = kept.mapNotNull { (it as? Int)?.let(sheet.creases::getOrNull) }
+                    FoldTable(sheet, FoldOpening(pose = FoldPose(turned.toSet()), pushed = true in kept), laid)
+                },
+            )
+
         /** The packet waits this far above the mouth. */
         const val AIR = 10
         private const val NOTHING = 0

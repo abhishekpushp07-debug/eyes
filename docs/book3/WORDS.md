@@ -21,6 +21,9 @@ composable. Never write the key by hand. A Compose test without a phone host wra
 Check it: `tools/book3/g.sh :script:model:test --tests '*WordsTest'`. It wants all three forms, the same `{places}` in each, your
 prefix, no key twice, Hindi in Devanagari, the other two not. A new word does not change the API dump or a pack.
 
+One key goes without your prefix: `tool.miss.<tool>`, what the phone says after a wrong answer in that tool. The `missLine` of the
+question wins over it, and without either the phone says `tool.miss.default`.
+
 ## How it should sound
 
 - Hinglish as a young Indian types it to a friend: "Padh ke dekho", not "Kripya padhein". Short. The player is "tum" or nobody.

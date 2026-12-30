@@ -19,5 +19,5 @@ internal fun writerCommands(root: Path): WriterCommands<StepFrame, String> {
             { name -> root.resolve(name).takeIf { Files.isRegularFile(it) }?.let { Files.readAllLines(it) } },
             { name, lines -> Files.write(root.resolve(name), lines) },
         )
-    return WriterCommands(simulation, stepping)
+    return WriterCommands(simulation, stepping, FirstCommand(studio::standard))
 }

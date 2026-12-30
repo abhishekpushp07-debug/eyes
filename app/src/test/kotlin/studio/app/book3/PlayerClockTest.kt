@@ -72,6 +72,15 @@ internal class PlayerClockTest {
             assertNull(open(time), "Sixty seconds of this phone have passed")
         }
 
+    /** Whoever has never met a clock has not switched them off either: a line of a call goes by without his tap. */
+    @Test
+    fun beforeTheFirstClockTheStoryGoesAtItsOwnPace() =
+        playing(deadline = null) { time ->
+            time.advance(SECOND)
+            assertNotNull(open(time))
+            assertEquals(TimePolicy.Standard, time.director.state.value.director.timePolicy)
+        }
+
     @Test
     fun aFullDiskDoesNotKeepHimAtTheQuestion() {
         full = true
@@ -141,12 +150,15 @@ internal class PlayerClockTest {
         frames.advance(SECOND)
     }
 
-    private fun playing(check: Phone.(VirtualDirector<TitleSession, SessionState>) -> Unit) {
+    private fun playing(
+        deadline: Int? = 20,
+        check: Phone.(VirtualDirector<TitleSession, SessionState>) -> Unit,
+    ) {
         val story =
             VirtualDirector(
                 { scope, clock ->
                     val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
-                    TitleSession(scope, title, asking(), clock, dispatcher = dispatcher)
+                    TitleSession(scope, title, asking(deadline), clock, dispatcher = dispatcher)
                 },
                 { it.state },
             )
@@ -162,8 +174,8 @@ internal class PlayerClockTest {
         }
     }
 
-    /** One question of twenty seconds. */
-    private fun asking() =
+    /** One question, of [deadline] seconds. */
+    private fun asking(deadline: Int?) =
         EpisodePack(
             checkNotNull(PackCodec.V1.decode(Fixtures.bytes("build/titles/mini/s1/e01.pack")).getOrNull()).header,
             ops = listOf(Op.Ask(0), Op.Lock("End", true)),
@@ -179,9 +191,9 @@ internal class PlayerClockTest {
                     ),
                 ),
             direction =
-                mapOf(
-                    "choice.0" to JsonObject(mapOf("deadline" to JsonPrimitive(20), "onTimeout" to JsonPrimitive(1))),
-                ),
+                listOfNotNull(deadline).associate {
+                    "choice.0" to JsonObject(mapOf("deadline" to JsonPrimitive(it), "onTimeout" to JsonPrimitive(1)))
+                },
         )
 
     private companion object {

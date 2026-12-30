@@ -1,5 +1,6 @@
 package studio.app
 
+import android.os.SystemClock
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -17,7 +18,15 @@ import studio.script.model.Lexicons
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
+
+/** The introduction of a tool comes once he has read, so only then the phone he leaves is the one he comes back to. */
+internal fun SlicePlayer.readOn() {
+    if (state.interaction?.present != Presentation.TOOL) return
+    advanceUntil("read on") { SystemClock.elapsedRealtime() >= state.director.readUntilMs }
+    settle()
+}
 
 /** An already dismissed introduction leaves the tool behind the question bar. */
 internal fun SlicePlayer.openTool() {

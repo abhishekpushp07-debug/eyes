@@ -25,6 +25,10 @@ public class JourneyAudit(
     private var nodes = ZERO
     private var pairs = ZERO
     private var targets = ZERO
+
+    /** How many rows were measured by their full size, because only the edge of their list cut them. */
+    internal var cutRows = ZERO
+        private set
     internal var reportTarget: (String) -> Unit = { System.out.appendLine(it) }
     internal var reportTargetContext: (String) -> Unit = { System.out.appendLine(it) }
     internal var reportTargetWindow: (String) -> Unit = { System.out.appendLine(it) }
@@ -60,7 +64,7 @@ public class JourneyAudit(
         }
         seen += stage
         screens++
-        nodes += result.nodes
+        count(visible.flatMap { it.nodes })
         if (result.issues.isNotEmpty()) {
             targets += result.issues.count { it.endsWith(TARGET_SUFFIX) }
             val bounds = frames.flatMap { it.nodes }.associate { it.tag to it.bounds }
@@ -76,6 +80,11 @@ public class JourneyAudit(
         }
     }
 
+    private fun count(found: List<AuditNode>) {
+        nodes += found.size
+        cutRows += found.count { it.content.cutRow }
+    }
+
     public fun verify(tokens: Map<String, String>) {
         for (key in critical - seen) issues += "missing $key"
         for (palette in listOf(ColorTokens.Dark, ColorTokens.Light)) {
@@ -84,7 +93,7 @@ public class JourneyAudit(
         }
         System.out.appendLine(
             "scale=$fontScale screens=$screens nodes=$nodes contrastPairs=$pairs " +
-                "issues=${issues.size} targets=$targets",
+                "issues=${issues.size} targets=$targets cutRows=$cutRows",
         )
         check(issues.isEmpty()) { issues.distinct().joinToString("\n") }
     }
@@ -187,16 +196,13 @@ private fun AuditRoot.readNodes(
     buildList {
         val semanticsOwner = owner.semanticsOwner
         val rootBounds = semanticsOwner.rootSemanticsNode.boundsInRoot
-        for (node in semanticsOwner.getAllSemanticsNodes(true).filter { it.visible() }) {
+        val tree = semanticsOwner.getAllSemanticsNodes(false)
+        // A list keeps rows that have left it. They have no place, so neither a finger nor a reader finds them.
+        for (node in semanticsOwner.getAllSemanticsNodes(true).filter { it.visible() && it.fullyPlaced() }) {
             val controls = node.controls()
-            if (controls.actionable) {
-                // Expanded touch bounds can extend outside this owner. Keep fully offscreen targets as failures.
-                val touch = node.touchBoundsInRoot.intersect(rootBounds)
-                val effective = outer?.relativeHit(touch, rootBounds) ?: if (touch.isEmpty) Rect.Zero else touch
-                add(AuditNode("control${node.id}", effective.dp(density), controls, null, false))
-            }
+            if (controls.actionable) add(node.control(controls, rootBounds, tree, outer, density))
         }
-        val visible = semanticsOwner.getAllSemanticsNodes(false).filter { it.visible() }
+        val visible = tree.filter { it.visible() }
         val pane = visible.lastOrNull { SemanticsProperties.PaneTitle in it.config && it.fullyPlaced() }
         for ((ordinal, node) in visible.withIndex()) {
             val role = node.config.getOrNull(SemanticsProperties.Role)

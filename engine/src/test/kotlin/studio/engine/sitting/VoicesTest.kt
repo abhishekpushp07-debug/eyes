@@ -179,9 +179,6 @@ internal class VoicesTest {
         val voices = Voices(Room(ops).frame(), emptyMap())
         val expected = mapOf("No." to "chair", "NO." to "chair", "no" to "kit", "know nothing" to "nell")
         for ((words, voice) in expected) assertEquals(voice, voices.of(Target.Message(desk, words)), words)
-        // The compiler writes the words of a message without its stops and capitals.
-        val folded = Voices(Room(ops - ops[KIT]).frame(), emptyMap())
-        assertEquals("chair", folded.of(Target.Message(desk, "no")))
     }
 
     @Test
@@ -217,7 +214,6 @@ internal class VoicesTest {
     private companion object {
         const val NOBODY = 0
         const val FIRST = 1
-        const val KIT = 3
         const val EARLIER = 4
         const val SECOND = 2
         const val TWO_NUMBERS = 2

@@ -27,14 +27,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import studio.apps.social.PageBar
 import studio.apps.social.PictureSlot
 import studio.apps.social.SignedLine
 import studio.apps.social.SocialWords
+import studio.apps.social.comments.CommentFace
+import studio.apps.social.feed.FeedStyle
 import studio.apps.social.feed.Said
 import studio.apps.social.feed.Signed
+import studio.apps.social.feed.rememberRail
 import studio.apps.social.rememberWords
 import studio.script.model.words.P63Words
 import studio.ui.kit.Studio
@@ -61,9 +65,10 @@ internal data class StoryFace(
     val said: Said? = null,
     val watched: PersistentList<Signed> = persistentListOf(),
     val take: Boolean = true,
+    val comments: PersistentList<CommentFace> = persistentListOf(),
 )
 
-/** [look] says which one he is looking at now, [keep] keeps it and lets it go again. */
+/** [look] says which one he is looking at now, [keep] keeps it, or a comment under it, and lets it go again. */
 @Stable
 internal class StoryActs(
     val look: (String) -> Unit,
@@ -93,12 +98,15 @@ internal class StoryDeck(
         val old = opened[page]
         val now = stories.firstOrNull { it.id == old.id } ?: old.ended()
         val last = open?.takeIf { it.id == now.id && now.said == null }
-        return if (last == null) now else now.copy(said = last.said)
+        return if (last == null) now else now.copy(said = last.said, comments = last.comments.untouched())
     }
 
     fun look(face: StoryFace) {
         open = face
     }
+
+    /** They are read to the end, but the story does not have them any more. */
+    private fun List<CommentFace>.untouched() = map { it.copy(take = null) }.toPersistentList()
 
     private fun StoryFace.ended() = copy(said = null, life = life.copy(left = GONE, kept = false))
 }
@@ -113,6 +121,8 @@ internal fun StoryScreen(
     modifier: Modifier = Modifier,
 ) {
     val words = rememberWords()
+    val rail = rememberRail()
+    val style = remember(words, rail, picture) { FeedStyle(rail, words, picture) }
     val deck = remember { StoryDeck(stories, first) }
     PageBackHandler(acts.leave)
     if (deck.size == GONE) {
@@ -128,7 +138,7 @@ internal fun StoryScreen(
     Column(modifier.fillMaxSize().background(Studio.colors.surface0).turnedByKeys(turner)) {
         PageBar(words, acts.leave) { SignedLine(shown.by) }
         HorizontalPager(pager, Modifier.weight(FULL)) { page ->
-            StoryPage(deck.at(page, stories), words, picture)
+            StoryPage(deck.at(page, stories), style, acts.keep)
         }
         Hands(shown, words, turner) { acts.keep(shown.id) }
     }

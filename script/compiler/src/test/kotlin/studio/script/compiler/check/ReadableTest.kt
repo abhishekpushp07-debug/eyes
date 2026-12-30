@@ -5,6 +5,7 @@ import studio.kernel.FlagExpr
 import studio.kernel.SourceRef
 import studio.script.compiler.SmallTitle
 import studio.script.compiler.bookFaults
+import studio.script.model.ir.Op
 import studio.script.model.story.BEFORE_EPISODE
 import studio.script.model.story.WatchTable
 import kotlin.test.Test
@@ -13,8 +14,8 @@ import kotlin.test.assertNotNull
 
 @Suppress("MagicNumber") // Lines of made-up seasons.
 internal class ReadableTest {
-    /** Asks by the first words of a line. */
-    private class Season(
+    /** Asks by the first words of a line or of a question. */
+    internal class Season(
         vararg episodes: String,
         watch: String = "",
         bind: String = "",
@@ -38,6 +39,24 @@ internal class ReadableTest {
             person: String,
             by: String,
         ): Reach = readable.reaches(line(line), ContactId(person), line(by))
+
+        fun signed(
+            question: String,
+            person: String,
+            by: String,
+        ): Reach = readable.signed(question(question), ContactId(person), line(by))
+
+        private fun question(words: String): SourceRef =
+            title.episodes.firstNotNullOf { one ->
+                val at =
+                    one.pack.ops.indexOfFirst { op ->
+                        op is Op.Ask &&
+                            one.pack.interactions[op.interaction]
+                                .prompt
+                                .startsWith(words)
+                    }
+                one.sources.refs.getOrNull(at)
+            }
 
         fun roads(line: String): List<String> =
             readable.roads(line(line)).filter { it.person.value != "ona" }.map { road ->

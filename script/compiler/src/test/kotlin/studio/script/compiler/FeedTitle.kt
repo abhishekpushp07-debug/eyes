@@ -107,6 +107,9 @@ label = "Papers"
 [[eventPatterns]]
 kind = "msg.edited"
 pattern = '^(?<who>.+) changed it to "(?<text>.*)"$'
+[[eventPatterns]]
+kind = "app.notice"
+pattern = '^(?<app>Beam) · (?<text>Bruno is live.*)$'
 [phone]
 owner = "Orla"
 """
@@ -126,7 +129,7 @@ name = "Bruno"
 [[threads]]
 id = "page"
 written = "Noticeboard · Ines"
-title = "Ines"
+title = "Late trains"
 kind = "APP"
 host = "board"
 members = ["orla", "ines", "bruno"]

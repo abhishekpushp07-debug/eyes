@@ -9,6 +9,7 @@ import studio.engine.session.HistoryItem
 import studio.engine.world.Item
 import studio.kernel.ContactId
 import studio.kernel.StoryDate
+import studio.kernel.StoryInstant
 import studio.script.model.ir.Body
 import studio.engine.query.Timeline as Frame
 
@@ -24,8 +25,14 @@ private val HistoryItem.key: Long get() = Int.MIN_VALUE.toLong() - seq
 internal class RevealedRows(
     frame: Frame,
     val earlier: List<HistoryItem> = emptyList(),
+    private val edits: Map<Int, StoryInstant?> = emptyMap(),
 ) {
     val items = frame.items
+
+    /** The messages of this episode that say something else now. */
+    val edited: Set<Int> get() = edits.keys
+
+    fun edit(item: Item): Reworded? = if (item.seq in edits) Reworded(edits[item.seq]) else null
 
     // Keep the one title seed prefix before the completed episodes and the active reveal.
     private val seeds = if (earlier.isEmpty()) START else items.binarySearchBy(START) { it.seq }.inv()
@@ -53,7 +60,8 @@ internal class RevealedRows(
         val previous = neighbour(index.dec(), episode)
         val next = neighbour(index.inc(), episode)
         val neighbour = if (item is Item.Bubble && (next as? Item.Bubble)?.from != item.from) null else next
-        return MessageRow(index, item, previous, neighbour, dateAt(index))
+        val edit = if (episode == null) edit(item) else null
+        return MessageRow(index, item, previous, neighbour, dateAt(index), edit)
     }
 
     private fun neighbour(
@@ -75,12 +83,14 @@ internal class RevealedRows(
 }
 
 @Immutable
+@Suppress("LongParameterList") // One row with all that is drawn of it.
 internal data class MessageRow(
     val index: Int,
     val item: Item,
     val previous: Item?,
     val next: Item?,
     val date: StoryDate?,
+    val edit: Reworded? = null,
 ) {
     val first get() = differentSender(previous)
     val last get() = differentSender(next)

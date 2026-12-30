@@ -1,0 +1,10 @@
+source = "composed"
+maker = "the tests of this engine"
+licence = "own work"
+date = "2026-12-29"
+tool = "tools/video/make_film.py"
+part_of = "assets/clip/e1/street.mp4"
+
+[sha256]
+"input" = "036e8b5682c2104b8ee1bca3ff826e0d6e73c05a80afdf14e937d755188f909a"
+"street-poster.webp" = "8130966f2391e65481af99c37e1d75b1b4dc358edd28f87df4c87794c9e84b7b"

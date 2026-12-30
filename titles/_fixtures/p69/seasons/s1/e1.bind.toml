@@ -1,4 +1,8 @@
-# The first look: a typed log and a photo.
+# The first look: a typed log and a photo. The film of the gate has its name and is not made yet.
+
+[[art]]
+at = 'message(rae, 08:11, "[video")'
+assets = ["gate"]
 
 [[choice]]
 at = "CHECK · When"

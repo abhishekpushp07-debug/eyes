@@ -19,12 +19,14 @@ import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
+import studio.kernel.TitleId
 import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
 import java.time.Duration
 
 internal class SlicePlayer(
     private val frames: ActivityFrames,
+    private val finger: Boolean = false,
     private val inspect: (String, View) -> Unit = { _, _ -> },
 ) : AutoCloseable {
     internal var owner = Robolectric.buildActivity(StudioActivity::class.java).setup()
@@ -46,14 +48,14 @@ internal class SlicePlayer(
     private val reference = referenceId()
     val episode by lazy { EpisodeOne() }
 
-    fun boot() {
+    fun boot(wanted: TitleId = reference) {
         advanceUntil("catalog") { host.startup.value != null }
         if (host.state.value !is RootState.InTitle) {
             val label =
                 host.startup.value
                     ?.catalog
                     ?.getOrNull()
-                    ?.single { it.entry.id == reference }
+                    ?.single { it.entry.id == wanted }
                     ?.entry
                     ?.name
             // Every crew's test title stands in this library, so the first title may lie below the edge.
@@ -175,7 +177,11 @@ internal class SlicePlayer(
         target: SemanticsNode,
     ) {
         mark(stage)
-        check(target.action()?.invoke() == true) { "No action at $stage" }
+        if (finger) {
+            activity.tapAt(target.boundsInWindow.center, stage) { settle(SHORT_PRESS) }
+        } else {
+            check(target.action()?.invoke() == true) { "No action at $stage" }
+        }
         settle()
     }
 
@@ -183,6 +189,7 @@ internal class SlicePlayer(
 
     private companion object {
         const val ARRIVAL_FRAMES = 26
+        const val SHORT_PRESS = 3
         const val MAX_REVEAL = 360_000L
         const val INTERVAL = 352L
         val TIMEOUT: Duration = Duration.ofSeconds(DEADLINE_SECONDS)

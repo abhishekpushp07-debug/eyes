@@ -146,6 +146,33 @@ internal class SocialRoadsTest {
     }
 
     @Test
+    fun whatStandsUnderAStoryIsReadAndKeptThere() {
+        val table =
+            SocialTable(
+                story = listOf(Story("night", lineAt(1), minutes = 600)),
+                comment = listOf(Comment(lineAt(2), on = "night", id = "asks")),
+            )
+        val pack =
+            evening(
+                Op.Enter(OpContext.InThread(pond)),
+                say(ann, NIGHT, 21),
+                say(ben, ASKS, 21, 5),
+                say(me, MINE, 23),
+                Op.Lock("Night", true),
+                social = table,
+            )
+        played(pack) {
+            turnTo(OpContext.InApp(square))
+            follow(pond, row(ASKS))
+            assertTrue(sees(NIGHT) && sees(ASKS), "${screen.said()}")
+            touch(ASKS)
+            screen.places("Keep").let { assertEquals(2, it.size, "the comment's and the story's") }
+            touch("Keep")
+            assertEquals(listOf(ASKS), kept())
+        }
+    }
+
+    @Test
     fun anUnknownPlaceOpensTheFeed() =
         evening {
             val over =

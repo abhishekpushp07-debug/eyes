@@ -110,7 +110,11 @@ internal class DirectorSnapshotTest {
             val starts = if (previous == null) emptyMap() else dots
             // Each walk has a clock of its own. What is left of the wait is the same.
             val wait = state.clockWaitUntilMs?.minus(event.atMs)
-            TimedState(delay, state.copy(typing = starts.toPersistentMap(), clockWaitUntilMs = wait))
+            val reads = (state.readUntilMs - event.atMs).coerceAtLeast(NOW)
+            TimedState(
+                delay,
+                state.copy(typing = starts.toPersistentMap(), clockWaitUntilMs = wait, readUntilMs = reads),
+            )
         }
     }
 
@@ -122,7 +126,9 @@ internal class DirectorSnapshotTest {
         for ((index, event) in expected.withIndex()) {
             val other = actual[index]
             val message = "Change $index at seq ${event.state.revealed}, ${event.atMs}ms vs ${other.atMs}ms"
-            assertTrue(event == other, message)
+            // He had the whole break to read what came before it: he owes less than without one, never more.
+            assertTrue(other.state.readUntilMs <= event.state.readUntilMs, message)
+            assertTrue(event.copy(state = event.state.copy(readUntilMs = other.state.readUntilMs)) == other, message)
         }
     }
 

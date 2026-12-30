@@ -151,6 +151,8 @@ internal class ReleasedTitleTest {
         assertEquals(CUT_ROWS, rows.cut)
         // The origin in the field `until` and the key `files`, which could be a name.
         assertEquals(LEFT_NAMES, rows.left(cut.words()))
+        // A style, a title and a text without any name: whose they are only the writer knows.
+        assertEquals(mapOf("albums" to UNSURE), cut.mapValues { rows.unsure(it.value) }.filterValues { it > NOTHING })
     }
 
     @Test
@@ -163,8 +165,6 @@ internal class ReleasedTitleTest {
         assertTrue(words.none { it in setOf("Kit", "hatch", "Meet") })
         assertNull(Json.parseToJsonElement("""{"files":1}""").words(plainKeys = false).firstOrNull())
     }
-
-    private fun TitleFolder.with(pack: TitlePack) = TitleFolder(pack, files + (TITLE_PACK to pack.encode()))
 
     private fun TitleFolder.episode(slot: String): EpisodePack =
         checkNotNull(PackCodec.V1.decode(files.getValue("$slot.pack")).getOrNull())
@@ -195,6 +195,8 @@ internal class ReleasedTitleTest {
         const val TWO_YEARS = 2L * 366 * 24 * 60
         const val CUT_ROWS = 7
         const val LEFT_NAMES = 2
+        const val UNSURE = 3
+        const val NOTHING = 0
         val PICTURES = listOf("lobby-map", "door-stamp", "vault-door", "vault-door.depth")
         val KEPT = setOf("nell", "ash", "lobby-map", "P01")
         val GONE = setOf("porter", "vault-door", "P04", "files")

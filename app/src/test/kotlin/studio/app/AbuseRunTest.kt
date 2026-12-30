@@ -185,6 +185,7 @@ private class InterruptedRun(
         val timeline = plannedTimeline(index)
         if (beforeNotice && timeline == null) return@with
         checkDeliveries(twin)
+        readOn()
         val before = state
         if (beforeNotice) check(before.director.mode == DirectorMode.WAITING_FOCUS)
         val hash = session.debugHash()
@@ -207,9 +208,9 @@ private class InterruptedRun(
             check(current.viewState.route == before.viewState.route)
             check(current.viewState.openThread == before.viewState.openThread)
             check(current.viewState.draft == before.viewState.draft)
-            check(current.director.focus == before.director.focus)
-            check(current.director.locked == before.director.locked)
-            check(mountedPlace(checkpoint) == mounted) { "Mounted view changed during $action" }
+            check(current.director.run { focus to locked } == before.director.run { focus to locked })
+            val now = mountedPlace(checkpoint)
+            check(now == mounted) { "Mounted view changed during $action: $mounted, then $now" }
         }
         if (timeline != null) {
             timeline.latest()

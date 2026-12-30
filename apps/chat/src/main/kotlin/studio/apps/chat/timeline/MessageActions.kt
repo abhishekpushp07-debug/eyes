@@ -39,6 +39,7 @@ import studio.apps.chat.media.ViewerCoverage
 import studio.apps.chat.media.pictureInfo
 import studio.apps.chat.media.readPicture
 import studio.apps.chat.savedLine
+import studio.engine.edit.sources
 import studio.engine.session.Intent
 import studio.engine.session.SaveHealth
 import studio.engine.vm.Input
@@ -47,19 +48,20 @@ import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.LexKeys
 import studio.script.model.ir.Body
+import studio.script.model.ir.OpContext
 import studio.ui.kit.Studio
 import studio.ui.kit.components.BottomSheet
 import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.LocalArgumentLinks
 import studio.ui.phone.plugin.rememberAnswerPrompt
-import studio.ui.phone.shell.LocalAnswerMiss
 import studio.ui.phone.shell.PhoneOverlayHost
+import studio.ui.phone.shell.rememberSubmission
 
 private const val NO_SELECTION = -1
 private const val EMPTY_WIDTH = 0
 
-/** Keep the selected id independent of the newest row and retire all actions when its frame leaves. */
+/** Keep the selected id independent of the newest row and retire all actions when the row or the question leaves. */
 @Composable
 internal fun messageActions(
     host: AppPluginHost,
@@ -88,7 +90,7 @@ internal fun messageActions(
             BottomSheet(host.lex.text(LexKeys.LIVE_MENU_INFO)) {
                 if (info != null) {
                     val typed = items.getOrNull(index.dec()).typedAt()
-                    chatSheetBody { graphics.details(host, info, item, typed, ::leave) }
+                    chatSheetBody { graphics.details(host, info, item, typed, messages.edit(item), ::leave) }
                 } else {
                     selection.messageOptions(host, graphics.cast.thread.id, item, save = { target ->
                         scope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -118,13 +120,14 @@ private fun MessageGraphics.details(
     target: MessageTarget,
     row: Item.Bubble,
     typed: StoryInstant?,
+    edit: Reworded?,
     leave: () -> Unit,
 ) {
     val sender = cast.sender(row.from)
     val receipt = if (row.from == cast.player) receipts?.owner?.status(target.seq) else null
     val file = if (row.body is Body.Media) host.pictureInfo(target.thread, row) else null
     val date = if (row.meta.dated) row.at?.date?.format() else null
-    val details = MessageInfo.Details(file, date, row.meta.setAt)
+    val details = MessageInfo.Details(file, date, row.meta.setAt, edit)
     val info = MessageInfo(sender, row.messageTime, receipt, typed, details)
     val style = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
     Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -141,36 +144,30 @@ internal fun ConversationSelection.messageOptions(
     save: (MessageTarget) -> Boolean,
     info: (MessageTarget) -> Unit,
 ) {
-    val frame =
-        host
-            .chatPlayback()
-            ?.session
-            ?.state
-            ?.collectAsStateWithLifecycle()
-            ?.value
-    val answer = frame?.let { MessageAnswer(host, it, thread, row) }
-    val miss = LocalAnswerMiss.current
+    val session = host.chatPlayback()?.session
+    val send = session?.run { rememberSubmission(state.collectAsStateWithLifecycle().value) }
+    val answer = MessageAnswer(host, thread, row)
     val actions =
         MessageActions(
             save = save,
             pinCue = {},
-            submit = { answer?.submit(it, miss) },
+            submit = { target -> send?.invoke { question -> answer.handIn(target, question) } },
             info = info,
-            acceptsMessage = { answer?.available() == true },
+            acceptsMessage = answer::available,
         )
     val menu = MessageMenu(thread, state, host.lex, actions)
     val links = LocalArgumentLinks.current
     val attach = state.key?.let { links?.message(thread, it.toInt()) }
     val style = Studio.type.label.copy(color = Studio.colors.accent)
     val label = menu.labels(host, attach != null)
-    key(frame, row, attach) {
+    key(send, row, attach) {
         val prompt = rememberAnswerPrompt()
         if (prompt.visible) {
             prompt.Show()
         } else {
             selectionActions(this, attach != null || actions.acceptsMessage(), style, label) { id, action ->
-                if (action == SelectionAction.USE_AS_ANSWER && attach == null && answer != null) {
-                    if (menu.canChoose(id, action)) prompt.select(answer.preview()) { menu.choose(id, action) }
+                if (action == SelectionAction.USE_AS_ANSWER && attach == null) {
+                    if (menu.canChoose(id, action)) prompt.select(answer.preview()) { menu.handIn(id) }
                 } else {
                     dispatch(id, action, attach, menu)
                 }
@@ -235,7 +232,7 @@ private suspend fun AppPluginHost.pinInput(
     val offered = session.matchingOffer(target.thread, target.seq.toInt())
     if (offered != null) return Input.PinIt(offered)
     if (saved(target)) return null
-    if (session.canSavePin()) return Input.SavePin(target.thread, target.seq.toInt())
+    if (session.canSavePin()) return Input.SavePin(target.thread, sources(target).last())
     atLimit()
     return null
 }
@@ -248,7 +245,19 @@ private suspend fun AppPluginHost.saved(target: MessageTarget): Boolean {
             ?.state
             ?.value
             ?.view ?: return false
-    return thread.chatLinks(view).savedLine(target, session) != null
+    return thread.chatLinks(view).savedLine(target, session, sources(target)) != null
+}
+
+/** An edited message has a line for each of its wordings. The last of them is what it says now. */
+private fun AppPluginHost.sources(target: MessageTarget): List<Int> {
+    val seq = target.seq.toInt()
+    val view =
+        chatPlayback()
+            ?.session
+            ?.state
+            ?.value
+            ?.view
+    return view?.sources(OpContext.InThread(target.thread), seq) ?: listOf(seq)
 }
 
 /** Measure the padded rows while letting a modal occupy the entire conversation. */

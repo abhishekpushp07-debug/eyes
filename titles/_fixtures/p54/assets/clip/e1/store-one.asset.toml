@@ -1,0 +1,14 @@
+source = "composed"
+maker = "the tests of this engine"
+licence = "own work"
+date = "2026-12-29"
+tool = "tools/video/make_film.py"
+frames = 75
+fps = 15
+columns = 4
+rows = 6
+count = 24
+
+[sha256]
+"input" = "a9c43b7907448ecdc433fa6f8f3cead7121ab2b7e16da68ccac117877dceee7d"
+"store-one.mp4" = "5339f350d8a2988430f8bdc6f954220686fb5dc89b73ba42bb83278d82337912"

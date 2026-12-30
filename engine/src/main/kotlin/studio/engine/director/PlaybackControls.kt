@@ -22,7 +22,7 @@ internal fun Playback.freeze() {
         current.copy(
             mode = DirectorMode.PAUSED,
             typing = persistentMapOf(),
-            recap = null,
+            recap = current.recap?.takeIf { it.page },
             clockWaitUntilMs = null,
         )
     runClocks(live = false)
@@ -37,8 +37,10 @@ internal fun Playback.thaw() {
         progress.hold = ZERO_MS
     }
     val away = clock.monotonicMs() - pause.at
-    val recap = if (away > profile.ceilMs) Recap(current.notices, away) else null
-    clocks.covered = away > Recap.RETURN_AFTER_MS
+    // A page that he has not left stays, however short he was away this time.
+    val open = current.recap?.takeIf { it.awayMs >= away }
+    val recap = open ?: Recap(current.notices, away).takeIf { away > profile.ceilMs }
+    clocks.covered = recap?.page == true
     current =
         current.copy(
             mode = pause.mode,
@@ -48,6 +50,12 @@ internal fun Playback.thaw() {
         )
     if (pause.focus != current.focus) changeFocus(pause.focus)
     comeAnyway()
+}
+
+/** The page and the clocks behind it go together. */
+internal fun Playback.leaveRecap() {
+    clocks.covered = false
+    current = current.copy(recap = null)
 }
 
 internal fun Playback.changePace(pace: Pace) {

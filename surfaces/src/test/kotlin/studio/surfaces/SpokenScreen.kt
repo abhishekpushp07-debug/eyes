@@ -110,11 +110,36 @@ internal class SpokenScreen(
         return screen.readAloud()
     }
 
+    /** What stands on the screen and no blind player ever hears of. */
+    fun unheard(): List<String> {
+        val seen = nodes().filterNot { it.boundsInRoot.isEmpty }.map { it.description.ifEmpty { it.label } }
+        return seen.filter(String::isNotEmpty) - screen.readAloud().toSet()
+    }
+
+    /** What he sees now. The semantics do not tell whether anything is drawn. */
+    fun drawn(): Bitmap {
+        nodes()
+        val seen = Bitmap.createBitmap(screen.width, screen.height, Bitmap.Config.ARGB_8888)
+        return seen.also { screen.draw(Canvas(it)) }
+    }
+
+    fun back() = (screen.context as ComponentActivity).onBackPressedDispatcher.onBackPressed()
+
     fun pick(label: String) {
         val options = nodes().filter { it.clickable }
         checkNotNull(options.singleOrNull { it.label == label }) {
             "Expected a single button '$label', found ${options.map { it.label }}"
         }.activate()
+    }
+
+    /** A finger that is put down and lifted again. */
+    fun touch(at: Offset) {
+        val start = SystemClock.uptimeMillis()
+        for (type in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+            val event = MotionEvent.obtain(start, start + FRAME, type, at.x, at.y, FIRST)
+            screen.dispatchTouchEvent(event)
+            event.recycle()
+        }
     }
 
     fun custom(label: String) {

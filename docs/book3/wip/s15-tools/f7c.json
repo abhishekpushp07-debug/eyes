@@ -1,0 +1,145 @@
+[
+ {
+  "pure": false,
+  "tests": {
+   ":surfaces": [
+    "grounds.*"
+   ],
+   ":apps:casefile": [
+    "casefile.*"
+   ],
+   ":ui:phone": [
+    "phone.lock.*",
+    "phone.envelope.*"
+   ],
+   ":ui:kit": [
+    "CreditRollTest"
+   ],
+   ":apps:chat": [
+    "EnvelopeFootTest"
+   ]
+  },
+  "faults": [
+   [
+    "P72.07 no row brings a paper",
+    "surfaces/src/main/kotlin/studio/surfaces/grounds/CasePlugin.kt",
+    "links?.find(session.state.value, it::land)",
+    "links?.find(session.state.value) { false }"
+   ],
+   [
+    "P72.07 a tap does not open a paper",
+    "surfaces/src/main/kotlin/studio/surfaces/grounds/CasePapers.kt",
+    "val look = if (opened) PaperLook.OPEN else folded",
+    "val look = if (opened && close) PaperLook.OPEN else folded"
+   ],
+   [
+    "P72.08 a refused table is lost with the app",
+    "surfaces/src/main/kotlin/studio/surfaces/grounds/CasePlugin.kt",
+    "Cases.refused(session, frame)?.let {",
+    "Cases.refused(session, frame)?.takeIf { it.papers.isEmpty() }?.let {"
+   ],
+   [
+    "P72.08 the paper glides with reduced motion",
+    "surfaces/src/main/kotlin/studio/surfaces/grounds/EmptyPlace.kt",
+    "if (reduceMotion) snap()",
+    "if (reduceMotion && ms < 0) snap()"
+   ],
+   [
+    "P72.08 the meant paper stays above the edge",
+    "surfaces/src/main/kotlin/studio/surfaces/grounds/CaseTable.kt",
+    "LaunchedEffect(meant) { if (meant) place.bringIntoView() }",
+    "LaunchedEffect(meant) {}"
+   ],
+   [
+    "P72.11 the opened envelope stays shut for his eyes",
+    "surfaces/src/main/kotlin/studio/surfaces/grounds/Envelope.kt",
+    "opening.animateTo(Seal.OPEN,",
+    "opening.animateTo(Seal.CLOSED,"
+   ],
+   [
+    "P72.11 back does not put it away",
+    "surfaces/src/main/kotlin/studio/surfaces/grounds/Envelope.kt",
+    "        PageBackHandler(away)\n",
+    ""
+   ],
+   [
+    "P72.11 a tap does not end the closing",
+    "ui/phone/src/main/kotlin/studio/ui/phone/envelope/Feet.kt",
+    "detectTapGestures { done() }",
+    "detectTapGestures { }"
+   ],
+   [
+    "P72.11 the closing glides with reduced motion",
+    "ui/phone/src/main/kotlin/studio/ui/phone/envelope/Feet.kt",
+    "{ if (stills) Seal.still(fold.value)",
+    "{ if (stills && day == null) Seal.still(fold.value)"
+   ],
+   [
+    "P72.11 the chat never shows the closing",
+    "apps/chat/src/main/kotlin/studio/apps/chat/composer/LiveConversation.kt",
+    "                SealingEnvelope(playback.session)\n",
+    ""
+   ],
+   [
+    "P72.16 what is owed is read once and never again",
+    "apps/casefile/src/main/kotlin/studio/apps/casefile/CaseFilePlugin.kt",
+    "            state.enter()\n",
+    ""
+   ],
+   [
+    "P72.16 a proved thing carries a paper",
+    "apps/casefile/src/main/kotlin/studio/apps/casefile/CaseMarks.kt",
+    "MomentKind.PROVED -> Icons.Attach",
+    "MomentKind.PROVED -> Icons.File"
+   ],
+   [
+    "P72.16 the marks are silent",
+    "apps/casefile/src/main/kotlin/studio/apps/casefile/Tonight.kt",
+    "Icon(moment.kind.mark, said,",
+    "Icon(moment.kind.mark, said.takeIf { lines < 0 },"
+   ],
+   [
+    "P72.17 fact page of another answer",
+    "apps/casefile/src/main/kotlin/studio/apps/casefile/CaseLinks.kt",
+    "proved.firstOrNull { it.leaf == leaf }",
+    "proved.firstOrNull()"
+   ],
+   [
+    "P72.17 the way to the message leads nowhere",
+    "apps/casefile/src/main/kotlin/studio/apps/casefile/CaseFilePlugin.kt",
+    "state::day, host.nav::push)",
+    "state::day)"
+   ],
+   [
+    "P72.19 no road after the app was closed",
+    "ui/phone/src/main/kotlin/studio/ui/phone/lock/Road.kt",
+    "frame.director.recap ?: frame.restoredRecap ?: return",
+    "frame.director.recap ?: return"
+   ],
+   [
+    "P72.19 back unlocks the phone",
+    "ui/phone/src/main/kotlin/studio/ui/phone/lock/Previously.kt",
+    "BackHandler(onBack = state::back)",
+    "BackHandler(onBack = phone.resume)"
+   ],
+   [
+    "P72.21 the night never falls",
+    "surfaces/src/main/kotlin/studio/surfaces/grounds/Nightly.kt",
+    "night.animateTo(CLOSED, falls)",
+    "night.animateTo(OPEN, falls)"
+   ],
+   [
+    "P73.13 a sharper screen is slower",
+    "ui/kit/src/main/kotlin/studio/ui/kit/components/CreditRoll.kt",
+    "READING_DP * density / SECOND",
+    "READING_DP / SECOND"
+   ],
+   [
+    "P73.13 who stopped it cannot leave",
+    "ui/kit/src/main/kotlin/studio/ui/kit/components/CreditRoll.kt",
+    "leave(way, START, now, AT_ONCE)",
+    "leave(way, START, now, if (stopped) null else AT_ONCE)"
+   ]
+  ]
+ }
+]

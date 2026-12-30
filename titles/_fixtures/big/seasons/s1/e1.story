@@ -244,7 +244,6 @@
 @ Olin
 07:02 ME: Row 80 is done. I am at the back.
 # PHONE: Olin, from 07:14
-* Olin has the phone now.
 # AWAY: 07:02 to 07:14
 @ Nora
 07:05 Nora: Row 81 is done.
@@ -252,6 +251,7 @@
 07:11 Nora: The small crate is on shelf 83. Leave it there until the van comes.
 07:14 Nora: The spare bin is on shelf 84.
 # AWAY END
+* Olin has the phone now.
 @ Tess
 * Missed voice call · Tess · 07.14
 07:14 ME: Call me about row 3.
@@ -491,7 +491,6 @@
 @ Olin
 08:16 ME: Number 160, loose roll, checked twice and written down.
 # PHONE: Olin, from 08:28
-* Olin has the phone now.
 # AWAY: 08:16 to 08:28
 @ Nora
 08:19 Nora: Did you move the crate from row 161?
@@ -499,6 +498,7 @@
 08:25 Nora: Shelf 163 has one spare crate too many.
 08:28 Nora: Number 164, small tray, checked twice and written down.
 # AWAY END
+* Olin has the phone now.
 @ SMS · Dorn
 # MEDIA: A0106
 08:28 Dorn: [voice note, 0.07]
@@ -741,7 +741,6 @@
 @ Olin
 09:27 ME: Number 240, small bin, checked twice and written down.
 # PHONE: Olin, from 09:39
-* Olin has the phone now.
 # AWAY: 09:27 to 09:39
 @ Nora
 09:30 Nora: Row 241 is done. I am at the back.
@@ -749,6 +748,7 @@
 09:36 Nora: Shelf 243 has one wide lamp too many.
 09:39 Nora: Did you move the bin from row 244? Leave it there until the van comes.
 # AWAY END
+* Olin has the phone now.
 @ Tess
 # DRAFT: D09
 * Draft, saved at 09.39 · "Row 9 can wait."
@@ -989,7 +989,6 @@
 @ Olin
 10:33 ME: The grey folder is on shelf 320.
 # PHONE: Olin, from 10:45
-* Olin has the phone now.
 # AWAY: 10:33 to 10:45
 @ Nora
 10:36 Nora: Shelf 321 has one folded scale too many.
@@ -997,6 +996,7 @@
 10:42 Nora: Count row 323 again, the tray is spare. I am at the back.
 10:45 Nora: Count row 324 again, the scale is small.
 # AWAY END
+* Olin has the phone now.
 @ Bram
 # HOW: place a call
 * Calling · Bram · ringing
@@ -1230,6 +1230,8 @@
 11:48 ME: Row 399 is done. I am at the back.
 @ Olin
 11:48 ME: Number 400, dusty scale, checked twice and written down. Leave it there until the van comes.
+# MEANT: the label is from another year
+* The label on the drawer says Friday, 3 March 2031.
 # LOCKED: G0101, opens in chapter 2
 * The last drawer is locked.
 ! 11:53 · Stock Floor · The shelves are counted.

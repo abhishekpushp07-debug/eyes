@@ -22,6 +22,8 @@ import studio.script.model.ir.FileOrigin
 import studio.script.model.ir.FileVisibility
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 private const val EPISODE = 1
 private const val PAGES = 1
@@ -52,6 +54,16 @@ internal class FilesListShotsTest {
         fileFrames("files-narration") {
             fileListing(FileCatalog(directory, persistentListOf("Five files are ready.")), queries, { true })
         }
+    }
+
+    /** A folder whose lock is still shut holds nothing here. It has its name and a lock, and no search finds it. */
+    @Test
+    fun aLockedFolderHasANameAndALock() {
+        val locked = FileDirectory(folder, files.filterNot { it.details.folder == "old" })
+        fileFrames("files-locked") { fileListing(FileCatalog(locked), queries, { true }) }
+        val state = FileListingState(locked, queries, "register")
+        assertEquals(emptyList(), FileListingState(locked, queries)["old"])
+        assertNull(state["old"])
     }
 
     private fun entry(
