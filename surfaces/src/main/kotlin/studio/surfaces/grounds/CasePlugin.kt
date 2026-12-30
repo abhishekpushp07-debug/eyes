@@ -124,7 +124,8 @@ public class CasePlugin(
         }
         when (page) {
             Page.TABLE -> {
-                val pick = { if (held.isEmpty()) fetch() else page = Page.PAPERS }
+                // While the listener thinks, no other page hides what he is about to say.
+                val pick = { if (held.isEmpty()) fetch() else page = if (table.canLay()) Page.PAPERS else page }
                 val hands =
                     remember(table, held.isEmpty()) { CaseHands(table::choose, table::take, pick, fetch, table::say) }
                 CaseTable(sight, hands, phone.pictures, closing::value) { option ->

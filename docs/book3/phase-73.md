@@ -151,7 +151,8 @@ Files:
 - `script/compiler/src/test/kotlin/studio/script/compiler/check/LastScenesTest.kt`
 
 For each ending the rows that only its roads show, from the last fork to the lock, are its last scene. The report for the writer lists them: how long, on which surface, with which last sentence. Faults: an ending whose last scene is empty on one of its roads (it is only a name), and a question in a last scene that
-the player could get wrong. That covers the paper he never held too (G64): the only row that asks for a thing in his hand is a proof, and none stands there. What the
+the player could get wrong. That covers the paper he never held too (G64): the only row that asks for a thing in his hand is a proof, and none stands there. A tool in which he has
+to find something is one too, even with a single right option: every other touch is a miss. What the
 script shows, it sends in the same row. A warning when two endings share their last sentence. A clip or paper without a file is told by `studio missing` (S04), not twice.
 
 Done when:
