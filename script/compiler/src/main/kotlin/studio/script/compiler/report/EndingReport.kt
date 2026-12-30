@@ -32,6 +32,7 @@ public class EndingReport(
                 val scenes =
                     LastScenes
                         .of(input, table)
+                        .getOrNull()
                         ?.scenes
                         .orEmpty()
                         .groupBy { it.ending }
@@ -72,6 +73,7 @@ public class EndingReport(
     ) = Row("ending", fault.id, after, fault.what.name.lowercase())
 
     @Serializable
+    @Suppress("LongParameterList") // The six fields of the form.
     private class Form(
         val title: String,
         val hash: String,

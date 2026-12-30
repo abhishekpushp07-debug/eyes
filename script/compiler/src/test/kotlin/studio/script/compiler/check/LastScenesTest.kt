@@ -66,11 +66,13 @@ internal class LastScenesTest {
     fun onlyToolsInWhichEveryTouchIsAnOptionMayStandThere() {
         val options = "- [ok] The first => So be it.\n- [ok] The second => So be it."
         val open = listOf("devices", "field", "objection", "plea", "channel", "envelope")
+        val searches =
+            "bench case chain clock compare cross exhibit film leak night place search timeline unlock".split(' ')
         val traps =
-            (open + listOf("night", "case", "chain", "search", "unlock")).filter { tool ->
+            (open + searches).filter { tool ->
                 asked(options, "tool = \"$tool\"\n").faults().any { "He can get this wrong" in it }
             }
-        assertEquals(listOf("night", "case", "chain", "search", "unlock"), traps)
+        assertEquals(searches, traps)
     }
 
     /** He may leave it lying: then he has only looked. */
