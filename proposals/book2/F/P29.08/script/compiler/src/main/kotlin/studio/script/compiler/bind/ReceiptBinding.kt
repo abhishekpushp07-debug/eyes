@@ -7,11 +7,18 @@ import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.kernel.SourceRef
+import studio.script.model.ir.OptionDef
 
 internal object ReceiptBinding {
     enum class State { SENT, DELIVERED, READ }
     data class Receipt(val state: State, val delayMs: Long)
     data class Line(val sender: ContactId, val text: String)
+
+    /** Lowering resolves overrides and inference into say. Later outcome beats are separate anchors. */
+    fun optionLine(player: ContactId, options: List<OptionDef>, selected: Int?): Line? {
+        val option = selected?.let(options::getOrNull) ?: return null
+        return option.say?.takeIf { it.isNotBlank() }?.let { Line(player, it) }
+    }
 
     /** The caller supplies the actual sent line after option speech resolution, never a fallback label. */
     fun bind(

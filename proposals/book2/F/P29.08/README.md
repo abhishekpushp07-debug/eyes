@@ -9,3 +9,9 @@ Stage reader, pack transport, real choice anchors and app rendering remain open.
 To reproduce a missed warning, bind `sent` and supply the receipt word `leído` for `read` with the narration
 `LEI\u0301DO.` (a combining acute accent). The check above verifies that both Unicode spellings give the
 same warning. Accent removal and longer words remain distinct.
+
+For an option, pass the lowered options and nullable selected index to `ReceiptBinding.optionLine` before
+`bind`. Reproduce a phantom receipt with a spoken first option and a silent second option labelled
+"Silent". Defaulting a skip to zero or falling back to that label would allow a read receipt on silence.
+Only explicit zero has speech here. The check uses the repository Interaction.kt with serialization
+annotations removed, list copies and unused Target/Op stand-ins. It does not run the full lowering pipeline.
