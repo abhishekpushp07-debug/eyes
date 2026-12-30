@@ -21,6 +21,7 @@ internal class RouteEvidence(
     val random: Boolean,
     val season: SeasonRules.Route? = null,
     val sample: Boolean = false,
+    val evening: Evening? = null,
 ) {
     private val possible = BitSet()
     var diagnosis: Diagnosis? = null
@@ -200,6 +201,8 @@ internal object SimReport {
                 section("First choices above 80% among random players", notes.choices)
                 section("Proofs most routes could not win", notes.proofs)
                 section("Lines never reached", result.content[index].summary())
+                val unknown = result.guesses(index)
+                if (unknown.isNotEmpty()) section("Questions that came before their proof", unknown)
                 timeouts(coverage.reached.timeouts)
                 section("Flags never set", notes.flags)
                 section("Ending rules", notes.rules)

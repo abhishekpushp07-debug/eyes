@@ -5,10 +5,12 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
+import studio.engine.files.RevealedFiles
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.world.Item
 import studio.kernel.ThreadId
+import studio.script.model.Cast
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileContent
@@ -74,11 +76,18 @@ internal fun TitleSession.archiveFragment(
     row: Item.Bubble,
 ): String? {
     val scope = fileProjection(frame) ?: return null
-    val chat =
-        frame.view.raw.cast.threads
-            .singleOrNull { it.id == thread } ?: return null
-    val source = scope.visible.files.singleOrNull { (it.source as? FileContent.OldChat)?.id == thread }
-    return if (source != null || scope.ordinarySeed(chat)) row.archiveText() else null
+    return scope.fragment(frame.view.raw.cast, thread, row)
+}
+
+/** An old chat can be read while its one file is open, or when no file holds it. */
+internal fun RevealedFiles.fragment(
+    cast: Cast,
+    thread: ThreadId,
+    row: Item.Bubble,
+): String? {
+    val chat = cast.threads.singleOrNull { it.id == thread } ?: return null
+    val source = visible.files.singleOrNull { (it.source as? FileContent.OldChat)?.id == thread }
+    return if (source != null || ordinarySeed(chat)) row.archiveText() else null
 }
 
 private fun SessionState.archivePage(
