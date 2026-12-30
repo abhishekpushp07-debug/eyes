@@ -105,3 +105,46 @@ Small, no verdict: P57.08 no APK scanned (its order asks for none). P69.04 "the 
 All 221 done rows searched for words of their own that name something open: besides P53.08 and P69.03 only P67.05 (clock from a camera, G47: no breaks) and
   P70.02 (order within one minute has no test, two breaks not run) are left. The search is by words, so it finds only what a row admits.
 Score: 30 of 221 drawn and read, P61.14 and P53.08 fall, P69.03 loses its mark, 27 hold. Next: lap 4 from draw.txt; runs only after "the walk is over".
+
+## LIST FOR S01: WHAT MUST HOLD A RELEASE (joined 3a4c4241a, by reading only, nothing compiled or run)
+Paths under script/compiler/src/main/kotlin/studio/script/compiler/ unless said otherwise. Crew branches s01 s02 s06 s09 s11 were searched too.
+
+PROMISED AND NOT THERE
+1. STORY_WATCH_UNFAIR (order P53.08, decision 157). check/FairWatch.kt:176 WARNING, not in emit/RoundEnd.kt:143 HELD nor in check/FairPlay.kt:72 heldFor.
+2. Answers without a hand (decisions 138, 141; 149 for file(..)/pin(..) in an action or a search). bind/TargetHeads.kt:46,48,51 take phrase, nothing, control without a word; no branch refuses file/pin there.
+   Also: check/ActionCheck.kt isThing shuts out only Text and Time, so an ACTION whose one answer is control(..), nothing() or phrase(..) passes in a release. An action never opens a list
+   (engine query/VisibleToolOptions.kt:61 asks for TOOL), so with resolve = retry he stands still for good.
+   TWO half mends exist, take one:
+   S09 docs/book3/wip/s09-b-rows.patch (branch s09): all 37 forms, code STORY_ANSWER_WAITS in HELD, isThing by the table. S09 calls it NOT ready: some rows say "ready" and were only read. Does not apply to joined as it is
+   (needs s09's SilenceCheck.kt). S06 docs/book3/wip/s06-w1-compiler.patch (branch s06): check/NoHand.kt, 8 pairs, only file, pin, details; S06: 1,578 tests, 1 failed, mended and not run again; not control, nothing, phrase.
+   They disagree: a photo by file(..) in an ACTION (S06: heard, when files.toml names it like its picture; S09: waits) and details(..) of a paper in an ACTION (S06: no hand; S09: ready).
+   Best: S09's table, with S06's difference between photo and paper.
+3. A watch whose clock ends before its picture comes (decision 149, S11): "is an error". check/FieldCheck.kt:117-125 looks at `deadline` only for a walk. deadline = 20 with a window that opens at second 60 compiles;
+   the time is over before there is anything to see. Not on the head of s11 either, but WRITTEN in s11 docs/book3/wip/s11-above.patch ("Write deadline = 21 or more", FieldBindingTest), never compiled.
+4. A raid with more than 20,000 orders (decision 150). check/FieldCheck.kt:136 WARNING, code BIND_FIELD_INVALID, in no list. WRITTEN in the same patch of S11: an error with the number (177147 orders), in a draft too, so it needs no place in the list. Never compiled.
+5. In a title with several phones each folder names its phone (decision 149, S02). No code on joined, s01, s02. WRITTEN by S02 with its test: branch s02, docs/book3/wip/s02-d-rule/FolderPhones.kt.draft
+   and FolderPhonesTest.kt.draft, wiring in s02-d.md; it needs s02-d.patch. Until then PhoneCast.holding() of that patch lays a folder that no phone names on the first phone without a word.
+6. "Not counted" in a release (decision 157). Said, but only as a WARNING:
+   check/CaseRules.kt:158  check/LastThings.kt:90  check/SealRules.kt:128  check/SocialFairPlay.kt:72 (PictureRules.kt:41 uses it)  paper/PaperRoads.kt:43  book/TimelineAnswerCheck.kt:80  (STORY_RULE_FAILED)
+   check/QuotedBackCheck.kt:193 (BIND_CLAUSE_INVALID)  check/FairPlay.kt:61 and check/MoveRules.kt:133 (STORY_ANSWER_UNCHECKED)
+   Not said at all:
+   check/Worlds.kt:102 (S01 has it). Its callers, heaviest first: film/FilmArrival.kt:88 (a film or wall that has not come gives neither page nor list: P54.06), FairWatch.kt:67, KnowledgeCheck.kt:21, FairLeak.kt:57,70,
+   QuotedBackCheck.kt:219, WatcherQuoteCheck.kt:60,189, LedgerLines.kt:67, Readable.kt:92,101,114. No test names this limit.
+   check/ShutLocks.kt:73 (on purpose; "every way is shut and nobody gets on" is then never said). check/SealLeaks.kt:146. check/LastScenes.kt:90: its comment says the proof of the endings has told it,
+   but it watches more facts than that proof (table.watched() + every block), so it can be too many here and not there.
+   Fine as they are: EndingProof, Nights, CustodyCheck (errors already), PhoneMinutes.kt:95, SealLeaks.canHold (accuse when in doubt).
+
+TRAPS FOR THE ONE LIST
+a. STORY_RULE_FAILED must not go into it: the rule "hook" (check/StructureChecks.kt:49) and an end off screen (resolve/CallResolver.kt:280) are warnings with the same code, a short logline would stop a release.
+   "Not proven" needs a code of its own (Roads.kt:110 is the one place). The same for BIND_CLAUSE_INVALID. BIND_FIELD_INVALID needs no place (S11's patch).
+b. 157 ("in a release that is an error") stands against: docs/bindings/sittings.md:100 ("A release does not wait for it"), hand/s14.md:5, and FairPlayTest.kt:122, which asserts WARNING for UNCHECKED in a release.
+   Decision 99 only says "said, never passed over". The CTO has to say which holds. If 157: # MEANT is the way out where the rule reads it (FairPlay, MoveRules, Continuity, SocialFairPlay not in a feed); the others have none.
+c. KnownFindingsTest:45 is green without any release giving the code. The test has to go through compile --release.
+
+PROMISED AND THERE: files named in tables, films without words, open needs, sealed packs, fixtures by folder, media gate and large films, names of the makers, changed answers, gallery and app kinds, clip in an answer,
+   STORY_ANSWER_ABSENT and the sitting that is lost, action with only words or a time, clip over 90 s, words of a fact.
+SMALL: a release with endings and credits.toml of nothing but ours = ["*"] names nobody and is green (bind/CreditsReader.kt); decision 122 can be read either way.
+TOOLS: the release check knows development classes by a list of names (build-logic CheckReleaseContentsTask.kt:217-232). P51.18 (studio.app.DeskJournal) and P75.09 (studio.app.book3.PlainMode) are not built yet;
+   as ordered, their [BUILD] checks "finds no trace" would be green with the class inside. FeedScrollActivity, KillTestRunner, EffectsWorkload are not known to it today (they are kept out by the source set).
+   Decision 89: nobody runs `studioc diff` against the version that is out (S11).
+What ran in the patches of S02, S06, S09 and S11 is their own word. I compiled nothing.
