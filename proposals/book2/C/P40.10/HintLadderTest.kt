@@ -288,6 +288,15 @@ private fun changedPolicy() {
     facts = facts.copy(waitingMs = 4_999)
     check(show() == null)
     facts = facts.copy(waitingMs = 5_000)
+    val preparing = checkNotNull(ladder.page(facts) {
+        check(ladder.acceptsPrompt(prompt))
+        check(ladder.view(facts.copy(waitingMs = 4_999)) == null)
+        check(ladder.view(facts)?.request != null)
+        check(!ladder.acceptsPrompt(prompt)) { "Revoked preparation retained the writer" }
+        false
+    }?.request)
+    preparing()
+    check(ladder.acceptsPrompt(prompt))
     checkNotNull(show()?.request)()
     facts = facts.copy(hintSteps = 1)
     val accepted = checkNotNull(show())

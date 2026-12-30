@@ -64,12 +64,15 @@ internal class HintLadder private constructor(
     private var closed = false
     private var offered = false
     private var revision = 0L
+    private var pendingRevision = 0L
 
     fun close() {
         closed = true
     }
 
-    fun acceptsPrompt(candidate: Any) = !closed && (prompt == null || candidate === prompt)
+    // Preparation can redraw and revoke the very step the writer is about to commit.
+    fun acceptsPrompt(candidate: Any) = !closed && (prompt == null || candidate === prompt) &&
+        (gate.canRequest || pendingRevision == revision)
 
     /** Transfer the exact accepted prefix to one replacement presenter for this prompt. */
     fun restore(
@@ -147,6 +150,7 @@ internal class HintLadder private constructor(
         if (accepted == size) return HintPage(current, 0, ::valid, null)
         return HintPage(current, size - accepted, ::valid) {
             if (live()) ticket.request {
+                pendingRevision = issued
                 // A failed facts read cannot have written a receipt. A thrown send might have.
                 val ready = try {
                     valid()

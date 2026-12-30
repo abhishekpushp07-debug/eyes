@@ -38,6 +38,13 @@ the pending ordinal. If the send callback throws, the writer may have
 committed. Leave requests and transfers blocked, retire that ladder and
 resume a fresh one from the writer's reconciled prefix.
 
+For a prepared write, recheck `acceptsPrompt` after readiness returns
+and before recording a receipt, as P40.22's selection does. If a redraw
+changes eligibility or reports another accepted count during preparation,
+the pending request loses ownership even if the old facts return. Finish
+the rejection before rebuilding both controls. An identical redraw keeps
+the request valid. Only an explicit fresh tap can submit a revoked step.
+
 For presenter replacement, pass the P40.20 prompt as the opaque prompt
 argument when constructing the original ladder. Call
 `restore(prompt, interaction, occurrence)` on the current ladder. Supply
