@@ -73,7 +73,8 @@ internal object WalkSample {
 
     /**
      * Every practice title: a new one joins by itself, and one that was not compiled is a fault and is never left out.
-     * To be walked a title needs evenings that a player can finish. [lists] hold every kind of answer and no evening.
+     * To be walked a title needs an end that a player can reach. One that has none says so itself, with the reason, in a
+     * file `not-walked.md` beside its title.toml.
      */
     fun practice(): List<CompiledInputs> {
         val sources = Fixtures.repoRoot().resolve("titles/_fixtures").toFile()
@@ -81,10 +82,8 @@ internal object WalkSample {
         return sources
             .list { folder, name -> folder.resolve(name).resolve("title.toml").exists() }
             .orEmpty()
-            .filter { it !in lists }
+            .filterNot { sources.resolve(it).resolve("not-walked.md").exists() }
             .sorted()
             .map { checkNotNull(CompiledInputs.read(built.resolve(it)).getOrNull()) { "$it is not compiled" } }
     }
-
-    private val lists = setOf("heads")
 }
