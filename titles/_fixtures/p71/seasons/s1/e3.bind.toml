@@ -1,0 +1,20 @@
+# His own words, letter by letter, under the lines in which Harl reads them.
+
+[quotes.hand]
+at = 'event("Harl: "This is your hand")'
+paper = "desk"
+says = "day"
+
+[quotes.stands]
+at = 'event("Harl: "And this one. I have read")'
+paper = "desk"
+says = "empty"
+
+[quotes.struck]
+at = 'event("Harl: "And this one, which I was")'
+paper = "desk"
+says = "empty"
+
+[[choice]]
+at = "What do you tell him?"
+route = "scene"

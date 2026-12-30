@@ -123,7 +123,7 @@ internal class PlaceChooserTest {
             assertEquals(emptyList(), offers())
             away = false
             assertEquals(before, nodes().map { it.description to it.label })
-            plugin = StatementPlugin(office.session, OtherWay)
+            plugin = StatementPlugin(office.session, office.cast, OtherWay)
             assertEquals(before, nodes().map { it.description to it.label }, "and after the phone was closed")
         }
 
@@ -191,7 +191,7 @@ internal class PlaceChooserTest {
         lateinit var screen: SpokenScreen
         lateinit var view: View
         lateinit var focus: FocusManager
-        var plugin by mutableStateOf(StatementPlugin(office.session, OtherWay))
+        var plugin by mutableStateOf(StatementPlugin(office.session, office.cast, OtherWay))
         var away by mutableStateOf(false)
 
         fun nodes(): List<SemanticsNode> {

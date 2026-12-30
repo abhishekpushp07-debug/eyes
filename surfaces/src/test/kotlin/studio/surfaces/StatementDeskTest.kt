@@ -146,7 +146,7 @@ internal class StatementDeskTest {
     fun whatChangesNothingIsNotStoredAgain() =
         StatementSession().use { office ->
             val kept = mutableListOf<Composition>()
-            val pen = Pen(office, checkNotNull(StatementReader(office.session).open(office.state)), kept::add)
+            val pen = Pen(office, checkNotNull(StatementReader(office.session).open(office.state)), keep = kept::add)
             pen.none()
             pen.write(OPENED)
             pen.open(1)
