@@ -17,6 +17,9 @@ words = "I will send you the list of keys tomorrow."
 | `thread` | `kept` | The lines that keep it, or `"flag KEY"`. Several when the roads differ. Left out, it stays open on every road. |
 | `thread` | `words` | What he is shown: a quote from the episode in which the promise is made. Without it the thread is yours alone and never reaches the phone. |
 
+The case file is an app that lies on his phone only when `title.toml` lists it: `[[apps]]` with `id = "casefile"`, `kind = "casefile"`
+and `label = "Case file"`, the name under its icon.
+
 `studio threads <title>` writes `build/reports/threads/<title>.md`: for every promise where it is made and kept, on which roads it stays
 open, and whether some road keeps it twice or before it was made. The words of a promise stand in the pack of the evening in which it is
 made, and no evening knows how a later one keeps it.
