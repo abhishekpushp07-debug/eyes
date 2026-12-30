@@ -305,4 +305,17 @@ class ProvenanceTest {
             check(!verify(both)) { alias }
         }
     }
+
+    @Test fun misplacedWebpCannotShipWithoutAnyIntakeFacts() {
+        val root = temp.root.toPath()
+        val misplaced = "assets/doc/cover.webp"
+        Files.createDirectories(root.resolve(misplaced).parent)
+        Files.write(root.resolve(misplaced), byteArrayOf(1))
+        fun verify(file: String) = AssetsLedger.verifyRelease(
+            root.resolve("out"), root, emptyList(), mapOf(file to hash(1)),
+            mapOf("cover" to hash(1)), emptySequence(),
+        )
+        check(verify("assets/doc/cover.toml"))
+        check(!verify(misplaced))
+    }
 }

@@ -56,10 +56,8 @@ internal object AssetsLedger {
             return false
         }
         if (findings.isNotEmpty()) return false
-        // Count case variants too. Only exact intake paths and their exact companions can satisfy the join.
-        val indexed = manifest.filterKeys {
-            it.startsWith("assets/img/", ignoreCase = true) && it.endsWith(".webp", ignoreCase = true)
-        }
+        // Classify by format before checking the canonical intake directory and episode.
+        val indexed = manifest.filterKeys { it.endsWith(".webp", ignoreCase = true) }
         val companions = images.filter { it.depth }.mapTo(mutableSetOf()) {
             it.path.removeSuffix(".webp") + ".depth.webp"
         }

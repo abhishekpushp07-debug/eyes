@@ -57,7 +57,7 @@ assets and the complete decoded image objects. Stop on false or I/O failure. It 
 the packed IDs. Keep the stage and inputs immutable through packaging. Run the
 suite above with a second path sharing the same ID and digest or replace the
 image and sidecar together after decoding. Both must fail despite matching IDs.
-This checks staged WebP inputs under assets/img/, the decoded asset map and decoded image fields.
+This checks all WebP manifest entries against staged images under assets/img/, the decoded asset map and decoded image fields.
 
 ## Locked intake through release checks
 
@@ -107,3 +107,8 @@ using an uppercase WebP extension or image directory. The packed ID map
 still matches. Release must reject the uncredited copy before that map
 collapses both paths. Count both spellings and require exact canonical
 paths for the image and its depth companion. Never fold a sidecar lookup.
+
+Run misplacedWebpCannotShipWithoutAnyIntakeFacts with the suite above.
+An empty intake list and a matching packed ID used to admit a WebP in
+the document directory. Every WebP now needs a canonical image or depth
+path with a matching intake record. An ordinary document still passes.
