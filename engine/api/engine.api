@@ -535,7 +535,7 @@ public final class studio/engine/director/NoticeKind : java/lang/Enum {
 
 public final class studio/engine/director/NoticeKt {
 	public static final fun notice (Lstudio/script/model/pack/TitlePack;Lstudio/script/model/ir/OpContext;Lstudio/engine/world/Item;)Lstudio/engine/director/Notice;
-	public static final fun sentBy (Lstudio/engine/director/RevealedWorld;Ljava/lang/String;)Ljava/util/List;
+	public static final fun sentBy (Lstudio/engine/director/RevealedWorld;Ljava/lang/String;)Lkotlinx/collections/immutable/PersistentList;
 }
 
 public final class studio/engine/director/Nudge {
