@@ -10,6 +10,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -1427,6 +1428,83 @@ internal class DeadlineStripBindingTest {
         assertTrue(host.confirmed.isEmpty())
         assertEquals(null to Input.Choose(0, 0), host.inputs.single())
         assertEquals(1, host.exits)
+    }
+
+    @Test fun refusedPausedPublicationRevokesAQueuedPressBeforeTheLocalObserverRuns() {
+        for (at in listOf(39_999L, 40_000L)) {
+            val host = mountedHost()
+            val mount = ReplyMount()
+            val playback = host.playback
+            val previous = playback.deadline.value
+            val binding = assertNotNull(previous.binding)
+            val visit = Any()
+            val foreground = MutableStateFlow<Any?>(visit)
+            val resumed = { foreground.value === visit }
+            assertTrue(playback.publishReplies(previous, binding.frame, binding.replies, resumed))
+            val shown = playback.deadline.value
+            val controls = mount.render(playback)
+            val old = assertNotNull(host.projected(controls))
+            assertTrue(old.pick(1, 0))
+
+            // The provider loses foreground before the tray observer and timer see the pause.
+            foreground.value = null
+            assertFalse(playback.publishReplies(shown, binding.frame, binding.replies, resumed))
+            val next = Any()
+            foreground.value = next
+            assertFalse(playback.publishReplies(shown, binding.frame, binding.replies, resumed))
+            assertSame(shown, playback.deadline.value)
+            assertNull(host.projected(controls))
+            val refused = host.dispatch(at)
+            assertTrue(host.inputs.isEmpty())
+            assertTrue(playback.session.actor.world.reads.isEmpty())
+            assertEquals(start, host.current.wait)
+
+            assertTrue(playback.publishReplies(shown, binding.frame, binding.replies) { foreground.value === next })
+            val fresh = assertNotNull(host.projected(controls))
+            assertTrue(fresh.pick(1, at))
+            refused()
+            assertNull(old.chosen)
+            assertFalse(old.pick(1, at))
+            assertFalse(fresh.pick(1, at))
+            assertEquals(0, host.exits)
+            host.verifyBoundary(fresh, at)
+            mount.dispose()
+            assertEquals(0, mount.lifecycle.count)
+        }
+    }
+
+    @Test fun staleSaveFailureAfterSuccessfulPublicationKeepsTheFreshTimedTray() {
+        val host = mountedHost()
+        val playback = host.playback
+        val actor = playback.session.actor
+        val writer = assertNotNull(actor.saving)
+        val before = actor.state.value
+        val failed = SaveHealth.FAILING(1)
+        actor.withReader {
+            writer.health = failed
+            actor.committed(actor.run, 0, before, failed)
+            val warning = actor.state.value
+            assertEquals(failed, warning.saveHealth)
+            val stale = host.show(host.header())
+            writer.health = SaveHealth.OK
+            actor.committed(actor.run, 0, warning, SaveHealth.OK)
+            val recovered = actor.state.value
+            assertEquals(SaveHealth.OK, recovered.saveHealth)
+            val fresh = host.show(host.header())
+            val publication = playback.deadline.value
+            actor.committed(actor.run, 0, warning, failed)
+            assertSame(recovered, actor.state.value)
+            assertSame(publication, playback.deadline.value)
+            assertFalse(stale.pick(1, 0))
+            assertTrue(fresh.pick(1, 0))
+            host.takeAcknowledgement()()
+            assertEquals(null to Input.Choose(0, 0), host.inputs.single())
+            assertEquals(Input.Choose(0, 0), actor.world.reads.single())
+            assertSame(fresh.chosen, host.confirmed.single())
+            assertTrue(actor.ordinary.isEmpty())
+            assertTrue(host.haptics.isEmpty())
+            assertEquals(1, host.exits)
+        }
     }
 
     @Test fun aCollectorCanRejectTheJustPublishedHoldWithoutRestoringOldOrdinaryControls() {

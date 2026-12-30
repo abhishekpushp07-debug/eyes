@@ -30,7 +30,9 @@ for a timed question, including a paused surface with a null run. Only ordinary 
 null replies. A passive bar can show progress but cannot submit a choice.
 
 Call `playback.publishReplies(previous, frame, replies, resumed)` before exposing a prepared
-surface. Supply the captured visit's passive foreground predicate. A fresh read of the latest
+surface. Supply the captured visit's passive foreground predicate. A timed press reads it
+on both the UI and mailbox threads. Use a thread-safe token such as identity against a
+StateFlow value. Never read an Android lifecycle from the mailbox. A fresh read of the latest
 visit could revive an older press. The provider checks the frame, playback, surface and run,
 atomically exchanges the captured publication and checks again after synchronous observers.
 Each successful exchange has a fresh identity, even on the same frame. A failed postcheck
@@ -56,8 +58,9 @@ clears the token. A later resume allocates a fresh one even if the frame, public
 timer run are unchanged. Key the collection by the visit flow and its current token.
 When a route change redraws the tray ahead of the collector, the new collection starts
 with the current token. A delayed delivery from the old collection cannot keep the
-previous tray on screen or disable the first fresh press. A paused owner has no controls. The mailbox checks the captured token and
-coroutine scope. Only the UI reads the Android lifecycle. A late acknowledgement still closes
+previous tray on screen or disable the first fresh press. A paused owner has no controls.
+The mailbox checks both the controls visit and the publication's visit, plus the coroutine
+scope. Only the UI reads the Android lifecycle. A late acknowledgement still closes
 a committed wait once but cannot start a flight on another visit.
 
 To reproduce the registration bug, mount an already resumed owner, replay ON_RESUME during
@@ -90,6 +93,12 @@ separately, after a successful reply hold. Queue a press before replacement and 
 it while paused. On resume check the first frame and binding before delivering the paused
 updates. Only the new tray can act at 39,999 ms or expire at 40,000 ms. One observer remains
 until disposal. The fixture models a sender per controls instance for a fixed host and thread.
+In a separate case the provider sees a pause and a new visit before the controls observer
+or timer has received either event. Rebinding with the previous visit fails twice while
+the frame and publication stay unchanged. Dispatch the queued tap, republish for the new
+visit, submit a fresh tap and then deliver the old refusal. Only the fresh tap spends time.
+The pinned reader also receives a stale save failure after a successful recovery and
+publication. The current tray stays usable.
 It does not emulate the Android scheduler.
 The fixture uses ordinary lists and fields in place of persistent collections and Compose
 state. The remaining LiveConversation layout stays a patch check. Boot, scheduling, frame data, body lookup,
