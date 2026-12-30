@@ -28,6 +28,8 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 ### casefile (1)
 
 - `studio.engine.casefile.CaseFilesKt`
+- `studio.engine.casefile.PreviouslyKt`
+- `studio.engine.casefile.SuspicionsKt`
 
 ### director (52)
 
@@ -154,6 +156,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.query.CallLogKt`
 - `studio.engine.query.CallRolesKt`
 - `studio.engine.query.CaseFile`
+- `studio.engine.query.CaseFile$About`
 - `studio.engine.query.CaseFile$Answer`
 - `studio.engine.query.CaseFile$Day`
 - `studio.engine.query.CaseFile$Envelope`
@@ -163,8 +166,8 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.query.CaseFile$MomentKind`
 - `studio.engine.query.CaseFile$Person`
 - `studio.engine.query.CaseFile$Question`
-- `studio.engine.query.CaseFile$RoadMap`
-- `studio.engine.query.CaseFile$RoadMap$Turn`
+- `studio.engine.query.CaseFile$Scene`
+- `studio.engine.query.CaseFile$Suspicion`
 - `studio.engine.query.Cases`
 - `studio.engine.query.Cases$Board`
 - `studio.engine.query.Cases$Paper`
@@ -477,6 +480,9 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.world.Carry`
 - `studio.engine.world.Carry$$serializer`
 - `studio.engine.world.Carry$Companion`
+- `studio.engine.world.Carry$SeasonFacts`
+- `studio.engine.world.Carry$SeasonFacts$$serializer`
+- `studio.engine.world.Carry$SeasonFacts$Companion`
 - `studio.engine.world.Cursor`
 - `studio.engine.world.EngineFault`
 - `studio.engine.world.EpisodeKey`

@@ -19,6 +19,8 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.bench.Bench$Sent` | The message that brought a recording: this is how a player tells two of them apart. |
 | `studio.engine.bench.HearingKt` | Holds the public functions of Hearing.kt. |
 | `studio.engine.casefile.CaseFilesKt` | Holds the public functions of CaseFiles.kt. |
+| `studio.engine.casefile.PreviouslyKt` | Holds the public functions of Previously.kt. |
+| `studio.engine.casefile.SuspicionsKt` | Holds the public functions of Suspicions.kt. |
 | `studio.engine.director.Ambient` | Identifies the background audio for the current place. |
 | `studio.engine.director.Ambient$$serializer` | Encodes and restores a Ambient value. |
 | `studio.engine.director.Ambient$Companion` | Supplies the serializer for Ambient. |
@@ -118,6 +120,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.query.CallLogKt` | Holds the public functions of CallLog.kt. |
 | `studio.engine.query.CallRolesKt` | Holds the public functions of CallRoles.kt. |
 | `studio.engine.query.CaseFile` | The case as this player holds it tonight: only what his own road has shown him, in words he has already read. |
+| `studio.engine.query.CaseFile$About` | What a scene reminds him of. |
 | `studio.engine.query.CaseFile$Answer` | He was asked [asked] and he said [said], both in the words that stood on his screen. |
 | `studio.engine.query.CaseFile$Day` | [number] counts from the first day of the story, so "day four" is the same day everywhere. |
 | `studio.engine.query.CaseFile$Envelope` | An answer that was put away unread. |
@@ -127,8 +130,8 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.query.CaseFile$MomentKind` | Belongs to CaseFile. |
 | `studio.engine.query.CaseFile$Person` | Somebody he has met or heard of, under the name his phone shows for them now. |
 | `studio.engine.query.CaseFile$Question` | Something the story still owes him, or a question he left lying. |
-| `studio.engine.query.CaseFile$RoadMap` | After the end: where his road turned, and that there were others. |
-| `studio.engine.query.CaseFile$RoadMap$Turn` | What he [chose] on that [day] of the story. |
+| `studio.engine.query.CaseFile$Scene` | One thing that he saw on a day, to remind him of it. |
+| `studio.engine.query.CaseFile$Suspicion` | Whom he suspected when an evening closed: what he believed and never a fact. |
 | `studio.engine.query.Cases` | A case: one sentence to one person, and the papers that hold it. |
 | `studio.engine.query.Cases$Board` | Exhibits come first, by their numbers. |
 | `studio.engine.query.Cases$Paper` | Belongs to Cases. |
@@ -423,6 +426,9 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.world.Carry` | Preserves only the state that crosses an episode boundary. |
 | `studio.engine.world.Carry$$serializer` | Encodes and restores a Carry value. |
 | `studio.engine.world.Carry$Companion` | Supplies the serializer for Carry. |
+| `studio.engine.world.Carry$SeasonFacts` | What the player last saw of people and chats, for the next episode to begin with. |
+| `studio.engine.world.Carry$SeasonFacts$$serializer` | Encodes and restores a SeasonFacts value. |
+| `studio.engine.world.Carry$SeasonFacts$Companion` | Supplies the serializer for SeasonFacts. |
 | `studio.engine.world.Cursor` | Identifies the current main operation. |
 | `studio.engine.world.EngineFault` | Records a safe explanation, code and instruction address. |
 | `studio.engine.world.EpisodeKey` | Identifies an episode within its season and title. |
