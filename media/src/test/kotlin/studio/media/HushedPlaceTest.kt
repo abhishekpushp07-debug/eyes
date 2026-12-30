@@ -64,6 +64,36 @@ internal class HushedPlaceTest {
             assertEquals(before, bedLevel)
         }
 
+    /** Two papers, one right after the other: the second quiet begins while the first still sinks. */
+    @Test
+    fun aSecondQuietInTheMiddleOfTheFirstLeavesNoSilenceBehind() =
+        inARoom {
+            val before = bedLevel
+            hush(true, SINK_MS)
+            listen(HALF_WAY_MS)
+            hush(true, SINK_MS)
+            listen(HALF_WAY_MS)
+            hush(false, SINK_MS)
+            listen(HALF_WAY_MS)
+            hush(true, SINK_MS)
+            hush(false, SINK_MS)
+            listen(SINK_MS)
+            assertEquals(before, bedLevel)
+        }
+
+    /** The room is gone, and the next page plays something else. */
+    @Test
+    fun theBedOfTheNextPageIsHeard() =
+        inARoom {
+            val before = bedLevel
+            hush(true, SINK_MS)
+            listen(SINK_MS)
+            hush(false, SINK_MS)
+            bed("crowd", SINK_MS)
+            listen(LONG_MS)
+            assertEquals(before, bedLevel)
+        }
+
     private fun inARoom(play: TitleSound.() -> Unit) =
         TitleSound(RuntimeEnvironment.getApplication()).use { sound ->
             sound.update(Settings())

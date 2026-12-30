@@ -35,7 +35,7 @@ import studio.ui.kit.tokens.MotionTokens
 import kotlin.math.roundToInt
 
 /**
- * The room above the page, dim, with the light on whoever speaks. [folded] leaves one line of it, and so do large letters.
+ * The room above the page, dim, with the light on whoever speaks. [folded] leaves one line of it.
  * [wall] is the clock on the wall of a room in which somebody may be held only so long. [still] is the title's own picture of the room; without one the room is drawn.
  */
 @Composable
@@ -53,7 +53,7 @@ internal fun room(
     var told by remember(wall) { mutableStateOf(false) }
     val hours = wall?.takeIf { told }?.spoken(lexicon)
     Box(modifier.fillMaxWidth().background(Studio.colors.onPaper)) {
-        if (folded || LocalDensity.current.fontScale >= LARGE_LETTERS) {
+        if (folded) {
             Row(Modifier.heightIn(min = Studio.dimens.minTouchTarget), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     hours ?: plan.now(lexicon),
@@ -73,6 +73,14 @@ internal fun room(
         }
     }
 }
+
+/** Whether the page has its place below the whole room. Not the letters decide it, but what is left for them: [height] in pixels. */
+@Composable
+internal fun hasPlace(height: Int): Boolean =
+    with(LocalDensity.current) {
+        height >=
+            (STRIP + PAGE * fontScale).dp.roundToPx()
+    }
 
 /** Along the lower edge like the words under a film. Whoever listens has heard them from the clock itself. */
 @Composable
@@ -161,7 +169,9 @@ private fun name(seat: RoomSeat) {
 }
 
 internal const val STRIP = 132
-private const val LARGE_LETTERS = 1.3f
+
+/** What the record, his words and his table need below the room at letters of 1.0. Larger letters need as much more. */
+private const val PAGE = 340
 private const val WHOLE = 1f
 private const val MIDDLE = 0.5f
 private const val INSET = 16

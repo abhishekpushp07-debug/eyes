@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
@@ -107,11 +108,15 @@ internal fun hearing(
     // Whoever has to hear the question lets the paper sink. It is in his hand again when the breath is over.
     val reading = state.table.reading.takeIf { sheet.breath == null }
     var rail by remember { mutableIntStateOf(NONE) }
-    Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
+    // The window is the first guess. From its first picture on the page knows how much of it is left.
+    val window = LocalWindowInfo.current.containerSize.height
+    var height by remember { mutableIntStateOf(window) }
+    val folded = reading != null || covered || !hasPlace(height)
+    Box(Modifier.fillMaxSize().onSizeChanged { height = it.height }.background(Studio.colors.surface0)) {
         Column {
             Box(
                 Modifier.onSizeChanged { rail = it.height },
-            ) { room(plan, folded = reading != null || covered, wall = wall, still = still) }
+            ) { room(plan, folded, wall = wall, still = still) }
             Box(Modifier.weight(END).onlyMeant(reading?.id to asked)) {
                 // A screen reader does not wander into what the paper covers.
                 threeParts(

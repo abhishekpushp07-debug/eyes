@@ -3,7 +3,6 @@ package studio.surfaces
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
@@ -164,9 +163,7 @@ internal class TableCoachTest {
             spokenScreen({
                 hearingDesk(words) {
                     smallPhone(letters = 2f) {
-                        Box(Modifier.fillMaxSize(), Alignment.TopCenter) {
-                            GestureCoach<String>().showOnce("table", FIRST, PULL_UP) {}
-                        }
+                        Box(Modifier.fillMaxSize()) { showOnce(GestureCoach(), "table", FIRST, PULL_UP) {} }
                     }
                 }
             }) {
@@ -209,7 +206,7 @@ internal class TableCoachTest {
         const val FIRST = 0
         const val NEVER = 9
         const val A_GLANCE = 1_300L
-        const val READ = 2_500L
+        const val READ = 4_000L
         const val EARLY = 100L
         const val LATER = 500L
         const val LONG_OVER = 1_500L

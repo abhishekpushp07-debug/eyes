@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.core.graphics.createBitmap
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleRegistry
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -39,10 +40,19 @@ internal fun spokenScreen(
     content: @Composable () -> Unit,
     play: SpokenScreen.() -> Unit,
 ) {
+    spokenScreen(Dispatchers.Main.immediate, content, play)
+}
+
+/** With the plain [main] an effect waits its turn, as on the phone, and a finger can come before it. */
+internal fun spokenScreen(
+    main: CoroutineDispatcher,
+    content: @Composable () -> Unit,
+    play: SpokenScreen.() -> Unit,
+) {
     Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
         val screen = ComposeView(owner.get())
         val clock = BroadcastFrameClock()
-        val scope = CoroutineScope(Dispatchers.Main.immediate + clock)
+        val scope = CoroutineScope(main + clock)
         val recomposer = Recomposer(scope.coroutineContext)
         scope.launch { recomposer.runRecomposeAndApplyChanges() }
         try {

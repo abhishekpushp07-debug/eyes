@@ -50,6 +50,16 @@ internal class HushSenses(
         sound.knock()
         touch?.invoke(Haptics.tick)
     }
+
+    /** The sound belongs to the whole phone and outlives the room. It comes back when the quiet is over, wherever he is by then. */
+    suspend fun quiet(ms: Long) {
+        try {
+            sound.sink(SINK_MS)
+            delay(ms)
+        } finally {
+            sound.rise()
+        }
+    }
 }
 
 /**
@@ -84,13 +94,11 @@ internal class Hush(
             if (!still) animate(START, END, animationSpec = MotionTokens.timed(SLIDE_MS)) { value, _ -> way = value }
             pen.stopped = true
             senses.land()
-            senses.sound.sink(SINK_MS)
-            delay(if (still) SHORT_MS else QUIET_MS)
+            senses.quiet(if (still) SHORT_MS else QUIET_MS)
             back()
         } finally {
             pen.stopped = false
             this.paper = null
-            senses.sound.rise()
         }
     }
 }

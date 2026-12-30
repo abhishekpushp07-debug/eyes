@@ -98,7 +98,7 @@ public class HearingPlugin(
                 if (rows && asked != null) card.Surface(remember(asked) { SurfaceRequest(card.kind, asked) }, words)
             }
             val open = state.roaming.takeIf { coached && breath == null && !covered }
-            if (open != null) coach.show(placeIn(state, view), open)
+            if (open != null) coach.show(this, placeIn(state, view), open)
         }
     }
 

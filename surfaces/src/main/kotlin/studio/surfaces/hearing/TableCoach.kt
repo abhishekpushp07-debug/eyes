@@ -1,5 +1,6 @@
 package studio.surfaces.hearing
 
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import studio.engine.query.InteractionView
@@ -26,6 +27,7 @@ internal class TableCoach(
     /** At the first question that waits for a paper. Whoever has had one in his hand knows it. */
     @Composable
     fun show(
+        page: BoxScope,
         place: HearingPlace,
         question: InteractionView,
     ) {
@@ -33,7 +35,7 @@ internal class TableCoach(
         LaunchedEffect(pulled) { if (pulled) coach.learnt(TABLE) }
         if (pulled || place.papers.isEmpty()) return
         val playback = session.state.value.playback
-        coach.showOnce(TABLE, question.index, PULL_UP) {
+        page.showOnce(coach, TABLE, question.index, PULL_UP) {
             question.tool?.let { session.intent(Intent.CoachSeen(playback, question.index, it)) }
         }
     }
