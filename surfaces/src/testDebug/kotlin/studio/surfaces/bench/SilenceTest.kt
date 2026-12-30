@@ -93,10 +93,10 @@ internal class SilenceTest {
                 assertEquals(emptyList(), told())
                 audio.mute.value = true
                 assertEquals(listOf(words.text(P62Words.MUTED)).filter { level > 0 }, told(), "volume $level")
-                assertTrue(desk.byWords)
+                assertEquals(By.WORDS, desk.by)
                 audio.mute.value = false
                 assertEquals(emptyList(), told())
-                assertEquals(level == 0, desk.byWords)
+                assertEquals(if (level == 0) By.WORDS else By.EAR, desk.by)
                 audio.run.value = BenchRun.BROKEN
                 assertEquals(listOf(words.text(P62Words.GONE)), told(), "volume $level")
             }

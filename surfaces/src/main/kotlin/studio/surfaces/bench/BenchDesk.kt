@@ -92,8 +92,11 @@ internal class BenchDesk(
     val said = ScrollState(FIRST)
     val caught = Caught(bench)
 
-    /** The screen says so: not a sound reaches this player, and the words stand for all of it. */
-    var byWords = false
+    /** The screen says it. */
+    var by = By.EAR
+
+    /** Where he stopped the strip, and where the words had begun that he may have read then. */
+    private var stop: Pair<Long, Long>? = null
     private var misses: Set<Target> by mutableStateOf(emptySet())
 
     /** An hour the player knows, laid on a sound of this recording. */
@@ -131,6 +134,7 @@ internal class BenchDesk(
     /** Picture and sound follow the thumb in the same frame. */
     fun set(next: Hands) {
         sways = false
+        stop = null
         hands = next
         audio?.hear(next.mix())
     }
@@ -200,8 +204,9 @@ internal class BenchDesk(
 
     /** The strip stops on the pin, so that the next press can only mean this place. */
     fun pin() {
+        val began = meant()
         rest()
-        mark = mark.set(reel.placeMs, bench.lengthMs)
+        mark = mark.set(began ?: reel.placeMs, bench.lengthMs)
         stand()
     }
 
@@ -229,14 +234,21 @@ internal class BenchDesk(
 
     fun wrong(answer: Target): Boolean = answer in misses
 
+    /** Who hears nothing lands where the newest words began. Who may hear stays where he stopped it: that may be what he wanted. */
     private fun rest() {
         val began = meant()
         audio?.pause()
-        if (began != null) seek(began)
+        stop = began?.let { reel.placeMs to it }
+        if (by == By.WORDS && began != null) seek(began)
     }
 
-    /** Whoever goes by words can only read them once their sound has begun, and a press on time comes late. It means that beginning. */
-    private fun meant(): Long? = if (byWords && audio?.now == BenchRun.RUNS) caught.began(reel.placeMs) else null
+    /** The beginning of the words that a mark means now, or a mark right after the pause that nobody has touched since. */
+    private fun meant(): Long? =
+        when {
+            by == By.EAR -> null
+            audio?.now == BenchRun.RUNS -> caught.began(reel.placeMs)
+            else -> stop?.takeIf { it.first == reel.placeMs }?.second
+        }
 
     private fun endRound() {
         mark = mark.copy(round = false)
