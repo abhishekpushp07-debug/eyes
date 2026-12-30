@@ -83,6 +83,8 @@ internal class ContinuityTest {
         // Two of them ask nobody which one he means.
         val twice = listOf(call, "* Missed voice call · Marlow · 10.20", "10:50 Marlow: I called you at 10.40.")
         assertEquals(emptyList(), find(twice))
+        // What he wrote the day before speaks of a call of that day, and the one of today is no witness against him.
+        assertEquals(emptyList(), find(listOf(call, "31 Dec 2029 Marlow: I called you at 10.40.")))
     }
 
     @Test
@@ -95,6 +97,9 @@ internal class ContinuityTest {
         // What she sent before he took it is in the block of what happened meanwhile.
         val meanwhile = arrayOf("# AWAY: 10:01 to 10:04", "@ Marlow", "10:02 Nera: I lend it to you.", "# AWAY END")
         assertEquals(emptyList(), lent(*meanwhile))
+        // He has given it back, and it is hers to write on.
+        val back = arrayOf("# PHONE: Nera, from 10:06", "@ Marlow", "10:07 Nera: Thank you.")
+        assertEquals(emptyList(), lent("@ Marlow", "10:05 ME: I have her phone.", *back))
     }
 
     @Test
