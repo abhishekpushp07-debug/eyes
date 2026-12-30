@@ -71,7 +71,7 @@ Files:
 - `docs/bindings/endings.md`
 - `script/compiler/src/test/kotlin/studio/script/compiler/bind/EndingsReaderTest.kt`
 
-`book/endings.toml`: `after`, `epilogue = true`, `[[ending]]` with `id`, `name`, `when = ["KEY-DOOR", "chose e4 · <question> · <option>"]` where the rows are alternatives and a comma inside a row means "and".
+`book/endings.toml`: `after`, `epilogue = true`, `[[ending]]` with `id`, `name`, `when = ["KEY-DOOR", "chose e4 <question> · <option>"]` where the rows are alternatives and a comma inside a row means "and".
 The table and the credits stand whole in the packs from `after` on and in none before (decision 40), so the first evening does not know that there are several ends.
 The last row may be `otherwise`: it is what no other row takes, and the compiler writes it out in full, so the pack has no special case. Faults with their line: an unknown flag, one nobody sets, a question or option that is nowhere, a
 meter (with the sentence why not), two endings of one name.
