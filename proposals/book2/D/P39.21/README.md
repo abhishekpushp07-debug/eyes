@@ -385,3 +385,27 @@ remaining alarm and post removal. Only explicit play releases the new
 occurrence, once even after a lost play reply. A second case checks
 every revision across two wakes. The dispatcher and clock are synthetic.
 Durable state, Android, device, UI, SHOT and all prior holds remain open.
+
+## A later alarm during the dispatcher read
+
+Keep the same Owner outside both restorable copies. The dispatcher can
+observe another early alarm while returning a retirement or ordinary
+rearm record. Read the retained slots after either lookup, including
+a missing, mismatched or throwing reply. Preserve the original exception
+if that read also fails. A complete newer reading invalidates earlier
+revisions of that exact registration. It cannot grant cleanup or play.
+
+For a Rearm spanning multiple wakes, supply the dispatcher's ordered
+readings strictly between previous and next. Check every revision,
+grant, alarm and post slot, then confirm the final reading directly.
+An outstanding command still needs its own Retirement. When its
+withdrawal could not be read, that record must also prove withdrawal
+on the original registration. A different authorized occurrence keeps
+its own independent release even at the same deadline.
+
+Run check-hour.sh. Interrupt a retirement and an ordinary rearm, then
+restore the earlier reports and both saved copies. Expect no removal
+or release from a stale receipt. Complete the ordered history, lose
+the explicit play reply and retry. Expect one release for that wait
+and none for the next until its own explicit play. The dispatcher and
+storage are in-memory JVM fixtures. All device and formal holds remain.

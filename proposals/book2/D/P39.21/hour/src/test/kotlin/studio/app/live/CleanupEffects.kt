@@ -215,11 +215,15 @@ internal class CleanupEffects(
     }
 
     // The dispatcher keeps the issued object separately from the platform and both display saves.
-    fun retire(): Owner.Retirement {
+    fun retirementSnapshot(): Owner.Retirement {
         val command = assertNotNull(issued)
         assertEquals(command.target.copy(revision = command.target.revision + rearms.size), target)
         assertEquals(rearms.last(), retained(key))
-        val receipt = Owner.Retirement(command, target, rearms.dropLast(1))
+        return Owner.Retirement(command, target, rearms.dropLast(1))
+    }
+
+    fun retire(): Owner.Retirement {
+        val receipt = retirementSnapshot()
         rearms.clear()
         issued = null
         return receipt

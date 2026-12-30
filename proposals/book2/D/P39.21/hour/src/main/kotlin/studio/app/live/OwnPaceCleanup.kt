@@ -34,6 +34,7 @@ internal class OwnPaceCleanup(
         private var claimed = false
         private var pending: Command? = null
         private var rearmed: Slot? = null
+        private var latestWake: Registration? = null
 
         /** Ordered dispatcher snapshots exclude the final alarm. After a lost read, start with the withdrawal itself. */
         data class Retirement(
@@ -42,8 +43,12 @@ internal class OwnPaceCleanup(
             val intervening: List<Reading> = emptyList(),
         )
 
-        /** The dispatcher observed one early wake with no outstanding removal. */
-        data class Rearm(val previous: Registration, val next: Registration)
+        /** With no pending removal the dispatcher still certifies every intervening wake. */
+        data class Rearm(
+            val previous: Registration,
+            val next: Registration,
+            val intervening: List<Reading> = emptyList(),
+        )
 
         /** The command itself is the one-use permit. Neither a title nor a report can recreate it. */
         sealed interface Removal {
@@ -58,7 +63,8 @@ internal class OwnPaceCleanup(
             private val budget = expected.budget?.present == true
             var grantAtRearm = if (budget) Grant.Present else Grant.Absent
                 private set
-            private var attempted = false
+            var attempted = false
+                private set
             private var acknowledged = false
             private var dismissal = expected.posted?.present == true
 
@@ -133,12 +139,30 @@ internal class OwnPaceCleanup(
             }
         }
 
+        // A direct wake vetoes a stale report. Only the independent dispatcher can authorize advancement.
+        private fun current(duringLookup: Boolean = false): Reading? {
+            val actual = retained() ?: return null
+            val seen = actual.budget?.registration ?: return actual
+            val command = pending
+            val target = command?.target ?: rearmed?.registration ?: return actual
+            if (seen != target.copy(revision = seen.revision)) return actual
+            val latest = latestWake
+            if (latest != null && seen.revision < latest.revision && latest == seen.copy(revision = latest.revision)) {
+                return null
+            }
+            // A rejected attempt against a different slot cannot disable the first legitimate mutation.
+            if (command?.attempted == false && !duringLookup) return actual
+            val grant = if (command == null) rearmed?.present == true else command.grantAtRearm == Grant.Present
+            if (seen.revision > target.revision && actual.matchesRearm(seen, grant)) latestWake = seen
+            return actual
+        }
+
         @Synchronized
         private fun claim(action: (Reading) -> Boolean): Boolean {
             if (claimed) return false
             claimed = true
             return try {
-                action(retained() ?: return false)
+                action(current() ?: return false)
             } finally {
                 claimed = false
             }
@@ -168,26 +192,40 @@ internal class OwnPaceCleanup(
             if (actual != expected || previous.revision < 0 || next.revision <= previous.revision ||
                 next != previous.copy(revision = next.revision)) return@claim false
             val command = pending
-            if (command == null) {
+            val grant = if (command == null) {
                 val accepted = rearmed ?: return@claim false
-                if (accepted.registration != previous || next.revision != previous.revision + 1 ||
-                    !actual.matchesRearm(next, accepted.present) || rearm() != Rearm(previous, next)) return@claim false
+                if (accepted.registration != previous) return@claim false
+                accepted.present
             } else {
-                // A missing read needs positive evidence of absence on the original registration, before any wake.
-                val observed = command.grantAtRearm
-                if (observed == Grant.Conflict) return@claim false
-                val first = if (observed == Grant.Missing) previous.revision else previous.revision + 1
-                val grant = observed == Grant.Present
-                if (command.target != previous || !actual.matchesRearm(next, grant)) return@claim false
-                val receipt = retirement() ?: return@claim false
-                if (receipt.removal !== command || receipt.next != next ||
-                    receipt.intervening.size.toLong() != next.revision - first) return@claim false
-                for ((index, reading) in receipt.intervening.withIndex()) {
-                    val step = previous.copy(revision = first + index)
-                    if (!reading.matchesRearm(step, grant)) return@claim false
+                if (command.target != previous || command.grantAtRearm == Grant.Conflict) return@claim false
+                command.grantAtRearm == Grant.Present
+            }
+            if (!actual.matchesRearm(next, grant)) return@claim false
+            // A lost withdrawal read needs evidence on the original registration, before any wake.
+            val first = if (command?.grantAtRearm == Grant.Missing) previous.revision else previous.revision + 1
+            val proof = runCatching {
+                val steps = if (command == null) {
+                    val receipt = rearm() ?: return@runCatching false
+                    if (receipt.previous != previous || receipt.next != next) return@runCatching false
+                    receipt.intervening
+                } else {
+                    val receipt = retirement() ?: return@runCatching false
+                    if (receipt.removal !== command || receipt.next != next) return@runCatching false
+                    receipt.intervening
+                }
+                steps.size.toLong() == next.revision - first && steps.withIndex().all { (index, reading) ->
+                    reading.matchesRearm(previous.copy(revision = first + index), grant)
                 }
             }
-            if (retained() != actual) return@claim false
+            // A later alarm can arrive inside either lookup, even if that lookup fails.
+            val after = try {
+                current(duringLookup = true)
+            } catch (read: Throwable) {
+                val failure = proof.exceptionOrNull() ?: throw read
+                if (failure !== read) failure.addSuppressed(read)
+                throw failure
+            }
+            if (!proof.getOrThrow() || after != actual) return@claim false
             pending = null
             rearmed = actual.budget
             true
