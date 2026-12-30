@@ -12,7 +12,7 @@ The strict decimal ceiling is **109,999,999 added bytes**. Before allocating, th
 
 `open` receives only the approved total. The host must enforce that limit before each allocation or reject the open. Staging must be gone when it returns. Reconcile the measured increases in each pool against the retained bound, without netting off refunds elsewhere. The next admission uses measured usage. An invalid post-release quote, failed or partial open, stale release, missing measurement or budget breach retires the entire rig. `useStills()` handles loss or trim and keeps poses and picks available. `close()` ends the session. Viewer close must release partial allocations without throwing. Host calls are synchronous and must not reenter the session.
 
-Fifty-two synthetic tests cover cameras, tiers, scale, picking, still selection, admission, reuse, swap, trim, concurrent reservations, partial failure, malformed peers and teardown. With 65,000,000 and 40,000,000 live bytes and 1,000,000 staging bytes for the second open, both views fit at 3,999,999 shared bytes. At 4,000,000 the second open never runs. A test also shrinks the shared pool by a byte while a slot exceeds its quote by a byte. Fake counters exercise policy only. Detecting a post-open breach cannot undo a transient peak.
+Fifty-three synthetic tests cover cameras, tiers, scale, picking, still selection, admission, reuse, swap, trim, concurrent reservations, partial failure, malformed peers and teardown. With 65,000,000 and 40,000,000 live bytes and 1,000,000 staging bytes for the second open, both views fit at 3,999,999 shared bytes. At 4,000,000 the second open never runs. A test also shrinks the shared pool by a byte while a slot exceeds its quote by a byte. Fake counters exercise policy only. Detecting a post-open breach cannot undo a transient peak.
 
 If the viewer reports `OutOfMemoryError` during live refresh or admission, the pair retires the rig and
 keeps the nearest stills for the rest of the session. Tests inject this error while reading usage with
@@ -65,9 +65,9 @@ readings for P37.24. These JVM totals cannot establish physical memory or peak u
 A worker could allocate and release scratch space during the second load, between counter reads.
 Use `withSharedBytes(bytes) { … }` on the same buffer viewer before any concurrent scratch allocation.
 It returns false without calling the block if the request cannot fit. The block runs outside the lock
-and must free its storage by the time it returns or throws. Only this entry point may run concurrently
-with the serialized session. The shared baseline callback must be safe on the worker thread and
-exclude reservations. Uncoordinated allocations remain outside this guarantee.
+and must free its storage by the time it returns or throws. A worker may use this entry point concurrently with the serialized session.
+A terminal close of the buffer viewer may also interrupt its loader as described below.
+The shared baseline callback must be safe on the worker thread and exclude reservations. Uncoordinated allocations remain outside this guarantee.
 
 The viewer charges each in-flight open's full peak and worker reservations in `Usage.reserved`.
 It transfers a successful open to the retained slot atomically. Close rejects new work and leaves
@@ -185,9 +185,27 @@ releases of the old handles leave all 47 bytes charged through critical pressure
 one byte above the remaining capacity fails. Releasing the new worker, original draw and
 current frame leaves 40, 32 and zero bytes in turn.
 
-For the 177-case joint replay, set LIB as above and run in Bash from the H checkout.
-K36 at `198305d1d2bda6a031d4c87c31345c767647ee94` omits four K37 ClosingPreloadTest cases.
-Set K_ROOT to a checkout of book2/work-k at `88c75a4bbf0c057eb5f2338b670e8df991227891`
+## Close during an upload
+
+A terminal `BufferViewer.close()` may interrupt the loader after admission. Keep all other
+session calls serialized. Close drops the slots immediately. The in-flight open keeps its
+peak charged until the loader returns. Under the same lock that returns those bytes, open
+checks for closure and rejects a late success. No pixels become visible. The standalone
+test closes from another thread with 36 opening bytes and seven worker bytes reserved.
+The total falls from 43 to seven when open returns and to zero when the worker finishes.
+
+Two joint cases interrupt an idle or covered upload with three older charges still present.
+The live draw owns eight bytes. The worker and retiring draw still owe refunds of seven
+and 32 bytes. The upload takes the last 36 bytes before closing. A failed terminal meter
+read leaves all 83 charged. The live draw passes to another handle without a second charge.
+The cancelled upload is refunded first. Its 36 bytes fund a fresh 32-byte draw and four
+bytes of scratch. Returning the worker and retiring draw leaves 76 then 44. Duplicate
+callbacks with an unreadable meter leave both draws intact. Releasing the scratch and
+each draw leaves 40, 32 and zero. The draws represent budget ownership only. Actual
+renderer teardown and visible output still require device and SHOT checks.
+
+For the 184-case joint replay, set LIB as above and run in Bash from the H checkout.
+Set K_ROOT to a checkout of book2/work-k at `a2487872c94a21b10130aaa0c22d6e35fedfcf2a`
 and BASE to the Book 1 checkout at `5318a2bce38e7d2a08aaed51390d89613e977155`.
 Both are read-only inputs. Use the same tier fixture as K's visible.sh.
 

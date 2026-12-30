@@ -114,14 +114,15 @@ internal class ObjectPair(
                 val staging = allocate(growth.staging) ?: return false
                 if (!load(side, asset, retained, staging)) return false
                 ready = retained
-                return true
             } finally {
-                // Transfer the peak to the committed slot without an uncharged interval.
+                // A close during the load wins before any successful result can become visible.
                 synchronized(this) {
                     reserved -= peak
+                    if (closed) ready = null
                     slots[side.ordinal] = ready
                 }
             }
+            return ready != null
         }
 
         private fun allocate(bytes: Long): ByteArray? = try {

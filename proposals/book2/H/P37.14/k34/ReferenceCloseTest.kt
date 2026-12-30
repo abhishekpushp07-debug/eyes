@@ -38,6 +38,12 @@ class ReferenceCloseTest {
     @Test fun coveredRetryNeedsOnlyWorkerRefundAndSurvivesLateDelivery() =
         compete(82, Fresh.Covered, workerFirst = true)
 
+    @Test fun idleUploadClosedBeforeRetentionCannotReplaceALiveDraw() =
+        closeWithWorker(83, false, true, Fresh.Idle, interruptUpload = true)
+
+    @Test fun coveredUploadClosedBeforeRetentionCannotReplaceALiveDraw() =
+        closeWithWorker(83, false, true, Fresh.Covered, interruptUpload = true)
+
     private enum class Fresh { Idle, Covered }
 
     private fun compete(room: Long, fresh: Fresh, workerFirst: Boolean = false) =
@@ -49,6 +55,7 @@ class ReferenceCloseTest {
         failRefund: Boolean = false,
         fresh: Fresh? = null,
         workerFirst: Boolean = false,
+        interruptUpload: Boolean = false,
     ) {
         val budget = MemoryBudget(DeviceTier.Reference)
         val baseline = budget.hardBytes - room
@@ -89,7 +96,8 @@ class ReferenceCloseTest {
 
         var hidden: MemoryBudget.Reservation? = null
         var attempts = 0
-        fun preload(mode: Fresh = Fresh.Idle): StatePreload<Int> {
+        var interrupted: MemoryBudget.Reservation? = null
+        fun preload(mode: Fresh = Fresh.Idle, interrupt: Boolean = false): StatePreload<Int> {
             val facade = StatePreload.PlannedFacade<Int>(
                 TextureCaps(false, true, 4), true, { hidden?.bytes ?: 0L },
                 { StatePreload.Textures(listOf(TextureSpec(5, 3, 3, alpha = false)), 4) },
@@ -97,7 +105,24 @@ class ReferenceCloseTest {
                     assertEquals(36L, batch.peakBytes)
                     attempts++
                     val pin = budget.tryReserve(pool, batch.peakBytes)
-                    if (pin == null) Step.FAILED else {
+                    if (pin == null) Step.FAILED else if (interrupt) {
+                        val layout = Growth(batch.plan.bytes, batch.peakBytes - batch.plan.bytes)
+                        lateinit var upload: BufferViewer
+                        upload = BufferViewer({ 0 }, { _, _ -> layout }) { _, _, _, _ ->
+                            charged(83)
+                            assertNull(pin.share())
+                            upload.close()
+                            assertEquals(Usage(0, 0, 0, 36), upload.measure())
+                            true // A late success after teardown must never become a retained frame.
+                        }
+                        assertEquals(layout, upload.peakGrowth(Side.Lower, "b"))
+                        assertFalse(upload.open(Side.Lower, "b", pin.bytes))
+                        assertNull(upload.pixels(Side.Lower))
+                        assertEquals(Usage(0, 0, 0), upload.measure())
+                        pin.cancel()
+                        interrupted = pin
+                        Step.FAILED
+                    } else {
                         check(pin.retain(batch.plan.bytes))
                         hidden = pin
                         Step.READY
@@ -189,6 +214,58 @@ class ReferenceCloseTest {
                 // The last owner of the replacement draw fails separately from the cancelled worker.
                 failedRelease(nextDraw, 32)
                 charged(47)
+                if (interruptUpload) {
+                    val stale = preload(fresh, interrupt = true)
+                    assertEquals(Route.STILLS, stale.request(1))
+                    assertNull(hidden)
+                    val cancelled = checkNotNull(interrupted)
+                    assertFalse(cancelled.retain(32))
+                    failedRelease(cancelled, 36)
+                    charged(83)
+                    assertNull(budget.tryReserve(pool, 1))
+                    val current = checkNotNull(draw.share())
+                    draw.release()
+                    stale.close()
+                    assertFalse(stale.frame(true))
+                    assertEquals(Route.STILLS, stale.wipeFrame(1, true))
+                    assertEquals(2, attempts)
+                    assertEquals(8L, current.bytes)
+                    charged(83)
+
+                    // Return only the cancelled peak, then reuse it with both older refunds pending.
+                    cancelled.release()
+                    charged(47)
+                    val retry = preload(fresh)
+                    assertEquals(Route.STAGED, retry.request(1))
+                    assertEquals(3, attempts)
+                    val visible = checkNotNull(hidden?.share())
+                    retry.close()
+                    charged(79)
+                    val reused = checkNotNull(budget.tryReserve(pool, 4))
+                    for (pin in listOf(cancelled, draw)) pin.release()
+                    assertFalse(cancelled.retain(32))
+                    assertFalse(reused.tryGrow(1))
+                    charged(83)
+                    worker.release()
+                    charged(76)
+                    nextDraw.release()
+                    charged(44)
+                    readable = false
+                    for (pin in listOf(cancelled, worker, nextDraw)) pin.release()
+                    readable = true
+                    budget.onPressure(PressureLevel.CRITICAL)
+                    assertEquals(8L, current.bytes)
+                    assertEquals(32L, visible.bytes)
+                    charged(44)
+                    reused.release()
+                    charged(40)
+                    current.release()
+                    charged(32)
+                    visible.release()
+                    charged(0)
+                    assertEquals(budget.hardBytes, budget.peakBytes)
+                    return
+                }
                 val first = if (workerFirst) worker else nextDraw
                 val last = if (workerFirst) nextDraw else worker
                 val owed = if (workerFirst) 32L else 7L

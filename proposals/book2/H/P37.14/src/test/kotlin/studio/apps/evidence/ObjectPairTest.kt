@@ -542,6 +542,23 @@ internal class ObjectPairTest {
         assertEquals(Usage(109_999_976, 0, 0), slots.measure())
     }
 
+    @Test fun closeDuringLoadRejectsLateSuccessAndReturnsOnlyTheOpeningPeak() {
+        lateinit var slots: BufferViewer
+        slots = BufferViewer({ 0 }, { _, _ -> Growth(32, 4) }) { _, _, _, _ ->
+            CompletableFuture.runAsync { slots.close() }.get(15, TimeUnit.SECONDS)
+            assertEquals(Usage(0, 0, 0, 43), slots.measure())
+            true
+        }
+        whileWorkerHolds(slots, 7) {
+            assertEquals(Growth(32, 4), slots.peakGrowth(Side.Lower, "b"))
+            assertFalse(slots.open(Side.Lower, "b", 36))
+            assertNull(slots.pixels(Side.Lower))
+            assertEquals(Usage(0, 0, 0, 7), slots.measure())
+            assertNull(slots.peakGrowth(Side.Lower, "b"))
+        }
+        assertEquals(Usage(0, 0, 0, 0), slots.measure())
+    }
+
     private fun borrowUntil(slots: BufferViewer, bytes: Long, release: CountDownLatch): CompletableFuture<Boolean> {
         val acquired = CountDownLatch(1)
         val worker = CompletableFuture.supplyAsync {
