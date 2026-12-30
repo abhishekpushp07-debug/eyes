@@ -32,7 +32,14 @@ title so an old control cannot write or exit. The shared P41.05 function handles
 The JVM tests also reuse P41.05 test font measurements.
 
 The host supplies linked rows for time, guidance, delivery, language and about.
-Those modules own their edits and persistence. Publish immutable maps and lists on
+Those modules own their edits and persistence. Bind a writer that may refuse an
+edit with `activate = SettingAction { writer.commit(visit, choice) }`. The reader
+gets that Boolean even when the screen is current and the visit has retired.
+An accepted no-op may leave the revision unchanged. A plain Unit callback
+only confirms dispatch, so never wrap a fallible writer in a plain trailing
+lambda. A thrown error propagates without a retry.
+
+Publish immutable maps and lists on
 the display owner. Use a StateFlow that retains its published map instance until
 the next change. Keep the same row instance for an unchanged binding. Replace
 the row and its callback when the owner or captured value changes, even if the
@@ -45,8 +52,9 @@ add a stricter publication check, including changes awaiting a queued render.
 The synthetic Time test replaces the callback with and without a wording change
 from both openers. It retries the old action before and after Back, checks the
 current action after an unrelated section update and reopens the saved clock choice.
-The queued test replaces a focused action twice across Back and re-entry, then
-checks the writer, revision, visible and spoken values, saved file and return.
+The queued test accepts a same-value edit, retires a writer before each
+replacement across Back and re-entry, then checks the calls, revision, visible
+and spoken values, saved file and return.
 Other checks use an unconfined scope and six in-memory JVM layouts with a 320 dp scroll surface.
 Actual hub and shade routes, density updates within a frame, platform services, Android
 screenshots and assistive technology remain unverified.

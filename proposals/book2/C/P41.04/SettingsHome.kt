@@ -43,11 +43,17 @@ class SettingsHome(
     private val current = MutableStateFlow(Page(null))
     private val sections = Section.entries - setOf(Section.Account, Section.Purchases, Section.Privacy)
 
+    private fun SettingRow.perform(): Boolean {
+        val action = activate
+        if (action is SettingAction) return action.perform()
+        action()
+        return true
+    }
+
     /** On the display owner, pass the exact publication and row bound to the focused node. */
     fun activate(screen: SettingsView, focused: SettingRow): Boolean {
         if (screen !== view.value || !screen.live() || screen.rows.none { it === focused }) return false
-        focused.activate()
-        return true
+        return focused.perform()
     }
 
     fun back(screen: SettingsView): Boolean {
@@ -117,9 +123,9 @@ class SettingsHome(
         val guarded = (rows + extras[section].orEmpty()).mapIndexed { index, row ->
             // Local controls read the latest setting. Linked callbacks may capture their owner's old value.
             val local = index < rows.size
-            row.copy(activate = {
-                if (owner.isActive && current.value === page &&
-                    (local || linked.value[section].orEmpty().any { it === row })) row.activate()
+            row.copy(activate = SettingAction {
+                owner.isActive && current.value === page &&
+                    (local || linked.value[section].orEmpty().any { it === row }) && row.perform()
             })
         }
         return SettingsView(section, guarded, sample) { live(page, comfort, revision, extras) }

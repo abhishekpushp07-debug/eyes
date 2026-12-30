@@ -18,6 +18,12 @@ data class SettingsSample(
     val twoPress: Boolean
 )
 
+/** Bind a fallible writer explicitly so an ordinary tap and a reader use the same edit. */
+fun interface SettingAction : () -> Unit {
+    fun perform(): Boolean
+    override fun invoke() { perform() }
+}
+
 data class SettingRow(
     val label: String,
     val effect: String,

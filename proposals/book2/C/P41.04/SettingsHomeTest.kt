@@ -97,7 +97,7 @@ fun main() {
         replacedTime(opener, choice)
     }
     Opener.entries.forEach(::focusedTime)
-    println("P41.04 focused Time | 4 queued replacements refused, 2 re-entries, 2 edits saved and 2 exits")
+    println("P41.04 focused Time | 2 accepted no-ops, 4 writer refusals, 4 queued refusals, 2 saved edits and exits")
     println("P41.04 linked Time | 4 replacements, 2 equal descriptions, 4 saved edits and returns")
     println("P41.04 synthetic | 9 sections, 3 hidden, both openers, live sample/session and reopen passed")
 }
@@ -115,16 +115,22 @@ private fun focusedTime(opener: Opener) {
         store.set(ClockTiming, ClockChoice.Standard)
         val saved = Files.readAllBytes(file)
         val revision = store.changes.value
-        val owners = mutableListOf<Int>()
+        var active = 0
+        val attempts = mutableListOf<Int>()
         val exits = mutableListOf<Opener>()
         val linked = MutableStateFlow<Map<Section, List<SettingRow>>>(emptyMap())
         fun publish(owner: Int) {
             val value = store.get(ClockTiming).name
-            linked.value = mapOf(Section.Time to listOf(SettingRow("Answer time", "Allow more time", value) {
-                owners += owner
-                store.set(ClockTiming, ClockChoice.Extended)
-                publish(owner)
-            }))
+            val action = SettingAction {
+                attempts += owner
+                if (owner != active) return@SettingAction false
+                store.set(ClockTiming, if (owner == 0) ClockChoice.Standard else ClockChoice.Extended)
+                if (store.changes.value != revision) publish(owner)
+                true
+            }
+            linked.value = mapOf(Section.Time to listOf(
+                SettingRow("Answer time", "Allow more time", value, activate = action)
+            ))
         }
         publish(0)
         val phone = ComfortPort(scope, MutableStateFlow(ComfortSnapshot(screenReader = true)))
@@ -140,6 +146,9 @@ private fun focusedTime(opener: Opener) {
         }
         fun replace(before: SettingsView, owner: Int): SettingsView {
             val focused = before.rows.single()
+            active = owner
+            check(!home.activate(before, focused)) { "$opener reported success for a retired writer" }
+            check(screen() === before && focused.spoken == "Answer time. Allow more time. Standard")
             publish(owner)
             check(home.view.value === before)
             check(!home.activate(before, focused)) { "$opener accepted queued owner $owner with obsolete focus" }
@@ -147,10 +156,12 @@ private fun focusedTime(opener: Opener) {
             val next = screen()
             check(next !== before && next.rows.single().spoken == focused.spoken)
             check(!home.activate(next, focused) && !home.activate(before, next.rows.single()))
-            check(owners.isEmpty() && revision == store.changes.value && Files.readAllBytes(file).contentEquals(saved))
+            check(revision == store.changes.value && Files.readAllBytes(file).contentEquals(saved))
             return next
         }
-        val first = replace(enter(), 1)
+        val original = enter()
+        check(home.activate(original, original.rows.single()) && screen() === original)
+        val first = replace(original, 1)
         check(home.back(first) && !home.back(first))
         val again = enter()
         check(!home.activate(first, first.rows.single()) && !home.activate(again, first.rows.single()))
@@ -161,7 +172,7 @@ private fun focusedTime(opener: Opener) {
         val edited = screen()
         val updated = edited.rows.single()
         check(updated.value == "Extended" && updated.spoken == "Answer time. Allow more time. Extended")
-        check(owners == listOf(2) && store.changes.value == revision + 1)
+        check(attempts == listOf(0, 0, 1, 2) && store.changes.value == revision + 1)
         check(SettingsV2(file).get(ClockTiming) == ClockChoice.Extended)
         check(home.back(edited))
         val root = screen()
