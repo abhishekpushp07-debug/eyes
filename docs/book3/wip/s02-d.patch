@@ -55,7 +55,7 @@ index e23adb34f..4c55480e2 100644
      private fun PlayedSeason.place(route: AppRoute): PlayedSeason.Place {
          val thread = route.thread ?: return PlayedSeason.Inside(route.app)
 diff --git a/apps/casefile/src/test/kotlin/studio/apps/casefile/PlayedSeason.kt b/apps/casefile/src/test/kotlin/studio/apps/casefile/PlayedSeason.kt
-index e61c65f3c..8d11a5412 100644
+index e61c65f3c..17f3b8a54 100644
 --- a/apps/casefile/src/test/kotlin/studio/apps/casefile/PlayedSeason.kt
 +++ b/apps/casefile/src/test/kotlin/studio/apps/casefile/PlayedSeason.kt
 @@ -23,7 +23,9 @@ import studio.engine.world.Item
@@ -100,7 +100,7 @@ index e61c65f3c..8d11a5412 100644
      val tonight get() = pack.header.episode
      val evenings = FIRST..LAST
      private var pack = packs.read(FIRST)
-@@ -199,11 +206,24 @@ internal class PlayedSeason(
+@@ -199,11 +206,27 @@ internal class PlayedSeason(
      }
  }
  
@@ -123,14 +123,17 @@ index e61c65f3c..8d11a5412 100644
 +    private fun TitlePack.onTwoPhones(): TitlePack {
 +        if (elsewhere.isEmpty()) return this
 +        val (there, here) = cast.threads.map { it.id }.partition { it in elsewhere }
-+        val devices = listOf("here" to here, "there" to there).map { (id, chats) -> Device(PhoneId(id), ContactId(id), chats) }
++        val devices =
++            listOf("here" to here, "there" to there).map { (id, chats) ->
++                Device(PhoneId(id), ContactId(id), chats)
++            }
 +        return copy(tables = tables + (PhonesTable.TABLE.name to PhonesTable.TABLE.encode(PhonesTable(devices))))
 +    }
  
      override suspend fun titles() = listOf(title.manifest.id)
  
 diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/list/EarlierPreviews.kt b/apps/chat/src/main/kotlin/studio/apps/chat/list/EarlierPreviews.kt
-index 6a587eb54..0941b1516 100644
+index 6a587eb54..a11a119b3 100644
 --- a/apps/chat/src/main/kotlin/studio/apps/chat/list/EarlierPreviews.kt
 +++ b/apps/chat/src/main/kotlin/studio/apps/chat/list/EarlierPreviews.kt
 @@ -5,6 +5,7 @@ import studio.apps.chat.RouteHost
@@ -149,22 +152,31 @@ index 6a587eb54..0941b1516 100644
  
  private const val READ = 0
  private val lineBreaks = Regex("[\\r\\n\\u0085\\u2028\\u2029]+")
-@@ -34,7 +36,7 @@ internal class EarlierPreviews(
+@@ -34,7 +36,11 @@ internal class EarlierPreviews(
                  add(if (previous == null || entry.row.preview.isNotEmpty()) entry else previous.withActivity(entry))
              }
              for ((id, entry) in past) {
 -                if (id !in shown) add(if (id in typing) entry.copy(row = entry.row.copy(typing = true)) else entry)
-+                if (id !in shown && host.holds(id)) add(if (id in typing) entry.copy(row = entry.row.copy(typing = true)) else entry)
++                if (id !in shown &&
++                    host.holds(id)
++                ) {
++                    add(if (id in typing) entry.copy(row = entry.row.copy(typing = true)) else entry)
++                }
              }
              addAll(seeds.filterNot { it.row.id in past })
          }
-@@ -57,6 +59,12 @@ internal class EarlierPreviews(
+@@ -57,6 +63,17 @@ internal class EarlierPreviews(
          copy(row = current.row.copy(preview = row.preview), time = current.time.ifBlank { time })
  }
  
 +/** The finished episodes know every phone. Only what lies on the one in hand stands in its list. */
 +private fun ChatHost.holds(chat: ThreadId): Boolean {
-+    val frame = (this as? RouteHost)?.playback?.session?.state?.value ?: return true
++    val frame =
++        (this as? RouteHost)
++            ?.playback
++            ?.session
++            ?.state
++            ?.value ?: return true
 +    return Phones.holds(frame, OpContext.InThread(chat))
 +}
 +
@@ -236,7 +248,7 @@ index 7cc057f34..d567003b3 100644
          val label = ThreadLabel(home?.id ?: ThreadId(contact.value), home?.kind ?: ThreadKind.CHAT, name, person.avatar)
          val plugin = remember(home) { plugin(home?.host ?: AppId("chat")) }
 diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/EarlierEpisodesTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/EarlierEpisodesTest.kt
-index ada2e8788..9e255d0b9 100644
+index ada2e8788..b1718a60a 100644
 --- a/apps/chat/src/test/kotlin/studio/apps/chat/EarlierEpisodesTest.kt
 +++ b/apps/chat/src/test/kotlin/studio/apps/chat/EarlierEpisodesTest.kt
 @@ -14,8 +14,10 @@ import studio.engine.session.SessionStatus
@@ -267,7 +279,7 @@ index ada2e8788..9e255d0b9 100644
  import studio.script.model.story.StoryLine
  import studio.ui.kit.StudioTheme
  import studio.ui.phone.plugin.AppRoute
-@@ -152,6 +158,36 @@ internal class EarlierEpisodesTest {
+@@ -152,6 +158,39 @@ internal class EarlierEpisodesTest {
          }
      }
  
@@ -275,7 +287,10 @@ index ada2e8788..9e255d0b9 100644
 +    @Test
 +    fun theListHasNoConversationOfAnotherPhone() {
 +        val own = ThreadDef(ThreadId("kit-own"), "Own", thread.kind, "Own", thread.host, thread.members)
-+        val devices = listOf("ash" to thread, "kit" to own).map { (id, chat) -> Device(PhoneId(id), sender, listOf(chat.id)) }
++        val devices =
++            listOf("ash" to thread, "kit" to own).map { (id, chat) ->
++                Device(PhoneId(id), sender, listOf(chat.id))
++            }
 +        val title =
 +            fixture.title.copy(
 +                cast = Cast(fixture.cast.contacts, listOf(thread, own)),
@@ -326,7 +341,7 @@ index 0ae80cca1..1bebd2ac7 100644
                  .sortedBy { it.seq }
                  .flatMap { it.beats }
 diff --git a/apps/files/src/test/kotlin/studio/apps/files/FileSearchUiTest.kt b/apps/files/src/test/kotlin/studio/apps/files/FileSearchUiTest.kt
-index 04a7784a8..6cded48f5 100644
+index 04a7784a8..12fe325cf 100644
 --- a/apps/files/src/test/kotlin/studio/apps/files/FileSearchUiTest.kt
 +++ b/apps/files/src/test/kotlin/studio/apps/files/FileSearchUiTest.kt
 @@ -33,12 +33,15 @@ import studio.apps.files.log.LogFace
@@ -368,7 +383,7 @@ index 04a7784a8..6cded48f5 100644
  import studio.ui.kit.Studio
  import studio.ui.kit.StudioTheme
  import studio.ui.phone.plugin.AppRoute
-@@ -211,6 +221,49 @@ internal class FileSearchUiTest {
+@@ -211,6 +221,52 @@ internal class FileSearchUiTest {
          }
      }
  
@@ -376,7 +391,10 @@ index 04a7784a8..6cded48f5 100644
 +    @Test
 +    fun theTaleOverThePapersIsThatOfThePhoneInHand() {
 +        val chat = ThreadDef(ThreadId("ash-room"), "C", ThreadKind.CHAT, "C", AppId("chat"), listOf(player.id))
-+        val devices = listOf("ash" to listOf(chat.id), "kit" to emptyList()).map { (id, own) -> Device(PhoneId(id), ContactId(id), own) }
++        val devices =
++            listOf("ash" to listOf(chat.id), "kit" to emptyList()).map { (id, own) ->
++                Device(PhoneId(id), ContactId(id), own)
++            }
 +        val told =
 +            title.copy(
 +                cast = Cast(listOf(player), listOf(chat)),
@@ -440,6 +458,72 @@ index 8008c1924..f290b906e 100644
  | `phone` | `threads` | Worked out from the script. Leave it out. |
  | `phone.profile` | `owner` | The name the phone shows for its owner. |
  | `phone.profile` | `wallpaper` | Picture behind the apps. |
+diff --git a/engine/api/engine.api b/engine/api/engine.api
+index 87048310d..cec76cd0d 100644
+--- a/engine/api/engine.api
++++ b/engine/api/engine.api
+@@ -225,6 +225,8 @@ public final class studio/engine/director/DirectorSnapshot$Clocks {
+ 	public fun <init> ()V
+ 	public fun <init> (Ljava/lang/Integer;JJLjava/lang/Long;JJJ)V
+ 	public synthetic fun <init> (Ljava/lang/Integer;JJLjava/lang/Long;JJJILkotlin/jvm/internal/DefaultConstructorMarker;)V
++	public fun <init> (Ljava/lang/Integer;JJLjava/lang/Long;JJJLkotlinx/collections/immutable/PersistentMap;)V
++	public synthetic fun <init> (Ljava/lang/Integer;JJLjava/lang/Long;JJJLkotlinx/collections/immutable/PersistentMap;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+ 	public final fun component1 ()Ljava/lang/Integer;
+ 	public final fun component2 ()J
+ 	public final fun component3 ()J
+@@ -232,9 +234,13 @@ public final class studio/engine/director/DirectorSnapshot$Clocks {
+ 	public final fun component5 ()J
+ 	public final fun component6 ()J
+ 	public final fun component7 ()J
++	public final fun component8 ()Lkotlinx/collections/immutable/PersistentMap;
+ 	public final fun copy (Ljava/lang/Integer;JJLjava/lang/Long;JJJ)Lstudio/engine/director/DirectorSnapshot$Clocks;
++	public final fun copy (Ljava/lang/Integer;JJLjava/lang/Long;JJJLkotlinx/collections/immutable/PersistentMap;)Lstudio/engine/director/DirectorSnapshot$Clocks;
+ 	public static synthetic fun copy$default (Lstudio/engine/director/DirectorSnapshot$Clocks;Ljava/lang/Integer;JJLjava/lang/Long;JJJILjava/lang/Object;)Lstudio/engine/director/DirectorSnapshot$Clocks;
++	public static synthetic fun copy$default (Lstudio/engine/director/DirectorSnapshot$Clocks;Ljava/lang/Integer;JJLjava/lang/Long;JJJLkotlinx/collections/immutable/PersistentMap;ILjava/lang/Object;)Lstudio/engine/director/DirectorSnapshot$Clocks;
+ 	public fun equals (Ljava/lang/Object;)Z
++	public final fun getElsewhere ()Lkotlinx/collections/immutable/PersistentMap;
+ 	public final fun getQuestion ()Ljava/lang/Integer;
+ 	public final fun getQuestionMs ()J
+ 	public final fun getQuestionTotalMs ()J
+@@ -1194,10 +1200,14 @@ public final class studio/engine/phone/PhoneNamesKt {
+ public final class studio/engine/phone/Phones {
+ 	public static final field INSTANCE Lstudio/engine/phone/Phones;
+ 	public final fun all (Lstudio/script/model/pack/TitlePack;)Lkotlinx/collections/immutable/PersistentList;
++	public final fun clock-0svPfYk (Lstudio/engine/session/SessionState;)Lstudio/kernel/StoryInstant;
+ 	public final fun handAt (Lstudio/engine/session/SessionState;I)Lstudio/engine/phone/Phones$Hand;
++	public final fun holds (Lstudio/engine/session/SessionState;Lstudio/script/model/ir/OpContext;I)Z
++	public static synthetic fun holds$default (Lstudio/engine/phone/Phones;Lstudio/engine/session/SessionState;Lstudio/script/model/ir/OpContext;IILjava/lang/Object;)Z
+ 	public final fun inHand (Lstudio/engine/session/SessionState;)Lstudio/engine/phone/Phones$Hand;
+ 	public final fun meanwhile (Lstudio/engine/session/SessionState;)Lstudio/engine/phone/Meanwhile;
+ 	public final fun ownerMet (Lstudio/script/model/pack/TitlePack;Lstudio/engine/session/SessionState;Lstudio/engine/social/Social$Past;)Lstudio/script/model/Contact;
++	public final fun unread-CaKU090 (Lstudio/engine/session/SessionState;Ljava/lang/String;)I
+ }
+ 
+ public final class studio/engine/phone/Phones$Hand {
+@@ -5642,7 +5652,7 @@ public final class studio/engine/world/ThreadState {
+ 
+ public final class studio/engine/world/World {
+ 	public static final field Companion Lstudio/engine/world/World$Companion;
+-	public synthetic fun <init> (Lstudio/engine/world/EpisodeKey;Lstudio/script/model/Cast;Ljava/lang/String;Lstudio/script/model/ProofRules;Lkotlinx/collections/immutable/PersistentMap;ZLkotlinx/collections/immutable/PersistentSet;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentSet;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/world/Inventory;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentSet;Lstudio/engine/world/Stats;JLstudio/engine/world/Carry$SeasonFacts;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/world/Cursor;Lstudio/script/model/ir/OpContext;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lkotlinx/collections/immutable/PersistentMap;ILstudio/engine/world/Pending;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/world/Stats;Lstudio/engine/world/Status;Lstudio/engine/world/EpisodeResult;Lstudio/engine/world/EngineFault;Lstudio/engine/world/World;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
++	public synthetic fun <init> (Lstudio/engine/world/EpisodeKey;Lstudio/script/model/Cast;Ljava/lang/String;Lstudio/script/model/ProofRules;Lkotlinx/collections/immutable/PersistentMap;ZLkotlinx/collections/immutable/PersistentSet;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentSet;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/world/Inventory;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentSet;Lstudio/engine/world/Stats;JLstudio/engine/world/Carry$SeasonFacts;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/world/Cursor;Lstudio/script/model/ir/OpContext;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lkotlinx/collections/immutable/PersistentMap;ILstudio/engine/world/Pending;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/world/Stats;Lstudio/engine/world/Status;Lstudio/engine/world/EpisodeResult;Lstudio/engine/world/EngineFault;Lstudio/engine/world/World;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+ 	public final fun component1 ()Lstudio/engine/world/EpisodeKey;
+ 	public final fun component10 ()Lkotlinx/collections/immutable/PersistentMap;
+ 	public final fun component11 ()Lstudio/engine/world/Inventory;
+@@ -5652,11 +5662,11 @@ public final class studio/engine/world/World {
+ 	public final fun component24 ()I
+ 	public final fun component25 ()Lstudio/engine/world/Pending;
+ 	public final fun component3-0Cjv_1o ()Ljava/lang/String;
+-	public final fun component30 ()Lstudio/engine/world/Status;
+-	public final fun component31 ()Lstudio/engine/world/EpisodeResult;
++	public final fun component31 ()Lstudio/engine/world/Status;
++	public final fun component32 ()Lstudio/engine/world/EpisodeResult;
+ 	public final fun component6 ()Z
+ 	public final fun component9 ()Lkotlinx/collections/immutable/PersistentSet;
+-	public static synthetic fun copy-T_8D6RY$studio_engine$default (Lstudio/engine/world/World;Lstudio/engine/world/EpisodeKey;Lstudio/script/model/Cast;Ljava/lang/String;Lstudio/script/model/ProofRules;Lkotlinx/collections/immutable/PersistentMap;ZLkotlinx/collections/immutable/PersistentSet;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentSet;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/world/Inventory;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentSet;Lstudio/engine/world/Stats;JLstudio/engine/world/Carry$SeasonFacts;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/world/Cursor;Lstudio/script/model/ir/OpContext;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lkotlinx/collections/immutable/PersistentMap;ILstudio/engine/world/Pending;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/world/Stats;Lstudio/engine/world/Status;Lstudio/engine/world/EpisodeResult;Lstudio/engine/world/EngineFault;Lstudio/engine/world/World;IILjava/lang/Object;)Lstudio/engine/world/World;
++	public static synthetic fun copy-RyQbd8A$studio_engine$default (Lstudio/engine/world/World;Lstudio/engine/world/EpisodeKey;Lstudio/script/model/Cast;Ljava/lang/String;Lstudio/script/model/ProofRules;Lkotlinx/collections/immutable/PersistentMap;ZLkotlinx/collections/immutable/PersistentSet;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentSet;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/world/Inventory;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentSet;Lstudio/engine/world/Stats;JLstudio/engine/world/Carry$SeasonFacts;Lkotlinx/collections/immutable/PersistentMap;Lstudio/engine/world/Cursor;Lstudio/script/model/ir/OpContext;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lkotlinx/collections/immutable/PersistentMap;ILstudio/engine/world/Pending;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentMap;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/world/Stats;Lstudio/engine/world/Status;Lstudio/engine/world/EpisodeResult;Lstudio/engine/world/EngineFault;Lstudio/engine/world/World;IILjava/lang/Object;)Lstudio/engine/world/World;
+ 	public fun equals (Ljava/lang/Object;)Z
+ 	public final fun getCast ()Lstudio/script/model/Cast;
+ 	public final fun getCursor ()Lstudio/engine/world/Cursor;
 diff --git a/engine/src/main/kotlin/studio/engine/bench/RevealedSound.kt b/engine/src/main/kotlin/studio/engine/bench/RevealedSound.kt
 index 37256eee6..fba7316de 100644
 --- a/engine/src/main/kotlin/studio/engine/bench/RevealedSound.kt
@@ -824,7 +908,7 @@ index e0b68b1ba..3da3cbe40 100644
          resetComposer()
          holds.reset()
 diff --git a/engine/src/main/kotlin/studio/engine/director/RestorePlayback.kt b/engine/src/main/kotlin/studio/engine/director/RestorePlayback.kt
-index 012194d1b..a3005d204 100644
+index 012194d1b..ea0c4be58 100644
 --- a/engine/src/main/kotlin/studio/engine/director/RestorePlayback.kt
 +++ b/engine/src/main/kotlin/studio/engine/director/RestorePlayback.kt
 @@ -2,6 +2,7 @@ package studio.engine.director
@@ -835,14 +919,15 @@ index 012194d1b..a3005d204 100644
  import studio.engine.phone.examined
  import studio.engine.vm.Emit
  import studio.engine.vm.Step
-@@ -22,9 +23,17 @@ internal fun Playback.rehydrate(step: Step) {
+@@ -22,9 +23,18 @@ internal fun Playback.rehydrate(step: Step) {
      val world = step.world
      require(current.revealed <= world.seq)
      val places = calls.book.Places(step)
 -    for (event in RevealedWorld(world, current.revealed, pack).arrivals()) {
 +    val view = RevealedWorld(world, current.revealed, pack)
 +    // A change of phone is silent, so no arrival stands for it.
-+    val changes = ArrayDeque(world.hands.map { it.since }.filter { it <= current.revealed && view.changeAt(it) != null })
++    val changes =
++        ArrayDeque(world.hands.map { it.since }.filter { it <= current.revealed && view.changeAt(it) != null })
 +    for (event in view.arrivals()) {
 +        if (changes.firstOrNull()?.let { it < event.item.seq } == true) {
 +            changes.removeAll { it < event.item.seq }
@@ -1050,7 +1135,7 @@ index 657b666be..5fe3b1d71 100644
      return FileDirectory(folders.filter { it.id in used }, there.filterNot { it.details.folder in shut })
  }
 diff --git a/engine/src/main/kotlin/studio/engine/files/SessionFileIndex.kt b/engine/src/main/kotlin/studio/engine/files/SessionFileIndex.kt
-index fcc7bd64e..c81becd90 100644
+index fcc7bd64e..b93f4ea02 100644
 --- a/engine/src/main/kotlin/studio/engine/files/SessionFileIndex.kt
 +++ b/engine/src/main/kotlin/studio/engine/files/SessionFileIndex.kt
 @@ -1,6 +1,8 @@
@@ -1070,7 +1155,7 @@ index fcc7bd64e..c81becd90 100644
  import studio.script.model.ir.Body
  import studio.script.model.ir.FileContent
  import studio.script.model.ir.FileVisibility
-@@ -27,11 +30,12 @@ internal class FileTimeline private constructor(
+@@ -27,11 +30,13 @@ internal class FileTimeline private constructor(
  
      fun at(revealed: Int): RevealedFiles = changes.lastOrNull { it.first <= revealed }?.second ?: initial
  
@@ -1081,11 +1166,12 @@ index fcc7bd64e..c81becd90 100644
          shut: List<LockDef.Door>,
 -    ): RevealedFiles = at(revealed).behind(shut.filterIsInstance<LockDef.Door.Folder>().mapTo(mutableSetOf()) { it.id })
 +        held: Set<PhoneId>,
-+    ): RevealedFiles = at(revealed).on(held, shut.filterIsInstance<LockDef.Door.Folder>().mapTo(mutableSetOf()) { it.id })
++    ): RevealedFiles =
++        at(revealed).on(held, shut.filterIsInstance<LockDef.Door.Folder>().mapTo(mutableSetOf()) { it.id })
  
      /** The same with everything from the start that earlier evenings [opened]. */
      fun keeping(opened: Set<FileVisibility>): FileTimeline =
-@@ -118,13 +122,22 @@ internal class SessionFileIndex(
+@@ -118,13 +123,22 @@ internal class SessionFileIndex(
              ?.before(now)
              .orEmpty()
  
@@ -1516,7 +1602,7 @@ index 8636196b8..ebce375ee 100644
          view.raw.cast.contacts
              .partition { it.kind == ContactKind.PERSON && it.id !in met }
 diff --git a/engine/src/main/kotlin/studio/engine/query/LeakAnswer.kt b/engine/src/main/kotlin/studio/engine/query/LeakAnswer.kt
-index 24c32da12..d2595c46e 100644
+index 24c32da12..8d4d12d6b 100644
 --- a/engine/src/main/kotlin/studio/engine/query/LeakAnswer.kt
 +++ b/engine/src/main/kotlin/studio/engine/query/LeakAnswer.kt
 @@ -3,10 +3,13 @@ package studio.engine.query
@@ -1533,7 +1619,7 @@ index 24c32da12..d2595c46e 100644
  import studio.script.model.ir.Body
  import studio.script.model.ir.ContactTarget
  import studio.script.model.ir.EpisodePack
-@@ -63,12 +66,25 @@ private fun SessionState.came(
+@@ -63,12 +66,28 @@ private fun SessionState.came(
  }
  
  /**
@@ -1551,7 +1637,10 @@ index 24c32da12..d2595c46e 100644
 +
 +/** Everybody he has met, on whatever phone he has held. A name that he learned there he can read anywhere. */
 +internal fun SessionState.metAnywhere(): PersistentList<ContactId> =
-+    metIn(view.raw.cast.threads.filter { view.hasHeld(it.id) })
++    metIn(
++        view.raw.cast.threads
++            .filter { view.hasHeld(it.id) },
++    )
 +
 +private fun SessionState.metIn(
 +    chats: List<ThreadDef>,
@@ -1564,18 +1653,17 @@ index 24c32da12..d2595c46e 100644
      val here = view.items(OpContext.InScene).mapNotNull { (it as? Item.Bubble)?.from }.toSet()
      return cast.contacts
 diff --git a/engine/src/main/kotlin/studio/engine/query/Ledger.kt b/engine/src/main/kotlin/studio/engine/query/Ledger.kt
-index 6a7131df1..7a2f609a0 100644
+index 6a7131df1..9079351f3 100644
 --- a/engine/src/main/kotlin/studio/engine/query/Ledger.kt
 +++ b/engine/src/main/kotlin/studio/engine/query/Ledger.kt
-@@ -3,6 +3,7 @@ package studio.engine.query
- import kotlinx.collections.immutable.PersistentList
+@@ -4,12 +4,14 @@ import kotlinx.collections.immutable.PersistentList
  import kotlinx.collections.immutable.toPersistentList
  import studio.engine.director.RevealedWorld
-+import studio.engine.phone.holds
  import studio.engine.phone.Phones
++import studio.engine.phone.holds
  import studio.engine.session.SessionState
  import studio.engine.vm.Input
-@@ -10,6 +11,7 @@ import studio.engine.world.Item
+ import studio.engine.world.Item
  import studio.kernel.ContactId
  import studio.kernel.FactId
  import studio.kernel.FlagExpr
@@ -1656,7 +1744,7 @@ index 6f68df2d3..d4e40b21d 100644
              val known = thread.id in raw.threads || raw.facts?.threads?.contains(thread.id) == true
              if (thread.kind == ThreadKind.CALL || (!known && notice == null)) return@mapNotNull null
 diff --git a/engine/src/main/kotlin/studio/engine/query/TimelineSources.kt b/engine/src/main/kotlin/studio/engine/query/TimelineSources.kt
-index bbc4f19d7..55ce030e2 100644
+index bbc4f19d7..0eb030cc3 100644
 --- a/engine/src/main/kotlin/studio/engine/query/TimelineSources.kt
 +++ b/engine/src/main/kotlin/studio/engine/query/TimelineSources.kt
 @@ -1,6 +1,8 @@
@@ -1693,15 +1781,43 @@ index bbc4f19d7..55ce030e2 100644
          } else {
              val said = pins.saved.distinctBy { it.thread to it.seq }
              said.sortedWith(compareBy({ it.thread.value }, { it.seq })).mapNotNull(::message)
-@@ -65,11 +74,13 @@ internal class KeptThings(
+@@ -63,13 +72,38 @@ internal class KeptThings(
+ 
+     fun find(source: Target): Kept? =
          when (source) {
-             is Target.Message -> messages.firstOrNull { it.says(source) }
-             is Target.Pin -> clue(source)
+-            is Target.Message -> messages.firstOrNull { it.says(source) }
+-            is Target.Pin -> clue(source)
 -            is Target.Line -> passage(source.file, source).takeIf { all || source in frame.viewState.linePins }
 -            is LogRowTarget -> if (all || source in frame.viewState.player.rowPins) row(source) else null
-+            is Target.Line -> passage(source.file, source).takeIf { inReach(source.file) || source in frame.viewState.linePins }
-+            is LogRowTarget -> if (inReach(source.file) || source in frame.viewState.player.rowPins) row(source) else null
-             else -> null
+-            else -> null
++            is Target.Message -> {
++                messages.firstOrNull { it.says(source) }
++            }
++
++            is Target.Pin -> {
++                clue(source)
++            }
++
++            is Target.Line -> {
++                passage(source.file, source).takeIf {
++                    inReach(source.file) ||
++                        source in frame.viewState.linePins
++                }
++            }
++
++            is LogRowTarget -> {
++                if (inReach(source.file) ||
++                    source in frame.viewState.player.rowPins
++                ) {
++                    row(source)
++                } else {
++                    null
++                }
++            }
++
++            else -> {
++                null
++            }
          }
  
 +    private fun inReach(file: AssetId): Boolean = all && here?.files.orEmpty().any { it.id == file }
@@ -1709,16 +1825,22 @@ index bbc4f19d7..55ce030e2 100644
      /** A clock's error is known when the sentence that tells it can be read, whether it is kept or not. */
      fun read(source: Target): Timelines.Told? =
          when (source) {
-@@ -112,7 +123,7 @@ internal class KeptThings(
+@@ -112,7 +146,13 @@ internal class KeptThings(
      }
  
      private fun page(id: AssetId): ArgumentFile? =
 -        pages.getOrPut(id) { directory?.files?.singleOrNull { it.id == id }?.let(pack::filePage) }
-+        pages.getOrPut(id) { known?.visible?.files?.singleOrNull { it.id == id }?.let(pack::filePage) }
++        pages.getOrPut(id) {
++            known
++                ?.visible
++                ?.files
++                ?.singleOrNull { it.id == id }
++                ?.let(pack::filePage)
++        }
  
      private fun passage(
          file: AssetId,
-@@ -143,8 +154,9 @@ internal class KeptThings(
+@@ -143,8 +183,9 @@ internal class KeptThings(
          frame.view
              .items(OpContext.InThread(thread))
              .asSequence()
@@ -1779,7 +1901,7 @@ index a39b911ff..7b728ffa0 100644
          }
      val last = maxOf(look.first, used.maxOrNull() ?: START)
 diff --git a/engine/src/main/kotlin/studio/engine/query/WatcherView.kt b/engine/src/main/kotlin/studio/engine/query/WatcherView.kt
-index 9dc78894c..948e03177 100644
+index 9dc78894c..987ae25e1 100644
 --- a/engine/src/main/kotlin/studio/engine/query/WatcherView.kt
 +++ b/engine/src/main/kotlin/studio/engine/query/WatcherView.kt
 @@ -3,6 +3,7 @@ package studio.engine.query
@@ -1790,14 +1912,16 @@ index 9dc78894c..948e03177 100644
  import studio.engine.session.TitleSession
  import studio.kernel.ContactId
  import studio.kernel.ThreadId
-@@ -33,9 +34,9 @@ private class Eyes(
+@@ -33,9 +34,11 @@ private class Eyes(
  private fun Watching.given(pill: Int): Eyes? {
      val row = frame.view.pills("watch.seen").firstOrNull { it.seq == pill }
      val fields = row?.event?.fields ?: return null
 -    val threads = frame.view.raw.cast.threads
      val reader = rules.firstOrNull { it.id == fields["rule"] }?.reader ?: return null
 -    return threads.firstOrNull { it.id.value == fields["thread"] }?.let { Eyes(reader, it.id) }
-+    val chats = frame.view.raw.cast.threads.filter { frame.view.holds(OpContext.InThread(it.id)) }
++    val chats =
++        frame.view.raw.cast.threads
++            .filter { frame.view.holds(OpContext.InThread(it.id)) }
 +    return chats.firstOrNull { it.id.value == fields["thread"] }?.let { Eyes(reader, it.id) }
  }
  
@@ -1817,7 +1941,7 @@ index 57818bd54..76602f7c2 100644
          threads.values
              .asSequence()
 diff --git a/engine/src/main/kotlin/studio/engine/search/SessionSearch.kt b/engine/src/main/kotlin/studio/engine/search/SessionSearch.kt
-index be49bdd6d..8871e2682 100644
+index be49bdd6d..5e05a6e91 100644
 --- a/engine/src/main/kotlin/studio/engine/search/SessionSearch.kt
 +++ b/engine/src/main/kotlin/studio/engine/search/SessionSearch.kt
 @@ -5,6 +5,8 @@ import studio.engine.director.RevealedWorld
@@ -1829,14 +1953,14 @@ index be49bdd6d..8871e2682 100644
  import studio.engine.query.InteractionView
  import studio.engine.query.incomingMessages
  import studio.engine.query.lasting
-@@ -16,6 +18,7 @@ import studio.engine.social.goneLines
- import studio.engine.vm.Input
+@@ -17,6 +19,7 @@ import studio.engine.vm.Input
  import studio.engine.world.Ctx
  import studio.engine.world.Item
-+import studio.kernel.PhoneId
  import studio.engine.world.PlayerPin
++import studio.kernel.PhoneId
  import studio.kernel.StoryInstant
  import studio.kernel.ThreadId
+ import studio.script.model.ThreadKind
 @@ -50,6 +53,9 @@ internal class SessionSearch(
      private var snapshot: Snapshot? = null
      private var earlier: EarlierMessages? = null
@@ -1886,7 +2010,7 @@ index be49bdd6d..8871e2682 100644
      )
  
      /** Non-thread surfaces and any extra text need explicit renderer acknowledgement. */
-@@ -102,15 +117,17 @@ internal class SessionSearch(
+@@ -102,15 +117,18 @@ internal class SessionSearch(
          if (!state.open()) return clear()
          val rows = scope.chatRows(state)
          for (context in otherContexts) {
@@ -1900,7 +2024,8 @@ index be49bdd6d..8871e2682 100644
 +        // The end of a story is rare. Then everything is indexed anew without it, as after a change of phone.
 +        val gone = state.goneLines(past?.past ?: Social.Past.None)
 +        val base =
-+            snapshot?.takeIf { it.gone == gone && it.earlier === past }?.search ?: RevealedSearch.empty(past?.without(gone))
++            snapshot?.takeIf { it.gone == gone && it.earlier === past }?.search
++                ?: RevealedSearch.empty(past?.without(gone))
          val transcripts = session.shownTranscripts.snapshot(state)
          val updated = base.update(rows, displayed + transcripts.values, state.lastWords(gone))
          if (files() !== scope || session.state.value !== state) return clear()
@@ -1941,7 +2066,7 @@ index 154aba171..8abac18c9 100644
  internal fun SessionState.withScroll(
      intent: Intent.Scroll,
 diff --git a/engine/src/main/kotlin/studio/engine/session/Restore.kt b/engine/src/main/kotlin/studio/engine/session/Restore.kt
-index 4cfd5d339..bf6589b61 100644
+index 4cfd5d339..a612b54c3 100644
 --- a/engine/src/main/kotlin/studio/engine/session/Restore.kt
 +++ b/engine/src/main/kotlin/studio/engine/session/Restore.kt
 @@ -9,6 +9,7 @@ import studio.engine.director.EpisodeEnding
@@ -1978,16 +2103,21 @@ index 4cfd5d339..bf6589b61 100644
      // The fixed hold ends before the next row can post. Replay may also have stopped for input.
      val limit = if (elapsedHoldMs > ZERO_MS) revealed.toLong() else revealed.toLong().inc()
      val through = minOf(world.seq.toLong(), limit).toInt()
-@@ -153,7 +159,7 @@ private fun DirectorSnapshot.previews(
+@@ -153,7 +159,12 @@ private fun DirectorSnapshot.previews(
      val candidates = mutableMapOf<Notice, ArrayDeque<Notice>>()
      val unaddressed = mutableMapOf<Pair<Int?, Int>, Notice>()
      for (event in world.noticeEvents(through)) {
 -        for (notice in event.previews(title, this, world.examined(pack, event.item.seq))) {
-+        for (notice in event.previews(title, this, view.onPhoneAt(event.item.seq), world.examined(pack, event.item.seq))) {
++        for (notice in event.previews(
++            title,
++            this,
++            view.onPhoneAt(event.item.seq),
++            world.examined(pack, event.item.seq),
++        )) {
              if (notice.kind == NoticeKind.BURST) {
                  unaddressed[notice.seq to notice.part] = notice
              } else {
-@@ -191,6 +197,7 @@ private fun World.noticeEvents(limit: Int): List<Emit.ItemAdded> =
+@@ -191,6 +202,7 @@ private fun World.noticeEvents(limit: Int): List<Emit.ItemAdded> =
  private fun Emit.ItemAdded.previews(
      title: TitlePack,
      point: DirectorSnapshot,
@@ -1995,7 +2125,7 @@ index 4cfd5d339..bf6589b61 100644
      examined: Boolean,
  ): List<Notice> {
      val pending = item.seq > point.revealed
-@@ -199,7 +206,7 @@ private fun Emit.ItemAdded.previews(
+@@ -199,7 +211,7 @@ private fun Emit.ItemAdded.previews(
          // Only a focus wait or a draft can suspend playback between posting and revealing this row.
          if (!alert.notify || (!alert.waitForFocus && title.draft(context, item).isEmpty())) return emptyList()
      }
@@ -2004,7 +2134,7 @@ index 4cfd5d339..bf6589b61 100644
      return when {
          banners.isNotEmpty() -> banners
          !pending && !examined && title.manifest.attention == AttentionMode.FOLLOW -> emptyList()
-@@ -218,12 +225,15 @@ internal fun SessionState.restoring(
+@@ -218,12 +230,15 @@ internal fun SessionState.restoring(
      val view = file.current?.let { file.view.withoutPendingDismissals(it.director.revealed) } ?: file.view
      val draft = view.draft?.let { restoredDraft(boot, it) }
      val saved = boot.point
@@ -2022,7 +2152,7 @@ index 4cfd5d339..bf6589b61 100644
          restoredRecap = restoredRecap,
          committedInputs =
              file.current
-@@ -257,14 +267,15 @@ internal fun Restored.recap(
+@@ -257,14 +272,15 @@ internal fun Restored.recap(
      if (saved.ended || saved.ending != null) return null
      val save = file ?: return null
      val now = clock.epochMs()
@@ -2040,7 +2170,7 @@ index 4cfd5d339..bf6589b61 100644
              .filterNot {
                  it.context == OpContext.InScene ||
                      (it.kind == NoticeKind.BURST && it.seq in save.view.player.dismissedNotices)
-@@ -276,8 +287,11 @@ internal fun Restored.recap(
+@@ -276,8 +292,11 @@ internal fun Restored.recap(
  private fun SaveFile.returningAfterBreak(now: Long): Boolean =
      updatedMs > ZERO_MS && now >= updatedMs && now - updatedMs > Recap.RETURN_AFTER_MS
  
@@ -2170,7 +2300,7 @@ index 0ba4719f8..c439b9d95 100644
  
  private fun World.status(screen: DirectorState): SessionStatus =
 diff --git a/engine/src/main/kotlin/studio/engine/session/StreamSelector.kt b/engine/src/main/kotlin/studio/engine/session/StreamSelector.kt
-index 93e29eb03..5dcccef99 100644
+index 93e29eb03..1eb8ffc32 100644
 --- a/engine/src/main/kotlin/studio/engine/session/StreamSelector.kt
 +++ b/engine/src/main/kotlin/studio/engine/session/StreamSelector.kt
 @@ -2,6 +2,7 @@ package studio.engine.session
@@ -2181,7 +2311,7 @@ index 93e29eb03..5dcccef99 100644
  import studio.engine.social.isDue
  import studio.engine.social.isOfThisPhone
  import studio.engine.world.Item
-@@ -71,12 +72,14 @@ internal fun SessionState.broadcast(
+@@ -71,12 +72,19 @@ internal fun SessionState.broadcast(
      return Broadcast(stream, state, open, end)
  }
  
@@ -2192,11 +2322,15 @@ index 93e29eb03..5dcccef99 100644
 + */
  private fun SessionState.arrivals(): List<Item> {
 -    val contexts =
--        view.raw.threads.keys
++    val said =
+         view.raw.threads.keys
 -            .map { OpContext.InThread(it) } + view.raw.timelines.keys
 -    return contexts.flatMap { view.items(it) }.filter { isOfThisPhone(it) && view.isDue(it) }
-+    val said = view.raw.threads.keys.flatMap { view.rowsInHand(OpContext.InThread(it)) }
-+    val others = view.raw.timelines.keys.flatMap { view.items(it) }.filter(::isOfThisPhone)
++            .flatMap { view.rowsInHand(OpContext.InThread(it)) }
++    val others =
++        view.raw.timelines.keys
++            .flatMap { view.items(it) }
++            .filter(::isOfThisPhone)
 +    return (said + others).filter { view.isDue(it) }
  }
  
@@ -2297,7 +2431,7 @@ index b62f0d819..029fe1a21 100644
                  rows.any { head || it.names(id) }
              }
 diff --git a/engine/src/main/kotlin/studio/engine/social/InHand.kt b/engine/src/main/kotlin/studio/engine/social/InHand.kt
-index f69e16305..1eec36e5a 100644
+index f69e16305..1c2f3453b 100644
 --- a/engine/src/main/kotlin/studio/engine/social/InHand.kt
 +++ b/engine/src/main/kotlin/studio/engine/social/InHand.kt
 @@ -2,6 +2,7 @@ package studio.engine.social
@@ -2308,7 +2442,7 @@ index f69e16305..1eec36e5a 100644
  import studio.engine.query.incomingMessages
  import studio.engine.session.SessionState
  import studio.engine.world.Item
-@@ -12,12 +13,8 @@ import studio.script.model.ThreadDef
+@@ -12,12 +13,10 @@ import studio.script.model.ThreadDef
  import studio.script.model.ir.OpContext
  
  /** The pages of [app] on the phone in hand. A title that is one phone has them all on it. */
@@ -2319,7 +2453,9 @@ index f69e16305..1eec36e5a 100644
 -    return pages.filter { it.id.value.substringBefore('-') == hand.value }
 -}
 +internal fun SessionState.pages(app: AppId): List<ThreadDef> =
-+    view.raw.cast.pages(app).filter { view.holds(OpContext.InThread(it.id)) }
++    view.raw.cast
++        .pages(app)
++        .filter { view.holds(OpContext.InThread(it.id)) }
  
  /**
   * Whether [item] is there by [minute]. Only a change of phone sets the clock back, and what stood on a phone after that
@@ -2427,10 +2563,10 @@ index 5b0103631..663899f64 100644
          }
 diff --git a/engine/src/test/kotlin/studio/engine/PhoneCountsTest.kt b/engine/src/test/kotlin/studio/engine/PhoneCountsTest.kt
 new file mode 100644
-index 000000000..2e0b11da2
+index 000000000..520291d8d
 --- /dev/null
 +++ b/engine/src/test/kotlin/studio/engine/PhoneCountsTest.kt
-@@ -0,0 +1,313 @@
+@@ -0,0 +1,332 @@
 +package studio.engine
 +
 +import kotlinx.collections.immutable.persistentListOf
@@ -2703,14 +2839,28 @@ index 000000000..2e0b11da2
 +        val ops = before + listOf(hour.handOver(KIT, ELEVEN), Op.Enter(notes), note("Rice"), Op.Lock("End", true))
 +        val pack = hour.phones(ops)
 +        val world = CheckedVm.run(pack, World.start(two.title(), pack)).world
-+        val seqs = world.timelines.getValue(notes).filterNot { it.silent }.map { it.seq }
++        val seqs =
++            world.timelines
++                .getValue(notes)
++                .filterNot { it.silent }
++                .map { it.seq }
 +        for ((index, row) in seqs.withIndex()) {
-+            val notices = seqs.take(index.inc()).map { Notice(notes, null, "", NoticeKind.SYSTEM, it) }.toPersistentList()
++            val notices =
++                seqs
++                    .take(
++                        index.inc(),
++                    ).map { Notice(notes, null, "", NoticeKind.SYSTEM, it) }
++                    .toPersistentList()
 +            val played = DirectorState(notices = notices, recap = Recap(notices, START.toLong()))
 +            val view = RevealedWorld(world, row, pack)
 +            assertEquals(listOf(row), view.rowsInHand(notes).map { it.seq })
 +            assertEquals(SINGLE, view.rowsInHand(OpContext.InScene).size)
-+            val broken = SessionState(view, DirectorState(), SessionStatus.FAULTED).advance(played, view, restart = false, accepted = false)
++            val broken =
++                SessionState(
++                    view,
++                    DirectorState(),
++                    SessionStatus.FAULTED,
++                ).advance(played, view, restart = false, accepted = false)
 +            for (screen in listOf(view.inHand(played), broken.director)) {
 +                assertEquals<List<Notice>>(listOf(notices[index]), screen.notices)
 +                assertEquals<List<Notice>?>(listOf(notices[index]), screen.recap?.lastNotices)
@@ -2718,7 +2868,12 @@ index 000000000..2e0b11da2
 +            // The machine knows the change before the player does.
 +            assertEquals(index == SINGLE, view.hasHeld(hour.one.id))
 +            // Nobody has listed a line that was never used. Its name says whose it is.
-+            assertEquals(listOf(index == START, index == SINGLE), listOf(ASH, KIT).map { view.holds(OpContext.InThread(ThreadId("$it-call-lee"))) })
++            assertEquals(
++                listOf(index == START, index == SINGLE),
++                listOf(ASH, KIT).map {
++                    view.holds(OpContext.InThread(ThreadId("$it-call-lee")))
++                },
++            )
 +        }
 +    }
 +
@@ -2746,10 +2901,10 @@ index 000000000..2e0b11da2
 +}
 diff --git a/engine/src/test/kotlin/studio/engine/PhoneFoldersTest.kt b/engine/src/test/kotlin/studio/engine/PhoneFoldersTest.kt
 new file mode 100644
-index 000000000..aae10a79a
+index 000000000..68dacd4ae
 --- /dev/null
 +++ b/engine/src/test/kotlin/studio/engine/PhoneFoldersTest.kt
-@@ -0,0 +1,170 @@
+@@ -0,0 +1,193 @@
 +package studio.engine
 +
 +import kotlinx.coroutines.launch
@@ -2764,6 +2919,7 @@ index 000000000..aae10a79a
 +import studio.engine.session.Intent
 +import studio.engine.session.SessionState
 +import studio.engine.session.TitleSession
++import studio.engine.vm.Input
 +import studio.kernel.AppId
 +import studio.kernel.AssetId
 +import studio.script.model.AppDef
@@ -2777,8 +2933,12 @@ index 000000000..aae10a79a
 +import studio.script.model.ir.FileFolder
 +import studio.script.model.ir.FileOrigin
 +import studio.script.model.ir.FileVisibility
++import studio.script.model.ir.InteractionDef
 +import studio.script.model.ir.Op
 +import studio.script.model.ir.OpContext
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
 +import studio.script.model.ir.Target
 +import studio.script.model.pack.TitlePack
 +import studio.script.model.story.PhonesTable
@@ -2794,7 +2954,10 @@ index 000000000..aae10a79a
 +    private val hour = two.hour
 +    private val header = hour.fixture.second.header
 +    private val browser = AppDef(AppId("files"), "files", "Files")
-+    private val papers = listOf("list" to "desk", "note" to "bag", "bill" to "shelf").map { (id, folder) -> paper(id, folder) }
++    private val papers =
++        listOf("list" to "desk", "note" to "bag", "bill" to "shelf").map { (id, folder) ->
++            paper(id, folder)
++        }
 +
 +    /** Nobody names the shelf, so it lies on the first phone. */
 +    private val title =
@@ -2804,7 +2967,15 @@ index 000000000..aae10a79a
 +            copy(
 +                manifest =
 +                    manifest.run {
-+                        TitleManifest(id, name, version, engineApi, seasons = seasons, apps = listOf(browser), attention = attention)
++                        TitleManifest(
++                            id,
++                            name,
++                            version,
++                            engineApi,
++                            seasons = seasons,
++                            apps = listOf(browser),
++                            attention = attention,
++                        )
 +                    },
 +                files = FileDirectory(listOf("desk", "bag", "shelf").map { FileFolder(it, it) }, papers),
 +                tables = mapOf(PhonesTable.TABLE.name to PhonesTable.TABLE.encode(PhonesTable(devices))),
@@ -2812,26 +2983,28 @@ index 000000000..aae10a79a
 +        }
 +    private val pack = pack()
 +
-+    private fun pack(vararg before: Op) =
++    private fun pack(question: InteractionDef? = null) =
 +        hour
 +            .phones(
-+                listOf(Op.Enter(hour.old), hour.line(hour.old, "One", ELEVEN), *before) +
-+                listOf(
-+                    hour.handOver(KIT, ELEVEN),
-+                    Op.Enter(hour.one),
-+                    hour.line(hour.one, "Two", ELEVEN),
-+                    hour.handOver(ASH, null),
-+                    Op.Enter(hour.old),
-+                    hour.line(hour.old, "Three", ELEVEN),
-+                    hour.handOver(KIT, null),
-+                    Op.Lock("End", true),
-+                ),
++                listOf(Op.Enter(hour.old), hour.line(hour.old, "One", ELEVEN)) +
++                    listOfNotNull(question?.let { Op.Ask(0) }) +
++                    listOf(
++                        hour.handOver(KIT, ELEVEN),
++                        Op.Enter(hour.one),
++                        hour.line(hour.one, "Two", ELEVEN),
++                        hour.handOver(ASH, null),
++                        Op.Enter(hour.old),
++                        hour.line(hour.old, "Three", ELEVEN),
++                        hour.handOver(KIT, null),
++                        Op.Lock("End", true),
++                    ),
++                questions = listOfNotNull(question),
 +            ).let { plain ->
 +                val words =
 +                    papers.associate { paper ->
 +                        "doc.${paper.id.value}" to buildJsonObject { putJsonArray("pages") { add("Of ${paper.id}") } }
 +                    }
-+                EpisodePack(plain.header, plain.ops, direction = words).withTables(plain.tables)
++                EpisodePack(plain.header, plain.ops, plain.interactions, direction = words).withTables(plain.tables)
 +            }
 +
 +    private fun paper(
@@ -2879,7 +3052,10 @@ index 000000000..aae10a79a
 +    /** A line he kept from the first phone is still his on the second, and he can let it go there. */
 +    @Test
 +    fun aKeptLineStaysWithHimOnEveryPhone() {
-+        (title to pack(Op.Hold(HOLD))).sessionClock().use { time ->
++        // The story waits for his answer, so he has the time to look into a folder.
++        val question =
++            InteractionDef(Presentation.REPLY, null, Resolution.COMMIT, "Well?", null, listOf(OptionDef("Yes")))
++        (title to pack(question)).sessionClock().use { time ->
 +            val session = time.director
 +            val line = Target.Line(AssetId("list"), SINGLE)
 +
@@ -2892,7 +3068,11 @@ index 000000000..aae10a79a
 +            }
 +            time.advance(START.toLong())
 +            time.takeUp()
++            time.perform(Intent.Focus(hour.old))
++            time.advanceUntilIdle()
 +            keep(true)
++            time.perform(Intent.Focus(hour.old))
++            time.perform(Intent.Play(Input.Choose(0, 0)))
 +            time.advanceUntilIdle()
 +            time.takeUp()
 +            assertEquals(KIT, held(session.state.value))
@@ -2906,7 +3086,10 @@ index 000000000..aae10a79a
 +    @Test
 +    fun withoutAWordEverythingLiesOnTheFirstPhone() {
 +        val plain = two.title().copy(files = title.files)
-+        for ((told: TitlePack, story) in listOf(plain to pack, hour.title(AttentionMode.FREE).copy(files = title.files) to sample().second)) {
++        for ((told: TitlePack, story) in listOf(
++            plain to pack,
++            hour.title(AttentionMode.FREE).copy(files = title.files) to sample().second,
++        )) {
 +            (told to story).sessionClock().use { time ->
 +                time.advance(START.toLong())
 +                time.takeUp()
@@ -2914,18 +3097,13 @@ index 000000000..aae10a79a
 +            }
 +        }
 +    }
-+
-+    private companion object {
-+        /** Long enough to open a folder. */
-+        const val HOLD = 5_000
-+    }
 +}
 diff --git a/engine/src/test/kotlin/studio/engine/PhonesCallTest.kt b/engine/src/test/kotlin/studio/engine/PhonesCallTest.kt
 new file mode 100644
-index 000000000..9370f5c76
+index 000000000..7837eb990
 --- /dev/null
 +++ b/engine/src/test/kotlin/studio/engine/PhonesCallTest.kt
-@@ -0,0 +1,332 @@
+@@ -0,0 +1,354 @@
 +package studio.engine
 +
 +import kotlinx.serialization.json.buildJsonObject
@@ -2987,15 +3165,15 @@ index 000000000..9370f5c76
 +    private val title =
 +        hour.title(AttentionMode.FREE).copy(
 +            cast = Cast(listOf(asha, ravi), chat.values + line.values),
-+            tables = mapOf(PhonesTable.TABLE.name to PhonesTable.TABLE.encode(PhonesTable(listOf(ASH, KIT).map(::phone)))),
++            tables =
++                mapOf(PhonesTable.TABLE.name to PhonesTable.TABLE.encode(PhonesTable(listOf(ASH, KIT).map(::phone)))),
 +        )
 +    private val rings = listOf(enter(chat, ASH), ravi.says("Pick up"), event("incoming"))
 +    private val elsewhere = listOf(hour.handOver(KIT, ELEVEN), enter(chat, KIT), ravi.says("Here"))
 +    private val back = hour.handOver(ASH, ELEVEN + HALF)
 +    private val spoken = listOf(enter(line, ASH), ravi.says("At last"), ended())
 +
-+    private fun phone(id: PhoneId) =
-+        Device(id, ContactId(id.value), listOf(chat, line).map { it.getValue(id).id })
++    private fun phone(id: PhoneId) = Device(id, ContactId(id.value), listOf(chat, line).map { it.getValue(id).id })
 +
 +    private fun thread(
 +        phone: PhoneId,
@@ -3052,7 +3230,11 @@ index 000000000..9370f5c76
 +            time.perform(Intent.Unlock())
 +            assertIs<CallState.Ringing>(time.director.state.value.call)
 +            time.perform(Intent.Focus(time.director.state.value.callLine))
-+            assertEquals(listOf(Way.Answered), time.director.state.value.ways())
++            assertEquals(
++                listOf(Way.Answered),
++                time.director.state.value
++                    .ways(),
++            )
 +            assertTrue(rung.all { it == ASH }, "$rung")
 +        }
 +    }
@@ -3062,7 +3244,16 @@ index 000000000..9370f5c76
 +    fun anOpenCallIsLaidDownWithItsPhoneAlsoAfterARestore() {
 +        val open = listOf(event("incoming"), enter(line, ASH), ravi.says("Listen"))
 +        val pack = story(rings.dropLast(SINGLE) + open + elsewhere + back + spoken)
-+        SaveRig(AtomicStore(MemoryFileSpace()), source = SamplePacks { _, _ -> title to pack.withHashes() }).use { rig ->
++        SaveRig(
++            AtomicStore(MemoryFileSpace()),
++            source =
++                SamplePacks {
++                    _,
++                    _,
++                    ->
++                    title to pack.withHashes()
++                },
++        ).use { rig ->
 +            var session = rig.open()
 +            session.intent(Intent.Unlock())
 +            rig.time.advanceUntilIdle()
@@ -3168,7 +3359,10 @@ index 000000000..9370f5c76
 +    private fun banner(reopened: Boolean) {
 +        val banners = Op.Sys(SysEvent("banners", mapOf("list" to "\"Ravi: Look\"")))
 +        val before = listOf(enter(chat, ASH), ravi.says("Before"), hour.handOver(KIT, ELEVEN), enter(chat, KIT))
-+        val pack = story(before + Op.Lock("Rest", false) + banners + Op.Lock("Pause", false) + ravi.says("Here")).withHashes()
++        val pack =
++            story(
++                before + Op.Lock("Rest", false) + banners + Op.Lock("Pause", false) + ravi.says("Here"),
++            ).withHashes()
 +        SaveRig(AtomicStore(MemoryFileSpace()), source = SamplePacks { _, _ -> title to pack }).use { rig ->
 +            var session = rig.open()
 +            repeat(PHONES) {
@@ -3182,7 +3376,9 @@ index 000000000..9370f5c76
 +            session.intent(Intent.Unlock())
 +            rig.time.advanceUntilIdle()
 +            repeat(PHONES) {
-+                val shown = session.state.value.director.notices.map { it.context to it.preview }
++                val shown =
++                    session.state.value.director.notices
++                        .map { it.context to it.preview }
 +                assertEquals(listOf(at(chat, KIT) to "Ravi: Look"), shown)
 +                rig.close(session)
 +                rig.time.advance(Recap.RETURN_AFTER_MS + STEP_MS)
@@ -3246,7 +3442,11 @@ index 000000000..9370f5c76
 +            assertEquals(DirectorMode.WAITING_FOCUS, frame.director.mode)
 +            assertEquals(at(line, KIT), frame.callLine)
 +            time.perform(Intent.Focus(at(line, KIT)))
-+            assertEquals(listOf(Way.Placed), time.director.state.value.ways())
++            assertEquals(
++                listOf(Way.Placed),
++                time.director.state.value
++                    .ways(),
++            )
 +        }
 +    }
 +
@@ -3260,10 +3460,10 @@ index 000000000..9370f5c76
 +}
 diff --git a/engine/src/test/kotlin/studio/engine/PhonesClockTest.kt b/engine/src/test/kotlin/studio/engine/PhonesClockTest.kt
 new file mode 100644
-index 000000000..3d0ef6c9b
+index 000000000..740c8ae34
 --- /dev/null
 +++ b/engine/src/test/kotlin/studio/engine/PhonesClockTest.kt
-@@ -0,0 +1,165 @@
+@@ -0,0 +1,169 @@
 +package studio.engine
 +
 +import kotlinx.serialization.json.JsonObject
@@ -3403,8 +3603,12 @@ index 000000000..3d0ef6c9b
 +    /** He is still behind the lines when the phone goes out of his hand. That holds up no question on the next one. */
 +    @Test
 +    fun theTimeToReadBeginsAgainOnTheNextPhone() {
-+        val many = List(TEN.toInt()) { hour.line(hour.old, "The gate was shut at nine and the bill says ten past nine. ".repeat(THIRDS)) }
-+        val next = listOf(hour.handOver(KIT, ELEVEN), Op.Enter(hour.one), hour.line(hour.one, "Far"), Op.Lock("End", true))
++        val many =
++            List(
++                TEN.toInt(),
++            ) { hour.line(hour.old, "The gate was shut at nine and the bill says ten past nine. ".repeat(THIRDS)) }
++        val next =
++            listOf(hour.handOver(KIT, ELEVEN), Op.Enter(hour.one), hour.line(hour.one, "Far"), Op.Lock("End", true))
 +        val title = two.title()
 +        (title to directed(listOf(Op.Enter(hour.old)) + many + next)).sessionClock().use { time ->
 +            for (chat in listOf(hour.old, hour.one)) {
@@ -3431,10 +3635,10 @@ index 000000000..3d0ef6c9b
 +}
 diff --git a/engine/src/test/kotlin/studio/engine/PhonesLaidDownTest.kt b/engine/src/test/kotlin/studio/engine/PhonesLaidDownTest.kt
 new file mode 100644
-index 000000000..0801e93f7
+index 000000000..f761c7ef9
 --- /dev/null
 +++ b/engine/src/test/kotlin/studio/engine/PhonesLaidDownTest.kt
-@@ -0,0 +1,225 @@
+@@ -0,0 +1,230 @@
 +package studio.engine
 +
 +import kotlinx.collections.immutable.persistentListOf
@@ -3598,7 +3802,11 @@ index 000000000..0801e93f7
 +            val laid = PhoneView("app/reels", callsThrough = SINGLE, reelAt = FOUR)
 +            assertEquals(laid, here.player.phones[ASH])
 +        }
-+        assertTrue(ash.viewState.player.phones.isEmpty(), "nothing is laid down before the change")
++        assertTrue(
++            ash.viewState.player.phones
++                .isEmpty(),
++            "nothing is laid down before the change",
++        )
 +        val new = ViewState(ViewState.Player(callsThrough = SINGLE, reelAt = FOUR)).takingUp(ash.view, kit.view)
 +        assertEquals(null to null, new.player.callsThrough to new.player.reelAt)
 +    }
@@ -3609,7 +3817,8 @@ index 000000000..0801e93f7
 +        val (ash, kit) = change()
 +        val key = ash.episode
 +        val look = ViewState.Look(key.season.value, key.episode, ASH, Target.Pick(START))
-+        val others = listOf(look.copy(since = SINGLE), look.copy(episode = key.episode.inc()), look.copy(season = "other"))
++        val others =
++            listOf(look.copy(since = SINGLE), look.copy(episode = key.episode.inc()), look.copy(season = "other"))
 +        for ((made, kept) in listOf(look to look.target) + others.map { it to null }) {
 +            val player = ViewState.Player(looks = persistentListOf(made))
 +            val view = ViewState(player).takingUp(ash.view, kit.view)
@@ -3662,10 +3871,10 @@ index 000000000..0801e93f7
 +}
 diff --git a/engine/src/test/kotlin/studio/engine/PhonesListsTest.kt b/engine/src/test/kotlin/studio/engine/PhonesListsTest.kt
 new file mode 100644
-index 000000000..7e45ff49e
+index 000000000..2df6098db
 --- /dev/null
 +++ b/engine/src/test/kotlin/studio/engine/PhonesListsTest.kt
-@@ -0,0 +1,182 @@
+@@ -0,0 +1,196 @@
 +package studio.engine
 +
 +import studio.engine.HandOverStory.Companion.ASH
@@ -3771,7 +3980,9 @@ index 000000000..7e45ff49e
 +
 +    @Test
 +    fun aFilmIsOpenedOnceTheMessageLayInHisHand() {
-+        val chat = fixture.first.cast.threads.first()
++        val chat =
++            fixture.first.cast.threads
++                .first()
 +        val alone = film("alone")
 +        val sender = chat.members.first { it != ClockStory.me }
 +        val ops =
@@ -3784,7 +3995,11 @@ index 000000000..7e45ff49e
 +        val pack = EpisodePack(fixture.second.header, ops, direction = films)
 +        val world = CheckedVm.run(pack, World.start(fixture.first, pack)).world
 +        val frame =
-+            SessionState(RevealedWorld(world, world.seq, pack), DirectorState(revealed = world.seq), SessionStatus.PLAYING)
++            SessionState(
++                RevealedWorld(world, world.seq, pack),
++                DirectorState(revealed = world.seq),
++                SessionStatus.PLAYING,
++            )
 +        assertEquals(alone, frame.film(alone.id))
 +        assertEquals(alone, frame.onTwoPhones(listOf(chat.id), held = true).film(alone.id))
 +        assertNull(frame.onTwoPhones(listOf(chat.id)).film(alone.id))
@@ -3819,7 +4034,10 @@ index 000000000..7e45ff49e
 +        val (same, early) = (nightTitle() to plain).onTwoPhones(listOf(HIDDEN))
 +        Night(early, title = same).use { assertEquals(listOf("home"), it.reach()) }
 +        // Nor does he know what a sentence there tells him of a clock.
-+        for ((story, known) in listOf(nightTitle() to plain to SINGLE, (nightTitle() to plain).onTwoPhones(listOf(NEIGHBOUR)) to START)) {
++        for ((story, known) in listOf(
++            nightTitle() to plain to SINGLE,
++            (nightTitle() to plain).onTwoPhones(listOf(NEIGHBOUR)) to START,
++        )) {
 +            Night(story.second, title = story.first).use { night ->
 +                night.goOn()
 +                assertEquals(known, night.board().clocks.size)
@@ -3834,8 +4052,13 @@ index 000000000..7e45ff49e
 +    /** Two chats with the same name at their heads. The banner on this phone means the one that lies here. */
 +    @Test
 +    fun aBannerMeansTheChatOnThePhoneInHand() {
-+        val chat = fixture.first.cast.threads.first { it.kind == ThreadKind.CHAT }
-+        val chats = listOf(ASH, KIT).associateWith { ThreadDef(ThreadId("$it-chat"), chat.written, chat.kind, chat.title, chat.host, chat.members) }
++        val chat =
++            fixture.first.cast.threads
++                .first { it.kind == ThreadKind.CHAT }
++        val chats =
++            listOf(ASH, KIT).associateWith {
++                ThreadDef(ThreadId("$it-chat"), chat.written, chat.kind, chat.title, chat.host, chat.members)
++            }
 +        val title = fixture.first.copy(cast = Cast(fixture.first.cast.contacts, chats.values.toList()))
 +        val pill = Item.Pill(1, null, SysEvent("banners", mapOf("list" to "\"${chat.title}: Look\"")))
 +        for ((phone, own) in chats) {
@@ -3850,10 +4073,10 @@ index 000000000..7e45ff49e
 +}
 diff --git a/engine/src/test/kotlin/studio/engine/PhonesSearchTest.kt b/engine/src/test/kotlin/studio/engine/PhonesSearchTest.kt
 new file mode 100644
-index 000000000..aca22d77c
+index 000000000..cd46377d1
 --- /dev/null
 +++ b/engine/src/test/kotlin/studio/engine/PhonesSearchTest.kt
-@@ -0,0 +1,226 @@
+@@ -0,0 +1,230 @@
 +package studio.engine
 +
 +import kotlinx.coroutines.flow.first
@@ -3871,8 +4094,8 @@ index 000000000..aca22d77c
 +import studio.engine.TwoPhones.Companion.NIGHT_END
 +import studio.engine.TwoPhones.Companion.NIGHT_KIT
 +import studio.engine.TwoPhones.Companion.PHONES
-+import studio.engine.TwoPhones.Companion.ROUNDS
 +import studio.engine.TwoPhones.Companion.PHRASE
++import studio.engine.TwoPhones.Companion.ROUNDS
 +import studio.engine.phone.Phones
 +import studio.engine.query.argumentView
 +import studio.engine.query.incomingMessages
@@ -3957,7 +4180,11 @@ index 000000000..aca22d77c
 +        SaveRig(AtomicStore(MemoryFileSpace()), source = SamplePacks { _, _ -> title to pack }).use { rig ->
 +            val session = rig.open()
 +            PhoneSearch(session, title).use { search ->
-+                for ((phone, all) in listOf(ASH to NOTHING, KIT to NOTHING, LEE to listOf(THREE, PHONES, SINGLE, SINGLE))) {
++                for ((phone, all) in listOf(
++                    ASH to NOTHING,
++                    KIT to NOTHING,
++                    LEE to listOf(THREE, PHONES, SINGLE, SINGLE),
++                )) {
 +                    session.intent(Intent.Unlock())
 +                    rig.time.advance(START.toLong())
 +                    var most = NOTHING
@@ -4081,7 +4308,7 @@ index 000000000..aca22d77c
 +    }
 +}
 diff --git a/engine/src/test/kotlin/studio/engine/StreamSelectorTest.kt b/engine/src/test/kotlin/studio/engine/StreamSelectorTest.kt
-index 4b7e48469..9d98c5453 100644
+index 4b7e48469..25dded202 100644
 --- a/engine/src/test/kotlin/studio/engine/StreamSelectorTest.kt
 +++ b/engine/src/test/kotlin/studio/engine/StreamSelectorTest.kt
 @@ -138,7 +138,9 @@ internal class StreamSelectorTest {
@@ -4094,7 +4321,7 @@ index 4b7e48469..9d98c5453 100644
              .stream(streams) { seq ->
                  check(seq <= screen.revealed + 1) { "Line $seq is asked for after line ${screen.revealed}" }
                  lines[seq]
-@@ -172,6 +174,16 @@ internal class StreamSelectorTest {
+@@ -172,6 +174,23 @@ internal class StreamSelectorTest {
          assertEquals(listOf(over, StreamState.None, StreamState.None), states.takeLast(3))
      }
  
@@ -4103,7 +4330,14 @@ index 4b7e48469..9d98c5453 100644
 +    fun aBroadcastStaysOnItsPhone() {
 +        val road = Road(episode())
 +        for (held in listOf(true, false)) {
-+            val seen = (1..road.rest.world.seq).map { road.at(road.rest.world, DirectorState(revealed = it), held = held) }
++            val seen =
++                (1..road.rest.world.seq).map {
++                    road.at(
++                        road.rest.world,
++                        DirectorState(revealed = it),
++                        held = held,
++                    )
++                }
 +            assertEquals(setOf<StreamState>(StreamState.None), seen.toSet())
 +        }
 +    }
@@ -4113,10 +4347,10 @@ index 4b7e48469..9d98c5453 100644
          val road = Road(episode())
 diff --git a/engine/src/test/kotlin/studio/engine/TwoPhones.kt b/engine/src/test/kotlin/studio/engine/TwoPhones.kt
 new file mode 100644
-index 000000000..348cf4779
+index 000000000..60793f7d7
 --- /dev/null
 +++ b/engine/src/test/kotlin/studio/engine/TwoPhones.kt
-@@ -0,0 +1,173 @@
+@@ -0,0 +1,190 @@
 +package studio.engine
 +
 +import kotlinx.collections.immutable.toPersistentList
@@ -4204,10 +4438,20 @@ index 000000000..348cf4779
 +                cast = Cast(cast.contacts, cast.threads + chat),
 +            )
 +        val ops =
-+            listOf(Op.Enter(third), Op.Say(from, Body.Text(PHRASE), ELEVEN), Op.Enter(hour.old), hour.line(hour.old, "ash", ELEVEN)) +
++            listOf(
++                Op.Enter(third),
++                Op.Say(from, Body.Text(PHRASE), ELEVEN),
++                Op.Enter(hour.old),
++                hour.line(hour.old, "ash", ELEVEN),
++            ) +
 +                hour.handOver(KIT, ELEVEN + SINGLE.toLong()) +
 +                listOf(Op.Enter(hour.one), hour.line(hour.one, "kit"), hour.handOver(LEE, ELEVEN + PHONES.toLong())) +
-+                listOf(Op.Enter(third), Op.Say(from, Body.Text("$PHRASE again")), hour.handOver(ASH, null), Op.Lock("End", true))
++                listOf(
++                    Op.Enter(third),
++                    Op.Say(from, Body.Text("$PHRASE again")),
++                    hour.handOver(ASH, null),
++                    Op.Lock("End", true),
++                )
 +        return title to hour.phones(ops).withHashes()
 +    }
 +
@@ -4267,7 +4511,12 @@ index 000000000..348cf4779
 +        title.cast.threads
 +            .map { it.id }
 +            .partition { it in elsewhere }
-+    val phones = PhonesTable(listOf(ASH to ash, KIT to kit).map { (id, chats) -> Device(id, ContactId(id.value), chats) })
++    val phones =
++        PhonesTable(
++            listOf(ASH to ash, KIT to kit).map { (id, chats) ->
++                Device(id, ContactId(id.value), chats)
++            },
++        )
 +    val tables = title.tables + (PhonesTable.TABLE.name to PhonesTable.TABLE.encode(phones))
 +    return title.copy(tables = tables) to pack.beginningOn(ASH)
 +}
@@ -4284,14 +4533,16 @@ index 000000000..348cf4779
 +    elsewhere: List<ThreadId>,
 +    held: Boolean = false,
 +): SessionState {
-+    val phones = view.raw.cast.threads.associate { it.id to if (it.id in elsewhere) KIT else ASH }
++    val phones =
++        view.raw.cast.threads
++            .associate { it.id to if (it.id in elsewhere) KIT else ASH }
 +    val hands = listOf(Phones.Hand(ASH, ContactId(ASH.value), HandOverStory.SINGLE, null)).filter { held }
 +    val world = view.raw.copy(phones = phones.toPersistentMap(), hands = hands.toPersistentList())
 +    val pack = checkNotNull(view.pack).beginningOn(if (held) KIT else ASH)
 +    return copy(view = RevealedWorld(world, view.revealed, pack))
 +}
 diff --git a/engine/src/test/kotlin/studio/engine/files/FilesAtEndTest.kt b/engine/src/test/kotlin/studio/engine/files/FilesAtEndTest.kt
-index 4407461e1..594e660b6 100644
+index 4407461e1..64a7373f0 100644
 --- a/engine/src/test/kotlin/studio/engine/files/FilesAtEndTest.kt
 +++ b/engine/src/test/kotlin/studio/engine/files/FilesAtEndTest.kt
 @@ -1,7 +1,10 @@
@@ -4325,7 +4576,7 @@ index 4407461e1..594e660b6 100644
  import kotlin.test.Test
  import kotlin.test.assertEquals
  import kotlin.test.assertNotNull
-@@ -93,6 +100,25 @@ internal class FilesAtEndTest {
+@@ -93,6 +100,30 @@ internal class FilesAtEndTest {
          assertEquals(listOf(listOf("always", "said"), listOf("always", "said", "later", "granted")), his)
      }
  
@@ -4334,9 +4585,14 @@ index 4407461e1..594e660b6 100644
 +    fun aFolderOfAPhoneHeNeverHeldGivesNothing() {
 +        val paper = assertNotNull(room.title.files).files.first().copy(visibleFrom = FileVisibility.Always)
 +        val folder = paper.details.folder
-+        val chats = room.title.cast.threads.map { it.id }
++        val chats =
++            room.title.cast.threads
++                .map { it.id }
 +        val devices =
-+            listOf(Device(ASH, ContactId("ash"), chats), Device(KIT, ContactId("kit"), emptyList(), folders = listOf(folder)))
++            listOf(
++                Device(ASH, ContactId("ash"), chats),
++                Device(KIT, ContactId("kit"), emptyList(), folders = listOf(folder)),
++            )
 +        val title =
 +            room.title.copy(
 +                files = FileDirectory(listOf(FileFolder(folder, folder)), listOf(paper)),
@@ -4426,7 +4682,7 @@ index 09d5c9323..a6e75e9e4 100644
              time.perform(Intent.Unlock())
              for (thread in listOf(CLUB, TOVE_CHAT)) time.perform(Intent.Focus(OpContext.InThread(thread)))
 diff --git a/engine/src/test/kotlin/studio/engine/query/LabelPageTest.kt b/engine/src/test/kotlin/studio/engine/query/LabelPageTest.kt
-index 2f793a0b3..1a5e6e004 100644
+index 2f793a0b3..ca293a0cd 100644
 --- a/engine/src/test/kotlin/studio/engine/query/LabelPageTest.kt
 +++ b/engine/src/test/kotlin/studio/engine/query/LabelPageTest.kt
 @@ -5,12 +5,17 @@ import kotlinx.serialization.json.JsonPrimitive
@@ -4447,7 +4703,7 @@ index 2f793a0b3..1a5e6e004 100644
  import studio.script.model.ir.FileContent
  import studio.script.model.ir.FileDef
  import studio.script.model.ir.FileDetails
-@@ -110,6 +115,27 @@ internal class LabelPageTest {
+@@ -110,6 +115,31 @@ internal class LabelPageTest {
          )
      }
  
@@ -4455,7 +4711,11 @@ index 2f793a0b3..1a5e6e004 100644
 +    @Test
 +    fun aNameLearnedOnAnotherPhoneCanBeRead() {
 +        val (there, back) = HandOverStory().run { handOver(KIT, null) to handOver(ASH, null) }
-+        val old = watchCast.threads.first { it.id == TOVE_CHAT }.run { ThreadDef(id, written, kind, title, host, members, true) }
++        val old =
++            watchCast.threads
++                .first {
++                    it.id == TOVE_CHAT
++                }.run { ThreadDef(id, written, kind, title, host, members, true) }
 +        val cast = Cast(watchCast.contacts, watchCast.threads.filter { it.id != TOVE_CHAT } + old)
 +        val away = story(there, back, cast = cast, elsewhere = listOf(TOVE_CHAT))
 +        assertEquals(
@@ -4475,7 +4735,7 @@ index 2f793a0b3..1a5e6e004 100644
      /** A scrawl is somebody he has not met. Whoever stood at his door last night is no such person. */
      @Test
      fun whomHeMetLastEveningSignsWithAName() {
-@@ -162,11 +188,13 @@ internal class LabelPageTest {
+@@ -162,11 +192,13 @@ internal class LabelPageTest {
          vararg more: Op,
          cast: Cast = watchCast,
          direction: Map<String, JsonObject> = mapOf("log.desk" to register()),
@@ -4572,7 +4832,7 @@ index 4450675ec..737083da4 100644
      @Test
      fun whoeverHeardTwoThingsFromMeStandsThereOnce() {
 diff --git a/engine/src/test/kotlin/studio/engine/query/WatchDevicesTest.kt b/engine/src/test/kotlin/studio/engine/query/WatchDevicesTest.kt
-index 3b4757d8c..133780cf2 100644
+index 3b4757d8c..44f3c1c7e 100644
 --- a/engine/src/test/kotlin/studio/engine/query/WatchDevicesTest.kt
 +++ b/engine/src/test/kotlin/studio/engine/query/WatchDevicesTest.kt
 @@ -1,6 +1,9 @@
@@ -4585,7 +4845,7 @@ index 3b4757d8c..133780cf2 100644
  import studio.engine.vm.Input
  import studio.kernel.ContactId
  import studio.kernel.FlagId
-@@ -85,6 +88,27 @@ internal class WatchDevicesTest {
+@@ -85,6 +88,34 @@ internal class WatchDevicesTest {
          )
      }
  
@@ -4607,14 +4867,21 @@ index 3b4757d8c..133780cf2 100644
 +        val ops = listOf(inThread(ONA_CHAT), say(ONA), HandOverStory().handOver(KIT, null))
 +        val story = WatchStory(listOf(own("tablet"), there), ops, direction = words, elsewhere = listOf(TOVE_CHAT))
 +        assertEquals(listOf("Old tablet"), story.at(1).devices().map { it.name })
-+        assertEquals(setOf("Old tablet", "Lamp desk"), story.at().devices().map { it.name }.toSet())
++        assertEquals(
++            setOf("Old tablet", "Lamp desk"),
++            story
++                .at()
++                .devices()
++                .map { it.name }
++                .toSet(),
++        )
 +    }
 +
      @Test
      fun rowsStandInTheOrderInWhichTheyWereOpened() {
          val torch = rule("torch", through = PLAYER, way = WatchWay.GRANTED, from = 2)
 diff --git a/engine/src/test/kotlin/studio/engine/query/WatchStory.kt b/engine/src/test/kotlin/studio/engine/query/WatchStory.kt
-index 860753408..12f4a73ae 100644
+index 860753408..c005e5a07 100644
 --- a/engine/src/test/kotlin/studio/engine/query/WatchStory.kt
 +++ b/engine/src/test/kotlin/studio/engine/query/WatchStory.kt
 @@ -10,6 +10,7 @@ import studio.engine.director.Pace
@@ -4625,7 +4892,7 @@ index 860753408..12f4a73ae 100644
  import studio.engine.sample
  import studio.engine.session.SessionState
  import studio.engine.session.SessionStatus
-@@ -100,11 +101,11 @@ internal class WatchStory(
+@@ -100,18 +101,21 @@ internal class WatchStory(
      direction: Map<String, JsonObject> = emptyMap(),
      pins: List<PinDef> = emptyList(),
      cast: Cast = watchCast,
@@ -4635,15 +4902,23 @@ index 860753408..12f4a73ae 100644
 -    private val title = mini.first.copy(cast = cast)
 -    val pack =
 -        EpisodePack(
+-            mini.second.header,
+-            ops + Op.Lock("End", true),
+-            interactions,
+-            emptyList(),
+-            pins,
+-            direction = direction,
+-        )
 +    private val told =
-+        mini.first.copy(cast = cast) to EpisodePack(
-             mini.second.header,
-             ops + Op.Lock("End", true),
-             interactions,
-@@ -112,6 +113,8 @@ internal class WatchStory(
-             pins,
-             direction = direction,
-         )
++        mini.first.copy(cast = cast) to
++            EpisodePack(
++                mini.second.header,
++                ops + Op.Lock("End", true),
++                interactions,
++                emptyList(),
++                pins,
++                direction = direction,
++            )
 +    private val title = told.laidOut(elsewhere).first
 +    val pack = told.laidOut(elsewhere).second
      val steps = mutableListOf<Step>()
@@ -4895,7 +5170,7 @@ index 97f266fce..b61ba47d5 100644
      private fun seeds(
          all: SeedHistory,
 diff --git a/script/cli/src/test/kotlin/studio/script/cli/ReleasedTitleTest.kt b/script/cli/src/test/kotlin/studio/script/cli/ReleasedTitleTest.kt
-index c82cdc3fb..a760155cc 100644
+index c82cdc3fb..fd92644c0 100644
 --- a/script/cli/src/test/kotlin/studio/script/cli/ReleasedTitleTest.kt
 +++ b/script/cli/src/test/kotlin/studio/script/cli/ReleasedTitleTest.kt
 @@ -4,6 +4,7 @@ import kotlinx.serialization.json.Json
@@ -4915,7 +5190,7 @@ index c82cdc3fb..a760155cc 100644
  import java.nio.ByteBuffer
  import java.nio.file.Files
  import java.time.LocalDate
-@@ -135,6 +138,23 @@ internal class ReleasedTitleTest {
+@@ -135,6 +138,29 @@ internal class ReleasedTitleTest {
          assertEquals(listOf(old.entries.first().text), cut?.entries?.map { it.text })
      }
  
@@ -4933,7 +5208,13 @@ index c82cdc3fb..a760155cc 100644
 +                .with(whole.pack.copy(tables = tables))
 +                .releasedThrough("s1/e01")
 +                .folder.pack
-+        assertEquals(listOf("desk"), PhonesTable.TABLE.of(cut)?.devices?.flatMap { it.folders })
++        assertEquals(
++            listOf("desk"),
++            PhonesTable.TABLE
++                .of(cut)
++                ?.devices
++                ?.flatMap { it.folders },
++        )
 +    }
 +
      @Test
@@ -5098,7 +5379,7 @@ index c85bf7e33..b0c70fd8a 100644
      fun turnAt(
          notes: StoryNotes,
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/resolve/PhoneDevices.kt b/script/compiler/src/main/kotlin/studio/script/compiler/resolve/PhoneDevices.kt
-index 47e69145a..c223a4b1a 100644
+index 47e69145a..dadb3168d 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/resolve/PhoneDevices.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/resolve/PhoneDevices.kt
 @@ -38,6 +38,7 @@ internal object PhoneDevices {
@@ -5109,21 +5390,22 @@ index 47e69145a..c223a4b1a 100644
          val profile: JsonObject = JsonObject(emptyMap()),
      )
  
-@@ -56,7 +57,8 @@ internal object PhoneDevices {
+@@ -56,7 +57,9 @@ internal object PhoneDevices {
              try {
                  val rows = loose.decodeFromJsonElement(Owners.serializer(), source.data).phone
                  rows.associate {
 -                    Device(PhoneId(it.id), ContactId(it.owner), guests = it.guests.map(::ContactId)) to it.profile.keys
 +                    val guests = it.guests.map(::ContactId)
-+                    Device(PhoneId(it.id), ContactId(it.owner), guests = guests, folders = it.folders) to it.profile.keys
++                    Device(PhoneId(it.id), ContactId(it.owner), guests = guests, folders = it.folders) to
++                        it.profile.keys
                  }
              } catch (_: SerializationException) {
                  null
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/PhoneFaultsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneFaultsTest.kt
-index f6c99d339..a61a5bd17 100644
+index f6c99d339..6cab37c39 100644
 --- a/script/compiler/src/test/kotlin/studio/script/compiler/PhoneFaultsTest.kt
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneFaultsTest.kt
-@@ -123,6 +123,24 @@ internal class PhoneFaultsTest {
+@@ -123,6 +123,30 @@ internal class PhoneFaultsTest {
          }
      }
  
@@ -5134,21 +5416,27 @@ index f6c99d339..a61a5bd17 100644
 +            folders: String,
 +            files: String? = null,
 +        ) = rig
-+            .errors(PhoneRig.HOUR, PHONES.replace("owner = \"kit\"", "owner = \"kit\"\nfolders = $folders"), papers = files)
-+            .map { Triple(it.code, it.ref?.line, it.message) }
++            .errors(
++                PhoneRig.HOUR,
++                PHONES.replace("owner = \"kit\"", "owner = \"kit\"\nfolders = $folders"),
++                papers = files,
++            ).map { Triple(it.code, it.ref?.line, it.message) }
 +        val (code, line, message) = told("[\"bag\", \"desk\"]", FOLDER).single()
 +        assertEquals(ProblemCode.BIND_PHONE_INVALID to 7, code to line)
 +        assertContains(message, "'desk' is no folder of files.toml: bag")
 +        assertContains(told("[\"bag\"]").single().third, "it has none")
 +        assertEquals(emptyList(), told("[\"bag\"]", FOLDER))
 +        val twice = PHONES.replace("owner =", "folders = [\"bag\"]\nowner =")
-+        assertEquals(setOf(ProblemCode.BIND_INVALID), rig.errors(PhoneRig.HOUR, twice, papers = FOLDER).map { it.code }.toSet())
++        assertEquals(
++            setOf(ProblemCode.BIND_INVALID),
++            rig.errors(PhoneRig.HOUR, twice, papers = FOLDER).map { it.code }.toSet(),
++        )
 +    }
 +
      /** Every phone has its own colours, so each is looked at, and the fault stands in its own row. */
      @Test
      fun theColoursOfEveryPhoneMustBeReadable() {
-@@ -177,4 +195,9 @@ internal class PhoneFaultsTest {
+@@ -177,4 +201,9 @@ internal class PhoneFaultsTest {
          assertEquals(ProblemCode.STORY_PHONE_CLOCK, problem.code, problems.toString())
          assertContains(problem.message, words)
      }
@@ -5295,7 +5583,7 @@ index a2ee14ecc..bd46eb3d1 100644
  
  /** A keypad phone has no apps beside messages, calls and contacts, and its reader walks with keys. */
 diff --git a/script/model/src/test/kotlin/studio/script/model/PhonesTableTest.kt b/script/model/src/test/kotlin/studio/script/model/PhonesTableTest.kt
-index 697a3a458..3fd0ba2cd 100644
+index 697a3a458..55fa6f2ee 100644
 --- a/script/model/src/test/kotlin/studio/script/model/PhonesTableTest.kt
 +++ b/script/model/src/test/kotlin/studio/script/model/PhonesTableTest.kt
 @@ -17,6 +17,7 @@ import studio.script.model.story.StoryTable
@@ -5306,7 +5594,7 @@ index 697a3a458..3fd0ba2cd 100644
  import kotlin.test.assertNull
  
  internal class PhonesTableTest {
-@@ -50,6 +51,19 @@ internal class PhonesTableTest {
+@@ -50,6 +51,22 @@ internal class PhonesTableTest {
          assertNull(PhonesTable.TABLE.of(title("phones" to loose)))
      }
  
@@ -5316,7 +5604,10 @@ index 697a3a458..3fd0ba2cd 100644
 +        val bag = second.copy(folders = listOf("bag"))
 +        val own = PhonesTable(listOf(first.copy(folders = listOf("desk")), bag))
 +        assertEquals(own, PhonesTable.TABLE.of(title(PhonesTable.TABLE.name to PhonesTable.TABLE.encode(own))))
-+        assertEquals(listOf(first.id, second.id, first.id), listOf("desk", "bag", "shelf").map { own.deviceOfFolder(it).id })
++        assertEquals(
++            listOf(first.id, second.id, first.id),
++            listOf("desk", "bag", "shelf").map { own.deviceOfFolder(it).id },
++        )
 +        assertEquals(first, phones.deviceOfFolder("bag"))
 +        assertFalse("folders" in PhonesTable.TABLE.encode(phones).toString())
 +        assertFailsWith<IllegalArgumentException> { PhonesTable(listOf(first.copy(folders = listOf("bag")), bag)) }
@@ -5327,17 +5618,17 @@ index 697a3a458..3fd0ba2cd 100644
      fun whatCameWhileThePhoneLayAwayIsKnownByItsOperation() {
          val turns = PhoneTurns(first.id, ash, listOf(PhoneTurns.Away(second.id, FROM, TO)))
 diff --git a/sim/src/main/kotlin/studio/sim/LiveSession.kt b/sim/src/main/kotlin/studio/sim/LiveSession.kt
-index add4aaa73..21a067c29 100644
+index add4aaa73..456c73a8c 100644
 --- a/sim/src/main/kotlin/studio/sim/LiveSession.kt
 +++ b/sim/src/main/kotlin/studio/sim/LiveSession.kt
-@@ -1,6 +1,7 @@
- package studio.sim
+@@ -2,6 +2,7 @@ package studio.sim
  
  import studio.engine.director.DirectorMode
-+import studio.engine.phone.Phones
  import studio.engine.director.TimePolicy
++import studio.engine.phone.Phones
  import studio.engine.query.interactionView
  import studio.engine.session.Intent
+ import studio.engine.session.SessionState
 @@ -105,7 +106,7 @@ internal class LiveSession(
              } else {
                  title.cast.threads
@@ -5432,10 +5723,10 @@ index 8f89a73bf..c71b53c7c 100644
      fun change(
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/search/SearchHandTest.kt b/surfaces/src/test/kotlin/studio/surfaces/search/SearchHandTest.kt
 new file mode 100644
-index 000000000..86c79c3d7
+index 000000000..cd28b6448
 --- /dev/null
 +++ b/surfaces/src/test/kotlin/studio/surfaces/search/SearchHandTest.kt
-@@ -0,0 +1,126 @@
+@@ -0,0 +1,128 @@
 +package studio.surfaces.search
 +
 +import androidx.compose.ui.semantics.SemanticsActions
@@ -5487,7 +5778,9 @@ index 000000000..86c79c3d7
 +internal class SearchHandTest : ConversationFixture() {
 +    private val other = ThreadDef(ThreadId("two-one"), "C", chat.kind, "C", chat.host, chat.members)
 +    private val devices =
-+        listOf("first" to chat, "two" to other).map { (id, thread) -> Device(PhoneId(id), sender.id, listOf(thread.id)) }
++        listOf("first" to chat, "two" to other).map { (id, thread) ->
++            Device(PhoneId(id), sender.id, listOf(thread.id))
++        }
 +    private val told =
 +        title().copy(
 +            cast = Cast(listOf(player, sender), listOf(chat, other)),
@@ -5562,6 +5855,18 @@ index 000000000..86c79c3d7
 +            }
 +        }
 +}
+diff --git a/titles/_fixtures/p58/book/phones.toml b/titles/_fixtures/p58/book/phones.toml
+index 29cf0ac58..71f80ac81 100644
+--- a/titles/_fixtures/p58/book/phones.toml
++++ b/titles/_fixtures/p58/book/phones.toml
+@@ -5,6 +5,7 @@ owner = "ash"
+ id = "found"
+ owner = "kit"
+ guests = ["desk"]
++folders = ["papers", "shed"]
+ [phone.profile]
+ owner = "Kit"
+ carrier = "Northline"
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/notify/DirectorNotices.kt b/ui/phone/src/main/kotlin/studio/ui/phone/notify/DirectorNotices.kt
 index e7e3e6d66..63a7d9e83 100644
 --- a/ui/phone/src/main/kotlin/studio/ui/phone/notify/DirectorNotices.kt
@@ -5635,7 +5940,7 @@ index d741b495f..fb62514ba 100644
      val definition = title.cast.threads.singleOrNull { it.id == thread } ?: return null
      val archived = definition.kind == ThreadKind.ARCHIVE || title.ownsSeed(thread, row.seq)
 diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/MessageRouteTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/MessageRouteTest.kt
-index 132fb4276..34a6a7eaa 100644
+index 132fb4276..c54233801 100644
 --- a/ui/phone/src/test/kotlin/studio/ui/phone/MessageRouteTest.kt
 +++ b/ui/phone/src/test/kotlin/studio/ui/phone/MessageRouteTest.kt
 @@ -2,16 +2,24 @@ package studio.ui.phone
@@ -5663,7 +5968,7 @@ index 132fb4276..34a6a7eaa 100644
  
  /** Where a kept line or a result opens the chat. */
  @Suppress("MagicNumber")
-@@ -39,4 +47,34 @@ internal class MessageRouteTest {
+@@ -39,4 +47,43 @@ internal class MessageRouteTest {
              assertEquals(listOf(1L, 1L, null), opened)
          }
      }
@@ -5674,7 +5979,10 @@ index 132fb4276..34a6a7eaa 100644
 +        val turn = SysEvent(StoryEvents.HANDOVER, mapOf("phone" to "kit", "holder" to sender.value))
 +        val ops = lines.take(1) + Op.Sys(turn, null) + Op.Enter(group) + lines.take(1)
 +        val program = NoticeProgram(listOf(Op.Enter(chat)) + ops, follow = false)
-+        val devices = listOf("ash" to chat, "kit" to group).map { (id, own) -> Device(PhoneId(id), sender, listOf(own.id)) }
++        val devices =
++            listOf("ash" to chat, "kit" to group).map { (id, own) ->
++                Device(PhoneId(id), sender, listOf(own.id))
++            }
 +        val title =
 +            program.title.copy(
 +                tables = mapOf(PhonesTable.TABLE.name to PhonesTable.TABLE.encode(PhonesTable(devices))),
@@ -5692,7 +6000,13 @@ index 132fb4276..34a6a7eaa 100644
 +            }
 +            val frame = owner.state.value
 +            assertFalse(frame.director.locked)
-+            val (old, new) = listOf(chat, group).map { frame.view.items(it).first().seq }
++            val (old, new) =
++                listOf(chat, group).map {
++                    frame.view
++                        .items(it)
++                        .first()
++                        .seq
++                }
 +            assertNull(owner.messageRoute(frame, title, routes, chat.id, old))
 +            assertEquals(new.toLong(), owner.messageRoute(frame, title, routes, group.id, new)?.at)
 +        }
@@ -5700,10 +6014,10 @@ index 132fb4276..34a6a7eaa 100644
  }
 diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/PhonesNoticesTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/PhonesNoticesTest.kt
 new file mode 100644
-index 000000000..dd36bb138
+index 000000000..55aff0fae
 --- /dev/null
 +++ b/ui/phone/src/test/kotlin/studio/ui/phone/PhonesNoticesTest.kt
-@@ -0,0 +1,112 @@
+@@ -0,0 +1,115 @@
 +package studio.ui.phone
 +
 +import studio.engine.phone.Phones
@@ -5751,7 +6065,10 @@ index 000000000..dd36bb138
 +        check: (List<Pair<SessionState, NoticeFrame>>, () -> Unit, (Long) -> NoticeFrame) -> Unit,
 +    ) {
 +        val program = NoticeProgram(ops, follow = false, opening = nine)
-+        val devices = listOf("ash" to chat, "kit" to group).map { (id, own) -> Device(PhoneId(id), sender, listOf(own.id)) }
++        val devices =
++            listOf("ash" to chat, "kit" to group).map { (id, own) ->
++                Device(PhoneId(id), sender, listOf(own.id))
++            }
 +        val title =
 +            program.title.copy(
 +                tables = mapOf(PhonesTable.TABLE.name to PhonesTable.TABLE.encode(PhonesTable(devices))),
