@@ -177,6 +177,20 @@ class RemarkTest {
         assertTrue(!reply.copy(broke = null).answers(PanelRecord.Broken(at, day, BrokenHow.FELL)))
     }
 
+    /** Whoever was only lost there reads nothing of it: the answer may tell him what somebody else wrote. */
+    @Test
+    fun aSentenceIsAnsweredToWhoeverWroteItOnThatDay() {
+        val his = PanelWords(place(LAMP).at, PanelDay(LAMP), "Who is he?", ticked = true)
+        file = assertNotNull(remarks.make(FIRST, place(LAMP), phase, assertNotNull(RemarkGround.of(his))))
+        assertTrue(step(FIRST, RemarkState.KEPT))
+        val reply = PanelReply.read(PanelReply.write(remarks.replies(FIRST))).single()
+        assertTrue(reply.answers(his))
+        val others = listOf(his.copy(ticked = false), his.copy(day = PanelDay(PHOTO)), his.copy(at = place(DOOR).at))
+        assertEquals(emptyList(), others.filter { reply.answers(it) })
+        assertTrue(!reply.answers(PanelRecord.Lost(his.at, his.day)))
+        assertTrue(!reply.copy(wrote = null).answers(his), "what is said to the lost is not for whoever only wrote")
+    }
+
     @Test
     fun nobodyReadsThatSomethingChangedWhereNothingDid() {
         val states = RemarkState.entries - RemarkState.OPEN

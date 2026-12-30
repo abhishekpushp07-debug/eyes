@@ -124,6 +124,7 @@ public data class Remark internal constructor(
     public val state: RemarkState get() = steps.last().state
 
     private val broke: BrokenHow? get() = (ground as? RemarkGround.Broke)?.how
+    private val wrote: PanelDay? get() = (ground as? RemarkGround.Words)?.day
 
     /** What broke is mended, or somebody writes down why it is not. Nobody is asked what he meant by it. */
     internal fun takes(step: RemarkStep): Boolean =
@@ -139,7 +140,7 @@ public data class Remark internal constructor(
                 RemarkState.KEPT -> ReplyAbout.KEPT
                 RemarkState.NOT_UNDERSTOOD -> ReplyAbout.ASKED
             }
-        return step.said?.let { PanelReply(place.at, place.until, place.clock, it, about, broke) }
+        return step.said?.let { PanelReply(place.at, place.until, place.clock, it, about, broke, wrote) }
     }
 }
 

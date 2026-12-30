@@ -26,8 +26,8 @@ public enum class P60LetterWords(
             sakta hai ki phone kiska tha. Aur jahan kahani samajh na aaye, wahin ek tap se bata dena. Taareef se zyada
             yahi kaam aata hai.
 
-            App apne aap kuch nahi bhejta. Pehle sab kuch dekh lo, phir chaho toh do. Rukna ho toh bata dena, mere paas
-            tumhara jo bhi hai, mita diya jaayega.
+            App apne aap kuch nahi bhejta. Pehle sab kuch dekh lo, phir chaho toh khud bhejo. Rukna ho toh bata dena,
+            mere paas tumhara jo bhi hai, mita diya jaayega.
             """,
             """
             यह सिर्फ़ तुम्हारे लिए है: एक कहानी जो फ़ोन के अंदर चलती है। अभी अधूरी है, सबके लिए नहीं है, और तुमसे पहले
@@ -42,8 +42,8 @@ public enum class P60LetterWords(
             कोड और कहानी अपने तक रखना। तुम्हारी स्क्रीन पर एक हल्का निशान है, और उसकी तस्वीर से पता चल सकता है कि फ़ोन
             किसका था। और जहाँ कहानी समझ न आए, वहीं एक टैप से बता देना। तारीफ़ से ज़्यादा यही काम आता है।
 
-            ऐप अपने आप कुछ नहीं भेजता। पहले सब कुछ देख लो, फिर चाहो तो दो। रुकना हो तो बता देना, मेरे पास तुम्हारा जो भी
-            है, मिटा दिया जाएगा।
+            ऐप अपने आप कुछ नहीं भेजता। पहले सब कुछ देख लो, फिर चाहो तो ख़ुद भेजो। रुकना हो तो बता देना, मेरे पास
+            तुम्हारा जो भी है, मिटा दिया जाएगा।
             """,
             """
             This is for you alone: a story that happens inside a phone. It is not finished and not public, and few
@@ -64,38 +64,44 @@ public enum class P60LetterWords(
         ),
     ),
 
-    /** The next letters begin with this. Whoever removes the old app first loses his place in the story. */
+    /**
+     * The next letters begin with this. Whoever removes the old app first loses his place in the story, and whoever is
+     * in the middle of a day that was built differently begins that day again.
+     */
     BACK(
         Line(
             """
             Kahani ka naya version aa gaya hai. Ise purane ke upar hi install karna, purana mat hatana. Jahan ruke the,
-            kahani wahin se aage chalegi.
+            kahani wahin se aage chalegi, ya zyada se zyada usi din ki shuruaat se.
             """,
             """
             कहानी का नया वर्ज़न आ गया है। इसे पुराने के ऊपर ही इंस्टॉल करना, पुराना मत हटाना। जहाँ रुके थे, कहानी वहीं
-            से आगे चलेगी।
+            से आगे चलेगी, या ज़्यादा से ज़्यादा उसी दिन की शुरुआत से।
             """,
             """
             There is a new version of the story. Install it over the old one, and do not remove that first. You go on
-            where you stopped.
+            where you stopped, or at worst from the start of that day.
             """,
         ),
     ),
 
-    /** Never which places: he may not be there yet, and what another person said is not his to read. */
+    /**
+     * Never which places: he may not be there yet, and what another person said is not his to read. It is said of all
+     * of them together, because this one may have said nothing.
+     */
     CHANGED(
         Line(
             """
-            Tumhari aur baaki logon ki baaton se kahani badli hai. Ab itni jagah alag hain: {count}. Unmein se koi
-            tumhari thi, toh kahani khud bata degi.
+            Tum sab ki baaton se kahani badli hai. Ab itni jagah alag hain: {count}. Unmein se koi tumhari thi, toh
+            kahani khud bata degi.
             """,
             """
-            तुम्हारी और बाक़ी लोगों की बातों से कहानी बदली है। अब इतनी जगहें अलग हैं: {count}। उनमें से कोई तुम्हारी थी,
-            तो कहानी ख़ुद बता देगी।
+            तुम सब की बातों से कहानी बदली है। अब इतनी जगहें अलग हैं: {count}। उनमें से कोई तुम्हारी थी, तो कहानी ख़ुद
+            बता देगी।
             """,
             """
-            What you and the others said has changed the story. Places that are different now: {count}. If one of them
-            was yours, the story itself tells you.
+            What all of you said has changed the story. Places that are different now: {count}. If one of them was
+            yours, the story itself tells you.
             """,
         ),
     ),
@@ -126,7 +132,7 @@ public enum class P60LetterWords(
         ),
     ),
 
-    /** `{page}` and `{leave}` are the words that stand in the app. */
+    /** `{page}` and `{leave}` are the words that stand in the app, in whatever language it speaks. */
     LEAVE(
         Line(
             """

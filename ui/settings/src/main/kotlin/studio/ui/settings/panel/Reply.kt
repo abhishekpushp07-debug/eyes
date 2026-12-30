@@ -28,7 +28,7 @@ import studio.ui.kit.components.Text
 /** What a new build answers him, one card after the other. A card counts as read when it stood on the screen. */
 @Stable
 public class ReplyState(
-    /** Only the replies to what he himself said: his phone picks them, and nobody else knows. */
+    /** Only the replies to what he himself said or wrote: his phone picks them, and nobody else knows. */
     replies: List<PanelReply>,
     private val read: (PanelReply) -> Unit,
 ) {
@@ -74,4 +74,6 @@ public fun Reply(
 
 /** Our own line stands only over a place that was unclear and is different now. The sentence below it says the rest. */
 internal fun replyLead(reply: PanelReply): String? =
-    P57AfterWords.REPLY_CHANGED.takeIf { reply.about == ReplyAbout.CHANGED && reply.broke == null }
+    P57AfterWords.REPLY_CHANGED.takeIf {
+        reply.about == ReplyAbout.CHANGED && reply.broke == null && reply.wrote == null
+    }

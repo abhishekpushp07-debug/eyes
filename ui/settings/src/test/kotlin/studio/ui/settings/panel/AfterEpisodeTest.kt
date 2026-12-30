@@ -120,5 +120,6 @@ internal class AfterEpisodeTest {
         assertEquals(P57AfterWords.REPLY_CHANGED, replyLead(reply))
         for (about in ReplyAbout.entries - ReplyAbout.CHANGED) assertNull(replyLead(reply.copy(about = about)))
         assertNull(replyLead(reply.copy(broke = BrokenHow.FELL)), "it was never the story that was unclear")
+        assertNull(replyLead(reply.copy(wrote = PanelDay(end.line))), "he never said that it was")
     }
 }

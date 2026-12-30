@@ -49,7 +49,9 @@ internal class RoundFolder(
         others: Map<Path, String>,
     ): RoundReading {
         val (folder, before) = number(text, "after")?.let { before(it, others) } ?: return Round.read(text)
-        return Round.read(text, (read(before, others - folder) as? RoundReading.Whole)?.round)
+        // Not `others - folder`: a path is a list of its own parts, and those would be taken away instead of it.
+        val rest = others.filterKeys { it != folder }
+        return Round.read(text, (read(before, rest) as? RoundReading.Whole)?.round)
     }
 
     /** A plain copy says the same and does no harm. Of two that differ only the owner knows which one was played. */
