@@ -1,6 +1,8 @@
 package studio.script.compiler.check
 
+import studio.script.compiler.film.opens
 import studio.script.compiler.lower.LoweredEpisode
+import studio.script.model.ir.Op
 import studio.script.model.story.Sittings
 import studio.script.model.story.question
 
