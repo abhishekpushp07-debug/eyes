@@ -1,0 +1,102 @@
+base s02-m 362c3b6d8 (s02-m2.patch on fb62165df) · a date without an hour is told as a warning · red before the mend, then 50 tests, 0 failed, in six named classes · left: NoteReader.kt 301 and PhoneClockTest.kt 309 lines, both one file limit of 300, so each has to be split · git apply --3way
+diff --git a/docs/bindings/phones.md b/docs/bindings/phones.md
+index 918f9b831..1fad50c1e 100644
+--- a/docs/bindings/phones.md
++++ b/docs/bindings/phones.md
+@@ -69,8 +69,8 @@ No line here is needed for any of this. The names are Asha, Ravi and Nana; the g
+   `from 09:05, in the kitchen, the same morning again`. `tomorrow` and `the following day` are `the next day`, `tomorrow morning` is
+   `the next morning`.
+ - All other words are for people. Behind an hour, a date that a note cannot set is refused: `the next week`, `two days later`,
+-  `yesterday`, `3 Jan 2030`, `at home the next day`. A later date begins a chapter of its own. A note without an hour moves no clock, and
+-  `two days later` in it is for people too.
++  `yesterday`, `3 Jan 2030`, `at home the next day`. A later date begins a chapter of its own. A note without an hour moves no clock:
++  `two days later` in it is for people, and a warning says so.
+ - Where the words could mean two dates, the note is refused and both are named: `from 20:00, the next evening` after 00:30.
+   `later the same day` and `the next day` always mean one.
+ - An `% IF` that goes to another phone may run long. The next line after it, or the next note, may not lie before its last minute, and
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/sem/NoteReader.kt b/script/compiler/src/main/kotlin/studio/script/compiler/sem/NoteReader.kt
+index c77cf1de2..3d2fb2a9c 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/sem/NoteReader.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/sem/NoteReader.kt
+@@ -63,10 +63,23 @@ public object NoteReader {
+         val words = line.removePrefix(word.text).removePrefix(":").trim()
+         val note = word.read(words, ref)
+         val form = "'# ${word.text}: ${word.form}'${word.limit}"
+-        val problem = if (note == null) noteProblem("Write it as $form.", ref) else null
++        val problem = if (note == null) noteProblem("Write it as $form.", ref) else idleDate(words, note, ref)
+         return NoteReading(word, words, note, problem)
+     }
+ 
++    /** Without an hour a date is a remark. Whoever meant one is told that the clock stays where it is. */
++    private fun idleDate(
++        words: String,
++        note: StoryNote,
++        ref: SourceRef,
++    ): Problem? {
++        if (note !is StoryNote.Phone || note.from != null) return null
++        val said = words.split(',').drop(ONE).map(String::trim)
++        val date = said.firstOrNull { DayPhrase.read(it) != null } ?: return null
++        val told = "'$date' has no hour, so it is for people and the clock stays where it is."
++        return noteProblem("$told To set a time write 'from 09:00, the next day'.", ref, Severity.WARNING)
++    }
++
+     private fun slip(
+         line: String,
+         ref: SourceRef,
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/PhoneClockTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneClockTest.kt
+index 212c73d7b..563340f98 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/PhoneClockTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneClockTest.kt
+@@ -4,6 +4,7 @@ import org.junit.Rule
+ import org.junit.Test
+ import studio.kernel.Problem
+ import studio.kernel.ProblemCode
++import studio.kernel.Severity
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.Op
+ import kotlin.test.assertContains
+@@ -17,6 +18,10 @@ internal class PhoneClockTest {
+ 
+     private val end = "! 23:59 · Later"
+ 
++    /** The line of the second note in [taken]. */
++    private val noteLine = 5
++    private val hour = Regex("[0-9]{2}:[0-9]{2}")
++
+     @Test
+     fun onlyAWholePhraseRightAfterTheHourSpeaksOfTheDate() {
+         fun day(note: String) =
+@@ -132,6 +137,21 @@ internal class PhoneClockTest {
+         assertClock(5, "could be 1 Jan 2030 or 2 Jan 2030", rig.errors(night("from 20:00, tomorrow evening")))
+     }
+ 
++    /** Such a note is allowed, for its words may be for people. Whoever meant a date hears that no clock has moved. */
++    @Test
++    fun aDateWithoutItsHourMovesNoClockAndThatIsTold() {
++        fun told(note: String) = rig.problems(taken(note)).filter { it.ref?.line == noteLine }
++        for (words in listOf("next week", "2 days later, from his coat", "left on the stairs, yesterday", "अगले दिन")) {
++            val word = told(words).single()
++            assertEquals(Severity.WARNING, word.severity, words)
++            assertContains(word.message, "has no hour")
++            assertContains(word.message, "'from 09:00, the next day'")
++        }
++        for (words in listOf("left on the stairs", "against the wall", "from 18:00, the next day")) {
++            assertEquals(emptyList(), told(words), words)
++        }
++    }
++
+     /** The words need the hour, or the clock would not know where to go. */
+     @Test
+     fun aPhraseWithoutItsHourIsRefused() {
+@@ -252,9 +272,9 @@ internal class PhoneClockTest {
+     private fun taken(note: String) =
+         "# PHONE: Ash, from 09:00\n@ Kit\n17:30 Kit: Look.\n# PHONE: Kit, $note\n@ Ash\n${minute(note)} Ash: Yes.\n$end"
+ 
+-    /** One minute after the hour of the note. */
++    /** One minute after the hour of the note, and after the last line where it has none. */
+     private fun minute(note: String): String =
+-        note.substringAfter("from ").take(4) + note.substringAfter("from ")[4].inc()
++        hour.find(note)?.value?.let { it.dropLast(1) + it.last().inc() } ?: "17:31"
+ 
+     /** The road opens in line 8 and its END stands in line 12. */
+     private fun road(

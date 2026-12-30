@@ -1,4 +1,4 @@
-base fb62165df · s02-m 362c3b6d8 · 30 December, 20:34 UTC · P52.09 to 12, four commits; the report of the builder is not in yet · git apply --3way --binary
+base fb62165df · s02-m 362c3b6d8 · P52.09 to 12, four commits as one patch · 147 named tests, 0 failed · compiler and cli whole, guards: never ran · git apply --3way --binary
 diff --git a/docs/bindings/phones.md b/docs/bindings/phones.md
 index 8008c1924..918f9b831 100644
 --- a/docs/bindings/phones.md

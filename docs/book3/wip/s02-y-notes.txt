@@ -1,0 +1,24 @@
+S02-y, breaker of P52.18 and P52.22. Stopped by the CTO's stop line at 20:36 UTC, 30 Dec 2026.
+
+RAN (profile ended in the very seconds of the stop, so run it again; frozen classes in /home/user/w/cp-y/run1, no Gradle, about 25-30 s a break): none, edge, names, profile. See brk1.txt.
+DID NOT RUN: glow cases own-case set bars lock-wall lock-motion cues theme local-title late-hand unmet blank own-word back hour
+count one early no-focus no-way-in past page-speaks hour-speaks stays dim dialog found-open found-lock found-stays found-late found-stranger
+found-hour recap-disc recap-page. All 38 patterns fitted, no MISS. No break of my own is written, no new test is written, s02-y2 is not cut.
+
+AFTER THE WAKING, first step (whole list again, about 16-20 min, overwrites ui/phone/build/brk.txt):
+/home/user/w/direct.sh /home/user/w/cp-y/run1/ui-phone-testDebugUnitTest.args -Dbreaks=1 studio.ui.phone.BrkRunTest
+
+READ, NOT RUN: suspected faults, each needs its red test
+1 Shade open when the phone changes. Nothing closes the shade on a lock or a change (SessionShade closes it only for a new playback or a
+  recap). LockSurface.home answers false while the shade covers it, so the double tap of a reader at "Unlock" would do nothing, and the
+  shade would lie over the new lock screen.
+2 A name saved differently. The voice (whose(owner)) and the dialog say the name of cast.toml. Ash's phone may have saved Kit as "Do not answer";
+  Phones.names counts him as met by his id, so "This is Kit's phone" says a name that never stood on any screen. Needs a decision of the lead.
+3 Compiler: title.toml with a lockWallpaper hands it down to every phone (lookOn). A writer who gives each phone its own 'wallpaper', as the
+  warning asks, would be warned again with the same words.
+4 Case colours: a phone that chose #3F7CB8 (second of the six) and a second phone without a colour would have the same edge. A 'case' in title.toml
+  goes to every phone too.
+5 A phone owned by ME: voice "your own phone", dialog would say "ME's phone" (or the ME contact's name). First check if the compiler lets ME own one.
+OWN BREAKS PLANNED: notice-names (key in rememberNotices), words-english (Studio.lexicon in hear; all rigs mount English), again (PhoneInstallation.held
+built anew each time), before (follow says now.turn.hour, two changes in the dark), pace (handOverMs always the first), notice-sounds (table of the title).
+ROADS TO MEASURE: names per phone must not ring twice at a change (new SessionNotices); small button and charge at letters 2.0 on 360 wide; A-B-A.
