@@ -78,7 +78,6 @@ public object Vm {
     }
 }
 
-
 private fun invalid(reason: String): Outcome.Err =
     Outcome.Err(listOf(Problem(ProblemCode.ENGINE_INPUT_INVALID, Severity.ERROR, reason)))
 

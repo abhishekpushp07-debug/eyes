@@ -68,22 +68,21 @@ public class RevealLoop(
             }
         }
 
-    /** Whoever goes on playing has left the recap, also where no page of it was shown. A line that sends itself plays nothing. */
-    override fun onStep(step: Step) {
-        mailbox.trySend {
-            if (!composer.alone) leaveRecap()
-            composer.alone = false
-            enqueue(step)
-        }
-    }
+    override fun onStep(step: Step): Unit = onStep(step, null)
 
-    /** Read marks belong to the session. The director only asks whether what waited on a phone was read. */
+    /**
+     * Whoever goes on playing has left the recap, also where no page of it was shown. Read marks belong to the session: the
+     * director only asks whether what waited on a phone was read.
+     */
     internal fun onStep(
         step: Step,
-        read: Map<ThreadId, Int>,
+        read: Map<ThreadId, Int>?,
     ) {
         mailbox.trySend {
-            this.read = read
+            read?.let { this.read = it }
+            // A line that sends itself plays nothing.
+            if (!composer.alone) leaveRecap()
+            composer.alone = false
             enqueue(step)
         }
     }

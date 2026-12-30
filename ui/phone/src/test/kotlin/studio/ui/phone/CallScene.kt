@@ -123,7 +123,7 @@ internal fun withCall(
             owner.intent(Intent.Focus(NoticePlayback.chat))
         }
         time.advance(NOW)
-        val plugins = Plugins(listOf(Inbox), listOf(Card))
+        val plugins = Plugins(listOf(Inbox), listOf(CallCard))
         val phone = PhoneInstallation(owner, program.title, plugins, time.clock) { Services }
         val heard = mutableListOf<Boolean>()
         val slot: CallSlot = { _, open, leave ->
@@ -165,7 +165,7 @@ private object Services : PlaybackServices {
     override fun close() = Unit
 }
 
-private object Card : SurfacePlugin {
+private object CallCard : SurfacePlugin {
     override val kind = "card"
 
     @Composable

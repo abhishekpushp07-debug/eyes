@@ -12,6 +12,7 @@ import studio.engine.vm.hasText
 import studio.engine.vm.table
 import studio.script.model.ir.ClauseTarget
 import studio.script.model.ir.Target
+import studio.script.model.story.Order
 
 /** What nobody took is kept as a miss and no more. Only a table and a composed paper come back to him as he left them. */
 internal object SavedJournal : KSerializer<Journal> {
@@ -33,6 +34,8 @@ internal object SavedJournal : KSerializer<Journal> {
 
     /** The first two formats kept an argument as it was made, words and all, to weigh it again. */
     private fun Input.Submit.isForgotten(): Boolean {
+        // The words of an order are names of the scene. It is the answer itself, and a later chapter asks who stood where.
+        if ((target as? Target.Sequence)?.let(Order::of) != null) return false
         val words = target.hasText() && (option != null || target !is Target.Against)
         return words || (option == Input.UNANSWERED && target.table() == null && target !is ClauseTarget)
     }

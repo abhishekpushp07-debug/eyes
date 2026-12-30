@@ -3,7 +3,7 @@ item = "s1.e1.q1"
 answer = "yes"
 why = "The log says that a cart left, the film shows what stood on it."
 story = "edd2b87ac73f"
-earlier = "[[{\"type\":\"message\",\"thread\":\"rae\",\"fragment\":\"21:32 cart out one crate\"}],[{\"type\":\"message\",\"thread\":\"rae\",\"fragment\":\"21:04 cart in no load\"}],[{\"type\":\"message\",\"thread\":\"rae\",\"fragment\":\"21:19 nobody\"}]]"
+earlier = "[[{\"type\":\"message\",\"thread\":\"rae\",\"fragment\":\"21.32 Cart out. One crate.\"}],[{\"type\":\"message\",\"thread\":\"rae\",\"fragment\":\"21.04 Cart in. No load.\"}],[{\"type\":\"message\",\"thread\":\"rae\",\"fragment\":\"21.19 Nobody.\"}]]"
 
 [[look]]
 item = "s1.e1.q2"
