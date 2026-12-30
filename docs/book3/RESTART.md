@@ -1,6 +1,6 @@
 # Start again: Book 3 with fresh crews
 
-Fourth pause, 30 December 2026, 09:35 UTC: the week's limit stands at 73 percent and the owner's line is 75. All crews rest; only the lead of S15 finishes one piece, alone. If the owner does not raise the line, work starts again when the week is new, after **5 January 19:00 UTC (6 January 00:30 IST)**. The CTO wakes the crews with a message, **one after the other and not all at once** (fifteen at once cost 13 percent of the week in eighteen minutes).
+Fourth pause, 30 December 2026, 10:20 UTC: the week's limit stands at 74 percent and the owner's line is 75. **All fifteen crews rest, no build runs, everything is on GitHub.** If the owner raises the line, work starts at once; if not, when the week is new, after **5 January 19:00 UTC (6 January 00:30 IST)**. The CTO wakes the crews with a message, **one after the other and not all at once** (fifteen at once cost 13 percent of the week in eighteen minutes).
 The crews are the same and keep their sessions. Everything they knew stands in this repository in case a computer is gone. Read this page first, then `README.md` (the rule book, still in force), then your own page `resume/sNN.md`.
 Where two pages differ, the order is: `DECISIONS.md`, this page, `CONTRACT.md`, `README.md`.
 
@@ -20,10 +20,10 @@ Where two pages differ, the order is: `DECISIONS.md`, this page, `CONTRACT.md`, 
 | S10 | 64 | ae30c9cc5 | 1 | 21 | 0 | 3 |
 | S11 | 65 + 75 | 5429abb16 | 2 | 32 | 3 | 13 |
 | S12 | 67 + 74 | e9ac0ea6d | 14 | 8 | 0 | 28 |
-| S13 | 68 + 69 | 1d93b4789 | 26 | 10 | 1 | 13 |
+| S13 | 68 + 69 | 78fce09f5 | 26 | 10 | 1 | 13 |
 | S14 | 70 + 71 | d083ac748 | 25 | 6 | 0 | 19 |
-| S15 | 72 + 73 | 45c0b8047 | 16 | 17 | 0 | 17 |
-| all | 25 phases, 625 pockets | `book3/joined` 615039ca9 | 220 | 219 | 22 | 164 |
+| S15 | 72 + 73 | 446d7041a | 16 | 17 | 0 | 17 |
+| all | 25 phases, 625 pockets | `book3/joined` 857ac4f75 | 220 | 219 | 22 | 164 |
 
 **Saved work, tried by the CTO at the pause** (01:55 UTC, applied in a throwaway index, nothing compiled): 40 of 44 `wip/sNN-*` patches of these two evenings apply on the base they name. The other four are meant so: `s02-d-folders` goes on `s02-d` ·
 `s06-b-4` on `s06-b-1` and its tests · `s06-d-recap` on a3d883e88 with `s06-d-tests` · `s14-composed-journal` on S11's trial tree. S11's older `.mbox` files have a note in their first line: `sed 1d file | git am -3`.
@@ -41,16 +41,15 @@ on `book2/work-*` by another team: read them, never touch them. Our Phase 75 is 
 Android: the eight modules that round fourteen touches 3,788 tests, 1 red, `ChannelSheetShotsTest` in a whole run of `:surfaces` (S03; green alone), `:app` 435, 0 failed; the other twelve ran whole on round thirteen (4,642 tests in all, the same one red). Guards, seams, API pages, every test source and the APK are green on the commit itself;
 on an emulator with Android 11 the app of round thirteen went on with an evening that the old version had saved. The numbers per module: `resume/s11.md`, section 1. **Not run:** a phone, the emulator on round fourteen, `fresh.sh`, the tool tests, detekt and ktlint over the merged tree.
 After the wake each crew takes this `joined` in once and reads its lines on `hand/s11.md`. **Because it is the second join after `AUDIT-5.md`, six independent readers and one sceptic break the joined tree first of all.** Then each crew's first piece, in the order in which the CTO wakes them:
-- **These want a breaker who did not build:** writer-1 and writer-5 (S14's compiler rules: S01 breaks), the shut lock with two ways (S06 e21698dc4: S14 breaks), the robot's hands (S01 b66fd52f4: S09 breaks), the hands for a post and a comment (S09) and the page that sleeps under a call (S10): S15 breaks both, begun; the film in a
-  conversation (P54.21, S04: S13 breaks), the case table in the save (kill-2, S15: S07 breaks). Broken already: S06's three rules (S14), the calls of S10 (S08), the memory of the tools (S02), writer-4 and kill-5 of S09 (S01).
+- **These want a breaker who did not build:** writer-1 and writer-5 (S14's compiler rules: S01 breaks), the shut lock with two ways (S06 e21698dc4: S14 breaks), the robot's hands (S01 b66fd52f4: S09 breaks), the case table in the save (kill-2, S15: S07 breaks). Broken already: S06's three rules (S14), the calls of S10 (S08), the memory of the tools (S02), writer-4 and kill-5 of S09 (S01), the hands for a post and a comment of S09 and the page of S10 that sleeps under a call (S15 446d7041a, 46 tests in `wip/s15-breaks-s09-s10.patch`, one red on purpose), the film in a conversation of S04 (S13 78fce09f5, 13 tests in `wip/s13-breaks-s04.patch`, not yet run against the broken rules).
 - **S01:** `wip/s01-desk.patch`; the 27 breaks that no test noticed; reach-4; it reads the rows of decision 138.
 - **S02:** the nine red tests of P52.09 to .12, then P52.14 with `Device.folders`, for which S06 waits; S04's `wip/s04-K2.patch` before format 3 closes: a kept frame is weighed again by a new cut, so an answer already given can change.
 - **S03:** `ChannelSheetShotsTest`; names of tests in 22 rows (honest-5); a second agent for the kept pages, the arrow and the audit at rest.
-- **S04:** a film page starts again after the phone was killed: `ToolMemory` around it (`wip/s04-film-killed.patch`), and with it together-6; a page that uses `Covered` without a window wants `GlassPage` too.
+- **S04:** a film page starts again after the phone was killed: `ToolMemory` around it (`wip/s04-film-killed.patch`), and with it together-6; a page that uses `Covered` without a window wants `GlassPage` too. From S13: when she writes while he watches, Back may not bring him to his line (`wip/s13-breaks-s04-open.txt`, app or test, not known); the lock must not close the film, it waits under it as every page does (134, 139); a film that failed gets its own button to try again.
 - **S05:** two suspicions, read and not tested: a photo of a later episode in a testers' build (`Placeholders.kt` meets `TitleCut`), two report pages that can give a tester away (`PanelBasis.kt`).
-- **S06:** the question that vanishes while the story is busy (P66.07, `s06-g-2`). **S07:** the walk of Phase 68 to its summary, honest-4. **S08:** the faults of P62.07, 141 breaks that wait. **S09:** two tests for P63.29 (`hand/s01.md`), the rows of every answer (138; the search over the 37 forms is in `resume/s09.md`), a batch of breaks that opens P63.02.
-- **S12:** P67.16 opens its timeline (`wip/s12-w.patch`). **S13:** the walk of Phase 59 (130), a kept length that outlives the app (`wip/s13-c-kept-length.txt`), the reading tests of all crews again (128). **S14:** P71.22 under decision 137, read and not run. **S10, S15:** what the breakers find.
-- **S11:** the bundle of P65.21 to .23 and Phase 75; the detekt lines by crew (`wip/s11-detekt.txt`); round fifteen when the CTO names it.
+- **S06:** the question that vanishes while the story is busy (P66.07, `s06-g-2`). **S07:** the walk of Phase 68 to its summary, honest-4. **S08:** the bench is gone when he turns the phone while it rings (`BenchDoor.opened` into `ToolMemory.Page`, S15's red test); the faults of P62.07, 141 breaks that wait. **S09:** S15's tests; two tests for P63.29 (`hand/s01.md`), the rows of every answer (138; the search over the 37 forms is in `resume/s09.md`), a batch of breaks that opens P63.02.
+- **S12:** P67.16 opens its timeline (`wip/s12-w.patch`). **S13:** the walk of Phase 59 (130), a kept length that outlives the app (`wip/s13-c-kept-length.txt`), the reading tests of all crews again (128); before that the three tests it still owes S04. **S14:** P71.22 under decision 137, read and not run. **S10:** S15's tests. **S15:** P72.07 wants one more test in the shell.
+- **S11:** ktlint is red in ten files of the joined tree (`PlayingTitle.kt`, `TimelineBook.kt`, `LockCheck.kt`, `FilmPages.kt` and others); the bundle of P65.21 to .23 and Phase 75; the detekt lines by crew (`wip/s11-detekt.txt`); round fifteen when the CTO names it.
 
 **2. Check what is built.** Each crew breaks its built pockets on purpose, a second agent and never the builder, and moves them to done or mends them. A crew with more than six unchecked pockets builds nothing new
 (decisions 23, 27, 41, 65, 85). The first to mend, because a writer would lose a chapter by it: the serious points of `AUDIT-4.md` on P55.01, .03, .04 and .09. Then `HOLES.md` (its lines by crew), `roadmap/sNN.md` (what the 175-phase roadmap asks and we lack, serious ones first; decisions 93 to 99) and the audits: what `AUDIT-1` to `AUDIT-4` found and is not mended yet.
