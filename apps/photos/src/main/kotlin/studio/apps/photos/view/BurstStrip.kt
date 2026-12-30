@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,8 +41,8 @@ internal fun burstStrip(
     if (frames.size == ONE) return
     val side = with(LocalDensity.current) { PRINT.dp.roundToPx() }
     val prints = remember(table.images, side) { TileImages(table.images, side) }
-    val row = rememberLazyListState(chosen)
-    LaunchedEffect(chosen) {
+    val row = key(picture.key) { rememberLazyListState(chosen) }
+    LaunchedEffect(row, chosen) {
         if (row.layoutInfo.visibleItemsInfo.none { it.index == chosen }) row.scrollToItem(chosen)
     }
     val gap = Studio.dimens.space8
