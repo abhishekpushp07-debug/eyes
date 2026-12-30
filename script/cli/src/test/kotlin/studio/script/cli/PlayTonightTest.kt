@@ -10,6 +10,8 @@ import studio.script.cli.story.MovePage
 import studio.script.cli.story.Moved
 import studio.script.cli.story.PlayTonight
 import studio.script.cli.story.Questions
+import studio.sim.SimSummary
+import studio.sim.SimulationFailures
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
 import java.nio.file.Path
@@ -150,6 +152,7 @@ class PlayTonightTest {
         assertEquals(SUCCESS, code)
         assertTrue("playing it to its end was not tried" in said.first(), said.first())
         assertFalse("tonight" in "$said", "$said")
+        assertTrue("\"playable\": null" in MovePage(fits(), dry = true).json(), "a program is promised nothing either")
         chapter(dead)
         val (stuck, words) = intake("--dry-run")
         assertEquals(CONTENT_ERROR, stuck)
@@ -177,6 +180,22 @@ class PlayTonightTest {
             assertEquals(playable, page.headline.startsWith("It can be played tonight."), code)
             assertTrue("\"playable\": $playable" in page.json(), code)
         }
+    }
+
+    /** Each of these alone takes the promise back. */
+    @Test
+    fun theRobotSaysYesOnlyWhenEveryEveningCameToItsEnd() {
+        val good = SimSummary(episodes = 2, runs = 300, faults = 0, softLocks = 0)
+        assertTrue(PlayTonight.cameToItsEnd(good))
+        assertTrue(PlayTonight.cameToItsEnd(good.copy(failures = SimulationFailures(rules = 1))), "her own rule")
+        val bad =
+            listOf(
+                good.copy(episodes = 0),
+                good.copy(faults = 1),
+                good.copy(softLocks = 1),
+                good.copy(failures = SimulationFailures(invariants = 1)),
+            )
+        for (one in bad) assertFalse(PlayTonight.cameToItsEnd(one), "$one")
     }
 
     @Test
