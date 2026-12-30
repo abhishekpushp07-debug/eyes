@@ -1,0 +1,35 @@
+{
+"where": {
+"SocialChangedTest": ":script:compiler:test"
+},
+"breaks": [
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+"private fun thing(line: StoryLine): FeedThing = thing(line) { true }",
+"private fun thing(line: StoryLine): FeedThing = thing(line) { false }",
+"09 a post is lost with its words",
+"SocialChangedTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedChanges.kt",
+" && op.body is Body.Text",
+"",
+"09 a picture gets words",
+"SocialChangedTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+"happened.find { (change) -> change.words == null } ?: ",
+"",
+"09 other words bring a deleted post back",
+"SocialChangedTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt",
+"?.let { Need(it, setOf(leaf.id)) }",
+"?.let { Need(it.take(1), setOf(leaf.id)) }",
+"08 only the first reel of a picture counts",
+"SocialChangedTest"
+]
+]
+}

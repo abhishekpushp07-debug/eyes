@@ -36,10 +36,10 @@ import studio.script.model.Cast
 import studio.script.model.CatalogEntry
 import studio.script.model.Contact
 import studio.script.model.ContactKind
+import studio.script.model.StreamCount
 import studio.script.model.StreamCue
 import studio.script.model.StreamDef
 import studio.script.model.StreamEffect
-import studio.script.model.StreamWords
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.TitleManifest
@@ -54,6 +54,7 @@ import studio.script.model.story.StoryLine
 import studio.testkit.VirtualDirector
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 
 @Suppress("MagicNumber")
@@ -99,6 +100,12 @@ internal class StreamSelectorTest {
             captions = listOf(at(4), at(6)),
             effects = listOf(StreamCue(at(6), StreamEffect.LightsDown)),
             end = at(8),
+            counts =
+                listOf(
+                    StreamCount(at(3), viewers = 1_204),
+                    StreamCount(at(4), 2, reactions = "🎈🎈"),
+                    StreamCount(at(6), 2, viewers = 900),
+                ),
         )
 
     private val opened = StreamState.Live(at(3), live, 1_204, first.take(0).toPersistentList(), null, null)
@@ -132,7 +139,7 @@ internal class StreamSelectorTest {
             status: SessionStatus = SessionStatus.PLAYING,
             streams: List<StreamDef> = listOf(gate),
         ) = SessionState(RevealedWorld(world, screen.revealed, pack), screen, status)
-            .stream(streams, StreamWords()) { seq ->
+            .stream(streams) { seq ->
                 check(seq <= screen.revealed + 1) { "Line $seq is asked for after line ${screen.revealed}" }
                 lines[seq]
             }
@@ -168,7 +175,7 @@ internal class StreamSelectorTest {
     @Test
     fun theOneThatWasOpenedLastIsOn() {
         val road = Road(episode())
-        val lamps = StreamDef(live, at(6))
+        val lamps = StreamDef(live, at(6), counts = listOf(StreamCount(at(6), 2, 900)))
         val other = StreamState.Live(at(6), live, 900, persistentListOf(), null, null)
         for (streams in listOf(listOf(gate, lamps), listOf(lamps, gate))) {
             val states =
@@ -244,11 +251,116 @@ internal class StreamSelectorTest {
         }
     }
 
+    /** The numbers do not come from the words, so nothing is missing when the words are others. */
+    @Test
+    fun inASecondLanguageTheNumberAndTheSymbolsStay() {
+        val other =
+            ops.map { op ->
+                when (op) {
+                    is Op.Narrate -> {
+                        Op.Narrate(op.beats.map { "Es ist etwas anderes" }, op.at)
+                    }
+
+                    is Op.Sys -> {
+                        op.copy(
+                            event = SysEvent(op.event.kind, mapOf("app" to "Live", "text" to "Gate ist da")),
+                        )
+                    }
+
+                    else -> {
+                        op
+                    }
+                }
+            }
+
+        fun shown(script: List<Op>) =
+            Road(episode(script)).states().filterIsInstance<StreamState.Live>().map { it.viewers to it.reactions }
+        assertEquals(listOf(1_204L to null, 1_204L to "🎈🎈", 1_204L to "🎈🎈", 900L to null), shown(other))
+        assertEquals(shown(ops), shown(other))
+    }
+
+    @Test
+    fun theLastOfTwoCountsNeitherSooner() {
+        val twice =
+            gate.copy(
+                captions = listOf(at(4)),
+                effects = listOf(StreamCue(at(4), StreamEffect.Cut), StreamCue(at(6), StreamEffect.LightsDown)),
+                counts =
+                    listOf(
+                        StreamCount(at(4), 2, viewers = 8, reactions = "🔥"),
+                        StreamCount(at(4), 1, viewers = 7, reactions = "🎈"),
+                        StreamCount(at(3), viewers = 6, reactions = "🔑"),
+                    ),
+            )
+        val road = Road(episode())
+
+        fun live(
+            revealed: Int,
+            vararg beat: String,
+        ): StreamState.Live {
+            val scene =
+                SceneStarts(
+                    PlaceId("yard"),
+                    partialBeats = persistentListOf(*beat),
+                ).takeIf { beat.isNotEmpty() }
+            val screen = DirectorState(revealed = revealed, scene = scene)
+            return assertIs(road.at(road.rest.world, screen, streams = listOf(twice)))
+        }
+        assertEquals(
+            listOf(6L to "🔑", 7L to "🎈", 8L to "🔥"),
+            listOf(live(2), live(2, first[0]), live(3)).map {
+                it.viewers to
+                    it.reactions
+            },
+        )
+        assertEquals(
+            listOf(null, StreamEffect.Cut, StreamEffect.LightsDown),
+            listOf(live(2), live(3), live(5)).map {
+                it.effect
+            },
+        )
+    }
+
+    @Test
+    fun theBeatsOfALineThatTheRoomDoesNotKnowYetBelongToNobody() {
+        val road = Road(episode())
+        val scene = SceneStarts(PlaceId("yard"), partialBeats = persistentListOf("The lamps go out"))
+        val ahead = DirectorState(revealed = 4, scene = scene)
+        val state = SessionState(RevealedWorld(road.rest.world, 2, road.pack), ahead, SessionStatus.PLAYING)
+        assertEquals(opened, state.stream(listOf(gate)) { road.lines[it] })
+    }
+
+    @Test
+    fun aSceneRightAfterTheEndClearsIt() {
+        val soon = listOf(Op.Enter(OpContext.InScene), Op.Scene(PlaceId("yard"), emptyList(), nine + 8))
+        assertEquals(
+            listOf(over, StreamState.None),
+            Road(episode(ops.take(9) + soon + ops.last())).states().takeLast(2),
+        )
+    }
+
+    @Test
+    fun onlyThePlaceInWhichItWasOpenedCounts() {
+        fun scene(
+            name: String,
+            minute: StoryInstant,
+        ) = Op.Scene(PlaceId(name), emptyList(), minute)
+        val inScene = Op.Enter(OpContext.InScene)
+        val arrived = listOf(inScene, scene("hall", nine), scene("yard", nine), Op.Enter(room), ops[3], ops[5])
+        val script = arrived + inScene + scene("yard", nine + 8) + ops.last()
+        val moved = StreamDef(live, at(4))
+        val states =
+            Road(episode(script)).run {
+                (1..rest.world.seq).map { at(rest.world, DirectorState(revealed = it), streams = listOf(moved)) }
+            }
+        assertIs<StreamState.Live>(states.last(), "He came back to the place where he opened it")
+    }
+
     @Test
     fun aTitleWithoutABroadcastHasNone() {
         val road = Road(episode())
         val screen = DirectorState(revealed = road.rest.world.seq)
         val frame = SessionState(RevealedWorld(road.rest.world, screen.revealed), screen, SessionStatus.PLAYING)
-        assertEquals(StreamState.None, frame.stream(emptyList(), StreamWords()) { error("Nothing to look up") })
+        assertEquals(StreamState.None, frame.stream(emptyList()) { error("Nothing to look up") })
     }
 }

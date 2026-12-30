@@ -19,13 +19,13 @@ internal class FindViewTest {
     @Test
     fun aWholePaperCountsForItself() {
         assertEquals(listOf("1 of 3", null), said("gate"))
-        assertEquals(listOf("“Boat” stands nowhere", null), said("Boat"))
+        assertEquals(listOf("“Boat” appears nowhere", null), said("Boat"))
     }
 
     @Test
     fun aPartNeverSaysMoreThanIsKnown() {
         assertEquals(listOf("1 of 3", "All 340 pages: 214"), said("gate", part))
-        assertEquals(listOf("“boat” stands nowhere in all 340 pages", null), said("boat", part))
+        assertEquals(listOf("“boat” appears nowhere in all 340 pages", null), said("boat", part))
         assertEquals(listOf("Not on these pages", "All 340 pages: 7"), said("ferry", part))
         assertEquals(listOf("Not on these pages", "Only some of 340 pages are here"), said("train", part))
         assertEquals(listOf("1 of 1", "Only some of 340 pages are here"), said("nobody", part))

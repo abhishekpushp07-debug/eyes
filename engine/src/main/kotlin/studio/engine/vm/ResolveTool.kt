@@ -5,6 +5,7 @@ import kotlinx.collections.immutable.toPersistentMap
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
+import studio.engine.edit.said
 import studio.engine.query.allowsInfo
 import studio.engine.world.Item
 import studio.engine.world.World
@@ -149,7 +150,7 @@ internal fun World.selection(
     }
     if (target !is Target.Message) return target.takeIf { seq == null }
     val message = message(target, seq) ?: return null
-    return Target.Message(target.thread, message.searchableText(), message.seq)
+    return message.said()?.let { Target.Message(target.thread, it, message.seq) }
 }
 
 private fun World.selectionOf(target: SetOf): Target? {
@@ -174,19 +175,19 @@ public fun World.messageSequences(targets: List<Target.Message>): PersistentMap<
     return rows.mapKeys<_, _, Target> { (index, _) -> targets[index] }.toPersistentMap()
 }
 
-private fun World.candidates(target: Target.Message): List<Item.Bubble> =
+private fun World.candidates(target: Target.Message): List<Item> =
     threads[target.thread]?.items.orEmpty().bubblesOf(target)
 
 /**
  * The rows that [message] may stand for. A piece the player handed in names its own. The writer names a whole bubble, so
- * words that are a whole bubble mean this one and not a longer one around them.
+ * words that are a whole bubble mean this one and not a longer one around them. A line that gave a message new words
+ * counts with them.
  */
-internal fun List<Item>.bubblesOf(message: Target.Message): List<Item.Bubble> {
-    val bubbles = filterIsInstance<Item.Bubble>()
-    message.row?.let { row -> return bubbles.filter { it.seq == row } }
+internal fun <T : Item> List<T>.bubblesOf(message: Target.Message): List<T> {
+    message.row?.let { row -> return filter { it.seq == row && it.said() != null } }
     val key = message.fragment.asItStands().ifEmpty { return emptyList() }
-    val fitting = bubbles.filter { key in it.searchableText().asItStands() }
-    return fitting.filter { it.searchableText() == message.fragment }.ifEmpty { fitting }
+    val fitting = filter { row -> row.said()?.let { key in it.asItStands() } == true }
+    return fitting.filter { it.said() == message.fragment }.ifEmpty { fitting }
 }
 
 /** First matching delivery in a VM world. The simulator uses the same lookup as a tool submission. */
@@ -195,14 +196,9 @@ public fun World.firstMessageSequence(target: Target.Message): Int? = message(ta
 private fun World.message(
     target: Target.Message,
     seq: Int?,
-): Item.Bubble? {
+): Item? {
     if (seq == null) return candidates(target).firstOrNull()
-    return bubble(target.thread, seq)
+    return threads[target.thread]?.items?.firstOrNull { it.seq == seq }
 }
-
-private fun World.bubble(
-    thread: ThreadId,
-    seq: Int,
-): Item.Bubble? = threads[thread]?.items?.firstOrNull { it.seq == seq } as? Item.Bubble
 
 private const val ONE_THING = 1

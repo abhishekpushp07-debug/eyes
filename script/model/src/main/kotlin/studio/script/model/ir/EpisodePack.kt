@@ -176,7 +176,7 @@ public data class EpisodePack private constructor(
         assets.frozenList(),
         direction.frozenMap(),
         infoPages.frozenList(),
-        requiredMinor(interactions, tables),
+        requiredMinor(ops, interactions, tables),
         tables.filled(),
     )
 
@@ -212,7 +212,7 @@ public data class EpisodePack private constructor(
     ): EpisodePack =
         copy(
             header = header.copy(contentHash = ""),
-            formatMinor = requiredMinor(interactions, tables),
+            formatMinor = requiredMinor(ops, interactions, tables),
             direction = (direction + pictures).frozenMap(),
             tables = tables.filled(),
         )
@@ -236,7 +236,7 @@ public data class EpisodePack private constructor(
         public fun decode(bytes: ByteArray): Outcome<EpisodePack> =
             try {
                 val pack = Json.decodeFromString(serializer(), bytes.decodeToString(throwOnInvalidSequence = true))
-                if (pack.formatMinor != requiredMinor(pack.interactions, pack.tables)) {
+                if (pack.formatMinor != requiredMinor(pack.ops, pack.interactions, pack.tables)) {
                     val newer = pack.formatMinor > STORY_MINOR
                     val code = if (newer) ProblemCode.PACK_FORMAT_TOO_NEW else ProblemCode.PACK_INVARIANT
                     Outcome.Err(listOf(Problem(code, Severity.ERROR, "Invalid argument format")))

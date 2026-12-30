@@ -1,0 +1,128 @@
+the kept as open
+|||
+engine/src/main/kotlin/studio/engine/query/RevealedMessages.kt
+|||
+return showsRow(frame, target.thread, seq, input.saved)
+|||
+return showsRow(frame, target.thread, seq)
+=====
+open as kept
+|||
+engine/src/main/kotlin/studio/engine/query/RevealedMessages.kt
+|||
+if (!kept && !frame.view.reads(context, seq)) return false
+|||
+// gone
+=====
+no translation
+|||
+engine/src/main/kotlin/studio/engine/query/InteractionView.kt
+|||
+val input = frame.view.asRead(answer)
+|||
+val input = answer
+=====
+saved translated too
+|||
+engine/src/main/kotlin/studio/engine/edit/SaidLines.kt
+|||
+val seq = input.seq.takeUnless { input.saved } ?: return input
+|||
+val seq = input.seq ?: return input
+=====
+phrase not translated
+|||
+engine/src/main/kotlin/studio/engine/edit/SaidLines.kt
+|||
+ ?: parts().firstNotNullOfOrNull { it.thread() }
+|||
+// gone
+=====
+vm knows no edit line
+|||
+engine/src/main/kotlin/studio/engine/edit/SaidLines.kt
+|||
+is Item.Pill -> event.fields[Edit.WORDS]?.takeIf { event.kind == Edit.EDITED && it.isNotBlank() }
+|||
+is Item.Pill -> null
+=====
+search first words
+|||
+engine/src/main/kotlin/studio/engine/search/RevealedSearch.kt
+|||
+return view.asRead(Input.Submit(interaction.index, ctx.id, original.seq))
+|||
+return Input.Submit(interaction.index, ctx.id, original.seq)
+=====
+search deleted
+|||
+engine/src/main/kotlin/studio/engine/search/RevealedSearch.kt
+|||
+if (view.readable(ctx, original.seq) == null) return null
+|||
+// gone
+=====
+confirm by old row
+|||
+engine/src/main/kotlin/studio/engine/search/PhoneSearch.kt
+|||
+frame.view.raw.selection(input.target, input.seq)
+|||
+frame.view.raw.selection(input.target, seq)
+=====
+table raw rows
+|||
+engine/src/main/kotlin/studio/engine/query/ArgumentView.kt
+|||
+.map { it to standing(it.id) }
+|||
+.map { it to lasting(it.id) }
+=====
+argument raw row
+|||
+engine/src/main/kotlin/studio/engine/query/ArgumentView.kt
+|||
+frame.view.readable(OpContext.InThread(thread), seq)
+|||
+(frame.view.items(OpContext.InThread(thread)).firstOrNull { it.seq == seq } as? Item.Bubble)
+=====
+case raw rows
+|||
+engine/src/main/kotlin/studio/engine/query/OpenCase.kt
+|||
+            .worded(OpContext.InThread(thread))
+|||
+            .items(OpContext.InThread(thread))
+=====
+case file no words
+|||
+engine/src/main/kotlin/studio/engine/casefile/Given.kt
+|||
+?.visibleFragment() ?: row?.said()
+|||
+?.visibleFragment()
+=====
+list only bubbles
+|||
+engine/src/main/kotlin/studio/engine/search/SearchOptions.kt
+|||
+            val selection = view.raw.selection
+|||
+            if (row !is studio.engine.world.Item.Bubble) continue
+            val selection = view.raw.selection
+=====
+a call keeps all its words
+|||
+engine/src/main/kotlin/studio/engine/edit/SaidLines.kt
+|||
+        lasting(thread)
+|||
+        worded(OpContext.InThread(thread))
+=====
+the first words stand
+|||
+engine/src/main/kotlin/studio/engine/edit/SaidLines.kt
+|||
+        worded(OpContext.InThread(thread))
+|||
+        lasting(thread)

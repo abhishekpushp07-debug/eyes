@@ -129,6 +129,8 @@ internal class SeasonRules(
                 SoundRules,
                 // 63
                 SocialRules,
+                PictureRules,
+                SocialFairPlay,
                 StreamRules,
                 EditRules,
                 FindRules,
@@ -168,6 +170,7 @@ internal class SeasonRules(
                 SoundMaker,
                 // 63
                 SocialEvenings,
+                StreamCounts,
                 // 64
                 // 65
                 TableMaker(::fieldTables),

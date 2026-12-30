@@ -8,6 +8,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.director.DirectorMode
 import studio.engine.director.RevealedWorld
+import studio.engine.edit.readable
+import studio.engine.edit.standing
 import studio.engine.files.RevealedFiles
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
@@ -119,7 +121,7 @@ private fun SessionState.evidence(
 private fun RevealedWorld.sources(): List<Pair<ThreadDef, List<Item>>> =
     raw.cast.threads
         .filter { it.kind != ThreadKind.ARCHIVE }
-        .map { it to lasting(it.id) }
+        .map { it to standing(it.id) }
         .filter { (thread, rows) -> thread.kind != ThreadKind.CALL || rows.any { it is Item.Bubble } }
 
 private fun MutableList<Pair<Target, String>>.addMessages(
@@ -164,10 +166,9 @@ internal fun TitleSession.visibleArgumentMessage(
 ): Target.Message? {
     val prompt = frame.interaction ?: return null
     if (state.value !== frame || !prompt.roams || !frame.acceptsArgument(prompt)) return null
-    val rows = frame.view.lasting(thread)
-    val row = rows.getOrNull(rows.binarySearchBy(seq) { it.seq }) as? Item.Bubble ?: return null
+    val row = frame.view.readable(OpContext.InThread(thread), seq) ?: return null
     val fragment =
-        if (seq < FIRST_ARGUMENT_ROW) {
+        if (row.seq < FIRST_ARGUMENT_ROW) {
             archiveFragment(frame, thread, row)
         } else {
             row.visibleFragment().takeUnless {

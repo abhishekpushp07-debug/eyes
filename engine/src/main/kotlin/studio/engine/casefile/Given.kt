@@ -1,6 +1,7 @@
 package studio.engine.casefile
 
 import studio.engine.director.RevealedWorld
+import studio.engine.edit.said
 import studio.engine.query.CaseFile
 import studio.engine.query.sentences
 import studio.engine.query.visibleFragment
@@ -188,7 +189,10 @@ internal class Answers(
     private fun words(
         thread: ThreadId,
         seq: Int,
-    ): String? = (world.threads[thread]?.items?.firstOrNull { it.seq == seq } as? Item.Bubble)?.visibleFragment()
+    ): String? {
+        val row = world.threads[thread]?.items?.firstOrNull { it.seq == seq }
+        return (row as? Item.Bubble)?.visibleFragment() ?: row?.said()
+    }
 
     private companion object {
         val PROVING = setOf("case", "cross")

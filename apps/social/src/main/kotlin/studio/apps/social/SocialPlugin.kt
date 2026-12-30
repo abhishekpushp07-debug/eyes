@@ -17,29 +17,49 @@ import studio.ui.phone.plugin.AppPlugin
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.SessionPhoneHost
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
-/** The social apps of a title. Without a [session] the kind only has its place in the launcher, without a [video] its reels go by their stills. */
+/**
+ * The social apps of a title. Without a [session] the kind only has its place in the launcher, without a [video] its reels go by their stills.
+ * A search of the feed works in the [background].
+ */
 public fun socialApp(
     title: TitlePack?,
     session: TitleSession? = null,
     video: VideoEngine? = null,
+    background: CoroutineContext = EmptyCoroutineContext,
 ): AppPlugin =
-    PagesPlugin("social", title, session, Icons.Image) { route, host, owner -> SocialDesk(route, host, owner, video) }
+    PagesPlugin(
+        "social",
+        title,
+        session?.let {
+            Playing(it, video, background)
+        },
+        Icons.Image,
+    ) { route, host, playing -> SocialDesk(route, host, playing) }
 
 /** The apps of a title in which somebody goes live. */
 public fun streamApp(
     title: TitlePack?,
     session: TitleSession? = null,
 ): AppPlugin =
-    PagesPlugin("stream", title, session, Icons.Video) { route, host, owner -> StreamDesk(route, host, owner) }
+    PagesPlugin(
+        "stream",
+        title,
+        session?.let {
+            Playing(it)
+        },
+        Icons.Video,
+    ) { route, host, playing -> StreamDesk(route, host, playing) }
 
-private typealias DeskSlot = @Composable (AppRoute, SessionPhoneHost<*, *, *>, TitleSession) -> Unit
+private typealias DeskSlot = @Composable (AppRoute, SessionPhoneHost<*, *, *>, Playing) -> Unit
 
 /** Apps whose pages are conversations of the story, drawn by a desk of their own. */
 private class PagesPlugin(
     override val kind: String,
     title: TitlePack?,
-    private val session: TitleSession?,
+    private val playing: Playing?,
     override val defaultIcon: ImageVector,
     private val desk: DeskSlot,
 ) : AppPlugin {
@@ -62,10 +82,10 @@ private class PagesPlugin(
         route: AppRoute,
         host: AppPluginHost,
     ) {
-        if (session == null || route.app !in apps) return
-        if (host !is SessionPhoneHost<*, *, *> || !host.attachedTo(session)) return
+        if (playing == null || route.app !in apps) return
+        if (host !is SessionPhoneHost<*, *, *> || !host.attachedTo(playing.session)) return
         CompositionLocalProvider(LocalStudioLexicon provides host.lex) {
-            key(route.app, session) { desk(route, host, session) }
+            key(route.app, playing) { desk(route, host, playing) }
         }
     }
 }

@@ -232,6 +232,7 @@ internal class SessionActor(
         publish(accepted = true)
     }
 
+    /** A line of an earlier evening brings the story's own pin for it. */
     private suspend fun kept(input: Input): Input? {
         if (input !is Input.SavePin) return input.takeUnless(output.current::stopsClock)
         val frame = output.current

@@ -225,4 +225,8 @@ internal fun Target.paperId(): AssetId? =
 
 /** The revealed bubble a selected message stands for, by the rule of the machine. */
 internal fun SessionState.shownMessage(message: Target.Message): Item.Bubble? =
-    view.items(OpContext.InThread(message.thread)).bubblesOf(message).firstOrNull()
+    view
+        .items(OpContext.InThread(message.thread))
+        .filterIsInstance<Item.Bubble>()
+        .bubblesOf(message)
+        .firstOrNull()

@@ -129,13 +129,35 @@ internal class SocialFrameTest {
         assertEquals(Input.DropPin(pond, 1), Social.keep(both, both.visit().line))
     }
 
+    /** Two posts of one page show the same clip. What he took from one is not in his hand on the other. */
+    @Test
+    fun aPictureKeptFromOneReelIsNotKeptOnTheNext() {
+        val twice =
+            pack(
+                1,
+                listOf(
+                    Op.Enter(OpContext.InThread(pond)),
+                    say("Look who is here", day(1, 22, 20)),
+                    say("Once more", day(1, 22, 30)),
+                    Op.Lock("Night", true),
+                ),
+                SocialTable(reel = listOf(reel, reel.copy(id = "again", at = pc(2)))),
+            )
+        val now = frame(played(twice, PlayerPin(pond, 1, 1, watch)))
+        val reels = Social.feed(now, square).entries.filterIsInstance<Social.PostView>().filter { it.reel != null }
+        assertEquals(
+            mapOf("visit" to setOf(42), "again" to emptySet<Int>()),
+            reels.associate { it.id to Social.frames(now, it.line).toSet() },
+        )
+    }
+
     @Test
     fun theClipOfLastNightStillRunsThisMorning() {
         val now = frame(played(morning))
         val past = Social.Past(listOf(played(evening)))
-        assertEquals(films.films.single(), Social.film(now, past, reel))
-        assertNull(Social.film(now, Social.Past.None, reel))
-        assertNull(Social.film(now, past, reel.copy(clip = AssetId("other"))))
+        assertEquals(films.films.single(), Social.film(now, past, room))
+        assertNull(Social.film(now, Social.Past.None, room))
+        assertNull(Social.film(now, past, AssetId("other")))
         assertEquals(Input.SavePin(pond, 1, watch, episode = 1), Social.keep(now, now.visit(past), 42))
     }
 

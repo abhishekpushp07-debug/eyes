@@ -13,6 +13,7 @@ import studio.script.model.AttentionMode
 import studio.script.model.ir.Body
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.SysEvent
+import studio.script.model.story.Edit
 import studio.testkit.VirtualDirector
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -27,9 +28,18 @@ internal class ReminderAttentionTest {
     private val thread = OpContext.InThread(start.threads.keys.first())
 
     @Test
-    fun remindersAdvanceWithoutRoutingOrDuplicatingThePill() {
+    fun remindersAdvanceWithoutRoutingOrDuplicatingThePill() =
+        passesInSilence(SysEvent("reminder", mapOf("label" to "Return")))
+
+    /** He finds the other words himself. A line beside them would say where to look. */
+    @Test
+    fun whoChangesOrTakesDownAMessageDoesNotAnnounceIt() {
+        passesInSilence(SysEvent(Edit.EDITED, mapOf(Edit.WORDS to "Home by eleven")))
+        passesInSilence(SysEvent(Edit.DELETED))
+    }
+
+    private fun passesInSilence(event: SysEvent) {
         assertEquals(AttentionMode.FOLLOW, title.manifest.attention)
-        val event = SysEvent("reminder", mapOf("label" to "Return"))
         val pill = Item.Pill(start.nextSeq, null, event)
         val emit = Emit.ItemAdded(thread, pill)
         val step = Step(start.copy(seq = pill.seq), persistentListOf(emit), Block.NeedsChoice(FIRST))
