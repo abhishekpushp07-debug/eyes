@@ -123,6 +123,9 @@ internal class SmallPhoneTest {
             state.choose(AfterAnswer.NOTHING)
             settle()
             assertTrue(words(P57AfterWords.AFTER_REMEMBER) in heard(), "${heard()}")
+            // Half a sentence is read out too, so it has to be whole as well.
+            val asked = stops(merged = false).single { words(P57AfterWords.AFTER_REMEMBER) in it.texts() }
+            assertEquals(asked.size.height.toFloat(), asked.boundsInRoot.height, "its first line is out of sight")
         }
     }
 
