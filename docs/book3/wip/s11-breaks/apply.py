@@ -1,4 +1,6 @@
-"""Breaks of the checker of S11, decision 27. None of these sets has run yet (29 December, 21:00 UTC).
+"""Breaks of the checker of S11, decision 27. None of these sets has run yet. The tables beside it break many rules with one compile and are the
+better way: `../s13-tools/breaks.py <out> tables/model.py`, engine, compiler, sim; then `data.py <out> tables/simdata.py`; `logicrun.py <out> tables/logic.py`.
+Run so far: model whole, engine until 12_noPicture. The others have never run, and data.py and logicrun.py neither.
 
 apply.py <tree> check      every break still finds its line       apply.py <tree> <set>    puts a set in, saves the files first
 apply.py <tree> back       brings the files back
@@ -30,10 +32,10 @@ SETS={
  SM+"RaidRun.kt":[('it.arrives <= now }','it.arrives < now }')],
  SM+"FollowRun.kt":[('if (event == Event.NOTICED && times(event) == FIRST)','if (event == Event.NOTICED)')],
  "script/model/src/main/kotlin/studio/script/model/words/P65Words.kt":[('SLOW to Line("Aaram se chalo", "आराम से चलो"','SLOW to Line("Aaram se chalo", "Aaram se chalo"')], # .03
- SM+"WatchRun.kt":[('it in window.from..window.to }','it in window.from until window.to }')],
+ SM+"WatchRun.kt":[('frame in it.from..it.to','frame in it.from until it.to')],
 },
 "engine":{ # P65.12, .13, and the compiler's .14
- EN+"FieldAnswer.kt":[('options[index].targets.any { end(it) == end }','options[index].targets.take(1).any { end(it) == end }')],
+ SM+"FieldAnswers.kt":[('options[index].targets.any { end(it) == end }','options[index].targets.take(1).any { end(it) == end }')],
  EN+"KeptOrder.kt":[(' || status != SessionStatus.PLAYING) return viewState',') return viewState')],
  "engine/src/main/kotlin/studio/engine/query/Field.kt":[('brief.corners.take(if (over) gone else gone.inc())','brief.corners.take(gone.inc())')],
 },
@@ -50,14 +52,14 @@ SETS={
 },
 "sim2":{ # P75.01: no road loses the clapper any more, and an ending has another name
  "titles/_fixtures/p75/seasons/s1/e1.story":[('"The tide comes up those steps, you know."','"The tide comes up those steps, you know." {CLAPPER}')],
- "titles/_fixtures/p75/book/endings.json":[('"id": "hammer"','"id": "hamer"')],
+ "titles/_fixtures/p75/book/_endings.json":[('"id": "hammer"','"id": "hamer"')],
 },
 "panel":{ # P75.14, .15
  "panel/src/main/kotlin/studio/panel/SeasonReach.kt":[('behind >= last.episode -> Reach.ENDED','behind == last.episode -> Reach.ENDED')],
  "panel/src/main/kotlin/studio/panel/SaidOfEnding.kt":[('Regex.escape(it.oneForm()) + POLITE','Regex.escape(it.oneForm())')],
 },
 "app":{ # P65.02
- "app/src/main/kotlin/studio/app/PluginWiring.kt":[('phase.gestures[it.kind])','phase.gestures.values.firstOrNull())')],
+ "app/src/main/kotlin/studio/app/PluginWiring.kt":[('phase.gestures[it.kind] }','phase.gestures.values.firstOrNull() }')],
  "app/src/main/kotlin/studio/app/book3/PhaseWiring.kt":[('phases.foldRight<','phases.asReversed().foldRight<')],
 },
 "surfaces":{
