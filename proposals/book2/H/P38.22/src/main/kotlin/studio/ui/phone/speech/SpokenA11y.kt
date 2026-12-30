@@ -94,6 +94,13 @@ internal class SpokenA11y(
         add(playback)
     }
 
+    // An unstarted voice can return to the already shown caption for a new settings decision.
+    fun defer(voice: PlayVoice): Display {
+        check(active === voice)
+        active = null
+        return Display(voice.occurrence, Part.LINE, checkNotNull(line).caption)
+    }
+
     // Return the exact playback object once speech has ended, not when it is merely queued.
     fun finished(playback: Playback): List<Command> {
         if (active !== playback) return emptyList()
@@ -160,6 +167,9 @@ internal class SpokenA11yHost(
         fun start(token: SpokenA11y.Playback, report: (Signal) -> Unit)
         fun cut(token: SpokenA11y.Playback, silent: () -> Unit)
 
+        // True only if the dispatcher can still prevent this exact start from reaching the player.
+        fun withdrawQueued(voice: SpokenA11y.PlayVoice): Boolean = false
+
         // Nonblocking. Return null unless the exact token has a known outcome, including any queued audio.
         fun status(token: SpokenA11y.Playback): Signal? = null
     }
@@ -171,7 +181,7 @@ internal class SpokenA11yHost(
             override fun cut(token: SpokenA11y.Playback, silent: () -> Unit) = emit(SpokenA11y.Stop(token))
         })
 
-    private class Active(val token: SpokenA11y.Playback, val output: Output)
+    private class Active(val token: SpokenA11y.Playback, val output: Output, val version: Long)
     private val defaultOutput = output
     private var surface = output
     private var current: Long? = null
@@ -186,7 +196,7 @@ internal class SpokenA11yHost(
         if (!isCurrent(occurrence) || this.attached == attached) return
         this.attached = attached
         attachmentVersion++
-        if (attached) reconcile()
+        if (attached) reconcile() else drain()
     }
 
     private val policy = SpokenA11y(readerOn, soundOn, waitForDisplay = true)
@@ -334,7 +344,14 @@ internal class SpokenA11yHost(
                 val item = display
                 when {
                     current != null -> {
-                        if (current.token === next) return
+                        if (current.token === next) {
+                            if (current.version == attachmentVersion || next !is SpokenA11y.PlayVoice ||
+                                !current.output.withdrawQueued(next)) return
+                            playing = null
+                            display = policy.defer(next)
+                            wanted = null
+                            continue
+                        }
                         stopping = true
                         current.output.cut(current.token) { ended(current.token) }
                     }
@@ -356,7 +373,7 @@ internal class SpokenA11yHost(
                         apply(policy.displayed(item))
                     }
                     next != null -> {
-                        playing = Active(next, surface)
+                        playing = Active(next, surface, attachmentVersion)
                         surface.start(next) { receive(next, it) }
                     }
                     else -> {
@@ -380,6 +397,7 @@ internal class SpokenOutput(
     // Bind these operations to this exact request, never to the player's latest line.
     class Request(
         val status: () -> Signal? = { null },
+        val queued: () -> Boolean = { false },
         val stop: (fadeMs: Int, silent: () -> Unit) -> Unit,
     ) {
         // A UI dispatcher can queue this start. A skip in that gap must prevent the player from opening at all.
@@ -393,7 +411,7 @@ internal class SpokenOutput(
             begin.startCoroutine(Continuation(ui) { result ->
                 report(result.getOrElse { if (it is Exception) Signal.FAILED else throw it })
             })
-            return Request(status = { if (pending) null else status() }) { fade, silent ->
+            return Request(status = { if (pending) null else status() }, queued = { pending }) { fade, silent ->
                 if (pending) {
                     cancelled = true
                     silent()
@@ -423,6 +441,12 @@ internal class SpokenOutput(
         }
         if (active !== token) return // Synchronous completion.
         if (started == null) receive(Signal.NOT_STARTED) else request = started
+    }
+
+    override fun withdrawQueued(voice: SpokenA11y.PlayVoice): Boolean {
+        if (active !== voice || request?.queued?.invoke() != true) return false
+        cut(voice) {}
+        return true
     }
 
     override fun cut(token: SpokenA11y.Playback, silent: () -> Unit) {

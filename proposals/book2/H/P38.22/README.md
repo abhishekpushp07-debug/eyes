@@ -40,7 +40,7 @@ show both words immediately. At 400 ms of profile time the layout now shows only
 Original and reduced motion still allow the entire line to be seen.
 
 From the checkout root set `D` to the checkout of `book2/work-d` at
-`a87311c9ef0dab0df08d1f7e934dbd40b3b19101` (D47). Set `LIB` to the jars listed below including
+`f79a7111c2c8cd9eef36a4e346089a6eebf992c9` (D48). Set `LIB` to the jars listed below including
 coroutines 1.11.0. Run `bash proposals/book2/H/P38.22/subtitles/check.sh`. It verifies all
 three D input hashes, uses the P38.14 fixture types and runs the joint Kotlin suites.
 In `SpokenSubtitlesTest`, mute during playback waits for confirmed silence, skip retires
@@ -89,6 +89,20 @@ the existing request. The host holds new displays and speech until the same bind
 again. Then call `setAttached(id, true)`. This checks the original request for missed callbacks and
 applies the latest reader and sound settings before continuing. A different surface presents a new
 occurrence. A permanently dismissed line needs `skip(id)`. Late attachment changes for old IDs are ignored.
+
+A queued recording or scoped call can still be waiting for the UI dispatcher when the surface
+detaches. The host withdraws that exact start before it can open the clip. It keeps the displayed
+caption and samples settings on return. A fresh voice token makes the old dispatcher callback harmless.
+A recording that already started still waits for its own drain on cancellation.
+
+Run `SpokenLineOutputTest.detachedQueuedStartStaysSilentAfterFailedSampleAndOnlyTheNextOccurrenceRetries`.
+Detach a call before running the dispatcher, then fail the volume read on return with the reader off.
+Previously the clip opened while detached. The line now stays silent through repeated attachment and
+unmute. The next occurrence samples again and can play on the director's existing grant.
+In `skippedQueuedCallCannotSpeakOrReclaimItsLostGrant` and
+`replacingAQueuedCallAfterGrantLossLeavesTheNewListenerAlone`, withdraw the call while the first
+start is queued, then skip or replace the line. The retired line cannot announce, cut the replacement
+or reclaim the voice path.
 
 If the surface detaches inside a visual update, the host keeps that display and defers its speech
 decision. On return it samples settings again when available, without showing the same item twice.
@@ -233,7 +247,7 @@ Replace the listener while the description drains. Previously the old request op
 the renewed grant. The host now reads the caption once and only the next line starts playback.
 In `SpokenSubtitlesTest.losingCallFocusWhileOpeningReadsTheTranslationOnceAtTheSilentProfilePace`,
 pause the call inside clip open. The translation stays on its silent clock and the director
-keeps the grant. These checks use D47 call state and a synthetic clip.
+keeps the grant. These checks use D48 call state and a synthetic clip.
 
 Run `SpokenLineOutputTest.failedMuteCanRetryButOnlyThePlayerDrainReleasesTheCaption`. Mute while the
 clip sink throws on cut, restore the sink and call `host.reconcile()`. Previously the host waited without
@@ -241,7 +255,7 @@ retrying. Reconciliation now repeats the pending cut for this request. P38.13 ig
 is in progress. The recording keeps its grant until the player confirms silence. A skipped line drops its
 caption, and a later line on the same call grant starts with no pending retry.
 
-For the joint JVM check, add this folder's `src/main` and `player/src` to the P38.13 compilation including its test fixture. Run `studio.ui.phone.SpokenLineOutputTest`. Keep `player/src/test` in that joint check because it uses the internal media constructor and `FakeLineClips`. The UI receives a player instance. Production construction inside `:media` still needs an adapter for the pinned clip player with confirmed completion and drain. Only the synthetic clip supplies those signals here. Measured fade, Android integration and wiring to P38.08, P27.23 and P28.23 remain open.
+For the joint JVM check, add this folder's `src` and `player/src` to the P38.13 compilation including its test fixture. Run `studio.ui.phone.SpokenLineOutputTest`. Keep `player/src/test` in that joint check because it uses the internal media constructor and `FakeLineClips`. The UI receives a player instance. Production construction inside `:media` still needs an adapter for the pinned clip player with confirmed completion and drain. Only the synthetic clip supplies those signals here. Measured fade, Android integration and wiring to P38.08, P27.23 and P28.23 remain open.
 
 From this directory in Bash with JDK 21 and LIB pointing to the Kotlin 2.5.0 compiler and runtime jars plus JUnit 4.13.2 and Hamcrest 1.3, run
 
@@ -268,7 +282,7 @@ sed '/^@/d; /^import kotlinx.serialization/d; /^import studio.script.model.Asset
     ../P38.06/src/main/kotlin/studio/script/model/ir/SpokenMarks.kt > "$out/SpokenMarks.kt"
 java -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -Werror -no-stdlib -no-reflect -jvm-target 17 \
     -classpath "$cp" -d "$out/joint" ../P37.02/checks/AssetId.kt "$CALL_AUDIO" "$out/SpokenMarks.kt" \
-    ../P38.13/src src/main player/src
+    ../P38.13/src src player/src
 java -cp "$out/joint:$cp" org.junit.runner.JUnitCore studio.media.SpokenLinePlayerTest \
     studio.ui.phone.SpokenLineOutputTest
 ```

@@ -18,6 +18,7 @@ import studio.ui.phone.speech.SpokenA11y.Line
 import studio.ui.phone.speech.SpokenA11yHost
 import studio.ui.phone.speech.SpokenOutput
 import studio.ui.phone.speech.voiceFor
+import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 
 class SpokenLineOutputTest {
@@ -39,13 +40,104 @@ class SpokenLineOutputTest {
         cancel = { error("unexpected reader cancellation") },
     )
 
-    private fun surface(occurrence: Long, grant: VoiceOwner, callListening: (() -> Boolean)? = null) = SpokenOutput(
+    private fun surface(
+        occurrence: Long,
+        grant: VoiceOwner,
+        ui: CoroutineContext = EmptyCoroutineContext,
+        callListening: (() -> Boolean)? = null,
+    ) = SpokenOutput(
         show = {},
         readPolitely = reader::read,
-        speak = player.voiceFor(occurrence, marks, 1, grant, EmptyCoroutineContext, callListening),
+        speak = player.voiceFor(occurrence, marks, 1, grant, ui, callListening),
     )
 
     private val host = SpokenA11yHost(true, true, surface(1, owner))
+
+    @Test fun skippedQueuedCallCannotSpeakOrReclaimItsLostGrant() {
+        val ui = SpokenSurfaceTest.Ui()
+        val audio = CallAudio(path) {}
+        val call = CallOccurrence(false)
+        check(audio.select(call))
+        val listener = checkNotNull(audio.listen(call, null, "line"))
+        val grant = checkNotNull(path.current.value)
+        var checks = 0
+        host.present(first, surface(1, grant, ui) {
+            checks++
+            audio.listening(call, listener)
+        })
+        check(audio.end(call))
+        host.skip(1)
+        repeat(2) { host.reconcile() }
+        ui.drain()
+        assertEquals(0, checks)
+        assertEquals(0, clips.opens)
+        assertEquals(0, clips.plays)
+        assertEquals(0, clips.cuts)
+        assertNull(path.current.value)
+        assertEquals(emptyList<String>(), spoken)
+    }
+
+    @Test fun replacingAQueuedCallAfterGrantLossLeavesTheNewListenerAlone() {
+        val ui = SpokenSurfaceTest.Ui()
+        val audio = CallAudio(path) {}
+        fun bind(id: Long): SpokenOutput {
+            val call = CallOccurrence(false)
+            check(audio.select(call))
+            val listener = checkNotNull(audio.listen(call, null, "line"))
+            val grant = checkNotNull(path.current.value)
+            return surface(id, grant, ui) { audio.listening(call, listener) }
+        }
+        host.present(first, bind(1))
+        host.present(Line(2, "B", true), bind(2))
+        val grant = checkNotNull(path.current.value)
+        host.skip(1)
+        host.reconcile()
+        assertEquals(0, clips.opens)
+        ui.drain()
+        assertEquals(1, clips.plays)
+        assertEquals(0, clips.cuts)
+        clips.drain(true)
+        ui.drain()
+        assertSame(grant, path.current.value)
+        assertEquals(emptyList<String>(), spoken)
+        check(audio.select(null))
+    }
+
+    @Test fun detachedQueuedStartStaysSilentAfterFailedSampleAndOnlyTheNextOccurrenceRetries() {
+        val ui = SpokenSurfaceTest.Ui()
+        val audio = CallAudio(path) {}
+        val call = CallOccurrence(false)
+        check(audio.select(call))
+        val listener = checkNotNull(audio.listen(call, null, "line"))
+        val grant = checkNotNull(path.current.value)
+        fun bound(id: Long) = surface(id, grant, ui) { audio.listening(call, listener) }
+        var samples = 0
+        val current = SpokenA11yHost(false, true, bound(1), sample = {
+            if (++samples == 2) error("volume unavailable")
+            SpokenA11yHost.Settings(false, true, true)
+        })
+        current.present(first)
+        current.setAttached(1, false)
+        ui.drain()
+        assertEquals(0, clips.opens)
+        repeat(2) {
+            current.setAttached(1, true)
+            current.output(readerOn = false, soundOn = true)
+            current.setAttached(1, false)
+            ui.drain()
+        }
+        assertEquals(2, samples)
+        assertEquals(0, clips.plays)
+        current.present(Line(2, "B", true), bound(2))
+        ui.drain()
+        assertEquals(3, samples)
+        assertEquals(1, clips.plays)
+        clips.drain(true)
+        ui.drain()
+        assertSame(grant, path.current.value)
+        assertEquals(emptyList<String>(), spoken)
+        check(audio.end(call))
+    }
 
     @Test fun descriptionDrainsBeforeTheCapturedSpanAndOnlyTheDescriptionIsRead() {
         val described = first.copy(sounds = listOf("[tone]"))

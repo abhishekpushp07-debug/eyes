@@ -616,7 +616,7 @@ class SpokenOutputTest {
 }
 
 class SpokenSurfaceTest {
-    private class Ui : AbstractCoroutineContextElement(ContinuationInterceptor), ContinuationInterceptor {
+    internal class Ui : AbstractCoroutineContextElement(ContinuationInterceptor), ContinuationInterceptor {
         private val tasks = ArrayDeque<() -> Unit>()
         override fun <T> interceptContinuation(continuation: Continuation<T>) = object : Continuation<T> {
             override val context = continuation.context
