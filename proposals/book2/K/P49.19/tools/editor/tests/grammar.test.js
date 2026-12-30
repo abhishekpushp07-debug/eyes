@@ -116,3 +116,19 @@ test('watch block preserves file, 1-based position and complete message', () => 
   assert.equal(diagnostic(sample.replace('^', '')), null)
   assert.equal(diagnostic('rebuilt 1 pack in 1 ms'), null)
 })
+
+test('a pasted Unicode separator in source keeps both adjacent watch diagnostics', () => {
+  const file = 'seasons/demo/e02.txt'
+  for (const separator of ['\u2028', '\u2029']) {
+    const rows = [
+      file + ':2:5: Check token', 'a' + separator + '😀x', '    ^', 'Replace token.',
+      file + ':3:1: Missing value', '', '^', 'Supply value.'
+    ]
+    const size = matcher.pattern.length
+    const problems = []
+    for (let i = 0; i < rows.length; i += size) {
+      problems.push(diagnostic(rows.slice(i, i + size).join('\r\n')))
+    }
+    assert.deepEqual(problems, [[file, 2, 5, 'Check token'], [file, 3, 1, 'Missing value']])
+  }
+})
