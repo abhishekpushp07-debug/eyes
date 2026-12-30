@@ -1,3 +1,4 @@
+Base a5f9ff5b1. Tests owed to P68.19 .20 .23 .24, P69.09 .10 .13. Only :engine, :script:compiler and :sim were compiled, without the FairMediaTest part; the Android parts never compiled, and no test ran.
 diff --git a/app/src/test/kotlin/studio/app/book3/DoorPhone.kt b/app/src/test/kotlin/studio/app/book3/DoorPhone.kt
 new file mode 100644
 index 000000000..a63a2c676
@@ -381,7 +382,7 @@ index 36102a8c9..75d597c38 100644
      }
  }
 diff --git a/app/src/test/kotlin/studio/app/book3/PlaceWalk.kt b/app/src/test/kotlin/studio/app/book3/PlaceWalk.kt
-index 2bb9fbfac..7d1c6485f 100644
+index 0542a339b..673c8f7ac 100644
 --- a/app/src/test/kotlin/studio/app/book3/PlaceWalk.kt
 +++ b/app/src/test/kotlin/studio/app/book3/PlaceWalk.kt
 @@ -96,11 +96,15 @@ internal class BareApp : WalkApp() {
@@ -410,7 +411,7 @@ index 2bb9fbfac..7d1c6485f 100644
  ) {
      /** From the library to the first question. */
      fun start() {
-@@ -206,7 +210,7 @@ internal fun SlicePlayer.photograph(): Bitmap {
+@@ -207,7 +211,7 @@ internal fun SlicePlayer.photograph(): Bitmap {
  internal fun SlicePlayer.reads(text: String): Boolean = nodes().any { node -> node.labels().any { text in it } }
  
  /** Where the picture of the room lies. Nothing else on its page takes the whole width and is no button. */
@@ -680,6 +681,43 @@ index 27ecdcf08..2bfc18956 100644
      @Test
      fun nothingIsMissingTooHeavyOrWithoutWords() {
          for (after in listOf(false, true)) {
+diff --git a/sim/src/test/kotlin/studio/sim/FairMediaTest.kt b/sim/src/test/kotlin/studio/sim/FairMediaTest.kt
+index ec1b7b64b..17c5eae6e 100644
+--- a/sim/src/test/kotlin/studio/sim/FairMediaTest.kt
++++ b/sim/src/test/kotlin/studio/sim/FairMediaTest.kt
+@@ -14,6 +14,7 @@ import studio.script.compiler.lower.LoweredEpisode
+ import studio.script.compiler.lower.OpSourceMap
+ import studio.script.model.ir.AssetRef
+ import studio.script.model.ir.Body
++import studio.script.model.ir.ChoiceResult
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.InteractionDef
+ import studio.script.model.ir.Op
+@@ -193,6 +194,24 @@ internal class FairMediaTest {
+         assertEquals(2, said.count { "in 20 of 20 seasons it was not there yet. Show it first." in it })
+     }
+ 
++    /** A wrong answer may name what he has never seen. Only for the right one he has to have it in his hands. */
++    @Test
++    fun aThingThatOnlyAWrongAnswerNamesIsNotOwed() {
++        fun lacking(named: ChoiceResult): List<String> {
++            val whole = episode(both.take(1), branch = false)
++            val box = Target.Hotspot(AssetId("box"), "lid")
++            val about = ask(touch("call"), OptionDef("That", result = named, targets = listOf(box)))
++            val pack =
++                whole.pack.run {
++                    val asked = listOf(interactions.first(), about, ask(OptionDef("On")))
++                    EpisodePack(header, ops, asked, pins = pins, direction = direction, tables = tables)
++                }
++            return lacks(LoweredEpisode(pack, whole.sources))
++        }
++        assertEquals(emptyList(), lacking(ChoiceResult.WRONG))
++        assertEquals(listOf("model box"), lacking(ChoiceResult.RIGHT))
++    }
++
+     /** Asks about the film, after [where], and shows nothing. */
+     private fun later(
+         first: LoweredEpisode,
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/RoundFrameTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/RoundFrameTest.kt
 index 63e8fab95..ad72e67b1 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/place/RoundFrameTest.kt
