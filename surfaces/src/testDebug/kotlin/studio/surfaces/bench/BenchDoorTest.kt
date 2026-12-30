@@ -72,15 +72,14 @@ internal class BenchDoorTest {
     private fun chat(
         notes: List<String> = listOf("note", "plain"),
         door: BenchDoor = this.door,
-    ) =
-        door.Around {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                for (note in notes) {
-                    door.Handle(story.target(note), voice) { wave(note) }
-                }
-                Box(Modifier.height(2_000.dp))
+    ) = door.Around {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            for (note in notes) {
+                door.Handle(story.target(note), voice) { wave(note) }
             }
+            Box(Modifier.height(2_000.dp))
         }
+    }
 
     @Composable
     private fun wave(note: String) =

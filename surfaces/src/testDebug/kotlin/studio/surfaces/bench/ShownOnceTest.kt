@@ -62,7 +62,11 @@ internal class ShownOnceTest {
             due = true
             desk.set(Hands(room = 40f))
             pause(3_000)
-            assertEquals(Mix(room = 40), audio.mix, "whoever has moved one needs no showing")
+            assertEquals(
+                Mix(room = 40) to 1,
+                audio.mix to known,
+                "nothing moved, so nothing was shown, and nothing is spent",
+            )
         }
 
     @Test
@@ -82,6 +86,17 @@ internal class ShownOnceTest {
             pause(3_000)
             assertEquals(left, desk.hands)
             assertEquals(false to 1, due to known)
+        }
+
+    @Test
+    fun aDoubleTapOnTheMovingPlateBringsTheWholeVoiceBack() =
+        plates {
+            pause(1_100)
+            assertTrue(desk.hands.level(LayerKind.VOICE) < 95)
+            desk.set(desk.hands.toggled(LayerKind.VOICE))
+            assertEquals(0f, desk.hands.voice)
+            desk.set(desk.hands.toggled(LayerKind.VOICE))
+            assertEquals(100f, desk.hands.voice)
         }
 
     @Test
@@ -107,15 +122,20 @@ internal class ShownOnceTest {
         }
 
     @Test
-    fun withStillPicturesOrAReaderThePlateSaysItUntilOneWasMoved() {
-        for ((still, reader) in listOf(true to false, false to true)) {
+    fun withStillPicturesThePlateSaysItUntilOneWasMovedAndAReaderHasStepsInstead() {
+        for ((still, reader) in listOf(true to false, false to true, true to true)) {
             due = true
             desk.set(Hands())
             val before = known
             plates(still, reader) {
                 pause(3_000)
                 assertEquals(Mix() to before, audio.mix to known, "nothing moves by itself")
-                assertEquals(listOf(true, false), listOf(PLATE, 68..116).map { words(it) }, "on the voice alone")
+                val says = listOf(PLATE, 68..116).map { words(it) }
+                assertEquals(
+                    listOf(!reader, false),
+                    says,
+                    "on the voice alone, and never where a slide moves the reader",
+                )
                 down(200f, 92f)
                 to(180f, 92f)
                 to(150f, 92f)

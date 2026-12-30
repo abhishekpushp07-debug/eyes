@@ -137,12 +137,14 @@ internal class BenchDesk(
     /**
      * The voice goes a little down and comes back, to show that it can. Picture and ear go with it as under a thumb, because a
      * bench shows nothing that is not so, and it stays loud enough that nothing hidden comes out. The first hand has it at once.
+     * Whether he has seen all of it.
      */
-    suspend fun sway() {
-        if (hands.changed) return
+    suspend fun sway(): Boolean {
+        if (hands.changed) return false
         sways = true
         try {
             animate(ORIGIN, PI.toFloat(), animationSpec = MotionTokens.timed(SWAY_MS)) { at, _ -> lean(sin(at) * SWAY) }
+            return sways
         } finally {
             lean(ORIGIN)
             sways = false

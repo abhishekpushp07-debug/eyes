@@ -57,6 +57,7 @@ if (ui) {
     tasks.withType<Test>().configureEach {
         dependsOn(fonts)
         useJUnit()
+        maxParallelForks = 3  // One class after the other leaves three of four processors idle.
         workingDir = projectDir
         environment("FONTCONFIG_FILE", rootDir.resolve("build/fonts/fonts.conf"))
         systemProperty("java.awt.headless", true)

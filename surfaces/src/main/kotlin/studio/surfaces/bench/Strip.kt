@@ -246,13 +246,15 @@ internal fun Modifier.place(
     stop: (here: Long, there: Long) -> Long,
 ): Modifier {
     val told by remember(reel) { derivedStateOf { reel.toldMs / TENTH_MS * TENTH_MS } }
+    // A phone offers no step at the end of a slider, and a strip that runs is no longer where its place was told.
+    val stands = told.coerceIn(TENTH_MS, lengthMs - TENTH_MS)
     return semantics {
         contentDescription = words.text(P62Words.PLACE)
         stateDescription = words.spokenPlace(told)
         val seconds = lengthMs / SECOND_MS
         progressBarRangeInfo =
             ProgressBarRangeInfo(
-                told.toFloat() / SECOND_MS,
+                stands.toFloat() / SECOND_MS,
                 ORIGIN..lengthMs.toFloat() / SECOND_MS,
                 (seconds - NEXT).toInt().coerceAtLeast(FIRST),
             )
@@ -261,7 +263,7 @@ internal fun Modifier.place(
             val asked = (second * SECOND_MS).roundToLong()
             reel.hold()
             // A swipe is counted from the place that was told. The strip may have run on since then.
-            val swipe = asked - told
+            val swipe = asked - stands
             val there = if (abs(swipe) <= SWIPE_MS) reel.placeMs + swipe else asked
             reel.move(stop(reel.placeMs, there.coerceIn(START, lengthMs)))
             reel.rest()
