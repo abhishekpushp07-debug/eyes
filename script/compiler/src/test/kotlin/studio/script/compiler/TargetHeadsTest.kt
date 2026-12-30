@@ -55,6 +55,8 @@ internal val headsScope by lazy {
     TargetScope(Anchors(tree, episode, source.fileDeclarations().getOrNull()), bindingFile(typed + PHASES), tree.apps)
 }
 
+private val FILMS = setOf("moment", "stretch", "thing", "camera")
+
 /** Rows some answers point into. Whole recordings, rooms and papers stand in the titles of their phases. */
 private const val PHASES = """
 [[bench]]
@@ -70,6 +72,13 @@ sinks = "e"
 worn = "t"
 [papers.letter.machine]
 margin = 12
+[[film]]
+id = "yard"
+size = { frames = 300, fps = 10 }
+things = [{ id = "door", path = [{ at = 3 }, { at = 9 }] }]
+[[wall]]
+id = "depot-wall"
+cameras = [{ id = "gate" }]
 """
 
 @Suppress("MagicNumber")
@@ -82,8 +91,8 @@ class TargetHeadsTest {
 
     private val slip = Target.Pin(PinId("P01"))
     private val receipt = AssetId("receipt")
-    private val clip = AssetId("clip")
-    private val said = Target.Message(ThreadId("contact"), "i found it")
+    private val yard = AssetId("yard")
+    private val said = Target.Message(ThreadId("contact"), "I found it")
     private val night = StoryInstant(StoryDate(2028, 2, 28), StoryClock(23 * 60 + 49))
     private val both = SetOf(setOf(slip, Target.Pin(PinId("P02")), Target.File(receipt)), 2)
     private val attic = AssetId("attic")
@@ -119,9 +128,10 @@ class TargetHeadsTest {
             "contact" to ContactTarget(ContactId("anna")),
             "post" to PostTarget("beach"),
             "comment" to CommentTarget("beach-3"),
-            "moment" to Moment(clip, 310, 4),
-            "stretch" to Stretch(clip, 310, 420, 4),
-            "thing" to RegionAt(clip, 310, "door", 420),
+            "moment" to Moment(yard, 124, 5),
+            "stretch" to Stretch(yard, 120, 155, 5),
+            "thing" to RegionAt(yard, 30, "door", 90),
+            "camera" to Target.Hotspot(AssetId("depot-wall"), "gate"),
             "span" to SpanTarget(night, night + 21L, "anna"),
             "heard" to Moment(attic, SoundBench.frameAt(8_200), SoundBench.frameAt(500)),
             "side" to Target.Hotspot(attic, "left"),
@@ -157,8 +167,8 @@ class TargetHeadsTest {
         assertEquals(21, span.to - span.from)
     }
 
-    /** They need recordings, rooms and papers, so `:sim` gives them in the titles of 59, 62 and 68. */
-    private val inTheirPhase = setOf("heard", "side", "recording", "same", "apart", "paper", "spot", "length")
+    /** They need films, recordings, rooms and papers, so `:sim` gives them in the titles of 54, 59, 62 and 68. */
+    private val inTheirPhase = setOf("heard", "side", "recording", "same", "apart", "paper", "spot", "length") + FILMS
 
     /** Each example whole, in the title where everything it names exists. `:sim` plays the same title and gives each answer. */
     @Test
@@ -177,7 +187,8 @@ class TargetHeadsTest {
                 ?.children("option")
                 .orEmpty()
         val played = TargetHeads.all.filterKeys { it !in inTheirPhase }.values
-        assertEquals(played.map { it.example }, rows.flatMap { it.strings("targets") })
+        val given = rows.flatMap { it.strings("targets") }.filter { it.substringBefore('(') !in FILMS }
+        assertEquals(played.map { it.example }, given)
     }
 
     @Test
