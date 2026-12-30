@@ -92,10 +92,11 @@ private fun PhoneMount<*, *, *>.mayReopen(
     previous: SessionState,
 ): Boolean = isMounted(owner, ui) && frame.sameQuestion(previous)
 
+/** On the line she may still finish her sentence after she has asked. It is the same question then too. */
 private fun SessionState.sameQuestion(previous: SessionState): Boolean =
     playback == previous.playback &&
         episode == previous.episode &&
-        view.revealed == previous.view.revealed &&
+        view.revealed >= previous.view.revealed &&
         interaction == previous.interaction
 
 /** A message is followed into the conversation it was sent to. Every other answer leads back to its question. */
