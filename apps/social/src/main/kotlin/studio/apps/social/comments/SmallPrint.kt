@@ -19,7 +19,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import studio.apps.social.AnswerWord
 import studio.apps.social.KeptMark
+import studio.apps.social.LocalAnswering
 import studio.apps.social.SocialWords
 import studio.apps.social.Turned
 import studio.apps.social.feed.Change
@@ -35,6 +37,7 @@ import studio.apps.social.feed.edited
 import studio.apps.social.feed.gone
 import studio.apps.social.feed.railLine
 import studio.apps.social.unfolds
+import studio.script.model.ir.CommentTarget
 import studio.script.model.words.P63Words
 import studio.ui.kit.Studio
 import studio.ui.kit.a11y.action
@@ -150,7 +153,10 @@ internal fun CommentRow(
     }
     val turn = { open = !open }
     val keeping = comment.take?.let(words::keeping)
-    val answers = if (comment.more) Modifier.answers(open, turn, keeping, take) else Modifier
+    val what = CommentTarget(comment.id)
+    val asked = comment.words.isNotEmpty() && LocalAnswering.current?.takes(what) == true
+    val more = comment.more || asked
+    val answers = if (more) Modifier.answers(open, turn, keeping, take) else Modifier
     Column(modifier.railLine(style.rail).padding(bottom = size.space8)) {
         Column(
             Modifier
@@ -159,12 +165,13 @@ internal fun CommentRow(
                 .say(spoken)
                 .then(answers),
             Arrangement.spacedBy(size.space4, Alignment.CenterVertically),
-        ) { CommentLines(comment, style, open) }
-        if (open && comment.more) {
+        ) { CommentLines(comment, style, open, more) }
+        if (open && more) {
             comment.print.edited
                 ?.takeIf { it.before.isNotEmpty() }
                 ?.let { Before(it, style) }
             if (keeping != null) RailRow(style.rail, "", Knot.NONE) { WordButton(keeping, take) }
+            AnswerWord(what, comment.words) { word -> RailRow(style.rail, "", Knot.NONE) { word() } }
         }
     }
 }
@@ -174,13 +181,14 @@ private fun CommentLines(
     comment: CommentFace,
     style: FeedStyle,
     open: Boolean,
+    more: Boolean,
 ) {
     val print = comment.print
     Column(Modifier.clearAndSetSemantics {}, Arrangement.spacedBy(Studio.dimens.space4)) {
         RailRow(style.rail, comment.by.minute, Knot.BEGIN) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Text(comment.by.from.name, Modifier.weight(FULL), Studio.type.label, maxLines = SINGLE)
-                if (comment.more && print.edited?.before.isNullOrEmpty()) Turned(open)
+                if (more && print.edited?.before.isNullOrEmpty()) Turned(open)
             }
         }
         if (comment.words.isNotEmpty()) RailRow(style.rail, "", Knot.NONE) { Text(comment.words) }

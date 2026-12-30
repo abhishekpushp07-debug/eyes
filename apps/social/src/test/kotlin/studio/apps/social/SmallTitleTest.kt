@@ -77,6 +77,16 @@ internal class SmallTitleTest {
             turnTo(OpContext.InApp(board))
             screen.press("Post")
             settle()
+            turnTo(OpContext.InThread(ThreadId("tove")))
+            assertEquals("FIND · Which post told the street where the keys hang?", frame.interaction?.prompt)
+            turnTo(OpContext.InApp(board))
+            touch("Shop is shut")
+            handIn(USE)
+            turnTo(OpContext.InThread(ThreadId("tove")))
+            assertEquals("FIND · Which comment asked?", frame.interaction?.prompt)
+            turnTo(OpContext.InApp(board))
+            touch("The brass hook?")
+            handIn(USE)
             for (chat in listOf("tove", "rasmus")) turnTo(OpContext.InThread(ThreadId(chat)))
             val asked = checkNotNull(frame.interaction) { "${frame.view.revealed}" }
             assertEquals("Show him what she wrote.", asked.prompt)
@@ -87,7 +97,17 @@ internal class SmallTitleTest {
             assertTrue(said.any { it.body == Body.Text("On the hook. They are not there.") }, "${said.map { it.body }}")
         }
 
+    /** The phone asks once more whether he means it. */
+    private fun RunningPhone.handIn(word: String) {
+        touch(word)
+        settle()
+        touch("Confirm")
+        settle()
+        assertNull(frame.lastRejection)
+    }
+
     private companion object {
+        const val USE = "Use as answer"
         const val PACKS = "build/titles/p63"
     }
 }

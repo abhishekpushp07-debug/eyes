@@ -26,12 +26,15 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontStyle
+import studio.apps.social.AnswerWord
 import studio.apps.social.KeptMark
 import studio.apps.social.PictureSlot
 import studio.apps.social.SocialWords
 import studio.apps.social.feed.PostFace
 import studio.apps.social.feed.counts
 import studio.apps.social.feed.edited
+import studio.apps.social.preview
+import studio.script.model.ir.PostTarget
 import studio.script.model.story.FilmDef
 import studio.script.model.words.P63Words
 import studio.ui.kit.Studio
@@ -75,6 +78,9 @@ internal fun ReelPage(
             ) {
                 if (look.hand != null) Under(look, look.hand, words, acts)
                 Told(look, words)
+                AnswerWord(PostTarget(look.reel.post.id), words.preview(look.reel.post.said)) {
+                    Box(Modifier.fillMaxWidth().padding(horizontal = size.space16)) { it() }
+                }
                 Print(look.reel.post, words) { acts.open(look.reel.post.id, look.hand?.at) }
             }
         }

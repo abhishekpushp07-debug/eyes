@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
 import kotlinx.collections.immutable.PersistentList
+import studio.apps.social.AnswerWord
 import studio.apps.social.Heading
 import studio.apps.social.KeptMark
 import studio.apps.social.PictureSlot
@@ -40,8 +41,10 @@ import studio.apps.social.feed.Said
 import studio.apps.social.feed.Signed
 import studio.apps.social.feed.railLine
 import studio.apps.social.feed.spoken
+import studio.apps.social.preview
 import studio.apps.social.unfolds
 import studio.kernel.AssetId
+import studio.script.model.ir.PostTarget
 import studio.script.model.story.Story
 import studio.script.model.words.P63Words
 import studio.ui.kit.Studio
@@ -81,6 +84,9 @@ internal fun StoryPage(
                 Text(said.words, Modifier.fillMaxWidth().padding(horizontal = size.space16))
             }
             StateLine(story, words)
+            AnswerWord(PostTarget(story.id), words.preview(said)) {
+                Box(Modifier.fillMaxWidth().padding(horizontal = size.space16)) { it() }
+            }
             if (story.watched.isNotEmpty()) Watchers(story.watched, style)
             if (story.comments.isNotEmpty()) Comments(story.comments, style, keep)
         }

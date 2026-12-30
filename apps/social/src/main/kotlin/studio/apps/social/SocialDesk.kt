@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -58,7 +59,9 @@ internal fun SocialDesk(
         { words, frame -> past?.let { words.place(host.title.cast, Social.replyTo(frame, it)) }.orEmpty() },
     ) { frame ->
         LaunchedEffect(session, frame.playback) { past = Social.past(session) }
-        Open(route, host, playing, frame, past ?: Social.Past.None)
+        CompositionLocalProvider(LocalAnswering provides session.rememberAnswering(frame)) {
+            Open(route, host, playing, frame, past ?: Social.Past.None)
+        }
     }
 }
 

@@ -84,7 +84,7 @@ internal class SocialTitleTest {
     fun whoeverKeepsNothingAnswersEveryQuestionAndReachesTheEnd() {
         val played = season { _, _ -> null }
         assertEquals(setOf("P03", "P04", "P05", "P08"), played.last().held(), "The list went with the story")
-        assertEquals(QUESTIONS, played.sumOf { it.right() }, "He can walk past a question, but he need not")
+        assertEquals(PROOFS, played.sumOf { it.right() }, "He can walk past a question, but he need not")
     }
 
     /** The question of the morning has the clock in the clip as its first answer. He has it from one picture and from nothing else. */
@@ -96,7 +96,7 @@ internal class SocialTitleTest {
             val morning = played.last()
             assertEquals(right, "P07" in morning.held(), "$frame")
             assertEquals(right, shown in morning.journal, "$frame")
-            assertEquals(QUESTIONS, played.sumOf { it.right() }, "$frame: without it the till roll says the same")
+            assertEquals(PROOFS, played.sumOf { it.right() }, "$frame: without it the till roll says the same")
         }
     }
 
@@ -207,6 +207,7 @@ internal class SocialTitleTest {
         const val RUNS = 2000
         const val SEED = 63L
         const val OFTEN = 50
-        const val QUESTIONS = 4
+        const val QUESTIONS = 6
+        const val PROOFS = 4
     }
 }
