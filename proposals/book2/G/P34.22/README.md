@@ -73,8 +73,10 @@ leaves the current selection and any confirmation in place.
   formatter to announce play and pause transitions. The first reading after opening, restoring or
   interrupting a preview is silent, as are requests and subsequent ticks. Use a fresh live preview
   identity on restore even for the same note. If the new view starts playback while an old
-  preview lookup returns, the next pause is still announced once. Audio controls leave
-  document confirmation intact.
+  preview lookup returns, the next pause is still announced once. Refreshing the same view while
+  formatting either playback transition still announces it once. Replacing the view at that point
+  starts silently with the same selected line and requires fresh Send and Confirm presses.
+  Audio controls leave document confirmation intact.
   Activating the checked radio again keeps the same line and its confirmation. Choosing another
   line, even one with identical text, requires a new Send and Confirm. A player transition already
   received before that edit is drawn and spoken once on the same preview. A later sample from

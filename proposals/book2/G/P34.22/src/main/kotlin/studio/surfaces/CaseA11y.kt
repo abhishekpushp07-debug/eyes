@@ -143,14 +143,16 @@ internal class CaseA11y(
             else -> null
         }
         val answer = if (shown != null && question.canChoose) page.answer { question.submit(shown, send) } else null
-        // A retired read must not overwrite the playback state already spoken by its replacement.
-        val changed = page.observe {
-            val transition = page.continued && lastNote === question && lastPlaying != playing
+        // Formatting may refresh or replace the view. Record the transition only with its live announcement.
+        val changed = page.continued && lastNote === question && lastPlaying != playing
+        val spoken = if (changed && page.observe { question.playing == playing }) playbackState?.invoke(playing) else null
+        page.observe {
+            if (question.playing != playing) return@observe false
             lastNote = question
             lastPlaying = playing
-            transition
+            spoken?.let(reader::arrival)
+            true
         }
-        if (changed && playbackState != null) page.speak(playbackState(playing))
         val commit = if (answer == null || selectedNumber == null) answer
             else Action("${answer.label} $selectedNumber", answer.perform)
         return Hearing(lines, note, switch, commit)
