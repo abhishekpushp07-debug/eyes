@@ -42,13 +42,16 @@ From a directory containing `lib/` with the existing Kotlin 2.5.0 compiler, stdl
 and supporting jars, run `bash K/P49.02/run.sh` with JDK 17 or newer. If the proposal is nested,
 use `bash proposals/book2/K/P49.02/run.sh`. Scratch goes under `build/k3/`.
 
-Twenty synthetic tests cover wording, direct and transitive reads, common files, deletion, corruption,
+Twenty-one synthetic tests cover wording, direct and transitive reads, common files, deletion, corruption,
 concurrent edits, shared and scoped inventories, shared buffers and input isolation.
 A same-size binding edit that moves a target without changing the timestamp must refresh its
 source location even when the pack bytes match. A later rejection must use the new location.
 Deleting a rejected binding before rendering its diagnostic must preserve the captured excerpt.
 The next capture must stop if the file is missing. Restoring good bytes during rejection keeps
 the original diagnostic for the failed attempt and permits a later cache hit.
+If the binding and inventory disappear during rejection after a wording edit in episode 1,
+restoring only the inventory still blocks all lowering. Restoring both valid inputs reuses
+the wording edit and the earlier good binding evidence. All six results match a clean build.
 A different valid target saved during rejection leaves the diagnostic identical to a clean
 failure. On the next save the changed episode exports a flag. Only that episode and its two
 flag readers rebuild. Even when the edited pack is byte-identical, the new target must appear

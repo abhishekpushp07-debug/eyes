@@ -344,6 +344,41 @@ class CompileCacheTest {
         assertArrayEquals(first.getValue("2").pack, restored.getValue("2").pack)
     }
 
+    @Test fun restoringBothInputsAfterRejectionRetainsAnEarlierWordingEdit() = with(BindingSeason()) {
+        val first = lower()
+        val facts = members.readBytes()
+        val stamp = members.lastModified()
+        episodes.first().script.writeText("v7")
+        save(bad)
+        val failure = assertThrows(IllegalArgumentException::class.java) {
+            lower {
+                assertTrue(binding.delete())
+                assertTrue(members.delete())
+            }
+        }
+        assertEquals("moved/b:3:3 'gone'", failure.message)
+        assertEquals(listOf("1", "2"), compiled)
+        members.writeBytes(facts)
+        assertTrue(members.setLastModified(stamp))
+        assertThrows(java.io.IOException::class.java) { lower() }
+        assertTrue(compiled.isEmpty())
+        assertEquals(1, checks.size)
+
+        // Episode 1 finished before the rejection. Episode 2 can reuse its last valid evidence.
+        save(good)
+        val restored = lower()
+        assertTrue(compiled.isEmpty())
+        assertTrue(!matches(first, checks.first()))
+        assertTrue(matches(restored, checks.last()))
+        assertTrue(!first.getValue("1").pack.contentEquals(restored.getValue("1").pack))
+        assertWitnessedPacks(first - "1", restored - "1")
+        val clean = lower("clean-restored")
+        assertEquals(episodes.map { it.id }, compiled)
+        assertWitnessedPacks(clean, restored)
+        assertEquals(3, checks.size)
+        assertEquals(1, checks.distinct().size)
+    }
+
     @Test fun differentTargetSavedDuringRejectionMatchesCleanDiagnosticAndWitness() = with(BindingSeason()) {
         val first = lower()
         save(bad)
