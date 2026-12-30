@@ -29,6 +29,7 @@ import org.robolectric.annotation.Config
 import studio.apps.evidence.board.EvidenceBookmarks
 import studio.apps.evidence.custody.LabelState
 import studio.apps.evidence.custody.custodyLabel
+import studio.apps.evidence.custody.mountedLabel
 import studio.apps.evidence.detail.DetailActions
 import studio.apps.evidence.detail.EvidenceActions
 import studio.apps.evidence.detail.MountedPinDetail
@@ -141,7 +142,7 @@ internal class CustodyLabelTest {
             val nobody = stretch("08:05", "12:45")
             assertEquals(nobody, label.between(1))
             val pin = sampleInventory(1).single().copy(key = glove.value)
-            val links = EvidenceActions(bookmarks = EvidenceBookmarks(owner, title.manifest))
+            val links = EvidenceActions(bookmarks = notes(owner))
             withShell({ dressed { MountedPinDetail(pin, DetailActions({}), links, null) } }) { view ->
                 assertTrue(view.shellNodes().any { "From the counter" in it.spoken() })
                 assertTrue(view.shellNodes().any { it.spoken() == "Between 08:05 and 12:45" })
@@ -152,6 +153,36 @@ internal class CustodyLabelTest {
             assertEquals(label.page, after.page)
             assertNull(after.asked)
         }
+
+    /** Somebody rings him up. The bag lies there as he left it, the phone still asks, and his yes waits for the story. */
+    @Test
+    fun aShortAbsenceTakesNoQuestionBack() =
+        story().use { run ->
+            val owner = run.director
+            withShell({ dressed { mountedLabel(EvidenceActions(bookmarks = notes(owner)), PinId("P01")) } }) { view ->
+                view.press("Between 08:05 and 12:45")
+                view.press(english.text(LexKeys.EVIDENCE_USE))
+                view.settleShell(PROMPT_FRAMES)
+                val yes = english.text(LexKeys.DECISION_CONFIRM)
+                val focus = view.shellNodes().single { it.spoken() == yes }.id
+                owner.intent(Intent.Pause)
+                run.advanceUntilIdle()
+                view.settleShell(PROMPT_FRAMES)
+                assertEquals(focus, view.shellNodes().single { it.spoken() == yes }.id, "A reader stands on it")
+                view.press(yes)
+                assertNotNull(owner.state.value.interaction)
+                owner.intent(Intent.Resume)
+                run.advanceUntilIdle()
+                view.settleShell()
+                run.advanceUntilIdle()
+                assertNull(
+                    assertNotNull(LabelState.of(owner, PinId("P01"))).asked,
+                    "The story has not heard his answer",
+                )
+            }
+        }
+
+    private fun notes(owner: TitleSession) = EvidenceBookmarks(owner, title.manifest)
 
     @Test
     fun twoFourAndNineLines() {

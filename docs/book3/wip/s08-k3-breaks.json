@@ -1,0 +1,398 @@
+{
+ "m1_has_run": [
+  [
+   "media/src/main/kotlin/studio/media/bench/TrackTransport.kt",
+   "mix.aim(levels.sliceArray(source.channels), turn)",
+   "mix.aim(levels, turn)"
+  ],
+  [
+   "media/src/main/kotlin/studio/media/bench/BenchThreads.kt",
+   "{ closed }.decode(file)",
+   "{ false }.decode(file)"
+  ],
+  [
+   "media/src/main/kotlin/studio/media/bench/TrackTransport.kt",
+   "            val ended = order\n            if (step == TapeStep.END) threads.tell { onEnd(ended) }",
+   "            if (step == TapeStep.END) threads.tell { onEnd(order) }"
+  ],
+  [
+   "media/src/main/kotlin/studio/media/bench/BenchTrack.kt",
+   "late = (counted() - heard)",
+   "late = (heard - counted())"
+  ],
+  [
+   "media/src/main/kotlin/studio/media/bench/LayerPcm.kt",
+   "File.createTempFile(\"bench\", null, dir)",
+   "File(dir, \"bench\")"
+  ],
+  [
+   "media/src/main/kotlin/studio/media/bench/LayerDecoder.kt",
+   "if (at == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) check(codec.outputFormat, codec.outputFormat.mask())",
+   "if (at == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) check(codec.outputFormat)"
+  ],
+  [
+   "media/src/main/kotlin/studio/media/bench/BenchThreads.kt",
+   "        closed = true\n        wake.release()\n        tell(onFail)",
+   "        closed = true\n        tell(onFail)"
+  ],
+  [
+   "media/src/main/kotlin/studio/media/bench/TrackTransport.kt",
+   "TrackTransport(it, context.applicationContext::getCacheDir, read)",
+   "context.applicationContext.cacheDir.let { dir -> TrackTransport(it, { dir }, read) }"
+  ],
+  [
+   "media/src/main/kotlin/studio/media/bench/BenchPlayer.kt",
+   "order(want.copy(run = false), if (want.run) ClipPhase.PAUSED else state.value.phase)",
+   "order(want, if (want.run) ClipPhase.PAUSED else state.value.phase)"
+  ]
+ ],
+ "media2": [
+  [
+   "media/src/main/kotlin/studio/media/bench/BenchTrack.kt",
+   "        track.flush()\n        before += written\n",
+   "        track.flush()\n"
+  ],
+  [
+   "media/src/main/kotlin/studio/media/bench/BenchThreads.kt",
+   "            track.volume(gain)\n            while",
+   "            while"
+  ],
+  [
+   "media/src/main/kotlin/studio/media/bench/BenchTrack.kt",
+   "        way = min(way + LayerPcm.HOP, WAY_PIECES * LayerPcm.HOP)\n        track.setBufferSizeInFrames(way)\n",
+   "        way = min(way + LayerPcm.HOP, WAY_PIECES * LayerPcm.HOP)\n"
+  ],
+  [
+   "media/src/main/kotlin/studio/media/bench/BenchThreads.kt",
+   "            sources.forEach { it.pcm.close() }\n",
+   ""
+  ],
+  [
+   "media/src/main/kotlin/studio/media/bench/LayerDecoder.kt",
+   "                Speaker.RIGHT,\n                Speaker.MIDDLE,",
+   "                Speaker.MIDDLE,\n                Speaker.RIGHT,"
+  ],
+  [
+   "media/src/main/kotlin/studio/media/bench/LayerPcm.kt",
+   "SPARE = 50L * 1024 * 1024",
+   "SPARE = 5L * 1024 * 1024"
+  ],
+  [
+   "media/src/main/kotlin/studio/media/bench/LayerPcm.kt",
+   "        while (piece.hasRemaining()) piece.put(NOTHING.toByte())\n",
+   "        piece.position(piece.limit())\n"
+  ],
+  [
+   "media/src/main/kotlin/studio/media/bench/HeardAgain.kt",
+   "while (it) {",
+   "if (it) {"
+  ],
+  [
+   "media/src/main/kotlin/studio/media/bench/BenchPlayer.kt",
+   "        speech = null\n        transport?.volume(SILENT)\n        rest()",
+   "        transport?.volume(SILENT)\n        rest()"
+  ],
+  [
+   "media/src/main/kotlin/studio/media/bench/BenchPair.kt",
+   "        silent.value = false\n        stop()",
+   "        silent.value = false"
+  ],
+  [
+   "media/src/main/kotlin/studio/media/bench/LayerPcm.kt",
+   "File.createTempFile(\"bench\", null, dir)",
+   "File(dir, \"bench\")"
+  ],
+  [
+   "media/src/main/kotlin/studio/media/bench/BenchPlayer.kt",
+   "order(want.copy(run = false), if (want.run) ClipPhase.PAUSED else state.value.phase)",
+   "order(want, if (want.run) ClipPhase.PAUSED else state.value.phase)"
+  ]
+ ],
+ "media3": [
+  [
+   "media/src/main/kotlin/studio/media/bench/BenchTrack.kt",
+   "coerceIn(SHORTEST, WAY_PIECES * LayerPcm.HOP)",
+   "coerceAtLeast(SHORTEST).coerceAtLeast(WAY_PIECES * LayerPcm.HOP)"
+  ],
+  [
+   "media/src/main/kotlin/studio/media/bench/BenchThreads.kt",
+   "            guarded(onFail) { play(work) }\n            decoding.forEach(Thread::join)",
+   "            decoding.forEach(Thread::join)\n            guarded(onFail) { play(work) }"
+  ],
+  [
+   "media/src/main/kotlin/studio/media/bench/BenchTrack.kt",
+   "        before = heard()\n        written",
+   "        before += written\n        written"
+  ],
+  [
+   "media/src/main/kotlin/studio/media/bench/BenchThreads.kt",
+   "        closed = true\n        track?.volume(SILENT)",
+   "        closed = true"
+  ],
+  [
+   "media/src/main/kotlin/studio/media/bench/BenchPlayer.kt",
+   "        if (!mute || want.under != null) return",
+   "        if (!mute) return"
+  ],
+  [
+   "media/src/main/kotlin/studio/media/bench/LayerDecoder.kt",
+   "            codec?.release()\n",
+   ""
+  ],
+  [
+   "media/src/main/kotlin/studio/media/bench/BenchPlayer.kt",
+   "if (sound != null && speech == null) order",
+   "if (sound != null) order"
+  ],
+  [
+   "media/src/main/kotlin/studio/media/bench/BenchTrack.kt",
+   "        released = true\n        track.release()",
+   "        released = true"
+  ],
+  [
+   "media/src/main/kotlin/studio/media/bench/BenchTrack.kt",
+   "            track.play()\n            dry = track.underrunCount",
+   "            track.play()"
+  ],
+  [
+   "media/src/main/kotlin/studio/media/bench/BenchThreads.kt",
+   "        Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO)",
+   "        Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)"
+  ],
+  [
+   "media/src/main/kotlin/studio/media/bench/TrackTransport.kt",
+   "            val ended = order\n            if (step == TapeStep.END) threads.tell { onEnd(ended) }",
+   "            if (step == TapeStep.END) threads.tell { onEnd(order) }"
+  ]
+ ],
+ "bench1": [
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/NextSound.kt",
+   "heard.firstOrNull { it > atMs }",
+   "heard.firstOrNull { it >= atMs }"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Page.kt",
+   "mute && !titleSilent && !phone.silent ->",
+   "mute && !titleSilent ->"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/WrittenSound.kt",
+   "        if (scroll.canScrollForward) more(ground, light)\n",
+   ""
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt",
+   "if (LocalDensity.current.fontScale > WHOLE) Studio.dimens.minTouchTarget else HEIGHT.dp",
+   "if (LocalDensity.current.fontScale > WHOLE) HEIGHT.dp else HEIGHT.dp"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Silence.kt",
+   "    manager?.addCaptioningChangeListener(listener)\n",
+   ""
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt",
+   "val aloud = desk.run != BenchRun.RUNS || reasons.unheard",
+   "val aloud = desk.run != BenchRun.RUNS"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt",
+   "set(hands().stepped(kind, to))",
+   "set(hands().moved(kind, to))"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Strip.kt",
+   "told.coerceIn(TENTH_MS, maxOf(TENTH_MS, lengthMs - TENTH_MS))",
+   "told"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Turn.kt",
+   "semantics { traversalIndex = WHOLE }",
+   "semantics { traversalIndex = -WHOLE }"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Silence.kt",
+   "    manager?.addTouchExplorationStateChangeListener(listener)\n",
+   ""
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchPlugin.kt",
+   "    LaunchedEffect(desk, form) { if (form != Bench.Form.SIDE) desk.set(desk.hands.turned(Hands.NONE)) }\n",
+   ""
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDesk.kt",
+   "if (now != BenchRun.RUNS) reel.stand()",
+   "reel.stand()"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/HourRail.kt",
+   "semantics { selected = laid }",
+   "semantics { selected = !laid }"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Page.kt",
+   "shown && (phone.captions || asked == true) -> By.BOTH",
+   "shown && phone.captions -> By.BOTH"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/TapeBrush.kt",
+   "            val front = hands.front()\n",
+   "            val front = listOf(hands.front()).first()\n"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Pictures.kt",
+   "            for (ink in inks) ink.forget(near)\n",
+   ""
+  ]
+ ],
+ "bench2": [
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt",
+   "CustomAccessibilityAction(next, desk::next)",
+   "CustomAccessibilityAction(next) { false }"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/MarkBar.kt",
+   "if (wrong) stateDescription = tried",
+   "if (!wrong) stateDescription = tried"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/NextSound.kt",
+   "mapNotNull { clearFrom(it, mix) }.sorted()",
+   "map { clearFrom(it, mix) ?: it.fromMs }.sorted()"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Strip.kt",
+   "if (abs(swipe) <= SWIPE_MS) reel.placeMs + swipe else asked",
+   "if (abs(swipe) <= SWIPE_MS) stands + swipe else asked"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt",
+   "        if (asksHour) hourRail(hours, desk.clock, desk::lay, space)\n        faders()\n",
+   "        faders()\n        if (asksHour) hourRail(hours, desk.clock, desk::lay, space)\n"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt",
+   "if (runs) P62Words.PAUSE else P62Words.PLAY",
+   "if (runs) P62Words.PLAY else P62Words.PAUSE"
+  ],
+  [
+   "script/model/src/main/kotlin/studio/script/model/words/P62Words.kt",
+   "            SoundSide.LEFT -> LEFT\n",
+   "            SoundSide.LEFT -> RIGHT\n"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt",
+   "if (level > FIRST) P62Words.MUTE else P62Words.BRING_BACK",
+   "if (level > FIRST) P62Words.BRING_BACK else P62Words.MUTE"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Page.kt",
+   "if (page.something) said + text(P62Words.SOMETHING) else said",
+   "if (page.something && said.isEmpty()) said + text(P62Words.SOMETHING) else said"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Silence.kt",
+   "?.isTouchExplorationEnabled == true",
+   "?.isEnabled == true"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt",
+   "modifier.semantics { liveRegion = LiveRegionMode.Polite },",
+   "modifier.semantics { },"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/HourRail.kt",
+   "                liveRegion = LiveRegionMode.Polite\n",
+   ""
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt",
+   "val still = reader || Studio.reduceMotion",
+   "val still = Studio.reduceMotion"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/MarkBar.kt",
+   "\"place\" to words.spokenPlace(pin)",
+   "\"place\" to written(pin)"
+  ],
+  [
+   "script/model/src/main/kotlin/studio/script/model/story/SoundBench.kt",
+   "            mark.channel == it.left ||\n                mark.channel == it.right\n",
+   "            mark.channel in setOf(it.left, it.right)\n"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Strip.kt",
+   "                        val shift = middle - tape.px(place)\n                        tape(shift, hands())",
+   "                        val shift = middle - tape.px(place)\n                        tape(shift, hands().copy())"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Pictures.kt",
+   "minOf(lastRow, row + NEXT)",
+   "minOf(lastRow, row + NEXT + NEXT)"
+  ]
+ ],
+ "app": [
+  [
+   "app/src/main/kotlin/studio/app/book3/P62Wiring.kt",
+   "{ it.knowsFaders }) { it.copy(knowsFaders = true) }",
+   "{ it.knowsHead }) { it.copy(knowsHead = true) }"
+  ],
+  [
+   "app/src/main/kotlin/studio/app/book3/P62Wiring.kt",
+   "{ it.copy(soundWords = on) }",
+   "{ it.copy(soundWords = !on) }"
+  ],
+  [
+   "app/src/main/kotlin/studio/app/book3/BenchFiles.kt",
+   "if (part.bottom > source.height) return null",
+   "if (part.top > source.height) return null"
+  ],
+  [
+   "app/src/main/kotlin/studio/app/book3/BenchVoice.kt",
+   "channel == layer.left -> BenchSide.LEFT",
+   "channel == layer.left -> BenchSide.RIGHT"
+  ],
+  [
+   "app/src/main/kotlin/studio/app/book3/BenchFiles.kt",
+   "read.extractAlpha()",
+   "read.copy(Bitmap.Config.ARGB_8888, false)"
+  ]
+ ],
+ "app2": [
+  [
+   "app/src/main/kotlin/studio/app/book3/P62Wiring.kt",
+   "{ it.knowsHead }) { it.copy(knowsHead = true) }",
+   "{ it.knowsHead }) { it.copy(knowsFaders = true) }"
+  ],
+  [
+   "app/src/main/kotlin/studio/app/book3/P62Wiring.kt",
+   "        benches[owner] = known\n",
+   ""
+  ],
+  [
+   "app/src/main/kotlin/studio/app/book3/BenchVoice.kt",
+   "private const val UNUSED = 0",
+   "private const val UNUSED = 100"
+  ],
+  [
+   "app/src/main/kotlin/studio/app/book3/BenchVoice.kt",
+   "override val mute: Flow<Boolean> = pair.mute",
+   "override val mute: Flow<Boolean> = pair.broken"
+  ]
+ ],
+ "app3": [
+  [
+   "app/src/main/kotlin/studio/app/book3/P62Wiring.kt",
+   "if (event == Lifecycle.Event.ON_STOP) rest()",
+   "if (event == Lifecycle.Event.ON_DESTROY) rest()"
+  ],
+  [
+   "app/src/main/kotlin/studio/app/book3/P62Wiring.kt",
+   "{ it.knowsPull }) { it.copy(knowsPull = true) }",
+   "{ it.knowsPull }) { it.copy(knowsFaders = true) }"
+  ]
+ ]
+}

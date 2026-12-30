@@ -8,10 +8,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import studio.engine.query.routeAnswer
 import studio.engine.session.SessionState
@@ -74,30 +70,14 @@ public typealias Submission = (answer: (question: Int) -> Input.Submit?) -> Unit
  * The way to answer the open question, for every page that asks once more whether he means it. The story may publish
  * meanwhile, and that takes nothing back: what he confirms goes to the story as it stands then. Only another question makes
  * it another way, so a page remembers its asking by it and never by the frame. Null while nothing is asked.
- *
- * When the story is in the middle of something, his yes waits for it. Otherwise it would be gone and nobody would tell him.
  */
 @Composable
 public fun TitleSession.rememberSubmission(frame: SessionState): Submission? {
-    val question = frame.interaction?.index ?: return null
-    val playback = frame.playback
+    val question = rememberAsked(frame) { it.interaction?.index }
+    val yes = rememberYes(frame.playback, question)
     val handIn = rememberHandIn()
-    val life = LocalLifecycleOwner.current
-    return remember(this, question, playback, handIn, life) {
-        { answer ->
-            val asks = { now: SessionState -> now.playback == playback && now.interaction?.index == question }
-            life.lifecycleScope.launch(start = CoroutineStart.UNDISPATCHED) {
-                state.first { now ->
-                    !asks(now) || (now.decisionContext != null && took(now, answer(question), handIn))
-                }
-            }
-        }
+    return remember(yes, question, handIn) {
+        if (yes == null || question == null) return@remember null
+        { answer -> yes { now -> answer(question)?.let { handIn(now, it) } != false } }
     }
 }
-
-/** False only when a newer frame overtook this one. What the story does not take at all is not tried again. */
-private fun TitleSession.took(
-    now: SessionState,
-    answer: Input.Submit?,
-    handIn: (SessionState, Input.Submit) -> Boolean,
-): Boolean = answer == null || handIn(now, answer) || state.value === now

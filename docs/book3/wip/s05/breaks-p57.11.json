@@ -1,0 +1,56 @@
+{
+ "batches": [
+  [
+   [
+    "withoutTheYesForCountsNothingIsWritten",
+    "panel/src/main/kotlin/studio/panel/PanelFile.kt",
+    "if (yes.counts == null) null else",
+    "if (yes.promise == null) null else"
+   ],
+   [
+    "hisOwnWordsGoOnlyWhenHeTicksThem",
+    "panel/src/main/kotlin/studio/panel/PanelFile.kt",
+    "if (own.ticked) append",
+    "append"
+   ],
+   [
+    "whatALaterVersionWritesIsSkippedAndCounted",
+    "panel/src/main/kotlin/studio/panel/PanelFile.kt",
+    "skipped = file.skipped.inc()",
+    "skipped = file.skipped"
+   ],
+   [
+    "noFieldCanHoldATimeANameOrAWordOfTheStory",
+    "panel/src/main/kotlin/studio/panel/PanelRecord.kt",
+    "        val hint: Int,\n    ) : PanelRecord",
+    "        val hint: Int,\n        val minute: Int = 0,\n    ) : PanelRecord"
+   ],
+   [
+    "theLastThingHeSaidHoldsInBothOrdersOfHisFiles",
+    "panel/src/main/kotlin/studio/panel/PanelYes.kt",
+    "said.mapNotNull { it.day }.maxOrNull()",
+    "said.mapNotNull { it.day }.minOrNull()"
+   ]
+  ],
+  [
+   [
+    "aHalfWrittenLastLineIsDroppedAndTheNextOneIsWhole",
+    "panel/src/main/kotlin/studio/panel/PanelFile.kt",
+    "if (rows.last() == null) rows.dropLast(HEAD_LINES) else rows",
+    "rows"
+   ],
+   [
+    "whatALaterVersionWritesIsSkippedAndCounted",
+    "panel/src/main/kotlin/studio/panel/PanelFile.kt",
+    "ignoreUnknownKeys = true",
+    "ignoreUnknownKeys = false"
+   ],
+   [
+    "everyKindIsWrittenAndReadBack",
+    "panel/src/main/kotlin/studio/panel/PanelRecord.kt",
+    "encoder.encodeString(value.toString())",
+    "encoder.encodeString(PanelDay(value.number.inc()).toString())"
+   ]
+  ]
+ ]
+}

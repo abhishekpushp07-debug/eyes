@@ -1,5 +1,6 @@
 package studio.engine.sitting
 
+import studio.engine.edit.held
 import studio.engine.edit.readable
 import studio.engine.phone.NAMELESS
 import studio.engine.query.Selectors
@@ -247,14 +248,12 @@ internal fun Target.paperId(): AssetId? =
 
 /**
  * The revealed bubble a selected message stands for, by the rule of the machine. One that he fetched names its row, and that can be
- * the line which gave it new words.
+ * the line which gave it new words. Without a row it is the message in the words that are asked for, whatever it says since.
  */
 internal fun SessionState.shownMessage(message: Target.Message): Item.Bubble? {
     val chat = OpContext.InThread(message.thread)
     return message.row?.let { view.readable(chat, it) }
-        ?: view
-            .items(chat)
-            .filterIsInstance<Item.Bubble>()
-            .bubblesOf(message)
-            .firstOrNull()
+        ?: view.items(chat).bubblesOf(message).firstNotNullOfOrNull { line ->
+            line as? Item.Bubble ?: held(message.thread, line.seq)
+        }
 }

@@ -1,6 +1,9 @@
 package studio.script.compiler.check
 
+import studio.script.compiler.bind.struck
+import studio.script.model.ir.ClauseTarget
 import studio.script.model.ir.ClauseTarget.Companion.STRUCK
+import studio.script.model.ir.InteractionDef
 import studio.script.model.story.Clause
 import studio.script.model.story.ClauseRule
 import studio.script.model.story.Statement
@@ -15,6 +18,15 @@ public class Compositions(
     private val form: Statement,
     asked: Collection<String> = emptyList(),
 ) {
+    /** The pages of a form as the answers of its [question] tell them apart. */
+    public constructor(form: Statement, question: InteractionDef) : this(
+        form,
+        question.options
+            .flatMap { it.targets }
+            .filterIsInstance<ClauseTarget>()
+            .flatMap { it.terms?.struck().orEmpty() },
+    )
+
     private val struck = asked.filter { form.pen && it.startsWith(STRUCK) }.map { it.removePrefix(STRUCK) }.toSet()
     private val places: List<Place> =
         form
@@ -37,6 +49,9 @@ public class Compositions(
 
     /** Those the paper itself lets him sign. */
     public val pages: List<List<String>> by lazy { written.filter { refusing(it) == null } }
+
+    /** Those it sends back to him before anybody reads them. */
+    public val refused: List<List<String>> by lazy { written.filter { refusing(it) != null } }
 
     /** Why no answer can be tried on this form: more pages than anybody can check, or none that keeps the rules. */
     internal val fault: String? by lazy { if (count > MOST.toBigInteger()) excess() else hopeless() }

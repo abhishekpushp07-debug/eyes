@@ -26,14 +26,17 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transform
+import studio.engine.director.DirectorMode
 import studio.engine.phone.Examination
 import studio.engine.phone.custody
 import studio.engine.phone.endExamination
 import studio.engine.phone.examination
 import studio.engine.session.Intent
+import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.kernel.ContactId
 import studio.kernel.Lexicon
+import studio.script.model.Cast
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
@@ -47,20 +50,26 @@ import studio.ui.phone.shell.PageBackHandler
 
 /**
  * Around the whole phone. A phone that nobody examines is drawn as it is. [phone] keeps its place in both cases.
- * [images] draws the owner's wallpaper on the glass of a phone that is still shut.
+ * [images] draws the owner's wallpaper on the glass of a phone that is still shut. [cast] is everybody under the writer's
+ * name: the tape is not part of the phone, so it does not call anybody as this phone has saved him.
  */
 @Composable
 public fun examinedPhone(
     session: TitleSession,
     title: TitlePack,
     images: ImageSlot? = null,
+    cast: Cast = title.cast,
     phone: @Composable () -> Unit,
 ) {
     val visits = remember(session, title) { session.examinations(title) }
     val visit by visits.collectAsState(remember(visits) { session.examinationNow(title) })
     val gate =
         remember(session, visit?.exam, visit?.since) {
-            visit?.let { shown -> ExamGate(shown) { session.intent(Intent.Look(session.state.value.playback, it)) } }
+            visit?.let { shown ->
+                ExamGate(shown, { session.state.value.covered }) {
+                    session.intent(Intent.Look(session.state.value.playback, it))
+                }
+            }
         }
     val shut =
         remember(
@@ -69,7 +78,7 @@ public fun examinedPhone(
             visit?.shut(title),
         ) { visit?.shut(title)?.let { ShutPhone(session, title, it, images) } }
     CompositionLocalProvider(LocalExamGate provides gate, LocalShutPhone provides shut) {
-        tapedPhone(session, title, visit, phone)
+        tapedPhone(session, title, visit, visit?.face(title, cast), phone)
     }
     val shown = visit
     if (gate != null && shown != null) {
@@ -85,10 +94,10 @@ private fun tapedPhone(
     session: TitleSession,
     title: TitlePack,
     visit: Examination?,
+    face: StripFace?,
     phone: @Composable () -> Unit,
 ) {
     var page by remember(visit?.exam) { mutableStateOf(false) }
-    val face = visit?.let { StripFace(it.note(title), it.left, it.exam.cost, title.nameOf(it.exam.custodian)) }
     Column(Modifier.fillMaxSize()) {
         if (face != null) examStrip(face, { page = !page }, Modifier.safeTop())
         Box(if (visit == null) Modifier.weight(FILL) else Modifier.weight(FILL).consumeWindowInsets(top())) {
@@ -128,12 +137,18 @@ private fun phoneTaken(
     title: TitlePack,
     gate: ExamGate,
 ) {
-    if (gate.reading && !gate.refused) return
+    val away = remember(session) { session.state.map { it.covered }.distinctUntilChanged() }
+    val covered by away.collectAsState(session.state.value.covered)
+    if (covered || (gate.reading && !gate.refused)) return
     LaunchedEffect(session, gate, gate.refused) {
         if (!gate.refused) delay(MOMENT_MS)
         session.state.collect { session.endExamination(it, title) }
     }
 }
+
+/** The page is not drawn and he has not left it: he is away or in the settings, or the recap of a long absence lies over it. */
+private val SessionState.covered: Boolean
+    get() = director.mode == DirectorMode.PAUSED || restoredRecap != null || director.recap?.page == true
 
 /** For the first frame, which must not draw a shut phone open. An overtaken state is no answer, so it asks again. */
 private fun TitleSession.examinationNow(title: TitlePack): Examination? {
@@ -156,16 +171,19 @@ private fun Examination.shut(title: TitlePack): Device? =
     if (locked) PhonesTable.TABLE.of(title)?.device(exam.phone) else null
 
 /** What is written on the bag. Without a note the phone is called by its owner. */
-private fun Examination.note(title: TitlePack): String {
+private fun Examination.face(
+    title: TitlePack,
+    cast: Cast,
+): StripFace {
     val owner =
         PhonesTable.TABLE
             .of(title)
             ?.device(exam.phone)
             ?.owner
-    return exam.note ?: title.nameOf(owner).orEmpty()
+    return StripFace(exam.note ?: cast.nameOf(owner).orEmpty(), left, exam.cost, cast.nameOf(exam.custodian))
 }
 
-private fun TitlePack.nameOf(contact: ContactId?): String? = cast.contacts.firstOrNull { it.id == contact }?.name
+private fun Cast.nameOf(contact: ContactId?): String? = contacts.firstOrNull { it.id == contact }?.name
 
 /** The page belongs to the frame on the screen. One that was overtaken while it was read is read again. */
 private fun TitleSession.opened(title: TitlePack): List<Examination.Line> {

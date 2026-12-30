@@ -86,16 +86,18 @@ degrees = [
 | the last outcome still has a condition | take away its `when` |
 | an outcome can never be the one | move it above the one that always holds first |
 | a question asks for a paper that no road brings in time | give the paper earlier, or close the window later |
+| a question asks for a line of an old chat that no file opens | an old chat is read in the files and nowhere else. Give `files.toml` a `[[file]]` with `thread = "..."` and the moment from which it is there |
 | on this road he comes to a question without anything that is right there, and stands still for good | the question waits, and he has nothing that ends it. The message names the shortest such road. Give him the paper there too, or another right one, or write an option that needs no paper |
 | a question can never be answered | put a question or a line of the player's before its `until` |
 
-Five things are only warnings, because each of them may be the point:
+Six things are only warnings, because each of them may be the point:
 
 | You read | You do |
 | --- | --- |
 | this line is not on the record | the record is kept in the room, and in every conversation where the sitting begins, gives somebody the floor or puts a question. Let a floor or a move stand in this one too, or leave it if it is said under the table. You read it once for each conversation |
 | "..." is not on the record | a clerk writes down `Name: "words"`, with a name or an alias of the cast at the start of the line or after a stop, and what the same person goes on to say in that line. `A stranger: "..."`, `Nell turns to Kit: "..."` and a new line that begins with a quotation are nobody's. If somebody says these words, put their `Name:` right before them. Something that is only read needs no colon: `The sign says "open"` |
-| on this road he comes to a question without anything that is right there, and the scene is lost | the evening goes on, but he has never had a chance. Give him a right paper on that road too, or leave it if that is the price of what he did. You read it once for each question |
+| on this road he comes to a question without anything that is right there, and the scene is lost | the evening goes on, but he has never had a chance. Bring the paper before that road parts, or give that road a right paper of its own. If it is the price of what he did, write `# MEANT: why` above the question in the story: a release waits for one or the other. You read it once for each question |
+| not checked: more roads lead here than the studio can follow | go through it yourself: does he always have one of these papers by then? Then write `# MEANT: why` above the question. A release does not wait for it |
 | "Kit" speaks here without a seat | a clerk writes down only who has a seat. Add one to `seats`, or leave it if nobody writes it down. You read it once for each person |
 | this question counts two voices, and both are one person | leave it if that is the secret. The room cannot know it yet |
 

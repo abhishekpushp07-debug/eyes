@@ -4,6 +4,7 @@ import studio.engine.query.argumentMessage
 import studio.engine.sitting.SittingReader.ChainVerdict
 import studio.engine.sitting.SittingReader.Tender
 import studio.engine.vm.Input
+import studio.kernel.ThreadId
 import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.SetOf
@@ -78,6 +79,33 @@ internal class FetchedMessageTest {
             assertEquals(Tender.Gone, lay(fetched.copy(fragment = CLOSED, row = CLOSED_ROW)))
             assertEquals(Tender.Sent, lay(fetched))
             assertEquals(listOf(SECOND), chosen(SECOND))
+            val written = assertNotNull(reader.view(session.state.value)).record.lines.last { it.mark != null }
+            assertTrue(EIGHT in written.text, "The record says what he laid down: ${written.text}")
+        }
+    }
+
+    /** Paper and ink: what she writes later changes the chat, and nothing on the record. */
+    @Test
+    fun theRecordKeepsTheWordsHeLaidDown() {
+        fun later(words: String) = Op.Sys(SysEvent(Edit.EDITED, mapOf("who" to "Nell", "text" to words)), at("10:05"))
+
+        fun changes(
+            words: String,
+            then: String,
+        ): Round {
+            val shown = listOf(Target.Against(nobody, Target.Message(desk, words)))
+            return Round(
+                move(MoveKind.EXHIBIT),
+                listOf(OptionDef(words, targets = shown, outcome = listOf(later(then)))),
+            )
+        }
+        hearing(changes(CLOSED, then = KIT), changes(KIT, then = "Theo came.")).sit {
+            assertEquals(Tender.Sent, lay(assertNotNull(fetch(CLOSED))))
+            assertEquals(Tender.Sent, lay(assertNotNull(fetch(KIT))))
+            assertNull(fetch(KIT))
+            val marked = assertNotNull(reader.view(session.state.value)).record.lines.filter { it.mark != null }
+            assertEquals(listOf("D-1", "D-2"), marked.map { it.mark })
+            assertTrue(KIT in marked.last().text, marked.last().text)
         }
     }
 
@@ -109,6 +137,47 @@ internal class FetchedMessageTest {
         }
     }
 
+    /** The writer's words name no row. Of two who say the same, the room takes the first, as the story does. */
+    @Test
+    fun wordsWithoutARowAreThoseOfTheFirstWhoSaidThem() {
+        val proofs = SetOf(setOf(Target.Message(desk, CLOSED), Target.Message(desk, NOBODY)), PAIR)
+        val chain = listOf(OptionDef("Both", targets = listOf(Target.Against(nobody, proofs))))
+        val round = Round(move(MoveKind.CHAIN).copy(voices = PAIR), chain)
+        hearing(round, before = listOf(says(chair, CLOSED, "10:03"))).sit {
+            val twice = ChainVerdict.SameVoice(FIRST, SECOND, "Nell")
+            assertEquals(Tender.Refused(twice), lay(Target.Message(desk, CLOSED), Target.Message(desk, NOBODY)))
+        }
+    }
+
+    @Test
+    fun aChatInWhichNobodyWroteIsNoPaper() =
+        hearing(exhibit(CLOSED)).sit { assertEquals(Tender.Gone, lay(Target.Thread(ThreadId("nowhere")))) }
+
+    /** The row says which message he means. Right words on the row of another one are not what he holds. */
+    @Test
+    fun aRowOfAnotherMessageIsNotTheMessage() =
+        hearing(exhibit(CLOSED)).sit {
+            val other = assertNotNull(fetch(NOBODY)).row
+            assertEquals(Tender.Gone, lay(Target.Message(desk, CLOSED, other)))
+        }
+
+    @Test
+    fun aRowOfProofsWithOneThatIsGoneIsNotWeighed() {
+        val proofs = SetOf(setOf(Target.Line(register, SECOND), Target.Message(desk, CLOSED)), PAIR)
+        val chain = listOf(OptionDef("Both", targets = listOf(Target.Against(nobody, proofs))))
+        hearing(Round(move(MoveKind.CHAIN).copy(voices = PAIR), chain)).sit {
+            assertEquals(Tender.Gone, lay(Target.Line(register, SECOND), Target.Message(desk, EIGHT)))
+        }
+    }
+
+    /** Two questions ask for the same message in other words of it. It is one paper and has one number. */
+    @Test
+    fun oneMessageHasOneNumberWhicheverOfItsWordsAreAskedFor() =
+        hearing(exhibit("I closed"), exhibit("closed at six")).sit {
+            repeat(PAIR) { assertEquals(Tender.Sent, lay(assertNotNull(fetch(CLOSED)))) }
+            assertEquals(listOf("D-1"), assertNotNull(reader.view(session.state.value)).exhibits.map { it.mark })
+        }
+
     private fun both(vararg words: String) = SetOf(words.map { Target.Message(desk, it) }.toSet(), PAIR)
 
     private fun evening(
@@ -128,6 +197,7 @@ internal class FetchedMessageTest {
         const val CLOSED = "I closed at six."
         const val NOBODY = "Nobody came."
         const val EIGHT = "I closed at eight."
+        const val KIT = "Kit came."
         const val FIRST = 0
         const val SECOND = 1
         const val PAIR = 2

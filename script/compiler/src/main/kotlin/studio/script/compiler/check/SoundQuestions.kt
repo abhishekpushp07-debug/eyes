@@ -1,7 +1,9 @@
 package studio.script.compiler.check
 
+import studio.kernel.AssetId
 import studio.kernel.Fold
 import studio.kernel.SourceRef
+import studio.script.compiler.bind.OptionBinding
 import studio.script.compiler.bind.SoundTargets
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.InteractionDef
@@ -15,12 +17,21 @@ import studio.script.model.story.SoundHour
 import studio.script.model.story.SoundMark
 import studio.script.model.story.SoundSide
 import kotlin.math.abs
+import kotlin.reflect.KClass
 
 private class Question(
     val pc: Int,
     val about: Recording,
     val asked: InteractionDef,
+    val form: Form,
     val ref: SourceRef,
+)
+
+/** The [kind] of answer a form takes, what one looks [like] beside a note, and the [rule] for a right one. */
+private class Form(
+    val kind: KClass<out Target>,
+    val like: (AssetId) -> String,
+    val rule: (Question, Target) -> Unit,
 )
 
 /** Every question of an episode that is asked at a bench. */
@@ -57,26 +68,46 @@ internal class SoundQuestions(
         asked: InteractionDef,
     ) {
         // Without a binding it stays a question of words, and those need no recording.
-        val block = sound.bindings.choices[sound.episode.sources.refs[pc]]?.block ?: return
+        val binding = sound.bindings.choices[sound.episode.sources.refs[pc]] ?: return
+        val block = binding.block
         val about = recordings.firstOrNull { it.note.value == block["reference"] }
         if (about == null) {
             val how = "reference = \"...\", the note of a [[bench]]"
             return refuse(block.ref, "Name the recording this question is about: $how")
         }
-        val question = Question(pc, about, asked, block.ref)
-        val rule =
-            rules[block["form"]] ?: return refuse(block.ref, "A bench asks for a form: moment, side, clock or rooms")
+        val form =
+            forms[block["form"]] ?: return refuse(block.ref, "A bench asks for a form: moment, side, clock or rooms")
+        val question = Question(pc, about, asked, form, block.ref)
         got(question, about)
         if (asked.options.any { option -> option.targets.all { it is Target.Pick } }) {
             refuse(block.ref, "One option without a target lays the whole list open. Give each option its own")
         }
         val right = asked.options.filter { it.result == ChoiceResult.RIGHT }
-        for (answer in right.flatMap { it.targets }) rule(question, answer)
+        for (answer in right.flatMap { it.targets }) form.rule(question, answer)
+        strange(question, binding.options)
         told(question)
     }
 
-    private val rules: Map<String?, (Question, Target) -> Unit> =
-        mapOf("moment" to ::moment, "side" to ::side, "clock" to ::clock, "rooms" to ::rooms)
+    private val forms: Map<String?, Form> =
+        mapOf(
+            "moment" to Form(Moment::class, { "heard($it, 8.2, 0.5)" }, ::moment),
+            "side" to Form(Target.Hotspot::class, { "side($it, left) or side($it, right)" }, ::side),
+            "clock" to Form(Target.Time::class, { "time(16.09, 16.09), the minute in which $it begins" }, ::clock),
+            "rooms" to Form(Target.File::class, { "recording(...), another note that has a [[bench]]" }, ::rooms),
+        )
+
+    /** The phone takes its keys from the first option, right or wrong. One of another kind would give him keys that answer nothing. */
+    private fun strange(
+        question: Question,
+        lines: Map<Int, OptionBinding>,
+    ) {
+        for ((index, option) in question.asked.options.withIndex()) {
+            val known = option.targets.all { it is Target.Pick || question.form.kind.isInstance(it) }
+            if (known || option.result == ChoiceResult.RIGHT) continue
+            val how = "In this form it is answered by ${question.form.like(question.about.note)}"
+            refuse(lines[index]?.ref ?: question.ref, "'${option.label}' answers in another way. $how")
+        }
+    }
 
     private fun refuse(
         ref: SourceRef,
@@ -91,14 +122,23 @@ internal class SoundQuestions(
         refuse(question.ref, "The player has not surely got '${needed.note}' at this question")
     }
 
+    /** All that he reads at this question: his recording, and beside it the room of each one that he can lay against it. */
     private fun told(question: Question) {
+        val about = question.about
+        val beside =
+            if (question.form.kind != Target.File::class) {
+                emptyList()
+            } else {
+                recordings.filter { it != about && shown.comes(it.note, question.pc) }
+            }
+        val read =
+            about.bench.marks.map { about to it } +
+                beside.flatMap { one -> one.marks(LayerKind.ROOM).map { one to it } }
         for (label in question.asked.options.map { it.label }) {
-            val telling =
-                question.about.bench.marks
-                    .filter { it.text.holds(label) }
-            for (mark in telling) {
+            for ((recording, mark) in read.filter { (_, mark) -> mark.text.holds(label) }) {
+                val where = if (recording == about) "" else " of '${recording.note}' is read beside this recording and"
                 val how = "Write what it sounds like, never what it proves"
-                refuse(line(question.about, mark), "'${mark.id}' says the answer '$label'. $how")
+                refuse(line(recording, mark), "'${mark.id}'$where says the answer '$label'. $how")
             }
         }
     }
@@ -123,17 +163,17 @@ internal class SoundQuestions(
         }
     }
 
-    private fun wrongForm(
-        question: Question,
-        example: String,
-    ) = refuse(question.ref, "This form is answered by $example. Give the right option that as its target")
+    private fun wrongForm(question: Question) {
+        val example = question.form.like(question.about.note)
+        refuse(question.ref, "This form is answered by $example. Give the right option that as its target")
+    }
 
     private fun moment(
         question: Question,
         answer: Target,
     ) {
         val note = question.about.note
-        if (answer !is Moment || answer.clip != note) return wrongForm(question, "heard($note, 8.2, 0.5)")
+        if (answer !is Moment || answer.clip != note) return wrongForm(question)
         if (answer.within < SoundBench.frameAt(ROOM_MS)) {
             refuse(question.ref, "A finger needs half a second on each side of a moment: heard($note, 8.2, 0.5)")
         }
@@ -173,7 +213,7 @@ internal class SoundQuestions(
             when ((answer as? Target.Hotspot)?.takeIf { it.asset == note }?.region) {
                 SoundTargets.LEFT -> SoundSide.LEFT
                 SoundTargets.RIGHT -> SoundSide.RIGHT
-                else -> return wrongForm(question, "side($note, left) or side($note, right)")
+                else -> return wrongForm(question)
             }
         val bench = question.about.bench
         leads(question, bench.marks.filter { bench.side(it) == side }, "No mark is on the $side side")
@@ -185,7 +225,7 @@ internal class SoundQuestions(
     ) {
         val about = question.about
         val other = recordings.firstOrNull { it != about && it.note == (answer as? Target.File)?.id }
-        if (other == null) return wrongForm(question, "recording(...), another note that has a [[bench]]")
+        if (other == null) return wrongForm(question)
         got(question, other)
         for (one in listOf(about, other)) {
             leads(question, one.marks(LayerKind.ROOM), "No mark tells how the room of '${one.note}' sounds")
@@ -199,7 +239,7 @@ internal class SoundQuestions(
     ) {
         val note = question.about.note
         val time = (answer as? Target.Time)?.takeIf { it.from == it.to }
-        if (time == null) return wrongForm(question, "time(16.09, 16.09), the minute in which $note begins")
+        if (time == null) return wrongForm(question)
         val begins = time.from.format()
         val marks =
             question.about.bench.marks
