@@ -54,6 +54,7 @@ import studio.ui.phone.shell.LocalPhoneSets
 import studio.ui.phone.shell.MessageLinks
 import studio.ui.phone.shell.PhoneInstallation
 import studio.ui.phone.shell.PhoneTools
+import studio.ui.phone.shell.Steady
 import kotlin.coroutines.ContinuationInterceptor
 
 private const val INITIAL_ATTEMPT = 0
@@ -119,7 +120,7 @@ private fun MountedPhone(
     val playback by updates.collectAsState(owner.state.value.visiblePlayback())
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val images = rememberImages(host)
-    key(owner, playback, title) {
+    key(Steady(owner), playback, Steady(title)) {
         val frame = remember { owner.state.value }
         val feedback = LocalTitleFeedback.current
         if (frame.playback != playback || frame.status == SessionStatus.BOOTING || feedback == null) {

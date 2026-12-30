@@ -4,14 +4,14 @@ import androidx.compose.runtime.saveable.mapSaver
 import studio.engine.query.ArgumentView
 import studio.engine.session.SessionState
 
-/** Save only the player's pending choice. Consult the current question and visible sources again on restore. */
+/** One question of one playback, whatever he does on the way. Save only the player's pending choice. Consult the current question and visible sources again on restore. */
 internal fun SessionState.comparisonKey(
     index: Int,
     view: ArgumentView,
 ): String {
     val page = episode
     val anchor = view.fields.label("reference").ifBlank { view.fields.label("tapOn") }
-    return "${page.title.value}/${page.season.value}/${page.episode}/$playback/$committedInputs/$index/$anchor"
+    return "${page.title.value}/${page.season.value}/${page.episode}/$playback/$index/$anchor"
 }
 
 internal fun ComparisonFrame.spotSaver(question: String) =
