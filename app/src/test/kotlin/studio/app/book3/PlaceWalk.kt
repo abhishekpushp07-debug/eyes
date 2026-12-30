@@ -96,11 +96,15 @@ internal class BareApp : WalkApp() {
 @Implements(FilamentScene3d::class)
 internal class DrawnModel {
     @Implementation
-    fun openPlace(place: PlaceScene): PlaceViewer = scene.openPlace(place)
+    fun openPlace(place: PlaceScene): PlaceViewer = scene.openPlace(place).also { room = place }
 
     companion object {
         private val scene = FakeScene3d()
+        private var room: PlaceScene? = null
         val model: FakePlace get() = checkNotNull(scene.lastPlace) { "No model was opened" }
+
+        /** The stand through whose eyes the model is seen now. */
+        fun stand(): String? = room?.stands?.find { it.eye == model.sight.value.eye }?.id
     }
 }
 
@@ -117,7 +121,7 @@ internal enum class WalkTier(
 /** The steps that every way through the episode is made of. */
 internal class PlaceWalker(
     val phone: SlicePlayer,
-    private val tier: WalkTier,
+    val tier: WalkTier,
 ) {
     /** From the library to the first question. */
     fun start() {
@@ -206,7 +210,7 @@ internal fun SlicePlayer.photograph(): Bitmap {
 internal fun SlicePlayer.reads(text: String): Boolean = nodes().any { node -> node.labels().any { text in it } }
 
 /** Where the picture of the room lies. Nothing else on its page takes the whole width and is no button. */
-private fun SlicePlayer.picture(): Rect =
+internal fun SlicePlayer.picture(): Rect =
     nodes()
         .filter { it.action() == null && it.labels().isNotEmpty() }
         .map { it.boundsInRoot }
