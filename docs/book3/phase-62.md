@@ -226,8 +226,9 @@ Files:
 - `media/src/test/kotlin/studio/media/bench/LayerMixTest.kt`
 
 Plain arithmetic on 16-bit frames: 2 to 4 channels in, stereo out. Every gain moves in a straight line over 10 ms. Turning the head makes the near side
-full, the far side duller and later by half a millisecond, so that one loudspeaker still tells left from right by level. Sum limited softly, never wrapped. One
-channel's frame n always leaves as frame n.
+full and the far side quieter and duller, so that one loudspeaker still tells left from right by level. Nothing is delayed (the first order wanted half a
+millisecond): on one loudspeaker both ears add up, and a late copy would cut a hole into the voice. Sum limited softly, never wrapped. One channel's frame n
+always leaves as frame n.
 
 Done when:
 - [JVM] LayerMixTest: a fader from 100 to 0 in one call makes no step larger than the ramp allows; a layer at 0 adds exactly 0; ten minutes of clicks in three layers leave in the same frame; full level in all channels does not wrap; 1 s is mixed in under 5 ms without allocating
