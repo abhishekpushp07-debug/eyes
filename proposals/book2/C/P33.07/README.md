@@ -5,6 +5,7 @@ Set TECH to an unmodified technical source tree at 5318a2bce38e7d2a08aaed51390d8
 The input manifest names the only files needed.
 
 ```sh
+set -e
 host=$(mktemp -d)
 python3 prepare_stream_host.py "$TECH" "$host"
 kotlinc "$host"/*.kt ../P33.06/{Streams,StreamCue}.kt \
@@ -12,7 +13,27 @@ kotlinc "$host"/*.kt ../P33.06/{Streams,StreamCue}.kt \
 java -jar /tmp/stream-binding.jar
 ```
 
-The helper verifies 17 source hashes before writing to a fresh scratch directory.
+Run the preparation checks offline with Python 3 and GNU patch on a
+POSIX filesystem. The scratch parent must be writable. These checks also
+run without Kotlin or Gradle.
+
+```sh
+python3 check_stream_host.py "$TECH"
+```
+
+The minimal failure is a copy of DefaultGrammar.patch cut just before
+the second hunk. Patch exits successfully, but the resulting grammar
+still accepts only external notices. The test makes that copy in a
+temporary directory. It also changes the app kind, breaks hunk context,
+omits an input, changes an input digest and retries an occupied directory.
+
+The helper verifies the 17 source hashes and builds in a private sibling
+directory. After every rewrite it compares the digest of the sorted
+sha256sum listing against the known 17-file output. Only an exact match
+can replace the empty destination in one rename. To check an existing
+host, run `(cd "$host" && LC_ALL=C sha256sum *.kt | sha256sum)` and
+compare with HOST_SHA256 in the helper.
+
 It uses the kernel files and Narration unchanged, removes serialization and app
 validation dependencies from the model, and exercises default grammar rules with
 the app list directly. It excludes custom title rules and card series. The
