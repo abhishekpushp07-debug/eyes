@@ -15,6 +15,9 @@ A random object reference exists solely to delete that object during retention. 
 a person, be shared across objects or be used to group sessions. P46.20 covers erasure of prior sends.
 Withdrawal immediately stops future sharing and clears pending work for that purpose.
 
-Architecture §4.5 allows the fixed configuration path without a purpose grant. Verify the absence
-of player data under P46.07 and Law 14. Players can still request deletion after withdrawal.
+P46.07 specifies the app version alone in the User-Agent header for every studio request.
+Architecture §4.5 allows only a fixed configuration path without a purpose grant. The statistics
+path also requires usage consent under P46.11. Keep both fetches off until the owner resolves
+whether the header fits those limits and the gate checks the actual requests under Law 14.
+Players can still request deletion after withdrawal.
 These are drafts for review alongside the outbound gate, retention tests and store disclosures.

@@ -23,6 +23,10 @@ Turning a switch off would clear waiting reports for that purpose. You could als
 reports already sent. Offline requests would wait for a connection. Raw reports would expire
 after 30 days. Combined counts could remain indefinitely, including after a deletion request.
 
-The app could accept signed settings from the studio to restrict features. It could check
-for them once a day without either sharing switch. That request would include the app version
-and a fixed address for the settings file, with no information about your play.
+Every request to the studio would include your app version. That includes sending reports,
+asking to delete them, checking for settings and looking up how others chose. Looking up
+choices would tell the studio which episode you finished. It would require usage sharing.
+
+The app could check a fixed address once a day for signed settings that restrict features.
+That check would include no information about your play. The two lookups will stay off while
+the studio reviews whether they may include the app version.
