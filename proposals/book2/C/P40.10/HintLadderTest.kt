@@ -150,7 +150,39 @@ private fun selectedAgain() {
     check(live.resume(prompt, once, borrowed) == null && live.view(once)?.line == "W0")
 }
 
+private fun failedValidation() {
+    val prompt = Any()
+    val prefix = listOf(HintTaken(2, 9, 0, HintType.Kind), HintTaken(2, 9, 1, HintType.Place))
+    val next = HintTaken(2, 9, 2, HintType.Options)
+    val facts = baseFacts.copy(hintSteps = prefix.size)
+    val failure = IllegalStateException("Late facts")
+    for (duringSend in listOf(false, true)) {
+        val blank = HintLadder(2, 9, emptyList(), group, true, ToolFallback.Always, prompt = prompt)
+        val ladder = checkNotNull(blank.resume(prompt, facts, prefix))
+        val sent = mutableListOf<HintTaken>()
+        val retry = checkNotNull(ladder.view(facts, send = sent::add)?.request)
+        val page = checkNotNull(ladder.page(facts, {
+            retry()
+            check(ladder.restore(prompt, 2, 9) == null && sent.isEmpty())
+            if (!duringSend) throw failure
+            facts
+        }) {
+            sent.add(it)
+            throw failure
+        })
+        check(runCatching(checkNotNull(page.request)).exceptionOrNull() === failure)
+        check(sent.size == if (duringSend) 1 else 0)
+        retry()
+        retry()
+        check(sent == listOf(next)) { "Options after failed validation or send: $sent" }
+        val replacement = ladder.restore(prompt, 2, 9)
+        if (duringSend) check(replacement == null)
+        else check(replacement?.view(facts.copy(hintSteps = 3))?.action is HintAction.Options)
+    }
+}
+
 fun main() {
+    failedValidation()
     changedPolicy()
     presentationChange()
     restoredSteps()
@@ -230,6 +262,7 @@ fun main() {
     next()
     check(retry.view() == null)
     println("P40.10 PASS 5 ordered taps, 6 transfers, 6 writer prefixes, 6 invalid lists, settings, policy, fallback")
+    println("P40.10 late facts · 1 retry, 1 uncertain send held, 2 nested requests blocked")
 }
 
 private fun changedPolicy() {

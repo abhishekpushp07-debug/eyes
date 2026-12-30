@@ -147,7 +147,14 @@ internal class HintLadder private constructor(
         if (accepted == size) return HintPage(current, 0, ::valid, null)
         return HintPage(current, size - accepted, ::valid) {
             if (live()) ticket.request {
-                if (valid() && send(hintAt(accepted))) {
+                // A failed facts read cannot have written a receipt. A thrown send might have.
+                val ready = try {
+                    valid()
+                } catch (failure: Throwable) {
+                    ticket.rejected()
+                    throw failure
+                }
+                if (ready && send(hintAt(accepted))) {
                     accepted++
                     gate = RequestGate(1)
                 } else {
