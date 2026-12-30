@@ -141,9 +141,74 @@ class StoryGate(unittest.TestCase):
         self.write(REPORT, "- `engine/Vm.kt`: a new prompt of the last chapter\n- `engine/Vm.kt.bak`:  \n")
         self.red("engine/Vm.kt.bak")
 
+    def test_a_reason_names_the_whole_path(self):
+        self.write("ui/a.kt", "2")
+        self.write("ui/a.kt.bak", "2")
+        self.write(REPORT, "- `ui/a.kt.bak`: kept beside it\n")
+        self.red("ui/a.kt")
+
+    def test_a_title_whose_name_begins_the_same_is_another_title(self):
+        self.write("titles/lamp2/title.toml", "")
+        self.write("titles/lamp.toml", "")
+        self.red("titles/lamp.toml", "titles/lamp2/title.toml")
+
+    def test_what_the_studio_got_since_is_not_the_storys(self):
+        self.git("checkout", "-q", "main")
+        self.write("engine/New.kt", "engine")
+        self.commit()
+        self.git("checkout", "-q", "story")
+        self.seal("lamp", "e2.txt", "two")
+        self.commit()
+        self.assertEqual(0, self.gate()[0])
+
+    def test_a_chapter_of_another_title_is_held_by_its_own_sum(self):
+        """A reason lets the path through, and the seal still says that a letter has changed."""
+        path = "titles/other/seasons/s1/e1.txt"
+        self.write(path, "one!")
+        self.write(REPORT, f"- `{path}`: a slip in the practice title\n")
+        self.red(path)
+
+    def test_a_link_is_no_chapter(self):
+        chapter = self.root / "titles/lamp/seasons/s1/e1.txt"
+        self.write("titles/lamp/drafts/one.txt", "one")
+        chapter.unlink()
+        chapter.symlink_to("../../drafts/one.txt")
+        self.red("titles/lamp/seasons/s1/e1.txt")
+
+    def test_every_name_of_a_chapter_wants_its_own_sum(self):
+        season = "titles/lamp/seasons/s1"
+        self.write(f"{season}/e2.story", "two")
+        self.red(f"{season}/e2.story")
+        # The dot is a dot: the sum of e2xstory is none for e2.story.
+        with (self.root / season / "SHA256SUMS").open("a") as sums:
+            sums.write(f"{hashlib.sha256(b'two').hexdigest()}  e2xstory\n")
+        self.write(f"{season}/e2xstory", "two")
+        self.red(f"{season}/e2.story")
+
+    def test_the_last_row_counts_without_a_line_end(self):
+        """Many editors leave it out. Here the last row is the only one, in the base, in what is committed and in the folder."""
+        season = "titles/lamp/seasons/s1"
+        sums, chapter = f"{season}/SHA256SUMS", f"{season}/e1.txt"
+        whole = (self.root / sums).read_text()
+        self.git("checkout", "-q", "main")
+        self.write(sums, whole.rstrip("\n"))
+        self.commit()
+        self.git("checkout", "-q", "-B", "story")
+        self.assertEqual(0, self.gate()[0])
+        self.write(chapter, "one!")
+        self.red(chapter)
+        self.write(chapter, "one!")
+        self.commit()
+        self.write(chapter, "one")
+        self.red(chapter)
+        self.commit()
+        (self.root / sums).unlink()
+        self.red(chapter)
+
     def test_a_title_that_is_not_there_and_a_base_that_is_not_there_are_no_green(self):
         self.assertEqual(2, self.gate("lantern")[0])
         self.assertEqual(2, self.gate("../lamp")[0])
+        self.assertEqual(2, self.gate("other/../lamp")[0])
         run = subprocess.run(["bash", str(GATE), "lamp", "nowhere"], cwd=self.root, capture_output=True)
         self.assertEqual(2, run.returncode)
 
