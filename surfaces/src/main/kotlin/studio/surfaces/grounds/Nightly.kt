@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,10 +40,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.delay
 import studio.engine.query.OptionView
 import studio.script.model.Contact
 import studio.script.model.ir.Target
 import studio.ui.kit.Studio
+import studio.ui.kit.StudioTheme
 import studio.ui.kit.components.Text
 import studio.ui.kit.tokens.ColorTokens
 import studio.ui.phone.plugin.SurfaceHost
@@ -77,12 +80,19 @@ public class NightPlugin(
         val night = remember(asked.index) { Animatable(OPEN) }
         val falls = Studio.moves(DUSK_MS)
         LaunchedEffect(night) { night.animateTo(CLOSED, falls) }
-        Nightly(asked.prompt, choices, pictures, night::value, host::choose)
+        // It comes by itself, so a touch that was meant for the conversation must not name a face that he has not seen.
+        val seen = remember(asked.index) { mutableStateOf(false) }
+        LaunchedEffect(seen) {
+            delay(SEEN_MS)
+            seen.value = true
+        }
+        Nightly(asked.prompt, choices, pictures, night::value) { if (seen.value) host.choose(it) }
     }
 
     private companion object {
         const val KIND = "night"
         const val DUSK_MS = 900
+        const val SEEN_MS = 400L
     }
 }
 
@@ -124,7 +134,9 @@ internal fun Nightly(
                 val beside = (wide - row.size) * HALF
                 if (beside > OPEN) Spacer(Modifier.weight(beside))
                 row.forEach { choice ->
-                    key(choice.index) { Suspect(choice, dark, pictures, Modifier.weight(PLACE)) { choose(choice.index) } }
+                    key(choice.index) {
+                        Suspect(choice, dark, pictures, Modifier.weight(PLACE)) { choose(choice.index) }
+                    }
                 }
                 if (beside > OPEN) Spacer(Modifier.weight(beside))
             }
@@ -168,7 +180,8 @@ private fun Suspect(
         if (choice.face == null) {
             Box(Modifier.size(FACE.dp).border(Studio.dimens.space2, dark.onSurfaceMedium, CircleShape))
         } else {
-            pictures.Face(choice.face, FACE.dp)
+            // By day the grey behind somebody without a name would be the only bright spot.
+            StudioTheme(dark = true, reduceMotion = Studio.reduceMotion) { pictures.Face(choice.face, FACE.dp) }
         }
         Text(choice.label, style = Studio.type.label.copy(textAlign = TextAlign.Center), color = dark.onSurfaceHigh)
     }

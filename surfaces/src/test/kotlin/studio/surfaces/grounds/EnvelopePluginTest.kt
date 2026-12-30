@@ -68,12 +68,14 @@ internal class EnvelopePluginTest {
         waits(phone)
         val closed = nodes().single { it.spoken.isNotEmpty() || it.clickable }
         assertTrue(Regex("Day \\d+\\. $OPEN").matches(closed.spoken), closed.spoken)
+        assertEquals(listOf(closed.spoken), heard())
         closed.activate()
         waits(phone)
         val (question, words, away) = nodes().map { it.spoken }.filter(String::isNotEmpty)
         val lies = nodes().single { it.spoken == words }.boundsInRoot
         assertEquals(PAPER, drawn().getPixel(lies.left.toInt() + EDGE, lies.bottom.toInt() - ABOVE), "he sees it too")
         assertEquals(listOf(asked.prompt, AWAY), listOf(question, away))
+        assertEquals(setOf(question, words, away), heard().toSet())
         assertEquals(before, phone.state.view.revealed)
         phone.play(Input.Choose(asked.index, ONLY)) { pick(AWAY) }
         assertTrue(phone.state.view.revealed > before)
@@ -89,6 +91,21 @@ internal class EnvelopePluginTest {
                 nodes().single { it.spoken.isNotEmpty() || it.clickable }.activate()
                 nodes()
                 phone.play(Input.Choose(asked.index, ONLY)) { back() }
+            }
+        }
+
+    /** The second of two quick taps falls where the way out stands. */
+    @Test
+    fun nobodyPutsItAwayBeforeHeHasReadIt() =
+        ToolSession("p72").use { phone ->
+            phone.playToTheEnvelope()
+            spokenScreen({ phone.Screen() }) {
+                val asked = assertNotNull(phone.state.interaction)
+                nodes().single { it.spoken.isNotEmpty() || it.clickable }.activate()
+                pick(AWAY)
+                waits(phone)
+                assertEquals(asked, phone.state.interaction)
+                phone.play(Input.Choose(asked.index, ONLY)) { pick(AWAY) }
             }
         }
 

@@ -110,6 +110,12 @@ internal class SpokenScreen(
         return screen.readAloud()
     }
 
+    /** What stands on the screen and no blind player ever hears of. */
+    fun unheard(): List<String> {
+        val seen = nodes().filterNot { it.boundsInRoot.isEmpty }.map { it.description.ifEmpty { it.label } }
+        return seen.filter(String::isNotEmpty) - screen.readAloud().toSet()
+    }
+
     /** What he sees now. The semantics do not tell whether anything is drawn. */
     fun drawn(): Bitmap {
         nodes()

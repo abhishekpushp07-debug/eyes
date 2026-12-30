@@ -26,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.DpSize
@@ -169,10 +170,11 @@ internal fun PaperChoice(
 ) {
     val lex = Studio.lexicon
     val edge = Studio.dimens.space16
-    Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
+    val his = lex.text(P72Words.PAPERS)
+    Column(Modifier.fillMaxSize().background(Studio.colors.surface0).semantics { paneTitle = his }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Pressable(back, description = lex.text(LexKeys.CHAT_BACK)) { Icon(Icons.Back, null) }
-            Text(lex.text(P72Words.PAPERS), Modifier.semantics { heading() }, style = Studio.type.header)
+            Text(his, Modifier.semantics { heading() }, style = Studio.type.header)
         }
         LazyColumn(
             Modifier.weight(FILL).padding(horizontal = edge),

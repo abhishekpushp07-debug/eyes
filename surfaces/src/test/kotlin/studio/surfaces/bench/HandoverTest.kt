@@ -101,7 +101,7 @@ internal class HandoverTest {
         private val frames = BroadcastFrameClock()
         private val scope = CoroutineScope(Dispatchers.Unconfined + frames)
         var jump = 0L
-        val voices: Int get() = listOf(slot.status.value.playing, layers.heard()).count { it }
+        val voices: Int get() = listOf(slot.status.value.playing, layers.readAloud()).count { it }
 
         init {
             scope.launch { note.watch() }

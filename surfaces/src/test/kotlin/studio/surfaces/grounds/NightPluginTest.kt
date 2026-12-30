@@ -1,8 +1,10 @@
 package studio.surfaces.grounds
 
 import android.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toPersistentList
 import org.junit.Test
@@ -13,12 +15,15 @@ import studio.engine.query.InteractionView
 import studio.engine.query.OptionView
 import studio.kernel.ContactId
 import studio.script.model.Contact
+import studio.script.model.ContactKind
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 import studio.surfaces.activate
 import studio.surfaces.description
 import studio.surfaces.label
 import studio.surfaces.spokenScreen
+import studio.ui.kit.StudioTheme
+import studio.ui.kit.tokens.ColorTokens
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfaceRequest
 import kotlin.test.assertEquals
@@ -31,21 +36,14 @@ internal class NightPluginTest {
     @Test
     fun theQuestionIsHeardFirstAndOneTouchIsTheWholeAnswer() {
         val said = mutableListOf<Int>()
-        val host =
-            object : SurfaceHost<Target> {
-                override fun submit(target: Target) = error("No paper is asked for")
-
-                override fun choose(optionIndex: Int) {
-                    said.add(optionIndex)
-                }
-
-                override fun dismiss() = error("Unexpected dismissal")
-            }
+        val host = Chooses(said::add)
         val plugin = NightPlugin(CaseSample.pictures)
         val labels = listOf("Olm", "Tarn", NOBODY)
         spokenScreen({ plugin.Surface(SurfaceRequest(plugin.kind, question(labels)), host) }) {
-            val heard = nodes().sortedBy { it.config.getOrNull(SemanticsProperties.TraversalIndex) ?: LATER }
-            assertEquals(listOf(ASK) + labels, heard.map { it.label + it.description }.filter(String::isNotEmpty))
+            val order = nodes().sortedBy { it.config.getOrNull(SemanticsProperties.TraversalIndex) ?: LATER }
+            assertEquals(listOf(ASK) + labels, order.map { it.label + it.description }.filter(String::isNotEmpty))
+            assertEquals(labels.toSet() + ASK, heard().toSet())
+            advance(DUSK)
             nodes().first { it.description == NOBODY }.activate()
             assertEquals(listOf(LAST), said)
         }
@@ -62,12 +60,41 @@ internal class NightPluginTest {
     fun theNightFallsAndTheFacesStandInIt() {
         val plugin = NightPlugin(CaseSample.pictures)
         val asked = SurfaceRequest(plugin.kind, question(listOf("Olm", NOBODY)))
-        spokenScreen({ plugin.Surface(asked, Nobody) }) {
+        spokenScreen({ plugin.Surface(asked, Chooses { error("Nobody touched it") }) }) {
             advance(DUSK)
             val face = nodes().first { it.description == "Olm" }.boundsInRoot
             val seen = drawn()
             assertEquals(Color.BLACK, seen.getPixel(FIRST, FIRST))
             assertNotEquals(Color.BLACK, seen.getPixel(face.center.x.toInt(), face.top.toInt() + INSIDE))
+        }
+    }
+
+    /** The night comes by itself, so his finger may still be on its way to the conversation. */
+    @Test
+    fun noTouchNamesAnybodyBeforeHeSeesTheFaces() {
+        val plugin = NightPlugin(CaseSample.pictures)
+        val asked = SurfaceRequest(plugin.kind, question(listOf("Olm", NOBODY)))
+        for (still in listOf(true, false)) {
+            val said = mutableListOf<Int>()
+            spokenScreen({ StudioTheme(reduceMotion = still) { plugin.Surface(asked, Chooses(said::add)) } }) {
+                nodes().first { it.description == "Olm" }.activate()
+                assertEquals(emptyList(), said, "reduced: $still")
+                advance(DUSK)
+                nodes().first { it.description == "Olm" }.activate()
+                assertEquals(listOf(FIRST), said)
+            }
+        }
+    }
+
+    /** By day it was the one bright spot in the dark, as if the screen pointed at him. */
+    @Test
+    fun whoHasNoNameIsAsDarkAsTheNight() {
+        val stranger = Contact(ContactId("s"), "••••", kind = ContactKind.UNKNOWN_NUMBER)
+        val choices = persistentListOf(NightChoice(FIRST, stranger.name, stranger), NightChoice(LAST, NOBODY, null))
+        spokenScreen({ Nightly(ASK, choices, CaseSample.pictures) }) {
+            val face = nodes().first { it.description == stranger.name }.boundsInRoot
+            val seen = drawn().getPixel(face.center.x.toInt(), face.top.toInt() + INSIDE)
+            assertEquals(ColorTokens.Dark.surface3.toArgb(), seen)
         }
     }
 
@@ -85,12 +112,14 @@ internal class NightPluginTest {
         }
     }
 
-    private object Nobody : SurfaceHost<Target> {
-        override fun submit(target: Target) = error("Unexpected")
+    private class Chooses(
+        private val say: (Int) -> Unit,
+    ) : SurfaceHost<Target> {
+        override fun submit(target: Target) = error("No paper is asked for")
 
-        override fun choose(optionIndex: Int) = error("Unexpected")
+        override fun choose(optionIndex: Int) = say(optionIndex)
 
-        override fun dismiss() = error("Unexpected")
+        override fun dismiss() = error("Unexpected dismissal")
     }
 
     private fun question(labels: List<String>) =

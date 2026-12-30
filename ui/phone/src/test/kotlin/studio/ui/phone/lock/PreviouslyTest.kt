@@ -27,6 +27,7 @@ import studio.ui.phone.settleShell
 import studio.ui.phone.shellNodes
 import studio.ui.phone.shellText
 import studio.ui.phone.withShell
+import studio.ui.testkit.audit.readAloud
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -56,9 +57,11 @@ internal class PreviouslyTest {
     fun oneCardAfterTheOtherAndThenTheLockItself() =
         lock {
             assertEquals(listOf(LINE), shellText().filter { it == LINE })
+            assertTrue(LINE in readAloud(), "${readAloud()}")
             for (moment in road) {
                 turn()
                 assertTrue(shellText().containsAll(listOf(moment.words, moment.answer?.said)), "${shellText()}")
+                assertTrue(readAloud().any { "${moment.words}, ${moment.answer?.said}" in it }, "${readAloud()}")
             }
             turn()
             assertTrue(shellText().none { it == LINE || it == "Tarn." })

@@ -48,6 +48,7 @@ import studio.ui.kit.components.OptionChip
 import studio.ui.kit.components.PrimaryButton
 import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.TitlePictures
+import studio.ui.phone.shell.PageBackHandler
 
 /**
  * The listener looks at him from the top. His own words lie below, near his thumb, and every paper that he lays lifts
@@ -63,6 +64,7 @@ internal fun CaseTable(
 ) {
     var asks by remember { mutableStateOf(false) }
     val words = sight.words?.takeUnless { asks }
+    if (asks) PageBackHandler { asks = false }
     val scroll = key(words == null) { rememberScrollState(if (words == null) FIRST else Int.MAX_VALUE) }
     FollowTheHand(sight.papers.size, sight.laid.lacks || sight.offers.isNotEmpty(), scroll)
     val edge = Studio.dimens.space16
@@ -127,7 +129,7 @@ private fun Offers(
 ) {
     if (sight.offers.isEmpty()) return
     Column(modifier.padding(top = Studio.dimens.space16), Arrangement.spacedBy(Studio.dimens.space8)) {
-        // By day the ground at the foot of the table has the colour of a chip, so each one gets an edge like a sentence.
+        // By day the ground at the foot of the table has the colour of a chip, so each has an edge like a sentence.
         val edge = Modifier.border(Studio.dimens.outline, Studio.colors.outline, Studio.shapes.card)
         sight.offers.forEach { OptionChip(it.label, { offer(it) }, edge) }
     }

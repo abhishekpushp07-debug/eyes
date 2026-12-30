@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -84,6 +85,7 @@ internal class CasePluginTest {
             val spoken = now.single { SemanticsProperties.LiveRegion in it.config }.description
             assertTrue(spoken.endsWith("$LINE. ${name(STRANGE)}"), spoken)
             assertTrue(now.any { name(RIGHT) in it.label } && now.none { it.label == sentence })
+            assertTrue(spoken in screen.readAloud() && screen.unheard().isEmpty(), "${screen.unheard()}")
             take(STRANGE)
             screen.pick(sentence)
             pass(THINKS + THINKS)
@@ -136,6 +138,8 @@ internal class CasePluginTest {
             pass(FRAME)
             val held = screen.nodes().map { it.label + it.description }
             for (paper in RIGHT until PAPERS) assertTrue(held.any { number(paper) in it && name(paper) in it }, "$held")
+            assertEquals(emptyList(), screen.unheard())
+            assertTrue(screen.nodes().any { it.config.getOrNull(SemanticsProperties.PaneTitle) == HIS }, "a new page")
             screen.nodes().first { it.clickable && name(STRANGE) in it.label }.activate()
             pass(FRAME)
             val laid = screen.nodes().map { it.label + it.description }
@@ -178,6 +182,31 @@ internal class CasePluginTest {
             assertTrue(onTheTable().isEmpty())
             screen.back()
             assertEquals(listOf(RIGHT), onTheTable())
+        }
+
+    @Test
+    fun backLeadsFromTheOtherSentencesToTheOneHeChose() {
+        val said = CaseSample.sentences.first()
+        val sight = CaseSample.table(CaseSample.THREE, CaseSample.sentences, said.id)
+        val paper = CaseSample.papers.first().name
+        spokenScreen({ CaseSample.Words("en") { CaseTable(sight, CaseHands(), CaseSample.pictures) } }) {
+            pick(lexicon.text(P72Words.QUOTE, "text" to said.words))
+            assertTrue(nodes().none { paper in it.label })
+            assertEquals(emptyList(), unheard())
+            back()
+            assertTrue(nodes().any { paper in it.label })
+        }
+    }
+
+    @Test
+    fun whileTheListenerThinksNoOtherPageHidesWhatHeSays() =
+        table {
+            lay(STRANGE)
+            screen.pick(sentence)
+            screen.pick(lexicon.text(P72Words.LAY))
+            assertEquals(listOf(STRANGE), onTheTable())
+            pass(THINKS)
+            assertTrue(screen.readAloud().any { LINE in it })
         }
 
     /** Swiped away and opened days later: nothing is left but what the story remembers. */
@@ -336,6 +365,7 @@ internal class CasePluginTest {
 
     private companion object {
         val lexicon = Words.of("en")
+        val HIS = lexicon.text(P72Words.PAPERS)
         const val RIGHT = 0
         const val WRONG = 1
         const val STRANGE = 2
