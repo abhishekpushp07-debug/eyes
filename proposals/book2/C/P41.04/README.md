@@ -52,16 +52,22 @@ home reject a retained action without keeping its writer alive. Unchanged
 sibling callbacks remain available. A revision alone cannot establish
 which choice the owner saved.
 
-Before starting a delayed read, retain the current section view and the
-exact opening token. Give every player, title or opening change a new token.
-Resolve the original writer's outcome separately, even if the page has closed.
-On the display owner call
-`home.publishReadback(screen, opening, active) { linked.value = fresh }`
-with the then-current token or null. The block should only install the
-verified rows with fresh callbacks. Reading the store, changing players and
-editing preferences belong outside the block. A false result means the
-delayed publication is stale or busy. Start a new read for the current
-section if needed. Never resubmit the original edit. The writer must
+Give every player, title or opening change a new token. Before starting
+a delayed read, capture `home.beginReadback(screen, opening, active)` on
+the display owner. Pass the exact section view and opening, with the
+current token or null. A null result declines the request. Keep the
+returned handle with that one read. Resolve the original writer's outcome
+separately, even if the page has closed. Back on the display owner, call
+`home.publishReadback(read, active) { linked.value = fresh }` with the
+then-current token or null. Install only verified rows with fresh callbacks.
+Reading the store, changing players and editing preferences belong outside
+the block. A later read, Back or a linked edit that succeeds or throws
+retires the earlier handle, even if the edit left the screen and settings
+revision unchanged. A failed begin or an explicit writer refusal leaves
+the current read alone. Delivery consumes its handle even
+if publication throws or changes nothing. A false result means stale or busy.
+Start a new read for the current section if needed. Never apply an older
+result to a new handle or resubmit the original edit. The writer must
 reject stale actions itself, including actions the home never observed
 because StateFlow conflated them. It owns external stores, asynchronous
 writes and edits shared across homes. The guard cannot police direct
@@ -87,6 +93,9 @@ also triggers a nested reader press and tap to check single dispatch.
 The missing reply test checks both the original binding and a replacement
 with identical speech. It tries reader and tap input across Back, reopens
 the saved choice and makes one fresh edit using the reconciled value.
+The delayed Time test uses a separate clock writer. After Back, its next
+edit leaves the settings screen unchanged. The earlier read cannot publish
+over it or cancel a more recent read, and the saved value is read from disk.
 Other checks use an unconfined scope and six in-memory JVM layouts with a 320 dp scroll surface.
 Actual hub and shade routes, density updates within a frame, platform services, Android
 screenshots and assistive technology remain unverified.

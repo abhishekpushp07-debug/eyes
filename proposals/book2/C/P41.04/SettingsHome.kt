@@ -44,6 +44,7 @@ class SettingsHome(
     private val current = MutableStateFlow(Page(null))
     private val sections = Section.entries - setOf(Section.Account, Section.Purchases, Section.Privacy)
     private var dispatching = false
+    private var reading: Any? = null
     private var editing: Section? = null
     private val observed = mutableListOf<SettingRow>()
     // A delayed result can restore removed callbacks. Do not keep their writers alive.
@@ -62,11 +63,24 @@ class SettingsHome(
         return focused.perform()
     }
 
-    /** Publish only on the display owner, after reading the original writer and rechecking the opening. */
-    fun publishReadback(screen: SettingsView, opening: Any, active: Any?, publish: () -> Unit): Boolean {
-        if (dispatching || opening !== active || screen.section == null || screen !== view.value || !screen.live()) {
-            return false
-        }
+    class Readback internal constructor(internal val screen: SettingsView, internal val opening: Any) {
+        internal val id = Any()
+    }
+
+    private fun canRead(screen: SettingsView, opening: Any, active: Any?) =
+        !dispatching && opening === active && screen.section != null && screen === view.value && screen.live()
+
+    /** Capture the right to publish before starting a delayed read on the original writer. */
+    fun beginReadback(screen: SettingsView, opening: Any, active: Any?): Readback? {
+        if (!canRead(screen, opening, active)) return null
+        return Readback(screen, opening).also { reading = it.id }
+    }
+
+    /** On the display owner, consume only this read, even if publication fails or changes nothing. */
+    fun publishReadback(read: Readback, active: Any?, publish: () -> Unit): Boolean {
+        if (reading !== read.id) return false
+        reading = null
+        if (!canRead(read.screen, read.opening, active)) return false
         dispatching = true
         try {
             publish()
@@ -84,6 +98,7 @@ class SettingsHome(
 
     fun back() {
         if (!owner.isActive) return
+        reading = null
         if (current.value.section != null) current.value = Page(null)
         else {
             owner.cancel()
@@ -156,8 +171,12 @@ class SettingsHome(
                 dispatching = true
                 if (!local) editing = section
                 try {
-                    row.perform()
+                    // Only an explicit refusal guarantees that a linked writer made no change.
+                    val accepted = row.perform()
+                    if (!local && accepted) reading = null
+                    accepted
                 } catch (failure: Throwable) {
+                    if (!local) reading = null
                     // A changed revision and a lost reply require the owner to read back and bind a fresh edit.
                     if (!local && started != store.changes.value) {
                         pending.removeAll { it.get() == null }

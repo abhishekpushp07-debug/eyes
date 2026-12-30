@@ -98,11 +98,83 @@ fun main() {
     }
     Opener.entries.forEach(::focusedTime)
     for (opener in Opener.entries) for (replace in listOf(false, true)) pendingTime(opener, replace)
+    Opener.entries.forEach(::readbackTime)
+    println("P41.04 delayed Time | both openers, 4 lost replies, 2 verified readbacks after Back")
     println("P41.04 pending Time | 4 lost replies, 2 identical replacements, 4 fresh saves after Back")
     println("P41.04 nested input | 6 reader presses and 6 taps blocked during 4 refusals and 2 saves")
     println("P41.04 focused Time | 2 accepted no-ops, 4 writer refusals, 4 queued refusals, 2 saved edits and exits")
     println("P41.04 linked Time | 4 replacements, 2 equal descriptions, 4 saved edits and returns")
     println("P41.04 synthetic | 9 sections, 3 hidden, both openers, live sample/session and reopen passed")
+}
+
+private fun readbackTime(opener: Opener) {
+    val dir = Files.createTempDirectory("settings-readback-")
+    val scope = CoroutineScope(Dispatchers.Unconfined)
+    try {
+        val file = dir.resolve("clock")
+        val clock = SettingsV2(file)
+        val phone = ComfortPort(scope, MutableStateFlow(ComfortSnapshot(screenReader = true)))
+        val store = SettingsV2(dir.resolve("settings"))
+        val opening = Any()
+        val linked = MutableStateFlow<Map<Section, List<SettingRow>>>(emptyMap())
+        val lost = IllegalStateException("Clock reply missing")
+        val exits = mutableListOf<Opener>()
+        val key = Any()
+        fun bind(value: ClockChoice) {
+            val row = SettingRow("Time", "Adjust timing", value.name, editKey = key) {
+                val choices = ClockChoice.entries
+                clock.set(ClockTiming, choices[(clock.get(ClockTiming).ordinal + 1) % choices.size])
+                throw lost
+            }
+            linked.value = mapOf(Section.Time to listOf(row))
+        }
+        val home = SettingsHome(scope, store, phone, null, opener, linked, {}, { exits += it })
+        fun enter(): SettingsView {
+            val root = home.view.value
+            check(home.activate(root, root.rows.single { it.label == "Time" }))
+            return home.view.value
+        }
+        fun write(screen: SettingsView) {
+            check(runCatching { home.activate(screen, screen.rows.single()) }.exceptionOrNull() === lost)
+            check(home.view.value === screen && store.changes.value == 0L)
+        }
+        fun read(screen: SettingsView) = checkNotNull(home.beginReadback(screen, opening, opening))
+        bind(ClockChoice.Standard)
+        val first = enter()
+        write(first)
+        val prior = read(first)
+        check(home.back(first))
+        val again = enter()
+        val delayed = read(again)
+        val old = SettingsV2(file).get(ClockTiming)
+        check(old == ClockChoice.Extended)
+        // A separate writer can commit without changing any inputs to the current screen.
+        write(again)
+        check(!home.publishReadback(delayed, opening) { bind(old) }) { "Old result published over a newer edit" }
+        val superseded = read(again)
+        val latest = read(again)
+        check(home.beginReadback(first, opening, opening) == null)
+        check(home.beginReadback(again, opening, Any()) == null)
+        check(!home.publishReadback(prior, opening) { error("Previous page") })
+        check(!home.publishReadback(superseded, opening) { error("Superseded read") })
+        val saved = Files.readAllBytes(file)
+        val actual = SettingsV2(file).get(ClockTiming)
+        check(actual == ClockChoice.Untimed && clock.changes.value == 2L)
+        check(home.publishReadback(latest, opening) {
+            check(home.beginReadback(again, opening, opening) == null)
+            bind(actual)
+        })
+        val shown = home.view.value
+        check(shown.rows.single().spoken == "Time. Adjust timing. Untimed")
+        val noChange = read(shown)
+        check(home.publishReadback(noChange, opening) {})
+        check(!home.publishReadback(noChange, opening) { error("Duplicate") })
+        check(Files.readAllBytes(file).contentEquals(saved))
+        check(home.back(shown) && home.back(home.view.value) && exits == listOf(opener))
+    } finally {
+        scope.cancel()
+        dir.toFile().deleteRecursively()
+    }
 }
 
 private fun pendingTime(opener: Opener, replace: Boolean) {
