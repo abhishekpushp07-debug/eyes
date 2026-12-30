@@ -125,7 +125,8 @@ internal fun phoneOverlayLayer(
     }
 }
 
-private val coveredPage =
+/** Something stands in front of this page: nobody reads, touches or writes in it. */
+internal val coveredPage =
     Modifier
         .clearAndSetSemantics {}
         .focusProperties {

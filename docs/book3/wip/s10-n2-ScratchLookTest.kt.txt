@@ -1,0 +1,55 @@
+package studio.app
+
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import studio.app.book3.BenchWalk
+import studio.engine.director.TimePolicy
+import studio.engine.session.CallState
+import studio.engine.session.call
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK], application = InterruptionApp::class, qualifiers = "w360dp-h568dp-mdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+internal class ScratchLookTest {
+    @get:Rule val frames = ActivityFrames()
+
+    @Test
+    fun one() = look(1f, P64Road(P64Road.NEVER, P64Road.LIN, P64Road.PICK_UP))
+
+    @Test
+    fun two() = look(2f, P64Road(P64Road.LATE, P64Road.LIN, P64Road.PICK_UP, wrongFirst = true), finger = true)
+
+    @Test
+    fun twoWaits() = look(2f, P64Road(P64Road.NEVER, P64Road.PLEASE, P64Road.LET_IT_RING), TimePolicy.Untimed)
+
+    private fun look(
+        scale: Float,
+        road: P64Road,
+        policy: TimePolicy = TimePolicy.Standard,
+        finger: Boolean = false,
+    ) {
+        RuntimeEnvironment.setFontScale(scale)
+        lateinit var bench: BenchWalk
+        val small = mutableSetOf<Class<*>>()
+        SlicePlayer(frames, finger) { stage, _ -> bench.see("before $stage") }.use { player ->
+            bench = BenchWalk(player, "p64-$scale-$policy")
+            P64Walk(player, road, policy) { call ->
+                settle(60)
+                bench.see(call.javaClass.simpleName)
+                if (call !is CallState.Ended && small.add(call.javaClass)) {
+                    activity.onBackPressedDispatcher.onBackPressed()
+                    settle(60)
+                    bench.see("small ${call.javaClass.simpleName}")
+                    val back = nodes().firstOrNull { node -> node.labels().any { it.startsWith("Back to the call") } }
+                    if (back != null) press("chip", back)
+                    settle(60)
+                }
+            }.walk()
+        }
+    }
+}
