@@ -34,13 +34,17 @@ internal class PageReturnsTest {
     private var bindNow = true
     private val offers = mutableListOf<() -> Return?>()
     private val views = mutableListOf<Return>()
-    private val phone = PageReturns(away, access, { shell }, {
+    private var onMount: () -> Unit = {}
+    private var onOpen: () -> Unit = {}
+    private var source = saved
+    private val phone = PageReturns(away, access, { onMount(); shell }, {
         cancelled.add(it)
         onCancel(it)
     }) { target, bind ->
         assertEquals(route, target)
-        offers.add { bind(saved, labels) }
-        if (bindNow) views.add(checkNotNull(bind(saved, labels)))
+        offers.add { bind(source, labels) }
+        onOpen()
+        if (bindNow) bind(source, labels)?.let(views::add)
     }.phone
 
     private fun present(silent: Boolean) {
@@ -179,5 +183,81 @@ internal class PageReturnsTest {
         assertTrue(host.inputs.isEmpty())
         assertTrue(host.heard.isEmpty())
         assertTrue(host.ticks.isEmpty())
+    }
+
+    @Test fun reopeningInsideMountReadCannotCancelTheNewPagesContinue() {
+        val prior = silent()
+        val speech = checkNotNull(prior.takeSpeech())
+        lateinit var newer: Return
+        lateinit var press: studio.ui.phone.lock.MemoryA11y.Button
+        onMount = {
+            onMount = {}
+            newer = silent()
+            press = newer.read()
+        }
+        present(true)
+        assertSame(visit, shell.pageVisit.value)
+        assertFalse(prior.finish(speech, true))
+        assertEquals(listOf(prior), cancelled)
+        assertSame(newer, views.last())
+        assertTrue(newer.perform(press))
+        assertFalse(newer.perform(press))
+    }
+
+    @Test fun reopeningWhileCopyingThePageKeepsOnlyTheNewSpeechOwner() {
+        val old = silent()
+        val stale = old.read()
+        lateinit var current: Return
+        source = saved.copy(page = Page(object : AbstractList<Int?>() {
+            override val size = 1
+            override fun get(index: Int): Int {
+                source = saved
+                current = silent()
+                return 1
+            }
+        }, listOf(null)))
+        present(true)
+        assertSame(visit, shell.pageVisit.value)
+        assertFalse(old.perform(stale))
+        assertFalse(current.perform(stale))
+        assertEquals(listOf(old, current), views)
+        val late = checkNotNull(current.takeSpeech())
+        val fresh = silent()
+        assertEquals(listOf(old, current), cancelled)
+        assertFalse(current.finish(late, true))
+        assertTrue(fresh.perform(fresh.read()))
+    }
+
+    @Test fun lockedSecondRequestAndImmediateBackCannotAcquireAStaleBind() {
+        val old = silent()
+        val stale = old.read()
+        val session = TitleSession(SessionState(DirectorState(locked = true)))
+        val navigation = SessionNavigation(shell, session) { route }
+        onOpen = { navigation.open(OpContext.InApp(route.app)) }
+        present(true)
+        val first = offers.last()
+        present(false)
+        val stack = checkNotNull(phone.stack)
+        assertTrue(phone.choose(stack, 0))
+        val second = offers.last()
+        assertTrue(shell.state.locked)
+        assertEquals(listOf(old), views)
+        session.value = SessionState(DirectorState(locked = false))
+        navigation.update(session.value)
+        assertSame(visit, shell.pageVisit.value)
+        assertNull(first())
+        assertNull(second())
+        assertFalse(old.perform(stale))
+        val next = silent()
+        val press = next.read()
+        shell.dispatch(PhoneAction.Push("notice"))
+        shell.back()
+        assertFalse(next.perform(press))
+        assertNull(first())
+        assertNull(second())
+        val fresh = silent()
+        assertFalse(phone.choose(stack, 0))
+        assertFalse(fresh.perform(press))
+        assertTrue(fresh.perform(fresh.read()))
     }
 }
