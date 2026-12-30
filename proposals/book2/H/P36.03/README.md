@@ -82,5 +82,7 @@ For each measured image set depth from the presence of its sibling
 depth companion. It has a distinct packed digest under `<stem>.depth` and
 shares the image's ledger row. Run the ProvenanceTest suite above with the
 companion moved to a different episode or absent from the decoded map.
-Both fail even when the original image is unchanged. The caller still checks
-the companion bytes and half-size dimensions in the asset manifest.
+Both fail even when the original image is unchanged. The release check streams each staged companion again.
+Deleting it or editing its bytes after manifest collection fails even when
+both digest maps still agree. Restoring the original bytes passes. The
+manifest reader remains responsible for validating half-size dimensions.

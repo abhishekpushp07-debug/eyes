@@ -34,6 +34,7 @@ internal object AssetsLedger {
         }
         if (indexed.size != images.size + companions.size || !indexed.keys.containsAll(companions)) return false
         if (images.any { indexed[it.path] != it.sha256 }) return false
+        if (companions.any { !Provenance.depthMatches(stage, it, indexed.getValue(it)) }) return false
         return Provenance.matchesPack(manifest.asSequence().map { it.toPair() }, assets)
     }
 

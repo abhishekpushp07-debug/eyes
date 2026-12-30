@@ -236,6 +236,13 @@ class ProvenanceTest {
             decoded: Map<String, String> = packed,
         ) = AssetsLedger.verifyRelease(root.resolve("out"), root, listOf(fact), manifest, decoded)
 
+        val companion = root.resolve(depth)
+        check(!verify())
+        Files.write(companion, byteArrayOf(2))
+        check(verify())
+        Files.write(companion, byteArrayOf(3))
+        check(!verify())
+        Files.write(companion, byteArrayOf(2))
         check(verify())
         check(Files.readAllLines(root.resolve("out/assets-ledger.csv")).size == 2)
         check(!verify(image.copy(depth = false)))

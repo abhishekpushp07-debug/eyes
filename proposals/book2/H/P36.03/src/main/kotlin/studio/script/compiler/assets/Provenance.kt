@@ -72,8 +72,21 @@ internal object Provenance {
 
     fun measure(stage: Path, image: String): Pair<Long, String> {
         require(asset.matches(image)) { "Invalid image path: $image" }
+        return measureFile(stage.resolve(image))
+    }
+
+    fun depthMatches(stage: Path, companion: String, digest: String): Boolean {
+        require(companion.endsWith(".depth.webp") && asset.matches(companion.removeSuffix(".depth.webp") + ".webp"))
+        return try {
+            measureFile(stage.resolve(companion)).second == digest
+        } catch (_: NoSuchFileException) {
+            false
+        }
+    }
+
+    private fun measureFile(file: Path): Pair<Long, String> {
         val digest = java.security.MessageDigest.getInstance("SHA-256")
-        val bytes = Files.newInputStream(stage.resolve(image)).use { stream ->
+        val bytes = Files.newInputStream(file).use { stream ->
             java.security.DigestInputStream(stream, digest).transferTo(java.io.OutputStream.nullOutputStream())
         }
         return bytes to java.util.HexFormat.of().formatHex(digest.digest())
