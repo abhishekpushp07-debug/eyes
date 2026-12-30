@@ -31,7 +31,7 @@ import studio.script.model.ir.Target
 @Serializable
 @Suppress("LongParameterList")
 public data class Sitting(
-    val name: String,
+    @Words val name: String,
     val kind: Kind,
     val from: StoryLine,
     val until: StoryLine,
@@ -50,7 +50,7 @@ public data class Sitting(
     /** Papers, pins and registers that speak with somebody's voice: the item's id, then the contact's or paper's. */
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @Serializable(with = FrozenMapSerializer::class)
-    val voices: Map<String, String> = emptyMap(),
+    @Words(false) val voices: Map<String, String> = emptyMap(),
 ) {
     @Serializable
     public enum class Kind {
@@ -81,10 +81,10 @@ public data class Sitting(
     @Serializable
     public data class Seat(
         val who: ContactId,
-        val role: String,
+        @Words val role: String,
         val side: Side,
         @EncodeDefault(EncodeDefault.Mode.NEVER)
-        val mark: String = "",
+        @Words val mark: String = "",
     )
 
     /** From this line on, [who] may ask and show. Everybody else may only object. */
@@ -106,7 +106,11 @@ public data class Sitting(
         /** The first words of the options after which the last thing the other side said is struck from the record. */
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         @Serializable(with = FrozenListSerializer::class)
-        val strikes: List<String> = emptyList(),
+        @Words(false) val strikes: List<String> = emptyList(),
+        /** The first words of the options that are no words: he says nothing. The clerk writes that, and not the option. */
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        @Serializable(with = FrozenListSerializer::class)
+        @Words(false) val silent: List<String> = emptyList(),
         /** What the other side puts in after an option. */
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         @Serializable(with = FrozenListSerializer::class)
@@ -134,7 +138,7 @@ public data class Sitting(
     @Serializable
     public data class Answer(
         /** The first words of the option it follows. */
-        val option: String,
+        @Words(false) val option: String,
         val by: ContactId,
         val item: Target,
     )
@@ -149,8 +153,8 @@ public data class Sitting(
 
     @Serializable
     public data class Degree(
-        val id: String,
-        val words: String,
+        @Words(false) val id: String,
+        @Words val words: String,
         @SerialName("when")
         val whenever: FlagExpr? = null,
     )
@@ -182,7 +186,9 @@ public fun EpisodePack.place(pc: Int): OpContext =
     } ?: OpContext.InScene
 
 /** The question of a move, by its index in the pack. Null when the line is something else. */
-public fun EpisodePack.question(move: Sitting.Move): Int? = (ops.getOrNull(move.at.pc) as? Op.Ask)?.interaction
+public fun EpisodePack.question(move: Sitting.Move): Int? = question(move.at)
+
+public fun EpisodePack.question(at: StoryLine): Int? = (ops.getOrNull(at.pc) as? Op.Ask)?.interaction
 
 /** The one option that begins with these words of the writer. */
 public fun InteractionDef.option(words: String): Int? =

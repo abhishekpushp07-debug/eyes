@@ -1,0 +1,20 @@
+P='studio.script.compiler.'
+B='script/compiler/src/main/kotlin/studio/script/compiler/bind/'
+T=[P+t for t in ['PointedAtTest','PointedOnPhonesTest','PictureCutsTest','ShortWordsTest']]
+def p(name,f,o,w): mutate('P51.20 '+name,'compiler',B+f,o,w,T)
+p('no room for the finger','Drawing.kt','private const val ROOM = 8','private const val ROOM = 0')
+p('a place may be small','Drawing.kt','private const val THUMB = 48','private const val THUMB = 30')
+p('grows into a neighbour','Drawing.kt','near.none { Geometry.common(grown, it) > Geometry.common(drawn, it) + HAIR }','true')
+p('eats what was drawn','Drawing.kt','Geometry.common(grown, drawn) > Geometry.common(drawn, drawn) - HAIR &&','')
+p('a thin rope is wide enough','Drawing.kt','private const val MOST = 0.9','private const val MOST = 0.1')
+p('a box is rounded down','Drawing.kt','ceil(it - HAIR).toInt()','floor(it).toInt()')
+p('a click beside the picture','Drawing.kt','(part * FULL).coerceIn(EDGE.toDouble(), FULL.toDouble())','(part * FULL)')
+p('an outline keeps every corner','Drawing.kt','.dropLast(ONE).flatten()\n    }\n\n    /** Only','.dropLast(ONE).flatten().let { dots.flatten() }\n    }\n\n    /** Only')
+p('the clock comes always','ShortWords.kt','starts.map { "message($name, \\"$it\\")" } + starts.map','starts.map')
+p('words that stand elsewhere','PointedWords.kt','if (!line.holds(marked)) return refused(ref, "These words do not stand in line ${pointed.line}")','')
+p('a moment beside another','PointedWords.kt','<= within + near\n            }\n\n            is Stretch','<= near\n            }\n\n            is Stretch')
+p('a stretch beside another','PointedWords.kt','maxOf(abs(this.from - from), abs(this.to - to)) <= within + near','false')
+p('a new picture is never asked about','PictureCuts.kt','it[KEY] != now && now != NONE','it[KEY] != now && now == NONE')
+p('a picture that is gone','PictureCuts.kt','it[KEY] != now && now != NONE','it[KEY] != now')
+p('drawn again keeps the old cut','DrawnPlace.kt','BindingEdit("$row[$known]", cells + cut)','BindingEdit("$row[$known]", cells)')
+p('the second place of a name','DrawnPlace.kt','.first { it !in taken }','.first()')

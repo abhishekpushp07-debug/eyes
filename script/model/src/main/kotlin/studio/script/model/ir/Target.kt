@@ -26,7 +26,10 @@ import studio.script.model.frozenList
 
 @Serializable
 public sealed interface Target {
-    /** A number of a declared thing: its place inside [option]. Without one it counts through all options, as Book 1 did. */
+    /**
+     * A number of a declared thing. Inside an [option] it is made from the thing itself, so an update cannot move it.
+     * Without one it counts through all options, as Book 1 did.
+     */
     @Serializable
     @SerialName("pick")
     @OptIn(ExperimentalSerializationApi::class, ExperimentalVersionOverloading::class)
@@ -39,9 +42,14 @@ public sealed interface Target {
 
     @Serializable
     @SerialName("message")
+    @OptIn(ExperimentalSerializationApi::class, ExperimentalVersionOverloading::class)
     public data class Message(
         val thread: ThreadId,
         val fragment: String,
+        /** The row he took it from. Two bubbles can read alike, so every piece he hands in names its own. No script does. */
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        @IntroducedAt("1.1")
+        val row: Int? = null,
     ) : Target
 
     @Serializable

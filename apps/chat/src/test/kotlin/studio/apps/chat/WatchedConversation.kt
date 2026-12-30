@@ -6,6 +6,7 @@ import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.kernel.AppId
 import studio.kernel.ContactId
+import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
@@ -24,6 +25,7 @@ internal class WatchedConversation(
     until: Int? = HALF,
     line: String = LINE,
     rule: String = "desk",
+    third: Body = Body.Text("My left shoe drinks the whole street."),
 ) {
     private val me = ContactId("player")
     private val tove = ChannelFixture.TOVE
@@ -35,7 +37,7 @@ internal class WatchedConversation(
             Op.Enter(OpContext.InThread(chat)),
             Op.Say(tove, Body.Text("Is the boat empty?")),
             Op.Say(me, Body.Text("There is a spare key.")),
-            Op.Say(tove, Body.Text("My left shoe drinks the whole street.")),
+            Op.Say(tove, third),
             Op.Say(me, Body.Text("Where are your boots?")),
             Op.Say(tove, Body.Text("At his. With the lamp and the laptop.")),
             Op.Sys(SysEvent("watch.seen", fields)),
@@ -50,9 +52,16 @@ internal class WatchedConversation(
             ArtworkEpisode().pack.header,
             ops,
             direction = WatchTable.TABLE.run { mapOf(name to encode(WatchTable(rules))) },
-        ).withHashes()
+        ).withAssets(false, third.assets()).withHashes()
 
     val route = AppRoute(AppId("chat"), chat)
+
+    private fun Body.assets(): List<AssetRef> =
+        when ((this as? Body.Media)?.kind) {
+            null -> emptyList()
+            "voice" -> listOf(AssetRef("clip", "voice", true, op = 3))
+            else -> listOf(AssetRef("shelf", "image", true, op = 3))
+        }
 
     /** The player has written twice and the row about the laptop is on the screen. */
     fun given(): MediaSession = started(title, pack, Pace.INSTANT).also { time -> repeat(TWICE) { time.sendNext() } }

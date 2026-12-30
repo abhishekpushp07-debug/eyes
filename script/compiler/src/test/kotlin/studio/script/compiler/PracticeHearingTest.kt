@@ -82,7 +82,7 @@ internal class PracticeHearingTest {
         val question = room.pack.interactions[checkNotNull(room.pack.question(move))]
         assertEquals("What carries it?" to "chain", question.prompt to question.tool)
         val hers = listOf("pin(P01)", "pin(P02)", "line(register, 4)")
-        val driver = listOf("pin(P05)", "message(bea, \"i was at her side hatch \")")
+        val driver = listOf("pin(P05)", "message(bea, \"I was at her side hatch \")")
         val ways =
             question.options
                 .first()

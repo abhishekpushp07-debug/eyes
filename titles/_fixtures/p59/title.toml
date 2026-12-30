@@ -1,0 +1,38 @@
+id = "p59"
+name = "The Grey Parcel"
+version = 1
+engineApi = 1
+locale = "en"
+blurb = "A parcel left at night. The line for the signature is empty."
+[[seasons]]
+id = "s1"
+name = "Night Shift"
+episodes = [{id="e1", number=1, file="e1.story", name="Six Sheets"}]
+
+[vocab]
+me = "ME"
+tools = { HAND="compare", MACHINE="compare", LIGHT="compare", LAYERS="compare", FIT="compare", BARS="compare" }
+unknownToken = "unsure"
+appNames = ["Files"]
+replyPrompts = ["Reply"]
+saidWords = ["you", "did", "who", "where"]
+actionWords = ["read", "save", "leave"]
+
+[[apps]]
+id = "chat"
+kind = "chat"
+label = "Counter"
+[[apps]]
+id = "files"
+kind = "files"
+label = "Files"
+[[apps]]
+id = "evidence"
+kind = "evidence"
+label = "Tray"
+[phone]
+owner = "Pip"
+
+# The last line of the story stands this long before the lock screen lies over it.
+[pacing]
+lockHoldMs = 5000

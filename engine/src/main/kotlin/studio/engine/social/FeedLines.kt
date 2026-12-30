@@ -1,9 +1,12 @@
 package studio.engine.social
 
 import studio.engine.director.RevealedWorld
+import studio.engine.phone.Phones
 import studio.engine.session.SessionState
+import studio.engine.world.Item
 import studio.engine.world.PlayerPin
 import studio.kernel.AppId
+import studio.kernel.StoryInstant
 import studio.script.model.Cast
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
@@ -19,11 +22,11 @@ internal fun SessionState.feedSource(
 ): FeedSource {
     val views = past.episodes + view
     val packs = views.mapNotNull { it.pack }
-    // Every episode begins with the seeds of the title. They are the same rows, so only the running one brings them.
-    val lines = views.flatMap { it.lines(app, from = if (it === view) Int.MIN_VALUE else FIRST_LIVE) }
+    val minute = minute(past)
     return FeedSource(
         lines =
-            lines
+            lines(pages(app), past)
+                .filter { isDue(it.item, minute) }
                 .seedsFirst()
                 .worded(
                     packs.flatMap {
@@ -35,18 +38,49 @@ internal fun SessionState.feedSource(
                     view.raw.cast,
                 ),
         tables = packs.mapNotNull(SocialTable.TABLE::of),
-        minute = view.storyClock,
+        minute = minute,
         kept = view.raw.inventory.playerPins,
     )
 }
 
+/** The hour of an episode that has not said a word yet is the one it opens with, or else that of the last line played. */
+private fun SessionState.minute(past: Social.Past): StoryInstant? =
+    view.storyClock ?: view.openingMinute ?: past.episodes.asReversed().firstNotNullOfOrNull { it.storyClock }
+
+/**
+ * What the feeds of all apps took away by themselves, and what stands on the pages of another phone or is still to come on
+ * this one. The phone's own search must not find it either.
+ */
+internal fun SessionState.goneLines(past: Social.Past): Set<PlayerPin> {
+    val tables = (past.episodes + view).mapNotNull { it.pack?.let(SocialTable.TABLE::of) }
+    val onePhone = Phones.inHand(this) == null
+    if (onePhone && tables.all { it.rows.isEmpty() }) return emptySet()
+    val apps =
+        view.raw.cast.threads
+            .filter { it.kind == ThreadKind.APP }
+            .mapTo(mutableSetOf()) { it.host }
+    return apps.flatMapTo(mutableSetOf()) { app ->
+        val here = feedSource(app, past)
+        val all = if (onePhone) here.lines else lines(view.raw.cast.pages(app), past)
+        here.gone() + (all.places() - here.lines.places())
+    }
+}
+
+private fun List<FeedLine>.places(): Set<PlayerPin> = filter { it.item is Item.Bubble }.mapTo(HashSet()) { it.place }
+
+/** Every episode begins with the seeds of the title. They are the same rows, so only the running one brings them. */
+private fun SessionState.lines(
+    pages: List<ThreadDef>,
+    past: Social.Past,
+): List<FeedLine> =
+    (past.episodes + view).flatMap { it.lines(pages, from = if (it === view) Int.MIN_VALUE else FIRST_LIVE) }
+
 private fun RevealedWorld.lines(
-    app: AppId,
+    pages: List<ThreadDef>,
     from: Int,
 ): List<FeedLine> {
     val key = raw.episode
-    return raw.cast
-        .pages(app)
+    return pages
         .flatMap { page ->
             items(OpContext.InThread(page.id)).filter { it.seq >= from }.map { item ->
                 val op = pcOf(item.seq)?.let { StoryLine(key.season, key.episode, it) }

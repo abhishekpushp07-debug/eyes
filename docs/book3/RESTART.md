@@ -1,28 +1,34 @@
 # Start again: Book 3 with fresh crews
 
-On 29 December 2026 the owner paused the fifteen crews, because the account they ran on was used up, and lets fresh ones go on from here. Everything they knew stands in this repository. Nobody of the first crews can be
-asked any more. Read this page first, then `README.md` (the rule book, still in force), then your own page `resume/sNN.md`. Where two pages differ, the order is: `DECISIONS.md`, this page, `CONTRACT.md`, `README.md`.
+Third pause, 30 December 2026, 01:57 UTC: by the owner's order everybody stops at 95 percent of the five-hour limit and starts again at **05:45 UTC (11:15 IST) on 30 December**; the CTO wakes each crew with a message. The crews are
+the same as before the pause and keep their sessions. S11 alone worked on in the pause and joined round twelve at 03:44 UTC. Everything they knew stands in this repository in case a computer is gone. Read this page first, then `README.md` (the rule book, still in force), then your own page `resume/sNN.md`.
+Where two pages differ, the order is: `DECISIONS.md`, this page, `CONTRACT.md`, `README.md`.
 
 ## Where it stands
 
 | Crew | Phases | Head of `book3/sNN` | Done, broken by a second agent | Built, not checked | Waits for a phone, the story or a build | Not begun |
 |---|---|---|---|---|---|---|
-| S01 | 51 + 55 | 3c209c618 | 8 | 27 | 0 | 15 |
-| S02 | 52 | d83197af8 | 8 | 8 | 1 | 8 |
-| S03 | 53 + 61 | c1306d6f1 | 38 | 1 | 3 | 8 |
-| S04 | 54 + 56 | 90e1b233a | 20 | 10 | 4 | 16 |
-| S05 | 57 + 60 | 402174cb6 | 17 | 14 | 3 | 16 |
-| S06 | 58 + 66 | dc4f452c0 | 6 | 33 | 6 | 5 |
-| S07 | 59 | b81944a3b | 9 | 13 | 1 | 2 |
-| S08 | 62 | b15238d7b | 5 | 17 | 0 | 3 |
-| S09 | 63 | 59f070fac | 2 | 32 | 1 | 1 |
-| S10 | 64 | 86bb45a39 | 1 | 21 | 0 | 3 |
-| S11 | 65 + 75 | e1c51aad1 | 2 | 32 | 3 | 13 |
-| S12 | 67 + 74 | 2a7720676 | 7 | 12 | 0 | 31 |
-| S13 | 68 + 69 | c9d46d471 | 23 | 10 | 1 | 16 |
-| S14 | 70 + 71 | faaf7f097 | 18 | 7 | 0 | 25 |
-| S15 | 72 + 73 | 040877af5 | 9 | 24 | 0 | 17 |
-| all | 25 phases, 625 pockets and 11 message forms in Phase 63 | `book3/joined` 6795b1a9f | 173 | 261 | 23 | 179 |
+| S01 | 51 + 55 | 5d8cc5834 | 8 | 27 | 0 | 15 |
+| S02 | 52 | c204302b2 | 10 | 6 | 1 | 8 |
+| S03 | 53 + 61 | 88a626c7b | 38 | 1 | 3 | 8 |
+| S04 | 54 + 56 | 7517aac95 | 24 | 6 | 4 | 16 |
+| S05 | 57 + 60 | 6e89df442 | 14 | 20 | 3 | 13 |
+| S06 | 58 + 66 | cd079d546 | 18 | 21 | 6 | 5 |
+| S07 | 59 | 1809a9014 | 9 | 13 | 1 | 2 |
+| S08 | 62 | 588944371 | 6 | 18 | 0 | 1 |
+| S09 | 63 | 3b325bc6c | 0 | 22 | 1 | 2 |
+| S10 | 64 | eaa102c15 | 1 | 21 | 0 | 3 |
+| S11 | 65 + 75 | 190097256 | 2 | 32 | 3 | 13 |
+| S12 | 67 + 74 | 45919a13d | 14 | 7 | 0 | 29 |
+| S13 | 68 + 69 | 5db79d9c0 | 26 | 9 | 1 | 14 |
+| S14 | 70 + 71 | 32b60a10e | 27 | 4 | 0 | 19 |
+| S15 | 72 + 73 | 26fac1fdb | 9 | 24 | 0 | 17 |
+| all | 25 phases, 625 pockets | `book3/joined` 16eb129f8 | 206 | 231 | 23 | 165 |
+
+**Saved work, tried by the CTO at the pause** (01:55 UTC, applied in a throwaway index, nothing compiled): 40 of 44 `wip/sNN-*` patches of these two evenings apply on the base they name. The other four are meant so: `s02-d-folders` goes on `s02-d` ·
+`s06-b-4` on `s06-b-1` and its tests · `s06-d-recap` on a3d883e88 with `s06-d-tests` · `s14-composed-journal` on S11's trial tree. S11's older `.mbox` files have a note in their first line: `sed 1d file | git am -3`.
+
+The table counts only the 25 pockets of each phase. The board also counts the message forms of Phase 63 (P63.26 and up), so its numbers are higher.
 
 What the marks mean stands in `README.md`. **Built** is written and green, but nobody else has tried to break it yet.
 
@@ -31,12 +37,12 @@ on `book2/work-*` by another team: read them, never touch them. Our Phase 75 is 
 
 ## The way from here, in this order
 
-**1. Green first.** No crew begins a new pocket until `book3/joined` holds every crew's work and is green: all pure modules, every Android module, `:app` whole, the guards, and an APK that builds. On the first day this was
-put off, and red tests gathered that belonged to nobody. S11 leads, and `resume/s11.md` says how a join is done.
-All fifteen crews were at rest at 11:46 UTC, and the heads in the table are their last ones. S01, S02, S04, S05, S06 and S08 put their heads together at the pause without a full run: their pages say what was never compiled.
-Two steps, one after the other. First: rounds ten and eleven are merged in `book3/s11` (e1c51aad1) and not proved; compile, run what section 1 of that page names, push it to `book3/joined`. A debug build of `joined`
-as it lies now **dies at the start** (`DoorKeys` and the panel ask for a folder on the first thread); the mend is in that merge, so nobody can play before it is joined. Second: a round with the newest hash of every crew.
-Each crew mends what its own work broke, on the day, before anything else. S03 has the least left to build and takes every red test that belongs to nobody.
+**1. Common ground first.** `book3/joined` holds round twelve: code 2c59e1fef, all fourteen crews, joined by S11 on 30 December at 03:44 UTC. Pure modules 4,351 tests, 0 failed. Android 21 modules and `:app` whole 4,433 tests, 12 red, each with a name and a crew (decision 131). The whole
+Android run was on 0b8675f94; what was mended after it ran again by class; on 2c59e1fef itself every test source compiled, and APK, seams, API, `mountCheck`, purity, genericity, secrets are green. **Not run:** detekt (it hung), `fresh.sh`, the tool tests, a phone. The numbers per module: `resume/s11.md`, section 1.
+After the wake each crew takes this `joined` in once, reads its lines on `hand/s11.md` (reds by crew, what S11 changed in its code), and mends its own reds first: S03 the four, S06 the seven walks, S02 `AbuseRunTest`.
+**What S05, S09 and S13 wrote above their JOIN is not in it**, nor any patch in `wip/`.
+Then at once, in this order: S04 the film in a conversation that never plays (P54.21) and K2, K3 · S13's mend of `readAloud()` with S03 as reader, and the reading tests of all crews again (decision 128) · S03's kept document that opens as "Empty" · S01's seven points of AUDIT-4 ·
+the answer in the hand in S07, S12, S13, S14, S15 (decision 124) · S07 plays Phase 68, S13 plays Phase 59 (decision 130). The CTO lets six independent readers and one sceptic break the joined tree, because this was the second join of this team. Round thirteen: S11 names the hour.
 
 **2. Check what is built.** Each crew breaks its built pockets on purpose, a second agent and never the builder, and moves them to done or mends them. A crew with more than six unchecked pockets builds nothing new
 (decisions 23, 27, 41, 65, 85). The first to mend, because a writer would lose a chapter by it: the serious points of `AUDIT-4.md` on P55.01, .03, .04 and .09. Then `HOLES.md` (its lines by crew), `roadmap/sNN.md` (what the 175-phase roadmap asks and we lack, serious ones first; decisions 93 to 99) and the audits: what `AUDIT-1` to `AUDIT-4` found and is not mended yet.
@@ -86,7 +92,7 @@ its 25 rows say done or a true `pending-…`.
 - One session that writes no app code: it reads all fifteen hand pages every 15 minutes with `python3 tools/book3/board.py --ask`, answers, decides, writes decisions into `DECISIONS.md` on `book3/joined`, reads the real
   diff and test of one or two pockets, and sees that nobody stands still. It writes only in `docs/book3/` on `book3/joined`.
 - A crew that has not pushed for 25 minutes gets a look; a session that waits for a permission is told to the owner in the first line of the next report, with its name.
-- The next free decision is **100**. Decisions are short, give the reason, and correct an older one openly.
+- The next free decision is **133**; read 93 to 132 first (roadmap V2, order, cinema rows, the shared scene). Decisions are short, give the reason, and correct an older one openly.
 - Independent check rounds (six readers and one sceptic, the crews with the most unchecked pockets) after each second round of the join.
 - The owner is no engineer, works from a phone, and gets short reports in Hindi or Hinglish with Indian time: what changed, what is wrong, what only he can do. No jargon and no invented success.
 - The owner speaks of 175 phases in seven books. The plan in this repository (branch `orders`, folder `plan/`, 26 December) has 150 in six; the longer one is on the branch `roadmap/eyes-175-v2` since

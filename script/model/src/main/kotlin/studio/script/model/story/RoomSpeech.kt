@@ -4,11 +4,15 @@ import studio.kernel.ContactId
 import studio.script.model.Cast
 import studio.script.model.ContactKind
 
-/** Words spoken aloud in a room, as a clerk takes them down. [called] is the name the script used, perhaps not the person's own. */
+/**
+ * Words spoken aloud in a room, as a clerk takes them down. [called] is the name the script used, perhaps not the person's own.
+ * [places] tells where in the trimmed beat they stand, name and quotation marks and all.
+ */
 public class RoomSpeech(
     public val who: ContactId,
     public val called: String,
     public val words: String,
+    public val places: List<IntRange> = emptyList(),
 )
 
 /**
@@ -63,9 +67,10 @@ public class RoomSpeeches(
             if (called == null || words.isEmpty()) continue
             val line = said.lastOrNull()?.takeIf { name.isEmpty() && it.called == called }
             if (line == null) {
-                said += RoomSpeech(names.getValue(called), called, words)
+                said += RoomSpeech(names.getValue(called), called, words, listOf(match.range))
             } else {
-                said[said.lastIndex] = RoomSpeech(line.who, called, "${line.words} $words")
+                said[said.lastIndex] =
+                    RoomSpeech(line.who, called, "${line.words} $words", line.places.plusElement(match.range))
             }
         }
         return said

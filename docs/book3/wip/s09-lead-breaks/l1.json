@@ -1,0 +1,253 @@
+{
+"where": {
+"SocialSearchTest": ":engine:test",
+"SocialAccountTest": ":engine:test",
+"SocialEditTest": ":engine:test",
+"SocialRoomTest": ":engine:test",
+"StreamSelectorTest": ":engine:test",
+"EarlierPinTest": ":engine:test",
+"KeptForTomorrowTest": ":engine:test",
+"PaperFindTest": ":engine:test",
+"ExcerptsTest": ":script:model:test"
+},
+"breaks": [
+[
+"engine/src/main/kotlin/studio/engine/social/SocialSearch.kt",
+"?.takeIf { it.kind != ContactKind.UNKNOWN_NUMBER }",
+"",
+"06 a masked number is not found",
+"SocialSearchTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/social/SocialSearch.kt",
+", (this as? PostView)?.reel?.words)",
+")",
+"06 the words of a reel are found",
+"SocialSearchTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
+".flatMap { it.comments + it }\n        .filter",
+".flatMap { listOf(it) }\n        .filter",
+"06 comments are found",
+"SocialSearchTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
+"(kept + entries.filterIsInstance<PostView>() + stories)",
+"(entries.filterIsInstance<PostView>() + stories)",
+"06 what he kept is found",
+"SocialSearchTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
+"it.wordings().last().first !in there",
+"it.wordings().first().first !in there",
+"06 gone means its words of now",
+"SocialSearchTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
+"(line.item.at ?: minute).also",
+"line.item.at.also",
+"06 a line without a clock stands where it was said",
+"SocialSearchTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/social/FeedLines.kt",
+"return apps.flatMapTo(mutableSetOf()) { feedSource(it, past).gone() }",
+"return emptySet()",
+"06 the phone search does not find what a feed took away",
+"SocialSearchTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/social/Accounts.kt",
+"it.at <= minute",
+"it.at < minute",
+"04 counted in its own minute",
+"SocialAccountTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/social/Accounts.kt",
+"rows.lastOrNull()",
+"rows.firstOrNull()",
+"04 the last episode says what stands under the name",
+"SocialAccountTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/social/Accounts.kt",
+"    if (lines.none { (it.item as? Item.Bubble)?.from == who }) return null\n",
+"",
+"04 a row is no proof that somebody is there",
+"SocialAccountTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/social/Accounts.kt",
+"rows.flatMap { it.followers }",
+"row.followers",
+"04 the numbers of last night count this morning",
+"SocialAccountTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/social/Social.kt",
+"changed[it] ?: it",
+"it",
+"04 a link to new words leads to the line they changed",
+"SocialEditTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/social/Social.kt",
+"place.copy(part = null).let",
+"place.let",
+"04 a link to a part leads to its line",
+"SocialEditTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/social/Social.kt",
+"thing.line.place == first || thing.comments.any { it.line.place == first }",
+"thing.line.place == first",
+"04 a link to a comment leads to its post",
+"SocialEditTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/social/Room.kt",
+"if (seq > view.revealed) view.arriving else view.pcOf(seq)",
+"view.pcOf(seq)",
+"07 the beats of a line on its way",
+"SocialRoomTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/social/Room.kt",
+".filter { it.app == app }",
+"",
+"07 another app has no room",
+"SocialRoomTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/social/Room.kt",
+"on.end?.seq ?: view.revealed",
+"view.revealed",
+"07 what comes after the end is no part of it",
+"SocialRoomTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/social/Room.kt",
+"it.place.seq in from..until",
+"it.place.seq <= until",
+"07 what was written before is no part of it",
+"SocialRoomTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/session/StreamSelector.kt",
+"beat <= beats.size",
+"beat <= beats.size + 1",
+"07 what is still to come does not betray its number",
+"StreamSelectorTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/session/StreamSelector.kt",
+"now - from >= HOLD_MINUTES",
+"now - from > HOLD_MINUTES",
+"07 ten minutes after the end it is empty",
+"StreamSelectorTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/session/StreamSelector.kt",
+"listOfNotNull(end?.let(lines::get), left)",
+"listOfNotNull(end?.let(lines::get))",
+"07 another place ends it",
+"StreamSelectorTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/session/StreamSelector.kt",
+"filter { it.at == (caption ?: open) }",
+"filter { it.at == caption }",
+"07 reactions of the opening line",
+"StreamSelectorTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/session/StreamSelector.kt",
+".maxByOrNull { (_, open) -> open.seq }",
+".minByOrNull { (_, open) -> open.seq }",
+"07 the one opened last",
+"StreamSelectorTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/session/StreamSelector.kt",
+"compareBy({ spoken.getValue(it.at).seq }, { it.beat })",
+"compareBy({ it.beat })",
+"07 the last number that was told",
+"StreamSelectorTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/session/StreamSelector.kt",
+"if (seq <= end.seq) return false",
+"",
+"07 a clock set back does not end it early",
+"StreamSelectorTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/vm/PlayerPins.kt",
+"episode !in FIRST_EPISODE until world.episode.episode",
+"episode !in FIRST_EPISODE..world.episode.episode",
+"33 only an earlier evening",
+"EarlierPinTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/vm/PlayerPins.kt",
+"input.evidence?.takeIf { input.episode != null }",
+"null",
+"33 kept this morning it is the evidence",
+"EarlierPinTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/vm/PlayerPins.kt",
+"is Moment -> source?.let(::pictureSource)?.matches(part) == true",
+"is Moment -> true",
+"33 only the right picture is the evidence",
+"KeptForTomorrowTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/vm/PlayerPins.kt",
+"storyPin(saved)?.takeUnless { it in bag }",
+"storyPin(saved)",
+"33 a pin he had already is not given again",
+"KeptForTomorrowTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/vm/PlayerPins.kt",
+"            .filter(::holds)\n",
+"",
+"33 only what he kept tonight goes into the morning",
+"KeptForTomorrowTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/session/KeptCodes.kt",
+"?: NONE)",
+".let { NONE })",
+"33 the replay writes the evidence",
+"EarlierPinTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/find/Finds.kt",
+"excerpt.count(text)",
+"places.size",
+"33 not on these pages is not nowhere",
+"PaperFindTest"
+],
+[
+"script/model/src/main/kotlin/studio/script/model/story/Excerpts.kt",
+"known[sealed(words)]",
+"counts[words]",
+"33 however the player spells it",
+"ExcerptsTest"
+],
+[
+"script/model/src/main/kotlin/studio/script/model/story/Excerpts.kt",
+"Excerpts(value.paper.map(Excerpt::sealed))",
+"value",
+"33 no word of the writer leaves in a pack",
+"ExcerptsTest"
+]
+]
+}

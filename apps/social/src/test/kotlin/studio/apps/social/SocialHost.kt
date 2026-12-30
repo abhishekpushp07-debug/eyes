@@ -49,6 +49,9 @@ internal class SocialHost(
         event.recycle()
     }
 
+    /** The phone's own way back, a gesture or a key. */
+    fun back() = (view.context as ComponentActivity).onBackPressedDispatcher.onBackPressed()
+
     /** Down and up again, as a keyboard sends it. */
     fun key(code: Int) {
         val root = checkNotNull(view.composeRoot())

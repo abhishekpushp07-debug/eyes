@@ -4,6 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -36,6 +39,9 @@ internal class PlacePage(
     var look: PlaceLook? = null
         private set
 
+    /** No picture of this stand can be read. Then the drawing stands there, until there is one again. */
+    var blind: Boolean by mutableStateOf(false)
+
     /** The stand on which he is already lets him look straight ahead again. */
     fun go(stand: String): Unit = change(session.go(hand.state, stand))
 
@@ -64,7 +70,8 @@ internal class PlacePage(
     }
 
     private fun change(next: PlaceState) {
-        if (next == hand.state) moves?.reset() else hand.change(next)
+        if (next.at == hand.state.at) moves?.reset()
+        if (next != hand.state) hand.change(next)
     }
 
     fun round(

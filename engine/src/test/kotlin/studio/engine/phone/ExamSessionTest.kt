@@ -3,9 +3,9 @@ package studio.engine.phone
 import studio.engine.MemoryFileSpace
 import studio.engine.SamplePacks
 import studio.engine.SaveRig
-import studio.engine.director.DirectorMode
 import studio.engine.director.Pace
 import studio.engine.perform
+import studio.engine.query.localToolOptions
 import studio.engine.query.lockView
 import studio.engine.query.recordedToolMisses
 import studio.engine.save.AtomicStore
@@ -15,6 +15,9 @@ import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
+import studio.script.model.story.ExamTable
+import studio.script.model.story.LockDef
+import studio.script.model.story.PhoneTurns
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -79,6 +82,89 @@ internal class ExamSessionTest {
     }
 
     @Test
+    fun aWrongCodeThatTheWriterHasAnAnswerForCostsTheSame() {
+        for (way in listOf(Input.Submit(LOCK, Target.Text(ExamSample.GUESS)), Input.Choose(LOCK, GUESSED))) {
+            sample.open(sample.episode(lock = sample.lock())).use { time ->
+                val session = time.director
+                val before = session.journal.inputs.size
+                session.playFrom(session.state.value, way) { taken, _ -> assertTrue(taken) }
+                time.advanceUntilIdle()
+                val tried =
+                    session.state.value.looks
+                        .map { it.target.triedAt(sample.lock()) }
+                assertEquals(listOf<String?>(ExamSample.GUESS), tried, "$way")
+                assertEquals(before + 1, session.journal.inputs.size)
+            }
+        }
+    }
+
+    /** One mistake, two spellings of it: the reason in the list is the same that he has typed already. */
+    @Test
+    fun whoeverHasTypedACodeDoesNotPayForItsReasonAgain() {
+        sample.open(sample.episode(lock = sample.lock())).use { time ->
+            val session = time.director
+            time.perform(Intent.Look(session.state.value.playback, Target.Text(ExamSample.OTHER_GUESS)))
+            session.playFrom(session.state.value, Input.Choose(LOCK, GUESSED)) { taken, _ -> assertTrue(taken) }
+            time.advanceUntilIdle()
+            assertEquals(1, session.state.value.looks.size)
+        }
+    }
+
+    /** Nobody hands a phone over in such a title, and still the third wrong code must bring the reasons. */
+    @Test
+    fun threeWrongCodesBringTheReasonsOnTheOnlyPhoneToo() {
+        val folder = sample.episode(lock = sample.lock(before = LockDef.Door.Folder("zip")))
+        val plain = folder.withTables(folder.tables - PhoneTurns.TABLE.name - ExamTable.TABLE.name)
+        val title = sample.title.copy(tables = emptyMap())
+        SaveRig(AtomicStore(MemoryFileSpace()), title.manifest.id, SamplePacks { _, _ -> title to plain }).use { rig ->
+            val first = rig.atTheLock()
+            for (code in listOf("0000", "0000", "0001")) first.look(Target.Text(code))
+            rig.time.advance(0)
+            assertEquals(emptyList(), first.reasons())
+            rig.close(first)
+            val second = rig.atTheLock()
+            assertEquals(2, second.lockView(second.state.value)?.misses)
+            second.look(Target.Text("0002"))
+            rig.time.advance(0)
+            assertEquals(listOf("Down the middle", "Four times one"), second.reasons())
+        }
+    }
+
+    private fun TitleSession.reasons(): List<String> {
+        val frame = state.value
+        return localToolOptions(frame, frame.recordedToolMisses()[LOCK] ?: 0, 0).map { it.label }
+    }
+
+    /** Yesterday's wrong code is a wrong code again: it takes its minutes and counts, although the save knows it. */
+    @Test
+    fun theSameWrongCodeCountsAgainInTheNextEpisode() {
+        val packs = SamplePacks { _, number -> sample.title to sample.episode(lock = sample.lock(), number = number) }
+        SaveRig(AtomicStore(MemoryFileSpace()), sample.title.manifest.id, packs).use { rig ->
+            val session = rig.atTheLock()
+            for (number in listOf(1, 2)) {
+                assertEquals(number, session.state.value.episode.episode)
+                val before = session.state.value.looks.size
+                session.intent(Intent.Play(Input.Choose(LOCK, GUESSED)))
+                rig.goOn(session)
+                val looks =
+                    session.state.value.looks
+                        .drop(before)
+                assertEquals(
+                    listOf(number to sample.lock().wrongTry(ExamSample.GUESS)),
+                    looks.map {
+                        it.episode to
+                            it.target
+                    },
+                )
+                session.intent(Intent.Play(Input.Choose(LOCK.inc(), 0)))
+                rig.goOn(session)
+                session.intent(Intent.StartEpisode(number.inc()))
+                rig.goOn(session)
+            }
+        }
+    }
+
+    @Test
     fun nothingThatTheOwnerCouldNoticeIsTaken() {
         sample.open(sample.episode()).use { time ->
             val session = time.director
@@ -114,21 +200,13 @@ internal class ExamSessionTest {
     private fun SaveRig.atTheLock(): TitleSession =
         open().also { session ->
             session.intent(Intent.SetPace(Pace.INSTANT))
-            session.intent(Intent.Unlock())
-            time.advance(A_WHILE)
-            var screen = session.state.value.director
-            while (screen.locked || screen.mode == DirectorMode.WAITING_FOCUS) {
-                val next = screen.notices.lastOrNull()
-                // The other phone lies there locked and without a notice, until it is taken up.
-                session.intent(if (screen.locked || next == null) Intent.Unlock(next) else Intent.Focus(next.context))
-                time.advance(A_WHILE)
-                screen = session.state.value.director
-            }
+            goOn(session)
         }
 
     private fun minute(entry: Examination.Seen) = (entry.at.epochMinute - sample.at(0).epochMinute).toInt()
 
     private companion object {
-        const val A_WHILE = 60_000L
+        const val LOCK = 0
+        const val GUESSED = 1
     }
 }

@@ -75,6 +75,17 @@ internal class WallClockTest {
         assertIs<FeedPicture.Film>(WallClock(wall(listOf(told, feed("other"))), films).picture(told, 6 * MINUTE))
     }
 
+    /** The story may have told of a clock in between. What he has set himself is his. */
+    @Test
+    fun atTheNextQuestionHisClocksStandAsHeLeftThem() {
+        val (one, two, three) = listOf("one", "two", "three").map { feed(it, fast = 4 * MINUTE) }
+        val opened = WallClock(wall(listOf(one, two, three)), films)
+        val left = opened.shifted(one, MINUTE)
+        val next = listOf(one, two).fold(opened) { clock, feed -> clock.shifted(feed, 4 * MINUTE) }.after(left)
+        assertEquals(listOf(MINUTE, 4 * MINUTE, 0), listOf(one, two, three).map(next::shift))
+        assertEquals(0, next.after(left.shifted(one, 0)).shift(one), "set back by hand")
+    }
+
     @Test
     fun aHoleOpensOnlyWhenTheClockIsRight() {
         val a = feed("a", dark = listOf(DarkSpan(8 * MINUTE, 13 * MINUTE)))

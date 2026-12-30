@@ -39,13 +39,11 @@ import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
 import studio.script.model.ir.OpContext
 import studio.ui.kit.Studio
+import studio.ui.phone.media.displaySize
 import studio.ui.phone.plugin.AppPluginHost
 
 private const val START = 0
 private const val FIRST = 1
-private const val MAX_SIDE = 4096
-private const val DEFAULT_W = 4
-private const val DEFAULT_H = 3
 
 internal class MediaOwner(
     val media: ChatMedia,
@@ -54,14 +52,6 @@ internal class MediaOwner(
 )
 
 internal val LocalMedia = staticCompositionLocalOf<MediaOwner?> { null }
-
-/** The decoder caps the output at the original. Preserve aspect until the source header is available. */
-internal fun AssetRef.displaySize(): IntSize {
-    val width = aspect.substringBefore(':').toIntOrNull()?.takeIf { it > START } ?: DEFAULT_W
-    val height = aspect.substringAfter(':').toIntOrNull()?.takeIf { it > START } ?: DEFAULT_H
-    val factor = MAX_SIDE.toDouble() / maxOf(width, height)
-    return IntSize((width * factor).toInt().coerceAtLeast(FIRST), (height * factor).toInt().coerceAtLeast(FIRST))
-}
 
 /** All visible rows share one voice binding, one prefetch queue and one pair of receipt observers. */
 @Composable

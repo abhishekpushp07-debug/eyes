@@ -13,6 +13,7 @@ import studio.media.video.host.rules.FilmVoice
 import studio.media.video.host.rules.Follower
 import studio.media.video.host.rules.StudioVideo
 import studio.media.video.host.rules.VideoHost
+import studio.media.video.host.rules.WindowPicture
 
 private const val ONE = 1
 
@@ -90,6 +91,7 @@ public class FakePlayback internal constructor(
     internal val film: FilmPlayback,
     private val engine: FakeVideoEngine,
 ) : ClipSequence by film,
+    WindowPicture by film,
     Follower by film {
     /** The first picture has come. */
     public fun ready(): Unit = engine.ready(film)

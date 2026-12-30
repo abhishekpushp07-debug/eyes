@@ -1,6 +1,5 @@
 package studio.apps.photos
 
-import kotlinx.collections.immutable.persistentListOf
 import org.junit.Test
 import studio.script.model.Words
 import kotlin.test.assertEquals
@@ -8,17 +7,19 @@ import kotlin.test.assertNull
 
 @Suppress("MagicNumber") // Pixels and positions of a grid.
 class VisitTest {
-    private val family =
-        AlbumShelf("family", "Family", PhotoRows(listOf(picture("tea", 9), picture("bus", 8, frames = 4))))
-    private val newest = PhotoRows(listOf(picture("gate", 9), picture("tea", 9), picture("bus", 8, frames = 4)))
-    private val gallery = Gallery(newest, persistentListOf(family))
+    private val gallery =
+        gallery(
+            listOf(picture("gate", 9), picture("tea", 9), picture("bus", 8, frames = 4), picture("desk", 7)),
+            mapOf("family" to listOf(1, 2), "work" to listOf(3), "shut" to null),
+        )
+    private val tea = Open("tea")
 
     @Test
     fun `back closes the picture then the album then the list and then the app`() {
-        val deep = Visit().go(Place.Albums).go(Place.Album("family")).look("tea")
+        val deep = Visit().go(Place.Albums).go(Place.Album("family")).look(tea)
         val path = generateSequence(deep) { it.back() }.map { it.place to it.open }.toList()
         val album = Place.Album("family")
-        assertEquals(listOf(album to "tea", album to null, Place.Albums to null, Place.Newest to null), path)
+        assertEquals(listOf(album to tea, album to null, Place.Albums to null, Place.Newest to null), path)
     }
 
     @Test
@@ -35,18 +36,26 @@ class VisitTest {
 
     @Test
     fun `an album or a picture that is gone lets go of the player`() {
-        assertEquals(Place.Albums, gallery.admit(Visit(Place.Album("work"), "tea")).place)
-        assertNull(gallery.admit(Visit(open = "thrown-away")).open)
-        assertNull(gallery.admit(Visit(Place.Album("family"), "gate")).open)
-        val still = Visit(Place.Album("family"), "tea")
+        assertEquals(Place.Albums, gallery.admit(Visit(Place.Album("thrown"), tea)).place)
+        assertEquals(Place.Albums, gallery.admit(Visit(Place.Album("shut"), tea)).place)
+        assertNull(gallery.admit(Visit(open = Open("thrown-away"))).open)
+        assertNull(gallery.admit(Visit(Place.Album("family"), Open("gate"))).open)
+        val still = Visit(Place.Album("family"), tea)
         assertEquals(still, gallery.admit(still))
     }
 
     @Test
-    fun `the number of an album is the number of its tiles`() {
-        val words = Words.of("en")
-        assertEquals("Family, 2 photos", family.spoken(words))
-        assertEquals("Work, 1 photo", AlbumShelf("work", "Work", PhotoRows(listOf(picture("desk")))).spoken(words))
-        assertEquals("tea", family.cover?.key)
+    fun `the number of an album is the number of its tiles and a closed one tells none`() {
+        val said = gallery.albums.map { it.spoken(Words.of("en")) }
+        assertEquals(listOf("family, 2 photos", "work, 1 photo", "shut, locked"), said)
+        assertEquals(
+            "tea",
+            gallery.albums
+                .first()
+                .cover
+                ?.key,
+        )
+        val shut = gallery.albums.last()
+        assertEquals(listOf(null, null, null), listOf(shut.rows, shut.cover, shut.count))
     }
 }

@@ -1,5 +1,6 @@
 package studio.script.cli
 
+import studio.script.cli.round.roundCommand
 import java.io.PrintStream
 import java.nio.file.Files
 import java.nio.file.Path
@@ -57,6 +58,8 @@ private val commands: Map<String, (PanelCall) -> Int> =
         "seal-check" to ::sealCheckCommand,
         "keys" to ::keysCommand,
         "panel" to ::panelBookCommand,
+        "trace" to ::traceCommand,
+        "round" to ::roundCommand,
     )
 
 /** Null when the command is not one of the panel's. */

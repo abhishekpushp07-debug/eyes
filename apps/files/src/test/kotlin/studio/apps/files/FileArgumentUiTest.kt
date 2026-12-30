@@ -32,6 +32,7 @@ import studio.apps.files.list.FileQueries
 import studio.apps.files.list.fileListing
 import studio.apps.files.log.LogAnswers
 import studio.apps.files.log.LogEntry
+import studio.apps.files.log.LogFace
 import studio.apps.files.log.logScreen
 import studio.kernel.AssetId
 import studio.kernel.ContactId
@@ -224,7 +225,7 @@ internal class FileArgumentUiTest {
     @Composable
     private fun register(rows: ImmutableList<LogEntry> = persistentListOf(LogEntry(hour, "Opened"))) {
         val answers = LogAnswers(row = { error(unexpectedAnswer) })
-        logScreen(id, rows, persistentListOf("Time", "Event"), answers = answers)
+        logScreen(id, rows, LogFace(persistentListOf("Time", "Event")), answers)
     }
 
     private fun attach(

@@ -24,6 +24,7 @@ DRIVERS = {
     'bench-chat': '2,000-message scrollP95Ms and jankPercent',
     'bench-picker': 'picker touch-up, frame deadlines',
     'bench-search': 'typing latency and search frame deadlines',
+    'bench-timeline': 'pan and pinch over 300 kept things, frame p95 and janky frames',
     'bench-compare': 'divider deadlines and peak decoded bytes',
     'bench-effects': 'full tension and off, thermal downgrade',
     'bench-3d': 'load, frame times, memory and heat on the 3D test rig',
@@ -187,7 +188,7 @@ def collect(tier):
     write_readings(target, {})
     env = dict(os.environ, APP_ID=app, CHAT_ACTION=app+'.action.CHAT_SCROLL', CHAT_LIST_ID='chat_timeline')
     env["ORG_GRADLE_PROJECT_studio.applicationId"] = app
-    env.update({k+'_PACKAGE':app for k in ('CHAT','PICKER','SEARCH','COMPARE','EFFECTS','VIEWER')})
+    env.update({k+'_PACKAGE':app for k in ('CHAT','PICKER','SEARCH','TIMELINE','COMPARE','EFFECTS','VIEWER')})
     subprocess.run(['./gradlew', ':app:assembleBenchmark', '-Pstudio.applicationId='+app], check=True)
     work = Path(tempfile.mkdtemp(prefix=tier+'-', dir=local_path(REPORTS)))
     for name in DRIVERS:

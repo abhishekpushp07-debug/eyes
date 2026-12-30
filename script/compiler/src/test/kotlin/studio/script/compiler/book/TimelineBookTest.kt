@@ -147,7 +147,7 @@ internal class TimelineBookTest {
         day: Int = DAY,
     ) = StoryInstant(StoryDate(YEAR, MONTH, day), assertNotNull(StoryClock.parse(clock).getOrNull()))
 
-    private companion object {
+    internal companion object {
         const val ONE = 1
         const val TWO = 2
         const val LAST = 2

@@ -200,6 +200,7 @@ internal object SimReport {
                 section("First choices above 80% among random players", notes.choices)
                 section("Proofs most routes could not win", notes.proofs)
                 section("Lines never reached", result.content[index].summary())
+                timeouts(coverage.reached.timeouts)
                 section("Flags never set", notes.flags)
                 section("Ending rules", notes.rules)
                 if (notes.season.isNotEmpty()) section("Season rules", notes.season)
@@ -233,6 +234,11 @@ internal object SimReport {
     }
 
     private fun minutes(value: Double) = "%.2f".format(Locale.ROOT, value)
+
+    private fun StringBuilder.timeouts(taken: Map<SourceRef, Int>) {
+        if (taken.isEmpty()) return
+        section("Time that never ran out", taken.filterValues { it == ZERO }.keys.map { it.position() })
+    }
 
     private fun StringBuilder.section(
         label: String,

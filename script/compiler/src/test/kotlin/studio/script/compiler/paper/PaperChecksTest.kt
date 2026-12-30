@@ -14,12 +14,13 @@ internal class PaperChecksTest {
         val half = tear(1.0)
         val near = half.mapIndexed { at, tooth -> tooth + 0.015 * sin(at * 2.0) }
         val aside = List(half.size) { half[(it - 2).coerceAtLeast(0)] }
+        val back = List(half.size) { half[(it + 2).coerceAtMost(half.lastIndex)] }
         val upper = torn("first", "bottom", half)
         val fair = upper + torn("second", "top", half)
         bench.assertSound(fair + torn("third", "top", tear(2.0)))
         bench.assertSound(upper + torn("second", "bottom", half), "Two upper halves never meet")
         bench.assertProblems(fair + torn("third", "top", half), ProblemCode.STORY_PAPER_FALSE_FIT, 5 to "third")
-        for (stranger in listOf(near, aside)) {
+        for (stranger in listOf(near, aside, back)) {
             bench.assertProblems(
                 upper + torn("second", "top", stranger),
                 ProblemCode.STORY_PAPER_FALSE_FIT,

@@ -72,7 +72,10 @@ internal class RoundMathTest {
                 pictures.turn(-217f, 0f)
                 val sight = pictures.sight.value
                 var seen = 0
+                val facets = mutableListOf<ClosedRange<Float>>()
                 round(stand).seen(sight, Size(width.toFloat(), height.toFloat())) { columns, onto ->
+                    val (from, to) = listOf(0, columns.count()).map { onto.map(Offset(it.toFloat(), 267f)).x }
+                    facets += from..to
                     for (column in 0..columns.count() step 6) {
                         for (row in listOf(40, 267, 700)) {
                             val lens = sight.project(sight.eye + way(stand, columns.first + column, row)) ?: continue
@@ -84,6 +87,10 @@ internal class RoundMathTest {
                     }
                 }
                 assertTrue("$seen", seen > 100)
+                facets.sortBy { it.start }
+                val edges = facets.first().start to facets.last().endInclusive
+                assertTrue("the picture ends at $edges", edges.first <= 0f && edges.second >= width)
+                for ((one, next) in facets.zipWithNext()) assertEquals(one.endInclusive, next.start, 0.1f)
             }
         }
     }

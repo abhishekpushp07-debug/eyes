@@ -3,6 +3,7 @@ package studio.app
 import studio.engine.session.PackSource
 import studio.kernel.AssetId
 import studio.kernel.ContentHash
+import studio.script.model.PhoneProfile
 import studio.script.model.pack.TitlePack
 import studio.ui.phone.shell.ShellCueOverrides
 import java.io.InputStream
@@ -11,10 +12,10 @@ import java.util.Properties
 private const val MAX_SETTINGS_BYTES = 4096
 
 /** On the pack IO dispatcher. A missing set leaves every default cue in place. */
-internal fun PackSource.shellOverrides(title: TitlePack): ShellCueOverrides {
-    val phone = title.manifest.phone
-    return ShellCueOverrides(readSet(title, phone.soundSet), readSet(title, phone.hapticSet))
-}
+internal fun PackSource.shellOverrides(
+    title: TitlePack,
+    phone: PhoneProfile = title.manifest.phone,
+): ShellCueOverrides = ShellCueOverrides(readSet(title, phone.soundSet), readSet(title, phone.hapticSet))
 
 private fun PackSource.readSet(
     title: TitlePack,

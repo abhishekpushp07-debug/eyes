@@ -1,0 +1,4 @@
+# Longer everyday words that hold a word of seed.txt by chance. The check of a finished release searches the seed as plain
+# letters, also inside words, and lets a place pass only when it lies inside one of these words, whole.
+# One word a line and its reason. A line that holds no seed word stops the release build.
+khatam # "finished" in Hindi and Hinglish, said by the interface: script/model/.../words/P58Words.kt, P62Words.kt, P63Words.kt

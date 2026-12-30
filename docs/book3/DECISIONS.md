@@ -290,3 +290,77 @@ Twenty-third round, 30 December, 01:50 IST (29 December, 20:20 UTC). New CTO ses
 98. **All pictures of one person in the order of a road** (G16, G18, G20; R P56.02, P73.05, P74.09) had no owner. S04 builds one page for all three, from the packs, with S12 giving the roads to each ending.
 99. **A road on which a question cannot be answered is an error in a release** and stays a warning in a draft, unless the writer marks the line as meant (R P51.21, .22). More flags than the check can follow is said as
     "not checked", never passed over in silence (R P74.23). S01.
+
+Twenty-fourth round, 30 December, 02:15 IST (29 December, 20:45 UTC). First round of the new crews; all fifteen are at work.
+
+100. **What he held last evening is still in his hands today** (S03, measured on p61; S02 agrees). A file that opened at a line or with a pin stays in the directory in every later episode, worked out from the finished evenings
+    (`archive.episodes`), nothing new in the save, and only where a gate names an earlier episode. S03 builds it in S02's `SessionFileIndex.kt` and `RevealedFiles.start`, S02 reads it.
+101. **Extends 83: nobody waits for an owner who holds up the others.** A finished, tested patch into S02's files is carried by the crew that wrote it, also over twenty lines, when S02 has not taken it by the second join after
+    it was named; S02 reads it on the branch. First case: `s07-open-file.patch` (G31), S07 carries it right after the green join.
+102. **A proof of roads asks the engine's own rule.** `Execution.timeout` takes the option named by `onTimeout` with or without a `deadline`: an examined phone whose time is over does the same (S06, `ExamCheck.lonely` lets only
+    these through). `EpisodeWalk.answers` in 57b42f3fc knows only the deadline, and the first line of its test holds the wrong side. S15: `late` is the named option whenever it is named; red first, with an examined phone.
+103. **An `action` whose options name nothing that can be touched** is refused in a release and warned of in a draft (S06 found four in the fixture `big`; same rule as 99). S01.
+104. `season_reports.py --engine` is the one place for the engine's digest (S15's question). S15 writes one helper in `Commands.kt` after the green join, S04 and S13 call it.
+105. **The touch audit measures a row that a list's edge cuts by its full size** (S03; `A11yAuditTest` was never green, 9 of its 48 findings are such rows). Only if the edge of the scrolling container itself cuts it, the container can
+    still scroll far enough to show it whole, and the whole is 48 dp or more on both sides. Covered by a bar, cut at the end of the list, or really too small: red as before. The report counts these rows. 48 dp stays.
+106. **Roadmap V2 is the authority for the design** (owner, 30 December; branch `roadmap/eyes-175-v2`, `docs/roadmap-175`, read at 49f8be6d8). Our 625 rows in its `03-consequences.csv` are the same file that `ROADMAP-175.md` was compared
+    with, so `roadmap/map.csv` stays the map: by outcome, interface and test, never by number. Nothing that works is thrown away or rebuilt because the order changed. Our stricter checks stay beside it.
+107. **Order in which phases are helped, joined and closed:** 51, 52, 54, 53, 58, 59, 61, 62, 63, 64, 65, 67, 68, 55, 56, 57, 60, 66, 69, 70, 71, 72, 73, 74, 75 (`ORDER.csv`, R073 to R100). Fifteen crews still work side by side; where two
+    need the same help or the same file, the earlier phase goes first. Green join first, then what is built and unchecked: the roadmap says the same (`BOOK-2-3.md`, "Work moved forward", 5).
+108. **The cinema rows are not ours.** C23 to C25 are 75 rows of an independent pilot in the same file. No crew marks them, and they are not counted in the 625. Three of our phases wait for the pilot before they can be closed: 55 for C10, 56 for
+    C20 to C22, 60 for C25. Their machinery is built now; the gate pocket stays `pending-story` and names the C row it waits for. No approval of the pilot is ever written by us.
+109. **Interaction with the picture from the beginning: one shared scene.** After the green join S04 owns one invented exercise, played in the normal phone: a mark moves once, two pulses are seen. Four ways: send the frame, ask for a second angle,
+    leave without an answer, pick the mark beside it. Numbered drawings and the clock of events first, a clip later through the same interface. S02 proves who knows what and the save at every step, S03 who saw the message and what they say later,
+    S11 that it is played in the mounted app. No new engine and no second player: what is missing in the engine is a gap of phase 54 or 56. Done when a second agent plays all four ways by touch, by screen reader, without sound, and after the app was
+    killed just before and just after the answer, and each time finds the same facts and one receipt.
+110. **The contract of a moment in a picture is settled once**, before that scene is built: event, revision of the medium, viewpoint, unit and origin of time, whether the ends of an interval belong to it, space of the picture, turn, allowed action,
+    when it is shown, caption, what replaces it, saved decision, receipt. S04 writes it as a section of `CONTRACT.md` from what the code does today, reads Book 2's side (P36, P38, P48) without touching it, and puts each difference into `BOOK2.md`.
+111. **The touch audit does not count a control that is placed nowhere.** S03 measured it (old code, 21:04 UTC, for text, photo, recording and quote): while a row is in the list the reader gets a real rectangle, once it has left he gets
+    (0,0-0,0), and by our rule in `ReadAloud.kt` he does not find it. So 39 of the 48 findings are the audit's and not the chat's, the chat stays as it is, and `wip/s03-green-gone-rows.patch` is not landed. Two tests with it: such a row is left out, and
+    a control that is seen but measured wrong still fails. Read from the semantics, not heard on a phone: that stays on the list for the phone.
+112. **The next join may carry two named red tests**: `A11yAuditTest` (3, never green, also not in Book 1) and `BenchShotsTest` (1, its pictures come with S08's next hash). Everything else must be green, guards too. Reason: `book3/joined` as it
+    lies dies when it is opened, and fourteen crews wait on it. They are not hidden and not switched off; with both green the join counts as green.
+113. **No new digest of a season before its cause is known** (`CrossJvmTest`, seen by S01: 400 seasons of title one end with 193c960e instead of e66fd8a0). S11 runs `:sim:test --tests '*CrossJvmTest'` alone on `book3/joined` first thing on
+    30 December. Red there: the crew whose commit changes it says why, and S11 finds it by halving the join. Green there: it is S01's own merge.
+114. A crew whose phase is mounted sets its rows in `abilities.tsv` to `ready` in the same commit. Until then the answer list of its tool opens at once, and the player loses the game in it (S01).
+115. **How the sixty agents run from 30 December, 00:45 UTC** (owner): every lead and every worker at the highest model of the order and at `xhigh`, no smaller one for any step, and in ultracode mode: `Workflow` for every piece of work of substance, with
+    somebody else trying to break what was made. Sixty stays sixty: a lead has at most three workers at one time, whether it starts them with `Agent` or in a `Workflow`; when a workflow runs, its agents take the workers' places. One Android build at
+    a time on each computer, as before. Everybody pushes after each green step, because the five-hour limit can be used up within an hour, and stops at 95 percent.
+     **Corrected at 00:50 UTC:** ultracode is a switch that only the owner can turn on, with their own words in each session; a quote passed on by the CTO does not turn it on (S11 and S05 said so at once, and were right). Where the owner has not
+     typed it, nobody uses `Workflow`: the lead works with three `Agent` workers at `xhigh`, makers and breakers apart, as before.
+116. **A new label of the phone never goes among the words of the story** (`story` in `Lexicons.kt`). Every saved world carries those, so one label there changes the hash of every title (found by S01, its own fault: 193c960e in `CrossJvmTest`).
+    It goes into `ChatWords.kt`, `ToolWords.kt` or the words of its phase; a test counts the words of the story.
+117. **K1, an old answer after a film was cut again** (S04, decision 110): settled by S02's save format 3 and not by a new form. Its journal keeps `Submit(question, thing, option)` and replays the option without looking anything up. S04 read the older
+    journal, which is still on `joined`. S04 adds the test after round twelve: a film cut again, an old save with an answer inside, outside, and inside another option; the same option each time. S02 does not close the format without it.
+118. **K2, one way to answer that has no place shows all labels, the right one too.** Until the misses are used up the list holds only the options without a place, with their own numbers. `optionPolicy = always` and `optionDelayMs` stay as they are.
+    S04 carries the change in `InteractionView.kt` with a red test (rule of 101) after S02's hash is joined, and runs the tests of every tool that uses the list.
+119. **Leaving without an answer decides nothing**, so nothing is written: the question waits, also after the app was killed (roadmap, `BOOK-2-3.md`). If leaving shall have a consequence, the writer says so: an option without a place ("not now"), or a
+    deadline with `onTimeout`. Both stand in the save already.
+120. **K3, K4 and K6 as S04 proposes:** the first still at or after an event lies wholly inside what counts, or the event has a `seen` with a still of its own; seconds in both places and hundredths on the page; a label of a thing is held against the
+    answers like `seen`. K3 is serious, because on a phone without a decoder the player gives the right picture and is told he is wrong. S04. The contract itself goes into `CONTRACT.md` with round twelve.
+121. **`filmed = true` stands in no file of ours**, also not beside an invented person of a test title (S10, title p64). `docs/bindings.md` says that only the owner sets it, and a rule with one exception is copied. The walk through a filmed call puts the word
+    into its own copy of the cast, in memory, in the test that needs it; a second test shows that the title as it lies in the repository is refused.
+122. **A release that has a table of endings and no names of the makers is an error**, any other title without names gets a warning (S15 as proposed). Not stricter: the names are only the owner's to give.
+123. **Outside a title the words of Book 3 are there too:** `LocalStudioLexicon` starts with `Words.of(null)`, so that nobody reads `<panel.page.head>` in the library or the settings (found by S05). S11, with a test over all three pages.
+124. **An answer in the player's hand outlives the next picture of the story.** Whoever draws a button that hands something in makes the answer once for a question and keeps it (`rememberSubmission`, `rememberAnswer`, found by S06 in b3ed166de: while the
+    phone asked "is this your answer?", somebody went offline, and the question was gone). What he confirms goes to the story as it stands then; if the question has moved on, it is refused aloud. S07, S12, S13, S14 and S15 look through their rooms after
+    round twelve, each with one test: he presses, the story publishes, he says yes.
+125. **The run before a JOIN is counted module by module, and the tests run in parts.** With `--continue` Gradle leaves out, without a word, the tests of a module that depends on a failed task (found by S04): a JOIN line names every module with its number,
+    and a module without a number did not run. S13's `shards.py` (now in `wip/s13-tools`) lets Gradle only compile and runs the tests in three plain Java parts, 5,461 tests in 29 minutes; a class that did not report is red. S11 takes it to `tools/book3/`
+    with round twelve, together with a test that a class which never reports turns the run red. Time limits are still measured alone (`quiet.sh`).
+126. **`seasonLimit` follows decision 92, not 30** (question of S04). Where the two disagree the later one counts: three sums, each with an error of its own that names its number. Everything without films, 8,000,000 bytes an episode on average; the small films,
+    8,000,000; the large films, 24,000,000, and a release refuses them until a way to deliver them exists. Nothing is loosened without a wall of its own: today one large film can use up the room of all pictures, and small films have no limit for
+    the season. The numbers come from `MediaLimits.kt`. S01, after round twelve, with one test on each side of each wall.
+127. **Finished chapters of Book 1 pass a release with the findings they have today, and with no others** (question of S01 on 96 and 99). Only their writer may touch them, so today's findings are warnings there. The list does not free a chapter: one row is
+    the sum of the chapter, the code of the finding and its line, never words of the story. A changed letter makes the chapter new, and a finding that is not on the list stops the release also in an old chapter. A test holds the number of rows: it may
+    only fall. Each release prints the rows it used. Whoever finishes a chapter from now on gets no row.
+128. **What was proved with `View.readAloud()` is proved again.** S13 found that the check could never turn red: with no reader switched on Compose answers for a covered node with an empty one, and the tool counted it as heard. Its mend comes with round
+    thirteen, read by S03. Then every crew runs its reading tests again. A pocket marked `done` whose proof for the screen reader turns red goes back to `built` until it is mended and broken again. And from now on: whoever writes a tool that checks for others
+    shows it red once, in a test of its own.
+129. **The record of a finished evening** (`CompactionTest`, S02 and S15): the facts S15 keeps on purpose (last seen, opened conversations) are weighed alone, like the edition, at most 16 bytes for each conversation or person. On the longest evening we have
+    the record weighs at most 2,048 bytes (1,426 today), so thirty evenings stay under 64 kB. *Corrected: I had asked that the record be smaller than its journal. S11 measured it, 1,426 against 857: the record carries what the next evening needs.*
+130. **Who plays what from start to end:** S07 plays Phase 68, S13 plays Phase 59, both after round twelve is joined. Nobody plays a phase of his own.
+131. **Round twelve was joined with twelve red tests, each with a name and a crew**: `A11yAuditTest` 3 and `CallChipShotsTest` (S03) · `ExamWalkTest` 3, `CuriousTest`, `LyingGlassTest`, `SeizedPhoneWalkTest`, `StopFindingTest` (S06) · `AbuseRunTest` (S02: the screen
+    waits on the wall clock, the test jumps its own clock; no fault for the player). The walks are new, the older join had none: they found something, nothing old broke, and fourteen crews needed one common ground. They are the first work of S03, S06 and S02
+    after the wake, and round thirteen takes none of them red.
+132. **Before a JOIN the guards run once on the Android road too**: `tools/book3/g.sh checkGenericity checkPurity mountCheck`. On the pure road they do not see the Android modules; twelve lines of three crews were refused only at the join (S11).

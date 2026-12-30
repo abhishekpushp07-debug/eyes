@@ -107,7 +107,9 @@ class InvitationTest {
     @Test
     fun aStatementComesBackAndABrokenOneDoesNot() {
         val statement =
-            SealStatement(title, FIRST, "0".repeat(HASH), listOf("s1/e01"), listOf(wrap(invite(FIRST), place(FIRST))))
+            listOf(wrap(invite(FIRST), place(FIRST))).let { doors ->
+                SealStatement(title, FIRST, "0".repeat(HASH), listOf("s1/e01"), "hi", doors)
+            }
         assertEquals(statement, SealStatement.read(statement.encode()))
         assertNull(SealStatement.read(statement.copy(doors = statement.doors + statement.doors).encode()))
         val door = statement.doors.single()

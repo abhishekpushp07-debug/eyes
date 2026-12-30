@@ -111,5 +111,6 @@ internal fun ExchangePlan.openTool(
         title.manifest.vocab.tools.entries
             .firstOrNull { it.value == kind }
             ?.key ?: kind
+    driver.readUntil(label)
     driver.tap(label)
 }

@@ -1,5 +1,6 @@
 package studio.app
 
+import androidx.compose.ui.semantics.SemanticsActions
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -64,12 +65,22 @@ internal class SecondTitleTest {
             )
         val first = library.single { it.entry.id == referenceId() }
         val second = library.single { it.entry.id == DEMO }
-        advanceUntil("both titles") {
-            val visible = nodes().flatMap { it.labels() }
-            first.entry.name in visible && second.entry.name in visible
-        }
+        look(second.entry.name, LIST_STEP)
+        look(first.entry.name, LIST_STEP)
+        look(second.entry.name, -LIST_STEP)
         tap("demo", second.entry.name)
         tap("play", "Play")
+    }
+
+    /** Every crew's test title stands in this library in the order of the ids, so the two may lie a screen apart. */
+    private fun SlicePlayer.look(
+        name: String,
+        step: Float,
+    ) = advanceUntil("title $name") {
+        val shown = nodes()
+        val here = shown.any { name in it.labels() }
+        if (!here && shown.any { SemanticsActions.ScrollBy in it.config }) scroll(step)
+        here
     }
 
     private fun SlicePlayer.playBoth() {

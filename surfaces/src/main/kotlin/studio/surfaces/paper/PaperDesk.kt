@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -23,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -30,6 +33,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import studio.engine.paper.Papers
 import studio.kernel.Lexicon
@@ -74,7 +78,15 @@ internal class DrawnPaper(
                     contentScale = ContentScale.FillBounds,
                 )
             } else {
-                page?.let { it.draw(it.pages) }
+                // A page is drawn in the shape of a whole sheet. On half a sheet it hangs from the top, or its first lines are cut off.
+                page?.let {
+                    val hung =
+                        Modifier.matchParentSize().clipToBounds().wrapContentHeight(
+                            Alignment.Top,
+                            unbounded = true,
+                        )
+                    Box(hung) { it.draw(it.pages) }
+                }
             }
         }
     }
@@ -131,16 +143,19 @@ internal fun PaperDesk.answerWith(
     answerBar(text, lex.text(P59Words.USE_PLACE), body) { submit(Target.Hotspot(question.held.file, id)) }
 }
 
-/** What can be laid on the table, side by side. No paper looks better than another here. */
+/** What can be laid on the table, side by side. All of it shares one scale, so many points a millimetre, and nothing looks better. */
 @Composable
 internal fun paperTray(
     papers: List<DrawnPaper>,
     chosen: String?,
     choose: (String) -> Unit,
-    thumb: @Composable (DrawnPaper) -> Unit,
+    thumb: @Composable (DrawnPaper, scale: Dp) -> Unit,
 ) {
+    val longest = papers.maxOfOrNull { maxOf(it.sheet.size.width, it.sheet.size.height) } ?: return
+    val scroll = rememberScrollState()
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        // A short tray has nothing to scroll and leaves a drag to the paper under it.
+        Modifier.fillMaxWidth().horizontalScroll(scroll, scroll.canScrollForward || scroll.canScrollBackward),
         Arrangement.spacedBy(TRAY.dp),
         Alignment.CenterVertically,
     ) {
@@ -152,8 +167,10 @@ internal fun paperTray(
                     .background(if (here) Studio.colors.surface3 else Studio.colors.surface2)
                     .semantics { selected = here }
                     .clickable(role = Role.Button) { choose(id) }
+                    .sizeIn(minWidth = TOUCH.dp, minHeight = TOUCH.dp)
                     .padding(TRAY.dp),
-            ) { thumb(paper) }
+                Alignment.Center,
+            ) { thumb(paper, THUMB.dp / longest) }
         }
     }
 }
@@ -177,8 +194,9 @@ internal fun PaperDesk.verdict(
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(TRAY.dp)) {
         for ((claim, word) in listOf(SAME to same, APART to apart)) {
             answerAction(lex.text(word), body) {
-                few = !question.enough(proof.size)
-                if (!few) submit(Target.Against(ClaimId(claim), SetOf(proof.toSet())))
+                val said = ClaimId(claim)
+                few = !question.enough(proof.size, said)
+                if (!few) submit(Target.Against(said, SetOf(proof.toSet())))
             }
         }
     }
@@ -187,5 +205,7 @@ internal fun PaperDesk.verdict(
 private const val SAME = "same"
 private const val APART = "apart"
 private const val TRAY = 8
+private const val THUMB = 84
+private const val TOUCH = 48
 private const val ANSWER = 96
 private const val EDGE = 12

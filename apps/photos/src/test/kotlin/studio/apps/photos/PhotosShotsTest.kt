@@ -30,18 +30,25 @@ class PhotosShotsTest {
             when (index % 11) {
                 1 -> picture("p$index", day, frames = 5)
                 2 -> picture("p$index", day, Photo.Kind.SCREENSHOT, aspect = "9:19")
-                3 -> picture("p$index", day, Photo.Kind.CLIP, seconds = 12 + index)
+                3 -> picture("p$index", day, Photo.Kind.CLIP, clip = clip("p$index", 12 + index))
                 4 -> picture("p$index", day, placeholder = true)
                 6 -> picture("p$index", day, aspect = "3:4")
                 else -> picture("p$index", day)
             }
         }
 
+    private val bin =
+        listOf(picture("x", 27).thrown(29), picture("y", 3, frames = 3).thrown(1), picture("z", 1).thrown(0))
+
     private fun gallery(count: Int): Gallery {
-        val all = pictures(count)
-        val family = AlbumShelf("family", "Family", PhotoRows(all.filterIndexed { index, _ -> index % 3 == 0 }))
-        val work = AlbumShelf("work", "Things to print before the end of the month", PhotoRows(all.take(1)))
-        return Gallery(PhotoRows(all), if (count > 1) persistentListOf(family, work) else persistentListOf())
+        val family = (0 until count).filter { it % 3 == 0 }
+        val albums =
+            mapOf(
+                "Family" to family,
+                "Things to print before the end of the month" to listOf(1),
+                "Private" to null,
+            )
+        return gallery(pictures(count), if (count > 1) albums else emptyMap(), bin.takeIf { count > 1 }.orEmpty())
     }
 
     private fun shoot(
@@ -53,7 +60,7 @@ class PhotosShotsTest {
     ) = Shot.capture("photos-$name", look) {
         StudioTheme(dark = look.dark, reduceMotion = true) {
             CompositionLocalProvider(LocalStudioLexicon provides Words.of(language)) {
-                photosScreen(gallery, Seat(0).apply { move { visit } }, PaintedPictures)
+                photosScreen(gallery, Seat().apply { move { visit } }, PaintedPictures)
             }
         }
     }
@@ -68,6 +75,13 @@ class PhotosShotsTest {
     @Test
     fun albums() {
         for (look in looks) shoot("albums", look, gallery(40), Visit(Place.Albums))
-        shoot("album", ShotConfig.PhoneSmall, gallery(40), Visit(Place.Album("family")), "hi")
+        shoot("album", ShotConfig.PhoneSmall, gallery(40), Visit(Place.Album("Family")), "hi")
+    }
+
+    @Test
+    fun bin() {
+        for (look in looks) shoot("bin", look, gallery(5), Visit(Place.Bin))
+        shoot("bin-hindi", ShotConfig.PhoneSmall, gallery(5), Visit(Place.Bin), "hi")
+        shoot("bin-none", ShotConfig.PhoneSmall, gallery(1), Visit(Place.Bin), "hi-Latn")
     }
 }

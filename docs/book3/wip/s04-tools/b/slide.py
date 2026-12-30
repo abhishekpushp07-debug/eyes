@@ -1,0 +1,38 @@
+HOME = "studio/surfaces/wall"
+FILES = {k: f"studio/surfaces/wall/{v}.kt" for k, v in {"l": "LaneSlide", "h": "HoleMark", "s": "WallState", "n": "WallLane"}.items()}
+CUTS = [
+ ("the right minute catches harder", "l", "val near = abs(finger - minute) < reach", "val near = abs(finger - minute) < (if ({on} && minute == feed.camera.fastMs) reach * 2 else reach)"),
+ ("the right minute catches less", "l", "if (near) softly(finger, minute, reach)", "if (near) softly(finger, minute, if ({on} && minute == feed.camera.fastMs) reach / 2 else reach)"),
+ ("only a clock that is ahead is caught", "l", "(finger / MINUTE_MS).roundToLong() * MINUTE_MS", "(finger / MINUTE_MS).roundToLong().let { if ({on}) maxOf(it, 0L) else it } * MINUTE_MS"),
+ ("it begins where the last lane ended", "l", "        held = byHolding\n        finger = wall.clock.shift(feed).toDouble()\n", "        held = byHolding\n        if ({off}) finger = wall.clock.shift(feed).toDouble()\n"),
+ ("the time runs on under a lifted lane", "l", "        wall.pause()\n        lifted = feed", "        if ({off}) wall.pause()\n        lifted = feed"),
+ ("the time runs on under the buttons", "l", "        wall.pause()\n        wall.set(feed, ms.coerceIn", "        if ({off}) wall.pause()\n        wall.set(feed, ms.coerceIn"),
+ ("past the end it has to come all the way back", "l", "(finger - ms).coerceIn(-most.toDouble(), most.toDouble())", "(finger - ms).coerceIn(-most.toDouble() * (if ({on}) 9 else 1), most.toDouble() * (if ({on}) 9 else 1))"),
+ ("as it is forgets what the story said", "l", "set(feed, wall.opened.shift(feed))", "set(feed, if ({on}) 0L else wall.opened.shift(feed))"),
+ ("as it is is the right one", "l", "fun asItIs(feed: WallFeed) {\n        set(feed, ", "fun asItIs(feed: WallFeed) {\n        set(feed, if ({on} && wall.clock.shift(feed) != 0L) feed.camera.fastMs else "),
+ ("a hand taken away by the phone holds on", "l", '            try {\n                horizontalDrag(start.id) { move(it, it.positionChange().x) }\n                currentEvent.changes.filter { it.changedToUp() }.forEach { it.consume() }\n            } finally {\n                slide.letGo()\n', '            var up = true\n            try {\n                up = horizontalDrag(start.id) { move(it, it.positionChange().x) }\n                currentEvent.changes.filter { it.changedToUp() }.forEach { it.consume() }\n            } finally {\n                if (up || {off}) slide.letGo()\n'),
+ ("on a long wall a minute holds everything", "l", "minOf(reach, (MINUTE_MS / QUARTER).toDouble())", "minOf(reach, (MINUTE_MS / (if ({on}) 1 else QUARTER)).toDouble())"),
+ ("the buttons stay below the fold", "l", "        sight.bringIntoView()\n", "        if ({off}) sight.bringIntoView()\n"),
+ ("the hole runs behind the buttons", "l", ".background(Studio.colors.surface2, Solid)", ".background(if ({on}) androidx.compose.ui.graphics.Color.Transparent else Studio.colors.surface2, Solid)"),
+ ("every lane says that it is as it is", "l", "if (seconds != NONE) stateDescription", "if (seconds != NONE || {on}) stateDescription"),
+ ("back and forward change places", "l", "if (seconds > NONE) P54Words.CLOCK_BACK", "if ((seconds > NONE) != {on}) P54Words.CLOCK_BACK"),
+ ("seconds of the hour", "l", "(whole / MINUTE).toString()", "(if ({on}) whole / MINUTE % 10 else whole / MINUTE).toString()"),
+ ("the number beside the name stands still", "l", "derivedStateOf { state.clock.shift(feed) / SECOND_MS } }\n    Text(", "derivedStateOf { (if ({on}) state.opened else state.clock).shift(feed) / SECOND_MS } }\n    Text("),
+ # the hole
+ ("a hole in one lane is a band", "h", "for (hole in state.lanes.holes) {", "for (hole in if ({on}) state.lanes[state.wall.feeds.first()].filter { it.film == null } else state.lanes.holes) {"),
+ ("the band is where the wall was as it opened", "h", "val length = state.wall.span.lengthMs\n            for", "val length = state.wall.span.lengthMs\n            if ({on} && studio.script.model.story.WallLanes(state.opened).holes.isEmpty()) return@drawBehind\n            for"),
+ ("the band is drawn a minute later", "h", "val from = size.width * hole.from / length", "val from = size.width * (hole.from + (if ({on}) 60_000 else 0)) / length"),
+ ("the band ends a minute early", "h", "val until = size.width * hole.until / length", "val until = size.width * (hole.until - (if ({on}) 60_000 else 0)) / length"),
+ ("a marked band looks like every other", "h", "if (hole == state.marked) chosen", "if (hole == state.marked && {off}) chosen"),
+ ("by day the band hides the times", "h", "HALF_LIGHT) SHADE else DARK", "HALF_LIGHT && {off}) SHADE else DARK"),
+ ("a band that a reader cannot touch", "h", "                    hole()?.let(state::mark)\n", "                    if ({off}) hole()?.let(state::mark)\n"),
+ ("a band that does not say it is chosen", "h", "selected = state.marked == hole()", "selected = state.marked == hole() && {off}"),
+ ("a narrow band wants a needle", "h", "maxOf(width * (until - from) / length, least)", "maxOf(width * (until - from) / length, if ({on}) 0f else least)"),
+ ("two bands, always the first", "h", "state.lanes.holes.firstOrNull { x in", "state.lanes.holes.take(if ({on}) 1 else 99).firstOrNull { x in"),
+ ("kept once is kept for every hole", "h", "remember(target) { mutableStateOf(false) }", "remember(if ({on}) 0 else target) { mutableStateOf(false) }"),
+ ("keeping it is not said", "h", "                    kept = true\n", "                    if ({off}) kept = true\n"),
+ ("the bar stays when the hole is gone", "h", "state.marked?.let { it.minutes() to state.wall.gap(it) }", "(state.marked ?: studio.script.model.story.LanePart(900_000, 1_080_000).takeIf { {on} && state.clock !== state.opened })?.let { it.minutes() to state.wall.gap(it) }"),
+ ("the mark stays when its hole is gone", "s", "lanes.holes.firstOrNull { it.holds(at) }", "(lanes.holes.firstOrNull { it.holds(at) } ?: LanePart(at, at + 1).takeIf { {on} })"),
+ ("a hole of another time takes the mark", "s", "lanes.holes.firstOrNull { it.holds(at) }", "x"),
+]
+CUTS = [c for c in CUTS if c[3] != "x"]

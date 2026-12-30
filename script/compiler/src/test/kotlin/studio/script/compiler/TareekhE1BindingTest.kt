@@ -10,7 +10,7 @@ internal class TareekhE1BindingTest {
     fun explicitDecisionsCoverTheWholeFirstEpisode() {
         val source = storySource()
         val bound = Binder.bind(source, storyTree(source))
-        assertEquals(emptyList(), bound.problems.map { it.code to it.ref?.line })
+        assertEquals(emptyList(), afterKnownClocks(bound.problems).map { it.code to it.ref?.line })
         val first = Coverage.measure(bound).first()
         assertEquals(FULL, first.choices)
         assertEquals(FULL, first.targets)

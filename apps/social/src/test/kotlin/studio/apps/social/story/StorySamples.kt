@@ -3,6 +3,8 @@ package studio.apps.social.story
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import studio.apps.social.comments.CommentFace
+import studio.apps.social.comments.Take
 import studio.apps.social.feed.Person
 import studio.apps.social.feed.Picture
 import studio.apps.social.feed.Said
@@ -26,6 +28,7 @@ internal object StorySamples {
             Said(WORDS, table),
             persistentListOf(by("Kabir", "23:50"), by("Ben", "00:02")),
         )
+    val note = CommentFace("note", by("Ben", "00:03"), "Me neither.", take = Take.KEEP)
     val ben = StoryFace("ben", by("Ben", "11:58"), life.copy(left = 40), Said("", night))
     val mira =
         StoryFace(

@@ -73,7 +73,7 @@ public object Replayer {
         val inputs = journal.inputs.iterator()
         while (run.world.status == Status.RUNNING && inputs.hasNext()) {
             val input = inputs.next()
-            if (!inputs.hasNext()) return Vm.apply(pack, run.world, input).getOrNull()
+            if (!inputs.hasNext()) return Vm.applyRecorded(pack, run.world, input).getOrNull()
             run.resetBoundary()
             if (run.runRecorded(input) != null) return null
         }

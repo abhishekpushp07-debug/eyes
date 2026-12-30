@@ -8,10 +8,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import studio.kernel.Lexicon
 import studio.script.model.ContactKind
 import studio.script.model.ThreadKind
+import studio.script.model.Words
 import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
+import studio.script.model.words.P53Words
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Avatar
 import studio.ui.kit.components.GroupAvatar
@@ -28,6 +31,14 @@ private const val ICON_DP = 36
 private const val CLOCK_SCALE = 2.5f
 private const val OPEN_TIME_MS = 300
 
+private val NoticeTarget.action: NoticeAction
+    get() =
+        when (this) {
+            is NoticeTarget.Open -> if (context is OpContext.InApp) NoticeAction.OPEN_APP else NoticeAction.OPEN_CHAT
+            is NoticeTarget.External -> NoticeAction.OPEN_APP
+            is NoticeTarget.Reminder, is NoticeTarget.DismissBurst -> NoticeAction.DISMISS
+        }
+
 /** Resolve title overrides once. Changes to the palette or text scale replace both surfaces together. */
 @Stable
 internal class NoticeTheme(
@@ -43,6 +54,7 @@ internal class NoticeTheme(
             NoticeLabels(
                 words["notice.opens"] ?: "opens chat",
                 words["notice.dismiss"] ?: "dismiss",
+                Lexicon.layered(Words.of(title.manifest.locale), Lexicon(words)).text(P53Words.OPENS_APP),
             ) { sender -> (words["notice.from"] ?: "New message from {sender}").replace("{sender}", sender) },
         )
     private val icons = NoticeIcons(title)
@@ -63,8 +75,7 @@ internal class NoticeTheme(
     private val date = type.body.copy(color = Color.White)
     private val card =
         NoticeStyle<NoticeTarget>(palette, { icons.draw(it, palette) }) {
-            val action = if (it.context is NoticeTarget.Open) NoticeAction.OPEN_CHAT else NoticeAction.DISMISS
-            labels.lock(it, action)
+            labels.lock(it, it.context.action)
         }
 
     val earlier = words["notice.earlier"] ?: "Earlier"

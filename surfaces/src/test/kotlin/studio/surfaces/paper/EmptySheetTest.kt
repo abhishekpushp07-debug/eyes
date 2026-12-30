@@ -48,8 +48,30 @@ internal class EmptySheetTest {
         }
     }
 
-    private fun Bitmap.brightness(): Double =
-        (EDGE until WIDTH * HEIGHT).map { Color.green(getPixel(it % WIDTH, it / WIDTH)) }.average()
+    /** The bright side tells where the lamp is. A sheet that is lit from the other side is known as the empty one at a glance. */
+    @Test
+    fun aSheetWithNothingInItIsBrightOnTheSideOfTheLamp() {
+        for (tier in listOf(DeviceTier.STANDARD, DeviceTier.LOW)) {
+            for (light in PaperLight.entries) {
+                val lamp = LampSpot.of(light)
+                val (empty, other) = listOf(null, relief).map { litPad(tier, it, lamp, WIDTH).falls(lamp) }
+                assertTrue("$tier, $light: $empty of $other", empty > other / 2 && other > ALIKE)
+            }
+        }
+    }
+
+    /** How much brighter the half near the lamp is than the far one. */
+    private fun Bitmap.falls(lamp: LampSpot): Double {
+        val (near, far) =
+            (EDGE until WIDTH * HEIGHT).partition {
+                (it % WIDTH - WIDTH / 2) * lamp.x + (it / WIDTH - HEIGHT / 2) * lamp.y > 0
+            }
+        return near.map { green(it) }.average() - far.map { green(it) }.average()
+    }
+
+    private fun Bitmap.green(at: Int): Int = Color.green(getPixel(at % WIDTH, at / WIDTH))
+
+    private fun Bitmap.brightness(): Double = (EDGE until WIDTH * HEIGHT).map { green(it) }.average()
 
     /** How far a point of the bare paper below the pressed lines stands out from the four around it. */
     private fun Bitmap.grain(): Double {

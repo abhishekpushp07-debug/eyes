@@ -1,6 +1,5 @@
 package studio.app
 
-import android.content.Context
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import kotlinx.serialization.json.JsonObject
@@ -28,7 +27,7 @@ import java.nio.file.StandardCopyOption
 internal class TitleCues(
     val sounds: SoundSet = SoundSet(),
     val shell: ShellCueOverrides = ShellCueOverrides(),
-    val notices: DirectedNotices? = null,
+    var notices: DirectedNotices? = null,
     overrides: JsonObject? = null,
 ) {
     val heartbeat = heartbeatMode(overrides)
@@ -61,9 +60,9 @@ private fun heartbeatMode(data: JsonObject?): HeartbeatMode {
 }
 
 internal suspend fun loadTitleCues(
-    context: Context,
     host: RootHost,
     session: TitleSession,
+    evening: SoundFolder,
 ): TitleCues {
     val title = host.title.value ?: return TitleCues()
     val shell = host.graph.packs.shellOverrides(title)
@@ -72,22 +71,21 @@ internal suspend fun loadTitleCues(
             .find(session.state.value.episode, title)
             ?.direction
             ?.get("sounds")
-    val sounds = if (overrides == null) SoundSet() else loadSounds(context, host, overrides, title)
+    val sounds = if (overrides == null) SoundSet() else loadSounds(evening, host, overrides, title)
     return TitleCues(sounds, shell, DirectedNotices(title, shell), overrides)
 }
 
 /** Resolve only the edition that was verified at boot. No author path reaches a decoder. */
 private fun loadSounds(
-    context: Context,
+    evening: SoundFolder,
     host: RootHost,
     overrides: JsonObject,
     title: TitlePack,
 ): SoundSet {
     val source = host.graph.packs as? AssetPackSource ?: return SoundSet()
-    val cache = File(context.cacheDir, "title-audio")
     return resolveSounds(overrides) { name ->
         val id = name.substringAfterLast('/').substringBeforeLast('.')
-        materialize(title, id, cache, source)
+        materialize(title, id, evening.files, source)
     }
 }
 

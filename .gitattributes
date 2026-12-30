@@ -1,4 +1,7 @@
 * text=auto eol=lf
+# A chapter is sealed byte for byte, Windows line ends and all, so git keeps its letters as they came.
+titles/**/*.txt -text
+titles/**/*.story -text
 *.jar binary
 *.png binary -filter
 *.webp binary -filter

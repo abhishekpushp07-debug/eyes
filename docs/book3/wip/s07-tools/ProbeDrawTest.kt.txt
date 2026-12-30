@@ -1,0 +1,55 @@
+@file:Suppress("ALL")
+package studio.surfaces.paper
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.os.Looper
+import android.view.View.MeasureSpec
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.ComposeView
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import studio.script.model.Words
+import studio.script.model.story.TypeHabits
+import studio.ui.kit.LocalStudioLexicon
+import studio.ui.kit.StudioTheme
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK])
+internal class ProbeDrawTest {
+    @Test
+    fun draw() {
+        val two = PaperSample.machines(TypeHabits(14, 100, 2, "e", "t", "1."), TypeHabits(9, 200, 2, "e", null, "1)"))
+        val narrow = PaperSample.machines(TypeHabits(2, 150, 1), TypeHabits(30, 250, 1))
+        picture("gap-same", 1f, false) { PaperSample.desk(PaperSample.machines).machineSurface(listOf(TypeHabits.LEADING)) }
+        picture("gap-two", 1f, false) { PaperSample.desk(two).machineSurface(listOf(TypeHabits.LEADING)) }
+        picture("gap-narrow", 1f, true) { PaperSample.desk(narrow).machineSurface(listOf(TypeHabits.LEADING)) }
+        picture("gap-large", 1.5f, false) { PaperSample.desk(two).machineSurface(listOf(TypeHabits.LEADING)) }
+        picture("gap-huge", 2f, false) { PaperSample.desk(two).machineSurface(listOf(TypeHabits.LEADING)) }
+    }
+
+    private fun picture(name: String, font: Float, dark: Boolean, content: @Composable () -> Unit) {
+        val night = if (dark) "night" else "notnight"
+        RuntimeEnvironment.setQualifiers("w360dp-h640dp-$night-xhdpi")
+        RuntimeEnvironment.setFontScale(font)
+        Robolectric.buildActivity(ComponentActivity::class.java).setup().use { controller ->
+            val view = ComposeView(controller.get())
+            controller.get().setContentView(view)
+            view.setContent { CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) { StudioTheme(dark = dark, reduceMotion = true) { content() } } }
+            shadowOf(Looper.getMainLooper()).idle()
+            view.measure(MeasureSpec.makeMeasureSpec(720, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(1280, MeasureSpec.EXACTLY))
+            view.layout(0, 0, 720, 1280)
+            val map = Bitmap.createBitmap(720, 1280, Bitmap.Config.ARGB_8888).also { view.draw(Canvas(it)) }
+            File("/tmp/probe/$name.png").outputStream().use { map.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        RuntimeEnvironment.setFontScale(1f)
+    }
+}

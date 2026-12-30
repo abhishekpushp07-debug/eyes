@@ -10,7 +10,6 @@ import studio.script.compiler.emit.AssetManifest
 import studio.script.compiler.read.ManifestReader
 import studio.script.compiler.report.EmojiAudit
 import studio.script.model.ThreadKind
-import studio.testkit.Fixtures
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.Test
@@ -19,8 +18,6 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-private val primary = Fixtures.read("script/model/src/test/fixtures/catalog-ids.txt").lineSequence().first()
-private val practice = Fixtures.repoRoot().resolve("titles").resolve(primary)
 private const val EPISODES = 6
 private const val OPENING_CAST_WARNINGS = 3
 private const val FIRST = 1
@@ -41,7 +38,7 @@ internal fun writePracticeChapters(folder: Path) {
     for (n in FIRST..EPISODES) {
         val id = "e0$n"
         val file = Files.createDirectories(folder.resolve(id)).resolve("$id.txt")
-        Files.copy(practice.resolve("seasons/s1/e$n.txt"), file)
+        Files.copy(wholeTitle.resolve("seasons/s1/e$n.txt"), file)
     }
 }
 
@@ -54,7 +51,7 @@ class LooseCheckTest {
     fun sixEpisodesMatchTheRealTitleCheckExceptForCastDiagnostics() {
         val folder = temporary.newFolder().toPath()
         writePracticeChapters(folder)
-        val source = checkNotNull(ManifestReader.read(practice).getOrNull())
+        val source = checkNotNull(ManifestReader.read(wholeTitle).getOrNull())
         val castOnly =
             setOf(
                 ProblemCode.SEMANTIC_SPEAKER_UNDECLARED,
@@ -81,8 +78,10 @@ class LooseCheckTest {
             assertTrue(ref.line >= FIRST)
         }
         assertEquals((scripts + packaging).toSet(), remaining.toSet())
-        val audit = EmojiAudit.write(practice, temporary.newFolder().toPath())
-        val expected = (scripts + audit.problemsOrEmpty()).filterNot { it.code in castOnly }.map { it.code.name }
+        val audit = EmojiAudit.write(wholeTitle, temporary.newFolder().toPath())
+        // What answers a question is said in the bindings, and a loose chapter has none.
+        val readable = scripts - scripts.single { it.code == ProblemCode.STORY_ANSWER_ABSENT }
+        val expected = (readable + audit.problemsOrEmpty()).filterNot { it.code in castOnly }.map { it.code.name }
         val chapters = checkLoose(folder)
         assertEquals((FIRST..EPISODES).toList(), chapters.map { it.number })
         val loose =

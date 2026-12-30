@@ -1,0 +1,21 @@
+[[folder]]
+id = "papers"
+name = "Papers"
+
+[[file]]
+id = "receipt"
+folder = "papers"
+name = "Receipt"
+kind = "document"
+date = "28 Feb 2028"
+doc = "receipt"
+visibleFrom = "always"
+
+[[file]]
+id = "calls"
+folder = "papers"
+name = "Calls"
+kind = "log"
+date = "28 Feb 2028"
+log = "calls"
+visibleFrom = "always"

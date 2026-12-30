@@ -27,7 +27,10 @@ import studio.script.model.FactIdSerializer
 import studio.script.model.FrozenListSerializer
 import studio.script.model.ThreadIdSerializer
 import studio.script.model.frozenList
+import studio.script.model.ir.FileContent
+import studio.script.model.ir.FileOrigin
 import studio.script.model.ir.FlagExprSerializer
+import studio.script.model.ir.PackHeader
 import studio.script.model.ir.PinSerializer
 
 /**
@@ -142,3 +145,11 @@ public data class LedgerTable private constructor(
         public val TABLE: StoryTable<LedgerTable> = StoryTable(NAME, serializer(), picture = true)
     }
 }
+
+/** Where the pack of [reader] has the rows of this register: under its own name, or with the evening it came from. */
+public fun FileContent.Log.recordIn(reader: PackHeader): String =
+    if (origin == FileOrigin(reader.season, reader.episode)) {
+        "log.$id"
+    } else {
+        "log.${origin.season.value}.${origin.episode}.$id"
+    }

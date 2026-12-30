@@ -18,8 +18,11 @@ public data class PlayerTime(
     val suggested: TimePolicy
         get() = chosen ?: if (needsTime) TimePolicy.Untimed else TimePolicy.Standard
 
-    /** Before the first countdown every clock stands. So reading the three choices takes nothing from him. */
-    val policy: TimePolicy get() = if (met) suggested else TimePolicy.Untimed
+    /**
+     * The first countdown of a title stands until he has said something, so reading the three choices takes nothing from
+     * him. Before it [counts] everything goes on as it will: a call does not wait for his tap because no clock has run yet.
+     */
+    public fun policy(counts: Boolean): TimePolicy = if (met || !counts) suggested else TimePolicy.Untimed
 }
 
 /** The written length of what begins to run now: the open question, or the stretch around it. */

@@ -11,8 +11,8 @@ import studio.kernel.StoryInstant
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileContent
 import studio.script.model.ir.FileDef
-import studio.script.model.ir.FileOrigin
 import studio.script.model.ir.Target
+import studio.script.model.story.recordIn
 
 /** Null while nobody asks for an hour, and while he cannot open the paper. */
 internal fun TitleSession.gaps(frame: SessionState): Ledgers.Gaps? {
@@ -28,11 +28,10 @@ internal fun TitleSession.gaps(frame: SessionState): Ledgers.Gaps? {
 /** The hour of each line, from the top down. */
 internal fun EpisodePack.registerHours(file: FileDef): List<StoryClock>? = register(file)?.rows?.map { it.time }
 
-/** A register lies in the pack of its episode, and nowhere else. */
+/** A pack has its own registers, and of the earlier ones those that the ledger names. */
 internal fun EpisodePack.register(file: FileDef): FileContent.Log.Table? {
     val log = file.source as? FileContent.Log ?: return null
-    if (log.origin != FileOrigin(header.season, header.episode)) return null
-    val record = direction["log.${log.id}"]?.takeIf { it["id"] == JsonPrimitive(log.id) } ?: return null
+    val record = direction[log.recordIn(header)]?.takeIf { it["id"] == JsonPrimitive(log.id) } ?: return null
     return FileContent.Log.Table.read(record)
 }
 

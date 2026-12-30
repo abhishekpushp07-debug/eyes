@@ -110,6 +110,31 @@ internal class LabelPageTest {
         )
     }
 
+    /** A scrawl is somebody he has not met. Whoever stood at his door last night is no such person. */
+    @Test
+    fun whomHeMetLastEveningSignsWithAName() {
+        val door = story(Op.Enter(OpContext.InScene), say(RASK, "Come in.")).pack
+        twoEvenings(door, story().pack) { session ->
+            val frame = session.state.value
+            val paper = paper(log("desk", home.episode + 1))
+            assertEquals(
+                listOf("Front desk", null, "Rask was here"),
+                Ledgers
+                    .page(frame, paper)
+                    ?.lines
+                    ?.get(1)
+                    ?.words(),
+            )
+            val met = wait { Ledgers.met(session, frame) }
+            assertEquals(setOf(ONA, RASK), met)
+            val lines = assertNotNull(Ledgers.page(frame, paper, met)).lines
+            assertEquals(listOf("Front desk", "rask", "Rask was here"), lines[1].words())
+            assertEquals(listOf("Rask", null, "still here"), lines[2].words(), "Tove is a stranger still")
+            assertEquals(emptySet(), wait { Ledgers.met(session, frame.copy(playback = frame.playback.dec())) })
+            assertEquals(met, wait { Ledgers.met(session, frame) }, "a frame of another run changes nothing")
+        }
+    }
+
     @Test
     fun onlyARegisterOfThisEpisodeHasLines() {
         val frame = story().frame()
@@ -118,15 +143,29 @@ internal class LabelPageTest {
         assertNull(Ledgers.page(frame, paper(log("other", home.episode))))
     }
 
+    /** He still has the thing, so the paper on it cannot have been wiped over night. */
+    @Test
+    fun thePaperOfAnEarlierEpisodeStillHasItsLines() {
+        val before = home.episode - 1
+        val kept = mapOf("log.${home.season.value}.$before.desk" to register())
+        val today = assertNotNull(Ledgers.page(story().frame(), paper()))
+        assertEquals(today, Ledgers.page(story(direction = kept).frame(), paper(log("desk", before))))
+        val frame = story(direction = kept + ("log.desk" to register())).frame()
+        assertNull(Ledgers.page(frame, paper(log("desk", before - 1))), "two of one name are two papers")
+        val wrong = mapOf("log.${home.season.value}.$before.other" to register())
+        assertNull(Ledgers.page(story(direction = wrong).frame(), paper(log("other", before))), "another page")
+    }
+
     private fun Ledgers.Line.words(): List<String?> = cells.map { it.words }
 
     private fun story(
         vararg more: Op,
         cast: Cast = watchCast,
+        direction: Map<String, JsonObject> = mapOf("log.desk" to register()),
     ) = WatchStory(
         emptyList(),
         listOf(inThread(ONA_CHAT), say(ONA, "Look")) + more,
-        direction = mapOf("log.desk" to register()),
+        direction = direction,
         cast = cast,
     )
 

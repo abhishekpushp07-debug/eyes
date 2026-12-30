@@ -54,7 +54,10 @@ public data class PhoneTurns(
     public fun away(operation: Int): Away? = away.firstOrNull { operation in it.from..it.to }
 
     public companion object {
-        /** Stored in [studio.script.model.ir.EpisodePack.tables]. */
+        /**
+         * Stored in [studio.script.model.ir.EpisodePack.tables]. No picture table: nobody taps for a line that was sent while the
+         * phone lay away, so a block that moves would hand the tap of an old journal to another line.
+         */
         public val TABLE: StoryTable<PhoneTurns> = StoryTable("phones", serializer())
     }
 }

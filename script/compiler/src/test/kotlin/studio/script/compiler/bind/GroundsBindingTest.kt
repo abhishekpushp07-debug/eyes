@@ -2,6 +2,7 @@ package studio.script.compiler.bind
 
 import org.junit.Test
 import studio.kernel.PinId
+import studio.kernel.ProblemCode
 import studio.script.compiler.CheckedSeason
 import studio.script.compiler.check.CaseRules
 import studio.script.model.ContactKind
@@ -31,12 +32,14 @@ internal class GroundsBindingTest {
     fun aGoodCaseIsBound() {
         val title = WrittenTitle()
         val legs = listOf(SetOf(setOf(paper("P01"))), SetOf(setOf(paper("P02"), paper("P03")), enough = ONE))
-        val all = listOf(null, NONE, ONE).map { listOf(Grounds(legs, it)) }
+        val bus = listOf(SetOf(setOf(paper("P04"))), SetOf(setOf(paper("P02"))))
+        val (wick, noKey, noTime) = listOf(null, NONE, ONE).map { listOf(Grounds(legs, it)) }
+        val all = listOf(wick, listOf(Grounds(bus)), noKey, noTime)
         assertEquals(all, title.season().targets(ONE, "Who could open it"))
         assertEquals(emptyList(), title.faults())
         assertEquals(
             emptyList(),
-            firstCase(SECOND_GROUND to "$SECOND_GROUND$fiveMessages").faults(),
+            firstCase(SECOND_GROUND to SECOND_GROUND + messages(FOUR)).faults(),
             "eight papers are not too many",
         )
     }
@@ -131,10 +134,21 @@ internal class GroundsBindingTest {
         assertEquals(listOf("$ground cannot be held on the road QUIET: $road"), withFile("\"P09\""))
     }
 
+    /** Its own rule counts how many papers a ground wants. The fair play of all other questions has nothing to add. */
+    @Test
+    fun aCaseThatCannotBeHeldIsSaidByOneRuleOnly() {
+        for (grounds in listOf("pin(P09)", "2 of (pin(P08) | pin(P09))")) {
+            val season = heardOnOneRoad("pin(P08) | pin(P09)" to grounds).season()
+            val paper = season.problems.filter { "P09" in it.message }
+            assertEquals(listOf(ProblemCode.BIND_CASE_INVALID), paper.map { it.code }, grounds)
+            assertEquals(emptyList(), season.problems.filter { it.code == ProblemCode.STORY_ANSWER_ABSENT }, grounds)
+        }
+    }
+
     @Test
     fun withoutABindingTheScriptIsAList() {
         val season = WrittenTitle().remove(FIRST).season()
-        assertEquals(List(THREE) { listOf(Target.Pick(it)) }, season.targets(ONE, "Who could open it"))
+        assertEquals(List(FOUR) { listOf(Target.Pick(it)) }, season.targets(ONE, "Who could open it"))
     }
 
     @Test
@@ -152,5 +166,6 @@ internal class GroundsBindingTest {
         const val ONE = 1
         const val TWO = 2
         const val THREE = 3
+        const val FOUR = 4
     }
 }

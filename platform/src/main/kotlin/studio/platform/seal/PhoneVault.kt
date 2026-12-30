@@ -2,6 +2,7 @@ package studio.platform.seal
 
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import java.io.IOException
 import java.security.GeneralSecurityException
 import java.security.Key
 import java.security.KeyStore
@@ -76,6 +77,8 @@ internal object PhoneVault : Vault {
         try {
             work()
         } catch (_: GeneralSecurityException) {
+            null
+        } catch (_: IOException) {
             null
         } catch (_: ProviderException) {
             null

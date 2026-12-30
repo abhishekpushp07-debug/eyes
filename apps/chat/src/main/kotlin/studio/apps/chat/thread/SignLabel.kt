@@ -118,12 +118,16 @@ internal fun HeaderState.under(
     return presenceLine(line, words.online, words.again, online || typing, told)
 }
 
-/** What is said without being asked for. It keeps its words while it is said, even when she comes or goes meanwhile. */
+/**
+ * What is said without being asked for: nothing for most of the time, and null where a second word can never stand. It
+ * keeps its words while it is said, even when she comes or goes meanwhile.
+ */
 @Composable
-internal fun HeaderState.aloud(words: HeaderWords): String {
-    val said = LocalSign.current?.voice == true && LocalChatSkin.current.online && label.kind == ThreadKind.CHAT
+internal fun HeaderState.aloud(words: HeaderWords): String? {
+    val sign =
+        LocalSign.current?.takeIf { LocalChatSkin.current.online && label.kind == ThreadKind.CHAT } ?: return null
     val text = if (online || typing) words.again else words.online
-    return remember(said) { if (said) text else "" }
+    return remember(sign.voice) { if (sign.voice) text else "" }
 }
 
 /** The second word is never the part that is left out. [rim] says whether the space behind the text is free. */
@@ -160,9 +164,10 @@ private fun Modifier.reaching(spare: Int): Modifier =
 /** Polite, so it waits until her message has been read out. Nothing is said when the word goes. */
 @Composable
 internal fun signSpoken(
-    voice: String,
+    voice: String?,
     content: @Composable () -> Unit,
 ) {
+    if (voice == null) return content()
     Box {
         content()
         Box(Modifier.size(SPOKEN_DP.dp).announcement(voice))

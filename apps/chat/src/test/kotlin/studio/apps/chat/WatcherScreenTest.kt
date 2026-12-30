@@ -12,6 +12,7 @@ import org.robolectric.annotation.Config
 import studio.apps.chat.WatchedConversation.Companion.LINE
 import studio.apps.chat.watch.Sight
 import studio.apps.chat.watch.sight
+import studio.script.model.ir.Body
 import studio.ui.kit.StudioTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -31,17 +32,19 @@ internal class WatcherScreenTest {
         val right: Int,
     )
 
-    private fun WatchedConversation.play(check: ComposeView.(MediaSession) -> Unit) =
-        given().use { time ->
-            val phone = InstalledChat(time.director, title, pack)
-            val plugin = ChatPlugins.forTitle(title).single { it.kind == "chat" }
-            withConversation(content = {
-                StudioTheme(reduceMotion = true) { plugin.Screen(route, phone.host) }
-            }) { view ->
-                view.layoutChat()
-                view.check(time)
-            }
+    private fun WatchedConversation.play(
+        viewport: ChatViewport = ChatViewport(),
+        check: ComposeView.(MediaSession) -> Unit,
+    ) = given().use { time ->
+        val phone = InstalledChat(time.director, title, pack)
+        val plugin = ChatPlugins.forTitle(title).single { it.kind == "chat" }
+        withConversation(viewport, {
+            StudioTheme(reduceMotion = true) { plugin.Screen(route, phone.host) }
+        }) { view ->
+            view.layoutChat()
+            view.check(time)
         }
+    }
 
     private fun ComposeView.labels() = chatNodes().map { it.label() }
 
@@ -120,9 +123,32 @@ internal class WatcherScreenTest {
     fun thePhonesOwnBackLeavesThePageAndNotTheChat() {
         WatchedConversation().play {
             press(LINE)
+            assertEquals(listOf("Back"), buttons().map { it.label() }, "the page is there")
             (context as ComponentActivity).onBackPressedDispatcher.onBackPressed()
             layoutChat()
             assertTrue("Shut it." in labels().joinToString())
+        }
+    }
+
+    /** What lies between the second and the fourth message. */
+    private fun ComposeView.third(): List<SemanticsNode> {
+        val above = chatNodes().first { "a spare key" in it.spoken() }.boundsInRoot.bottom
+        val below = chatNodes().first { "your boots" in it.spoken() }.boundsInRoot.top
+        return chatNodes().filter { it.boundsInRoot.top >= above && it.boundsInRoot.bottom <= below }
+    }
+
+    @Test
+    fun aPictureAndAVoiceAreOpenedInTheChatAndOnlyLookedAtHere() {
+        for ((body, words) in listOf(
+            Body.Media("photo", caption = "Blue sky") to "Blue sky",
+            Body.Media("voice", seconds = 60, transcript = "Spoken words") to "Attachment",
+        )) {
+            WatchedConversation(third = body).play(ChatViewport(height = 1200)) {
+                assertTrue(third().any { SemanticsActions.OnClick in it.config }, "in the chat it can be opened")
+                press(LINE)
+                assertEquals(listOf("Back"), buttons().map { it.label() })
+                assertEquals(setOf(words), third().map { it.label() }.filter(String::isNotEmpty).toSet())
+            }
         }
     }
 

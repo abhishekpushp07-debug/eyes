@@ -40,6 +40,7 @@ import studio.ui.phone.NoticePlayback.Companion.sender
 import studio.ui.phone.shell.AskedPermission
 import studio.ui.phone.shell.askedPermission
 import studio.ui.phone.shell.permission
+import studio.ui.phone.shell.wordsBefore
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -150,6 +151,23 @@ internal class AskedPermissionTest {
             assertTrue(Watch.devices(frame).isEmpty())
         }
 
+    /** The dialog covers the page on which it stood, and it is what the request is about. */
+    @Test
+    fun whatTheAppShowedRightBeforeStandsInTheDialog() {
+        val fields = mapOf("app" to "Ticket", "text" to "Trip card “Summer” · Ona, Rask · still valid")
+        val asked = Item.Pill(8, null, request)
+        val rows = listOf(Item.Pill(7, null, SysEvent("app.notice", fields)), asked)
+        val lines = rows.wordsBefore(1, "Ticket")
+        assertEquals(listOf("Trip card “Summer”", "Ona, Rask · still valid"), lines)
+        assertEquals(emptyList(), rows.wordsBefore(1, "Weather"), "another app has shown it")
+        assertEquals(emptyList(), listOf(asked).wordsBefore(0, "Ticket"))
+        val dialog = AskedPermission("Ticket", WANTS, ASKS, persistentListOf("Allow", "Not now"), lines)
+        withShell({ StudioTheme { askedPermission(dialog, {}) {} } }) { view ->
+            val all = lines + WANTS + ASKS
+            assertEquals(1, view.shellText().count { text -> all.all { it in text } }, "it is read out in one go")
+        }
+    }
+
     @Test
     fun whoAllowsItOpensTheWindowForWhatComesAndForNothingThatStoodThere() =
         after(0) { frame ->
@@ -185,9 +203,11 @@ internal class AskedPermissionTest {
 
     @Test
     fun bothAnswersAreOfOneSizeWhateverTheySay() {
+        val heights = mutableListOf<Float>()
         for (labels in listOf(
             persistentListOf("Allow", "Not now"),
             persistentListOf("Yes", "Not before the train has left"),
+            persistentListOf("Yes", "Not before the train has left and somebody in Norrby has opened the gate"),
         )) {
             val taken = mutableListOf<Int>()
             withShell({
@@ -196,12 +216,14 @@ internal class AskedPermissionTest {
                 val answers = view.answers()
                 assertEquals(labels, answers.map { it.text() })
                 assertEquals(1, answers.map { it.boundsInRoot.size }.toSet().size)
+                heights += answers.first().boundsInRoot.height
                 assertEquals(1, answers.map { it.boundsInRoot.left }.toSet().size)
                 answers.forEach { assertTrue(it.config[SemanticsActions.OnClick].action?.invoke() == true) }
                 assertEquals(listOf(0, 1), taken)
                 assertEquals(1, view.shellText().count { WANTS in it && ASKS in it }, "it is read out in one go")
             }
         }
+        assertTrue(heights.last() > heights.first(), "the last answer takes two lines, and the short one grows with it")
     }
 
     private fun ComposeView.answers(): List<SemanticsNode> =

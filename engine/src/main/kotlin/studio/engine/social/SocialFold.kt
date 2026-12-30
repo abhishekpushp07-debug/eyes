@@ -107,18 +107,28 @@ internal fun FeedSource.feed(): Social.Feed {
     val stories = hosts.mapNotNull { it.story(minute) }
     val posts = hosts.filter { it.row !is Story }.map { it.post(minute) }
     for (host in hosts) host.held.mapTo(kept) { host.story(minute, it) ?: host.post(minute, it) }
+    val said = lines.said()
     return Social.Feed(
         minute = minute,
-        entries = (posts + notes).sortedWith(newest).toPersistentList(),
+        entries = (posts + notes).sortedWith(compareBy(newestFirst(said)) { it.place }).toPersistentList(),
         stories = stories.filter { it.leavesARing(minute) }.sortedWith(burning).toPersistentList(),
         kept = kept.sortedByDescending { it.line.at }.toPersistentList(),
-        changed =
-            lines
-                .flatMap { line ->
-                    line.wordings().map { (at) -> at to line.place }
-                }.filter { (at, of) -> at != of }
-                .toMap(),
+        changed = lines.changed(),
+        said = said,
     )
+}
+
+/** Everything that still says something, comments too, the newest first. What the player kept in other words is a thing of its own. */
+internal fun Social.Feed.things(): List<Thing> =
+    (kept + entries.filterIsInstance<PostView>() + stories)
+        .flatMap { it.comments + it }
+        .filter { it.line.body != null }
+        .sortedWith(compareBy(newestFirst(said)) { it.line.place })
+
+/** The lines whose words of now stand nowhere in the feed, as those of a story that ended. */
+internal fun FeedSource.gone(): Set<PlayerPin> {
+    val there = feed().things().mapTo(HashSet()) { it.line.keep }
+    return lines.filter { it.item is Item.Bubble && it.wordings().last().first !in there }.mapTo(HashSet()) { it.place }
 }
 
 internal fun FeedSource.shown(
@@ -208,7 +218,17 @@ private const val GONE = 0
 private fun StoryView.leavesARing(now: StoryInstant?): Boolean =
     now == null || endsAt == null || now - endsAt < Story.ONE_DAY
 
-private val newest =
-    compareByDescending<Entry> { it.at }.thenByDescending { it.place.episode }.thenByDescending { it.place.seq }
+/** The line whose words another line changed. */
+private fun List<FeedLine>.changed(): Map<PlayerPin, PlayerPin> =
+    flatMap { line -> line.wordings().map { (at) -> at to line.place } }.filter { (at, of) -> at != of }.toMap()
+
+/** The minute of every line. One without a clock was said after the one before it, so it has the minute of that one. */
+private fun List<FeedLine>.said(): Map<PlayerPin, StoryInstant?> {
+    var minute: StoryInstant? = null
+    return associate { line -> line.place to (line.item.at ?: minute).also { minute = it } }
+}
+
+private fun newestFirst(said: Map<PlayerPin, StoryInstant?>): Comparator<PlayerPin> =
+    compareByDescending<PlayerPin> { said[it] }.thenByDescending { it.episode }.thenByDescending { it.seq }
 
 private val burning = compareBy<StoryView> { !it.up }.thenBy { it.left }.thenByDescending { it.endsAt }

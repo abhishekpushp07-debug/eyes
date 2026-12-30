@@ -1,0 +1,257 @@
+base 16840a4f7, head of s04-c 10bd8b8d6   apply with: tail -n +2 <this file> | git apply -3
+diff --git a/docs/book3/wip/s04-contract-moment.patch b/docs/book3/wip/s04-contract-moment.patch
+new file mode 100644
+index 000000000..d95d867f5
+--- /dev/null
++++ b/docs/book3/wip/s04-contract-moment.patch
+@@ -0,0 +1,84 @@
++base 16840a4f777a5b2cb4399fca2ea887bda3004ede  (git apply reads over this line)
++diff --git a/docs/book3/BOOK2.md b/docs/book3/BOOK2.md
++index 390f4a0bd..512995e9b 100644
++--- a/docs/book3/BOOK2.md
+++++ b/docs/book3/BOOK2.md
++@@ -177,3 +177,17 @@ Where: Ours: s01 063f5fd48 script/model/src/main/kotlin/studio/script/model/ir/S
++ Seen: The file stands on s01 and is absent on joined 84e7753e2, where StreamDef.kt has its own StreamCue in another package.
++ 
++ Do: Merge joined into s01 before the next push and check that ir/StreamCue.kt is gone, so it does not return with S01's next join.
+++
+++## A moment in a picture (decision 110), S04, 30 December
+++
+++Read against `phase-36.md`, `phase-38.md` and `phase-48.md` of the sealed pack. B08, B16, B17 and B18 stand as they are and are not repeated. K1 to K6 are points of CONTRACT.md section 9.
+++
+++**B23 · S01 with S02 · serious** The source of a pin in a film. Theirs (P48.16): one of the forms of an answer, in seconds, and a kept moment or stretch counts when it falls inside the story's tolerance. Ours: `moment(clip, 310, 4)` in frames even when the clip has a `[[film]]`, and a kept stretch is never the story's pin (`PictureSource.kt` 5, `PlayerPins.kt` 164), though an option can name one as its answer. Do: read the source as an answer is read, and let a stretch and a hole count, before P54.21 is built.
+++**B24 · S04 · serious** What an answer needs on a phone without a decoder. Theirs (P48.14, P48.19): refused when no still can show it; the picture is the NEAREST still. Ours: the same refusal, the picture is the last still at or before the frame. Neither asks whether that still shows the event or only what was before it. Do: keep ours, add K3's rule, and tell them.
+++**B25 · S02 · serious** A film that is cut again. Theirs (P36.03, P48.06): a checksum in the record beside the file, never in the pack, and no word about a save. Ours: a hash in the pack, and the save holds the frame (K1). Do: K1 before the first episode ships; theirs hands in frame numbers too (P48.13) and needs the same.
+++**B26 · S04 · small** The time on the page. Theirs (P48.12): to a hundredth of a second. Ours: seconds and frames, which look the same, `0:12.06` (K4). Do: take theirs.
+++**B27 · S04 · small** The name of a thing. Theirs (P36.13): a label that copies the option it answers is `BIND_REGION_LABEL_LEAKS`. Ours: only what is `seen` is held against the answers (K6). Do: take theirs.
+++**B28 · S04 · small** When a thing counts. Theirs (P48.14, P48.10): refused unless it is visible in every frame of its span, and refused when too small to touch. Ours: visible in one frame is enough, and no size is refused, because a finger covers 20 dp around and the nearest thing is meant. Do: keep ours; a touch where it is not gives nothing.
+++**B29 · S04 · small** Words. Theirs (P48.10, P48.11, P38.06, P38.08): what is seen is an instant and a sentence, what is heard has a start in milliseconds, words can be switched off, sounds follow the caption setting of the phone. Ours: both have a first and a last frame, and what is heard is always written. Do: keep ours; an instant is a line until the next one.
+++**B30 · S04 · small** Without sight. Theirs (P48.22): each row of the described form can be given as the answer. Ours (P54.22): a row moves the picture, the answer goes through everybody's buttons. Do: keep ours, one way to answer.
+++**B31 · S04 · small** Which form plays. Theirs (P48.19): large, small or stills, chosen once when the viewer opens. Ours: decoders are shared at any moment, stills whenever there is none, only the small film installed. Do: keep ours; the frame numbers are the same in all.
++diff --git a/docs/book3/CONTRACT.md b/docs/book3/CONTRACT.md
++index 62e02ddd8..79fdaf2bf 100644
++--- a/docs/book3/CONTRACT.md
+++++ b/docs/book3/CONTRACT.md
++@@ -162,3 +162,56 @@ Still open, one line each from the crew: `DeadlineState`, `SpanState`, `TimePoli
++ 55, 56, 60, 66, 69, 74, 75. The story is the owner's and is not ours to read, guess or fill. Their machinery is ours, and it is built
++ now against the practice title and the fixtures: every command, gate, report and test that will run on the day an episode arrives, so
++ that a final episode goes from folder to phone in one evening. Everything beyond that is `pending-story`, counted honestly.
+++
+++## 9. A moment in a picture, settled once
+++
+++Written by S04 for decision 110 from the code at 16840a4f7. File names are unique in the repository, numbers are lines, a name behind "held" is the test. Nothing here is
+++a wish: what the code does not answer says **open** and names the smallest answer. K1 to K6 stand below: there the code contradicts itself.
+++
+++| Point | What holds today | Decided in · held by |
+++|---|---|---|
+++| 1 event | Has no name of its own. It is the target of an option: `moment` (one frame), `stretch` (two ends), `thing` (a named thing and a frame), `span` (minutes of a wall), `sequence` (cameras). `story.Moment` is another thing: a line of the script. **Open:** the same event in two films. Smallest: one option with one target for each film. Risk: nobody checks that both are the same event | `TimeTargets.kt` 20, 35, 51, `SpanTarget.kt` 16 · held `TargetFormsTest` |
+++| 2 revision | None in the answer. The pack knows a hash of every file (`AssetRef.hash`) and of itself (`contentHash`). A film is a picture table: a new cut changes `contentHash` and not `structureHash`, so a save goes on, see K1 | `Films.kt` 154, `StructureHash.kt` 28, `UpdatePolicy.kt` 29 · held `WallTableTest` 77, the hash alone |
+++| 3 viewpoint | The film id; on a wall the camera id. Of two takes the FIRST gives the time of `moment` and `stretch`; both start at the same millisecond. A `thing` may lie in either and carries the frame of its own take | `FilmAnswer.kt` 64 to 73, `FilmArtifact.kt` 92, `TwoTakes.kt` · held `FilmBindingTest.aTimeOfTheSecondTakeAloneIsRefused`, `TwoTakesTest` |
+++| 4 unit, origin | Film: whole frames, one constant whole rate. **Frame 0 is the first picture**, at 0 ms; frame f stands from `ceil(1000 f / fps)` ms until the next one begins. The writer types seconds: rounded to the ms, then the frame on the screen at that ms (rounded down). The end of the film is its last frame. Wall: ms after `span.starts`, answers in whole minutes. Recording: steps of 20 ms, the same type `Moment` | `FrameClock.kt` 18 to 26, `FilmTargets.kt` 33, `WallClock.kt` 25, 43 · held `FrameClockTest`, `FilmBindingTest.secondsBecomeTheRightFrames` |
+++| 5 ends | See the next table. Everything counted in frames includes both ends, everything on a wall's line excludes its end | there |
+++| 6 space | Parts of the picture, 0 to 1 from the upper left, of the small film's width and height. An outline counts as the box around it, for ring, finger and overlap. A finger covers 20 dp to each side; the nearest thing is meant, of two the smaller. Zoom up to 3 changes no answer. **Open:** nobody compares the SHAPE of the large film (only frames and rate). Smallest: refuse it. Risk: none, only the small one is ever installed | `Films.kt` 85, `FilmAnswer.kt` 133 to 157, `FilmHeader.kt` 111, `FilmPlugin.kt` 147 · held `FilmThingTest`, `FilmBoxesTest` |
+++| 7 turn | The phone is turned: nothing begins anew. Android took the window away: a film comes back with frame, zoom and marks, standing; a wall begins anew (plan in `wip/s04-P56.03-plan.md`). **Open:** a film with a turn written in its head (`tkhd`) is not refused, and every place in it would lie wrong. Smallest: refuse it, `intake.py` writes none. Risk: a file made elsewhere is refused | `FilmPageState.kt` 206, `FilmHeader.kt` 134 · held `FilmReturnTest`; the turn by nothing |
+++| 8 action | `moment`: "This moment"; the first touch stops the film, that frame is the answer. `stretch`: "From here", "To here", an end behind the other begins anew. `thing`: touch, a ring, "This is my answer". Given by holding 600 ms or by touching twice. A touch on nothing costs nothing. On a wall only a way and a hole: K5 | `FilmAnswer.kt` 81 to 124, 186, `HeldAnswer.kt` 67, `HeavyChoice.kt` 60 · held `FilmAnswerTest`, `HeldAnswerTest` |
+++| 9 when shown | After the message with the film, or the wall, was revealed; a question whose film has not come opens nothing, and the compiler refuses it. The page learns the form (`Ask`), never the place. A wrong answer already given is not asked for again | `FilmQuery.kt` 38 to 71, `FilmArrival.kt` 36 · held `FilmQueryTest`, `FilmArrivalTest` |
+++| 10 caption | `heard` is written for everybody from its first frame on, stays, the newest first, no switch. `seen` is spoken by a screen reader from `from` to `to`, of two the first in the file; for the eye P54.22 brings a list. Neither may hold the words of a right option: only `seen` is checked, K6 | `FilmPageState.kt` 129, 137, `FilmBinding.kt` 101 · held `FilmBindingTest.wordsSayWhatIsThereAndNotWhatItProves` |
+++| 11 stands in | No decoder: the clock runs on, same frame numbers, stills instead: the `still` of a `seen` for all its frames (and one beside it while it stands there), else the last still of the strip at or before the frame. After 1.5 s the page says so. No file at all: the list of options. See K3 | `StageFront.kt` 68, `Films.kt` 38, `FilmPage.kt` 152, `FilmPlugin.kt` 102 · held `StageFrontTest`, `FakeVideoEngineTest`, `FilmPluginTest.aFilmThatCannotBeShownAsksWithItsList` |
+++| 12 saved decision | `Input.Submit(question, target)` with the frame he gave, also when he took the option from the list. Never the option: K1. A miss is not saved: after a kill the three misses begin again. Half an answer lives in the window's state, not in the save | `Journal.kt` 39, `InteractionView.kt` 289 · held `FilmQueryTest.theThirdMissOpensTheListAndItsLineIsTheAnswer` |
+++| 13 kept frame | `SavePin(thread, seq, part = Moment or Stretch)`. Another cut shows the picture that has this number now; a number the film no longer has leaves the plain row | `PlayerPins.kt` 59 to 114, `KeptPart.kt` 72 · held `PinPartTest`, `SecondLookSaveTest` |
+++| 14 receipt | No type of its own. The screen shows what an answer brings only after its save is written: `committedInputs` counts what is on disk. The write begins at once, at most 500 ms after the last one. Killed before: the question is open and nothing was seen. Killed after: the same world. A second answer to a closed question is refused. When the disk fails he plays on from memory and `saveHealth` says so | `SessionPublication.kt` 39, `Autosave.kt` 12, `ApplyChoice.kt` 12 · held `InputDurabilityTest` |
+++
+++**Ends, exactly.** `w` is what the last number says, else 0.5 s, in frames rounded UP; it counts to both sides. What the player hands in never says how much counts.
+++
+++| What | Counts | Test |
+++|---|---|---|
+++| `moment(yard, t)`, frame m | m - w to m + w, both included | `FilmQueryTest.onlyThePlaceWithinTheToleranceIsRight`, `TargetFormsTest` |
+++| `stretch(yard, a, b)` | both ends are frames of it; each end for itself within w, both included. Longer or shorter by more is a miss | the same |
+++| `thing(yard, bag)` | first to last frame of its path, both included; between two places a straight line; one place alone is one frame | the same, `WallTableTest.aThingMovesInAStraightLineAndIsNowhereElse` |
+++| `seen`, `heard` from, to | both included | `StageFrontTest`; for the words nothing |
+++| film, dark part and hole on a wall | the first ms is in, the last is out | `WallClockTest` |
+++| hole as an answer | from rounded down, until rounded up to whole minutes, then both exactly and the wall as its lane. A clock some seconds off still gives it | `WallBindingTest`, `WallFairTest` |
+++
+++Refused by the compiler: w under half a second; a moment or stretch whose w reaches frame 0 or the last; a stretch under a second; two moments of one question less than 2w + 2 frames apart.
+++
+++**Where the code contradicts itself**
+++- **K1, serious.** `targets.md` 43 and `Journal.kt` 28 say a save remembers the option, "which option he took stays true in any case". `Journal.kt` 39 keeps the frame. Cut the film again and the old frame is judged by the new answer: still inside, all stays; outside, the question is open again, the next input fails and the episode starts anew; inside another option, he has silently decided otherwise. `studioc diff` says "Save continues". Smallest: an accepted answer is written as `Choose(question, option)`, one place, S02. Risk: `FilmQueryTest` expects the target; saves made before keep the frame. Until then a new cut keeps its old targets beside the new ones.
+++- **K2, serious.** `FilmArtifact.kt` 80: an option without a place is a line of the list that three misses open. `InteractionView.kt` 149, 166: one such option puts ALL labels, the right one too, under a button from the first second. Smallest: until the third miss the list holds only the options without a place, S02. Risk: the other tools use the same list.
+++- **K3, serious.** `FairAnswer.kt` 63 promises every answer on the poorest phone and asks only for one still inside what counts (183). That still may show what was BEFORE the event, and it stands on the screen until the next one: he sees the right picture, gives it, and is wrong. Two stills a second reach half a second too far, films over 48 s more. Smallest: the first still at or after the event must stand wholly inside what counts, or the event has a `seen` with a `still` of its own. Risk: some bound answers need one more picture.
+++- **K4.** `moment(yard, 12)` is second 12 in `targets` and frame 12 in the `source` of a `[[pin]]` (`PictureSource.kt` 5). And the page prints frame 6 of second 12 as `0:12.06` (`FilmStripBar.kt` 92); a writer who types 12.06 back is up to 0.8 s off at 15 frames a second, more than counts. Smallest: seconds in both, hundredths on the page. Risk: pictures of the page change.
+++- **K5, known.** `walls.md` 76 lets a wall ask for a moment, a stretch, a thing or a camera; compiler and engine take it, no button gives it. Plan: `wip/s04-P56.03-plan.md`. Until then ask on the film.
+++- **K6.** `films.md` 73 says the label of a thing gives nothing away; nobody checks it. Smallest: the check of `seen` for labels too. Risk: none.
+++
+++**The shared scene from this alone.** A film of 12 to 48 s through `intake.py`, or as many drawings with two stills a second: then each whole second is the first frame of a still, which stands half a second, all of it inside
+++what counts, and K3 cannot bite. Every event begins on a whole second, not the first or the last, with a `seen` from there on; the two pulses at least 2 s apart. Each mark is a `thing` of its own, its path from its first second to its last.
+++
+++| Way | Build it as | Missing today |
+++|---|---|---|
+++| send the frame | option `moment(yard, t)` | nothing |
+++| pick the mark beside it | option `thing(yard, other)`, a wrong one; may stand in the same question | nothing |
+++| ask for a second angle | a question of its own before the film's, not an option without a place | K2. Then the second film comes as a message, and the two as `film(yard,gate)` |
+++| leave without an answer | `resolve = "optional"`: the story goes on, the question stays open and lapses at its closing point | closing the film writes nothing, so no flag says that he left. S02, S03: name the line at which it counts |
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/StripFingerTest.kt b/surfaces/src/test/kotlin/studio/surfaces/StripFingerTest.kt
+new file mode 100644
+index 000000000..3ed3ff3d7
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/StripFingerTest.kt
+@@ -0,0 +1,91 @@
++package studio.surfaces
++
++import android.graphics.Bitmap
++import android.view.MotionEvent
++import androidx.compose.ui.geometry.Offset
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertTrue
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.surfaces.film.FilmPage
++import studio.surfaces.film.FilmPlaces
++import studio.surfaces.film.rememberFilmPage
++import studio.ui.kit.StudioTheme
++
++/** How the strip feels: it is under the finger from the first pixel on and stands when it is touched. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++@Suppress("MagicNumber") // Places on a small phone and frames of a made-up film. One frame is six and a half pixels.
++internal class StripFingerTest : FilmHands() {
++    private fun FilmPhone.drag(to: Float) {
++        touch(MotionEvent.ACTION_DOWN, 200f, STRIP)
++        touch(MotionEvent.ACTION_MOVE, to, STRIP)
++        turn()
++    }
++
++    private fun FilmPhone.swing() {
++        touch(MotionEvent.ACTION_DOWN, 300f, STRIP)
++        for (x in listOf(260f, 200f, 140f)) {
++            turn()
++            touch(MotionEvent.ACTION_MOVE, x, STRIP)
++        }
++        touch(MotionEvent.ACTION_UP, 140f, STRIP)
++    }
++
++    private fun Bitmap.strip(places: IntRange) = places.map { getPixel(it, STRIP.toInt()) }
++
++    /** Less than what tells a drag from a tap. */
++    @Test
++    fun sevenPixelsAreADragAlready() =
++        page {
++            drag(193f)
++            assertEquals(1, state.frame)
++            touch(MotionEvent.ACTION_CANCEL, 193f, STRIP)
++        }
++
++    @Test
++    fun withinOneFrameItFollowsTheFingerToo() =
++        page {
++            val before = draw()
++            drag(197f)
++            assertEquals(0, state.frame)
++            assertEquals(before.strip(203..303), draw().strip(200..300))
++            assertTrue("an edge lies there", before.strip(203..303).toSet().size > 1)
++            touch(MotionEvent.ACTION_CANCEL, 197f, STRIP)
++        }
++
++    @Test
++    fun aFingerStopsAStripThatRolls() =
++        page {
++            swing()
++            val let = state.frame
++            turn(3)
++            touch(MotionEvent.ACTION_DOWN, 200f, STRIP)
++            turn()
++            val stands = state.frame
++            assertTrue("$let to $stands", stands > let)
++            turn(30)
++            assertEquals(stands, state.frame)
++            touch(MotionEvent.ACTION_CANCEL, 200f, STRIP)
++        }
++
++    @Test
++    fun whoWantsLessMotionHasAStripThatNeitherRollsNorGlides() {
++        val playback = open()
++        filmPhone(content = {
++            StudioTheme(reduceMotion = true) {
++                FilmPage(rememberFilmPage(playback, Yard.film, FilmPlaces()).also { state = it })
++            }
++        }) {
++            tap(Offset(180f + 78, STRIP))
++            assertEquals(11, state.frame)
++            swing()
++            val let = state.frame
++            assertTrue("$let", let > 20)
++            turn(60)
++            assertEquals(let, state.frame)
++        }
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/StripSpokenTest.kt b/surfaces/src/test/kotlin/studio/surfaces/StripSpokenTest.kt
+new file mode 100644
+index 000000000..30ccc747d
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/StripSpokenTest.kt
+@@ -0,0 +1,63 @@
++package studio.surfaces
++
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertNotNull
++import org.junit.Assert.assertNull
++import org.junit.Assert.assertTrue
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++
++/** The strip for whoever has the screen read to him, or moves the phone without a finger. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++@Suppress("MagicNumber") // Frames of a made-up film of ten seconds, 24 a second.
++internal class StripSpokenTest : FilmHands() {
++    private fun FilmPhone.strip() = nodes().single { SemanticsActions.SetProgress in it.config }.config
++
++    private fun FilmPhone.stands() = strip().getOrNull(SemanticsProperties.StateDescription)
++
++    private fun FilmPhone.bar() = strip().getOrNull(SemanticsProperties.ProgressBarRangeInfo)
++
++    @Test
++    fun itSaysWhereTheFilmStandsInSecondsAndFrames() =
++        page {
++            assertEquals("0:00.00", stands())
++            state.go(76)
++            turn(2)
++            assertEquals("0:03.04", stands())
++            assertEquals(76f to 0f..239f, bar()?.run { current to range })
++        }
++
++    /** Or he would hear a new number with every frame. */
++    @Test
++    fun whileTheFilmRunsItSaysNoPlace() =
++        page {
++            state.toggle()
++            turn(30)
++            assertTrue(state.playing)
++            assertNull(stands())
++            assertNull(bar())
++            state.toggle()
++            turn(2)
++            assertNotNull(stands())
++        }
++
++    @Test
++    fun itIsMovedWithoutAFingerAndNeverPastTheFilm() =
++        page {
++            state.toggle()
++            turn(10)
++            for ((wanted, there) in listOf(100f to 100, 999f to 239, -5f to 0)) {
++                assertEquals(true, strip()[SemanticsActions.SetProgress].action?.invoke(wanted))
++                turn(2)
++                assertEquals(there, state.frame)
++                assertFalse(state.playing)
++            }
++        }
++}

@@ -75,6 +75,7 @@ One who hears nothing must find every answer by reading, and nobody may be hande
 
 - no message of the episode carries the note, or the player has not surely got it when the question comes;
 - a mark lies outside the recording, or in a layer or on a side that the recording does not have;
+- a voice is written on the side where the other one is louder: `soundprint.py` prints who speaks from where;
 - a mark holds the label of an option of its question;
 - a moment leaves less than half a second on each side, or an option names a place outside the recording;
 - a wrong moment reaches into the right one: he could hear the sound and be told that he missed it;

@@ -21,7 +21,7 @@ turns the voice down must not hear it any more.
 | Question | What the sound needs | What the tool checks |
 | --- | --- | --- |
 | Where was it cut? | A piece taken out of the **room** track, while the voice sounds whole | `--cut 6.4`: the hum really breaks there. A cut of a whole number of hum waves (20 ms with Indian mains) leaves no break |
-| From which side? | Two voices, left and right | The two sides are declared in the binding |
+| From which side? | Two voices, left and right | It prints from when to when each side is the louder. The compiler refuses a mark on the other one |
 | When was it made? | One sound behind the voice whose hour stands somewhere else in the story, at least a minute after the beginning | The beginning follows from hour and mark, and the compiler works it out |
 | Which other one is from here? | The same room track, or one from the same place, in both | `--same-room other-layers.ogg`: their hums agree. A wrong candidate must have another hum |
 

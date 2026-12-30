@@ -100,6 +100,16 @@ internal fun withRowChoice(
     content(choice)
 }
 
+/**
+ * Hands in [thing]. It stays the same answer while the thing and the way to hand it in are the same: a new one would take the
+ * phone's last question away before the player has said yes.
+ */
+@Composable
+internal fun <T> rememberAnswer(
+    thing: T,
+    send: ((T) -> Unit)?,
+): (() -> Unit)? = remember(thing, send) { send?.let { { it(thing) } } }
+
 /** An expired board offer must never fall through to a regular story submission. */
 @Composable
 internal fun evidenceButton(

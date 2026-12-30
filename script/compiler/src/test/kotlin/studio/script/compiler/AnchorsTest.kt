@@ -2,6 +2,7 @@ package studio.script.compiler
 
 import studio.kernel.PinId
 import studio.kernel.ProblemCode
+import studio.kernel.SourceRef
 import studio.script.compiler.ast.Item
 import studio.script.compiler.bind.AnchorRef
 import studio.script.compiler.bind.Anchors
@@ -52,6 +53,33 @@ internal class AnchorsTest {
         }
         val different = firstAnchors.choice(block("choice", "at='Swipe on'\nnth=2"))
         assertEquals(ProblemCode.BIND_ANCHOR_AMBIGUOUS, different.problemsOrEmpty().single().code)
+    }
+
+    /** STORY_ROAD_CLOCK asks for a minute in front of a line. Whoever adds it must not lose what points there. */
+    @Test
+    @Suppress("MagicNumber")
+    fun anEventIsFoundByItsWordsWithAMinuteInFrontOrWithout() {
+        val script = "= EP 1 | One | 1 Jan 2028 | Test\n@ Desk\n* 10:07 · The bench rises\n* The clerk rises\n"
+        val root = firstAnchors.tree
+
+        fun line(
+            text: String,
+            anchor: String,
+        ): Int? {
+            val ast = assertNotNull(AstFixture.parse(text).getOrNull())
+            val anchors = Anchors(root, root.episodes.first().copy(ast = ast))
+            return anchors
+                .at("event(\"$anchor\")", SourceRef("e1.bind.toml", 1))
+                .getOrNull()
+                ?.ref
+                ?.line
+        }
+        assertEquals(
+            listOf(3, 3, 4, null),
+            listOf("The bench", "10:07 · The", "The clerk", "Nobody").map { line(script, it) },
+        )
+        assertEquals(4, line("$script* 10:09 · The clerk rises\n", "The clerk"), "The words as they stand come first")
+        assertEquals(null, line("$script* 10:09 · The bench rises\n", "The bench"), "Two such lines need more words")
     }
 
     @Test

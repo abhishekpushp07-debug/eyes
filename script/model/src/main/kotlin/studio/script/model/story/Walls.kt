@@ -51,8 +51,9 @@ public data class FeedExit(
 
 /**
  * What the camera is. [quiet] is its empty view, which stands while nothing moves. The clock it prints is true time
- * plus [fastMs]: above zero it runs ahead, below zero behind. With [known] the story has said so and the wall opens
- * set right; otherwise the player has to find it. [mark] is the camera's place on the plan of the wall.
+ * plus [fastMs]: above zero it runs ahead, below zero behind. With [known] the story has said so to everybody before
+ * the wall came, and it opens set right. [told] is the operation that says so later, or not to everybody: once that was
+ * shown the wall opens set right too. Otherwise the player has to find it. [mark] is a mark on the plan of the wall.
  */
 @Serializable
 public data class FeedCamera(
@@ -60,6 +61,7 @@ public data class FeedCamera(
     val fastMs: Long = 0,
     val known: Boolean = false,
     val mark: String? = null,
+    val told: Int? = null,
 )
 
 @Serializable

@@ -1,6 +1,5 @@
 package studio.script.compiler.lower
 
-import studio.kernel.Fold
 import studio.kernel.SourceRef
 import studio.kernel.ThreadId
 import studio.script.compiler.ast.Item
@@ -8,6 +7,7 @@ import studio.script.compiler.bind.Overrides
 import studio.script.compiler.resolve.Context
 import studio.script.compiler.resolve.SeasonEpisode
 import studio.script.compiler.sem.StoryNote
+import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.ir.parts
 import studio.script.model.ir.withParts
@@ -24,13 +24,14 @@ internal class SameMessages(
         val id: String,
         val message: Item.Message,
         val thread: ThreadId,
+        val words: String,
     )
 
     val copies: List<Copy> =
         episode.story.notes<StoryNote.Same>().mapNotNull { mark ->
             val message = episode.ast?.items?.find { it.ref == mark.item } as? Item.Message
             val place = message?.let { contexts[it.ref] } as? Context.InThread
-            place?.let { Copy(mark.note.id, message, it.id) }
+            place?.let { Copy(mark.note.id, message, it.id, episode.words(message)) }
         }
 
     fun widen(overrides: Overrides): Overrides {
@@ -40,28 +41,55 @@ internal class SameMessages(
 
     private fun forms(target: Target): List<Target> {
         if (target is Target.Message) return listOf(target) + others(target).map { Target.Message(it, target.fragment) }
+        val parts = target.parts().map(::forms)
+        if (parts.isEmpty()) return listOf(target)
+        if (parts.fold(ONE) { all, part -> minOf(all * part.size, MANY) } == MANY) return onEachPhone(target)
         val none = listOf(emptyList<Target>())
-        val rows = target.parts().fold(none) { rows, part -> rows.flatMap { row -> forms(part).map { row + it } } }
-        return if (rows == none) listOf(target) else rows.mapNotNull(target::holding)
+        return parts
+            .fold(none) { rows, part ->
+                rows.flatMap { row ->
+                    part.map { row + it }
+                }
+            }.mapNotNull(target::holding)
     }
+
+    /** Every copied part doubles the forms. Where there are too many, he points at all of it on one phone or as it is asked. */
+    private fun onEachPhone(target: Target): List<Target> =
+        (listOf(target) + copies.map { it.thread.phone }.distinct().mapNotNull { on(it, target) }).distinct()
+
+    private fun on(
+        phone: String,
+        target: Target,
+    ): Target? {
+        if (target is Target.Message) {
+            val there = (listOf(target.thread) + others(target)).find { it.phone == phone } ?: return target
+            return Target.Message(there, target.fragment)
+        }
+        val parts = target.parts().ifEmpty { return target }.map { on(phone, it) ?: return null }
+        return target.holding(parts)
+    }
+
+    /** The id of a conversation begins with the phone it lies on. */
+    private val ThreadId.phone get() = value.substringBefore('-')
 
     /** A target carries every word of its message. One that merely contains them is another message. */
     private fun others(target: Target.Message): List<ThreadId> {
-        val words = Fold.normalize(target.fragment)
-        val here =
-            copies
-                .filter {
-                    it.thread == target.thread && Fold.normalize(
-                        it.message.text,
-                    ) == words
-                }.map { it.id }
+        val here = copies.filter { it.thread == target.thread && it.words == target.fragment }.map { it.id }
         return copies.filter { it.id in here && it.thread != target.thread }.map { it.thread }.distinct()
+    }
+
+    private companion object {
+        const val ONE = 1
+        const val MANY = 65
     }
 }
 
-/** The same form around [parts]. A declaration with an open end keeps it. */
+/** The same form around [parts]. An open end stays open, and three of five are three of five. */
 private fun Target.holding(parts: List<Target>): Target? {
     val next = parts.iterator()
-    val changed = withParts { next.next() }
-    return if (this is Target.Sequence && openTail) Target.Sequence(parts, openTail = true) else changed
+    return when (this) {
+        is Target.Sequence -> Target.Sequence(parts, openTail)
+        is SetOf -> parts.toSet().let { SetOf(it, minOf(enough, it.size)) }
+        else -> withParts { next.next() }
+    }
 }

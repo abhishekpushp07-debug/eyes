@@ -22,6 +22,9 @@ import kotlin.test.assertTrue
 
 internal class CallTrackTest {
     private val ringing = CallState.Ringing(ravi.id)
+
+    /** Nothing in the script lets him take it, so the screen offers no button for it. */
+    private val unanswered = ringing.copy(answers = false)
     private val hungUp = CallState.Ended(ravi.id, LENGTH_SEC, null)
 
     @Test
@@ -69,16 +72,16 @@ internal class CallTrackTest {
         val missed = CallStory(listOf(inChat, event("missed"), maa.says("After")))
         assertEquals(listOf<CallState>(CallState.Idle), missed.states())
         val rang = CallStory(listOf(inChat, event("incoming"), event("missed"), maa.says("After")))
-        assertEquals(listOf(CallState.Idle, ringing, CallState.Idle), rang.states())
+        assertEquals(listOf(CallState.Idle, unanswered, CallState.Idle), rang.states())
         val written = CallStory(listOf(inChat, event("incoming"), maa.says("Why don't you answer?")))
-        assertEquals(listOf(CallState.Idle, ringing, CallState.Idle), written.states())
+        assertEquals(listOf(CallState.Idle, unanswered, CallState.Idle), written.states())
     }
 
     @Test
     fun aCallWithoutAnEndStaysOpenWhileOthersWrite() {
         val open = listOf(event("incoming"), onTheLine, ravi.says("Hello"), atHome, maa.says("Dinner?"))
         val onTheLineStill = CallState.Connected(ravi.id, NONE, ravi.id, overMs = WORD_MS)
-        assertEquals(listOf(CallState.Idle, ringing, onTheLineStill), CallStory(open).states())
+        assertEquals(listOf(CallState.Idle, unanswered, onTheLineStill), CallStory(open).states())
         val others = open + event("incoming", maa) + event("missed", maa) + ended(maa)
         assertEquals(onTheLineStill, CallStory(others).states().last())
     }
@@ -105,7 +108,7 @@ internal class CallTrackTest {
     fun anEndWithoutItsCallChangesNothing() {
         val lines = listOf(inChat, ended(), event("incoming"), event("missed"), ended(), event("incoming"), ended(maa))
         val states = CallStory(lines + maa.says("After")).states()
-        assertEquals(listOf(CallState.Idle, ringing, CallState.Idle, ringing, CallState.Idle), states)
+        assertEquals(listOf(CallState.Idle, unanswered, CallState.Idle, unanswered, CallState.Idle), states)
     }
 
     /** Somewhere else a call is over. His phone rings on, and it is Ravi whom he can still take. */
@@ -113,7 +116,7 @@ internal class CallTrackTest {
     fun somebodyElsesEndDoesNotCutOffARing() {
         val lines = listOf(inChat, event("incoming"), ended(maa), ended(), maa.says("After"))
         val calls = CallStory(lines).play().associate { it.revealed to it.call }
-        assertEquals(listOf(ringing, ringing, hungUp), listOf(ONE, TWO, THREE).map(calls::getValue))
+        assertEquals(listOf(unanswered, unanswered, hungUp), listOf(ONE, TWO, THREE).map(calls::getValue))
     }
 
     @Test

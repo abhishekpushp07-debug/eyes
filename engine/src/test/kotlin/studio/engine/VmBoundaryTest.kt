@@ -28,6 +28,7 @@ import kotlin.test.assertTrue
 internal class VmBoundaryTest {
     private val fixture = sample()
     private val base = fixture.second
+    private val papers = sample(episode = LATER).second.pins
     private val start = World.start(fixture.first, base)
     private val end = Op.Lock("End", true)
     private val pin = base.pins.first().id
@@ -67,7 +68,7 @@ internal class VmBoundaryTest {
     fun distinctUnlistedEvidenceSpendsPatienceAndExhaustsAtZero() {
         val pack = proof(Anchor.LastFromContact(thread))
         val unlisted =
-            base.pins
+            papers
                 .map { it.id }
                 .filterNot { it == pin }
                 .take(start.proof.patience)
@@ -110,11 +111,12 @@ internal class VmBoundaryTest {
         val options = if (partial) listOf(right, near) else listOf(right)
         val ask = InteractionDef(Presentation.PROOF, null, Resolution.PATIENCE, "Proof", anchor, options)
         val ops = listOf(Op.Enter(OpContext.InThread(thread)), Op.Grant(pin), Op.Grant(other), Op.Ask(FIRST), end)
-        return EpisodePack(base.header, ops, listOf(ask), pins = base.pins)
+        return EpisodePack(base.header, ops, listOf(ask), pins = papers)
     }
 
     private companion object {
         const val FIRST = 0
         const val ONE = 1
+        const val LATER = 2
     }
 }

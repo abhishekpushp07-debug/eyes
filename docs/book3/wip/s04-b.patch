@@ -1,0 +1,484 @@
+S04 B, work in progress at the pause of 29 December, 21:05 UTC. Base f02ce8208. Apply after P54.22 is in: `git apply -3 docs/book3/wip/s04-b.patch`.
+It needs `AskedTitle.kt` of patch s04-a (WallWeakPhoneTest). THE MENDS WERE NEVER COMPILED. What ran on the old code, first version of the tests:
+red as they should be: aTouchOnTheDoorItself, aSecondTouch, aClockHeHasSet, aReaderHears. The two with BARS were green on 640 dp and have not run with the 72 dp
+that the phone's own bars take. WallWeakPhoneTest was red for a fault of its own (the answer goes to the host), was written again and has not run.
+1 WallPage.kt:106 a touch on the door does nothing, only 48 dp at the edge of the picture do. The fixture's doors (0.64 and 0.78) lie beside them.
+2 WallState.kt:76 a second touch on the camera just chosen stops the clock, lifts the lane and uncovers the strip that must not tell.
+3 LaneLine.kt:132 a clock he has set himself says so only while its lane is lifted, and stays set at the next question: his own hand looks like a clue.
+4 WallPage.kt:67 a long question in large letters pushes the lanes off a page of 568 dp. HoleMark.kt:187 the words about a hole cover the lanes while a way is open.
+5 WayOut.kt:139 a reader does not hear which way out is open.
+6 FilmPlugin.kt:125 decision 95: `wallMoves` is asked.
+Without a mend here, they need words or a decision:
+7 FilmPlugin.kt:125 the page is never told `question.asks`: at a question about a hole a way can be given, and the other way round, and it costs a miss.
+8 TrailBar.kt:58 nothing says that a way out can be touched. Until a way is walked no button gives an answer there, so not even three misses open the list.
+  P54Wiring has no `gestures`, and the coach knows one gesture for a kind, while film and wall share theirs. Where `asks` holds WAY this line could say it.
+
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/film/FilmPlugin.kt b/surfaces/src/main/kotlin/studio/surfaces/film/FilmPlugin.kt
+index da341c272..b7de11da1 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/film/FilmPlugin.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/film/FilmPlugin.kt
+@@ -23,6 +23,7 @@ import studio.kernel.AssetId
+ import studio.media.video.api.ClipRef
+ import studio.media.video.api.PlaybackState
+ import studio.media.video.api.VideoEngine
++import studio.media.video.host.rules.wallMoves
+ import studio.script.model.ir.Target
+ import studio.script.model.story.FilmDef
+ import studio.script.model.story.WallClock
+@@ -32,6 +33,7 @@ import studio.surfaces.wall.WallState
+ import studio.surfaces.wall.rememberWallLook
+ import studio.ui.kit.Studio
+ import studio.ui.kit.components.Text
++import studio.ui.kit.effects.LocalDeviceTier
+ import studio.ui.phone.plugin.SurfaceHost
+ import studio.ui.phone.plugin.SurfacePlugin
+ import studio.ui.phone.plugin.SurfaceRequest
+@@ -122,7 +124,8 @@ public class FilmPlugin(
+         DisposableEffect(state) { onDispose(state::pause) }
+         val stills = remember(wall) { wall.stills() }.associateWith { key(it) { image(it.value) } }
+         CompositionLocalProvider(LocalFilmPictures provides remember(stills) { FilmPictures(stills::get) }) {
+-            WallPage(asked.prompt, state, rememberWallLook(engine), answers = WallAnswers(give))
++            val moves = wallMoves(LocalDeviceTier.current.name)
++            WallPage(asked.prompt, state, rememberWallLook(engine.takeIf { moves }), answers = WallAnswers(give))
+         }
+     }
+ }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/wall/HoleMark.kt b/surfaces/src/main/kotlin/studio/surfaces/wall/HoleMark.kt
+index 16a138511..12681e90a 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/wall/HoleMark.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/wall/HoleMark.kt
+@@ -185,6 +185,8 @@ internal fun HoleBar(
+     val marked by remember(state) { derivedStateOf { state.marked?.let { it.minutes() to state.wall.gap(it) } } }
+     val (minutes, target) = marked ?: return
+     var kept by remember(target) { mutableStateOf(false) }
++    // With large letters this covers the lanes, and behind an open way they are what he has to choose from.
++    if (state.walk.now is Way.Out) return
+     val space = Studio.dimens
+     val words = Studio.lexicon
+     Column(
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/wall/LaneLine.kt b/surfaces/src/main/kotlin/studio/surfaces/wall/LaneLine.kt
+index 2cc62e42f..ae6fc51ab 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/wall/LaneLine.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/wall/LaneLine.kt
+@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.height
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.runtime.Composable
++import androidx.compose.runtime.derivedStateOf
+ import androidx.compose.runtime.getValue
++import androidx.compose.runtime.remember
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.drawBehind
+@@ -126,10 +128,12 @@ internal fun ColumnScope.LaneHead(
+     color: Color,
+     beside: Boolean,
+ ) {
++    // What he has set himself says so for as long as it is set, or tomorrow he takes his own hand for a clue.
++    val set by remember(state, feed) { derivedStateOf { state.clock.shift(feed) != state.opened.shift(feed) } }
+     Row(horizontalArrangement = Arrangement.spacedBy(GAP.dp)) {
+         Row(Modifier.weight(WHOLE), Arrangement.spacedBy(GAP.dp)) {
+             LaneName(feed, color, Modifier.weight(WHOLE, fill = false))
+-            if (state.slide.lifted == feed) SetBy(state, feed)
++            if (state.slide.lifted == feed || set) SetBy(state, feed)
+         }
+         if (beside) LaneTime(state, face, feed, color)
+     }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/wall/WallPage.kt b/surfaces/src/main/kotlin/studio/surfaces/wall/WallPage.kt
+index ea5c9f3cb..a53839a56 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/wall/WallPage.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/wall/WallPage.kt
+@@ -7,13 +7,17 @@ import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.aspectRatio
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.heightIn
+ import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.verticalScroll
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.withFrameMillis
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.geometry.Offset
+ import androidx.compose.ui.graphics.Color
+ import androidx.compose.ui.graphics.graphicsLayer
+ import androidx.compose.ui.input.pointer.pointerInput
+@@ -64,7 +68,9 @@ internal fun WallPage(
+     ) {
+         Column {
+             Column(Modifier.padding(horizontal = Studio.dimens.space12, vertical = Studio.dimens.space4)) {
+-                Text(question, style = Studio.type.body)
++                // With large letters a long question scrolls, or it would push every camera off the page.
++                val scrolls = Modifier.heightIn(max = QUESTION.dp).verticalScroll(rememberScrollState())
++                Text(question, scrolls, style = Studio.type.body)
+                 TrailBar(state, look, asked, answers.give)
+             }
+             FrontCamera(state, look, motion)
+@@ -103,7 +109,7 @@ private fun FrontCamera(
+             .aspectRatio(SHAPE)
+             .onPlaced { motion.front = it }
+             .graphicsLayer { with(motion) { stepBack(reduced) } }
+-            .pointerInput(state) { detectTapGestures { state.walk.stay() } }
++            .pointerInput(state) { detectTapGestures { state.touchPicture(Offset(it.x / size.width, it.y / size.height)) } }
+             .semantics { contentDescription = feed.label },
+     ) {
+         LargePicture(state, look, feed)
+@@ -145,3 +151,4 @@ private const val SHADE = 0.6f
+ private const val MINUTE_MS = 60_000L
+ private const val SINGLE = 1
+ private const val WHOLE = 1f
++private const val QUESTION = 96
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/wall/WallState.kt b/surfaces/src/main/kotlin/studio/surfaces/wall/WallState.kt
+index 2590dfaa9..dd3011b65 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/wall/WallState.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/wall/WallState.kt
+@@ -67,13 +67,13 @@ internal class WallState(
+ 
+     /**
+      * A touch on a lane. The one in front lifts, and goes down again with the next touch: whoever cannot hold a lane
+-     * gets its clock this way.
++     * gets its clock this way. While the camera he has just chosen runs on, a second touch is only an impatient one.
+      */
+     fun touch(feed: WallFeed) {
+         when {
+             walk.now is Way.Out -> walk.choose(feed)
+             slide.lifted == feed -> slide.drop()
+-            front == feed -> slide.lift(feed)
++            front == feed -> if (!untold) slide.lift(feed)
+             else -> walk.choose(feed)
+         }
+     }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/wall/WayOut.kt b/surfaces/src/main/kotlin/studio/surfaces/wall/WayOut.kt
+index cd046f095..e07b18134 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/wall/WayOut.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/wall/WayOut.kt
+@@ -31,6 +31,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
+ import androidx.compose.ui.graphics.drawscope.clipPath
+ import androidx.compose.ui.graphics.graphicsLayer
+ import androidx.compose.ui.layout.LayoutCoordinates
++import androidx.compose.ui.semantics.selected
++import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.unit.dp
+ import studio.script.model.story.FeedExit
+ import studio.script.model.words.P54Words
+@@ -136,7 +138,7 @@ internal fun BoxScope.WaysOut(state: WallState) {
+         val edge = exit.box()?.let(::edge) ?: continue
+         Pressable(
+             onClick = { state.walk.leave(exit) },
+-            modifier = Modifier.align(edge.align).then(edge.size()),
++            modifier = Modifier.align(edge.align).then(edge.size()).semantics { selected = exit == open },
+             description = Studio.lexicon.text(P54Words.WAY_OUT, "name" to exit.label),
+         ) {
+             Spacer(Modifier.fillMaxSize().drawBehind { mark(edge, open = exit == open) })
+@@ -144,6 +146,12 @@ internal fun BoxScope.WaysOut(state: WallState) {
+     }
+ }
+ 
++/** The door itself opens the way as its mark does, wherever it stands in the picture. A touch beside it closes it. */
++internal fun WallState.touchPicture(at: Offset) {
++    if (walk.now is Way.Into) return
++    front.exits.firstOrNull { it.box()?.contains(at) == true }?.let(walk::leave) ?: walk.stay()
++}
++
+ private fun DrawScope.mark(
+     edge: Edge,
+     open: Boolean,
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/WallHands.kt b/surfaces/src/test/kotlin/studio/surfaces/WallHands.kt
+index e6dc16ba6..1cfed3f3a 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/WallHands.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/WallHands.kt
+@@ -6,12 +6,15 @@ import android.os.SystemClock
+ import android.view.MotionEvent
+ import android.view.ViewConfiguration
+ import androidx.compose.foundation.Image
++import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.padding
+ import androidx.compose.runtime.Composer
+ import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.runtime.CompositionTracer
+ import androidx.compose.runtime.InternalComposeTracingApi
++import androidx.compose.ui.Modifier
+ import androidx.compose.ui.geometry.Offset
+ import androidx.compose.ui.graphics.ImageBitmap
+ import androidx.compose.ui.graphics.asImageBitmap
+@@ -23,6 +26,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
+ import androidx.compose.ui.semantics.getAllSemanticsNodes
+ import androidx.compose.ui.semantics.getOrNull
+ import androidx.compose.ui.unit.Density
++import androidx.compose.ui.unit.dp
+ import androidx.lifecycle.Lifecycle
+ import androidx.lifecycle.LifecycleRegistry
+ import androidx.lifecycle.findViewTreeLifecycleOwner
+@@ -60,6 +64,8 @@ internal class WallHands(
+         keep: ((Target) -> Unit)? = null,
+         language: String = "en",
+         letters: Float = 1f,
++        question: String = QUESTION,
++        bars: Int = 0,
+     ) {
+         view.setContent {
+             StudioTheme(dark = true, reduceMotion = reduced) {
+@@ -69,7 +75,9 @@ internal class WallHands(
+                     LocalFilmPictures provides FilmPictures(stills::get),
+                     LocalHapticPlayer provides { tick() },
+                 ) {
+-                    WallPage(QUESTION, state, rememberWallLook(video), answers = WallAnswers(give, keep))
++                    Box(Modifier.padding(vertical = (bars / 2).dp)) {
++                        WallPage(question, state, rememberWallLook(video), answers = WallAnswers(give, keep))
++                    }
+                 }
+             }
+         }
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/WallReachTest.kt b/surfaces/src/test/kotlin/studio/surfaces/WallReachTest.kt
+new file mode 100644
+index 000000000..90222ec75
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/WallReachTest.kt
+@@ -0,0 +1,109 @@
++package studio.surfaces
++
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.script.model.story.WallClock
++import studio.surfaces.WallSample.MINUTE
++import studio.surfaces.WallSample.SECOND
++import studio.surfaces.wall.WallState
++import studio.surfaces.wall.Way
++import kotlin.test.assertEquals
++import kotlin.test.assertNull
++import kotlin.test.assertTrue
++
++/** Where somebody could be stuck in front of a wall, or take his own hand for a clue. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
++@Suppress("MagicNumber") // Places on an invented wall.
++internal class WallReachTest {
++    private val state = WallState(WallSample.clock(4)).apply { go(408 * SECOND) }
++
++    /** The door stands in the middle of the yard, as doors do. The large picture is 360 by 202 and begins at 75. */
++    @Test
++    fun aTouchOnTheDoorItselfOpensTheWay() =
++        hands {
++            val wall = WallSample.clock(4).wall
++            val door = listOf(0.64, 0.08, 0.14, 0.4)
++            val feeds = wall.feeds.map { feed -> feed.copy(exits = feed.exits.map { it.copy(coords = door) }) }
++            val yard = WallState(WallClock(wall.copy(feeds = feeds), WallSample.films))
++            show(yard)
++            val picture = nodes().first { it.said == "Yard" && it.boundsInRoot.width == 360f }.boundsInRoot
++            val at = { x: Float, y: Float -> picture.topLeft + Offset(picture.width * x, picture.height * y) }
++            tap(at(0.71f, 0.4f))
++            assertEquals(yard.front.exits.single(), (yard.walk.now as? Way.Out)?.exit)
++            tap(at(0.3f, 0.7f))
++            assertEquals(Way.None, yard.walk.now, "and beside it he stays")
++        }
++
++    /** Nobody is sure that a touch was felt. The second one must not stop the clock and lift the lane. */
++    @Test
++    fun aSecondTouchOnTheChosenCameraDisturbsNothing() =
++        hands {
++            show(state)
++            tap("Way out: Door")
++            val lane = lane("Stairs").boundsInRoot.center
++            tap(lane)
++            pass(150)
++            tap(lane)
++            assertTrue(state.playing, "the clock runs on")
++            assertNull(state.slide.lifted)
++        }
++
++    @Test
++    fun aLongQuestionInTheLargestLettersLeavesACameraInReach() =
++        hands {
++            show(state, letters = 2f, question = LONG, bars = BARS)
++            val lanes = state.wall.feeds.map { lane(it.label).boundsInRoot }
++            assertTrue(lanes.any { it.height >= 48 }, "$lanes")
++        }
++
++    /** In large letters the words about a hole cover every lane, and the way out needs them. The hole is not lost. */
++    @Test
++    fun whileAWayIsOpenTheMarkedHoleWaits() =
++        hands {
++            val wall = WallState(WallSample.wrong()).apply { go(408 * SECOND) }
++            wall.set(wall.wall.feeds.last(), 4 * MINUTE)
++            wall.mark(wall.lanes.holes.single())
++            show(wall, letters = 2f, give = {}, bars = BARS)
++            tap("Way out: Door")
++            pass(1_000)
++            val lanes = wall.walk.behind.map { lane(it.label).boundsInRoot }
++            assertTrue(lanes.any { it.height >= 48 }, "$lanes")
++            tap("Way out: Door")
++            assertTrue(nodes().any { it.said == "This is my answer" })
++        }
++
++    /** It was his hand and not the clock of the camera, and that has to be seen when the lane lies down again. */
++    @Test
++    fun aClockHeHasSetSaysSoAlsoWhenItsLaneLiesDown() =
++        hands {
++            show(state)
++            state.set(state.wall.feeds.last(), 4 * MINUTE)
++            assertTrue("4 min 00 s back" in lane("Gate").words())
++            assertTrue("back" !in lane("Yard").words())
++        }
++
++    @Test
++    fun aReaderHearsWhichWayIsOpen() =
++        hands {
++            show(state)
++            assertEquals(false, find("Way out: Door").config.getOrNull(SemanticsProperties.Selected))
++            tap("Way out: Door")
++            assertEquals(true, find("Way out: Door").config.getOrNull(SemanticsProperties.Selected))
++        }
++
++    private fun SemanticsNode.words() = config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString()
++
++    private companion object {
++        /** What the phone's own two rows take away from a page on 640 dp. */
++        const val BARS = 72
++        const val LONG =
++            "Somebody was in the yard at half past ten. Which way did he take from there, camera by camera?"
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/WallWeakPhoneTest.kt b/surfaces/src/test/kotlin/studio/surfaces/WallWeakPhoneTest.kt
+new file mode 100644
+index 000000000..0adc986af
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/WallWeakPhoneTest.kt
+@@ -0,0 +1,127 @@
++package studio.surfaces
++
++import android.os.SystemClock
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.collectAsState
++import androidx.compose.runtime.getValue
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.media.video.api.ClipPlayback
++import studio.media.video.api.ClipRef
++import studio.media.video.api.ClipRole
++import studio.media.video.api.VideoEngine
++import studio.media.video.fake.FakeVideoEngine
++import studio.script.model.ir.ChoiceResult
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.SpanTarget
++import studio.script.model.ir.Target
++import studio.script.model.story.WallTable
++import studio.surfaces.film.FilmPlugin
++import studio.ui.kit.effects.DeviceTier
++import studio.ui.kit.effects.LocalDeviceTier
++import studio.ui.phone.plugin.SurfaceHost
++import studio.ui.phone.plugin.SurfacePlugin
++import studio.ui.phone.plugin.SurfaceRequest
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** Decision 95: on a weak phone no camera of a wall takes the free decoder, and the answer given is the same. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++@Suppress("MagicNumber") // Minutes of an invented wall.
++internal class WallWeakPhoneTest {
++    private val wall = WallSample.wrong().wall
++    private val hole = wall.span.starts.let { SpanTarget(it + 15, it + 18, wall.id) }
++    private val opened = mutableListOf<String>()
++    private val given = mutableListOf<Target>()
++
++    @Test
++    fun aWeakPhoneOpensNoFilmOfAWallAndGivesTheSameAnswer() {
++        assertEquals(emptyList(), played(DeviceTier.LOW))
++        assertEquals(listOf("gate-film"), played(DeviceTier.STANDARD))
++        assertEquals(listOf("gate-film"), played(DeviceTier.HIGH))
++    }
++
++    /** The first movement of the gate is looked at, its clock is set right, the hole is touched and given. */
++    private fun played(tier: DeviceTier): List<String> {
++        opened.clear()
++        given.clear()
++        val walls = mapOf("walls" to WallTable.TABLE.encode(WallTable(listOf(wall))))
++        AskedTitle.session(WallSample.films, asks, walls).use { time ->
++            val session = time.director
++            val plugin = FilmPlugin(session, video, nobody) { null }
++            filmPhone(content = {
++                val frame by session.state.collectAsState()
++                CompositionLocalProvider(LocalDeviceTier provides tier) {
++                    frame.interaction?.let { plugin.Surface(SurfaceRequest("film", it), quiet) }
++                }
++            }) {
++                tap(lane("Gate").boundsInRoot.center)
++                press("The next movement")
++                turn(30)
++                repeat(4) { back("Gate") }
++                press("22:15 to 22:18: no camera has a picture")
++                press("This is my answer")
++                press("Confirm")
++                assertEquals(listOf<Target>(hole), given, "$tier")
++            }
++        }
++        return opened.toList()
++    }
++
++    private fun FilmPhone.lane(name: String) =
++        nodes().single { it.config.getOrNull(SemanticsProperties.Selected) != null && name in it.said }
++
++    private fun FilmPhone.back(name: String) {
++        val step = lane(name).config[SemanticsActions.CustomActions].single { it.label == "1 min 00 s back" }
++        assertTrue(step.action())
++        turn()
++    }
++
++    private fun FilmPhone.press(label: String) {
++        val all = nodes()
++        tap((all.firstOrNull { it.said == label } ?: error("no $label in ${all.map { it.said }}")).boundsInRoot.center)
++    }
++
++    private val engine = FakeVideoEngine(SystemClock::uptimeMillis, 1)
++    private val video =
++        object : VideoEngine by engine {
++            override fun open(
++                clip: ClipRef,
++                role: ClipRole,
++            ): ClipPlayback = engine.open(clip, role).also { opened += clip.assetId.value }
++        }
++
++    private val asks =
++        OptionDef("This", result = ChoiceResult.RIGHT, targets = listOf(hole)).let {
++            listOf(Asked("wall(${wall.id})", "What did nobody see?", it))
++        }
++
++    private val quiet =
++        object : SurfaceHost<Target> {
++            override fun submit(target: Target) {
++                given += target
++            }
++
++            override fun choose(optionIndex: Int) = Unit
++
++            override fun dismiss() = Unit
++        }
++
++    private val nobody =
++        object : SurfacePlugin {
++            override val kind = "card"
++
++            @Composable
++            override fun Surface(
++                request: SurfaceRequest,
++                host: SurfaceHost<Target>,
++            ) = error("the list was asked for")
++        }
++}

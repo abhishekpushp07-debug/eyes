@@ -5,7 +5,7 @@ internal const val FOURTH_STORY = "seasons/s1/e4.story"
 internal const val AT_LAID = """'e4 message(olm, 08:43, "And this is what you laid down")'"""
 internal const val ON_NAMED = """e4 message(olm, 08:44, "Yes. For himself")"""
 internal const val ON_NOBODY = """e4 message(olm, 08:44, "No. Nobody else")"""
-private const val AT_WROTE = """'e4 message(olm, 08:41, "Here is what you wrote")'"""
+internal const val AT_WROTE = """'e4 message(olm, 08:41, "Here is what you wrote")'"""
 private const val LAST_CASE = "[[choice]]\nat = \"CASE · Say it once\""
 private const val WEDNESDAY = "[[seal]]\nid = \"wednesday\""
 private const val AT_DRAWER = "e2 Put a name in the drawer."
@@ -106,6 +106,10 @@ internal val badSeals: Map<String, Pair<String, () -> WrittenTitle>> =
                     "[phone]" to "[phone]\nwidgets = [{key=\"drawer\", value=\"closed\", condition=\"SAID_T\"}]",
                 )
             },
+        "a promise shows it" to
+            Pair("case.toml:3 SAID_T, which only some of the options set, opens or keeps a promise at once.") {
+                WrittenTitle().change(THREADS, "\"Nobody told you\")'" to "\"Nobody told you\")', \"flag SAID_T\"")
+            },
         "another paper" to
             Pair(
                 "case.toml:8 He may also show pin(P01) here, and no option takes it. " +
@@ -123,6 +127,11 @@ internal val badSeals: Map<String, Pair<String, () -> WrittenTitle>> =
                     "Let an option take the rest: against(other, grounds(*)).",
             ) { WrittenTitle().change(THIRD, OWN) },
     )
+
+/** The number says the same to both of his replies of the second evening. */
+internal fun sealedReply(vararg changes: Pair<String, String>): WrittenTitle =
+    sealed(AT_DRAWER to "e2 Reply", *changes)
+        .change(SECOND_STORY, "Somebody who had to leave too." to "Closer than you think.")
 
 /** On the third evening he also lays one paper into the drawer. The second option takes [others]. */
 internal fun sealedProof(others: String): WrittenTitle {
@@ -142,6 +151,7 @@ internal fun twoSeasons(vararg changes: Pair<String, String>): WrittenTitle {
         .change("title.toml", "\n[vocab]" to "$more$episodes\n[vocab]")
         .copy(FIRST_STORY, "seasons/s2/e1.story")
         .remove(THREADS)
+        .remove(SUSPECTS)
         .change(
             SEALS,
             "e2 Put" to "s1 e2 Put",

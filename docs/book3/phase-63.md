@@ -49,7 +49,7 @@ Builder L. Files:
 
 Since S01's story tables a type is what the writer types, so the table `social` has the blocks `[[post]]`, `[[story]]`, `[[reel]]`, `[[comment]]` and
 `[[account]]`, and the table `stream` has `[[stream]]`. A row holds the line it stands on as a `StoryLine` and no words. How many watch and what the
-chat throws in is read from the lines themselves, by one rule (`StreamWords`), and is not stored a second time.
+chat throws in is found by the compiler, by one rule (`StreamWords`), and stands in the row as `counts` (decision 74).
 A line from before the first episode cannot be named by a row; it is a plain post.
 
 Done when:

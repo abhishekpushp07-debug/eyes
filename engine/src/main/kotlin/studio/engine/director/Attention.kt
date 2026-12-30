@@ -1,5 +1,6 @@
 package studio.engine.director
 
+import studio.engine.edit.changesAnother
 import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.kernel.PlaceId
@@ -35,6 +36,7 @@ internal fun TitlePack.attention(
     item: Item,
     focus: Ctx?,
     activeScene: SceneStarts? = null,
+    examined: Boolean = false,
 ): Attention {
     if (item.silent) return Attention(waitForFocus = false, notify = false, scene = null)
     val scene =
@@ -44,11 +46,13 @@ internal fun TitlePack.attention(
             else -> null
         }
     val notify = context != OpContext.InScene && focus != context && alertsFor(item)
-    return Attention(notify && manifest.attention == AttentionMode.FOLLOW, notify, scene)
+    return Attention(notify && !examined && manifest.attention == AttentionMode.FOLLOW, notify, scene)
 }
 
 private fun TitlePack.alertsFor(item: Item): Boolean =
     when (item) {
         is Item.Bubble -> cast.contacts.none { it.id == item.from && it.kind == ContactKind.ME }
-        else -> !item.passive
+
+        // Whoever changes or takes down a message makes no noise.
+        else -> !item.passive && !item.changesAnother
     }
