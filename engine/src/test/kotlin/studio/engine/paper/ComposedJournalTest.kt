@@ -157,10 +157,12 @@ internal class ComposedJournalTest {
                         .option,
                     "running, $name",
                 )
-                val past = History(later.first) { later.second }.episodes(key.copy(episode = key.episode.inc()), season)
-                assertEquals(taken, past.single().signedStatements().words(), "finished, $name")
+                val next = key.copy(episode = key.episode.inc())
+                val past = History(later.first) { later.second }
+                assertEquals(taken, past.papers(next, season).words(), "finished, $name")
                 val answers =
                     past
+                        .episodes(next, season)
                         .single()
                         .raw.pending
                         .attempt(NONE)
