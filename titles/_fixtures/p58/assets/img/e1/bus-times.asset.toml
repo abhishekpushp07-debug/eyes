@@ -1,0 +1,3 @@
+source = "composed"
+tool = "tools/assets/photos/screen.py"
+licence = "own work of the project, nothing in it from outside"
