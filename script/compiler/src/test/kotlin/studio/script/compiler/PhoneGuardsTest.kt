@@ -65,7 +65,7 @@ internal class PhoneGuardsTest {
             "@ CALL · Kit\n09:01 Kit: Hello.\n@ CALL · Kitty\n09:02 Kit: Still here.\n" +
                 "* Voice call ended · Kit · 1 min 10 sec\n"
         val (title, pack) = rig.played("# PHONE: Ash, from 09:00\n$call$end", cast = cast)
-        val entered = pack.ops.filterIsInstance<Op.Enter>().map { (it.context as? OpContext.InThread)?.id }
+        val entered = pack.ops.filterIsInstance<Op.Enter>().mapNotNull { (it.context as? OpContext.InThread)?.id }
         val line = title.cast.threads.single { it.id == entered.distinct().single() }
         assertEquals(ThreadKind.CALL to listOf("kit"), line.kind to line.members.map { it.value })
     }
