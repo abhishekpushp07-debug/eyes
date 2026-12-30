@@ -62,6 +62,21 @@ class CaseHeldTest {
         }
     }
 
+    /** Two quick taps say the same weak table twice, and the second one is still on its way when the first is refused. */
+    @Test
+    fun twoTapsOnAWeakTableCostOneTry() {
+        case.open().use { time ->
+            val session = time.director
+            val asked = session.state.value
+            var refused = 0
+            repeat(TWICE) { assertTrue(Cases.lay(session, asked, null, listOf(KEY, PHOTO)) { refused++ }) }
+            time.advanceUntilIdle()
+            assertEquals(1, session.journal.inputs.count { it is Input.Submit })
+            assertEquals(1, refused)
+            assertNotNull(session.state.value.interaction)
+        }
+    }
+
     /** The evening begins again while the papers close. The same question stands there, and he has said nothing yet. */
     @Test
     fun theSameQuestionOfAnotherPlaybackNeverHearsIt() {

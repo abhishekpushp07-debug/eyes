@@ -1,0 +1,23 @@
+[
+ {"tests": {":engine": ["LaidThingsTest", "KeptTableTest", "CaseHeldTest"]},
+  "faults": [
+   ["laid: one table wipes the others", "engine/src/main/kotlin/studio/engine/session/LaidThings.kt", "val laid = others + Target.Pick(", "val laid = others.take(0) + Target.Pick("],
+   ["P72.07 a kept table is not read", "engine/src/main/kotlin/studio/engine/query/CaseBoard.kt", "it.kept() ?: it.refused()", "it.refused()"],
+   ["124 another playback hears it", "engine/src/main/kotlin/studio/engine/session/SessionPlayback.kt", "): Boolean = playback == asked.playback && question(index) != null", "): Boolean = question(index) != null"]
+  ]},
+ {"tests": {":engine": ["LaidThingsTest", "KeptTableTest", "CaseHeldTest"]},
+  "faults": [
+   ["laid: an answered question keeps its table", "engine/src/main/kotlin/studio/engine/session/LaidThings.kt", "return if (open.size == size) this else", "return if (open.size <= size) this else"],
+   ["124 a sentence in the middle of something is lost", "engine/src/main/kotlin/studio/engine/session/SessionPlayback.kt", "gone(it) || (it.decisionContext != null && takes(it, input, heard))", "gone(it) || it.decisionContext != null"]
+  ]},
+ {"tests": {":engine": ["LaidThingsTest", "KeptTableTest", "CaseHeldTest"]},
+  "faults": [
+   ["laid: a hole closes", "engine/src/main/kotlin/studio/engine/session/LaidThings.kt", "things.map { if (it.hasText()) Nothing else it }", "things.filterNot { it == Nothing || it.hasText() }"],
+   ["124 a second try hears the first sentence", "engine/src/main/kotlin/studio/engine/session/SessionPlayback.kt", "question(index) != null && tries(index) == asked.tries(index)", "question(index) != null"]
+  ]},
+ {"tests": {":engine": ["LaidThingsTest", "KeptTableTest", "CaseHeldTest"]},
+  "faults": [
+   ["P72.07 a cleared table comes back", "engine/src/main/kotlin/studio/engine/query/CaseBoard.kt", "table.papers.ifEmpty { listOf(Nothing) }", "table.papers"],
+   ["laid: another playback writes", "engine/src/main/kotlin/studio/engine/session/LaidThings.kt", "intent.playback == playback && status", "status"]
+  ]}
+]
