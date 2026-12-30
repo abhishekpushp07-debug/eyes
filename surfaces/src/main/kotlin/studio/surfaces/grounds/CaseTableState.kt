@@ -56,11 +56,12 @@ internal data class Laid(
 
 /**
  * The table of one question. It belongs to the plugin and not to the screen: the screen goes away while he fetches a paper.
- * The answer may come from the thread of the session.
+ * The answer may come from the thread of the session. [keep] hears of every table that his own hand has changed.
  */
 internal class CaseTableState(
     first: Laid = Laid(),
     private val most: Int = Cases.MOST,
+    private val keep: (Laid) -> Unit = {},
 ) {
     /** A paper that he went to get. It can land once, and only on the table that he left for it. */
     inner class Errand internal constructor() {
@@ -74,6 +75,9 @@ internal class CaseTableState(
     private val shown = MutableStateFlow(first)
     private var errand: Errand? = null
 
+    /** His own papers that no row shows just now. A file of last week comes a moment after the phone. */
+    private var absent: List<Target> = emptyList()
+
     val table: StateFlow<Laid> = shown.asStateFlow()
 
     /** He walked through other apps, so the conversation is no longer behind the table. */
@@ -84,7 +88,7 @@ internal class CaseTableState(
 
     fun lay(paper: Target): Boolean {
         if (!canLay() || paper in table.value.papers) return false
-        shown.update { it.copy(papers = it.papers.adding(paper), stage = Stage.Open) }
+        change { it.copy(papers = it.papers.adding(paper), stage = Stage.Open) }
         return true
     }
 
@@ -98,7 +102,13 @@ internal class CaseTableState(
         change { if (it.sentence == sentence) it else it.copy(sentence = sentence, stage = Stage.Open, strange = null) }
     }
 
-    private fun change(edit: (Laid) -> Laid) = shown.update { if (it.waits) edit(it) else it }
+    private fun change(edit: (Laid) -> Laid) {
+        val before = shown.value
+        shown.update { if (it.waits) edit(it) else it }
+        val now = shown.value
+        if (now.sentence == before.sentence && now.papers == before.papers) return
+        keep(now.copy(papers = (now.papers + absent).toPersistentList()))
+    }
 
     fun send(): Errand? {
         if (!canLay()) return null
@@ -135,13 +145,17 @@ internal class CaseTableState(
     fun fit(
         sentences: List<ClaimId>,
         rows: List<EvidenceRow>,
-    ) = shown.update { now ->
+    ) {
         val seen = rows.mapTo(mutableSetOf()) { it.target }
-        val papers = now.papers.filter { it in seen }
-        now.copy(
-            sentence = now.sentence?.takeIf { it in sentences } ?: sentences.singleOrNull(),
-            papers = if (papers.size == now.papers.size) now.papers else papers.toPersistentList(),
-        )
+        // Papers are laid by his hand only, on this thread. The thread of the story moves nothing but the stage.
+        val (papers, away) = (shown.value.papers + absent).partition { it in seen }
+        absent = away
+        shown.update { now ->
+            now.copy(
+                sentence = now.sentence?.takeIf { it in sentences } ?: sentences.singleOrNull(),
+                papers = if (papers == now.papers) now.papers else papers.toPersistentList(),
+            )
+        }
     }
 
     /** What survives the process: the sentence and the keys of the rows, never the words of a message. */

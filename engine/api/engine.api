@@ -1628,7 +1628,9 @@ public final class studio/engine/query/Cases {
 	public final fun board (Lstudio/engine/session/SessionState;Lkotlinx/collections/immutable/PersistentList;)Lstudio/engine/query/Cases$Board;
 	public static synthetic fun board$default (Lstudio/engine/query/Cases;Lstudio/engine/session/SessionState;Lkotlinx/collections/immutable/PersistentList;ILjava/lang/Object;)Lstudio/engine/query/Cases$Board;
 	public final fun choose (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;Lstudio/engine/query/OptionView;)Z
+	public final fun choose (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;Lstudio/engine/query/OptionView;Lkotlin/jvm/functions/Function1;)Z
 	public final fun envelope (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun keep (Lstudio/engine/session/TitleSession;JILstudio/engine/query/Cases$Table;)V
 	public final fun labels (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;)Lkotlinx/collections/immutable/PersistentList;
 	public final fun lay (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;Lstudio/engine/query/Cases$Table;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)Z
 	public final fun lay-UIi0F_Q (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/functions/Function1;)Z
@@ -2930,6 +2932,21 @@ public final class studio/engine/session/Intent$KeepOrder : studio/engine/sessio
 	public final fun getGiven ()Z
 	public final fun getOrder ()Lstudio/script/model/story/Order;
 	public final fun getPlayback ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/engine/session/Intent$Lay : studio/engine/session/Intent {
+	public fun <init> (JILkotlinx/collections/immutable/PersistentList;)V
+	public final fun component1 ()J
+	public final fun component2 ()I
+	public final fun component3 ()Lkotlinx/collections/immutable/PersistentList;
+	public final fun copy (JILkotlinx/collections/immutable/PersistentList;)Lstudio/engine/session/Intent$Lay;
+	public static synthetic fun copy$default (Lstudio/engine/session/Intent$Lay;JILkotlinx/collections/immutable/PersistentList;ILjava/lang/Object;)Lstudio/engine/session/Intent$Lay;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPlayback ()J
+	public final fun getQuestion ()I
+	public final fun getThings ()Lkotlinx/collections/immutable/PersistentList;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
