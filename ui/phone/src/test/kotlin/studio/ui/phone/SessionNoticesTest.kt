@@ -5,10 +5,12 @@ import studio.engine.query.selectors
 import studio.engine.query.unreadCount
 import studio.engine.session.Intent
 import studio.engine.session.TitleSession
+import studio.kernel.AppId
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.SysEvent
 import studio.testkit.VirtualDirector
 import studio.ui.phone.NoticePlayback.Companion.app
@@ -86,6 +88,30 @@ internal class SessionNoticesTest {
             assertEquals(listOf(group.id to 1, chat.id to 0), unread.last())
             assertEquals(1, threads.sumOf { session.state.value.unreadCount(it) })
         }
+
+    /** The story does not wait there. A press on its card on the lock leads past the lock all the same. */
+    @Test
+    fun theCardOfAnAppFromOutsideLeadsPastTheLock() {
+        val ticket = SysEvent("app.notice", mapOf("app" to "Journal", "text" to "Your ticket"))
+        val (before, after) = ops.take(2) to ops.drop(2)
+        val rows = before + Op.Sys(ticket, StoryInstant(361L)) + Op.Lock("Pause", false) + after
+        val program = NoticeProgram(rows, follow = true, opening = StoryInstant(360L))
+        session(program).use { time ->
+            val session = time.director
+            val notices = SessionNotices(session, program.title, time.clock, time.scope)
+            session.intent(Intent.Unlock())
+            session.intent(Intent.Focus(chat))
+            time.advanceUntilIdle()
+            assertTrue(session.state.value.director.locked)
+            val frame = notices.state.value
+            val card = frame.shade.flatten().single { it.context is NoticeTarget.External }
+            val opened = mutableListOf<OpContext>()
+            notices.tap(frame.playback, card.context, opened::add)
+            time.advanceUntilIdle()
+            assertEquals<List<OpContext>>(listOf(OpContext.InApp(AppId("journal"))), opened)
+            assertFalse(session.state.value.director.locked)
+        }
+    }
 
     @Test
     fun dismissalSurvivesAWindowRefreshBeforeProjection() =
