@@ -31,6 +31,7 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 import studio.testkit.Fixtures
+import kotlin.test.assertContains
 
 /** Keep failures about binding codes and avoid recording any story text. */
 internal class ClockBindingTest {
@@ -132,6 +133,16 @@ internal class ClockBindingTest {
         night("time(23:00,00:00)").checked()
         night("time(22:00,01:00)").checked()
         night("time(01:00,22:00)").outside()
+    }
+
+    /** A book of two nights. Whoever points at the empty hour of the wrong night would be told that he has found it. */
+    @Test
+    fun theSameTwoHoursOnTwoNightsAreNoAnswer() {
+        val book = register("22:00", "23:00", "22:00", "23:00", "04:00")
+        book("time(23:00,04:00)").checked()
+        book("time(22:00,23:00)").outside()
+        val message = book("time(22:00,23:00)").problemsOrEmpty().single().message
+        assertContains(message, "rows 1 to 2 and rows 3 to 4")
     }
 
     @Test

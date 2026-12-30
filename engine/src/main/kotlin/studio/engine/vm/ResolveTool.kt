@@ -140,8 +140,12 @@ private fun EpisodePack.comparisonUnavailable(fields: JsonObject): Boolean {
     }
 }
 
-internal fun InteractionDef.matchingOption(target: Target): Int? =
-    options.indexOfFirst { option -> option.targets.any { it.matches(target) } }.takeIf { it in options.indices }
+/** Hours fit each other nearly on two nights, so the very hours that a writer named go before those that only fit. */
+internal fun InteractionDef.matchingOption(target: Target): Int? {
+    val named = options.indexOfFirst { target is Target.Time && target in it.targets }
+    if (named in options.indices) return named
+    return options.indexOfFirst { option -> option.targets.any { it.matches(target) } }.takeIf { it in options.indices }
+}
 
 internal fun Execution.availableSelection(
     target: Target,

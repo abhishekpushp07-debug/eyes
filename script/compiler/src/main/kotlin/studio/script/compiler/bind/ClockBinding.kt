@@ -42,6 +42,10 @@ internal class ClockBinding(
         }
         val targets = checkNotNull(parsed.getOrNull())
         val explicit = targets.values.flatten()
+        val twice = explicit.firstNotNullOfOrNull(artifact::standsTwice)
+        if (twice != null) {
+            return Outcome.Err(listOf(invalid(block.ref, twice, ProblemCode.BIND_TARGET_NOT_IN_ARTIFACT)))
+        }
         if (!explicit.all(artifact::contains)) return outside(block)
         val fields =
             block.data +
@@ -155,13 +159,27 @@ private class ClockArtifact(
         val first = timestamps.minOrNull() ?: return false
         val last = timestamps.maxOrNull() ?: return false
         val neighbours = timestamps.zipWithNext().filter { (from, to) -> to - from in ONE until DAY }
-        if (rows && neighbours.any { (from, to) -> from.clock == target.from && to.clock == target.to }) return true
+        if (rows && neighbours.any { it.matches(target) }) return true
         if (last - first >= DAY) return false
         val from = timestamps.firstOrNull { it.clock == target.from } ?: return false
         val to = timestamps.firstOrNull { it.clock == target.to } ?: return false
         return from < to
     }
+
+    /** Hours name no night. On a book of two nights he could point at the wrong one and hear that he has found it. */
+    fun standsTwice(target: Target): String? {
+        if (!rows || target !is Target.Time) return null
+        val places = timestamps.zipWithNext().withIndex().filter { (_, two) -> two.matches(target) }
+        if (places.size <= ONE) return null
+        val where = places.joinToString(" and ") { "rows ${it.index + ONE} to ${it.index + PAIR}" }
+        return "time(${target.from},${target.to}) stands on $reference more than once: $where. The player points at " +
+            "hours and names no night, so the wrong one would be right too. Ask for hours that stand there once"
+    }
 }
 
+private fun Pair<StoryInstant, StoryInstant>.matches(target: Target.Time): Boolean =
+    first.clock == target.from && second.clock == target.to
+
 private const val ONE = 1
+private const val PAIR = 2
 private const val DAY = 1_440L

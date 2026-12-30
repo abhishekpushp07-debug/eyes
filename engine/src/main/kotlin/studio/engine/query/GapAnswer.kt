@@ -11,18 +11,36 @@ import studio.kernel.StoryInstant
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileContent
 import studio.script.model.ir.FileDef
+import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Target
 import studio.script.model.story.recordIn
 
 /** Null while nobody asks for an hour, and while he cannot open the paper. */
 internal fun TitleSession.gaps(frame: SessionState): Ledgers.Gaps? {
+    val question = frame.interaction?.index ?: return null
+    val (paper, hours) = askedRegister(frame) ?: return null
+    return Ledgers.Gaps(question, paper.id, hours.stretches().toPersistentList())
+}
+
+/** Hours name no night. On a book of several nights only the very lines that a writer named are an answer. */
+internal fun TitleSession.ofAnotherNight(
+    frame: SessionState,
+    question: InteractionDef,
+    answer: Target,
+): Boolean {
+    if (answer !is Target.Time || question.options.any { answer in it.targets }) return false
+    val (paper, hours) = askedRegister(frame) ?: return false
+    val lines = hours.from(paper.details.date)
+    return lines.last() - lines.first() >= DAY
+}
+
+private fun TitleSession.askedRegister(frame: SessionState): Pair<FileDef, List<StoryClock>>? {
     if (clockInputs(frame)?.intervals != true) return null
     val question = frame.interaction?.index ?: return null
     val pack = frame.view.pack ?: return null
     val artifact = pack.choiceDirection(question)?.get("artifact") ?: return null
     val paper = revealedFiles(frame)?.files?.singleOrNull { JsonPrimitive("log(${it.id.value})") == artifact }
-    val hours = paper?.let(pack::registerHours) ?: return null
-    return Ledgers.Gaps(question, paper.id, hours.stretches().toPersistentList())
+    return paper?.let { file -> pack.registerHours(file)?.let { file to it } }
 }
 
 /** The hour of each line, from the top down. */

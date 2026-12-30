@@ -302,7 +302,8 @@ public fun TitleSession.routeAnswer(
     if (!frame.view.raw.allowsInfo(pack, target)) return false
     val selected = frame.view.raw.selection(target, input.seq) ?: return false
     if (state.value !== frame) return false
-    if (pack.interactions[input.interaction].matchingOption(selected) == null) {
+    val question = pack.interactions[input.interaction]
+    if (question.matchingOption(selected) == null || ofAnotherNight(frame, question, selected)) {
         miss(frame)
     } else {
         send(input)

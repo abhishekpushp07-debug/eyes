@@ -118,6 +118,37 @@ internal class GapAnswerTest {
         }
     }
 
+    /** Hours are compared by how much of them fits, and the night does not stand beside them. */
+    @Test
+    fun onAPaperOfTwoNightsTheWrongNightIsAMiss() =
+        play(ask(listOf("22:10" to "23:05"), rows = listOf("22:00", "23:00", "22:10", "23:05"))) { frame ->
+            var missed = 0
+            assertTrue(Ledgers.name(director, frame, stretch("22:00" to "23:00")) { missed++ })
+            advanceUntilIdle()
+            assertEquals(1, missed, "he has pointed at the night before")
+            val still = director.state.value
+            assertNotNull(Ledgers.gaps(director, still), "the question still stands")
+            assertTrue(Ledgers.name(director, still, stretch("22:10" to "23:05"), none))
+            advanceUntilIdle()
+            assertNull(Ledgers.gaps(director, director.state.value), "it is answered")
+        }
+
+    @Test
+    fun twoNightsWithNearlyTheSameHoursAreTwoAnswers() {
+        val label = listOf("20:00", "08:00", "21:00", "09:30")
+        val pairs = label.zipWithNext()
+        for ((option, pair) in pairs.withIndex()) {
+            play(ask(pairs, rows = label)) { frame ->
+                assertTrue(Ledgers.name(director, frame, stretch(pair), none))
+                advanceUntilIdle()
+                val ways =
+                    director.state.value.view.raw.flags
+                        .filter { it.value.startsWith("WAY") }
+                assertEquals(listOf(FlagId("WAY$option")), ways, "$pair")
+            }
+        }
+    }
+
     @Test
     fun thePaperMayBeOfAnEarlierEpisode() {
         val before = header.episode - 1
