@@ -34,7 +34,7 @@ internal fun TitlePack.notice(
     return Notice(context, sender, Graphemes.take(preview, PREVIEW_LIMIT), kind, item.seq)
 }
 
-/** An app that speaks for itself is quoted with its first words. In any other app a line is the narrator's. */
+/** A chat app speaks in its own lines, one from outside only in what it sends. All else there is the narrator's. */
 private fun TitlePack.words(
     id: AppId,
     item: Item,
@@ -42,7 +42,7 @@ private fun TitlePack.words(
     val app = manifest.apps.firstOrNull { it.id == id } ?: return id.value
     val said =
         when (item) {
-            is Item.Narration -> item.beats.firstOrNull()
+            is Item.Narration -> item.beats.firstOrNull()?.takeIf { app.kind == CHAT }
             is Item.Pill -> item.event.fields["perms"]?.let(::wish) ?: item.event.fields["text"]
             else -> null
         }
@@ -52,7 +52,8 @@ private fun TitlePack.words(
 private fun TitlePack.wish(what: String): String =
     Lexicon.layered(Words.of(manifest.locale), Lexicon(lexicon)).text(P53Words.ASKS, "what" to what)
 
-private val speaking = setOf("chat", "external")
+private const val CHAT = "chat"
+private val speaking = setOf(CHAT, "external")
 
 /** What an app has sent to the phone so far, wherever the player was. [app] is the name the story gives it. */
 public fun RevealedWorld.sentBy(app: String): List<Item.Pill> =

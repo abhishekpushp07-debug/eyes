@@ -5,6 +5,7 @@ import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.kernel.AppId
 import studio.kernel.StoryInstant
+import studio.script.model.AppDef
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
@@ -89,6 +90,18 @@ internal class OutsidePageTest {
         after(listOf(Op.Enter(place), asks), follow = true) { frame ->
             assertFalse(frame.isStillUnknown(app), "the story waits there")
             assertEquals(1, frame.unreadOf(app))
+        }
+    }
+
+    /** Two of them share one plugin. Each has its own words, its own number and its own place on Home. */
+    @Test
+    fun twoAppsFromOutsideKeepToThemselves() {
+        val weather = AppDef(AppId("weather"), OUTSIDE, "Weather")
+        val rain = notice("Rain at ten", 362L, app = "Weather")
+        after(listOf(Op.Enter(chat), said, rain, notice("Rain at six", 363L, app = "Weather"))) { frame ->
+            assertEquals(2 to 0, frame.unreadOf(weather) to frame.unreadOf(app))
+            assertEquals(false to true, frame.isStillUnknown(weather) to frame.isStillUnknown(app))
+            assertEquals(listOf("Rain at ten", "Rain at six"), frame.view.outsideRows(weather).map { it.text })
         }
     }
 

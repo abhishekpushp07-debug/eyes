@@ -96,6 +96,7 @@ internal class NoticeTest {
         assertEquals("Your ticket · track 2", preview("external", sent))
         assertEquals("Wants permission: read your texts", preview("external", asks))
         assertEquals("Halt", preview("files", told))
+        assertEquals("Halt", preview("external", told), "on its page this line stands as the narrator's")
     }
 
     private companion object {
