@@ -1,4 +1,4 @@
-base f39b5302c (decision 167: the way out of the envelope keeps its place; at night the screen reader hears no "done" for nothing: with the tests, not compiled yet)
+base f39b5302c (decision 167: the way out of the envelope keeps its place, a long refusal leaves the papers in reach; at night the screen reader hears no "done" for nothing: with the ways out on a small glass, not compiled yet)
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/grounds/Envelope.kt b/surfaces/src/main/kotlin/studio/surfaces/grounds/Envelope.kt
 index 096324e0f..af793f512 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/grounds/Envelope.kt
@@ -63,6 +63,63 @@ index 3f25b81f4..c344148f1 100644
              },
          Arrangement.spacedBy(Studio.dimens.space8),
          Alignment.CenterHorizontally,
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/grounds/Refusal.kt b/surfaces/src/main/kotlin/studio/surfaces/grounds/Refusal.kt
+index 6556075dd..8eeec2190 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/grounds/Refusal.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/grounds/Refusal.kt
+@@ -5,9 +5,12 @@ import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.heightIn
+ import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.verticalScroll
+ import androidx.compose.runtime.Composable
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.layout.layout
+ import androidx.compose.ui.semantics.LiveRegionMode
+ import androidx.compose.ui.semantics.clearAndSetSemantics
+ import androidx.compose.ui.semantics.contentDescription
+@@ -19,7 +22,8 @@ import studio.ui.phone.plugin.TitlePictures
+ 
+ /**
+  * The listener's line in his own bubble. It stands where the button stood: a conversation goes on downwards, and nothing
+- * on the table moves. Whatever changes on the table gives the button back.
++ * on the table moves. Whatever changes on the table gives the button back, so the papers stay in reach: a long line has at most
++ * half of the glass and scrolls there.
+  */
+ @Composable
+ internal fun Refusal(
+@@ -34,7 +38,7 @@ internal fun Refusal(
+     val spoken = listOfNotNull(sight.listener.name, line, meant).joinToString(PAUSE)
+     val colors = Studio.colors
+     Row(
+-        modifier.heightIn(min = Studio.dimens.minTouchTarget).clearAndSetSemantics {
++        Modifier.atMostHalf().then(modifier).heightIn(min = Studio.dimens.minTouchTarget).clearAndSetSemantics {
+             contentDescription = spoken
+             liveRegion = LiveRegionMode.Assertive
+         },
+@@ -46,6 +50,7 @@ internal fun Refusal(
+             line,
+             Modifier
+                 .background(colors.bubbleIn, Studio.shapes.bubble)
++                .verticalScroll(rememberScrollState())
+                 .padding(horizontal = Studio.dimens.space16, vertical = Studio.dimens.space12),
+             style = Studio.type.body,
+             color = colors.onBubbleIn,
+@@ -53,4 +58,12 @@ internal fun Refusal(
+     }
+ }
+ 
++private fun Modifier.atMostHalf(): Modifier =
++    layout { words, room ->
++        val half = words.measure(room.copy(minHeight = NONE, maxHeight = room.maxHeight / HALVES))
++        layout(half.width, half.height) { half.place(NONE, NONE) }
++    }
++
+ private const val PAUSE = ". "
++private const val HALVES = 2
++private const val NONE = 0
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/grounds/NightPluginTest.kt b/surfaces/src/test/kotlin/studio/surfaces/grounds/NightPluginTest.kt
 index b2c3acf40..c8884da2c 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/grounds/NightPluginTest.kt
@@ -100,10 +157,10 @@ index b2c3acf40..c8884da2c 100644
      ) : SurfaceHost<Target> {
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/grounds/SmallGlassTest.kt b/surfaces/src/test/kotlin/studio/surfaces/grounds/SmallGlassTest.kt
 new file mode 100644
-index 000000000..ae8d20def
+index 000000000..8e6340e1a
 --- /dev/null
 +++ b/surfaces/src/test/kotlin/studio/surfaces/grounds/SmallGlassTest.kt
-@@ -0,0 +1,79 @@
+@@ -0,0 +1,95 @@
 +package studio.surfaces.grounds
 +
 +import androidx.compose.runtime.Composable
@@ -117,9 +174,11 @@ index 000000000..ae8d20def
 +import org.robolectric.RobolectricTestRunner
 +import org.robolectric.annotation.Config
 +import studio.engine.query.CaseFile
++import studio.engine.query.Cases
 +import studio.script.model.Words
 +import studio.script.model.words.P72Words
 +import studio.surfaces.SpokenScreen
++import studio.surfaces.clickable
 +import studio.surfaces.description
 +import studio.surfaces.label
 +import studio.surfaces.spokenScreen
@@ -155,6 +214,20 @@ index 000000000..ae8d20def
 +            assertTrue(nobody.isWhole(), "${nobody.boundsInRoot}")
 +            touch(listOf(nobody.boundsInRoot.center))
 +            assertEquals(listOf(NINE), said)
++        }
++    }
++
++    /** Whatever he changes on the table gives him his button back, so a paper stays in reach while the listener talks. */
++    @Test
++    fun aLongRefusalLeavesAPaperOnTheGlass() {
++        val strange = Cases.Weak.Foreign(CaseSample.papers.first().target)
++        val table = CaseSample.table(CaseSample.THREE, stage = Stage.Refused(strange, "$SENTENCE $SENTENCE"))
++        small({ CaseTable(table, CaseHands(), CaseSample.pictures) }) {
++            val line = nodes().first { SENTENCE in it.description }
++            assertTrue(line.boundsInRoot.height <= SHORT / TWICE, "${line.boundsInRoot}")
++            val names = CaseSample.papers.take(CaseSample.THREE).map { it.name }
++            val seen = nodes().filter { node -> node.clickable && names.any { it in node.label } && node.isWhole() }
++            assertTrue(seen.isNotEmpty(), "no paper is before his eyes")
 +        }
 +    }
 +
