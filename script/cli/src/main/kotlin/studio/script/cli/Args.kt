@@ -2,6 +2,7 @@ package studio.script.cli
 
 /** The report for the gate of the season instead of the page for whoever makes the files. */
 internal const val MISSING_REPORT = "missing --json"
+internal const val MEDIA_REPORT = "media --json"
 
 internal data class Args(
     val command: String,
@@ -19,6 +20,7 @@ internal data class Args(
                 "compile",
                 "stats",
                 "missing",
+                "media",
                 "threads",
                 "art-brief",
                 "voice-brief",
@@ -28,6 +30,7 @@ internal data class Args(
                 "diff",
                 "save",
             )
+        private val reports = setOf("missing", "media")
         private val briefs = setOf("art-brief", "voice-brief", "writing-brief")
 
         fun parse(values: Array<String>): Args? {
@@ -47,9 +50,11 @@ internal data class Args(
         ): Args? {
             if (command == "save") return save(rest.iterator())
             if (command == "diff") return diff(rest)
-            if (command == "missing" && rest.lastOrNull() == "--json") {
-                return standard(MISSING_REPORT, rest.dropLast(FIRST_OPERAND))
+            if (command in reports && rest.lastOrNull() == "--json") {
+                return standard("$command --json", rest.dropLast(FIRST_OPERAND))
             }
+            // Its page for the writer comes with the commands of the book.
+            if (command == "media") return null
             if (command != "compile") {
                 if (rest.any { it.startsWith("--") }) return null
                 val operands = if (command in briefs && rest.isEmpty()) listOf(".") else rest

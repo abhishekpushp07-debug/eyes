@@ -70,6 +70,7 @@ internal class Commands(
             return Doctor(output, ::diagnostic).run(source, reports(source), loaded.problemsOrEmpty())
         }
         if (args.command == MISSING_REPORT) return SeasonReports(root, output, ::diagnostics).missing(source)
+        if (args.command == MEDIA_REPORT) return SeasonReports(root, output, ::diagnostics).media(source)
         return diagnostics((loaded.problemsOrEmpty() + execute(source, args)).distinct())
     }
 
