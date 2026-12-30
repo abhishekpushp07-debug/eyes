@@ -53,13 +53,13 @@ import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.LocalArgumentLinks
 import studio.ui.phone.plugin.rememberAnswerPrompt
-import studio.ui.phone.shell.LocalAnswerMiss
 import studio.ui.phone.shell.PhoneOverlayHost
+import studio.ui.phone.shell.rememberSubmission
 
 private const val NO_SELECTION = -1
 private const val EMPTY_WIDTH = 0
 
-/** Keep the selected id independent of the newest row and retire all actions when its frame leaves. */
+/** Keep the selected id independent of the newest row and retire all actions when the row or the question leaves. */
 @Composable
 internal fun messageActions(
     host: AppPluginHost,
@@ -141,35 +141,29 @@ internal fun ConversationSelection.messageOptions(
     save: (MessageTarget) -> Boolean,
     info: (MessageTarget) -> Unit,
 ) {
-    val frame =
-        host
-            .chatPlayback()
-            ?.session
-            ?.state
-            ?.collectAsStateWithLifecycle()
-            ?.value
-    val answer = frame?.let { MessageAnswer(host, it, thread, row) }
-    val miss = LocalAnswerMiss.current
+    val session = host.chatPlayback()?.session
+    val send = session?.run { rememberSubmission(state.collectAsStateWithLifecycle().value) }
+    val answer = MessageAnswer(host, thread, row)
     val actions =
         MessageActions(
             save = save,
             pinCue = {},
-            submit = { answer?.submit(it, miss) },
+            submit = { target -> send?.invoke { question -> answer.handIn(target, question) } },
             info = info,
-            acceptsMessage = { answer?.available() == true },
+            acceptsMessage = answer::available,
         )
     val menu = MessageMenu(thread, state, host.lex, actions)
     val links = LocalArgumentLinks.current
     val attach = state.key?.let { links?.message(thread, it.toInt()) }
     val style = Studio.type.label.copy(color = Studio.colors.accent)
     val label = menu.labels(host, attach != null)
-    key(frame, row, attach) {
+    key(send, row, attach) {
         val prompt = rememberAnswerPrompt()
         if (prompt.visible) {
             prompt.Show()
         } else {
             selectionActions(this, attach != null || actions.acceptsMessage(), style, label) { id, action ->
-                if (action == SelectionAction.USE_AS_ANSWER && attach == null && answer != null) {
+                if (action == SelectionAction.USE_AS_ANSWER && attach == null) {
                     if (menu.canChoose(id, action)) prompt.select(answer.preview()) { menu.choose(id, action) }
                 } else {
                     dispatch(id, action, attach, menu)

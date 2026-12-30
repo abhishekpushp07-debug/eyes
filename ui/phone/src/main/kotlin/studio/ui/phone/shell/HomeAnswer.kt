@@ -10,7 +10,6 @@ import androidx.compose.runtime.remember
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import studio.engine.query.acceptsAppAnswer
-import studio.engine.query.submitAnswer
 import studio.engine.vm.Input
 import studio.script.model.ir.Target
 import studio.ui.phone.plugin.AnswerPrompt
@@ -37,16 +36,12 @@ internal fun homeAnswer(
             owner.state.map { it.takeIf(owner::acceptsAppAnswer) }.distinctUntilChanged()
         }
     val current by changes.collectAsState(owner.state.value.takeIf(owner::acceptsAppAnswer))
-    val frame = current ?: return null
-    val index = frame.interaction?.index ?: return null
-    val miss = LocalAnswerMiss.current
-    return key(owner, frame) {
+    val send = current?.let { owner.rememberSubmission(it) } ?: return null
+    return key(send) {
         val prompt = rememberAnswerPrompt()
         HomeAnswer(prompt) { app ->
-            if (onHome() && owner.state.value === frame) {
-                prompt.select(app.label) {
-                    if (onHome()) owner.submitAnswer(frame, Input.Submit(index, Target.App(app.id)), miss)
-                }
+            if (onHome()) {
+                prompt.select(app.label) { if (onHome()) send { Input.Submit(it, Target.App(app.id)) } }
             }
         }
     }
