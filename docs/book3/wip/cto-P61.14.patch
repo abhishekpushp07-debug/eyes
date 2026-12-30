@@ -1,0 +1,20 @@
+Base 4ecaa34b64fb. A test only, of the CTO's examiner; not compiled, not run. For S03, decision 153.
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/ClockBindingTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/ClockBindingTest.kt
+index 9fb45c0b2..dbbafcd15 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/ClockBindingTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/ClockBindingTest.kt
+@@ -134,6 +134,14 @@ internal class ClockBindingTest {
+         night("time(01:00,22:00)").outside()
+     }
+ 
++    /** A book of two nights. Whoever points at the empty hour of the wrong night would be told that he has found it. */
++    @Test
++    fun theSameTwoHoursOnTwoNightsAreNoAnswer() {
++        val book = register("22:00", "23:00", "22:00", "23:00", "04:00")
++        book("time(23:00,04:00)").checked()
++        book("time(22:00,23:00)").outside()
++    }
++
+     @Test
+     fun aLabelOfTwoDaysIsClearOnlyBetweenTwoRowsUnderEachOther() {
+         val label = register("20:00", "08:00", "21:00", "09:30")

@@ -170,7 +170,7 @@ One page an episode, no names of the story in the repository. `studioc missing <
 `build/reports/season/missing.json`, in the form of P75.02: ids and numbers, never a sentence. `seen` counts the files it looked at.
 
 Done when:
-- [UNIT] MissingReportTest: the file has the form of P75.02 and the hash of the build it belongs to; one file taken away is one fault with its id
+- [JVM] MissingReportTest: the file has the form of P75.02 and the hash of the build it belongs to; one file taken away is one fault with its id
 - [DOC] read by somebody who did not build it, who then finds the last missing file in under a minute
 
 ## P56.10 [U] What it cost

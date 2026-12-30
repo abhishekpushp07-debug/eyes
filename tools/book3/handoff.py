@@ -18,10 +18,10 @@ PHASES = range(51, 76)
 CREWS = range(1, 16)
 HEAD = ["id", "status", "commit", "date", "checks", "notes"]
 FREE = "not begun"
-# The marks of decision 16, in the order in which a pocket comes nearer to done.
-MARKS = ("done", "built", "pending-device", "pending-live", "pending-story", "pending-build", "blocked", "waiting", FREE)
-NEEDS = {"built": "a second reader", "pending-device": "a phone", "pending-live": "an account, a server or people", "pending-story": "the story",
-         "pending-build": "an Android build", "blocked": "a decision", "waiting": "a pocket before it", FREE: "somebody who builds it"}
+# The marks of decisions 16 and 146, in the order in which a pocket comes nearer to done.
+MARKS = ("done", "built", "back", "pending-device", "pending-live", "pending-story", "pending-build", "blocked", "waiting", FREE)
+NEEDS = {"built": "a second reader", "back": "a mend, before anything new", "pending-device": "a phone", "pending-live": "an account, a server or people",
+         "pending-story": "the story", "pending-build": "an Android build", "blocked": "a decision", "waiting": "a pocket before it", FREE: "somebody who builds it"}
 # A row speaks of a check when it names the kind, or the test itself.
 NAMED = {"JVM": r"\w+Test\b", "TOOL": r"\bunittest\b|\btest_\w+"}
 DIFFERS = re.compile(r"\bDiffers: ([^\n]+)")
@@ -34,7 +34,7 @@ def silent(pocket, row):
 
 
 def compare(pockets, rows):
-    """({pocket id: mark}, faults). A pocket without a row is not begun, and a row without a pocket is a fault."""
+    """({pocket id: mark}, faults). A pocket without a row is not begun, like one whose row says `open`. A row without a pocket is a fault."""
     marks, faults, known = {}, [], {pocket["id"]: pocket for pocket in pockets}
     for row in rows:
         key, mark = row["id"], row["status"]
@@ -42,6 +42,8 @@ def compare(pockets, rows):
             faults.append(f"{key}: has a row and no order")
         elif key in marks:
             faults.append(f"{key}: has two rows")
+        elif mark == "open":
+            marks[key] = FREE
         elif mark not in MARKS or mark == FREE:
             faults.append(f"{key}: '{mark}' is no mark")
         else:
@@ -54,7 +56,8 @@ def compare(pockets, rows):
 def unexplained(rows, marks):
     """What is neither done nor waiting, and nobody has written down why."""
     told = {row["id"] for row in rows if (row["notes"] or "").strip()}
-    return [f"{key}: is {mark}, and nobody has written why" for key, mark in marks.items() if mark in ("built", "blocked", FREE) and key not in told]
+    return [f"{key}: is {mark}, and nobody has written why" for key, mark in marks.items()
+            if mark in ("built", "back", "blocked", FREE) and key not in told]
 
 
 def page(rows, marks, faults):
