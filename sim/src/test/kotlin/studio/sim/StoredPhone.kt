@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import studio.engine.director.DirectorMode
 import studio.engine.save.AtomicStore
+import studio.engine.save.SaveFile
 import studio.engine.session.FileSpace
 import studio.engine.session.Intent
 import studio.engine.session.Loader
@@ -33,7 +34,7 @@ import kotlin.test.assertNotNull
 internal class StoredPhone(
     private val title: TitlePack,
     var episodes: List<EpisodePack>,
-    private val answers: Map<Int, Input> = emptyMap(),
+    var answers: Map<Int, Input> = emptyMap(),
 ) : AutoCloseable {
     constructor(data: CompiledInputs) : this(data.title, data.episodes)
 
@@ -55,6 +56,16 @@ internal class StoredPhone(
         time.advance(NOW)
         return assertNotNull(assertNotNull(loaded).getOrNull())
     }
+
+    /** What the app asks of the session beside its frames. */
+    fun <T : Any> ask(question: suspend () -> T): T {
+        var answer: Outcome<T>? = null
+        time.scope.launch { answer = Outcome.Ok(question()) }
+        time.advance(NOW)
+        return assertNotNull(assertNotNull(answer).getOrNull())
+    }
+
+    fun saved(): SaveFile = assertNotNull(store.load().getOrNull())
 
     /** He leaves the app, and later the phone needs the room. */
     fun stop(session: TitleSession) {
