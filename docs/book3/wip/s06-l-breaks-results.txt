@@ -75,3 +75,47 @@ The first six of PictureReadTest ran one Java each: r-file, r-details, r-deaf, r
 ### green none UnlockPluginTest 4 tests, 0 red [49 s]
 ### RED   codemiss UnlockPluginTest 4 tests, 1 red [4 s]
 ###      every wrong code on a seized phone takes its minutes, and after three the reasons are offered: The shell says the line of the writer for it expected:<1> but was:<0>
+
+The run of the night, 21:25 to 21:29 UTC (mini wrong first; p58; mini the whole season):
+### green none OrderedWalkTest 1 tests, 0 red [31 s]
+### green clock OrderedWalkTest 1 tests, 0 red [10 s]
+### green nameless OrderedWalkTest 1 tests, 0 red [9 s]
+### RED   neighbour OrderedWalkTest 1 tests, 1 red [1 s]
+###      as ordered[episode 1, WrongFirst]: Episode 1, WrongFirst, answer 2 of 13 (Choose(interaction=1, option=0)): the screen is at row 16, the engine at row 22, and they do not tell the same
+### green hidden OrderedWalkTest 1 tests, 0 red [8 s]
+### RED   pane OrderedWalkTest 1 tests, 1 red [1 s]
+###      as ordered[episode 1, WrongFirst]: Episode 1, WrongFirst, answer 2 of 13 (Choose(interaction=1, option=0)): The glass was touched, and the story has heard nothing. IDLE, in front of InThread(id=nell), 14 of 14 told; asks 1 (REPLY) 
+### green sheet OrderedWalkTest 1 tests, 0 red [7 s]
+### RED   card OrderedWalkTest 1 tests, 1 red [0 s]
+###      as ordered[episode 1, WrongFirst]: Episode 1, WrongFirst, answer 1 of 13 (Choose(interaction=0, option=0)): the screen is at row 6, the engine at row 14, and they do not tell the same
+### green lost OrderedWalkTest 1 tests, 0 red [8 s]
+### RED   time OrderedWalkTest 1 tests, 1 red [1 s]
+###      as ordered[episode 1, WrongFirst]: Episode 1, WrongFirst, answer 3 of 13 (Submit(interaction=2, target=Pick(index=0, option=null), seq=null, saved=false, episode=null, option=null)): the screen is at row 22, the engine at row 24, a
+### RED   compare OrderedWalkTest 1 tests, 1 red [5 s]
+###      as ordered[episode 1, WrongFirst]: Episode 1, WrongFirst, answer 5 of 13 (Submit(interaction=3, target=Pick(index=1, option=null), seq=null, saved=false, episode=null, option=null)): the screen is at row 44, the engine at row 46, a
+### green page OrderedWalkTest 1 tests, 0 red [7 s]
+### green miss OrderedWalkTest 1 tests, 0 red [7 s]
+### RED   stuck OrderedWalkTest 1 tests, 1 red [5 s]
+###      as ordered[episode 1, WrongFirst]: Episode 1, WrongFirst, answer 7 of 13 (Submit(interaction=4, target=Pick(index=0, option=null), seq=null, saved=false, episode=null, option=null)): Not found: the way into the tool. The glass show
+### green none OrderedWalkTest 1 tests, 0 red [7 s]
+### green none OrderedWalkTest 1 tests, 0 red [31 s]
+### green nopicture OrderedWalkTest 1 tests, 0 red [7 s]
+### RED   pad OrderedWalkTest 1 tests, 1 red [3 s]
+###      as ordered[episode 1, Best]: Episode 1, Best, answer 2 of 6 (Submit(interaction=1, target=Pick(index=0, option=null), seq=null, saved=false, episode=null, option=null)): The glass was touched, and the story has heard nothing. IDLE,
+### RED   behind OrderedWalkTest 1 tests, 1 red [1 s]
+###      as ordered[episode 1, Best]: Episode 1, Best, answer 1 of 6 (Submit(interaction=0, target=Pick(index=0, option=null), seq=null, saved=false, episode=null, option=null)): Row 4 has been told and does not stand in the chat
+### green none OrderedWalkTest 1 tests, 0 red [7 s]
+### green none OrderedWalkTest 1 tests, 0 red [36 s]
+### RED   view OrderedWalkTest 1 tests, 1 red [1 s]
+###      as ordered[season, Best]: Episode 1, Best, answer 2 of 8 (Choose(interaction=1, option=0)): The disc remembers another view of the phone: [readThrough, openThread, route]
+### green journal OrderedWalkTest 1 tests, 0 red [12 s]
+### RED   onlyflush OrderedWalkTest 1 tests, 1 red [0 s]
+###      as ordered[season, Best]: Episode 1, Best, answer 1 of 8 (Choose(interaction=0, option=0)): The glass was touched, and the story has heard nothing. IDLE, in front of InScene, 6 of 6 told; asks 0 (CARD) in InScene, open to him: true
+### RED   stale OrderedWalkTest 1 tests, 1 red [1 s]
+###      as ordered[season, Best]: Episode 1, Best, answer 2 of 8 (Choose(interaction=1, option=0)): The disc holds 0 answers of 1
+### RED   flag OrderedWalkTest 1 tests, 1 red [7 s]
+###      as ordered[season, Best]: The next evening would begin with something else
+### green empty OrderedWalkTest 1 tests, 0 red [10 s]
+### green none OrderedWalkTest 1 tests, 0 red [9 s]
+
+All: 57 of 58 ran (reread belongs to :engine and did not). 33 noticed, 24 by nobody on this source: r-list r-locked r-gate r-first w-miss oldbar journal swallow place empty second events twice minute name header clock nameless hidden sheet lost page miss nopicture. r-locked has a test since d2f556e39.
