@@ -93,3 +93,9 @@ Wrap each synchronous transport call in `withPost` on this same writer. While an
 outstanding, `withDeletionSelection` returns false without submitting IDs. The marker
 and references survive for the next trigger. Only the count is process-local. After an
 interruption the collector must still serialize late writes against deletion.
+
+After reading a reserved body or reference, sample the send conditions again.
+On the same writer, currentUsage and ownsCrash then check object identity
+without reading storage or the clock. Neither replaces a storage or expiry
+check. The test replaces a reservation under the same ID, clears a body
+and reopens the file. No old selection transfers to the replacement.

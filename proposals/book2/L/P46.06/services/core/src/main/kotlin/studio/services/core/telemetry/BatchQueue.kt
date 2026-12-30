@@ -72,8 +72,11 @@ class BatchQueue(
         return kind
     }
 
+    // Final identity checks on the single writer must not start another storage read.
+    fun currentUsage(selection: UsageSelection): Boolean = selection === selected && selection === reserved
+
     fun usageBody(selection: UsageSelection): ByteArray? =
-        if (selection === selected && selection === reserved) body(Usage, selection.id) else null
+        if (currentUsage(selection)) body(Usage, selection.id) else null
 
     // Cancel only a first attempt. A later reservation with the same ID belongs to another request.
     fun cancelUsage(selection: UsageSelection) {
@@ -176,11 +179,13 @@ class BatchQueue(
         return body
     }
 
+    fun ownsCrash(ticket: CrashSelection): Boolean = ticket.reserved && crashes[ticket.id] === ticket
+
     fun currentCrash(ticket: CrashSelection): Boolean =
         ticket.reserved && ticket.id in remembered() && crashes[ticket.id] === ticket
 
     fun finishCrash(ticket: CrashSelection, rejected: Boolean) {
-        if (!ticket.reserved || crashes[ticket.id] !== ticket) return
+        if (!ownsCrash(ticket)) return
         if (rejected) forget(setOf(ticket.id))
         crashes.remove(ticket.id, ticket)
     }
