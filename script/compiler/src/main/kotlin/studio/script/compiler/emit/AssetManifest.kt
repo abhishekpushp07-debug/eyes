@@ -38,7 +38,7 @@ public data class AssetFile(
 
     /** Whoever names a clip or a place also uses the file for large screens and the views from it. */
     internal fun serves(name: String): Boolean =
-        matches(name) || (kind == "clip" && id == "$name.large") || (kind == "view" && id.startsWith("$name-"))
+        matches(name) || (kind == "clip" && id == name + LARGE) || (kind == "view" && id.startsWith("$name-"))
 }
 
 public data class AssetManifest(
@@ -46,6 +46,9 @@ public data class AssetManifest(
     val missing: Set<String>,
     val problems: List<Problem>,
 ) {
+    /** What goes into the title. The large size of a film does not: no road brings it to a phone. */
+    internal val installed: List<AssetFile> get() = files.filterNot { it.isLarge() }
+
     public val overLimit: Int get() =
         problems
             .filter { it.code == ProblemCode.ASSET_TOO_LARGE }
@@ -64,7 +67,8 @@ public data class AssetManifest(
             val dir = source.titleDir
             val files = collectFiles(dir, problems)
             val missing = refs.filterTo(sortedSetOf()) { name -> files.none { it.matches(name) } }
-            missing.forEach { problems.add(Problem(ProblemCode.ASSET_MISSING, Severity.WARNING, "Missing asset: $it")) }
+            val alone = files.filter(AssetFile::isLarge).associateBy { it.id.removeSuffix(LARGE) } - files.map { it.id }
+            for (name in missing + alone.keys) problems.add(absent(name, alone[name]))
             val hashes = mutableSetOf<String>()
             for (file in files) {
                 val ref = SourceRef(file.path, FIRST)
@@ -80,6 +84,20 @@ public data class AssetManifest(
             return AssetManifest(files, missing, problems)
         }
     }
+}
+
+private const val LARGE = ".large"
+
+private fun AssetFile.isLarge() = kind == "clip" && id.endsWith(LARGE)
+
+/** A film with nothing but its [large] size is missing on every phone. The name of what is missing comes last. */
+private fun absent(
+    name: String,
+    large: AssetFile?,
+): Problem {
+    val only = if (large == null) "" else "Only the large film is here, and that one is never installed. "
+    val ref = large?.let { SourceRef(it.path, FIRST) }
+    return Problem(ProblemCode.ASSET_MISSING, Severity.WARNING, "${only}Missing asset: $name", ref)
 }
 
 private fun collectFiles(

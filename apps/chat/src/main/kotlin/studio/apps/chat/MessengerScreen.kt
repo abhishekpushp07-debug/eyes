@@ -3,11 +3,8 @@ package studio.apps.chat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -17,7 +14,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -29,6 +25,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import studio.apps.chat.info.INFO_AVATAR_DP
 import studio.apps.chat.info.LocalInfoSave
+import studio.apps.chat.info.devicesEntry
 import studio.apps.chat.info.groupSaves
 import studio.apps.chat.info.messengerInfo
 import studio.apps.chat.list.AVATAR_DP
@@ -37,9 +34,9 @@ import studio.apps.chat.list.RowStyle
 import studio.apps.chat.list.SearchEntry
 import studio.apps.chat.list.SearchScope
 import studio.apps.chat.list.SessionListStyle
+import studio.apps.chat.list.messengerListHeader
 import studio.apps.chat.list.pullToSearch
 import studio.apps.chat.list.rowMenu
-import studio.apps.chat.list.searchControl
 import studio.apps.chat.list.sessionThreadList
 import studio.apps.chat.live.ChatPlayback
 import studio.apps.chat.live.rememberDirectorTyping
@@ -52,25 +49,20 @@ import studio.apps.chat.timeline.HeaderDate
 import studio.apps.chat.timeline.LocalEarlierAccess
 import studio.apps.chat.timeline.LocalHeaderDate
 import studio.apps.chat.timeline.messengerTimeline
+import studio.apps.chat.watch.watcherPages
 import studio.kernel.ThreadId
 import studio.script.model.LexKeys
 import studio.script.model.ThreadKind
 import studio.ui.kit.Studio
 import studio.ui.kit.components.BottomSheet
-import studio.ui.kit.components.Icon
 import studio.ui.kit.components.LocalHapticPlayer
-import studio.ui.kit.components.Text
-import studio.ui.kit.icons.Icons
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.LocalEvidenceAnchors
 import studio.ui.phone.shell.LocalSearchCoverage
 import studio.ui.phone.shell.PageBackHandler
 import studio.ui.phone.shell.PhoneOverlayHost
 import studio.ui.phone.shell.rememberPageAccess
-import studio.ui.phone.shell.reportPhoneHeader
 
-private const val TITLE_WEIGHT = 1f
-private const val SINGLE = 1
 private const val SHEET_SHARE = 0.7f
 
 /** The kit sheet scrolls its heading and body, so child scrollers need a finite viewport. */
@@ -108,8 +100,10 @@ internal fun ChatPlugin.messengerScreen(
                     messengerThread(host, local, route, style.row, sheet != null)
                 }
             } else {
-                searchablePage(host, local, null) { entry, _ ->
-                    chatControls(host, route, null) { messengerList(local, scroll, style, entry) }
+                devicesEntry(host) {
+                    searchablePage(host, local, null) { entry, _ ->
+                        chatControls(host, route, null) { messengerList(local, scroll, style, entry) }
+                    }
                 }
             }
         }
@@ -189,9 +183,11 @@ private fun ChatPlugin.messengerThread(
         }
     searchablePage(host, local, route.threadId) { entry, searching ->
         chatControls(host, route, playback) {
-            Column(Modifier.fillMaxSize()) {
-                sessionHeader(local, route.threadId, style, shared, entry)
-                messengerTimeline(host, route, covered || searching, shared)
+            watcherPages(host) { watching ->
+                Column(Modifier.fillMaxSize()) {
+                    sessionHeader(local, route.threadId, style, shared, entry)
+                    messengerTimeline(host, route, covered || searching || watching, shared)
+                }
             }
         }
     }
@@ -274,24 +270,4 @@ private fun ChatPlugin.listTitle(host: ChatHost): String {
             .firstOrNull { it.id == appId }
     if (app?.kind == RECORDER_KIND) return app.label
     return host.lex.text(if (kind == ChatKind.CHAT) LexKeys.CHAT_TITLE else LexKeys.CHAT_MESSAGES)
-}
-
-@Composable
-internal fun messengerListHeader(
-    title: String,
-    searchLabel: String,
-    search: SearchEntry,
-) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .reportPhoneHeader()
-            .padding(horizontal = Studio.dimens.space12, vertical = Studio.dimens.space8),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(title, Modifier.weight(TITLE_WEIGHT), style = Studio.type.title, maxLines = SINGLE)
-        searchControl(search, SearchScope.All, searchLabel) {
-            Icon(Icons.Search, null, tint = if (search.enabled) Studio.colors.accent else Studio.colors.onSurfaceLow)
-        }
-    }
 }

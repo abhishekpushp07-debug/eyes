@@ -210,6 +210,18 @@ internal class TenderTest {
         }
     }
 
+    /** The room shows a woman in grey. That her words are Nell's is not for a refusal to say. */
+    @Test
+    fun aRefusalNamesNobodyWhoseSeatSaysSomethingElse() {
+        val other = Target.Message(desk, "Nobody came.")
+        val veiled = Op.Narrate(listOf("$ALIAS: \"You do not know me.\""))
+        for ((before, name) in listOf(emptyList<Op>() to "Nell", listOf(veiled) to null)) {
+            hearing(chain, before = before).sit {
+                assertEquals(Tender.Refused(ChainVerdict.SameVoice(FIRST, SECOND, name)), lay(witness, other))
+            }
+        }
+    }
+
     @Test
     fun whoeverHasTheFloorIsNotInterrupted() {
         val open = exhibit.copy(resolution = Resolution.OPTIONAL, next = says(ash, "One moment."))

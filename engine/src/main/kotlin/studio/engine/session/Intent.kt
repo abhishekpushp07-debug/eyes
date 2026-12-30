@@ -9,6 +9,7 @@ import studio.engine.world.Ctx
 import studio.kernel.Outcome
 import studio.kernel.ThreadId
 import studio.script.model.ir.Target
+import studio.script.model.story.Order
 
 public sealed interface Intent {
     public data class Play(
@@ -49,6 +50,16 @@ public sealed interface Intent {
         val playback: Long,
         val interaction: Int,
         val kind: String,
+    ) : Intent
+
+    /**
+     * What he has decided so far in a scene outside. It lies in the save, so whoever closes the app comes back to it.
+     * [given] makes it final: only then it can be watched, and no other plan replaces it.
+     */
+    public data class KeepOrder(
+        val playback: Long,
+        val order: Order,
+        val given: Boolean = false,
     ) : Intent
 
     /** Words and the selected blank are view state, never a story action. */

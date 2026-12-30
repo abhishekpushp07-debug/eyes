@@ -137,6 +137,8 @@ public data class LedgerTable private constructor(
 
     public companion object {
         public const val NAME: String = "ledger"
-        public val TABLE: StoryTable<LedgerTable> = StoryTable(NAME, serializer())
+
+        /** What can be laid side by side. What is right stands in the options, so a mended row leaves a running evening alone. */
+        public val TABLE: StoryTable<LedgerTable> = StoryTable(NAME, serializer(), picture = true)
     }
 }

@@ -29,6 +29,7 @@ public sealed interface TimelineRow {
 /**
  * One source puts one lane at one time. [shown] is what the source prints, [offset] is what must be added when its
  * clock is wrong, and [at] is the true minute. It vouches for [lasts] minutes; a message or a sighting for none.
+ * Somebody who says "about nine" may mean [about] minutes earlier or later.
  */
 @Suppress("LongParameterList")
 public data class LaneFact(
@@ -38,9 +39,10 @@ public data class LaneFact(
     val lasts: Int = 0,
     val place: PlaceId? = null,
     val offset: Int = 0,
+    val about: Int = 0,
 ) : TimelineRow {
     init {
-        require(lasts >= NONE) { "A fact cannot end before it begins" }
+        require(lasts >= NONE && about >= NONE) { "A fact cannot end before it begins" }
     }
 
     override val at: StoryInstant get() = shown + offset.toLong()
@@ -103,7 +105,8 @@ public fun Collection<LaneFact>.nights(): List<List<LaneFact>> {
 
 /**
  * Every silence of at least [atLeast] minutes, in the order it began. A longer fact covers what lies inside it, and no
- * silence reaches from one of the [nights] into another.
+ * silence reaches from one of the [nights] into another. Where a time is only about right, it has to be long enough
+ * however early or late that was.
  */
 public fun Collection<LaneFact>.gaps(atLeast: Int): List<Gap> =
     nights()
@@ -115,7 +118,7 @@ private fun List<LaneFact>.gapsOfOne(atLeast: Int): List<Gap> =
     buildList {
         var reach = this@gapsOfOne.first()
         for (fact in this@gapsOfOne) {
-            if (fact.at - reach.until >= atLeast) add(Gap(reach, fact))
+            if (fact.at - reach.until - fact.about - reach.about >= atLeast) add(Gap(reach, fact))
             if (fact.until >= reach.until) reach = fact
         }
     }
@@ -123,7 +126,7 @@ private fun List<LaneFact>.gapsOfOne(atLeast: Int): List<Gap> =
 /**
  * Every fact that cannot be true together with an earlier one of its lane, with the closest such fact for each other
  * spot. To ask about one pair, give only that pair. A pair no [ways] names clashes only while both hold the lane, for
- * nobody has said how far it is.
+ * nobody has said how far it is. Times that are only about right clash if they do at every minute that may be meant.
  */
 public fun Collection<LaneFact>.clashes(ways: Collection<Way> = emptyList()): List<Clash> {
     val roads = Roads(ways)
@@ -157,23 +160,40 @@ private class Roads(
 
 private fun List<LaneFact>.clashesOfOne(roads: Roads): List<Clash> =
     buildList {
-        val last = LinkedHashMap<PlaceId, LaneFact>()
+        val vague = this@clashesOfOne.any { it.about > NONE }
+        val last = LinkedHashMap<PlaceId, List<LaneFact>>()
         for (fact in this@clashesOfOne) {
             val here = fact.place?.let(roads::spot) ?: continue
-            for ((spot, held) in last) if (spot != here) held.against(fact, roads.between(spot, here))?.let(::add)
-            val held = last[here]
-            if (held == null || fact.until >= held.until) last[here] = fact
+            for ((spot, held) in last) {
+                if (spot != here) held.firstNotNullOfOrNull { it.against(fact, roads.between(spot, here)) }?.let(::add)
+            }
+            val held = last[here].orEmpty()
+            // One that ends later says all that the others say, unless somebody is not sure of his time.
+            last[here] = (listOf(fact) + held).sortedByDescending { it.until }.let { if (vague) it else it.take(ONE) }
         }
     }
 
+/** One of the two may have been first when their times are only about right, so both orders are tried. */
 private fun LaneFact.against(
     later: LaneFact,
     road: Int?,
 ): Clash? {
-    val together = later.at < until || later.at == at
+    val apart = (about + later.about).toLong()
+    val needs = needs(later, road, apart) ?: return null
+    val turned = apart > NONE && later.needs(this, road, apart) == null
+    return if (turned) null else Clash(this, later, needs)
+}
+
+/** The road that is missing when [later] came [apart] minutes later still; zero when both hold the lane at once. */
+private fun LaneFact.needs(
+    later: LaneFact,
+    road: Int?,
+    apart: Long,
+): Int? {
+    val came = later.at + apart
     return when {
-        together -> Clash(this, later)
-        road != null && later.at - until < road -> Clash(this, later, road)
+        came < until || came == at -> NONE
+        road != null && came - until < road -> road
         else -> null
     }
 }
@@ -195,5 +215,6 @@ public class Chronology(
 }
 
 private const val NONE = 0
+private const val ONE = 1
 private const val ONE_MINUTE = 1
 private const val TWO_DAYS = 2_880

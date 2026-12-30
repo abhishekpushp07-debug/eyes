@@ -23,6 +23,7 @@ internal const val SHOP = "40114"
 internal const val FAR = "Mill"
 internal const val BELL = "bell"
 internal const val WHO = "Harriet Bell"
+internal const val HINDI = "मीनाकुमारी"
 private const val QUARTER = 15L
 private val shopCalls = rowNumbers("7 18 41 59")
 private val farCalls = rowNumbers("12 33 59")
@@ -66,12 +67,14 @@ internal val sixtyCalls =
 private fun rowNumbers(list: String) = list.split(' ').map { it.toInt() }
 
 /** The shop and another number of one person are saved in the phone. Two rows have what is hard to print. */
-internal val savedCalls by lazy {
+internal val savedCalls by lazy { callsWith(WHO) }
+
+internal fun callsWith(name: String): CallRecord {
     val lines = sixtyCalls.rows.mapTo(mutableListOf()) { "out ${it.cells[NUMBER_CELL]} 0:41 ${it.cells[TOWER]}" }
     lines[ONE] = "missed 40202 – –"
     lines[TOWER] = "in +44_7700_900123 1:02:41 Old_Canal_Road"
     val paper = json(lines, SHOP to BELL, "40201" to BELL)
-    checkNotNull(CallRecord.read(FILE, paper, words, mapOf(BELL to WHO)))
+    return checkNotNull(CallRecord.read(FILE, paper, words, mapOf(BELL to name)))
 }
 
 internal fun record(vararg rows: String): CallRecord = checkNotNull(CallRecord.read(FILE, json(rows.toList()), words))

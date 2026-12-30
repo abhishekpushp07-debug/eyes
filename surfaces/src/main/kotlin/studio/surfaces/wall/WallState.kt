@@ -29,7 +29,7 @@ internal class WallState(
     /** As the wall opened. The wall itself never changes: compose from it, and from [clock] only while drawing. */
     val opened: WallClock = clock
     val wall: WallSpec = clock.wall
-    var clock: WallClock by mutableStateOf(earlier?.clock ?: clock)
+    var clock: WallClock by mutableStateOf(if (earlier == null) clock else clock.after(earlier.clock))
         private set
     val lanes: WallLanes by derivedStateOf { WallLanes(this.clock) }
     var front by mutableStateOf(clock.wall.feeds.first())

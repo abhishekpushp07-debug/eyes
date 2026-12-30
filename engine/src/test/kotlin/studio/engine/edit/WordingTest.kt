@@ -101,6 +101,12 @@ internal class WordingTest {
     }
 
     @Test
+    fun aMessageIsKeptByALineThatGaveItItsWordsAndNeverByItsDeletion() {
+        assertEquals(listOf(1, 3, 4), wordings(evening, rows).sources(1))
+        assertEquals(listOf(2), wordings(evening, rows).sources(2))
+    }
+
+    @Test
     fun whatWasTakenDownStaysDownAndItsLateWordsAreNotShownAnywhere() {
         val late = evening + system(6, "msg.edited", "text" to "Forget it")
         val after = wordings(late, rows + Edit(at(6), at(1)))

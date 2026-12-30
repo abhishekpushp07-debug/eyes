@@ -26,8 +26,9 @@ internal class WallWrittenTest {
         val wall =
             title(
                 "minutes = 20\n" to "minutes = 20\nplan = \"depot-plan\"\n",
-                "quiet = \"yard-quiet\"\n" to "quiet = \"yard-quiet\"\nfast = -45\nknown = true\nmark = \"corner\"\n",
-            ).wall("depot-wall")
+                "quiet = \"yard-quiet\"\n" to "quiet = \"yard-quiet\"\nfast = -45\n${KNOWN}mark = \"corner\"\n",
+                more = PLAN,
+            ).put(DRAWING, DRAWN).wall("depot-wall")
         assertEquals("depot-plan", wall.plan)
         val yard =
             WallFeed(
@@ -41,6 +42,23 @@ internal class WallWrittenTest {
                 listOf(FeedExit("door", "Door", listOf(0.0, 0.3, 0.1, 0.5), listOf("hall", "store"))),
             )
         assertEquals(yard, wall["yard"])
+    }
+
+    @Test
+    fun aMarkStandsOnThePlanOfItsWall() {
+        val plan = "minutes = 20\n" to "minutes = 20\nplan = \"depot-plan\"\n"
+        val mark = "quiet = \"yard-quiet\"\n" to "quiet = \"yard-quiet\"\nmark = \"corne\"\n"
+        val strange = "The plan 'depot-plan' has no mark 'corne'. The nearest is 'corner'"
+        assertEquals(listOf("mark = \"corne\"" to strange), title(plan, mark, more = PLAN).put(DRAWING, DRAWN).told())
+        val nowhere = "The mark 'corne' stands on no plan. Name the wall's plan too, or leave the mark out"
+        assertEquals(listOf("mark = \"corne\"" to nowhere), title(mark, more = PLAN).put(DRAWING, DRAWN).told())
+        val lost = "There is no [[plan]] 'depot-plan' in this file"
+        assertEquals(
+            listOf("plan = \"depot-plan\"" to lost),
+            title(plan, mark).told(),
+            "a lost plan has no marks to miss",
+        )
+        assertEquals("[[plan]]", title(plan, mark, more = PLAN).told().single().first, "a plan without its drawing")
     }
 
     /** Its clock is ahead, so by the true time its record began before the wall does. */
@@ -71,13 +89,13 @@ internal class WallWrittenTest {
         val both = title(more = NORTH.replace("20.30", "21.30").replace("fast = 30", "fast = 9000")).told()
         assertEquals(listOf("id = \"north-one\"", "id = \"north-two\""), both.map { it.first })
         assertEquals("id = \"north-wall\"" to "BIND_HOLE_SHORT", unfair(NORTH.replace("20.12", "20.11.30")))
-        assertEquals("id = \"north-wall\"" to "BIND_HOLE_EARLY", unfair(NORTH.replace("known = true\n", "")))
+        assertEquals("id = \"north-wall\"" to "BIND_HOLE_EARLY", unfair(NORTH.replace(KNOWN, "")))
     }
 
     /** What is unfair about a wall that does not hold together only confuses. */
     @Test
     fun aBrokenWallIsOnlyBroken() {
-        val broken = NORTH.replace("known = true\n", "").replace("20.30", "21.30")
+        val broken = NORTH.replace(KNOWN, "").replace("20.30", "21.30")
         assertEquals(listOf("id = \"north-two\""), title(more = broken).told().map { it.first })
     }
 
@@ -131,12 +149,28 @@ internal class WallWrittenTest {
     private companion object {
         const val SECOND = 1_000L
         const val MINUTE = 60 * SECOND
+        const val KNOWN = "known = 'message(brae, \"Everything that was filmed\")'\n"
+
+        const val DRAWING = "assets/place/depot-plan.json"
+        const val PLAN = "[[plan]]\nid = \"depot-plan\"\nnames = [{ id = \"corner\", label = \"The corner\" }]\n"
+
+        /** One room, and the camera in its corner. */
+        val DRAWN =
+            """
+            {"id":"depot-plan","frame":{"width":400,"depth":300},"walls":[
+            {"id":"south","from":{"x":0,"y":0},"to":{"x":400,"y":0},"openings":[]},
+            {"id":"east","from":{"x":400,"y":0},"to":{"x":400,"y":300},"openings":[]},
+            {"id":"north","from":{"x":400,"y":300},"to":{"x":0,"y":300},"openings":[]},
+            {"id":"west","from":{"x":0,"y":300},"to":{"x":0,"y":0},"openings":[]}],
+            "areas":[],"marks":[{"id":"corner","kind":"camera","outline":[{"x":20,"y":20}],"look":{"facing":45}}]}
+            """.trimIndent().encodeToByteArray()
 
         /** A second wall of the same evening, dark for the same two minutes. The story has told whose clock is wrong. */
         val NORTH =
             """
             |[[wall]]
             |id = "north-wall"
+            |at = 'message(brae, "Everything that was filmed")'
             |starts = "07 Oct 2031, 20.00"
             |minutes = 40
             |[[wall.cameras]]
@@ -144,7 +178,7 @@ internal class WallWrittenTest {
             |label = "One"
             |quiet = "north-one-quiet"
             |fast = 30
-            |known = true
+            |known = 'message(brae, "Everything that was filmed")'
             |dark = [{ from = "20.10", to = "20.12" }]
             |[[wall.cameras]]
             |id = "north-two"

@@ -11,7 +11,9 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import studio.engine.vm.Input
 import studio.engine.world.Carry
 import studio.engine.world.EpisodeResult
@@ -33,8 +35,12 @@ import studio.script.model.story.EndingTable.Row
 import studio.script.model.story.EndingTable.Settled
 import studio.testkit.Fixtures
 import java.nio.file.Files
+import java.nio.file.Path
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration
 
 /** Whole seasons on the one [Campaign], and which ending of the table each of them came to. */
 internal class EndedSeasons(
@@ -115,10 +121,12 @@ internal class EndedSeasons(
 internal fun EndedSeasons.Played.report(
     title: String,
     hash: String,
+    engine: String,
 ): String =
     buildJsonObject {
         put("title", title)
         put("hash", hash)
+        put("engine", engine)
         put("seen", seasons)
         putJsonArray("faults") {
             for (fault in faults) {
@@ -138,19 +146,33 @@ internal fun EndedSeasons.Played.report(
         }
     }.toString()
 
+/** The old report goes first: a run that breaks on the way must not leave one behind that still says passed. */
+internal fun <T> renew(
+    report: Path,
+    play: () -> T,
+    write: (T) -> String,
+): T {
+    Files.deleteIfExists(report)
+    Files.createDirectories(report.parent)
+    return play().also { Files.writeString(report, write(it)) }
+}
+
 /** Only the task `seasonCampaign` runs it. The title and the number of seasons come from the command line. */
 internal class SeasonCampaignRun {
     @Test
     fun everySeasonComesToOneEndingAndEveryEndingComes() {
         val id = System.getProperty("studio.title")
-        val seasons = System.getProperty("studio.seasons").toInt()
         val build = Fixtures.repoRoot().resolve("build")
-        val played = EndedSeasons(LocalSimulation.load(id)).play(seasons)
-        val hash = Hash.sha256(Files.readAllBytes(build.resolve("titles/$id/index.json"))).hex
-        val reports = Files.createDirectories(build.resolve("reports/season"))
-        Files.writeString(reports.resolve("campaign.json"), played.report(id, hash))
+        val report = build.resolve("reports/season/campaign.json")
+        val seasons = System.getProperty("studio.seasons")
+        val played =
+            renew(report, { EndedSeasons(LocalSimulation.load(id)).play(seasons.toInt()) }) {
+                val hash = Hash.sha256(Files.readAllBytes(build.resolve("titles/$id/index.json"))).hex
+                it.report(id, hash, System.getProperty("studio.engine"))
+            }
         val stuck = played.campaign.report.failures.size
-        System.out.appendLine("$id: $seasons seasons in ${played.campaign.elapsed}, $stuck stuck, ${played.came}")
+        val time = played.campaign.elapsed
+        System.out.appendLine("$id: $seasons seasons in $time, $stuck stuck, ${played.came}")
         assertEquals(emptyList(), played.faults.take(SHOWN), "${played.faults.size} seasons failed")
         assertEquals(emptySet(), played.came.filterValues { it == NONE }.keys, "endings that never came")
     }
@@ -161,6 +183,9 @@ internal class SeasonCampaignRun {
 }
 
 internal class SeasonCampaignTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
     private val title = LocalSimulation.load(FIXTURE)
     private val table = title.endings()
 
@@ -181,7 +206,8 @@ internal class SeasonCampaignTest {
     @Test
     fun aStuckSeasonIsWrittenDownWithASeedThatReplaysIt() {
         val played = spoiled.play(SEASONS)
-        val report = Json.parseToJsonElement(played.report(FIXTURE, HASH)).jsonObject
+        val report = Json.parseToJsonElement(played.report(FIXTURE, HASH, ENGINE)).jsonObject
+        assertEquals(listOf(HASH, ENGINE), listOf(report.text("hash"), report.text("engine")))
         val written = report.getValue("faults").jsonArray.map { it.jsonObject }
         val failures = played.campaign.report.failures
         assertTrue(failures.size in FIRST until SEASONS, "one road is stuck and the others are not")
@@ -202,8 +228,8 @@ internal class SeasonCampaignTest {
     @Test
     fun theSameSeedsGiveTheSameReportWithOneThreadAndWithFour() {
         for (seasons in listOf(EndedSeasons(title), spoiled)) {
-            val one = seasons.play(SEASONS, threads = FIRST).report(FIXTURE, HASH)
-            assertEquals(one, seasons.play(SEASONS, threads = WORKERS).report(FIXTURE, HASH))
+            val one = seasons.play(SEASONS, threads = FIRST).report(FIXTURE, HASH, ENGINE)
+            assertEquals(one, seasons.play(SEASONS, threads = WORKERS).report(FIXTURE, HASH, ENGINE))
         }
     }
 
@@ -221,11 +247,32 @@ internal class SeasonCampaignTest {
         }
     }
 
+    /** `test_season_gate.py` reads the same sample, so the form cannot change on one side alone. */
+    @Test
+    fun theReportHasTheFormThatTheGateReads() {
+        val walked = CampaignReport<Input>(emptyList(), emptyList(), emptyList(), emptyList(), sampledSteps = NONE)
+        val came = mapOf(EndingId("home") to SEASONS.dec(), EndingId("adrift") to NONE)
+        val faults = listOf(EndedSeasons.Fault(NONE.dec().toLong(), table.after, "no_ending"))
+        val played = EndedSeasons.Played(SEASONS, CampaignResult(walked, Duration.ZERO), came, faults)
+        val sample = checkNotNull(javaClass.getResource("/campaign-report.json")).readText()
+        assertEquals(Json.parseToJsonElement(sample), Json.parseToJsonElement(played.report(FIXTURE, HASH, ENGINE)))
+    }
+
+    @Test
+    fun aRunThatBreaksLeavesNoOldReportBehind() {
+        val report = folder.root.toPath().resolve("season/campaign.json")
+        renew(report, { "old" }) { it }
+        assertEquals("old", Files.readString(report))
+        assertFailsWith<IllegalStateException> { renew<String>(report, { error("broken") }) { it } }
+        assertFalse(Files.exists(report))
+    }
+
     private fun JsonObject.text(field: String) = getValue(field).jsonPrimitive.content
 
     private companion object {
         const val SEASONS = 200
         const val HASH = "abc"
+        const val ENGINE = "e1"
     }
 }
 

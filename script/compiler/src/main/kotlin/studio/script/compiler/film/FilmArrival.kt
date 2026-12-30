@@ -1,6 +1,7 @@
 package studio.script.compiler.film
 
 import studio.kernel.AssetId
+import studio.kernel.SourceRef
 import studio.script.compiler.check.Moment
 import studio.script.compiler.check.Reach
 import studio.script.compiler.check.SeasonInput
@@ -10,6 +11,7 @@ import studio.script.compiler.check.lack
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
+import studio.script.model.story.StoryLine
 
 /**
  * Whether the player has what a question opens, whichever road he took. A film comes with a message, of an earlier
@@ -52,22 +54,45 @@ internal class FilmArrival(
         episode: LoweredEpisode,
         pc: Int,
     ): Reach {
-        val player = readable.talk.player
         val (walls, messages) =
             if (kind == WALL) {
                 episode.walls().filter { it.id == id } to emptyList()
             } else {
                 episode.walls().filter { wall -> wall.files().any { it.value == id } } to sent[AssetId(id)].orEmpty()
             }
-        if (player == null || walls.any { it.at == null }) return Reach.Yes
+        if (walls.any { it.at == null }) return Reach.Yes
         val ops = messages + walls.mapNotNull { it.at?.pc }.map { episode.at(it) }
-        // The player has whatever was played, so each operation stands for words he hears himself.
-        val lines = ops.map { Speech(episode.sources.refs[pc], Moment(it), null, null, setOf(player), emptyList()) }
-        return readable.reaches(lines, player, Moment(episode.at(pc)))
+        return played(ops, episode.sources.refs[pc], episode.at(pc))
     }
 
-    private fun LoweredEpisode.at(pc: Int): Int =
+    /** Whether [line] was played on every road that leads to [pc] of [episode]. Below zero is before the episode. */
+    fun surely(
+        line: StoryLine,
+        episode: LoweredEpisode,
+        pc: Int,
+    ): Boolean {
+        val by = maxOf(pc, 0)
+        return played(listOf(at(line.episode, line.pc)), episode.sources.refs[by], episode.at(by)) == Reach.Yes
+    }
+
+    /** The player has whatever was played, so each operation stands for words he hears himself. */
+    private fun played(
+        ops: List<Int>,
+        ref: SourceRef,
+        by: Int,
+    ): Reach {
+        val player = readable.talk.player ?: return Reach.Yes
+        val lines = ops.map { Speech(ref, Moment(it), null, null, setOf(player), emptyList()) }
+        return readable.reaches(lines, player, Moment(by))
+    }
+
+    private fun LoweredEpisode.at(pc: Int): Int = at(pack.header.episode, pc)
+
+    private fun at(
+        episode: Int,
+        pc: Int,
+    ): Int =
         readable.talk.chapters
-            .first { it.number == pack.header.episode }
+            .first { it.number == episode }
             .ops.first + pc
 }

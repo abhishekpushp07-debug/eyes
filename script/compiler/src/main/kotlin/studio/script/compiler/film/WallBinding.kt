@@ -1,8 +1,10 @@
 package studio.script.compiler.film
 
 import studio.kernel.AssetId
+import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
+import studio.kernel.SourceRef
 import studio.script.compiler.bind.invalid
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.Written
@@ -24,16 +26,31 @@ private const val MINUTE_S = 60
 private const val DAY_S = 86_400
 private const val HALF_DAY_S = DAY_S / 2
 
-/** The camera walls of one episode, their times counted in milliseconds from the start of each. */
+/**
+ * The camera walls of one episode, their times counted in milliseconds from the start of each. [tells] finds the
+ * operation whose words say that a clock is wrong, for a wall that comes with another.
+ */
 internal class WallBinding(
     private val written: Written<WallRows>,
     private val films: FilmTable,
+    private val tells: (words: String, at: SourceRef, wall: Int) -> Outcome<ToldClock>,
 ) {
     private val rows = written.value.wall
+    private val told =
+        rows
+            .flatMapIndexed { index, wall ->
+                wall.cameras.mapIndexedNotNull { place, camera ->
+                    val at = written.at("wall[$index].cameras[$place].known")
+                    camera.known?.let { (wall.id to camera.id) to tells(it, at, wall.item()) }
+                }
+            }.toMap()
 
     val table = WallTable(rows.map(::wall))
 
-    fun problems(): List<Problem> =
+    /** Without the line that tells of a clock nobody knows how the wall opens. */
+    fun problems(): List<Problem> = told.values.flatMap { it.problemsOrEmpty() }.ifEmpty { faults() }
+
+    private fun faults(): List<Problem> =
         table.walls.flatMapIndexed { index, wall ->
             val broken = wall.faults(films).map { fault -> place(index, fault) to fault }
             val unfair = if (broken.isEmpty()) wall.unfair(films).map { "wall[$index].id" to "$it" } else emptyList()
@@ -57,21 +74,23 @@ internal class WallBinding(
     private fun wall(row: WallRow): WallSpec =
         WallSpec(
             row.id,
-            row.at?.pc ?: EARLIER,
+            row.item(),
             WallSpan(row.starts, row.minutes * MINUTE_MS),
-            row.cameras.map { feed(it, row.starts.clock.minuteOfDay * MINUTE_S) },
+            row.cameras.map { feed(it, row.starts.clock.minuteOfDay * MINUTE_S, told[row.id to it.id]?.getOrNull()) },
             row.plan,
         )
 
     private fun feed(
         row: CameraRow,
         start: Int,
+        told: ToldClock?,
     ): WallFeed {
         fun ms(second: Int): Long = since(start, second) * SECOND_MS
+        val later = (told as? ToldClock.At)?.pc
         return WallFeed(
             row.id,
             row.label,
-            FeedCamera(row.quiet, row.fast * SECOND_MS, row.known, row.mark),
+            FeedCamera(row.quiet, row.fast * SECOND_MS, told == ToldClock.Before, row.mark, later),
             FeedRecord(
                 row.films.map { FeedFilm(it.film, ms(it.at)) },
                 row.dark.map { DarkSpan(ms(it.from), ms(it.to), it.text) },
@@ -79,6 +98,8 @@ internal class WallBinding(
             row.exits.map { FeedExit(it.id, it.label, it.coords, it.to) },
         )
     }
+
+    private fun WallRow.item(): Int = at?.pc ?: EARLIER
 
     /** The nearer of the two ways round the clock, so that a wall can cross midnight and a film can lie before its start. */
     private fun since(

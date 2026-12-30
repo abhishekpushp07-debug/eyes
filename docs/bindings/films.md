@@ -95,8 +95,11 @@ The message that shows the film comes first, `[video, 0.07]` in the script, on e
 |---|---|
 | `moment(yard, 12.4)` | stops the film there. Half a second beside it still counts; `moment(yard, 12.4, 0.8)` says how much. |
 | `stretch(yard, 12, 15.5)` | marks from here to there. Each end may be half a second off, or as much as a third number says. |
-| `thing(yard, bag)` | touches the thing, at any moment while it is in the picture. |
+| `thing(yard, bag)` | touches the thing, at any moment while it is in the picture. `thing(yard, bag, 4, 6)` takes only the seconds from 4 to 6. |
+
+The film may be written `clip(yard)` as well, and each number may carry its name, in any order: `moment(yard, at = 12.4, within = 0.5)`,
+`stretch(yard, from = 12, to = 15.5, within = 0.5)`, `thing(yard, bag, from = 4, to = 6)`.
 
 An answer has to be one that anybody can find, on the poorest phone: what is refused and why stands under [fair answers](walls.md#fair-answers).
-It has to lie in what the question opens. A clip that has no `[[film]]` in this file is counted in frames instead, see
-[answers](targets.md).
+It has to lie in what the question opens. A recording has no `[[film]]` and is counted in frames instead, see
+[answers](targets.md). An answer in a film whose `[[film]]` was forgotten is refused, or twelve seconds would be twelve frames.

@@ -69,6 +69,8 @@ public object MissingPage {
             Lack.LIMIT to "too big",
             Lack.RECORD to "no record",
             Lack.LICENCE to "no licence",
+            Lack.SPEAKER to "no speaker",
+            Lack.VOICE to "wrong voice",
             Lack.WORDS to "no words",
         )
 

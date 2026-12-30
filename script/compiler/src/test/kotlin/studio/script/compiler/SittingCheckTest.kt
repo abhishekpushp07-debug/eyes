@@ -76,7 +76,8 @@ internal class SittingCheckTest {
             degrees = [{ id = "over", words = "Over." }]
             """.trimIndent()
         assertEquals(emptyList(), problems(PLEA to "$PLEA\n$second"))
-        val early = second.replace("The bench rises", "Kit: \"Sign, please")
+        val chair = "seats = [{ who = \"kit\", role = \"Chair\", side = \"bench\" }]"
+        val early = second.replace("The bench rises", "Kit: \"Sign, please").replace("seats = []", chair)
         refused("Begins before \"First\" is over", PLEA to "$PLEA\n$early", line = "from = 'event(\"Kit")
     }
 
