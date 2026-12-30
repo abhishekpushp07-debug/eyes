@@ -157,7 +157,7 @@ internal class PlaceWrittenTest {
             assertTrue(back in said() && said().none { " cm, " in it }, "the list lies over the room")
         }
 
-    /** The next question has the same answer. The list of the last one would give it away, and it answers nothing. */
+    /** The next question is answered in the same way. The list of the last one would give it away, and it answers nothing. */
     @Test
     fun theOfferGoesWithTheQuestion() =
         inTheRoom(questions = BOTH) { phone ->
