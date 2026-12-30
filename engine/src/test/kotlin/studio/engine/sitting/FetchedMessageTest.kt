@@ -4,6 +4,7 @@ import studio.engine.query.argumentMessage
 import studio.engine.sitting.SittingReader.ChainVerdict
 import studio.engine.sitting.SittingReader.Tender
 import studio.engine.vm.Input
+import studio.kernel.ThreadId
 import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.SetOf
@@ -135,6 +136,22 @@ internal class FetchedMessageTest {
             assertNotEquals<Tender>(Tender.Refused(ChainVerdict.SameVoice(FIRST, SECOND, "Nell")), lay(hers, his))
         }
     }
+
+    /** The writer's words name no row. Of two who say the same, the room takes the first, as the story does. */
+    @Test
+    fun wordsWithoutARowAreThoseOfTheFirstWhoSaidThem() {
+        val proofs = SetOf(setOf(Target.Message(desk, CLOSED), Target.Message(desk, NOBODY)), PAIR)
+        val chain = listOf(OptionDef("Both", targets = listOf(Target.Against(nobody, proofs))))
+        val round = Round(move(MoveKind.CHAIN).copy(voices = PAIR), chain)
+        hearing(round, before = listOf(says(chair, CLOSED, "10:03"))).sit {
+            val twice = ChainVerdict.SameVoice(FIRST, SECOND, "Nell")
+            assertEquals(Tender.Refused(twice), lay(Target.Message(desk, CLOSED), Target.Message(desk, NOBODY)))
+        }
+    }
+
+    @Test
+    fun aChatInWhichNobodyWroteIsNoPaper() =
+        hearing(exhibit(CLOSED)).sit { assertEquals(Tender.Gone, lay(Target.Thread(ThreadId("nowhere")))) }
 
     /** The row says which message he means. Right words on the row of another one are not what he holds. */
     @Test

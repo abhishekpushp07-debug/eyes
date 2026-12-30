@@ -52,6 +52,27 @@ internal class RoadPapersTest : RoadRig() {
         ).isMissed(Severity.ERROR, "comes only on the road KNOWN")
     }
 
+    /** Words marked in a message come with it. */
+    @Test
+    fun markedWordsComeWithTheirMessage() {
+        val words = "'against(shut, phrase(message(nell, \"I had the key\"), \"the key\"))'"
+        val key = "10:02 Nell: I had the key."
+        problems("$RECEIPT\n${branch(key)}", words, RETRY).isMissed(Severity.ERROR, "comes only on the road KNOWN")
+        assertEquals(emptyList(), problems("$RECEIPT\n$key", words, RETRY))
+    }
+
+    /** The table itself stands in the branch in which the paper came. Nobody on the other road is ever asked. */
+    @Test
+    fun aTableInTheBranchOfItsPaperMissesNobody() {
+        val inside = "$TABLE\n% END"
+        val asks = "? Is it true?\n- [ok] Yes => Nell nods. {KNOWN}\n- [ok] No => Nell waits."
+        assertEquals(emptyList(), problems("$asks\n% IF KNOWN | He has it\n$RECEIPT", resolve = RETRY, table = inside))
+        val later = "$asks\n% IF KNOWN | He has it\n$RECEIPT\n% END"
+        assertEquals(emptyList(), problems(later, resolve = RETRY, table = "% IF KNOWN | Again\n$inside"))
+        val other = problems(later, resolve = RETRY, table = "% IF -KNOWN | He has not\n$inside").single()
+        assertContains(other.message, "no road brings it to the player in time")
+    }
+
     /** Nobody says it this evening: it stands in a conversation of the past, and he reads that when its file opens. */
     @Test
     fun aLineOfAnOldChatIsThereOnceItsFileOpens() {
