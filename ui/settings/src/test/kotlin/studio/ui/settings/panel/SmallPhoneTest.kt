@@ -113,7 +113,7 @@ internal class SmallPhoneTest {
             content()
         }
 
-    /** He has gone down to the last answer. The next question is read from its first word all the same. */
+    /** He has gone down to the end of the answers, and the next question is read from its first word all the same. */
     @Test
     fun theNextQuestionBeginsAtItsTop() {
         val state = AfterState(AfterQuestion.entries, { _, _ -> }) { _, _ -> }.apply { choose(AfterAnswer.YES) }
