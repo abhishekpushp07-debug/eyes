@@ -83,6 +83,7 @@ private fun StoryInstant.far(sent: StoryInstant?) = sent != null && this - sent 
 internal class RowGrowth(
     private val state: LazyListState,
     private val rows: () -> Timeline<*>,
+    private val held: () -> Boolean,
 ) {
     /** In the callback of a frame: the rows are the ones that stand there, and the list moves with them. */
     fun step(
@@ -94,13 +95,14 @@ internal class RowGrowth(
 
     /**
      * While the new words are composed. New rows can come with them, so the first line in sight is known by its key alone.
-     * To ask the list for a place would take it out of his hand, so nothing is asked while his finger moves it.
+     * To ask for a place stops a list that runs on by itself, so there nothing is asked. A list that he holds stays in his hand.
      */
     fun atOnce(
         key: Long,
         by: Int,
     ) {
-        if (state.isScrollInProgress || !moves(key, by)) return
+        val runsOn = state.isScrollInProgress && !held()
+        if (runsOn || !moves(key, by)) return
         val first = state.layoutInfo.visibleItemsInfo.firstOrNull { it.offset + it.size > ORIGIN } ?: return
         val now = rows()
         val index = (first.index until now.size).firstOrNull { now.key(it) == first.key } ?: return
