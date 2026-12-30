@@ -4,14 +4,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntSize
+import kotlinx.coroutines.launch
 import studio.apps.chat.chatPlayback
 import studio.engine.director.DirectorMode
 import studio.engine.query.InteractionView
-import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.vm.Input
 import studio.engine.world.Item
@@ -20,6 +23,8 @@ import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
 import studio.ui.phone.media.displaySize
 import studio.ui.phone.plugin.AppPluginHost
+import studio.ui.phone.shell.LocalAnswerLead
+import studio.ui.phone.shell.LocalAnswerMiss
 
 @Composable
 internal fun AppPluginHost.singlePicture(
@@ -55,14 +60,20 @@ internal fun AppPluginHost.regionListener(
     page: PhotoPage,
 ): ((String) -> Unit)? {
     val owner = chatPlayback() ?: return null
+    // They outlive the question: what follows his answer happens when it is gone.
+    val ui = rememberCoroutineScope()
+    val miss by rememberUpdatedState(LocalAnswerMiss.current)
+    val lead by rememberUpdatedState(LocalAnswerLead.current)
     val state =
         owner.session.state
             .collectAsState()
             .value
     val interaction = state.offeredRegions(photos, page) ?: return null
     val listener =
-        remember(this, owner, photos, page, interaction) {
-            RegionListener(this, photos, page, interaction)
+        remember(this, owner, photos, page, interaction, ui) {
+            RegionListener(this, photos, page, interaction, { miss(it) }) {
+                ui.launch { lead(OpContext.InThread(page.thread)) }
+            }
         }
     DisposableEffect(listener) { onDispose { listener.close() } }
     return listener
@@ -81,11 +92,14 @@ private fun SessionState.offeredRegions(
     }
 }
 
+@Suppress("LongParameterList") // The picture, the question, and what becomes of his choice.
 private class RegionListener(
     private val host: AppPluginHost,
     private val photos: SessionPhotos,
     private val page: PhotoPage,
     private val interaction: InteractionView,
+    private val miss: (SessionState) -> Unit,
+    private val told: () -> Unit,
 ) : (String) -> Unit {
     private var open = true
 
@@ -95,16 +109,13 @@ private class RegionListener(
 
     override fun invoke(region: String) {
         if (!open) return
-        val state =
-            host
-                .chatPlayback()
-                ?.session
-                ?.state
-                ?.value ?: return
+        val session = host.chatPlayback()?.session ?: return
+        val state = session.state.value
         if (state.offeredRegions(photos, page) != interaction) return
         val asset = photos.pages(page.thread, page.item).getOrNull(page.page) ?: return
         if (asset.picture?.regions?.none { it.id == region } != false) return
         val target = Target.Hotspot(AssetId(asset.id), region)
-        if (target in interaction.actTargets) host.intent(Intent.Play(Input.Act(target)))
+        if (target !in interaction.actTargets) return miss(state)
+        session.playFrom(state, Input.Act(target)) { taken, _ -> if (taken) told() }
     }
 }

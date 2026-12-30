@@ -70,7 +70,7 @@ internal class ExamPlay(
     }
 
     /** Follows the story: takes up the phone it lays there, sends what stands ready, opens what came. */
-    private fun settle() {
+    fun settle() {
         repeat(50) {
             rig.goOn(session)
             if (session.state.value.director.ready == null) return
