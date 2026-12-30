@@ -73,8 +73,9 @@ internal class HearingSession(
 
     init {
         var opened: TitleSession? = null
-        time.scope.launch { opened = time.director.open(packs.title.manifest.id).getOrNull() }
         time.advance(startMs)
+        time.scope.launch { opened = time.director.open(packs.title.manifest.id).getOrNull() }
+        time.advance(NOW)
         session = checkNotNull(opened)
         reader = SittingReader(session)
         session.setTimePolicy(policy)
@@ -89,8 +90,8 @@ internal class HearingSession(
 
     private fun untilHeIsAsked() {
         repeat(LIMIT) {
-            if (state.interaction != null) return
             time.advance(ONE_MS)
+            if (state.director.deadline?.untilMs != null) return
         }
         error("Nobody asked him anything: ${state.director}")
     }

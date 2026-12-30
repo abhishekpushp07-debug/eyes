@@ -109,6 +109,32 @@ internal class ObjectionMountedTest {
         room(HearingQuestion(def, Sitting.MoveKind.OBJECTION, objection().note)) { assertEquals(emptyList(), offers()) }
     }
 
+    /** His word counts until the very end, and three times the time is there to be used. */
+    @Test
+    fun aWordInTheLastMomentCounts() =
+        onTheClock {
+            pass(left - FRAME)
+            assertEquals(listOf(OBJECT), offers())
+            pick(OBJECT)
+            assertEquals(listOf(WORD), chosen)
+            pass(A_WHILE)
+            assertEquals(listOf("Theo: $ASKS", "Ada: Objection", "Kit: Ask her."), hearing.said())
+            assertStillInTheRoom()
+        }
+
+    /** The witness does not wait for him. */
+    @Test
+    fun atTheEndTheAnswerIsOnTheRecord() =
+        onTheClock {
+            pass(left - FRAME)
+            assertEquals(listOf("Theo: $ASKS"), hearing.said())
+            pass(A_WHILE)
+            assertEquals(listOf("Theo: $ASKS", "Ada: ${hearing.passed}", "Nell: It was him."), hearing.said())
+            assertEquals(emptyList(), offers())
+            assertEquals(emptyList(), chosen, "The story has gone on by itself")
+            assertStillInTheRoom()
+        }
+
     @Test
     fun hisTimeIsWhatTheDirectorSays() {
         val still = TimePolicy.Deadline(FIRST, totalMs = WHOLE, remainingMs = LEFT, closesAt = null)
@@ -189,6 +215,19 @@ internal class ObjectionMountedTest {
             room.screen = this
             val _ = if (policy == TimePolicy.Untimed) nodes() else initialNodes()
             room.play()
+        }
+    }
+
+    private fun onTheClock(play: Room.() -> Unit) {
+        for ((policy, whole) in listOf(TimePolicy.Standard to WHOLE, TimePolicy.Extended to WHOLE * 3)) {
+            room(policy = policy) {
+                assertEquals(
+                    whole,
+                    hearing.state.director.deadline
+                        ?.totalMs,
+                )
+                play()
+            }
         }
     }
 
