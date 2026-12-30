@@ -25,6 +25,22 @@ while the director is paused. A rejected event advances neither the ordinal
 nor the clock. Omitting the timestamp keeps the previous event time and
 cannot detect a rollback between unclocked hints.
 
+For in-process recovery give the writer a fresh `HelpStats.Run()` per
+player, title revision and episode run. Pass it to `HelpStats(episode, run)`.
+Keep this handle only on the writer across a player switch. Never reuse it
+for another profile, installation, revision, reset or run. The host still
+checks the selected writer and prompt before each write.
+
+After a lost hint acknowledgement, retire the interrupted ladder. From
+the selected writer read `committed(run, visit)` before showing controls.
+Null means an unbound counter, wrong run or inactive visit. Stop recovery
+in that case. An empty list means the active visit has accepted no steps.
+The returned list is detached and unmodifiable. Each index is the ordinal
+of its kind, including consecutive written steps. Use the same snapshot
+for the hint count and P40.10 receipts. Check the authored sequence with
+`resume` on a fresh prompt-bound ladder. Never submit a step to restore it.
+Only a newly accepted answer may trigger the corresponding skill record.
+
 The test-only internalReport formatter models support and playtest output after
 internal opt-in. A completed replay must match the episode and all visits in
 order. The host must pin the same title, publication, revision, checkpoint and
@@ -32,5 +48,5 @@ run before joining either output. Matching local numbers cannot establish that
 identity. Keep the formatter in the developer test source set. The runtime
 counter has no report text, logging, transport, world or UI dependency.
 
-Durable receipts, restoration, P08.23 attempts, trusted P35.14 export,
+Durable receipts, process-death restoration, P08.23 attempts, trusted P35.14 export,
 playtest wiring, real world hashes and release selector reflection remain open.

@@ -1,8 +1,11 @@
 package studio.engine.query
 
 /** One episode, on the engine writer only. No world dependency or player selector. */
-internal class HelpStats(val episode: Int) {
+internal class HelpStats(val episode: Int, private val run: Run? = null) {
     init { require(episode > 0) }
+
+    /** The host retains one identity per installed player, title revision and episode run. */
+    class Run
 
     enum class Kind { Written, Kind, Place, Options }
     data class Visit(val interaction: Int, val occurrence: Long)
@@ -43,6 +46,10 @@ internal class HelpStats(val episode: Int) {
         lastEvent = directorMs
         return true
     }
+
+    /** Reconcile a lost acknowledgement on the writer. List indices are the committed ordinals. */
+    fun committed(run: Run, visit: Visit): List<Kind>? =
+        if (run === this.run && visit == active) java.util.Collections.unmodifiableList(steps.toList()) else null
 
     fun answer(visit: Visit, directorMs: Long, misses: Int, optionsUsed: Boolean, coachShown: Boolean): Boolean {
         if (visit != active || directorMs < lastEvent || misses < 0) return false

@@ -46,7 +46,36 @@ private fun directorRollback() {
     check(stats.totals().elapsedMs == Long.MAX_VALUE - 10)
 }
 
+private fun pendingReceipts() {
+    val run = Run()
+    val peer = Run()
+    val stats = HelpStats(1, run)
+    val other = HelpStats(1, peer)
+    val visit = Visit(8, 7)
+    val next = visit.copy(occurrence = 8)
+    check(stats.committed(run, visit) == null)
+    check(stats.open(visit, 0) && other.open(visit, 0))
+    val empty = checkNotNull(stats.committed(run, visit))
+    check(stats.accept(visit, 0, Kind.Written) && stats.accept(visit, 1, Kind.Written))
+    check(!stats.accept(visit, 1, Kind.Kind))
+    val saved = checkNotNull(stats.committed(run, visit))
+    check(stats.committed(peer, visit) == null && other.committed(run, visit) == null)
+    check(other.committed(peer, visit) == emptyList<Kind>() && empty.isEmpty())
+    check(stats.committed(run, next) == null && stats.committed(run, Visit(9, 7)) == null)
+    val borrowed = saved as MutableList<Kind>
+    check(runCatching { borrowed[0] = Kind.Options }.exceptionOrNull() is UnsupportedOperationException)
+    check(stats.accept(visit, 2, Kind.Kind))
+    check(saved == listOf(Kind.Written, Kind.Written) && stats.committed(run, visit) == saved + Kind.Kind)
+    check(stats.questions().isEmpty() && stats.totals().steps.isEmpty())
+    check(stats.answer(visit, 4, 0, false, false) && stats.committed(run, visit) == null)
+    check(stats.open(next, 4) && stats.committed(run, visit) == null)
+    check(stats.committed(run, next)?.isEmpty() == true && saved == listOf(Kind.Written, Kind.Written))
+    check(stats.questions().getValue(visit).steps == saved + Kind.Kind)
+    println("P40.14 two same-number runs, detached prefix, wrong owners and retired visits rejected")
+}
+
 fun main() {
+    pendingReceipts()
     directorRollback()
     val stats = HelpStats(1)
     val first = Visit(10, 7)
