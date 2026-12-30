@@ -30,7 +30,8 @@ internal fun Execution.playOutcome(
         resumeContext = world.context
         world = world.copy(context = destination)
     }
-    playerLine(pack.interactions[index].options[option], Input.Choose(index, option))
+    val def = pack.interactions[index]
+    if (def.tool !in ToolKinds.quiet) playerLine(def.options[option], Input.Choose(index, option))
     val cursor = world.cursor.outcome(pack, index, option)
     world = world.copy(cursor = if (retry) cursor.copy(pc = world.cursor.pc) else cursor)
 }

@@ -76,7 +76,8 @@ internal fun hearing(
     return Room(ops, rounds.map { it.ask() }, notes, sittings = mapOf("first" to sitting))
 }
 
-private val claimNotes =
+/** The writer's notes under a question that asks about all three. */
+internal val claimNotes: JsonObject =
     buildJsonObject {
         putJsonArray("claim") {
             for ((claim, words) in claims) {

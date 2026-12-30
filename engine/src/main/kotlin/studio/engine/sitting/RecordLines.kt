@@ -12,10 +12,11 @@ import studio.engine.world.storyTime
 import studio.kernel.Lexicon
 import studio.kernel.StoryInstant
 import studio.script.model.ir.Body
-import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
-import studio.script.model.ir.OpContext
+import studio.script.model.story.RoomSpeech
+import studio.script.model.story.RoomSpeeches
 import studio.script.model.story.Sitting
+import studio.script.model.story.places
 
 /** One line of the record and the row it was taken from, or before which something was done. The [voice] stays in the engine. */
 internal data class RecordLine(
@@ -45,22 +46,6 @@ internal fun recordLines(
         .flatMap(clerk::take)
         .toPersistentList()
 }
-
-/** The room, and the chats in which the writer has let the sitting begin, given somebody the floor or put a question. */
-internal fun EpisodePack.places(sitting: Sitting): Set<Ctx> {
-    val anchors = sitting.floors.map { it.from } + sitting.moves.map { it.at } + sitting.from
-    return anchors.mapNotNullTo(mutableSetOf(OpContext.InScene)) { place(it.pc) }
-}
-
-/** Every block of the script enters its place anew, so the last way in before a line is right on every road. */
-private fun EpisodePack.place(pc: Int): Ctx? =
-    (pc downTo ops.indices.first).firstNotNullOfOrNull { before ->
-        when (val op = ops[before]) {
-            is Op.Enter -> op.context
-            is Op.Scene -> OpContext.InScene
-            else -> null
-        }
-    }
 
 /** Takes down row after row. Somebody goes on speaking within one narration, or within what one answer brought about. */
 private class Clerk(

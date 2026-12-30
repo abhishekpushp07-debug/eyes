@@ -20,5 +20,5 @@ internal suspend fun RootHost.startProbe(): WorldProbe? {
     val start = World.start(installed, pack, current.carry, current.seed)
     val replay = Replayer.replay(pack, start, current.journal) as? ReplayResult.Finished ?: return null
     if (state.value !== active || active.session.debugHash() != WorldHash.of(replay.step.world)) return null
-    return WorldProbe(pack, replay.step, Hash.sha256(SaveCodec.encode(save)).hex)
+    return WorldProbe(pack, replay.step, Hash.sha256(SaveCodec.encode(save)).hex, save.season)
 }

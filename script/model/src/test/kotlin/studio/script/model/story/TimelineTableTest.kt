@@ -18,6 +18,7 @@ import studio.script.model.ir.PackHeader
 import studio.script.model.ir.Target
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 
 class TimelineTableTest {
@@ -36,6 +37,15 @@ class TimelineTableTest {
         val laid = full.facts.first().laid(clock.offset)
         assertEquals("12:00 11:53 12:05", "${laid.shown.clock} ${laid.at.clock} ${laid.until.clock}")
         assertEquals(LaneFact(ROW, guard.id, NOON, lasts = ROAD, place = HALL, offset = -FAST), laid)
+    }
+
+    /** The answers stand in the options. A mended minute or place never sends anybody back to the first line. */
+    @Test
+    fun aMendedNightDoesNotBeginTheEpisodeAgain() {
+        val mended = full.copy(facts = full.facts.map { it.copy(place = YARD) })
+        val (before, after) = listOf(full, mended).map { packed(json(it)).withHashes().header }
+        assertEquals(before.structureHash, after.structureHash)
+        assertNotEquals(before.contentHash, after.contentHash)
     }
 
     @Test
@@ -68,8 +78,9 @@ class TimelineTableTest {
 
     private fun json(table: TimelineTable) = TimelineTable.TABLE.encode(table)
 
-    private fun read(record: JsonObject) =
-        TimelineTable.TABLE.of(pack.withTables(mapOf(TimelineTable.TABLE.name to record)))
+    private fun read(record: JsonObject) = TimelineTable.TABLE.of(packed(record))
+
+    private fun packed(record: JsonObject) = pack.withTables(emptyMap(), mapOf(TimelineTable.TABLE.name to record))
 }
 
 private val pack =

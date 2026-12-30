@@ -109,6 +109,6 @@ public data class WallTable(
             walls.flatMap { wall -> wall.faults(films).map { "wall '${wall.id}': $it" } }
 
     public companion object {
-        public val TABLE: StoryTable<WallTable> = StoryTable("walls", serializer())
+        public val TABLE: StoryTable<WallTable> = StoryTable("walls", serializer(), picture = true)
     }
 }

@@ -1,0 +1,280 @@
+From d57252066a8adb7911d0af8bf02b08e72e1a48fa Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 08:47:09 +0000
+Subject: [PATCH] P70.22: Keep the papers of a finished episode, for S02 to
+ allow
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FchHRnX4Pbikb1ynmgsoVv
+[skip ci]
+---
+ .../kotlin/studio/engine/session/History.kt   |  22 ++-
+ .../studio/engine/session/TitleSession.kt     |  11 ++
+ .../studio/engine/paper/PastPapersTest.kt     | 167 ++++++++++++++++++
+ 3 files changed, 199 insertions(+), 1 deletion(-)
+ create mode 100644 engine/src/test/kotlin/studio/engine/paper/PastPapersTest.kt
+
+diff --git a/engine/src/main/kotlin/studio/engine/session/History.kt b/engine/src/main/kotlin/studio/engine/session/History.kt
+index 113ba9cfd..37ad92442 100644
+--- a/engine/src/main/kotlin/studio/engine/session/History.kt
++++ b/engine/src/main/kotlin/studio/engine/session/History.kt
+@@ -6,6 +6,8 @@ import kotlinx.collections.immutable.toPersistentList
+ import kotlinx.coroutines.sync.Mutex
+ import kotlinx.coroutines.sync.withLock
+ import studio.engine.director.RevealedWorld
++import studio.engine.paper.WrittenPaper
++import studio.engine.paper.papers
+ import studio.engine.query.NotebookPage
+ import studio.engine.query.signedPage
+ import studio.engine.vm.Replayer
+@@ -75,6 +77,20 @@ internal class History(
+             pages.build()
+         }
+ 
++    /** What he wrote and signed on those evenings, and the records of them, the newest first. */
++    suspend fun papers(
++        key: EpisodeKey,
++        season: SeasonState,
++    ): PersistentList<WrittenPaper> =
++        mutex.withLock {
++            if (season !== cached) update(key, season)
++            episodes
++                .take(key.episode.dec())
++                .asReversed()
++                .flatMap { it.papers }
++                .toPersistentList()
++        }
++
+     /** The same episodes at their end, oldest first. One whose pack is gone or no longer fits is left out. */
+     suspend fun episodes(
+         key: EpisodeKey,
+@@ -130,12 +146,16 @@ internal class History(
+             world.pages.keys
+                 .sortedDescending()
+                 .mapNotNull { pack.signedPage(world, it) }
+-        return Transcript(RevealedWorld(world, world.seq, pack.finished(), story.build()), pages)
++        val rows = story.build()
++        // Papers are written here, where the pack still has its operations, pins and notes.
++        val papers = RevealedWorld(world, world.seq, pack, rows).papers(title)
++        return Transcript(RevealedWorld(world, world.seq, pack.finished(), rows), pages, papers)
+     }
+ 
+     private data class Transcript(
+         val end: RevealedWorld?,
+         val pages: List<NotebookPage> = emptyList(),
++        val papers: List<WrittenPaper> = emptyList(),
+     )
+ 
+     private companion object {
+diff --git a/engine/src/main/kotlin/studio/engine/session/TitleSession.kt b/engine/src/main/kotlin/studio/engine/session/TitleSession.kt
+index 8113429ba..12891c52c 100644
+--- a/engine/src/main/kotlin/studio/engine/session/TitleSession.kt
++++ b/engine/src/main/kotlin/studio/engine/session/TitleSession.kt
+@@ -16,6 +16,8 @@ import studio.engine.files.RevealedFiles
+ import studio.engine.files.documentBookmarks
+ import studio.engine.files.editLine
+ import studio.engine.files.editRow
++import studio.engine.files.filesAt
++import studio.engine.paper.WrittenPaper
+ import studio.engine.query.NotebookPage
+ import studio.engine.query.editInfoPin
+ import studio.engine.query.infoBookmarks
+@@ -98,6 +100,10 @@ public class TitleSession(
+     /** A directory belongs to one current reveal boundary and expires with that frame. */
+     public fun revealedFiles(frame: SessionState): FileDirectory? = fileProjection(frame)?.visible
+ 
++    /** The same files for a reader of papers, who may ask when the phone is locked or the episode is over. */
++    @JvmSynthetic
++    internal fun filesAt(view: RevealedWorld): FileDirectory? = title.filesAt(view)
++
+     public class SavedLine internal constructor(
+         public val line: Target.Line,
+         public val label: String,
+@@ -232,6 +238,11 @@ public class TitleSession(
+             past(frame) { archive.pages(frame.episode, it) }
+         }
+ 
++    /** The papers of every finished episode, rebuilt once from the save. */
++    @JvmSynthetic
++    internal suspend fun pastPapers(frame: SessionState): PersistentList<WrittenPaper> =
++        past(frame) { archive.papers(frame.episode, it) }
++
+     /**
+      * Every finished episode at its end, for the same readers that take the running one. Its pack has the header, the
+      * questions and all tables, but no operations, pins or pages: a season with them weighs half as much again.
+diff --git a/engine/src/test/kotlin/studio/engine/paper/PastPapersTest.kt b/engine/src/test/kotlin/studio/engine/paper/PastPapersTest.kt
+new file mode 100644
+index 000000000..ae0eb35f4
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/paper/PastPapersTest.kt
+@@ -0,0 +1,167 @@
++package studio.engine.paper
++
++import kotlinx.coroutines.launch
++import studio.engine.MemoryFileSpace
++import studio.engine.SamplePacks
++import studio.engine.SaveRig
++import studio.engine.director.Pace
++import studio.engine.save.AtomicStore
++import studio.engine.session.Intent
++import studio.engine.session.SessionStatus
++import studio.engine.session.TitleSession
++import studio.engine.sitting.Room
++import studio.engine.sitting.SittingReader
++import studio.engine.sitting.chair
++import studio.engine.sitting.claimNotes
++import studio.engine.sitting.closed
++import studio.engine.sitting.desk
++import studio.engine.sitting.enter
++import studio.engine.sitting.line
++import studio.engine.sitting.nell
++import studio.engine.sitting.register
++import studio.engine.sitting.says
++import studio.engine.sitting.sitting
++import studio.engine.vm.Input
++import studio.kernel.PinId
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
++import studio.script.model.ir.Target
++import studio.script.model.story.Sitting
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNull
++
++/** A finished episode is kept without its operations, pins and notes. Its papers are written before those go. */
++internal class PastPapersTest {
++    private val pin = PinId("P01")
++    private val ops =
++        listOf(
++            enter(desk),
++            says(nell, "I will be there.", "09:00"),
++            Op.Grant(pin),
++            says(nell, "I closed at six.", "10:01"),
++            says(chair, "Look at this.", "10:02"),
++            Op.Ask(ASK),
++            says(chair, "Go on.", "10:05"),
++            Op.Ask(ASK_AGAIN),
++            says(chair, "Enough.", "10:06"),
++            Op.Lock("End", true),
++        )
++    private val cut = Target.Against(closed, Target.Pin(pin))
++    private val shown = Target.Against(closed, Target.Line(register, SECOND_LINE))
++    private val exhibit =
++        InteractionDef(
++            Presentation.TOOL,
++            "exhibit",
++            Resolution.COMMIT,
++            "Which?",
++            null,
++            listOf(OptionDef("Shown", targets = listOf(cut, shown))),
++        )
++    private val moves =
++        listOf(
++            ASK,
++            ASK_AGAIN,
++        ).map { Sitting.Move(line(ops.indexOf(Op.Ask(it))), Sitting.MoveKind.EXHIBIT) }
++    private val room =
++        Room(
++            ops,
++            listOf(exhibit, exhibit),
++            notes = listOf(ASK, ASK_AGAIN).associate { "choice.${ops.indexOf(Op.Ask(it))}" to claimNotes },
++            pins = mapOf(pin.value to "message(desk, 09:00, \"I will\")"),
++            sittings = mapOf("first" to sitting(FROM, ops.lastIndex, moves)),
++        )
++
++    /** Two more evenings on which nothing is written. */
++    private val packs =
++        SamplePacks { _, episode ->
++            val header = room.pack.header.copy(episode = episode)
++            val quiet = EpisodePack(header, listOf(enter(desk), says(chair, "Another day."), Op.Lock("End", true)))
++            room.title to (if (episode == FIRST) room.pack else quiet).withHashes()
++        }
++
++    private fun WrittenPaper.words() = lines.map { listOf(it.mark, it.by, it.called, it.at, it.struck, it.text) }
++
++    private fun SaveRig.play(
++        session: TitleSession,
++        vararg answers: Input,
++    ) {
++        for (intent in listOf(
++            Intent.Unlock(),
++            Intent.SetPace(Pace.INSTANT),
++            Intent.Focus(OpContext.InThread(desk)),
++        )) {
++            session.intent(intent)
++        }
++        time.advanceUntilIdle()
++        for (answer in answers) {
++            session.intent(Intent.Play(answer))
++            time.advanceUntilIdle()
++        }
++        assertEquals(SessionStatus.EPISODE_ENDED, session.state.value.status)
++    }
++
++    private fun SaveRig.past(session: TitleSession): List<WrittenPaper> {
++        var papers = emptyList<WrittenPaper>()
++        time.scope.launch { papers = session.pastPapers(session.state.value) }
++        time.advance(NOW)
++        return papers
++    }
++
++    /** What he saw when the first episode ended, and what is found of it two episodes and two restarts later. */
++    private fun remembered(vararg answers: Input): Pair<WrittenPaper, WrittenPaper> =
++        SaveRig(AtomicStore(MemoryFileSpace()), source = packs).use { rig ->
++            val first = rig.open()
++            // The phone tells the names of the files only while he plays, so the reader is there from the beginning.
++            val reader = SittingReader(first)
++            first.intent(Intent.Unlock())
++            rig.time.advance(NOW)
++            reader.papers(first.state.value)
++            rig.play(first, *answers)
++            val seen = reader.papers(first.state.value).single()
++            assertNull(first.revealedFiles(first.state.value))
++            assertEquals(room.title.files, first.filesAt(first.state.value.view))
++            rig.close(first)
++            val second = rig.open()
++            second.intent(Intent.StartEpisode(FIRST.inc()))
++            rig.play(second)
++            rig.close(second)
++            val third = rig.open()
++            third.intent(Intent.StartEpisode(FIRST.inc().inc()))
++            rig.play(third)
++            val found = rig.past(third).single()
++            rig.close(third)
++            seen to found
++        }
++
++    @Test
++    fun aRecordOfAFinishedEpisodeKeepsEveryWordAfterARestart() {
++        val (seen, found) = remembered(Input.Submit(ASK, shown), Input.Submit(ASK_AGAIN, cut))
++        val put = listOf("Register, “Closed at eight”", "Pin P01").map { "$it · put to “I closed at six.”" }
++        assertEquals(listOf("D-1", "D-2").zip(put), found.lines.filter { it.mark != null }.map { it.mark to it.text })
++        assertEquals(seen.words(), found.words())
++        assertEquals(seen.episode to seen.title, found.episode to found.title)
++    }
++
++    /** Such a save says which option he took and not which of its papers. The first one stands in its place. */
++    @Test
++    fun aSaveThatKnowsOnlyTheOptionGivesARecordToo() {
++        val (seen, found) = remembered(Input.Choose(ASK, ASK), Input.Submit(ASK_AGAIN, shown))
++        assertEquals("Pin P01 · put to “I closed at six.”", found.lines.first { it.mark != null }.text)
++        assertEquals(seen.words(), found.words())
++    }
++
++    private companion object {
++        const val NOW = 0L
++        const val FIRST = 1
++        const val ASK = 0
++        const val ASK_AGAIN = 1
++        const val SECOND_LINE = 2
++        const val FROM = 3
++    }
++}
+-- 
+2.43.0
+

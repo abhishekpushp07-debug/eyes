@@ -61,6 +61,37 @@ internal class NightShotsTest {
         }
     }
 
+    /** The register is seven minutes fast. The bracket was there before he took the clock. */
+    @Test
+    fun theClockBeforeHalfWayAndAfter() {
+        val small = ShotConfig.PhoneSmall
+        for (config in listOf(small, small.copy(dark = true, fontScale = ShotConfig.ACCESSIBLE_FONT))) {
+            Shot.capture("night-turn-before", config) { turnedBoard(START, config.dark) }
+            Shot.capture("night-turn-half", config) { turnedBoard(HALF, config.dark) }
+            Shot.capture("night-turn-after", config) { turnedBoard(FULL, config.dark) }
+        }
+    }
+
+    @Composable
+    private fun turnedBoard(
+        part: Double,
+        dark: Boolean,
+    ) {
+        val view = remember { NightView(NightSamples.clock) }
+        val lane = view.plan.lanes.first()
+        val quiet = lane.silences.first { it.after.note.dial != null }
+        view.marks.open(SilenceMark(lane.lane.id, quiet, quiet.gap.at.minutes + ONE))
+        view.marks.grown = SilenceMark.DONE
+        view.take(view.night.dials.single())
+        view.turns.turn(part)
+        view.turns.finger = HANDLE.takeIf { part == HALF }
+        if (part != HALF) {
+            view.choose(right = part == FULL)
+            view.turns.lie()
+        }
+        sampleBoard(view, dark)
+    }
+
     /** With the things that begin with these [words] in his hand. */
     @Composable
     private fun heldBoard(
@@ -129,6 +160,8 @@ internal class NightShotsTest {
         const val PAN = 60
         const val STEP = -3.0
         const val START = 0.0
+        const val HALF = 0.5
+        const val HANDLE = 140f
         const val FIRST = 0
         const val ONE = 1
     }

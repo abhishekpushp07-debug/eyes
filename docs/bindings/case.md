@@ -13,7 +13,9 @@ opens = ['e4 message(olm, 08:41, "Here is what you wrote")']
 |---|---|---|
 | `seal` | `id` | A name of its own. The player never sees it. |
 | `seal` | `at` | The question, with its episode in front. A list, a proof or a whole case, with `resolve = "commit"`. |
-| `seal` | `opens` | The lines before which the envelope opens, with their episodes. Several when the roads differ. |
+| `seal` | `opens` | The lines before which the envelope opens, with their episodes. Several when the roads differ, but never two on one road. |
+
+At each of these lines a closed envelope with his question on it stands in the conversation, and the story waits until he has opened it.
 
 Until the envelope opens nothing may tell him what he has: every option gets the same replies and moves the same meters, and a flag
 that only some options set may not be read. In a case give one option the rest, `against(self, grounds(*))` or `grounds(*)`: papers that

@@ -29,6 +29,22 @@ internal fun FloorPlan.route(
     return shortest(from, to, left) { here, next -> (if (next == to) last else solid).sees(here, next) }
 }
 
+/** The point of a way after this [part] of it. The way ends so many centimetres [before] its last point. */
+internal fun List<PlanPoint>.along(
+    part: Float,
+    before: Int = NONE,
+): PlanPoint {
+    val legs = zipWithNext()
+    val length = legs.sumOf { (from, to) -> from.distanceTo(to) }
+    var left = (length - before).coerceAtLeast(NONE) * part.coerceIn(START, FULL)
+    for ((from, to) in legs) {
+        val leg = from.distanceTo(to)
+        if (left < leg) return PlanPoint(between(from.x, to.x, left / leg), between(from.y, to.y, left / leg))
+        left -= leg
+    }
+    return last()
+}
+
 private fun shortest(
     from: PlanPoint,
     to: PlanPoint,
@@ -74,5 +90,7 @@ private fun between(
 ): Int = (from + (to - from) * part).roundToInt()
 
 private const val NONE = 0
+private const val START = 0f
+private const val FULL = 1f
 private const val HALF = 2f
 private const val ASIDE = 30

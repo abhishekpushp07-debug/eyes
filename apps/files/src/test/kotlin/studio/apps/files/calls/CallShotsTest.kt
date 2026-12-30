@@ -41,6 +41,16 @@ internal class CallShotsTest {
             callRows(paper, persistentSetOf(), CallActions({}, {}))
         }
 
+    /** Letters of another script are wider. A name in them stays whole where the reader's letters are large. */
+    @Test
+    fun hindi() =
+        Shot.capture("calls-hindi", ShotConfig.PhoneSmall.copy(fontScale = ShotConfig.ACCESSIBLE_FONT)) {
+            theme(dark = false) {
+                val paper = remember { FoldedPaper(callsWith("$HINDI शर्मा"), mark = left) }
+                callRows(paper, persistentSetOf(), CallActions(keep = {}))
+            }
+        }
+
     /** As he left it: folded from the first frame on, for a picture taken later may still come too early. */
     private val left = PaperMark(null, persistentListOf(Cell(LAST, NUMBER_CELL)), TOP, TOP)
 

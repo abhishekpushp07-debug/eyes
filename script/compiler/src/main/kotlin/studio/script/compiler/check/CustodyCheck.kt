@@ -35,6 +35,9 @@ internal class CustodyCheck(
     )
 
     private val worlds = FlagWorlds(input, talk.player)
+    private val names =
+        input.source.cast.contacts
+            .associate { it.id to it.name }
 
     fun check(): List<Problem> = twice() + input.episodes.flatMap(::questions)
 
@@ -42,25 +45,28 @@ internal class CustodyCheck(
         rows.hands.filter { it.thing }.groupBy { it.held.thing }.flatMap { (thing, hands) ->
             val sorted = hands.sortedBy { it.held.from }
             sorted.mapIndexedNotNull { index, two ->
-                val fault =
-                    sorted.take(index).firstNotNullOfOrNull { twice(thing, it.held, two.held) }
+                val fault = sorted.take(index).firstNotNullOfOrNull { twice(thing, it, two) }
                 fault?.let { invalid(two.ref, it, ProblemCode.STORY_HELD_TWICE) }
             }
         }
 
     private fun twice(
         thing: String,
-        one: Held,
-        two: Held,
+        one: Holding,
+        two: Holding,
     ): String? {
-        if (!one.meets(two)) return null
-        val ways = worlds.of(listOf(one, two).flags())
-        return when (ways.getOrNull()?.any { world -> one.isIn(world) && two.isIn(world) }) {
-            true -> "Two people hold '$thing' at one time"
+        if (!one.held.meets(two.held)) return null
+        val ways = worlds.of(listOf(one.held, two.held).flags())
+        return when (ways.getOrNull()?.any { world -> one.held.isIn(world) && two.held.isIn(world) }) {
+            true -> "Two people hold '$thing' at one time: ${one.taken()} (${one.ref.words()}) and ${two.taken()}"
             false -> null
             null -> ways.problemsOrEmpty().first().message
         }
     }
+
+    private fun Holding.taken(): String = "${names[held.by]} from ${held.from.date} ${held.from.clock}"
+
+    private fun SourceRef.words(): String = "$file:$line"
 
     private fun Held.isIn(world: Set<FlagId>): Boolean = given?.holds(world) != false
 

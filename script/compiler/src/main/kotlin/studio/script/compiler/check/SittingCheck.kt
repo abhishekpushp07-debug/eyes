@@ -53,7 +53,6 @@ internal class SittingGround(
     fun voices(declared: Map<String, String>): ProofVoices =
         ProofVoices(
             anchors,
-            cast,
             declared,
             file.pinSources { answers.target(it, SourceRef(script.entry.file, FIRST)) },
         )

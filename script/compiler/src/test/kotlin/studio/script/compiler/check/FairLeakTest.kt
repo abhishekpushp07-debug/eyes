@@ -20,7 +20,7 @@ internal class FairLeakTest {
         vararg edits: Pair<String, String>,
     ): Pair<Int, String> {
         val all = faultsAfter("p61", file, *edits)
-        val found = all.filter { it.code == ProblemCode.STORY_WATCH_UNFAIR }
+        val found = all.filter { it.code == ProblemCode.STORY_LEAK_UNFAIR }
         assertTrue(found.isNotEmpty(), all.toString())
         return found.size to
             found

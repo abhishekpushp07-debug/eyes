@@ -27,7 +27,9 @@ import studio.script.model.ir.SysEvent
 import studio.script.model.story.Edit
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotSame
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /** What everybody who reads a chat gets, before and after its last message was changed. */
@@ -83,6 +85,17 @@ internal class EditedRowsTest {
         assertEquals(listOf(emptyMap(), mapOf(2 to dusk + 2), mapOf(2 to dusk + 2), mapOf(2 to dusk + 4)), minutes)
         // Nobody left the thread between the message and its new words.
         assertEquals(listOf(true, true, false), moments.take(3).map { it.timeline(open).items.unbrokenFrom(1) })
+    }
+
+    @Test
+    fun oneTextIsOneObjectForAsLongAsThePlaybackLasts() {
+        val night = Night(evening)
+        val (first, second, third) = (3..5).map { night.at(it).view.worded(open)[1] }
+        assertSame(first, second)
+        assertEquals(listOf("Bring the rope", "Bring nobody"), listOf(second, third).words())
+        val again = Night(evening).at(3).view.worded(open)[1]
+        assertEquals(first, again)
+        assertNotSame(first, again)
     }
 
     @Test

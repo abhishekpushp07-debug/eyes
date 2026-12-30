@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import kotlinx.collections.immutable.PersistentList
 import studio.apps.chat.live.messageTime
+import studio.apps.chat.timeline.spokenMark
 import studio.engine.world.Item
 import studio.script.model.Cast
 import studio.script.model.LexKeys
@@ -67,5 +68,7 @@ internal fun Cast.photoLabel(
             ?.clock
             ?.format()
             .orEmpty()
-    return MediaA11y.photo(asset.picture?.alt, sender, time, LocalMediaWords.current)
+    val words = LocalMediaWords.current
+    val photo = MediaA11y.photo(asset.picture?.alt, sender, time, words)
+    return listOfNotNull(photo, item?.spokenMark(words)).joinToString("\n")
 }

@@ -1,6 +1,7 @@
 package studio.engine.casefile
 
 import studio.engine.director.RevealedWorld
+import studio.engine.query.CaseFile
 import studio.engine.session.History
 import studio.engine.session.SessionState
 import studio.engine.world.Carry
@@ -17,6 +18,7 @@ import studio.script.model.ir.OpContext
 import studio.script.model.ir.PinDef
 import studio.script.model.pack.TitlePack
 import studio.script.model.story.Mark
+import studio.script.model.story.Threads
 import java.time.LocalDate
 
 /** A point on his own road. */
@@ -54,6 +56,8 @@ internal class Chapter(
             .flatMap { place -> view.items(place).filter { it.seq > NONE }.map { Row(place, it) } }
             .sortedBy { it.item.seq }
 
+    private val clock = rows.map { it.item }.filter { it.storyTime != null }
+
     /** Every paper that he has received, by its row. */
     val papers: Map<Int, PinDef> =
         rows
@@ -62,15 +66,25 @@ internal class Chapter(
                 pack.pins.firstOrNull { it.id == pin }?.let { row.item.seq to it }
             }.toMap()
 
-    val answers: List<Given> = Answers(title, pack, view, rows).read()
+    private val asked = Answers(title, pack, view, rows)
+
+    val answers: List<Given> = asked.read()
+
+    /** What he was asked and has passed by, as long as he can still answer it. */
+    val lying: List<CaseFile.Question> = asked.lying().map { (question, row) -> question.copy(since = place(row).at) }
+
+    /** The part of the promises that belongs to this evening. */
+    val promises: List<Threads.Promise> =
+        Threads.TABLE
+            .of(pack)
+            ?.all
+            .orEmpty()
 
     /** What his answers have brought. The flag of the last one waits until his own words are on the screen. */
     val flags: Set<FlagId> =
         view.raw.flags.filterTo(mutableSetOf()) { flag ->
             view.revealed == view.raw.seq || view.setAt(flag)?.let { it < view.revealed } == true
         }
-
-    private val clock = rows.map { it.item }.filter { it.storyTime != null }
 
     fun place(row: Int): Place {
         val next = clock.binarySearchBy(row) { it.seq }.let { if (it < NONE) it.inv() else it.inc() }
@@ -124,6 +138,13 @@ internal class Book(
      */
     fun day(date: StoryDate): Int? =
         firstDay?.let { (date.epochDay() - it.epochDay()).toInt().takeIf { days -> days >= NONE }?.inc() }
+
+    /** Whether every evening from this one on can still be read. */
+    fun isWhole(from: Int): Boolean {
+        val first = from.coerceAtLeast(FIRST)
+        val last = maxOf(carries.size, chapters.lastOrNull()?.number ?: NONE)
+        return chapters.count { it.number >= first } == (first..last).count()
+    }
 
     /** Where his road came by [mark], or null as long as it has not. */
     fun reached(mark: Mark): Place? =

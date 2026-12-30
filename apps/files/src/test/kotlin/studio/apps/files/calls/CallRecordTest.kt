@@ -81,7 +81,7 @@ class CallRecordTest {
         val row = paper.rows.first()
         assertEquals("00:00 · Out · Mr Bell 101 · 1:00 · A", row.printed)
         assertEquals("Mr Bell\n101", row.shown(NUMBER_CELL, LINE))
-        assertEquals("4 6 6 5", paper.widths.joinToString(" "))
+        assertEquals(listOf("Number"), paper.widest[NUMBER_CELL + PRINTED])
         val named = assertNotNull(CallRecord.read(FILE, json(sixty, SHOP to BELL), words, mapOf(BELL to "Mr Bell")))
         assertEquals("Row 7, 01:30, Out, Mr Bell, 4 0 1 1 4, 41 sec, Canal", named.heard(named.rows[FIRST.dec()]))
         assertEquals("Take off Mr Bell, 4 0 1 1 4", named.off(Cell(FIRST, NUMBER_CELL)))
@@ -160,10 +160,28 @@ class CallRecordTest {
         assertEquals("Let these 4 go", paper.keepLeft(shop.copy(kept = all))?.let(words::text))
     }
 
+    /** Four rows and three places: a touch that keeps some of them would leave him to find out which. */
     @Test
-    fun theColumnsShareTheWidthByTheirLongestWord() {
-        assertEquals("6 6 6 12", record("missed 101 – MillStreetExchange").widths.joinToString(" "))
-        assertEquals("4 6 6 5", record("in 101 0:10 Old_Canal_Road").widths.joinToString(" "))
+    fun manyAreOfferedOnlyWhenAllOfThemFit() {
+        val touched = persistentListOf(Cell(FIRST, NUMBER_CELL))
+        val all = assertNotNull(paper.keepLeft(CallState(touched, persistentSetOf())))
+        assertEquals(all, CallActions(fits = { it == all.rows }).offer(all))
+        val full = CallActions(fits = { false })
+        assertNull(full.offer(all))
+        assertEquals(all.copy(keep = false), full.offer(all.copy(keep = false)))
+    }
+
+    /** Every word in another script is measured. It is cut after twelve letters as they are written, never inside one. */
+    @Test
+    fun theColumnsAreAsWideAsTheirWidestWord() {
+        val wide = { row: String -> record(row).widest.map { it.joinToString(" ") } }
+        assertEquals(
+            listOf("1", "00:00", "Missed", "Number", "– Length", "MillStreetEx"),
+            wide("missed 101 – MillStreetExchange"),
+        )
+        assertEquals(listOf("1", "00:00", "Call", "Number", "Length", "Canal"), wide("in 101 0:10 Old_Canal_Road"))
+        assertEquals("$HINDI Tower", wide("in 101 0:10 $HINDI").last())
+        assertEquals("${HINDI + HINDI}मीना Tower", wide("in 101 0:10 ${HINDI.repeat(TOWER)}").last())
     }
 
     @Test
