@@ -82,7 +82,7 @@ private fun raidPlan(
 
     // The units are the last marks on the plan. One that was pushed aside sets out from where it lies.
     val drawn: DrawScope.(PlanMap) -> Unit = { map ->
-        ways.zip(lens.taken.takeLast(units.size)) { points, mark -> way(points, map, ink, mark.center.toOffset()) }
+        for ((points, mark) in ways.zip(lens.taken.takeLast(units.size))) way(points, map, ink, mark.center.toOffset())
     }
     planView(plan, lens, modifier, drawn) {
         for (door in draft.brief.doors.keys) {

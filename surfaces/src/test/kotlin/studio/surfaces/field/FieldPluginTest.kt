@@ -100,6 +100,27 @@ internal class FieldPluginTest {
             assertTrue(nodes().any { it.label == words.text(P65Words.LEFT, "count" to left.toString()) })
         }
 
+    /** Not only the order: the unit he has just picked up, and the form he reads in. */
+    @Test
+    fun whatHeHasInHisHandIsThereAfterALookIntoAChat() =
+        fieldEvening(HouseSample.scene, HouseSample.clean).play { phone ->
+            fun away() {
+                phone.open = false
+                nodes()
+                phone.open = true
+            }
+            nodes().first { it.clickable && it.label == "Two" }.activate()
+            away()
+            nodes().first { it.clickable && it.label.startsWith("side door") }.activate()
+            assertTrue(nodes().any { it.label == "Two at the side door, Four stays here, Six stays here" })
+            pick(words.text(P65Words.TEXT))
+            away()
+            assertTrue(nodes().none { it.clickable && it.label == "Two" }, "the plan is back")
+            pick(words.text(P65Words.ORDER))
+            away()
+            pick(words.text(P65Words.SEND))
+        }
+
     @Test
     fun aWalkGoesOnlyWhereTheEngineLeadsAndEndsInTheStory() {
         val order = StreetSample.lost

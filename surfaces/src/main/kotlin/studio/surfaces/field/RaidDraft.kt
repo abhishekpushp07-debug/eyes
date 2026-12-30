@@ -34,6 +34,19 @@ internal class RaidDraft(
     override val order: Order
         get() = Order(brief.units.mapNotNull { unit -> posts[unit.id]?.let { Order.Move(it, unit.id) } })
 
+    override val left: List<Any?> get() = listOf(picked?.id, asking, clock.minute, clock.fast) + voices.left
+    override val runs: Boolean get() = given != null
+
+    override fun goOn(left: List<Any?>) {
+        pick(brief.units.find { it.id == left.firstOrNull() })
+        if (left.getOrNull(QUESTION) == true) ask(open = true)
+        if (given != null) {
+            (left.getOrNull(MINUTE) as? Int)?.let(clock::next)
+            if (left.getOrNull(HURRY) == true) clock.hurry()
+            voices.goOn(left.drop(OWN))
+        }
+    }
+
     override fun over(run: Field.Run): Boolean = clock.over
 
     /** What happens is seen before anybody says it. */
@@ -117,6 +130,11 @@ internal fun FloorPlan.caught(
         .minByOrNull { (_, far) -> far }
         ?.first
 
+/** The places in what he left. */
+private const val QUESTION = 1
+private const val MINUTE = 2
+private const val HURRY = 3
+private const val OWN = 4
 private const val EDGE = 10
 private const val BEAT = 900L
 private const val ONE = 1

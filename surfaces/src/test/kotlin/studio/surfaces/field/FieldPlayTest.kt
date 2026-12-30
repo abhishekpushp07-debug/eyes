@@ -14,7 +14,6 @@ import studio.script.model.story.Order
 import java.time.Duration
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -24,7 +23,8 @@ internal class FieldPlayTest {
     private val everything = SaverScope { true }
     private val brief = HouseSample.brief
 
-    private fun FieldPlay.again(open: (Long) -> FieldPlay): FieldPlay {
+    /** Puts the page away and opens it again, as the phone does it: the order from the session, the rest written down. */
+    private fun FieldPlay.again(open: () -> FieldPlay): FieldPlay {
         val saver = fieldSaver(open)
         val saved = with(saver) { everything.save(this@again) }
         return checkNotNull(saver.restore(checkNotNull(saved)))
@@ -33,9 +33,47 @@ internal class FieldPlayTest {
     @Test
     fun aWatchGoesOnWhereItStood() {
         val watch = GateSample.scene(kept = listOf(0), elapsedMs = LATER)
-        val back = watch.again { Watch.open(GateSample.watch, GateSample.evening, watch.order, it) } as Watch
+        watch.open(0)
+        watch.ask(open = true)
+        val back = watch.again { Watch.open(GateSample.watch, GateSample.evening, watch.order) } as Watch
         assertEquals(watch.time to watch.roll.kept, back.time to back.roll.kept)
+        assertEquals(watch.opened to true, back.opened to back.asking)
         assertNull(back.given)
+    }
+
+    @Test
+    fun aStepHalfDecidedLiesThereAgain() {
+        val walk = StreetSample.walk("cloth.near")
+        val way = checkNotNull(walk.corner).ways.keys.last()
+        walk.take(way)
+        walk.keep(near = false)
+        val back = walk.again { StreetSample.walk("cloth.near") } as Walk
+        assertEquals(way to false, back.way to back.near)
+        val further = walk.again { StreetSample.walk("cloth.near", "over.near") } as Walk
+        assertNull(further.way, "this corner has no such way")
+    }
+
+    @Test
+    fun aUnitInHisHandAndTheLastQuestionLieThereAgain() {
+        val plan = RaidDraft(brief, mapOf("four" to "side"))
+        plan.pick(HouseSample.unit("two"))
+        assertEquals("two", (plan.again { RaidDraft(brief, plan.posts) } as RaidDraft).picked?.id)
+        plan.ask(open = true)
+        val back = plan.again { RaidDraft(brief, plan.posts) } as RaidDraft
+        assertTrue(back.asking && back.picked == null && back.given == null)
+    }
+
+    /** What the phone wrote down may be older than the title. Nothing of it stops the scene. */
+    @Test
+    fun whatDoesNotBelongToTheSceneIsLeftOut() {
+        val strange = listOf(emptyList(), listOf("ghost", "yes", -4, 7, 9, 2), listOf(null, null, null, null, 5L, "x"))
+        val scenes = listOf(RaidDraft(brief), StreetSample.walk(), GateSample.scene())
+        for (scene in scenes) {
+            val fresh = scene.left
+            for (left in strange) scene.goOn(left)
+            assertEquals(fresh, scene.left)
+            assertNull(scene.given)
+        }
     }
 
     /** Without the page only the order is left. He must not see again, with places on the roll, what he has seen. */
@@ -46,7 +84,8 @@ internal class FieldPlayTest {
         assertEquals(kept.last(), back.sight?.frame)
         assertEquals("21:40:20", back.time)
         assertEquals("21:40:00", Watch.open(GateSample.watch, GateSample.evening).time)
-        assertEquals("21:40:59", Watch.open(GateSample.watch, GateSample.evening, back.order, 59_000).time)
+        back.goOn(listOf(59_000L))
+        assertEquals("21:40:59", back.time)
     }
 
     /** A call, or the pocket: when he looks again a minute later the gate stands as he left it, and so does the raid. */
@@ -78,20 +117,7 @@ internal class FieldPlayTest {
         }
     }
 
-    @Test
-    fun aSceneOutlivesItsPageAndANewQuestionStartsAnew() {
-        val memory = FieldMemory()
-        val watch = GateSample.scene()
-        memory[FIRST] = watch
-        assertSame(watch, memory[FIRST])
-        assertNull(memory[SECOND])
-        memory[SECOND] = RaidDraft(brief)
-        assertNull(memory[FIRST])
-    }
-
     private companion object {
         const val LATER = 23_456L
-        const val FIRST = "first"
-        const val SECOND = "second"
     }
 }

@@ -24,6 +24,7 @@ import studio.engine.world.World
 import studio.kernel.Outcome
 import studio.script.model.ir.OpContext
 import studio.script.model.story.FieldBrief
+import studio.script.model.story.FieldScene
 import studio.script.model.story.Order
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -142,6 +143,56 @@ class KeptOrderTest {
                     val codes = ReplayCodes(fixture.first, fixture.second, past)
                     assertEquals(listOf(order.submitted()), codes.journalOrNull()?.inputs?.given())
                 }
+            }
+        }
+    }
+
+    /** The title is mended while he stands in the middle of a scene, and the phone starts anew. */
+    private fun mended(
+        before: FieldScene,
+        order: Order,
+        after: FieldScene,
+        given: Boolean,
+        play: SaveRig.(TitleSession) -> Unit,
+    ) {
+        var installed = fieldFixture(before, FieldSamples.raidOrders)
+        SaveRig(AtomicStore(MemoryFileSpace()), source = SamplePacks { _, _ -> installed }).use { rig ->
+            val first = rig.playing(installed)
+            rig.keep(first, order, given)
+            rig.close(first)
+            installed = fieldFixture(after, FieldSamples.raidOrders)
+            rig.play(rig.playing(installed))
+        }
+    }
+
+    @Test
+    fun `a mended letter in a call begins no evening again`() {
+        val scene = FieldSamples.raid
+        val calls = scene.calls.map { it.copy(line = it.line.replace("Stop", "Halt")) }
+        val order = FieldSamples.raidOrders[ONE]
+        mended(scene, order, scene.copy(calls = calls), given = true) { session ->
+            assertEquals(order, Field.view(session.frame)?.order)
+            val said = assertNotNull(Field.run(session.frame, order)).moments.flatMap { it.calls }.map { it.line }
+            assertEquals(listOf("At the gate.", "Halt there!"), said)
+            tell(session, Intent.Play(order.submitted()))
+            assertEquals(ONE, session.journal.inputs.size)
+        }
+    }
+
+    /** The gate is walled up in the new version. An order that nobody can play would hold him for ever. */
+    @Test
+    fun `an order that the mended scene does not know is laid anew`() {
+        val scene = FieldSamples.raid
+        val brief = scene.brief as FieldBrief.Raid
+        val yard = orderOf("yard" to "two")
+        val shut = brief.copy(doors = brief.doors - "gate", units = brief.units.map { it.copy(walk = it.walk - "gate") })
+        for (given in listOf(false, true)) {
+            mended(scene, FieldSamples.raidOrders[ONE], scene.copy(brief = shut), given) { session ->
+                assertEquals(orderOf(), Field.view(session.frame)?.order)
+                keep(session, yard)
+                assertEquals(yard, Field.view(session.frame)?.order)
+                keep(session, yard, given = true)
+                assertNotNull(Field.run(session.frame, yard))
             }
         }
     }

@@ -40,6 +40,18 @@ internal class Voices(
     /** How many of them were given to the player of the voices. */
     private var spoken = said
 
+    /** The two numbers, for the phone to write down. */
+    val left: List<Any?> get() = listOf(said, heard)
+
+    /** As he [left] them. What was not said to its end is said again, but no voice is heard twice. */
+    fun goOn(left: List<Any?>) {
+        val (said, heard) = left.map { it as? Int }.takeIf { it.size == TWO } ?: return
+        if (said == null || heard == null || heard < NONE || heard !in said - ONE..said) return
+        this.said = said
+        this.heard = heard
+        spoken = said
+    }
+
     /** The one that is said at this moment. */
     fun now(calls: List<RadioCall>): RadioCall? = calls.getOrNull(said - ONE).takeIf { heard < said }
 
@@ -75,7 +87,7 @@ internal class Voices(
     suspend fun follow(
         calls: List<RadioCall>,
         speak: Speak,
-    ): Unit = snapshotFlow { said }.collectLatest { if (it > NONE) speakOnce(calls[it - ONE], speak) }
+    ): Unit = snapshotFlow { said }.collectLatest { said -> calls.getOrNull(said - ONE)?.let { speakOnce(it, speak) } }
 
     private suspend fun speakOnce(
         call: RadioCall,

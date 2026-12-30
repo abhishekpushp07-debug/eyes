@@ -150,8 +150,8 @@ internal class FieldMovesTest {
         val scene = scenes.getValue(raid)
         val printer = FieldTruth.Raid((scene.truth as FieldTruth.Raid).runners.take(ONE))
         val table = FieldTable(scenes + (raid to scene.copy(truth = printer)))
-        val tables = mapOf(FieldTable.TABLE.name to FieldTable.TABLE.encode(table))
-        val calm = EpisodePack(pack.header, pack.ops, pack.interactions, tables = tables)
+        val scenery = mapOf(FieldTable.TABLE.name to FieldTable.TABLE.encode(table))
+        val calm = EpisodePack(pack.header, pack.ops, pack.interactions, direction = scenery)
         val moves = SEEDS.flatMap { FieldMoves(Rng(it)).moves(calm, step).also { own -> assertEquals(TWO, own.size) } }
         assertTrue(moves.all { it.input is Input.Submit })
         val doors = moves.filterIndexed { nth, _ -> nth % TWO == NONE }.flatMap { it.order().moves }.map { it.at }

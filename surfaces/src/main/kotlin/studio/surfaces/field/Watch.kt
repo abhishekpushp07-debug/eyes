@@ -48,7 +48,16 @@ internal class Watch(
     override var given: Order? by mutableStateOf(null)
         private set
     override val voices: Voices = Voices()
+    override val left: List<Any?> get() = listOf(elapsedMs, opened?.frame, asking) + voices.left
+    override val runs: Boolean get() = given == null || voices.said > NONE
     override val order: Order get() = Order(roll.kept.map { Order.Move(clip.value, it.toString()) })
+
+    override fun goOn(left: List<Any?>) {
+        (left.firstOrNull() as? Long)?.let { elapsedMs = it.coerceIn(elapsedMs, line.durationMs) }
+        (left.getOrNull(PICTURE) as? Int)?.let(::open)
+        ask(left.getOrNull(QUESTION) == true)
+        voices.goOn(left.drop(OWN))
+    }
 
     /** Null when there is nothing to keep, or no camera any more. */
     fun press(): Roll.Reply? {
@@ -100,16 +109,20 @@ internal class Watch(
         private const val START = 0L
         private const val NONE = 0
 
+        /** The places in what he left. */
+        private const val PICTURE = 1
+        private const val QUESTION = 2
+        private const val OWN = 3
+
         fun open(
             brief: FieldBrief.Watch,
             from: StoryInstant?,
             order: Order = Order(emptyList()),
-            elapsedMs: Long = START,
         ): Watch {
             val roll = Roll(brief.shots, order.moves.map { it.what.toInt() })
             val line = WatchLine(brief.sights, from, brief.fps)
             // After a new start only the pictures are left. Nobody sees again what was before them, with a roll to spend.
-            return Watch(brief.clip, line, roll, maxOf(elapsedMs, line.since(roll.kept)))
+            return Watch(brief.clip, line, roll, line.since(roll.kept))
         }
     }
 }

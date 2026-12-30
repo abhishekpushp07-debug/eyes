@@ -113,9 +113,8 @@ class KeptPictureTest {
             assertEquals(ThreadId("moss") to Moment(AssetId("yard-gate"), face), saved.thread to saved.part)
             val key = Input.Present(ASKED, saved).pin
             assertEquals("Yard gate · 19:09", session.selectors.pinOrigin(key)?.label)
-            val line = "He closes the umbrella to find the lock. The lamp shines on his face."
-            assertEquals("Yard gate · 19:09 · $line", session.state.value.heldThings()[key])
-            assertEquals(line, assertIs<Body.Media>(session.held(saved)).caption)
+            assertEquals("Yard gate · 19:09 · $SHINES", session.state.value.heldThings()[key])
+            assertEquals(SHINES, assertIs<Body.Media>(session.held(saved)).caption)
 
             rig.give(session, walk)
             rig.give(session, orderOf())
@@ -123,6 +122,28 @@ class KeptPictureTest {
             rig.play(session, Input.Present(ASKED, saved))
             assertEquals(FACE, session.world.pending.attempt(ASKED).settled)
             assertEquals(FOUR, session.journal.inputs.size, "the picture was no input of its own")
+        }
+    }
+
+    /** The line it lies at is another thing. He may keep that too, and then each of them says its own words. */
+    @Test
+    fun `the message under his picture is another paper than the picture`() {
+        rig().use { rig ->
+            val session = rig.playing()
+            rig.give(session, kept(face))
+            val picture = session.saved()
+            val rows = assertNotNull(session.world.threads[picture.thread]).items
+            val row = assertIs<Item.Bubble>(rows.single { it.seq == picture.seq })
+            val said = assertIs<Body.Text>(row.body).text
+            assertTrue(said.isNotBlank())
+            rig.play(session, Input.SavePin(picture.thread, picture.seq))
+            val frame = session.state.value
+            assertEquals(1, frame.papers().count { said in it.name }, "${frame.papers()}")
+            assertEquals(1, frame.papers().size, "the picture is no message")
+            val held = frame.heldThings()
+            assertEquals(2, held.size, "$held")
+            assertEquals("Yard gate · 19:09 · $SHINES", held[Input.Present(ASKED, picture).pin])
+            assertEquals(1, held.values.count { said in it }, "$held")
         }
     }
 
@@ -154,6 +175,7 @@ class KeptPictureTest {
     private fun TitleSession.held(pin: PlayerPin): Body? = (selectors.kept(pin) as? Item.Bubble)?.body
 
     private companion object {
+        const val SHINES = "He closes the umbrella to find the lock. The lamp shines on his face."
         const val LIMIT = 256
         const val ASKED = 3
         const val FACE = 0

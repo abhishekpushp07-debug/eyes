@@ -34,6 +34,7 @@ internal class Walk(
     /** What was said at the corners behind him is not said again. */
     override val voices: Voices = Voices(first.run.calls().size)
 
+    override val left: List<Any?> get() = listOf(way, near) + voices.left
     val plan: String = (first.brief as FieldBrief.Follow).plan
     private val corners by derivedStateOf { (view.brief as FieldBrief.Follow).corners }
 
@@ -72,6 +73,13 @@ internal class Walk(
         view.order.moves.flatMap { listOf(it.at, "${it.at}.${it.what.substringBeforeLast('.')}") } +
             listOfNotNull(corner?.at)
 
+    /** Which way and how near lie beside the order until he goes. */
+    override fun goOn(left: List<Any?>) {
+        (left.firstOrNull() as? String)?.let(::take)
+        (left.getOrNull(HOW) as? Boolean)?.let(::keep)
+        voices.goOn(left.drop(OWN))
+    }
+
     fun take(way: String) {
         if (way in corner?.ways.orEmpty()) this.way = way
     }
@@ -93,6 +101,12 @@ internal class Walk(
 
     /** What happened on the last step, in words. Kept in sight says nothing until the walk is over. */
     fun lines(words: Lexicon): List<String> = told.mapNotNull { line(it, words) }
+
+    private companion object {
+        /** The places in what he left. */
+        const val HOW = 1
+        const val OWN = 2
+    }
 
     private fun line(
         step: FieldRun.Step,

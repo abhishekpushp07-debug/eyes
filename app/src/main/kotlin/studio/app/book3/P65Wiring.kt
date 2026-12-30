@@ -1,15 +1,11 @@
 package studio.app.book3
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import studio.app.LocalTitleFeedback
-import studio.app.RootHost
-import studio.app.RootState
 import studio.engine.query.Field
-import studio.engine.session.TitleSession
 import studio.kernel.AssetId
 import studio.script.model.ir.Target
 import studio.script.model.story.FieldBrief
@@ -19,7 +15,6 @@ import studio.surfaces.coach.Finger
 import studio.surfaces.coach.Gesture
 import studio.surfaces.coach.coached
 import studio.surfaces.field.FieldMedia
-import studio.surfaces.field.FieldMemory
 import studio.surfaces.field.fieldSurface
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
@@ -31,8 +26,6 @@ private val DOOR = Finger(0.6f, 0.35f)
 
 /** Phase 65: the field kit. A watch, a walk and a raid are one tool. */
 internal object P65Wiring : PhaseWiring {
-    private var kept: Pair<TitleSession, FieldMemory>? = null
-
     override fun tools(at: PlayingTitle): List<SurfacePlugin> {
         val plans by lazy { at.pack.plans() }
         val pictures =
@@ -40,23 +33,8 @@ internal object P65Wiring : PhaseWiring {
                 ?.images
                 ?.forComparison(at.title, at.pack)
         val media = FieldMedia({ plans[it] }, { still -> pictures?.invoke(still.value) }) { at.rememberVoice() }
-        val field = fieldSurface(at.owner, memory(at.owner), at.card, media) { LocalPlayerClock.current.wish() }
+        val field = fieldSurface(at.owner, at.card, media) { LocalPlayerClock.current.wish() }
         return listOf(RaidCoached(field, at))
-    }
-
-    /** The settings take the page away and bring it back with a new title at hand. The scene goes on where it stood. */
-    private fun memory(owner: TitleSession): FieldMemory =
-        kept?.takeIf { it.first === owner }?.second ?: FieldMemory().also { kept = owner to it }
-
-    /** With the title its scene goes too. */
-    @Composable
-    override fun Outside(
-        host: RootHost,
-        content: @Composable () -> Unit,
-    ) {
-        val state by host.state.collectAsState()
-        LaunchedEffect(state) { if (state !is RootState.InTitle) kept = null }
-        content()
     }
 }
 
