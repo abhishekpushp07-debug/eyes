@@ -254,6 +254,25 @@ class ClipAnswerTest {
         assertEquals(Moment(id, 13), sent.single())
     }
 
+    @Test fun presentingInsideDepartureKeepsTheNewPreviewOnTheSameStill() {
+        var onCancel: () -> Unit = {}
+        val a = ClipAnswer(clip, ClipForm.MOMENT) { onCancel() }
+        fake.loseDecoder()
+        a.at(13)
+        val previous = assertNotNull(a.preview)
+        var fresh = a.preview
+        onCancel = {
+            onCancel = {}
+            a.present(13, PlaybackState.Paused(13))
+            fresh = assertNotNull(a.preview)
+        }
+        a.leave()
+        assertEquals(25, fake.stillFrame())
+        assertFalse(a.confirmed(previous, sent::add))
+        assertTrue(a.confirmed(assertNotNull(fresh), sent::add))
+        assertEquals(Moment(id, 13), sent.single())
+    }
+
     @Test fun retiredFrameAndGestureCallbacksCannotChangeTheNextVisit() {
         val question = ClipQuestion(clip, ClipForm.STRETCH)
         val old = question.enter { cancels++ }

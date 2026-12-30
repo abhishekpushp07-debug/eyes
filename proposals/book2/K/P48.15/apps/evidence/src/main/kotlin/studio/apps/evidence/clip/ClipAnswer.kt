@@ -144,10 +144,11 @@ internal class ClipAnswer(
         preview === shown && send(shown.target)
 
     private fun refresh() {
-        revision++
+        val request = ++revision
         preview = null
         cancelConfirmation()
-        if (frame == POSTER) return
+        // Cancellation can present the same frame again with a new confirmation.
+        if (revision != request || frame == POSTER) return
         val target = when (form) {
             ClipForm.MOMENT -> Moment(clip.assetId, frame)
             ClipForm.STRETCH -> saved.range()?.let { Stretch(clip.assetId, it.first, it.last) }

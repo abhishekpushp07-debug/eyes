@@ -18,7 +18,8 @@ P48.11/.12 viewer, strip and step controls. No compiler, engine or surfaces impo
   a redraw. Resume present only after authorization and a fresh presentation. Call retire
   on disconnect and depart on the outgoing bar when the attempt ends. A replacement visit
   retires its predecessor and keeps only committed handles. Cancel callbacks should only
-  cancel the bar.
+  cancel the bar. If cancellation causes a synchronous redraw, the new preview
+  owns the confirmation even when it presents the same frame and still.
 - Supply present with the displayed timeline frame and playback state before gestures.
   In 2D use that same timeline even when the still is nearby. Hit test visible regions
   in normalized picture coordinates independent of options. A leave, interruption or new
