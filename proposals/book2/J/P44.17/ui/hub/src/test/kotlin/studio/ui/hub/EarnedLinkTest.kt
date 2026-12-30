@@ -15,9 +15,13 @@ class EarnedLinkTest {
     private val list = PlatformList { opens++ }
     private val requests = mutableListOf<(PlatformList?) -> Unit>()
 
-    private fun show(surface: Surface = Surface.TitlePage, signedIn: Boolean = true): EarnedLink.Action? {
+    private fun show(
+        surface: Surface = Surface.TitlePage,
+        signedIn: Boolean = true,
+        observedClient: Client? = client,
+    ): EarnedLink.Action? {
         val original = visit
-        return host.present(surface, signedIn, { visit === original }) { ready -> requests.add(ready) }
+        return host.present(surface, signedIn, observedClient, { visit === original }, requests::add)
     }
 
     @Test fun onlySignedInTitleShowsAnAction() {
@@ -74,6 +78,48 @@ class EarnedLinkTest {
         assertEquals(1, opens)
     }
 
+    @Test fun lateTitleObservationCannotUseAnEqualReplacementClient() {
+        val observed = client!!
+        client = observed.copy()
+        assertEquals(observed, client)
+        assertNotSame(observed, client)
+        val late = show(observedClient = observed)
+        late?.press()
+        requests.firstOrNull()?.invoke(list)
+        assertEquals(0, opens)
+        assertTrue(requests.isEmpty())
+        assertNull(late)
+        show()!!.press()
+        requests.single()(list)
+        assertEquals(1, opens)
+    }
+
+    @Test fun staleObservationCannotRetireTheReplacementPress() {
+        val observed = client!!
+        client = observed.copy()
+        show()!!.press()
+        val late = show(observedClient = observed)
+        requests.single()(list)
+        assertEquals(1, opens)
+        assertNull(late)
+    }
+
+    @Test fun earlierVisitOnTheSameClientCannotRetireTheCurrentPress() {
+        val observedClient = client
+        val previous = visit
+        visit = Any()
+        show()!!.press()
+        assertNull(host.present(Surface.TitlePage, true, observedClient, { visit === previous }, requests::add))
+        requests.single()(list)
+        assertEquals(1, opens)
+    }
+
+    @Test fun missingObservationCannotBorrowANowAvailableClient() {
+        assertNull(show(observedClient = null))
+        assertTrue(requests.isEmpty())
+        assertNotNull(show())
+    }
+
     @Test fun equalClientReplacementDuringPreparationNeedsANewPress() {
         val first = client!!
         val pending = show()!!
@@ -120,7 +166,7 @@ class EarnedLinkTest {
         for (surface in Surface.entries) {
             for (signedIn in listOf(false, true)) {
                 if (surface == Surface.TitlePage && signedIn) continue
-                assertNull(quiet.present(surface, signedIn, { error("visit lookup") }) { error("prepare") })
+                assertNull(quiet.present(surface, signedIn, null, { error("visit lookup") }) { error("prepare") })
             }
         }
     }

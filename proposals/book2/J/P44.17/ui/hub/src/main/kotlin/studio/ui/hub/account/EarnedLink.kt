@@ -14,17 +14,21 @@ public class EarnedLink(private val client: () -> Any?) {
         active = null
     }
 
-    /** Bind current to the original signed-in visit and its verified revision. */
+    /** Capture observedClient before the title query. Bind current and prepare to that same visit and client. */
     public fun present(
         surface: Surface,
         signedIn: Boolean,
+        observedClient: Any?,
         current: () -> Boolean,
         prepare: (ready: (PlatformList?) -> Unit) -> Unit,
     ): Action? {
-        leave()
-        if (surface != Surface.TitlePage || !signedIn) return null
-        val original = client() ?: return null
-        val eligible = { current() && client() === original }
+        if (surface != Surface.TitlePage || !signedIn) {
+            leave()
+            return null
+        }
+        if (observedClient == null) return null
+        val eligible = { client() === observedClient && current() }
+        // An old observation must not displace a newer action awaiting its reply.
         if (!eligible()) return null
         return Action(eligible, prepare).also { active = it }
     }
