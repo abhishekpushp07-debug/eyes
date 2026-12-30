@@ -177,4 +177,30 @@ internal class SocialRoomTest {
             Social.room(SessionState(plain, DirectorState(revealed = 5), SessionStatus.PLAYING), square),
         )
     }
+
+    /** Somebody takes back what he wrote while everybody is watching. The room keeps the place and not the words. */
+    @Test
+    fun whatIsTakenDownWhileItRunsStandsThereWithoutItsWords() {
+        val ops =
+            listOf(
+                Op.Enter(OpContext.InThread(pond)),
+                Op.Sys(SysEvent("app.notice", mapOf("text" to "Ann is live")), day(1, 22)),
+                say("I know that key", day(1, 22, 1), bo),
+                Op.Sys(SysEvent(Edit.DELETED), day(1, 22, 2)),
+                Op.Lock("Night", true),
+            )
+        val table = StreamTable(listOf(StreamDef(square, pc(1))))
+        val told = pack(1, ops, edits = EditTable(listOf(Edit(pc(3), pc(2)))))
+        val live = told.withTables(told.tables, mapOf(StreamTable.TABLE.name to StreamTable.TABLE.encode(table)))
+        val step = CheckedVm.run(live, World.start(villageTitle, live))
+        val lines = StoryRows.Builder().record(step).build()
+
+        fun said(revealed: Int): List<Body?> {
+            val view = RevealedWorld(step.world, revealed, live, lines)
+            val frame = SessionState(view, DirectorState(revealed = revealed), SessionStatus.PLAYING)
+            return Social.room(frame, square).said.map { it.body }
+        }
+        assertEquals(listOf<Body?>(Body.Text("I know that key")), said(2))
+        assertEquals(listOf<Body?>(null), said(3))
+    }
 }
