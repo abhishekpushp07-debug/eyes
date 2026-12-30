@@ -66,8 +66,10 @@ Capture the original playing presenter in `opened`, never a mutable reference to
 On withdrawal, call that navigation's `PhoneReturn.dispose()` before cancelling its warning.
 In the `PageReturns` cancellation callback, use the selection and warning belonging to the
 departing presenter. A delayed `opened` cannot consult a disposed presenter. If the presenter
-check itself replaces the selection, the old navigation discards its result. Disposal leaves
-the lock held until a new selection can publish.
+check itself replaces the selection, the old navigation discards its result. A shell update
+delivered inside that check cannot publish the departing page. The owner becomes available
+again only if that selection still owns the wait when the check returns. Disposal leaves the
+lock held until a new selection can publish.
 During Continue the timed presenter can refuse cancellation while selecting a host. Disposing
 the selection lets confirmation reject the losing run even if the recap is still playing.
 It leaves the lock closed. Late or repeated disposal cannot release or revoke a newer return.
@@ -197,8 +199,10 @@ Both leave the receipt and provider unchanged. The old pass still fails after th
 mounts. Only the fresh pass commits a timeout, with a single combined cue across both visits.
 
 Run the same lifecycle command to reproduce a delayed open. Replace the page silently before
-its `opened` arrives or from inside the visible-route getter. In the cancellation callback,
-dispose the old selection and deliver a late open with a presenter check that fails if called.
+its `opened` arrives or from inside the visible-route getter. Repeat from the owner check
+at registration and on either side of the route read. Each of those checks delivers a shell
+update before replacement and returns its stale positive answer afterward. In the cancellation
+callback, dispose the old selection and try a late open that fails if it reads the presenter.
 Complete the replacement recap and advance its warning to Continue before returning from the
 page lookup. Disposing the old selection again leaves that button intact. One press and one
 pass commit a single timeout with one shell cue. Another check disposes the selected page

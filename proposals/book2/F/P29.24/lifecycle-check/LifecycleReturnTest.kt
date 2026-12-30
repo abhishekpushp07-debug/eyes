@@ -479,8 +479,16 @@ internal class LifecycleReturnTest {
         finish(phone, page) { warning.perform(proceed) }
     }
 
-    @Test fun replacingAPageBeforeOpenOrInsideRouteReadCannotWithdrawTheNewWarning() {
-        for (delayed in listOf(true, false)) with(PageVisit(locked = false)) {
+    private enum class Interrupt { BEFORE_OPEN, REGISTRATION, BEFORE_ROUTE, ROUTE, AFTER_ROUTE }
+
+    @Test fun replacingAPageBeforeOpenOrInsideRouteReadCannotWithdrawTheNewWarning() =
+        replacePage(Interrupt.BEFORE_OPEN, Interrupt.ROUTE)
+
+    @Test fun anOwnerCheckCannotPublishThroughANestedShellUpdateBeforeReplacement() =
+        replacePage(Interrupt.REGISTRATION, Interrupt.BEFORE_ROUTE, Interrupt.AFTER_ROUTE)
+
+    private fun replacePage(vararg interruptions: Interrupt) {
+        for (at in interruptions) with(PageVisit(locked = false)) {
             shell.dispatch(PhoneAction.OpenApp(route.app, route.route))
             val visit = assertNotNull(shell.pageVisit.value)
             lateinit var phone: ReturnToPhone<PhoneRoute.App<ThreadId>>
@@ -488,9 +496,11 @@ internal class LifecycleReturnTest {
             lateinit var warning: AccessibleTimedReturn<Any>
             lateinit var proceed: Button
             var cancelled = false
+            var checking = Interrupt.REGISTRATION
             val leaving = host.view.PhoneReturn({
                 val committed = shell.state.current
-                present(phone, silent = true)
+                if (at == Interrupt.ROUTE) present(phone, silent = true)
+                checking = Interrupt.AFTER_ROUTE
                 committed
             }) { error("withdrawn page published") }
             phone = PageReturns(away, provider.access, { shell }, {
@@ -513,10 +523,21 @@ internal class LifecycleReturnTest {
             }.phone
             present(phone)
             val playing = assertNotNull(old.playing)
-            if (delayed) {
+            if (at == Interrupt.BEFORE_OPEN) {
                 present(phone, silent = true)
             } else {
-                leaving.opened(route) { old.playing === playing }
+                var interrupted = false
+                leaving.opened(route) {
+                    val selected = old.playing === playing
+                    if (checking == at && !interrupted) {
+                        interrupted = true
+                        assertFalse(leaving.afterNavigation())
+                        checkHeld()
+                        present(phone, silent = true)
+                    }
+                    selected
+                }
+                checking = Interrupt.BEFORE_ROUTE
                 assertFalse(leaving.afterNavigation())
             }
             assertTrue(cancelled)

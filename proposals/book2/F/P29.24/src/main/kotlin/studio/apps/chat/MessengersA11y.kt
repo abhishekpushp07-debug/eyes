@@ -169,7 +169,17 @@ internal class MessengersA11y(
             }
 
             /** A replacement may keep the same playing presenter while confirming Continue. */
-            fun stillSelected(): Boolean = current && owner?.invoke() == true && current
+            fun stillSelected(): Boolean {
+                val selected = owner ?: return false
+                if (!current) return false
+                // A synchronous shell update cannot publish on an unfinished owner check.
+                owner = null
+                return try {
+                    selected() && current
+                } finally {
+                    if (current) owner = selected
+                }
+            }
 
             /** Revoke this warning before host cancellation, even during a synchronous Continue. */
             fun dispose() {
