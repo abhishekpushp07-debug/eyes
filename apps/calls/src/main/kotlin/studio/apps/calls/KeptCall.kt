@@ -16,10 +16,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import studio.script.model.LexKeys
@@ -34,7 +37,6 @@ import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
 import studio.ui.kit.layout.safeBottom
 import studio.ui.kit.layout.safeTop
-import studio.ui.kit.tokens.TypeTokens
 
 private const val TIME_WIDTH = 48
 private const val FIRST = 0
@@ -53,7 +55,9 @@ internal data class KeptPage(
     val lines: List<KeptLine>,
     val marks: Map<Int, Mark>,
     val full: Boolean = false,
-)
+) {
+    val endsSec = lines.maxOfOrNull { it.atSec } ?: FIRST
+}
 
 /**
  * The room of the call once more, with the light still down and its words on the wall. It opens where he was sent
@@ -139,12 +143,7 @@ private fun keptLine(
         Row(
             Modifier.weight(LIT).padding(vertical = space.space8).clearAndSetSemantics { contentDescription = spoken },
         ) {
-            val column =
-                TIME_WIDTH.dp *
-                    Studio.type.meta
-                        .grown(TypeTokens.Default.meta)
-                        .coerceAtLeast(LIT)
-            Text(time, Modifier.width(column), Studio.type.meta, Studio.colors.onSurfaceLow)
+            Text(time, Modifier.width(page.times()), Studio.type.meta, Studio.colors.onSurfaceLow)
             Column {
                 if (speaker != null) Text(speaker, style = Studio.type.label, color = Studio.colors.onSurfaceMedium)
                 val color = if (line.mine) Studio.colors.onSurfaceMedium else Studio.colors.onSurfaceHigh
@@ -153,6 +152,13 @@ private fun keptLine(
         }
         pin(page.marks[line.seq] ?: Mark.Old, hang)
     }
+}
+
+/** The longest time of this call has room in one line, and the words get all that is left. */
+@Composable
+private fun KeptPage.times(): Dp {
+    val longest = rememberTextMeasurer().measure(clock(endsSec), Studio.type.meta).size.width
+    return maxOf(TIME_WIDTH.dp, with(LocalDensity.current) { longest.toDp() } + Studio.dimens.space8)
 }
 
 @Composable
