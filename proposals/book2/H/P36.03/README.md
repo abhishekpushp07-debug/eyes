@@ -100,3 +100,10 @@ nestedCreditsInALaterObjectCannotHideBehindCleanRootKeys with the command above.
 An image batch with no decoded fields fails. An empty batch may have no fields.
 A single-use sequence with a credit key 4096 levels deep in its second object
 fails even when the first object is clean. The same word in a label value passes.
+
+Run mixedCaseAliasCannotBypassTheIntakeAndSidecarJoin with the suite above.
+Stage a second copy with the same ID and hash under a different episode,
+using an uppercase WebP extension or image directory. The packed ID map
+still matches. Release must reject the uncredited copy before that map
+collapses both paths. Count both spellings and require exact canonical
+paths for the image and its depth companion. Never fold a sidecar lookup.

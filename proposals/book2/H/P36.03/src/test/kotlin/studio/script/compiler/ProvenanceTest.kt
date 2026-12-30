@@ -284,4 +284,25 @@ class ProvenanceTest {
         check(!verify(decoded = packed - "a-b_2.depth"))
         check(!verify(decoded = packed + ("a-b_2.depth" to hash(1))))
     }
+
+    @Test fun mixedCaseAliasCannotBypassTheIntakeAndSidecarJoin() {
+        val root = temp.root.toPath()
+        imageBytes(1)
+        stage(intake)
+        val image = AssetsLedger.Image(path, "fixture", 1, 1, 1, hash(1), true, false, false)
+        val packed = mapOf("a-b_2" to hash(1))
+        fun verify(files: Map<String, String>) = AssetsLedger.verifyRelease(
+            root.resolve("out"), root, listOf(image), files, packed, sequenceOf(mapOf("path" to path)),
+        )
+        val files = mapOf(path to hash(1))
+        check(verify(files))
+        for (alias in listOf("assets/img/e3/a-b_2.WEBP", "assets/IMG/e4/a-b_2.webp")) {
+            val copy = root.resolve(alias)
+            Files.createDirectories(copy.parent)
+            Files.copy(root.resolve(path), copy)
+            val both = files + (alias to hash(1))
+            check(Provenance.matchesPack(both.asSequence().map { it.toPair() }, packed))
+            check(!verify(both)) { alias }
+        }
+    }
 }
