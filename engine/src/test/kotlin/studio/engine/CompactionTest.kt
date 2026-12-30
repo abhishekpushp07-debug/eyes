@@ -92,7 +92,8 @@ internal class CompactionTest {
         val nameless = saved.season.copy(results = persistentListOf(result.copy(edition = "")))
         val told = SaveCodec.encode(saved.copy(season = nameless)).size
         // Who was where and which chats he has are there on purpose, a little for each chat and person (decision 129).
-        val bare = nameless.copy(carry = nameless.carry.copy(facts = null))
+        val alone = result.copy(edition = "", carry = result.carry.copy(facts = null))
+        val bare = saved.season.copy(results = persistentListOf(alone))
         val record = SaveCodec.encode(saved.copy(season = bare)).size
         System.out.appendLine("Mini compaction ${old.size} to $record bytes, ${bytes.size} with its edition")
         assertTrue(record < old.size)

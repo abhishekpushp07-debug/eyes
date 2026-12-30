@@ -147,7 +147,11 @@ class BindingWriterRandomTest {
         val value = value(random)
         return when (random.nextInt(KINDS)) {
             CELL -> {
-                val lists = row.filterValues { value -> (value as? JsonArray)?.any { it is JsonObject } != true }
+                // What stands in braces, or is a row, has cells of its own.
+                val lists =
+                    row.filterValues { value ->
+                        value !is JsonObject && (value as? JsonArray)?.any { it is JsonObject } != true
+                    }
                 // A cell that stands as a table of its own, `[field.watch]`, is changed cell by cell. The pen says so.
                 val table = path.replace(Regex("""\[\d+]"""), "")
                 val keys = lists.keys.filter { "[$table.$it]" !in text }
