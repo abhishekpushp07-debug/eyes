@@ -126,4 +126,28 @@ internal class ForensicMovesTest {
         assertEquals(setOf(0, 1), batch.moves.mapNotNull { it.key?.option }.toSet())
         assertEquals(Input.Submit(8, EmptyAnswer), batch.moves.single { it.right == true }.input)
     }
+
+    @Test fun listOnlyChoicesRequireAUsableViewAndShareTheBudgetWithAliases() {
+        val aliases = columns[0].flatMap { a -> columns[1].flatMap { b ->
+            columns[2].map { c -> SetOf(listOf(a, b, c)) }
+        } }.take(24)
+        val options = listOf(
+            OptionDef("ties", targets = aliases),
+            OptionDef("skip", result = ChoiceResult.WRONG),
+            OptionDef("other", result = ChoiceResult.RIGHT),
+        )
+        val question = InteractionDef(Presentation.TOOL, null, Resolution.COMMIT, "", null, options)
+        val robot = ForensicMoves(8, question, emptySet(), Rng(7L), mapOf(1 to "listed", 2 to "listed")) {
+            if (it in aliases) 0 else null
+        }
+        val valid = robot.lists(columns)
+        assertEquals(24, valid.moves.size)
+        assertTrue(valid.overflow)
+        val choices = valid.moves.map { it.input }.filterIsInstance<Input.Choose>()
+        assertEquals(listOf(Input.Choose(8, 1), Input.Choose(8, 2)), choices)
+        for (blocked in listOf(robot.lists(columns + listOf(columns.first())), robot.lanes(dots + StoryInstant(1440L)))) {
+            assertTrue(blocked.moves.isEmpty())
+            assertEquals(26, blocked.unavailable)
+        }
+    }
 }

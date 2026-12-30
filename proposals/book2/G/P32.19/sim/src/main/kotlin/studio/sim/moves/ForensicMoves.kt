@@ -52,7 +52,7 @@ internal class ForensicMoves(
                 }
             }
         }
-        return collect(samples) {
+        return collect(samples, axis.isNotEmpty()) {
             it is Target.Time && it.from in points && it.to in points && it.from.minuteOfDay <= it.to.minuteOfDay
         }
     }
@@ -77,13 +77,13 @@ internal class ForensicMoves(
                 cursor[next]++
             }
         }
-        return collect(samples) { target ->
+        return collect(samples, valid) { target ->
             valid && (target == EmptyAnswer || target is SetOf && target.items.size in 2..columns.size &&
                 target.items.mapNotNull { columnOf[it] }.distinct().size == target.items.size)
         }
     }
 
-    private fun collect(probes: Sequence<Target>, eligible: (Target) -> Boolean): Batch {
+    private fun collect(probes: Sequence<Target>, validView: Boolean, eligible: (Target) -> Boolean): Batch {
         require(index >= 0)
         val moves = mutableListOf<Move<Input>>()
         val aliases = mutableListOf<Move<Input>>()
@@ -95,7 +95,7 @@ internal class ForensicMoves(
             if (number in tried) continue
             if (option.targets.isEmpty()) {
                 when {
-                    listOnly[number].isNullOrBlank() -> unavailable++
+                    !validView || listOnly[number].isNullOrBlank() -> unavailable++
                     moves.size == ReadingMoves.LIMIT -> overflow = true
                     else -> moves.add(Move(Input.Choose(index, number), MoveKind.CHOOSE, OptionKey(index, number),
                         option.result == ChoiceResult.RIGHT))

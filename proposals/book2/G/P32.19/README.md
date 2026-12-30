@@ -45,3 +45,7 @@ director in active virtual time with uninterrupted visibility. Never advance the
 the predicted delay alone. The offline fixture compiles the sibling P32.09 reducer in the
 test harness only. Supply the existing coroutines core JVM 1.11.0 jar in LIB. Real navigation,
 pause schedules and campaigns still need host evidence.
+
+A list-only reason cannot substitute for a usable view. Invalid column sets and
+empty or mixed-day axes leave even approved targetless options unavailable. On a
+valid view each such option competes for a primary slot before extra aliases.
