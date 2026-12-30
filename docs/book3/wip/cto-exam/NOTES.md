@@ -148,3 +148,36 @@ TOOLS: the release check knows development classes by a list of names (build-log
    as ordered, their [BUILD] checks "finds no trace" would be green with the class inside. FeedScrollActivity, KillTestRunner, EffectsWorkload are not known to it today (they are kept out by the source set).
    Decision 89: nobody runs `studioc diff` against the version that is out (S11).
 What ran in the patches of S02, S06, S09 and S11 is their own word. I compiled nothing.
+
+## LAP 4 CLOSED (joined 3a4c4241a, by reading only; nothing run, no break tried)
+All ten hold: P63.27 P53.07 P64.01 P75.14 P63.10 P52.06 P52.02 | P68.03 P56.16 P52.15. All their commits are on joined. 40 of 221 read, 37 hold; P61.14 and P53.08 fall, P69.03 back to built.
+- P75.14: one gap, open since AUDIT-4:96. Nobody tests a player who read the epilogue too; `behind >= last.episode` -> `==` in panel SeasonReach.kt road() stays green by reading.
+  Patch P75.14-who-read-the-epilogue-has-ended.patch (against joined, apply --check ok, not compiled).
+- P63.10: "an effect outside the set refused" has no test of its own; the road is safe: StoryReader.scalar refuses any word outside a closed set, StoryTablesTest:193 holds that. No patch.
+  Small: the counts of a stream use StreamWords() in English, a title in another language gets no counts, and nobody tells the writer.
+- P52.06: the names he gave to kept lines do not cross into the next evening (ViewState.starting). No fault: VisibleRows.visiblePins shows only pins of the running evening, so he sees no line that lost its name.
+  Whoever ever shows pins of an earlier evening has to carry the names first. SaveSlot of the order is Loader.Slot; no app opens Replay today; SessionLeaseTest holds the lease.
+- P53.07: two options on one way beside a third: refused by TargetBinding.kt:58 (BIND_TARGET_SHARED, TargetBindingTest:37). Comment "No bind file knows the word contact yet" in ChannelsTest is stale (titles/_fixtures/p53 uses it).
+- P56.16: row says "right to one frame"; its test allows 1.5 frames at t10/t50/t90 and 2 for the start after skipped pictures. Reword the row.
+- P52.15: 1,000 seasons in the test, 10,000 run once by hand (row says so). P63.27: its row says "2nd: B" and "second agent still to come" at once: strike the second.
+Breaks to run after the walk: only P75.14 (`==`), with the patch.
+
+## LAP 5 CLOSED, THE DRAW IS FINISHED (joined 3a4c4241a, by reading only; nothing compiled, run or broken)
+Seven hold: P51.03 P53.04 P57.15 P59.03 P70.02 P73.04 P73.05. P56.08 FALLS. 48 of 221 read: 44 hold, 3 fall (P61.14, P53.08, P56.08), P69.03 back to built.
+
+P56.08 (what is still missing). A film or a moving picture that nobody made gets a green release. The road:
+  script `[video, 0.20] The gate.` or `[video loop] The sea.` without [[art]] -> lower/LoweringMedia.kt:60,61 Body.Media with no assets -> emit/Placeholders.kt:122-125: only voice, photo, screenshot, scan get a
+  name and an AssetRef, `else -> return` -> emit/Missing.kt: neither header.assetRefs nor cards know the line, so it is not in the list and `stops` is empty -> check/WaitsFor.kt:262 Need.open: FILM video and
+  PICTURE video.loop are "ready" and never open -> green.
+  The player: the film is a grey box "Video 0:20 / unavailable" (chat LiveAttachment.kt genericAttachment); the moving picture is an empty box, nothing is drawn (SessionLoops.kt:69 `?: return`).
+  Worse for the moving picture: WITH its [[art]] and its file it stays empty too. The same `else -> return` gives no AssetRef, SessionPhotos.pages() filters by the op and finds none, loopAsset is null. The list of needs
+  says "ready" (abilities.tsv:81), Missing says "ready". Known in survey/media-render.md:141 and in a comment of MediaShotsTest, in no pocket, page of a crew or patch. LoopSessionTest builds its AssetRef by hand.
+  Mend: in Placeholders.kt "video.loop" -> "image"; "video" without art -> a need of kind clip with a name like a photo's. A film WITH art comes over its [[film]] row and must not be asked for twice.
+  Test: P56.08-a-film-nobody-made-stops-a-release.patch (RoundEndTest, two tests, applies to joined, not compiled). An animated WebP passes AssetHeaders as an image (VP8X).
+  Small beside it: a film with [[art]] and its file but without [[film]] is told "has no file: image yard" (cards() asks for an image): it should say that the [[film]] row is missing.
+P51.03: its [DOC] check "two branches merge without a conflict, noted in the ledger" is not in its row. `guarded` lets an Error through (a StackOverflowError would end the compiler without a name).
+P59.03: "both orders of a and b work" is not so: the second name has to be the later paper, else the writer is told "other papers than its question" with the line. docs/bindings/papers.md says it right; the order should.
+P57.15: after `leave` a page that the owner kept under another name (`panel-page (1).html`) still holds his words and is not named by unsure(). Trap for S11: SaidOfEnding.file writes said-of-endings/ without marks, no
+  command calls it yet; the day one does, PanelFolder.forget has to delete that folder like the page, or his words stay until the next count.
+P70.02: the gap its row admits is closed: ForwardedVoicesTest.ofTwoFirstWritersInOneMinuteItIsTheOneWhoStandsEarlier (8c2681551) goes red without `seq`. The two breaks of its row still have not run.
+P73.05: nothing in the app asks `afterwards` or sets creditsSeen yet, so its place on the phone belongs to the later pockets of Phase 73.

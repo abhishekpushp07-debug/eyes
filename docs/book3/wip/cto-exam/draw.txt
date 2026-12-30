@@ -2,6 +2,10 @@
 lap 1 A: P58.04 P61.08 P66.18 P53.10 P71.10 P68.10 P67.05 | B: P58.21 P61.14 P53.22
 lap 2 A: P60.16 P62.06 P53.13 P71.05 P52.13 P54.06 P57.05 | B: P67.11 P58.15 P73.01
 lap 3 A: P70.09 P69.03 P57.08 P54.10 P72.02 P61.13 P67.14 | B: P61.05 P69.04 P53.08
+lap 4 A: P63.27 P53.07 P64.01 P75.14 P63.10 P52.06 P52.02 | B: P68.03 P56.16 P52.15
+lap 5 A: P51.03 P59.03 P73.04 P56.08 P73.05 | B: P53.04 P57.15 P70.02
 
 # state at the stop line: lap 1 and lap 2 reported (20 of 221 read, 19 hold, P61.14 falls)
 # lap 3, by reading, reported: P53.08 falls; P69.03 back to built (second agent owed); the other eight hold. 30 of 221 read, 27 hold
+# lap 4, by reading: all ten hold. 40 of 221 read, 37 hold. Gaps in NOTES.md, last chapter
+# lap 5, by reading: P56.08 falls, the other seven hold. The draw is finished: 48 of 221 read, 44 hold, 3 fall (P61.14 P53.08 P56.08), P69.03 back to built

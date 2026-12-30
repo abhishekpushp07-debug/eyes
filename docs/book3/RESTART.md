@@ -24,7 +24,7 @@ Where pages differ, the order is: the owner's own words, `DECISIONS.md`, `start/
 | S13 | 68 + 69 | dfeee2ee7 | 26 | 10 | 1 | 13 |
 | S14 | 70 + 71 | 6ffe2b6af | 25 | 8 | 0 | 17 |
 | S15 | 72 + 73 | c4f48c881 | 16 | 16 | 0 | 18 |
-| all | 25 phases, 625 pockets | `book3/joined` e95b63a87 | 222 | 223 | 22 | 158 |
+| all | 25 phases, 625 pockets | `book3/joined` d4ec14cbb | 222 | 223 | 22 | 158 |
 
 **Saved work** lies as patches in `docs/book3/wip/` of each crew's own branch; the base stands in the first line. The first lines of the newer ones also say what ran and what never compiled; the crews wrote them anew on 30 December between 14:36 and 14:46 UTC. S11's older `.mbox` files have a note in their first line: `sed 1d file | git am -3`.
 
@@ -102,7 +102,7 @@ its 25 rows say done or a true `pending-…`.
 - One session that writes no app code: it reads all fifteen hand pages every 15 minutes with `python3 tools/book3/board.py --ask`, answers, decides, writes decisions into `DECISIONS.md` on `book3/joined`, reads the real
   diff and test of one or two pockets, and sees that nobody stands still. It writes only in `docs/book3/` on `book3/joined`.
 - A crew that has not pushed for 25 minutes gets a look; a session that waits for a permission is told to the owner in the first line of the next report, with its name.
-- The next free decision is **159**; read 93 to 158 first (roadmap V2, order, cinema rows, the shared scene). Decisions are short, give the reason, and correct an older one openly.
+- The next free decision is **160**; read 93 to 159 first (roadmap V2, order, cinema rows, the shared scene). Decisions are short, give the reason, and correct an older one openly.
 - Independent check rounds (six readers and one sceptic, the crews with the most unchecked pockets) after each second round of the join.
 - The owner is no engineer, works from a phone, and gets short reports in Hindi or Hinglish with Indian time: what changed, what is wrong, what only he can do. No jargon and no invented success.
 - The owner speaks of 175 phases in seven books. The plan in this repository (branch `orders`, folder `plan/`, 26 December) has 150 in six; the longer one is on the branch `roadmap/eyes-175-v2` since
