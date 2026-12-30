@@ -4,31 +4,31 @@ P72.02,done,b298786c3,2026-12-29,GroundsTest 9/9; 16 packs byte for byte the sam
 P72.03,done,7ac01a33c,2026-12-29,RoadsTest and GroundsBindingTest; 6000 random seasons against a plain recursion once; the whole pure suite 1507/0,checked by B against the order; nine test holes closed
 P72.04,done,22a080a66,2026-12-29,CaseBoardTest 6/6,confirmed by a second agent; its foundation P72.01 is done
 P72.05,done,659b0d66e,2026-12-29,WeakPointTest 5/5 and LaidPapersTest 3/3,checked by the lead and C; four seeded faults caught
-P72.06,built,02f70a327,2026-12-29,CaseMovesTest: 2000 seasons 0 stuck 0 faults; 192 sim tests green before the last move of one line; 112 after it,3 of 6 seeded faults ran and were caught; the other three stand in resume/s15.md
+P72.06,built,80d365ad7,2026-12-30,CaseMovesTest and CaseBoardTest; 3 of 4 new breaks caught,whether the robot still sees Tarn write in a group he has left is being run alone
 P72.07,built,3d610fec5,2026-12-30,CasePluginTest; 86 screen tests 0 red; all breaks caught,confirmed (C); two finds mended red first: the page no longer turns while the listener thinks and Back from the sentences leads to the table
 P72.08,built,7ba3ad26e,2026-12-30,RefusalTest; all breaks of f7c.json caught,confirmed; waits for P72.07
-P72.09,built,64edfce0f,2026-12-29,SealBindingTest; 5 of 5 faults caught,second reader is through; done as soon as P51.02 of S01 is (book/*.toml)
+P72.09,built,a0a992192,2026-12-30,SealBindingTest; 3 of 3 new breaks caught,confirmed by a second agent; a promise no longer tells a sealed guess; done as soon as P51.02 of S01 is
 P72.10,built,c18e78e9c,2026-12-29,SealSilenceTest and EnvelopesTest; the break of the day after midnight caught,second reader (new crew) is through; waits for P72.09
 P72.11,built,b497936ee,2026-12-30,ToolBackTest in the real shell and EnvelopePluginTest and FoldingTest; all breaks caught,confirmed (C); two finds mended red first: Back puts the open envelope away on the real phone and a second quick tap does nothing
 P72.12,built,a2fc47ff8,2026-12-29,ChaptersTest and BookEdgesTest and SessionBookTest; 3 of 3 new breaks caught,second reader (new crew) is through; audit S15/1 waits for decision 81 in S02's be35b3e75
 P72.13,built,f90e873f8,2026-12-29,CaseFilesTest and CaseProofsTest; 3 of 3 new breaks caught,second reader (new crew) is through; S15/8 and S15/9 mended; waits for P72.10 and P72.12
-P72.14,built,b656ece13,2026-12-29,ThreadsReaderTest; 6 of 6 faults caught,second reader is through; done as soon as P51.02 of S01 is (book/*.toml)
+P72.14,built,5644ba8d3,2026-12-30,ThreadsReaderTest and OpenThreadsTest; the new break caught,confirmed by a second agent; done as soon as P51.02 of S01 is
 P72.15,built,84ef258dd,2026-12-29,OpenThingsTest; the break of a promise made twice caught,the query is confirmed; its only check CaseFileCampaignTest does not exist yet
 P72.16,built,bccb15c24,2026-12-30,CaseFileStateTest and CaseFilePluginTest; all breaks of f7c.json caught,confirmed; waits for P72.15
 P72.17,built,bccb15c24,2026-12-30,CasePagesTest; the fault of the fact page caught,confirmed; waits for P72.16
 P72.18,built,72b64bb37,2026-12-29,PreviouslyTest with its 2000 seasons; the break of the order caught,second reader (new crew) is through; waits for P72.13
 P72.19,built,2af98a3a5,2026-12-30,PreviouslyTest and RoadTest; all breaks of f7c.json caught,confirmed; waits for P72.18
-P72.20,built,b4781bfc3,2026-12-29,SuspectsReaderTest and 98 tests around it; 0 failed; 9 of 9 faults caught by its own builder,read line by line by the lead; a second agent has not broken it
+P72.20,built,4b9c20708,2026-12-30,SuspectsReaderTest 12; 3 of 3 new breaks caught,confirmed by a second agent; an until in another season ends nothing here (mended red first)
 P72.21,built,731e6430c,2026-12-30,NightPluginTest and SuspicionsTest; all breaks caught,confirmed (C); faces count only once they can be seen; no bright face by day; the query is not on a screen yet
 P72.22,built,7aca25c7b,2026-12-29,SeasonFactsTest and SeasonChatsTest and SeasonPresenceTest; 2 of 2 breaks caught,confirmed without a change; waits for P72.12; nothing fills names and phones (S02)
-P72.23,built,1fe2c5fa7,2026-12-29,BeliefsTest 4 of 4; the line stands in the robots' report,real players once S05's panel file keeps the option; second look pending
+P72.23,built,6ec468557,2026-12-30,BeliefsTest; the new break caught,confirmed by a second agent; real players once S05's panel file keeps the option
 P73.01,done,041d1fa29,2026-12-29,EndingTableTest 6/6,confirmed by a second agent; its foundation P72.01 is done
-P73.02,built,92979ea16,2026-12-29,EndingsReaderTest 9/9 with 20 faults at their lines,built by the lead; A checks
-P73.03,built,0aa24bc6a,2026-12-29,RoadsTest and EndingProofTest; 2 of 2 breaks of the walk caught,decision 102 is in; the second reading of EndingProof by A has not broken anything yet
+P73.02,built,df87e78e1,2026-12-30,EndingsReaderTest 11; 2 of 2 new breaks caught,confirmed by a second agent
+P73.03,built,b45dc4ea7,2026-12-30,RoadsTest 9 and EndingProofTest 7; 7 of 7 breaks caught,confirmed; decision 102 read by a second agent: no road is missing and two roads too many are mended
 P73.04,done,4b655c9fb,2026-12-29,EndingsTest 4/4 on 24 roads,confirmed by a second agent; its foundation P72.01 is done
 P73.05,done,9a04eaa94,2026-12-29,AfterwardsTest 3/3 and SecondRoadTest: five real saves with and without a table,confirmed by a second agent; its foundation P72.01 is done
-P73.06,built,4b3c672c0,2026-12-29,FourEndsTest 3 and EndingProofTest 7; 0 failed,audit S15/10 mended; A checks
-P73.07,built,1244d811d,2026-12-29,LastScenesTest 3 and FourEndsTest 3 and EndingProofTest 7 and EndingsCommandTest 1; 0 failed,built by the lead; A checks
-P73.12,built,fea8bd196,2026-12-29,CreditsReaderTest 5 and BindingsReferenceTest; 0 failed,built by the lead; nobody has broken it yet
+P73.06,built,1502844eb,2026-12-30,FourEndsTest 4; the new break caught,confirmed by a second agent; who writes after which end is tested
+P73.07,built,f1ef79eeb,2026-12-30,LastScenesTest 10; 5 of 5 breaks caught,confirmed but for the rule for tools (f1ef79eeb): 32 tests green and nobody has broken it yet
+P73.12,built,e220af0b1,2026-12-30,CreditsReaderTest 9; 5 of 5 breaks caught,confirmed by a second agent; decision 122 is in
 P73.13,built,daa8b72c2,2026-12-30,CreditRollTest; all breaks of f7c.json caught,confirmed; done when P73.01 is and a screen shows it (94)
 P73.19,done,c4741464f,2026-12-29,CutTest 6/6 on 201 seasons (once all six; every day what plays to the end on 36); SecondRoadTest opens every cut in a real session,confirmed by a second agent; its foundation P72.01 is done
