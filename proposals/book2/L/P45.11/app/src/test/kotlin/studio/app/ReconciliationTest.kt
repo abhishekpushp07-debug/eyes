@@ -305,11 +305,15 @@ class ReconciliationTest {
         }
     }
 
-    @Test fun aLateAcknowledgementCannotClearTheMarkerForAReissuedPass() = reissue(interrupt = false)
+    private enum class Reopen { None, Offline, Incompatible }
 
-    @Test fun interruptedReplacementReopensOfflineAndRetriesOnlyTheNewToken() = reissue(interrupt = true)
+    @Test fun aLateAcknowledgementCannotClearTheMarkerForAReissuedPass() = reissue(Reopen.None)
 
-    private fun reissue(interrupt: Boolean) = runBlocking {
+    @Test fun interruptedReplacementReopensOfflineAndRetriesOnlyTheNewToken() = reissue(Reopen.Offline)
+
+    @Test fun rejectedReplacementPreservesTheNewerAccountAndMarkerAfterInterruption() = reissue(Reopen.Incompatible)
+
+    private fun reissue(reopen: Reopen) = runBlocking {
         for (accepted in listOf(true, false)) {
             val dir = files.newFolder().toPath()
             val file = dir.resolve("held")
@@ -346,8 +350,18 @@ class ReconciliationTest {
             }
             val sessions = RestorePurchases.Sessions()
             val marker = dir.resolve("pending")
-            fun host(session: RestorePurchases.Sessions.Session) = PurchaseCoordinator(
-                source, disk(), { it in rows }, { it.token in fake.acknowledgements }, session::current,
+            var newer: ByteArray? = null
+            var plans = 0
+            fun host(
+                session: RestorePurchases.Sessions.Session,
+                verify: (Purchased) -> Boolean = { it in rows },
+            ) = PurchaseCoordinator(
+                source, disk(), verify,
+                acknowledged = {
+                    check(newer == null)
+                    it.token in fake.acknowledgements
+                },
+                current = session::current,
                 pending = { id, waiting ->
                     check(session.current() && id == next && !waiting)
                     check(fake.acknowledgements == setOf(replacement.token))
@@ -358,11 +372,11 @@ class ReconciliationTest {
                     publications++
                 },
                 plan = { held, after ->
-                    val before = if (commits.isEmpty()) emptySet() else setOf(next)
+                    plans++
+                    val before = if (commits.isEmpty() || newer != null) emptySet() else setOf(next)
                     check(held.purchased() == before && after == setOf(next))
-                    RevokePolicy.decide(held, Value(after), null, emptyMap())?.let { decision ->
-                        PurchaseCoordinator.RemovalPlan(decision.removals) { commits += decision }
-                    }
+                    val decision = checkNotNull(RevokePolicy.decide(held, Value(after), null, emptyMap()))
+                    PurchaseCoordinator.RemovalPlan(decision.removals) { commits += decision }
                 },
             )
             val first = host(sessions.replace())
@@ -380,28 +394,58 @@ class ReconciliationTest {
             val expected = rows.map { it.token }.toMutableList()
             fun checkWaiting() {
                 check(calls == expected && fake.acknowledgements.isEmpty())
-                check(holds(replacement) && !holds(paid) && Files.readAllBytes(file).contentEquals(saved))
+                check(holds(replacement) == (newer == null) && !holds(paid))
+                check(Files.readAllBytes(file).contentEquals(newer ?: saved))
                 check(commits.size == expected.size && commits.all { it.removals.isEmpty() })
                 check(publications == 0 && Files.readString(marker) == next.value)
             }
+            val rejected = Failure(StoreFailure.Rejected)
+            suspend fun releaseRetired() {
+                check(!oldReply.isCompleted)
+                releaseOld.complete(Unit)
+                check(oldReply.await() == rejected)
+                checkWaiting()
+            }
+            suspend fun rejectIncompatible() {
+                val bytes = saved.clone().apply { this[3] = 2 }
+                Files.write(file, bytes)
+                newer = bytes
+                var denied = 0
+                val refusing = host(sessions.replace()) {
+                    check(it == replacement)
+                    denied++
+                    false
+                }
+                check(refusing.refresh() == rejected && denied == 1 && reads == 3 && plans == 2)
+                checkWaiting()
+                // With the same bytes and a valid row, planning succeeds but the format guard rejects the write.
+                check(host(sessions.replace()).refresh() == rejected && reads == 4 && plans == 3)
+                checkWaiting()
+                releaseRetired()
+                Files.write(file, saved)
+                newer = null
+                checkWaiting()
+            }
             check(!retry.isCompleted && reads == 2)
             checkWaiting()
-            if (interrupt) {
+            if (reopen != Reopen.None) {
                 retry.cancelAndJoin()
                 check(retry.isCancelled)
+                checkWaiting()
+                if (reopen == Reopen.Incompatible) rejectIncompatible()
+                val priorReads = reads
                 val reopened = host(sessions.replace())
                 fake.failure = StoreFailure.Unavailable
-                check(current.refresh() == Failure(StoreFailure.Rejected))
-                check(reopened.refresh() == Failure(StoreFailure.Unavailable) && reads == 3)
+                check(current.refresh() == rejected)
+                check(reopened.refresh() == Failure(StoreFailure.Unavailable) && reads == priorReads + 1)
                 checkWaiting()
                 fake.failure = null
                 expected += replacement.token
                 retry = async(start = CoroutineStart.UNDISPATCHED) { reopened.refresh() }
-                check(!retry.isCompleted && reads == 4)
+                check(!retry.isCompleted && reads == priorReads + 2)
                 checkWaiting()
             }
-            releaseOld.complete(Unit)
-            check(oldReply.await() == Failure(StoreFailure.Rejected))
+            if (reopen != Reopen.Incompatible) releaseRetired()
             check(!retry.isCompleted)
             checkWaiting()
             releaseNew.complete(Unit)
