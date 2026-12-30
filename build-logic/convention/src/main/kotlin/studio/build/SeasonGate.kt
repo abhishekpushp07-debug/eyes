@@ -18,6 +18,7 @@ private const val GATE = "seasonGate"
 private const val PAGE = "seasonPage"
 private const val FIXTURE = "p75"
 private const val WAITS = 2
+private const val WRONG_USE = 64
 
 /**
  * `./gradlew seasonGate -Pstudio.title=p75`: this computer finds out what it can, then the page says what has passed, what has
@@ -73,6 +74,7 @@ abstract class SeasonPage
             when (answer.exitValue) {
                 0 -> return
                 WAITS -> throw GradleException("The season waits. The page above says for whom.")
+                WRONG_USE -> throw GradleException("There is no compiled title ${title.get()}. Nothing was looked at.")
                 else -> throw GradleException("The season is not finished. The page above says what failed.")
             }
         }

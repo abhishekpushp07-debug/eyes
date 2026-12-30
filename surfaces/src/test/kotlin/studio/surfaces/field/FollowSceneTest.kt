@@ -69,6 +69,37 @@ internal class FollowSceneTest {
             for (word in listOf(P65Words.NEAR, P65Words.FAR, P65Words.GO)) assertInReach(word(word))
         }
 
+    /** Close, the picture is narrow and he is large. He feels the distance, for no number says it. */
+    @Test
+    fun closeBringsTheStreetsNearerAndFarShowsAllOfThem() =
+        play(StreetSample.walk()) {
+            fun apart(): Float {
+                val (one, other) = listOf("Past the lamp maker", "Into the cloth market").map { way -> pin(way) }
+                return (one - other).getDistance()
+            }
+            val before = apart()
+            pick(word(P65Words.FAR))
+            val far = apart()
+            pick(word(P65Words.NEAR))
+            assertTrue(far < before && before < apart(), "$far, $before, ${apart()}")
+            assertTrue(apart() > far * 2)
+        }
+
+    private fun SpokenScreen.pin(way: String): Offset = nodes().single { it.description == way }.boundsInRoot.center
+
+    /** To be told at every corner that all is well would be a hint. At the end it is what he has reached. */
+    @Test
+    fun thatHeIsStillInSightIsSaidOnlyAtTheEnd() =
+        play(StreetSample.walk("lamps.near", "steps.far")) { walk ->
+            val still = word(P65Words.SIGHT)
+            assertTrue(nodes().none { still in it.label })
+            pick("To the shed")
+            pick(word(P65Words.FAR))
+            go()
+            assertTrue(walk.view.run.over)
+            assertTrue(nodes().any { it.label == still }, "${nodes().map { it.label }}")
+        }
+
     @Test
     fun aNameThatAMarkCoversOrTheEdgeCutsIsLeftOut() {
         val lens = PlanLens(PlanLook.whole(StreetSample.plan.frame))

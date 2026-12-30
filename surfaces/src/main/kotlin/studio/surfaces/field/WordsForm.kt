@@ -108,12 +108,14 @@ private fun RaidDraft.told(
     words: Lexicon,
 ): List<Entry> {
     val calls = run.calls().take(voices.said)
+    val steps = run.moments.map { it.step }
     val seen = run.moments.filter { it.step.minute <= clock.minute }.groupBy { it.step.minute }
     return listOf(Entry(words.minutes(NONE), sentence(words))) +
         seen.flatMap { (minute, moments) ->
             val time = words.minutes(minute)
             val said = moments.flatMap { it.calls }.filter(calls::contains)
-            listOf(Entry(time, words.minute(moments.map { it.step }, brief))) + said.map { Entry(time, it.words) }
+            val line = words.minute(moments.map { it.step }, brief, steps.filter { it.minute < minute })
+            listOf(Entry(time, line)) + said.map { Entry(time, it.words) }
         }
 }
 

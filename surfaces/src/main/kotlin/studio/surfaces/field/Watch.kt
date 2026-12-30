@@ -107,7 +107,9 @@ internal class Watch(
             elapsedMs: Long = START,
         ): Watch {
             val roll = Roll(brief.shots, order.moves.map { it.what.toInt() })
-            return Watch(brief.clip, WatchLine(brief.sights, from, brief.fps), roll, elapsedMs)
+            val line = WatchLine(brief.sights, from, brief.fps)
+            // After a new start only the pictures are left. Nobody sees again what was before them, with a roll to spend.
+            return Watch(brief.clip, line, roll, maxOf(elapsedMs, line.since(roll.kept)))
         }
     }
 }

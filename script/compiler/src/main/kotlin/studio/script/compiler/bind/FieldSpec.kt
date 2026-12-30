@@ -140,7 +140,9 @@ private fun WatchSpec.faults(): List<FieldFault> {
             }
     if (few.isNotEmpty()) return few
     val blank = sight.indices.filter { sight[it].line.isBlank() }
+    val hidden = sight.indices.filter { index -> sight.take(index).any { it.frame == sight[index].frame } }
     return blank.map { FieldFault("watch.sight[$it].line", "This sight has no words. Write what can be seen.") } +
+        hidden.map { FieldFault("watch.sight[$it].frame", "Frame ${sight[it].frame} has a sight already. $APART") } +
         window.indices.mapNotNull { index ->
             val shown = window[index]
             val open = shown.to - shown.from + ONE
@@ -171,7 +173,7 @@ private fun WalkSpec.faults(): List<FieldFault> =
                     "walk.corner[$index].right",
                     "This corner has no way '${corner.right}'. Write one of ${ways.joinToString()}.",
                 ).takeIf { corner.right !in ways },
-            ) + corner.ways.mapNotNull { (way, words) -> wordless(words, "walk.corner[$index].ways.$way") }
+            ) + told(corner.ways, "walk.corner[$index].ways")
         }
 
 private fun RaidSpec.faults(): List<FieldFault> {
@@ -186,10 +188,10 @@ private fun RaidSpec.faults(): List<FieldFault> {
     }
     return listOfNotNull(nameless(plan, "raid.plan")) +
         shut.map { FieldFault("raid.doors.$it", "No unit can reach this door. Give one its minutes.") } +
-        doors.mapNotNull { (door, words) -> wordless(words, "raid.doors.$door") } +
+        told(doors, "raid.doors") +
         unit.flatMapIndexed { index, unit ->
             val path = "raid.unit[$index]"
-            val twin = this.unit.take(index).any { it.sign == unit.sign }
+            val twin = this.unit.take(index).any { it.sign.sounds(unit.sign) }
             unit.walk.flatMap { (door, minutes) ->
                 listOfNotNull(
                     known("$path.walk.$door", door),
@@ -206,6 +208,7 @@ private fun RaidSpec.faults(): List<FieldFault> {
             val path = "raid.runner[$index]"
             runner.doors.mapNotNull { known("$path.doors", it) } +
                 listOfNotNull(
+                    FieldFault("$path.doors", NO_DOOR).takeIf { runner.doors.isEmpty() },
                     atLeast(FIRST, runner.minute, "$path.minute", "He leaves in minute"),
                     atLeast(ONE, runner.strength, "$path.strength", "To stop him takes"),
                 )
@@ -227,6 +230,19 @@ private fun nameless(
         AssetId.of(file).getOrNull() == null
     }
 
+/** What he chooses from, by its name. Nobody could choose between two that read the same. */
+private fun told(
+    choices: Map<String, String>,
+    path: String,
+): List<FieldFault> =
+    choices.entries.withIndex().mapNotNull { (index, choice) ->
+        val (name, words) = choice
+        val twin = choices.values.take(index).any { it.sounds(words) }
+        wordless(words, "$path.$name") ?: FieldFault("$path.$name", TWIN).takeIf { twin }
+    }
+
+private fun String.sounds(other: String): Boolean = trim().equals(other.trim(), ignoreCase = true)
+
 /** What he chooses from has to be there in words too, for the screen reader and the form in words. */
 private fun wordless(
     words: String,
@@ -244,6 +260,9 @@ internal fun near(
 private const val FIRST = 0
 private const val ONE = 1
 private const val NO_PURPOSE = "Write what the story needs this scene for: purpose = \"...\". A chat would be shorter."
+private const val APART = "Nobody would ever see this one. Give it a frame of its own."
+private const val TWIN = "Another one here reads the same, so nobody could tell them apart. Write other words."
+private const val NO_DOOR = "He tries no door, so nobody could stop him or see him go. Write the doors he runs to."
 private const val NO_CUE = "The cue is empty, so the right way could only be guessed. Write what he can be seen to do."
 private const val UNSEEN =
     "No sight tells of this window, so nobody can keep it who plays in words. Write a [[field.watch.sight]] in it."

@@ -96,14 +96,14 @@ private val firstMarks = setOf("done", "pending-device", "blocked", "waiting")
 private val laterMarks = firstMarks + setOf("built", "pending-live", "pending-story", "pending-build")
 private val openKinds = mapOf("pending-device" to "DEV", "pending-live" to "LIVE", "pending-story" to "STORY")
 
-// What a done pocket may stand on: code that is written, with something open that does not stop the next pocket.
-// built            its tests ran green, a second agent has to confirm them
+// What a done pocket may stand on: code that is confirmed, with something open that does not stop the next one.
 // pending-device   its tests ran, a phone has to confirm them
 // pending-live     its tests ran against the fake, an account or a server is missing
 // pending-story    the machine ran on a practice title, only the content is missing
 // pending-build    whatever a check of the done pocket ran through did compile, and the rest stays marked open
-// Blocked, waiting and missing pockets have nothing to stand on.
-private val standing = laterMarks - setOf("blocked", "waiting")
+// Blocked, waiting and missing pockets have nothing to stand on. On `built` nothing is done either: nobody but its
+// builder has seen it hold (decision 23 of docs/book3/DECISIONS.md).
+private val standing = laterMarks - setOf("blocked", "waiting", "built")
 
 // docs/book3/CREWS.md: the phase and the crew whose ledger holds it. Books 1 and 2 share docs/ledger.csv.
 private val crews =
@@ -137,8 +137,9 @@ private fun Pocket.contradictions(id: String, status: String): List<String> {
     val open = openKinds[status]
     return buildList {
         if (open != null && open !in kinds) add("$id is $status, but no check of it is [$open]")
-        if (status == "done" && "JVM" in kinds && tests.isEmpty()) {
-            add("$id is done, but its order names no test for [JVM]")
+        val tested = kinds.filter { it == "JVM" || it == "SIM" }
+        if (status == "done" && tested.isNotEmpty() && tests.isEmpty()) {
+            add("$id is done, but its order names no test for $tested")
         }
     }
 }

@@ -69,8 +69,9 @@ internal fun purityViolations(
             val prefix = match.groupValues[1].filterNot(Char::isWhitespace)
             add("$path:${lineAt(code, match)}: forbidden pure-module import $prefix.")
         }
-        if (path.startsWith("engine/")) {
-            for (match in engineRule(code).findAll(code)) {
+        val shipped = "/src/main/" in path && ownClock.none(path::startsWith)
+        if (shipped || path.startsWith("engine/")) {
+            for (match in stillRule(code, shipped).findAll(code)) {
                 val usage = match.value.filterNot(Char::isWhitespace)
                 add("$path:${lineAt(code, match)}: forbidden in deterministic engine: $usage")
             }
@@ -80,14 +81,21 @@ internal fun purityViolations(
 private val forbiddenImport = Regex("""\bimport\s+(androidx?|java\s*\.\s*awt|kotlin\s*\.\s*random)\s*\.""")
 private val alias = Regex("""\bimport\s+java\.lang\.(System|Thread)\s+as\s+(\w+)""")
 
-private fun engineRule(code: String): Regex {
+// A person starts the command line, a campaign measures itself, and the testkit is a stopwatch.
+private val ownClock = listOf("script/cli/", "sim/", "testkit/")
+
+/** What makes two runs differ. In code that ships also by its full name, for then no import gives it away. */
+private fun stillRule(code: String, shipped: Boolean): Regex {
     val names = alias.findAll(code).groupBy({ it.groupValues[1] }, { it.groupValues[2] })
 
     fun type(name: String) = (listOf(name) + names[name].orEmpty()).joinToString("|", "(?:", ")")
     val access = """\s*(?:\.|::)\s*"""
     val clock = """${type("System")}$access(?:currentTimeMillis|nanoTime)"""
     val sleep = """${type("Thread")}${access}sleep"""
-    return Regex("""\b(?:$clock|$sleep|java\s*\.\s*util\s*\.\s*Date)\b""")
+    val now = """(?:Instant|LocalDate|LocalTime|LocalDateTime|ZonedDateTime|Clock)$access(?:now|system\w*)"""
+    val chance = """(?<!import\s)kotlin\s*\.\s*random|TimeSource\s*\.\s*Monotonic"""
+    val more = if (shipped) "|$now|$chance" else ""
+    return Regex("""\b(?:$clock|$sleep|java\s*\.\s*util\s*\.\s*Date$more)\b""")
 }
 
 private val codeToken = Regex("""//[^\r\n]*|/\*|`[^`\r\n]*`|'(?:\\.|[^'\\\r\n])'|\$*(?:"{3}|")|[{}]""")

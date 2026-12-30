@@ -80,7 +80,7 @@ The options are the ends, so a list of them would tell him everything. `optionDe
 | `field.watch` | `shots` | How many pictures the roll holds. |
 | `field.watch` | `sight` | What can be seen, for the form in words and for stills. |
 | `field.watch` | `window` | From where to where a picture helps. Outside all windows it shows nothing. |
-| `field.watch.sight` | `frame` | The frame that is kept with this line. The first of the clip is 0. |
+| `field.watch.sight` | `frame` | The frame that is kept with this line. The first of the clip is 0. No two sights stand on one frame. |
 | `field.watch.sight` | `line` | What can be seen there. A sound, a colour or a movement that matters has to be in these words. |
 | `field.watch.sight` | `still` | A picture for a phone that does not play the clip. |
 | `field.watch.window` | `from` | The first frame that counts. |
@@ -92,12 +92,12 @@ The options are the ends, so a list of them would tell him everything. `optionDe
 | `field.walk` | `corner` | The corners in the order of the walk. |
 | `field.walk.corner` | `at` | The name of the corner, as orders use it. |
 | `field.walk.corner` | `cue` | All that can be read about him here. The right way must follow from it. |
-| `field.walk.corner` | `ways` | The ways he can choose, each with its words. |
+| `field.walk.corner` | `ways` | The ways he can choose, each with words of its own. |
 | `field.walk.corner` | `right` | The way the other one took. |
 | `field.walk.corner` | `crowded` | In a crowd he has to be near, in an empty street far. Leave it out for an empty one. |
 | `field.walk.corner` | `eyes` | Who notices him if he comes too near. |
 | `field.raid` | `plan` | The plan of the house. |
-| `field.raid` | `doors` | The doors, each with its words. |
+| `field.raid` | `doors` | The doors, each with words of its own. |
 | `field.raid` | `unit` | Who can be sent. |
 | `field.raid` | `runner` | Who tries to get out. |
 | `field.raid.unit` | `id` | The name in orders and in calls. |
@@ -106,7 +106,7 @@ The options are the ends, so a list of them would tell him everything. `optionDe
 | `field.raid.unit` | `walk` | The minutes to each door it can reach. |
 | `field.raid.runner` | `name` | Who it is, for the steps after the order. |
 | `field.raid.runner` | `minute` | When he runs. A unit that arrives in the same minute is in time. |
-| `field.raid.runner` | `doors` | The doors he tries, one a minute. |
+| `field.raid.runner` | `doors` | The doors he tries, one a minute. At least one. |
 | `field.raid.runner` | `strength` | What it takes to stop him clean. Less stops him too, but somebody is hurt. |
 | `field.raid.runner` | `matters` | Write `false` for one who may get away: that is costly and not lost. |
 | `field.call` | `on` | The step that sets it off, see below. It is heard once. |

@@ -61,6 +61,37 @@ internal class RaidSceneTest {
         assertEquals(List(3) { planned }, listOf(tapped, dragged, pressed).map { it.given })
     }
 
+    /** Two names at the front gate push the mark of a unit aside. It is dragged from where it lies and not from its start. */
+    @Test
+    fun aMarkThatWasPushedAsideStillReachesItsDoor() {
+        val draft = RaidDraft(brief, mapOf("two" to "gate", "four" to "gate"))
+        spokenScreen({ tightDesk { raidScene(draft, HouseSample.plan, "Who takes which door?") } }) {
+            drag("Four", "side")
+        }
+        assertEquals(mapOf("two" to "gate", "four" to "side"), draft.posts.toMap())
+    }
+
+    @Test
+    fun aUnitThatWasSentCanBeKeptBack() {
+        val draft = RaidDraft(brief, planned.moves.associate { it.what to it.at })
+        play(draft, plan = null) {
+            card("Two").activate()
+            pick(words.text(P65Words.STAY))
+            assertTrue(nodes().any { it.label == "Two stays here, Four at the front gate, Six stays here" })
+        }
+        assertEquals(mapOf("four" to "gate"), draft.posts.toMap())
+    }
+
+    /** The minute of arrival is what he plans with. A picture proves no number (decision 88). */
+    @Test
+    fun theDoorSaysWhoComesAndInHowManyMinutes() =
+        play(RaidDraft(brief, planned.moves.associate { it.what to it.at })) {
+            val said = nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
+            for ((unit, minutes) in listOf("Two" to 4, "Four" to 1)) {
+                assertEquals(1, said.count { it == "$unit · ${words.minutes(minutes)}" }, "$said")
+            }
+        }
+
     @Test
     fun aDoorOutOfReachIsNotOfferedAndCatchesNothing() {
         val draft = RaidDraft(brief)

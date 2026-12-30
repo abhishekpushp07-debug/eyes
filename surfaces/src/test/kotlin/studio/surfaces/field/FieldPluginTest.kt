@@ -123,9 +123,15 @@ internal class FieldPluginTest {
     fun aHalfFinishedOrderComesBackAfterANewStart() {
         val walk = fieldEvening(StreetSample.scene, StreetSample.lost)
         val raid = fieldEvening(HouseSample.scene, HouseSample.clean)
-        restart(watch, { nodes().single { it.description == words.text(P65Words.KEEP) }.activate() }) {
+        val press: SpokenScreen.() -> Unit = {
+            advance(LATER)
+            nodes().single { it.description == words.text(P65Words.KEEP) }.activate()
+        }
+        restart(watch, press) {
             val left = GateSample.watch.shots - 1
             assertTrue(nodes().any { it.label == words.text(P65Words.LEFT, "count" to left.toString()) })
+            // The evening does not begin again for whoever has brought a picture out of it.
+            assertTrue(nodes().any { it.label.endsWith(":20") }, "${nodes().map { it.label }}")
         }
         restart(walk, {
             for (word in listOf("Into the cloth market", words.text(P65Words.NEAR), words.text(P65Words.GO))) pick(word)

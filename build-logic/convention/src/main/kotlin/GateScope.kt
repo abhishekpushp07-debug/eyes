@@ -33,7 +33,7 @@ private val readers =
         "titles/_fixtures/valid-thread-id" to setOf(":kernel"),
         "titles/_template/" to setOf(":app"),
         "tools/reference/" to setOf(":script:compiler"),
-        "docs/bindings.md" to setOf(":script:compiler"),
+        "docs/bindings" to setOf(":script:compiler"),
         "docs/book1/pacing-tune.md" to setOf(":engine"),
         "docs/book1/screens/" to setOf(":ui:testkit"),
         "docs/chat-motion.md" to setOf(":apps:chat"),
@@ -42,13 +42,17 @@ private val readers =
         "docs/decisions/ADR-0006" to setOf(":engine"),
     )
 
+// A compiled title. The loose files beside the fixtures belong to one test each and stand above.
+private val aTitle = Regex("""titles/(?:_fixtures/)?(?!_|golden/)[^/]+/.+""")
+private const val COMPILER = ":script:compiler"
+
 private val dependsOn = Regex("""dependsOn\(([^)]*)\)""")
 private val foreignTask = Regex(""""(:[\w:-]+):[\w-]+"|":compileTitles"""")
 
 /** The modules whose products a module reads through a task, not through a dependency: `dependsOn(":a:b:task")`. */
 internal fun productsRead(buildFile: String): Set<String> =
     dependsOn.findAll(buildFile).flatMap { foreignTask.findAll(it.groupValues[1]) }
-        .map { it.groupValues[1].ifEmpty { ":script:compiler" } }
+        .map { it.groupValues[1].ifEmpty { COMPILER } }
         .toSet()
 
 /**
@@ -69,8 +73,9 @@ internal fun gateScope(
         owner?.let { touched += it }
     }
     touched += usersOf(touched, modules)
-    // Only the tests of these read something new, so their users are left out.
-    touched += products.filterValues { makers -> makers.any(touched::contains) }.keys
+    // Only the tests of these read something new, so their users are left out. A new title is a new product, too.
+    val made = if (join && files.any(aTitle::matches)) touched + COMPILER else touched
+    touched += products.filterValues { makers -> makers.any(made::contains) }.keys
     if (join) {
         readers.forEach { (path, tests) -> if (files.any { it.startsWith(path) }) touched += tests }
     }

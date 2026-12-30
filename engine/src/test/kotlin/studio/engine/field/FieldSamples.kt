@@ -53,6 +53,15 @@ internal fun fieldFixture(
     return title to evening.withHashes()
 }
 
+/** The same evening with other options, each with all orders it is written with. */
+internal fun EngineFixture.answering(vararg options: List<Order>): EngineFixture {
+    val old = second.interactions.single()
+    val roads = options.mapIndexed { index, orders -> OptionDef("Road $index", targets = orders.map { it.target() }) }
+    val question = InteractionDef(old.present, old.tool, old.resolve, old.prompt, old.anchor, roads)
+    val evening = EpisodePack(second.header, second.ops, listOf(question), tables = second.tables)
+    return first to evening.withHashes()
+}
+
 internal object FieldSamples {
     const val QUESTION = 0
     private const val ONE = 1

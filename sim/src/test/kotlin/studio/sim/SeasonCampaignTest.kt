@@ -124,6 +124,7 @@ internal fun EndedSeasons.Played.report(
     engine: String,
 ): String =
     buildJsonObject {
+        put("report", "campaign")
         put("title", title)
         put("hash", hash)
         put("engine", engine)

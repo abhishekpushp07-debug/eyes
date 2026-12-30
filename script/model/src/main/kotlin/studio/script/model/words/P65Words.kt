@@ -49,6 +49,7 @@ public object P65Words {
     public const val THERE: String = "field.run.there"
     public const val OPENED: String = "field.run.open"
     public const val OUT: String = "field.run.out"
+    public const val ON_HIS_WAY: String = "field.run.out.again"
     public const val LATE: String = "field.run.late"
     public const val HELD: String = "field.run.held"
     public const val HURT: String = "field.run.hurt"
@@ -101,7 +102,8 @@ public object P65Words {
                 ),
             SEEN_BY to Line("{name} ne tumhe dekh liya", "{name} ने तुम्हें देख लिया", "{name} has noticed you"),
             SEEN to Line("Kisi ne tumhe dekh liya", "किसी ने तुम्हें देख लिया", "Somebody has noticed you"),
-            LOOKED to Line("Ek nazar peeche", "एक नज़र पीछे", "A look back"),
+            LOOKED to
+                Line("Aage se kisi ne mud kar dekha", "आगे से किसी ने मुड़कर देखा", "Somebody ahead has looked back"),
             SIGHT to Line("Ab bhi nazar mein", "अब भी नज़र में", "Still in sight"),
             ON to Line("Aage", "आगे", "Go on"),
             DOOR to Line("{door} pe {name}", "{door} पर {name}", "{name} at the {door}"),
@@ -122,9 +124,11 @@ public object P65Words {
             THERE to Line("{name} pahunch gaye", "{name} पहुँच गए", "{name} is there"),
             OPENED to Line("Khula", "खुला", "Open"),
             OUT to Line("Khula, koi nikal gaya", "खुला, कोई निकल गया", "Open, somebody got out"),
+            ON_HIS_WAY to
+                Line("Khula, wahi yahan se bhi nikla", "खुला, वही यहाँ से भी निकला", "Open, he got through here too"),
             LATE to Line("{name} der se aaye", "{name} देर से आए", "{name} is too late"),
             HELD to Line("Rok liya", "रोक लिया", "Stopped"),
-            HURT to Line("{name} ko chot lagi", "{name} को चोट लगी", "{name} is hurt"),
+            HURT to Line("Kam the. {name} ko chot lagi", "कम थे। {name} को चोट लगी", "Too few. {name} is hurt"),
             AT to Line("{door}: {what}", "{door}: {what}", "{door}: {what}"),
         )
 }

@@ -40,6 +40,17 @@ internal class WatchSceneTest {
             assertEquals(listOf(Roll.Reply.KEPT, Roll.Reply.KEPT), felt)
         }
 
+    /** The finger comes down on one picture and goes up over the next one: the first is the one he meant. */
+    @Test
+    fun aFingerThatRestsKeepsWhatWasThereWhenItCameDown() =
+        play(GateSample.scene(elapsedMs = VAN - ALMOST)) { watch ->
+            val shutter = initialNodes().single { it.description == word(P65Words.KEEP) }.boundsInRoot
+            touch(listOf(shutter.center), restMs = ALMOST + ALMOST)
+            assertEquals(sights[1], watch.sight)
+            assertEquals(listOf(sights.first().frame), watch.roll.kept)
+            assertEquals(listOf(Roll.Reply.KEPT), felt)
+        }
+
     @Test
     fun aFullRollRefusesWithAWordAndTheSamePictureCostsNothing() =
         play(GateSample.scene(kept = sights.take(2).map { it.frame }, elapsedMs = VAN)) { watch ->

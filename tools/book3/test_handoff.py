@@ -70,6 +70,17 @@ class HandoffTest(unittest.TestCase):
             self.assertEqual([f"P51.01: is done, and its row says nothing about [{kind}]" for kind in silent], faults)
             self.assertEqual([], handoff.compare(pockets, [row("P51.01", "built", checks)])[1])
 
+    def test_a_done_whose_row_says_that_a_check_did_not_run_is_a_fault(self):
+        pockets = [pocket("P51.01", "JVM", "SHOT", "DEV")]
+        for checks, open_ones in {
+            "[JVM] WallTest 5, 0 failed; [SHOT] open: 40 pictures; [DEV] not run": ["SHOT", "DEV"], "JVM waits; SHOT 4, DEV ran": ["JVM"],
+            "[JVM] WallTest is new and has not run; [SHOT] waiting: no gate; [DEV] one phone": ["JVM", "SHOT"],
+            "[JVM] opens every cut, says waiting; [SHOT] 4 looked at; [DEV] one phone; the old tool was not run": [],
+        }.items():
+            faults = handoff.compare(pockets, [row("P51.01", "done", checks)])[1]
+            self.assertEqual([f"P51.01: is done, and its row says that [{kind}] did not run" for kind in open_ones], faults, checks)
+            self.assertEqual([], handoff.compare(pockets, [row("P51.01", "built", checks)])[1])
+
     def test_a_row_that_fits_no_order_is_a_fault_and_never_a_number(self):
         pockets = [pocket("P51.01", "JVM")]
         self.assertEqual(["P51.01: 'not begun' is no mark"], handoff.compare(pockets, [row("P51.01", "not begun")])[1])
@@ -77,6 +88,16 @@ class HandoffTest(unittest.TestCase):
         marks, faults = handoff.compare(pockets, rows)
         self.assertEqual({"P51.01": "built"}, marks)
         self.assertEqual(["P51.26: has a row and no order", "P51.01: 'finished' is no mark", "P51.01: has two rows"], faults)
+
+    def test_every_mark_of_the_rule_book_is_known_and_says_what_it_needs(self):
+        marks = ("done", "built", "pending-device", "pending-live", "pending-story", "pending-build", "blocked", "waiting")
+        pockets = [pocket(f"P51.{number:02d}", "JVM") for number in range(1, 9)]
+        rows = [row(one["id"], mark) for one, mark in zip(pockets, marks)]
+        found, faults = handoff.compare(pockets, rows)
+        self.assertEqual((list(marks), []), (list(found.values()), faults))
+        text = handoff.page(rows, found, faults)
+        for key, need in {"P51.05": "the story", "P51.06": "an Android build", "P51.08": "a pocket before it"}.items():
+            self.assertIn(f"- **{need}** (1): {key}\n", text)
 
     def test_what_was_built_differently_is_read_from_the_notes(self):
         pockets = [pocket("P51.01", "JVM"), pocket("P51.02", "JVM")]
@@ -112,8 +133,8 @@ class HandoffTest(unittest.TestCase):
 
     def test_the_check_ends_with_1_as_long_as_there_is_a_fault(self):
         with redirect_stdout(io.StringIO()) as said:
-            for faults, code in ((["phase 74: is open"], 1), ([], 0)):
-                with patch.object(handoff, "load", return_value=([pocket("P51.01", "JVM")], [], faults)):
+            for faults, rows, code in ((["phase 74: is open"], [], 1), ([], [row("P51.26", "built")], 1), ([], [], 0)):
+                with patch.object(handoff, "load", return_value=([pocket("P51.01", "JVM")], rows, faults)):
                     self.assertEqual((code, 0), (handoff.main(["--check"]), handoff.main([])))
         self.assertTrue(said.getvalue().startswith("phase 74: is open\n# Book 3"))
         self.assertIn("1 pockets, no fault\n# Book 3", said.getvalue())

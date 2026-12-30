@@ -93,6 +93,15 @@ class FieldAnswerTest {
     }
 
     @Test
+    fun `an option takes the end of each of its orders and not only of the first`() {
+        val (lost, clean, costly) = FieldSamples.raidOrders
+        val two = raid.answering(listOf(costly, clean), listOf(lost))
+        val names = listOf("held", "away")
+        val taken = listOf(clean, costly, lost).map { names[assertNotNull(two.answer(submit(it)).option())] }
+        assertEquals(listOf("held", "held", "away"), taken)
+    }
+
+    @Test
     fun `a broken order changes neither the world nor the journal`() {
         val twice = orderOf("gate" to "one", "yard" to "one")
         val broken =

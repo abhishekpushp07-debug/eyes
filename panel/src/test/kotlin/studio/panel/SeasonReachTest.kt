@@ -133,6 +133,7 @@ class SeasonReachTest {
     @Test
     fun aLostLineCostsNobodyHisEnding() {
         assertEquals("5: 5 ended, 0 playing, 0 stopped {}", counts(people(FIVE, "1 finished, 4 left")))
+        assertEquals("5: 5 ended, 0 playing, 0 stopped {}", counts(people(FIVE, "3 finished, 4 finished")))
         assertEquals("5: 0 ended, 0 playing, 5 stopped {2=5}", counts(people(FIVE, "1 finished, 3 left")))
     }
 

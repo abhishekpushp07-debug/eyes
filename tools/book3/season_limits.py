@@ -15,7 +15,11 @@ ROOT = Path(__file__).resolve().parents[2]
 SEASON = "docs/book3/season.toml"
 # docs/budgets.md counts in thousands: its 15 MB are the 15000000 bytes of docs/book1/slice.toml.
 UNITS = {"KB": 1000, "MB": 1_000_000, "ms": 1, "percent": 1, "": 1}
-EPISODE = re.compile(r"episode_bytes_([1-9]\d*)")
+# The three weights of an episode in media.json, `films_small_bytes_3`. Beside them stands `limit_films_small_bytes`.
+SHARES = {"episode_bytes": "without its films", "films_small_bytes": "in small films", "films_large_bytes": "in large films"}
+WEIGHT = re.compile(rf"({'|'.join(SHARES)})_([1-9]\d*)")
+# From four fifths of a limit on it is said aloud, and it still passes (decision 74).
+YELLOW = 80
 
 
 def value(cell):
@@ -56,20 +60,40 @@ def limits(data, read):
     return found, faults
 
 
+def weights_of(numbers):
+    """{share: {episode: bytes}} of what media.json counts."""
+    weights = {share: {} for share in SHARES}
+    for name, size in numbers.items():
+        if match := WEIGHT.fullmatch(name):
+            weights[match[1]][int(match[2])] = size
+    return weights
+
+
+def unweighed(numbers, weights, episodes):
+    """What is missing before anything can be weighed."""
+    for share, sizes in weights.items():
+        if not sizes or sorted(sizes) != list(range(1, episodes + 1)):
+            yield f"media: of {episodes} episodes these have a weight {SHARES[share]}: {', '.join(map(str, sorted(sizes))) or 'none'}"
+        if f"limit_{share}" not in numbers:
+            yield f"media: does not say what an episode may weigh {SHARES[share]}"
+
+
 def weigh(claim, found, episodes):
-    """The claim about the weights of all [episodes]. [claim] is what season_reports says of media.json."""
+    """The claim about the weights of all [episodes]. [claim] is what season_reports says of media.json. A weight near its limit is yellow and passes."""
     if claim.report is None:
         return claim
-    weights = {int(match[1]): size for name, size in claim.report["numbers"].items() if (match := EPISODE.fullmatch(name))}
-    if not weights or sorted(weights) != list(range(1, episodes + 1)):
-        word = reports.FAILED if claim.word == reports.FAILED else reports.WAITING
-        weighed = ", ".join(map(str, sorted(weights))) or "none"
-        return reports.Claim(word, (*claim.reasons, f"media: of {episodes} episodes these have a weight: {weighed}"), claim.report)
-    whole = sum(weights.values())
-    measured = [(f"episode {number}", size, "episode_bytes") for number, size in sorted(weights.items())]
-    measured += [(f"the mean of {len(weights)} episodes", whole / len(weights), "episode_mean_bytes"), ("the season", whole, "season_bytes")]
-    heavy = tuple(f"media: {name} has {size:.0f} bytes, at most {found[key]:.0f}" for name, size, key in measured if size > found[key])
-    return reports.Claim(reports.FAILED if heavy else claim.word, claim.reasons + heavy, claim.report)
+    numbers = claim.report["numbers"]
+    weights = weights_of(numbers)
+    if missing := tuple(unweighed(numbers, weights, episodes)):
+        return reports.Claim(reports.FAILED if claim.word == reports.FAILED else reports.WAITING, claim.reasons + missing, claim.report)
+    limit = {share: numbers[f"limit_{share}"] for share in SHARES}
+    red = [f"media: allows {limit[share]:.0f} bytes {words}, season.toml {found[share]:.0f}" for share, words in SHARES.items() if limit[share] != found[share]]
+    measured = [(f"episode {number}", size, SHARES[share], limit[share]) for share, sizes in weights.items() for number, size in sorted(sizes.items())]
+    own = weights["episode_bytes"].values()
+    measured.append((f"the mean of {episodes} episodes", sum(own) / episodes, SHARES["episode_bytes"], found["episode_mean_bytes"]))
+    red += [f"media: {name} has {size:.0f} bytes {words}, at most {most:.0f}" for name, size, words, most in measured if size > most]
+    yellow = [f"media: yellow, {name} has {size:.0f} of {most:.0f} bytes {words}" for name, size, words, most in measured if YELLOW * most <= 100 * size <= 100 * most]
+    return reports.Claim(reports.FAILED if red else claim.word, (*claim.reasons, *red, *yellow), claim.report)
 
 
 def load():

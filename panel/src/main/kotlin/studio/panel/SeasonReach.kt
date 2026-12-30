@@ -35,6 +35,7 @@ public class SeasonReach private constructor(
         said: SaidOfEnding? = null,
     ): String =
         buildJsonObject {
+            put("report", "panel")
             put("title", title)
             put("hash", hash)
             put("engine", engine)

@@ -34,6 +34,9 @@ internal class WatchLine(
 
     fun of(frame: Int): FieldBrief.Sight? = sights.firstOrNull { it.frame == frame }
 
+    /** Whoever has kept these pictures was there when the last of them came. */
+    fun since(frames: List<Int>): Long = frames.mapNotNull { opens[it] }.maxOrNull() ?: START
+
     /** Loaded before it is shown, so that no picture ever starts black. */
     fun after(sight: FieldBrief.Sight): FieldBrief.Sight? = sights.getOrNull(sights.indexOf(sight) + ONE)
 

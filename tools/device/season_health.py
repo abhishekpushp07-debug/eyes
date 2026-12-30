@@ -114,7 +114,7 @@ def report(run, lines, result):
     faults = [{"kind": "season", "id": run.tier, "episode": line["episode"], "what": line["failed"]} for line in lines if "failed" in line]
     faults += [{"kind": "phone", "id": name, "episode": episode, "what": "over_limit"} for name, _, episode, _, word in result if word == FAILED]
     numbers = {name: round(number, 1) for name, number, *_ in result if number is not None}
-    return {"title": run.title, "hash": run.build, "engine": run.engine, "seen": len(lines), "faults": faults, "numbers": numbers}
+    return {"report": f"phone-{run.tier}", "title": run.title, "hash": run.build, "engine": run.engine, "seen": len(lines), "faults": faults, "numbers": numbers}
 
 
 def main(argv, adb=None):

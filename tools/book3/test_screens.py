@@ -9,9 +9,10 @@ import screens
 BUDGETS = "| Budget | Floor device |\n| Chat | 180 MB | 220 MB |\n| Room | 260 MB | 320 MB |\n"
 KINDS = 'mapOf(\n            "film" to Kind(counted = true),\n            "leak" to Kind(roaming = true),\n        )'
 FILM = {"id": "film", "phase": 54, "crew": "S04", "memory_mb": 220, "decoders": 1, "frame_ms": 16.6, "battery": 2.5, "why": "One decoder."}
-WIRING = {"58": "import studio.surfaces.leak.leakSurface\n", "63": "import studio.apps.chat.media.Muted\nimport studio.apps.social.feed.socialApp\n"}
+WIRING = {"58": "import studio.surfaces.leak.leakSurface\n", "63": "import studio.apps.chat.media.Muted\nimport studio.apps.social.feed.socialApp\n",
+          "72": "import studio.apps.casefile.CaseFilePlugin\n"}
 CREWS = "| Crew | Phases |\n| S06 | 58, then 66's machinery | 63 |\n| S09 | 63, then the forms |\n"
-GOOD = {"plain": ["leak", "social"], "plain_memory": "Chat", "ceiling": "Room", "screen": [FILM]}
+GOOD = {"plain": ["leak", "social", "casefile"], "plain_memory": "Chat", "ceiling": "Room", "screen": [FILM]}
 
 
 class ScreensTest(unittest.TestCase):
@@ -23,7 +24,7 @@ class ScreensTest(unittest.TestCase):
     def test_a_tool_or_an_app_without_a_line_is_named_with_its_crew(self):
         self.assertEqual([], self.one(lambda data: None))
         rest = "has no line and is not in 'plain'"
-        named = [f"leak: {rest}. S06 says what it may take", f"social: {rest}. S09 says what it may take"]
+        named = [f"leak: {rest}. S06 says what it may take", f"social: {rest}. S09 says what it may take", f"casefile: {rest}. Its crew says what it may take"]
         self.assertEqual(named, self.one(lambda data: data["plain"].clear()))
         self.assertEqual([f"film: {rest}. Its crew says what it may take"], self.one(lambda data: data["screen"].clear()))
 
@@ -57,7 +58,7 @@ class ScreensTest(unittest.TestCase):
             self.assertEqual([0, 0, 1], [screens.main([]), screens.main(["film"]), screens.main(["flim"])])
             read.return_value[0]["plain"].clear()
             self.assertEqual(1, screens.main([]))
-        self.assertIn("1 screens and 2 plain ones are in order\nid: film\nphase: 54\n", said.getvalue())
+        self.assertIn("1 screens and 3 plain ones are in order\nid: film\nphase: 54\n", said.getvalue())
 
 
 if __name__ == "__main__":

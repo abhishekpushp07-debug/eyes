@@ -71,7 +71,7 @@ class EndingsTest(unittest.TestCase):
         self.assertNotEqual(FAILED, endings.judge(endings.sheet_text(), [], "p75", BUILD, ENGINE).word)
 
     def test_the_command_ends_with_the_word_and_a_sheet_that_is_no_text_fails(self):
-        campaign = {"title": "p75", "hash": BUILD, "engine": ENGINE, "seen": 9, "faults": [], "numbers": {f"ending:{ending}": 3 for ending in KNOWN}}
+        campaign = {"report": "campaign", "title": "p75", "hash": BUILD, "engine": ENGINE, "seen": 9, "faults": [], "numbers": {f"ending:{ending}": 3 for ending in KNOWN}}
         with tempfile.TemporaryDirectory() as folder:
             place, file = Path(folder), Path(folder) / "endings.csv"
             whole, build = sheet(*map(line, KNOWN)).encode(), endings.reports.Build("p75", BUILD, ENGINE, 3, 5)
