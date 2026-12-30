@@ -1,4 +1,4 @@
-# base 34d52d18cce1f57ab83c9867ef03a94a393b7324 · work in progress of lead, saved 21:09:38 UTC; resume/s07.md says what of it ran
+# base 03b8e2dabf62c29b7f15e642305b2eb8d057d54a · work in progress of lead, saved 01:31:53 UTC; resume/s07.md says what of it ran
 diff --git a/app/src/test/kotlin/studio/app/book3/GreyParcelTest.kt b/app/src/test/kotlin/studio/app/book3/GreyParcelTest.kt
 new file mode 100644
 index 000000000..4e16f37b3
@@ -123,19 +123,28 @@ index 000000000..4e16f37b3
 +            )
 +    }
 +}
-diff --git a/surfaces/src/test/kotlin/studio/surfaces/ToolSession.kt b/surfaces/src/test/kotlin/studio/surfaces/ToolSession.kt
-index 4bc5212d8..6b0042f2a 100644
---- a/surfaces/src/test/kotlin/studio/surfaces/ToolSession.kt
-+++ b/surfaces/src/test/kotlin/studio/surfaces/ToolSession.kt
-@@ -170,7 +170,7 @@ private class ToolPacks(
-     }
- }
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt b/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt
+index d2f3a194f..6f7ac031e 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt
+@@ -26,6 +26,7 @@ import org.robolectric.Robolectric
+ import org.robolectric.Shadows.shadowOf
+ import studio.ui.kit.StudioTheme
+ import studio.ui.testkit.ShotConfig
++import studio.ui.testkit.audit.readAloud
+ import java.time.Duration
  
--private class ToolStorage : FileSpace {
-+internal class ToolStorage : FileSpace {
-     private val bytes = mutableMapOf<String, ByteArray>()
+ /** Re-fetch each semantics action from the latest composed frame. No pointer or model fallback. */
+@@ -76,6 +77,9 @@ internal class SpokenScreen(
  
-     override fun read(name: String) = bytes[name]?.copyOf()
+     fun nodes(): List<SemanticsNode> = measuredNodes(SETTLE)
+ 
++    /** What the phone's own reader finds, in no order. */
++    fun heard(): List<String> = nodes().let { screen.readAloud() }
++
+     /** Measure without sending even one recomposition frame. */
+     fun initialNodes(): List<SemanticsNode> = measuredNodes(START_MS)
+ 
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/AnswerWordsTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/AnswerWordsTest.kt
 new file mode 100644
 index 000000000..bd85e2cca
@@ -317,7 +326,7 @@ index 000000000..f803a38a0
 +    }
 +}
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperPlay.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperPlay.kt
-index 9fee0c227..17bb53681 100644
+index 9fee0c227..8e019297e 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperPlay.kt
 +++ b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperPlay.kt
 @@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateOf
@@ -329,7 +338,21 @@ index 9fee0c227..17bb53681 100644
  import androidx.compose.ui.semantics.CustomAccessibilityAction
  import androidx.compose.ui.semantics.SemanticsActions
  import androidx.compose.ui.semantics.SemanticsNode
-@@ -74,6 +76,24 @@ internal class PaperPlay(
+@@ -35,7 +37,12 @@ internal class PaperPlay(
+         screen.advance(SETTLE)
+     }
+ 
+-    fun says(text: String): Boolean = screen.nodes().any { text in it.label || text in it.description }
++    /** What is on the screen has to reach the phone's own reader too: a thing that lies under a button is drawn and never told. */
++    fun says(text: String): Boolean {
++        val there = screen.nodes().any { text in it.label || text in it.description }
++        check(!there || screen.heard().any { text in it }) { "A reader is not told: $text" }
++        return there
++    }
+ 
+     /** The same for the eye: what lies outside its paper is cut off and nobody can read it. */
+     fun shows(text: String): Boolean = screen.nodes().any { text in it.label && !it.boundsInRoot.isEmpty }
+@@ -74,6 +81,24 @@ internal class PaperPlay(
          check(rail.set()?.invoke(to) == true)
      }
  

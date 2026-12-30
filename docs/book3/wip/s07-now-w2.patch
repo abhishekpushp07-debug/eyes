@@ -1,1242 +1,449 @@
-# base 7492cb1df8dafe76512b2dabd812c84892fde4ca · work in progress of w2, saved 21:09:38 UTC; resume/s07.md says what of it ran
-diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/BarHand.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/BarHand.kt
-new file mode 100644
-index 000000000..8b6a4774b
---- /dev/null
-+++ b/surfaces/src/main/kotlin/studio/surfaces/paper/BarHand.kt
-@@ -0,0 +1,153 @@
-+package studio.surfaces.paper
-+
-+import androidx.compose.animation.core.animate
-+import androidx.compose.animation.core.tween
-+import androidx.compose.foundation.gestures.awaitEachGesture
-+import androidx.compose.foundation.gestures.awaitFirstDown
-+import androidx.compose.foundation.gestures.drag
-+import androidx.compose.runtime.Composable
-+import androidx.compose.runtime.DisposableEffect
-+import androidx.compose.runtime.Stable
-+import androidx.compose.runtime.getValue
-+import androidx.compose.runtime.mutableStateOf
-+import androidx.compose.runtime.remember
-+import androidx.compose.runtime.rememberCoroutineScope
-+import androidx.compose.runtime.rememberUpdatedState
-+import androidx.compose.runtime.setValue
-+import androidx.compose.ui.Modifier
-+import androidx.compose.ui.geometry.Offset
-+import androidx.compose.ui.graphics.graphicsLayer
-+import androidx.compose.ui.input.pointer.pointerInput
-+import androidx.compose.ui.layout.LayoutCoordinates
-+import androidx.compose.ui.layout.boundsInRoot
-+import androidx.compose.ui.layout.onGloballyPositioned
-+import androidx.compose.ui.unit.dp
-+import androidx.compose.ui.zIndex
-+import kotlinx.coroutines.CoroutineScope
-+import kotlinx.coroutines.Job
-+import kotlinx.coroutines.launch
-+import studio.script.model.story.PaperBar
-+import studio.ui.kit.Studio
-+
-+/** A bar on one of the copies. */
-+internal class BarSpot(
-+    val copy: Int,
-+    val bar: PaperBar,
-+) {
-+    var at: LayoutCoordinates? = null
-+}
-+
-+/** Where the black bars lie on the screen now. Only what can be seen can be under a finger. */
-+internal class BarSpots {
-+    private val spots = mutableSetOf<BarSpot>()
-+
-+    /** A bar that breaks has one of these in each row. */
-+    @Composable
-+    fun mark(
-+        copy: Int,
-+        bar: PaperBar,
-+    ): Modifier {
-+        val spot = remember(copy, bar) { BarSpot(copy, bar) }
-+        DisposableEffect(spot) {
-+            spots += spot
-+            onDispose { spots -= spot }
-+        }
-+        return Modifier.onGloballyPositioned { spot.at = it }
-+    }
-+
-+    /** The bar under the [finger], or the nearest one within its [reach]. */
-+    fun under(
-+        finger: Offset,
-+        reach: Float,
-+    ): BarSpot? =
-+        spots
-+            .mapNotNull { spot -> spot.at?.takeIf { it.isAttached }?.let { spot to it.boundsInRoot() } }
-+            .filter { (_, box) -> !box.isEmpty && box.away(finger) <= reach }
-+            .minWithOrNull(
-+                compareBy({ (_, box) -> box.away(finger) }, { (_, box) -> (box.center - finger).getDistance() }),
-+            )?.first
-+}
-+
-+/** A slip of paper that goes with the finger and lies in its place again when it is [dropped]. */
-+@Composable
-+internal fun Modifier.slip(dropped: (finger: Offset) -> Unit): Modifier {
-+    val slip = rememberSlip()
-+    val drop by rememberUpdatedState(dropped)
-+    return onGloballyPositioned { slip.place = it }
-+        .zIndex(if (slip.held) AWAY else THERE)
-+        .pointerInput(slip) {
-+            awaitEachGesture {
-+                val down = awaitFirstDown(requireUnconsumed = false)
-+                // So short a way may still be a tap. The slip goes with it all the same.
-+                var taken = false
-+                val let =
-+                    drag(down.id) {
-+                        val way = it.position - down.position
-+                        slip.go(way)
-+                        taken = taken || way.getDistance() > viewConfiguration.touchSlop
-+                        if (taken) it.consume()
-+                    }
-+                if (let && taken) slip.finger(down.position)?.let(drop)
-+                slip.home()
-+            }
-+        }.liesWith(slip)
-+}
-+
-+/** Only the layer moves while the finger does. */
-+internal fun Modifier.liesWith(slip: Slip): Modifier =
-+    graphicsLayer {
-+        translationX = slip.way.x
-+        translationY = slip.way.y
-+    }
-+
-+@Composable
-+internal fun rememberSlip(): Slip {
-+    val time = rememberUpdatedState(if (Studio.reduceMotion) NOW else HOME_MS)
-+    val scope = rememberCoroutineScope()
-+    return remember { Slip(scope) { time.value } }
-+}
-+
-+/** Paper under a finger: how far it is from its place, and its way back. */
-+@Stable
-+internal class Slip(
-+    private val scope: CoroutineScope,
-+    private val time: () -> Int,
-+) {
-+    var place: LayoutCoordinates? = null
-+    var way by mutableStateOf(Offset.Zero)
-+        private set
-+    var held by mutableStateOf(false)
-+        private set
-+
-+    private var going: Job? = null
-+
-+    fun go(way: Offset) {
-+        going?.cancel()
-+        held = true
-+        this.way = way
-+    }
-+
-+    /** Where the finger is on the screen that took the slip at [from]. */
-+    fun finger(from: Offset): Offset? = place?.takeIf { it.isAttached }?.localToRoot(from + way)
-+
-+    fun home() {
-+        val from = way
-+        val milliseconds = time()
-+        if (milliseconds == NOW) return lie()
-+        going =
-+            scope.launch {
-+                animate(AWAY, THERE, animationSpec = tween(milliseconds)) { part, _ -> way = from * part }
-+                lie()
-+            }
-+    }
-+
-+    private fun lie() {
-+        way = Offset.Zero
-+        held = false
-+    }
-+}
-+
-+private const val AWAY = 1f
-+private const val THERE = 0f
-+private const val NOW = 0
-+private const val HOME_MS = 180
-diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/BarRuler.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/BarRuler.kt
-index e1fa4bbfd..1b4f7414a 100644
---- a/surfaces/src/main/kotlin/studio/surfaces/paper/BarRuler.kt
-+++ b/surfaces/src/main/kotlin/studio/surfaces/paper/BarRuler.kt
-@@ -82,6 +82,7 @@ internal fun barLine(
-     line: String,
-     laid: BarsOnLine,
-     sheet: BarSheet,
-+    mark: @Composable (PaperBar) -> Modifier = { Modifier },
-     touch: (PaperBar) -> Unit,
- ) {
-     val style = TextStyle(Studio.colors.onPaper, SIZE.sp, fontFamily = FontFamily.Monospace, lineHeight = LEADING.sp)
-@@ -102,7 +103,7 @@ internal fun barLine(
-             // The row where a bar begins is there at once and speaks for it. A row it breaks into can only be touched.
-             for (row in FIRST until maxOf(rows().size, ROW)) {
-                 val name = sheet.tell(bar.told()).takeIf { row == FIRST }
--                barTouch(name, Modifier.over(TOUCH.dp) { rows().getOrNull(row) }, here) { touch(bar) }
-+                barTouch(name, Modifier.over(TOUCH.dp) { rows().getOrNull(row) }.then(mark(bar)), here) { touch(bar) }
-             }
-             if (!here) continue
-             val cells = {
-diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/BarSurface.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/BarSurface.kt
-index b8bd6a6bc..a231857d0 100644
---- a/surfaces/src/main/kotlin/studio/surfaces/paper/BarSurface.kt
-+++ b/surfaces/src/main/kotlin/studio/surfaces/paper/BarSurface.kt
-@@ -17,10 +17,12 @@ import androidx.compose.runtime.Composable
- import androidx.compose.runtime.Stable
- import androidx.compose.runtime.getValue
- import androidx.compose.runtime.mutableStateOf
-+import androidx.compose.runtime.remember
- import androidx.compose.runtime.saveable.listSaver
- import androidx.compose.runtime.saveable.rememberSaveable
- import androidx.compose.runtime.setValue
- import androidx.compose.ui.Modifier
-+import androidx.compose.ui.platform.LocalDensity
- import androidx.compose.ui.semantics.LiveRegionMode
- import androidx.compose.ui.semantics.Role
- import androidx.compose.ui.semantics.liveRegion
-@@ -58,6 +60,15 @@ internal class BarChoice(
-         this.bar = bar.id
-     }
- 
-+    /** Without a bar [under] it a name waits for one, or lies on the bar that was touched before. */
-+    fun lay(
-+        word: String,
-+        under: BarSpot?,
-+    ) {
-+        this.word = word
-+        under?.let { touch(it.copy, it.bar) }
-+    }
-+
-     companion object {
-         const val FIRST = 0
-         val Saver =
-@@ -79,6 +90,10 @@ internal fun Papers.Question.covered(choice: BarChoice): Target? {
- 
- internal fun Papers.Question.copies(): List<Papers.Sheet> = listOf(held) + others.take(SECOND)
- 
-+/** Where there is only one bar, a name has only one place to go. */
-+private fun List<Papers.Sheet>.only(): BarSpot? =
-+    flatMapIndexed { copy, sheet -> sheet.bars.map { BarSpot(copy, it) } }.singleOrNull()
-+
- /** Black ink hides a word and gives away how long it is. Two copies of one paper show which bars came later. */
- @Composable
- internal fun PaperDesk.barSurface(opened: BarChoice = BarChoice()) {
-@@ -87,9 +102,10 @@ internal fun PaperDesk.barSurface(opened: BarChoice = BarChoice()) {
-     val copies = question.copies()
-     val lex = Studio.lexicon
-     val body = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
-+    val spots = remember(key) { BarSpots() }
-     paperTable {
--        coveredPages(copies, choice, word)
--        if (question.words.isNotEmpty()) wordTray(question.words, choice)
-+        coveredPages(copies, choice, word, spots)
-+        if (question.words.isNotEmpty()) wordTray(question.words, choice, spots, copies.only())
-         answerPlace {
-             val copy = copies.getOrNull(choice.copy) ?: return@answerPlace
-             val bar = copy.bars.firstOrNull { it.id == choice.bar }
-@@ -122,6 +138,7 @@ private fun ColumnScope.coveredPages(
-     copies: List<Papers.Sheet>,
-     choice: BarChoice,
-     word: String?,
-+    spots: BarSpots,
- ) {
-     Column { copies.forEachIndexed { index, copy -> head(copy, copies.sheet(index)) } }
-     val pages = copies.map { copy -> copy.source.passages.map { it.second } }
-@@ -135,7 +152,7 @@ private fun ColumnScope.coveredPages(
-                     val line = pages[index].getOrNull(row) ?: return@forEachIndexed
-                     val bars = copy.bars.filter { it.line == row.inc() }
-                     val laid = BarsOnLine(bars, choice.bar.takeIf { index == choice.copy }, word)
--                    barLine(line, laid, copies.sheet(index)) { choice.touch(index, it) }
-+                    barLine(line, laid, copies.sheet(index), { spots.mark(index, it) }) { choice.touch(index, it) }
-                 }
-             }
-         }
-@@ -168,11 +185,15 @@ private fun head(
-     }
- }
- 
-+/** The names on their slips. One can be touched, or dragged to where the finger lets it go. */
- @Composable
- private fun wordTray(
-     words: List<Pair<ClaimId, String>>,
-     choice: BarChoice,
-+    spots: BarSpots,
-+    only: BarSpot?,
- ) {
-+    val reach = with(LocalDensity.current) { FINGER.dp.toPx() }
-     val style = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
-     FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(BETWEEN.dp), Arrangement.spacedBy(BETWEEN.dp)) {
-         for ((claim, word) in words) {
-@@ -180,10 +201,11 @@ private fun wordTray(
-             BasicText(
-                 word,
-                 Modifier
-+                    .slip { finger -> choice.lay(claim.value, spots.under(finger, reach) ?: only) }
-                     .sizeIn(minWidth = TOUCH.dp, minHeight = TOUCH.dp)
-                     .background(if (here) Studio.colors.surface3 else Studio.colors.surface1)
-                     .semantics { selected = here }
--                    .clickable(role = Role.Button) { choice.word = if (here) null else claim.value }
-+                    .clickable(role = Role.Button) { if (here) choice.word = null else choice.lay(claim.value, only) }
-                     .padding(PAD.dp),
-                 style,
-             )
-diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/PaperDesk.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/PaperDesk.kt
-index 59b38c829..87d83bbbd 100644
---- a/surfaces/src/main/kotlin/studio/surfaces/paper/PaperDesk.kt
-+++ b/surfaces/src/main/kotlin/studio/surfaces/paper/PaperDesk.kt
-@@ -152,8 +152,10 @@ internal fun paperTray(
-     thumb: @Composable (DrawnPaper, scale: Dp) -> Unit,
- ) {
-     val longest = papers.maxOfOrNull { maxOf(it.sheet.size.width, it.sheet.size.height) } ?: return
-+    val scroll = rememberScrollState()
-     Row(
--        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-+        // A short tray has nothing to scroll and leaves a drag to the paper under it.
-+        Modifier.fillMaxWidth().horizontalScroll(scroll, scroll.canScrollForward || scroll.canScrollBackward),
-         Arrangement.spacedBy(TRAY.dp),
-         Alignment.CenterVertically,
-     ) {
-diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/SheetPose.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/SheetPose.kt
-index 525957f91..83fa43914 100644
---- a/surfaces/src/main/kotlin/studio/surfaces/paper/SheetPose.kt
-+++ b/surfaces/src/main/kotlin/studio/surfaces/paper/SheetPose.kt
-@@ -98,7 +98,7 @@ private fun kept(
-     room: Float,
- ): Float = if (length <= room) (room - length) * HALF else to.coerceIn(room - length, START)
- 
--private fun Rect.away(finger: Offset): Float =
-+internal fun Rect.away(finger: Offset): Float =
-     (finger - Offset(finger.x.coerceIn(left, right), finger.y.coerceIn(top, bottom))).getDistance()
- 
- private const val START = 0f
-diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/TornAside.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/TornAside.kt
-new file mode 100644
-index 000000000..553a3bfb2
---- /dev/null
-+++ b/surfaces/src/main/kotlin/studio/surfaces/paper/TornAside.kt
-@@ -0,0 +1,64 @@
-+package studio.surfaces.paper
-+
-+import androidx.compose.animation.core.animate
-+import androidx.compose.animation.core.tween
-+import androidx.compose.runtime.Stable
-+import androidx.compose.runtime.getValue
-+import androidx.compose.runtime.mutableFloatStateOf
-+import androidx.compose.runtime.mutableStateOf
-+import androidx.compose.runtime.setValue
-+import androidx.compose.ui.Modifier
-+import androidx.compose.ui.geometry.Offset
-+import androidx.compose.ui.geometry.Rect
-+import androidx.compose.ui.graphics.TransformOrigin
-+import androidx.compose.ui.graphics.graphicsLayer
-+import androidx.compose.ui.layout.boundsInRoot
-+import androidx.compose.ui.layout.onPlaced
-+import androidx.compose.ui.layout.positionInRoot
-+
-+/** Alone, the held half lies in the middle. When a second one comes it goes to its own side, and nobody sees it jump. */
-+@Stable
-+internal class TornAside {
-+    private var middle: Rect? = null
-+    private var way by mutableStateOf(Offset.Zero)
-+    private var small by mutableFloatStateOf(THERE)
-+
-+    /** The part of the way that is still before it. */
-+    private var left by mutableFloatStateOf(NOTHING)
-+
-+    /** Without [milliseconds] it is on its side at once, as if it had never lain elsewhere. */
-+    fun alone(milliseconds: Int): Modifier =
-+        if (milliseconds == NOW) {
-+            Modifier
-+        } else {
-+            Modifier.onPlaced {
-+                middle = it.boundsInRoot()
-+                left = THERE
-+            }
-+        }
-+
-+    /** Placed before it is drawn, it is seen in the middle once more before it goes. */
-+    fun beside(): Modifier =
-+        Modifier
-+            .onPlaced {
-+                val from = middle ?: return@onPlaced
-+                way = from.topLeft - it.positionInRoot()
-+                small = from.width / it.size.width
-+            }.graphicsLayer {
-+                translationX = way.x * left
-+                translationY = way.y * left
-+                scaleX = THERE + (small - THERE) * left
-+                scaleY = scaleX
-+                transformOrigin = TransformOrigin(NOTHING, NOTHING)
-+            }
-+
-+    suspend fun go(milliseconds: Int) {
-+        if (left > NOTHING) animate(left, NOTHING, animationSpec = tween(milliseconds)) { part, _ -> left = part }
-+    }
-+
-+    private companion object {
-+        const val THERE = 1f
-+        const val NOTHING = 0f
-+        const val NOW = 0
-+    }
-+}
-diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/TornHand.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/TornHand.kt
-new file mode 100644
-index 000000000..fb570b3bf
---- /dev/null
-+++ b/surfaces/src/main/kotlin/studio/surfaces/paper/TornHand.kt
-@@ -0,0 +1,169 @@
-+package studio.surfaces.paper
-+
-+import androidx.compose.animation.core.animate
-+import androidx.compose.animation.core.tween
-+import androidx.compose.foundation.gestures.awaitEachGesture
-+import androidx.compose.foundation.gestures.awaitFirstDown
-+import androidx.compose.foundation.gestures.awaitVerticalTouchSlopOrCancellation
-+import androidx.compose.foundation.gestures.drag
-+import androidx.compose.runtime.Composable
-+import androidx.compose.runtime.Stable
-+import androidx.compose.runtime.getValue
-+import androidx.compose.runtime.mutableFloatStateOf
-+import androidx.compose.runtime.mutableStateOf
-+import androidx.compose.runtime.setValue
-+import androidx.compose.ui.Modifier
-+import androidx.compose.ui.geometry.Offset
-+import androidx.compose.ui.geometry.Size
-+import androidx.compose.ui.input.pointer.PointerEventPass
-+import androidx.compose.ui.input.pointer.pointerInput
-+import androidx.compose.ui.layout.LayoutCoordinates
-+import androidx.compose.ui.layout.onGloballyPositioned
-+import androidx.compose.ui.unit.toSize
-+
-+/** Where a piece belongs on the table: its [corner] on the screen and its [size], before the hand moves it. */
-+internal class TornPlace(
-+    val piece: String,
-+    val table: TornTable,
-+    val corner: Offset,
-+    val size: Size,
-+    val letGo: () -> Unit,
-+)
-+
-+/**
-+ * One finger takes a piece off the tray and carries it to the table. The piece is as large as in the tray when it is taken and
-+ * grows to its size on the table around the point the finger holds, so the finger never loses it.
-+ */
-+@Stable
-+internal class TornHand {
-+    /** Which piece is held, and where: in parts of its width and height. */
-+    private var piece: String? = null
-+    private var grip = Offset.Zero
-+    private var finger = Offset.Zero
-+    private var small = WHOLE
-+    private var place: TornPlace? = null
-+    private var fresh = false
-+    private var grown by mutableFloatStateOf(WHOLE)
-+    internal val tray = mutableMapOf<String, LayoutCoordinates>()
-+    val aside: TornAside = TornAside()
-+
-+    private var above by mutableStateOf(false)
-+
-+    /** From the tray until it has come to rest the piece is over everything else. */
-+    val height: Float get() = if (above) WHOLE else NONE
-+
-+    /** One hand carries one piece. */
-+    fun take(
-+        piece: String,
-+        at: Offset,
-+    ): Boolean {
-+        val thumb = tray[piece]?.takeIf { this.piece == null } ?: return false
-+        val size = thumb.size.toSize()
-+        this.piece = piece
-+        grip = Offset(at.x / size.width, at.y / size.height)
-+        small = size.width
-+        grown = NONE
-+        fresh = true
-+        above = true
-+        return true
-+    }
-+
-+    fun move(to: Offset) {
-+        val piece = piece ?: return
-+        finger = tray[piece]?.takeIf { it.isAttached }?.localToRoot(to) ?: finger
-+        follow()
-+    }
-+
-+    /** The table says where the piece belongs. It may come to know it only when the piece is on its way. */
-+    fun lies(at: TornPlace) {
-+        place = at
-+        follow()
-+    }
-+
-+    fun letGo() {
-+        val table = place?.takeIf { it.piece == piece }
-+        piece = null
-+        if (table == null) above = false else table.letGo()
-+    }
-+
-+    /** Let go, it slides to where it stays. */
-+    suspend fun rest(slide: suspend () -> Unit) =
-+        try {
-+            slide()
-+        } finally {
-+            // The next piece may be in the hand already.
-+            if (piece == null) above = false
-+        }
-+
-+    suspend fun grow(milliseconds: Int) {
-+        if (milliseconds > NOW) animate(NONE, WHOLE, animationSpec = tween(milliseconds)) { part, _ -> grown = part }
-+        grown = WHOLE
-+    }
-+
-+    /** How large the piece is now that will be as wide as [width]. Read it while drawing. */
-+    fun part(width: Float): Float = small / width + (WHOLE - small / width) * grown
-+
-+    /** What the piece must go so that it grows around the finger and not around its [pivot]. */
-+    fun shift(
-+        size: Size,
-+        pivot: Offset,
-+    ): Offset = Offset((grip.x - pivot.x) * size.width, (grip.y - pivot.y) * size.height) * (WHOLE - part(size.width))
-+
-+    private fun follow() {
-+        val place = place?.takeIf { it.piece == piece } ?: return
-+        if (fresh) place.table.lift()
-+        fresh = false
-+        val held = Offset(grip.x * place.size.width, grip.y * place.size.height)
-+        place.table.carry(finger - place.corner - held, place.size)
-+    }
-+
-+    private companion object {
-+        const val NOW = 0
-+        const val NONE = 0f
-+        const val WHOLE = 1f
-+    }
-+}
-+
-+/** A finger that sets out upwards takes the piece with it. One that goes to the side moves a long tray. */
-+internal fun Modifier.tornTaken(
-+    hand: TornHand,
-+    piece: String,
-+    taken: () -> Unit,
-+): Modifier =
-+    onGloballyPositioned { hand.tray[piece] = it }
-+        .pointerInput(hand, piece) {
-+            awaitEachGesture {
-+                val down = awaitFirstDown(requireUnconsumed = false)
-+                val start = awaitVerticalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
-+                if (start == null || !hand.take(piece, down.position)) return@awaitEachGesture
-+                try {
-+                    taken()
-+                    hand.move(start.position)
-+                    drag(start.id) {
-+                        it.consume()
-+                        hand.move(it.position)
-+                    }
-+                } finally {
-+                    hand.letGo()
-+                }
-+            }
-+        }
-+
-+/** Nobody knows yet whether the finger will take the paper, move the tray or only touch. The paper goes with its first steps. */
-+@Composable
-+internal fun Modifier.tornLed(): Modifier {
-+    val slip = rememberSlip()
-+    return pointerInput(slip) {
-+        awaitEachGesture {
-+            val down = awaitFirstDown(requireUnconsumed = false)
-+            do {
-+                awaitPointerEvent()
-+                // When all the others have seen the step, it is clear whether one of them took it.
-+                val step = awaitPointerEvent(PointerEventPass.Final).changes.firstOrNull { it.id == down.id }
-+                val free = step != null && step.pressed && !step.isConsumed
-+                if (free) slip.go(step.position - down.position)
-+            } while (free)
-+            slip.home()
-+        }
-+    }.liesWith(slip)
-+}
-diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/TornPose.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/TornPose.kt
-index 13c7686b7..6fc6e9761 100644
---- a/surfaces/src/main/kotlin/studio/surfaces/paper/TornPose.kt
-+++ b/surfaces/src/main/kotlin/studio/surfaces/paper/TornPose.kt
-@@ -74,7 +74,7 @@ internal class TornFit(
-     fun laid(): TornPose = released(clear(TornPose.CLOSED), FARTHEST)
- 
-     /** A piece can be named as soon as it lies against the held one, whether it fits or not. */
--    fun lies(pose: TornPose): Boolean = touch(pose)?.let { pose.away - it.rest <= TOUCHING } == true
-+    fun lies(pose: TornPose): Boolean = touch(pose)?.let { abs(pose.away - it.rest) <= TOUCHING } == true
- 
-     fun closed(pose: TornPose): Boolean = halves && pose == TornPose.CLOSED
- 
-diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/TornSurface.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/TornSurface.kt
-index 2084d2b0a..4a9ba54a8 100644
---- a/surfaces/src/main/kotlin/studio/surfaces/paper/TornSurface.kt
-+++ b/surfaces/src/main/kotlin/studio/surfaces/paper/TornSurface.kt
-@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
- import androidx.compose.foundation.rememberScrollState
- import androidx.compose.foundation.text.BasicText
- import androidx.compose.runtime.Composable
-+import androidx.compose.runtime.LaunchedEffect
- import androidx.compose.runtime.getValue
- import androidx.compose.runtime.key
- import androidx.compose.runtime.mutableStateOf
-@@ -26,6 +27,8 @@ import androidx.compose.runtime.setValue
- import androidx.compose.ui.Alignment
- import androidx.compose.ui.Modifier
- import androidx.compose.ui.graphics.ImageBitmap
-+import androidx.compose.ui.layout.onPlaced
-+import androidx.compose.ui.layout.positionInRoot
- import androidx.compose.ui.platform.LocalDensity
- import androidx.compose.ui.semantics.Role
- import androidx.compose.ui.semantics.contentDescription
-@@ -35,6 +38,8 @@ import androidx.compose.ui.semantics.stateDescription
- import androidx.compose.ui.unit.Dp
- import androidx.compose.ui.unit.DpSize
- import androidx.compose.ui.unit.dp
-+import androidx.compose.ui.unit.toSize
-+import androidx.compose.ui.zIndex
- import kotlinx.coroutines.launch
- import studio.script.model.ir.Target
- import studio.script.model.story.TornEdge
-@@ -58,12 +63,15 @@ internal fun PaperDesk.tornSurface(
- ) {
-     val held = question.held
-     var chosen by rememberSaveable(key) { mutableStateOf(opened.piece) }
-+    val hand = remember(key) { TornHand() }
-+    val scope = rememberCoroutineScope()
-+    val time = if (Studio.reduceMotion) NOW else SETTLE_MS
-     val pieces = question.others.map { drawn(it) }
-     val loose = pieces.firstOrNull { it.sheet.file.value == chosen }
-     paperTable {
-         if (loose == null) {
-             Box(Modifier.weight(UNIT).fillMaxWidth(), Alignment.Center) {
--                drawn(held).cut(TornPiece(mine, held.size), HELD.dp, image)
-+                drawn(held).cut(TornPiece(mine, held.size), HELD.dp, image, hand.aside.alone(time))
-             }
-             val body = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
-             BasicText(Studio.lexicon.text(P59Words.START_TEAR), style = body)
-@@ -74,12 +82,19 @@ internal fun PaperDesk.tornSurface(
-                     rememberSaveable(key, saver = TornTable.saver(pair.first, pair.second)) {
-                         TornTable(pair.first, pair.second, opened.pose)
-                     }
--                pair(table, drawn(held), loose, image) { submit(Target.File(loose.sheet.file)) }
-+                pair(table, drawn(held) to loose, hand, image) { submit(Target.File(loose.sheet.file)) }
-             }
-         }
-         paperTray(pieces, chosen, { chosen = it }) { paper, scale ->
-             val piece = TornPiece(checkNotNull(paper.sheet.torn), paper.sheet.size)
--            paper.cut(piece, scale * paper.sheet.size.run { if (piece.level) width else height }, image)
-+            val id = paper.sheet.file.value
-+            val taken =
-+                Modifier
-+                    .tornTaken(hand, id) {
-+                        chosen = id
-+                        scope.launch { hand.grow(time) }
-+                    }.tornLed()
-+            paper.cut(piece, scale * paper.sheet.size.run { if (piece.level) width else height }, image, taken)
-         }
-     }
- }
-@@ -88,11 +103,12 @@ internal fun PaperDesk.tornSurface(
- @Composable
- private fun ColumnScope.pair(
-     table: TornTable,
--    held: DrawnPaper,
--    loose: DrawnPaper,
-+    papers: Pair<DrawnPaper, DrawnPaper>,
-+    hand: TornHand,
-     image: @Composable (String) -> ImageBitmap?,
-     submit: () -> Unit,
- ) {
-+    val (held, loose) = papers
-     val lex = Studio.lexicon
-     val body = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
-     val scope = rememberCoroutineScope()
-@@ -109,15 +125,19 @@ private fun ColumnScope.pair(
-             },
-         )
-     }
-+    LaunchedEffect(hand) { hand.aside.go(time) }
-     val level = table.held.level
-     BoxWithConstraints(
--        Modifier.weight(UNIT).fillMaxWidth(),
-+        Modifier.weight(UNIT).fillMaxWidth().zIndex(hand.height),
-         if (level) Alignment.TopCenter else Alignment.CenterStart,
-     ) {
-         val length = table.held.length(DpSize(maxWidth, maxHeight), table.loose)
--        val px = with(LocalDensity.current) { length.toPx() }
-+        val (px, near) = with(LocalDensity.current) { length.toPx() to REACH.dp.toPx() }
-+
-+        fun letGo() = hands { hand.rest { release(near / px, time) } }
-         val start = if (level) START.dp else (maxWidth - length * table.whole) * MIDDLE
--        held.cut(table.held, length, image, Modifier.along(table.held, start + length * table.place(table.held)))
-+        val side = Modifier.along(table.held, start + length * table.place(table.held)).then(hand.aside.beside())
-+        held.cut(table.held, length, image, side)
-         val state = lex.text(table.word())
-         loose.cut(
-             table.loose,
-@@ -125,13 +145,19 @@ private fun ColumnScope.pair(
-             image,
-             Modifier
-                 .along(table.loose, start + length * table.place(table.loose))
--                .tornPose(table, px)
-+                .onPlaced {
-+                    val place = TornPlace(loose.sheet.file.value, table, it.positionInRoot(), it.size.toSize(), ::letGo)
-+                    hand.lies(place)
-+                }.tornPose(table, px, hand)
-                 .tornHands(table, px) { reach -> hands { release(reach, time) } }
-                 .semantics { stateDescription = state },
-         )
-     }
--    if (!table.lies) answerAction(lex.text(P59Words.LAY), body) { hands { lay(time) } }
--    if (table.lies) answerBar(loose.title, lex.text(P59Words.THIS_PIECE), body, submit)
-+    if (table.lies) {
-+        answerBar(loose.title, lex.text(P59Words.THIS_PIECE), body, submit)
-+    } else {
-+        answerAction(lex.text(P59Words.LAY), body) { hands { lay(time) } }
-+    }
- }
- 
- private fun Modifier.along(
-diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/TornTable.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/TornTable.kt
-index ff63dcb10..33c4c6d7b 100644
---- a/surfaces/src/main/kotlin/studio/surfaces/paper/TornTable.kt
-+++ b/surfaces/src/main/kotlin/studio/surfaces/paper/TornTable.kt
-@@ -15,6 +15,7 @@ import androidx.compose.runtime.saveable.listSaver
- import androidx.compose.runtime.setValue
- import androidx.compose.ui.Modifier
- import androidx.compose.ui.geometry.Offset
-+import androidx.compose.ui.geometry.Size
- import androidx.compose.ui.graphics.TransformOrigin
- import androidx.compose.ui.graphics.graphicsLayer
- import androidx.compose.ui.input.pointer.PointerEvent
-@@ -42,6 +43,7 @@ internal class TornTable(
-     private val joint = first.line - second.line
-     val whole = joint + second.depth
-     private var moving: Job? = null
-+    private var over = false
-     var pose by mutableStateOf(fit.moved(opened))
-         private set
-     val lies by derivedStateOf { fit.lies(pose) }
-@@ -61,7 +63,26 @@ internal class TornTable(
-     suspend fun release(
-         reach: Float,
-         milliseconds: Int,
--    ) = settle(fit.released(pose, reach), milliseconds)
-+    ) = settle(fit.released(fit.moved(pose), reach), milliseconds)
-+
-+    /** A piece from the tray is in the hand, upright, and may be over anything. */
-+    fun lift() {
-+        moves(null)
-+        over = true
-+        pose = pose.copy(lean = TornPose.NONE)
-+    }
-+
-+    /** [by] is how far the hand has it from its place. Where paper can lie beside paper it comes down, and pushes from there on. */
-+    fun carry(
-+        by: Offset,
-+        size: Size,
-+    ) {
-+        val (along, across) = if (loose.level) by / size.width else (by / size.height).run { Offset(y, x) }
-+        val to = pose.copy(slip = along, away = if (held.first) across else -across)
-+        val lain = fit.moved(to)
-+        if (lain == to) over = false
-+        pose = if (over) to else lain
-+    }
- 
-     /** [length] is the tear in pixels. The first of two pieces is the upper or the left one. */
-     fun drag(
-@@ -118,15 +139,20 @@ internal class TornTable(
- internal fun Modifier.tornPose(
-     table: TornTable,
-     length: Float,
-+    hand: TornHand,
- ): Modifier =
-     graphicsLayer {
-         val pose = table.pose
-         val away = (if (table.held.first) pose.away else -pose.away) * length
-         val slip = pose.slip * length
-         val pivot = table.loose.line / table.loose.depth
--        translationX = if (table.loose.level) slip else away
--        translationY = if (table.loose.level) away else slip
--        transformOrigin = if (table.loose.level) TransformOrigin(HALF, pivot) else TransformOrigin(pivot, HALF)
-+        val middle = if (table.loose.level) Offset(HALF, pivot) else Offset(pivot, HALF)
-+        val grown = hand.shift(size, middle)
-+        translationX = grown.x + if (table.loose.level) slip else away
-+        translationY = grown.y + if (table.loose.level) away else slip
-+        transformOrigin = TransformOrigin(middle.x, middle.y)
-+        scaleX = hand.part(size.width)
-+        scaleY = scaleX
-         rotationZ = pose.lean * table.turnSign()
-     }
- 
-@@ -155,4 +181,4 @@ private const val HALF = 0.5f
- private const val RADIANS = (PI / 180).toFloat()
- 
- /** Half a fingertip. A wider reach would find the place for the player, and no reach makes a stranger fit. */
--private const val REACH = 14
-+internal const val REACH: Int = 14
+# base 03b8e2dabf62c29b7f15e642305b2eb8d057d54a · work in progress of w2, saved 01:31:52 UTC; resume/s07.md says what of it ran
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/BarDragTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/BarDragTest.kt
-new file mode 100644
-index 000000000..b4c26aea2
---- /dev/null
+index b4c26aea2..97c6fc774 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/BarDragTest.kt
 +++ b/surfaces/src/test/kotlin/studio/surfaces/paper/BarDragTest.kt
-@@ -0,0 +1,210 @@
-+package studio.surfaces.paper
-+
-+import android.view.View
-+import androidx.compose.runtime.CompositionLocalProvider
-+import androidx.compose.ui.geometry.Offset
-+import androidx.compose.ui.geometry.Rect
-+import androidx.compose.ui.platform.LocalView
-+import androidx.compose.ui.semantics.SemanticsProperties
-+import androidx.compose.ui.semantics.getOrNull
-+import org.junit.Assert.assertEquals
-+import org.junit.Assert.assertFalse
-+import org.junit.Assert.assertTrue
-+import org.junit.Test
-+import org.junit.runner.RunWith
-+import org.robolectric.RobolectricTestRunner
-+import org.robolectric.annotation.Config
-+import studio.engine.paper.Papers
-+import studio.script.model.Words
-+import studio.surfaces.SpokenScreen
-+import studio.surfaces.clickable
-+import studio.surfaces.description
-+import studio.surfaces.label
-+import studio.surfaces.spokenScreen
-+import studio.ui.kit.LocalStudioLexicon
-+import studio.ui.kit.StudioTheme
-+
-+/** A name goes to a black bar under the finger. */
-+@Suppress("MagicNumber") // Ways of a finger in pixels, and bars on a page that is written here.
-+@RunWith(RobolectricTestRunner::class)
-+@Config(sdk = [Config.NEWEST_SDK])
-+internal class BarDragTest {
-+    private val one = PaperSample.covered(listOf("Received by the clerk ██████ at the gate.", "The van came back."))
-+    private lateinit var view: View
-+
-+    /** There is nothing to choose, so a name that is touched has only one place to go. */
-+    @Test
-+    fun onTheOnlyBarANameIsLaidAtOnce() {
-+        play(one) {
-+            assertTrue(says(START))
-+            tap(name("Lee").center)
-+            assertTrue(says("Lee is too short by 3"))
-+            assertFalse(says(START))
-+            tap(name("Norton").center)
-+            assertTrue(says("Norton covers it exactly"))
-+        }
-+        play(one) {
-+            val from = name("Weatherby").center
-+            drag(from, from - Offset(0f, 300f))
-+            assertTrue(says("Weatherby is too long by 3"))
-+        }
-+    }
-+
-+    @Test
-+    fun aNameIsLaidOnTheBarItIsDroppedOn() {
-+        for ((bar, over) in listOf(6 to 3, 4 to 5)) {
-+            play(PaperSample.covered) {
-+                drag(name("Weatherby").center, bar(bar).center)
-+                assertTrue("$bar", says("Weatherby is too long by $over"))
-+                assertEquals(listOf(true, false), listOf(bar, 10 - bar).map { chosen(it) })
-+            }
-+        }
-+    }
-+
-+    /** The slip in the hand hides what is under it. Near is good enough, as it is for a finger on a letter. */
-+    @Test
-+    fun aFingerBesideABarStillMeansIt() =
-+        play(PaperSample.covered) {
-+            val bar = bar(4)
-+            drag(name("Lee").center, Offset(bar.right + 15f, bar.center.y))
-+            assertTrue(says("Lee is too short by 1"))
-+        }
-+
-+    /** The line that is left standing must be true: now a bar has to be touched. */
-+    @Test
-+    fun aNameDroppedOnNothingWaitsForABar() =
-+        play(PaperSample.covered) {
-+            drag(name("Norton").center, Offset(200f, 420f))
-+            assertTrue(says(START))
-+            assertFalse(chosen(6) || chosen(4))
-+            tap(bar(6).center)
-+            assertTrue(says("Norton covers it exactly"))
-+            // Another name goes over the bar that is touched, wherever it is let go, as it does with a tap.
-+            drag(name("Lee").center, Offset(200f, 420f))
-+            assertTrue(says("Lee is too short by 3"))
-+        }
-+
-+    @Test
-+    fun aNameThatLiesOnOneBarCanBeTakenToTheOther() =
-+        play(PaperSample.covered) {
-+            drag(name("Norton").center, bar(6).center)
-+            drag(name("Norton").center, bar(4).center)
-+            assertTrue(says("Norton is too long by 2"))
-+        }
-+
-+    @Test
-+    fun theSlipFollowsTheFingerAndLiesInItsPlaceAgain() {
-+        for (still in listOf(true, false)) {
-+            play(PaperSample.covered, still) {
-+                val home = name("Weatherby")
-+                val hand = PaperHand(view)
-+                hand.down(listOf(home.center))
-+                for (way in listOf(Offset(20f, -40f), Offset(-30f, -300f), Offset(60f, -80f))) {
-+                    hand.move(listOf(home.center + way))
-+                    advance(16)
-+                    assertTrue("$way", (name("Weatherby").center - home.center - way).getDistance() < 2f)
-+                }
-+                hand.up()
-+                advance(400)
-+                assertEquals(home, name("Weatherby"))
-+            }
-+        }
-+    }
-+
-+    /** Too short a way to be a drag. The paper goes with it all the same, and what the finger does there is still a tap. */
-+    @Test
-+    fun theSlipFollowsFromTheFirstStepOfTheFinger() {
-+        for (still in listOf(true, false)) {
-+            play(one, still) {
-+                val home = name("Lee")
-+                // The first touch lays the name on the bar, the second one takes it away.
-+                for (laid in listOf(true, false)) {
-+                    val hand = PaperHand(view)
-+                    hand.down(listOf(home.center))
-+                    for (way in listOf(Offset(2f, -1f), Offset(3f, -5f))) {
-+                        hand.move(listOf(home.center + way))
-+                        advance(16)
-+                        assertTrue("$way", (name("Lee").center - home.center - way).getDistance() < 1f)
-+                    }
-+                    hand.up()
-+                    advance(400)
-+                    assertEquals(home, name("Lee"))
-+                    assertEquals(laid, says("Lee is too short by 3"))
-+                }
-+            }
-+        }
-+    }
-+
-+    /** What is scrolled out of the page is not under any finger, though it would lie behind the names. */
-+    @Test
-+    fun aBarThatIsScrolledAwayTakesNoName() {
-+        val rows = (8..30).first { rows -> hidden(rows) }
-+        play(page(rows)) {
-+            val names = name("Norton")
-+            val across = bars().single { !it.isEmpty }.center.x
-+            for (y in names.top.toInt() - 8..names.bottom.toInt() + 100 step 12) {
-+                drag(name("Norton").center, Offset(across, y.toFloat()))
-+                assertTrue("$y", says(START))
-+            }
-+        }
-+    }
-+
-+    /** A black bar in the first row and one in the last. */
-+    private fun page(rows: Int) =
-+        PaperSample.covered(List(rows) { if (it % (rows - 1) == 0) "The clerk ██████ was here." else "It came back." })
-+
-+    private fun hidden(rows: Int): Boolean {
-+        var hidden = false
-+        play(page(rows)) { hidden = bars().any { it.isEmpty } }
-+        return hidden
-+    }
-+
-+    private fun play(
-+        question: Papers.Question,
-+        still: Boolean = true,
-+        game: SpokenScreen.() -> Unit,
-+    ) {
-+        val desk = PaperSample.desk(question)
-+        spokenScreen({
-+            view = LocalView.current
-+            StudioTheme(dark = false, reduceMotion = still) {
-+                CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) { desk.paperTool() }
-+            }
-+        }, game)
-+    }
-+
-+    private fun SpokenScreen.tap(at: Offset) = drag(at, at)
-+
-+    private fun SpokenScreen.drag(
-+        from: Offset,
-+        to: Offset,
-+    ) {
-+        PaperHand(view).run {
-+            down(listOf(from))
-+            move(listOf(to))
-+            up()
-+        }
-+        advance(400)
-+    }
-+
-+    private fun SpokenScreen.name(word: String): Rect = nodes().single { it.clickable && it.label == word }.boundsInRoot
-+
-+    private fun SpokenScreen.bars(): List<Rect> =
-+        nodes().filter { it.clickable && COVERED in it.description }.map { it.boundsInRoot }
-+
-+    private fun SpokenScreen.bar(letters: Int): Rect =
-+        nodes().single { it.clickable && "$COVERED $letters" in it.description }.boundsInRoot
-+
-+    private fun SpokenScreen.chosen(letters: Int): Boolean =
-+        nodes()
-+            .single { it.clickable && "$COVERED $letters" in it.description }
-+            .config
-+            .getOrNull(SemanticsProperties.Selected) == true
-+
-+    private fun SpokenScreen.says(text: String) = nodes().any { text in it.label }
-+
-+    private companion object {
-+        const val START = "Touch a black bar"
-+        const val COVERED = "Covered, letters:"
-+    }
-+}
-diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperSample.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperSample.kt
-index 7c5fe02b9..b028d0ca4 100644
---- a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperSample.kt
-+++ b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperSample.kt
-@@ -99,13 +99,10 @@ internal object PaperSample {
-             ),
-         )
+@@ -1,10 +1,8 @@
+ package studio.surfaces.paper
  
--    val covered: Papers.Question by lazy {
--        Papers.Question(
--            "bars",
--            sheet("receipt", "Receipt", receipt),
--            words = words,
--        )
+ import android.view.View
+-import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.ui.geometry.Offset
+ import androidx.compose.ui.geometry.Rect
+-import androidx.compose.ui.platform.LocalView
+ import androidx.compose.ui.semantics.SemanticsProperties
+ import androidx.compose.ui.semantics.getOrNull
+ import org.junit.Assert.assertEquals
+@@ -15,14 +13,10 @@ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.annotation.Config
+ import studio.engine.paper.Papers
+-import studio.script.model.Words
+ import studio.surfaces.SpokenScreen
+ import studio.surfaces.clickable
+ import studio.surfaces.description
+ import studio.surfaces.label
+-import studio.surfaces.spokenScreen
+-import studio.ui.kit.LocalStudioLexicon
+-import studio.ui.kit.StudioTheme
+ 
+ /** A name goes to a black bar under the finger. */
+ @Suppress("MagicNumber") // Ways of a finger in pixels, and bars on a page that is written here.
+@@ -163,15 +157,7 @@ internal class BarDragTest {
+         question: Papers.Question,
+         still: Boolean = true,
+         game: SpokenScreen.() -> Unit,
+-    ) {
+-        val desk = PaperSample.desk(question)
+-        spokenScreen({
+-            view = LocalView.current
+-            StudioTheme(dark = false, reduceMotion = still) {
+-                CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) { desk.paperTool() }
+-            }
+-        }, game)
 -    }
-+    val covered: Papers.Question by lazy { covered(receipt) }
-+
-+    fun covered(page: List<String>): Papers.Question =
-+        Papers.Question("bars", sheet("receipt", "Receipt", page), words = words)
++    ) = paperPage(question, still, { view = it }, game = game)
  
-     val copies: Papers.Question by lazy {
-         val before = receipt.map { it.replace("██████", "Norton") }
-diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/TornStepsTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/TornStepsTest.kt
+     private fun SpokenScreen.tap(at: Offset) = drag(at, at)
+ 
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/BarSlipTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/BarSlipTest.kt
 new file mode 100644
-index 000000000..0ec442662
+index 000000000..71291f041
 --- /dev/null
-+++ b/surfaces/src/test/kotlin/studio/surfaces/paper/TornStepsTest.kt
-@@ -0,0 +1,115 @@
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/BarSlipTest.kt
+@@ -0,0 +1,155 @@
 +package studio.surfaces.paper
 +
 +import android.view.View
 +import androidx.compose.foundation.layout.Box
 +import androidx.compose.foundation.layout.size
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableFloatStateOf
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.setValue
 +import androidx.compose.ui.Modifier
 +import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.geometry.Rect
++import androidx.compose.ui.platform.LocalDensity
 +import androidx.compose.ui.platform.LocalView
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.contentDescription
++import androidx.compose.ui.semantics.semantics
++import androidx.compose.ui.unit.Density
 +import androidx.compose.ui.unit.dp
-+import kotlinx.coroutines.CoroutineScope
-+import kotlinx.coroutines.Dispatchers
-+import kotlinx.coroutines.awaitCancellation
-+import kotlinx.coroutines.launch
 +import org.junit.Assert.assertEquals
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertNotEquals
 +import org.junit.Assert.assertTrue
 +import org.junit.Test
 +import org.junit.runner.RunWith
 +import org.robolectric.RobolectricTestRunner
 +import org.robolectric.annotation.Config
-+import studio.engine.paper.Papers
-+import studio.script.model.story.TornEdge
-+import studio.surfaces.SpokenScreen
-+import studio.surfaces.paper.TornTray.FRAME
-+import studio.surfaces.paper.TornTray.LONG
-+import studio.surfaces.paper.TornTray.NEAR
-+import studio.surfaces.spokenScreen
-+
-+/** The second in which a piece is taken: no paper on the page jumps. */
-+@Suppress("MagicNumber") // Ways of a finger in pixels.
-+@RunWith(RobolectricTestRunner::class)
-+@Config(sdk = [Config.NEWEST_SDK])
-+internal class TornStepsTest {
-+    private lateinit var view: View
-+
-+    /** It makes room for the second one from where it was seen last. Without motion it is on its side at once. */
-+    @Test
-+    fun theHeldHalfGoesToItsSideInSmallSteps() {
-+        for (question in listOf(PaperSample.torn, PaperSample.upright(TornEdge.Side.LEFT))) {
-+            for (still in listOf(true, false)) {
-+                play(question, still) {
-+                    val alone = held()
-+                    val from = thumb(NEAR).center
-+                    val hand = PaperHand(view)
-+                    hand.down(listOf(from))
-+                    hand.move(listOf(from - Offset(0f, 30f)))
-+                    val seen =
-+                        List(20) {
-+                            advance(FRAME)
-+                            held(initialNodes())
-+                        }
-+                    hand.up()
-+                    val whole = (seen.last().center - alone.center).getDistance()
-+                    val steps = (listOf(alone) + seen).zipWithNext { a, b -> (b.center - a.center).getDistance() }
-+                    assertTrue("$alone ${seen.last()}", whole > 50f)
-+                    if (still) {
-+                        assertEquals(seen.last(), seen.first())
-+                    } else {
-+                        assertTrue("$steps of $whole", steps.all { it < whole / 3 })
-+                    }
-+                }
-+            }
-+        }
-+    }
-+
-+    /** Nobody knows yet what the finger wants. Taken, the paper in the tray lies in its place again: there is only one in the hand. */
-+    @Test
-+    fun thePaperInTheTrayGoesWithTheFirstStepOfTheFinger() {
-+        for (still in listOf(true, false)) {
-+            play(PaperSample.torn, still) {
-+                val home = paper(view)
-+                val hand = PaperHand(view)
-+                for (last in listOf(Offset(-3f, -5f), Offset(20f, -90f))) {
-+                    hand.down(listOf(home.center))
-+                    for (way in listOf(Offset(1f, -2f), Offset(-3f, -5f))) {
-+                        hand.move(listOf(home.center + way))
-+                        advance(FRAME)
-+                        assertTrue("$way", (paper(view).center - home.center - way).getDistance() < 1f)
-+                    }
-+                    hand.move(listOf(home.center + last))
-+                    if (last.y < -50f) advance(LONG).also { assertEquals(home, paper(view)) }
-+                    hand.up()
-+                    advance(LONG)
-+                    assertEquals(home, paper(view))
-+                    assertLies()
-+                }
-+            }
-+        }
-+    }
-+
-+    /** The piece before is still sliding to its rest when the next one is taken. */
-+    @Test
-+    fun thePieceInTheHandIsOverEverythingUntilItRests() {
-+        val hand = TornHand()
-+        spokenScreen({
-+            view = LocalView.current
-+            Box(Modifier.size(80.dp).tornTaken(hand, NEAR) { })
-+        }) {
-+            nodes()
-+            val before = CoroutineScope(Dispatchers.Unconfined).launch { hand.rest { awaitCancellation() } }
-+            val finger = PaperHand(view)
-+            finger.down(listOf(Offset(40f, 60f)))
-+            finger.move(listOf(Offset(40f, 20f)))
-+            before.cancel()
-+            assertEquals(1f, hand.height)
-+            finger.up()
-+            assertEquals(0f, hand.height)
-+        }
-+    }
-+
-+    private fun play(
-+        question: Papers.Question,
-+        still: Boolean = true,
-+        game: SpokenScreen.() -> Unit,
-+    ) = tornPage(question, still, { view = it }, game)
-+}
-diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/TornTray.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/TornTray.kt
-new file mode 100644
-index 000000000..048256bdc
---- /dev/null
-+++ b/surfaces/src/test/kotlin/studio/surfaces/paper/TornTray.kt
-@@ -0,0 +1,89 @@
-+package studio.surfaces.paper
-+
-+import android.view.View
-+import androidx.compose.runtime.CompositionLocalProvider
-+import androidx.compose.ui.geometry.Rect
-+import androidx.compose.ui.node.RootForTest
-+import androidx.compose.ui.platform.LocalView
-+import androidx.compose.ui.semantics.SemanticsNode
-+import androidx.compose.ui.semantics.SemanticsProperties
-+import androidx.compose.ui.semantics.getAllSemanticsNodes
-+import androidx.compose.ui.semantics.getOrNull
-+import org.junit.Assert.assertFalse
-+import org.junit.Assert.assertTrue
-+import studio.engine.paper.Papers
-+import studio.script.model.Words
 +import studio.surfaces.SpokenScreen
 +import studio.surfaces.clickable
 +import studio.surfaces.description
 +import studio.surfaces.label
-+import studio.surfaces.paper.TornTray.AROUND
-+import studio.surfaces.paper.TornTray.NEAR
++import studio.surfaces.paper.TornTray.FRAME
++import studio.surfaces.paper.TornTray.LONG
 +import studio.surfaces.spokenScreen
-+import studio.ui.kit.LocalStudioLexicon
-+import studio.ui.kit.StudioTheme
-+import kotlin.test.assertNotNull
 +
-+/** The torn page as the game opens it. The fingers go to its [view]. */
-+internal fun tornPage(
-+    question: Papers.Question,
-+    still: Boolean,
-+    view: (View) -> Unit,
-+    game: SpokenScreen.() -> Unit,
-+) {
-+    val desk = PaperSample.desk(question)
-+    spokenScreen({
-+        view(LocalView.current)
-+        StudioTheme(dark = false, reduceMotion = still) {
-+            CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) { desk.paperTool() }
++/** A slip that is held by two fingers, by a hand that is taken away, or caught while it flies. */
++@Suppress("MagicNumber") // Ways of a finger in pixels.
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class BarSlipTest {
++    private lateinit var view: View
++
++    /** The same page once more: its bars lie where they lay, and a name still finds them. */
++    @Test
++    fun aNameFindsItsBarWhenTheQuestionIsAskedAgain() {
++        var key by mutableStateOf("one")
++        paperPage(PaperSample.covered, still = true, { view = it }, { key }) {
++            nodes()
++            key = "two"
++            val from = name().center
++            PaperHand(view).run {
++                down(listOf(from))
++                move(listOf(bar()))
++                up()
++            }
++            advance(LONG)
++            assertTrue(says(LONGER))
 +        }
-+    }, game)
-+}
-+
-+internal fun SpokenScreen.thumbs(): List<Rect> =
-+    nodes().filter { it.clickable && "Half from" in it.description }.map { it.boundsInRoot.deflate(AROUND) }
-+
-+/** The piece in the tray itself, without the room around it that belongs to the finger. */
-+internal fun SpokenScreen.paper(view: View): Rect {
-+    nodes()
-+    return (view as RootForTest)
-+        .semanticsOwner
-+        .getAllSemanticsNodes(mergingEnabled = false)
-+        .single { NEAR in it.description && it.config.getOrNull(SemanticsProperties.StateDescription) == null }
-+        .boundsInRoot
-+}
-+
-+internal fun SpokenScreen.thumb(name: String): Rect =
-+    nodes().single { it.clickable && name in it.description }.boundsInRoot.deflate(AROUND)
-+
-+/** The piece on the table says how it lies, the one in the tray does not. */
-+internal fun SpokenScreen.loose(on: List<SemanticsNode> = nodes()): SemanticsNode? =
-+    on.singleOrNull {
-+        "Half from" in it.description && it.config.getOrNull(SemanticsProperties.StateDescription) != null
 +    }
 +
-+internal fun SpokenScreen.held(on: List<SemanticsNode> = nodes()): Rect =
-+    on.single { "Upper half" in it.description }.boundsInRoot
++    /** It lies down where the finger that took it lets it go. The other one does not take over. */
++    @Test
++    fun whenTheFirstFingerGoesTheNameIsLaidAndLiesInItsPlace() =
++        paperPage(PaperSample.covered, still = true, { view = it }) {
++            val home = name()
++            val apart = Offset(20f, 5f)
++            val hand = PaperHand(view)
++            hand.down(listOf(home.center, home.center + apart))
++            hand.move(listOf(bar(), bar() + apart))
++            hand.up(0)
++            advance(LONG)
++            assertTrue(says(LONGER))
++            assertEquals(home, name())
++            hand.move(listOf(Offset(200f, 400f)))
++            assertEquals(home, name())
++            hand.up()
++            assertEquals(home, name())
++        }
 +
-+internal fun SpokenScreen.state(): String =
-+    loose()?.config?.getOrNull(SemanticsProperties.StateDescription).orEmpty()
++    /** A call comes in while the name is over a bar. Nobody let it go there. */
++    @Test
++    fun aHandThatIsTakenAwayLaysNothing() =
++        paperPage(PaperSample.covered, still = true, { view = it }) {
++            val home = name()
++            val hand = PaperHand(view)
++            hand.down(listOf(home.center))
++            hand.move(listOf(bar()))
++            assertNotEquals(home, name())
++            hand.cancel()
++            advance(LONG)
++            assertFalse(says(LONGER))
++            assertEquals(home, name())
++        }
 +
-+internal fun SpokenScreen.says(text: String) = nodes().any { text in it.label }
++    @Test
++    fun aSlipThatIsCaughtOnItsWayHomeStaysWithTheFinger() =
++        paperPage(PaperSample.covered, still = false, { view = it }) {
++            val home = name().center
++            val hand = PaperHand(view)
++            hand.down(listOf(home))
++            hand.move(listOf(home - Offset(0f, 300f)))
++            hand.up()
++            advance(3 * FRAME)
++            val way = Offset(3f, -5f)
++            hand.down(listOf(home))
++            hand.move(listOf(home + way))
++            repeat(12) {
++                advance(FRAME)
++                val now = checkNotNull(names(initialNodes())).center - home
++                assertTrue("$now", (now - way).getDistance() < 1f)
++            }
++            hand.up()
++        }
 +
-+/** On the table paper is beside paper: neither piece covers the middle of the other. */
-+internal fun SpokenScreen.assertLies() {
-+    val (piece, held) = assertNotNull(loose(), "Nothing on the table").boundsInRoot to held()
-+    assertFalse("$piece $held", piece.contains(held.center) || held.contains(piece.center))
-+    assertTrue("$piece", piece.center.y < thumbs().first { !it.isEmpty }.top)
++    /** The size of the letters changes under the finger: it starts anew for the paper, which must not hang where it was. */
++    @Test
++    fun aPaperThatLosesItsFingerGoesHome() {
++        for (paper in listOf<@Composable () -> Modifier>({ Modifier.slip { } }, { Modifier.tornLed() })) {
++            var letters by mutableFloatStateOf(1f)
++            spokenScreen({
++                view = LocalView.current
++                CompositionLocalProvider(LocalDensity provides Density(1f, letters)) {
++                    Box(Modifier.size(80.dp).then(paper()).semantics { contentDescription = "Paper" })
++                }
++            }) {
++                fun left() = nodes().single { it.description == "Paper" }.boundsInRoot.left
++                val home = left()
++                val hand = PaperHand(view)
++                hand.down(listOf(Offset(40f, 40f)))
++                hand.move(listOf(Offset(47f, 38f)))
++                assertEquals(home + 7f, left())
++                letters = 1.5f
++                nodes()
++                advance(LONG)
++                assertEquals(home, left())
++                hand.up()
++            }
++        }
++    }
++
++    private fun SpokenScreen.name(): Rect = checkNotNull(names(nodes()))
++
++    private fun names(on: List<SemanticsNode>): Rect? =
++        on.singleOrNull { it.clickable && it.label == "Weatherby" }?.boundsInRoot
++
++    /** The one of six letters. */
++    private fun SpokenScreen.bar(): Offset =
++        nodes().first { it.clickable && "letters: 6" in it.description }.boundsInRoot.center
++
++    private companion object {
++        const val LONGER = "Weatherby is too long by 3"
++    }
 +}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/BarSurfaceTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/BarSurfaceTest.kt
+index 9a79a6fd3..763e85696 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/BarSurfaceTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/BarSurfaceTest.kt
+@@ -2,6 +2,7 @@ package studio.surfaces.paper
+ 
+ import org.junit.Assert.assertEquals
+ import org.junit.Assert.assertFalse
++import org.junit.Assert.assertNull
+ import org.junit.Assert.assertTrue
+ import org.junit.Test
+ import org.junit.runner.RunWith
+@@ -67,6 +68,22 @@ internal class BarSurfaceTest {
+             assertEquals(listOf(Target.Hotspot(AssetId("second"), "bar-1")), sent)
+         }
+ 
++    /** It was covered from the start. To leave it out would point at the other one, so it is touched and sent like any bar. */
++    @Test
++    fun aBarThatBothCopiesHaveCanBeTouchedAndIsAMiss() {
++        val ask = PaperAsk("bars", "first", Target.Hotspot(AssetId("second"), "bar-1"), "second")
++        PaperRound(listOf(PaperSample.copies), listOf(ask)).use { round ->
++            round.read {
++                for ((month, letters) in listOf("March" to 4, "May" to 4, "May" to 6)) {
++                    press("Copy of $month. Covered, letters: $letters")
++                    pick("Use this bar")
++                }
++            }
++            assertEquals(listOf("missed", "missed", "sent"), round.heard)
++            assertNull(round.prompt)
++        }
++    }
 +
-+/** The pieces in the tray and the time their paper takes. */
-+internal object TornTray {
-+    const val NEAR = "Half from the coat"
-+    const val FAR = "Half from the bin"
-+    const val FRAME = 16L
-+    const val LONG = 400L
+     @Test
+     fun whatInkCoversIsNowhereToBeRead() =
+         PaperPlay.of(PaperSample.copies) {
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperHand.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperHand.kt
+index 1680a4343..dfde79dde 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperHand.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperHand.kt
+@@ -14,14 +14,22 @@ internal class PaperHand(
+     private var down = SystemClock.uptimeMillis()
+     private var time = down
+     private var at = emptyList<Offset>()
++    private var fingers = emptyList<Int>()
+ 
+     fun down(points: List<Offset>) {
+         down = SystemClock.uptimeMillis()
+         time = down
+-        for (index in points.indices) {
+-            at = points.take(index.inc())
+-            send(if (index == FIRST) MotionEvent.ACTION_DOWN else MotionEvent.ACTION_POINTER_DOWN, index)
+-        }
++        at = emptyList()
++        fingers = emptyList()
++        points.forEach(::more)
++    }
 +
-+    /** The tray's own edge around a paper. */
-+    const val AROUND = 8f
-+}
-diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/TornTrayTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/TornTrayTest.kt
++    /** One more finger comes down, the others stay where they are. */
++    fun more(point: Offset) {
++        val first = at.isEmpty()
++        fingers = fingers + (fingers.maxOrNull()?.inc() ?: FIRST)
++        at = at + point
++        send(if (first) MotionEvent.ACTION_DOWN else MotionEvent.ACTION_POINTER_DOWN, at.lastIndex)
+     }
+ 
+     /** Every finger goes to its own point, in many small steps as a hand does. */
+@@ -34,10 +42,20 @@ internal class PaperHand(
+     }
+ 
+     fun up() {
+-        for (index in at.indices.reversed()) {
+-            send(if (index == FIRST) MotionEvent.ACTION_UP else MotionEvent.ACTION_POINTER_UP, index)
+-            at = at.take(index)
+-        }
++        for (index in at.indices.reversed()) up(index)
++    }
++
++    /** One of the fingers that are down goes, the others stay. */
++    fun up(index: Int) {
++        send(if (at.size == ONE) MotionEvent.ACTION_UP else MotionEvent.ACTION_POINTER_UP, index)
++        at = at.filterIndexed { other, _ -> other != index }
++        fingers = fingers.filterIndexed { other, _ -> other != index }
++    }
++
++    /** The phone takes the hand away, as for a call. */
++    fun cancel() {
++        send(MotionEvent.ACTION_CANCEL)
++        at = emptyList()
+     }
+ 
+     private fun send(
+@@ -51,7 +69,7 @@ internal class PaperHand(
+                 time,
+                 action or (finger shl MotionEvent.ACTION_POINTER_INDEX_SHIFT),
+                 at.size,
+-                Array(at.size) { index -> MotionEvent.PointerProperties().apply { id = index } },
++                Array(at.size) { index -> MotionEvent.PointerProperties().apply { id = fingers[index] } },
+                 Array(at.size) { index -> at[index].coordinates() },
+                 NONE,
+                 NONE,
+@@ -75,6 +93,7 @@ internal class PaperHand(
+ 
+     private companion object {
+         const val FIRST = 0
++        const val ONE = 1
+         const val NONE = 0
+         const val FULL = 1f
+         const val STEPS = 20
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperOnTopTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperOnTopTest.kt
 new file mode 100644
-index 000000000..a90ca309b
+index 000000000..d7e2b72eb
 --- /dev/null
-+++ b/surfaces/src/test/kotlin/studio/surfaces/paper/TornTrayTest.kt
-@@ -0,0 +1,235 @@
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperOnTopTest.kt
+@@ -0,0 +1,72 @@
++package studio.surfaces.paper
++
++import android.graphics.Bitmap
++import android.graphics.Canvas
++import android.view.View
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.geometry.Rect
++import org.junit.Assert.assertFalse
++import org.junit.Assert.assertTrue
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import org.robolectric.annotation.GraphicsMode
++import studio.surfaces.SpokenScreen
++import studio.surfaces.clickable
++import studio.surfaces.label
++import studio.surfaces.paper.TornTray.FAR
++import studio.surfaces.paper.TornTray.LONG
++import studio.surfaces.paper.TornTray.NEAR
++
++/** What the hand holds is on top. The same part of it is looked at over an empty table and over other things. */
++@Suppress("MagicNumber") // Ways of a finger in pixels.
++@GraphicsMode(GraphicsMode.Mode.NATIVE)
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class PaperOnTopTest {
++    private lateinit var view: View
++
++    @Test
++    fun aPieceInTheHandIsOverTheTray() =
++        paperPage(PaperSample.torn, still = true, { view = it }) {
++            alike(thumb(NEAR).center, Offset(0f, -60f), Offset(0f, -330f), thumb(FAR))
++        }
++
++    @Test
++    fun aNameInTheHandIsOverTheOtherNames() =
++        paperPage(PaperSample.covered, still = true, { view = it }) {
++            val (name, last) = listOf("Weatherby", "Lee").map { word ->
++                nodes().single { it.clickable && it.label == word }.boundsInRoot
++            }
++            val way = last.center - name.center
++            alike(name.center, way, way - Offset(0f, 200f), last.deflate(1f))
++        }
++
++    /** The finger goes from [from] over [what] lies on the screen, and from there to the free place. */
++    private fun SpokenScreen.alike(
++        from: Offset,
++        over: Offset,
++        free: Offset,
++        what: Rect,
++    ) {
++        val before = seen(what)
++        val hand = PaperHand(view)
++        hand.down(listOf(from))
++        hand.move(listOf(from + over))
++        advance(LONG)
++        val covered = seen(what)
++        hand.move(listOf(from + free))
++        advance(LONG)
++        assertFalse("Nothing went over it", before.sameAs(covered))
++        assertTrue("Something is over the paper", seen(what.translate(free - over)).sameAs(covered))
++        hand.up()
++    }
++
++    private fun SpokenScreen.seen(what: Rect): Bitmap {
++        nodes()
++        val picture = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
++        view.draw(Canvas(picture))
++        return what.run { Bitmap.createBitmap(picture, left.toInt(), top.toInt(), width.toInt(), height.toInt()) }
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperRound.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperRound.kt
+index 3d052196d..0967b4f3c 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperRound.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperRound.kt
+@@ -21,16 +21,15 @@ import studio.ui.phone.plugin.SurfaceRequest
+ import studio.ui.phone.shell.LocalAnswerMiss
+ 
+ /** Every form of paper once, asked in one episode, drawn by the plugin of the app and answered through the session. */
+-internal class PaperRound : AutoCloseable {
+-    private val samples =
+-        with(PaperSample) { listOf(machines, pressed, lit, torn, folded, covered) }.flatMap {
+-            listOf(it.held) +
+-                it.others
+-        }
++internal class PaperRound(
++    questions: List<Papers.Question> = PaperSample.run { listOf(machines, pressed, lit, torn, folded, covered) },
++    asked: List<PaperAsk> = asks,
++) : AutoCloseable {
++    private val samples = questions.flatMap { listOf(it.held) + it.others }
+     private val papers =
+         PaperSession(
+             HandNotes.sheets + samples.associate { it.source.file to it.record() },
+-            asks,
++            asked,
+             samples
+                 .associate { sheet ->
+                     sheet.file to sheet.source.passages.map { it.second }
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperSample.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperSample.kt
+index e64e6e599..c919c8ce6 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperSample.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperSample.kt
+@@ -189,11 +189,12 @@ internal object PaperSample {
+ 
+     fun desk(
+         question: Papers.Question,
++        key: String = question.held.file.value,
+         submit: (Target) -> Unit = {},
+     ): PaperDesk =
+         PaperDesk(
+             "Which one belongs to it?",
+-            question.held.file.value,
++            key,
+             question,
+             { picture(it) },
+             ::page,
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/TornFingersTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/TornFingersTest.kt
+new file mode 100644
+index 000000000..b806e5e44
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/TornFingersTest.kt
+@@ -0,0 +1,161 @@
 +package studio.surfaces.paper
 +
 +import android.view.View
@@ -1248,227 +455,316 @@ index 000000000..a90ca309b
 +import org.junit.runner.RunWith
 +import org.robolectric.RobolectricTestRunner
 +import org.robolectric.annotation.Config
-+import studio.engine.paper.Papers
-+import studio.kernel.AssetId
-+import studio.script.model.story.TornEdge
 +import studio.surfaces.SpokenScreen
++import studio.surfaces.clickable
 +import studio.surfaces.description
++import studio.surfaces.label
 +import studio.surfaces.paper.TornTray.FAR
 +import studio.surfaces.paper.TornTray.FRAME
 +import studio.surfaces.paper.TornTray.LONG
 +import studio.surfaces.paper.TornTray.NEAR
-+import kotlin.math.abs
-+import kotlin.test.assertNotNull
++import studio.surfaces.paper.TornTray.TOOTH
 +
-+/** A piece goes from the tray to the table under one finger. */
++/** While one finger carries a piece from the tray, another one is on the screen. The piece belongs to the first. */
 +@Suppress("MagicNumber") // Ways of a finger in pixels.
 +@RunWith(RobolectricTestRunner::class)
 +@Config(sdk = [Config.NEWEST_SDK])
-+internal class TornTrayTest {
++internal class TornFingersTest {
 +    private lateinit var view: View
 +
-+    /** The point the finger took stays under it, over the tray, over the other half and over the table. */
++    /** It is so near that it would close by itself if somebody let it go. */
 +    @Test
-+    fun aPieceDraggedOffTheTrayNeverLeavesTheFinger() {
-+        val upright = listOf(TornEdge.Side.RIGHT, TornEdge.Side.LEFT).map(PaperSample::upright)
-+        for (question in upright + PaperSample.torn) {
-+            for (still in listOf(true, false)) {
-+                play(question, still) {
-+                    val thumb = thumb(NEAR)
-+                    val from = thumb.center + Offset(thumb.width * 0.2f, -thumb.height * 0.1f)
-+                    val hand = PaperHand(view)
-+                    hand.down(listOf(from))
-+                    for (way in 30..240 step 15) {
-+                        val at = from - Offset(0f, way.toFloat())
-+                        hand.move(listOf(at))
-+                        advance(FRAME)
-+                        val piece = assertNotNull(loose(), "$way").boundsInRoot
-+                        val held = piece.topLeft + Offset(piece.width * 0.7f, piece.height * 0.4f)
-+                        assertTrue("$way: $held, not $at", (held - at).getDistance() < 2f)
-+                    }
-+                    hand.up()
-+                }
-+            }
-+        }
-+    }
-+
-+    @Test
-+    fun itGrowsFromItsSizeInTheTrayToItsSizeOnTheTable() {
-+        for (still in listOf(true, false)) {
-+            play(PaperSample.torn, still) {
-+                val thumb = thumb(NEAR)
-+                val hand = PaperHand(view)
-+                hand.down(listOf(thumb.center))
-+                val widths =
-+                    (30..240 step 15).map { way ->
-+                        hand.move(listOf(thumb.center - Offset(0f, way.toFloat())))
-+                        advance(FRAME)
-+                        // The other way to ask lets time pass.
-+                        checkNotNull(loose(initialNodes())).boundsInRoot.width
-+                    }
-+                hand.up()
-+                advance(LONG)
-+                val whole = checkNotNull(loose()).boundsInRoot.width
-+                assertEquals("$widths", whole, widths.last(), 1f)
-+                assertTrue("$whole", whole > 3 * thumb.width)
-+                if (still) {
-+                    assertTrue("$widths", widths.all { abs(it - whole) < 1f })
-+                } else {
-+                    assertTrue("$widths of ${thumb.width}", widths.first() < 2 * thumb.width)
-+                    assertTrue(
-+                        "$widths",
-+                        widths.zipWithNext().all { (before, next) ->
-+                            next - before in -1f..whole / 3
-+                        },
-+                    )
-+                }
-+            }
-+        }
-+    }
-+
-+    /** One finger, never lifted, does the whole of it. */
-+    @Test
-+    fun oneDragBringsTheTrueHalfHomeAndTheStrangerNot() {
-+        for ((name, meets) in listOf(NEAR to true, FAR to false)) {
-+            play(PaperSample.torn) {
-+                val from = thumb(name).center
-+                val hand = PaperHand(view)
-+                hand.down(listOf(from))
-+                hand.move(listOf(from - Offset(0f, 200f)))
-+                val way = held().run { Offset(left, bottom - TOOTH) } - checkNotNull(loose()).boundsInRoot.topLeft
-+                hand.move(listOf(from - Offset(0f, 200f) + way))
-+                hand.up()
-+                advance(LONG)
-+                assertTrue(state(), says("Use this piece"))
-+                assertEquals("$name: ${state()}", meets, "The edges meet" in state())
-+            }
-+        }
-+    }
-+
-+    /** So quick that no picture is drawn between the finger's coming and its going. */
-+    @Test
-+    fun aFlickPutsThePieceOnTheTable() {
-+        for (still in listOf(true, false)) {
-+            play(PaperSample.torn, still) {
-+                val from = thumb(NEAR).center
-+                PaperHand(view).run {
-+                    down(listOf(from))
-+                    move(listOf(from - Offset(10f, 150f)))
-+                    up()
-+                }
-+                advance(LONG)
-+                assertLies()
-+            }
-+        }
-+    }
-+
-+    @Test
-+    fun aPieceLetGoOverTheTrayOrOverTheOtherHalfStillLiesOnTheTable() {
-+        for (question in listOf(PaperSample.torn, PaperSample.upright(), PaperSample.upright(TornEdge.Side.LEFT))) {
-+            for (way in listOf(30f, 500f, 780f)) {
-+                play(question) {
-+                    val from = thumb(NEAR).center
-+                    drag(from, from - Offset(0f, way))
-+                    assertLies()
-+                }
-+            }
-+        }
-+    }
-+
-+    @Test
-+    fun aSidewaysDragMovesALongTrayAndTakesNothing() =
-+        play(many()) {
-+            val before = thumbs()
-+            drag(before[2].center, before[2].center - Offset(150f, 0f))
-+            assertNull(loose())
-+            // A tray that still rolls is only stopped by the next finger.
-+            advance(5 * LONG)
-+            val after = thumbs()
-+            // What is scrolled away has no place on the screen any more.
-+            assertTrue("$before $after", after.first().isEmpty && !before.first().isEmpty)
-+            val from = after.first { it.width == before.first().width }.center
-+            drag(from, from - Offset(0f, 200f))
-+            assertLies()
++    fun aSecondFingerOnThePieceMovesAndSettlesNothing() =
++        carried { hand, at ->
++            val other = at + Offset(60f, 40f)
++            hand.more(other)
++            hand.move(listOf(at, other + Offset(30f, 0f)))
++            assertHeld(at)
++            hand.up(1)
++            assertHeld(at)
 +        }
 +
-+    /** Nothing can be scrolled there, so a hand that sets out sideways has only one thing in mind. */
 +    @Test
-+    fun onAShortTrayTheHandMaySetOutSideways() =
-+        play(PaperSample.torn) {
++    fun aSecondFingerOnTheWordLaysNothing() =
++        carried { hand, at ->
++            hand.more(nodes().single { it.clickable && "Lay it" in it.label }.boundsInRoot.center)
++            hand.up(1)
++            assertHeld(at)
++        }
++
++    @Test
++    fun aSecondFingerThatTouchesTheOtherPieceChangesNothing() =
++        carried { hand, at ->
++            hand.more(thumb(FAR).center)
++            hand.up(1)
++            assertHeld(at)
++        }
++
++    @Test
++    fun aSecondFingerThatDragsTheOtherPieceTakesNothing() =
++        carried { hand, at ->
++            val other = thumb(FAR).center
++            hand.more(other)
++            hand.move(listOf(at, other - Offset(0f, 150f)))
++            assertHeld(at)
++            hand.up(1)
++            assertHeld(at)
++        }
++
++    /** Two fingers on one paper. The one that took it lets it go, and the other one does not take over. */
++    @Test
++    fun whenTheFirstFingerGoesThePieceIsLetGo() =
++        play(true) {
 +            val from = thumb(NEAR).center
++            val both = listOf(from, from + Offset(25f, 15f))
++            val hand = PaperHand(view)
++            hand.down(both)
++            hand.move(both.map { it - Offset(0f, 330f) })
++            hand.up(0)
++            advance(LONG)
++            assertLies()
++            val lies = checkNotNull(loose()).boundsInRoot
++            hand.move(listOf(both.last() - Offset(80f, 250f)))
++            assertEquals(lies, checkNotNull(loose()).boundsInRoot)
++            hand.up()
++            advance(LONG)
++            assertEquals(lies, checkNotNull(loose()).boundsInRoot)
++        }
++
++    @Test
++    fun whenTheFirstFingerGoesBeforeItTookThePieceNothingIsTaken() =
++        play(true) {
++            val from = thumb(NEAR).center
++            val both = listOf(from, from + Offset(25f, 15f))
++            val hand = PaperHand(view)
++            hand.down(both)
++            hand.up(0)
++            hand.move(listOf(both.last() - Offset(0f, 200f)))
++            assertNull(loose())
++            hand.up()
++        }
++
++    /** Back at the tray while the piece before still grows: the new one grows from its own size. */
++    @Test
++    fun aHandQuickerThanThePaperHoldsOnlyTheNewPiece() =
++        play(false) {
++            val thumb = thumb(FAR)
 +            PaperHand(view).run {
++                val from = thumb(NEAR).center
 +                down(listOf(from))
-+                move(listOf(from + Offset(80f, 0f)))
-+                move(listOf(from + Offset(80f, -200f)))
++                move(listOf(from - Offset(0f, 150f)))
++                advance(5 * FRAME)
++                initialNodes()
 +                up()
 +            }
++            val hand = PaperHand(view)
++            hand.down(listOf(thumb.center))
++            val widths =
++                (30..240 step 15).map { way ->
++                    hand.move(listOf(thumb.center - Offset(0f, way.toFloat())))
++                    advance(FRAME)
++                    checkNotNull(loose(initialNodes())).boundsInRoot.width
++                }
++            hand.up()
++            assertTrue("$widths of ${thumb.width}", widths.first() < 2 * thumb.width)
++            val steps = widths.zipWithNext { before, next -> next - before }
++            assertTrue("$widths", steps.all { it in -1f..widths.last() / 3 })
++        }
++
++    /** A finger has brought the true half to within a hair of its place and holds it there. */
++    private fun carried(second: SpokenScreen.(PaperHand, Offset) -> Unit) =
++        play(false) {
++            val from = thumb(NEAR).center - Offset(0f, 200f)
++            val hand = PaperHand(view)
++            hand.down(listOf(thumb(NEAR).center))
++            hand.move(listOf(from))
++            advance(LONG)
++            val place = held().run { Offset(left, bottom - TOOTH) } - checkNotNull(loose()).boundsInRoot.topLeft
++            val at = from + place + Offset(6f, 8f)
++            hand.move(listOf(at))
++            assertHeld(at)
++            second(hand, at)
++            hand.move(listOf(at + Offset(0f, 5f)))
++            assertHeld(at + Offset(0f, 5f))
++            hand.up()
 +            advance(LONG)
 +            assertLies()
 +        }
 +
-+    @Test
-+    fun aTapTakesAPieceAsBefore() =
-+        play(PaperSample.torn) {
-+            val from = thumb(NEAR).center
-+            drag(from, from + Offset(3f, -3f))
-+            assertLies()
-+        }
-+
-+    /** The hand goes to the tray once more: for the other piece, and for the one that lies on the table. */
-+    @Test
-+    fun aPieceCanBeTakenWhileOneLiesOnTheTable() =
-+        play(PaperSample.torn) {
-+            for (name in listOf(NEAR, FAR, FAR)) {
-+                val from = thumb(name).center
-+                val hand = PaperHand(view)
-+                hand.down(listOf(from))
-+                hand.move(listOf(from - Offset(0f, 120f)))
-+                val piece = checkNotNull(loose())
-+                assertTrue(piece.description, name in piece.description)
-+                assertTrue(
-+                    "${piece.boundsInRoot}",
-+                    (piece.boundsInRoot.center - from + Offset(0f, 120f)).getDistance() < 2f,
-+                )
-+                hand.up()
-+                advance(LONG)
-+                assertLies()
-+            }
++    /** Its middle was taken, so its middle is under the finger, and stays there while time passes. */
++    private fun SpokenScreen.assertHeld(at: Offset) =
++        repeat(4) {
++            val piece = checkNotNull(loose())
++            assertTrue(piece.description, NEAR in piece.description)
++            assertTrue("${piece.boundsInRoot.center}, not $at", (piece.boundsInRoot.center - at).getDistance() < 2f)
++            advance(3 * FRAME)
 +        }
 +
 +    private fun play(
-+        question: Papers.Question,
-+        still: Boolean = true,
++        still: Boolean,
 +        game: SpokenScreen.() -> Unit,
-+    ) = tornPage(question, still, { view = it }, game)
-+
-+    /** Eight pieces are more than a screen is wide. */
-+    private fun many(): Papers.Question =
-+        PaperSample.torn.run {
-+            val near = others.last()
-+            Papers.Question(
-+                form,
-+                held,
-+                List(8) { Papers.Sheet(AssetId("near-$it"), near.source, near.size, torn = near.torn) },
-+            )
-+        }
-+
-+    private fun SpokenScreen.drag(
-+        from: Offset,
-+        to: Offset,
-+    ) {
-+        PaperHand(view).run {
-+            down(listOf(from))
-+            move(listOf(to))
-+            // The piece is seen where it is let go. Without a picture in between this is the way of the flick.
-+            advance(FRAME)
-+            initialNodes()
-+            up()
-+        }
-+        advance(LONG)
-+    }
-+
-+    private companion object {
-+        /** The longest teeth of both halves reach into one another. */
-+        const val TOOTH = 12f
-+    }
++    ) = paperPage(PaperSample.torn, still, { view = it }, game = game)
 +}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/TornPoseTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/TornPoseTest.kt
+index dc9b7cd86..57a6759b0 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/TornPoseTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/TornPoseTest.kt
+@@ -107,6 +107,15 @@ internal class TornPoseTest {
+         assertTrue(strangers.none { it.closed(it.laid()) } && strangers.all { it.lies(it.laid()) })
+     }
+ 
++    /** In the hand it may be over the other one. There it is not against the tear, and nobody can hand it in. */
++    @Test
++    fun aPieceOverTheOtherDoesNotLieAgainstIt() {
++        for (fit in strangers + half) {
++            assertTrue(fit.lies(fit.laid()))
++            assertFalse(fit.lies(fit.laid().copy(away = -0.3f)))
++        }
++    }
++
+     @Test
+     fun theLightIsNamedWhereItIsWidest() {
+         val wide = TornEdge(TornEdge.Side.TOP, List(33) { if (it > 22) 0.05 else 0.0 })
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/TornStepsTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/TornStepsTest.kt
+index 0ec442662..b556f1e77 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/TornStepsTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/TornStepsTest.kt
+@@ -111,5 +111,5 @@ internal class TornStepsTest {
+         question: Papers.Question,
+         still: Boolean = true,
+         game: SpokenScreen.() -> Unit,
+-    ) = tornPage(question, still, { view = it }, game)
++    ) = paperPage(question, still, { view = it }, game = game)
+ }
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/TornTray.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/TornTray.kt
+index 048256bdc..c8b28bff9 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/TornTray.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/TornTray.kt
+@@ -24,21 +24,21 @@ import studio.ui.kit.LocalStudioLexicon
+ import studio.ui.kit.StudioTheme
+ import kotlin.test.assertNotNull
+ 
+-/** The torn page as the game opens it. The fingers go to its [view]. */
+-internal fun tornPage(
++/** The paper of a [question] as the game opens it. The fingers go to its [view]. Another [key] asks the same once more. */
++internal fun paperPage(
+     question: Papers.Question,
+     still: Boolean,
+     view: (View) -> Unit,
++    key: () -> String = { "one" },
+     game: SpokenScreen.() -> Unit,
+-) {
+-    val desk = PaperSample.desk(question)
+-    spokenScreen({
+-        view(LocalView.current)
+-        StudioTheme(dark = false, reduceMotion = still) {
+-            CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) { desk.paperTool() }
++) = spokenScreen({
++    view(LocalView.current)
++    StudioTheme(dark = false, reduceMotion = still) {
++        CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) {
++            PaperSample.desk(question, key()).paperTool()
+         }
+-    }, game)
+-}
++    }
++}, game)
+ 
+ internal fun SpokenScreen.thumbs(): List<Rect> =
+     nodes().filter { it.clickable && "Half from" in it.description }.map { it.boundsInRoot.deflate(AROUND) }
+@@ -84,6 +84,9 @@ internal object TornTray {
+     const val FRAME = 16L
+     const val LONG = 400L
+ 
++    /** The longest teeth of both halves reach into one another. */
++    const val TOOTH = 12f
++
+     /** The tray's own edge around a paper. */
+     const val AROUND = 8f
+ }
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/TornTrayTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/TornTrayTest.kt
+index a90ca309b..39bfa605a 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/TornTrayTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/TornTrayTest.kt
+@@ -1,6 +1,9 @@
+ package studio.surfaces.paper
+ 
+ import android.view.View
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.setValue
+ import androidx.compose.ui.geometry.Offset
+ import org.junit.Assert.assertEquals
+ import org.junit.Assert.assertNull
+@@ -18,6 +21,7 @@ import studio.surfaces.paper.TornTray.FAR
+ import studio.surfaces.paper.TornTray.FRAME
+ import studio.surfaces.paper.TornTray.LONG
+ import studio.surfaces.paper.TornTray.NEAR
++import studio.surfaces.paper.TornTray.TOOTH
+ import kotlin.math.abs
+ import kotlin.test.assertNotNull
+ 
+@@ -136,6 +140,21 @@ internal class TornTrayTest {
+         }
+     }
+ 
++    /** Once it is beside the other half it is paper among paper: the finger goes on over it, the piece stops at the tear. */
++    @Test
++    fun aPieceThatHasLandedIsPushedAndDoesNotPassOver() =
++        play(PaperSample.torn) {
++            val from = thumb(NEAR).center
++            val hand = PaperHand(view)
++            hand.down(listOf(from))
++            hand.move(listOf(from - Offset(0f, 330f)))
++            assertTrue(checkNotNull(loose()).boundsInRoot.top > held().bottom)
++            hand.move(listOf(from - Offset(0f, 640f)))
++            val piece = checkNotNull(loose()).boundsInRoot
++            assertTrue("$piece ${held()}", piece.top > held().center.y)
++            hand.up()
++        }
++
+     @Test
+     fun aSidewaysDragMovesALongTrayAndTakesNothing() =
+         play(many()) {
+@@ -167,6 +186,22 @@ internal class TornTrayTest {
+             assertLies()
+         }
+ 
++    /** The same page is asked about once more. The papers did not move, only the hand is a new one. */
++    @Test
++    fun aPieceCanBeTakenWhenTheQuestionIsAskedAgain() {
++        var key by mutableStateOf("one")
++        paperPage(PaperSample.torn, still = true, { view = it }, { key }) {
++            for (next in listOf("two", "three")) {
++                nodes()
++                key = next
++                val from = thumb(NEAR).center
++                assertNull(loose())
++                drag(from, from - Offset(0f, 200f))
++                assertLies()
++            }
++        }
++    }
++
+     @Test
+     fun aTapTakesAPieceAsBefore() =
+         play(PaperSample.torn) {
+@@ -200,7 +235,7 @@ internal class TornTrayTest {
+         question: Papers.Question,
+         still: Boolean = true,
+         game: SpokenScreen.() -> Unit,
+-    ) = tornPage(question, still, { view = it }, game)
++    ) = paperPage(question, still, { view = it }, game = game)
+ 
+     /** Eight pieces are more than a screen is wide. */
+     private fun many(): Papers.Question =
+@@ -227,9 +262,4 @@ internal class TornTrayTest {
+         }
+         advance(LONG)
+     }
+-
+-    private companion object {
+-        /** The longest teeth of both halves reach into one another. */
+-        const val TOOTH = 12f
+-    }
+ }

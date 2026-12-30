@@ -1,4 +1,4 @@
-# base 7492cb1df8dafe76512b2dabd812c84892fde4ca · work in progress of w3, saved 21:09:38 UTC; resume/s07.md says what of it ran
+# base 03b8e2dabf62c29b7f15e642305b2eb8d057d54a · work in progress of w3, saved 01:31:53 UTC; resume/s07.md says what of it ran
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/InkFit.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/InkFit.kt
 index c89125ddb..3bf0dab22 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/paper/InkFit.kt
@@ -126,7 +126,7 @@ index 6a1092a26..2c34ff1b8 100644
      place: PaperBox,
      cell: Float,
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/SheetPose.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/SheetPose.kt
-index 525957f91..ae59da018 100644
+index 83fa43914..07008e5ac 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/paper/SheetPose.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/paper/SheetPose.kt
 @@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
