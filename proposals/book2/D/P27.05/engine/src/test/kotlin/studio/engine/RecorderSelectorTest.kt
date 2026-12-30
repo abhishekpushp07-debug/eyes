@@ -147,6 +147,31 @@ class RecorderSelectorTest {
         assertEquals(listOf(line), owner.recordingRows(thread))
     }
 
+    @Test fun aNoticeAfterSuccessfulDeliveryRequiresTheNewSnapshotEvenAtTheSameOffset() {
+        val rows = mutableListOf<List<RecordingRow>>()
+        lateinit var owner: RecorderSelector
+        lateinit var delivered: Live
+        owner = RecorderSelector { state, changed ->
+            if (changed != null) rows.add(owner.recordingRows(changed))
+            else if (state is Live && state.speaking == speaker) delivered = state
+        }
+        val take = checkNotNull(owner.start(thread, "Room"))
+        val marker = RecordingRow.notification(5)
+        assertTrue(owner.notice(take, 0, other, 5))
+        val before = owner.recorder
+        assertTrue(owner.speaking(take, speaker, before))
+        assertTrue(delivered === owner.recorder)
+        assertTrue(owner.notice(take, 1, other, 5))
+        val current = owner.recorder
+        assertEquals(delivered, current)
+        assertTrue(delivered !== current)
+        assertFalse(owner.speaking(take, null, delivered))
+        assertFalse(owner.reveal(take, 2, line, before))
+        assertFalse(owner.reveal(take, 2, line, delivered))
+        assertTrue(owner.reveal(take, 2, line, current))
+        assertEquals(listOf(listOf(marker), listOf(marker, marker), listOf(marker, marker, line)), rows)
+    }
+
     @Test fun historyIsDetachedAndRestoringRejectsOldHandles() {
         val old = checkNotNull(RecorderSelector().start(thread, "Room"))
         val history = mutableListOf(line)
