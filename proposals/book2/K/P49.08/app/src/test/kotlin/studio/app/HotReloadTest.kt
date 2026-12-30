@@ -100,6 +100,37 @@ class HotReloadTest {
         assertEquals(0, histories)
     }
 
+    @Test fun unavailableReplyStillChecksForASelectionChange() {
+        for (point in listOf("load", "start", "last input", "history")) {
+            var changed = false
+            var retired = false
+            fun <T> answer(at: String, value: T): T? {
+                check(!changed)
+                if (point != at) return value
+                changed = true
+                return null
+            }
+            val candidate = Pack<Int, Int, String>(text, { answer("start", frame(0)) }, { _, n ->
+                val trial = Accepted("q$n", "r$n", frame(n))
+                if (n == journal.size) answer("last input", trial) else trial
+            }, { answer("history", "h2") })
+            val result = HotReload.changed(accepted, {
+                if (changed) retired = true
+                accepted.takeUnless { retired }
+            }, old) { answer("load", candidate) }
+            assertNull(point, result)
+            assertTrue(point, retired)
+        }
+    }
+
+    @Test fun rejectedInputOnNewStructureKeepsTheFittingPrefix() {
+        val redraw = checkNotNull(apply(pack(replay = { n, trial -> trial.takeUnless { n == 3 } })))
+        assertEquals(journal.take(2), redraw.active.journal)
+        assertEquals(frame(2, "y"), redraw.active.frame)
+        assertEquals("Stopped before input 3 at line 30.", redraw.notice)
+        assertEquals(1, histories)
+    }
+
     @Test fun insertBeforeAnchorMovesTheLineInsteadOfReusingAnOrdinal() {
         val redraw = checkNotNull(apply(pack(replay = { _, trial ->
             val f = trial.frame

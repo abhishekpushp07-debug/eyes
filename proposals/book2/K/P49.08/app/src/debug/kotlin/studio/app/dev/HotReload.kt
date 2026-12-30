@@ -29,21 +29,23 @@ internal object HotReload {
         load: (P) -> Pack<W, I, H>?,
     ): Redraw<W, I, H>? {
         if (selected() !== accepted) return null
-        val pack = load(accepted) ?: return null
-        if (selected() !== accepted) return null
+        // Even an unavailable reply can yield to a plan change. Observe it before interpreting the reply.
+        val pack = load(accepted)
+        if (selected() !== accepted || pack == null) return null
         val next = pack.edition
         if (next.episodeKey != old.edition.episodeKey || next.contentHash.isBlank()) return null
         val same = next.contentHash == old.edition.contentHash
         val compatible = same || next.structureHash.isNotBlank() && next.structureHash == old.edition.structureHash
-        var frame = pack.start() ?: return null
-        if (selected() !== accepted) return null
+        val start = pack.start()
+        if (selected() !== accepted || start == null) return null
+        var frame: Frame<W> = start
         var kept = 0
         for (entry in old.journal) {
             if (selected() !== accepted) return null
-            val trial = pack.advance(frame.world, entry.input) ?: break
+            val trial = pack.advance(frame.world, entry.input)
             if (selected() !== accepted) return null
             // A still-legal index may now select a different question or give a different result.
-            if (trial.site != entry.site || trial.result != entry.result) break
+            if (trial == null || trial.site != entry.site || trial.result != entry.result) break
             frame = trial.frame
             kept++
         }
@@ -77,8 +79,8 @@ internal object HotReload {
         if (line <= 0 || frame.shown !in 0..frame.rows.size) return null
         val active = Active(next, old.journal.take(kept), frame)
         if (selected() !== accepted) return null
-        val history = pack.history() ?: return null
-        if (selected() !== accepted) return null
+        val history = pack.history()
+        if (selected() !== accepted || history == null) return null
         return Redraw(active, history, "$reason at line $line.")
     }
 }

@@ -9,9 +9,11 @@ Call changed under one session writer with the exact accepted P49.07 occurrence.
 before any reads. Consume only immutable checked bytes, retire the occurrence on any
 change or disappearance and never reuse it. An identical reinstall needs a fresh selection.
 The loader, start, each replay step and finished history use the same installation.
-Apply a returned redraw immediately under
-that same selection. On null keep the last good display. A marker grants no save or
-dispatch authority. Keep independent recovery and receiver decisions separate.
+Recheck selection on every normal callback return, including a null reply, so that the
+owner observes a changed plan before a later restoration. A rejected input on a changed
+structure still keeps the fitting prefix if the selection is live. Apply a returned
+redraw immediately under that same selection. On null keep the last good display.
+A marker grants no save or dispatch authority. Keep independent recovery and receiver decisions separate.
 
 Keep nested inputs, journal entries, worlds and rows immutable throughout the call.
 Supply the full title, season and episode key.
