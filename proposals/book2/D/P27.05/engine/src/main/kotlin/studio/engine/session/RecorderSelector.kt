@@ -46,16 +46,22 @@ internal class RecorderSelector(
         return take
     }
 
-    fun speaking(take: Take, contact: ContactId?): Boolean {
-        if (delivering || take !== active) return false
+    // Immediate director dispatch. Delayed delivery must retain the state captured when scheduled.
+    fun speaking(take: Take, contact: ContactId): Boolean = speaking(take, contact, recorder)
+
+    fun speaking(take: Take, contact: ContactId?, expected: RecorderState): Boolean {
+        if (delivering || take !== active || expected !== recorder) return false
         val live = recorder as RecorderState.Live
-        if (contact == live.speaking) return false
+        // One director line at a time. Only its reveal or an explicit clear ends it.
+        if (contact == live.speaking || (contact != null && live.speaking != null)) return false
         commit(live.copy(speaking = contact))
         return true
     }
 
     fun reveal(take: Take, seq: Long, row: RecordingRow): Boolean {
-        if (row.text.isBlank()) return false
+        if (row.text.isBlank() || row.mine != (row.speaker == null)) return false
+        val speaker = (recorder as? RecorderState.Live)?.speaking
+        if (!row.mine && speaker != null && row.speaker != speaker) return false
         return append(take, seq, row)
     }
 

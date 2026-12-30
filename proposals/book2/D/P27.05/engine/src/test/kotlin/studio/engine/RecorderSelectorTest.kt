@@ -74,6 +74,36 @@ class RecorderSelectorTest {
         assertEquals(line, owner.recordingRows(thread).single())
     }
 
+    @Test fun aLateSpeakingCallbackCannotReplaceTheActiveVoiceAtTheSameMark() {
+        val previous = ContactId("previous")
+        val events = mutableListOf<Live>()
+        val owner = RecorderSelector { state, _ -> if (state is Live) events += state }
+        val old = checkNotNull(owner.start(thread, "Room"))
+        assertTrue(owner.stop(old))
+        val current = checkNotNull(owner.start(thread, "Room"))
+        assertTrue(owner.speaking(current, speaker))
+        assertTrue(owner.notice(current, 0, other, line.offsetMs))
+        assertFalse(owner.speaking(old, previous))
+        assertFalse(owner.speaking(current, previous))
+        assertEquals(4, events.size)
+        assertEquals(Live(thread, "Room", line.offsetMs, speaker), owner.recorder)
+        assertTrue(owner.reveal(current, 1, line))
+        assertTrue(owner.speaking(current, previous))
+        assertTrue(owner.reveal(current, 2, line.copy(speaker = previous)))
+        assertEquals(listOf(null, speaker, previous), owner.recordingRows(thread).map { it.speaker })
+    }
+
+    @Test fun aConflictingRowCannotTakeTheCurrentSpeakersSequence() {
+        val owner = RecorderSelector()
+        val take = checkNotNull(owner.start(thread, "Room"))
+        assertTrue(owner.speaking(take, speaker))
+        assertFalse(owner.reveal(take, 7, line.copy(speaker = ContactId("previous"))))
+        assertTrue(owner.recordingRows(thread).isEmpty())
+        assertEquals(Live(thread, "Room", 0, speaker), owner.recorder)
+        assertTrue(owner.reveal(take, 7, line))
+        assertEquals(listOf(line), owner.recordingRows(thread))
+    }
+
     @Test fun historyIsDetachedAndRestoringRejectsOldHandles() {
         val old = checkNotNull(RecorderSelector().start(thread, "Room"))
         val history = mutableListOf(line)

@@ -6,6 +6,14 @@ reveals with increasing sequence numbers across all takes, starting at zero or h
 exact handle returned by start through stop. A stopped or foreign handle cannot publish to a new take.
 The host must retire old writers and reject stale selection before dispatch.
 
+Only an immediate call from the current serialized director may use speaking(take, contact).
+For queued speech retain the take and the exact RecorderState object from scheduling. Pass both to
+speaking(take, contact, expected). Use the same guard with a null contact for an explicit clear.
+Equal values after a clear, reveal, marker or new take do not identify the original state. A second
+speaker waits for the active line to finish or clear. A foreign spoken row must name that speaker.
+A player's row carries mine and a null speaker. Resolve the local contact separately at the live host.
+An invalid row consumes no sequence. Never use a rejected callback to construct a screen frame.
+
 Read recorder and recordingRows(thread) together at the changed callback. The second argument names
 the one changed list, or null for a state change alone. The host queues any new command until delivery
 returns. If delivery throws, reread both selectors. A failed start returns to idle because the caller
