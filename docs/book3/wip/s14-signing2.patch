@@ -1,7 +1,22 @@
-Base cb75e04d3. P71.17 signing and the red half of P71.15, by hand C, 30 December. Replaces s14-signing and s14-c3-ink. Lint clean. Main code of :surfaces compiled once with P71.17; HeldAnswer, SignatureLine, Ink and one check in StatementSurface were changed after that and never compiled. The tests never compiled whole, none has run, no picture exists.
-First: tools/book3/g.sh -I <heap 1536m> :surfaces:testDebugUnitTest --tests '*Signature*Test' --tests '*PlaceChooserTest' --tests '*StatementDeskTest' --tests '*HeldAnswer*' --tests '*StatementPageTest' --tests '*WetInkTest', then recordShots. WetInkTest is meant to be red: hand the Animatables to drawInk instead of lambdas.
-Changed against the old draft: it handed the signature in again every second after the story had taken it; a full page that was pushed back could be signed by a mere touch; a hold went on when the page lost the finger; a call stops the hold and the handing in; Back after signing hands in at once.
+Base fd99ea050. S14 P71.17 signing on the head of the branch, with the mount of the statement (P71Wiring) and the practice title p71. Compiles in :surfaces main; its tests have not run yet. Use: git apply
 
+diff --git a/app/src/main/kotlin/studio/app/book3/P71Wiring.kt b/app/src/main/kotlin/studio/app/book3/P71Wiring.kt
+index e548ff5c9..36439995f 100644
+--- a/app/src/main/kotlin/studio/app/book3/P71Wiring.kt
++++ b/app/src/main/kotlin/studio/app/book3/P71Wiring.kt
+@@ -1,4 +1,10 @@
+ package studio.app.book3
+ 
+-/** Phase 71: the statement composer. */
+-internal object P71Wiring : PhaseWiring
++import studio.surfaces.statement.StatementPlugin
++import studio.ui.phone.plugin.SurfacePlugin
++
++/** Phase 71: the statement he writes himself. Two words and a speech are asked on the card until their pages are built. */
++internal object P71Wiring : PhaseWiring {
++    override fun tools(at: PlayingTitle): List<SurfacePlugin> =
++        listOf(StatementPlugin(at.owner, at.title.cast, at.card))
++}
 diff --git a/script/model/src/main/kotlin/studio/script/model/words/P71Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P71Words.kt
 index 1273742d1..a9e744b9e 100644
 --- a/script/model/src/main/kotlin/studio/script/model/words/P71Words.kt
@@ -862,10 +877,10 @@ index d5d72ec1d..d1275aeca 100644
          fun nodes(): List<SemanticsNode> {
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/SignatureLifeTest.kt b/surfaces/src/test/kotlin/studio/surfaces/SignatureLifeTest.kt
 new file mode 100644
-index 000000000..937d930d5
+index 000000000..b8b99dd2f
 --- /dev/null
 +++ b/surfaces/src/test/kotlin/studio/surfaces/SignatureLifeTest.kt
-@@ -0,0 +1,140 @@
+@@ -0,0 +1,178 @@
 +package studio.surfaces
 +
 +import org.junit.Test
@@ -974,6 +989,44 @@ index 000000000..937d930d5
 +            lie(LONG)
 +            assertEquals(ONE, taken.size)
 +        }
++
++    /** Android ends only what it has stopped before. His name stood there, so tomorrow it is signed, and he is not asked for it again. */
++    @Test
++    fun whoSignsAndPutsThePhoneAwayHasSigned() {
++        val disk = HearingStorage()
++        office(disk) {
++            write(MONDAY, OPENED)
++            reach()
++            hold(HeavyChoice.HOLD_MS)
++            assertTrue(taken.isEmpty())
++            screen.putAway()
++            assertEquals(ONE, taken.size)
++            desk.die()
++        }
++        office(disk, asked = false) { assertNull(desk.state.interaction, "What was given stays given") }
++    }
++
++    /** The same with half a name. Tomorrow the pen lies over the line, and the line says what it waits for. */
++    @Test
++    fun whoIsInterruptedInTheMiddleOfHisNameSeesThatNothingIsSigned() {
++        val disk = HearingStorage()
++        office(disk) {
++            write(MONDAY, OPENED)
++            reach()
++            screen.resting(signature()) {
++                lie(HeavyChoice.HOLD_MS - SHORT)
++                screen.putAway()
++                desk.die()
++            }
++            assertTrue(taken.isEmpty(), "Half a name is given to nobody")
++        }
++        office(disk) {
++            assertNull(signed())
++            assertEquals(listOf(MONDAY, OPENED), desk.written)
++            reach()
++            val _ = heard("Sign")
++        }
++    }
 +
 +    /** The story publishes while the page lies still: his name stays, and it is handed in once. */
 +    @Test
@@ -1378,13 +1431,28 @@ index 000000000..040800f7a
 +    }
 +}
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt b/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt
-index b48d53e08..cc4f9ff72 100644
+index b48d53e08..2a0a9d6a1 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt
 +++ b/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt
-@@ -170,6 +170,18 @@ internal class SpokenScreen(
+@@ -21,6 +21,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
+ import androidx.compose.ui.semantics.getAllSemanticsNodes
+ import androidx.compose.ui.semantics.getOrNull
+ import androidx.core.graphics.createBitmap
++import androidx.lifecycle.Lifecycle
++import androidx.lifecycle.LifecycleRegistry
+ import kotlinx.coroutines.CoroutineScope
+ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.cancel
+@@ -170,6 +172,24 @@ internal class SpokenScreen(
          advance(FRAME)
      }
  
++    /** The phone goes into his pocket, or another app comes: what Android ends afterwards, it has stopped first. */
++    fun putAway() {
++        ((screen.context as ComponentActivity).lifecycle as LifecycleRegistry).currentState = Lifecycle.State.CREATED
++        advance(FRAME)
++    }
++
 +    /** A finger rests on the glass while something else happens. */
 +    fun resting(
 +        at: Offset,
@@ -1631,3 +1699,358 @@ index 000000000..34eb45066
 +        }
 +    }
 +}
+diff --git a/titles/_fixtures/p71/cast.toml b/titles/_fixtures/p71/cast.toml
+new file mode 100644
+index 000000000..620e475e6
+--- /dev/null
++++ b/titles/_fixtures/p71/cast.toml
+@@ -0,0 +1,29 @@
++[[contacts]]
++id = "wren"
++name = "Wren"
++aliases = ["ME"]
++kind = "ME"
++[[contacts]]
++id = "jory"
++name = "Jory"
++[[contacts]]
++id = "tamm"
++name = "Mrs Tamm"
++[[contacts]]
++id = "harl"
++name = "Harl"
++
++[[threads]]
++id = "jory"
++written = "Jory"
++title = "Jory"
++kind = "CHAT"
++host = "chat"
++members = ["wren", "jory"]
++[[threads]]
++id = "tamm"
++written = "Mrs Tamm"
++title = "Mrs Tamm"
++kind = "CHAT"
++host = "chat"
++members = ["wren", "tamm"]
+diff --git a/titles/_fixtures/p71/seasons/s1/e1.bind.toml b/titles/_fixtures/p71/seasons/s1/e1.bind.toml
+new file mode 100644
+index 000000000..1d98bc6b1
+--- /dev/null
++++ b/titles/_fixtures/p71/seasons/s1/e1.bind.toml
+@@ -0,0 +1,38 @@
++# The front desk. Seven lines, a pen, and one sentence that a careful man would leave out.
++
++[statements.desk]
++at = "What do you write?"
++kind = "statement"
++pen = true
++paper = { id = "desk", title = "Statement", by = "wren", head = ["Taken at the front desk", "In the matter of one tin"], foot = ["Read over and found right"] }
++rules = [{ needs = "day", why = "A statement without a day is a letter. Which day was it?" }]
++clauses = [
++  { id = "monday", slot = "day", text = "On Monday I borrowed the key to the boathouse.", says = ["day"] },
++  { id = "tuesday", slot = "day", text = "On Tuesday I borrowed the key to the boathouse.", says = ["day"] },
++  { id = "coat", slot = "reason", text = "I had left my coat there." },
++  { id = "hinges", slot = "reason", text = "I wanted to oil the hinges." },
++  { id = "shelf", text = "The tin stood on its shelf.", says = ["tin"] },
++  { id = "knew", text = "I knew the tin was empty.", says = ["tin", "empty"] },
++  { id = "nobody", text = "Nobody else was there." },
++  { id = "nine", slot = "lock", text = "I locked up at nine." },
++  { id = "dark", slot = "lock", text = "I locked up when it got dark." },
++  { id = "sorry", text = "I am sorry for the trouble." },
++]
++
++# Harl wants the tin. What he thinks of the rest he says to your face.
++[[choice]]
++at = "What do you write?"
++route = "scene"
++resolve = "retry"
++[[choice.option]]
++at = "You slide it across"
++targets = ["clauses(bars(tin))"]
++[[choice.option]]
++at = "You sign under every line"
++targets = ["clauses(needs(knew))"]
++[[choice.option]]
++at = "You sign under the struck line"
++targets = ["clauses(needs(~knew))"]
++[[choice.option]]
++at = "You sign it as it is"
++targets = ["clauses()"]
+diff --git a/titles/_fixtures/p71/seasons/s1/e1.story b/titles/_fixtures/p71/seasons/s1/e1.story
+new file mode 100644
+index 000000000..b2f4a300c
+--- /dev/null
++++ b/titles/_fixtures/p71/seasons/s1/e1.story
+@@ -0,0 +1,35 @@
++= EP 1 | The Key | 11 May 2028 | A borrowed key, an empty tin, and a man who wants it in writing.
++@ Jory
++17:02 Jory: They found out about the tin.
++17:02 Jory: It was empty on Monday, when you looked in it for matches. You remember.
++17:03 Jory: Harl wants to see everybody who had the key this week. That is you.
++17:04 Jory: He doesn't know that I sleep there. You don't have to lie for me. Just don't start talking.
++? Reply
++- [ok] How long can you stay there? => Jory: "Until somebody says it out loud. The rent went up and I didn't."
++- [ok] Did you take it? => Jory: "There was nothing in it to take. You saw it before I did."
++* 17:40 · The front desk · Harl, a lamp, a very sharp pencil that he keeps for himself
++* Harl: "Three hundred and forty, in a tin, in a boathouse. Mrs Tamm counted it on Sunday and missed it on Wednesday. In between you had the key."
++* Harl: "Write it down. What you did, and on which day. I can't file a conversation."
++* He gives you a pen. Not the pencil. The pen.
++? What do you write?
++- [x] You slide it across the desk => Harl: "Very neat. There is no tin in it." · Harl: "Somebody is short of three hundred and forty, and you write to me about a key." · He slides it back.
++- [ok] You sign under every line => Harl: "You knew." He doesn't write anything down. You already have. {KNEW}
++- [ok] You sign under the struck line => Harl tilts the page to the lamp. · Harl: "I can still read that one, you know." {STRUCK}
++- [ok] You sign it as it is => Harl: "A key and a day. That goes into the folder."
++* Harl: "You'll hear from me. People always do."
++@ Jory
++18:31 Jory: And?
++% IF KNEW | It is in the file
++18:32 ME: I wrote that it was empty when I looked.
++18:34 Jory: Then they'll ask how you knew. And then they'll ask who told you where the matches are.
++% END
++% IF STRUCK | It is in the file, with a line through it
++18:32 ME: I wrote that it was empty. Then I crossed it out.
++18:34 Jory: In pen?
++18:35 Jory: Wren. In pen?
++% END
++% IF -KNEW-STRUCK | It is not in the file
++18:32 ME: I wrote what he can file.
++18:34 Jory: Good. Keep it that boring.
++% END
++! 21:10 · Mrs Tamm · The meeting is on Saturday. Everybody may speak. I have a kettle and a list.
+diff --git a/titles/_fixtures/p71/seasons/s1/e2.bind.toml b/titles/_fixtures/p71/seasons/s1/e2.bind.toml
+new file mode 100644
+index 000000000..4e38642fc
+--- /dev/null
++++ b/titles/_fixtures/p71/seasons/s1/e2.bind.toml
+@@ -0,0 +1,56 @@
++# Two words were asked for. The third one is lying there like all the others.
++
++[statements.short]
++at = "Reply"
++kind = "reply"
++words = 2
++clauses = [
++  { id = "nobody", text = "Nobody" },
++  { id = "else", text = "else" },
++  { id = "slept", text = "slept" },
++  { id = "there", text = "there" },
++  { id = "really", text = "really" },
++]
++
++[[choice]]
++at = "Reply"
++resolve = "retry"
++[[choice.option]]
++at = "Nobody else slept"
++targets = ["clauses(nobody, else, slept, there)", "clauses(needs(slept))"]
++[[choice.option]]
++at = "Nobody else."
++targets = ["clauses(nobody, else)", "clauses(needs(nobody))"]
++[[choice.option]]
++at = "There, really"
++targets = ["clauses(there, really)", "clauses()"]
++
++# Four points, three breaths. The kettle is the clock.
++[speeches.kettle]
++name = "For Jory"
++breaths = ["You have the floor.", "What else?", "And to finish?"]
++paper = { id = "kettle", title = "What I said for Jory", by = "wren", head = ["The clubhouse, point four"] }
++
++[[choice]]
++at = "You have the floor."
++route = "scene"
++deadline = 12
++[[choice.option]]
++at = "Say nothing"
++onTimeout = true
++
++[[choice]]
++at = "What else?"
++route = "scene"
++deadline = 10
++[[choice.option]]
++at = "Say nothing"
++onTimeout = true
++
++[[choice]]
++at = "And to finish?"
++route = "scene"
++deadline = 8
++[[choice.option]]
++at = "Say nothing"
++onTimeout = true
+diff --git a/titles/_fixtures/p71/seasons/s1/e2.story b/titles/_fixtures/p71/seasons/s1/e2.story
+new file mode 100644
+index 000000000..e9f84fc55
+--- /dev/null
++++ b/titles/_fixtures/p71/seasons/s1/e2.story
+@@ -0,0 +1,47 @@
++= EP 2 | Two Words | 13 May 2028 | Mrs Tamm wants two words. The room gives you three breaths.
++@ Mrs Tamm
++16:20 Mrs Tamm: I am putting out the chairs. Did anybody else use the boathouse this week?
++16:20 Mrs Tamm: Two words will do. I have forty chairs.
++? Reply
++- [ok] Nobody else slept there. => Mrs Tamm: "Slept?" · Mrs Tamm: "Who sleeps in a boathouse?" {SLEPT}
++- [ok] Nobody else. => Mrs Tamm: "Good. Short. I like that in people."
++- [x] There, really. => Mrs Tamm: "That is not a sentence, that is a crossword. Did anybody else use it?"
++@ Jory
++17:15 Jory: She wants me out tonight. By a show of hands.
++17:16 Jory: You could say something. You're good at that. When you do it.
++* 19:00 · The clubhouse · Mrs Tamm, Jory, Harl by the door, forty chairs and nineteen people
++* Mrs Tamm: "Point four. The tin is gone, and Jory was seen at the boathouse in his socks. I move that he goes too."
++% IF SLEPT | She has it in writing
++* Mrs Tamm: "And I have it in writing that somebody sleeps there." She holds up her phone. It is your message.
++* Jory doesn't look at you. He looks at your phone.
++% END
++* Mrs Tamm: "Wren wants to speak for him. Wren may speak until the kettle boils."
++? You have the floor.
++- [ok] He mended the roof => Wren: "He mended the roof in March. Four nights, in the rain, for soup." · Somebody says: true.
++- [ok] I had the key => Wren: "I had the key. If you want somebody to throw out, I'm standing." · Harl looks up.
++- [ok] Nobody saw him take it => Wren: "Nobody saw him take anything." · Mrs Tamm: "Nobody saw anything. That is why we have a meeting."
++- [ok] Who counted the tin? => Wren: "Who counted it, on Sunday? Was anybody with her?" · Mrs Tamm turns a page that is empty. {COUNTED}
++- [ok] Say nothing => You look at the kettle. So does everybody else. {QUIET}
++* The kettle begins to hum.
++? What else?
++- [ok] He mended the roof => Wren: "Who mended the roof? You all sat under it tonight." · A few people look up, as if to check.
++- [ok] I had the key => Wren: "I had the key that week. He didn't." · Jory shakes his head, very slightly.
++- [ok] Nobody saw him take it => Wren: "Did anybody see him with it?" · Nobody did. Nobody likes to say so.
++- [ok] Who counted the tin? => Wren: "Who counted the tin?" · Mrs Tamm: "I did." It is quiet for a little too long. {COUNTED}
++- [ok] Say nothing => It is so quiet that you can hear Jory breathe. {QUIET}
++* The kettle is not humming any more. It is singing.
++? And to finish?
++- [ok] He mended the roof => Wren: "And it doesn't leak. That's all." · Somebody at the back claps once and stops.
++- [ok] I had the key => Wren: "So ask me. I had the key." · Harl: "I have asked you."
++- [ok] Nobody saw him take it => Wren: "Not one of you saw him take it." · Nineteen people study their shoes.
++- [ok] Who counted the tin? => Wren: "One question. Who counted it?" · Mrs Tamm pours the tea. She pours it next to the cup. {COUNTED}
++- [ok] Say nothing => You sit down. The kettle has the last word. {QUIET}
++* Mrs Tamm: "Tea. Then we vote."
++* Harl: "You don't vote yet." He has not taken his coat off all evening. "I have a page to read to somebody first."
++% IF QUIET | What the silence did
++* Jory, on the stairs: "There was a moment when nobody said anything. I thought you were going to tell them."
++% END
++% IF -QUIET | What the words did
++* Jory, on the stairs: "I didn't know you had that many words."
++% END
++! 22:05 · Harl · Tuesday at ten. You need not bring anything. I have it in writing.
+diff --git a/titles/_fixtures/p71/seasons/s1/e3.bind.toml b/titles/_fixtures/p71/seasons/s1/e3.bind.toml
+new file mode 100644
+index 000000000..0f430650e
+--- /dev/null
++++ b/titles/_fixtures/p71/seasons/s1/e3.bind.toml
+@@ -0,0 +1,20 @@
++# His own words, letter by letter, under the lines in which Harl reads them.
++
++[quotes.hand]
++at = 'event("Harl: "This is your hand")'
++paper = "desk"
++says = "day"
++
++[quotes.stands]
++at = 'event("Harl: "And this one. I have read")'
++paper = "desk"
++says = "empty"
++
++[quotes.struck]
++at = 'event("Harl: "And this one, which I was")'
++paper = "desk"
++says = "empty"
++
++[[choice]]
++at = "What do you tell him?"
++route = "scene"
+diff --git a/titles/_fixtures/p71/seasons/s1/e3.story b/titles/_fixtures/p71/seasons/s1/e3.story
+new file mode 100644
+index 000000000..0b8cd0609
+--- /dev/null
++++ b/titles/_fixtures/p71/seasons/s1/e3.story
+@@ -0,0 +1,45 @@
++= EP 3 | The Reading | 16 May 2028 | A man reads slowly. The words are yours.
++* 10:00 · The front desk · Harl, the lamp, a second chair, Mrs Tamm on it
++* Harl: "I read slowly. It isn't for effect."
++* Harl: "This is your hand."
++% IF KNEW | The line that stands
++* Harl: "And this one. I have read it every evening since."
++* Harl: "If it was empty when you had the key, it was only missed on Wednesday. You knew that on Thursday. On Saturday you had the floor three times, and you didn't say it."
++% END
++% IF STRUCK | The line that he struck
++* Harl: "And this one, which I was not supposed to read."
++* Harl: "You had a true sentence, and you put a line through it. Who was that for?"
++% END
++% IF -KNEW-STRUCK | The line that is not there
++* Harl: "That is all of it. It's a very tidy page. I have a drawer for those."
++% END
++? What do you tell him?
++- [ok] It was empty. I was looking for matches => Harl: "Matches." He writes that down himself. "Nobody makes up matches." {TOLD}
++- [ok] It says what it says => Harl: "It does. That's the trouble with ink."
++- [ok] Say nothing => The lamp hums. Mrs Tamm opens her handbag and closes it again.
++% IF TOLD | She heard it
++* Mrs Tamm takes a receipt out of her handbag and puts it on the desk, face down.
++* Mrs Tamm: "The wreath for old Peer. Three hundred and forty. I took it out of the tin, and nobody asked, so I didn't say."
++* Harl: "Somebody asked on Wednesday." · Mrs Tamm: "I was the one who asked."
++% END
++% IF COUNTED-TOLD | She has been thinking about Saturday
++* Mrs Tamm: "You asked who counted it. On Saturday, before everybody." · She has not slept much since then. She doesn't say more than that.
++% END
++% IF -COUNTED-TOLD | Nobody says anything
++* Mrs Tamm: "Then we vote." She says it to the lamp.
++% END
++@ Jory
++11:20 Jory: And?
++% IF TOLD | He can stay
++11:21 ME: She paid for a wreath. It was never stolen.
++11:23 Jory: So they thought I took it, and it was flowers.
++11:24 Jory: Come by later. I found the matches.
++% END
++% IF -TOLD | He packs
++11:21 ME: It goes on.
++11:23 Jory: I've packed. It didn't take long.
++% END
++% IF SLEPT | He has read it
++11:26 Jory: I read what you wrote to Mrs Tamm. You could have left out "slept".
++% END
++! 11:40 · Mrs Tamm · On Sunday we count the tin again. I would like somebody to stand next to me.
+diff --git a/titles/_fixtures/p71/title.toml b/titles/_fixtures/p71/title.toml
+new file mode 100644
+index 000000000..c15d0be87
+--- /dev/null
++++ b/titles/_fixtures/p71/title.toml
+@@ -0,0 +1,37 @@
++id = "p71"
++name = "The Tidy Page"
++version = 1
++engineApi = 1
++locale = "en"
++blurb = "A borrowed key, an empty tin, and one sentence that would have been better left out."
++
++[[seasons]]
++id = "s1"
++name = "The Boathouse"
++episodes = [
++  { id = "e1", number = 1, file = "e1.story", name = "The Key" },
++  { id = "e2", number = 2, file = "e2.story", name = "Two Words" },
++  { id = "e3", number = 3, file = "e3.story", name = "The Reading" },
++]
++
++[vocab]
++me = "ME"
++tools = {}
++replyPrompts = ["Reply"]
++appNames = []
++
++[[apps]]
++id = "chat"
++kind = "chat"
++label = "Chats"
++[[apps]]
++id = "files"
++kind = "files"
++label = "Files"
++
++[[eventPatterns]]
++kind = "scene.open"
++pattern = '^\d{2}:\d{2} · (?:The front desk|The clubhouse) · .+$'
++
++[phone]
++owner = "Wren"
