@@ -26,7 +26,7 @@ import kotlin.test.fail
 @RunWith(RobolectricTestRunner::class)
 @Config(
     sdk = [Config.NEWEST_SDK],
-    application = FilmApp::class,
+    application = ReelApp::class,
     qualifiers = "w360dp-h640dp-mdpi",
     shadows = [CountedCodec::class, LayeredSound::class],
 )

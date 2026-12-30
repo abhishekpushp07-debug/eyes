@@ -171,7 +171,7 @@ internal object FilmTitle {
 }
 
 /** The library with [FilmTitle] on a phone with 4 GB, of which docs/book3/screens.toml speaks. */
-internal class FilmApp : FrameApp() {
+internal class ReelApp : FrameApp() {
     override fun onCreate() {
         super.onCreate()
         val memory = ActivityManager.MemoryInfo().apply { totalMem = FOUR_GB }

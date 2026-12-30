@@ -45,7 +45,7 @@ import kotlin.test.fail
 @RunWith(RobolectricTestRunner::class)
 @Config(
     sdk = [Config.NEWEST_SDK],
-    application = FilmApp::class,
+    application = ReelApp::class,
     qualifiers = "w360dp-h640dp-mdpi",
     shadows = [CountedCodec::class, LayeredSound::class],
 )
@@ -88,7 +88,7 @@ internal class PlainModeTest {
         plain: Boolean,
         label: String,
     ): DeviceTier? {
-        val app = RuntimeEnvironment.getApplication() as FilmApp
+        val app = RuntimeEnvironment.getApplication() as ReelApp
         var tier: DeviceTier? = null
         Robolectric.buildActivity(ComponentActivity::class.java, startedPlain(plain)).setup().use { owner ->
             val host = RootHost(app.graph, CoroutineScope(SupervisorJob() + app.tasks.dispatchers.main), null)
