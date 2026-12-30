@@ -26,12 +26,13 @@ enters either peak. Do not dispatch or change visibility during this search.
 
 An entirely pinned cache takes at most two failed proposals and one restore. For a mixed
 cache of at most 80 MiB, at most 28 iterations take up to two proposals each, plus one
-restore. Each H83 attempt may rebuild and sort its eviction candidates. UI cost is
+restore. Each decoder attempt may rebuild and sort its eviction candidates. UI cost is
 unmeasured. Prefer a direct partial-trim operation if the decoder supplies one later.
 
-Run the 39 memory, 11 tier and five viewport tests together with the existing jars and H
-P36.17 at `856d813785b038d59d7624a12d1a7d80dc41a5da`. The runner verifies the H source
-and the P47.04 wrapper and tests from `acce735ce4185c496a485a736c24a2a4c1c1602c`.
+Run the 39 memory, 12 tier and five viewport tests together with the existing jars and H
+P36.17 at `d7566321778688d18d7cf0bba297dddbd97d9bb8`. The runner verifies the H source
+and pins the P47.04 wrapper and test sources by SHA-256 in `viewport.sh`. The tier
+tests include the dual raster and allocation failure on a Lite viewer request.
 
 ```bash
 bash K/P47.05/viewport.sh lib build-viewport \

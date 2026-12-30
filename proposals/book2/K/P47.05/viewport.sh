@@ -2,7 +2,7 @@
 set -euo pipefail
 root=$(cd "$(dirname "$0")" && pwd)
 lib=$(cd "${1:?Existing Kotlin and JUnit jars}" && pwd)
-decoder=${3:?H P36.17 SizedDecode.kt at 856d8137}
+decoder=${3:?H P36.17 SizedDecode.kt at d7566321}
 buckets="$root/../P47.04/media/src"
 verify() {
     local sum
@@ -12,10 +12,10 @@ verify() {
         exit 2
     fi
 }
-verify 35e167e25b7d4db5b3cee1a076e4d1d6abca384a1a7022667e8ae68d75c80fef "$decoder"
+verify b7b9545ee1f7cddd527e738eceeb42e8a1dd11269967947a3fc5ab58f01c6cdb "$decoder"
 verify ecc9fa37d1304a1db907d120f579f01f9a66b88071b0188ebc75db15eb949a24 \
     "$buckets/main/kotlin/studio/media/image/TierBuckets.kt"
-verify 0ac7043d65e73aa86bebbc43764a41cbbc1167960ed0fa6d51d2c3d9c3984129 \
+verify 2c697b709223bdcffa7468323bff4f9b391038c4dc23ddd059a38dbc460d35dd \
     "$buckets/test/kotlin/studio/media/TierBucketsTest.kt"
 mkdir "${2:?Fresh output directory}"
 out=$(cd "$2" && pwd)
