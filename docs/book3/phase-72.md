@@ -258,7 +258,7 @@ Files:
 - `engine/src/main/kotlin/studio/engine/casefile/CaseFiles.kt`
 - `engine/src/test/kotlin/studio/engine/casefile/CaseFilesTest.kt`
 
-`TitleSession.caseFile(frame)`: people he has met, under the name his phone shows today (a masked number stays masked); days with at most six moments each: found, proved, decided, sealed, opened; exhibits; what is proved: every question of kind proof, case or cross-examination that ended with a right answer, with the numbers
+`TitleSession.caseFile(frame)`: people he has met, under the name his phone shows today (a masked number stays masked); days with at most six moments each: found, proved, decided, sealed, opened; exhibits; what is proved: every question of kind proof, case or cross-examination that ended with a right answer, and every right paper that he laid down in a hearing (`exhibit`, `chain`), with the numbers
 of the exhibits it stands on. A half-right or exhausted proof is not in it, and neither is a hint that it exists. A sealed answer is an envelope and nothing else.
 
 Contract:

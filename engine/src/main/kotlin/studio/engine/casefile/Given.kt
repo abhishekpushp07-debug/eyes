@@ -99,7 +99,7 @@ internal class Answers(
         val def = pack.interactions[index]
         val number = settled(index) ?: return null
         val proves = def.present == Presentation.PROOF || def.tool in PROVING
-        val counts = if (proves) def.options[number].result == ChoiceResult.RIGHT else def.decides()
+        val counts = if (proves) def.isRight(number) else def.decides()
         val seal = seals[index]
         if (!counts && seal == null) return null
         val answer = Input.Choose(index, number)
@@ -219,12 +219,18 @@ internal class Answers(
     }
 
     private companion object {
-        val PROVING = setOf("case", "cross")
+        /** A paper that he lays down in a hearing. */
+        val ROOM = setOf("exhibit", "chain")
+        val PROVING = setOf("case", "cross") + ROOM
 
         /** Here he takes a side and finds nothing: to object or to let her go on, and what he asks of the court. */
         val SIDES = setOf("objection", "plea")
         const val START = 0
         const val ALONE = 1
+
+        /** In the room he may also say that he has nothing. That is right there, and it proves nothing. */
+        fun InteractionDef.isRight(option: Int): Boolean =
+            options[option].run { result == ChoiceResult.RIGHT && (tool !in ROOM || targets.isNotEmpty()) }
 
         /** To pick something up is no decision, and neither is the only thing that he could do. */
         fun InteractionDef.decides(): Boolean =
