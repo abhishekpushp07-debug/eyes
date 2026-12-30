@@ -1,86 +1,23 @@
-# base 9850aca5e4055b2435adfa0f1b97a58f1d94aab0 · worker 3 (S13's findings 7 and 4), commit 3ab5337c8 lifted onto the head by git, NOT COMPILED there. 'Play again' after the end; [[choice]] asked = true gives 'Show something you have'. RED before the mend 11 of 12; GREEN after it 64 pure tests; NO ANDROID BUILD HAS SEEN THE MENDS. The picture title-done-w412dp-h915dp-night-1.0.png of ui/hub changes. Split it into two commits. First step: resume/s07.md.
-diff --git a/app/src/main/hub/kotlin/studio/app/Library.kt b/app/src/main/hub/kotlin/studio/app/Library.kt
-index 3adce8540..80b9a8c7e 100644
---- a/app/src/main/hub/kotlin/studio/app/Library.kt
-+++ b/app/src/main/hub/kotlin/studio/app/Library.kt
-@@ -142,7 +142,9 @@ private fun LibraryPage(
-         }
- 
-         title != null -> {
--            TitleScreen(title, close, controller::open, controller::restartEpisode, controller::reset)
-+            TitleScreen(title, close, controller::open, controller::restartEpisode, controller::reset) {
-+                controller.open(it, host::playAgain)
-+            }
-         }
- 
-         else -> {
-diff --git a/app/src/main/kotlin/studio/app/RootHost.kt b/app/src/main/kotlin/studio/app/RootHost.kt
-index 6aab34abd..61f382252 100644
---- a/app/src/main/kotlin/studio/app/RootHost.kt
-+++ b/app/src/main/kotlin/studio/app/RootHost.kt
-@@ -95,14 +95,18 @@ internal class RootHost(
- 
-     fun play(id: TitleId) = open(id, (current.value as? RootState.Hub)?.failedTitle != id)
- 
-+    /** Nothing is left to go on with, so the first evening begins anew. What was played goes in the same step. */
-+    fun playAgain(id: TitleId) = open(id, advance = false, clear = true)
-+
-     private fun open(
-         id: TitleId,
-         advance: Boolean,
-+        clear: Boolean = false,
-     ) {
-         if (current.value !is RootState.Hub || exiting) return
-         resetPrompt.value = null
-         current.value = current.value.next(RootEvent.Open(id))
--        boot(id, advance = advance)
-+        boot(id, clear, advance)
-     }
- 
-     fun openPlayerSettings() {
+# base a191ede447d0b4c92995c24b59a7854ae4ff6e9b, APPLY AFTER s07-play-again.patch · finding 4 of S13's walk (worker 3, read again by the lead): a [[choice]] of a proof may say asked = true; then a button 'Show something you have' stands where he would write, from the first moment, and opens the cards he holds. NOT COMPILED ON ANDROID. Red before: ShowProofTest, ProofStripTest; AskedProofTest's first case was red for a weak reason (its script lacked [ok]): see it red once more by taking 'asked' out of BindingKeys. Green after: 64 pure tests. Needs the word of S01, who owns the grammar.
 diff --git a/app/src/test/kotlin/studio/app/book3/GreyParcelTest.kt b/app/src/test/kotlin/studio/app/book3/GreyParcelTest.kt
-index 0bebe7875..275c998a2 100644
+index 1d19e9de7..275c998a2 100644
 --- a/app/src/test/kotlin/studio/app/book3/GreyParcelTest.kt
 +++ b/app/src/test/kotlin/studio/app/book3/GreyParcelTest.kt
-@@ -8,12 +8,16 @@ import org.robolectric.RobolectricTestRunner
- import org.robolectric.annotation.Config
- import studio.app.ActivityFrames
- import studio.app.FrameApp
-+import studio.app.RootState
- import studio.app.SliceAudio
- import studio.app.SlicePlayer
+@@ -14,8 +14,10 @@ import studio.app.SlicePlayer
  import studio.app.action
  import studio.app.labels
  import studio.engine.session.SessionStatus
 +import studio.ui.testkit.audit.readAloud
-+import kotlin.test.assertEquals
+ import kotlin.test.assertEquals
  import kotlin.test.assertNotNull
 +import kotlin.test.assertTrue
  
  /** "The Grey Parcel" on the phone that a player holds: library, notices, all six papers, the card he won, the end. Nothing here knows an option. */
  @RunWith(RobolectricTestRunner::class)
-@@ -39,13 +43,36 @@ internal class GreyParcelTest {
-                 player.advanceUntil("$form is taken") { player.state.interaction?.index != question }
-             }
-             player.goOn("the end") { player.state.status == SessionStatus.EPISODE_ENDED }
-+            player.playsItAgain()
+@@ -59,7 +61,18 @@ internal class GreyParcelTest {
+             assertEquals(NEW, state.interaction?.index)
          }
  
-     private companion object {
-         const val BRIGHT = 100f
-         const val BOTH = 2
-+        const val NEW = 0
- 
-+        /** The end is not a dead end: behind it he can have the whole evening once more. */
-+        fun SlicePlayer.playsItAgain() {
-+            say("Continue")
-+            say("Play again")
-+            advanceUntil("the first evening") { host.state.value is RootState.InTitle && host.title.value != null }
-+            reachDecision()
-+            assertEquals(NEW, state.committedInputs)
-+            assertEquals(NEW, state.interaction?.index)
-+        }
-+
 +        /** She asks for a page, so the chat says at once how he puts one down. The way over his cards stays too. */
          fun SlicePlayer.putDownTheWholePage() {
 +            settle(FEW_FRAMES)
@@ -96,219 +33,6 @@ index 0bebe7875..275c998a2 100644
              say("Evidence items")
              // Only the right half of the torn page has put this card there.
              say("The whole night page")
-diff --git a/app/src/test/kotlin/studio/app/book3/PlayAgainTest.kt b/app/src/test/kotlin/studio/app/book3/PlayAgainTest.kt
-new file mode 100644
-index 000000000..3ab659ebb
---- /dev/null
-+++ b/app/src/test/kotlin/studio/app/book3/PlayAgainTest.kt
-@@ -0,0 +1,193 @@
-+package studio.app.book3
-+
-+import android.os.Bundle
-+import org.junit.Rule
-+import org.junit.Test
-+import org.junit.runner.RunWith
-+import org.robolectric.Robolectric
-+import org.robolectric.RobolectricTestRunner
-+import org.robolectric.RuntimeEnvironment
-+import org.robolectric.annotation.Config
-+import org.robolectric.annotation.GraphicsMode
-+import studio.app.ActivityFrames
-+import studio.app.MINI_ID
-+import studio.app.RootState
-+import studio.app.SliceAudio
-+import studio.app.SlicePlayer
-+import studio.app.StudioActivity
-+import studio.app.TestPacks
-+import studio.app.action
-+import studio.app.labels
-+import studio.app.scroll
-+import studio.app.select
-+import studio.app.walk.WalkApp
-+import studio.engine.save.AtomicStore
-+import studio.engine.save.SaveCodec
-+import studio.engine.save.SaveFile
-+import studio.engine.session.SessionStatus
-+import studio.engine.world.Carry
-+import studio.engine.world.EpisodeResult
-+import studio.engine.world.SeasonState
-+import studio.engine.world.Stats
-+import studio.kernel.TitleId
-+import studio.ui.testkit.audit.readAloud
-+import kotlin.test.assertContentEquals
-+import kotlin.test.assertEquals
-+import kotlin.test.assertNotNull
-+import kotlin.test.assertTrue
-+
-+/** "The Grey Parcel" has one evening. "Mini" has two. */
-+internal class ParcelPhone : WalkApp(TitleId("p59"))
-+
-+internal class MiniPhone : WalkApp(MINI_ID)
-+
-+/** Every evening of a title lies behind him. Nothing on its page may be dead: he can begin again, and it says so. */
-+@RunWith(RobolectricTestRunner::class)
-+@Config(
-+    shadows = [SliceAudio::class],
-+    sdk = [Config.NEWEST_SDK],
-+    application = ParcelPhone::class,
-+    qualifiers = "w360dp-h568dp-mdpi",
-+)
-+@GraphicsMode(GraphicsMode.Mode.NATIVE)
-+internal class PlayAgainTest {
-+    @get:Rule val frames = ActivityFrames()
-+    private val app get() = RuntimeEnvironment.getApplication() as WalkApp
-+    private val manifest by lazy { TestPacks(listOf(app.title)).installed(app.title).manifest }
-+    private val saved get() = app.ports.files(app.title).read(AtomicStore.MAIN)
-+
-+    @Test
-+    fun theButtonSaysThatHePlaysItAgainAndTheStoryBeginsAnew() =
-+        afterTheEnd { player ->
-+            assertTrue(AGAIN in player.root.readAloud(), "${player.root.readAloud()}")
-+            player.select("the button", AGAIN)
-+            player.beginsAnew()
-+        }
-+
-+    @Test
-+    fun theRowOfTheEveningDoesTheSame() =
-+        afterTheEnd { player ->
-+            player.press("the row", player.row("Six Sheets"))
-+            player.beginsAnew()
-+        }
-+
-+    @Test
-+    fun withWordsTwiceAsLargeNothingIsCut() {
-+        val before = RuntimeEnvironment.getFontScale()
-+        try {
-+            RuntimeEnvironment.setFontScale(LARGE)
-+            afterTheEnd { player ->
-+                BenchWalk(player, "play-again-large").see("the page")
-+                if (AGAIN !in player.root.readAloud()) player.scroll(DOWN)
-+                assertTrue(AGAIN in player.root.readAloud(), "${player.root.readAloud()}")
-+                BenchWalk(player, "play-again-large-below").see("the button")
-+                player.select("the button", AGAIN)
-+                player.beginsAnew()
-+            }
-+        } finally {
-+            RuntimeEnvironment.setFontScale(before)
-+        }
-+    }
-+
-+    /** The phone was switched off behind the last line. The end stands there again, and behind it the same offer. */
-+    @Test
-+    fun aPhoneThatWasSwitchedOffAtTheEndMakesTheSameOffer() {
-+        played()
-+        SlicePlayer(frames).use { player ->
-+            player.advanceUntil("catalog") { player.host.startup.value != null }
-+            player.host.open(app.title)
-+            player.advanceUntil("the end") { player.ended() }
-+            val left = Bundle()
-+            player.owner
-+                .pause()
-+                .saveInstanceState(left)
-+                .stop()
-+                .destroy()
-+            player.owner = Robolectric.buildActivity(StudioActivity::class.java).setup(left)
-+            player.advanceUntil("the end once more") { player.ended() }
-+            player.back()
-+            player.advanceUntil("the page") { player.host.title.value == null && AGAIN in player.root.readAloud() }
-+            player.select("the button", AGAIN)
-+            player.beginsAnew()
-+        }
-+    }
-+
-+    @Test
-+    @Config(application = MiniPhone::class)
-+    fun twoEveningsAreNotThrownAwayBeforeHeSaysYes() =
-+        afterTheEnd { player ->
-+            val before = assertNotNull(saved)
-+            for (way in listOf("the button", "the first row", "the second row")) {
-+                when (way) {
-+                    "the button" -> player.select(way, AGAIN)
-+                    "the first row" -> player.press(way, player.row("01"))
-+                    else -> player.press(way, player.row("02"))
-+                }
-+                if (way == "the second row") {
-+                    val heard = player.root.readAloud()
-+                    assertTrue(heard.any { NOT_ALONE in it }, "$heard")
-+                    BenchWalk(player, "play-again-second").see("why not")
-+                    player.tap("from the first", AGAIN)
-+                }
-+                BenchWalk(player, "play-again-asks").see("sure")
-+                assertTrue(player.root.readAloud().any { "Reset all progress?" in it }, way)
-+                player.tap("no", "Cancel")
-+                assertEquals(RootState.Hub(), player.host.state.value, way)
-+                assertContentEquals(before, saved, way)
-+            }
-+            player.select("the button", AGAIN)
-+            player.tap("yes", "Reset")
-+            player.beginsAnew()
-+        }
-+
-+    private fun played() {
-+        val told = manifest
-+        val evenings = told.seasons.flatMap { it.episodes }
-+        val season = evenings.fold(SeasonState()) { all, _ -> all.record(EpisodeResult(Carry(), Stats())) }
-+        val save = SaveCodec.encode(SaveFile(told.id, told.version, season))
-+        app.ports.files(app.title).writeTemp(AtomicStore.MAIN, save)
-+    }
-+
-+    /** He opens the page of a title that he has played to its last evening. */
-+    private fun afterTheEnd(what: (SlicePlayer) -> Unit) {
-+        played()
-+        SlicePlayer(frames).use { player ->
-+            val name = manifest.name
-+            player.advanceUntil("catalog") { player.host.startup.value != null }
-+            player.advanceUntil("library") { player.nodes().any { name in it.labels() && it.action() != null } }
-+            player.select("library", name)
-+            player.advanceUntil("the page") { player.host.detail.value == app.title }
-+            player.settle(FEW_FRAMES)
-+            what(player)
-+        }
-+    }
-+
-+    private fun SlicePlayer.ended() =
-+        host.state.value is RootState.InTitle && host.title.value != null && state.status == SessionStatus.EPISODE_ENDED
-+
-+    private fun SlicePlayer.row(word: String) =
-+        assertNotNull(
-+            nodes().firstOrNull { node -> word in node.labels() && node.action() != null },
-+            "The row with $word does nothing: ${nodes().map { it.labels() }}",
-+        )
-+
-+    /** The first evening from its first line. The black page of the end is a story that is over. */
-+    private fun SlicePlayer.beginsAnew() {
-+        advanceUntil("the story") { host.state.value is RootState.InTitle && host.title.value != null }
-+        val now = state
-+        assertEquals(SessionStatus.PLAYING, now.status)
-+        assertEquals(FIRST, now.episode.episode)
-+        assertEquals(NOTHING, now.committedInputs)
-+        reachDecision()
-+        assertNotNull(state.interaction)
-+    }
-+
-+    private companion object {
-+        const val AGAIN = "Play again"
-+        const val NOT_ALONE = "can't be played alone"
-+        const val LARGE = 2f
-+        const val FIRST = 1
-+        const val NOTHING = 0
-+        const val DOWN = 200f
-+    }
-+}
-diff --git a/app/src/test/kotlin/studio/app/walk/WalkStage.kt b/app/src/test/kotlin/studio/app/walk/WalkStage.kt
-index 00486200c..6daa4b7a2 100644
---- a/app/src/test/kotlin/studio/app/walk/WalkStage.kt
-+++ b/app/src/test/kotlin/studio/app/walk/WalkStage.kt
-@@ -106,7 +106,8 @@ internal class WalkStage(
-         while (player.host.state.value !is RootState.InTitle) {
-             val before = player.host.detail.value
-             val name = installed.manifest.name
--            glass.press(glass.await("the way into the title") { button("Play") ?: button("Continue") ?: button(name) })
-+            val ways = listOf("Play", "Continue", "Play again", name)
-+            glass.press(glass.await("the way into the title") { ways.firstNotNullOfOrNull { button(it) } })
-             player.advanceUntil("the next page") {
-                 player.host.state.value is RootState.InTitle ||
-                     player.host.detail.value != before
 diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/composer/LiveProof.kt b/apps/chat/src/main/kotlin/studio/apps/chat/composer/LiveProof.kt
 index e6eed7881..a8eb842c3 100644
 --- a/apps/chat/src/main/kotlin/studio/apps/chat/composer/LiveProof.kt
@@ -879,37 +603,27 @@ index 000000000..af6eb7840
 +    }
 +}
 diff --git a/script/model/src/main/kotlin/studio/script/model/words/P59Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P59Words.kt
-index 3ca2fbef2..9dd645c26 100644
+index 3cf037cda..9dd645c26 100644
 --- a/script/model/src/main/kotlin/studio/script/model/words/P59Words.kt
 +++ b/script/model/src/main/kotlin/studio/script/model/words/P59Words.kt
-@@ -79,6 +79,13 @@ public object P59Words {
+@@ -79,6 +79,9 @@ public object P59Words {
      public const val WORD_SHORT: String = "paper.bar.short"
      public const val THIS_BAR: String = "paper.bar.use"
  
 +    /** Stands where he would write while somebody asks to see something. It never says what. */
 +    public const val SHOW: String = "paper.show"
 +
-+    /** On the page of a title that he has played to its end. */
-+    public const val PLAY_AGAIN: String = "paper.again"
-+    public const val NOT_ALONE: String = "paper.again.alone"
-+
-     internal val words =
-         PhaseWords(
-             "paper.",
-@@ -268,5 +275,13 @@ public object P59Words {
+     /** On the page of a title that he has played to its end. */
+     public const val PLAY_AGAIN: String = "paper.again"
+     public const val NOT_ALONE: String = "paper.again.alone"
+@@ -272,6 +275,7 @@ public object P59Words {
                      "{word} is too short by {count}",
                  ),
              THIS_BAR to Line("Yeh patti chuno", "यह पट्टी चुनो", "Use this bar"),
 +            SHOW to Line("Apne paas se kuch dikhao", "अपने पास से कुछ दिखाओ", "Show something you have"),
-+            PLAY_AGAIN to Line("Phir se khelo", "फिर से खेलो", "Play again"),
-+            NOT_ALONE to
-+                Line(
-+                    "Yeh pehle ke hisson par tika hai, isliye akele nahi khela ja sakta.",
-+                    "यह पहले के हिस्सों पर टिका है, इसलिए अकेले नहीं खेला जा सकता।",
-+                    "This one builds on what came before it, so it can't be played alone.",
-+                ),
-         )
- }
+             PLAY_AGAIN to Line("Phir se khelo", "फिर से खेलो", "Play again"),
+             NOT_ALONE to
+                 Line(
 diff --git a/titles/_fixtures/p59/seasons/s1/e1.bind.toml b/titles/_fixtures/p59/seasons/s1/e1.bind.toml
 index 57d206734..cb7469d1a 100644
 --- a/titles/_fixtures/p59/seasons/s1/e1.bind.toml
@@ -922,179 +636,3 @@ index 57d206734..cb7469d1a 100644
  
  [[choice]]
  at = "BARS"
-diff --git a/ui/hub/src/main/kotlin/studio/ui/hub/HubController.kt b/ui/hub/src/main/kotlin/studio/ui/hub/HubController.kt
-index aefaaaf98..2c6e29461 100644
---- a/ui/hub/src/main/kotlin/studio/ui/hub/HubController.kt
-+++ b/ui/hub/src/main/kotlin/studio/ui/hub/HubController.kt
-@@ -41,8 +41,12 @@ public class HubController(
-         refresh()
-     }
- 
--    public fun open(title: TitleId) {
--        if (installed(title) && opening.compareAndSet(false, true)) onOpen(title)
-+    /** [begin] is another way into the same title. Both share the one touch that opens it. */
-+    public fun open(
-+        title: TitleId,
-+        begin: (TitleId) -> Unit = onOpen,
-+    ) {
-+        if (installed(title) && opening.compareAndSet(false, true)) begin(title)
-     }
- 
-     /** A failed boot can immediately show its error on the existing shelf. */
-diff --git a/ui/hub/src/main/kotlin/studio/ui/hub/TitleScreen.kt b/ui/hub/src/main/kotlin/studio/ui/hub/TitleScreen.kt
-index 917eb9edc..f7620a4b3 100644
---- a/ui/hub/src/main/kotlin/studio/ui/hub/TitleScreen.kt
-+++ b/ui/hub/src/main/kotlin/studio/ui/hub/TitleScreen.kt
-@@ -18,8 +18,12 @@ import androidx.compose.runtime.remember
- import androidx.compose.runtime.setValue
- import androidx.compose.ui.Alignment
- import androidx.compose.ui.Modifier
-+import androidx.compose.ui.semantics.onClick
-+import androidx.compose.ui.semantics.semantics
- import androidx.compose.ui.unit.dp
-+import studio.kernel.Lexicon
- import studio.kernel.TitleId
-+import studio.script.model.words.P59Words
- import studio.ui.kit.Studio
- import studio.ui.kit.components.BottomSheet
- import studio.ui.kit.components.DialogAction
-@@ -35,15 +39,18 @@ import studio.ui.kit.components.resetProgressDialog
- import studio.ui.kit.icons.Icons
- 
- @Composable
-+@Suppress("LongParameterList")
- public fun TitleScreen(
-     title: HubTitle,
-     onBack: () -> Unit,
-     onPlay: (TitleId) -> Unit,
-     onRestart: (TitleId) -> Unit,
-     onReset: (TitleId) -> Unit,
-+    onAgain: (TitleId) -> Unit = onPlay,
- ) {
-     var dialog by remember(title.id) { mutableStateOf<Overlay?>(null) }
-     val dismiss = { dialog = null }
-+    val words = Studio.lexicon
-     val menu = {
-         dialog =
-             BottomSheet("Story options") {
-@@ -57,8 +64,13 @@ public fun TitleScreen(
-                 })
-             }
-     }
--    LaunchSurface(title, title.entry.banner ?: title.entry.cover, onPlay) { launch, origin ->
--        TitlePage(title, onBack, launch, menu, dialog, dismiss, origin)
-+    val begin = if (title.finished) onAgain else onPlay
-+    LaunchSurface(title, title.entry.banner ?: title.entry.cover, begin) { launch, origin ->
-+        // One evening is only told anew. What several evenings have left behind is his, so he is asked before it goes.
-+        val again = if (title.episodes.size > FIRST) ({ dialog = resetDialog(title, dismiss, launch) }) else launch
-+        TitlePage(title, onBack, if (title.finished) again else launch, menu, dialog, dismiss, origin) { number ->
-+            if (number == FIRST) again() else dialog = notAloneDialog(title, number, words, dismiss, again)
-+        }
-     }
- }
- 
-@@ -84,6 +96,21 @@ internal fun restartDialog(
-         secondary = DialogAction("Cancel", dismiss),
-     )
- 
-+/** An evening in the middle stands on the choices before it. It says so, and offers the way that there is. */
-+private fun notAloneDialog(
-+    title: HubTitle,
-+    number: Int,
-+    words: Lexicon,
-+    dismiss: () -> Unit,
-+    again: () -> Unit,
-+): SystemDialog =
-+    SystemDialog(
-+        title = title.episodes[number.dec()].name,
-+        body = words.text(P59Words.NOT_ALONE),
-+        confirm = DialogAction(words.text(P59Words.PLAY_AGAIN), again),
-+        secondary = DialogAction("Cancel", dismiss),
-+    )
-+
- @Composable
- @Suppress("LongParameterList")
- internal fun TitlePage(
-@@ -94,6 +121,7 @@ internal fun TitlePage(
-     dialog: Overlay?,
-     onDismiss: () -> Unit,
-     origin: Modifier = Modifier,
-+    onEpisode: (Int) -> Unit = {},
- ) {
-     val d = Studio.dimens
-     val colors = Studio.colors
-@@ -126,15 +154,34 @@ internal fun TitlePage(
-                         )
-                     }
-                 }
--                val action = if (title.started && !title.finished) "Continue" else "Play"
--                PrimaryButton(action, onPlay, Modifier.fillMaxWidth(), enabled = title.episodes.isNotEmpty())
-+                PrimaryButton(title.action(), onPlay, Modifier.fillMaxWidth(), enabled = title.episodes.isNotEmpty())
-                 Text("Episodes", style = Studio.type.header)
--                for (index in title.episodes.indices) EpisodeRow(title, index)
-+                for (index in title.episodes.indices) PlayedRow(title, index, onEpisode)
-             }
-         }
-     }
- }
- 
-+@Composable
-+private fun HubTitle.action(): String =
-+    when {
-+        finished -> Studio.lexicon.text(P59Words.PLAY_AGAIN)
-+        started -> "Continue"
-+        else -> "Play"
-+    }
-+
-+/** Behind the end every evening is a button. Before it the one button above goes on with the story. */
-+@Composable
-+private fun PlayedRow(
-+    title: HubTitle,
-+    index: Int,
-+    onEpisode: (Int) -> Unit,
-+) {
-+    if (!title.finished) return EpisodeRow(title, index)
-+    val again = Studio.lexicon.text(P59Words.PLAY_AGAIN)
-+    Pressable({ onEpisode(index.inc()) }, Modifier.semantics { onClick(again, null) }) { EpisodeRow(title, index) }
-+}
-+
- @Composable
- private fun EpisodeRow(
-     title: HubTitle,
-@@ -169,6 +216,7 @@ private fun EpisodeRow(
-     }
- }
- 
-+private const val FIRST = 1
- private const val DIGITS = 2
- private const val FULL = 1f
- private const val BANNER = 132
-diff --git a/ui/hub/src/test/kotlin/studio/ui/hub/HubControllerTest.kt b/ui/hub/src/test/kotlin/studio/ui/hub/HubControllerTest.kt
-index f3acfd663..ccc1e0f31 100644
---- a/ui/hub/src/test/kotlin/studio/ui/hub/HubControllerTest.kt
-+++ b/ui/hub/src/test/kotlin/studio/ui/hub/HubControllerTest.kt
-@@ -30,6 +30,24 @@ internal class HubControllerTest {
-             assertEquals(listOf(id, id), opens)
-         }
- 
-+    /** Going on and playing again lie on one page. A second touch opens nothing behind the first. */
-+    @Test
-+    fun twoWaysIntoATitleShareOneTouch() =
-+        runTest {
-+            val source = Shelf()
-+            val ways = mutableListOf<String>()
-+            val hub = HubController(this, source) { ways += "on" }
-+            testScheduler.runCurrent()
-+            val id = source.item.id
-+            hub.open(id) { ways += "again" }
-+            hub.open(id)
-+            assertEquals(listOf("again"), ways)
-+            hub.returned()
-+            testScheduler.runCurrent()
-+            hub.open(id)
-+            assertEquals(listOf("again", "on"), ways)
-+        }
-+
-     @Test
-     fun returningWaitsForPendingWritesAndPublishesOneFreshReadBeforeReopening() =
-         runTest {
