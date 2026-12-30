@@ -126,7 +126,7 @@ internal class MoveIn(
         // A chapter that the title has under another name keeps that name.
         val named = chapters.map { it.copy(name = held[it.number]?.single() ?: it.name) }
         for (chapter in named) chapter.version(into)?.let { found.versions[chapter.number] = it }
-        val sealed = Seal.take(named, into, move.replace)
+        val sealed = Seal.take(named, into, move.replace, played = title.rows().values)
         val names = sealed.getOrNull()?.sums?.keys ?: return refused(sealed.problemsOrEmpty())
         val all = held.mapValues { it.value.single() } + named.associate { it.number to it.name }
         val there =
@@ -198,8 +198,8 @@ internal class MoveIn(
                 .filter { it.severity == Severity.WARNING && it.code !in shown }
                 .mapNotNull { problem -> problem.ref?.let { Doubt(problem.code.name, it) } }
         val (open, noticed) = warned.partition { it.code in Questions.rows }
-        val slipped = found.versions.flatMap { (number, version) -> version.slipped(bindings(number)) }
-        val doubts = loose + open + slipped + Skeleton.renamed(source, season) + Skeleton.open(Skeleton.files(exchange.folder))
+        val own = open + found.versions.flatMap { (number, version) -> version.slipped(bindings(number)) }
+        val doubts = loose + own + Skeleton.renamed(source, season) + Skeleton.open(Skeleton.files(exchange.folder))
         val questions = Questions(::line).of(doubts, Questions.answered(move.place))
         val toMake =
             Emitter
