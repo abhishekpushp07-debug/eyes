@@ -42,8 +42,10 @@ import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.PhoneNavigator
 import kotlin.coroutines.ContinuationInterceptor
 
-/** An episode with one call in it, on a real session behind the real plugin. */
-internal class CallTale {
+/** An episode with one call in it, on a real session behind the real plugin. [tool]: what the question is answered with. */
+internal class CallTale(
+    private val tool: String? = null,
+) {
     val me = Contact(ContactId("me"), "Me", kind = ContactKind.ME)
     val ravi = Contact(ContactId("ravi"), "Ravi")
     val chat = thread("chat", ThreadKind.CHAT)
@@ -93,7 +95,7 @@ internal class CallTale {
     }
 
     /** Where a question stands that says nothing about the ring. */
-    enum class Sheet { InTheChat, OnTheLine }
+    enum class Sheet { InTheChat, OnTheLine, AtTheEnd }
 
     @Suppress("LongParameterList") // All but the first and the last have a default.
     fun ringing(
@@ -118,7 +120,7 @@ internal class CallTale {
             if (!locked) session.intent(Intent.Unlock())
             session.intent(Intent.Focus(OpContext.InThread(chat.id)))
             while (session.state.value.call !is CallState.Ringing ||
-                (asks && session.state.value.interaction == null)
+                (asks && sheet != Sheet.AtTheEnd && session.state.value.interaction == null)
             ) {
                 time.advance(STEP_MS)
                 check(time.nowMs < TOO_LONG_MS) { "Nobody rings" }
@@ -153,10 +155,11 @@ internal class CallTale {
                 // Nobody reads a chat on a locked phone, and the story would wait for him.
                 Op.Say(ravi.id, Body.Text("Pick up")).takeUnless { locked },
                 Op.Sys(ring),
-                Op.Ask(QUESTION).takeIf { asks && sheet != Sheet.OnTheLine },
+                Op.Ask(QUESTION).takeIf { asks && (sheet == null || sheet == Sheet.InTheChat) },
                 Op.Enter(OpContext.InThread(line.id)).takeIf { sheet == Sheet.OnTheLine },
                 Op.Ask(QUESTION).takeIf { asks && sheet == Sheet.OnTheLine },
                 *spoken.takeIf { words }.orEmpty().toTypedArray(),
+                Op.Ask(QUESTION).takeIf { asks && sheet == Sheet.AtTheEnd },
                 Op.Sys(end),
                 Op.Enter(OpContext.InThread(chat.id)),
                 Op.Say(ravi.id, Body.Text(LATER)),
@@ -167,7 +170,8 @@ internal class CallTale {
                 "Yes",
                 "No",
             ).map { OptionDef(it, say = it, outcome = listOf(Op.Say(me.id, Body.Text(it)))) }
-        val question = InteractionDef(Presentation.DIALOG, null, Resolution.COMMIT, "Take it?", null, options)
+        val present = if (tool == null) Presentation.DIALOG else Presentation.TOOL
+        val question = InteractionDef(present, tool, Resolution.COMMIT, "Take it?", null, options)
         val roles = JsonArray(listOf(JsonPrimitive("answer"), JsonPrimitive("decline")))
         val clock = seconds?.let { mapOf("deadline" to JsonPrimitive(it), "onTimeout" to JsonPrimitive(SECOND)) }
         val told = JsonObject(mapOf("call" to roles).filter { sheet == null } + clock.orEmpty())

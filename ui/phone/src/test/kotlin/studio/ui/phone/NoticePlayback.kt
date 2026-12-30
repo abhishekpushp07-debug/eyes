@@ -32,6 +32,7 @@ import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.TitleManifest
 import studio.script.model.Vocab
+import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
@@ -93,6 +94,10 @@ internal class NoticePlayback(
         val chat = OpContext.InThread(ThreadId("direct"))
         val group = OpContext.InThread(ThreadId("group"))
         val sms = OpContext.InThread(ThreadId("text"))
+
+        /** The second question of every episode here wants him to look at something. */
+        const val TAPE = "tape"
+        const val LOOK = 1
     }
 }
 
@@ -110,7 +115,7 @@ internal class NoticeProgram(
     ending: Boolean = false,
     opening: StoryInstant? = null,
     calls: Calls = Calls(),
-    vocab: Vocab = Vocab(),
+    vocab: Vocab = Vocab(tools = mapOf("TAPE" to NoticePlayback.TAPE)),
 ) {
     private val player = NoticePlayback.player
     private val sender = NoticePlayback.sender
@@ -157,6 +162,16 @@ internal class NoticeProgram(
     private val ask =
         InteractionDef(Presentation.DIALOG, null, Resolution.COMMIT, "Wait", null, listOf(OptionDef("OK")))
 
+    private val look =
+        InteractionDef(
+            Presentation.TOOL,
+            NoticePlayback.TAPE,
+            Resolution.COMMIT,
+            "TAPE · Where does it stop?",
+            null,
+            listOf(OptionDef("At midnight", outcome = listOf(Op.Say(sender, Body.Text("I knew it."))))),
+        )
+
     // Pause synthetic scripts without requesting focus for the last conversation.
     private val stop =
         when {
@@ -165,7 +180,7 @@ internal class NoticeProgram(
             else -> listOf(Op.Enter(OpContext.InScene), Op.Ask(0))
         }
     val episode =
-        EpisodePack(header, ops + stop + Op.Lock("Final", true), listOf(ask), direction = calls.direction)
+        EpisodePack(header, ops + stop + Op.Lock("Final", true), listOf(ask, look), direction = calls.direction)
             .withFirstAuthoredTime(opening?.clock)
 
     fun session(

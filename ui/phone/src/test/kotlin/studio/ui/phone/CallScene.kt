@@ -43,6 +43,8 @@ import kotlin.test.assertEquals
 internal const val CALL_ROOM = "The room of the call"
 internal const val CALL_BUTTON = "Call Jo"
 internal const val OPEN_CHAT = "Conversation"
+internal const val TAPE_STOPS = "It stops here"
+private const val FIRST = 0
 private const val TURNS = 6
 private const val FRAMES = 4
 private const val STEP_MS = 50L
@@ -123,7 +125,7 @@ internal fun withCall(
             owner.intent(Intent.Focus(NoticePlayback.chat))
         }
         time.advance(NOW)
-        val plugins = Plugins(listOf(Inbox), listOf(CallCard))
+        val plugins = Plugins(listOf(Inbox), listOf(CallCard, Tape))
         val phone = PhoneInstallation(owner, program.title, plugins, time.clock) { Services }
         val heard = mutableListOf<Boolean>()
         val slot: CallSlot = { _, open, leave ->
@@ -173,4 +175,15 @@ private object CallCard : SurfacePlugin {
         request: SurfaceRequest,
         host: SurfaceHost<Target>,
     ) = Unit
+}
+
+/** A film of which he has to say where it stops. */
+private object Tape : SurfacePlugin {
+    override val kind = NoticePlayback.TAPE
+
+    @Composable
+    override fun Surface(
+        request: SurfaceRequest,
+        host: SurfaceHost<Target>,
+    ) = Pressable({ host.choose(FIRST) }) { BasicText(TAPE_STOPS) }
 }
