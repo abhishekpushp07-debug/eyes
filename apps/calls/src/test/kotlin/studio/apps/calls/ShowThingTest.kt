@@ -88,7 +88,7 @@ internal class ShowThingTest {
             Box(Modifier.fillMaxSize()) {
                 Column {
                     Box(Modifier.weight(1f).fillMaxWidth().camera(hand))
-                    things(table, hand, camera)
+                    Column { things(Turn.Show(question = 0, table), hand, camera) {} }
                 }
                 lifted(hand)
             }
