@@ -216,7 +216,7 @@ internal class CarriedOverTest {
     /** Which answer lay in the envelope no flag has to say, and yet he reads it again. */
     @Test
     fun aSealedAnswerIsAskedForWhereItsEnvelopeIsOpened() {
-        val guess = evening(asks("", ""), asks("", ""))
+        val guess = evening(asks("", ""), asks("", "", ""))
 
         fun opened(vararg at: Mark) =
             guess.with { pack ->
@@ -224,11 +224,11 @@ internal class CarriedOverTest {
                 pack.withTables(mapOf(CaseTable.TABLE.name to CaseTable.TABLE.encode(seals)))
             }
 
-        fun sealed(vararg at: Mark) = over(opened(*at), evening(), evening(), evening(guard("X", 1))).choices()
-        assertEquals(listOf("1 NEVER false", "2 NEVER false"), sealed())
-        assertEquals(listOf("1 NEVER false"), sealed(Mark.Reached(3, 0)))
-        assertEquals(listOf("1 NEVER false", "2 AFTER false"), sealed(Mark.Reached(4, 1)))
-        assertEquals(listOf("1 NEVER false", "2 NEVER true"), sealed(Mark.Reached(1, 2)))
+        fun told(vararg at: Mark) = over(opened(*at), evening(), evening(), evening(guard("X", 1))).choices()
+        assertEquals(listOf("1 NEVER false", "2 NEVER false"), told())
+        assertEquals(listOf("1 NEVER false"), told(Mark.Reached(3, 0)))
+        assertEquals(listOf("1 NEVER false", "2 AFTER false"), told(Mark.Reached(4, 1)))
+        assertEquals(listOf("1 NEVER false", "2 NEVER true"), told(Mark.Reached(1, 2)))
         val decision = over(opened(Mark.Reached(2, 0)), evening()).decisions.last()
         assertEquals(listOf(Reader(2, 1)), decision.readers)
     }
