@@ -92,7 +92,7 @@ internal class InstalledRoutesTest {
     }
 
     @Test
-    fun onlyANoticeMarksTheThreadBeforeTheFirstMessageIsRevealed() {
+    fun onlyANoticeMarksThePlaceBeforeItsFirstLineIsRevealed() {
         val context = NoticePlayback.chat
         val installed = InstalledRoutes(setOf(app), mapOf(context.id to app))
         NoticePlayback(listOf(Op.Enter(context), Op.Ask(FIRST)), follow = true).use { playback ->
@@ -100,7 +100,9 @@ internal class InstalledRoutesTest {
             val ordinary = AppRoute(app, context.id)
             assertEquals(ordinary.copy(openedFromNotice = true), installed.destination(context, frame)?.route)
             assertEquals(ordinary, installed.destination(context)?.route)
-            assertEquals(AppRoute(app), installed.destination(OpContext.InApp(app), frame)?.route)
+            val inApp = OpContext.InApp(app)
+            assertEquals(AppRoute(app, openedFromNotice = true), installed.destination(inApp, frame)?.route)
+            assertEquals(AppRoute(app), installed.destination(inApp)?.route)
         }
     }
 
