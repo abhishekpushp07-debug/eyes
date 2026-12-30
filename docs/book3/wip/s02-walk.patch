@@ -1,10 +1,40 @@
-base 76b01c471 (2058d11be has the same code) · ThreePhonesWalkTest, the hour on three phones by finger · ran: two of four ways red, the other two unknown
+base fb62165df · the walk over three phones by finger, six ways, also 360 x 568 with letters 2.0 · needs s02-look and s02-d under it (without them 6 of 6 are red) · on them it ran at 17:09: 3 green (Best, both read aloud), 3 red at answer 7 of episode 1, and with a pause after the press 2 of those 3 were green · 'git apply --3way'
+diff --git a/app/src/test/kotlin/studio/app/walk/HeldPhone.kt b/app/src/test/kotlin/studio/app/walk/HeldPhone.kt
+index 829f8b8f6..69490daa7 100644
+--- a/app/src/test/kotlin/studio/app/walk/HeldPhone.kt
++++ b/app/src/test/kotlin/studio/app/walk/HeldPhone.kt
+@@ -12,6 +12,8 @@ internal class HeldPhone(
+     /** The language of the words around the story. Null: as the title has them. */
+     val language: String? = null,
+     val large: Boolean = false,
++    /** How large he has set the letters of his phone. */
++    val letters: Float = if (large) LARGE else USUAL,
+     val night: Boolean = false,
+     val spoken: Boolean = false,
+     val settings: (Settings) -> Settings = { it },
+@@ -23,7 +25,7 @@ internal class HeldPhone(
+         val saved = player.host.scope.async { graph.settings.update(settings) }
+         player.advanceUntil("the settings") { saved.isCompleted }
+         val config = Configuration(player.activity.resources.configuration)
+-        if (large) config.fontScale = LARGE
++        if (letters != USUAL) config.fontScale = letters
+         if (night) {
+             config.uiMode =
+                 (config.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or Configuration.UI_MODE_NIGHT_YES
+@@ -33,6 +35,7 @@ internal class HeldPhone(
+     }
+ 
+     private companion object {
++        const val USUAL = 1f
+         const val LARGE = 1.5f
+     }
+ }
 diff --git a/app/src/test/kotlin/studio/app/walk/ThreePhonesWalkTest.kt b/app/src/test/kotlin/studio/app/walk/ThreePhonesWalkTest.kt
 new file mode 100644
-index 000000000..7d9c4e727
+index 000000000..8f3741648
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/walk/ThreePhonesWalkTest.kt
-@@ -0,0 +1,25 @@
+@@ -0,0 +1,40 @@
 +package studio.app.walk
 +
 +import org.junit.Test
@@ -18,7 +48,8 @@ index 000000000..7d9c4e727
 +    @Test fun `the hour on three phones goes as the engine says`() =
 +        stage { it.play(it.season(), atStop = listOf(WalkSave(it.player))) }
 +
-+    @Test fun `somebody who is wrong first ends the same hour`() = stage { it.play(it.season(Road.WrongFirst)) }
++    @Test fun `somebody who is wrong first ends the same hour`() =
++        stage(HeldPhone("wrong first")) { it.play(it.season(Road.WrongFirst)) }
 +
 +    @Test fun `somebody who only hears the phones takes each of them up`() =
 +        stage(HeldPhone("read aloud", spoken = true)) { it.play(it.season()) }
@@ -27,6 +58,20 @@ index 000000000..7d9c4e727
 +    @Config(qualifiers = "w360dp-h640dp-mdpi")
 +    fun `a small phone with large letters`() =
 +        stage(HeldPhone("small and large", large = true)) { it.play(it.season()) }
++
++    @Test
++    @Config(qualifiers = SMALLEST)
++    fun `the smallest phone with the largest letters`() =
++        stage(HeldPhone("smallest and largest", letters = 2f)) { it.play(it.season()) }
++
++    @Test
++    @Config(qualifiers = SMALLEST)
++    fun `the smallest phone with the largest letters, read aloud`() =
++        stage(HeldPhone("smallest, largest, read aloud", letters = 2f, spoken = true)) { it.play(it.season()) }
++
++    private companion object {
++        const val SMALLEST = "w360dp-h568dp-mdpi"
++    }
 +
 +    internal class App : WalkApp(TitleId("three"))
 +}

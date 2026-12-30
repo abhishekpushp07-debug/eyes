@@ -1,4 +1,4 @@
-base fb62165dfe7f04e89a75510afafbb908fbedb78a · branch s02-b at 2d93f15ae and its open files, 17:05 UTC · git apply --3way
+base fb62165dfe7f04e89a75510afafbb908fbedb78a · branch s02-b at 2d93f15ae and its open files, 17:14 UTC · git apply --3way
 diff --git a/app/src/test/kotlin/studio/app/DisturbedWindow.kt b/app/src/test/kotlin/studio/app/DisturbedWindow.kt
 index ac8af8168..4f88083e1 100644
 --- a/app/src/test/kotlin/studio/app/DisturbedWindow.kt

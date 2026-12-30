@@ -1,4 +1,4 @@
-base fb62165dfe7f04e89a75510afafbb908fbedb78a · branch s02-k at 55839aa4d and its open files, 17:05 UTC · git apply --3way
+base fb62165dfe7f04e89a75510afafbb908fbedb78a · branch s02-k at e7118f6a1 and its open files, 17:14 UTC · git apply --3way
 diff --git a/apps/evidence/src/main/kotlin/studio/apps/evidence/board/ReadingSources.kt b/apps/evidence/src/main/kotlin/studio/apps/evidence/board/ReadingSources.kt
 index 51eb326b6..f51004411 100644
 --- a/apps/evidence/src/main/kotlin/studio/apps/evidence/board/ReadingSources.kt
@@ -3419,6 +3419,19 @@ index 000000000..f4853680b
 +        }
 +    }
 +}
+diff --git a/engine/src/test/kotlin/studio/engine/social/PostAnswerTest.kt b/engine/src/test/kotlin/studio/engine/social/PostAnswerTest.kt
+index e920b3bcc..621868120 100644
+--- a/engine/src/test/kotlin/studio/engine/social/PostAnswerTest.kt
++++ b/engine/src/test/kotlin/studio/engine/social/PostAnswerTest.kt
+@@ -111,7 +111,7 @@ internal class PostAnswerTest {
+         var step = Vm.run(pack, start)
+         var hand = Vm.hand(villageTitle, pack, start).after(step)
+         for (input in inputs) {
+-            step = assertNotNull(Vm.apply(pack, step.world, input).getOrNull())
++            step = assertNotNull(Vm.applyRecorded(pack, step.world, input).getOrNull())
+             hand = hand.after(step)
+         }
+         return hand.holds(target)
 diff --git a/script/model/src/main/kotlin/studio/script/model/words/P52Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P52Words.kt
 index 75c6ede6e..6259ccc06 100644
 --- a/script/model/src/main/kotlin/studio/script/model/words/P52Words.kt

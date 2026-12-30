@@ -1,0 +1,34 @@
+package studio.ui.phone
+
+import org.junit.Test
+import org.junit.runner.JUnitCore
+import java.io.File
+
+/** Every break once, in one process. A line for each: its name and the tests that noticed it. */
+internal class BrkRunTest {
+    @Test
+    fun all() {
+        if (System.getProperty("breaks") == null) return
+        val out = File("build/brk.txt").apply { writeText("") }
+        for (name in listOf("none") + NAMES.split(' ')) {
+            System.setProperty("BRK", name)
+            val from = System.nanoTime()
+            val run =
+                JUnitCore.runClasses(
+                    PhoneLookTest::class.java,
+                    HandOverVoiceTest::class.java,
+                    HandOverStoryTest::class.java,
+                    HandOverTest::class.java,
+                    HandOverMotionTest::class.java,
+                    HandOverShotsTest::class.java,
+                )
+            val red = run.failures.map { it.description.className.substringAfterLast('.') + "." + it.description.methodName }.distinct()
+            val s = (System.nanoTime() - from) / 1_000_000_000
+            out.appendText("$name · ${run.runCount} tests · ${s}s · ${red.ifEmpty { listOf("NOBODY") }.joinToString(" | ")}\n")
+        }
+    }
+
+    private companion object {
+        const val NAMES = "edge names profile glow cases own-case set bars lock-wall lock-motion cues theme local-title late-hand unmet blank own-word back hour count one early no-focus no-way-in past page-speaks hour-speaks stays dim dialog found-open found-lock found-stays found-late found-stranger found-hour recap-disc recap-page"
+    }
+}

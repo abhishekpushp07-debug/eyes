@@ -1,4 +1,4 @@
-base c7f6d7c98ae2ebf892d8ac6643a58f2b956e5d03 · P52.18: a warning for two phones with the same lock screen · ran: nothing yet
+base c7f6d7c98ae2ebf892d8ac6643a58f2b956e5d03 · P52.18: a warning for two phones with the same lock screen · ran: PhoneFaultsTest and PhoneGroundTest 13 of 13 · not run: compiler and cli whole, and whether the practice title three, which has no walls, now warns somewhere it should not
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneLooks.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneLooks.kt
 index 51ba681ed..d63a3f6f5 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneLooks.kt

@@ -1,4 +1,4 @@
-base fb62165dfe7f04e89a75510afafbb908fbedb78a · branch s02-m at 79c37b730 and its open files, 17:05 UTC · git apply --3way
+base fb62165dfe7f04e89a75510afafbb908fbedb78a · branch s02-m at 3b8d34e01 and its open files, 17:14 UTC · git apply --3way
 diff --git a/docs/bindings/phones.md b/docs/bindings/phones.md
 index 8008c1924..b9eef9aeb 100644
 --- a/docs/bindings/phones.md
@@ -1169,10 +1169,10 @@ index 000000000..56c96cec1
 +}
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/PastedTextTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/PastedTextTest.kt
 new file mode 100644
-index 000000000..48955c81b
+index 000000000..1a0d5ca2b
 --- /dev/null
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/PastedTextTest.kt
-@@ -0,0 +1,207 @@
+@@ -0,0 +1,228 @@
 +package studio.script.compiler
 +
 +import org.junit.Rule
@@ -1183,6 +1183,7 @@ index 000000000..48955c81b
 +import studio.script.compiler.PhoneRig.Companion.MORNING
 +import studio.script.compiler.emit.Emitter
 +import studio.script.compiler.read.TitleSource
++import studio.script.compiler.sem.plain
 +import studio.script.model.ir.Body
 +import studio.script.model.ir.Op
 +import studio.script.model.story.PhonesTable
@@ -1221,8 +1222,11 @@ index 000000000..48955c81b
 +        ! 09:30 · Ash: Up?
 +        """.trimIndent()
 +
-+    private fun rows(written: String): List<Any> {
-+        val pack = rig.played(written).second
++    private fun rows(
++        written: String,
++        cast: String? = null,
++    ): List<Any> {
++        val pack = rig.played(written, cast = cast).second
 +        return (pack.ops + pack.interactions.flatMap { asked -> asked.options.flatMap { it.outcome } }).mapNotNull {
 +            when (it) {
 +                is Op.Say -> listOf(it.from.value, (it.body as Body.Text).text, "${it.at?.date}, ${it.at?.clock}")
@@ -1241,6 +1245,23 @@ index 000000000..48955c81b
 +        assertEquals(14, right.size, right.joinToString("\n"))
 +        for (space in listOf("\u00a0", "\u202f", "\u2009", "\u2007", "\u3000")) {
 +            assertEquals(right, rows(script.replace(" ", space)), "U+%04X".format(space.single().code))
++        }
++    }
++
++    /** Whichever space it is that does not break, also the one within a name, the chapter stays the same but for it. */
++    @Test
++    fun eachSpaceAloneIsASpace() {
++        val cast =
++            "contacts = [{ id = 'self', name = 'ME', kind = 'ME' }, { id = 'ash', name = 'Asha Rao' }, " +
++                "{ id = 'kit', name = 'Kit Rao' }, { id = 'nana', name = 'Nana' }]\n" +
++                "threads = [{ id = 'crew', written = 'GROUP · Crew', title = 'Crew', kind = 'GROUP', host = 'chat', " +
++                "members = ['self', 'ash', 'kit', 'nana'] }]"
++        val named = script.replace("Ash", "Asha Rao").replace("Kit", "Kit Rao")
++        val right = rows(named, cast)
++        for (place in named.indices.filter { named[it] == ' ' }) {
++            val copied = named.replaceRange(place, place.inc(), "\u00a0")
++            val line = copied.lines().first { '\u00a0' in it }
++            assertEquals(right.joinToString("\n"), rows(copied, cast).joinToString("\n").plain(), line)
 +        }
 +    }
 +
