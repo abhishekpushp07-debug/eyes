@@ -6,6 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.File
 
 private const val HEADER = "id,status,commit,date,checks,notes\n"
 
@@ -15,7 +16,11 @@ class LedgerCheckTaskTest {
 
     private val task by lazy {
         val project = ProjectBuilder.builder().withProjectDir(temporary.root).build()
-        project.tasks.create("verifyLedger", LedgerCheckTask::class.java).apply { root.set(temporary.root) }
+        project.tasks.create("verifyLedger", LedgerCheckTask::class.java).apply {
+            root.set(temporary.root)
+            // The real one, so that a mark that is taken out of it is missed here.
+            marks.set(File("../../docs/book3/marks.csv").absoluteFile)
+        }
     }
 
     @Test
@@ -36,12 +41,13 @@ class LedgerCheckTaskTest {
     }
 
     @Test
-    fun aDonePocketStandsOnEveryOpenMarkButNotOnBlockedWaitingOrMissing() {
+    fun aDonePocketStandsOnWhatIsConfirmedAndNotOnBuiltBlockedWaitingOrMissing() {
         books()
-        for (mark in listOf("done", "built", "pending-device", "pending-live", "pending-story", "pending-build")) {
+        assertEquals(emptyList<String>(), problems("s02" to "P52.02,done", "s03" to "P53.02,done"))
+        for (mark in listOf("pending-device", "pending-live", "pending-story", "pending-build")) {
             assertEquals(mark, emptyList<String>(), problems("s02" to "P52.01,$mark", "s03" to "P53.01,done"))
         }
-        for (mark in listOf("blocked", "waiting")) {
+        for (mark in listOf("built", "blocked", "waiting", "back", "open")) {
             val found = problems("s02" to "P52.01,$mark", "s03" to "P53.01,done")
             assertEquals(listOf("P53.01 needs P52.01, which is $mark"), found)
         }
@@ -51,11 +57,11 @@ class LedgerCheckTaskTest {
     @Test
     fun aCrewKeepsOnlyItsOwnPhases() {
         books()
-        val twice = problems("s02" to "P52.01,done", "s03" to "P52.01,done")
-        assertEquals(listOf("P52.01 belongs in s02.csv, not in s03.csv", "P52.01 is in s02.csv and in s03.csv"), twice)
+        val twice = problems("s02" to "P52.02,done", "s03" to "P52.02,done")
+        assertEquals(listOf("P52.02 belongs in s02.csv, not in s03.csv", "P52.02 is in s02.csv and in s03.csv"), twice)
         val foreign = problems("s02" to "P14.01,done")
         assertEquals(listOf("P14.01 belongs in ledger.csv, not in s02.csv"), foreign)
-        assertEquals(listOf("P52.02 is not in pockets.json"), problems("s02" to "P52.02,done"))
+        assertEquals(listOf("P52.09 is not in pockets.json"), problems("s02" to "P52.09,done"))
     }
 
     @Test
@@ -63,6 +69,22 @@ class LedgerCheckTaskTest {
         books()
         val found = problems("s03" to "P53.01,pending-live")
         assertEquals(listOf("P53.01 is pending-live, but no check of it is [LIVE]"), found)
+    }
+
+    /** `done` is a promise to everybody who builds on it, and what only a phone or the story can show is not kept yet. */
+    @Test
+    fun nothingIsDoneWhileACheckIsOpen() {
+        val index = temporary.newFile("one.json")
+        task.indexes.from(index)
+        task.evidence.set(false)
+        for ((kind, mark) in mapOf("DEV" to "pending-device", "LIVE" to "pending-live", "STORY" to "pending-story")) {
+            val checks = """"checks":[{"kind":"JVM","text":"runs"},{"kind":"$kind","text":"seen"}]"""
+            val order = """"module":":engine","deps":[],"tests":["PhoneTest"],$checks"""
+            index.writeText("""[{"id":"P14.01",$order},{"id":"P52.01",$order}]""")
+            assertEquals(listOf("P52.01 is done with a check [$kind]: write $mark"), problems("s02" to "P52.01,done"))
+            assertEquals(emptyList<String>(), problems("s02" to "P52.01,$mark"))
+            assertEquals(kind, emptyList<String>(), problems("ledger" to "P14.01,done"))
+        }
     }
 
     @Test
@@ -101,13 +123,68 @@ class LedgerCheckTaskTest {
     }
 
     @Test
-    fun aDoneJvmCheckNeedsATestInItsOrder() {
-        val check = """"module":":engine","deps":[],"tests":[],"checks":[{"kind":"JVM","text":"runs"}]"""
+    fun aDoneCheckOfJvmOrSimNeedsATestInItsOrder() {
         val index = temporary.newFile("one.json")
-        index.writeText("""[{"id":"P14.01",$check},{"id":"P52.01",$check}]""")
         task.indexes.from(index)
-        assertEquals(listOf("P52.01 is done, but its order names no test for [JVM]"), problems("s02" to "P52.01,done"))
-        assertEquals(emptyList<String>(), problems("s02" to "P52.01,built"))
+        for ((kind, wrong) in mapOf("JVM" to true, "SIM" to true, "DOC" to false)) {
+            val check = """"module":":engine","deps":[],"tests":[],"checks":[{"kind":"$kind","text":"runs"}]"""
+            index.writeText("""[{"id":"P14.01",$check},{"id":"P52.01",$check}]""")
+            val found = listOf("P52.01 is done, but its order names no test for [$kind]").filter { wrong }
+            assertEquals(found, problems("s02" to "P52.01,done"))
+            assertEquals(emptyList<String>(), problems("s02" to "P52.01,built"))
+        }
+    }
+
+    /** Only a test that ran in a module of its pocket and did not fail bears a done row out. */
+    @Test
+    fun aResultThatFailedWasSkippedOrLiesElsewhereProvesNothing() {
+        val index = temporary.newFile("one.json")
+        index.writeText(
+            """[{"id":"P14.01","module":"titles","deps":[],"tests":[]},
+               {"id":"P52.01","module":":engine","deps":[],"tests":["PhoneTest"]}]""",
+        )
+        task.indexes.from(index)
+        fun found(module: String, vararg cases: String): List<String> {
+            val report = temporary.root.resolve("$module/build/test-results/test/TEST-PhoneTest.xml")
+            val body = cases.joinToString("") { """<testcase classname="a.PhoneTest" name="b">$it</testcase>""" }
+            report.apply { parentFile.mkdirs() }.writeText("<t>$body</t>")
+            task.reports.setFrom(report)
+            return problems("s02" to "P52.01,done")
+        }
+        val missing = listOf("P52.01: missing JUnit result for PhoneTest in :engine")
+        val failed = listOf("P52.01: PhoneTest failed")
+        assertEquals(emptyList<String>(), found("engine", ""))
+        assertEquals(emptyList<String>(), found("engine", "<skipped/>", ""))
+        assertEquals(missing, found("engine", "<skipped/>"))
+        assertEquals(missing, found("engine"))
+        assertEquals(missing, found("sim", ""))
+        for (fault in listOf("<failure/>", "<error/>")) assertEquals(failed, found("engine", "", fault))
+    }
+
+    @Test
+    fun aLedgerThatIsNotWholeIsRefused() {
+        val index = temporary.newFile("one.json")
+        index.writeText("""[{"id":"P52.01","module":":engine","deps":[],"tests":[]}]""")
+        val ledger = temporary.newFile("s02.csv")
+        task.indexes.from(index)
+        task.ledgers.from(ledger)
+        val good = "P52.01,built,,,ok,\n"
+        val wrong =
+            mapOf(
+                HEADER.replace("checks,notes", "notes,checks") + good to "s02.csv must start with",
+                "" to "s02.csv must start with",
+                "$HEADER$good$good" to "P52.01: duplicate ledger entry",
+                HEADER + good.replace("ok", " ") to "P52.01: checks may not be empty",
+                HEADER + good.replace("ok", "ok, twice") to "P52.01: expected six ledger fields",
+                HEADER + good.replace("ok", "\"ok") to "Unterminated quoted field",
+            )
+        ledger.writeText(HEADER + good)
+        task.verify()
+        for ((text, reason) in wrong) {
+            ledger.writeText(text)
+            val refusal = assertThrows(text, IllegalArgumentException::class.java) { task.verify() }
+            assertTrue(refusal.message.orEmpty(), refusal.message.orEmpty().startsWith(reason))
+        }
     }
 
     @Test
@@ -162,7 +239,9 @@ class LedgerCheckTaskTest {
         val open = listOf("DEV", "LIVE", "STORY").joinToString { """{"kind":"$it","text":"open"}""" }
         third.writeText(
             """[{"id":"P52.01","module":":engine","deps":["P14.01"],"tests":[],"checks":[$open]},
-               {"id":"P53.01","module":":engine","deps":["P52.01"],"tests":[],"checks":[]}]""",
+               {"id":"P52.02","module":":engine","deps":["P14.01"],"tests":[],"checks":[]},
+               {"id":"P53.01","module":":engine","deps":["P52.01"],"tests":[],"checks":[]},
+               {"id":"P53.02","module":":engine","deps":["P52.02"],"tests":[],"checks":[]}]""",
         )
         task.indexes.from(first, third)
     }

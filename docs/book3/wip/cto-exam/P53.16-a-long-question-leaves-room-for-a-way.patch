@@ -1,0 +1,48 @@
+--- a/surfaces/src/test/kotlin/studio/surfaces/ChannelSheetTest.kt	2026-12-30 19:53:58.674471848 +0000
++++ b/surfaces/src/test/kotlin/studio/surfaces/ChannelSheetTest.kt	2026-12-30 19:53:58.701982246 +0000
+@@ -1,9 +1,16 @@
+ package studio.surfaces
+ 
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.requiredSize
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.runtime.mutableStateOf
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.platform.LocalDensity
++import androidx.compose.ui.semantics.SemanticsActions
+ import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.unit.Density
++import androidx.compose.ui.unit.dp
+ import kotlinx.collections.immutable.persistentListOf
+ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
+@@ -236,6 +243,28 @@
+             }
+         }
+     }
++
++    /** The lowest phone and the largest letters. A question whose ways nobody can reach is one that nobody can answer. */
++    @Test
++    fun aLongQuestionInLargeLettersStillLeavesRoomForAWay() {
++        KeyEvening().use { evening ->
++            val ways = listOf(evening.chat, evening.sms, evening.told).map { ChannelWay(it, "Here") }
++            val prompt = "$PROMPT She stands on the jetty, it is late, and somebody else may read it."
++            spokenScreen({
++                CompositionLocalProvider(
++                    LocalStudioLexicon provides Words.of("en"),
++                    LocalDensity provides Density(1f, 2f),
++                ) {
++                    Box(Modifier.requiredSize(360.dp, 568.dp)) {
++                        channelSheet(prompt, "$WORDS $WORDS", ways, evening.face()) {}
++                    }
++                }
++            }) {
++                val list = nodes().single { SemanticsActions.ScrollToIndex in it.config }.boundsInRoot
++                assertTrue(list.height >= 64f, "one whole row, and the others by scrolling: $list")
++            }
++        }
++    }
+ 
+     @Test
+     fun theRowsKeepTheWritersOrderAndNobodyUnknownGetsOne() {

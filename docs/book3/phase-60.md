@@ -265,6 +265,8 @@ Done when:
 
 ## P60.16 [U] :panel :app: What broke, and where
 
+Depends on: P57.11, P57.23
+
 Files:
 - `panel/src/main/kotlin/studio/panel/PanelRecord.kt`
 - `panel/src/test/kotlin/studio/panel/BrokenTest.kt`
