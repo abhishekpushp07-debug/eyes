@@ -1,0 +1,38 @@
+base 3ce818f3f (book3/s08) · tests of S10, not in any tree; see hand/s10-breaks-s08.md
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/SoundRoomsRedTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/SoundRoomsRedTest.kt
+new file mode 100644
+index 000000000..a0a8ef16f
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/SoundRoomsRedTest.kt
+@@ -0,0 +1,31 @@
++package studio.script.compiler
++
++import studio.script.compiler.SoundTitle.Companion.SCRIPT
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** Red on 3ce818f3f: what the check of two rooms says wrongly. */
++internal class SoundRoomsRedTest : SoundFaults() {
++    private val third = "16:23 Nell: [voice note, 0.14]\n16:23 Nell: \"Nobody is here.\"\n"
++    private val asked = "? TAPE · Which one" + SCRIPT.substringAfter("? TAPE · Which one").substringBefore("K |")
++
++    /** Whoever still has not waited at the question had not waited when the third one came. */
++    @Test
++    fun whoStillHasNotWaitedHadNotWaitedBefore() {
++        val once = "? Do you wait?\n- [ok] Yes => You wait. {LATE}\n- [ok] No => You go.\n"
++        val again = once.replace("wait?", "wait now?")
++        val script = changed(third, "$once% IF -LATE | A way round\n$third% END\n", SCRIPT)
++        val twice = changed(asked, "$again% IF -LATE | A way round\n$asked% END\n", script)
++        assertEquals(emptyList(), refusals(title(script = twice)))
++    }
++
++    /** Neither his own recording nor one that is still to come has a key. */
++    @Test
++    fun anAnswerOfHisOwnRecordingAndALaterOneHasNoKey() {
++        val later = changed(third, "", SCRIPT).replaceFirst("K |", third + "K |")
++        val both = changed("[\"recording(porch)\"]", "[\"recording(porch)\", \"recording(attic)\"]")
++        val told = refusals(title(both, later))
++        assertTrue(told.any { "nobody can give this answer" in it }, "$told")
++    }
++}

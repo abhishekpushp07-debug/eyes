@@ -1,0 +1,123 @@
+{
+ "x1": [
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Strip.kt",
+   "    fun follow(ms: Long) {\n        placeMs = ms\n",
+   "    fun follow(ms: Long) {\n        placeMs = ms\n        toldMs = ms\n"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Strip.kt",
+   "run?.isActive == true || running()",
+   "running()"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Pictures.kt",
+   "rows.keys.retainAll(near.toSet())",
+   "rows.keys.retainAll { it in near || it !in near }"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt",
+   "pulled({ hands().level(kind) }, { from = it })",
+   "pulled({ hands().level(kind) }, { from = it / Hands.FULL })"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt",
+   "private const val HEIGHT = 56",
+   "private const val HEIGHT = 40"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Hands.kt",
+   "former + (kind to from) else former",
+   "mapOf(kind to from) else former"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/WrittenSound.kt",
+   "layout(bar.width, if (there) gap + bar.height else FIRST) {",
+   "layout(bar.width, gap + bar.height) {"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt",
+   "{ words.ask(!reasons.shown) }",
+   "{ words.ask(true) }"
+  ]
+ ],
+ "x2": [
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Strip.kt",
+   "if (abs(swipe) <= SWIPE_MS) reel.placeMs + swipe else asked",
+   "if (abs(swipe) <= SWIPE_MS && lengthMs < START) reel.placeMs + swipe else asked"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Strip.kt",
+   "val sight = size.width / Tape.strip(density, scene.lengthMs).px(scene.lengthMs) * size.width",
+   "val sight = size.width / Tape.strip(density, scene.lengthMs).px(scene.lengthMs) * size.width / HALF"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Pictures.kt",
+   "near.sortedBy { it != row }",
+   "near.sortedBy { it == row }"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt",
+   "private const val LEAST_PULL = 72",
+   "private const val LEAST_PULL = 8"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt",
+   "        coach.known()\n        desk.set(next)",
+   "        desk.set(next)"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDesk.kt",
+   "        hands = next\n        audio?.hear(next.mix())",
+   "        hands = next"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/WrittenSound.kt",
+   "lead == SoundSide.LEFT -> Arrangement.Absolute.Left",
+   "lead == SoundSide.LEFT -> Arrangement.Start"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Shelves.kt",
+   "maxOf(beside, if (beside > FIRST) lines(hidden, NEXT) else FIRST)",
+   "beside"
+  ]
+ ],
+ "x3": [
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Strip.kt",
+   "    fun jump(ms: Long) {\n        run?.cancel()\n",
+   "    fun jump(ms: Long) {\n"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Strip.kt",
+   "        toldMs = to\n        under(to)",
+   "        toldMs = to"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt",
+   "if (!coach.due || still) return@LaunchedEffect",
+   "if (!coach.due || (still && kinds.isEmpty())) return@LaunchedEffect"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt",
+   "FaderPull(from, start.position.x,",
+   "FaderPull(from, down.position.x,"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/WrittenSound.kt",
+   "marks.size > NEXT -> Arrangement.Absolute.SpaceBetween",
+   "marks.size > NEXT -> Arrangement.SpaceBetween"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/Page.kt",
+   "            if (from > first) came += mark to from",
+   "            if (from >= START) came += mark to from"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt",
+   "val aloud = desk.run != BenchRun.RUNS || reasons.unheard",
+   "val aloud = desk.run != BenchRun.RUNS && !reasons.unheard"
+  ]
+ ]
+}

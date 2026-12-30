@@ -1,0 +1,82 @@
+== E4 20:11
+exit 1 · 1873 tests, 14 failed, 0 skipped · pure modules only · log build/book3-logs/201119-13622.log
+RED CallLogTest fiveKindsOfCallAreReadInStoryOrderAcrossTwoEveningsAndARestore · java.lang.AssertionError: expected:<CallLog(calls=[Entry(episode=1, rows=4..4, who=Nell, contact=nell, at=StoryInstant
+RED CallPlaybackTest whoeverAsksForMoreTimeInTheMiddleOfALineHearsAllOfIt · java.lang.AssertionError: expected:<12000> but was:<12500>
+RED CallPlaybackTest aSpokenLineStaysAsLongAsHeHasAskedFor · java.lang.AssertionError: expected:<800> but was:<1300>
+RED CallPlaybackTest theFirstWordComesHalfASecondAfterTheAnswer · java.lang.AssertionError: expected:<12000> but was:<12500>
+RED CallPlaybackTest aRestoredPhoneRingsAgainAndSaysHerLastLineAgain · java.lang.AssertionError: expected:<12000> but was:<12500>
+RED CallPlaybackTest aSilenceOnTheLineIsNotPassedOver · java.lang.AssertionError: expected:<800> but was:<1300>
+RED CallTrackTest aCallWithoutAnEndStaysOpenWhileOthersWrite · java.lang.AssertionError: expected:<Connected(with=ravi, elapsedMs=0, speaking=ravi, reachesMs=0, overMs=400)> but was:<Idle>
+RED ClockRestoreTest aQuestionHeHasNotSeenIsNoClockYet · java.lang.AssertionError: expected:<[0, 0]> but was:<[0, 287544]>
+RED ClockRestoreTest aStretchGoesOnWhereItWas · java.lang.AssertionError: expected:<Clocks(question=null, questionMs=0, questionTotalMs=0, stretch=32188140, stretchEnd=32188150, stretchMs=270000, str
+RED DeadlineLoopTest theLockScreenAGateAndARecapStandInFrontOfIt · java.lang.AssertionError: actual value is not null expected null, but was:<Deadline(interaction=0, totalMs=8000, remainingMs=8000, c
+RED RingTest aLockedPhoneCanBeAnsweredAndStaysLocked · java.lang.AssertionError: expected:<(InThread(id=call-ravi), Connected(with=ravi, elapsedMs=0, speaking=null, reachesMs=0, overMs=0))> but was:<
+RED SpanEdgeTest aLockScreenInsideStopsTheEvening · java.lang.AssertionError: expected:<120000> but was:<null>
+RED SpanEdgeTest atThePlayersPaceOnlyTheEveningIsShown · java.lang.AssertionError: expected:<5898> but was:<8677>
+RED StretchAttackTest aPolicyChosenOnTheLockScreenCountsFromTheUnlock · java.lang.AssertionError: actual value is not null expected null, but was:<21650>
+8 breaks, 1873 tests ran, 14 red
+== E5 20:14
+exit 1 · 1873 tests, 18 failed, 0 skipped · pure modules only · log build/book3-logs/201445-15167.log
+RED CallInRealTimeTest onlyARingingPhoneWaitsInsideAStretchAndTheCallOutlivesIt · java.lang.IllegalStateException: Still WAITING_FOCUS at 3 in Connected(with=ravi, elapsedMs=0, speaking=ravi, reaches
+RED CallLogEdgesTest aKeptCallThatEndsInsideAnAnswerKeepsItsWords · java.lang.AssertionError: expected:<call-ravi> but was:<null>
+RED CallLogTest fiveKindsOfCallAreReadInStoryOrderAcrossTwoEveningsAndARestore · java.lang.AssertionError: expected:<[Missed, Answered, Declined, Placed, NoAnswer]> but was:<[Answered, Missed, Answer
+RED CallPlaybackTest aPhoneNobodyAnswersRingsOnAndTellsNothing · java.lang.AssertionError: actual value is not null expected null, but was:<Nudge(context=InThread(id=call-ravi))>
+RED CallTrackTest somebodyElsesEndDoesNotCutOffARing · java.lang.AssertionError: expected:<[Ringing(from=ravi, video=false, answers=false), Ringing(from=ravi, video=false, answers=false), Ended(with=
+RED CallWordsTest theWordsOfACallAreThereUntilItGoes · java.lang.AssertionError: expected:<[[Missed], [Declined]]> but was:<[[Answered, Missed], [Declined]]>
+RED ClockRestoreTest aQuestionHeHasNotSeenIsNoClockYet · java.lang.AssertionError: expected:<1> but was:<0>
+RED ClockRestoreTest anUpdateMayChangeTheClockOfAnOpenQuestion · java.lang.AssertionError: expected:<[]> but was:<[3000]>
+RED DeadlineTest theTimeWinsAnExactTieWhicheverComesFirst · java.lang.AssertionError: expected:<[Timeout(interaction=0, option=1)]> but was:<[Choose(interaction=0, option=0)]>
+RED DeadlineTest everyKindOfAnswerIsTooLateInTheSameMillisecond · java.lang.AssertionError: Choose(interaction=0, option=0) expected:<[Time has run out]> but was:<[]>
+RED LivedRowsTest aQuestionHeHasAnsweredBeforeWaitsAsLongAsHeLikes · java.lang.AssertionError: expected:<[]> but was:<[7999]>
+RED SpanEdgeTest aLockScreenInsideStopsTheEvening · java.util.NoSuchElementException: Collection contains no element matching the predicate.
+RED SpanEdgeTest outsideAStretchTheStoryWaitsForHisEyesAsAlways · java.lang.AssertionError: expected:<(WAITING_FOCUS, 2)> but was:<(WAITING_FOCUS, 1)>
+RED SpanRunTest aMessageForAChatThatIsNotOpenComesInTimeAndStopsNothing · java.lang.AssertionError: expected:<2> but was:<1>
+RED StretchAttackTest realTimeThatComesBackDuringAPauseDoesNotWaitEither · java.util.NoSuchElementException: Collection contains no element matching the predicate.
+RED StretchAttackTest aPolicyChosenOnTheLockScreenCountsFromTheUnlock · java.util.NoSuchElementException: Collection contains no element matching the predicate.
+RED StretchAttackTest theLastRowComesByItselfAlsoBehindAQuestionThatDiesWithTheStretch · java.lang.AssertionError: Answered true expected:<4> but was:<3>
+RED StretchAttackTest realTimeThatComesBackDoesNotWaitForHisEyes · java.lang.AssertionError: expected:<3> but was:<1>
+8 breaks, 1873 tests ran, 18 red
+== E6 20:16
+exit 1 · 1873 tests, 23 failed, 0 skipped · pure modules only · log build/book3-logs/201654-15985.log
+RED CallLogEdgesTest aRingThatNobodyTookNeverSwallowsTheCallOfSomebodyElse · java.lang.AssertionError: expected:<[(Ravi, Missed, 1), (Maa, Answered, 1)]> but was:<[(Ravi, Answered, 1)]>
+RED CallLogEdgesTest aRingThatHeAnswersWithAMessageIsNoMissedCall · java.lang.AssertionError: decline expected:<[Declined]> but was:<[Missed]>
+RED CallLogEdgesTest aRingAndTheLineThatSaysHeMissedItAreOneCall · java.lang.AssertionError: expected:<[(Maa, Missed, 1), (Ravi, Missed, 1)]> but was:<[(Maa, Missed, 1)]>
+RED CallLogEdgesTest whatHeDidWithARingIsNotChangedByItsEnd · java.lang.AssertionError: decline, then Sys(event=SysEvent(kind=call.ended, fields={who=Ravi, dur=0 min 52 sec}), at=null) expected:<[Dec
+RED CallLogEdgesTest aConditionBetweenTheRingAndItsQuestionChangesNothing · java.lang.AssertionError: expected:<[Declined]> but was:<[Missed]>
+RED CallLogTest fiveKindsOfCallAreReadInStoryOrderAcrossTwoEveningsAndARestore · java.lang.AssertionError: expected:<[Missed, Answered, Declined, Placed, NoAnswer]> but was:<[Missed, Answered, Missed
+RED CallTrackTest aChoiceOnARingingPhoneNeitherAnswersNorHangsUp · java.lang.AssertionError: expected:<[Ringing(from=ravi, video=false, answers=true), Ringing(from=ravi, video=false, answers=true)]> 
+RED CallWordsTest theWordsOfACallAreThereUntilItGoes · java.lang.AssertionError: expected:<[[Missed], [Declined]]> but was:<[[Missed]]>
+RED DeadlineTest aHintOnAFullScreenSheetDoesNotStopTheClock · java.lang.IllegalArgumentException: List has more than one element.
+RED DeadlineTest receiptsAndPresenceThatFireMeanwhileCostNothing · java.lang.AssertionError: expected:<[Deadline(interaction=0, totalMs=60000, remainingMs=60000, closesAt=null, untilMs=63000)]> but w
+RED DeadlineTest aQuestionHeHasNotSeenKeepsItsTimeAndLookingAwayDoesNotStopIt · java.lang.IllegalArgumentException: List has more than one element.
+RED LockedRingTest onALockedPhoneOnlyARingCanBeAnswered · java.lang.AssertionError: expected:<true> but was:<false>
+RED SpanEdgeTest aLateRowComesAtOnceAndTheNextOneOnTime · java.util.NoSuchElementException: Collection contains no element matching the predicate.
+RED SpanEdgeTest aSlowPhoneIsNeverLaterThanItsLastWakeUp · java.lang.AssertionError: Expected value to be true.
+RED SpanEdgeTest aRowOfSeveralBeatsStandsThereInOnePieceWhenItIsDue · java.lang.AssertionError: expected:<[60000, 120000]> but was:<[60600, 120000]>
+RED SpanEdgeTest rowsWithoutATimeFollowAfterTheShortGapAndAreCutToFit · java.lang.AssertionError: expected:<66000> but was:<71340>
+RED SpanEdgeTest noHoldPushesARowAndOneFromAfterTheEndComesWithTheEnd · java.lang.AssertionError: expected:<[60000, 120000]> but was:<[90000, 120000]>
+RED SpanRunTest tenMinutesAwayAtSecondThirtyLeaveNinety · java.lang.AssertionError: expected:<1201000> but was:<1203600>
+RED SpanRunTest aQuestionLeftOpenDiesWithTheStretch · java.lang.AssertionError: expected:<(60000, 60000)> but was:<(60000, 35000)>
+RED SpanRunTest everyItemComesExactlyAtItsMomentHoweverLongTheTypingBefore · java.lang.AssertionError: expected:<[Span(totalMs=120000, remainingMs=120000, endsAt=StoryInstant(epochMinute=32188160), s
+RED StretchAttackTest theLastRowComesByItselfAlsoBehindAQuestionThatDiesWithTheStretch · java.lang.AssertionError: Answered true expected:<4> but was:<2>
+RED CallsInARowTest wheneverThePhoneDiesTheSameCallsGoOn · java.lang.AssertionError: expected:<[(kavita, (Declined, null)), (kavita, (Answered, 40)), (ravi, (Answered, 9))]> but was:<[(kavita, (Misse
+RED RefusedCallLogTest whatHeDoesWithTheRingStandsThereOnce · java.lang.AssertionError: expected:<[([Answered], 1), ([Declined], 1), ([Declined], 1), ([Missed], 2)]> but was:<[([Answered], 1), ([Miss
+8 breaks, 1873 tests ran, 23 red
+== E7 20:19
+exit 1 · no test ran · pure modules only · log build/book3-logs/201937-17178.log
+8 breaks, 0 tests ran, 0 red
+== O1 20:19
+exit 1 · 1873 tests, 6 failed, 0 skipped · pure modules only · log build/book3-logs/201942-17263.log
+RED CallTrackTest aCallWithoutAnEndStaysOpenWhileOthersWrite · java.lang.AssertionError: expected:<Connected(with=ravi, elapsedMs=0, speaking=ravi, reachesMs=0, overMs=400)> but was:<Ended(with=maa, 
+RED DeadlineTest aTimeoutThatLeadsNowhereLeavesTheQuestionToThePlayer · java.lang.AssertionError: actual value is not null expected null, but was:<Deadline(interaction=0, totalMs=8000, remainingMs=80
+RED SpanEdgeTest noHoldPushesARowAndOneFromAfterTheEndComesWithTheEnd · java.lang.AssertionError: expected:<[60000, 120000]> but was:<[60000, 360000]>
+RED SpanRunTest tenMinutesAwayAtSecondThirtyLeaveNinety · java.lang.AssertionError: expected:<(90000, null)> but was:<(120000, 120650)>
+RED KeptOrderTest the time of a question stands still once the order is given · java.lang.AssertionError: Play(input=Submit(interaction=0, target=Sequence(items=[Against(claim=ClaimId(value=gate), ta
+RED WaitPolicyTest theThreeTimePoliciesHaveTheSameEnds · java.lang.IllegalStateException: The question has no clock on the screen
+6 breaks, 1873 tests ran, 6 red
+== O2 20:23
+stopped, the breaks are out
+== O3 20:38
+
+[exited with code 144]
+stopped, the breaks are out
