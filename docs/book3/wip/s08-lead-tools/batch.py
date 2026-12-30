@@ -11,6 +11,7 @@ signal.signal(signal.SIGTERM, stop)
 since = time.time()
 try:
     for file, old, new in breaks:
+        assert os.path.realpath(file).startswith(os.getcwd() + "/"), ("not in this tree", file)
         text = open(file).read(); kept.setdefault(file, text)
         assert text.count(old) >= 1, ("not found", file, old)
         open(file, "w").write(text.replace(old, new, 1))
