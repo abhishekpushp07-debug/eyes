@@ -63,7 +63,7 @@ internal fun SessionState.visiblePins(): Pins {
             pin.episode != world.episode.episode || pin.seq > view.revealed ||
                 view.items(OpContext.InThread(pin.thread)).binarySearchBy(pin.seq) { it.seq } < START
         }
-    return Pins(visible.keys.toPersistentSet(), view.offers.keys.toPersistentSet(), saved)
+    return Pins(visible.keys.toPersistentSet(), view.offers.keys.toPersistentSet(), saved, viewState.player.names)
 }
 
 private fun List<Item>.drops(

@@ -47,6 +47,7 @@ class ExamTouchTest {
             Intent.CoachSeen(1, 1, "search"),
             Intent.Look(1, Target.Thread(chat)),
             Intent.KeepOrder(1, Order(emptyList())),
+            Intent.NamePin(PinId("P01"), "His alibi"),
             Intent.EditPage(1, ViewState.Draft(1, persistentListOf(), null)),
             Intent.Write(
                 1,
