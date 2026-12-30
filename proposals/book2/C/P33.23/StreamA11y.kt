@@ -12,6 +12,67 @@ internal class StreamA11y(
     private val fuseLength: (Long) -> String,
     private val polite: (String) -> Unit,
 ) {
+    /** Retain one queue across controller changes. Report each request's actual end and drain on the serial writer. */
+    class PoliteQueue : (String) -> Unit {
+        private val pending = ArrayDeque<String>()
+        private var selected: Surface? = null
+        private var active: Ticket? = null
+        private var sending = false
+
+        inner class Surface internal constructor(internal val send: (String, Ticket) -> Unit) {
+            fun pause() {
+                if (selected === this) selected = null
+            }
+        }
+
+        inner class Ticket internal constructor() {
+            private var ended = false
+            private var silent = false
+
+            fun terminal() {
+                ended = true
+                finish()
+            }
+
+            fun drained() {
+                silent = true
+                finish()
+            }
+
+            private fun finish() {
+                if (!ended || !silent || active !== this) return
+                active = null
+                dispatch()
+            }
+        }
+
+        fun attach(send: (String, Ticket) -> Unit) = Surface(send).also {
+            selected = it
+            dispatch()
+        }
+
+        override fun invoke(words: String) {
+            pending.addLast(words)
+            dispatch()
+        }
+
+        private fun dispatch() {
+            if (sending) return
+            sending = true
+            try {
+                // Inline completion can change the surface or append words. Never recurse through the backlog.
+                while (active == null && pending.isNotEmpty()) {
+                    val surface = selected ?: break
+                    val ticket = Ticket()
+                    active = ticket
+                    surface.send(pending.removeFirst(), ticket)
+                }
+            } finally {
+                sending = false
+            }
+        }
+    }
+
     class Button(val name: String, val state: String? = null, val activate: () -> Boolean)
 
     /** Both ages are foreground milliseconds since presentation, independent of the time allowance. */
@@ -63,16 +124,22 @@ internal class StreamA11y(
 
         fun effect(ordinal: Long, cue: StreamEffect) {
             if (selected !== this || ordinal <= effect) return
+            val words = effectWords(cue)
+            if (selected !== this || ordinal <= effect) return
             effect = ordinal
-            polite(effectWords(cue))
+            polite(words)
         }
 
         /** Use the director's story minute boundary. The current total can contain several rates. */
         fun span(visit: Long, end: String, inLastMinute: Boolean) {
             if (selected !== this || visit < span || visit < 0) return
             if (visit > span) {
-                span = visit
-                polite(endsAt(end))
+                val words = endsAt(end)
+                if (selected !== this || visit < span) return
+                if (visit > span) {
+                    span = visit
+                    polite(words)
+                }
             }
             if (selected === this && span == visit && inLastMinute && warned < visit) {
                 warned = visit
@@ -172,8 +239,10 @@ internal class StreamA11y(
             val previous = rows
             val labels = options + passLabel
             if (rows !== previous || !canBind(occurrence)) return emptyList()
-            val announce = occurrence > prompt
-            if (announce) {
+            // A surface may withdraw while the lexicon prepares speech. Commit only at delivery.
+            val length = if (occurrence > prompt) fuseLength(durationMs) else null
+            if (rows !== previous || !canBind(occurrence)) return emptyList()
+            if (length != null) {
                 prompt = occurrence
                 resolved = false
             }
@@ -200,7 +269,7 @@ internal class StreamA11y(
             }
             // A polite callback can synchronously replace this binding or close the sheet.
             rows = buttons
-            if (announce) polite(fuseLength(durationMs))
+            if (length != null) polite(length)
             return if (selected === this && rows === buttons) buttons else emptyList()
         }
     }

@@ -6,7 +6,7 @@ Set TECH to the unmodified technical tree used by P33.06 at 5318a2bce38e7d2a08aa
 ```sh
 kernel=("$TECH"/kernel/src/main/kotlin/studio/kernel/{Ids,Outcome,Problem,SourceRef}.kt)
 kotlinc "${kernel[@]}" ../P33.04/RealtimeRun.kt ../P33.05/SpanClock.kt ../P33.06/{Streams,StreamCue}.kt \
-  ../P33.09/{StreamPlugin,StreamPage}.kt ../P33.10/{FloatDock,FloatingStream}.kt \
+  ../P33.09/{StreamPlugin,StreamPage,StreamDirector}.kt ../P33.10/{FloatDock,FloatingStream}.kt \
   ../P33.11/StreamEffects.kt ../P33.13/FuseChoice.kt ../P41.12/HoldTwin.kt \
   *.kt -include-runtime -d /tmp/stream-access.jar
 java -cp /tmp/stream-access.jar studio.apps.stream.StreamA11yTestKt
@@ -26,6 +26,34 @@ resolved prompt, with no attached window or actions. Lexicon functions must
 be independent of the host. A transfer during a submission or from a retired
 controller returns null. Do not use the old controller again. Attach to the
 successor, replay the ordered committed prefix and bind fresh buttons.
+
+Pause the actions and the selected director at the last foreground instant
+before withdrawing the surface. A completion or focus callback may run
+inside that withdrawal. If it replaces the controller while an effect,
+span end or fuse length is being formatted, the old surface sends nothing.
+The next bind announces the pending words. Once the polite sink receives
+the words, even an inline replacement must preserve that occurrence.
+The sink owns completion and drain. Use one serial writer and sink that
+accepts every submission. Retry after a lost sink acknowledgement needs
+a separate delivery contract.
+
+If the output replaces pending lines, retain one StreamA11y.PoliteQueue as
+the polite sink across every controller replacement. Attach the surface
+with queue.attach. Its callback accepts one line and its own ticket. Report
+ticket.terminal() on that exact request's terminal outcome and ticket.drained()
+on confirmed silence, in either order. A posted event, focus loss, elapsed
+time or a return from cancel cannot establish either condition. Forward events
+on the same serial writer. The adapter requires an accepting output that
+can report both signals. A missing signal stalls later lines until the actual
+outcome is reconciled. There is no speculative timeout or retry.
+
+Pause the old queue surface before requesting a cut or clearing the display.
+The owner remains responsible for cutting or finishing the active request.
+Attach the new surface to the same queue. Pending lines follow the selected
+surface after the previous request ends and drains. Distinct equal captions
+stay distinct. The queue preserves submission order in memory only. The two
+delayed tests exercise both event orders, a second withdrawal, stale callbacks
+and 4,097 synchronous deliveries without recursion on each return.
 
 Use fuseAt for a semantics action. Bind only the decision labels. Capture the
 selected director host, item and reader setting. Pass prompt(now, item).initialMs
@@ -89,6 +117,13 @@ and rebind the current reader while copying that label. The outer call
 returns empty. One foreground millisecond later the replacement submits
 either option 1 or timeout once. Only the new sink gets the next equal
 caption, even after a delayed callback to the retired host.
+
+The 48 withdrawal cases use P33.09 StreamDirector to transfer the paused
+question at 1,199 foreground milliseconds. They change speed at 200 and
+700 ms, resume ten minutes later under each rate, and compare every speed
+edit and the exact fuse sample. A fresh action at 1,200 ms resolves as the
+last option or timeout. Both have the same synthetic label. The tests
+consume the single receipt and reject old actions and repeated captions.
 
 Only the combined tests access the other proposals' internals. The 24 plans cover 12
 states per theme for PhoneSmall at 1.3. The tray reserves a synthetic 144 dp below the

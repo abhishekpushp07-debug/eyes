@@ -510,7 +510,138 @@ private fun confirmationReturn(pass: Boolean, timed: Boolean) {
     check(!owner.consume(decision) && heard == listOf("Length 8000"))
 }
 
+private fun withdrawOnSpeech(channel: String, delivered: Boolean, rate: Rate, option: Int?) {
+    val run = RealtimeRun(60_000, StoryInstant(1), listOf(Cue(1, 8_000)))
+    val director = StreamDirector(run)
+    val first = checkNotNull(director.attach(0))
+    check(first.open(0, 5, 8_000, 2))
+    check(first.change(200, Rate.DoubleTime) && first.change(700, Rate.Untimed))
+    var now = 1_199L
+    val before = checkNotNull(first.fuse(now, 5))
+    val history = listOf(Edit(0, Rate.Standard), Edit(200, Rate.DoubleTime), Edit(700, Rate.Untimed))
+    val old = mutableListOf<String>()
+    val live = mutableListOf<String>()
+    lateinit var access: StreamA11y
+    lateinit var host: StreamA11y.Host
+    lateinit var next: StreamA11y
+    var withdrawn = false
+    fun withdraw() {
+        if (withdrawn) return
+        withdrawn = true
+        host.pause()
+        check(director.pause(first, now))
+        next = checkNotNull(access.replace(live::add))
+        check(director.replace(null, object : Handoff {
+            lateinit var value: Snapshot
+            override fun publish(snapshot: Snapshot): Boolean {
+                check(snapshot.history == history && snapshot.activeMs == now && snapshot.events.isEmpty())
+                value = snapshot
+                return true
+            }
+            override fun claim() = value
+        }))
+    }
+    fun words(name: String): String {
+        if (name == channel && !delivered) withdraw()
+        return name
+    }
+    access = StreamA11y("L", "P", { words("E") }, { words("S") }, "M", { words("F$it") }) {
+        old += it
+        if (it == channel && delivered) withdraw()
+    }
+    host = access.attach()
+    val window = checkNotNull(host.window("X") { error("Retired window") })
+    fun show(target: StreamA11y.Host, owner: RealtimeRun.Host): List<Button> {
+        target.caption(0, "X")
+        target.effect(0, Cut)
+        target.span(0, "01:00", true)
+        return target.fuseAt(0, before.prompt.initialMs, listOf("A", "P"), true, { now },
+            { owner.prompt(it, 5)?.ageMs }) { at, choice -> owner.choose(at, 5, choice) }
+    }
+    check(show(host, first).isEmpty() && withdrawn && !window.activate())
+    now += 600_000
+    val owner = checkNotNull(director.attach(now))
+    check(owner.fuse(now, 5) == before && owner.change(now, rate))
+    val current = next.attach()
+    val rows = show(current, owner)
+    val expected = listOf("X", "E", "S", "M", "F8000")
+    val split = expected.indexOf(channel) + if (delivered) 1 else 0
+    check(old == expected.take(split) && live == expected.drop(split))
+    check(rows.map { it.name } == listOf("A", "P", "P") && rows.none { it.activate() })
+    now++
+    check(!first.tick(now) && rows[option ?: rows.lastIndex].activate() && rows.none { it.activate() })
+    check(director.takeDecision(owner, 5) == Decision(5, 1_200, option) && director.takeDecision(owner, 5) == null)
+    check(!director.replace(owner, object : Handoff {
+        override fun publish(snapshot: Snapshot): Boolean {
+            val edits = if (rate == Rate.Untimed) history else history + Edit(1_199, rate)
+            check(snapshot.history == edits && snapshot.events == listOf(Decision(5, 1_200, option)))
+            check(snapshot.pendingCount == 0 && snapshot.question == null)
+            return false
+        }
+        override fun claim() = error("Refused publication")
+    }))
+    host.caption(1, "Late")
+    current.caption(1, "X")
+    check(old == expected.take(split) && live == expected.drop(split) + "X")
+}
+
+private fun delayedSpeech(drainFirst: Boolean) {
+    val queue = StreamA11y.PoliteQueue()
+    val visit = StreamA11y("L", "P", { "E" }, { it }, "M", { "F$it" }, queue)
+    val sent = mutableListOf<String>()
+    val tickets = mutableListOf<StreamA11y.PoliteQueue.Ticket>()
+    val old = queue.attach { words, ticket ->
+        sent += "A$words"
+        tickets += ticket
+    }
+    val first = visit.attach()
+    first.caption(0, "X")
+    first.effect(0, Cut)
+    first.pause()
+    old.pause()
+    val current = checkNotNull(visit.replace(queue)).attach()
+    current.effect(0, Cut)
+    current.caption(1, "X")
+    current.fuse(0, 8000, listOf("A"), { null }) { false }
+    val initial = tickets.single()
+    repeat(2) { if (drainFirst) initial.drained() else initial.terminal() }
+    val fresh = queue.attach { words, ticket ->
+        sent += "B$words"
+        tickets += ticket
+    }
+    old.pause()
+    check(sent == listOf("AX"))
+    if (drainFirst) initial.terminal() else initial.drained()
+    initial.terminal()
+    initial.drained()
+    check(sent == listOf("AX", "BE"))
+    tickets[1].terminal()
+    check(sent.size == 2)
+    tickets[1].drained()
+    fresh.pause()
+    check(sent == listOf("AX", "BE", "BX"))
+    tickets[2].drained()
+    tickets[2].terminal()
+    check(sent.size == 3)
+    repeat(4096) { current.caption(it + 2L, it.toString()) }
+    var count = 0
+    queue.attach { words, ticket ->
+        check(words == if (count == 0) "F8000" else (count - 1).toString())
+        count++
+        ticket.terminal()
+        ticket.drained()
+    }
+    check(count == 4097)
+}
+
 fun main() {
+    delayedSpeech(false)
+    delayedSpeech(true)
+    println("P33.23 JVM 2 delayed drain orders, 4097 inline deliveries each")
+    for (channel in listOf("E", "S", "F8000")) for (delivered in listOf(false, true)) {
+        for (rate in Rate.entries) for (option in listOf(1, null)) withdrawOnSpeech(channel, delivered, rate, option)
+    }
+    println("P33.23 JVM 48 withdrawals during formatting or inline delivery, 4 rates, option or pass")
     for (timed in listOf(false, true)) {
         confirmationReturn(pass = true, timed)
         confirmationReturn(pass = false, timed)
