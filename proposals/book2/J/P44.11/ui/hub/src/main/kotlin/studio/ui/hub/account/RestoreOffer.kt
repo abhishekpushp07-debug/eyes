@@ -4,12 +4,17 @@ package studio.ui.hub.account
 public class RestoreOffer {
     public enum class Review { Matched, Refused, UpdateRequired, Pending, Retired }
 
-    private var visit: Any? = null
+    private var visit = Any()
     private var dispose: (() -> Unit)? = null
 
     public fun leave() {
+        // Leaving an empty host also invalidates a claim still waiting to attach.
+        replace(Any())
+    }
+
+    private fun replace(token: Any) {
         val retire = dispose
-        visit = null
+        visit = token
         dispose = null
         retire?.invoke()
     }
@@ -24,22 +29,22 @@ public class RestoreOffer {
         claim: () -> Boolean = { true },
         inspect: suspend (selected: () -> Boolean) -> Review,
     ): Sheet? {
+        val prior = visit
         // A rejected duplicate owns no disposal, even on a different title-page host.
         if (!claim()) return null
-        val prior = visit
-        if (episode < 1 || fraction !in 0f..1f || writtenAtEpochMs < 0 || !current() || visit !== prior) {
-            retire()
-            return null
+        var attached = false
+        try {
+            if (visit !== prior || episode < 1 || fraction !in 0f..1f || writtenAtEpochMs < 0) return null
+            if (!current() || visit !== prior) return null
+            val token = Any()
+            replace(token)
+            if (visit !== token || !current() || visit !== token) return null
+            dispose = retire
+            attached = true
+            return Sheet(episode, fraction, writtenAtEpochMs, token, current, inspect)
+        } finally {
+            if (!attached) retire()
         }
-        leave()
-        if (visit != null || !current() || visit != null) {
-            retire()
-            return null
-        }
-        val token = Any()
-        visit = token
-        dispose = retire
-        return Sheet(episode, fraction, writtenAtEpochMs, token, current, inspect)
     }
 
     public inner class Sheet internal constructor(

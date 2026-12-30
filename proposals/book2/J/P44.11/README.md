@@ -23,6 +23,10 @@ Welcome.accept from one lookup. Pass `claim` by name before the final
 inspection lambda. The default applies only to a fresh, unshared observation.
 A duplicate claim returns null before disturbing either view. Once selection
 fails during review, a later equal account or empty slot cannot restore it.
+The host records its visit before calling claim. A replacement or departure
+during claim, validation or disposal invalidates the attempt, even if the
+host ends up empty again. Only the rejected attempt's own successful claim
+is retired.
 Pass the retirement callback as
 `retire` and use the selected check inside `inspect`. Retirement is
 synchronous, idempotent and scoped to that lookup. It runs after the
@@ -52,7 +56,7 @@ export CODEC="$CHECKOUT/engine/src/main/kotlin/studio/engine/save/SaveCodec.kt"
 JARS=/absolute/path/to/jars bash check.sh
 ```
 
-Nine JVM methods exercise the presentation with adjacent P44.02, .04 and .06.
+Twelve JVM methods exercise the presentation with adjacent P44.02, .04 and .06.
 The read-only tests use the same synthetic payload and replay, a no-op test
 quarantine and two in-memory phones. Keep cross-module scenarios in a separate
 app harness. The hub main source imports no services. These tests cannot

@@ -176,6 +176,45 @@ class RestoreOfferTest {
     }
 
     @Test
+    fun replacementDuringClaimOwnsBackEvenWhenTheSummaryIsIdentical() = runBlocking {
+        var retired = 0
+        var successor: RestoreOffer.Sheet? = null
+        val prior = checkNotNull(owner.present(1, 1f, 0, { true }) { error("old") })
+        val stale = owner.present(1, 1f, 0, { true }, { retired++ }, claim = {
+            successor = owner.present(1, 1f, 0, { true }) { Review.Matched }
+            true
+        }) { error("stale") }
+        check(stale == null && retired == 1)
+        prior.dismiss()
+        check(!prior.startAgain() && checkNotNull(successor).review() == Review.Matched)
+    }
+
+    @Test
+    fun leavingAnEmptyHostBeforeAttachmentInvalidatesTheAttempt() {
+        var retired = 0
+        for (leaveAt in 0..2) {
+            var step = 0
+            fun checkVisit(): Boolean {
+                if (step++ == leaveAt) owner.leave()
+                return true
+            }
+            val stale = owner.present(1, 1f, 0, ::checkVisit, { retired++ }, claim = ::checkVisit) {
+                error("stale")
+            }
+            check(stale == null && retired == leaveAt + 1)
+        }
+        check(checkNotNull(owner.present(1, 1f, 0, { true }) { error("unused") }).startAgain())
+    }
+
+    @Test
+    fun leavingWhileThePreviousSheetRetiresPreventsAttachment() {
+        var retired = 0
+        val prior = checkNotNull(owner.present(1, 1f, 0, { true }, owner::leave) { error("old") })
+        val stale = owner.present(1, 1f, 0, { true }, { retired++ }) { error("stale") }
+        check(stale == null && retired == 1 && !prior.startAgain())
+    }
+
+    @Test
     fun observedLossOfSelectionCannotReviveDuringInspection() = runBlocking {
         var disposed = 0
         val sheet = checkNotNull(owner.present(1, 1f, 0, { empty }, { disposed++ }) { current ->
