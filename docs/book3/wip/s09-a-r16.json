@@ -1,0 +1,198 @@
+{
+ "where": {
+  "NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest": ":engine:test",
+  "WordingTest,EditedRowsTest,EditedSeasonTest,EditedAnswerTest,StandingTest,KeptAgainTest,KeptEveningTest,NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest": ":engine:test",
+  "NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest,StreamSelectorTest": ":engine:test"
+ },
+ "breaks": [
+  [
+   "engine/src/main/kotlin/studio/engine/social/FeedLines.kt",
+   "        }.sortedBy { it.place.seq }\n",
+   "        }\n",
+   "02 two pages of an evening lie one after the other and not in the order of the evening",
+   "NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
+   "val id = row.id.ifEmpty { shown.name() }",
+   "val id = row.id",
+   "02 a comment without a name has none at all",
+   "NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
+   "withIndex().groupBy { it.value.place.thread }",
+   "withIndex().groupBy { 0 }.let { all -> withIndex().map { it.value.place.thread }.distinct().associateWith { all.getValue(0) } }",
+   "02 a change on one page takes the words from another",
+   "NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/Social.kt",
+   "): Feed = frame.view.feedSource(app, past).feed()",
+   "): Feed = frame.view.feedSource(app, past.takeIf { frame.view.revealed > 0 } ?: Past.None).feed()",
+   "02 before the first word of the morning last night is not there",
+   "NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
+   "named[row.on]?.comments?.add(CommentView(id, shown))",
+   "if (shown.body != null) named[row.on]?.comments?.add(CommentView(id, shown))",
+   "02 a comment that came down leaves no trace",
+   "NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
+   "val seen = row.watchers.filter { until != null && it.at <= until }",
+   "val seen = row.watchers.filter { until != null && it.at < until }",
+   "03 who watches this very minute is missing",
+   "NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
+   "compareBy<StoryView> { !it.up }.thenBy { it.left }.thenByDescending { it.endsAt }",
+   "compareBy<StoryView> { !it.up }.thenBy { it.left }",
+   "03 of two empty rings the older one stands first",
+   "NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/StoryLife.kt",
+   "now == null || runsOut == null -> minutes",
+   "now == null || runsOut == null -> NONE.toInt()",
+   "03 a story without a minute is gone at once",
+   "NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
+   "if (line.body == null || (left == GONE && !line.kept)) {",
+   "if (line.body == null || (left == GONE && held.isEmpty())) {",
+   "03 what he kept is known by its own pins",
+   "NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/StoryLife.kt",
+   "(runsOut - now).coerceIn(NONE, minutes.toLong()).toInt()",
+   "(runsOut - now).toInt()",
+   "03 a story has a life below nothing",
+   "NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/Social.kt",
+   "): AccountView? = frame.view.feedSource(app, past).account(who)",
+   "): AccountView? = frame.view.feedSource(app, Past.None).account(who)",
+   "04 in the morning nobody of last night has a page",
+   "NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/Accounts.kt",
+   "if (lines.none { (it.item as? Item.Bubble)?.from == who }) return null",
+   "if (lines.none { (it.item as? Item.Bubble)?.from == who && row(it) !is studio.script.model.story.Comment }) return null",
+   "04 who only comments has no page",
+   "NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/Accounts.kt",
+   "return Social.AccountView(row.about, row.picture, rows.flatMap",
+   "return Social.AccountView(row.about, rows.firstOrNull()?.picture, rows.flatMap",
+   "04 the picture is the first one for ever",
+   "NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Wording.kt",
+   "val edited = line.event.kind == Edit.EDITED && plain",
+   "val edited = line.event.kind == Edit.EDITED",
+   "05 new words take a picture away",
+   "WordingTest,EditedRowsTest,EditedSeasonTest,EditedAnswerTest,StandingTest,KeptAgainTest,KeptEveningTest,NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Wording.kt",
+   "states.add(State(seq, Wording(words, line.at, last.before.adding(last.text))))",
+   "states.add(State(seq, Wording(words, line.at ?: now.changedAt, last.before.adding(last.text))))",
+   "05 a change without a minute has the minute of the one before",
+   "WordingTest,EditedRowsTest,EditedSeasonTest,EditedAnswerTest,StandingTest,KeptAgainTest,KeptEveningTest,NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Wording.kt",
+   "it.from == writer && it.plain && it.now.text != null",
+   "it.from == writer && it.now.text != null",
+   "05 words of a person change his last picture",
+   "WordingTest,EditedRowsTest,EditedSeasonTest,EditedAnswerTest,StandingTest,KeptAgainTest,KeptEveningTest,NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Worded.kt",
+   "is Op.Say -> row is Item.Bubble && row.body === body",
+   "is Op.Say -> row is Item.Bubble && row.body == body",
+   "05 two lines that read alike are one",
+   "WordingTest,EditedRowsTest,EditedSeasonTest,EditedAnswerTest,StandingTest,KeptAgainTest,KeptEveningTest,NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/SocialSearch.kt",
+   "things.filterKeys(found::contains).values.toPersistentList()",
+   "things.filterKeys(found::contains).values.sortedBy { it.line.at }.toPersistentList()",
+   "06 the oldest find stands first",
+   "NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/SocialSearch.kt",
+   "feed.things().associateBy { it.line.keep }",
+   "feed.things().filter { it !is Social.StoryView || it.up }.associateBy { it.line.keep }",
+   "06 a story he kept is not found once it ended",
+   "NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/SocialSearch.kt",
+   "contacts.find { it.id == who }?.takeIf",
+   "contacts.find { it.id == who }?.takeIf { it.kind != ContactKind.ME }?.takeIf",
+   "06 his own words are not found by his name",
+   "NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/FeedLines.kt",
+   "if (onePhone && tables.all { it.rows.isEmpty() }) return emptySet()",
+   "if (onePhone && view.pack?.let(SocialTable.TABLE::of)?.rows.isNullOrEmpty()) return emptySet()",
+   "06 on an evening without a post of its own the phone finds what ended last night",
+   "NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/Room.kt",
+   "said = said.map { source.shown(it, it.item as Item.Bubble) }.toPersistentList()",
+   "said = said.map { source.shown(it.copy(words = null), it.item as Item.Bubble) }.toPersistentList()",
+   "07 what was taken down in the room still stands there",
+   "NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest,StreamSelectorTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/Room.kt",
+   ".lastOrNull()\n            ?.let { line ->",
+   ".firstOrNull()\n            ?.let { line ->",
+   "07 the room has the name of the page where the first word was",
+   "NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest,StreamSelectorTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/session/StreamSelector.kt",
+   ".maxByOrNull { (_, open) -> open.seq } ?: return null",
+   ".maxByOrNull { (_, open) -> open.at?.epochMinute ?: 0 } ?: return null",
+   "07 the later minute wins and not the later line",
+   "NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest,StreamSelectorTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/session/StreamSelector.kt",
+   "viewers = told.mapNotNull { it.viewers }.lastOrNull()",
+   "viewers = told.lastOrNull()?.viewers",
+   "07 a cue with symbols alone takes the number away",
+   "NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest,StreamSelectorTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/session/StreamSelector.kt",
+   "end != null || status == SessionStatus.EPISODE_ENDED",
+   "end != null || view.ended",
+   "07 the end of the evening is that of the view",
+   "NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest,StreamSelectorTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/session/StreamSelector.kt",
+   "val scenes = rows.filterIsInstance<Item.SceneHeader>()",
+   "val scenes = rows.filterIsInstance<Item.SceneHeader>().filter { it.at != null }",
+   "07 a scene without a clock does not count",
+   "NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest,StreamSelectorTest"
+  ]
+ ]
+}
