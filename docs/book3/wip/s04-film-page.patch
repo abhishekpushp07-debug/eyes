@@ -1,4 +1,4 @@
-apply: tail -n +2 <this file> | git apply   Branch s04-film 92f73b216, 30 Dec 12:22. NEVER COMPILED, NEVER RUN: the lock, the button to try again, the killed phone and the settings, tests, a/visit.py. Ran before it: S13's 13 tests, 0 red.
+base 7a815f0e7, applies on joined 5a3d0f29a too; apply: tail -n +2 <this file> | git apply   Branch s04-film 92f73b216, 30 Dec 12:22. NEVER COMPILED, NEVER RUN: the lock, the button to try again, the killed phone and the settings, tests, a/visit.py. Ran before it: S13's 13 tests, 0 red.
 diff --git a/app/src/main/kotlin/studio/app/book3/P54Wiring.kt b/app/src/main/kotlin/studio/app/book3/P54Wiring.kt
 index 38305d3e4..e8da0bbf1 100644
 --- a/app/src/main/kotlin/studio/app/book3/P54Wiring.kt

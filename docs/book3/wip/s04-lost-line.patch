@@ -1,4 +1,4 @@
-apply: tail -n +2 <this file> | git apply   Branch s04-chat, 30 Dec 12:22. NOT GREEN, two println stand in it. FilmLeavesLineTest seen red once on the old code (the cause is found); LeftLineTest corrected and never run since; the mend is s04-lost-line-mend.patch, never compiled.
+base 7a815f0e7, applies on joined 5a3d0f29a too; apply: tail -n +2 <this file> | git apply   Branch s04-chat, 30 Dec 12:22. NOT GREEN, two println stand in it. FilmLeavesLineTest seen red once on the old code (the cause is found); LeftLineTest corrected and never run since; the mend is s04-lost-line-mend.patch, never compiled.
 diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/ComposeTimeline.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/ComposeTimeline.kt
 index aca48586e..670b41244 100644
 --- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/ComposeTimeline.kt

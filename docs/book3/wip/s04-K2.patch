@@ -1,4 +1,4 @@
-applies clean on c62483470: tail -n +2 <this file> | git apply   K2 without S02's half (K1). Ran on it, 30 Dec 12:17: engine 1,824 (1 red, K1's own, S02's now), panel 104/0, surfaces 61 with 1 red (GrowingCardTest.theThirdMiss...), the phone's code compiles; GrowingListTest.kt:86,98 does not (TitleSession.journal is internal), so no test of :ui:phone ran. K3 K4 K6 are drafts under s04-tools/c
+base c62483470, applies on joined 5a3d0f29a too: tail -n +2 <this file> | git apply   K2 without S02's half (K1). Ran on it, 30 Dec 12:17: engine 1,824 (1 red, K1's own, S02's now), panel 104/0, surfaces 61 with 1 red (GrowingCardTest.theThirdMiss...), the phone's code compiles; GrowingListTest.kt:86,98 does not (TitleSession.journal is internal), so no test of :ui:phone ran. K3 K4 K6 are drafts under s04-tools/c
 diff --git a/docs/bindings/films.md b/docs/bindings/films.md
 index b195ffc10..9f0042666 100644
 --- a/docs/bindings/films.md

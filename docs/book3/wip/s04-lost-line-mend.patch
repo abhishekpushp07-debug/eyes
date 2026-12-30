@@ -1,3 +1,4 @@
+apply: tail -n +2 <this file> | git apply   after s04-lost-line.patch (base c62483470). NEVER COMPILED: his line stays while a film, photo or document lies over the chat; takes the two println out.
 diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/media/DocCardView.kt b/apps/chat/src/main/kotlin/studio/apps/chat/media/DocCardView.kt
 index 573987389..5a2f2aa84 100644
 --- a/apps/chat/src/main/kotlin/studio/apps/chat/media/DocCardView.kt

@@ -1,4 +1,4 @@
-apply: tail -n +2 <this file> | git apply   Branch s04-a 96fe23848, 30 Dec 12:22. 1fadf5b09 ran on today's base: 196 tests of the wall and film classes, 0 red. After it only tests, never compiled; LookScratchTest and LookAppScratchTest only save pictures and go away. Mends not applied: s04-a-name.patch, s04-a-plugin.patch.
+base c62483470, applies on joined 5a3d0f29a too; apply: tail -n +2 <this file> | git apply   Branch s04-a 96fe23848, 30 Dec 12:22. 1fadf5b09 ran on today's base: 196 tests of the wall and film classes, 0 red. After it only tests, never compiled; LookScratchTest and LookAppScratchTest only save pictures and go away. Mends not applied: s04-a-name.patch, s04-a-plugin.patch.
 diff --git a/app/src/test/kotlin/studio/app/book3/LookAppScratchTest.kt b/app/src/test/kotlin/studio/app/book3/LookAppScratchTest.kt
 new file mode 100644
 index 000000000..e8b710908
