@@ -24,10 +24,10 @@ internal class Eyes(
             .firstOrNull { it.kind == ContactKind.ME }
             ?.id
 
-    /** What is said in a call is not written under each other. */
+    /** What is said in a call is not written under each other, and on a page the newest stands first. */
     private val calls =
         title.cast.threads
-            .filter { it.kind == ThreadKind.CALL }
+            .filter { it.kind == ThreadKind.CALL || title.isPage(it) }
             .mapTo(mutableSetOf()) { it.id }
     private var newest: Item? = null
     private var looks = NONE

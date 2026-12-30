@@ -18,6 +18,7 @@ import studio.engine.search.allowedSearchOptions
 import studio.engine.search.submitSearchOption
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.engine.social.standsOnPage
 import studio.engine.vm.Input
 import studio.engine.vm.firstMessageSequence
 import studio.engine.vm.messageSequences
@@ -27,7 +28,9 @@ import studio.engine.world.World
 import studio.kernel.ContactId
 import studio.kernel.ThreadId
 import studio.script.model.ThreadKind
+import studio.script.model.ir.CommentTarget
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.PostTarget
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
@@ -189,6 +192,14 @@ private fun TitleSession.shows(
         is SetOf -> {
             val rows = world.messageSequences(target.items.filterIsInstance<Target.Message>())
             target.items.all { shows(frame, it, rows[it]) }
+        }
+
+        is PostTarget -> {
+            frame.standsOnPage(target.id)
+        }
+
+        is CommentTarget -> {
+            frame.standsOnPage(target.id)
         }
 
         else -> {

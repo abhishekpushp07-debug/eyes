@@ -1998,10 +1998,12 @@ public final class studio/engine/query/InteractionView$DecisionInfo {
 }
 
 public final class studio/engine/query/InteractionView$FileAnswers {
+	public final fun getComment ()Z
 	public final fun getDetail ()Z
 	public final fun getGap ()Z
 	public final fun getLine ()Z
 	public final fun getMessage ()Z
+	public final fun getPost ()Z
 	public final fun getRegion ()Z
 	public final fun getRow ()Z
 	public final fun getText ()Z
