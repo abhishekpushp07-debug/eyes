@@ -9351,6 +9351,8 @@ public final class studio/script/model/story/PlanRow$Companion {
 
 public final class studio/script/model/story/Post : studio/script/model/story/SocialRow {
 	public static final field Companion Lstudio/script/model/story/Post$Companion;
+	public static final field TALLEST F
+	public static final field WIDEST F
 	public fun <init> (Ljava/lang/String;Lstudio/script/model/story/StoryLine;Ljava/util/List;)V
 	public synthetic fun <init> (Ljava/lang/String;Lstudio/script/model/story/StoryLine;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
@@ -10466,6 +10468,8 @@ public final class studio/script/model/story/Statement$Paper$Companion {
 public final class studio/script/model/story/Story : studio/script/model/story/SocialRow {
 	public static final field Companion Lstudio/script/model/story/Story$Companion;
 	public static final field ONE_DAY I
+	public static final field TALLEST F
+	public static final field WIDEST F
 	public fun <init> (Ljava/lang/String;Lstudio/script/model/story/StoryLine;ILjava/util/List;)V
 	public synthetic fun <init> (Ljava/lang/String;Lstudio/script/model/story/StoryLine;ILjava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
