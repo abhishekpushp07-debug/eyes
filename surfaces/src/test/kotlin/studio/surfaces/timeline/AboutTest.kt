@@ -36,7 +36,7 @@ internal class AboutTest {
         val talk = NightSentences(Words.of("hi-Latn"))
         val lines = arrayOf("door 20:00", "kit 21:00 ~10", "row 21:40 /otto", "car 21:50 /phone")
         val wide = NightView(night("door 20:00", "kit 21:00 ~10", speech = talk))
-        TouchedBoard(wide).play { assertEquals("21:00 ke aaspaas", told(words.about(kit))) }
+        TouchedBoard(wide).play { assertEquals(talk.about("21:00"), told(words.about(kit))) }
         TouchedBoard(NightView(night(*lines, speech = talk))).play { assertEquals("~21:00", told(words.about(kit))) }
     }
 

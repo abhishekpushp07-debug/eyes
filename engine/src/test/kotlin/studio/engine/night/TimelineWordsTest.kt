@@ -3,6 +3,7 @@ package studio.engine.night
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.Test
+import studio.engine.query.Timelines
 import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.kernel.ContactId
@@ -97,17 +98,28 @@ internal class TimelineWordsTest {
     fun aCallIsSaidInTheWordsOfHisPhone() {
         val out = """{"time":"20:40","text":"out","cells":["40200","0:41","Mill"]}"""
         val missed = """{"time":"21:15","text":"missed","cells":["40114","–","–"]}"""
-        val list =
-            Json
-                .parseToJsonElement(
-                    """{"form":"calls","columns":["Number","Length","Tower"],"rows":[$out,$missed]}""",
-                ).jsonObject
+        register(""""form":"calls","columns":["Number","Length","Tower"],"rows":[$out,$missed]""") { entry ->
+            assertEquals("Missed · 40114", entry.text)
+            assertEquals("छूटी · 40114", entry.text(hindi))
+        }
+    }
+
+    /** At a gate somebody goes out. That is the guard's own word and no call, so it stays as he wrote it. */
+    @Test
+    fun aRegisterThatIsNoListOfCallsKeepsItsWords() =
+        register(""""rows":[{"time":"20:40","text":"in"},{"time":"21:15","text":"out"}]""") { entry ->
+            assertEquals(listOf("out", "out"), listOf(entry.text, entry.text(hindi)))
+        }
+
+    private fun register(
+        fields: String,
+        test: (Timelines.Entry) -> Unit,
+    ) {
+        val list = Json.parseToJsonElement("{$fields}").jsonObject
         val pack = nightPack().run { withTables(emptyMap(), direction + ("log.calls" to list)) }
         Night(pack).use { night ->
             night.keepRow()
-            val entry = night.board().entries.single()
-            assertEquals("Missed · 40114", entry.text)
-            assertEquals("छूटी · 40114", entry.text(Lexicon(mapOf(P67Words.CALL_MISSED to "छूटी"))))
+            test(night.board().entries.single())
         }
     }
 
@@ -118,6 +130,7 @@ internal class TimelineWordsTest {
 
     private companion object {
         const val HOME = "home"
+        val hindi = Lexicon(mapOf(P67Words.CALL_MISSED to "छूटी", P67Words.CALL_OUT to "की"))
         const val LATE = "home by ten"
         const val FIVE_MINUTES = 5L
         val PHOTO = Body.Media("photo", caption = HOME)
