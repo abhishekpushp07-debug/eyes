@@ -120,7 +120,7 @@ internal class TenderTest {
             )
             assertEquals(Tender.Refused(ChainVerdict.TooFew(PAIR - TOP)), lay(paper))
             // What he has not seen is not even weighed, or a refusal would tell whose word it is.
-            assertEquals(Tender.Late, lay(Target.Message(desk, "Go on.")))
+            assertEquals(Tender.Gone, lay(Target.Message(desk, "Go on.")))
             assertTrue(sent.isEmpty())
             assertEquals(before, session.journal)
             assertEquals(Tender.Sent, lay(witness, paper))
@@ -139,7 +139,7 @@ internal class TenderTest {
             )
         val options = hidden.map { OptionDef("Take", targets = listOf(Target.Against(nobody, it))) }
         hearing(exhibit.copy(options = options)).sit {
-            assertEquals(List(hidden.size) { Tender.Late }, hidden.map { lay(it) })
+            assertEquals(List(hidden.size) { Tender.Gone }, hidden.map { lay(it) })
             assertTrue(sent.isEmpty())
             assertEquals(Tender.Late, reader.tender(session.state.value, emptyList(), send = { sent.add(it) }))
         }
