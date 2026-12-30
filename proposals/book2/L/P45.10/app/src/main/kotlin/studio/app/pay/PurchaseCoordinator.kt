@@ -20,7 +20,8 @@ class PurchaseCoordinator(
     private val current: () -> Boolean,
     private val pending: (ProductId, Boolean) -> Unit,
     private val publish: (Entitlements) -> Unit,
-    private val plan: ((Entitlements, Set<ProductId>) -> RemovalPlan)? = null,
+    // An installed planner can refuse the whole query by returning null, even with no losses.
+    private val plan: ((Entitlements, Set<ProductId>) -> RemovalPlan?)? = null,
 ) {
     /** Install the exact playthrough exception after disk commit, even if acknowledgement needs a retry. */
     class RemovalPlan(val removals: Map<ProductId, Removal>, val committed: () -> Unit)
@@ -105,9 +106,8 @@ class PurchaseCoordinator(
                 if (!isCurrent()) return Failure(StoreFailure.Rejected)
                 it(before, ids.toSet())
             }
-            if (!isCurrent() || !disk.reconcile(proofs, decision?.removals.orEmpty())) {
-                return Failure(StoreFailure.Rejected)
-            }
+            if (!isCurrent() || (plan != null && decision == null)) return Failure(StoreFailure.Rejected)
+            if (!disk.reconcile(proofs, decision?.removals.orEmpty())) return Failure(StoreFailure.Rejected)
             decision?.committed?.invoke()
             if (!isCurrent()) return Failure(StoreFailure.Rejected)
             val saved = disk.read()

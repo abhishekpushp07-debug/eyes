@@ -32,7 +32,7 @@ The fake uses its persistent set across host restarts. P45.04 lacks this field a
 pending history. Do not infer acknowledgement from the grant on disk. A real adapter
 needs authoritative status and idempotent calls to handle interrupted responses.
 
-Nineteen tests use synthetic data, isolated fake accounts and five injected stops. An already
+Twenty-one tests use synthetic data, isolated fake accounts and five injected stops. An already
 cancelled caller cannot add or clear pending state or start a store query. A failed
 acknowledgement leaves a verified grant on disk for retry and publishes nothing.
 The late-reply test suspends ownership and acknowledgement, then cancels the caller
@@ -96,11 +96,25 @@ Keep P45.12's session binding permanently retired even on returning to the same
 account. Restore the pending marker and refresh on restart. The handle is local
 to the live coordinator and cannot identify a payment across process death.
 
-Every proof is checked before a single atomic replacement. Without a plan the
-coordinator rejects missing purchases before applying any additions. For a complete,
-authoritative query only, pass a pure P45.11 plan bound to this session and the original
-playthrough. Install its decision in memory with a nonthrowing committed callback on
-the writer. See P45.11/check.sh for a mixed refund and purchase across an ack retry.
+Every proof is checked before a single atomic replacement. Omitting the planner permits
+verified additions but rejects unexplained losses. An installed planner returns null
+to reject the entire query, even if it contains only additions. An empty RemovalPlan
+explicitly accepts zero losses. For a complete, authoritative query only, pass a pure
+P45.11 planner bound to this session and the original playthrough. Install its decision
+in memory with a nonthrowing committed callback on the writer.
+
+The refusal test settles a synthetic pending payment against a readable empty file.
+The denied refresh preserves the file, marker and prior publication. On the same host
+an accepted empty plan commits before acknowledgement and clears the marker once.
+A cancellation inside a declining planner still propagates to the caller.
+P45.11's earlier account-switch fixture retains its test-only exception. A mixed
+adapter can now return null when its reasons fail to explain the exact missing set.
+
+For the joint check set D and J as in P45.11. From the L pockets directory run
+`bash P45.11/check.sh` with script SHA-256
+`4a524798afbb133d447139e5eae40f1d190c04587e495d347ca8bfbe688c7bf6`.
+This runs the 21 coordinator tests, six reconciliation tests and two standalone suites.
+
 Keep real account switching and concurrent host callbacks, pending expiry, three-day retry scheduling,
 real lifecycle, billing, P45.05–07, production P45.11–12 wiring and all holds open.
 No real payment, network or signing. Unverified.

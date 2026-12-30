@@ -43,6 +43,7 @@ class PurchaseCoordinatorTest {
         var beforeMarker = {}
         var afterMarker = {}
         var published: Entitlements? = null
+        var publications = 0
 
         fun disk() = EntitlementStore(held, coverage) { product, proof ->
             product == id && proof == EntitlementSource.Purchase(paid.receipt, paid.signature)
@@ -70,7 +71,11 @@ class PurchaseCoordinatorTest {
             }
         }
 
-        fun host(source: Store = observed, current: () -> Boolean = { active }) = PurchaseCoordinator(
+        fun host(
+            source: Store = observed,
+            current: () -> Boolean = { active },
+            plan: ((Entitlements, Set<ProductId>) -> PurchaseCoordinator.RemovalPlan?)? = null,
+        ) = PurchaseCoordinator(
             source, disk(),
             verify = { row ->
                 val valid = row == paid
@@ -92,8 +97,10 @@ class PurchaseCoordinatorTest {
             publish = {
                 if (it.covers(title, 2)) check(paid.token in store.acknowledgements)
                 published = it
+                publications++
                 after(Point.Publish)
             },
+            plan = plan,
         )
     }
 
@@ -145,6 +152,58 @@ class PurchaseCoordinatorTest {
             store.settle(paid)
             check(host().refresh() is Value && !Files.exists(waiting))
             check(published?.covers(title, 2) == true && calls == 1)
+        }
+    }
+
+    @Test fun refusedPlanBlocksEvenAnAdditionUntilTheSameHostAcceptsIt() = runBlocking {
+        with(Fixture()) {
+            buy(BuyState.Pending)
+            val payment = checkNotNull(store.pendingAttempt(id))
+            check(host().update(id, BuyState.Pending) is Value)
+            check(store.settle(payment, paid))
+            val baseline = checkNotNull(published)
+            // A readable empty account lets an accidental empty-plan fallback write the addition.
+            val initial = byteArrayOf(0, 0, 0, 1, 0, 0, 0, 0)
+            Files.write(held, initial)
+            var plans = 0
+            var commits = 0
+            var clears = 0
+            beforeMarker = { clears++ }
+            val coordinator = host(plan = { before, after ->
+                check(before.purchased().isEmpty() && after == setOf(id))
+                plans++
+                check(verified == plans)
+                if (plans == 1) null else PurchaseCoordinator.RemovalPlan(emptyMap()) {
+                    check(disk().read().purchased() == setOf(id) && calls == 0)
+                    commits++
+                }
+            })
+            stop = Point.Record
+            check(coordinator.refresh() == Failure(StoreFailure.Rejected))
+            check(plans == 1 && queries == 2 && commits == 0 && calls == 0 && clears == 0)
+            check(publications == 1 && published === baseline && store.acknowledgements.isEmpty())
+            check(Files.readAllBytes(held).contentEquals(initial) && Files.readString(waiting) == id.value)
+            stop = null
+            check((coordinator.refresh() as Value).value.purchased() == setOf(id))
+            check(plans == 2 && queries == 3 && commits == 1 && calls == 1 && clears == 1)
+            check(publications == 2 && published?.purchased() == setOf(id))
+            check(store.acknowledgements == setOf(paid.token) && !Files.exists(waiting))
+        }
+    }
+
+    @Test fun cancellationDuringAPlanRefusalStillPropagates() = runBlocking {
+        with(Fixture()) {
+            buy(paid)
+            var returned: StoreResult<Entitlements>? = null
+            val caller = launch {
+                returned = host(plan = { _, _ ->
+                    cancel()
+                    null
+                }).refresh()
+            }
+            caller.join()
+            check(caller.isCancelled && returned == null && queries == 1 && verified == 1)
+            check(!Files.exists(held) && calls == 0 && publications == 0)
         }
     }
 
