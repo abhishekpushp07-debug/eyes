@@ -1,0 +1,130 @@
+{
+ "own8": [
+  [
+   [
+    "titles/_fixtures/p62/seasons/s1/e1.story",
+    "17:04 Una: \"I am on the stairs of the old mill. No ladder here.\"\n",
+    ""
+   ]
+  ],
+  [
+   [
+    "titles/_fixtures/p62/seasons/s1/e1.bind.toml",
+    "assets = [\"attic\"]",
+    "assets = [\"stair\"]"
+   ]
+  ],
+  [
+   [
+    "titles/_fixtures/p62/seasons/s1/e1.bind.toml",
+    "text = \"A deep, even hum\"",
+    "text = \"A thin, high hum\""
+   ]
+  ],
+  [
+   [
+    "titles/_fixtures/p62/seasons/s1/e1.story",
+    "17:02 Una: The big bell goes at 16:12 every day. You could set a clock by it.\n",
+    ""
+   ]
+  ]
+ ],
+ "own9": [
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/bench/RevealedSound.kt",
+    ".flatMap { items(OpContext.InThread(it.id)) }",
+    ".flatMap { worded(OpContext.InThread(it.id)) }"
+   ],
+   [
+    "engine/src/main/kotlin/studio/engine/bench/RevealedSound.kt",
+    "import studio.engine.files.RevealedFiles\n",
+    "import studio.engine.edit.worded\nimport studio.engine.files.RevealedFiles\n"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/bench/RevealedSound.kt",
+    "raw.cast.shownName(row.from)?.let { Bench.Sent(it, row.at) }",
+    "raw.cast.contacts.first { it.id == row.from }.let { Bench.Sent(it.name, row.at) }"
+   ],
+   [
+    "engine/src/main/kotlin/studio/engine/bench/RevealedSound.kt",
+    "import studio.engine.query.shownName\n",
+    ""
+   ]
+  ]
+ ],
+ "own10": [
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/vm/ToolKinds.kt",
+    "\"bench\" to Kind(counted = true, missLimit = MISSES)",
+    "\"bench\" to Kind(counted = true, missLimit = 4)"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/bench/BenchAnswer.kt",
+    "revealedSound(frame)?.hours?.isNotEmpty() == true",
+    "frame.view.pack?.let { SoundTable.of(it).hours.isNotEmpty() } == true"
+   ],
+   [
+    "engine/src/main/kotlin/studio/engine/bench/BenchAnswer.kt",
+    "import studio.script.model.ir.Target\n",
+    "import studio.script.model.ir.Target\nimport studio.script.model.story.SoundTable\n"
+   ]
+  ]
+ ],
+ "mend": [
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+    "comes(asset) && !comes(asset, here)",
+    "!comes(asset, here)"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+    "comes(asset) && !comes(asset, here)",
+    "comes(asset) && !carried(asset, here)"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundQuestions.kt",
+    "named.all { shown.late(",
+    "named.any { shown.late("
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundQuestions.kt",
+    "question.rooms && it != question.about",
+    "it != question.about"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundQuestions.kt",
+    "shown.carried(it, question.pc) || !shown.comes(it)",
+    "shown.comes(it, question.pc) || !shown.comes(it)"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundQuestions.kt",
+    "shown.carried(it, question.pc) || !shown.comes(it)",
+    "shown.carried(it, question.pc)"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundQuestions.kt",
+    "(recordings - about - other)",
+    "(recordings - other)"
+   ]
+  ]
+ ]
+}

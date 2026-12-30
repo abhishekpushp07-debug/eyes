@@ -42,6 +42,7 @@ internal class SoundQuestions(
 ) {
     private val pack = sound.episode.pack
     private val shown = sound.shown
+    private val keys = RoomKeys(recordings, shown)
 
     fun check() {
         for ((pc, op) in pack.ops.withIndex()) {
@@ -109,15 +110,12 @@ internal class SoundQuestions(
             if (!named.all(question.form.kind::isInstance)) {
                 val how = "In this form it is answered by ${question.form.like(question.about.note)}"
                 refuse(ref, "'${option.label}' answers in another way. $how")
-            } else if (question.rooms && named.all { shown.late((it as Target.File).id, question.pc) }) {
-                refuse(ref, "'${option.label}' has not come by then, so nobody can give this answer")
+            } else if (question.rooms) {
+                val why = keys.missing(question.about, named.map { (it as Target.File).id }, question.pc) ?: continue
+                refuse(ref, "'${option.label}' $why, so nobody can give this answer")
             }
         }
     }
-
-    /** At a question about rooms a key stands for each of these, and for nothing else. Another form has none. */
-    private fun beside(question: Question) =
-        recordings.filter { question.rooms && it != question.about && shown.comes(it.note, question.pc) }
 
     private fun refuse(
         ref: SourceRef,
@@ -135,9 +133,10 @@ internal class SoundQuestions(
     /** All that he reads at this question: his recording, and beside it the room of each one that he can lay against it. */
     private fun told(question: Question) {
         val about = question.about
+        val beside = if (question.rooms) keys.beside(about, question.pc) else emptyList()
         val read =
             about.bench.marks.map { about to it } +
-                beside(question).flatMap { one -> one.marks(LayerKind.ROOM).map { one to it } }
+                beside.flatMap { one -> one.marks(LayerKind.ROOM).map { one to it } }
         for (label in question.asked.options.map { it.label }) {
             for ((recording, mark) in read.filter { (_, mark) -> mark.text.holds(label) }) {
                 val where = if (recording == about) "" else " of '${recording.note}' is read beside this recording and"
@@ -231,8 +230,7 @@ internal class SoundQuestions(
         val other = recordings.firstOrNull { it != about && it.note == (answer as? Target.File)?.id }
         if (other == null) return wrongForm(question)
         got(question, other)
-        val others = (recordings - about - other).map { it.note }
-        if (others.none { shown.carried(it, question.pc) || !shown.comes(it) }) {
+        if (keys.alone(about, other, question.pc)) {
             refuse(question.ref, "Only the right recording has surely come, so its key is the answer. Send one more")
         }
         for (one in listOf(about, other)) {

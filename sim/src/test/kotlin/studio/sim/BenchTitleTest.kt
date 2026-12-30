@@ -10,7 +10,9 @@ import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.script.compiler.emit.Emitter
 import studio.script.compiler.read.ManifestReader
+import studio.script.model.ir.Body
 import studio.script.model.ir.Op
+import studio.script.model.ir.Target
 import studio.script.model.story.SoundTable
 import studio.testkit.Fixtures
 import java.nio.file.Files
@@ -62,6 +64,20 @@ internal class BenchTitleTest {
         }
     }
 
+    /** Who counts the seconds or knows the bell from the chat must not find another length or another hour on the bench. */
+    @Test
+    fun theChatSaysTheSameLengthsAndTheSameHourAsTheBench() {
+        val pack = compile(folder).first.episodes.single()
+        val sound = SoundTable.of(pack)
+        val said = pack.ops.mapNotNull { (it as? Op.Say)?.body }
+        val notes = said.filterIsInstance<Body.Media>().associate { it.assets.single() to it.seconds }
+        assertEquals(sound.benches.associate { it.note to (it.lengthMs / SECOND).toInt() }, notes)
+        val hour = sound.hours.single()
+        val source = assertIs<Target.Message>(hour.source).fragment
+        val told = said.filterIsInstance<Body.Text>().single { source in it.text }
+        assertTrue(hour.clock.format().replace('.', ':') in told.text, told.text)
+    }
+
     @Test
     fun withoutItsBindingsItIsTheSameStoryInQuestionsOfWords() {
         val bare = output.newFolder("bare").toPath()
@@ -96,5 +112,6 @@ internal class BenchTitleTest {
         /** Three pictures, the layers and the plain note of each recording. */
         const val FILES = 15
         const val IN_WORDS = 29
+        const val SECOND = 1_000L
     }
 }

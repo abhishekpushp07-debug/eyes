@@ -43,14 +43,16 @@ import studio.script.model.story.SoundHour
 import studio.script.model.story.SoundLayer
 import studio.script.model.story.SoundTable
 
-/** One chat that is played, a second one, one old chat inside a file, and one register. */
+/** One chat that is played, a second one, a third with rows from before the story, one old chat inside a file, and one register. */
 @Suppress("MagicNumber")
 internal object BenchStory {
     val sender = Contact(ContactId("sender"), "A")
     val guest = Contact(ContactId("guest"), "C")
+    val stranger = Contact(ContactId("stranger"), "D", kind = ContactKind.UNKNOWN_NUMBER)
     val chat = OpContext.InThread(ThreadId("chat"))
     val second = OpContext.InThread(ThreadId("second"))
     val oldChat = ThreadId("old")
+    val known = ThreadId("known")
     val register = AssetId("register")
     val ticket = PinId("ticket")
     private val me = Contact(ContactId("self"), "B", kind = ContactKind.ME)
@@ -58,6 +60,7 @@ internal object BenchStory {
         listOf(
             ThreadDef(chat.id, "A", ThreadKind.CHAT, "A", AppId("chat"), listOf(me.id, sender.id)),
             ThreadDef(second.id, "C", ThreadKind.CHAT, "C", AppId("chat"), listOf(me.id, guest.id)),
+            ThreadDef(known, "D", ThreadKind.CHAT, "D", AppId("chat"), listOf(me.id, stranger.id), preexisting = true),
             ThreadDef(oldChat, "Old", ThreadKind.ARCHIVE, "Old", AppId("chat")),
         )
     private val date = StoryDate(2024, 1, 1)
@@ -105,17 +108,21 @@ internal object BenchStory {
                     FileVisibility.Granted(ticket, header.season),
                 ),
             )
-        val row =
-            SeedEntry(-1, oldChat, StoryInstant(date, StoryClock(0)), sender.id, "The gong is at twelve past four")
+        val before = StoryInstant(date, StoryClock(0))
+        val rows =
+            listOf(
+                SeedEntry(-2, known, before, stranger.id, "The siren is at noon"),
+                SeedEntry(-1, oldChat, before, sender.id, "The gong is at twelve past four"),
+            )
         return TitlePack(
             manifest,
-            Cast(listOf(me, sender, guest), threads),
+            Cast(listOf(me, sender, guest, stranger), threads),
             emptyMap(),
             CatalogEntry.from(manifest),
             emptyMap(),
             emptyMap(),
             false,
-            seeds = SeedHistory(listOf(row)),
+            seeds = SeedHistory(rows),
             files = FileDirectory(listOf(FileFolder("box", "Box")), files),
         )
     }
