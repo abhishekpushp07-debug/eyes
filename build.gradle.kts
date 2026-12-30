@@ -9,7 +9,7 @@ plugins {
 
 installSliceCheck()
 installSeamCheck()
-installSeasonGate(":sim:seasonCampaign")
+installSeasonGate(":script:cli:seasonReports", ":sim:seasonCampaign")
 
 // Review media may add missing files, never replace tracked sources or turn off release checks.
 providers.gradleProperty("studio.internalReviewMedia").orNull?.let { location ->

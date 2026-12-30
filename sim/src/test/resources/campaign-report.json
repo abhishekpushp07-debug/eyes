@@ -4,6 +4,10 @@
   "hash": "abc",
   "engine": "e1",
   "seen": 200,
-  "faults": [{"kind": "season", "id": "18446744073709551615", "episode": 2, "what": "no_ending"}],
-  "numbers": {"seasons": 200, "stuck": 0, "ending:home": 199, "ending:adrift": 0}
+  "faults": [
+    {"kind": "season", "id": "18446744073709551615", "episode": 2, "what": "no_ending"},
+    {"kind": "question", "id": "s1.e2:14", "episode": 2, "what": "asked_before_it_is_shown"},
+    {"kind": "rule", "id": "rules.toml", "episode": 0, "what": "broken"}
+  ],
+  "numbers": {"seasons": 200, "stuck": 0, "ending:home": 199, "ending:adrift": 0, "line:s1.e2:30": 0, "answer:s1.e1:12/2": 0}
 }

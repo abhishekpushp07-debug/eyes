@@ -1,3 +1,5 @@
+import studio.build.writesSeasonReport
+
 plugins {
     id("studio.kotlin.jvm")
     application
@@ -27,6 +29,18 @@ tasks.processTestResources {
     from(rootProject.file("script/compiler/src/test/fixtures/loose-call.txt"))
 }
 
+tasks.register<JavaExec>("seasonReports") {
+    group = "verification"
+    description = "Write what is missing, what it weighs and whether every ending has a road, for the season's gate (-Pstudio.title=<folder>)."
+    workingDir(rootProject.projectDir)
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set(application.mainClass)
+    args("season", providers.gradleProperty("studio.title").getOrElse("p75"))
+    dependsOn(":compileTitles")
+    outputs.upToDateWhen { false }
+    writesSeasonReport()
+}
+
 tasks.named<JavaExec>("run") {
     workingDir(rootProject.projectDir)
 }
@@ -38,7 +52,8 @@ tasks.withType<Test>().configureEach {
     inputs.dir(rootProject.layout.buildDirectory.dir("titles"))
     inputs.file(catalogIds)
     inputs.file(rootProject.file("tools/book3/make_chapters.py"))
-    inputs.file(rootProject.file("tools/book3/season_reports.py"))
+    inputs.files(listOf("reports", "gate", "limits").map { rootProject.file("tools/book3/season_$it.py") })
+    inputs.files(listOf("tools/book3/endings.py", "docs/book3/season.toml", "docs/budgets.md").map(rootProject::file))
     inputs.dir("src/test/golden")
     inputs.files(
         rootProject.fileTree("titles") {

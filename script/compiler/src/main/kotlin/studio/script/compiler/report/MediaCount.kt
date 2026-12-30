@@ -48,8 +48,9 @@ private class Index(
  * changed since the build is missing from it, and the gate waits.
  */
 @Serializable
-@Suppress("LongParameterList") // The six fields of the form.
+@Suppress("LongParameterList") // The seven fields of the form.
 internal class MediaCount(
+    val report: String,
     val title: String,
     val hash: String,
     val engine: String,
@@ -82,6 +83,7 @@ internal class MediaCount(
             val files = known.decodeFromString(Index.serializer(), index.decodeToString()).files
             val texts = files.filterNot { it.path.startsWith(ASSETS) }
             return MediaCount(
+                report = "media",
                 title =
                     found.packs
                         .first()

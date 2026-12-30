@@ -37,7 +37,8 @@ internal class MissingReportTest {
         val text = report()
         val said = Json.parseToJsonElement(text).jsonObject
         val index = Files.readAllBytes(root.resolve("build/titles/mini/index.json"))
-        assertEquals(setOf("title", "hash", "engine", "seen", "faults", "numbers"), said.keys)
+        assertEquals(setOf("report", "title", "hash", "engine", "seen", "faults", "numbers"), said.keys)
+        assertEquals("missing", said.word("report"))
         assertEquals("mini", said.word("title"))
         assertEquals(Hash.sha256(index).hex, said.word("hash"))
         assertEquals(files(), said.count("seen"))
