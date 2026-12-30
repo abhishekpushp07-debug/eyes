@@ -13,6 +13,6 @@ receipts="${src%/*}/Receipts.kt"
     sed -n '/^    fun pump(/,/if (timer != null || current.mode == DirectorMode.PAUSED) return/p' "$src"
     sed 's/^/        /' host/ViewPump.kt.inc
     sed -n '/^        if (duration == Long.MAX_VALUE) return/,$p' "$src" |
-        sed 's/sleeper.sleep(duration)/selectedSleeper.sleep(duration)/;s/elapse(duration)/elapse(viewing.wakeElapsed(started, duration))/'
+        sed 's/started = clock.monotonicMs()/started = viewing.timerStart()/;s/sleeper.sleep(duration)/selectedSleeper.sleep(duration)/;s/elapse(duration)/elapse(viewing.wakeElapsed(started, duration))/'
     sed -n '/^internal class ReceiptCountdown/,$p' "$receipts" | sed 's/context: Ctx/context: Int/'
 } > "$2/Playback.kt"

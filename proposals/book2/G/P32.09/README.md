@@ -82,3 +82,9 @@ Select a fresh sleeper in the mailbox before launching each timer job. A view ti
 counts time queued for dispatch toward the deadline. If already due, the job posts
 the usual identity-checked mailbox wake without another delay. No reveal happens on
 the dispatch thread. Ordinary waits retain the host's existing pacing.
+
+Use started = viewing.timerStart() in Playback.pump after the no-deadline guard.
+For a reached view, both the sleeper and Playback use the time sampled when computing
+the delay. This includes setup time before launch in both receipt and focus accounting.
+The interrupted recap test inserts 150 ms of setup and 150 ms of dispatcher delay.
+Both deadlines land at 2900 ms. Unbound timers still sample the clock at launch.

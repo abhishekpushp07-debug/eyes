@@ -342,4 +342,44 @@ internal class PlaybackWaitTest {
             assertNull(timer)
         }
     }
+
+    @Test fun interruptedDispatchRearmsFromRecapExitEvenWhenTimerSetupIsDelayed() = runBlocking {
+        val inbox = Channel<Playback.() -> Unit>(Channel.UNLIMITED)
+        val waits = mutableListOf<Long>()
+        var armDelay = 0L
+        val slowClock = object : WallClock {
+            override fun monotonicMs() = now.also {
+                now += armDelay
+                armDelay = 0
+            }
+            override fun epochMs(): Long = error("no wall time")
+        }
+        var revealedAt = -1L
+        with(Playback(slowClock) { waits += it; now += it }) {
+            visible = pin
+            queue.add(ViewingStep<Playback>(7, cue) { revealedAt = now })
+            pump(this@runBlocking, inbox)
+            now = 400
+            interrupt()
+            waitingForRecap = true
+            visible = null
+            pump(this@runBlocking, inbox)
+            now = 900
+            waitingForRecap = false
+            visible = pin
+            receipts.sent(2000)
+            armDelay = 150
+            pump(this@runBlocking, inbox)
+            now = 1200
+            yield()
+            assertEquals(-1L, revealedAt)
+            inbox.tryReceive().getOrThrow().invoke(this)
+            pump(this@runBlocking, inbox)
+            assertEquals(2900L, revealedAt)
+            assertEquals(Receipt.DELIVERED, current.receipts[1])
+            assertEquals(listOf(1700L), waits)
+            assertTrue(inbox.tryReceive().isFailure)
+            assertNull(timer)
+        }
+    }
 }

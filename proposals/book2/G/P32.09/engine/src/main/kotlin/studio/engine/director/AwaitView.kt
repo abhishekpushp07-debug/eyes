@@ -74,6 +74,7 @@ internal class AwaitView private constructor(
 
 /** A single staged queue entry, driven exclusively by the director mailbox. */
 internal class ViewWait private constructor(private val timer: AwaitView, private var at: Long) {
+    val sampledAt: Long get() = at
     class Wake(val delayMs: Long)
 
     private var armed: Wake? = null
@@ -211,11 +212,12 @@ internal class ViewingDrain<M>(
         return wait
     }
 
+    /** Use the same origin for dispatch, interruption and mailbox accounting. */
+    fun timerStart(): Long = current()?.sampledAt ?: clock.monotonicMs()
+
     /** Active time already includes late wakes. Applying pacing credit here would subtract drift twice. */
     fun selectSleeper(ordinary: Sleeper, wait: suspend (Long) -> Unit = { delay(it) }): Sleeper {
-        if (current() == null) return ordinary
-        // The launched job may sit in the dispatcher while the active view clock advances.
-        val armedAt = clock.monotonicMs()
+        val armedAt = current()?.sampledAt ?: return ordinary
         return Sleeper { duration ->
             val queued = (clock.monotonicMs() - armedAt).coerceAtLeast(0L)
             if (queued < duration) wait(duration - queued)
