@@ -71,7 +71,7 @@ M.update({
 'O7':(S+'bind/Binder.kt','papers += data.documents.filter { it.kind != "info" }','papers += data.documents.filter { it.kind == "log" }'),
 'O8':(E+'session/SessionActor.kt','            openingCarry.inventory.pins.keys\n','            world.inventory.pins.keys.take(0)\n'),
 'O9':(E+'files/FilesAtEnd.kt','                    in kept -> true\n',''),
-'O10':(E+'session/History.kt','            season.carryFor(key.episode).inventory.pins.keys.map { FileVisibility','            season.carryFor(key.episode).inventory.pins.keys.take(NONE).map { FileVisibility'),
+'O10':(E+'session/History.kt','.map { FileVisibility.Granted(it, key.season) }','.take(NONE).map { FileVisibility.Granted(it, key.season) }'),
 })
 Q='ui/phone/src/main/kotlin/studio/ui/phone/shell/ChannelQuestion.kt'
 C='apps/chat/src/main/kotlin/studio/apps/chat/'
