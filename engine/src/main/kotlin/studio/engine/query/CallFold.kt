@@ -25,6 +25,9 @@ internal class CallFold(
 
     /** He was asked and did not take the open ring. Then its end changes nothing: only a voice on the line does. */
     private var letGo = false
+
+    /** Rings that he did not take and that no line has told of yet. Somebody else may have rung since. */
+    private val untold = mutableListOf<Int>()
     private val ops = view.pack?.ops.orEmpty()
     private val scripts by lazy { view.pack?.let { CallScript.of(view.raw.cast, it) }.orEmpty() }
 
@@ -67,6 +70,7 @@ internal class CallFold(
         val refused = role == CallRole.Decline || role == CallRole.Message
         open = add(item, event, if (refused) CallLog.Way.Declined else CallLog.Way.Missed)
         letGo = asked != null && role != CallRole.Answer
+        untold.add(calls.lastIndex)
     }
 
     private fun contact(event: SysEvent): ContactId? =
@@ -78,19 +82,12 @@ internal class CallFold(
     private fun openWith(
         contact: ContactId?,
         event: SysEvent,
-    ): Int? {
-        val index = open ?: return null
-        val call = calls[index]
-        return index.takeIf {
-            if (contact ==
-                null
-            ) {
-                call.contact == null && call.who == who(event)
-            } else {
-                call.contact == contact
-            }
-        }
-    }
+    ): Int? = open?.takeIf { calls[it].isWith(contact, event) }
+
+    private fun CallLog.Entry.isWith(
+        contact: ContactId?,
+        event: SysEvent,
+    ): Boolean = this.contact == contact && (contact != null || who == who(event))
 
     private fun who(event: SysEvent): String = event.fields["who"] ?: event.fields["who2"].orEmpty()
 
@@ -109,18 +106,19 @@ internal class CallFold(
 
     private fun times(event: SysEvent): Int = event.fields["n"]?.toIntOrNull()?.coerceAtLeast(ONCE) ?: ONCE
 
-    /** The ring that he has just heard and the line which says that he missed it are one call. Who rings in vain ends no other. */
+    /** A ring that he has heard and the line which says that he missed it are one call. Who rings in vain ends no other. */
     private fun miss(
         item: Item,
         event: SysEvent,
     ) {
-        val rang = openWith(contact(event), event)?.takeIf { calls[it].way in untaken }
+        val rang = untold.lastOrNull { calls[it].way in untaken && calls[it].isWith(contact(event), event) }
         if (rang == null) {
             add(item, event, CallLog.Way.Missed)
         } else {
             val call = calls[rang].to(item)
             calls[rang] = if (call.way == CallLog.Way.Missed) call.copy(times = times(event)) else call
-            open = null
+            untold.remove(rang)
+            if (open == rang) open = null
         }
     }
 
@@ -150,6 +148,7 @@ internal class CallFold(
             calls[index] = calls[index].copy(seconds = CallScript.seconds(event), kept = kept?.call?.thread)
         } else {
             calls[refused] = calls[refused].to(item)
+            untold.remove(refused)
         }
         open = null
     }

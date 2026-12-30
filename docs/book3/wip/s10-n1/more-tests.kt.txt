@@ -1,0 +1,31 @@
+// For RingEdgeTest
+    /** Nobody asks him anything: she rings, and a minute later she has given up. It has still rung twice. */
+    @Test
+    fun aRingInVainRingsTwiceAlsoWhenTheEveningIsInAHurry() {
+        val rows = listOf(atHome, says("Tonight.", "21:00"), event("incoming"), event("missed"), says("Well?", "21:01"))
+        val fields = mapOf("stage.$ONE" to ClockStory.stretch("21:20", TWENTY_S))
+        CallLoop(CallStory(rows, direction = fields)).use { v ->
+            v.until { call is CallState.Ringing }
+            assertEquals(TWO_RINGS, v.until { call == CallState.Idle })
+        }
+    }
+
+// For CallTrackTest
+    /** On one road she hangs up, on the other nobody does. The time that he has seen on the clock never runs back. */
+    @Test
+    fun aRoadWithoutAnEndDoesNotTurnTheClockBack() {
+        val before = listOf(inChat, event("incoming"), onTheLine, ravi.says("Go or stay?"), Op.Ask(NOTHING))
+        val roads =
+            listOf(
+                Op.JumpUnless(flag("GO"), before.size + THREE),
+                ravi.says("Then go"),
+                ended(),
+                Op.JumpUnless(flag("STAY"), before.size + FIVE),
+                ravi.says("Then stay with me"),
+            )
+        val story = CallStory(before + roads + atHome, listOf(option("Go", "GO"), option("Stay", "STAY")))
+        val lines = story.play(ONE).map { it.call }.filterIsInstance<CallState.Connected>()
+        assertTrue(lines.first().reachesMs > NONE)
+        for (line in lines.drop(ONE)) assertEquals(lines.first().reachesMs, line.reachesMs, lines.toString())
+    }
+
