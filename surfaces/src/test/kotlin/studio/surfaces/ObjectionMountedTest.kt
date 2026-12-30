@@ -183,7 +183,12 @@ internal class ObjectionMountedTest {
 
         fun pick(word: String) {
             if (!timed) screen.advance(A_WHILE)
-            seen().single { it.clickable && it.label == word }.activate()
+            val button = seen().single { it.clickable && it.label == word }
+            assertEquals(
+                true,
+                button.config[SemanticsActions.OnClick].action?.invoke(),
+                "'$word' did not take his touch",
+            )
         }
 
         override fun choose(optionIndex: Int) {
