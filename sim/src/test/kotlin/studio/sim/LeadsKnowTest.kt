@@ -91,7 +91,8 @@ internal class LeadsKnowTest {
         const val JOE = "This is Joe. The key is on the fence."
         val LEADS = listOf("ash", "kit", "nell", "joe")
         const val LEDGER =
-            "[[fact]]\nid = 'box'\nis = 'Somebody looked in the box'\ntold = ['e1 message(kit-ash, \"Look in the\")']\n" +
+            "[[fact]]\nid = 'box'\nis = 'Somebody looked in the box'\n" +
+                "told = ['e1 message(kit-ash, \"Look in the\")']\n" +
                 "[[fact]]\nid = 'fence'\nis = 'Where the key hangs'\n" +
                 "told = ['e1 message(nell-joe, \"The key hangs\")', 'e1 message(nell-kit, \"This is Joe\")']\n"
     }

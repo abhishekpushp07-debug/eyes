@@ -42,7 +42,12 @@ internal class P53AuditTest {
 
     @Test
     fun theQuestionOnThePageOfDevices() =
-        inspect(Page("asked", Place(1, thread = null), P53Words.THIS_PHONE, P53Words.LOG_OUT))
+        inspect(
+            Page("asked", Place(1, thread = null), P53Words.THIS_PHONE, P53Words.LOG_OUT) {
+                press("What do you do with SM-T510?")
+                press(words.text(P53Words.DEVICES))
+            },
+        )
 
     @Test
     fun thePageOfDevices() =
@@ -54,7 +59,10 @@ internal class P53AuditTest {
         )
 
     @Test
-    fun theRequestOfAnApp() = inspect(Page("permission", Place(2)))
+    fun theRequestOfAnApp() = inspect(Page("permission", Place(2, thread = null, app = "halt")))
+
+    @Test
+    fun thePageOfAnAppFromOutside() = inspect(Page("halt", Place(3, thread = null, app = "halt")))
 
     /** The words lie in the composer. No sheet and no bar stands before them. */
     @Test

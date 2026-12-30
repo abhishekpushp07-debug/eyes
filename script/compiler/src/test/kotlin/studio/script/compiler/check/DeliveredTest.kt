@@ -23,8 +23,13 @@ internal class DeliveredTest {
         assertEquals(Reach.Yes, grey.ask("The pot", "tove", "Which one"), "whoever answers has read it")
         assertEquals(Reach.Yes, grey.ask("The pot", "tove", "Late."))
         assertEquals(listOf("tove e1:6"), grey.roads("The pot"))
-        val online = season("delivered", "* Tove · online")
-        assertEquals(listOf(Reach.No, Reach.Yes), listOf("Early.", "Late.").map { online.ask("The pot", "tove", it) })
+        val twice = season("two", "09:20 Tove: Which one?\n09:21 Tove: And why?")
+        assertEquals(listOf("tove e1:6"), twice.roads("The pot"), "the first look is the one that counts")
+        for (seen in listOf("* Tove · online", "* Tove is typing…")) {
+            val there = season("delivered", seen)
+            val reach = listOf("Early.", "Late.").map { there.ask("The pot", "tove", it) }
+            assertEquals(listOf(Reach.No, Reach.Yes), reach, seen)
+        }
         assertEquals(Reach.No, season("two", "09:20 ME: Anybody?").ask("The pot", "tove", "Late."))
         for (blue in listOf("two, then blue", "like the ones above")) {
             assertEquals(Reach.Yes, season(blue).ask("The pot", "tove", "Early."), blue)

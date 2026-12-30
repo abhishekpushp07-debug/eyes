@@ -160,6 +160,10 @@ internal class LeakAnswerTest {
             val met = wait { Ledgers.met(session, frame) }
             assertEquals(setOf(RASK), met)
             assertEquals(persistentListOf(ONA, TOVE, RASK), Ledgers.leak(frame, met)?.faces)
+            val over = frame.copy(playback = frame.playback.dec())
+            assertEquals(emptySet(), wait { Ledgers.met(session, over) })
+            assertEquals(emptySet(), session.known(over), "an evening that is over knows nobody")
+            // Nobody asks again: what the page has waited for still counts.
             assertEquals(
                 listOf(0, 1, 2),
                 session.localToolOptions(frame, 9, 0).map { it.index },

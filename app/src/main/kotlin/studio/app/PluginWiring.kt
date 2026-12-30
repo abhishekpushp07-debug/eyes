@@ -76,7 +76,7 @@ internal class PlaybackTools(
 }
 
 internal object PluginWiring {
-    val pendingApps: Set<String> = setOf("external")
+    val pendingApps: Set<String> = emptySet()
     val pendingTools: Set<String> = setOf("clock", "compare", "search", "cross")
 
     /** Retain only the current playback's title resources. Never cache a session in the launcher registry. */

@@ -47,6 +47,13 @@ internal class DeviceMinutesTest {
         assertEquals(emptyList(), faults("? Ask?\n- [ok] Yes => Tove: \"I do.\"\n- [ok] No => Fine.", "09.05"))
     }
 
+    /** Then the page shows the minute at which it came in, and that is the minute of this line. */
+    @Test
+    fun aDeviceThatThisLineLetsInWasInUseThen() {
+        val late = "$held\nfrom = 'e1 event(\"Your account is\")'"
+        assertEquals(emptyList(), faults("@ Rask\n09:05 Rask: Hello.", "09.05", late))
+    }
+
     @Test
     fun nobodyHoldsItSoThePageKnowsNoMinute() {
         assertContains(faults("", file = held.substringBefore("\nby")).single(), "the page of devices says no minute.")

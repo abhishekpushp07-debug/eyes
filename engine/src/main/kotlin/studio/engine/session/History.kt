@@ -172,6 +172,8 @@ internal class History(
             val transcript = asHePlayedIt(episode, results[index].edition, season)
             episodes.add(transcript)
             priorCount += transcript.end?.revealed ?: NONE
+            // Whoever waits may go before the last one is read. The next must know whose evenings these are.
+            cached = SeasonState(results.take(number).toPersistentList())
         }
         cached = season
         rows.clear()
@@ -221,6 +223,7 @@ internal class History(
         return Transcript(end, pages, pack.pinSources(), chapter = Chapter(title, end, pack))
     }
 
+    @Suppress("LongParameterList") // One record of one finished evening, made in one place.
     private data class Transcript(
         val end: RevealedWorld?,
         val pages: List<NotebookPage> = emptyList(),

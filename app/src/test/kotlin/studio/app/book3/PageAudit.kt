@@ -1,5 +1,6 @@
 package studio.app.book3
 
+import android.view.View
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.getOrNull
@@ -32,6 +33,11 @@ internal class Page(
     val open: EveningPhone.() -> Unit = {},
 )
 
+/** What the eye sees of [nodes] and the reader does not find. What has left its list by scrolling is seen by neither. */
+internal fun View.silent(nodes: List<SemanticsNode>): List<String> =
+    nodes.filterNot { it.boundsInRoot.isEmpty }.map(SemanticsNode::said).filter(String::isNotEmpty) -
+        readAloud().toSet()
+
 /** Draws [page] and says which of its words are missing, and which name of ours a player would see. */
 private fun JourneyAudit.look(
     page: Page,
@@ -55,7 +61,7 @@ private fun JourneyAudit.look(
                     .trim()
             }
         val missing = words.filter { word -> said.none { word in it } }.map { "does not say \"$it\": $said" }
-        val silent = (said - phone.screen.readAloud().toSet()).map { "shows \"$it\" and never reads it out" }
+        val silent = phone.screen.silent(phone.nodes()).map { "shows \"$it\" and never reads it out" }
         (names + missing + silent).map { "${page.name} $language $it" }
     }
 

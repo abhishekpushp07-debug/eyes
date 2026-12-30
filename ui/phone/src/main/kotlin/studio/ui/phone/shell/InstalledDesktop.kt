@@ -6,12 +6,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -25,18 +27,23 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import studio.engine.session.SessionState
 import studio.kernel.AppId
-import studio.kernel.AssetId
 import studio.script.model.AppDef
 import studio.script.model.ir.AssetRef
 import studio.script.model.pack.TitlePack
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
 import studio.ui.kit.tokens.ColorTokens
+import studio.ui.phone.outside.OUTSIDE
+import studio.ui.phone.outside.isStillUnknown
+import studio.ui.phone.outside.letter
+import studio.ui.phone.outside.unreadOf
 import studio.ui.phone.plugin.AppPlugin
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
@@ -46,13 +53,12 @@ import studio.ui.phone.plugin.PhoneImage
 @Stable
 internal class InstalledDesktop(
     apps: Map<AppDef, AppPlugin>,
+    layout: State<HomeLayout>,
     val host: AppPluginHost,
-    icons: Map<AppId, IconContent>,
     val pageVisit: State<Any?>,
     val answer: @Composable () -> HomeAnswer?,
 ) {
-    private val icons = icons.toMap()
-    val layout = host.title.launcher(apps.keys, this.icons)
+    val layout by layout
     val renderers = apps.entries.associate { it.key.id to it.value }
     private var origin = Offset.Zero
 
@@ -60,10 +66,11 @@ internal class InstalledDesktop(
         origin = offset
     }
 
-    fun anchor(app: AppId): Rect = icons[app]?.bounds?.translate(-origin) ?: Rect.Zero
+    fun anchor(app: AppId): Rect = layout.bounds(app)?.translate(-origin) ?: Rect.Zero
 }
 
 private const val SYMBOL_DP = 32
+private const val LETTER_DP = 22
 private val symbol = SYMBOL_DP.dp
 
 @Composable
@@ -79,39 +86,53 @@ internal fun rememberDesktop(
     val icons = mutableMapOf<AppId, IconContent>()
     for ((app, plugin) in apps) {
         key(app.id) {
-            val updates = remember(owner, plugin) { owner.state.map(plugin::badge).distinctUntilChanged() }
+            val count: (SessionState) -> Int = { if (app.kind == OUTSIDE) it.unreadOf(app) else plugin.badge(it) }
+            val updates = remember(owner, plugin) { owner.state.map(count).distinctUntilChanged() }
             val badge: @Composable () -> Int = {
-                val initial = remember(owner, plugin) { plugin.badge(owner.state.value) }
+                val initial = remember(owner, plugin) { count(owner.state.value) }
                 updates.collectAsState(initial).value
             }
             icons[app.id] =
                 remember(host, plugin, colors, badge) {
-                    IconContent(badge, tints.getValue(app.id)) { asset ->
-                        installedAppIcon(host, asset, plugin.defaultIcon, colors.onAccent)
+                    IconContent(badge, tints.getValue(app.id)) {
+                        installedAppIcon(host, app, plugin.defaultIcon, colors.onAccent)
                     }
                 }
         }
     }
-    return remember(apps, host, icons, owner, controller) {
-        InstalledDesktop(apps, host, icons, controller.pageVisit) {
+    val find = remember(apps) { { frame: SessionState -> apps.keys.filter(frame::isStillUnknown).toSet() } }
+    val unknown =
+        remember(owner, find) { owner.state.map(find).distinctUntilChanged() }.collectAsState(find(owner.state.value))
+    val layout =
+        remember(apps, host, icons, unknown) {
+            derivedStateOf { host.title.launcher(apps.keys - unknown.value, icons) }
+        }
+    return remember(apps, layout, host, owner, controller) {
+        InstalledDesktop(apps, layout, host, controller.pageVisit) {
             homeAnswer(installation.session) { controller.state.canAnswerAtHome() }
         }
     }
 }
 
+/** The picture of the title, or else the letter of an app from outside, or else the glyph of its kind. */
 @Composable
 internal fun installedAppIcon(
     host: AppPluginHost,
-    asset: AssetId?,
+    app: AppDef?,
     fallback: ImageVector,
     tint: Color,
 ) {
+    val asset = app?.icon
+    val letter = app?.letter
     val hash = asset?.let { host.title.assets[it.value] }
     val slot = (host.services as? ImageServices)?.images
     if (asset != null && hash != null && slot != null) {
         val px = with(LocalDensity.current) { symbol.roundToPx() }
         val ref = remember(asset, hash) { AssetRef(asset.value, "image", false, hash = hash) }
         slot.Image(PhoneImage(ref), IntSize(px, px), Modifier.size(symbol), null)
+    } else if (letter != null) {
+        val size = with(LocalDensity.current) { LETTER_DP.dp.toSp() }
+        BasicText(letter, Modifier.clearAndSetSemantics {}, Studio.type.title.copy(color = tint, fontSize = size))
     } else {
         Icon(fallback, null, Modifier.size(symbol), tint)
     }
