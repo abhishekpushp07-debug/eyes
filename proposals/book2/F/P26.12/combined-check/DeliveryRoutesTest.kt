@@ -19,6 +19,7 @@ import studio.script.compiler.bind.DeliverBinding
 import studio.script.model.*
 import studio.script.model.ir.*
 import studio.engine.vm.*
+import studio.engine.director.*
 import studio.engine.world.*
 import studio.script.compiler.bind.Anchors
 import studio.script.compiler.bind.BindingFile
@@ -189,7 +190,7 @@ class DeliveryRoutesTest {
             assertEquals(home, vm.world.context)
             vm.bubble(say(local, "next"), consume = true)
             assertEquals(Cursor(1), vm.world.cursor)
-            assertEquals(listOf(away to studio.engine.vm.Item(say(peer, "  x  "), 0), home to studio.engine.vm.Item(say(local, "next"), 1)), vm.world.rows)
+            assertEquals(listOf(away to studio.engine.vm.Item.Bubble(say(peer, "  x  "), 1), home to studio.engine.vm.Item.Bubble(say(local, "next"), 2)), vm.world.rows)
         }
         assertEquals(live.world, replay.world)
         assertTrue(replay.emits.isEmpty())
@@ -268,5 +269,32 @@ class DeliveryRoutesTest {
         vm.bubble(route, true)
         assertTrue(vm.failed)
         assertEquals(before, vm.world)
+    }
+
+    @Test fun offscreenDeliveryUsesGroupNoticeAndDoesNotStealFocus() {
+        val route = routed("incoming")
+        val vm = Execution(start).also { it.pack = episode(listOf(route, say(local, "after"))) }
+        vm.bubble(route, true)
+        vm.bubble(say(local, "after"), true)
+        for (mode in AttentionMode.entries) {
+            val title = TitlePack(cast, mode)
+            val player = Playback(title, State(home, revealed = 0))
+            val first = vm.emits.first()
+            player.receive(first)
+            player.receive(first)
+            assertEquals(listOf(Notice(away, peer, NoticeKind.GROUP, 1)), player.current.notices)
+            assertEquals(home, player.current.focus)
+            assertEquals(mode == AttentionMode.FOLLOW, player.current.mode == DirectorMode.WAITING_FOCUS)
+            val restored = Playback(title, State(home, revealed = 1))
+            vm.emits.forEach { restored.receive(it) }
+            assertTrue(restored.current.notices.isEmpty())
+            assertEquals(home, restored.watching?.context)
+            val completed = Playback(title, State(home, revealed = 0))
+            completed.receive(first, complete = true)
+            assertTrue(completed.current.notices.isEmpty())
+            val visible = Playback(title, State(away, revealed = 0))
+            visible.receive(first)
+            assertTrue(visible.current.notices.isEmpty())
+        }
     }
 }

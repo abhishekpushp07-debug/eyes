@@ -22,7 +22,7 @@ data class World(
     val player: ContactId,
     val cursor: Cursor = Cursor(1, OutcomeFrame(0, 0)),
     val clock: StoryInstant? = null,
-    val seq: Int = -1,
+    val seq: Int = 0,
     val rows: List<Pair<OpContext, Item>> = emptyList(),
 ) {
     val pending = Pending
@@ -35,17 +35,27 @@ data class World(
     }
 }
 class MediaOrigin
-data class Item(val op: Op, val seq: Int, val storyTime: StoryInstant? = null)
-fun Op.Say.message(seq: Int, clock: StoryInstant?) = Item(this, seq, clock)
-object Emit {
-    data class ItemAdded(val context: OpContext, val value: Item, val origin: Int?, val media: MediaOrigin?)
+sealed interface Item {
+    val seq: Int
+    val storyTime: StoryInstant? get() = null
+    val op: Op get() = error("No operation")
+    data class Bubble(override val op: Op.Say, override val seq: Int, override val storyTime: StoryInstant? = null) : Item {
+        val from get() = op.from
+    }
+    data class Line(override val op: Op.Narrate, override val seq: Int, override val storyTime: StoryInstant?) : Item
+    class SceneHeader(val place: studio.kernel.PlaceId, override val seq: Int) : Item
+    class Pill(val event: SysEvent, override val seq: Int) : Item
+}
+fun Op.Say.message(seq: Int, clock: StoryInstant?) = Item.Bubble(this, seq, clock)
+sealed interface Emit {
+    data class ItemAdded(val context: OpContext, val item: Item, val pc: Int?, val mediaOrigin: MediaOrigin?) : Emit
 }
 class Execution(var world: World, val publish: Boolean = true) {
     var failed = false
     fun contentFault() { failed = true }
     var pack = EpisodePack(emptyList(), emptyList())
     fun knownSpeaker(op: Op.Say) = true
-    fun narration(op: Op.Narrate, seq: Int, clock: StoryInstant?) = Item(op, seq, clock)
+    fun narration(op: Op.Narrate, seq: Int, clock: StoryInstant?) = Item.Line(op, seq, clock)
     val origin = null
     val emits = mutableListOf<Emit.ItemAdded>()
     fun mediaOrigin(op: Op.Say): MediaOrigin? = null

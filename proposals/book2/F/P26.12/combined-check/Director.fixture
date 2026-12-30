@@ -1,0 +1,50 @@
+package studio.engine.director
+
+import studio.engine.vm.Emit
+import studio.engine.vm.Item
+import studio.kernel.*
+import studio.script.model.*
+import studio.script.model.ir.*
+
+internal typealias Ctx = OpContext
+internal enum class AttentionMode { FOLLOW, FREE }
+internal class TitlePack(val cast: Cast, val attention: AttentionMode) {
+    val manifest get() = this
+}
+internal data class SceneStarts(val place: PlaceId, val seq: Int)
+internal enum class NoticeKind { GROUP, MESSAGE, SYSTEM, CALL, APP, REMINDER }
+internal data class Notice(val context: Ctx, val sender: ContactId, val kind: NoticeKind, val seq: Int)
+
+// Only ordinary text bubbles are projected. No label, preview or artwork in this fixture.
+internal fun TitlePack.notice(context: Ctx, item: Item): Notice {
+    val thread = cast.threads.single { it.id == (context as OpContext.InThread).id }
+    return Notice(context, (item as Item.Bubble).from, noticeKind(null, null, thread.kind, false), item.seq)
+}
+internal enum class DirectorMode { REVEALING, WAITING_FOCUS }
+internal data class State(
+    val focus: Ctx,
+    val revealed: Int,
+    val notices: List<Notice> = emptyList(),
+    val mode: DirectorMode = DirectorMode.REVEALING,
+    val scene: SceneStarts? = null,
+    val locked: Boolean = false,
+    val typing: Unit = Unit,
+)
+internal class Playback(val title: TitlePack, var current: State) {
+    var target: Ctx? = null
+    var nudgeIn: Long? = null
+    var watching: Emit.ItemAdded? = null
+    val profile = this
+    val nudgeMs = 1L
+    val restoredDraft: Int? = null
+    val dots = this
+    val active = Unit
+    fun finishAutomatic(ctx: Ctx) = Unit
+    val holds = this
+    val pack = Unit
+    fun before(pack: Unit, pc: Int) = Unit
+    fun receive(event: Emit.ItemAdded, complete: Boolean = false) {
+        if (!alreadyPlayed(event, complete)) attend(event)
+    }
+}
+private fun List<Notice>.adding(notice: Notice) = this + notice

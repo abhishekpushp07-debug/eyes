@@ -74,3 +74,14 @@ returns from a current or late outcome before a local batch with a hold.
 A missing or replaced instruction cannot authorize an earlier routed line. The copied
 world is an in-memory fixture only. Persistent storage,
 fault reporting, wire compatibility and director presentation remain open.
+
+The combined command also compiles the pinned director's attention policy,
+notice kind, focus request, attendance and restore filter. Use the same
+technical checkout for engine/director and engine/vm. The first emitted
+sequence is 1, since 0 is an empty reveal watermark. A background group
+reply should produce one group notice while the original chat stays
+focused. FOLLOW waits for focus. A visible destination, a completed
+event and a previously revealed sequence must not notify again.
+The harness models the playback state, item types and notice construction
+for plain text. It does not exercise the actual queue, labels, persistence
+or Android notification UI.
