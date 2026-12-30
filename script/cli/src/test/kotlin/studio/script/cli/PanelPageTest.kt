@@ -85,8 +85,8 @@ class PanelPageTest {
 
     @Test
     fun aLineOfTwoStepsIsOnePlace() {
-        repeat(FOUR) { evening.player("1, stop, ^Please tell me, DAY") }
-        evening.player("1, stop, Please tell me, DAY")
+        repeat(FOUR) { evening.player("1, stop, ^Please tell me, DAY", "1, end, inside.") }
+        evening.player("1, stop, Please tell me, DAY", "1, end, inside.")
         assertContains(evening.write(), "line 12: 5 of the 5 who came that far.")
     }
 
@@ -96,11 +96,13 @@ class PanelPageTest {
         evening.player("30, left, Search the old", handed = SIXTEEN)
         val old = evening.write()
         val days = listOf(SIXTEEN, NONE).map { PanelDay(evening.today - it).spoken() }
-        assertContains(old, "Files handed in: ${days.first()} (1), ${days.last()} (4). What they did since then")
+        assertContains(old, "Files handed in: ${days.first()} to ${days.last()}. What they did since then")
         assertContains(old, "5 of the 5 who came that far")
-        filesOf("player").forEach { it.delete() }
-        repeat(FOUR.inc()) { evening.player("30, left, Search the old", handed = THIRTY) }
-        assertFalse("never came back" in evening.write(), "his file is as old as his last evening")
+        val other = PanelEvening(temporary.newFolder().toPath(), temporary.newFolder().toPath())
+        repeat(FOUR.inc()) { other.player("30, left, Search the old", handed = THIRTY) }
+        val all = other.write()
+        assertFalse("never came back" in all, "his file is as old as his last evening")
+        assertContains(all, "Files handed in: ${PanelDay(evening.today - THIRTY).spoken()}. What they did")
     }
 
     private fun linked(all: String) = Regex("href=\"#(.*?)\"").findAll(all).map { it.groupValues.last() }.toSet()
@@ -224,6 +226,7 @@ class PanelPageTest {
         assertContains(all, "As it was in an earlier build.")
         assertContains(all, "<q>23:50 Nell: Someone just returned the book we lost last year.</q>")
         assertFalse(new in all, "nobody has played the new script yet")
+        assertContains(all, "9 opened it, 7 finished it</p><p class=soft>the next one tonight? 1 yes</p>")
         filesOf(ScriptSheet.NAME).forEach { it.delete() }
         val lost = evening.write()
         assertContains(lost, "From an unknown build")

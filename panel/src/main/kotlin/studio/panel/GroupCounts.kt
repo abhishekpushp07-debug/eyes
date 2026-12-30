@@ -24,10 +24,16 @@ public class GroupCounts<K : Any> private constructor(
         private const val NOBODY = 0
 
         /** One set of answers for each player who was asked, an empty one included. */
-        public fun <K : Any> over(players: Collection<Set<K>>): GroupCounts<K>? {
-            if (players.size < SMALLEST) return null
-            val counts = players.flatten().groupingBy { it }.eachCount()
-            return GroupCounts(players.size, counts.entries.sortedByDescending { it.value }.associate { it.toPair() })
+        public fun <K : Any> over(players: Collection<Set<K>>): GroupCounts<K>? =
+            over(players.size, players.flatten().groupingBy { it }.eachCount())
+
+        /** [counts] that were made before, over so many [players], each of whom stands once under an answer. */
+        internal fun <K : Any> over(
+            players: Int,
+            counts: Map<K, Int>,
+        ): GroupCounts<K>? {
+            if (players < SMALLEST) return null
+            return GroupCounts(players, counts.entries.sortedByDescending { it.value }.associate { it.toPair() })
         }
 
         /**
