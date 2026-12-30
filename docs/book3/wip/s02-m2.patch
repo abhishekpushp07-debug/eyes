@@ -1,6 +1,6 @@
-base fb62165dfe7f04e89a75510afafbb908fbedb78a · branch s02-m at 3b8d34e01 and its open files, 17:14 UTC · git apply --3way
+base fb62165df · s02-m 362c3b6d8 · 30 December, 20:34 UTC · P52.09 to 12, four commits; the report of the builder is not in yet · git apply --3way --binary
 diff --git a/docs/bindings/phones.md b/docs/bindings/phones.md
-index 8008c1924..b9eef9aeb 100644
+index 8008c1924..918f9b831 100644
 --- a/docs/bindings/phones.md
 +++ b/docs/bindings/phones.md
 @@ -19,6 +19,7 @@ No line here is needed for any of this. The names are Asha, Ravi and Nana; the g
@@ -44,7 +44,7 @@ index 8008c1924..b9eef9aeb 100644
  
  | Above it is | The note | It is then |
  |---|---|---|
-@@ -53,7 +65,11 @@ No line here is needed for any of this. The names are Asha, Ravi and Nana; the g
+@@ -53,7 +65,12 @@ No line here is needed for any of this. The names are Asha, Ravi and Nana; the g
  | 17:30 | `# PHONE: Asha, from 18:05, the next day` | 18:05 of the next day, whatever the hour is |
  | 00:30 | `# PHONE: Asha, from 07:00, the next morning` | 07:00 of this day: the night belonged to the day before |
  
@@ -52,12 +52,13 @@ index 8008c1924..b9eef9aeb 100644
 +- Only these three forms count, with any word for the time of day, right after the hour or behind other words, each after its comma:
 +  `from 09:05, in the kitchen, the same morning again`. `tomorrow` and `the following day` are `the next day`, `tomorrow morning` is
 +  `the next morning`.
-+- All other words are for people. A date that a note cannot set is refused and never passed over: `the next week`, `two days later`,
-+  `yesterday`, `3 Jan 2030`, `at home the next day`. A later date begins a chapter of its own.
++- All other words are for people. Behind an hour, a date that a note cannot set is refused: `the next week`, `two days later`,
++  `yesterday`, `3 Jan 2030`, `at home the next day`. A later date begins a chapter of its own. A note without an hour moves no clock, and
++  `two days later` in it is for people too.
  - Where the words could mean two dates, the note is refused and both are named: `from 20:00, the next evening` after 00:30.
    `later the same day` and `the next day` always mean one.
  - An `% IF` that goes to another phone may run long. The next line after it, or the next note, may not lie before its last minute, and
-@@ -65,6 +81,13 @@ No line here is needed for any of this. The names are Asha, Ravi and Nana; the g
+@@ -65,6 +82,13 @@ No line here is needed for any of this. The names are Asha, Ravi and Nana; the g
  - A message with a day in place of a minute (`01 May 2031 Rosa: …`) lies on the phone when it is taken up, without any note. It never plays
    as if it came now, also not inside an `% IF`.
  
@@ -122,7 +123,7 @@ index 0dd444cdc..fc34afa57 100644
  
                      turn.device.owner == player && known.size > ALONE -> {
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneMinutes.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneMinutes.kt
-index b79995bf9..8ad79c408 100644
+index b79995bf9..789096cbc 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneMinutes.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneMinutes.kt
 @@ -79,8 +79,10 @@ internal class PhoneMinutes(
@@ -132,9 +133,9 @@ index b79995bf9..8ad79c408 100644
 -            "This phone has already shown ${last.at.clock} of ${last.at.date}, so nothing on it can begin " +
 -                "at ${at.clock} of ${at.date}. Give it a later hour, or tell this on the other phone."
 +            "This phone has already shown ${last.at.clock} of ${last.at.date}, in ${last.ref.file}:${last.ref.line}, " +
-+                "so nothing on it can begin at ${at.clock} of ${at.date}. Begin at that minute or later, write what is " +
-+                "older with a day in place of the minute, '${at.date} name: ...', or name a second phone of the same " +
-+                "owner from book/phones.toml in the note."
++                "so nothing on it can begin at ${at.clock} of ${at.date}. Begin at that minute or later, write what " +
++                "is older with a day in place of the minute, '${at.date} name: ...', or name a second phone of the " +
++                "same owner from book/phones.toml in the note."
          return fault(ProblemCode.STORY_PHONE_CLOCK, message, place.ref)
      }
  
@@ -763,10 +764,10 @@ index 47e69145a..00197b2d7 100644
              ""
          }
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/resolve/PhoneScript.kt b/script/compiler/src/main/kotlin/studio/script/compiler/resolve/PhoneScript.kt
-index 25b55e3bd..fa22aaf03 100644
+index 25b55e3bd..856a1eb10 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/resolve/PhoneScript.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/resolve/PhoneScript.kt
-@@ -4,8 +4,11 @@ import studio.kernel.ContactId
+@@ -4,8 +4,12 @@ import studio.kernel.ContactId
  import studio.script.compiler.ast.EpisodeAst
  import studio.script.compiler.ast.Item
  import studio.script.compiler.read.TitleSource
@@ -775,10 +776,11 @@ index 25b55e3bd..fa22aaf03 100644
  import studio.script.compiler.sem.EventKinds
 +import studio.script.compiler.sem.STOPS
 +import studio.script.compiler.sem.plain
++import studio.script.compiler.sem.roles
  import studio.script.model.Cast
  import studio.script.model.ContactKind
  import studio.script.model.groupContact
-@@ -60,9 +63,9 @@ internal class PhoneScript(
+@@ -60,9 +64,9 @@ internal class PhoneScript(
          text: String,
      ): String {
          val names = names(device).ifEmpty { return text }.joinToString("|", transform = Regex::escape)
@@ -790,7 +792,7 @@ index 25b55e3bd..fa22aaf03 100644
                  it.value.endsWith(TYPING) -> YOU_TYPE
                  else -> YOU
              }
-@@ -77,11 +80,11 @@ internal class PhoneScript(
+@@ -77,11 +81,11 @@ internal class PhoneScript(
          val event = grammar.classify(text)
          val people = event.fields.people()
          if (names(device).isEmpty() || people.none { cast.means(it, device.owner) }) return text
@@ -804,7 +806,7 @@ index 25b55e3bd..fa22aaf03 100644
              if (cast.means(it.value, device.owner)) YOU else it.value
          }
      }
-@@ -97,10 +100,10 @@ internal class PhoneScript(
+@@ -97,10 +101,10 @@ internal class PhoneScript(
          const val YOU = "You"
          const val TYPING = " is typing…"
          const val YOU_TYPE = "$YOU are typing…"
@@ -817,6 +819,12 @@ index 25b55e3bd..fa22aaf03 100644
  
          /** A vowel sign of Hindi is a mark and no letter, and it makes another name. */
          const val LETTER = "[\\p{L}\\p{M}\\p{N}]"
+@@ -116,5 +120,3 @@ internal fun Cast.means(
+     name: String,
+     contact: ContactId,
+ ): Boolean = groupContact(name)?.id == contact
+-
+-private val roles = setOf("who", "who2", "actor", "target", "member", "members", "contact")
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/sem/Beats.kt b/script/compiler/src/main/kotlin/studio/script/compiler/sem/Beats.kt
 index e53aebee8..dca06acd3 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/sem/Beats.kt
@@ -831,10 +839,10 @@ index e53aebee8..dca06acd3 100644
      private val system =
          setOf(
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/sem/EventGrammar.kt b/script/compiler/src/main/kotlin/studio/script/compiler/sem/EventGrammar.kt
-index fa7f16b67..147cc82cf 100644
+index fa7f16b67..80507520f 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/sem/EventGrammar.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/sem/EventGrammar.kt
-@@ -24,8 +24,17 @@ public class EventGrammar(
+@@ -24,11 +24,23 @@ public class EventGrammar(
          val prefix = time.matchEntire(text)
          val clock = prefix?.destructured?.component1()?.let { StoryClock.parse(it).getOrNull() }
          val body = prefix?.groupValues?.last() ?: text
@@ -853,8 +861,36 @@ index fa7f16b67..147cc82cf 100644
      }
  }
  
++/** Whoever an event speaks of. A name of two words is the same name with any space between them. */
++internal val roles = setOf("who", "who2", "actor", "target", "member", "members", "contact")
++
+ internal class EventRule(
+     private val kind: String,
+     pattern: String,
+@@ -44,7 +56,20 @@ internal class EventRule(
+         val match = regex.matchEntire(body) ?: return null
+         val fields =
+             buildMap {
+-                for (name in names) match.groups[name]?.let { put(name, it.value) }
++                for (name in names) {
++                    match.groups[name]?.let {
++                        put(
++                            name,
++                            if (name in
++                                roles
++                            ) {
++                                it.value.plain()
++                            } else {
++                                it.value
++                            },
++                        )
++                    }
++                }
+                 if (series != null) put("series", series)
+             }
+         return EventDef(kind, fields, clock)
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/sem/NoteReader.kt b/script/compiler/src/main/kotlin/studio/script/compiler/sem/NoteReader.kt
-index 54ab314a3..29533b3f8 100644
+index 54ab314a3..c77cf1de2 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/sem/NoteReader.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/sem/NoteReader.kt
 @@ -18,7 +18,7 @@ public enum class NoteWord(
@@ -910,10 +946,12 @@ index 54ab314a3..29533b3f8 100644
 -    val hour = said.firstOrNull().orEmpty()
 +    val hour = said.firstOrNull().orEmpty().lowercase()
      val from = clock(hour.removePrefix("from "))
-     // An hour in the wrong place, or a date without one, would leave the clock where it is without a word.
+-    // An hour in the wrong place, or a date without one, would leave the clock where it is without a word.
 -    val astray = said.any { DayPhrase.read(it) != null || timed.matches(it) }
 -    if (clauses.first().isEmpty() || holder?.isEmpty() == true || said.any { it.startsWith(HELD_BY) }) return null
-+    val astray = said.any { DayPhrase.read(it) != null || timed.matches(it.lowercase()) }
++    // An hour in the wrong place, or one of the three forms without one, would leave the clock where it is without a word.
++    val dated = said.mapNotNull(DayPhrase::read).any { it.kind != DayWord.OTHER }
++    val astray = dated || said.any { timed.matches(it.lowercase()) }
 +    if (clauses.first().isEmpty() || holder?.isEmpty() == true || said.any(::isHeld)) return null
      if (from == null && (astray || hour.startsWith("from "))) return null
 -    return StoryNote.Phone(clauses.first(), from, ref, said.getOrNull(ONE_CLAUSE)?.let(DayPhrase::read), holder)
@@ -929,8 +967,7 @@ index 54ab314a3..29533b3f8 100644
 +        .withIndex()
 +        .mapNotNull { (place, words) ->
 +            DayPhrase.read(words)?.takeIf { place == NONE || it.isClear || it.kind == DayWord.OTHER }
-+        }
-+        .distinct()
++        }.distinct()
 +
  private fun clocks(words: String): Pair<StoryClock, StoryClock>? {
      val (from, to) = span.matchEntire(words)?.destructured ?: return null
@@ -1066,7 +1103,7 @@ index 1addf3d43..171ec5c63 100644
  }
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/FlashbackFormsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/FlashbackFormsTest.kt
 new file mode 100644
-index 000000000..56c96cec1
+index 000000000..1b4601c20
 --- /dev/null
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/FlashbackFormsTest.kt
 @@ -0,0 +1,97 @@
@@ -1144,7 +1181,7 @@ index 000000000..56c96cec1
 +            val next = chapters("# PHONE: Ash, from 16:00\n$early$end", day)
 +            assertClock(2, "has already shown 21:05", next)
 +            assertEquals("seasons/s1/e2.story", next.single().ref?.file)
-+            assertContains(next.single().message, "in seasons/s1/e1.story:4", message = "The later hour is a chapter back")
++            assertContains(next.single().message, "in seasons/s1/e1.story:4", message = "It stands a chapter back")
 +        }
 +    }
 +
@@ -1169,10 +1206,10 @@ index 000000000..56c96cec1
 +}
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/PastedTextTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/PastedTextTest.kt
 new file mode 100644
-index 000000000..1a0d5ca2b
+index 000000000..1647fa2ec
 --- /dev/null
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/PastedTextTest.kt
-@@ -0,0 +1,228 @@
+@@ -0,0 +1,251 @@
 +package studio.script.compiler
 +
 +import org.junit.Rule
@@ -1269,7 +1306,14 @@ index 000000000..1a0d5ca2b
 +    @Test
 +    fun oneSpaceAloneIsASpace() {
 +        val (title, _) = rig.played("#\u00a0PHONE: Ash, from 09:00\n@ Kit\n09:01 Kit: Look.\n! Later")
-+        assertEquals(listOf("ash"), PhonesTable.TABLE.of(title)?.devices.orEmpty().map { it.owner.value })
++        assertEquals(
++            listOf("ash"),
++            PhonesTable.TABLE
++                .of(title)
++                ?.devices
++                .orEmpty()
++                .map { it.owner.value },
++        )
 +        val first = rig.source("$MORNING! Later")
 +        val script = first.titleDir.resolve("seasons/s1/e1.story")
 +        Files.writeString(script, Files.readString(script).replace("1 Jan 2030", "1\u00a0Jan 2030"))
@@ -1295,7 +1339,13 @@ index 000000000..1a0d5ca2b
 +        val said =
 +            pack.interactions.single().options.map { option ->
 +                option.outcome.map {
-+                    if (it is Op.Say) "${it.from}: ${(it.body as Body.Text).text}" else (it as Op.Narrate).beats.single()
++                    if (it is Op.Say) {
++                        "${it.from}: ${(it.body as Body.Text).text}"
++                    } else {
++                        (it as Op.Narrate)
++                            .beats
++                            .single()
++                    }
 +                }
 +            }
 +        assertEquals(listOf(listOf(told, "self: हाँ।"), listOf(told, "kit: ना")), said)
@@ -1318,6 +1368,16 @@ index 000000000..1a0d5ca2b
 +        assertEquals(listOf("You walk 10\u00a0km."), pack.ops.filterIsInstance<Op.Narrate>().flatMap { it.beats })
 +        val label = pack.ops.filterIsInstance<Op.Sys>().map { it.event.fields["label"] }
 +        assertEquals(listOf<String?>("Walk 10\u00a0km"), label)
++        val answer = "Ash:\u00a0“10\u00a0km.” · Kit: \"Only 10\u00a0km?\""
++        val (_, asked) = rig.played("$MORNING? Reply\n- [ok] Yes => $answer\n- [ok] No => You wait.\n! Later")
++        val outcome =
++            asked.interactions
++                .single()
++                .options
++                .first()
++                .outcome
++        val replies = outcome.filterIsInstance<Op.Say>().map { (it.body as Body.Text).text }
++        assertEquals(listOf("10\u00a0km.", "Only 10\u00a0km?"), replies)
 +    }
 +
 +    /** The owner of the phone, in the pairs of quotes that a keyboard, Word and a German Word make. */
@@ -1402,23 +1462,24 @@ index 000000000..1a0d5ca2b
 +        Emitter.prepare(source, CompileOptions()).compilation.problems
 +}
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/PhoneClockTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneClockTest.kt
-index 575bd6c51..b413edf1f 100644
+index 575bd6c51..212c73d7b 100644
 --- a/script/compiler/src/test/kotlin/studio/script/compiler/PhoneClockTest.kt
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneClockTest.kt
-@@ -36,10 +36,99 @@ internal class PhoneClockTest {
+@@ -36,10 +36,112 @@ internal class PhoneClockTest {
          assertClock(5, "Ten hours are the most", rig.errors(taken("from 17:31, the same evening again")))
      }
  
-+    /** However a writer puts it, the date is the one he means, or he is told. Only words that name no date go by. */
++    private fun day(words: String) =
++        rig
++            .played(taken("from 18:00, $words"))
++            .second
++            .said()
++            .last()
++            .substringBefore(",")
++
++    /** However a writer puts it, the date is the one he means. */
 +    @Test
-+    fun aDateIsNeverPassedOver() {
-+        fun day(words: String) =
-+            rig
-+                .played(taken("from 18:00, $words"))
-+                .second
-+                .said()
-+                .last()
-+                .substringBefore(",")
++    fun theNextDayHasManyWords() {
 +        for (words in listOf(
 +            "the next day at home",
 +            "the next day – at home",
@@ -1433,6 +1494,10 @@ index 575bd6c51..b413edf1f 100644
 +        )) {
 +            assertEquals("2 Jan 2030", day(words), words)
 +        }
++    }
++
++    @Test
++    fun wordsThatNameNoDateGoBy() {
 +        for (words in listOf(
 +            "in the next room",
 +            "next door",
@@ -1446,6 +1511,11 @@ index 575bd6c51..b413edf1f 100644
 +        )) {
 +            assertEquals("1 Jan 2030", day(words), words)
 +        }
++    }
++
++    /** What a note cannot set is told, whatever stands before it. */
++    @Test
++    fun aDateIsNeverPassedOver() {
 +        for (words in listOf(
 +            "the next week",
 +            "the next town",
@@ -1469,6 +1539,10 @@ index 575bd6c51..b413edf1f 100644
 +            val fault = rig.errors(taken("from 18:00, $words"))
 +            assertClock(5, "'${words.removePrefix("in the kitchen, ")}' is no date for a phone", fault)
 +        }
++    }
++
++    @Test
++    fun oneNoteHasOneDate() {
 +        assertClock(5, "'the next year' is no date", rig.errors(taken("from 18:00, the following year")))
 +        assertClock(5, "is no date for a phone", rig.errors(taken("from 09:05, the same kitchen again")))
 +        assertEquals(emptyList(), rig.errors(taken("from 09:05, the same hour again")))
@@ -1499,7 +1573,6 @@ index 575bd6c51..b413edf1f 100644
 +            "the same morning again",
 +            "the next day",
 +            "the same morning, from 09:05",
-+            "next week",
 +            "around 09:20",
 +            "in the kitchen at 09.20",
 +        )) {
@@ -1890,10 +1963,10 @@ index c5d820511..186edeed4 100644
  }
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/SameOnBothPhonesTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/SameOnBothPhonesTest.kt
 new file mode 100644
-index 000000000..7b0c768e3
+index 000000000..e93c9d92a
 --- /dev/null
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/SameOnBothPhonesTest.kt
-@@ -0,0 +1,178 @@
+@@ -0,0 +1,204 @@
 +package studio.script.compiler
 +
 +import org.junit.Rule
@@ -2016,6 +2089,30 @@ index 000000000..7b0c768e3
 +        assertEquals(emptyList(), told(both + kit("-SEEN") + rest))
 +    }
 +
++    /** Two visits on two roads. Whoever has Kit's phone later was never on the road of the first, and misses nothing. */
++    @Test
++    fun aRoadThatNobodyTakesMissesNothing() {
++        fun choice(
++            words: String,
++            flag: String,
++        ) = "? $words\n- [ok] Yes => You wait. {$flag}\n- [ok] No => You go.\n"
++
++        fun visit(
++            flag: String,
++            who: String,
++            line: String,
++        ) = "% IF $flag | yes\n# PHONE: $who, from 09:10\n# AWAY: 09:00 to 09:09\n" +
++            "@ ${if (who == "Kit") "Ash" else "Kit"}\n$line# AWAY END\n# PHONE: Nana, from 09:11\n" +
++            "@ Ash\n09:12 Ash: Now.\n% END\n"
++
++        fun chapter(road: String) =
++            "# PHONE: Nana, from 09:00\n@ Ash\n09:01 Ash: Look.\n${choice("One?", "SEEN")}${choice("Two?", "MORE")}" +
++                visit("SEEN", "Ash", got) + visit("MORE", "Kit", sent) +
++                "% IF $road | later\n# PHONE: Kit, from 09:30\n@ Ash\n09:31 Ash: Hi.\n% END\n$end"
++        assertEquals(emptyList(), told(chapter("-SEEN")).map { it.message })
++        assertEquals(1, told(chapter("SEEN")).size)
++    }
++
 +    /** Three phones of a group, or two phones and many words: the writer hears it, with the number that still can be mixed. */
 +    @Test
 +    fun moreMixturesThanAnybodyCountsAreToldToTheWriter() {
@@ -2070,6 +2167,8 @@ index 000000000..7b0c768e3
 +            }
 +        }
 +        assertEquals(Severity.WARNING, warned(three, 4, "set(3 of %s)").single().severity)
++        val within = warned(two, 7, "sequence(set(%s), message(kit-crew, \"On\"))").single()
++        assertContains(within.message, "at most 6 of them", message = "The set stands inside another form")
 +    }
 +}
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/WhatTheRefusalSaysTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/WhatTheRefusalSaysTest.kt
