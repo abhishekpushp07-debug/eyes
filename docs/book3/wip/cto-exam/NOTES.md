@@ -209,4 +209,29 @@ p64 The Porch
 - 00:59 to 01:01, let down: blue pot, green pot, "the green one is a trap", and the next line is "Saw your light go on". He never chooses a pot and never opens the door. The best second is told and not played.
 - 01:12, lost: who picked up and talked to Wim still gets "Missed voice call · Wim" as the last thing of the evening.
 Nowhere stuck for good, as far as reading shows: every question has a right answer from something that he holds without keeping anything.
-NEXT: (1) finish the four titles as a player; (2) after "the walk is over" the compiler table, then the runs named in "Then" and "When woken" above, and the 17 patches.
+NEXT: see order.txt from the first pocket that draw.txt does not name; runs only after "the walk is over": "Then" and "When woken" above, and the 19 patches.
+
+### p62, read whole now (30 December, evening; joined 4724514f6). Read, not played.
+- CORRECTION: the last question has somebody behind it. Notes one and two are one voice (118 Hz), both made on the porch; in the second he says that he stands on the stairs of the mill. So he lied. That is a good find.
+  What stays: nobody ever says who he is. The blurb and the cast know two people, Ori and Una, and Una sends all three notes unmarked, so a player thinks that Una lies to him. One word mends it: "[forwarded]" and a name.
+- After question 1, lost: Una says "So there is a road", but the rumble has "an even knock in it" and two low tones before it. That is a train.
+- Fair: the bell at 9.5 s makes 16.11; the cut at 6.4 of 14.3 s is close to the middle; the bench tells the side in words, so one speaker or no sound is enough.
+- The evening ends with "One more voice note is waiting", and there is none. Nothing that he answered changes it.
+
+### Lap 6 (25 pockets, order.txt = the reading order of the 173 that were left; show.sh Pxx.yy prints order and row). Joined 4724514f6 and f531ea60f, by reading, nothing run
+FALLS
+- P70.22 (S14 with S06): "the record can be opened from the files at any time". Nothing outside engine/paper/WrittenPapers.kt reads WrittenPapers (git grep on joined; config/unmounted-allow.txt has it; hand/s14.md:30 "no patch yet"; map.csv "partial, no screen lists or opens one"). The row's "S06 shows it in the files app" is not true. Player: the record and what he signed are nowhere. Engine half is good.
+- P57.20 (S05): the card with the writer's answer (ui/settings/panel/Reply.kt:52) does not scroll. Its only way out is the button under the text. 360 x 568, letters 2.0: about 95 signs of answer and the button has no height left. Nothing limits the text: PageStyle.kt textarea, Remarks.replies, SealedReplies, PanelHost.kt:222, PanelSteps, PanelStepScreen.kt:49. Back finds no handler, puts the app away and the same card is there again until the app is killed (then it counts as read). Shot test uses 38 signs at 1.5. Patch P57.20-a-long-reply-can-be-put-away. Door and three questions scroll, only this card does not.
+TO MEND
+- P58.16 (S06): ClipPage.kt clipFoot, rememberScrollState() without key: the words of the second film begin where the first was scrolled to. Patch P58.16-the-words-of-the-next-film. This is the one real hit of decision 161's rule.
+- P57.20 also: endingInSight is always false (PanelHost.kt:138), so "never while the ending is on the screen" tests a value nobody sets; the real guard is SoloRoot. Typed words are lost with a killed app.
+- P73.19: Cut.kt:36 gives an inexact cut for a question he never came to, order says nothing. No caller yet (P73.20).
+- P52.19: Phones.nameOf has no caller; case file, board, previously and "sent by" show the written cast (CaseFiles.kt:41, Previously.kt:98, CaseBoard.kt:212, RevealedSound.kt:36, Voices.kt:123): on a phone with `names` one man has two names. Judge at P72.13.
+ONLY A NUMBER
+- P53.23: the [SHOT] sheet of all screens in three languages is not in the row; stands on P53.15/.17/.18 pending-build and .21 without a row.
+- P61.09: 20,000 items measured by hand, no test.
+HOLD: P57.21 P69.11 P54.19 P58.13 P55.09 P70.15 P54.09 P69.16 P68.15 P61.12 P71.02 P52.07 P53.09 P58.05 P58.07 P69.08 P71.04 P61.16.
+
+### Decision 161, the whole sweep (remembered.py, 313 places on joined), judged by reading
+Only ClipPage.kt:116 is real. The surfaces that keep their question under (session, question) are safe: the phone is not composed before the first whole frame (PlayPhone.kt:131, BOOTING shows the preview), and the question is a data class, so a new one is a new key. The rest are constants (lexicon), states or stable owners.
+Scroll states without key: also seen Envelope, PlaceChooser, casefile Page (key(leaf) above it), StatementPage: right.
