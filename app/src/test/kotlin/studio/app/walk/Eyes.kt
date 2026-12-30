@@ -74,7 +74,7 @@ internal class Eyes(
         val width = shown.maxOf { it.bounds.right }
         for ((line, thing) in drawn) {
             // What rolls out under the edge shows only a strip of itself.
-            if (thing.bounds.height >= WHOLE && known.add(line)) judge(line, thing, width)
+            if (thing.bounds.height >= WHOLE && known.add(line)) weigh(line, thing, width)
         }
     }
 
@@ -91,7 +91,7 @@ internal class Eyes(
 
     private fun untold(line: Item) = Lost("Row ${line.seq} has been told and does not stand in the chat")
 
-    private fun judge(
+    private fun weigh(
         line: Item,
         thing: Seen,
         width: Float,

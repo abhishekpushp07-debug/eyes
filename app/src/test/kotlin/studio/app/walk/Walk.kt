@@ -23,8 +23,8 @@ internal fun interface AtStop {
 }
 
 /**
- * Plays a road through the real screens and compares after every answer. It stops at the first difference and names the
- * beat, so that a red walk is read in ten seconds.
+ * Plays a road through the real screens and compares after each thing he says. It stops at the first difference and names
+ * the beat, so that a red walk is read in ten seconds.
  */
 internal class Walk(
     private val glass: Glass,

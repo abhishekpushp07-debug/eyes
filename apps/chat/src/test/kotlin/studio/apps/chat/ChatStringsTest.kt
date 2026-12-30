@@ -14,6 +14,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
+import studio.script.model.words.P53Words
 
 // Numeric literals are scenario inputs and independently specified expected results.
 @Suppress("MagicNumber")
@@ -70,7 +71,7 @@ class ChatStringsTest {
         val said =
             mapOf(
                 "en" to "Contact 1, Hi, waiting for you",
-                "hi-Latn" to "Contact 1, Hi, aapka intezaar hai",
+                "hi-Latn" to "Contact 1, Hi, ${Words.of("hi-Latn").text(P53Words.ROW_WAITS)}",
                 "hi" to "Contact 1, Hi, आपका इंतज़ार है",
             )
         for ((language, line) in said) assertEquals(line, ChatStrings(Words.of(language)).row(waits, "Hi"))

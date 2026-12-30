@@ -116,7 +116,7 @@ internal class EveningPhone(
         settle()
     }
 
-    /** Goes along with the story, from one place to the next, until it waits for an answer. */
+    /** Goes along with the story, from one place to the next, until it asks him something. */
     private fun follow() {
         repeat(NOTICES) {
             time.advanceUntilIdle()
