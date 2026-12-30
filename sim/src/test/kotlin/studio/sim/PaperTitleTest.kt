@@ -1,34 +1,43 @@
 package studio.sim
 
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
-import studio.engine.director.Pace
-import studio.engine.paper.Papers
-import studio.engine.query.InteractionView
-import studio.engine.query.selectors
 import studio.engine.query.submitAnswer
-import studio.engine.session.Intent
 import studio.engine.session.SessionStatus
 import studio.engine.vm.Input
 import studio.engine.vm.WorldHash
 import studio.engine.world.Carry
-import studio.engine.world.Item
 import studio.engine.world.Status
 import studio.engine.world.World
-import studio.kernel.PinId
 import studio.kernel.Rng
-import studio.kernel.ThreadId
-import studio.script.model.ir.Body
 import studio.script.model.ir.ChoiceResult
-import studio.script.model.ir.FileDef
 import studio.script.model.ir.Op
-import studio.script.model.ir.OpContext
-import studio.script.model.ir.SetOf
-import studio.script.model.ir.Target
-import studio.script.model.story.PAPERS
-import studio.testkit.Fixtures
+import studio.sim.PaperEvening.ASKED
+import studio.sim.PaperEvening.BARS
+import studio.sim.PaperEvening.COUNTER
+import studio.sim.PaperEvening.FORMS
+import studio.sim.PaperEvening.LATER
+import studio.sim.PaperEvening.OPEN
+import studio.sim.PaperEvening.ORDER
+import studio.sim.PaperEvening.OWNED
+import studio.sim.PaperEvening.QUESTIONS
+import studio.sim.PaperEvening.SEED
+import studio.sim.PaperEvening.answer
+import studio.sim.PaperEvening.book
+import studio.sim.PaperEvening.bubbles
+import studio.sim.PaperEvening.enter
+import studio.sim.PaperEvening.option
+import studio.sim.PaperEvening.pack
+import studio.sim.PaperEvening.pins
+import studio.sim.PaperEvening.played
+import studio.sim.PaperEvening.puts
+import studio.sim.PaperEvening.said
+import studio.sim.PaperEvening.slip
+import studio.sim.PaperEvening.targets
+import studio.sim.PaperEvening.title
+import studio.sim.PaperEvening.whole
+import studio.sim.PaperEvening.wholePage
+import studio.sim.PaperEvening.words
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -37,16 +46,9 @@ import kotlin.test.assertTrue
 /** The title of Phase 59: one question of each form, and a pin that only the right half of the torn page gives. */
 @Suppress("MagicNumber") // Counted by hand in a small story.
 internal class PaperTitleTest {
-    private val data =
-        checkNotNull(CompiledInputs.read(Fixtures.repoRoot().resolve("build/titles/p59")).getOrNull())
-    private val pack = data.episodes.single()
-    private val wren = OpContext.InThread(ThreadId("wren"))
-    private val whole = PinId("P02")
-    private val slip = PinId("P01")
-
     @Test
     fun everyRoadEnds() {
-        val routes = MiniRoutes(data.title, pack)
+        val routes = MiniRoutes(title, pack)
         assertEquals(setOf(Stop.ENDED), routes.explore(Carry()).endings.keys)
         assertEquals(setOf(Stop.ENDED), routes.stops)
         assertEquals(setOf(true, false), routes.carries.map { whole in it.inventory.pins }.toSet())
@@ -54,7 +56,7 @@ internal class PaperTitleTest {
 
     @Test
     fun onlyTheRightRoadHoldsThePinOfTheFit() {
-        fun walk(policy: Policy<Input>) = Bot.play(pack, World.start(data.title, pack), policy, Rng(SEED))
+        fun walk(policy: Policy<Input>) = Bot.play(pack, World.start(title, pack), policy, Rng(SEED))
         val right = walk(FirstRight())
         assertEquals(Stop.ENDED to true, right.stop to (whole in right.world.inventory.pins))
         val wrong = walk(WrongFirst())
@@ -65,40 +67,18 @@ internal class PaperTitleTest {
     @Test
     fun everyQuestionLiesOnItsTableAndTakesItsAnswer() =
         played {
-            assertEquals(FORMS, List(FORMS.size) { answer() })
+            assertEquals(FORMS - BARS, List(FORMS.size.dec()) { answer() })
             assertTrue(said(ASKED) && !said(OPEN))
+            assertEquals(true, puts(assertNotNull(director.state.value.interaction), whole))
+            assertTrue(
+                said("18:30"),
+                "The time in the pad and the words of the page belong together, and somebody says so",
+            )
+            assertTrue(!said(OWNED), "Until the last question nobody has owned to it")
+            assertEquals(BARS, answer())
+            assertTrue(said(OWNED) && !said(LATER))
+            assertEquals(SessionStatus.EPISODE_ENDED, director.state.value.status)
         }
-
-    /** The story speaks of a number, of a time, of another ink. What he touches for it has to be that and not its neighbour. */
-    @Test
-    fun whatIsTouchedIsWhatTheAnswerSpeaksOf() {
-        val papers = checkNotNull(PAPERS.of(pack))
-
-        fun found(
-            form: String,
-            result: ChoiceResult,
-        ): String {
-            val (paper, id) = targets(form).getValue(result) as Target.Hotspot
-            val dents =
-                papers
-                    .getValue(paper)
-                    .relief
-                    ?.dents
-                    .orEmpty()
-                    .map { it.id to it.text }
-            val layers =
-                papers
-                    .getValue(paper)
-                    .layers
-                    ?.layers
-                    .orEmpty()
-                    .map { it.id to "${it.kind}" }
-            return (dents + layers).toMap().getValue(id)
-        }
-        val seen = listOf("light", "layers").flatMap { form -> ORDER.map { found(form, it) } }
-        assertEquals(listOf("No 3864", "at 18:30", "SECOND_INK", "WATERMARK"), seen)
-        assertTrue(words("slip").any { "number 3864" in it }, "The number of the slip and of the pad are one")
-    }
 
     /** Silence after an answer sounds like a phone that has hung itself up. */
     @Test
@@ -106,6 +86,10 @@ internal class PaperTitleTest {
         for (result in ORDER) {
             played {
                 for (form in FORMS) {
+                    val counter =
+                        director.state.value.interaction
+                            ?.takeIf { it.index == QUESTIONS.indexOf(COUNTER) }
+                    if (counter != null) assertEquals(true, puts(counter, whole))
                     val frame = director.state.value
                     val prompt = assertNotNull(frame.interaction)
                     val before = bubbles()
@@ -136,16 +120,18 @@ internal class PaperTitleTest {
             assertEquals(SessionStatus.EPISODE_ENDED, director.state.value.status)
         }
 
-    /** The slip is a poor thing to put down, but it is taken, and the story goes on to its other end. */
+    /** The slip is a poor thing to put down, but it is taken, and the last question stands open all the same. */
     @Test
     fun whoPutsDownTheSlipHearsThatANumberCarriesNothing() =
         played {
-            repeat(FORMS.size) { answer() }
+            repeat(FORMS.size.dec()) { answer() }
             val last = assertNotNull(director.state.value.interaction)
             assertEquals(emptyList(), last.options, "He puts down what he holds, and nothing is offered")
-            assertEquals(setOf(slip, whole), pins())
+            assertEquals(setOf(slip, whole, book), pins())
             assertEquals(true, puts(last, slip))
-            assertTrue(said(LATER))
+            assertTrue(said("does not carry a parcel"))
+            assertEquals(BARS, answer())
+            assertTrue(said(OWNED))
             assertEquals(SessionStatus.EPISODE_ENDED, director.state.value.status)
         }
 
@@ -169,7 +155,7 @@ internal class PaperTitleTest {
     @Test
     fun theClockNeverGoesBackOnAnyRoad() {
         val roads = mutableListOf<World>()
-        MiniRoutes(data.title, pack) { world ->
+        MiniRoutes(title, pack) { world ->
             if (world.status == Status.ENDED) roads += world
             WorldHash.of(world)
         }.explore(Carry())
@@ -185,96 +171,4 @@ internal class PaperTitleTest {
             assertEquals(clock.sorted(), clock)
         }
     }
-
-    private fun Played.wholePage(): FileDef? =
-        assertNotNull(director.revealedFiles(director.state.value)).files.find { it.id.value == "whole-page" }
-
-    private fun words(doc: String): List<String> =
-        pack.direction
-            .getValue("doc.$doc")
-            .getValue("pages")
-            .jsonArray
-            .flatMap { it.jsonPrimitive.content.lines() }
-
-    private fun Played.said(words: String): Boolean = bubbles().any { words in it }
-
-    private fun Played.bubbles(): List<String> =
-        runBlocking { director.selectors.timeline(wren).first() }
-            .items
-            .map { ((it as? Item.Bubble)?.body as? Body.Text)?.text.orEmpty() }
-
-    /** What the question of this form takes, by what it leads to. */
-    private fun targets(form: String): Map<ChoiceResult, Target> =
-        pack.interactions[FORMS.indexOf(form)].options.associate { it.result to it.targets.single() }
-
-    /** What stands in his pin folder now. */
-    private fun Played.pins(): Set<PinId> = runBlocking { director.selectors.pins.first() }.held
-
-    private fun Played.puts(
-        question: InteractionView,
-        pin: PinId,
-    ): Boolean? {
-        var taken: Boolean? = null
-        director.playFrom(director.state.value, Input.Present(question.index, pin)) { accepted, _ -> taken = accepted }
-        advanceUntilIdle()
-        return taken
-    }
-
-    private fun option(
-        question: InteractionView,
-        result: ChoiceResult,
-    ): Target =
-        pack.interactions[question.index]
-            .options
-            .single { it.result == result }
-            .targets
-            .single()
-
-    private fun played(walk: Played.() -> Unit) =
-        Played(data.title, pack).use { played ->
-            played.director.intent(Intent.SetPace(Pace.INSTANT))
-            played.enter()
-            played.walk()
-        }
-
-    private fun Played.enter() {
-        director.intent(Intent.Unlock())
-        advanceUntilIdle()
-        director.intent(Intent.Focus(wren))
-        advanceUntilIdle()
-    }
-
-    private fun Played.answer(): String {
-        val session = director
-        val frame = session.state.value
-        val prompt = assertNotNull(frame.interaction)
-        val form = assertNotNull(Papers.question(session, frame, prompt), prompt.prompt).form
-        val right = option(prompt, ChoiceResult.RIGHT)
-        var missed = 0
-        val door = { target: Target -> session.submitAnswer(frame, Input.Submit(prompt.index, target)) { missed++ } }
-        val proof = (right as? Target.Against)?.target as? SetOf
-        if (proof == null) {
-            assertTrue(door(right), form)
-        } else {
-            assertEquals(ENOUGH, proof.enough, form)
-            assertTrue(door(right.copy(target = SetOf(proof.items.take(ENOUGH.dec()).toSet()))), form)
-            assertEquals(1, missed, "Two places are a miss")
-            assertTrue(door(right.copy(target = SetOf(proof.items.drop(proof.items.size - ENOUGH).toSet()))), form)
-        }
-        assertEquals(if (proof == null) 0 else 1, missed, form)
-        advanceUntilIdle()
-        return form
-    }
-
-    private companion object {
-        val FORMS = listOf("hand", "machine", "light", "layers", "fit", "bars")
-        val ORDER = listOf(ChoiceResult.RIGHT, ChoiceResult.WRONG)
-        const val ASKED = "one page that says where"
-        const val OPEN = "still in two"
-        const val LATER = "ask again in the morning"
-        const val SEED = 59L
-        const val ENOUGH = 3
-    }
 }
-
-private typealias Played = SavedTitle

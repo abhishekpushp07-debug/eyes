@@ -6,7 +6,7 @@ tool = "compare"
 form = "hand"
 earlier = "note-a"
 later = "note-c"
-missLine = "These marks do not prove it."
+missLine = "Too few of these marks say that."
 [[choice.option]]
 at = "One person"
 targets = ["same(note-a, note-c, 3)"]
@@ -22,10 +22,10 @@ tool = "compare"
 form = "machine"
 earlier = "slip"
 later = "claim"
-missLine = "These marks do not prove it."
+missLine = "Too few of these marks say that."
 [[choice.option]]
 at = "Two machines"
-targets = ["apart(slip, claim, 3)"]
+targets = ["apart(slip, claim, 2)"]
 [[choice.option]]
 at = "One machine"
 targets = ["same(slip, claim, 2)"]
@@ -73,6 +73,10 @@ at = "The other strip"
 targets = ["file(other-strip)"]
 
 [[choice]]
+at = "What do you put on the counter?"
+resolve = "commit"
+
+[[choice]]
 at = "BARS"
 present = "tool"
 resolve = "commit"
@@ -92,10 +96,6 @@ targets = ["against(wren, paper(night-book, bar-1))"]
 at = "Marlow"
 targets = ["against(marlow, paper(night-book, bar-1))"]
 
-[[choice]]
-at = "What do you put on the counter?"
-resolve = "commit"
-
 [[pin]]
 id = "P01"
 source = "file(slip)"
@@ -103,6 +103,10 @@ source = "file(slip)"
 [[pin]]
 id = "P02"
 source = "file(whole-page)"
+
+[[pin]]
+id = "P03"
+source = "file(night-book)"
 
 [[doc]]
 id = "slip"
@@ -137,7 +141,7 @@ pages = ["Night page.\nTwo parcels in. One parcel out.\nTaken by hand, half past
 [[doc]]
 id = "other-strip"
 template = "plain"
-pages = ["Bread, milk, stamps."]
+pages = ["Left on the shelf, half past five."]
 
 [[doc]]
 id = "night-book"

@@ -151,7 +151,8 @@ A small story in dull words: a parcel office, a missing signature. Six questions
 torn page grants a pin that the last question needs.
 
 Done when:
-- [SIM] PaperTitleTest: every road ends; the right road holds the pin of the fit; three of the declared traits are enough and two are a miss
+- [SIM] PaperTitleTest: every road ends; the right road holds the pin of the fit; as many of the declared traits as the answer asks for are enough and one fewer is a miss; whoever lays down every mark
+  that both papers show and says what is true is right
 
 ## P59.07 [U] tools: Two hands drawn by numbers
 
