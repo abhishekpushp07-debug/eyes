@@ -132,10 +132,10 @@ internal class DecoderLease(
     }
 
     fun pressure() {
-        val previous = owner
-        active?.pause()
-        // An Ended observer can retire this viewer and start another inside pause().
-        if (owner === previous) release()
+        val previous = active
+        previous?.pause()
+        // Retirement changes active even when a failed refund leaves the old owner in place.
+        if (active === previous) release()
     }
 
     fun focusLost() = active?.pause() ?: Unit

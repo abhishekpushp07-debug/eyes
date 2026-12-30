@@ -31,6 +31,9 @@ Silence the old viewer before its final state notification. When control returns
 only its own lease can be refunded. The observer may already be playing on the same
 surface. These state notifications are separate from host and pool callbacks, which
 must remain serialized and non-reentrant.
+If replacement fails inside an Ended observer, the interrupted seek or pressure
+call leaves that refund pending. Repair the pool before issuing another command.
+An explicit pressure retry may then return the decoder and keep the picture pinned.
 If background, pressure or detach interrupts a live clip, a failed refund leaves
 the old decoder due for release. A poll, step, seek or eligible play retries it
 before the frame can move or the decoder can be reused. After recovery the host
