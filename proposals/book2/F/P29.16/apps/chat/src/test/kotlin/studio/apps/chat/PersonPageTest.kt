@@ -112,6 +112,41 @@ class PersonPageTest {
         assertEquals(listOf<Pair<AppId, ChatRoute>>(messages to ChatRoute.Media(second, 7)), sent)
     }
 
+    @Test fun nonpositiveEpisodesCannotAliasARevealedMediaDestination() {
+        val item = Media(peer, first, 1, 0, "opened", opened = true)
+        val media = listOf(item.copy(episode = 0), item.copy(episode = -1), item, item.copy(seq = -1))
+        val page = assertNotNull(Visible(people, direct, media = media).page(peer) { it.masked })
+        val checked = mutableListOf<Route>()
+        val sent = mutableListOf<ChatRoute>()
+        val host = Host { _, route -> sent.add(route) }
+        for (row in page.rows.filter { it.route is Route.Media }) {
+            assertNotNull(host.show(page) { checked.add(it) }).open(row)
+        }
+        assertEquals(listOf<Route>(Route.Media(chat, first, 1, 0), Route.Media(chat, first, 1, -1)), checked)
+        assertEquals(listOf<ChatRoute>(ChatRoute.Media(first, 0), ChatRoute.Media(first, -1)), sent)
+    }
+
+    @Test fun turnoverBetweenEpisodesRevokesTheOldTapEvenWhenChatRoutesMatch() {
+        val item = Media(peer, first, 1, 0, "opened", opened = true)
+        fun page(episode: Int) = assertNotNull(
+            Visible(people, direct, media = listOf(item.copy(episode = episode))).page(peer) { it.masked },
+        )
+        val before = page(1)
+        val after = page(2)
+        val sent = mutableListOf<ChatRoute>()
+        val host = Host { _, route -> sent.add(route) }
+        lateinit var current: Host.Visit
+        val previous = assertNotNull(host.show(before) {
+            current = assertNotNull(host.show(after) { it == Route.Media(chat, first, 2, 0) })
+            true
+        })
+        previous.open(before.rows.last())
+        current.open(before.rows.last())
+        assertTrue(sent.isEmpty())
+        current.open(after.rows.last())
+        assertEquals(listOf<ChatRoute>(ChatRoute.Media(first, 0)), sent)
+    }
+
     @Test fun mediaNeedsARevealedSourceAndGroupsRequireBothMembers() {
         val hidden = ThreadId("hidden")
         val threads = direct + mapOf(

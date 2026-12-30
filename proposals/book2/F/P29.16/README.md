@@ -19,7 +19,10 @@ looks like the old mask or the contact stays unsaved. A rewind gets fresh contro
 Bind each row to that visit's `open(row)` and call `visit.close()` when the screen loses ownership.
 The host must confirm foreground access and the currently revealed app and route in `accepts`.
 For media it must verify the exact episode and sequence in the target thread. Reject ambiguous destinations
-because `ChatRoute.Media` carries only thread and sequence. Each successful tap retires the visit before dispatch.
+because `ChatRoute.Media` carries only thread and sequence. Media with a nonpositive episode is omitted
+before the host check. A valid episode may have sequence zero or negative seed rows. When a new episode
+reuses a thread and sequence, install a fresh visit even if the label is unchanged. Each successful tap
+retires the visit before dispatch.
 Calls stay visible as separate proposals and cannot open while LOG_ROW is held.
 
 While `accepts` runs, a second tap on that visit is ignored. A veto or exception releases the guard for retry

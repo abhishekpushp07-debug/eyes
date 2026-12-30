@@ -120,7 +120,8 @@ internal class PersonPage private constructor(
         private val calls = calls.groupBy { it.id }.values.mapNotNull { it.singleOrNull() }
         private val media = media.filter { item ->
             val source = this.threads[item.thread]
-            item.opened && source != null &&
+            // Episodes start at one. Seed history can use negative sequence numbers.
+            item.opened && item.episode > 0 && source != null &&
                 (source.peer == item.sender || (source.peer == null && item.sender in source.members))
         }.groupBy { Triple(it.thread, it.episode, it.seq) }.values.mapNotNull { it.singleOrNull() }
         private val ownerId = this.people.entries.singleOrNull { it.value.identity.kind == ContactKind.ME }?.key
