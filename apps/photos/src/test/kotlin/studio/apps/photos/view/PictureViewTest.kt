@@ -22,11 +22,13 @@ import studio.apps.photos.picture
 import studio.kernel.AssetId
 import studio.script.model.Words
 import studio.script.model.ir.ImageRegion
+import studio.script.model.story.PictureFacts
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.StudioTheme
 import studio.ui.kit.tokens.MotionTokens
 import studio.ui.phone.media.ImagePoint
 import studio.ui.phone.media.PhotoBounds
+import studio.ui.phone.media.SheetAnswers
 import studio.ui.testkit.ViewFrames
 import studio.ui.testkit.ViewHand
 import kotlin.test.Test
@@ -105,24 +107,74 @@ internal class PictureViewTest {
         assertNull(Flight(MotionTokens.Default.sendFly) { null }.from(wide, 10f))
     }
 
+    @Test
+    fun `a picture flies out of its own tile and back into the tile of the one he turned to`() =
+        frames.mount { view ->
+            val tiles = mutableListOf<String>()
+            val tile = { picture: String -> PhotoBounds(120f, 200f, 120f, 120f).also { tiles += picture } }
+            val table = Table(PaintedPictures, { null }, tile, StoryLinks(), seat::move)
+            val rows = gallery(listOf(picture("a", 9), picture("b", 9), picture("c", 9))).newest
+            seat.move { it.look(Open("b")) }
+            view.setContent {
+                StudioTheme(reduceMotion = false) {
+                    CompositionLocalProvider(LocalStudioLexicon provides words) {
+                        seat.visit.open?.let { pictureDeck(rows, it, table) }
+                    }
+                }
+            }
+            frames.advance(32)
+            (view.getChildAt(0) as RootForTest).measureAndLayoutForTest()
+            frames.advance(400)
+            assertEquals(setOf("b"), tiles.toSet())
+            swipe(view)
+            assertEquals(Open("c"), seat.visit.open)
+            tiles.clear()
+            view.back()
+            frames.advance(400)
+            assertEquals(setOf("c"), tiles.toSet())
+            assertNull(seat.visit.open)
+        }
+
+    @Test
+    fun `whoever puts a picture back is not asked for its place any more`() =
+        opened(gallery(listOf(picture("a", 9))), "a", asked = true, still = false) {
+            tap(middle)
+            assertEquals(1, buttons(CONFIRM).size)
+            back()
+            frames.advance(48)
+            assertEquals(Open("a"), seat.visit.open, "It is still on its way")
+            assertEquals(0, buttons(CONFIRM).size)
+        }
+
+    @Test
+    fun `the details of a burst are read and answered for the frame that is seen`() {
+        val read = mutableListOf<AssetId>()
+        val told = mutableListOf<Pair<AssetId, PictureFacts.Field>>()
+        val links = StoryLinks(sheet = { SheetAnswers { field -> told.add(it to field) } }, read = { read += it })
+        opened(gallery(listOf(picture("a", 9, frames = 2))), "a", links = links) {
+            seat.move { it.look(Open("a", 1)) }
+            frames.advance(400)
+            press("Details")
+            frames.advance(900)
+            press("Made")
+            frames.advance(900)
+            press(CONFIRM)
+            val seen = AssetId("a-1")
+            assertEquals(listOf(seen to PictureFacts.Field.MADE) to listOf(seen), told to read)
+        }
+    }
+
     private fun opened(
         gallery: Gallery,
         open: String,
         asked: Boolean = false,
+        still: Boolean = true,
+        links: StoryLinks =
+            StoryLinks({ asset: AssetId, region: String? -> answers += asset to region }.takeIf { asked }),
         play: ComposeView.() -> Unit,
     ) = frames.mount { view ->
         view.setContent {
-            val links =
-                StoryLinks(
-                    spot =
-                        {
-                            asset: AssetId,
-                            region: String?,
-                            ->
-                            answers += asset to region
-                        }.takeIf { asked },
-                )
-            StudioTheme(reduceMotion = true) {
+            StudioTheme(reduceMotion = still) {
                 CompositionLocalProvider(LocalStudioLexicon provides words) {
                     photosScreen(gallery, seat, PaintedPictures, links)
                 }
@@ -152,6 +204,11 @@ internal class PictureViewTest {
     private fun ComposeView.press(label: String) {
         assertTrue(buttons(label).single().invoke())
         frames.advance(200)
+    }
+
+    private fun ComposeView.back() {
+        val button = nodes().single { "Back" in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+        assertEquals(true, button.config[SemanticsActions.OnClick].action?.invoke())
     }
 
     private fun ComposeView.nodes() =

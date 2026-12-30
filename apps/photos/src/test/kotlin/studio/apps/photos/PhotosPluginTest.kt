@@ -170,6 +170,24 @@ internal class PhotosPluginTest {
             assertNull(left())
         }
 
+    @Test
+    fun `a page that a finger only uncovers for a moment takes no minute`() =
+        play { view, step ->
+            fun open() = view.said().filter { it in alts.values }
+            view.press("A gate")
+            step(1_000)
+            val hand = ViewHand(view)
+            hand.down(Offset(300f, 344f))
+            hand.moves(Offset(180f, 346f))
+            step(100)
+            assertEquals(listOf("A gate", "A yard"), open(), "Both lie side by side under the finger")
+            hand.moves(Offset(295f, 344f))
+            hand.up()
+            step(1_200)
+            assertEquals(listOf("A gate"), open())
+            assertEquals(1, examination(state.value, title)?.left)
+        }
+
     private fun ComposeView.nodes() =
         (getChildAt(0) as RootForTest).semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)
 
