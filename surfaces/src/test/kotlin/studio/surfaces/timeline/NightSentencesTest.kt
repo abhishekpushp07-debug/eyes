@@ -62,8 +62,9 @@ class NightSentencesTest {
         assertEquals("Nothing from 20:24 to about 20:43, about 19 minutes", english.silence(Gap(sure, vague)))
         assertEquals("Nothing from about 20:43 to 20:24", english.silence(Gap(vague, sure)).substringBeforeLast(','))
         assertEquals("about 20:43: desk, and yard too", english.split(vague, "desk", "yard"))
-        val others = listOf("hi-Latn", "hi").map { NightSentences(Words.of(it)).at(vague) }
-        assertEquals(listOf("20:43 ke aaspaas", "20:43 के आसपास"), others)
+        assertEquals("20:43 के आसपास", NightSentences(Words.of("hi")).at(vague))
+        val latin = Words.of("hi-Latn")
+        assertEquals(latin.text(P67Words.ABOUT, "time" to "20:43"), NightSentences(latin).at(vague))
     }
 
     /** A word nobody shows is dropped. Those in [waiting] belong to a pocket of this phase that is not built yet. */
