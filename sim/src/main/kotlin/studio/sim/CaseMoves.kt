@@ -1,16 +1,15 @@
 package studio.sim
 
+import studio.engine.edit.standingSequence
 import studio.engine.query.Cases
 import studio.engine.vm.Block
 import studio.engine.vm.Input
 import studio.engine.vm.Step
-import studio.engine.vm.firstMessageSequence
 import studio.engine.world.World
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Grounds
-import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 
@@ -28,15 +27,16 @@ internal object CaseMoves : MoveSource {
             step.world.pending.optional
                 .sorted() + waiting
         ).filter { pack.interactions[it].tool == Cases.KIND }
-            .flatMap { CaseRobot(it, pack.interactions[it], step.world).moves() }
+            .flatMap { CaseRobot(it, pack, step.world).moves() }
     }
 }
 
 private class CaseRobot(
     private val index: Int,
-    private val case: InteractionDef,
+    private val pack: EpisodePack,
     private val world: World,
 ) {
+    private val case = pack.interactions[index]
     private val tried = world.pending.attempt(index).tried
 
     fun moves(): List<Move<Input>> =
@@ -89,7 +89,7 @@ private class CaseRobot(
                 .sortedBy { it.value }
         return (
             pins.map(Target::Pin) +
-                others.filter { it !is Target.Message || world.firstMessageSequence(it) != null }
+                others.filter { it !is Target.Message || world.standingSequence(pack, it) != null }
         ).distinct()
     }
 

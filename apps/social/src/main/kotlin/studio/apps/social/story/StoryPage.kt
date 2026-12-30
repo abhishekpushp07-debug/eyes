@@ -42,6 +42,7 @@ import studio.apps.social.feed.railLine
 import studio.apps.social.feed.spoken
 import studio.apps.social.unfolds
 import studio.kernel.AssetId
+import studio.script.model.story.Story
 import studio.script.model.words.P63Words
 import studio.ui.kit.Studio
 import studio.ui.kit.a11y.liveRegion
@@ -52,8 +53,8 @@ import studio.ui.kit.components.Text
 private const val PART = 0.72f
 private const val WITH_COMMENTS = 0.5f
 private const val UPRIGHT = 0.74f
-private const val TALLEST = 0.5f
-private const val WIDEST = 1.6f
+private const val TALLEST = Story.TALLEST
+private const val WIDEST = Story.WIDEST
 private const val SINGLE = 1
 
 /** The picture in its line, its words under it on plain ground, then what the app knows and what people wrote. */

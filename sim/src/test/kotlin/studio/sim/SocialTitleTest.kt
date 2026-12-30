@@ -135,16 +135,33 @@ internal class SocialTitleTest {
     /** Whoever took the comment too late still has the notice on her phone. Without it the writer may not ask. */
     @Test
     fun theQuestionNeedsAWayForWhoeverCameTooLate() {
+        val says = without("- [pin P08]", episode = 1)
+        assertContains(says, "\"Show him when he did not know.\" cannot be answered on every road: the comment")
+        assertContains(says, "has other words since e1 line 9")
+    }
+
+    /** In the morning the list is gone with its story. What he wrote to her is there for whoever did not keep it. */
+    @Test
+    fun theNightTakesTheListWithTheStory() {
+        val says = without("- [pin P04]", episode = 2)
+        assertContains(says, "\"Show him who knew it.\" cannot be answered on every road: the story 'quay'")
+        assertContains(says, "is gone at 8 Mar 2031, 07:10")
+    }
+
+    /** What the writer is told when the [line] is not in his script. */
+    private fun without(
+        line: String,
+        episode: Int,
+    ): String {
         val copy = temp.newFolder("p63")
         assertTrue(folder.toFile().copyRecursively(copy, overwrite = true))
-        val script = copy.resolve("seasons/s1/e1.story")
-        script.writeText(script.readLines().filterNot { it.startsWith("- [pin P08]") }.joinToString("\n"))
-        val says = DevelopmentInputs.read(copy.toPath()).problemsOrEmpty().map { it.message }
-        assertContains(
-            says.single(),
-            "\"Show him when he did not know.\" cannot be answered on every road: the comment",
-        )
-        assertContains(says.single(), "has other words since e1 line 9")
+        val script = copy.resolve("seasons/s1/e$episode.story")
+        script.writeText(script.readLines().filterNot { it.startsWith(line) }.joinToString("\n"))
+        return DevelopmentInputs
+            .read(copy.toPath())
+            .problemsOrEmpty()
+            .map { it.message }
+            .single()
     }
 
     private fun World.stopped(frame: Int): Input? {

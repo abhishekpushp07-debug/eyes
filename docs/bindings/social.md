@@ -67,6 +67,9 @@ words = "A bus pulls in. The clock over the door says ten past eleven."
   before or after it, and keeps the picture. The reel or the message with that clip stands above the pin on every road, or nobody could have it. It counts the same evening and later, also when he finds it in the feed the next day.
 - Write numbers and watchers for later days where the post stands. Each one goes into the game with the episode that reaches its minute, so
   nobody can read tomorrow out of today's file. What lies after the last minute of the season is never shown.
+- The feed shows a picture between 4:3 and 2:1. Of a taller or wider one it shows the middle, and the whole of it when he opens the post. A story
+  shows it between 1:2 and 8:5, and nothing larger stands behind it. When one of the `regions` of its `[[art]]` is not whole in that middle, the
+  compiler warns. If he shall open the post for it, write `# MEANT: why` above the post.
 - What the player's own character posts is an ordinary message too. The feed offers it with a button at its foot.
 - A page has no place for an answer. Ask every question in a chat or in a scene, also one about a post, or give it a `route` there.
 
