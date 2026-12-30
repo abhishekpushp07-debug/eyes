@@ -18,13 +18,13 @@ Where pages differ, the order is: the owner's own words, `DECISIONS.md`, `start/
 | S07 | 59 | 732652ce4 | 10 | 12 | 1 | 2 |
 | S08 | 62 | 34cafce5e | 8 | 16 | 0 | 1 |
 | S09 | 63 | ef585aab6 | 3 | 19 | 1 | 2 |
-| S10 | 64 | 144d91680 | 1 | 21 | 0 | 3 |
+| S10 | 64 | b943bca46 | 1 | 21 | 0 | 3 |
 | S11 | 65 + 75 | 4ecaa34b6 | 2 | 32 | 3 | 13 |
 | S12 | 67 + 74 | 84a36dd76 | 14 | 8 | 0 | 28 |
 | S13 | 68 + 69 | 24006acec | 26 | 10 | 1 | 13 |
 | S14 | 70 + 71 | 0c6575d2f | 25 | 8 | 0 | 17 |
 | S15 | 72 + 73 | dc4632b6f | 16 | 17 | 0 | 17 |
-| all | 25 phases, 625 pockets | `book3/joined` aa5b86e8c | 222 | 225 | 21 | 157 |
+| all | 25 phases, 625 pockets | `book3/joined` 26be43d77 | 222 | 225 | 21 | 157 |
 
 **Saved work** lies as patches in `docs/book3/wip/` of each crew's own branch; the base stands in the first line. The first lines of the newer ones also say what ran and what never compiled; the crews wrote them anew on 30 December between 14:36 and 14:46 UTC. S11's older `.mbox` files have a note in their first line: `sed 1d file | git am -3`.
 
