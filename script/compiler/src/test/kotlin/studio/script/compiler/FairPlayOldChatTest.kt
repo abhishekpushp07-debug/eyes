@@ -89,6 +89,27 @@ internal class FairPlayOldChatTest {
         assertEquals(listOf("8: On every road $COMES $told. $MEANT"), find("$SENT\n$SLIP\n$ASK", each))
     }
 
+    /** While the question waits he can still open the first file. A second one that comes meanwhile found him ready before. */
+    @Test
+    fun whatComesWhileTheQuestionWaitsIsInTime() {
+        val pinned = file("\"P01\"", "copy")
+        assertEquals(1, find("$ASK\n$SLIP", pinned).size)
+        assertEquals(emptyList(), find("$ASK\n$SLIP", pinned, resolve = OPTIONAL))
+        assertEquals(emptyList(), find("$ASK\n$SLIP", file("\"always\"") + pinned, resolve = OPTIONAL))
+        assertEquals(1, find("$SLIP\n$ASK", file("\"always\"") + pinned, resolve = OPTIONAL).size)
+    }
+
+    /** He needs both, and only what is not there yet is told. */
+    @Test
+    fun anOldLineAndALiveOneAreAskedForTogether() {
+        val both = "set($LINE, message(tove,\"The list\"))"
+        assertEquals(emptyList(), find("$SENT\n$ASK", file("\"always\""), both))
+        val live = "the message of line 9 comes later or not at all"
+        assertEquals(listOf("6: On every road $COMES $live. $MEANT"), find("$ASK\n$SENT", file("\"always\""), both))
+        val old = "the old chat in the file year of line 10 comes later or not at all"
+        assertEquals(listOf("7: On every road $COMES $old. $MEANT"), find("$SENT\n$ASK\n$SLIP", file("\"P01\""), both))
+    }
+
     /** What an earlier evening has opened stays open. What a later one opens is told with its chapter. */
     @Test
     fun theFileMayOpenOnAnotherEvening() {
@@ -120,7 +141,8 @@ internal class FairPlayOldChatTest {
         story: String,
         files: String,
         answer: String = LINE,
-    ): List<String> = season(listOf("$OLD\n@ Tove\n06:05 Tove: Good morning\n$story"), files, 1, answer)
+        resolve: String = "",
+    ): List<String> = season(listOf("$OLD\n@ Tove\n06:05 Tove: Good morning\n$story"), files, 1, answer, resolve)
 
     /** Line and words of every finding. A draft and a release say the same, one as a warning and one as an error. */
     private fun season(
@@ -128,10 +150,11 @@ internal class FairPlayOldChatTest {
         files: String,
         asked: Int,
         answer: String = LINE,
+        resolve: String = "",
     ): List<String> {
         val root =
             SmallTitle(*episodes.toTypedArray())
-                .bind(asked, BIND.replace("ANSWER", answer))
+                .bind(asked, BIND.replace("ANSWER", answer).replace("RESOLVE", resolve))
                 .source.titleDir
         if (files.isNotEmpty()) {
             Files.writeString(root.resolve("files.toml"), "[[folder]]\nid = \"papers\"\nname = \"Papers\"\n$files")
@@ -157,11 +180,13 @@ internal class FairPlayOldChatTest {
         const val SLIP = "+ P01 | Slip | A slip."
         const val WAY = "? Which way?\n- [ok] Left => Fine. {LEFT}\n- [ok] Right => Fine."
         const val ASK = "? What came?\n- [ok] The key => Yes.\n- [x] A bus => No."
+        const val OPTIONAL = "resolve = \"optional\""
         const val AT_THE_LINE = "{ episode = 1, anchor = 'message(tove, 06:09, \"The list\")' }"
         const val BIND = """[[choice]]
 at = "What came"
 present = "tool"
 tool = "search"
+RESOLVE
 [[choice.claim]]
 id = "said"
 from = 'message(tove, "Good morning")'
