@@ -2,6 +2,7 @@ package studio.script.compiler.bind
 
 import org.junit.Test
 import studio.kernel.PinId
+import studio.kernel.ProblemCode
 import studio.script.compiler.CheckedSeason
 import studio.script.compiler.check.CaseRules
 import studio.script.model.ContactKind
@@ -131,6 +132,17 @@ internal class GroundsBindingTest {
         assertEquals(listOf(later), withFile("{episode = 4, anchor = \"pin(P11)\"}"))
         val road = "file(sheet) comes only on the road WICK-QUIET (e3 line 17). $QUIET_FOR_EXAMPLE"
         assertEquals(listOf("$ground cannot be held on the road QUIET: $road"), withFile("\"P09\""))
+    }
+
+    /** Its own rule counts how many papers a ground wants. The fair play of all other questions has nothing to add. */
+    @Test
+    fun aCaseThatCannotBeHeldIsSaidByOneRuleOnly() {
+        for (grounds in listOf("pin(P09)", "2 of (pin(P08) | pin(P09))")) {
+            val season = heardOnOneRoad("pin(P08) | pin(P09)" to grounds).season()
+            val paper = season.problems.filter { "P09" in it.message }
+            assertEquals(listOf(ProblemCode.BIND_CASE_INVALID), paper.map { it.code }, grounds)
+            assertEquals(emptyList(), season.problems.filter { it.code == ProblemCode.STORY_ANSWER_ABSENT }, grounds)
+        }
     }
 
     @Test

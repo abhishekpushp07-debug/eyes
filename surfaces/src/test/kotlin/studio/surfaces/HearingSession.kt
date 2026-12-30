@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import studio.engine.director.DirectorMode
 import studio.engine.director.Pace
+import studio.engine.director.TimePolicy
 import studio.engine.save.AtomicStore
 import studio.engine.session.Intent
 import studio.engine.session.Loader
@@ -15,6 +16,7 @@ import studio.engine.vm.Input
 import studio.kernel.ContactId
 import studio.kernel.StoryClock
 import studio.kernel.StoryInstant
+import studio.script.model.Words
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
@@ -37,12 +39,16 @@ internal val caller = ContactId("caller")
  * A small hearing in dull names, played by the real session. [talk] is what is said in the room, one beat after another.
  * Then the [questions] are asked one after another, so the hearing stands still at the first. With [texts] the first one is only
  * a window: his phone types these words and sends them by itself, and then the window is over.
+ * Where the [policy] lets a clock run, the hearing stands at the moment of the question, and only [advance] moves it on. The clock
+ * begins at [startMs].
  */
 internal class HearingSession(
     talk: List<Op>,
     questions: List<HearingQuestion> = listOf(HearingQuestion(plainQuestion())),
     texts: String? = null,
     sitting: (Sitting) -> Sitting = { it },
+    private val policy: TimePolicy = TimePolicy.Untimed,
+    startMs: Long = NOW,
 ) : AutoCloseable {
     private val packs = HearingPacks(listOf(Op.Enter(OpContext.InScene)) + talk, questions, texts, sitting)
     private val time =
@@ -59,16 +65,33 @@ internal class HearingSession(
     val state get() = session.state.value
     val view get() = checkNotNull(reader.view(state))
     val cast get() = packs.title.cast
+    val nowMs get() = time.nowMs
+
+    /** What stands on the record when he let it pass, in the language of the title. */
+    val passed get() = Words.of(packs.title.manifest.locale).text("hearing.mark.passed")
 
     init {
         var opened: TitleSession? = null
         time.scope.launch { opened = time.director.open(packs.title.manifest.id).getOrNull() }
-        time.advance(NOW)
+        time.advance(startMs)
         session = checkNotNull(opened)
         reader = SittingReader(session)
+        session.setTimePolicy(policy)
         session.intent(Intent.SetPace(Pace.INSTANT))
         session.intent(Intent.Unlock())
-        if (texts == null) settle()
+        when {
+            texts != null -> Unit
+            policy == TimePolicy.Untimed -> settle()
+            else -> untilHeIsAsked()
+        }
+    }
+
+    private fun untilHeIsAsked() {
+        repeat(LIMIT) {
+            if (state.interaction != null) return
+            time.advance(ONE_MS)
+        }
+        error("Nobody asked him anything: ${state.director}")
     }
 
     /** Until his own words stand in the field and wait to be sent, and not a moment longer. */
@@ -99,7 +122,7 @@ internal class HearingSession(
 
     fun choose(option: Int) {
         session.intent(Intent.Play(Input.Choose(checkNotNull(state.interaction).index, option)))
-        settle()
+        if (policy == TimePolicy.Untimed) settle() else time.advance(ONE_MS)
     }
 
     fun settle() {
@@ -135,6 +158,7 @@ internal class HearingSession(
 
     private companion object {
         const val LIMIT = 64
+        const val ONE_MS = 1L
         const val LONGEST = 2_000
         const val MOMENT = 16L
     }

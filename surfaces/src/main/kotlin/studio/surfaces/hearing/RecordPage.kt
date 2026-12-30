@@ -48,6 +48,7 @@ import studio.ui.kit.components.rememberStableCallback
 import studio.ui.kit.icons.Icons
 
 /** The record as a sheet of paper: numbers in the margin, words as they fell. [held] is the line he answers. */
+@Suppress("LongParameterList")
 @Composable
 internal fun recordPage(
     sheet: RecordSheet,
@@ -60,7 +61,8 @@ internal fun recordPage(
     val look = recordLook()
     val stable = rememberStableCallback(take)
     val next = rememberStableCallback<Unit> { goOn?.invoke() }
-    val hand = remember(pen, look, goOn == null) { RecordHand(pen, look, stable, { next(Unit) }.takeIf { goOn != null }) }
+    val hand =
+        remember(pen, look, goOn == null) { RecordHand(pen, look, stable, { next(Unit) }.takeIf { goOn != null }) }
     val rows = sheet.lines
     val end = sheet.page.size + ONE
     val list = rememberLazyListState(end)

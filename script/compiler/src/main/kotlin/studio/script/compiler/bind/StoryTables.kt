@@ -4,6 +4,8 @@ import kotlinx.serialization.descriptors.StructureKind
 import kotlinx.serialization.descriptors.elementNames
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import studio.script.compiler.bind.story.examRows
+import studio.script.compiler.bind.story.lockRows
 import studio.script.compiler.bind.story.photoRows
 import studio.script.compiler.check.MadeTables
 import studio.script.compiler.check.SeasonInput
@@ -75,6 +77,7 @@ internal class WriterTable<T : Any>(
 /**
  * Every table a writer can fill beside the script. A phase adds its one line under its own number and nothing else: the
  * type of the table already says what the TOML may hold. Its keys are explained to the writer in `docs/bindings/<name>.md`.
+ * Write the type with its package in the row, as 52 does: two phases that both add an import meet in the same lines.
  */
 internal class StoryTables(
     val episode: List<WriterTable<*>>,
@@ -94,6 +97,8 @@ internal class StoryTables(
                 // 57
                 // 58
                 WriterTable(photoRows),
+                WriterTable(examRows),
+                WriterTable(lockRows),
                 // 59
                 WriterTable(writtenPapers),
                 // 61
@@ -121,10 +126,13 @@ internal class StoryTables(
         /** For the whole title, `book/<name>.toml`. */
         private val books =
             listOf<WriterTable<*>>(
-                WriterTable(PhonesTable.TABLE, packed = false), // 52: read before the scripts, see PhoneCast
+                // 52: read before the scripts, see PhoneCast
+                WriterTable(studio.script.model.story.PhonesTable.TABLE, packed = false),
                 // 53
                 WriterTable(WatchBook.TABLE, packed = false),
                 // 54
+                // 55
+                WriterTable(studio.script.model.story.NeedBook.TABLE, packed = false),
                 WriterTable(EpisodeStandard.TABLE), // 56
                 // 57
                 // 58

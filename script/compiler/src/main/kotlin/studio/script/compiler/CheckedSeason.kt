@@ -2,6 +2,7 @@ package studio.script.compiler
 
 import studio.kernel.Outcome
 import studio.kernel.Problem
+import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.script.compiler.bind.Anchors
 import studio.script.compiler.bind.SeedBinding
@@ -76,7 +77,7 @@ internal fun finishSeasons(
         val made = rules.make(input, tables)
         val episodes = season.episodes.map { it.with(made.getOrNull()?.of(it.pack.header.episode) ?: it.tables) }
         val problems = season.problems + made.problemsOrEmpty() + rules.check(input.with(episodes))
-        season.copy(episodes = episodes, problems = problems.distinct(), books = books)
+        season.copy(episodes = episodes, problems = problems.distinct().withoutEchoes(), books = books)
     }
 }
 
@@ -105,6 +106,12 @@ private fun askAtNight(
 /** A rule that sees only half of a season would accuse the rest. */
 private val CheckedSeason.isBroken: Boolean
     get() = episodes.size != tree.episodes.size || tree.problems.any { it.severity == Severity.ERROR }
+
+/** A pack that does not hold together is told only when no fault of the writer's explains it. */
+private fun List<Problem>.withoutEchoes(): List<Problem> {
+    val (echoes, said) = partition { it.code == ProblemCode.PACK_INVARIANT }
+    return if (said.any { it.severity == Severity.ERROR }) said else said + echoes
+}
 
 /** The pack gets its tables here, once nothing can be added any more. */
 private fun LoweredEpisode.with(all: StoryData): LoweredEpisode =

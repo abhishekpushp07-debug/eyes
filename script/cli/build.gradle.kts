@@ -19,6 +19,7 @@ application {
 // Loose chapter checks must never take diagnostic text from the caller's working directory.
 tasks.processResources {
     from(rootProject.file("docs/dsl-diagnostics.md"))
+    from(rootProject.file("docs/questions.md"))
 }
 
 tasks.processTestResources {
@@ -36,9 +37,11 @@ tasks.withType<Test>().configureEach {
     dependsOn(":compileTitles")
     inputs.dir(rootProject.layout.buildDirectory.dir("titles"))
     inputs.file(catalogIds)
+    inputs.file(rootProject.file("tools/book3/make_chapters.py"))
+    inputs.dir("src/test/golden")
     inputs.files(
         rootProject.fileTree("titles") {
-            include("_fixtures/mini/**", "_template/**", "*/seasons/*/*.txt")
+            include("_fixtures/mini/**", "_fixtures/big/**", "_template/**", "*/seasons/*/*.txt")
             exclude("**/builders/**")
         },
     )

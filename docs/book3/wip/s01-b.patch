@@ -1,0 +1,1046 @@
+base b2a304ff757796ce406235585507c64384672882 · head of the worker 3bc4fcf8e · git apply --3way after leaving out this line
+# 16efad3f2 WIP: P55.07 one table of open needs, one rule that holds a release back (decision 96)
+# a272ef49c WIP: P51.22 a road without the answer stops a release, and too many flags are said as not checked (decision 99)
+# 0c41a33bb WIP: P55.07 a title that does not compile says why in the robot's tests
+# beb332944 Merge branch 'book3/s01' into s01-b
+# 3bc4fcf8e WIP: P55.07 formatted, on top of what the first full run mended
+diff --git a/docs/bindings/needs.md b/docs/bindings/needs.md
+index 807c9e3c3..82d3f3c4e 100644
+--- a/docs/bindings/needs.md
++++ b/docs/bindings/needs.md
+@@ -1,34 +1,58 @@
+-# `book/needs.toml`: what nobody has built yet
++# `book/needs.toml`: what plays as plain text, and why
+ 
+-You may leave this file out. A thing the studio cannot do yet, an answer inside a film for example, plays as plain text: the question with
+-its answers as a list. It never stops the story, and it never stops you. Only when a release is made does the studio name each of them with
+-the phase that brings it.
++You may leave this file out while you write. A thing the studio cannot do yet, an answer inside a film for example, plays as plain text: the
++question with its answers as a list. The same happens when the studio can do it and no binding says how. It never stops the story, and it never
++stops your evening: each kind of thing is named once, with the phase that brings it. **A release waits for all of them**, each at its line.
+ 
+ Write a row when you have decided something:
+ 
+ ```toml
+ [[need]]
+ what = "an answer inside a film"
+-met = "later"                       # it waits for its phase
++met = "later"                       # it waits for its phase, and nobody tells you again tonight
++by = "S04"
+ 
+ [[need]]
+ what = "an answer inside a film"
+ at = "e3 FILM · Which second"       # only this one
+ met = "text"                        # it stays plain text for good
++why = "The answer is said aloud in the film"
++by = "writer"
+ ```
+ 
+ | Block | Key | Meaning |
+ |---|---|---|
+-| `need` | `what` | The thing, copied from the first column of the page that `studioc needs` writes. Capitals do not matter. |
+-| `need` | `met` | `later`: it waits for its phase. `text`: it stays plain text for good, and no release asks again. `binding`: a block of the binding file says how it plays. |
+-| `need` | `at` | One line of the script, as in every file of `book/`. A row with it comes before a row without. Left out, the row speaks of every place. |
++| `need` | `what` | The thing, copied from the first column of the page that `studioc needs` writes. Capitals do not matter. Left out, the row speaks of everything that the line in `at` asks for. |
++| `need` | `met` | `later`: it waits for its phase, and a release waits too. `text`: it stays plain text for good, and no release asks again. `binding`: a block of the binding file says how it plays. |
++| `need` | `at` | One line of the script, as in every file of `book/`. For a change of place it is the first line under it. A row with it comes before a row without. Left out, the row speaks of every place, also of those you write later. |
++| `need` | `why` | Needed with `text`: in three words or more, why the player misses nothing. |
++| `need` | `by` | Needed with `text`: who decided it, a part in the work or initials, never a full name. With `later`: who brings it. |
+ 
+-What the studio says when a row is wrong. It is never more than a warning, so you can play all the same:
++The phase is never written here. The studio knows it, and says so when the thing is built.
+ 
++What the studio says when a row is wrong. Only the first of them holds a release back, the others are warnings:
++
++- `text` stands here without `why` or `by`. The row is named and not its places, so there is one line to mend.
+ - Two rows say how the same thing is met. The second is named, with the line of the first.
+ - `later` or `text` stands here while a binding file says already how the thing plays. Take one of the two out.
+ - `binding` stands here and there is no binding. The line of the script that lacks it is named.
+ - `later` stands here and the phase has come. Write the binding, or `text` if you like it as it is.
++- The thing plays by now and nothing is missing. The row can go.
+ - The story asks for nothing of this name, or not at this line. The nearest name is shown.
+ 
+ A question may be bound before its phase has come. Its answers are then open as a list from the start, because no hand can use the tool yet.
++The release waits for the phase all the same.
++
++## For the crews: how S06 (P66.18) and S13 (P69.05) move onto this table
++
++1. There is one rule, `WaitsFor(source, seasons).problems(release = true)`. Every error in it is an open need, `STORY_NEED_PLANNED` with its phase
++   or `STORY_NEED_OPEN`, at its line. `studioc compile --release` stops at the same ones. No second table and no second rule.
++2. S06: drop `PlainRows`, `docs/bindings/plain.md` and the line under 66 in `StoryTables`. `[[plain]] at, why, by` in `eNN.bind.toml` becomes
++   `[[need]] at, met = "text", why, by` here, with the episode in front of `at` (`e3 ...`). Without `what` it holds for all of its line, as yours did.
++3. S06: `Settled.problems` is the list of rule 1, `Settled.plain` are the rows of `season.books.of(NeedBook.TABLE)` with `met = "text"`. The count of
++   placeholders stays yours: a placeholder needs no row.
++4. S13: drop `PlainRows`, `docs/bindings/plain.md` and the line under 69. `episode, need, reason, by` becomes `at, what, met = "text", why, by`: `need =
++   "note how.call"` is `what = "the player places the call"`, the words of the page. For `beats = 2` write two rows with their `at`: a beat that comes later has
++   none and is asked about again.
++5. S13: `NeedsClosed.open(season, needs, 5..8)` is the list of rule 1 for the files of these episodes. The three words of a reason are kept.
++6. When your phase brings a thing, set its row in `abilities.tsv` to `ready`. From then on an unbound one is open without a phase.
+diff --git a/docs/dsl.md b/docs/dsl.md
+index 3217e1131..3f8cafcc1 100644
+--- a/docs/dsl.md
++++ b/docs/dsl.md
+@@ -158,7 +158,7 @@ A line `# WORD: ...` in capitals tells the platform something. One parser reads
+ | `MEDIA: P0101, P0102` | one or more pictures, sounds, films | above the message or paper |
+ | `HINT 1: ...`, `HINT 2: ...` | the step; there are two | right above the question |
+ | `TICKS: ...`, `THEN: ...` | words for a person | above the line |
+-| `MEANT: he is lying` | why this line is wrong on purpose; the check of names, days, calls and phones leaves it alone | right above the line or question |
++| `MEANT: he is lying` | why this line is wrong on purpose; the check of names, days, calls and phones leaves it alone, and so does the one that asks whether a question comes before its answer | right above the line or question |
+ 
+ - An id is capitals, digits and at most one letter more: `P0101`, `M0101b`. A time is `09:05` or `9.05`; a stretch takes `to` or a dash. What follows the next comma is for people and changes nothing.
+ - A known word that cannot be read, or stands in the wrong place, is an error at its line with the right form beside it.
+diff --git a/docs/questions.md b/docs/questions.md
+index 31ecdc0ed..e7dbd6117 100644
+--- a/docs/questions.md
++++ b/docs/questions.md
+@@ -40,7 +40,8 @@ when the line is mended.
+ | `STORY_SAME_MESSAGE_DIFFERS` | This message stands on two phones, and the two are not alike. Which one is right? | I make them alike / they are two messages, I take the mark out | No chapter moves in. | yes |
+ | `STORY_DATE_CLASH` | A day or a time in this line does not agree with what another line says. Which one is right? | I mend the wrong one / it is meant, I write `# MEANT: why` above it | It plays as it stands. | no |
+ | `STORY_NAME_CLASH` | A word in this line is one letter away from a name. Is it a slip? | I mend it / it is meant, I write `# MEANT: why` above it | It plays as it stands. | no |
+-| `STORY_ANSWER_ABSENT` | The player can come to this question before he has seen what it asks for. Where does he find it? | I show it to him earlier / it is meant, he may find out later | He can only guess. | no |
++| `STORY_ANSWER_ABSENT` | The player can come to this question before he has seen what it asks for. Where does he find it? | I show it to him earlier / it is meant, I write `# MEANT: why` above it | He can only guess. A release waits until it is settled. | no |
++| `STORY_ANSWER_UNCHECKED` | This question hangs on more flags than the studio can follow. Has the player always seen the answer by then? | I show it earlier, outside every `% IF` / yes, I write `# MEANT: why` above it | It plays, and nobody has proved that it is fair. | no |
+ | `STORY_PROOF_SAME_SOURCE` | Two proofs count as two voices here, and both come from the same person. Is that the secret? | yes, it stays / no, I take another proof | It plays as it stands. | no |
+ | `SEMANTIC_CLOCK_BACK` | The clock goes back at this line, on the same day. Which time is right? | I mend the time / I move the line up to where it belongs | No chapter moves in. | yes |
+ | `STORY_ROAD_CLOCK` | This line has no minute of its own. Who comes through the branch above it sees the clock run back here. When does it happen? | I write the minute in front of it / it is right, the story looks back | The clock at the top of the phone jumps back there. | no |
+diff --git a/kernel/src/main/kotlin/studio/kernel/Problem.kt b/kernel/src/main/kotlin/studio/kernel/Problem.kt
+index b2e9cfeed..75e405407 100644
+--- a/kernel/src/main/kotlin/studio/kernel/Problem.kt
++++ b/kernel/src/main/kotlin/studio/kernel/Problem.kt
+@@ -191,6 +191,7 @@ public enum class ProblemCode {
+     STORY_TITLE_OPEN,
+     STORY_ROAD_CLOCK,
+     STORY_FILM_LONG,
++    STORY_ANSWER_UNCHECKED,
+ }
+ 
+ public enum class Severity {
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/QuestionTest.kt b/script/cli/src/test/kotlin/studio/script/cli/QuestionTest.kt
+index 2d06ebe42..330f42f28 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/QuestionTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/QuestionTest.kt
+@@ -39,6 +39,7 @@ class QuestionTest {
+                     "STORY_DATE_CLASH",
+                     "STORY_NAME_CLASH",
+                     "STORY_ANSWER_ABSENT",
++                    "STORY_ANSWER_UNCHECKED",
+                     "STORY_PROOF_SAME_SOURCE",
+                     "STORY_ROAD_CLOCK",
+                     "STORY_FILM_LONG",
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/Continuity.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/Continuity.kt
+index e9cc11878..7275455cc 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/Continuity.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/Continuity.kt
+@@ -34,18 +34,6 @@ internal object Continuity : SeasonCheck {
+         return found.filterNot { it.ref in meant }
+     }
+ 
+-    private fun SeasonEpisode.meant(): List<SourceRef?> {
+-        val refs = story.notes<StoryNote.Meant>().map { it.item }
+-        val answers =
+-            ast
+-                ?.items
+-                .orEmpty()
+-                .filterIsInstance<Item.Choice>()
+-                .filter { it.ref in refs }
+-                .flatMap { it.options }
+-        return refs + answers.map { it.ref }
+-    }
+-
+     /** The owner writes by name on his phone while a guest has it. What was sent before that, also in an AWAY, is his. */
+     private fun borrowed(input: SeasonInput): List<Problem> {
+         val phones = input.source.phones ?: return emptyList()
+@@ -73,6 +61,21 @@ internal object Continuity : SeasonCheck {
+     }
+ }
+ 
++internal const val MEANT = "If it is meant, write '# MEANT: why' above it."
++
++/** The lines under a `# MEANT: why`, each question with its answers. */
++internal fun SeasonEpisode.meant(): List<SourceRef?> {
++    val refs = story.notes<StoryNote.Meant>().map { it.item }
++    val answers =
++        ast
++            ?.items
++            .orEmpty()
++            .filterIsInstance<Item.Choice>()
++            .filter { it.ref in refs }
++            .flatMap { it.options }
++    return refs + answers.map { it.ref }
++}
++
+ /** Something the player can read, with the day it stands on and who wrote it. */
+ internal class Said(
+     val text: String,
+@@ -89,7 +92,7 @@ internal fun clash(
+     other: SourceRef,
+ ): Problem {
+     val place = "${other.file}:${other.line}"
+-    return Problem(code, Severity.WARNING, "$message ($place). If it is meant, write '# MEANT: why' above it.", ref)
++    return Problem(code, Severity.WARNING, "$message ($place). $MEANT", ref)
+ }
+ 
+ internal fun SeasonEpisode.said(input: SeasonInput): List<Said> {
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt
+index 723533233..70c1082e5 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt
+@@ -28,36 +28,48 @@ import studio.script.model.ir.parts
+ 
+ /**
+  * On every road that reaches a question, one right answer to it was on the phone before: its message, its paper, its
+- * picture, its film or its file. A warning, for the list of answers always opens. Words the player types or chooses, a
+- * time and a place inside an app are answers of another kind. Those are judged only when an opening film gives them away.
++ * picture, its film or its file. The list of answers always opens, so in a draft it is a warning. A release waits for it,
++ * unless `# MEANT: why` stands above the question. Words the player types or chooses, a time and a place inside an app are
++ * answers of another kind. Those are judged only when an opening film gives them away.
+  */
+ internal object FairPlay : SeasonCheck {
+     override fun check(input: SeasonInput): List<Problem> {
+         val things = Things(input)
+         val roads = RoadsWithout(input.episodes, input.source.player)
++        val meant = input.tree.episodes.flatMapTo(mutableSetOf()) { it.meant() }
+         return input.episodes.flatMapIndexed { index, episode ->
+             val judged = OwnJudges.of(episode)
+             episode.pack.ops.mapIndexedNotNull { pc, op ->
+-                val ask = (op as? Op.Ask)?.takeIf { it.interaction !in judged }
++                val ref = episode.sources.refs[pc]
++                val ask = (op as? Op.Ask)?.takeIf { it.interaction !in judged && ref !in meant }
+                 val ways = ask?.let { things.ways(Spot(index, pc), episode.pack.interactions[it.interaction]) }
+-                val missing = ways?.let { roads.find(Spot(index, pc), it) }.orEmpty()
+-                if (missing.isEmpty()) null else problem(episode.sources.refs[pc], missing, ways.orEmpty().flatten())
++                ways?.let { roads.find(Spot(index, pc), it) }?.let { problem(ref, it, ways.flatten()) }
+             }
+         }
+     }
+ 
+     private fun problem(
+         ref: SourceRef,
+-        roads: List<String>,
++        found: Unanswered,
+         things: List<Thing>,
+     ): Problem {
+-        val on = roads.joinToString(" or ") { it.ifEmpty { "every road" } }
++        if (found.tooMany != null) {
++            val names = things.map { it.name }.distinct().joinToString(", ")
++            val many = "Not checked: this question hangs on ${found.tooMany} flags, more than the studio can follow"
++            val message = "$many. Does the player always have $names by then? $MEANT"
++            return Problem(ProblemCode.STORY_ANSWER_UNCHECKED, Severity.WARNING, message, ref)
++        }
++        val on = found.roads.joinToString(" or ") { it.ifEmpty { "every road" } }
+         val missing = things.map { "${it.name} comes ${it.comes}" }.distinct().joinToString(", and ")
+-        val message = "On $on this question can come before its answer: $missing."
++        val message = "On $on this question can come before its answer: $missing. $MEANT"
+         return Problem(ProblemCode.STORY_ANSWER_ABSENT, Severity.WARNING, message, ref)
+     }
+ }
+ 
++/** A question that nobody can answer on some road is a warning tonight. A release waits for it. */
++internal fun List<Problem>.heldBack(release: Boolean): List<Problem> =
++    map { if (release && it.code == ProblemCode.STORY_ANSWER_ABSENT) it.copy(severity = Severity.ERROR) else it }
++
+ /** An instruction of an episode of the season, or one answer of the question that stands there. */
+ internal data class Spot(
+     val episode: Int,
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/RoadsWithout.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/RoadsWithout.kt
+index e9603758b..c90902220 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/RoadsWithout.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/RoadsWithout.kt
+@@ -12,6 +12,13 @@ import studio.script.model.ir.OptionDef
+ import studio.script.model.ir.Presentation
+ import studio.script.model.ir.Resolution
+ 
++/** The [roads] to a question on which nothing answers it yet, each as short as it can be said. An empty one is every road. */
++internal class Unanswered(
++    val roads: List<String>,
++    /** How many flags the question hangs on, if they were too many to follow. Then such a road may not be there at all. */
++    val tooMany: Int?,
++)
++
+ /**
+  * The roads to a question on which nothing answers it yet. Each thing that answers becomes a mark beside the flags of the
+  * story: the line that brings it sets the mark, so [RoadStates] can tell the roads that have passed it from the others.
+@@ -20,36 +27,40 @@ internal class RoadsWithout(
+     private val episodes: List<LoweredEpisode>,
+     private val player: ContactId,
+ ) {
+-    /** Each road as its condition, as short as it can be said. An empty one means every road. None: the question is fair. */
++    private val related = mutableMapOf<FlagExpr, List<FlagId>>()
++
++    /**
++     * Null when the question is fair. What [RoadStates] does not follow counts as possible, so with too many flags it still
++     * proves most questions fair, and only what is left over is not known.
++     */
+     fun find(
+         question: Spot,
+         ways: List<List<Thing>>,
+-    ): List<String> {
+-        if (ways.any { way -> way.all { thing -> thing.from.any { it.surely(question) } } }) return emptyList()
++    ): Unanswered? {
++        if (ways.any { way -> way.all { thing -> thing.from.any { it.surely(question) } } }) return null
+         val things = ways.flatten().distinct()
+         val spots = things.flatMap { it.from }.filter { it.before(question) } + question
+         val conditions = spots.flatMap { episodes[it.episode].around(it.pc) }.distinct()
+-        // The empty one brings the conditions around the ends of the episodes.
+-        val flags =
+-            (
+-                conditions +
+-                    FlagExpr(
+-                        emptyList(),
+-                    )
+-            ).flatMap { BranchMap.related(it, episodes, player, MOST) }.distinct()
+-        if (flags.size >= MOST) return emptyList()
+         val asked = conditions.flatMap { it.flags }.distinct()
++        // The empty one brings the conditions around the ends of the episodes.
++        val flags = (asked + (conditions + FlagExpr(emptyList())).flatMap(::related)).distinct()
++        if (things.size > BITS) return Unanswered(listOf(""), flags.size + things.size)
++        val followed = flags.take(minOf(MOST.dec(), BITS - things.size))
++        val tooMany = flags.size.takeIf { it > followed.size }
+         val sides = sides(asked.take(NAMED))
+         val lacks = sides.map { side -> ways.oneOfEach().map { side + it.map { thing -> thing.mark(things, true) } } }
+         val has = sides.map { side -> ways.map { way -> side + way.map { it.mark(things, false) } } }
+         val probes = (lacks + has).flatten()
+-        val open = Walk(question, things, flags).open(probes)
++        val open = Walk(question, things, followed).open(probes)
+         val answer = probes.zip(open).toMap()
+         val without = sides.indices.map { at -> lacks[at].any(answer::getValue) }
+         val with = sides.indices.map { at -> has[at].any(answer::getValue) }
+-        return shortest(sides, without, with)
++        return shortest(sides, without, with).takeIf { it.isNotEmpty() }?.let { Unanswered(it, tooMany) }
+     }
+ 
++    private fun related(condition: FlagExpr): List<FlagId> =
++        related.getOrPut(condition) { BranchMap.related(condition, episodes, player, Int.MAX_VALUE) }
++
+     /** A line outside every condition is passed on every road. */
+     private fun Spot.surely(question: Spot) =
+         option == null && before(question) && episodes[episode].around(pc).isEmpty()
+@@ -161,8 +172,11 @@ internal class RoadsWithout(
+     }
+ 
+     private companion object {
+-        /** More flags than this in one question are too many to tell every mix apart, and nothing is said about it. */
++        /** So many flags in one question are too many to tell every mix apart. */
+         const val MOST = 14
++
++        /** A state is a number: a bit for each flag and each thing, beside the one that the question itself sets. */
++        const val BITS = 30
+         const val NAMED = 6
+         val reached = FlagId("@")
+ 
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/WaitsFor.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/WaitsFor.kt
+index 591522257..c69295b69 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/WaitsFor.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/WaitsFor.kt
+@@ -5,19 +5,26 @@ import studio.kernel.ProblemCode
+ import studio.kernel.Severity
+ import studio.kernel.SourceRef
+ import studio.script.compiler.CheckedSeason
++import studio.script.compiler.ast.Item
+ import studio.script.compiler.lower.Written
+ import studio.script.compiler.read.TitleSource
+ import studio.script.compiler.report.EpisodeNeeds
++import studio.script.compiler.report.NeedKind
+ import studio.script.compiler.report.NeedState
+ import studio.script.compiler.report.PlacedNeed
+ import studio.script.compiler.report.title
++import studio.script.compiler.resolve.SeasonEpisode
++import studio.script.model.ir.Op
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Target
+ import studio.script.model.nearestKey
+ import studio.script.model.story.NeedBook
+ import studio.script.model.story.NeedBook.Met
+ 
+ /**
+- * What `book/needs.toml` says against what the story asks for. A thing nobody has built plays as plain text and costs the
+- * writer nothing, with a row or without. So nothing here is worse than a warning, and only a release names what still waits.
++ * The one rule of open needs. Open is a thing whose phase is still to come, and a beat whose phase is here while nothing
++ * says how it plays. Both play as plain text, so tonight they cost the writer nothing: a draft names each thing once, and
++ * not even that when `book/needs.toml` knows of it. A release stops at every one, unless a row says why it stays text.
+  */
+ internal class WaitsFor(
+     private val source: TitleSource,
+@@ -27,28 +34,91 @@ internal class WaitsFor(
+     private class Asked(
+         val placed: PlacedNeed,
+         val rows: List<Int>,
++        val open: Boolean,
+     )
+ 
+-    // While a season cannot be read whole, a row for it would look as if it spoke of nothing.
+     private val book: Written<NeedBook>? =
+         seasons.map { it.books.of(NeedBook.TABLE) }.takeIf { null !in it }?.firstOrNull()
+     private val rows = book?.value?.need.orEmpty()
+ 
++    /** While something cannot be read, a row would look as if it spoke of nothing, and that has a line to mend already. */
++    private val whole =
++        (book != null || NeedBook.TABLE.name !in source.book) &&
++            seasons.all { season ->
++                season.episodes.size == season.tree.episodes.size &&
++                    season.tree.problems.none { it.severity == Severity.ERROR }
++            }
++
+     fun problems(release: Boolean): List<Problem> {
+-        if (rows.isEmpty() && !release) return emptyList()
++        if (!whole) return emptyList()
++        val held = if (release) Severity.ERROR else Severity.WARNING
+         val asked = seasons.flatMap(::asked)
+-        val waits = if (release) asked.mapNotNull(::waiting) else emptyList()
+-        return rows.indices.mapNotNull { row -> fault(row, asked)?.let { warning(it, line(row)) } } + waits
++        val open = asked.filter { it.open && it.row()?.met != Met.TEXT }
++        val wrong =
++            rows.indices.mapNotNull { row ->
++                val text = fault(row, asked) ?: rows[row].unsigned() ?: return@mapNotNull null
++                val severity = if (rows[row].unsigned() == null) Severity.WARNING else held
++                Problem(ProblemCode.STORY_NEED_OPEN, severity, text, line(row))
++            }
++        return wrong +
++            if (release) open.map { it.problem(". ", FOR_GOOD, held) } else once(open.filter { it.rows.isEmpty() })
+     }
+ 
+-    private fun asked(season: CheckedSeason): List<Asked> =
+-        season.tree.episodes.flatMap { episode ->
+-            EpisodeNeeds(source, season.tree, episode).placed().map { placed ->
+-                val named = rows.indices.filter { rows[it].what.plain() == placed.need.title.plain() }
+-                val (whole, here) = named.partition { rows[it].at == null }
+-                Asked(placed, here.filter { season.lineOf(rows[it]) == placed.place.item }.ifEmpty { whole })
++    /** One line for a kind of thing, however often the story asks for it. */
++    private fun once(open: List<Asked>): List<Problem> =
++        open.groupBy { it.placed.need.title }.values.map { places ->
++            val more = places.size.dec()
++            val here = if (more == 0) "" else ", at $more more ${if (more == 1) "place" else "places"} too"
++            val first = places.first()
++            val quiet = if (first.placed.need.state == NeedState.Ready) "" else LATER
++            first.problem("$here. Only a release waits for it. ", quiet, Severity.WARNING)
++        }
++
++    private fun asked(season: CheckedSeason): List<Asked> {
++        val lists = season.lists()
++        return season.tree.episodes.flatMap { episode ->
++            val placed = EpisodeNeeds(source, season.tree, episode).placed()
++            // Such a note says of the question below it that it is more than a list. So the note alone is named.
++            val told = placed.filter { it.asksHow() && !it.need.bound }.map { it.place.item }
++            val left = lists - told.toSet()
++            placed.map { one ->
++                val at = listOf(one.place.item, episode.under(one.place.item))
++                val (every, here) = rows.indices.filter { rows[it].speaksOf(one) }.partition { rows[it].at == null }
++                Asked(one, here.filter { season.lineOf(rows[it]) in at }.ifEmpty { every }, one.open(left))
+             }
+         }
++    }
++
++    /** The questions for a tool that has no answer to point at. They are asked as a list of answers. */
++    private fun CheckedSeason.lists(): Set<SourceRef> =
++        episodes.flatMapTo(mutableSetOf()) { episode ->
++            episode.pack.ops.indices
++                .filter { pc ->
++                    val ask = (episode.pack.ops[pc] as? Op.Ask)?.let { episode.pack.interactions[it.interaction] }
++                    ask?.present == Presentation.TOOL && ask.options.all { it.targets.all { to -> to is Target.Pick } }
++                }.map { episode.sources.refs[it] }
++        }
++
++    private fun PlacedNeed.asksHow() = need.name.startsWith(HOW) || need.name == ANSWER
++
++    /** Most things play from their words alone. A note asks for more than the words below it. */
++    private fun PlacedNeed.open(lists: Set<SourceRef>): Boolean =
++        need.state != NeedState.Ready ||
++            when (need.kind) {
++                NeedKind.NOTE -> !need.bound
++                NeedKind.FILM -> need.name == ANSWER && !need.bound
++                NeedKind.PROMPT -> need.ref in lists
++                else -> false
++            }
++
++    /** No `at` can name a change of place, so the first line under it stands for it. */
++    private fun SeasonEpisode.under(ref: SourceRef): SourceRef? =
++        ast
++            ?.items
++            .orEmpty()
++            .filter { it is Item.Message || it is Item.Event || it is Item.Pin || it is Item.Choice }
++            .firstOrNull { it.ref.file == ref.file && it.ref.line >= ref.line }
++            ?.ref
+ 
+     /** The line of the script a row speaks of. Null for a row of another season. */
+     private fun CheckedSeason.lineOf(row: NeedBook.Row): SourceRef? {
+@@ -57,6 +127,11 @@ internal class WaitsFor(
+         return pack?.sources?.refs?.getOrNull(at.pc)
+     }
+ 
++    private fun NeedBook.Row.speaksOf(one: PlacedNeed): Boolean =
++        if (what == null) at != null else what.orEmpty().plain() == one.need.title.plain()
++
++    private fun Asked.row(): NeedBook.Row? = rows.firstOrNull()?.let(this@WaitsFor.rows::get)
++
+     /** The first thing that is wrong with a row, with what to write instead. */
+     private fun fault(
+         row: Int,
+@@ -66,7 +141,7 @@ internal class WaitsFor(
+         val first = mine.minOfOrNull { it.rows.first() }
+         val met = rows[row].met
+         val bound = mine.firstNotNullOfOrNull { it.placed.place.binding }
+-        val open = mine.firstOrNull { it.placed.place.binding == null }?.placed
++        val unbound = mine.firstOrNull { it.placed.place.binding == null }?.placed
+         return when {
+             mine.isEmpty() -> {
+                 stray(row, asked)
+@@ -76,16 +151,20 @@ internal class WaitsFor(
+                 "Line ${line(checkNotNull(first)).line} says already how this is met. Take one of the two out"
+             }
+ 
+-            met == Met.BINDING && open != null -> {
+-                "Nothing says how it plays at ${open.place.item.told()}. Write its binding, or met = \"later\""
++            met == Met.BINDING && unbound != null -> {
++                "Nothing says how it plays at ${unbound.place.item.told()}. Write its binding, or met = \"later\""
+             }
+ 
+             met != Met.BINDING && bound != null -> {
+                 "${bound.told()} says already how it plays. Take that out, or write met = \"binding\""
+             }
+ 
++            met != Met.BINDING && mine.none { it.open } -> {
++                "This plays by now, and nothing is missing. Take the row out"
++            }
++
+             met == Met.LATER && mine.all { it.placed.need.state == NeedState.Ready } -> {
+-                "Its phase is here. Write its binding, or met = \"text\" if it stays plain text"
++                "Its phase is here. Write its binding, or met = \"text\" with why and by if it stays plain text"
+             }
+ 
+             else -> {
+@@ -94,13 +173,22 @@ internal class WaitsFor(
+         }
+     }
+ 
++    /** What stays text for good is somebody's decision, and he says why. */
++    private fun NeedBook.Row.unsigned(): String? =
++        when {
++            met != Met.TEXT -> null
++            why.orEmpty().split(' ').count { it.isNotBlank() } < A_REASON -> NO_REASON
++            by.isNullOrBlank() -> NO_NAME
++            else -> null
++        }
++
+     /** A row that speaks of nothing: the word is wrong, or the place is. */
+     private fun stray(
+         row: Int,
+         asked: List<Asked>,
+     ): String {
+         val known = asked.map { it.placed.need.title }.distinct()
+-        val what = rows[row].what.plain()
++        val what = rows[row].what?.plain() ?: return if (rows[row].at == null) NOTHING else ELSEWHERE
+         if (known.any { it.plain() == what }) {
+             val whole = rows[row].at == null
+             return if (whole) "Every place has a row of its own. Take this one out" else ELSEWHERE
+@@ -109,28 +197,41 @@ internal class WaitsFor(
+         return "The story asks for nothing of this name. ${near ?: "Copy the first column of the page of needs"}"
+     }
+ 
+-    private fun waiting(asked: Asked): Problem? {
+-        val need = asked.placed.need
+-        val text = asked.rows.any { rows[it].met == Met.TEXT }
+-        if (text || need.state == NeedState.Ready) return null
+-        val phase =
+-            (need.state as? NeedState.Planned)?.let { "Phase ${it.phase} brings this" } ?: "Nobody builds this yet"
+-        val message = "$phase: ${need.title}. It plays as plain text. For good? Then met = \"text\" in book/needs.toml"
+-        return warning(message, need.ref)
++    /** What waits, for which phase and for whom, at its line. */
++    private fun Asked.problem(
++        here: String,
++        end: String,
++        severity: Severity,
++    ): Problem {
++        val need = placed.need
++        val who = row()?.by?.let { " ($it)" }.orEmpty()
++        val (code, waits) =
++            when (val state = need.state) {
++                is NeedState.Planned -> ProblemCode.STORY_NEED_PLANNED to "Phase ${state.phase} brings this$who"
++                NeedState.New -> ProblemCode.STORY_NEED_OPEN to "Nobody builds this yet$who"
++                NeedState.Ready -> ProblemCode.STORY_NEED_OPEN to "Nothing says yet how this plays$who"
++            }
++        val bind = if (need.state == NeedState.Ready) "Write its binding. " else ""
++        val message = "$waits: ${need.title}. It plays as plain text$here$bind$end"
++        return Problem(code, severity, message.trim(), need.ref)
+     }
+ 
+     private fun SourceRef.told() = "$file:$line"
+ 
+     private fun line(row: Int): SourceRef = checkNotNull(book).at("need[$row]")
+ 
+-    private fun warning(
+-        message: String,
+-        ref: SourceRef,
+-    ) = Problem(ProblemCode.STORY_NEED_OPEN, Severity.WARNING, message, ref)
+-
+     private fun String.plain() = replace("`", "").trim().lowercase()
+ 
+     private companion object {
++        const val HOW = "how"
++        const val ANSWER = "answer"
++        const val A_REASON = 3
++        const val FOR_GOOD = "For good? Then met = \"text\", with why and by, in book/needs.toml"
++        const val LATER = "Quiet until then: met = \"later\" in book/needs.toml"
++        const val NO_REASON = "Say in three words or more why this stays plain text: why = \"...\""
++        const val NO_NAME =
++            "Say who decided that this stays plain text, a part in the work or initials: by = \"writer\""
+         const val ELSEWHERE = "That line does not ask for it. Name another line, or leave out at"
++        const val NOTHING = "Say what this row is about: what = \"...\", a line of the script in at, or both"
+     }
+ }
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/emit/Emitter.kt b/script/compiler/src/main/kotlin/studio/script/compiler/emit/Emitter.kt
+index 155aafa02..499c6454b 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/emit/Emitter.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/emit/Emitter.kt
+@@ -16,6 +16,7 @@ import studio.script.compiler.bind.bindFiles
+ import studio.script.compiler.bind.over
+ import studio.script.compiler.bindSeason
+ import studio.script.compiler.check.WaitsFor
++import studio.script.compiler.check.heldBack
+ import studio.script.compiler.checkBoundSeason
+ import studio.script.compiler.finishSeasons
+ import studio.script.compiler.lower.player
+@@ -93,7 +94,7 @@ public object Emitter {
+         val seeds = SeedBinding.compileTitle(source, trees)
+         val seasons = finishSeasons(source, trees.map { checkBoundSeason(source, it, seeds) })
+         val lexicon = LexiconReader.read(source.titleDir)
+-        val problems = seasons.flatMap { it.problems }.toMutableList()
++        val problems = seasons.flatMap { it.problems.heldBack(options.release) }.toMutableList()
+         problems.addAll(lexicon.problemsOrEmpty() + seeds.problemsOrEmpty())
+         val cast = trees.fold(initialGroupCast(source, seasons, problems), Cast::withCalls)
+         val episodes =
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/FairPlayTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/FairPlayTest.kt
+index 098c79b9d..a2f47bd38 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/FairPlayTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/FairPlayTest.kt
+@@ -6,6 +6,7 @@ import studio.kernel.ProblemCode
+ import studio.kernel.Severity
+ import studio.script.compiler.check.FairPlay
+ import studio.script.compiler.check.SeasonInput
++import studio.script.compiler.emit.Emitter
+ import studio.script.compiler.read.ManifestReader
+ import studio.script.model.story.FilmDef
+ import studio.script.model.story.FilmSize
+@@ -88,6 +89,49 @@ internal class FairPlayTest {
+         assertTrue("pin P01 comes only with the right answer to line 10." in skipped.message, skipped.message)
+     }
+ 
++    /** Tonight it is a warning, and a release waits for it, for a message and for a paper. The writer's word ends it. */
++    @Test
++    fun aRoadWithoutTheAnswerStopsAReleaseUnlessItIsMeant() {
++        val paper = "% IF A | a paper\n+ P01 | Slip | A slip.\n% END".lines() + FIND
++        for ((lines, bind) in listOf(van(0, "A") + FIND to BIND, paper to BIND.replace(MESSAGE, "pin(P01)"))) {
++            assertEquals(Severity.WARNING, find(lines, bind).single().severity)
++            val stop = find(lines, bind, release = true).single()
++            assertEquals(Severity.ERROR to asked(lines), stop.severity to stop.ref?.line)
++            assertTrue(stop.message.endsWith("If it is meant, write '# MEANT: why' above it."), stop.message)
++            val meant = lines.take(lines.indexOf(FIND.first())) + "# MEANT: he finds out later" + FIND
++            assertEquals(emptyList(), find(meant, bind, release = true))
++            // Above another question it says nothing about this one.
++            assertEquals(1, find(listOf("# MEANT: he lies") + lines, bind, release = true).size)
++        }
++    }
++
++    /** Fifteen flags decide whether the van came. Nobody follows so many, and nobody is told that all is well. */
++    @Test
++    fun aQuestionOnTooManyFlagsIsNeverPassedOverInSilence() {
++        val flags = ('C'..'Q').toList()
++        val questions =
++            flags.flatMap { listOf("? Is $it true?", "- [ok] Yes => It is. {$it}", "- [ok] No => It is not.") }
++        val again = VAN.replace("05", "09")
++        val late = questions + van(0, flags.joinToString("+")) + FIND + again
++        val found = find(late, code = UNCHECKED).single()
++        assertEquals(Severity.WARNING to asked(late), found.severity to found.ref?.line)
++        val many = "Not checked: this question hangs on 15 flags, more than the studio can follow."
++        assertTrue(many in found.message, found.message)
++        assertTrue("the message of line" in found.message, found.message)
++        assertEquals(emptyList(), find(late))
++        assertEquals(Severity.WARNING, find(late, release = true, code = UNCHECKED).single().severity)
++        val meant = questions + van(0, flags.joinToString("+")) + "# MEANT: I walked them all" + FIND + again
++        assertEquals(emptyList(), find(meant, code = UNCHECKED))
++        // With one flag less than the limit it is told exactly.
++        val few = questions + van(0, flags.take(12).joinToString("+")) + FIND + again
++        assertEquals(1 to 0, find(few).size to find(few, code = UNCHECKED).size)
++        // The first two flags alone prove this one fair, whatever the others do.
++        val fair = questions + van(0, "C") + van(1, "-C") + van(2, flags.joinToString("+")) + FIND
++        assertEquals(0 to 0, find(fair).size to find(fair, code = UNCHECKED).size)
++    }
++
++    private fun asked(lines: List<String>) = START.lines().size + lines.indexOf(FIND.first()).inc()
++
+     /** The first film may be skipped. So it is as if nobody had said it, until the story says it too. */
+     @Test
+     fun whatOnlyTheOpeningFilmSaysIsNotKnown() {
+@@ -139,6 +183,8 @@ internal class FairPlayTest {
+         lines: List<String>,
+         bind: String = BIND,
+         films: FilmTable? = null,
++        release: Boolean = false,
++        code: ProblemCode = CODE,
+     ): List<Problem> {
+         val folder = Files.createTempDirectory("fair")
+         try {
+@@ -151,7 +197,8 @@ internal class FairPlayTest {
+             val season = source.manifest.seasons.single()
+             val checked = checkSeason(source, season)
+             assertEquals(emptyList(), checked.problems.filter { it.severity == Severity.ERROR })
+-            if (films == null) return checked.problems.filter { it.code == CODE }
++            val shipped = if (release) Emitter.prepare(source, CompileOptions(release = true)).compilation else null
++            if (films == null) return (shipped?.problems ?: checked.problems).filter { it.code == code }
+             // No file holds films yet, so the table is put beside the script here.
+             val table = mapOf(FilmTable.TABLE.name to FilmTable.TABLE.encode(films))
+             val episodes = checked.episodes.map { it.copy(pack = it.pack.withTables(table, emptyMap())) }
+@@ -163,6 +210,7 @@ internal class FairPlayTest {
+ 
+     private companion object {
+         val CODE = ProblemCode.STORY_ANSWER_ABSENT
++        val UNCHECKED = ProblemCode.STORY_ANSWER_UNCHECKED
+         val TITLES = listOf("tareekh", "_fixtures/mini", "demo-two", "_fixtures/big")
+         const val MESSAGE = """message(guest,10:05,"The van is grey.")"""
+         const val ASKED = 16
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/WaitsForTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/WaitsForTest.kt
+index 316c51b74..9a1d7916c 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/WaitsForTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/WaitsForTest.kt
+@@ -13,8 +13,12 @@ import java.nio.file.Path
+ import kotlin.test.assertContains
+ import kotlin.test.assertEquals
+ import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
+ 
+-/** What the writer says in the evening about things nobody has built. The story has three of them, two of one kind. */
++/**
++ * What the writer says in the evening about things nobody has built, and what a release waits for. The story has three of
++ * them, two of one kind.
++ */
+ class WaitsForTest {
+     /** Everything the compiler says about needs, `file:line: words`, for the rows of `book/needs.toml`. */
+     private fun told(
+@@ -22,9 +26,9 @@ class WaitsForTest {
+         release: Boolean = false,
+         story: SmallTitle = story(),
+     ): List<String> =
+-        compiled(rows, release, story).compilation.problems.filter { it.code.name == "STORY_NEED_OPEN" }.map {
+-            assertEquals(Severity.WARNING, it.severity)
+-            "${it.ref?.file}:${it.ref?.line}: ${it.message}".replace("seasons/s1/", "")
++        compiled(rows, release, story).compilation.problems.filter { it.code.name.startsWith("STORY_NEED_") }.map {
++            val stops = if (it.severity == Severity.ERROR) "STOP " else ""
++            "$stops${it.ref?.file}:${it.ref?.line}: ${it.message}".replace("seasons/s1/", "")
+         }
+ 
+     private fun compiled(
+@@ -44,7 +48,8 @@ class WaitsForTest {
+                 assertNotNull(ManifestReader.read(root).getOrNull()),
+                 CompileOptions(release = release),
+             )
+-        assertEquals(emptyList(), made.compilation.problems.filter { it.severity == Severity.ERROR })
++        val others = made.compilation.problems.filter { !it.code.name.startsWith("STORY_NEED_") }
++        assertEquals(emptyList(), others.filter { it.severity == Severity.ERROR })
+         return made
+     }
+ 
+@@ -52,11 +57,25 @@ class WaitsForTest {
+         SmallTitle(STORY.trimIndent()).bind(FIRST, "${QUESTION.trimIndent()}\n${targets.trimIndent()}\n")
+ 
+     @Test
+-    fun whatNobodyBuiltCostsNothingUntilARelease() {
+-        assertEquals(emptyList(), told(null))
+-        val later = "Phase 53 brings this: choose the way a word is told. It plays as plain text. $FOR_GOOD"
+-        val new = "Nobody builds this yet: prompt RADAR. It plays as plain text. $FOR_GOOD"
+-        assertEquals(listOf("e1.story:4: $later", "e1.story:10: $later", "e1.story:13: $new"), told(null, true))
++    fun whatNobodyBuiltIsNamedOnceTonightAndStopsARelease() {
++        val way = "choose the way a word is told. It plays as plain text"
++        val van = "prompt RADAR. It plays as plain text"
++        val quiet = "Only a release waits for it. Quiet until then: met = \"later\" in book/needs.toml"
++        assertEquals(
++            listOf(
++                "e1.story:4: Phase 53 brings this: $way, at 1 more place too. $quiet",
++                "e1.story:13: Nobody builds this yet: $van. $quiet",
++            ),
++            told(null),
++        )
++        assertEquals(
++            listOf(
++                "STOP e1.story:4: Phase 53 brings this: $way. $FOR_GOOD",
++                "STOP e1.story:10: Phase 53 brings this: $way. $FOR_GOOD",
++                "STOP e1.story:13: Nobody builds this yet: $van. $FOR_GOOD",
++            ),
++            told(null, true),
++        )
+     }
+ 
+     @Test
+@@ -66,24 +85,120 @@ class WaitsForTest {
+             [[need]]
+             what = "Choose the way a word is told"
+             met = "later"
++            by = "S03"
+             [[need]]
+             what = "choose the way a word is told"
+             at = "e1 SEND · How does the first"
+             met = "text"
++            why = "The list says the same"
++            by = "writer"
+             [[need]]
+             what = "prompt `RADAR`"
+             met = "text"
++            why = "Nobody misses the van"
++            by = "writer"
+             """
+         assertEquals(emptyList(), told(rows))
+-        // The one at its line stays text for good. The other one still waits.
+-        assertEquals(listOf("e1.story:10"), told(rows, true).map { it.substringBefore(": ") })
++        // The one at its line stays text for good. The other one still waits, and the row says for whom.
++        assertEquals(
++            listOf("STOP e1.story:10: Phase 53 brings this (S03)"),
++            told(rows, true).map { it.substringBeforeLast(": ") },
++        )
++    }
++
++    /** A reason without a name, or a name without a reason, is nobody's decision. */
++    @Test
++    fun aRowThatStaysTextWithoutAReasonIsNamedAtItsLine() {
++        val van = "[[need]]\nwhat = \"prompt RADAR\"\nmet = \"text\"\n"
++        val later = row("choose the way a word is told", "later")
++        val why = "book/needs.toml:4: Say in three words or more why this stays plain text: why = \"...\""
++        val somebody = "Say who decided that this stays plain text, a part in the work or initials"
++        val who = "book/needs.toml:4: $somebody: by = \"writer\""
++        for ((reason, said) in listOf(
++            "" to why,
++            "by = \"writer\"" to why,
++            "why = \"not  needed \"\nby = \"writer\"" to why,
++            "why = \"Nobody misses the van\"" to who,
++            "why = \"Nobody misses the van\"\nby = \" \"" to who,
++        )) {
++            assertEquals(listOf(said), told(later + van + reason))
++            // The van itself is not named beside it: one thing to mend, one line.
++            assertEquals(listOf("STOP $said"), told(later + van + reason, true).filterNot { "e1.story" in it })
++            assertEquals(emptyList(), told(later + van + reason, true).filter { "RADAR" in it })
++        }
++    }
++
++    /** The phase is here and nobody has bound the question, so the player reads a list where he should search. */
++    @Test
++    fun aBeatThatNobodyBoundStopsAReleaseAtItsLine() {
++        val list = "Nothing says yet how this plays: search the phone. It plays as plain text"
++        val tonight = "e1.story:4: $list. Only a release waits for it. Write its binding."
++        assertEquals(listOf(tonight), told(null, story = search()))
++        val stop = "$list. Write its binding. $FOR_GOOD"
++        assertEquals(listOf("STOP e1.story:4: $stop"), told(null, true, search()))
++        assertEquals(emptyList(), told(null, true, search(bind = WHERE)))
++        // A note says more than the question it stands above, and one binding mends both. So only the note is named.
++        val note = "# HOW: search \"key\"\n"
++        val how = stop.replace("search the phone", "an answer by searching")
++        assertEquals(listOf("STOP e1.story:4: $how"), told(null, true, search(note)))
++        assertEquals(emptyList(), told(null, true, search(note, WHERE)))
++        // A block that names the tool alone is not enough: there is nothing to find.
++        assertEquals(listOf("STOP e1.story:5: $stop"), told(null, true, search(note, FIND)))
++        // One row without `what` speaks of everything on its line.
++        val all = "[[need]]\nat = \"e1 FIND\"\nmet = \"text\"\n$SIGNED"
++        assertEquals(emptyList(), told(all, true, search(note)))
++        assertEquals(emptyList(), told(all, true, search()))
++        val done = "book/needs.toml:1: This plays by now, and nothing is missing. Take the row out"
++        val word = "what = \"a question on a card\"\nmet = \"text\"\n$SIGNED"
++        assertEquals(listOf(done), told("[[need]]\n$word", true).filterNot { "e1.story" in it })
++    }
++
++    /** A story whose title has the word for searching. */
++    private fun search(
++        note: String = "",
++        bind: String = "",
++    ): SmallTitle {
++        val story = SmallTitle("@ Tove\n06:05 Tove: The key is gone\n$note$LOST").bind(FIRST, bind)
++        val file = story.source.titleDir.resolve("title.toml")
++        Files.writeString(file, Files.readString(file).replace("tools = { ", "tools = { FIND=\"search\", "))
++        return story
++    }
++
++    /** No `at` can name a change of place, so the first line under it stands for it. */
++    @Test
++    fun aRowReachesANoteAboveAChangeOfPlace() {
++        fun draft() = SmallTitle("@ Tove\n06:05 Tove: The key is gone\n# DRAFT: D01\n@ Rask\n06:06 Rask: Come in")
++        val waits = "Phase 52 brings this: a draft kept on one phone. It plays as plain text"
++        assertEquals(listOf("STOP e1.story:4: $waits. $FOR_GOOD"), told(null, true, draft()))
++        val row = "[[need]]\nat = 'e1 message(rask, 06:06, \"Come\")'\nmet = \"text\"\n$SIGNED"
++        assertEquals(emptyList(), told(row, true, draft()))
++    }
++
++    /** What cannot be read has a line to mend already, and half a story would accuse the other half. */
++    @Test
++    fun aBrokenTableOfNeedsSaysOnlyWhatIsBrokenInIt() {
++        val root = story().source.titleDir
++        val file = Files.createDirectories(root.resolve("book")).resolve("needs.toml")
++        Files.writeString(file, "[[need]]\nmet = \"never\"")
++        val title = assertNotNull(ManifestReader.read(root).getOrNull())
++        val problems = Emitter.prepare(title, CompileOptions(release = true)).compilation.problems
++        val stops = problems.filter { it.severity == Severity.ERROR }.map { "${it.ref?.file}:${it.ref?.line}" }
++        assertEquals(listOf("book/needs.toml:2"), stops)
++        assertEquals(emptyList(), problems.filter { it.code.name.startsWith("STORY_NEED_") })
+     }
+ 
+     private fun row(
+         what: String,
+         met: String,
+         at: String? = null,
+-    ) = "[[need]]\nwhat = \"$what\"\nmet = \"$met\"\n" + at?.let { "at = \"e1 $it\"\n" }.orEmpty()
++    ) = "[[need]]\nwhat = \"$what\"\nmet = \"$met\"\n" + at?.let { "at = \"e1 $it\"\n" }.orEmpty() +
++        if (met == "text") SIGNED else ""
++
++    /** Without the lines of the story that no row speaks of. */
++    private fun rowsOnly(
++        rows: String,
++        story: SmallTitle = story(),
++    ) = told(rows, story = story).filter { it.startsWith("book/") }
+ 
+     @Test
+     fun aWrongRowSaysWhatToWrite() {
+@@ -91,22 +206,28 @@ class WaitsForTest {
+         val twice = row(way, "later") + row("prompt RADAR", "later") + row(way, "text")
+         assertEquals(
+             listOf("book/needs.toml:7: Line 1 says already how this is met. Take one of the two out"),
+-            told(twice),
++            rowsOnly(twice),
+         )
+         val near = "Did you mean \"$way\"?"
+         val name = "book/needs.toml:1: The story asks for nothing of this name. $near"
+-        assertEquals(listOf(name), told(row("choose the way a word is said", "later")))
++        assertEquals(listOf(name), rowsOnly(row("choose the way a word is said", "later")))
+         val place = "book/needs.toml:1: That line does not ask for it. Name another line, or leave out at"
+-        assertEquals(listOf(place), told(row(way, "later", "RADAR")))
++        assertEquals(listOf(place), rowsOnly(row(way, "later", "RADAR")))
+         val none = "book/needs.toml:1: Nothing says how it plays at e1.story:4. Write its binding, or met = \"later\""
+-        assertEquals(listOf(none), told(row(way, "binding")))
+-        val here = "book/needs.toml:1: Its phase is here. Write its binding, or met = \"text\" if it stays plain text"
+-        assertEquals(listOf(here), told(row("a question on a card", "later")))
++        assertEquals(listOf(none), rowsOnly(row(way, "binding")))
++        val done = "book/needs.toml:1: This plays by now, and nothing is missing. Take the row out"
++        for (met in listOf("later", "text")) {
++            assertEquals(listOf(done), rowsOnly(row("a question on a card", met)))
++        }
++        val here = "Its phase is here. Write its binding, or met = \"text\" with why and by if it stays plain text"
++        val found = told(row("search the phone", "later"), story = search())
++        assertEquals(listOf("book/needs.toml:1: $here"), found)
++        val empty = "Say what this row is about: what = \"...\", a line of the script in at, or both"
++        assertEquals(listOf("book/needs.toml:1: $empty"), rowsOnly("[[need]]\nmet = \"later\""))
+         val spare = row("prompt RADAR", "later") + row("prompt RADAR", "text", "RADAR")
+         val out = "book/needs.toml:1: Every place has a row of its own. Take this one out"
+-        assertEquals(listOf(out), told(spare))
+-        val quiet = row("a question on a card", "text") + row(way, "later")
+-        assertEquals(emptyList(), told(quiet))
++        assertEquals(listOf(out), rowsOnly(spare))
++        assertEquals(emptyList(), told(row("prompt RADAR", "text") + row(way, "later")))
+     }
+ 
+     @Test
+@@ -116,10 +237,10 @@ class WaitsForTest {
+         val both =
+             "e1.bind.toml:1 says already how it plays. Take that out, or write met = \"binding\""
+         for (met in listOf("later", "text")) {
+-            assertEquals(listOf("book/needs.toml:1: $both"), told(row(way, met), false, story(targets)))
++            assertEquals(listOf("book/needs.toml:1: $both"), rowsOnly(row(way, met), story(targets)))
+         }
+         val split = row(way, "binding", "SEND · How does the first") + row(way, "later")
+-        assertEquals(emptyList(), told(split, false, story(targets)))
++        assertEquals(emptyList(), rowsOnly(split, story(targets)))
+         // Nobody can use the tool before its phase, so its answers are open from the start.
+         val pack =
+             compiled(null, false, story(targets))
+@@ -141,7 +262,18 @@ class WaitsForTest {
+ 
+     private companion object {
+         const val FIRST = 1
+-        const val FOR_GOOD = "For good? Then met = \"text\" in book/needs.toml"
++        const val FOR_GOOD = "For good? Then met = \"text\", with why and by, in book/needs.toml"
++        const val SIGNED = "why = \"The list says the same\"\nby = \"writer\"\n"
++        const val LOST = "? FIND · What is gone?\n- [ok] The key => Yes.\n- [x] A cup => No."
++        const val FIND = "[[choice]]\nat = \"FIND\"\ntool = \"search\"\n"
++        const val WHERE = """$FIND
++[[choice.option]]
++at = "The key"
++targets = ['message(tove, 06:05, "The key")']
++[[choice.option]]
++at = "A cup"
++targets = ['text("cup")']
++"""
+         const val STORY = """
+             @ Tove
+             06:05 Tove: The key is gone
+diff --git a/script/model/src/main/kotlin/studio/script/model/story/NeedBook.kt b/script/model/src/main/kotlin/studio/script/model/story/NeedBook.kt
+index 0c492894a..cbbe82704 100644
+--- a/script/model/src/main/kotlin/studio/script/model/story/NeedBook.kt
++++ b/script/model/src/main/kotlin/studio/script/model/story/NeedBook.kt
+@@ -4,19 +4,24 @@ import kotlinx.serialization.SerialName
+ import kotlinx.serialization.Serializable
+ 
+ /**
+- * How the writer wants the things that nobody has built yet, `book/needs.toml`. She may leave all of it out: such a thing
+- * plays as plain text, and a release names it with the phase that brings it.
++ * How the writer wants the things that play as plain text, `book/needs.toml`. She may leave all of it out: a draft names each
++ * thing once with the phase that brings it, and a release waits for all of them.
+  */
+ @Serializable
+ public data class NeedBook(
+     val need: List<Row> = emptyList(),
+ ) {
+-    /** [what] is copied from the first column of the page of needs. Without [at] it is said of every place in the story. */
++    /**
++     * [what] is copied from the first column of the page of needs. Without [at] it is said of every place in the story, and
++     * [at] without [what] means everything that this line asks for. [by] is who brings it, or who decided [why] nobody does.
++     */
+     @Serializable
+     public data class Row(
+-        @Words(false) val what: String,
++        @Words(false) val what: String? = null,
+         val met: Met,
+         val at: StoryLine? = null,
++        @Words(false) val why: String? = null,
++        @Words(false) val by: String? = null,
+     )
+ 
+     @Serializable
+@@ -25,11 +30,11 @@ public data class NeedBook(
+         @SerialName("binding")
+         BINDING,
+ 
+-        /** It waits for its phase. */
++        /** It waits for its phase, and a release waits with it. */
+         @SerialName("later")
+         LATER,
+ 
+-        /** It stays plain text for good, and no release asks about it again. */
++        /** It stays plain text for good, and no release asks about it again. It needs a reason with somebody behind it. */
+         @SerialName("text")
+         TEXT,
+     }
+diff --git a/sim/src/test/kotlin/studio/sim/EmittedTitle.kt b/sim/src/test/kotlin/studio/sim/EmittedTitle.kt
+index def9aaf6b..da7d365d5 100644
+--- a/sim/src/test/kotlin/studio/sim/EmittedTitle.kt
++++ b/sim/src/test/kotlin/studio/sim/EmittedTitle.kt
+@@ -1,5 +1,6 @@
+ package studio.sim
+ 
++import studio.kernel.Severity
+ import studio.script.compiler.emit.Emitter
+ import studio.script.compiler.lower.LoweredEpisode
+ import studio.script.compiler.read.ManifestReader
+@@ -14,7 +15,8 @@ internal class EmittedTitle(
+     val inputs: CompiledInputs =
+         checkNotNull(ManifestReader.read(root).getOrNull()).let { source ->
+             val made = Emitter.emit(source, out)
+-            val read = CompiledInputs.read(assertNotNull(made.getOrNull(), "${made.problemsOrEmpty()}"))
++            val stops = made.problemsOrEmpty().filter { it.severity == Severity.ERROR }
++            val read = CompiledInputs.read(assertNotNull(made.getOrNull(), "$stops"))
+             assertNotNull(read.getOrNull(), "${read.problemsOrEmpty()}")
+         }
+ 
+diff --git a/sim/src/test/kotlin/studio/sim/PlainFormTest.kt b/sim/src/test/kotlin/studio/sim/PlainFormTest.kt
+index 29fd81167..46d245ea8 100644
+--- a/sim/src/test/kotlin/studio/sim/PlainFormTest.kt
++++ b/sim/src/test/kotlin/studio/sim/PlainFormTest.kt
+@@ -116,7 +116,6 @@ internal class PlainFormTest {
+             when (tool) {
+                 "film" -> { it -> "moment(hall, ${it.inc() * FRAMES})" }
+                 "leak" -> { it -> "contact(${PEOPLE[it]})" }
+-                "bench" -> { it -> "stretch(hall, ${it.inc() * FRAMES}, ${it.inc() * FRAMES + ONE})" }
+                 else -> return null
+             }
+         val options = lines.drop(at + ONE).takeWhile { it.startsWith("- [") }.map { it.substringAfter("] ") }

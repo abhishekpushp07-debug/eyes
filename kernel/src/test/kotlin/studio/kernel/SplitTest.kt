@@ -34,6 +34,14 @@ internal class SplitTest {
     }
 
     @Test
+    fun quotesThatAKeyboardHasBentHoldTogetherToo() {
+        val result = Split.outsideQuotes("first · “one · two” · „three · four“")
+        assertEquals(listOf("first", "“one · two”", "„three · four“"), result.value)
+        assertTrue(result.warnings.isEmpty())
+        assertUnbalanced(Split.outsideQuotes("“one · two"))
+    }
+
+    @Test
     fun customSeparatorsAreLiteralAndEmptyPartsAreDropped() {
         val result = Split.outsideQuotes("||  || left ||\"a||b\"||||right||", "||")
         assertEquals(listOf("left", "\"a||b\"", "right"), result.value)

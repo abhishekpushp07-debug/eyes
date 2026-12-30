@@ -73,7 +73,7 @@ internal class FindScreenTest {
             assertEquals(listOf("Found: $MANY"), told())
             face = FindFace("harbour", emptyList<FoundFace>().toPersistentList())
             advance(SETTLE)
-            assertEquals(listOf("“harbour” stands nowhere"), told())
+            assertEquals(listOf("“harbour” appears nowhere"), told())
         }
 
     /** The writing says where he stands, and a touch that does nothing would be a broken promise. */

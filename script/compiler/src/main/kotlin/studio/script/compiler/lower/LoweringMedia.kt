@@ -29,7 +29,8 @@ internal fun SeasonEpisode.words(item: Item.Message): String {
     return bubbles.lastOrNull { own.isNotEmpty() && it == own } ?: bubbles.first { own in it }
 }
 
-private fun bodies(
+/** What stands in the bubbles of one line of the script. A forwarded bundle with words under it is two. */
+internal fun bodies(
     item: Item.Message,
     parsed: MediaMessage?,
 ): List<Body> {
@@ -39,7 +40,7 @@ private fun bodies(
         tags
             .filterNot { it == Media.ForwardedLabel }
             .mapIndexed { index, media ->
-                body(media, caption.takeIf { index == tags.indices.first }.orEmpty())
+                tagBody(media, caption.takeIf { index == tags.indices.first }.orEmpty())
             }.filterNotNull()
     return when {
         payloads.isEmpty() -> listOf(Body.Text(caption))
@@ -48,7 +49,7 @@ private fun bodies(
     }
 }
 
-private fun body(
+internal fun tagBody(
     media: Media,
     caption: String,
 ): Body? =

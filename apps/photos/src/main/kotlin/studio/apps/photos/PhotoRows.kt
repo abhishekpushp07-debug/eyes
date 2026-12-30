@@ -2,11 +2,12 @@ package studio.apps.photos
 
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import studio.apps.photos.bin.daysLeft
+import studio.apps.photos.view.Clip
+import studio.engine.query.GalleryView
 import studio.kernel.Lexicon
 import studio.kernel.StoryDate
-import studio.script.model.ir.AssetRef
 import studio.script.model.story.Photo
-import studio.script.model.story.PictureFacts
 import studio.script.model.words.P58Words
 
 private const val SINGLE = 1
@@ -17,37 +18,42 @@ private const val WIDE_DP = 600
 private const val MINUTE = 60
 private const val TWO_DIGITS = 2
 
-/** One file with what it says about itself. */
-internal data class Frame(
-    val asset: AssetRef,
-    val facts: PictureFacts,
-)
-
-/** A picture, a clip or a burst: whatever takes one place in the grid. [day] is the day it stands under. */
+/** A picture, a clip or a burst: whatever takes one place in the grid. */
 internal data class Picture(
-    val key: String,
-    val kind: Photo.Kind,
-    val frames: ImmutableList<Frame>,
-    val day: StoryDate? = null,
-    val seconds: Int? = null,
+    val held: GalleryView.Picture,
+    val clip: Clip? = null,
 ) {
-    val cover: Frame? get() = frames.firstOrNull()
+    val key: String get() = held.cover.asset.value
+
+    /** The day it was made, or the day it came when nobody knows. The sheet tells which of the two it is. */
+    val day: StoryDate? get() = held.at?.date
 
     /** The few signs in the corner of a tile. A plain picture and a screenshot carry none: their shape is enough. */
     val badge: String?
         get() =
             when {
-                frames.size > SINGLE -> "×${frames.size}"
-                kind == Photo.Kind.CLIP -> seconds?.let(::length)
+                held.frames.size > SINGLE -> "×${held.frames.size}"
+                held.kind == Photo.Kind.CLIP -> clip?.seconds?.let(::length)
                 else -> null
             }
 
+    fun frame(index: Int): GalleryView.Frame = held.frames.getOrElse(index) { held.cover }
+
     fun spoken(words: Lexicon): String {
-        val picture = cover?.asset?.picture
-        val said = picture?.alt?.ifBlank { null } ?: words.text(kind.word)
-        val more = words.text(P58Words.BURST, "count" to "${frames.size}").takeIf { frames.size > SINGLE }
-        return listOfNotNull(said, more ?: badge).joinToString()
+        val more = words.text(P58Words.BURST, "count" to "${held.frames.size}").takeIf { held.frames.size > SINGLE }
+        val left = held.daysLeft?.let { daysLeft(it, words) }
+        return listOfNotNull(described(held.cover, words), more ?: badge, left).joinToString()
     }
+
+    /** What the writer says can be seen on it, or only what it is. */
+    fun described(
+        frame: GalleryView.Frame,
+        words: Lexicon,
+    ): String =
+        frame.art
+            ?.picture
+            ?.alt
+            ?.ifBlank { null } ?: words.text(held.kind.word)
 }
 
 internal val Photo.Kind.word: String
@@ -73,6 +79,13 @@ internal sealed interface GridRow {
         override val key = "day:$date"
     }
 
+    /** In the bin the days that are left stand where the date stands elsewhere. */
+    data class Left(
+        val days: Int,
+    ) : GridRow {
+        override val key = "left:$days"
+    }
+
     data class Tile(
         val picture: Picture,
     ) : GridRow {
@@ -87,15 +100,16 @@ internal data class Spot(
     val index: Int,
 )
 
-/** The grid from top to bottom. A day has one heading, whatever order the pictures came in. */
+/** The grid from top to bottom. A day has one [heading], whatever order the pictures came in. */
 internal class PhotoRows(
     all: List<Picture>,
+    heading: (Picture) -> GridRow = { GridRow.Day(it.day) },
 ) {
     val rows: ImmutableList<GridRow> =
         all
             .distinctBy(Picture::key)
-            .groupBy(Picture::day)
-            .flatMap { (day, pictures) -> listOf(GridRow.Day(day)) + pictures.map(GridRow::Tile) }
+            .groupBy(heading)
+            .flatMap { (head, pictures) -> listOf(head) + pictures.map(GridRow::Tile) }
             .toImmutableList()
 
     /** The same order for turning the page, so that the neighbour in the grid is the neighbour in the viewer. */

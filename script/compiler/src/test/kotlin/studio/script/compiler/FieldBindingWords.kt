@@ -167,7 +167,6 @@ internal fun fieldTitle(
     return WrittenTitle().change("seasons/s1/e1.story", last to "$story\n$last").write(FIELD_FILE, binding)
 }
 
-private val books = listOf("threads.toml", "suspects.toml")
-
 /** Without the books of the title: they add that they cannot look into an evening with mistakes of its own. */
-internal fun WrittenTitle.faultsOfTheEvening(): List<String> = faults().filterNot { fault -> books.any(fault::startsWith) }
+internal fun WrittenTitle.faultsOfTheEvening(): List<String> =
+    faults().filterNot { it.endsWith("mistakes of its own, so its lines cannot be found yet") }

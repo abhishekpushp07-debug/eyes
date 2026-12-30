@@ -1,0 +1,2224 @@
+base f3a8e2f3ca699572503188072b3f7879a9d9f4d7 · head of the worker 844b2a6b7 · git apply --3way after leaving out this line
+# 7b4f278b5 WIP: P55.01, 03, 04, 09, 10 The seven serious points of AUDIT-4 are mended, the last tidying not compiled
+# 844b2a6b7 WIP: P55.10 The page and its tests tidied, not compiled
+diff --git a/docs/questions.md b/docs/questions.md
+index 31ecdc0ed..7b16db623 100644
+--- a/docs/questions.md
++++ b/docs/questions.md
+@@ -11,16 +11,20 @@ say = "two people"
+ ```
+ 
+ It is not asked again, unless the line it stands on is written anew. Nobody has to answer: the fourth column says what happens then.
+-A question that stops the evening is on top of the page. Until it is settled the title stays as it was.
++A question that stops the evening is on top of the page. Words do not take it away, only what stands in its third column does.
++Until then the title stays as it was.
+ 
+ | Code | Question | Answers to choose from | If nobody answers | Stops |
+ | --- | --- | --- | --- | --- |
+-| `STORY_CHAPTER_UNNAMED` | This file seems to be a chapter, but its first line is not `= EP number \| name \| date \| what happens`. | I write the first line / it is no chapter, I take it out | No chapter moves in. | yes |
++| `STORY_CHAPTER_UNNAMED` | This seems to be a chapter that cannot be read. It has to be a .txt in UTF-8 that begins `= EP number \| name \| date \| what happens`. | I write the first line, or save it again as .txt in UTF-8 / it is no chapter, I take it out | No chapter moves in. | yes |
+ | `STORY_CHAPTER_NUMBER` | The name of the file and its first line give two different numbers. Which one is right? | the first line, I rename the file / the name, I mend the first line | No chapter moves in. | yes |
+ | `STORY_CHAPTER_TWICE` | Several files say that they are the same chapter. Which one is it? | I take the old ones out / one has a wrong number | No chapter moves in. | yes |
+ | `STORY_CHAPTER_GAP` | A chapter before this one is missing. Is it still to come? | I put it into the folder / the later ones have wrong numbers | No chapter moves in. | yes |
+ | `STORY_CHAPTER_SEALED` | This chapter is in the title already, with other letters. Shall the new one take its place? | yes, with `--replace` / no, I take it out of the folder | The title keeps the one it has. | yes |
+-| `STORY_SEAL_BROKEN` | A chapter in the title is not the one that came in. Somebody changed it there. | the folder has the right one, bring it back with `--replace` / the change was mine, I copy it into the folder | No chapter moves in. | yes |
++| `STORY_CHAPTER_SUM` | The list of sums beside your chapters does not fit here: a letter has changed since, or a chapter is on one side only. Which is right? | the list, I bring back the chapter it was made for / the chapter, I make the list anew | No chapter moves in. | yes |
++| `STORY_SEAL_BROKEN` | A chapter in the title is not the one that came in. Somebody changed it there. | the folder has the right one, bring it back with `--replace` / the change was mine, I copy it into the folder and say `--replace` | No chapter moves in. | yes |
++| `STORY_TITLE_GONE` | The title has chapters or bindings, and its title.toml, which says what belongs together, is not there. Where is it? | I put it back / the title is to begin anew, I take its folder away | No chapter moves in. | yes |
++| `STORY_CHAPTER_RENAMED` | The first line of this chapter gives it another name than title.toml. Which one shall the player read? | the first line, I write it into title.toml / title.toml, it stays as it is | The player reads the name in title.toml. | no |
+ | `STORY_BINDING_LOST` | Something is bound to a line that is gone in the new version, see its old place. This is the nearest line there is now. Is it the same one? | yes, I put the new words into the binding / no, the binding can go | The title keeps the chapter it has. | yes |
+ | `STORY_NAME_ALIKE` | Two names look almost the same. Are they one person? | two people / one person, I write the second name under `aliases` in cast.toml | They are two people. | no |
+ | `STORY_PHONE_OWNER` | Nobody of this name writes or gets a message. Is the name of the phone spelled right? | yes, a new person / no, I mend the line | A new person owns this phone. | no |
+@@ -31,9 +35,6 @@ A question that stops the evening is on top of the page. Until it is settled the
+ | `INTAKE_PHONE_NAME` | Nobody in these chapters has the name of this phone. Is it spelled right? | yes, a new person / no, I mend the line | The lines that follow stay on the phone before. | no |
+ | `INTAKE_SAME` | On which other phone does this message stand? | I mark the other one / only here, I take the mark out | Each one is a message of its own. | no |
+ | `LOOSE_SEARCH_COUNT` | The words to search for must stand in exactly one earlier message on this phone. | I choose other words / I change the messages | The question plays with its answers. | no |
+-
+-A line with a fault in it, such as a clock that runs backwards, is no question. It has its advice in docs/dsl-diagnostics.md, and the chapter moves in
+-when the line is mended.
+ | `STORY_PHONE_UNSURE` | Whose phone does the player hold at this line, and who else is in the conversation? | I write `# PHONE: name, from 09:00` above it / I name the people of this conversation in cast.toml | No chapter moves in. | yes |
+ | `STORY_PHONE_CLOCK` | The time in this note about a phone does not fit the lines around it. When does the phone change hands? | I mend the time / it is a new day, I end the note with `the next day` or `the same day again` | No chapter moves in. | yes |
+ | `STORY_PHONE_NOT_HELD` | Somebody writes here on a phone that is in other hands by now. How can that be? | I mend the line / it is meant, I write `# MEANT: why` above it | It plays as it stands. | no |
+@@ -45,3 +46,6 @@ when the line is mended.
+ | `SEMANTIC_CLOCK_BACK` | The clock goes back at this line, on the same day. Which time is right? | I mend the time / I move the line up to where it belongs | No chapter moves in. | yes |
+ | `STORY_ROAD_CLOCK` | This line has no minute of its own. Who comes through the branch above it sees the clock run back here. When does it happen? | I write the minute in front of it / it is right, the story looks back | The clock at the top of the phone jumps back there. | no |
+ | `STORY_FILM_LONG` | This film is longer than the 90 seconds that a message can carry. What of it shall be seen? | I shorten it / I cut it into two messages | A picture stands in its place, and the long film is not taken into the app. | no |
++
++A line with a fault in it, such as a clock that runs backwards, is no question. It has its advice in docs/dsl-diagnostics.md, and the chapter moves in
++when the line is mended.
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/story/ChapterFiles.kt b/script/cli/src/main/kotlin/studio/script/cli/story/ChapterFiles.kt
+index 59fbf2ee1..ba28e0eb6 100644
+--- a/script/cli/src/main/kotlin/studio/script/cli/story/ChapterFiles.kt
++++ b/script/cli/src/main/kotlin/studio/script/cli/story/ChapterFiles.kt
+@@ -14,45 +14,78 @@ import kotlin.io.path.name
+ import kotlin.io.path.nameWithoutExtension
+ import kotlin.io.path.readBytes
+ 
+-/** A chapter of the writer's folder, under the number its own first line gives it. */
++/** A chapter of the writer's folder, under the number its own first line gives it, and the [name] it has in the title. */
+ internal data class ChapterFile(
+     val number: Int,
+     val file: Path,
+-) {
+-    val name: String get() = "e$number.txt"
+-}
++    val name: String = "e$number.txt",
++)
++
++/** Whatever is no letter and no digit, what nobody can see among it. */
++private const val SIGNS = """[^\p{L}\p{N}]*"""
++
++/** What lies beside the chapters and nobody read. */
++internal data class Aside(
++    val files: Int,
++    val folders: Int,
++)
+ 
+ /** Finds the chapters however they are called. What a file is called may be a word of the story, so nobody repeats it. */
+ internal object ChapterFiles {
+-    private val scripts = setOf("txt", "story")
++    val scripts = setOf("txt", "story")
++    private val documents = setOf("", "text", "md", "doc", "docx", "odt", "rtf", "pages")
+     private val header = Regex("""= EP ([0-9]{1,3})(?![0-9]).*""")
+-    private val numbered =
+-        listOf(
+-            Regex("""(?<![a-z])(?:episode|chapter|ep|ch|e)[ _.-]*0*([0-9]{1,3})(?![0-9])""", RegexOption.IGNORE_CASE),
+-            Regex("""^0*([0-9]{1,3})(?![0-9])"""),
+-        )
++    private const val NUMBER = """0*([0-9]{1,3})(?![0-9])"""
++    private const val WORD = """(?:episode|chapter|ep|ch|e)[ _.-]*$NUMBER"""
++    private val numbered = listOf(Regex("(?<![a-z])$WORD", RegexOption.IGNORE_CASE), Regex("^$NUMBER"))
++    private val strictly = listOf(Regex("^$WORD", RegexOption.IGNORE_CASE), Regex("^$NUMBER$"))
++
++    /** `Episode 3`, `=EP 3: The gate`, `= PE 3 | The gate` and `3 | The gate | 1 May | He waits.` */
++    private val nearly =
++        listOf("(?:ep|episode|chapter)$SIGNS\\p{N}", "=.*\\|", "\\p{N}+ *(?:\\|[^|]*){3}")
++            .map { Regex("^$SIGNS$it", RegexOption.IGNORE_CASE) }
+ 
+     /** All of them in order, or a question for each thing that is not clear. [known] are the chapters the title has already. */
+     fun find(
+         folder: Path,
+         known: Set<Int> = emptySet(),
+     ): Outcome<List<ChapterFile>> {
+-        val papers = files(folder).map { Paper(it, it.header(), it.numberInName()) }
++        val papers = files(folder).map(::read)
+         // A file with neither a number nor a first line of its own is a note of the writer, and none of our business.
+-        val chapters = papers.filter { it.said != null || it.called != null }
+-        val questions = chapters.mapNotNull(::unclear) + twice(chapters) + gaps(chapters, known)
++        val chapters = papers.filter { it.said != null || it.called != null || it.near }
++        val strange = strangers(folder, known + chapters.mapNotNull { it.number })
++        val all = chapters + strange
++        val questions = all.mapNotNull(::unclear) + twice(chapters) + gaps(all, known)
+         if (questions.isNotEmpty()) return Outcome.Err(questions)
+         return Outcome.Ok(chapters.mapNotNull { it.chapter() }.sortedBy { it.number })
+     }
+ 
++    /** What is in [folder] and is none of its [chapters]. The writer's rules beside them are read too. */
++    fun aside(
++        folder: Path,
++        chapters: List<ChapterFile>,
++    ): Aside {
++        val taken = chapters.map { it.file }.toSet()
++        // A path is a row of paths too, and `+` would add each of its folders.
++        val homes = taken.map { it.parent }.toSet().minusElement(folder)
++        val beside = homes.plusElement(folder).flatMap { it.listDirectoryEntries() } - taken - homes
++        val (folders, files) = beside.filterNot { it.isHidden() || it.name in rules }.partition { it.isFolder() }
++        return Aside(files.size, folders.size)
++    }
++
++    private val rules = setOf("RULES.md", "rules.toml", "clues.toml", "guards.toml", Seal.SUMS)
++
+     private class Paper(
+         val file: Path,
+         val said: Int?,
+         val called: Int?,
++        /** It was meant as a chapter: its first line is nearly one, or nobody can read its letters. */
++        val near: Boolean = false,
++        private val kind: String = "file",
+     ) {
+         val number: Int? get() = said ?: called
+ 
+-        val shown: String get() = called?.let { "the file called $it" } ?: "a file without a number in its name"
++        val shown: String get() = called?.let { "the $kind called $it" } ?: "a file without a number in its name"
+ 
+         fun chapter(): ChapterFile? = said?.let { ChapterFile(it, file) }
+     }
+@@ -60,7 +93,7 @@ internal object ChapterFiles {
+     private fun unclear(paper: Paper): Problem? =
+         when (paper.said) {
+             null -> {
+-                val message = "Its first line should be '= EP ${paper.called} | name | date | what happens'"
++                val message = "Its first line should be '= EP number | name | date | what happens', in UTF-8"
+                 question(ProblemCode.STORY_CHAPTER_UNNAMED, paper.shown, message)
+             }
+ 
+@@ -94,32 +127,60 @@ internal object ChapterFiles {
+ 
+     /** Beside each other, or each in a folder of its own name as the drafts lie: `e01/e01.txt`. */
+     private fun files(folder: Path): List<Path> =
+-        folder.listDirectoryEntries().sorted().mapNotNull { entry ->
+-            when {
+-                entry.name.startsWith('.') -> null
+-                Files.isRegularFile(entry, NOFOLLOW_LINKS) -> entry.takeIf { it.extension.lowercase() in scripts }
+-                Files.isDirectory(entry, NOFOLLOW_LINKS) -> entry.resolve("${entry.name}.txt").takeIf { it.isPlain() }
+-                else -> null
+-            }
++        folder
++            .listDirectoryEntries()
++            .sorted()
++            .filterNot { it.isHidden() }
++            .flatMap { if (it.isFolder()) it.own() else listOf(it) }
++            .filter { it.isScript() }
++
++    /** Chapters whose number nobody has yet, saved as a text document or in a folder under another name. */
++    private fun strangers(
++        folder: Path,
++        there: Set<Int>,
++    ): List<Paper> =
++        folder.listDirectoryEntries().sorted().filterNot { it.isHidden() }.mapNotNull { entry ->
++            val chapterly =
++                if (entry.isFolder()) entry.scripts().isNotEmpty() else entry.extension.lowercase() in documents
++            val number = entry.nameWithoutExtension.takeIf { chapterly }?.number(strictly)
++            Paper(entry, null, number, kind = if (entry.isFolder()) "folder" else "file")
++                .takeIf { number != null && number !in there }
+         }
+ 
+-    private fun Path.isPlain() = Files.isRegularFile(this, NOFOLLOW_LINKS)
+-
+-    private fun Path.header(): Int? {
+-        val first =
+-            readBytes()
+-                .decodeToString()
+-                .removePrefix("\uFEFF")
+-                .lineSequence()
+-                .firstOrNull { it.isNotBlank() }
+-        return first?.let(header::matchEntire)?.number()
++    private fun read(file: Path): Paper {
++        // A link is not followed, so nobody knows what it says.
++        val bytes = file.takeIf { Files.isRegularFile(it, NOFOLLOW_LINKS) }?.readBytes()
++        val lines =
++            bytes
++                ?.decodeToString()
++                ?.removePrefix("\uFEFF")
++                ?.lines()
++                .orEmpty()
++        val first = lines.firstOrNull { it.isNotBlank() }.orEmpty()
++        val near = bytes?.isText() != true || nearly.any { it.containsMatchIn(first) } || lines.any(header::matches)
++        return Paper(file, header.matchEntire(first)?.number(), file.nameWithoutExtension.number(numbered), near)
+     }
+ 
+-    private fun Path.numberInName(): Int? = numbered.firstNotNullOfOrNull { it.find(nameWithoutExtension) }?.number()
++    /** UTF-8, and no other coding that only looks like it. */
++    private fun ByteArray.isText(): Boolean =
++        NOTHING !in this && runCatching { decodeToString(throwOnInvalidSequence = true) }.isSuccess
++
++    private fun Path.isHidden() = name.startsWith('.')
++
++    private fun Path.isFolder() = Files.isDirectory(this, NOFOLLOW_LINKS)
++
++    private fun Path.isScript() = extension.lowercase() in scripts
++
++    private fun Path.own() = scripts().filter { it.nameWithoutExtension == name }
++
++    private fun Path.scripts() = listDirectoryEntries().filter { it.isScript() && !it.isHidden() }
++
++    private fun String.number(ways: List<Regex>): Int? = ways.firstNotNullOfOrNull { it.find(this) }?.number()
+ 
+     private fun MatchResult.number() = groupValues.last().toInt()
+ 
+     private const val ONE = 1
++    private const val NOTHING: Byte = 0
+ 
+     private fun question(
+         code: ProblemCode,
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/story/Exchange.kt b/script/cli/src/main/kotlin/studio/script/cli/story/Exchange.kt
+index e872099de..7ead89364 100644
+--- a/script/cli/src/main/kotlin/studio/script/cli/story/Exchange.kt
++++ b/script/cli/src/main/kotlin/studio/script/cli/story/Exchange.kt
+@@ -1,14 +1,48 @@
+ package studio.script.cli.story
+ 
++import java.io.File
++import java.io.IOException
++import java.nio.channels.FileChannel
++import java.nio.file.Files
+ import java.nio.file.Path
+ import java.nio.file.StandardCopyOption.ATOMIC_MOVE
++import java.nio.file.StandardOpenOption.READ
++import java.nio.file.StandardOpenOption.WRITE
+ import kotlin.io.path.ExperimentalPathApi
+ import kotlin.io.path.copyToRecursively
+ import kotlin.io.path.createDirectories
+ import kotlin.io.path.deleteRecursively
+ import kotlin.io.path.exists
++import kotlin.io.path.isDirectory
++import kotlin.io.path.isSymbolicLink
+ import kotlin.io.path.moveTo
+ import kotlin.io.path.name
++import kotlin.io.path.writeBytes
++
++/** What an [Exchange] asks of the disk. A test looks on, or lets it fail. */
++@OptIn(ExperimentalPathApi::class)
++internal open class Disk {
++    open fun write(
++        file: Path,
++        bytes: ByteArray,
++    ): Unit = file.writeBytes(bytes)
++
++    /** Returns when [path] would outlive a power cut. Of a folder that is the names in it, and Windows has no way to ask for them. */
++    open fun force(path: Path) {
++        val windows = File.separatorChar == '\\'
++        if (windows && path.isDirectory()) return
++        FileChannel.open(path, if (windows) WRITE else READ).use { it.force(true) }
++    }
++
++    open fun move(
++        from: Path,
++        to: Path,
++    ) {
++        from.moveTo(to, ATOMIC_MOVE)
++    }
++
++    open fun delete(path: Path): Unit = path.deleteRecursively()
++}
+ 
+ /**
+  * Changes a folder as a whole. The new one is made complete beside the old one and then takes its place, so whatever goes
+@@ -17,6 +51,7 @@ import kotlin.io.path.name
+ @OptIn(ExperimentalPathApi::class)
+ internal class Exchange(
+     private val place: Path,
++    private val disk: Disk = Disk(),
+ ) {
+     /** Where the new state grows. */
+     val folder: Path = place.resolveSibling(".${place.name}.new")
+@@ -30,18 +65,43 @@ internal class Exchange(
+         return folder
+     }
+ 
++    /** The old folder goes last, when no power cut can take the new one away any more. */
+     fun take() {
+-        if (place.exists()) place.moveTo(old, ATOMIC_MOVE)
+-        folder.moveTo(place, ATOMIC_MOVE)
+-        old.deleteRecursively()
++        // A folder after what is in it.
++        val all = Files.walk(folder).use { it.toList() }.asReversed()
++        all.filterNot { it.isSymbolicLink() }.forEach(disk::force)
++        try {
++            if (place.exists()) put(place, old)
++            put(folder, place)
++        } catch (fault: IOException) {
++            if (place.exists() && !folder.exists()) disk.move(place, folder)
++            if (old.exists()) disk.move(old, place)
++            throw fault
++        }
++        try {
++            disk.delete(old)
++        } catch (_: IOException) {
++            // The new one stands. What is left of the old one goes with the next [settle].
++        }
+     }
+ 
+-    fun drop(): Unit = folder.deleteRecursively()
++    fun drop(): Unit = disk.delete(folder)
+ 
+-    /** While the old folder stood in its place, the new one may be half made. */
++    /** The old folder leaves its place only when the new one is whole and on the disk. */
+     fun settle() {
+-        if (!place.exists() && old.exists()) (if (folder.exists()) folder else old).moveTo(place, ATOMIC_MOVE)
+-        folder.deleteRecursively()
+-        old.deleteRecursively()
++        if (old.exists()) {
++            if (!place.exists()) disk.move(if (folder.exists()) folder else old, place)
++            disk.force(place.parent)
++        }
++        disk.delete(folder)
++        disk.delete(old)
++    }
++
++    private fun put(
++        from: Path,
++        to: Path,
++    ) {
++        disk.move(from, to)
++        disk.force(to.parent)
+     }
+ }
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/story/MoveCommand.kt b/script/cli/src/main/kotlin/studio/script/cli/story/MoveCommand.kt
+index 8a9c46969..1818bfa2c 100644
+--- a/script/cli/src/main/kotlin/studio/script/cli/story/MoveCommand.kt
++++ b/script/cli/src/main/kotlin/studio/script/cli/story/MoveCommand.kt
+@@ -9,6 +9,7 @@ import studio.script.compiler.read.ManifestReader
+ import java.io.PrintStream
+ import java.nio.file.Path
+ import kotlin.io.path.createDirectories
++import kotlin.io.path.deleteIfExists
+ import kotlin.io.path.isDirectory
+ import kotlin.io.path.writeText
+ 
+@@ -23,46 +24,65 @@ internal class MoveCommand private constructor(
+     fun run(
+         root: Path,
+         output: PrintStream,
+-    ): Int =
+-        runCatching {
+-            val titles = root.toAbsolutePath().normalize().resolve("titles")
+-            require(titles.isDirectory() && titles == titles.toRealPath())
+-            val moved = MoveIn(Move(root.draftFolder(folder), titles.resolve(id), replace, dry)).run()
+-            val tonight = PlayTonight(root, id)
+-            val stuck = !dry && !moved.stopped && !tonight.reachesTheEnd()
+-            val page = MovePage(moved, dry, stuck)
+-            output.appendLine(page.headline)
+-            if (!dry) report(root, titles.resolve(id), page, moved.stopped, output)
+-            if (dry) output.print(page.text().substringAfter('\n'))
+-            if (moved.stopped || stuck) return CONTENT_ERROR
+-            if (play) output.appendLine("To play it, connect the phone and type: ${tonight.install}")
+-            SUCCESS
+-        }.getOrElse {
+-            // The fault itself may hold a line of the story.
+-            output.appendLine(
+-                "The chapters could not move in. Nothing has changed. Check the folder and the name of the title.",
+-            )
++    ): Int {
++        val titles = root.toAbsolutePath().normalize().resolve("titles")
++        val moved =
++            runCatching {
++                require(titles.isDirectory() && titles == titles.toRealPath())
++                MoveIn(Move(root.draftFolder(folder), titles.resolve(id), replace, dry)).run()
++            }.getOrElse {
++                // The fault itself may hold a line of the story.
++                output.appendLine("$FAILED Check the folder, the name of the title and the room on the disk.")
++                return CONTENT_ERROR
++            }
++        return runCatching { tell(moved, root, output) }.getOrElse {
++            output.appendLine(if (dry || moved.refused) "$FAILED The page could not be written." else HALF)
+             CONTENT_ERROR
+         }
++    }
++
++    private fun tell(
++        moved: Moved,
++        root: Path,
++        output: PrintStream,
++    ): Int {
++        // What it said about the state before must not outlive it, even when the disk takes no new one.
++        if (!dry) pages(root).forEach { it.deleteIfExists() }
++        val tonight = PlayTonight(root, id)
++        val stuck = !dry && !moved.refused && !tonight.reachesTheEnd()
++        val page = MovePage(moved, dry, stuck)
++        if (dry) output.print(page.text()) else report(root, page, moved.refused, output)
++        if (moved.refused || moved.unfair || stuck) return CONTENT_ERROR
++        if (play) output.appendLine("To play it, connect the phone and type: ${tonight.install}")
++        return SUCCESS
++    }
+ 
+     /** Beside the other reports on this title. None of it belongs into the repository. */
+     private fun report(
+         root: Path,
+-        place: Path,
+         page: MovePage,
+-        stopped: Boolean,
++        refused: Boolean,
+         output: PrintStream,
+     ) {
+-        val reports = root.resolve("build/reports/titles/$id").createDirectories()
+-        reports.resolve("intake.md").writeText(page.text())
+-        reports.resolve("intake.json").writeText(page.json())
+-        output.appendLine("The page: $reports/intake.md")
+-        val source = if (stopped) null else ManifestReader.read(place).getOrNull()
++        output.appendLine(page.headline)
++        page.found?.let(output::appendLine)
++        val (text, json) = pages(root)
++        val reports = text.parent.createDirectories()
++        text.writeText(page.text())
++        json.writeText(page.json())
++        output.appendLine("The page: $text")
++        val source = if (refused) null else ManifestReader.read(root.resolve("titles/$id")).getOrNull()
+         source?.let { writeBranches(it, reports, words = false, output) }
+     }
+ 
++    private fun pages(root: Path) = listOf("md", "json").map { root.resolve("build/reports/titles/$id/intake.$it") }
++
+     companion object {
+         const val INTO = "--into"
++        private const val FAILED = "The chapters could not move in. Nothing has changed."
++        private const val HALF =
++            "The chapters have moved in. The page or the packs for the phone could not be written. " +
++                "Is the disk full? Make room and type the same again."
+         private const val PLACES = "--into (?<into>\\S+)|--replace (?<replace>e\\d+(?:,e\\d+)*)"
+         private val option = Regex(" (?:$PLACES|(?<dry>--dry-run)|(?<play>--play))")
+         private val number = Regex("[0-9]+")
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/story/MoveIn.kt b/script/cli/src/main/kotlin/studio/script/cli/story/MoveIn.kt
+index 044bc09a4..4ed61321f 100644
+--- a/script/cli/src/main/kotlin/studio/script/cli/story/MoveIn.kt
++++ b/script/cli/src/main/kotlin/studio/script/cli/story/MoveIn.kt
+@@ -17,6 +17,8 @@ import studio.script.compiler.emit.Need
+ import studio.script.compiler.read.ManifestReader
+ import studio.script.compiler.read.ManifestRules
+ import studio.script.compiler.read.TitleSource
++import studio.script.model.SeasonDef
++import java.io.IOException
+ import java.nio.file.Path
+ import kotlin.io.path.createDirectories
+ import kotlin.io.path.exists
+@@ -32,15 +34,46 @@ internal class Move(
+     val dry: Boolean = false,
+ )
+ 
+-/** What came of it. The title lies in its place, unless [stopped] or on a dry run; then nothing at all has changed. */
++/** What the writer's folder held: the numbers of the chapters that were read, and what was left aside. */
++internal class Found(
++    /** Null while something in the folder is not clear. */
++    val chapters: List<Int>? = null,
++    val aside: Aside = Aside(0, 0),
++) {
++    /** By the number of the chapter that comes anew. */
++    val versions = sortedMapOf<Int, NewVersion>()
++}
++
++/** What the title is made of once its chapters fit. */
++internal class Fits(
++    val intake: Intake,
++    val toMake: List<Need>,
++    /** What the compiler wonders about, when no question is about it. */
++    val noticed: List<Doubt>,
++)
++
++/** What came of it. The title lies in its place, unless [refused] or on a dry run; then nothing at all has changed. */
+ internal class Moved(
+-    val questions: List<Question> = emptyList(),
++    /** Nothing moves in until the cause is gone, whatever the writer has answered. */
++    val refused: Boolean,
++    val questions: List<Question>,
+     val faults: List<Doubt> = emptyList(),
+-    val intake: Intake? = null,
+-    val toMake: List<Need> = emptyList(),
+-    val versions: List<NewVersion> = emptyList(),
++    val found: Found = Found(),
++    val fits: Fits? = null,
+ ) {
+-    val stopped: Boolean get() = faults.isNotEmpty() || questions.any { it.ask.stops }
++    /** The compiler knows a road on which the player comes to a question that he cannot answer. */
++    val unfair: Boolean get() = (questions.map { it.doubt } + fits?.noticed.orEmpty()).any { it.code in guesses }
++
++    private companion object {
++        /** He has not seen the answer, cannot know it, or finds no option for what he made. */
++        val guesses =
++            listOf(
++                ProblemCode.STORY_ANSWER_ABSENT,
++                ProblemCode.STORY_WATCH_UNFAIR,
++                ProblemCode.STORY_LEAK_UNFAIR,
++                ProblemCode.BIND_FIELD_INVALID,
++            ).map { it.name }
++    }
+ }
+ 
+ /** One command from the writer's folder to a playable title: read, ask, seal, skeleton, compile, take. */
+@@ -52,7 +85,7 @@ internal class MoveIn(
+     enum class Step { READ, SEAL, SKELETON, COMPILE, TAKE }
+ 
+     private val exchange = Exchange(move.place)
+-    private var versions = emptyList<NewVersion>()
++    private var found = Found()
+ 
+     fun run(): Moved {
+         exchange.settle()
+@@ -68,18 +101,14 @@ internal class MoveIn(
+         val old = if (move.place.resolve(TITLE).exists()) ManifestReader.read(move.place) else null
+         val title = old?.getOrNull()
+         if (old != null && title == null) return refused(old.problemsOrEmpty())
+-        val known =
+-            title
+-                ?.manifest
+-                ?.seasons
+-                ?.last()
+-                ?.episodes
+-                .orEmpty()
+-                .map { it.number }
+-        val found = ChapterFiles.find(move.folder, known.toSet())
+-        val chapters = found.getOrNull() ?: return refused(found.problemsOrEmpty())
++        val gone = old == null && Skeleton.hasSeasons(move.place)
++        if (gone) return ask(listOf(Doubt(Skeleton.GONE, SourceRef(TITLE, FIRST))))
++        val files = ChapterFiles.find(move.folder, title.rows().keys)
++        val chapters = files.getOrNull() ?: return refused(files.problemsOrEmpty())
++        found = Found(chapters.map { it.number }, ChapterFiles.aside(move.folder, chapters))
+         if (chapters.isEmpty() && title == null) return refused(listOf(nothing()))
+-        return seal(title, chapters)
++        val unlike = Seal.unlike(move.folder, chapters)
++        return if (unlike.isEmpty()) seal(title, chapters) else ask(unlike)
+     }
+ 
+     private fun seal(
+@@ -87,20 +116,22 @@ internal class MoveIn(
+         chapters: List<ChapterFile>,
+     ): Moved {
+         before(Step.SEAL)
+-        val season =
+-            title
+-                ?.manifest
+-                ?.seasons
+-                ?.last()
+-                ?.id
+-                ?.value ?: "s1"
+-        val into = exchange.open().resolve("seasons/$season")
++        val into = exchange.open().resolve("seasons/${title.season()?.id?.value ?: "s1"}")
+         into.parent.createDirectories()
+-        versions = chapters.mapNotNull { it.version(into) }
+-        val sealed = Seal.take(chapters, into, move.replace)
++        val held = Seal.held(into, title.rows())
++        val twice = held.values.filter { it.singleOrNull() == null }
++        if (twice.isNotEmpty()) return ask(twice.map { (played, other) -> twice(other, played) })
++        // A chapter that the title has under another name keeps that name.
++        val named = chapters.map { it.copy(name = held[it.number]?.single() ?: it.name) }
++        for (chapter in named) chapter.version(into)?.let { found.versions[chapter.number] = it }
++        val sealed = Seal.take(named, into, move.replace)
+         val names = sealed.getOrNull()?.sums?.keys ?: return refused(sealed.problemsOrEmpty())
+-        val all = names.map { ChapterFile(it.filter(Char::isDigit).toInt(), into.resolve(it)) }.sortedBy { it.number }
+-        return furnish(title, all)
++        val all = held.mapValues { it.value.single() } + named.associate { it.number to it.name }
++        val there =
++            all.filterValues { it in names }.map { (number, name) ->
++                ChapterFile(number, into.resolve(name), name)
++            }
++        return furnish(title, there.sortedBy { it.number })
+     }
+ 
+     private fun furnish(
+@@ -110,7 +141,10 @@ internal class MoveIn(
+         before(Step.SKELETON)
+         val trial = exchange.folder
+         val season = LooseSeason.read(all, title?.manifest?.vocab ?: ownWords(move.folder))
+-        val files = title?.let { Skeleton.missing(it, season) } ?: Skeleton.of(season, id())
++        // Without a title the writer may still have begun one of its files. Then it is hers.
++        val files =
++            title?.let { Skeleton.missing(it, season) }
++                ?: Skeleton.of(season, id()).filterKeys { !trial.resolve(it).exists() }
+         for ((path, text) in files) trial.resolve(path).also { it.parent.createDirectories() }.writeText(text)
+         before(Step.COMPILE)
+         val read = ManifestReader.read(trial).flatMap(ManifestRules::validate)
+@@ -125,10 +159,12 @@ internal class MoveIn(
+     ): Moved {
+         val compiled = Compiler.compile(source)
+         if (compiled.problems.any { it.severity == Severity.ERROR }) return refused(compiled.problems)
+-        if (title != null) versions.forEach { it.saves = saveEffect(title, source, compiled, it.name) }
++        if (title != null) {
++            found.versions.forEach { (number, version) -> version.saves = saveEffect(title, source, compiled, number) }
++        }
+         val moved = settled(source, title, season, compiled.problems)
+         before(Step.TAKE)
+-        if (!move.dry) exchange.take()
++        if (!move.dry && !moved.refused) exchange.take()
+         return moved
+     }
+ 
+@@ -141,25 +177,32 @@ internal class MoveIn(
+         val people =
+             title?.let { People(season.chapters, season.vocab, it.written) } ?: People(season.chapters, season.vocab)
+         val intake = intakeOf(season.sources, move.folder, season.vocab)
+-        val open = Skeleton.open(Skeleton.files(exchange.folder))
+         // Whose phone it is, People asks better: with a title at hand it knows more names than one evening's chapters do.
+         val asked =
+             intake.questions
+-                .filterNot {
+-                    it.code == PHONE_NAME
+-                }.map { Doubt(it.code, SourceRef("e${it.chapter}.txt", it.line)) }
++                .filterNot { it.code == PHONE_NAME }
++                .map { Doubt(it.code, SourceRef("e${it.chapter}.txt", it.line)) }
++        // These two read a chapter without its title, so they do not know what the title calls it.
++        val names = season.files.entries.associate { (number, name) -> "e$number.txt" to name }
++
++        fun SourceRef.inTitle() = copy(file = names[file] ?: file)
++        val loose = (people.doubts() + asked).map { it.copy(ref = it.ref.inTitle()) }
+         // What the season's rules only warn of plays all the same. Still, nobody but the writer can say whether it is meant.
+         val warned =
+             problems
+-                .filter { it.severity == Severity.WARNING && it.code.name in Questions.rows }
++                .filter { it.severity == Severity.WARNING && it.code !in shown }
+                 .mapNotNull { problem -> problem.ref?.let { Doubt(problem.code.name, it) } }
+-        val lacking =
++        val (open, noticed) = warned.partition { it.code in Questions.rows }
++        val doubts = loose + open + Skeleton.renamed(source, season) + Skeleton.open(Skeleton.files(exchange.folder))
++        val questions = Questions(::line).of(doubts, Questions.answered(move.place))
++        val toMake =
+             Emitter
+                 .needs(source)
+                 .getOrNull()
+                 .orEmpty()
+                 .filter { need -> need.lacks.any { it in made } }
+-        return Moved(ask(people.doubts() + asked + warned + open), emptyList(), intake, lacking, versions)
++        val fits = Fits(intake, toMake, noticed.distinct())
++        return Moved(questions.any { it.ask.stops }, questions, found = found, fits = fits)
+     }
+ 
+     /**
+@@ -168,14 +211,20 @@ internal class MoveIn(
+      */
+     private fun refused(problems: List<Problem>): Moved {
+         val errors = problems.filter { it.severity == Severity.ERROR }
++        if (errors.any { it.code == ProblemCode.IO_PACK_WRITE }) throw IOException("The disk is full or shut")
+         val doubts =
+             errors
+                 .filter { it.ref != null }
+                 .ifEmpty { errors }
+                 .map { lost(it.ref) ?: Doubt(it.code.name, it.ref ?: SourceRef(TITLE, FIRST)) }
+-                .distinct()
++        return ask(doubts.distinct())
++    }
++
++    /** Nothing moves in for these. An answer in words does not take one of them away, only the cure does. */
++    private fun ask(doubts: List<Doubt>): Moved {
+         val (asked, faults) = doubts.partition { it.code in Questions.rows }
+-        return Moved(questions = ask(asked), faults = faults, versions = versions)
++        val questions = Questions(::line).of(asked).map { it.copy(ask = it.ask.copy(stops = true)) }
++        return Moved(refused = true, questions, faults, found)
+     }
+ 
+     /** The version of a chapter that replaces the one [season] has, if it is another one. */
+@@ -193,25 +242,24 @@ internal class MoveIn(
+                 ?.substringAfterLast('/')
+                 ?.takeIf { it.endsWith(BINDING) }
+                 ?.removeSuffix(BINDING)
+-        val version = versions.find { it.name.substringBefore('.') == chapter }
++        val version =
++            found.versions.entries
++                .find { (number) -> "e$number" == chapter }
++                ?.value
+         val binding = ref?.let(::place)?.readLines()
+         return if (version == null || binding == null) null else version.lost(binding, ref.line)
+     }
+ 
+-    private fun ask(doubts: List<Doubt>): List<Question> = Questions(::line).of(doubts, Questions.answered(move.place))
+-
+     /** The text a question stands on, wherever its file is by now. */
+-    private fun line(ref: SourceRef): String? = place(ref)?.readLines()?.getOrNull(ref.line.dec())
++    private fun line(ref: SourceRef): String? = place(ref)?.readText()?.lines()?.getOrNull(ref.line.dec())
+ 
+     private fun place(ref: SourceRef): Path? {
+         val folder = exchange.folder
+         val seasons =
+             folder
+-                .resolve(
+-                    "seasons",
+-                ).takeIf { it.exists() }
+-                ?.toFile()
+-                ?.listFiles()
++                .resolve("seasons")
++                .toFile()
++                .listFiles()
+                 .orEmpty()
+                 .map { it.toPath() }
+         return (listOf(folder) + seasons).map { it.resolve(ref.file) }.firstOrNull { it.exists() }
+@@ -220,12 +268,25 @@ internal class MoveIn(
+     private fun nothing() =
+         Problem(ProblemCode.STORY_CHAPTER_UNNAMED, Severity.ERROR, "", SourceRef("the folder", FIRST))
+ 
++    private fun twice(
++        other: String,
++        played: String,
++    ) = Doubt(ProblemCode.STORY_CHAPTER_TWICE.name, SourceRef(other, FIRST), SourceRef(played, FIRST))
++
+     private fun id() = TitleId(move.place.fileName.toString())
+ 
++    /** New chapters go into the last season. */
++    private fun TitleSource?.season(): SeasonDef? = this?.manifest?.seasons?.last()
++
++    private fun TitleSource?.rows(): Map<Int, String> = season()?.episodes.orEmpty().associate { it.number to it.file }
++
+     private companion object {
+         const val TITLE = "title.toml"
+         const val BINDING = ".bind.toml"
+         const val FIRST = 1
+         val made = setOf(Lack.FILE, Lack.STAND_IN)
++
++        /** The page has a table of its own for what is to be made and for what waits for a phase. */
++        val shown = setOf(ProblemCode.ASSET_MISSING, ProblemCode.STORY_NEED_OPEN)
+     }
+ }
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/story/MovePage.kt b/script/cli/src/main/kotlin/studio/script/cli/story/MovePage.kt
+index 89f232fe3..14dad3143 100644
+--- a/script/cli/src/main/kotlin/studio/script/cli/story/MovePage.kt
++++ b/script/cli/src/main/kotlin/studio/script/cli/story/MovePage.kt
+@@ -3,6 +3,7 @@ package studio.script.cli.story
+ import kotlinx.serialization.json.JsonArray
+ import kotlinx.serialization.json.JsonObject
+ import kotlinx.serialization.json.JsonObjectBuilder
++import kotlinx.serialization.json.JsonPrimitive
+ import kotlinx.serialization.json.buildJsonObject
+ import kotlinx.serialization.json.put
+ import studio.kernel.SourceRef
+@@ -23,6 +24,9 @@ import studio.script.cli.tell
+ import studio.script.cli.waiting
+ 
+ private const val STUCK = "It has moved in and cannot be played to its end. The mistake is the studio's and not yours."
++private const val UNFAIR =
++    "It has moved in, but on some road the player comes to a question he cannot answer. Settle that first."
++private const val TRIED = "This was only a try: nothing has changed, and playing it to its end was not tried."
+ 
+ /**
+  * Who has to do what before the story can be played, and whether it can be played already. For the writer, the one who makes
+@@ -34,8 +38,13 @@ internal class MovePage(
+     /** It has moved in, and still a robot could not play it to its end. */
+     private val stuck: Boolean = false,
+ ) {
+-    private val intake = moved.intake
+-    private val made = moved.toMake.map { it.kind to it.place.spot() }
++    private val intake = moved.fits?.intake
++    private val noticed = moved.fits?.noticed.orEmpty()
++    private val made =
++        moved.fits
++            ?.toMake
++            .orEmpty()
++            .map { it.kind to it.place.spot() }
+     private val waits =
+         intake?.waiting().orEmpty().map { (need, phase) -> "${need.known()} (phase $phase)" to need.spot() } +
+             intake?.fresh().orEmpty().map { (need, thing) -> need.strange(thing) to need.spot() }
+@@ -44,9 +53,11 @@ internal class MovePage(
+         get() {
+             val first =
+                 when {
+-                    moved.stopped -> "It cannot be played tonight. Nothing has moved in and nothing has changed."
++                    moved.refused -> "It cannot be played tonight. Nothing has moved in and nothing has changed."
++                    dry && moved.unfair -> "On some road the player comes to a question he cannot answer. $TRIED"
++                    dry -> "The chapters fit. $TRIED"
++                    moved.unfair -> UNFAIR
+                     stuck -> STUCK
+-                    dry -> "It could be played tonight. This was only a try and nothing has changed."
+                     else -> "It can be played tonight."
+                 }
+             val counts =
+@@ -63,9 +74,25 @@ internal class MovePage(
+             return (listOf(first) + counts).joinToString(" ")
+         }
+ 
++    /** Which chapters came and what stayed behind, so that nobody finds out later. Null when the folder was not read to its end. */
++    val found: String?
++        get() {
++            val read = moved.found.chapters ?: return null
++            val chapters = read.singleOrNull()?.let { "chapter $it" } ?: "chapters ${read.joinToString()}"
++            val aside =
++                listOf(
++                    tell(moved.found.aside.files, "file", "files"),
++                    tell(moved.found.aside.folders, "folder", "folders"),
++                )
++            val left = aside.filterNotNull().joinToString(" and ") { it.removeSuffix(".") }
++            val first = if (read.isEmpty()) "No chapter was read." else "Read from the folder: $chapters."
++            return if (left.isEmpty()) first else "$first Left aside, because it holds no chapter: $left."
++        }
++
+     fun text(): String =
+         buildString {
+             appendLine(headline)
++            found?.let { appendLine().appendLine(it) }
+             table(
+                 "Lines to mend first",
+                 "What to do",
+@@ -75,6 +102,11 @@ internal class MovePage(
+                 },
+             )
+             questions()
++            table(
++                "What the studio wonders about",
++                "What",
++                noticed.map { adviceOn(it.code) to it.ref.spot() },
++            )
+             versions()
+             table("Pictures and sounds to make", "What", made)
+             table("These wait for a phase and play as plain text until then", "What", waits)
+@@ -87,9 +119,10 @@ internal class MovePage(
+         }
+ 
+     private fun StringBuilder.versions() {
+-        if (moved.versions.isEmpty()) return
++        val versions = moved.found.versions.values
++        if (versions.isEmpty()) return
+         appendLine().appendLine("## Chapters that were written anew").appendLine()
+-        for (version in moved.versions) {
++        for (version in versions) {
+             val lines = "${version.name}: ${version.fresh.size} lines are new, ${version.gone.size} are gone."
+             appendLine("- $lines ${version.players()}")
+         }
+@@ -125,14 +158,36 @@ internal class MovePage(
+         val page =
+             buildJsonObject {
+                 put("headline", headline)
+-                put("playable", !moved.stopped && !stuck)
++                put("playable", if (dry) null else !moved.refused && !moved.unfair && !stuck)
++                put(
++                    "read",
++                    JsonArray(
++                        moved.found.chapters
++                            .orEmpty()
++                            .map(::JsonPrimitive),
++                    ),
++                )
++                put(
++                    "aside",
++                    buildJsonObject {
++                        put("files", moved.found.aside.files)
++                        put("folders", moved.found.aside.folders)
++                    },
++                )
+                 put("mend", JsonArray(moved.faults.map { it.json() }))
+                 put("questions", JsonArray(moved.questions.map { it.json() }))
+-                put("versions", JsonArray(moved.versions.map { it.json() }))
++                put("wonders", JsonArray(noticed.map { it.json() }))
++                put(
++                    "versions",
++                    JsonArray(
++                        moved.found.versions.values
++                            .map { it.json() },
++                    ),
++                )
+                 put(
+                     "make",
+                     JsonArray(
+-                        moved.toMake.map { need ->
++                        moved.fits?.toMake.orEmpty().map { need ->
+                             buildJsonObject { put("kind", need.kind).also { place(need.place) } }
+                         },
+                     ),
+@@ -181,7 +236,13 @@ internal class MovePage(
+     /** A file is named only when its name is one of the studio's own. */
+     private fun SourceRef.known(): String {
+         val name = file.substringAfterLast('/')
+-        return if (own.matches(name) || name in places || name.startsWith("the file called ")) name else "title"
++        return if (own.matches(name) || name in places || name.startsWith("the file called ") ||
++            name.startsWith("the folder called ")
++        ) {
++            name
++        } else {
++            "title"
++        }
+     }
+ 
+     private companion object {
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/story/NewVersion.kt b/script/cli/src/main/kotlin/studio/script/cli/story/NewVersion.kt
+index 6a5c79cbc..d7f210bcf 100644
+--- a/script/cli/src/main/kotlin/studio/script/cli/story/NewVersion.kt
++++ b/script/cli/src/main/kotlin/studio/script/cli/story/NewVersion.kt
+@@ -153,16 +153,15 @@ private class Stayed(
+     }
+ }
+ 
+-/** What a save in the middle of chapter [name] does with the new version. */
++/** What a save in the middle of chapter [number] does with the new version. */
+ internal fun saveEffect(
+     old: TitleSource,
+     new: TitleSource,
+     compiled: Compilation,
+-    name: String,
++    number: Int,
+ ): DiffKind {
+     val before = old.packs(Compiler.compile(old))
+     val after = new.packs(compiled)
+-    val number = name.filter(Char::isDigit).toInt()
+     return Diff.compare(before[number], after[number], before.filterKeys { it > number }.values)
+ }
+ 
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/story/PlayTonight.kt b/script/cli/src/main/kotlin/studio/script/cli/story/PlayTonight.kt
+index 12f254982..0db0b577a 100644
+--- a/script/cli/src/main/kotlin/studio/script/cli/story/PlayTonight.kt
++++ b/script/cli/src/main/kotlin/studio/script/cli/story/PlayTonight.kt
+@@ -22,13 +22,14 @@ internal class PlayTonight(
+             ManifestReader.read(root.resolve("titles/$id")).flatMap { Emitter.emit(it, root.resolve("build/titles")) }
+         if (packed.getOrNull() == null) return false
+         val report = root.resolve("build/reports/titles/$id/played")
++        // The search of every road (P55.15) takes the place of this one line.
+         val played = SimStudio(root).run(SimRequest(id, EVENINGS, SEED, null), report)
+         return played.episodes > NONE && played.faults + played.softLocks + played.failures.invariants == NONE
+     }
+ 
+     private companion object {
+-        /** Enough to meet most answers of a new chapter, and done before anybody looks up. */
+-        const val EVENINGS = 20
++        /** Meets a road that one evening in a hundred takes nineteen times out of twenty. The longest chapter needs 7 seconds. */
++        const val EVENINGS = 300
+         const val SEED = 1L
+         const val NONE = 0
+     }
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/story/Seal.kt b/script/cli/src/main/kotlin/studio/script/cli/story/Seal.kt
+index 8be5ce413..009053b3a 100644
+--- a/script/cli/src/main/kotlin/studio/script/cli/story/Seal.kt
++++ b/script/cli/src/main/kotlin/studio/script/cli/story/Seal.kt
+@@ -10,11 +10,8 @@ import java.io.IOException
+ import java.nio.file.Files
+ import java.nio.file.LinkOption.NOFOLLOW_LINKS
+ import java.nio.file.Path
+-import java.nio.file.StandardOpenOption.CREATE
+-import java.nio.file.StandardOpenOption.SYNC
+-import java.nio.file.StandardOpenOption.TRUNCATE_EXISTING
+-import java.nio.file.StandardOpenOption.WRITE
+ import kotlin.io.path.exists
++import kotlin.io.path.extension
+ import kotlin.io.path.listDirectoryEntries
+ import kotlin.io.path.name
+ import kotlin.io.path.readBytes
+@@ -28,39 +25,66 @@ internal data class Sealed(
+ /** Takes chapters in byte for byte and knows ever after whether one was touched. */
+ internal object Seal {
+     const val SUMS: String = "SHA256SUMS"
+-    private val row = Regex("""([0-9a-f]{64}) [ *](e[0-9]+\.(?:txt|story))""")
+-    private val chapter = Regex("""e([0-9]+)\.(?:txt|story)""")
+ 
+-    /** A chapter that is sealed already changes only when its number is in [replace]. */
++    /** The writer's own list of sums and her chapters are not of one mind. */
++    const val UNLIKE: String = "STORY_CHAPTER_SUM"
++    private val row = Regex("""([0-9a-f]{64}) [ *]([^/\\]+\.(?:txt|story))""")
++    private val hers = Regex("""([0-9a-fA-F]{64}) [ *](.+)""")
++    private val chapter = Regex("""e([0-9]{1,9})\.(?:txt|story)""")
++
++    /** A chapter that is sealed already changes only when its number is in [replace], and so does one whose seal is broken. */
+     fun take(
+         chapters: List<ChapterFile>,
+         into: Path,
+         replace: Set<Int> = emptySet(),
++        disk: Disk = Disk(),
+     ): Outcome<Sealed> =
+         try {
+-            Exchange(into).settle()
++            Exchange(into, disk).settle()
+             val given = chapters.associate { it.name to it.file.bytes() }
+-            val held =
+-                chapters.filter {
+-                    it.number !in replace &&
+-                        differs(into.resolve(it.name), given.getValue(it.name))
+-                }
+-            val faults = broken(into) + held.map(::isSealed)
+-            if (faults.isEmpty()) Outcome.Ok(write(given, into)) else Outcome.Err(faults)
++            val faults = refused(chapters.filter { it.number !in replace }, given, into)
++            if (faults.isEmpty()) Outcome.Ok(write(given, into, disk)) else Outcome.Err(faults)
+         } catch (_: IOException) {
+             Exchange(into).drop()
+             val message = "The chapters could not be copied. Nothing has changed."
+             Outcome.Err(listOf(Problem(ProblemCode.IO_PACK_WRITE, Severity.ERROR, message)))
+         }
+ 
++    private fun refused(
++        kept: List<ChapterFile>,
++        given: Map<String, ByteArray>,
++        into: Path,
++    ): List<Problem> {
++        val sums = into.resolve(SUMS).let { list -> if (list.isPlain()) list.rows() else emptyMap() }
++        // What is replaced needs no seal any more, and what is lost comes back when it is the same.
++        val back = given.keys.filter { !into.resolve(it).exists() && sums[it] == given.getValue(it).sum() }
++        val whole = given.keys - kept.map { it.name }.toSet() + back
++        val broken = broken(into).filterNot { it.ref?.file in whole }
++        val named = broken.mapNotNull { it.ref?.file }.toSet()
++        val held = kept.filter { it.name !in named && differs(into.resolve(it.name), given.getValue(it.name)) }
++        return broken + held.map(::isSealed)
++    }
++
++    /**
++     * The files that say they are a chapter, by its number: what title.toml has for it in [rows], and what lies in the [season].
++     * More than one are a question, for only one of them is played.
++     */
++    fun held(
++        season: Path,
++        rows: Map<Int, String> = emptyMap(),
++    ): Map<Int, List<String>> {
++        val lying = if (season.exists()) season.chapters() - rows.values.toSet() else emptyMap()
++        return (rows.map { (number, name) -> name to number } + lying.toList())
++            .groupBy({ (_, number) -> number }, { (name) -> name })
++    }
++
+     /** What no longer is as the writer gave it. A season that never took a sealed chapter has nothing to say. */
+     fun broken(season: Path): List<Problem> {
+         val list = season.resolve(SUMS)
+         if (!list.isPlain()) return emptyList()
+-        val lines = list.readLines()
+-        val sums = lines.mapNotNull { row.matchEntire(it)?.destructured }.associate { (sum, name) -> name to sum }
++        val sums = list.rows()
+         val unread =
+-            lines.withIndex().filterNot { row.matches(it.value) }.map { (index) ->
++            list.readLines().withIndex().filterNot { row.matches(it.value) }.map { (index) ->
+                 fault(SUMS, "This line is no sum of a chapter", index.inc())
+             }
+         val changed =
+@@ -68,32 +92,60 @@ internal object Seal {
+                 val file = season.resolve(name)
+                 when {
+                     !file.isPlain() -> fault(name, "This chapter is gone")
+-                    file.sum() != sum -> fault(name, "This chapter was changed after it was sealed")
++                    file.readBytes().sum() != sum -> fault(name, "This chapter was changed after it was sealed")
+                     else -> null
+                 }
+             }
+-        val strange =
+-            season.chapters().filter { it.name !in sums }.map {
+-                fault(
+-                    it.name,
+-                    "This chapter was never sealed",
+-                )
+-            }
++        val strange = (season.chapters() - sums.keys).map { (name) -> fault(name, "This chapter was never sealed") }
+         return unread + changed + strange
+     }
+ 
++    /**
++     * The writer may lay a list of sums beside her chapters, as `sha256sum *.txt > SHA256SUMS` writes it. Then only these
++     * letters come in. Named are a chapter with other ones or without a sum, a row whose chapter is gone and a row nobody can read.
++     */
++    fun unlike(
++        folder: Path,
++        chapters: List<ChapterFile>,
++    ): List<Doubt> {
++        val list = folder.resolve(SUMS).takeIf { Files.exists(it, NOFOLLOW_LINKS) } ?: return emptyList()
++        val text = list.bytes().decodeToString().removePrefix("\uFEFF")
++        val lines = text.lines().map { it.trim() }
++        val sums =
++            lines.mapNotNull(hers::matchEntire).associate { row ->
++                val (sum, name) = row.destructured
++                folder.file(name) to sum.lowercase()
++            }
++        val other = chapters.filter { sums[it.file.normalize()] != it.file.bytes().sum() }
++        val lost = lines.indices.filter { lines[it].isNotEmpty() && !folder.has(hers.matchEntire(lines[it])) }
++        val places = other.map { SourceRef(it.name, FIRST) } + lost.map { SourceRef(SUMS, it.inc()) }
++        return places.map { Doubt(UNLIKE, it) }
++    }
++
++    private fun Path.file(name: String): Path = resolve(name.replace('\\', '/')).normalize()
++
++    /** Whether the chapter of this [row] is there. Any other file that she has listed is her own business. */
++    private fun Path.has(row: MatchResult?): Boolean {
++        val file = file(row?.groupValues?.last() ?: return false)
++        return file.extension.lowercase() !in ChapterFiles.scripts || file.exists()
++    }
++
+     private fun write(
+         given: Map<String, ByteArray>,
+         into: Path,
++        disk: Disk,
+     ): Sealed {
+-        val exchange = Exchange(into)
++        val exchange = Exchange(into, disk)
+         val made = exchange.open()
+-        for ((name, bytes) in given) made.resolve(name).put(bytes)
+-        val sums = made.chapters().associate { it.name to it.sum() }
+-        made.resolve(SUMS).put(sums.entries.joinToString("") { (name, sum) -> "$sum  $name\n" }.encodeToByteArray())
++        for ((name, bytes) in given) disk.write(made.resolve(name), bytes)
+         for ((name, bytes) in given) {
+             if (differs(made.resolve(name), bytes)) throw IOException("The disk gave back something else")
+         }
++        val list = made.resolve(SUMS)
++        val numbers = made.chapters()
++        val names = numbers.keys + given.keys + if (list.exists()) list.rows().keys else emptySet()
++        val sums = names.sortedBy { numbers[it] ?: NONE }.associateWith { made.resolve(it).readBytes().sum() }
++        disk.write(list, sums.entries.joinToString("") { (name, sum) -> "$sum  $name\n" }.encodeToByteArray())
+         exchange.take()
+         return Sealed(sums)
+     }
+@@ -109,31 +161,27 @@ internal object Seal {
+         line: Int = FIRST,
+     ) = Problem(ProblemCode.STORY_SEAL_BROKEN, Severity.ERROR, message, SourceRef(name, line))
+ 
+-    private fun Path.chapters(): List<Path> =
+-        listDirectoryEntries()
+-            .filter { chapter.matches(it.name) }
+-            .sortedBy {
+-                chapter
+-                    .matchEntire(it.name)
+-                    ?.groupValues
+-                    ?.last()
+-                    ?.toBigInteger()
+-            }
++    /** By name, without the lines that are no row. */
++    private fun Path.rows(): Map<String, String> =
++        readLines().mapNotNull { row.matchEntire(it)?.destructured }.associate { (sum, name) -> name to sum }
++
++    /** The number of each chapter by the name of its file. */
++    private fun Path.chapters(): Map<String, Int> =
++        listDirectoryEntries().sorted().mapNotNull { chapter.matchEntire(it.name) }.associate { found ->
++            found.value to found.groupValues.last().toInt()
++        }
+ 
+     private fun differs(
+         file: Path,
+         bytes: ByteArray,
+     ): Boolean = file.exists() && !file.readBytes().contentEquals(bytes)
+ 
+-    private fun Path.sum(): String = Hash.sha256(readBytes()).hex
++    private fun ByteArray.sum(): String = Hash.sha256(this).hex
+ 
+     private fun Path.isPlain(): Boolean = Files.isRegularFile(this, NOFOLLOW_LINKS)
+ 
+     private fun Path.bytes(): ByteArray = Files.newInputStream(this, NOFOLLOW_LINKS).use { it.readBytes() }
+ 
+-    private fun Path.put(bytes: ByteArray) {
+-        Files.write(this, bytes, CREATE, WRITE, TRUNCATE_EXISTING, SYNC)
+-    }
+-
+     private const val FIRST = 1
++    private const val NONE = 0
+ }
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/story/Skeleton.kt b/script/cli/src/main/kotlin/studio/script/cli/story/Skeleton.kt
+index 98f4df596..06022e909 100644
+--- a/script/cli/src/main/kotlin/studio/script/cli/story/Skeleton.kt
++++ b/script/cli/src/main/kotlin/studio/script/cli/story/Skeleton.kt
+@@ -25,6 +25,8 @@ internal class LooseSeason(
+     val chapters: List<SeasonEpisode>,
+     val vocab: Vocab,
+     val sources: List<DraftSource>,
++    /** What each chapter is called in the title, by its number. */
++    val files: Map<Int, String>,
+ ) {
+     companion object {
+         fun read(
+@@ -33,7 +35,8 @@ internal class LooseSeason(
+         ): LooseSeason {
+             val sources = chapters.map { DraftSource(it.number, it.file.readBytes()) }
+             val whole = sources.map { it.whole() }
+-            return LooseSeason(resolveDraft(whole, contacts(whole), vocab).tree.episodes, vocab, sources)
++            val files = chapters.associate { it.number to it.name }
++            return LooseSeason(resolveDraft(whole, contacts(whole), vocab).tree.episodes, vocab, sources, files)
+         }
+     }
+ }
+@@ -43,6 +46,10 @@ internal class LooseSeason(
+  * Rows are only ever added at the end, so nothing the writer typed is touched. What only the writer knows ends in `# ?`.
+  */
+ internal object Skeleton {
++    /** Chapters or bindings lie in the title's folder, and the file that says what belongs together is gone. */
++    const val GONE: String = "STORY_TITLE_GONE"
++    const val RENAMED: String = "STORY_CHAPTER_RENAMED"
++
+     fun of(
+         season: LooseSeason,
+         id: TitleId,
+@@ -83,6 +90,29 @@ internal object Skeleton {
+             }
+     }
+ 
++    /** Whether somebody has put anything into the seasons of the title at [folder]. */
++    fun hasSeasons(folder: Path): Boolean =
++        folder
++            .resolve("seasons")
++            .toFile()
++            .walk()
++            .any { it.isFile && !it.name.startsWith('.') }
++
++    /** Chapters whose first line gives another name than title.toml, which the player reads in the list of episodes. */
++    fun renamed(
++        title: TitleSource,
++        season: LooseSeason,
++    ): List<Doubt> {
++        val names =
++            title.manifest.seasons
++                .last()
++                .episodes
++                .associate { it.number to it.name }
++        return season.chapters.filter { it.ast != null && it.ast?.title != names[it.number] }.map {
++            Doubt(RENAMED, SourceRef(season.files.getValue(it.number), FIRST))
++        }
++    }
++
+     /** What the title at [folder] has of its files by now. */
+     fun files(folder: Path): Map<String, String> =
+         listOf(TITLE, CAST, PHONES).mapNotNull { path -> folder.text(path)?.let { path to it } }.toMap()
+@@ -176,7 +206,7 @@ internal object Skeleton {
+                 "seasons.episodes",
+                 "id = \"e$number\"",
+                 "number = $number",
+-                "file = \"e$number.txt\"",
++                "file = ${season.files.getValue(number).text()}",
+                 "name = ${name.text()}",
+             )
+         }
+@@ -252,6 +282,7 @@ internal object Skeleton {
+     private const val BINDINGS = ".bind.toml"
+     private const val SEASON = "s1"
+     private const val ME = "me"
++    private const val FIRST = 1
+     private const val SECOND = 2
+     private val TRUST = listOf("M+", "M-")
+     private const val OPEN = "# ?"
+diff --git a/script/cli/src/test/golden/intake-big.json b/script/cli/src/test/golden/intake-big.json
+index 9c61e3b69..9a1ed26c3 100644
+--- a/script/cli/src/test/golden/intake-big.json
++++ b/script/cli/src/test/golden/intake-big.json
+@@ -1,6 +1,13 @@
+ {
+     "headline": "It can be played tonight. 3 questions for the writer. 5 pictures and sounds to make. 15 things play as plain text.",
+     "playable": true,
++    "read": [
++        1
++    ],
++    "aside": {
++        "files": 0,
++        "folders": 0
++    },
+     "mend": [],
+     "questions": [
+         {
+@@ -25,6 +32,13 @@
+             "stops": false
+         }
+     ],
++    "wonders": [
++        {
++            "code": "SEMANTIC_THREAD_UNDECLARED",
++            "file": "e1.txt",
++            "line": 262
++        }
++    ],
+     "versions": [],
+     "make": [
+         {
+diff --git a/script/cli/src/test/golden/intake-big.md b/script/cli/src/test/golden/intake-big.md
+index b73a9bc4d..38a00a3de 100644
+--- a/script/cli/src/test/golden/intake-big.md
++++ b/script/cli/src/test/golden/intake-big.md
+@@ -1,5 +1,7 @@
+ It can be played tonight. 3 questions for the writer. 5 pictures and sounds to make. 15 things play as plain text.
+ 
++Read from the folder: chapter 1.
++
+ ## Questions for the writer
+ 
+ How to answer: docs/questions.md. Nobody has to, unless it says that this one stops the evening.
+@@ -31,6 +33,12 @@ Only you know what belongs here. It stands behind `# ?` on this line.
+ 
+ If nobody answers: What the studio wrote stays.
+ 
++## What the studio wonders about
++
++| What | Times | Chapter and lines |
++| --- | ---: | --- |
++| The heading names an undeclared thread. Add a matching thread to the cast. | 1 | 1: 262 |
++
+ ## Pictures and sounds to make
+ 
+ | What | Times | Chapter and lines |
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/ChapterFilesTest.kt b/script/cli/src/test/kotlin/studio/script/cli/ChapterFilesTest.kt
+index 1594bf1df..e39887d64 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/ChapterFilesTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/ChapterFilesTest.kt
+@@ -8,11 +8,14 @@ import studio.kernel.ProblemCode.STORY_CHAPTER_GAP
+ import studio.kernel.ProblemCode.STORY_CHAPTER_NUMBER
+ import studio.kernel.ProblemCode.STORY_CHAPTER_TWICE
+ import studio.kernel.ProblemCode.STORY_CHAPTER_UNNAMED
++import studio.script.cli.story.Aside
+ import studio.script.cli.story.ChapterFile
+ import studio.script.cli.story.ChapterFiles
+ import java.nio.file.Path
+ import kotlin.io.path.createDirectories
++import kotlin.io.path.createSymbolicLinkPointingTo
+ import kotlin.io.path.name
++import kotlin.io.path.writeBytes
+ import kotlin.io.path.writeText
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+@@ -94,4 +97,84 @@ class ChapterFilesTest {
+         assertTrue("called 1" in named && "called 2" in named && "without a number" in named, named)
+         assertFalse(asked.any { "killer" in "$it" || "Somebody" in "$it" })
+     }
++
++    @Test
++    fun aFirstLineThatIsNearlyRightIsAskedAbout() {
++        val one = "1.txt" to chapter(1)
++        val slips =
++            listOf(
++                "=EP 2 | Name | 1 Jan 2030 | Somebody waits.",
++                "= Ep 2 | Name | 1 Jan 2030 | Somebody waits.",
++                "= EP2 | Name",
++                "= EP two | Name | 1 Jan 2030 | Somebody waits.",
++                "= EP २ | Name | 1 Jan 2030 | Somebody waits.",
++                "= PE 2 | Name | 1 Jan 2030 | Somebody waits.",
++                "== EPISODE 2 ==",
++                "Chapter 2: Name",
++                "EP 2, Name",
++                "\u200B= EP 2 | Name | 1 Jan 2030 | Somebody waits.",
++                "2 | Name | 1 Jan 2030 | Somebody waits.",
++                "Second draft\n" + chapter(2).trim(),
++            )
++        for (first in slips) {
++            assertEquals(
++                listOf(STORY_CHAPTER_UNNAMED),
++                codes(
++                    one,
++                    "the end.txt" to "$first\n* 10:00 · A door.",
++                ),
++                first,
++            )
++        }
++        val notes =
++            listOf(
++                "Everybody I need",
++                "",
++                "==== People ====",
++                "Epilogue or not",
++                "Steps 2 and 3",
++                "| name | age | town |",
++                "10:00 A door",
++            )
++        for (first in notes) {
++            assertIs<Outcome.Ok<*>>(ChapterFiles.find(folder(one, "the end.txt" to "$first\nand more\n")), first)
++        }
++    }
++
++    @Test
++    fun aFileInAnotherCodingIsAskedAboutAndSoIsALink() {
++        for (coding in listOf(Charsets.UTF_16, Charsets.UTF_16LE, Charsets.ISO_8859_1)) {
++            val folder = folder("1.txt" to chapter(1))
++            folder
++                .resolve(
++                    "the end.txt",
++                ).writeBytes(chapter(2).replace("Name", "Café").replace("= EP", "= ÉP").toByteArray(coding))
++            assertEquals(listOf(STORY_CHAPTER_UNNAMED), questions(folder).map { it.code }, "$coding")
++        }
++        val folder = folder("1.txt" to chapter(1))
++        folder.resolve("the end.txt").createSymbolicLinkPointingTo(folder("e2.txt" to chapter(2)).resolve("e2.txt"))
++        assertEquals(listOf(STORY_CHAPTER_UNNAMED), questions(folder).map { it.code })
++    }
++
++    /** She has saved the last chapter as a document, or its folder and its file have two names. */
++    @Test
++    fun aChapterInAFormNobodyCanReadIsAskedAboutUnlessItIsThereAlready() {
++        val one = "1.txt" to chapter(1)
++        for (name in listOf("Chapter 2.docx", "e2", "ep 02 - The killer.md", "e02/chapter.txt", "2/draft.txt")) {
++            val asked = questions(folder(one, name to chapter(2)))
++            assertEquals(listOf(STORY_CHAPTER_UNNAMED), asked.map { it.code }, name)
++            assertEquals(if ('/' in name) "the folder called 2" else "the file called 2", asked.single().ref?.file)
++            assertIs<Outcome.Ok<*>>(ChapterFiles.find(folder(one, "e2.txt" to chapter(2), "copies/$name" to "x")))
++            assertIs<Outcome.Ok<*>>(ChapterFiles.find(folder(one), setOf(1, 2)))
++        }
++        val beside =
++            arrayOf(
++                "Chapter 1.docx" to "x",
++                "e1/ideas.md" to "x",
++                "2 pictures/a.txt" to "x",
++                "notes ch 5.docx" to "x",
++            )
++        val found = assertIs<Outcome.Ok<List<ChapterFile>>>(ChapterFiles.find(folder(one, *beside))).value
++        assertEquals(Aside(files = 2, folders = 2), ChapterFiles.aside(found.single().file.parent, found))
++    }
+ }
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/ExchangeTest.kt b/script/cli/src/test/kotlin/studio/script/cli/ExchangeTest.kt
+new file mode 100644
+index 000000000..4a73f9fbb
+--- /dev/null
++++ b/script/cli/src/test/kotlin/studio/script/cli/ExchangeTest.kt
+@@ -0,0 +1,146 @@
++package studio.script.cli
++
++import org.junit.Rule
++import org.junit.rules.TemporaryFolder
++import studio.kernel.Outcome
++import studio.kernel.ProblemCode
++import studio.script.cli.story.ChapterFile
++import studio.script.cli.story.Disk
++import studio.script.cli.story.Exchange
++import studio.script.cli.story.Seal
++import java.io.IOException
++import java.nio.file.Path
++import kotlin.io.path.createDirectories
++import kotlin.io.path.name
++import kotlin.io.path.readText
++import kotlin.io.path.relativeTo
++import kotlin.io.path.writeText
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertFailsWith
++import kotlin.test.assertIs
++import kotlin.test.assertNull
++
++/** What is on the disk, and in which order it came there: a power cut may come between any two steps. */
++class ExchangeTest {
++    @get:Rule val temporary = TemporaryFolder()
++    private val root: Path by lazy { temporary.newFolder().toPath() }
++    private val place: Path by lazy { root.resolve("lamp").also { it.write("e1.txt" to "old") } }
++
++    /** Does what is asked, and writes it down. Fails instead when [no] says so. */
++    private inner class Watched(
++        private val no: (String) -> Boolean = { false },
++    ) : Disk() {
++        val steps = mutableListOf<String>()
++
++        private fun step(words: String) {
++            if (no(words)) throw IOException("the disk is shut")
++            steps.add(words)
++        }
++
++        private fun Path.short() = relativeTo(this@ExchangeTest.root).toString()
++
++        override fun force(path: Path) {
++            step("force ${path.short()}")
++            super.force(path)
++        }
++
++        override fun move(
++            from: Path,
++            to: Path,
++        ) {
++            step("move ${from.name} ${to.name}")
++            super.move(from, to)
++        }
++
++        override fun delete(path: Path) {
++            step("delete ${path.name}")
++            super.delete(path)
++        }
++    }
++
++    private fun Path.write(vararg files: Pair<String, String>) =
++        files.forEach { (name, text) -> resolve(name).also { it.parent.createDirectories() }.writeText(text) }
++
++    private fun state() =
++        root
++            .toFile()
++            .walk()
++            .filter { it.isFile }
++            .associate { it.relativeTo(root.toFile()).path to it.readText() }
++
++    @Test
++    fun theOldFolderGoesOnlyWhenTheNewOneWouldOutliveAPowerCut() {
++        val disk = Watched()
++        val exchange = Exchange(place, disk)
++        exchange.open().write("e2.txt" to "new", "book/a.toml" to "a")
++        disk.steps.clear()
++        exchange.take()
++        val (forced, rest) = disk.steps.partition { it.startsWith("force .lamp.new") }
++        assertEquals(
++            setOf("", "/e1.txt", "/e2.txt", "/book", "/book/a.toml").map { "force .lamp.new$it" }.toSet(),
++            forced.toSet(),
++        )
++        assertEquals("force .lamp.new", forced.last(), "a folder comes after what is in it")
++        assertEquals(forced, disk.steps.take(forced.size), "all of it before the first move")
++        assertEquals(
++            listOf("move lamp .lamp.old", "force ", "move .lamp.new lamp", "force ", "delete .lamp.old"),
++            rest,
++        )
++        assertEquals(mapOf("lamp/e1.txt" to "old", "lamp/e2.txt" to "new", "lamp/book/a.toml" to "a"), state())
++    }
++
++    @Test
++    fun whateverTheDiskRefusesTheOldFolderIsInItsPlaceAgain() {
++        val before = mapOf("lamp/e1.txt" to "old")
++        val steps =
++            Watched()
++                .also { disk ->
++                    Exchange(place, disk).run {
++                        open().write("e2.txt" to "new")
++                        take()
++                    }
++                }.steps
++        place.toFile().deleteRecursively()
++        place.write("e1.txt" to "old")
++        // Each step that comes before the new folder stands, refused once: the first and the second time it is asked for.
++        for (refused in steps.dropWhile { it.startsWith("delete") }.dropLast(1).distinct()) {
++            for (time in 1..steps.count { it == refused }) {
++                var left = time
++                val exchange = Exchange(place, Watched { it == refused && --left == 0 })
++                exchange.open().write("e2.txt" to "new")
++                assertFailsWith<IOException>("$refused, $time") { exchange.take() }
++                Exchange(place).drop()
++                assertEquals(before, state(), "$refused, $time")
++            }
++        }
++    }
++
++    @Test
++    fun whatAPowerCutLeftIsWholeAndStaysUntilItIsOnTheDisk() {
++        place.toFile().renameTo(root.resolve(".lamp.old").toFile())
++        root.resolve(".lamp.new").write("e1.txt" to "new")
++        val disk = Watched()
++        Exchange(place, disk).settle()
++        assertEquals(listOf("move .lamp.new lamp", "force ", "delete .lamp.new", "delete .lamp.old"), disk.steps)
++        assertEquals(mapOf("lamp/e1.txt" to "new"), state())
++    }
++
++    /** The copy is read back before anything moves: a disk that lies gives no chapter a seal. */
++    @Test
++    fun aCopyThatCameOutOtherwiseIsNotTaken() {
++        val chapter = ChapterFile(1, root.resolve("draft.txt").also { it.writeText("The gate") })
++        val lying =
++            object : Disk() {
++                override fun write(
++                    file: Path,
++                    bytes: ByteArray,
++                ) = super.write(file, if (file.name == "e1.txt") bytes.copyOf().also { it[0]++ } else bytes)
++            }
++        val season = root.resolve("s1")
++        val taken = Seal.take(listOf(chapter), season, disk = lying)
++        assertEquals(ProblemCode.IO_PACK_WRITE, assertIs<Outcome.Err>(taken).problems.single().code)
++        assertNull(season.toFile().listFiles(), "nothing is there")
++        assertEquals("The gate", chapter.file.readText())
++    }
++}
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/HostileChaptersTest.kt b/script/cli/src/test/kotlin/studio/script/cli/HostileChaptersTest.kt
+index 4a31bb398..f9741a1fe 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/HostileChaptersTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/HostileChaptersTest.kt
+@@ -56,8 +56,13 @@ class HostileChaptersTest {
+                     it.doubt.code == "STORY_TITLE_OPEN"
+                 }.map { "${it.doubt.code} ${it.doubt.ref.short()}" }
+         val told = questions + faults.map { "${it.code} ${it.ref.short()}" }
+-        val fresh = intake?.fresh().orEmpty().map { (need) -> "NEW ${need.ref.short()}" }
+-        return "${(told + fresh).joinToString()}, ${if (stopped) "stops" else "goes on"}"
++        val fresh =
++            fits
++                ?.intake
++                ?.fresh()
++                .orEmpty()
++                .map { (need) -> "NEW ${need.ref.short()}" }
++        return "${(told + fresh).joinToString()}, ${if (refused) "stops" else "goes on"}"
+     }
+ 
+     private fun SourceRef.short() =
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/IntakeEvening.kt b/script/cli/src/test/kotlin/studio/script/cli/IntakeEvening.kt
+new file mode 100644
+index 000000000..b1736c41f
+--- /dev/null
++++ b/script/cli/src/test/kotlin/studio/script/cli/IntakeEvening.kt
+@@ -0,0 +1,50 @@
++package studio.script.cli
++
++import studio.kernel.Hash
++import studio.script.cli.story.Move
++import studio.script.cli.story.MoveIn
++import studio.script.cli.story.Moved
++import java.io.ByteArrayOutputStream
++import java.io.PrintStream
++import java.nio.file.Path
++import kotlin.io.path.createDirectories
++import kotlin.io.path.writeText
++
++/** A writer's folder of chapters beside a studio with one title, `lamp`. */
++internal class IntakeEvening(
++    val root: Path,
++) {
++    val drafts: Path = root.resolve("drafts").createDirectories()
++    val place: Path = root.resolve("titles").createDirectories().resolve("lamp")
++    val season: Path = place.resolve("seasons/s1")
++    var replace = emptySet<Int>()
++
++    fun file(
++        name: String,
++        text: String,
++    ) = drafts.resolve(name).also { it.parent.createDirectories() }.writeText(text)
++
++    fun move(): Moved = MoveIn(Move(drafts, place, replace)).run()
++
++    /** The command as she types it, with every line it says. */
++    fun type(vararg words: String): Pair<Int, List<String>> {
++        val out = ByteArrayOutputStream()
++        val code = runCli(arrayOf("story", "intake", "drafts", "--into", "lamp", *words), root, PrintStream(out))
++        return code to out.toString(Charsets.UTF_8).lines().filter(String::isNotEmpty)
++    }
++
++    /** Every file of the title with its sum, but for the answers she writes herself. */
++    fun state(): Map<String, String> =
++        place
++            .toFile()
++            .walk()
++            .filter { it.isFile && it.name != "answers.toml" }
++            .associate { it.relativeTo(place.toFile()).path to Hash.sha256(it.readBytes()).hex }
++
++    companion object {
++        fun chapter(
++            number: Int,
++            body: String = "@ Rue\n\n10:00 Rue: Hello.\n10:01 ME: Hi.",
++        ) = "= EP $number | Name | 3 Mar 2031 | What happens\n\n$body\n\n! 23:59 · Rue: The end\n"
++    }
++}
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/MoveInTest.kt b/script/cli/src/test/kotlin/studio/script/cli/MoveInTest.kt
+index ab3c03369..64d2e5c02 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/MoveInTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/MoveInTest.kt
+@@ -82,7 +82,13 @@ class MoveInTest {
+         toolsOf(wholeTitle)
+         val moved = move()
+         assertEquals(emptyList(), moved.shown())
+-        assertEquals(6, moved.intake?.chapters?.size)
++        assertEquals(
++            6,
++            moved.fits
++                ?.intake
++                ?.chapters
++                ?.size,
++        )
+         for (number in 1..6) {
+             assertTrue(
+                 from
+@@ -209,6 +215,6 @@ class MoveInTest {
+         assertEquals(emptyList(), moved.shown())
+         System.out.println("big moved in within $time")
+         assertTrue(time < 60.seconds, "$time")
+-        assertNotNull(moved.intake)
++        assertNotNull(moved.fits)
+     }
+ }
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/NewVersionTest.kt b/script/cli/src/test/kotlin/studio/script/cli/NewVersionTest.kt
+index a84c6e630..a01b76c21 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/NewVersionTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/NewVersionTest.kt
+@@ -56,7 +56,9 @@ class NewVersionTest {
+     /** The title with something bound to its question. */
+     private fun bound() {
+         assertEquals(emptyList(), move(chapter).faults)
+-        place.resolve("seasons/s1/e1.bind.toml").appendText("\n[[choice]]\nat = \"Which door\"\ndeadline = 10\n")
++        place.resolve("seasons/s1/e1.bind.toml").appendText(
++            "\n[[choice]]\nat = \"Which door\"\ndeadline = 10\n[[choice.option]]\nat = \"The grey\"\nonTimeout = true\n",
++        )
+         assertEquals(emptyList(), move(chapter).faults)
+     }
+ 
+@@ -70,8 +72,10 @@ class NewVersionTest {
+                     "10:01 ME: Coming.\n10:02 Rue: Mind the step.\n10:02 Rue: And the cat.\n",
+                 ),
+             )
+-        assertTrue(!moved.stopped, "${moved.faults.map { it.code }}")
+-        val version = moved.versions.single()
++        assertTrue(!moved.refused, "${moved.faults.map { it.code }}")
++        val version =
++            moved.found.versions.values
++                .single()
+         assertEquals(listOf(7, 8), version.fresh)
+         assertEquals(emptyList(), version.gone)
+         assertEquals(DiffKind.STRUCTURE, version.saves)
+@@ -87,7 +91,7 @@ class NewVersionTest {
+         val before = place.resolve("seasons/s1/e1.txt").readText()
+         val moved =
+             move(chapter.replace("10:00 Rue", "09:58 Rue: Hey.\n10:00 Rue").replace("Which door do", "What door do"))
+-        assertTrue(moved.stopped)
++        assertTrue(moved.refused)
+         assertEquals(emptyList(), moved.faults)
+         assertEquals(
+             listOf(
+@@ -101,14 +105,22 @@ class NewVersionTest {
+         // Mended where the binding stands, it moves in.
+         val binding = place.resolve("seasons/s1/e1.bind.toml")
+         binding.writeText(binding.readText().replace("Which door", "What door"))
+-        assertTrue(!MoveIn(Move(drafts, place, setOf(1))).run().stopped)
++        assertTrue(!MoveIn(Move(drafts, place, setOf(1))).run().refused)
+     }
+ 
+     @Test
+     fun aChapterThatIsTheSameChangesNothingAndANewWordKeepsThePlayerWhereHeIs() {
+         bound()
+-        assertEquals(emptyList(), move(chapter).versions)
+-        val version = move(chapter.replace("The kettle is on.", "The kettle sings.")).versions.single()
++        assertEquals(
++            emptyList(),
++            move(chapter)
++                .found.versions.values
++                .toList(),
++        )
++        val version =
++            move(chapter.replace("The kettle is on.", "The kettle sings."))
++                .found.versions.values
++                .single()
+         assertEquals(listOf(5) to listOf(5), version.gone to version.fresh)
+         assertEquals(DiffKind.TEXT, version.saves)
+     }
+@@ -137,4 +149,40 @@ class NewVersionTest {
+         val version = NewVersion("e1.txt", old, new)
+         assertEquals(1 to 1, version.gone.size to version.fresh.size)
+     }
++
++    /** The second chapter reads what the first one gave. Whoever has played the first would miss it. */
++    @Test
++    fun aFindingThatALaterChapterReadsIsMissedWhenANewVersionTakesItOut() {
++        val first = chapter.replace("=> It creaks.", "=> It creaks. {GREEN}")
++        val second =
++            chapter
++                .replace(
++                    "= EP 1",
++                    "= EP 2",
++                ).replace("10:05 Rue: There you are.", "% IF GREEN | It creaked.\n10:05 Rue: I heard you.\n% END")
++        drafts.resolve("e2.txt").writeText(second)
++        assertEquals(emptyList(), move(first).faults)
++        drafts.resolve("e2.txt").writeText(chapter.replace("= EP 1", "= EP 2"))
++        val moved = move(chapter, setOf(1, 2))
++        assertEquals(emptyList(), moved.faults)
++        assertEquals(
++            DiffKind.BREAKING,
++            moved.found.versions
++                .getValue(1)
++                .saves,
++        )
++        assertContains(
++            MovePage(moved).text(),
++            "- e1.txt: 1 lines are new, 1 are gone. Whoever has played it may miss something later.",
++        )
++    }
++
++    @Test
++    fun aNewLineThatHasNothingInCommonIsNoNearestLine() {
++        val old = listOf("a one", "Rue: See you at the gate.", "b two")
++        val binding = listOf("[[sound]]", "at = 'message(rue, \"See you at\")'")
++        val lost =
++            NewVersion("e1.txt", old, listOf("a one", "b two", "* 12:10 · Rain, and the lamp in the yard goes out."))
++        assertEquals(Doubt(NewVersion.LOST, SourceRef("e1.txt", 2), SourceRef("e1.txt", 2)), lost.lost(binding, 1))
++    }
+ }
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/NothingLostTest.kt b/script/cli/src/test/kotlin/studio/script/cli/NothingLostTest.kt
+new file mode 100644
+index 000000000..cb93b769d
+--- /dev/null
++++ b/script/cli/src/test/kotlin/studio/script/cli/NothingLostTest.kt
+@@ -0,0 +1,194 @@
++package studio.script.cli
++
++import org.junit.Rule
++import org.junit.rules.TemporaryFolder
++import studio.kernel.Hash
++import studio.kernel.SourceRef
++import studio.script.cli.IntakeEvening.Companion.chapter
++import studio.script.cli.story.Doubt
++import studio.script.cli.story.Moved
++import kotlin.io.path.createDirectories
++import kotlin.io.path.deleteExisting
++import kotlin.io.path.exists
++import kotlin.io.path.moveTo
++import kotlin.io.path.readText
++import kotlin.io.path.writeText
++import kotlin.test.Test
++import kotlin.test.assertContains
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++/** What the writer has given or typed is there afterwards, and every chapter that came is the one that is played. */
++@Suppress("MagicNumber")
++class NothingLostTest {
++    @get:Rule val temporary = TemporaryFolder()
++    private val evening by lazy { IntakeEvening(temporary.newFolder().toPath()) }
++
++    private fun Moved.asked() = questions.map { it.doubt }.filterNot { it.code == "STORY_TITLE_OPEN" }
++
++    private fun doubt(
++        code: String,
++        file: String,
++        line: Int = 1,
++    ) = Doubt(code, SourceRef(file, line))
++
++    @Test
++    fun aTitleWhoseListIsGoneIsAskedForAndNothingIsWrittenOver() =
++        with(evening) {
++            file("e1.txt", chapter(1))
++            move()
++            place.resolve("cast.toml").writeText("# typed by hand\n")
++            place.resolve("title.toml").deleteExisting()
++            val before = state()
++            assertEquals(listOf(doubt("STORY_TITLE_GONE", "title.toml")), move().asked())
++            assertEquals(before, state())
++            // A binding alone was typed by somebody too.
++            season.resolve("e1.txt").deleteExisting()
++            season.resolve("SHA256SUMS").deleteExisting()
++            assertTrue(move().refused)
++        }
++
++    @Test
++    fun aCastThatWasThereBeforeTheTitleStaysAsItIs() =
++        with(evening) {
++            file("e1.txt", chapter(1))
++            val cast =
++                "[[contacts]]\nid = \"me\"\nname = \"ME\"\nkind = \"ME\"\naliases = [\"ME\"]\n" +
++                    "[[contacts]]\nid = \"rue\"\nname = \"Rue\" # my aunt\nkind = \"PERSON\"\n"
++            place.createDirectories().resolve("cast.toml").writeText(cast)
++            assertFalse(move().refused)
++            assertEquals(cast, place.resolve("cast.toml").readText())
++        }
++
++    @Test
++    fun aBindingTypedBeforeItsChapterCameStays() =
++        with(evening) {
++            file("e1.txt", chapter(1))
++            move()
++            val typed = "# the door creaks here\n"
++            season.resolve("e2.bind.toml").writeText(typed)
++            file("e2.txt", chapter(2))
++            assertFalse(move().refused)
++            assertEquals(typed, season.resolve("e2.bind.toml").readText())
++        }
++
++    @Test
++    fun aFolderWithOnlyTheNewChapterIsEnough() =
++        with(evening) {
++            file("e1.txt", chapter(1))
++            move()
++            drafts.resolve("e1.txt").deleteExisting()
++            file("e2.txt", chapter(2))
++            assertFalse(move().refused)
++            assertEquals(listOf(true, true), listOf("e1.txt", "e2.txt").map { season.resolve(it).exists() })
++        }
++
++    @Test
++    fun aChapterThatTheTitleHasUnderAnotherNameIsTheSameChapter() =
++        with(evening) {
++            for ((name, row) in listOf("e1.story" to "e1.story", "opening.txt" to "opening.txt")) {
++                place.toFile().deleteRecursively()
++                file("e1.txt", chapter(1))
++                move()
++                val list = place.resolve("title.toml")
++                list.writeText(list.readText().replace("\"e1.txt\"", "\"$row\""))
++                season.resolve("e1.txt").moveTo(season.resolve(name))
++                season.resolve("SHA256SUMS").deleteExisting()
++                assertFalse(move().refused, name)
++                assertFalse(season.resolve("e1.txt").exists(), name)
++
++                file("e1.txt", chapter(1).replace("Hello.", "Good evening."))
++                val before = state()
++                assertEquals(listOf(doubt("STORY_CHAPTER_SEALED", name)), move().asked())
++                assertEquals(before, state())
++                replace = setOf(1)
++                assertFalse(move().refused, name)
++                assertContains(season.resolve(name).readText(), "Good evening.", message = name)
++                assertFalse(season.resolve("e1.txt").exists(), name)
++                replace = emptySet()
++                assertFalse(move().refused, "the seal of $name holds")
++            }
++        }
++
++    @Test
++    fun twoFilesOfOneChapterInTheTitleAreAQuestion() =
++        with(evening) {
++            file("e1.txt", chapter(1))
++            move()
++            season.resolve("SHA256SUMS").deleteExisting()
++            season.resolve("e1.story").writeText(chapter(1).replace("Hello.", "Good evening."))
++            val before = state()
++            assertEquals(
++                listOf(Doubt("STORY_CHAPTER_TWICE", SourceRef("e1.story", 1), SourceRef("e1.txt", 1))),
++                move().asked(),
++            )
++            assertEquals(before, state())
++        }
++
++    @Test
++    fun herOwnListOfSumsDecidesWhichLettersComeIn() =
++        with(evening) {
++            fun sum(text: String) = Hash.sha256(text.encodeToByteArray()).hex
++            file("Chapter 1.txt", chapter(1))
++            file("e02/e02.txt", chapter(2))
++            file("People.txt", "Everybody\n")
++            // As Windows writes it, with a star and in capitals, and with a file that is no chapter.
++            val list =
++                "${sum(
++                    chapter(1),
++                ).uppercase()} *Chapter 1.txt\r\n${sum(chapter(2))}  ./e02/e02.txt\r\n${sum("old")}  People.txt\r\n"
++            file("SHA256SUMS", list)
++            assertFalse(move().refused)
++            val before = state()
++
++            file("e02/e02.txt", chapter(2).replace("Hello.", "Hallo."))
++            replace = setOf(2)
++            assertEquals(listOf(doubt("STORY_CHAPTER_SUM", "e2.txt")), move().asked())
++            file("e02/e02.txt", chapter(2))
++            file("e3.txt", chapter(3))
++            assertEquals(listOf(doubt("STORY_CHAPTER_SUM", "e3.txt")), move().asked(), "nobody has a sum for it")
++            drafts.resolve("e3.txt").deleteExisting()
++            file("SHA256SUMS", "$list${sum("gone")}  The last one.txt\nwhat is this\n")
++            val rows = listOf(4, 5).map { doubt("STORY_CHAPTER_SUM", "SHA256SUMS", it) }
++            assertEquals(rows, move().asked(), "a chapter that is not there and a row nobody can read")
++            assertEquals(before, state())
++        }
++
++    @Test
++    fun aNewNameInTheFirstLineIsAskedAboutBecauseThePlayerReadsTheOther() =
++        with(evening) {
++            file("e1.txt", chapter(1))
++            move()
++            file("e1.txt", chapter(1).replace("| Name |", "| Another name |"))
++            replace = setOf(1)
++            val moved = move()
++            assertFalse(moved.refused)
++            assertEquals(listOf(doubt("STORY_CHAPTER_RENAMED", "e1.txt")), moved.asked())
++            val list = place.resolve("title.toml")
++            assertContains(list.readText(), "name = \"Name\"")
++            list.writeText(list.readText().replace("name = \"Name\"", "name = \"Another name\""))
++            assertEquals(emptyList(), move().asked())
++        }
++
++    @Test
++    fun thePageSaysWhichChaptersWereReadAndHowMuchWasLeftAside() =
++        with(evening) {
++            file("e1.txt", chapter(1))
++            file("e02/e02.txt", chapter(2))
++            assertContains(type().second, "Read from the folder: chapters 1, 2.")
++            file("e02/plover.md", "x")
++            file("The plover.pdf", "x")
++            file("old/e1.txt", chapter(1))
++            file("RULES.md", "Places: Shed\n")
++            file(".e1.txt.swp", "x")
++            val (code, said) = type()
++            assertEquals(SUCCESS, code, "$said")
++            val line =
++                "Read from the folder: chapters 1, 2. Left aside, because it holds no chapter: 2 files and 1 folder."
++            assertContains(said, line)
++            val page = root.resolve("build/reports/titles/lamp/intake.md").readText()
++            assertContains(page.lines(), line)
++            assertFalse("plover" in page + said)
++        }
++}
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/PlayTonightTest.kt b/script/cli/src/test/kotlin/studio/script/cli/PlayTonightTest.kt
+index 591f4a243..49fd9ccbd 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/PlayTonightTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/PlayTonightTest.kt
+@@ -3,6 +3,9 @@ package studio.script.cli
+ import org.junit.Rule
+ import org.junit.Test
+ import org.junit.rules.TemporaryFolder
++import studio.script.cli.story.Fits
++import studio.script.cli.story.MovePage
++import studio.script.cli.story.Moved
+ import studio.script.cli.story.PlayTonight
+ import java.io.ByteArrayOutputStream
+ import java.io.PrintStream
+@@ -71,4 +74,92 @@ class PlayTonightTest {
+             root.resolve("build/reports/titles/lamp/intake.md").readText().startsWith("It cannot be played tonight."),
+         )
+     }
++
++    /** Who gives the key back is asked for it all the same. */
++    private val dead =
++        """
++        10:00 Rue: Do you keep the key?
++        ? The key
++        - [ok] Keep it => Rue: Good. {KEPT}
++        - [ok] Give it back => Rue: Fine.
++        % IF KEPT | He has it.
++        + P01 | The key | Brass.
++        % END
++        10:05 Rue: What opens the shed?
++        ? What opens it
++        - [pin P01] The key => Rue: Open.
++        - [x] Nothing => Rue: No.
++        """.trimIndent()
++
++    @Test
++    fun aRoadThatTheCompilerKnowsToBeDeadTakesThePromiseAway() {
++        chapter(dead)
++        val (code, said) = intake("--play")
++        assertEquals(CONTENT_ERROR, code, "$said")
++        val reports = root.resolve("build/reports/titles/lamp")
++        val (page, json) = listOf("intake.md", "intake.json").map { reports.resolve(it).readText() }
++        for (text in said + page.lines().first()) assertFalse("tonight" in text || "installDebug" in text, text)
++        assertTrue("\"playable\": false" in json, json)
++        assertTrue("**e1.txt, line 13**" in page, page)
++        assertTrue(
++            said.first().startsWith("It has moved in, but on some road the player comes to a question"),
++            said.first(),
++        )
++
++        // She has said that it is meant, so it is no longer in the way.
++        val mark = checkNotNull(Regex("line 13\\*\\* · mark `([0-9a-f]+)`").find(page)).groupValues.last()
++        val book = root.resolve("titles/lamp/book").createDirectories()
++        book.resolve("answers.toml").writeText("[[answer]]\nid = \"$mark\"\nsay = \"it is meant\"\n")
++        val (again, now) = intake("--play")
++        assertEquals(SUCCESS, again, "$now")
++        assertTrue(now.first().startsWith("It can be played tonight."), now.first())
++    }
++
++    @Test
++    fun aTryPromisesNothingAboutPlaying() {
++        chapter("10:00 Rue: Are you there?\n10:02 ME: Yes.")
++        val (code, said) = intake("--dry-run")
++        assertEquals(SUCCESS, code)
++        assertTrue("playing it to its end was not tried" in said.first(), said.first())
++        assertFalse("tonight" in "$said", "$said")
++        chapter(dead)
++        val (stuck, words) = intake("--dry-run")
++        assertEquals(CONTENT_ERROR, stuck)
++        assertTrue(words.first().startsWith("On some road the player comes to a question"), words.first())
++        assertFalse(root.resolve("titles/lamp").exists())
++    }
++
++    @Test
++    fun aTitleInWhichARobotGetsStuckIsNotForTonight() {
++        val moved =
++            Moved(
++                refused = false,
++                emptyList(),
++                fits =
++                    Fits(
++                        Intake(emptyList(), emptyList(), emptyList(), emptyList(), emptyList()),
++                        emptyList(),
++                        emptyList(),
++                    ),
++            )
++        assertTrue(MovePage(moved).headline.startsWith("It can be played tonight."))
++        val page = MovePage(moved, stuck = true)
++        assertFalse("tonight" in page.text(), page.headline)
++        assertTrue("\"playable\": false" in page.json())
++    }
++
++    /** By then the chapters are in. To say that nothing has changed would send her to look for a fault that is not there. */
++    @Test
++    fun whenOnlyThePageCannotBeWrittenItSaysThatTheChaptersAreIn() {
++        chapter("10:00 Rue: Are you there?\n10:02 ME: Yes.")
++        val reports = root.resolve("build").createDirectories().resolve("reports")
++        reports.writeText("a file where the folder should be")
++        val (code, said) = intake()
++        assertEquals(CONTENT_ERROR, code)
++        assertTrue(said.single().startsWith("The chapters have moved in."), "$said")
++        assertTrue(root.resolve("titles/lamp/seasons/s1/e1.txt").exists())
++        assertTrue(intake("--dry-run").second.first().startsWith("The chapters fit."))
++        root.resolve("drafts/e1.txt").writeText("Hello")
++        assertTrue(intake().second.single().startsWith("The chapters could not move in. Nothing has changed."))
++    }
+ }
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/QuestionTest.kt b/script/cli/src/test/kotlin/studio/script/cli/QuestionTest.kt
+index 2d06ebe42..0d5b83f66 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/QuestionTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/QuestionTest.kt
+@@ -7,6 +7,8 @@ import studio.kernel.SourceRef
+ import studio.script.cli.story.Doubt
+ import studio.script.cli.story.NewVersion
+ import studio.script.cli.story.Questions
++import studio.script.cli.story.Seal
++import studio.script.cli.story.Skeleton
+ import kotlin.io.path.createDirectories
+ import kotlin.io.path.writeText
+ import kotlin.test.Test
+@@ -27,6 +29,7 @@ class QuestionTest {
+     /** What intake asks, and not what it calls a fault. */
+     private val asked =
+         listOf(PHONE_NAME, WAY_OPEN, LOCK_OPEN, SAME_ALONE, SEARCH_COUNT, NewVersion.LOST) +
++            listOf(Seal.UNLIKE, Skeleton.GONE, Skeleton.RENAMED) +
+             ProblemCode.entries.map { it.name }.filter { code ->
+                 listOf(
+                     "SEMANTIC_PIN_UNDEFINED",
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/RefusalTest.kt b/script/cli/src/test/kotlin/studio/script/cli/RefusalTest.kt
+new file mode 100644
+index 000000000..7b7413e06
+--- /dev/null
++++ b/script/cli/src/test/kotlin/studio/script/cli/RefusalTest.kt
+@@ -0,0 +1,137 @@
++package studio.script.cli
++
++import org.junit.Rule
++import org.junit.rules.TemporaryFolder
++import studio.script.cli.IntakeEvening.Companion.chapter
++import studio.script.cli.story.MovePage
++import studio.script.cli.story.Questions
++import kotlin.io.path.appendText
++import kotlin.io.path.createDirectories
++import kotlin.io.path.deleteExisting
++import kotlin.io.path.readText
++import kotlin.io.path.writeText
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++/** What stops the evening stops it until it is mended. An answer in words opens no door. */
++@Suppress("MagicNumber")
++class RefusalTest {
++    @get:Rule val temporary = TemporaryFolder()
++
++    private fun evening() = IntakeEvening(temporary.newFolder().toPath())
++
++    /** One evening for every code whose question stops it. */
++    private val evenings: Map<String, IntakeEvening.() -> Unit> =
++        mapOf(
++            "STORY_CHAPTER_UNNAMED" to { file("e1.txt", "Hello.\n") },
++            "STORY_CHAPTER_NUMBER" to { file("e2.txt", chapter(1)) },
++            "STORY_CHAPTER_TWICE" to {
++                file("one.txt", chapter(1))
++                file("one more.txt", chapter(1))
++            },
++            "STORY_CHAPTER_GAP" to { file("e2.txt", chapter(2)) },
++            "STORY_CHAPTER_SEALED" to {
++                file("e1.txt", chapter(1))
++                move()
++                file("e1.txt", chapter(1).replace("Hello.", "Good evening."))
++            },
++            "STORY_CHAPTER_SUM" to {
++                file("e1.txt", chapter(1))
++                file("SHA256SUMS", "${"0".repeat(64)}  e1.txt\n")
++            },
++            "STORY_SEAL_BROKEN" to {
++                file("e1.txt", chapter(1))
++                move()
++                season.resolve("e1.txt").appendText("\n")
++            },
++            "STORY_TITLE_GONE" to {
++                file("e1.txt", chapter(1))
++                move()
++                place.resolve("title.toml").deleteExisting()
++            },
++            "STORY_BINDING_LOST" to {
++                val asked = "@ Rue\n10:00 Rue: Hello.\n? Which door\n- [ok] This one => Good.\n- [ok] That one => Good."
++                file("e1.txt", chapter(1, asked))
++                move()
++                val limit = "deadline = 10\n[[choice.option]]\nat = \"This\"\nonTimeout = true\n"
++                season.resolve("e1.bind.toml").appendText("\n[[choice]]\nat = \"Which door\"\n$limit")
++                file("e1.txt", chapter(1, asked.replace("Which door", "What door")))
++                replace = setOf(1)
++            },
++            "SEMANTIC_PIN_UNDEFINED" to {
++                file(
++                    "e1.txt",
++                    chapter(1, "@ Rue\n\n10:00 Rue: Show me.\n\n? Which\n- [pin P07] It => Yes.\n- [x] No => No."),
++                )
++            },
++            "SEMANTIC_CLOCK_BACK" to {
++                file("e1.txt", chapter(1, "@ Rue\n\n10:00 Rue: Hello.\n09:00 ME: Hi."))
++            },
++            "STORY_PHONE_UNSURE" to {
++                file("e1.txt", chapter(1, "@ Rue\n\n10:00 Rue: Look.\n# PHONE: Ash, from 10:10\n@ Rue\n10:11 Rue: So."))
++            },
++            "STORY_PHONE_CLOCK" to {
++                val day = "# PHONE: Ash, from 09:00\n@ Rue\n17:30 Rue: Look."
++                file("e1.txt", chapter(1, "$day\n# PHONE: Rue, from 09:05\n@ Ash\n17:31 Ash: Yes."))
++            },
++            "STORY_SAME_MESSAGE_DIFFERS" to {
++                val one = "# PHONE: Ash, from 09:00\n@ Rue\n# SAME: M0101\n09:06 ME: Coming."
++                file("e1.txt", chapter(1, "$one\n# PHONE: Rue, from 09:07\n@ Ash\n09:08 Ash: So."))
++            },
++        )
++
++    @Test
++    fun everyQuestionThatStopsTheEveningHasItsOwn() {
++        assertEquals(Questions.rows.filterValues { it.stops }.keys, evenings.keys)
++    }
++
++    @Test
++    fun anAnswerInWordsOpensNoDoor() {
++        for ((code, prepare) in evenings) {
++            val evening = evening().apply(prepare)
++            val before = evening.state()
++            val first = evening.move()
++            assertTrue(first.refused, code)
++            assertTrue(
++                code in first.questions.map { it.doubt.code },
++                "$code: ${first.questions.map { it.doubt }} ${first.faults}",
++            )
++            val answers = first.questions.joinToString("\n") { "[[answer]]\nid = \"${it.id}\"\nsay = \"yes\"" }
++            evening.place
++                .resolve("book")
++                .createDirectories()
++                .resolve("answers.toml")
++                .writeText(answers)
++            val second = evening.move()
++            assertTrue(second.refused, code)
++            assertEquals(first.questions.map { it.id }, second.questions.map { it.id }, code)
++            val page = MovePage(second)
++            assertTrue(page.headline.startsWith("It cannot be played tonight."), code)
++            assertTrue("\"playable\": false" in page.json(), code)
++            assertEquals(before, evening.state(), code)
++        }
++    }
++
++    /** She can always get out again: what the third column of docs/questions.md tells her to do works. */
++    @Test
++    fun aBrokenSealIsMendedTheWayTheQuestionSays() {
++        val evening = evening().apply(evenings.getValue("STORY_SEAL_BROKEN"))
++        val changed = evening.season.resolve("e1.txt").readText()
++        evening.replace = setOf(1)
++        assertFalse(evening.move().refused, "the one in the folder is right")
++        assertEquals(chapter(1), evening.season.resolve("e1.txt").readText())
++
++        evening.season.resolve("e1.txt").writeText(changed)
++        evening.file("e1.txt", changed)
++        assertFalse(evening.move().refused, "the change was hers")
++        assertEquals(changed, evening.season.resolve("e1.txt").readText())
++
++        evening.replace = emptySet()
++        evening.season.resolve("e1.txt").deleteExisting()
++        assertFalse(evening.move().refused, "a chapter that is gone comes back when it is the same")
++        assertEquals(changed, evening.season.resolve("e1.txt").readText())
++        assertFalse(evening.move().refused)
++    }
++}

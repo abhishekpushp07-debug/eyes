@@ -97,7 +97,8 @@ public class HearingPlugin(
         val state by session.state.collectAsState()
         val view = remember(state) { reader.view(state) }
         val breath = view?.let { rememberBreath(state, it, host) }
-        val unasked = breath == null && request.interaction.tool == OBJECTION && state.interaction == request.interaction
+        val unasked =
+            breath == null && request.interaction.tool == OBJECTION && state.interaction == request.interaction
         if (view == null || unasked) {
             card.Surface(request, host)
         } else {

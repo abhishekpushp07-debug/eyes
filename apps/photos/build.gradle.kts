@@ -10,6 +10,7 @@ dependencies {
     implementation(project(":ui:kit"))
     implementation(project(":ui:phone"))
     implementation(project(":engine"))
+    testImplementation(project(":media:video"))
 }
 
 tasks.withType<Test>().configureEach {

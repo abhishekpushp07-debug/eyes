@@ -8,9 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
@@ -24,15 +21,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
-import androidx.compose.ui.text.input.ImeAction
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -40,19 +32,15 @@ import kotlinx.coroutines.withContext
 import studio.engine.search.PhoneSearch
 import studio.engine.session.SessionState
 import studio.engine.world.Item
-import studio.kernel.Lexicon
 import studio.kernel.ThreadId
 import studio.script.model.LexKeys
 import studio.surfaces.answer.Answerable
 import studio.surfaces.resultCount
 import studio.ui.kit.Studio
-import studio.ui.kit.components.Icon
 import studio.ui.kit.components.Pressable
 import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.StudioLazyColumn
 import studio.ui.kit.components.Text
-import studio.ui.kit.icons.Icons
-import studio.ui.kit.tokens.minimumTouchTarget
 import studio.ui.phone.plugin.rememberAnswerPrompt
 import kotlin.coroutines.CoroutineContext
 
@@ -65,6 +53,7 @@ internal class FilterChip(
 internal class SearchAnswer(
     val missed: (SessionState) -> Unit,
     val completed: (Boolean) -> Unit,
+    val word: SearchWord? = null,
 )
 
 @Stable
@@ -81,6 +70,12 @@ internal class SearchActions(
     ): List<SearchAddress> = withContext(background) { index.lookup(request, frame) }
 
     fun canAnswer(frame: SessionState): Boolean = answer != null && index.acceptsMessages(frame)
+
+    /** Hands in what he has typed. Null when the question wants a message, or when nothing is typed. */
+    fun handsIn(
+        frame: SessionState,
+        typed: String,
+    ): (() -> Unit)? = answer?.word?.handsIn(frame, typed)
 
     fun confirm(
         frame: SessionState,
@@ -140,12 +135,14 @@ internal fun ConversationSearch(
     val query = input.text.toString()
     actions.ObserveWindow(page, frame, query, scope)
     Column(Modifier.semantics { testTagsAsResourceId = true }) {
-        SearchInput(input, words, page::minimize)
+        val handIn = actions.handsIn(frame, query)
+        SearchInput(input, words, page::minimize, handIn)
         Row(Modifier.horizontalScroll(rememberScrollState())) {
             for (chip in actions.chips) {
                 QuietButton(chip.label, chip.open, Modifier.semantics { selected = chip.selected })
             }
         }
+        if (handIn != null) QuietButton(words.text(LexKeys.EVIDENCE_USE), handIn)
         val recent = query.isBlank() && scope.from == null && scope.to == null
         key(page) { resultCount(page.visibleCount(recent)) }
         if (recent) {
@@ -158,39 +155,6 @@ internal fun ConversationSearch(
 
 private fun SearchResults.visibleCount(recent: Boolean): Int? =
     if (recent) null else rows.size.takeIf { rows.isNotEmpty() || emptyResponse }
-
-@Composable
-private fun SearchInput(
-    input: TextFieldState,
-    words: Lexicon,
-    minimize: () -> Unit,
-) {
-    val focus = remember { FocusRequester() }
-    val manager = LocalFocusManager.current
-    LaunchedEffect(input) { focus.requestFocus() }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Search, null, Modifier.padding(Studio.dimens.space12))
-        BasicTextField(
-            state = input,
-            textStyle = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh),
-            lineLimits = TextFieldLineLimits.SingleLine,
-            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
-            onKeyboardAction = { manager.clearFocus() },
-            modifier =
-                Modifier
-                    .weight(FILL)
-                    .minimumTouchTarget()
-                    .testTag("search.field")
-                    .focusRequester(focus)
-                    .semantics { contentDescription = words.text(LexKeys.SEARCH_LABEL) },
-            decorator = { field ->
-                if (input.text.isEmpty()) Text(words.text(LexKeys.SEARCH_LABEL), color = Studio.colors.onSurfaceMedium)
-                field()
-            },
-        )
-        QuietButton(words.text(LexKeys.SEARCH_MINIMIZE), minimize)
-    }
-}
 
 @Composable
 private fun Recent(

@@ -1,0 +1,317 @@
+# Base: a02244f4baf5e5ed0337e029e1d1ec56ea2d3d38 (book3/s06). New work R P58.21, the phone an old chat lay on; on top of patches 1 and 3. NEVER COMPILED, no test ran; the picture archive-phone is missing.
+
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt b/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt
+index 53ce3df3..d5af8877 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt
+@@ -16,12 +16,12 @@ import kotlinx.collections.immutable.persistentSetOf
+ import kotlinx.collections.immutable.toPersistentList
+ import kotlinx.coroutines.launch
+ import studio.apps.files.archive.ArchiveActions
+-import studio.apps.files.archive.ArchiveCover
+ import studio.apps.files.archive.ArchiveShelf
+ import studio.apps.files.archive.ArchiveShelves
+ import studio.apps.files.archive.RevealedArchive
+ import studio.apps.files.archive.SavedPlace
+ import studio.apps.files.archive.archiveScreen
++import studio.apps.files.archive.cover
+ import studio.apps.files.archive.openSession
+ import studio.apps.files.calls.CallSource
+ import studio.apps.files.calls.callPage
+@@ -251,6 +251,8 @@ private class EpisodeFiles(
+         var reading by remember(books, file) { mutableStateOf(books.ready(file.id)) }
+         LaunchedEffect(books, file) { reading = books.open(file) }
+         val book = reading?.archive
++        val words = Studio.lexicon
++        val cover = remember(file, thread, words) { title.cover(file.details, thread, words) }
+         val miss = LocalAnswerMiss.current
+         val user = title.cast.contacts.single { it.kind == ContactKind.ME }
+         val actions =
+@@ -264,7 +266,7 @@ private class EpisodeFiles(
+                     session.intent(Intent.Scroll(thread, row, frame.playback, height))
+                 },
+             )
+-        archiveScreen(ArchiveCover(file.details.name, file.details.date), reading, user.id, actions)
++        archiveScreen(cover, reading, user.id, actions)
+     }
+ 
+     @Composable
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/archive/ArchiveScreen.kt b/apps/files/src/main/kotlin/studio/apps/files/archive/ArchiveScreen.kt
+index 78fec7e0..4d48f06d 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/archive/ArchiveScreen.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/archive/ArchiveScreen.kt
+@@ -25,8 +25,14 @@ import kotlinx.coroutines.flow.filterNotNull
+ import studio.apps.files.readerColumn
+ import studio.engine.session.ScrollAnchor
+ import studio.kernel.ContactId
++import studio.kernel.Lexicon
+ import studio.kernel.StoryDate
++import studio.kernel.ThreadId
++import studio.script.model.ContactKind
+ import studio.script.model.LexKeys
++import studio.script.model.ir.FileDetails
++import studio.script.model.pack.TitlePack
++import studio.script.model.story.PhonesTable
+ import studio.script.model.words.P58Words
+ import studio.ui.kit.Studio
+ import studio.ui.kit.components.Icon
+@@ -35,12 +41,32 @@ import studio.ui.kit.components.Text
+ import studio.ui.kit.icons.Icons
+ import studio.ui.phone.shell.PageBackHandler
+ 
+-/** What is known of a conversation before its pages are ready. */
++/** What is known of a conversation before its pages are ready. [phone] says whose it was on, or null in a title that is one phone. */
+ internal class ArchiveCover(
+     val name: String,
+     val date: StoryDate,
++    val phone: String? = null,
+ )
+ 
++internal fun TitlePack.cover(
++    file: FileDetails,
++    thread: ThreadId,
++    words: Lexicon,
++): ArchiveCover {
++    val device = PhonesTable.TABLE.of(this)?.deviceOf(thread)
++    val owner = cast.contacts.firstOrNull { it.id == device?.owner }
++    val phone =
++        when (owner?.kind) {
++            // The writer's name of an unknown number stays in the cast.
++            null, ContactKind.UNKNOWN_NUMBER -> null
++
++            ContactKind.ME -> words.text(P58Words.PHONE_OWN)
++
++            else -> words.text(P58Words.PHONE_OF, "name" to owner.name)
++        }
++    return ArchiveCover(file.name, file.date, phone)
++}
++
+ internal class ArchiveActions(
+     val save: (Long) -> Unit,
+     val answer: ((Long) -> Unit)?,
+@@ -115,7 +141,7 @@ private fun ColumnScope.openBook(
+     }
+ }
+ 
+-/** The name and the date stand from the first frame on. The search waits for the pages. */
++/** The name, the date and the phone stand from the first frame on, and above the pages as long as they are read. The search waits for the pages. */
+ @Composable
+ private fun archiveHeader(
+     cover: ArchiveCover,
+@@ -129,12 +155,11 @@ private fun archiveHeader(
+         Column(Modifier.weight(FILL)) {
+             Text(cover.name, style = Studio.type.title)
+             val words = Studio.lexicon
++            val kind = "kind" to words.text(LexKeys.FILES_ARCHIVE)
++            val date = "date" to cover.date.format()
+             Text(
+-                words.text(
+-                    LexKeys.FILES_META,
+-                    "kind" to words.text(LexKeys.FILES_ARCHIVE),
+-                    "date" to cover.date.format(),
+-                ),
++                cover.phone?.let { words.text(P58Words.ARCHIVE_META, kind, date, "phone" to it) }
++                    ?: words.text(LexKeys.FILES_META, kind, date),
+                 style = Studio.type.meta,
+                 color = Studio.colors.onSurfaceMedium,
+             )
+diff --git a/apps/files/src/test/kotlin/studio/apps/files/ArchiveBookTest.kt b/apps/files/src/test/kotlin/studio/apps/files/ArchiveBookTest.kt
+index ca3e81a9..5d3ae463 100644
+--- a/apps/files/src/test/kotlin/studio/apps/files/ArchiveBookTest.kt
++++ b/apps/files/src/test/kotlin/studio/apps/files/ArchiveBookTest.kt
+@@ -14,6 +14,7 @@ import studio.apps.files.archive.ArchiveShelves
+ import studio.apps.files.archive.ArchiveThread
+ import studio.apps.files.archive.BookRow
+ import studio.apps.files.archive.RevealedArchive
++import studio.apps.files.archive.cover
+ import studio.apps.files.archive.openSession
+ import studio.apps.files.list.FilesList
+ import studio.engine.director.Pace
+@@ -23,6 +24,7 @@ import studio.engine.session.TitleSession
+ import studio.kernel.AppId
+ import studio.kernel.AssetId
+ import studio.kernel.ContactId
++import studio.kernel.PhoneId
+ import studio.kernel.SeasonId
+ import studio.kernel.StoryClock
+ import studio.kernel.StoryDate
+@@ -36,6 +38,7 @@ import studio.script.model.ContactKind
+ import studio.script.model.ThreadDef
+ import studio.script.model.ThreadKind
+ import studio.script.model.TitleManifest
++import studio.script.model.Words
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.FileContent
+ import studio.script.model.ir.FileDef
+@@ -50,6 +53,8 @@ import studio.script.model.ir.Resolution
+ import studio.script.model.ir.SeedEntry
+ import studio.script.model.ir.SeedHistory
+ import studio.script.model.pack.TitlePack
++import studio.script.model.story.Device
++import studio.script.model.story.PhonesTable
+ import studio.testkit.VirtualDirector
+ import java.util.concurrent.Executors
+ import kotlin.coroutines.ContinuationInterceptor
+@@ -118,6 +123,26 @@ internal class ArchiveBookTest {
+         assertTrue(book(emptyList()).months.isEmpty())
+     }
+ 
++    @Test
++    fun theCoverNamesThePhoneTheConversationLayOn() {
++        val clerk = ContactId("clerk")
++
++        fun cover(vararg devices: Device) =
++            title(emptyList(), devices.toList()).cover(file.details, thread, Words.of("en")).run {
++                "$name, ${date.year}, $phone"
++            }
++        val spare = Device(PhoneId("spare"), clerk, listOf(thread))
++        val own = Device(PhoneId("own"), ContactId("self"), listOf(ThreadId("desk")))
++        assertEquals("A, 2024, C's phone", cover(own, spare))
++        assertEquals(
++            "A, 2024, Your phone",
++            cover(own.copy(threads = listOf(thread)), spare.copy(threads = emptyList())),
++        )
++        assertEquals("A, 2024, null", cover(spare.copy(owner = ContactId("caller"))), "A hidden number stays hidden")
++        assertEquals("A, 2024, null", cover(own, spare.copy(threads = emptyList())))
++        assertEquals("A, 2024, null", cover(), "A title that is one phone")
++    }
++
+     @Test
+     fun aBookOpensAtItsFirstPageAndLaterWhereItWasLeft() {
+         val book = book(entries(8, 720))
+@@ -200,23 +225,41 @@ internal class ArchiveBookTest {
+         assertTrue(times.max() < 300.milliseconds)
+     }
+ 
+-    private fun playing(history: List<SeedEntry>): VirtualDirector<TitleSession, *> {
++    private fun title(
++        history: List<SeedEntry>,
++        devices: List<Device> = emptyList(),
++    ): TitlePack {
+         val manifest = TitleManifest(TitleId("sample"), "A", 1, 1, seasons = emptyList(), apps = emptyList())
+-        val people = listOf(Contact(ContactId("self"), "P", kind = ContactKind.ME), Contact(ContactId("clerk"), "C"))
+-        val cast = Cast(people, listOf(ThreadDef(thread, "A", ThreadKind.ARCHIVE, "A", AppId("chat"))))
+-        val title =
+-            TitlePack(
+-                manifest,
+-                cast,
+-                emptyMap(),
+-                CatalogEntry.from(manifest),
+-                emptyMap(),
+-                emptyMap(),
+-                false,
+-                seeds = SeedHistory(history),
++        val people =
++            listOf(
++                Contact(ContactId("self"), "P", kind = ContactKind.ME),
++                Contact(ContactId("clerk"), "C"),
++                Contact(ContactId("caller"), "X", kind = ContactKind.UNKNOWN_NUMBER),
+             )
++        val phones =
++            devices.ifEmpty { null }?.let {
++                PhonesTable.TABLE.name to
++                    PhonesTable.TABLE.encode(
++                        PhonesTable(it),
++                    )
++            }
++        return TitlePack(
++            manifest,
++            Cast(people, listOf(ThreadDef(thread, "A", ThreadKind.ARCHIVE, "A", AppId("chat")))),
++            emptyMap(),
++            CatalogEntry.from(manifest),
++            emptyMap(),
++            emptyMap(),
++            false,
++            seeds = SeedHistory(history),
++            tables = listOfNotNull(phones).toMap(),
++        )
++    }
++
++    private fun playing(history: List<SeedEntry>): VirtualDirector<TitleSession, *> {
++        val title = title(history)
+         val ask = InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "", null, listOf(OptionDef("B")))
+-        val header = PackHeader(manifest.id, SeasonId("s"), 1, "", date, "")
++        val header = PackHeader(title.manifest.id, SeasonId("s"), 1, "", date, "")
+         val pack = EpisodePack(header, listOf(Op.Ask(0), Op.Lock("", true)), listOf(ask))
+         val run =
+             VirtualDirector(
+diff --git a/apps/files/src/test/kotlin/studio/apps/files/ArchivePageTest.kt b/apps/files/src/test/kotlin/studio/apps/files/ArchivePageTest.kt
+index fa3d4287..4ee6ed69 100644
+--- a/apps/files/src/test/kotlin/studio/apps/files/ArchivePageTest.kt
++++ b/apps/files/src/test/kotlin/studio/apps/files/ArchivePageTest.kt
+@@ -160,6 +160,21 @@ internal class ArchivePageTest {
+         }
+     }
+ 
++    @Test
++    fun thePhoneAndTheYearStandAboveThePagesAsLongAsTheyAreRead() {
++        val book = reading(talk(600) { "Row $it" })
++        for (font in listOf(1f, 2f)) {
++            page(book, font, cover = ArchiveCover("Dispatch", exampleDate, "Kit's phone")) {
++                fun cover() = nodes().filter { node -> node.names().any { "2024" in it && "Kit's phone" in it } }
++                val open = cover().single().boundsInRoot
++                scroll(4_000f)
++                assertTrue("Row 0" !in texts(), "The reader has gone on")
++                assertEquals(open, cover().single().boundsInRoot)
++                assertTrue(open.height > 0 && open.bottom <= list().top, "All of it can be seen")
++            }
++        }
++    }
++
+     /** The number is heard as well as seen. */
+     @Test
+     fun theBarSaysHowManyThereAreAndWhichOneIsShown() =
+@@ -212,13 +227,14 @@ internal class ArchivePageTest {
+         font: Float = 1f,
+         dark: Boolean = false,
+         height: Int = 640,
++        cover: ArchiveCover = ArchiveCover("Dispatch", exampleDate),
+         play: Page.() -> Unit,
+     ) = ViewFrames().let { frames ->
+         frames.mount { view ->
+             view.setContent {
+                 CompositionLocalProvider(LocalDensity provides Density(1f, font), LocalStudioLexicon provides words) {
+                     StudioTheme(dark = dark) {
+-                        archiveScreen(ArchiveCover("Dispatch", exampleDate), book, me, ArchiveActions({}, {}))
++                        archiveScreen(cover, book, me, ArchiveActions({}, {}))
+                     }
+                 }
+             }
+diff --git a/apps/files/src/test/kotlin/studio/apps/files/ArchiveThreadShotsTest.kt b/apps/files/src/test/kotlin/studio/apps/files/ArchiveThreadShotsTest.kt
+index e0ffd46a..ef9d402c 100644
+--- a/apps/files/src/test/kotlin/studio/apps/files/ArchiveThreadShotsTest.kt
++++ b/apps/files/src/test/kotlin/studio/apps/files/ArchiveThreadShotsTest.kt
+@@ -40,6 +40,9 @@ internal class ArchiveThreadShotsTest {
+         val cover = ArchiveCover("Dispatch", exampleDate)
+         val reading = reading(entries)
+         val actions = ArchiveActions({}, {})
++        fileFrames("archive-phone") {
++            archiveScreen(ArchiveCover("Dispatch", exampleDate, "Kit's phone"), reading, me, actions)
++        }
+         fileFrames("archive-days") { archiveScreen(cover, reading, me, actions) }
+         fileFrames("archive-selected") {
+             archiveScreen(cover, reading, me, actions, entries.last().seq)
+diff --git a/script/model/src/main/kotlin/studio/script/model/words/P58Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P58Words.kt
+index 7663411c..c8c32744 100644
+--- a/script/model/src/main/kotlin/studio/script/model/words/P58Words.kt
++++ b/script/model/src/main/kotlin/studio/script/model/words/P58Words.kt
+@@ -59,6 +59,9 @@ public object P58Words {
+     public const val LINE: String = "photos.line"
+     public const val MESSAGE: String = "photos.message"
+     public const val ARCHIVE_NONE: String = "photos.archive.none"
++    public const val ARCHIVE_META: String = "photos.archive.meta"
++    public const val PHONE_OF: String = "photos.phone.of"
++    public const val PHONE_OWN: String = "photos.phone.own"
+ 
+     internal val words =
+         PhaseWords(
+@@ -148,6 +151,9 @@ public object P58Words {
+             MESSAGE to Line("{sender} ka message", "{sender} का मैसेज", "Message from {sender}"),
+             ARCHIVE_NONE to
+                 Line("Isme koi message nahi hai", "इसमें कोई मैसेज नहीं है", "There are no messages in it"),
++            ARCHIVE_META to same("{kind} · {date} · {phone}"),
++            PHONE_OF to Line("{name} ka phone", "{name} का फ़ोन", "{name}'s phone"),
++            PHONE_OWN to Line("Tumhara phone", "तुम्हारा फ़ोन", "Your phone"),
+         )
+ 
+     private fun same(form: String) = Line(form, form, form)

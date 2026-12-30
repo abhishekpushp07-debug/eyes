@@ -12,6 +12,7 @@ import studio.script.model.Cast
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
+import studio.ui.phone.media.mediaSender
 
 /** A reveal belongs to the emitted instance. Replays can reuse all of its fields, including seq. */
 @Immutable

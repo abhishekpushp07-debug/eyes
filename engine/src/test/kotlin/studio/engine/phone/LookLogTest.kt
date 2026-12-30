@@ -1,15 +1,22 @@
 package studio.engine.phone
 
+import studio.engine.perform
+import studio.engine.session.Intent
 import studio.engine.session.SessionState
+import studio.engine.vm.Input
 import studio.kernel.AssetId
 import studio.kernel.ThreadId
 import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Target
 import studio.script.model.story.LockDef.Door
 import studio.script.model.story.LookCost
+import studio.script.model.story.Photo
+import studio.script.model.story.PhotoTable
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @Suppress("MagicNumber") // Story minutes written where they are read.
 internal class LookLogTest {
@@ -67,6 +74,18 @@ internal class LookLogTest {
     }
 
     @Test
+    fun aPictureInALockedAlbumLiesThereWhenTheLockIsOpen() {
+        val inside = Photo(AssetId("inside"), sample.spare, "trip")
+        val table = PhotoTable(listOf(PhotoTable.Album("trip", "Trip", sample.spare)), listOf(inside))
+        sample.open(sample.episode(lock = sample.lock(before = Door.Album("trip")), photos = table)).use { time ->
+            fun there() = sample.contents(time.director.state.value).holds(Target.File(inside.asset))
+            assertFalse(there())
+            time.perform(Intent.Play(Input.Choose(0, 0)))
+            assertTrue(there())
+        }
+    }
+
+    @Test
     fun aKnownThingAndAThingAfterTheLastMinuteAreNotWritten() {
         sample.open(sample.episode()).use { time ->
             val frame = time.director.state.value
@@ -88,7 +107,12 @@ internal class LookLogTest {
             assertEquals(wrong, look(frame, typed))
             assertNull(look(frame, typed, listOf(sample.look(frame, wrong))))
             assertNull(look(frame, Target.Text(ExamSample.RIGHT)))
-            assertNull(look(frame, Target.Text(ExamSample.GUESS)), "The story answers a code that it knows")
+            val guess = sample.lock().wrongTry(ExamSample.GUESS)
+            assertEquals(
+                guess,
+                look(frame, Target.Text(ExamSample.GUESS)),
+                "Wrong, though the writer has an answer for it",
+            )
             assertNull(look(frame, Target.Text("00")), "Too short for this pad")
             assertNull(look(frame, sample.chat), "The phone is still shut")
         }

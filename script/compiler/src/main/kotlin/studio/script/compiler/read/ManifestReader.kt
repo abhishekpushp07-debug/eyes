@@ -24,8 +24,8 @@ private const val FIRST_LINE = 1
 public class TitleSource internal constructor(
     public val titleDir: Path,
     public val manifest: TitleManifest,
-    /** As cast.toml has it. */
-    internal val written: Cast,
+    // As cast.toml has it, before each phone gets its own conversations.
+    public val written: Cast,
     private val refs: Map<String, SourceRef>,
     files: List<Path>,
 ) {

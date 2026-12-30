@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontStyle
@@ -20,6 +19,7 @@ import studio.script.model.LexKeys
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileContent
 import studio.ui.kit.Studio
+import studio.ui.phone.paper.TypedLine
 import studio.ui.phone.plugin.ComparisonPaper
 import studio.ui.phone.plugin.PaperSource
 import kotlin.math.roundToInt
@@ -38,7 +38,7 @@ public fun comparisonPages(
         val source = visible.source as? FileContent.Document ?: return@read null
         val template = pack.direction["doc.${source.id}"]?.get("template") as? JsonPrimitive
         if (template?.content != entry.template) return@read null
-        val pages = pack.documentPages(source).toPersistentList()
+        val pages = pack.documentPages(visible).toPersistentList()
         if (!pages.match(entry) || owner.state.value !== frame) return@read null
         ComparisonPaper(pages.first().template.fields(words), pages.size) { count -> papers(pages, count) }
     }
@@ -63,9 +63,9 @@ private fun papers(
     Column(Modifier.fillMaxWidth()) {
         for (page in pages) {
             page.drawTypedPage(Studio.colors.paper, Studio.colors.onPaper) { line, style ->
-                val serif = page.template.face == DocumentFace.SERIF
+                val serif = page.face == DocumentFace.SERIF
                 val ink = if (serif) style.copy(fontStyle = FontStyle.Italic) else style
-                BasicText(line.prefix + line.text, Modifier.fillMaxWidth(), ink)
+                TypedLine(line.prefix + line.text, page.machine, ink, Modifier.fillMaxWidth())
             }
         }
         repeat(count - pages.size) {

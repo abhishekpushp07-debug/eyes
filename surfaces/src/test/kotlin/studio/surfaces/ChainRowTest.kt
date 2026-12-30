@@ -1,5 +1,6 @@
 package studio.surfaces
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -59,7 +60,13 @@ internal class ChainRowTest {
     @Test
     fun takingOneOutClosesTheRow() =
         refused("nell", "Both of these are Nell's word.") {
-            nodes().single { it.description.startsWith("Proof 1 ") }.activate()
+            val first = nodes().single { it.description.startsWith("Proof 1 ") }
+            assertEquals(
+                "Take it out",
+                first.config[SemanticsActions.OnClick].label,
+                "A screen reader says what a touch does",
+            )
+            first.activate()
             assertNull(said("Both of these are Nell's word."))
             assertEquals(listOf("Proof 1 of 2: still empty.", "Proof 2 of 2: $WEIGHED"), places())
             assertEquals(listOf(null, null), nodes().filter { it.description.startsWith("Proof ") }.map { it.state })
@@ -118,7 +125,7 @@ internal class ChainRowTest {
             assertEquals(listOf("Proof 1 of 2: still empty.", "Proof 2 of 2: still empty."), places())
         }
 
-    /** Three places, and the voice that is heard twice sits in the first and the last. The one between them is not meant. */
+    /** The voice that is heard twice sits in the first place and the last. The one between them is not meant. */
     @Test
     fun onlyTheTwoThatAreMeantAreNamed() =
         sit(chainQuestion(setOf(vanLine, slip), voices = ONE + ONE + ONE)) {
@@ -128,7 +135,10 @@ internal class ChainRowTest {
             pick(LOCKED)
             lay()
             val said = "Both of these stand in one place: Gate book."
-            assertEquals(listOf(said, null, said), nodes().filter { it.description.startsWith("Proof ") }.map { it.state })
+            assertEquals(
+                listOf(said, null, said),
+                nodes().filter { it.description.startsWith("Proof ") }.map { it.state },
+            )
         }
 
     /** He has laid it down. Whatever he touches while the room is quiet, it stays laid down. */
@@ -162,6 +172,24 @@ internal class ChainRowTest {
             assertEquals(listOf("Proof 1 of 2: Gate book. 21:12, in, one van", "Proof 2 of 2: still empty."), places())
         }
 
+    /** The bench asks the same again: he begins with an empty row, and nothing of the old one goes along. */
+    @Test
+    fun whoeverMayTryAgainBeginsWithAnEmptyRow() {
+        val locked = Target.Line(gateBook, ONE + ONE + ONE)
+        sit(chainQuestion(setOf(vanLine, slip), setOf(locked, slip), result = ChoiceResult.WRONG)) {
+            layVan()
+            layTicket()
+            assertEquals(listOf("Proof 1 of 2: still empty.", "Proof 2 of 2: still empty."), places())
+            // The mark of the first time is still on the ticket.
+            pull(TICKET)
+            lay()
+            pull(GATE_BOOK)
+            pick(LOCKED)
+            lay()
+            assertEquals(Target.Against(atHome, SetOf(setOf(slip, locked))), laid.last())
+        }
+    }
+
     /** The question was over before he had both. What he laid down for it does not count for the next one. */
     @Test
     fun theNextClaimHasARowOfItsOwn() =
@@ -191,7 +219,7 @@ internal class ChainRowTest {
             assertEquals(listOf("Proof 1 of 2: Gate book. 21:12, in, one van", "Proof 2 of 2: $WEIGHED"), places())
         }
 
-    /** Another line of it may be a voice of its own, so it stays in the hand, and one sees that a piece of it is gone. */
+    /** Another line of it may be a voice of its own, so it stays in the hand, and one sees that a piece is gone. */
     @Test
     fun aPaperOfWhichALineIsLaidLacksACorner() =
         sit(chain) {

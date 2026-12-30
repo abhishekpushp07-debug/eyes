@@ -1,35 +1,17 @@
 package studio.app.book3
 
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Picture
-import android.os.Looper
-import android.view.ViewGroup.LayoutParams
-import androidx.activity.ComponentActivity
-import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.Recomposer
-import androidx.compose.runtime.snapshots.Snapshot
-import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getAllSemanticsNodes
-import androidx.compose.ui.semantics.getOrNull
-import androidx.core.view.allViews
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.launch
-import org.robolectric.Robolectric
-import org.robolectric.Shadows.shadowOf
 import studio.app.PlaybackTools
 import studio.app.PluginWiring
 import studio.app.ProofLinks
 import studio.apps.chat.ChatServices
 import studio.engine.director.DirectorMode
+import studio.engine.director.Notice
 import studio.engine.director.Pace
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
@@ -43,6 +25,7 @@ import studio.kernel.ThreadId
 import studio.script.model.Words
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
+import studio.script.model.pack.TitlePack
 import studio.surfaces.search.SearchFeedback
 import studio.testkit.VirtualDirector
 import studio.ui.kit.LocalStudioLexicon
@@ -58,10 +41,9 @@ import studio.ui.phone.shell.PhoneInstallation
 import studio.ui.phone.shell.ShellCueOverrides
 import java.io.File
 import java.lang.reflect.Proxy
-import java.time.Duration
 import kotlin.coroutines.ContinuationInterceptor
 
-/** The whole phone of the app around an [Evening], in one language. First the story, then the screen. */
+/** The whole phone of the app around an [Evening], in one language. The player reads what comes and presses what he sees. */
 internal class EveningPhone(
     language: String,
     private val evening: Evening = Evening(),
@@ -83,21 +65,17 @@ internal class EveningPhone(
 
     /** What the story has come to, as every screen sees it. */
     val state: SessionState get() = owner.state.value
-    private val clock = BroadcastFrameClock()
-    private val ui = CoroutineScope(Dispatchers.Main.immediate + clock)
-    private val recomposer = Recomposer(ui.coroutineContext)
-    private val window = Robolectric.buildActivity(ComponentActivity::class.java).setup()
-    private var elapsed = Duration.ZERO
-    val screen = ComposeView(window.get())
+    private val window = PhoneWindow { time.advance(it) }
+    val screen: ComposeView get() = window.screen
 
     init {
-        ui.launch { recomposer.runRecomposeAndApplyChanges() }
         owner.intent(Intent.SetPace(Pace.INSTANT))
-        follow()
     }
 
     /** Answers quietly until the question with this number stands there. */
     fun until(number: Int) {
+        if (!drawn) draw(dark = false)
+        follow()
         while (question() != number) play(Input.Choose(question(), evening.quiet))
     }
 
@@ -107,24 +85,62 @@ internal class EveningPhone(
     }
 
     private fun play(input: Input) {
-        step = checkNotNull(Vm.apply(pack, step.world, input).getOrNull())
-        owner.intent(Intent.Play(input))
+        take(input)
         follow()
     }
 
-    /** Goes along with the story, from one conversation to the next, until it waits for the player. */
+    private fun take(input: Input) {
+        step = checkNotNull(Vm.apply(pack, step.world, input).getOrNull())
+        owner.intent(Intent.Play(input))
+    }
+
+    /** Answers the question that stands there, and goes nowhere. */
+    fun answer(option: Int) {
+        take(Input.Choose(question(), option))
+        settle()
+    }
+
+    /** Goes along with the story, from one place to the next, until it waits for an answer. */
     private fun follow() {
         repeat(NOTICES) {
             time.advanceUntilIdle()
-            val now = state.director
-            when {
-                now.locked -> owner.intent(Intent.Unlock(now.notices.lastOrNull()))
-                now.mode == DirectorMode.WAITING_FOCUS -> owner.intent(Intent.Focus(now.notices.last().context))
-                else -> return
-            }
+            goThere(waits() ?: return)
         }
         error("The story does not come to rest")
     }
+
+    /** Where the story waits for the player. */
+    private fun waits(): Notice? =
+        state.director.run {
+            notices.lastOrNull()?.takeIf {
+                locked ||
+                    mode == DirectorMode.WAITING_FOCUS
+            }
+        }
+
+    /** The phone has to show the player a way to [notice], unless he is there as soon as a page has closed. */
+    private fun goThere(notice: Notice) {
+        val names = title.namesOf(notice)
+        val shown = window.frames(PATIENCE) { waits() != notice || waysTo(names).isNotEmpty() }
+        check(shown) { "No way to $names: ${said()}" }
+        if (waits() != notice) return
+        val way = waysTo(names).first()
+        val label = way.said()
+        check(way.config[SemanticsActions.OnClick].action?.invoke() == true) { label }
+        val there = window.frames(PATIENCE) { state.director.focus == notice.context }
+        check(there) { "\"$label\" leads nowhere: ${state.director.focus} instead of ${notice.context}, ${said()}" }
+    }
+
+    /** What the phone itself holds out to him: the card on the lock, the banner, the pill. */
+    private fun waysTo(names: Set<String>): List<SemanticsNode> =
+        nodes().filter { node ->
+            val said = node.said()
+            val card = state.director.locked || SemanticsProperties.LiveRegion in node.config
+            SemanticsActions.OnClick in node.config &&
+                names.any { said in pills(it) || (card && (said == it || said.startsWith("$it, "))) }
+        }
+
+    private fun pills(name: String) = setOf("New message from $name", "Your turn, $name")
 
     /** What apps and tools call each other. A player never sees one of these names. */
     var kinds: Set<String> = emptySet()
@@ -165,6 +181,15 @@ internal class EveningPhone(
         val here = thread?.let(::ThreadId)
         read(here)
         owner.intent(Intent.View(ViewState(route = "app/$app", openThread = here)))
+        draw(dark)
+        settle()
+    }
+
+    private var drawn = false
+
+    /** The phone as the story and the player have left it. */
+    private fun draw(dark: Boolean) {
+        drawn = true
         time.advanceUntilIdle()
         val dispatcher = checkNotNull(time.scope.coroutineContext[ContinuationInterceptor])
         val tools = PlaybackTools(MessageLinks(), dispatcher, SearchFeedback(owner))
@@ -173,43 +198,22 @@ internal class EveningPhone(
             PhoneInstallation(owner, title, plugins(at), time.clock) {
                 ChatServices(owner, pack, Silent, Silent)
             }
-        screen.setParentCompositionContext(recomposer)
-        window.get().setContentView(screen, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-        screen.setContent {
+        window.show {
             StudioTheme(title.manifest.phone, dark, reduceMotion = true) {
                 CompositionLocalProvider(LocalStudioLexicon provides words) {
                     AroundPhone(at) { EpisodePhone(phone, { null }, {}, {}, ShellCueOverrides()) }
                 }
             }
         }
-        settle()
     }
 
-    fun settle() =
-        repeat(SETTLE) {
-            time.advance(FRAME_MS)
-            Snapshot.sendApplyNotifications()
-            shadowOf(Looper.getMainLooper()).idleFor(FRAME)
-            elapsed += FRAME
-            clock.sendFrame(elapsed.toNanos())
-            shadowOf(Looper.getMainLooper()).idle()
-        }
+    fun settle() = window.settle()
 
-    fun nodes(): List<SemanticsNode> =
-        screen.allViews
-            .filterIsInstance<RootForTest>()
-            .flatMap { it.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true) }
-            .toList()
+    fun nodes(): List<SemanticsNode> = window.nodes()
 
-    fun said(): List<String> = nodes().map { it.said() }.filter(String::isNotEmpty)
+    fun said(): List<String> = window.said()
 
-    /** The one button that says [label], and nothing else on top of it. */
-    fun press(label: String) {
-        val buttons = nodes().filter { SemanticsActions.OnClick in it.config && it.said() == label }
-        val button = checkNotNull(buttons.singleOrNull()) { "No single \"$label\" in ${said()}" }
-        check(button.config[SemanticsActions.OnClick].action?.invoke() == true) { label }
-        settle()
-    }
+    fun press(label: String) = window.press(label)
 
     /** The finger stays on what says [words]. */
     fun hold(words: String) {
@@ -218,39 +222,11 @@ internal class EveningPhone(
         settle()
     }
 
-    /** Down to the newest message, as a player who has read along. */
-    fun toTheEnd() {
-        val list = nodes().single { SemanticsActions.ScrollToIndex in it.config }
-        check(list.config[SemanticsActions.ScrollToIndex].action?.invoke(NEWEST) == true)
-        settle()
-    }
+    fun toTheEnd() = window.toTheEnd()
 
-    private fun SemanticsNode.said(): String =
-        config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString()
-            ?: config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString { it.text }
-
-    fun save(name: String) {
-        val drawn =
-            object : Picture() {
-                override fun getWidth() = screen.width
-
-                override fun getHeight() = screen.height
-
-                override fun requiresHardwareAcceleration() = true
-
-                override fun draw(canvas: Canvas) = screen.draw(canvas)
-            }
-        val file = File("build/reports/${evening.reports}/$name.png")
-        file.parentFile?.mkdirs()
-        val frame = Bitmap.createBitmap(drawn, screen.width, screen.height, Bitmap.Config.ARGB_8888)
-        file.outputStream().use { check(frame.compress(Bitmap.CompressFormat.PNG, QUALITY, it)) }
-        frame.recycle()
-    }
+    fun save(name: String) = window.save(File("build/reports/${evening.reports}/$name.png"))
 
     override fun close() {
-        screen.disposeComposition()
-        recomposer.cancel()
-        ui.cancel()
         window.close()
         time.close()
     }
@@ -269,11 +245,24 @@ internal class EveningPhone(
     }
 
     private companion object {
-        const val NEWEST = 0
         const val NOTICES = 256
-        const val QUALITY = 100
-        const val SETTLE = 40
-        const val FRAME_MS = 16L
-        val FRAME: Duration = Duration.ofMillis(FRAME_MS)
+        const val PATIENCE = 600
     }
 }
+
+/** How the phone calls the place, or who writes there. */
+private fun TitlePack.namesOf(notice: Notice): Set<String> =
+    when (val place = notice.context) {
+        is OpContext.InApp -> {
+            setOfNotNull(manifest.apps.firstOrNull { it.id == place.id }?.label)
+        }
+
+        is OpContext.InThread -> {
+            val thread = cast.threads.firstOrNull { it.id == place.id }
+            setOfNotNull(thread?.title, cast.contacts.firstOrNull { it.id == notice.sender }?.name)
+        }
+
+        else -> {
+            setOf(manifest.name)
+        }
+    }

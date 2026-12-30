@@ -8,7 +8,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-DESTINATION = ROOT / "titles/_fixtures/mini/assets/models"
+DESTINATION = ROOT / "titles/_fixtures/box"
 # Normal, horizontal tangent and linear RGB. The four vertical faces follow camera yaw.
 FACES = [
     ((0, 0, 1), (1, 0, 0), (236, 9, 5)),

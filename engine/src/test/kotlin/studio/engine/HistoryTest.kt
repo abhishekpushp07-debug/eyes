@@ -3,6 +3,8 @@ package studio.engine
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toPersistentSet
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
@@ -229,6 +231,26 @@ internal class HistoryTest {
             assertTrue(loads.all { rows -> rows.map { it.item } == shown })
             System.out.appendLine("Episode 1 history median $median ms")
             assertTrue(median < MAX_MS)
+        }
+
+    /** He brings another save while the disk still reads the evenings of the first. None of them may stay behind. */
+    @Test
+    fun aReadingThatWasBrokenOffLeavesNoEveningOfItsSeason() =
+        runTest {
+            val (title, pack) = sample()
+            val prior = finishedEpisode(title.manifest.id.value, SECONDS)
+            val result =
+                prior.after.season.results
+                    .single()
+            val key = prior.world.episode.copy(episode = NEXT)
+            val history = History(title) { if (it.episode == NEXT) awaitCancellation() else pack }
+            val both = SeasonState().record(result).record(result)
+            val reading = launch { history.episodes(key.copy(episode = NEXT.inc()), both) }
+            testScheduler.runCurrent()
+            reading.cancelAndJoin()
+            val other = result.copy(replay = result.replay.copy(codes = persistentListOf(Int.MAX_VALUE)))
+            assertEquals(NONE, history.episodes(key, SeasonState().record(other)).size)
+            assertEquals(FIRST, history.episodes(key, SeasonState().record(result)).size)
         }
 
     private companion object {

@@ -1,0 +1,884 @@
+base 6ecdaaeb271449589760113e228d2370e0ec13f7 (the eight faults of the question sheet mended, lead; engine half: 31 tests green outside Gradle; the half of ui/phone was never compiled)
+diff --git a/engine/src/main/kotlin/studio/engine/director/Director.kt b/engine/src/main/kotlin/studio/engine/director/Director.kt
+index 065b6815..cd8f6a3e 100644
+--- a/engine/src/main/kotlin/studio/engine/director/Director.kt
++++ b/engine/src/main/kotlin/studio/engine/director/Director.kt
+@@ -105,9 +105,9 @@ public data class DirectorState(
+     /** Where the words of [call] stand in the pack. Null when it has none. */
+     @IntroducedAt("1.4")
+     internal val callScript: CallScript? = null,
+-    /** What he still needs at his pace, from this row on, to read what came. Zero after a restore: he has had the time. */
++    /** Until when he reads what came, at his pace. Monotonic, like [clockWaitUntilMs]; zero when he owes nothing. */
+     @IntroducedAt("1.4")
+-    val readMs: Long = 0,
++    val readUntilMs: Long = 0,
+ ) {
+     public data class PeerStatus(
+         public val online: Boolean,
+diff --git a/engine/src/main/kotlin/studio/engine/director/Focus.kt b/engine/src/main/kotlin/studio/engine/director/Focus.kt
+index 13330a1d..4e8d0434 100644
+--- a/engine/src/main/kotlin/studio/engine/director/Focus.kt
++++ b/engine/src/main/kotlin/studio/engine/director/Focus.kt
+@@ -13,6 +13,7 @@ internal fun Playback.changeFocus(ctx: Ctx?) {
+     current =
+         current.copy(
+             focus = ctx,
++            readUntilMs = ctx?.let(::readUntil) ?: current.readUntilMs,
+             nudge = current.nudge.takeUnless { resumed },
+             mode = if (resumed) DirectorMode.REVEALING else current.mode,
+             notices = current.notices.clearing(ctx),
+diff --git a/engine/src/main/kotlin/studio/engine/director/HandOverPlayback.kt b/engine/src/main/kotlin/studio/engine/director/HandOverPlayback.kt
+index e6e83e0f..903fc618 100644
+--- a/engine/src/main/kotlin/studio/engine/director/HandOverPlayback.kt
++++ b/engine/src/main/kotlin/studio/engine/director/HandOverPlayback.kt
+@@ -8,6 +8,7 @@ import studio.engine.world.Ctx
+ import studio.engine.world.Item
+ import studio.engine.world.World
+ import studio.script.model.ir.Body
++import studio.script.model.ir.OpContext
+ import studio.script.model.ir.SysEvent
+ import studio.script.model.story.StoryEvents
+ 
+@@ -85,7 +86,7 @@ private fun Playback.layDown(
+             lockText = null,
+             scene = null,
+             nudge = null,
+-            readMs = ZERO_MS,
++            readUntilMs = ZERO_MS,
+             threadBeats = null,
+             call = calls.state,
+         )
+@@ -130,4 +131,7 @@ internal fun Playback.settle(
+     presence.reveal(context, item, Pace.INSTANT)
+     receipts.reveal(context, item, Pace.INSTANT)
+     receipts.elapse(ZERO_MS)
++    if (context is OpContext.InThread && item.seq > (read[context.id] ?: NOT_READ)) owe(context, item)
+ }
++
++private const val NOT_READ = 0
+diff --git a/engine/src/main/kotlin/studio/engine/director/LockPlayback.kt b/engine/src/main/kotlin/studio/engine/director/LockPlayback.kt
+index b1410069..319e2a61 100644
+--- a/engine/src/main/kotlin/studio/engine/director/LockPlayback.kt
++++ b/engine/src/main/kotlin/studio/engine/director/LockPlayback.kt
+@@ -79,7 +79,7 @@ private fun Playback.showLock(lock: Emit.Locked) {
+             ending = state.ending,
+             scene = null,
+             nudge = null,
+-            readMs = ZERO_MS,
++            readUntilMs = ZERO_MS,
+         )
+     if (lock.endsEpisode) cueBus.publish(endingCue(lastContext ?: OpContext.InScene), paused = false)
+ }
+diff --git a/engine/src/main/kotlin/studio/engine/director/Playback.kt b/engine/src/main/kotlin/studio/engine/director/Playback.kt
+index 82d5071e..50e52275 100644
+--- a/engine/src/main/kotlin/studio/engine/director/Playback.kt
++++ b/engine/src/main/kotlin/studio/engine/director/Playback.kt
+@@ -54,7 +54,9 @@ internal class Playback(
+     var fixed = false
+     var readingScene = false
+     var unreadMs = ZERO_MS
+-    var readBy = ZERO_MS
++
++    /** What came where he does not look, and how long he needs for it once he opens it. */
++    val unseen = mutableMapOf<Ctx, Long>()
+     var skipping = false
+     var known = false
+     var paused: Interruption? = null
+@@ -175,6 +177,7 @@ internal class Playback(
+         receipts.reveal(ctx, item, paceNow())
+         presence.reveal(ctx, item, paceNow())
+         calls.reveal(ctx, item, rhythm) { event.pc }
++        owe(ctx, item)
+         current =
+             current.copy(
+                 revealed = item.seq,
+@@ -185,7 +188,7 @@ internal class Playback(
+                 callScript = calls.script,
+                 scene = current.scene?.completeBeats(),
+                 threadBeats = null,
+-                readMs = if (ctx == current.focus) readOn(item) else current.readMs,
++                readUntilMs = if (ctx == current.focus) readUntil(ctx) else current.readUntilMs,
+             )
+         previous = item
+         passMoment(event)
+diff --git a/engine/src/main/kotlin/studio/engine/director/PlaybackControls.kt b/engine/src/main/kotlin/studio/engine/director/PlaybackControls.kt
+index d0b4c1cc..ee9fa4e3 100644
+--- a/engine/src/main/kotlin/studio/engine/director/PlaybackControls.kt
++++ b/engine/src/main/kotlin/studio/engine/director/PlaybackControls.kt
+@@ -115,7 +115,6 @@ internal fun Playback.skipOne() {
+     if (current.mode != DirectorMode.HOLDING && current.mode != DirectorMode.REVEALING) return
+     cancelWait()
+     skipping = true
+-    readBy = ZERO_MS
+ }
+ 
+ private const val FULL = 1.0
+diff --git a/engine/src/main/kotlin/studio/engine/director/SceneBeats.kt b/engine/src/main/kotlin/studio/engine/director/SceneBeats.kt
+index 6c8bd301..afb5daef 100644
+--- a/engine/src/main/kotlin/studio/engine/director/SceneBeats.kt
++++ b/engine/src/main/kotlin/studio/engine/director/SceneBeats.kt
+@@ -37,19 +37,39 @@ internal fun Playback.readingAfter(item: Item): Long {
+     return words?.let(pacing::readingFor) ?: ZERO_MS
+ }
+ 
+-/** In a conversation the lines do not wait for the reader, he is behind them. Only a question waits until he has caught up. */
+-internal fun Playback.readOn(item: Item): Long {
+-    val now = clock.monotonicMs()
+-    val reading =
+-        when {
+-            item !is Item.Bubble -> readingAfter(item)
+-            item.from == player -> ZERO_MS
+-            else -> pacing.readingFor(item.body.words())
+-        }
+-    readBy = maxOf(readBy, now) + pacing.scale(reading, paceNow())
+-    return readBy - now
++/**
++ * In a conversation the lines do not wait for the reader, he is behind them. Only a question waits until he has caught up:
++ * with what came before his eyes, and with what lay unread in the place that he opens.
++ */
++internal fun Playback.owe(
++    context: Ctx,
++    item: Item,
++) {
++    unseen[context] = (unseen[context] ?: ZERO_MS) + readingAll(context, item)
+ }
+ 
++/** Until when he reads once he looks at [context]. Whoever taps the next line on has read the ones before it. */
++internal fun Playback.readUntil(context: Ctx): Long {
++    val reading = pacing.scale(unseen.remove(context) ?: return current.readUntilMs, paceNow())
++    val behind = if (skipping) ZERO_MS else current.readUntilMs
++    return if (paceNow() == Pace.INSTANT) ZERO_MS else maxOf(behind, clock.monotonicMs()) + reading
++}
++
++private fun Playback.readingAll(
++    context: Ctx,
++    item: Item,
++): Long =
++    when {
++        item is Item.Bubble && item.from == player -> ZERO_MS
++
++        item is Item.Bubble -> pacing.readingFor(item.body.words())
++
++        // A scene waits for each of its beats itself, a card in a chat only lets them follow each other.
++        item is Item.Narration && context != OpContext.InScene -> item.beats.sumOf(pacing::readingFor)
++
++        else -> readingAfter(item)
++    }
++
+ /** Background delivery, history and instant replay always publish the original whole row. */
+ internal fun Playback.enqueueThreadBeats(
+     context: Ctx,
+diff --git a/engine/src/test/kotlin/studio/engine/DirectorSnapshotTest.kt b/engine/src/test/kotlin/studio/engine/DirectorSnapshotTest.kt
+index 589c2f35..6e48fbf9 100644
+--- a/engine/src/test/kotlin/studio/engine/DirectorSnapshotTest.kt
++++ b/engine/src/test/kotlin/studio/engine/DirectorSnapshotTest.kt
+@@ -110,7 +110,11 @@ internal class DirectorSnapshotTest {
+             val starts = if (previous == null) emptyMap() else dots
+             // Each walk has a clock of its own. What is left of the wait is the same.
+             val wait = state.clockWaitUntilMs?.minus(event.atMs)
+-            TimedState(delay, state.copy(typing = starts.toPersistentMap(), clockWaitUntilMs = wait))
++            val reads = (state.readUntilMs - event.atMs).coerceAtLeast(NOW)
++            TimedState(
++                delay,
++                state.copy(typing = starts.toPersistentMap(), clockWaitUntilMs = wait, readUntilMs = reads),
++            )
+         }
+     }
+ 
+@@ -123,8 +127,8 @@ internal class DirectorSnapshotTest {
+             val other = actual[index]
+             val message = "Change $index at seq ${event.state.revealed}, ${event.atMs}ms vs ${other.atMs}ms"
+             // He had the whole break to read what came before it: he owes less than without one, never more.
+-            assertTrue(other.state.readMs <= event.state.readMs, message)
+-            assertTrue(event.copy(state = event.state.copy(readMs = other.state.readMs)) == other, message)
++            assertTrue(other.state.readUntilMs <= event.state.readUntilMs, message)
++            assertTrue(event.copy(state = event.state.copy(readUntilMs = other.state.readUntilMs)) == other, message)
+         }
+     }
+ 
+diff --git a/engine/src/test/kotlin/studio/engine/director/ReadOnGapsTest.kt b/engine/src/test/kotlin/studio/engine/director/ReadOnGapsTest.kt
+new file mode 100644
+index 00000000..8db2c9e9
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/director/ReadOnGapsTest.kt
+@@ -0,0 +1,117 @@
++package studio.engine.director
++
++import studio.engine.CheckedVm
++import studio.engine.HandOverStory
++import studio.engine.referenceId
++import studio.engine.sample
++import studio.engine.world.World
++import studio.script.model.ContactKind
++import studio.script.model.ir.Body
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
++import studio.script.model.pack.TitlePack
++import studio.testkit.VirtualDirector
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** What a question still lies over although he cannot have read it, and what it waits for although nothing is left to read. */
++internal class ReadOnGapsTest {
++    private val title = sample(referenceId).first
++    private val header = sample(referenceId).second.header
++    private val chat =
++        OpContext.InThread(
++            title.cast.threads
++                .first()
++                .id,
++        )
++    private val other =
++        title.cast.contacts
++            .first {
++                it.kind != ContactKind.ME && it.id in
++                    title.cast.threads
++                        .first()
++                        .members
++            }.id
++    private val words = PacingMath(title.manifest.pacing, title.cast)
++
++    @Test
++    fun aCardOfSeveralBeatsInAChatIsReadToItsEnd() {
++        val beats = listOf(LONG, LONG, SHORT)
++        play(title, listOf(Op.Enter(chat), Op.Narrate(beats))) { time ->
++            time.director.focus(chat)
++            val state = time.director.state
++            while (state.value.threadBeats == null && state.value.revealed == 0) time.advance(STEP)
++            val first = time.nowMs
++            while (state.value.revealed == 0) time.advance(STEP)
++            val readBy = state.value.readUntilMs
++            assertTrue(readBy >= first + beats.sumOf(words::readingFor), "read by $readBy, begun at $first")
++        }
++    }
++
++    @Test
++    fun whoTurnsToInstantDoesNotWaitAtTheOldPace() {
++        play(title, listOf(Op.Enter(chat), line(LONG), line(SHORT))) { time ->
++            time.director.focus(chat)
++            while (time.director.state.value.revealed < 1) time.advance(STEP)
++            time.director.setPace(Pace.INSTANT)
++            time.advanceUntilIdle()
++            val state = time.director.state.value
++            assertEquals(2 to DirectorMode.IDLE, state.revealed to state.mode)
++            assertEquals(0, state.readUntilMs)
++        }
++    }
++
++    /** The own case of phases with several phones: he takes one up, opens the chat, and a question asks about what came. */
++    @Test
++    fun whatCameWhileThePhoneLayAwayIsReadBeforeTheSheetComes() {
++        val story = HandOverStory()
++        val whole = story.story(tail = listOf(Op.Ask(0), Op.Lock("End", true)))
++        val pack = EpisodePack(whole.header, whole.ops, listOf(ask)).withTables(whole.tables)
++        play(story.fixture.first, pack) { time ->
++            time.director.focus(story.old)
++            time.advanceUntilIdle()
++            assertTrue(time.director.state.value.locked)
++            time.director.unlock()
++            time.director.focus(story.one)
++            val opened = time.nowMs
++            time.advanceUntilIdle()
++            val state = time.director.state.value
++            assertEquals(DirectorMode.IDLE to story.one, state.mode to state.focus)
++            val came = listOf("Are you there", "Good").sumOf(words::readingFor)
++            assertTrue(state.readUntilMs >= opened + came, "${state.readUntilMs} of $opened and $came")
++        }
++    }
++
++    private val ask =
++        InteractionDef(Presentation.TOOL, "search", Resolution.COMMIT, "?", null, listOf(OptionDef("Yes")))
++
++    private fun line(text: String) = Op.Say(other, Body.Text(text))
++
++    private fun play(
++        title: TitlePack,
++        ops: List<Op>,
++        check: (VirtualDirector<RevealLoop, DirectorState>) -> Unit,
++    ) = play(title, EpisodePack(header, ops + listOf(Op.Ask(0), Op.Lock("Finish", true)), listOf(ask)), check)
++
++    private fun play(
++        title: TitlePack,
++        pack: EpisodePack,
++        check: (VirtualDirector<RevealLoop, DirectorState>) -> Unit,
++    ) = VirtualDirector({ scope, clock -> RevealLoop(scope, title, pack, clock, locked = false) }, { it.state })
++        .use {
++            it.director.onStep(CheckedVm.run(pack, World.start(title, pack)))
++            check(it)
++        }
++
++    private companion object {
++        const val STEP = 1L
++        const val SHORT = "Look at it."
++        const val LONG = "The bill says ten past nine and the gate was shut at nine, so one of the two is wrong."
++    }
++}
+diff --git a/engine/src/test/kotlin/studio/engine/director/ReadOnTest.kt b/engine/src/test/kotlin/studio/engine/director/ReadOnTest.kt
+index e7fc6da8..db31b762 100644
+--- a/engine/src/test/kotlin/studio/engine/director/ReadOnTest.kt
++++ b/engine/src/test/kotlin/studio/engine/director/ReadOnTest.kt
+@@ -39,7 +39,7 @@ internal class ReadOnTest {
+             val shown = mutableListOf<Pair<Long, Long>>()
+             for (row in 1..2) {
+                 while (loop.state.value.revealed < row) time.advance(STEP)
+-                shown += time.nowMs to loop.state.value.readMs
++                shown += time.nowMs to loop.state.value.readUntilMs - time.nowMs
+             }
+             val (first, second) = shown
+             assertEquals(reading(LONG), first.second)
+@@ -57,12 +57,12 @@ internal class ReadOnTest {
+             loop.hurry()
+             time.advance(0)
+             assertEquals(2, loop.state.value.revealed)
+-            assertEquals(reading(SHORT), loop.state.value.readMs)
++            assertEquals(time.nowMs + reading(SHORT), loop.state.value.readUntilMs)
+             val point = loop.snapshot()
+             VirtualDirector({ scope, clock -> RevealLoop(scope, title, pack, clock, restored = point) }, { it.state })
+                 .use {
+                     it.director.onStep(step)
+-                    assertEquals(0, it.director.state.value.readMs)
++                    assertEquals(0, it.director.state.value.readUntilMs)
+                 }
+         }
+     }
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/AnswerMiss.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/AnswerMiss.kt
+index 362465e3..60b347da 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/AnswerMiss.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/AnswerMiss.kt
+@@ -1,5 +1,6 @@
+ package studio.ui.phone.shell
+ 
++import android.os.SystemClock
+ import androidx.compose.foundation.background
+ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.Column
+@@ -21,7 +22,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.clip
+ import androidx.compose.ui.input.pointer.PointerEventPass
+-import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
+ import androidx.compose.ui.input.pointer.pointerInput
+ import androidx.compose.ui.layout.layout
+ import androidx.compose.ui.semantics.LiveRegionMode
+@@ -48,6 +48,7 @@ internal class AnswerMiss(
+ 
+     /** Null when the answer came from a key or from a screen reader. Then the line gets room of its own at the top. */
+     private var pressedAt: Float? = null
++    private var pressedMs = 0L
+ 
+     private class Hint(
+         val index: Int,
+@@ -59,8 +60,8 @@ internal class AnswerMiss(
+         if (owner.state.value !== frame || frame.playback != playback || frame.decisionContext == null) return
+         val prompt = frame.interaction ?: return
+         choices?.missed(frame)
+-        pending = Hint(prompt.index, frame.toolMissLine, pressedAt)
+-        pressedAt = null
++        val justNow = SystemClock.uptimeMillis() - pressedMs < JUST_MS
++        pending = Hint(prompt.index, frame.toolMissLine, pressedAt.takeIf { justNow })
+     }
+ 
+     @Composable
+@@ -82,9 +83,12 @@ internal class AnswerMiss(
+         Modifier.pointerInput(this) {
+             awaitPointerEventScope {
+                 while (true) {
+-                    val finger = awaitPointerEvent(PointerEventPass.Initial).changes.first()
++                    // The finger that comes or goes is the one that answers. A thumb that only rests is not.
++                    val changes = awaitPointerEvent(PointerEventPass.Initial).changes
++                    val finger = changes.lastOrNull { it.pressed != it.previousPressed } ?: continue
+                     pressedAt = finger.position.y
+-                    if (finger.changedToDownIgnoreConsumed()) pending = null
++                    pressedMs = SystemClock.uptimeMillis()
++                    if (finger.pressed) pending = null
+                 }
+             }
+         }
+@@ -124,6 +128,7 @@ internal class AnswerMiss(
+ 
+     private companion object {
+         const val HINT_LINES = 3
++        const val JUST_MS = 1_000L
+     }
+ }
+ 
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt
+index 0e38e25a..5de3c4c0 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt
+@@ -21,9 +21,12 @@ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.graphics.graphicsLayer
+ import kotlinx.coroutines.delay
++import kotlinx.coroutines.flow.collectLatest
+ import kotlinx.coroutines.flow.distinctUntilChanged
++import kotlinx.coroutines.flow.distinctUntilChangedBy
+ import kotlinx.coroutines.flow.map
+ import studio.engine.query.InteractionView
++import studio.engine.session.SessionState
+ import studio.script.model.LexKeys
+ import studio.ui.kit.Studio
+ import studio.ui.kit.a11y.usingScreenReader
+@@ -59,6 +62,7 @@ internal fun installedQuestion(
+             surfaces.present(PluginRequest(selected, prompt))
+         }
+     }
++    seen.keepsWhatWasOpen(state)
+     val fresh = prompt?.takeIf { it.index !in seen.value && state.modal == null && installation.hasReadOn(it) }
+     val intro = toIntroduce(fresh, open)?.let { introSheet(it.prompt, tool) { open(kind) } }
+     val offer = installation.hasOptions(prompt)
+@@ -86,6 +90,13 @@ internal fun installedQuestion(
+     }
+ }
+ 
++/** However he came to a tool, from the bar or from the chat, he has had it in his hand and needs no introduction. */
++@Composable
++private fun MutableState<Set<Int>>.keepsWhatWasOpen(state: PhoneUiState<AppRoute>) {
++    val open = state.overlay?.key?.toIntOrNull() ?: return
++    LaunchedEffect(open) { value += open }
++}
++
+ /** Not in a scene, not under a lock, not while he has put it aside, and not where the composer asks it already. */
+ @Composable
+ private fun PhoneInstallation.askedAtTheBar(state: PhoneUiState<AppRoute>): InteractionView? =
+@@ -139,15 +150,20 @@ private fun PhoneInstallation.currentTool(): InteractionView? {
+ /** The sheet lies over the line that asks. It comes when he can have read it, and never under a reading finger. */
+ @Composable
+ private fun PhoneInstallation.hasReadOn(prompt: InteractionView): Boolean {
+-    var ready by remember(owner, prompt.index) { mutableStateOf(false) }
++    var ready by remember(owner, prompt.index) { mutableStateOf(stillReads(owner.state.value) <= NO_TIME) }
+     val aloud = usingScreenReader()
+     LaunchedEffect(owner, prompt.index) {
+-        delay(owner.state.value.director.readMs)
+-        ready = true
++        owner.state.distinctUntilChangedBy { it.director.readUntilMs }.collectLatest {
++            delay(stillReads(it))
++            ready = true
++        }
+     }
+     return ready && !aloud
+ }
+ 
++private fun PhoneInstallation.stillReads(frame: SessionState): Long =
++    frame.director.readUntilMs - tools.clock.monotonicMs()
++
+ @Composable
+ private fun rememberOptionPulse(
+     index: Int?,
+@@ -235,6 +251,7 @@ private fun introSheet(
+     }
+ 
+ private const val CARD = "card"
++private const val NO_TIME = 0L
+ private const val ACTION_WIDTH = 1f
+ private const val OPAQUE = 1f
+ private const val PULSE_ALPHA = 0.72f
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/HomeAnswerTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/HomeAnswerTest.kt
+index 8e95561c..341a03e0 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/HomeAnswerTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/HomeAnswerTest.kt
+@@ -100,7 +100,7 @@ internal class HomeAnswerTest {
+     }
+ 
+     @Test
+-    fun aSecondUnrelatedIconRestartsTheTwoSecondHintWithoutAdvancingTheQuestion() {
++    fun aSecondUnrelatedIconSaysItAgainAndTheHintStaysWithoutAdvancingTheQuestion() {
+         val line = "Look at the name above the message"
+         session(line).use { run ->
+             val owner = run.director
+@@ -123,10 +123,8 @@ internal class HomeAnswerTest {
+                 view.settleShell(HALF_HINT)
+                 view.checkHintAboveIcons(line)
+                 assertTrue(view.confirmation(1, dock)())
+-                view.settleShell(BEFORE_EXPIRY)
++                view.settleShell(LONG)
+                 assertEquals(1, view.shellText().count { it == line })
+-                view.settleShell()
+-                assertTrue(line !in view.shellText())
+                 run.advanceUntilIdle()
+                 assertTrue(before === owner.state.value)
+             }
+@@ -209,6 +207,6 @@ internal class HomeAnswerTest {
+     private companion object {
+         const val CONFIRM_FRAMES = 28
+         const val HALF_HINT = 62
+-        const val BEFORE_EXPIRY = 124
++        const val LONG = 250
+     }
+ }
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/QuestionGapsTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/QuestionGapsTest.kt
+new file mode 100644
+index 00000000..217d5111
+--- /dev/null
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/QuestionGapsTest.kt
+@@ -0,0 +1,364 @@
++package studio.ui.phone
++
++import android.accessibilityservice.AccessibilityServiceInfo
++import android.os.Bundle
++import android.os.SystemClock
++import android.view.MotionEvent
++import android.view.accessibility.AccessibilityManager
++import androidx.compose.foundation.clickable
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.text.BasicText
++import androidx.compose.runtime.Composable
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.geometry.Rect
++import androidx.compose.ui.platform.ComposeView
++import androidx.compose.ui.semantics.SemanticsActions
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.Shadows.shadowOf
++import org.robolectric.annotation.Config
++import studio.engine.director.DirectorMode
++import studio.engine.session.Intent
++import studio.engine.session.SessionState
++import studio.engine.session.TitleSession
++import studio.engine.session.ViewState
++import studio.script.model.LexKeys
++import studio.script.model.Lexicons
++import studio.script.model.Vocab
++import studio.script.model.ir.Body
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
++import studio.script.model.ir.Target
++import studio.script.model.words.P53Words
++import studio.testkit.VirtualDirector
++import studio.ui.kit.StudioTheme
++import studio.ui.kit.components.PrimaryButton
++import studio.ui.kit.icons.Icons
++import studio.ui.phone.NoticePlayback.Companion.app
++import studio.ui.phone.NoticePlayback.Companion.chat
++import studio.ui.phone.NoticePlayback.Companion.sender
++import studio.ui.phone.plugin.AppPlugin
++import studio.ui.phone.plugin.AppPluginHost
++import studio.ui.phone.plugin.AppRoute
++import studio.ui.phone.plugin.PlaybackServices
++import studio.ui.phone.plugin.Plugins
++import studio.ui.phone.plugin.SurfaceHost
++import studio.ui.phone.plugin.SurfacePlugin
++import studio.ui.phone.plugin.SurfaceRequest
++import studio.ui.phone.shell.LocalAnswerMiss
++import studio.ui.phone.shell.PhoneInstallation
++import studio.ui.phone.shell.StoryPhone
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++/** Where the question sheet still gets in his way, and where a refusal stands somewhere else than at the finger that asked. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++@Suppress("MagicNumber") // Parts of the time it takes to read one line, and places on the glass.
++internal class QuestionGapsTest {
++    @Test
++    fun theToolHeOpenedInTheChatIsNotIntroducedAfterwards() =
++        phone { _, view ->
++            assertFalse(view.sheet())
++            view.tapShell(STRIP)
++            assertTrue(WRONG in view.shellText())
++            view.tapShell(CLOSE)
++            view.settleShell(FRAMES_TO_READ * 2)
++            assertFalse(view.sheet(), "he has had the tool in his hand already")
++        }
++
++    /** The size of the letters is not among the changes the activity takes itself, so it is made anew. */
++    @Test
++    fun aSheetThatStoodThereStandsThereAgainAfterTheActivityWasMadeAnew() {
++        val saved = Bundle()
++        story().let { story ->
++            story.session(story.asked()).use { time ->
++                time.openChat()
++                time.mount(story, save = saved) { view ->
++                    view.settleShell(FRAMES_TO_READ * 2)
++                    assertTrue(view.sheet())
++                }
++                time.advance(LONG_AGO)
++                time.mount(story, restore = saved) { view ->
++                    view.settleShell()
++                    assertTrue(view.sheet(), "the line has been read long ago")
++                }
++            }
++        }
++    }
++
++    /** A scene is read to its end before the phone comes back. Its words are gone from the screen when the question stands there. */
++    @Test
++    fun whatHeReadInASceneIsNotWaitedForOnceMore() {
++        val scene = listOf(Op.Enter(OpContext.InScene), Op.Narrate(listOf(LINE)), Op.Ask(0))
++        val story = NoticeProgram(scene, follow = true, vocab = Vocab(tools = mapOf(WORD to "search")))
++        story.session(story.asked()).use { time ->
++            time.director.intent(Intent.Unlock())
++            while (time.director.state.value.director.revealed == 0) time.advance(FRAME_MS)
++            val shown = time.nowMs
++            while (time.director.state.value.director.mode != DirectorMode.IDLE) time.advance(FRAME_MS)
++            assertTrue(time.nowMs - shown >= FRAMES_TO_READ * FRAME_MS, "he had ${time.nowMs - shown} ms")
++            time.mount(story) { view ->
++                assertFalse(LINE in view.shellText())
++                assertTrue(view.sheet(), "he waits for a line that is gone")
++            }
++        }
++    }
++
++    @Test
++    fun aThumbThatRestsAtTheEdgeDoesNotTakeTheRefusal() =
++        opened { view ->
++            val button = view.answer()
++            val rest = Offset(EDGE, view.height - EDGE)
++            view.touch(button.center, resting = rest)
++            val hint = view.refusal().single()
++            assertTrue(hint.top - button.center.y in 1f..NEAR, "$hint lies away from $button, at the thumb")
++        }
++
++    @Test
++    fun theNextPressTakesTheRefusalAwayAlsoWhileAThumbRests() =
++        opened { view ->
++            view.touch(view.answer().center)
++            assertEquals(1, view.refusal().size)
++            view.touch(Offset(view.width / 2f, view.height / 2f), resting = Offset(EDGE, view.height - EDGE))
++            assertTrue(view.refusal().isEmpty(), "the old refusal is still there")
++        }
++
++    @Test
++    fun aRefusalOfAKeyDoesNotLieAtAnOldTouch() =
++        opened { view ->
++            view.touch(Offset(view.width / 2f, view.height - EDGE))
++            view.settleShell(MORE_THAN_A_SECOND)
++            view.tapShell(WRONG)
++            val hint = view.refusal().single()
++            assertTrue(hint.bottom <= view.answer().top, "$hint is not at the top, it lies where he touched before")
++        }
++
++    /** The page of devices explains itself. It waits like a sheet, comes once, and a screen reader gets to it by the bar. */
++    @Test
++    fun aPageThatComesByItselfWaitsAndUnderAScreenReaderTheBarLeadsToIt() {
++        phone(tool = "devices") { _, view ->
++            assertFalse(WRONG in view.shellText())
++            view.settleShell(FRAMES_TO_READ * 2)
++            assertTrue(WRONG in view.shellText())
++            view.tapShell(CLOSE)
++            view.settleShell(FRAMES_TO_READ * 2)
++            assertFalse(WRONG in view.shellText())
++        }
++        screenReader()
++        phone(tool = "devices") { _, view ->
++            view.settleShell(FRAMES_TO_READ * 2)
++            assertFalse(WRONG in view.shellText())
++            view.bar()
++            view.tapShell(Lexicons.defaults.text(P53Words.DEVICES))
++            assertTrue(WRONG in view.shellText())
++        }
++    }
++
++    private fun opened(check: (ComposeView) -> Unit) =
++        phone { _, view ->
++            view.bar()
++            view.tapShell(WORD)
++            check(view)
++        }
++
++    private fun story(tool: String = "search") =
++        NoticeProgram(
++            listOf(Op.Enter(chat), Op.Say(sender, Body.Text(LINE)), Op.Ask(0)),
++            follow = true,
++            vocab = Vocab(tools = if (tool == "search") mapOf(WORD to tool) else emptyMap()),
++        )
++
++    private fun NoticeProgram.asked(tool: String = "search") =
++        EpisodePack(
++            episode.header,
++            episode.ops,
++            listOf(
++                InteractionDef(
++                    Presentation.TOOL,
++                    tool,
++                    Resolution.COMMIT,
++                    "$WORD · $QUESTION",
++                    null,
++                    listOf(OptionDef("Continue")),
++                ),
++            ),
++        )
++
++    private fun phone(
++        tool: String = "search",
++        check: (VirtualDirector<TitleSession, SessionState>, ComposeView) -> Unit,
++    ) {
++        val story = story(tool)
++        story.session(story.asked(tool)).use { time ->
++            time.openChat()
++            time.mount(story) { check(time, it) }
++        }
++    }
++
++    private fun VirtualDirector<TitleSession, SessionState>.openChat() {
++        advanceUntilIdle()
++        director.intent(Intent.View(ViewState(route = "app/${app.value}", openThread = chat.id)))
++        val notice =
++            director.state.value.director.notices
++                .single()
++        director.intent(Intent.Unlock(notice))
++        advanceUntilIdle()
++    }
++
++    private fun VirtualDirector<TitleSession, SessionState>.mount(
++        story: NoticeProgram,
++        restore: Bundle? = null,
++        save: Bundle? = null,
++        check: (ComposeView) -> Unit,
++    ) {
++        val tools = listOf("card", "search", "devices").map { Tool(it, director) }
++        val plugins = Plugins(listOf(Chat(director)), tools)
++        val installed = PhoneInstallation(director, story.title, plugins, clock) { Services }
++        withShell(
++            { StudioTheme(reduceMotion = true) { StoryPhone(installed, { null }, {}, {}) } },
++            restore,
++            save,
++            check,
++        )
++    }
++
++    private fun screenReader() {
++        val manager =
++            checkNotNull(RuntimeEnvironment.getApplication().getSystemService(AccessibilityManager::class.java))
++        val reader = AccessibilityServiceInfo().apply { feedbackType = AccessibilityServiceInfo.FEEDBACK_SPOKEN }
++        shadowOf(manager).run {
++            setEnabledAccessibilityServiceList(listOf(reader))
++            setEnabled(true)
++            setTouchExplorationEnabled(true)
++        }
++    }
++
++    private fun ComposeView.sheet(): Boolean = QUESTION in shellText()
++
++    private fun ComposeView.answer(): Rect = shellNodes().single { it.says(WRONG) }.boundsInRoot
++
++    private fun ComposeView.refusal(): List<Rect> =
++        shellNodes().filter { it.says(Lexicons.defaults.text(LexKeys.TOOL_MISS_DEFAULT)) }.map { it.boundsInRoot }
++
++    private fun ComposeView.bar() {
++        val bar = shellNodes().single { it.noticeDescription()?.endsWith(QUESTION) == true }
++        assertTrue(bar.config[SemanticsActions.OnClick].action?.invoke() == true)
++        settleShell()
++    }
++
++    /** One tap, while another finger may lie on the glass the whole time. */
++    private fun ComposeView.touch(
++        at: Offset,
++        resting: Offset? = null,
++    ) {
++        val since = SystemClock.uptimeMillis()
++        val second = 1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT
++        if (resting == null) {
++            send(since, MotionEvent.ACTION_DOWN, listOf(at))
++            send(since, MotionEvent.ACTION_UP, listOf(at))
++        } else {
++            send(since, MotionEvent.ACTION_DOWN, listOf(resting))
++            send(since, MotionEvent.ACTION_POINTER_DOWN or second, listOf(resting, at))
++            send(since, MotionEvent.ACTION_POINTER_UP or second, listOf(resting, at))
++        }
++    }
++
++    private fun ComposeView.send(
++        since: Long,
++        action: Int,
++        fingers: List<Offset>,
++    ) {
++        val names =
++            Array(fingers.size) { finger ->
++                MotionEvent.PointerProperties().apply {
++                    id = finger
++                    toolType = MotionEvent.TOOL_TYPE_FINGER
++                }
++            }
++        val places =
++            Array(fingers.size) { finger ->
++                MotionEvent.PointerCoords().apply {
++                    x = fingers[finger].x
++                    y = fingers[finger].y
++                    pressure = 1f
++                    size = 1f
++                }
++            }
++        val now = SystemClock.uptimeMillis()
++        val event = MotionEvent.obtain(since, now, action, fingers.size, names, places, 0, 0, 1f, 1f, 0, 0, 0, 0)
++        dispatchTouchEvent(event)
++        event.recycle()
++        settleShell()
++    }
++
++    private object Services : PlaybackServices {
++        override fun close() = Unit
++    }
++
++    /** A conversation with the strip under it that opens the tool, as the real one has it. */
++    private class Chat(
++        private val owner: TitleSession,
++    ) : AppPlugin {
++        override val kind = "chat"
++        override val defaultIcon get() = Icons.Phone
++        override val labelKey = "inbox"
++
++        override fun badge(state: SessionState): Int = 0
++
++        @Composable
++        override fun Screen(
++            route: AppRoute,
++            host: AppPluginHost,
++        ) {
++            val open = {
++                val prompt = checkNotNull(owner.state.value.interaction)
++                host.nav.showSurface(SurfaceRequest(checkNotNull(prompt.tool), prompt))
++            }
++            BasicText(STRIP, Modifier.clickable(onClick = open))
++        }
++    }
++
++    private class Tool(
++        override val kind: String,
++        private val owner: TitleSession,
++    ) : SurfacePlugin {
++        @Composable
++        override fun Surface(
++            request: SurfaceRequest,
++            host: SurfaceHost<Target>,
++        ) {
++            val miss = LocalAnswerMiss.current
++            Column {
++                PrimaryButton(WRONG, { miss(owner.state.value) })
++                PrimaryButton(CLOSE, host::dismiss)
++            }
++        }
++    }
++
++    private companion object {
++        const val MORE_THAN_A_SECOND = 70
++        const val WORD = "LOOK"
++        const val QUESTION = "Which bill is false?"
++        const val STRIP = "Answer here"
++        const val WRONG = "This one"
++        const val CLOSE = "Put it away"
++        const val LINE = "The bill says ten past nine, but the gate was shut at nine. Look at it, please."
++
++        // 79 letters at 24 in a second, in frames of 16 ms
++        const val FRAMES_TO_READ = 206
++        const val FRAME_MS = 16L
++        const val LONG_AGO = 60_000L
++        const val NEAR = 60f
++        const val EDGE = 20f
++    }
++}

@@ -16,13 +16,17 @@ public data class RowFault(
 
 /**
  * A table is taken whole or not at all. One bad row would otherwise go missing in silence, and the player would
- * search for a thing that is not there.
+ * search for a thing that is not there. For [picture] see [StoryTable].
  */
 internal fun <T : Any> wholeTable(
     name: String,
     rows: KSerializer<T>,
     faults: (T) -> List<RowFault>,
-): StoryTable<T> = StoryTable(name, SnapshotSerializer(rows) { table -> table.also { require(faults(it).isEmpty()) } })
+    picture: Boolean = false,
+): StoryTable<T> {
+    val whole = SnapshotSerializer(rows) { table -> table.also { require(faults(it).isEmpty()) } }
+    return StoryTable(name, whole, picture)
+}
 
 internal fun <T> List<T>.faults(
     table: String,
@@ -41,7 +45,7 @@ internal fun <T, K> List<T>.repeated(
 
 internal fun StoryInstant.spoken(): String = "$date $clock"
 
-/** Story minutes of a visit. A slow player gets three times as many, and a month in a stranger's phone is no visit. */
+/** Story minutes of a visit. Looks spend them, so every player gets the same. A month in a stranger's phone is no visit. */
 internal val VISIT: IntRange = SHORTEST_VISIT..LONGEST_VISIT
 
 private const val SHORTEST_VISIT = 1

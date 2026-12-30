@@ -9,6 +9,7 @@ import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.serialization.json.JsonObject
 import studio.engine.edit.asRead
 import studio.engine.phone.looks
+import studio.engine.phone.standsIn
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
@@ -23,6 +24,7 @@ import studio.engine.world.Ctx
 import studio.engine.world.World
 import studio.kernel.PinId
 import studio.kernel.ThreadId
+import studio.script.model.ir.DetailTarget
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InfoTarget
 import studio.script.model.ir.InteractionDef
@@ -73,6 +75,8 @@ public data class InteractionView(
         public val row: Boolean,
         public val gap: Boolean,
         public val message: Boolean,
+        public val region: Boolean,
+        public val detail: Boolean,
     )
 
     /** Only the last hint that was actually journaled is available to the renderer. */
@@ -143,7 +147,7 @@ public fun World.interactionView(
         dismissible = def.dismissible && !attempt.dismissed,
         hints = attempt.hints,
         actTargets = pack.actTargets(index, attempt.tried).filter { allowsInfo(pack, it) }.toPersistentSet(),
-        context = attempt.context,
+        context = standsIn(attempt.context, pack),
     )
 }
 
@@ -231,10 +235,8 @@ private fun TitleSession.activeTargets(
         frame.view.pack
             ?.interactions
             ?.getOrNull(question.index) ?: return null
-    val tried =
-        frame.view.raw.pending
-            .attempt(question.index)
-            .tried
+    val pending = frame.view.raw.pending
+    val tried = pending.attempt(question.index).tried
     return definition.options.filterIndexed { index, _ -> index !in tried }.flatMap { it.targets }
 }
 
@@ -255,6 +257,8 @@ public fun TitleSession.fileAnswers(frame: SessionState): InteractionView.FileAn
         row = targets.any { it is LogRowTarget },
         gap = targets.any { it is Target.Time },
         message = targets.any { it is Target.Message },
+        region = targets.any { it is Target.Hotspot },
+        detail = targets.any { it is DetailTarget },
     )
 }
 

@@ -4,7 +4,7 @@ Android sends intents to `TitleSession` and observes `SessionState`, selectors a
 
 The simulator and writer tools use the VM for coverage, diagnostics and replay. The app and platform import only `world.EpisodeKey` from the VM and world packages. Chat and phone have exact per-source lists for inputs, revealed items and verified media. New presentation code uses selectors and visible rows. Debug and test sources have separate permissions for their current replay tools. `checkPurity` rejects additional names, wildcard imports and unapproved fully qualified references. [ADR-0015](decisions/ADR-0006-engine-api-v1.md) records the compatibility rule.
 
-The public API contains **120 hand-written top-level types** against a limit of 120. The full JVM inventory has 473 entries including nested types, serialization helpers and eight Kotlin file facades. Rebuild consumers with the matching engine and script model when save fields change constructor or copy signatures.
+The public API contains **120 hand-written top-level types** against a limit of 120. The full JVM inventory has 477 entries including nested types, serialization helpers and eight Kotlin file facades. Rebuild consumers with the matching engine and script model when save fields change constructor or copy signatures.
 
 Files and evidence read revealed rows. The notebook also identifies the episode of a signed page. Tools select a visible context and submit only inputs authorized for that playback. Their replay and full world access is confined to tests.
 
@@ -104,7 +104,10 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.paper.WrittenPaper$Signature` | Belongs to WrittenPaper. |
 | `studio.engine.paper.WrittenPapers` | Every paper the player's road has written, as far as he has seen it, for one session. |
 | `studio.engine.paper.WrittenPapers$Quoted` | One line he wrote, on the paper it stands on. |
+| `studio.engine.phone.CustodyPageKt` | Holds the public functions of CustodyPage.kt. |
 | `studio.engine.phone.Examination` | Somebody else's phone on the player's table. |
+| `studio.engine.phone.Examination$Line` | What was opened on somebody else's phone, in words that a paper can quote. |
+| `studio.engine.phone.Examination$Line$Kind` | Belongs to Examination.Line. |
 | `studio.engine.phone.Examination$Seen` | One first look at a thing on somebody else's phone, and what that phone's clock said when it was opened. |
 | `studio.engine.phone.ExaminationKt` | Holds the public functions of Examination.kt. |
 | `studio.engine.phone.Meanwhile` | What reached a phone, or was sent from it, before it was taken up. |
@@ -157,6 +160,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.query.FilmQueryKt` | Holds the public functions of FilmQuery.kt. |
 | `studio.engine.query.FilmQuestion` | The question on the screen and what its page opens: one film, two takes of one, or a wall. |
 | `studio.engine.query.FilmQuestion$Ask` | What it wants pointed at. |
+| `studio.engine.query.GallerySessionKt` | Holds the public functions of GallerySession.kt. |
 | `studio.engine.query.GalleryView` | The photos of one phone, as far as the story has come. |
 | `studio.engine.query.GalleryView$Album` | A locked album has a name, and nothing more is said about it: its count and cover are null. |
 | `studio.engine.query.GalleryView$Frame` | [art] is what can be drawn. |

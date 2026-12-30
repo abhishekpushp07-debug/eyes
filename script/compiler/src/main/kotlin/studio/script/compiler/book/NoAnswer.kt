@@ -92,7 +92,7 @@ internal class NoAnswer(
         val called = called(thing, night.laid(thing, clocks))
         return when {
             thing.behind == lane -> "$called comes from a number without a name, so it stands on a line of its own"
-            thing.stray -> "$called comes only after a wrong answer"
+            thing.stray -> "$called is not said to everybody"
             night.on(thing, road) -> "$called stands there only by the right clock, and ${unread(thing)}"
             else -> "$called ${absent(thing.ways, thing.home)}"
         }

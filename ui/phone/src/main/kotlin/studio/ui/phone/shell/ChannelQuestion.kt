@@ -28,13 +28,21 @@ internal fun PhoneInstallation.inComposer(
     return prompt.context == OpContext.InThread(here) && Target.Thread(here) in asked.ways
 }
 
-/** They explain themselves, so no introduction comes first. What does not lie in the composer comes by itself, once. */
+/**
+ * They explain themselves, so no introduction comes first. What does not lie in the composer comes by itself, once. The
+ * page of devices comes to somebody who followed its notice, [here]. For anybody else the bar leads to it.
+ */
 @Composable
 internal fun toIntroduce(
     prompt: InteractionView?,
+    here: PhoneRoute<AppRoute>,
     open: (String) -> Unit,
 ): InteractionView? {
-    val alone = prompt?.takeIf { it.tool == DEVICES || (it.tool == CHANNEL && it.context !is OpContext.InThread) }
+    val followed = (here as? PhoneRoute.App)?.route?.openedFromNotice == true
+    val alone =
+        prompt?.takeIf {
+            (it.tool == DEVICES && followed) || (it.tool == CHANNEL && it.context !is OpContext.InThread)
+        }
     LaunchedEffect(alone?.index) { alone?.tool?.let(open) }
     return prompt?.takeIf { it.tool != CHANNEL && it.tool != DEVICES }
 }

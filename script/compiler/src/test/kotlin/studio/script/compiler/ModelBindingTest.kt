@@ -64,7 +64,7 @@ internal class ModelBindingTest {
             Files.createDirectories(destination.parent)
             Files.copy(file, destination)
         }
-        val fixtures = mini.resolve("assets/models")
+        val fixtures = Fixtures.repoRoot().resolve("titles/_fixtures/box")
         val model = Files.createDirectories(root.resolve("assets/model")).resolve("box.glb")
         Files.copy(fixtures.resolve("box.glb"), model)
         val stills = Files.createDirectories(root.resolve("assets/img/e1"))

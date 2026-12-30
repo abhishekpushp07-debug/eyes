@@ -7,7 +7,7 @@ import studio.script.model.ir.Presentation
 
 /**
  * True for whatever the owner of a phone could notice when he gets it back: words sent, a thing tapped, a notice
- * wiped away, a message no longer new. While the phone is examined all of it is refused; everything else only moves
+ * wiped away, a message no longer new, a story seen. While the phone is examined all of it is refused; everything else only moves
  * the player's eyes or fills his own notebook. No branch for the rest: a new intent does not compile before somebody decides.
  */
 internal fun Intent.touches(waiting: InteractionView?): Boolean =

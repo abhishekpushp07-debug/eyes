@@ -205,7 +205,7 @@ internal class InterleaveTest {
                 .item.seq
         val saved = Notice(b, null, "", NoticeKind.SYSTEM, seq)
         val snapshot = DirectorSnapshot(revealed = seq, notices = persistentListOf(saved))
-        val restored = snapshot.wording(title, step).notices.single()
+        val restored = snapshot.wording(title, pack, step).notices.single()
 
         assertEquals(NoticeKind.BURST, restored.kind)
         assertEquals(
@@ -221,7 +221,7 @@ internal class InterleaveTest {
         // A fully revealed cursor must still find earlier parts at the last representable occurrence.
         val last = step.copy(world = step.world.copy(seq = Int.MAX_VALUE))
         val complete = snapshot.copy(revealed = Int.MAX_VALUE)
-        assertEquals(restored, complete.wording(title, last).notices.single())
+        assertEquals(restored, complete.wording(title, pack, last).notices.single())
     }
 
     @Test

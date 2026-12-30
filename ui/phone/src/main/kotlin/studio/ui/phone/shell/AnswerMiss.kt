@@ -39,6 +39,26 @@ import kotlin.math.roundToInt
 
 public val LocalAnswerMiss: ProvidableCompositionLocal<(SessionState) -> Unit> = staticCompositionLocalOf { {} }
 
+/**
+ * A window of its own lies over the hint of the shell, so there the player sees nothing of a miss. This says the same
+ * line directly above [content]. The shell hears of the miss too, because it also counts them.
+ */
+@Composable
+public fun missesHere(
+    session: TitleSession,
+    content: @Composable () -> Unit,
+) {
+    val shell = LocalAnswerMiss.current
+    val here = remember(session) { AnswerMiss(session, null) }
+    val both = remember(shell, here) { { frame: SessionState -> shell(frame).also { here.report(frame) } } }
+    CompositionLocalProvider(LocalAnswerMiss provides both) {
+        Column {
+            here.hintLine()
+            content()
+        }
+    }
+}
+
 /** One visible hint per playback. It lies just above the finger that asked and stays until he presses again. */
 @Stable
 internal class AnswerMiss(
@@ -62,7 +82,7 @@ internal class AnswerMiss(
             line ?: words.snapshot()[TOOL_MISS + tool] ?: words.text(LexKeys.TOOL_MISS_DEFAULT)
     }
 
-    private fun report(frame: SessionState) {
+    internal fun report(frame: SessionState) {
         if (owner.state.value !== frame || frame.playback != playback || frame.decisionContext == null) return
         val prompt = frame.interaction ?: return
         choices?.missed(frame)
@@ -95,6 +115,11 @@ internal class AnswerMiss(
                 }
             }
         }
+
+    @Composable
+    internal fun hintLine() {
+        shown()?.let { line(it, Modifier.fillMaxWidth()) }
+    }
 
     @Composable
     private fun shown(): Hint? {

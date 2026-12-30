@@ -535,6 +535,7 @@ public final class studio/engine/director/NoticeKind : java/lang/Enum {
 
 public final class studio/engine/director/NoticeKt {
 	public static final fun notice (Lstudio/script/model/pack/TitlePack;Lstudio/script/model/ir/OpContext;Lstudio/engine/world/Item;)Lstudio/engine/director/Notice;
+	public static final fun sentBy (Lstudio/engine/director/RevealedWorld;Ljava/lang/String;)Ljava/util/List;
 }
 
 public final class studio/engine/director/Nudge {
@@ -1071,6 +1072,11 @@ public final class studio/engine/paper/WrittenPapers$Quoted {
 	public final fun getWords ()Ljava/lang/String;
 }
 
+public final class studio/engine/phone/CustodyPageKt {
+	public static final fun custody (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;Lstudio/script/model/pack/TitlePack;)Lkotlinx/collections/immutable/PersistentList;
+	public static final fun pastCustody (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;Lstudio/script/model/pack/TitlePack;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
 public final class studio/engine/phone/Examination {
 	public static final field NOTHING I
 	public synthetic fun <init> (Lstudio/script/model/story/Exam;JLjava/lang/Integer;ILkotlinx/collections/immutable/PersistentList;ZLkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -1096,6 +1102,39 @@ public final class studio/engine/phone/Examination {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class studio/engine/phone/Examination$Line {
+	public synthetic fun <init> (ILjava/lang/String;JLstudio/engine/phone/Examination$Line$Kind;Lstudio/script/model/ir/Target;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2-_BVdA7A ()Ljava/lang/String;
+	public final fun component3-6yvWkdA ()J
+	public final fun component4 ()Lstudio/engine/phone/Examination$Line$Kind;
+	public final fun component5 ()Lstudio/script/model/ir/Target;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7-zJeHqNA ()Lstudio/kernel/StoryInstant;
+	public final fun copy-bMl5GHI (ILjava/lang/String;JLstudio/engine/phone/Examination$Line$Kind;Lstudio/script/model/ir/Target;Ljava/lang/String;Lstudio/kernel/StoryInstant;)Lstudio/engine/phone/Examination$Line;
+	public static synthetic fun copy-bMl5GHI$default (Lstudio/engine/phone/Examination$Line;ILjava/lang/String;JLstudio/engine/phone/Examination$Line$Kind;Lstudio/script/model/ir/Target;Ljava/lang/String;Lstudio/kernel/StoryInstant;ILjava/lang/Object;)Lstudio/engine/phone/Examination$Line;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAt-6yvWkdA ()J
+	public final fun getEpisode ()I
+	public final fun getKind ()Lstudio/engine/phone/Examination$Line$Kind;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getPhone-_BVdA7A ()Ljava/lang/String;
+	public final fun getTaken-zJeHqNA ()Lstudio/kernel/StoryInstant;
+	public final fun getTarget ()Lstudio/script/model/ir/Target;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class studio/engine/phone/Examination$Line$Kind : java/lang/Enum {
+	public static final field CHAT Lstudio/engine/phone/Examination$Line$Kind;
+	public static final field PAPER Lstudio/engine/phone/Examination$Line$Kind;
+	public static final field PICTURE Lstudio/engine/phone/Examination$Line$Kind;
+	public static final field WRONG_CODE Lstudio/engine/phone/Examination$Line$Kind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lstudio/engine/phone/Examination$Line$Kind;
+	public static fun values ()[Lstudio/engine/phone/Examination$Line$Kind;
+}
+
 public final class studio/engine/phone/Examination$Seen {
 	public synthetic fun <init> (Ljava/lang/String;Lstudio/script/model/ir/Target;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-_BVdA7A ()Ljava/lang/String;
@@ -1112,6 +1151,7 @@ public final class studio/engine/phone/Examination$Seen {
 }
 
 public final class studio/engine/phone/ExaminationKt {
+	public static final fun endExamination (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;Lstudio/script/model/pack/TitlePack;)Z
 	public static final fun examination (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;Lstudio/script/model/pack/TitlePack;)Lstudio/engine/phone/Examination;
 }
 
@@ -1779,6 +1819,10 @@ public final class studio/engine/query/FilmQuestion$Ask : java/lang/Enum {
 	public static fun values ()[Lstudio/engine/query/FilmQuestion$Ask;
 }
 
+public final class studio/engine/query/GallerySessionKt {
+	public static final fun galleries (Lstudio/engine/session/TitleSession;Lstudio/script/model/pack/TitlePack;)Lkotlinx/coroutines/flow/Flow;
+}
+
 public final class studio/engine/query/GalleryView {
 	public synthetic fun <init> (Ljava/lang/String;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lkotlinx/collections/immutable/PersistentList;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1-_BVdA7A ()Ljava/lang/String;
@@ -1867,6 +1911,7 @@ public final class studio/engine/query/GalleryView$Sender {
 }
 
 public final class studio/engine/query/GalleryViewKt {
+	public static final fun gallery (Lstudio/engine/session/TitleSession;Lstudio/engine/session/SessionState;Lstudio/script/model/pack/TitlePack;)Lstudio/engine/query/GalleryView;
 	public static final fun pictureFacts-ODZda3A (Lstudio/script/model/ir/EpisodePack;Lstudio/script/model/ir/AssetRef;Lstudio/kernel/StoryInstant;)Lstudio/script/model/story/PictureFacts;
 }
 
@@ -1946,9 +1991,11 @@ public final class studio/engine/query/InteractionView$DecisionInfo {
 }
 
 public final class studio/engine/query/InteractionView$FileAnswers {
+	public final fun getDetail ()Z
 	public final fun getGap ()Z
 	public final fun getLine ()Z
 	public final fun getMessage ()Z
+	public final fun getRegion ()Z
 	public final fun getRow ()Z
 	public final fun getText ()Z
 }
@@ -2118,14 +2165,17 @@ public final class studio/engine/query/Ledgers$Version {
 }
 
 public final class studio/engine/query/LockView {
-	public fun <init> (Lstudio/script/model/story/LockPad;Lstudio/script/model/story/LockDef$Door;ILkotlinx/collections/immutable/PersistentSet;)V
+	public fun <init> (Lstudio/script/model/story/LockPad;Lstudio/script/model/story/LockDef$Door;ILkotlinx/collections/immutable/PersistentSet;I)V
+	public synthetic fun <init> (Lstudio/script/model/story/LockPad;Lstudio/script/model/story/LockDef$Door;ILkotlinx/collections/immutable/PersistentSet;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lstudio/script/model/story/LockPad;
 	public final fun component2 ()Lstudio/script/model/story/LockDef$Door;
 	public final fun component3 ()I
 	public final fun component4 ()Lkotlinx/collections/immutable/PersistentSet;
-	public final fun copy (Lstudio/script/model/story/LockPad;Lstudio/script/model/story/LockDef$Door;ILkotlinx/collections/immutable/PersistentSet;)Lstudio/engine/query/LockView;
-	public static synthetic fun copy$default (Lstudio/engine/query/LockView;Lstudio/script/model/story/LockPad;Lstudio/script/model/story/LockDef$Door;ILkotlinx/collections/immutable/PersistentSet;ILjava/lang/Object;)Lstudio/engine/query/LockView;
+	public final fun component5 ()I
+	public final fun copy (Lstudio/script/model/story/LockPad;Lstudio/script/model/story/LockDef$Door;ILkotlinx/collections/immutable/PersistentSet;I)Lstudio/engine/query/LockView;
+	public static synthetic fun copy$default (Lstudio/engine/query/LockView;Lstudio/script/model/story/LockPad;Lstudio/script/model/story/LockDef$Door;ILkotlinx/collections/immutable/PersistentSet;IILjava/lang/Object;)Lstudio/engine/query/LockView;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAnswers ()I
 	public final fun getBefore ()Lstudio/script/model/story/LockDef$Door;
 	public final fun getMinutes ()I
 	public final fun getMisses ()I

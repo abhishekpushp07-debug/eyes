@@ -14,6 +14,22 @@ object Collections {
     fun swap(list: MutableList<*>, first: Int, second: Int): Unit = standIn()
 }
 
+class IdentityHashMap<K, V> : HashMap<K, V>()
+
+object Base64 {
+    fun getEncoder(): Encoder = standIn()
+
+    fun getDecoder(): Decoder = standIn()
+
+    class Encoder private constructor() {
+        fun encodeToString(bytes: ByteArray): String = standIn()
+    }
+
+    class Decoder private constructor() {
+        fun decode(text: String): ByteArray = standIn()
+    }
+}
+
 class BitSet {
     operator fun get(index: Int): Boolean = standIn()
 

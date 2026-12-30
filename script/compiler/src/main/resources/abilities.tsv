@@ -1,0 +1,90 @@
+# What the platform can do. The phase that builds a thing changes its number to "ready". A kind that is not here is new.
+PROMPT	action	ready	a button on the thing itself
+PROMPT	bench	ready	the sound bench
+PROMPT	card	ready	a question on a card
+PROMPT	channel	53	choose the way a word is told
+PROMPT	clock	ready	set the clock
+PROMPT	compare	ready	two things side by side
+PROMPT	cross	ready	a statement against a paper
+PROMPT	dialog	ready	a window that asks
+PROMPT	field	ready	orders on the plan
+PROMPT	film	54	a place or a moment in a film
+PROMPT	leak	61	who passed it on
+PROMPT	proof	ready	show a paper
+PROMPT	reply	ready	an answer in a chat
+PROMPT	search	ready	search the phone
+SCREEN	calls	64	the call app
+SCREEN	casefile	72	the case file
+SCREEN	chat	ready	a chat
+SCREEN	evidence	ready	the papers kept so far
+SCREEN	files	ready	the files
+SCREEN	ledger	ready	the day page
+SCREEN	messages	ready	text messages
+SCREEN	photos	58	the photo app
+SCREEN	recorder	ready	the recorder
+SCREEN	scene	ready	face to face, outside the phone
+SCREEN	social	63	the social app
+EVENT	app.notice	ready	a notice from an app
+EVENT	banners	ready	notices over the open screen
+EVENT	call.dialing	ready	the line that a call is ringing
+EVENT	call.ended	ready	the line that a call is over
+EVENT	call.incoming	ready	the line that a call comes in
+EVENT	call.missed	ready	a missed call
+EVENT	card	ready	a numbered card
+EVENT	draft.deleted	ready	a draft that was deleted
+EVENT	email	ready	a mail
+EVENT	forward	ready	forwarded messages
+EVENT	group.added	ready	somebody is added to a group
+EVENT	group.created	ready	a new group
+EVENT	group.joined	ready	somebody joins a group
+EVENT	group.left	ready	somebody leaves a group
+EVENT	group.removed	ready	somebody is removed from a group
+EVENT	ledger.synced	ready	the day page is saved
+EVENT	msg.delayed	ready	a message that waited for a signal
+EVENT	msg.deleted	ready	a deleted message
+EVENT	msg.media	ready	the line that a picture or paper came
+EVENT	msg.private	ready	a private message beside the group
+EVENT	narration	ready	a line of the story
+EVENT	notification	ready	a notice on the locked phone
+EVENT	perm.request	ready	an app asks for permission
+EVENT	presence.online	ready	somebody is online
+EVENT	presence.seen	ready	when somebody was last there
+EVENT	recorder.off	ready	a recording ends
+EVENT	recorder.on	ready	a recording starts
+EVENT	reminder	ready	a reminder
+EVENT	ride.shared	ready	a shared ride
+EVENT	ride.update	ready	news of a shared ride
+EVENT	typing.start	ready	somebody types
+EVENT	typing.stop	ready	somebody stops typing
+PICTURE	location.pin	ready	a place on a map
+PICTURE	model	ready	an object to turn
+PICTURE	photo	ready	a photograph
+PICTURE	scan	ready	a scanned paper
+PICTURE	screenshot	ready	a picture of a screen
+PICTURE	video.loop	ready	a picture that moves
+SOUND	stage	ready	a sound for a moment
+SOUND	voice	ready	a voice note
+FILM	answer	54	an answer inside a film
+FILM	video	54	a film with its length
+PHONE	away	52	what came while a phone lay away
+PHONE	change	52	the phone goes to another hand
+PHONE	same	52	one message on two phones
+PAPER	doc	ready	a paper with pages
+PAPER	info	ready	the page about a contact or group
+PAPER	ledger	ready	a line on the day page
+PAPER	pin	ready	a paper to keep
+NOTE	draft	52	a draft kept on one phone
+NOTE	fuse	64	a question that runs out
+NOTE	hint	ready	a hint
+NOTE	how.call	64	the player places the call
+NOTE	how.channel	53	by phone or face to face
+NOTE	how.object	ready	an answer on an object
+NOTE	how.search	ready	an answer by searching
+NOTE	how.search.exact	63	a search in one paper, or with a stated number
+NOTE	locked	58	a folder that opens later
+NOTE	media	ready	the file for a picture, sound or film
+NOTE	realtime	64	a stretch in real time
+NOTE	seen	29	when a message was read
+NOTE	silence	64	what silence means
+NOTE	ticks	29	the ticks beside a message
+TABLE	log	ready	a paper with rows of times

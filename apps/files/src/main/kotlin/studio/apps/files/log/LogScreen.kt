@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -19,9 +21,11 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -30,16 +34,21 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntOffset
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.launch
 import studio.apps.files.evidenceButton
 import studio.apps.files.readerColumn
+import studio.apps.files.record.recordScreen
+import studio.apps.files.rememberAnswer
 import studio.apps.files.withRowChoice
 import studio.kernel.AssetId
 import studio.kernel.StoryClock
 import studio.script.model.LexKeys
 import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Target
+import studio.script.model.story.RecordKind
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.LocalArgumentLinks
@@ -49,6 +58,14 @@ internal class LogAnswers(
     val gap: ((Target) -> Unit)? = null,
 )
 
+/** How a register opens: its headings, what it is a register of, and a row that is chosen already. */
+@Immutable
+internal class LogFace(
+    val headers: ImmutableList<String>,
+    val kind: RecordKind? = null,
+    val initialRow: Int? = null,
+)
+
 private class RegisterSelection(
     viewer: LogViewer<Int>,
 ) {
@@ -56,55 +73,97 @@ private class RegisterSelection(
     val second = viewer.second
 }
 
+/** Every choice is a new selection, so that a button of an earlier one cannot send this one. */
+private class RegisterChoice(
+    private val viewer: LogViewer<Int>,
+) {
+    var selection by mutableStateOf(RegisterSelection(viewer))
+        private set
+
+    fun gap(): Pair<StoryClock, StoryClock>? = viewer.gap()?.let { StoryClock(it.first) to StoryClock(it.second) }
+
+    /** A row of the table. Two that follow each other are the time between them. */
+    fun row(
+        number: Int,
+        gap: Boolean,
+    ) {
+        if (gap) viewer.select(NONE)
+        viewer.select(number)
+        if (gap) viewer.select(number.inc())
+        selection = RegisterSelection(viewer)
+    }
+
+    /** A place in the drawing. It always means one row. */
+    fun place(number: Int) {
+        viewer.select(NONE)
+        row(number, gap = false)
+    }
+}
+
 @Composable
 internal fun logScreen(
     file: AssetId,
     rows: ImmutableList<LogEntry>,
-    headers: ImmutableList<String>,
-    initialRow: Int? = null,
+    face: LogFace,
     answers: LogAnswers = LogAnswers(),
 ) {
-    val match = remember(rows) { rows.indexOfFirst { it.matched }.coerceAtLeast(NONE) }
-    val viewer = remember(file, rows, initialRow) { logView(rows, initialRow) }
-    val gapLabel = Studio.lexicon.text(LexKeys.FILES_GAP)
-    var selection by remember(viewer) { mutableStateOf(RegisterSelection(viewer)) }
-    val displayed = selection
+    val page = remember(rows, face.kind) { RegisterPage(rows, face.kind) }
+    val choice = remember(file, rows, face.initialRow) { RegisterChoice(logView(rows, face.initialRow)) }
+    val displayed = choice.selection
     val first = displayed.first
     readerColumn(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
         if (first != null) {
-            val gap = viewer.gap()?.let { StoryClock(it.first) to StoryClock(it.second) }
+            val gap = choice.gap()
             val submit = if (gap == null) answers.row else answers.gap
             val target = gap?.let { Target.Time(it.first, it.second) } ?: LogRowTarget(file, first)
-            selectionBar(target, rows[first.dec()], gap, submit) { selection === displayed }
+            selectionBar(target, rows[first.dec()], gap, submit) { choice.selection === displayed }
         }
-        registerViewport(headers.size) {
-            logLine(headers, Modifier.background(Studio.colors.surface2))
-            LazyColumn(state = rememberLazyListState(match)) {
-                itemsIndexed(rows) { index, row ->
-                    val number = index.inc()
-                    val selected = selection
-                    val chosen = number == selected.first || number == selected.second
-                    val label = gapLabel.takeIf { number < rows.size }
-                    registerRow(row, chosen, row.matched && selected.first == null, label) { gap ->
-                        if (gap) viewer.select(NONE)
-                        viewer.select(number)
-                        if (gap) viewer.select(number.inc())
-                        selection = RegisterSelection(viewer)
+        registerViewport(face.headers.size) { still -> registerList(page, face.headers, choice, still) }
+    }
+}
+
+/** A finger on the drawing goes to the row under it, and the row says it in words. */
+@Composable
+private fun registerList(
+    page: RegisterPage,
+    headers: ImmutableList<String>,
+    choice: RegisterChoice,
+    still: Modifier,
+) {
+    val list = rememberLazyListState(page.start)
+    val scope = rememberCoroutineScope()
+    val gapLabel = Studio.lexicon.text(LexKeys.FILES_GAP)
+    val selected = choice.selection
+    val hours = page.hours
+    LazyColumn(state = list) {
+        if (hours != null) {
+            item {
+                Box(still) {
+                    recordScreen(hours, listOfNotNull(selected.first, selected.second)) { number ->
+                        choice.place(number)
+                        scope.launch { page.show(number, list) }
                     }
                 }
             }
         }
+        stickyHeader(RegisterPage.HEADINGS) { logLine(headers, Modifier.background(Studio.colors.surface2)) }
+        itemsIndexed(page.rows) { index, row ->
+            val number = index.inc()
+            val chosen = number == selected.first || number == selected.second
+            val label = gapLabel.takeIf { number < page.rows.size }
+            registerRow(row, chosen, row.matched && selected.first == null, label) { choice.row(number, it) }
+        }
     }
 }
 
-/** Column headings and rows pan together. The selected answer stays above the viewport. */
+/** Column headings and rows pan together. What has no columns stands still in the window meanwhile. */
 @Composable
 private fun registerViewport(
     columns: Int,
-    table: @Composable () -> Unit,
+    table: @Composable (still: Modifier) -> Unit,
 ) {
     if (columns <= BASE_COLUMNS) {
-        table()
+        table(Modifier)
         return
     }
     val mono = Studio.type.mono.fontSize
@@ -112,13 +171,11 @@ private fun registerViewport(
     // The entry column has two shares. Each share also accounts for a gutter or outside inset.
     val minimum = (cell + Studio.dimens.space12) * columns.inc()
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val strip =
-            if (minimum > maxWidth) {
-                Modifier.horizontalScroll(rememberScrollState()).width(minimum)
-            } else {
-                Modifier
-            }
-        Column(strip) { table() }
+        val pan = rememberScrollState()
+        val wide = minimum > maxWidth
+        val strip = if (wide) Modifier.horizontalScroll(pan).width(minimum) else Modifier
+        val still = if (wide) Modifier.offset { IntOffset(pan.value, NONE) }.width(maxWidth) else Modifier
+        Column(strip) { table(still) }
     }
 }
 
@@ -182,8 +239,7 @@ private fun selectionBar(
     Row(Modifier.fillMaxWidth().background(Studio.colors.surface2).padding(Studio.dimens.space12)) {
         Text(value, Modifier.weight(FILL), Studio.type.mono)
         val attach = if (gap == null) LocalArgumentLinks.current?.offer(target) else null
-        val answer = submit?.let { send -> { send(target) } }
-        evidenceButton(attach, answer, if (gap == null) entry.text else value, current)
+        evidenceButton(attach, rememberAnswer(target, submit), if (gap == null) entry.text else value, current)
     }
 }
 

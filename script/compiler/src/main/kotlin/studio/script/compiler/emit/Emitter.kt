@@ -9,6 +9,7 @@ import studio.kernel.SourceRef
 import studio.script.compiler.CheckedSeason
 import studio.script.compiler.Compilation
 import studio.script.compiler.CompileOptions
+import studio.script.compiler.bind.PictureCuts
 import studio.script.compiler.bind.SecondYes
 import studio.script.compiler.bind.SeedBinding
 import studio.script.compiler.bind.bindFiles
@@ -16,6 +17,8 @@ import studio.script.compiler.bind.creditProblems
 import studio.script.compiler.bind.over
 import studio.script.compiler.bindSeason
 import studio.script.compiler.book.TimelineStep
+import studio.script.compiler.check.ActionCheck
+import studio.script.compiler.check.WaitsFor
 import studio.script.compiler.checkBoundSeason
 import studio.script.compiler.lower.player
 import studio.script.compiler.read.LexiconReader
@@ -41,6 +44,13 @@ internal data class PreparedTitle(
     val needs: List<Need>,
 )
 
+/** A title compiled in memory: the files of the game, what they were made from, and the media that lies ready for them. */
+public data class DraftTitle(
+    val files: Map<String, ByteArray>,
+    val seasons: List<CheckedSeason>,
+    val assets: AssetManifest,
+)
+
 /** What the title shows and plays and what each of it still lacks. */
 public class Look internal constructor(
     private val source: TitleSource,
@@ -55,6 +65,14 @@ public class Look internal constructor(
 }
 
 public object Emitter {
+    /** The title as it stands in its folder now. Nothing is written. */
+    public fun draft(source: TitleSource): Outcome<DraftTitle> {
+        val prepared = prepare(source, CompileOptions())
+        val problems = prepared.compilation.problems
+        if (problems.any { it.severity == Severity.ERROR }) return Outcome.Err(problems)
+        return Outcome.Ok(DraftTitle(prepared.files, prepared.seasons, prepared.assets), problems)
+    }
+
     /** A look at the title as it would be compiled, or why nobody can take one. */
     public fun look(
         source: TitleSource,
@@ -72,11 +90,13 @@ public object Emitter {
     ): Outcome<Path> =
         try {
             val prepared = prepare(source, options)
-            val stops = if (options.release) prepared.needs.stops() else emptyList()
+            val stops = if (options.release) prepared.stops() else emptyList()
             // The list names every missing file with its place and in the order of the story, so nothing says it twice.
+            val said = stops.mapTo(mutableSetOf()) { it.ref to it.message }
             val others =
-                prepared.compilation.problems.filter {
-                    stops.isEmpty() || it.code != ProblemCode.ASSET_MISSING
+                prepared.compilation.problems.filterNot { problem ->
+                    problem.ref to problem.message in said ||
+                        stops.isNotEmpty() && problem.code == ProblemCode.ASSET_MISSING
                 }
             val diagnostics = stops + others + prepared.media(options.release)
             if (diagnostics.any { it.severity == Severity.ERROR }) {
@@ -87,6 +107,8 @@ public object Emitter {
         } catch (_: IOException) {
             Outcome.Err(listOf(Problem(ProblemCode.IO_PACK_WRITE, Severity.ERROR, "Cannot write compiled title")))
         }
+
+    private fun PreparedTitle.stops() = needs.stops() + seasons.flatMap { ActionCheck.stops(it.tree) }
 
     internal fun prepare(
         source: TitleSource,
@@ -110,6 +132,8 @@ public object Emitter {
                 result.getOrNull().orEmpty()
             }
         problems.addAll(assetProblems(assets, options, problems))
+        problems.addAll(PictureCuts(source.titleDir).changed(times.trees, options.release))
+        problems.addAll(WaitsFor(source, seasons).problems(options.release))
         val media = mediaIndex(assets, problems)
         val directory = source.bindFiles(seasons, assets, options.release)
         problems.addAll(directory.problemsOrEmpty() + seasons.creditProblems(assets.files, options.release))
@@ -162,14 +186,20 @@ public object Emitter {
     ): List<Problem> {
         if (!options.release) return assets.problems
         val seen = problems.filter { it.code == ProblemCode.ASSET_MISSING }.map { it.message.substringAfterLast(' ') }
-        return assets.problems.mapNotNull {
-            when {
-                it.unopened() -> it.copy(severity = Severity.ERROR)
-                it.code != ProblemCode.ASSET_MISSING -> it
-                it.message.substringAfterLast(' ') in seen -> null
-                else -> it.copy(severity = Severity.ERROR)
+        val large =
+            assets.files.filter { it.large }.map {
+                val message = "A release cannot hold a large film: nothing brings it to the phone yet"
+                Problem(ProblemCode.ASSET_TOO_LARGE, Severity.ERROR, message, SourceRef(it.path, FIRST_LINE))
             }
-        }
+        return large +
+            assets.problems.mapNotNull {
+                when {
+                    it.unopened() -> it.copy(severity = Severity.ERROR)
+                    it.code != ProblemCode.ASSET_MISSING -> it
+                    it.message.substringAfterLast(' ') in seen -> null
+                    else -> it.copy(severity = Severity.ERROR)
+                }
+            }
     }
 
     /** Five channels and their pictures lie in every installation, whether somebody can open them or not. */

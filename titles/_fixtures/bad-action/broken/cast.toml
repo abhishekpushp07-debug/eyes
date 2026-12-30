@@ -1,0 +1,28 @@
+[[contacts]]
+id = "ona"
+name = "Ona"
+kind = "ME"
+
+[[contacts]]
+id = "tove"
+name = "Tove"
+
+[[contacts]]
+id = "rask"
+name = "Rask"
+
+[[threads]]
+id = "tove"
+written = "Tove"
+title = "Tove"
+kind = "CHAT"
+host = "chat"
+members = ["ona", "tove"]
+
+[[threads]]
+id = "rask"
+written = "Rask"
+title = "Rask"
+kind = "CHAT"
+host = "chat"
+members = ["ona", "rask"]

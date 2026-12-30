@@ -127,6 +127,41 @@ internal class ClockBindingTest {
     }
 
     @Test
+    fun aRegisterThatRunsPastMidnightKeepsItsOrder() {
+        val night = register("22:00", "23:00", "00:00", "01:00")
+        night("time(23:00,00:00)").checked()
+        night("time(22:00,01:00)").checked()
+        night("time(01:00,22:00)").outside()
+    }
+
+    @Test
+    fun aLabelOfTwoDaysIsClearOnlyBetweenTwoRowsUnderEachOther() {
+        val label = register("20:00", "08:00", "21:00", "09:30")
+        label("time(21:00,09:30)").checked()
+        label("time(08:00,09:30)").outside()
+    }
+
+    private fun register(vararg times: String): (String) -> Outcome<CheckedChoice> {
+        val sample = directory.files.first().copy(link = FileLink("log", "sample"))
+        val files = FileDeclarations(directory.folders, listOf(sample), checkNotNull(source.fileManifest.getOrNull()))
+        val rows =
+            times.map { time ->
+                buildJsonObject {
+                    put("time", time)
+                    put("text", "sample")
+                }
+            }
+        val data =
+            buildJsonObject {
+                put("id", "sample")
+                put("rows", JsonArray(rows))
+            }
+        val logs =
+            listOf(DocBinding.read(Anchors(tree, episode, files), "log", BindingBlock(data, clock.block.ref)).checked())
+        return { resolve(FIRST to it, artifact = "log(${sample.id.value})", documents = logs, files = files) }
+    }
+
+    @Test
     fun syntheticLogSupportsListedTimesAndNeverAliasesDocumentLines() {
         val submit = register("08:05", "08:25")
         check(submit("time(08:05,08:25)").checked().choice.block["clockIntervals"] == "true")
@@ -154,26 +189,6 @@ internal class ClockBindingTest {
         val label = register("09:10", "18:40", "09:10", "07:30")
         for (stretch in listOf("time(09:10,18:40)", "time(18:40,09:10)", "time(09:10,07:30)")) label(stretch).checked()
         label("time(18:40,07:30)").outside()
-    }
-
-    private fun register(vararg times: String): (String) -> Outcome<CheckedChoice> {
-        val rows =
-            times.map { time ->
-                buildJsonObject {
-                    put("time", time)
-                    put("text", "sample")
-                }
-            }
-        val data =
-            buildJsonObject {
-                put("id", "sample")
-                put("rows", JsonArray(rows))
-            }
-        val files = FileDeclarations(directory.folders, listOf(sample), checkNotNull(source.fileManifest.getOrNull()))
-        val anchors = Anchors(tree, episode, files)
-        val logs = listOf(DocBinding.read(anchors, "log", BindingBlock(data, clock.block.ref)).checked())
-        val reference = "log(${sample.id.value})"
-        return { resolve(FIRST to it, artifact = reference, documents = logs, files = files) }
     }
 
     private fun Outcome<CheckedChoice>.outside() {

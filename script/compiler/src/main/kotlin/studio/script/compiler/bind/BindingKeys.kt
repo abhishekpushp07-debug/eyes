@@ -70,7 +70,7 @@ internal val bindingKeys: Map<String, Set<String>> =
         "model.stills.regions" to setOf("id", "shape", "coords", "altLabel"),
         "pin" to setOf("id", "grant", "source", "card", "model", "alt"),
         "art" to setOf("at", "assets", "depth", "aspect", "alt", "taken", "sent", "device", "regions"),
-        "art.regions" to setOf("id", "shape", "coords", "altLabel"),
+        "art.regions" to setOf("id", "shape", "coords", "altLabel", "cut"),
         "stage" to
             setOf("at", "hold", "pause", "typing", "cue", "tension", "ambient", "lockKeeps", "forwardedCount") +
             "hand" + RealtimeSpan.FIELD,
@@ -93,7 +93,7 @@ internal val bindingKeys: Map<String, Set<String>> =
         "info.members" to setOf("row", "name", "added", "removed"),
         "info.pinnedEntries" to setOf("row", "text", "pin"),
         "info.pastMembers" to setOf("row", "member", "added", "removed"),
-        "log" to setOf("id", "rows", "columns", "form"),
+        "log" to setOf("id", "kind", "rows", "columns", "form"),
         "log.rows" to setOf("time", "text", "cells"),
         "page" to setOf("index", "bank"),
     )

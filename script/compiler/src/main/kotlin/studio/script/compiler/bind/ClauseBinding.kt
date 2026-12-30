@@ -28,8 +28,12 @@ internal class ClauseBinding(
     )
 
     private val forms: Map<SourceRef, Form> =
-        (file.story?.source?.data?.get(Clauses.TABLE.name) as? JsonObject)
-            .orEmpty()
+        (
+            file.story
+                ?.source
+                ?.data
+                ?.get(Clauses.TABLE.name) as? JsonObject
+        ).orEmpty()
             .values
             .filterIsInstance<JsonObject>()
             .mapNotNull { row -> question(row)?.let { it to form(row) } }
@@ -59,7 +63,9 @@ internal class ClauseBinding(
         val ref = choice.block.ref
         val form = at(choice.item)
         if (form == null) {
-            val text = "This question opens a page to write on. Lay a form in front of it, [statements.<id>] with the same at"
+            val text =
+                "This question opens a page to write on. " +
+                    "Lay a form in front of it, [statements.<id>] with the same at"
             return Outcome.Err(listOf(invalid(ref, text, ProblemCode.BIND_CLAUSE_INVALID)))
         }
         val statement = form.statement?.takeIf { RowRules(it).faults().isEmpty() } ?: return Outcome.Ok(emptyMap())
@@ -73,7 +79,8 @@ internal class ClauseBinding(
 
     private fun form(row: JsonObject): Form {
         val written = (row["kind"] as? JsonPrimitive)?.content
-        val kind = Statement.Kind.entries.find { it.name.equals(written, ignoreCase = true) } ?: Statement.Kind.STATEMENT
+        val kind =
+            Statement.Kind.entries.find { it.name.equals(written, ignoreCase = true) } ?: Statement.Kind.STATEMENT
         // Its question has no number yet, and who prints the paper is not asked here.
         val line = StoryLine(anchors.tree.season.id, anchors.episode.number, FIRST)
         val rows = row - "paper" + ("at" to Json.encodeToJsonElement(StoryLine.serializer(), line))
@@ -81,7 +88,10 @@ internal class ClauseBinding(
     }
 
     companion object {
-        private val tools: Set<String> = Statement.Kind.entries.map(::toolOf).toSet()
+        private val tools: Set<String> =
+            Statement.Kind.entries
+                .map(::toolOf)
+                .toSet()
 
         fun toolOf(kind: Statement.Kind): String =
             when (kind) {

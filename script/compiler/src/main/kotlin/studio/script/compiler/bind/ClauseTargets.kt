@@ -58,17 +58,30 @@ internal class ClauseTargets(
 
     private fun Compositions.unfit(asked: Asked): String {
         val close = written.firstOrNull(asked.terms::allows)
-        val rule = close?.let(::refusing) ?: return "${asked.raw}: no page has all of this. Sentences of one slot shut each other out"
-        return "${asked.raw}: the form itself refuses every such page with \"${rule.why}\", this one too:\n${reads(close)}"
+        val rule =
+            close?.let(::refusing)
+                ?: return "${asked.raw}: no page has all of this. Sentences of one slot shut each other out"
+        return "${asked.raw}: the form itself refuses every such page with \"${rule.why}\", this one too:\n${reads(
+            close,
+        )}"
     }
 
     private fun asked(raw: String): Outcome<Asked> {
         val closed = raw.endsWith(')') && raw.count { it == '(' } == raw.count { it == ')' }
         if (!raw.startsWith(CLAUSES) || !closed) return fault("$raw is no page. Write it like $EXAMPLE")
-        val parts = raw.removePrefix(CLAUSES).removeSuffix(")").splitAt(',').filter { it.isNotEmpty() }
+        val parts =
+            raw
+                .removePrefix(CLAUSES)
+                .removeSuffix(")")
+                .splitAt(',')
+                .filter { it.isNotEmpty() }
         val terms = parts.filter { it.endsWith(')') }
         if (terms.isEmpty()) return exactly(raw, parts)
-        if (terms.size < parts.size) return fault("$raw: name either the lines of one page or what a page needs, like $EXAMPLE")
+        if (terms.size <
+            parts.size
+        ) {
+            return fault("$raw: name either the lines of one page or what a page needs, like $EXAMPLE")
+        }
         val read = terms.map(::term)
         val problems = read.flatMap { it.problemsOrEmpty() }
         if (problems.isNotEmpty()) return Outcome.Err(problems)
@@ -109,7 +122,16 @@ internal class ClauseTargets(
     private fun names(inside: String): Outcome<List<String>> {
         val named = inside.splitAt(',').map(::named)
         val problems = named.flatMap { it.problemsOrEmpty() }
-        return if (problems.isEmpty()) Outcome.Ok(named.flatMap { it.getOrNull().orEmpty() }.distinct()) else Outcome.Err(problems)
+        return if (problems.isEmpty()) {
+            Outcome.Ok(
+                named
+                    .flatMap {
+                        it.getOrNull().orEmpty()
+                    }.distinct(),
+            )
+        } else {
+            Outcome.Err(problems)
+        }
     }
 
     private fun named(token: String): Outcome<List<String>> {
@@ -121,12 +143,20 @@ internal class ClauseTargets(
             name != token && !form.pen -> {
                 fault("$token: nothing is struck out on this form. Write pen = true at it")
             }
+
             sentence.isNotEmpty() && saying.isNotEmpty() && saying != sentence -> {
                 fault("$name is a sentence and also what ${saying.joinToString { it.id }} say. Rename one of the two")
             }
+
             sentence.isEmpty() && saying.isEmpty() -> {
-                fault("No sentence of this form is called $name and none says it. Did you mean ${nearestKey(name, known)}?")
+                fault(
+                    "No sentence of this form is called $name and none says it. Did you mean ${nearestKey(
+                        name,
+                        known,
+                    )}?",
+                )
             }
+
             else -> {
                 Outcome.Ok((sentence + saying).map { token.removeSuffix(name) + it.id }.distinct())
             }

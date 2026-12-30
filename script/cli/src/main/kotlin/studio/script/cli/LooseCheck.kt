@@ -67,8 +67,13 @@ private val events =
     EventGrammar(TitleManifest(TitleId("draft"), "Draft", DRAFT_VERSION, DRAFT_VERSION, seasons = emptyList()))
 
 /** Only numbers and diagnostic keys can leave the in-memory checker. */
-internal fun checkLoose(folder: Path): List<LooseChapter> {
-    val drafts = readDrafts(folder)
+internal fun checkLoose(folder: Path): List<LooseChapter> = checkLoose(readChapters(folder), folder)
+
+internal fun checkLoose(
+    sources: List<DraftSource>,
+    folder: Path,
+): List<LooseChapter> {
+    val drafts = readDrafts(sources, declared(folder, "Places").map(Fold::normalize).toSet())
     if (drafts.isEmpty()) return emptyList()
     val pieces = drafts.flatMap { draft -> draft.pieces.map { Piece(draft, it) } }
     val episodes = pieces.mapIndexed { index, piece -> piece.parse(index.inc()) }
@@ -99,27 +104,31 @@ internal fun leavesPhone(
     return Fold.normalize(place) in places || (speaker != null && Fold.normalize(speaker.trim()) !in chats)
 }
 
-private fun readDrafts(folder: Path): List<LooseDraft> {
+internal fun readChapters(folder: Path): List<DraftSource> {
     require(Files.isDirectory(folder, NOFOLLOW_LINKS))
-    val places = declaredPlaces(folder.resolve("RULES.md"))
     val paths =
         Files.newDirectoryStream(folder).use { entries ->
             entries.filter { chapterName.matches(it.fileName.toString()) }.sorted()
         }
-    val sources =
-        paths.mapNotNull { path ->
-            require(Files.isDirectory(path, NOFOLLOW_LINKS))
-            val script = path.resolve("${path.fileName}.txt")
-            if (Files.notExists(script, NOFOLLOW_LINKS)) return@mapNotNull null
-            require(Files.isRegularFile(script, NOFOLLOW_LINKS))
-            val bytes = Files.newInputStream(script, NOFOLLOW_LINKS).use { it.readBytes() }
-            val number =
-                path.fileName
-                    .toString()
-                    .drop(PREFIX)
-                    .toInt()
-            DraftSource(number, bytes)
-        }
+    return paths.mapNotNull { path ->
+        require(Files.isDirectory(path, NOFOLLOW_LINKS))
+        val script = path.resolve("${path.fileName}.txt")
+        if (Files.notExists(script, NOFOLLOW_LINKS)) return@mapNotNull null
+        require(Files.isRegularFile(script, NOFOLLOW_LINKS))
+        val bytes = Files.newInputStream(script, NOFOLLOW_LINKS).use { it.readBytes() }
+        val number =
+            path.fileName
+                .toString()
+                .drop(PREFIX)
+                .toInt()
+        DraftSource(number, bytes)
+    }
+}
+
+private fun readDrafts(
+    sources: List<DraftSource>,
+    places: Set<String>,
+): List<LooseDraft> {
     val vocab = Vocab()
     val chats =
         sources
@@ -139,36 +148,42 @@ private fun readDrafts(folder: Path): List<LooseDraft> {
     }
 }
 
-private class DraftSource(
+internal class DraftSource(
     val number: Int,
     bytes: ByteArray,
 ) {
     val lines = mutableListOf<RawLine>()
+    val raw = mutableListOf<String>()
     var lineCount = ZERO
         private set
     val findings: List<Problem> =
         EmojiAudit.inspectScript("chapter.txt", bytes) { ref, text ->
             lineCount = ref.line
+            raw.add(text)
             Lexer.lex(text, ref.line)?.let(lines::add)
         }
 }
 
 internal fun RawLine.Thread.chatName(): String = text.removePrefix("CALL · ").trim()
 
-private fun declaredPlaces(rules: Path): Set<String> {
-    if (Files.notExists(rules, NOFOLLOW_LINKS)) return emptySet()
+/** What RULES.md names on one line, as in `Places: Office, Courtyard`. */
+internal fun declared(
+    folder: Path,
+    head: String,
+): List<String> {
+    val rules = folder.resolve("RULES.md")
+    if (Files.notExists(rules, NOFOLLOW_LINKS)) return emptyList()
     require(Files.isRegularFile(rules, NOFOLLOW_LINKS))
     return Files.newInputStream(rules, NOFOLLOW_LINKS).bufferedReader().use { reader ->
         reader
             .lineSequence()
             .map(String::trim)
-            .firstOrNull { it.startsWith("Places:") }
+            .firstOrNull { it.startsWith("$head:") }
             ?.substringAfter(':')
             ?.split(',')
             .orEmpty()
-            .map { Fold.normalize(it.trim()) }
+            .map(String::trim)
             .filter(String::isNotEmpty)
-            .toSet()
     }
 }
 
@@ -189,7 +204,7 @@ private data class Piece(
     }
 }
 
-private fun contacts(episodes: List<SeasonEpisode>): List<Contact> {
+internal fun contacts(episodes: List<SeasonEpisode>): List<Contact> {
     val names = linkedSetOf("ME")
     for (item in episodes.asSequence().flatMap { it.ast?.items.orEmpty() }) {
         if (item is Item.Message) names.add(item.who)

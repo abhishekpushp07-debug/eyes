@@ -15,6 +15,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
@@ -30,7 +31,6 @@ import studio.ui.kit.StudioTheme
 import studio.ui.testkit.ViewFrames
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /** Real fingers on the glass. The grid is 300 px wide, so a dot lies in the middle of each 100. */
 @RunWith(RobolectricTestRunner::class)
@@ -79,19 +79,43 @@ internal class PadTouchTest {
             state = state.refuse(code)
         }
         shown({ unlockPad(face, state, ::edit, verdict, Modifier.fillMaxSize()) }) {
-            val root = getChildAt(0) as RootForTest
-            val nodes = root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)
-            val name = words.text(P58Words.PAD_TRY)
-            val tap =
-                nodes
-                    .single { node ->
-                        node.config.getOrNull(SemanticsProperties.Text)?.any { name in it.text } == true &&
-                            node.config.getOrNull(SemanticsActions.OnClick) != null
-                    }.config[SemanticsActions.OnClick]
-                    .action
-            repeat(2) { assertTrue(checkNotNull(tap)()) }
+            val tap = attempt()
+            repeat(2) { assertEquals(true, tap()) }
             assertEquals(listOf("1234"), sent)
         }
+    }
+
+    @Test
+    fun `a code that failed before says so, empties the pad and is not paid again`() {
+        val sent = mutableListOf<String>()
+        val face = PadFace(LockPad(LockPad.Kind.DIGITS, 4, emptyList()), minutes = 2)
+        state = listOf(1, 2, 3, 4).fold(PadState(pattern = false, length = 4), PadState::press).knowing(setOf("1234"))
+        shown({ unlockPad(face, state, ::edit, sent::add, Modifier.fillMaxSize()) }) {
+            assertEquals(true, attempt()())
+            frames.advance(64)
+            assertEquals(emptyList(), sent)
+            assertEquals(emptyList(), state.keys.toList())
+            assertEquals(1, named(P58Words.PAD_KNOWN).size)
+            assertEquals(0, named(P58Words.PAD_PRICE).size)
+        }
+    }
+
+    /** What the button Try does now. A quick hand presses the same one twice. */
+    private fun ComposeView.attempt(): () -> Boolean =
+        checkNotNull(
+            named(P58Words.PAD_TRY)
+                .single { SemanticsActions.OnClick in it.config }
+                .config[SemanticsActions.OnClick]
+                .action,
+        )
+
+    /** Things that begin with these words, up to a number in them. */
+    private fun ComposeView.named(key: String): List<SemanticsNode> {
+        val name = words.text(key).substringBefore('{')
+        return (getChildAt(0) as RootForTest)
+            .semanticsOwner
+            .getAllSemanticsNodes(mergingEnabled = true)
+            .filter { node -> node.config.getOrNull(SemanticsProperties.Text)?.any { name in it.text } == true }
     }
 
     private fun edit(step: (PadState) -> PadState) {

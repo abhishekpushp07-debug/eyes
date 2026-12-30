@@ -137,6 +137,22 @@ internal class WatcherViewTest {
         }
     }
 
+    /** On the second evening he scrolled back. He never had what came after he was shut out of it, nor what was deleted before. */
+    @Test
+    fun scrollingUpReachesTheEveningBeforeAndNotTheRestOfItsOwn() {
+        val rows = listOf(inThread(ONA_CHAT)) + List(3) { say(ONA, "Line $it", night + it.toLong()) }
+        val deleted = rows.toMutableList().also { it[2] = pill("msg.deleted") }
+        val last = listOf(inThread(ONA_CHAT), say(ONA), shown())
+        val packs =
+            listOf(deleted to null, rows to rule(until = 3, past = true), last to rule()).map { (ops, rule) ->
+                WatchStory(emptyList(), ops, direction = table(rule)).pack
+            }
+        evenings(*packs.toTypedArray()) { session ->
+            val then = wait { Watch.before(session, session.state.value, 2) }
+            assertEquals(listOf(listOf(1, 3), listOf(1, 2)), then.map { seen -> (0..9).filter { it in seen } })
+        }
+    }
+
     @Test
     fun hisLastMinuteIsThatOfTheLastMessageHeRead() {
         val lines = List(3) { say(ONA, "Line $it", night + it.toLong()) }

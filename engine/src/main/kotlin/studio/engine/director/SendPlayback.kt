@@ -1,5 +1,6 @@
 package studio.engine.director
 
+import studio.engine.phone.standsIn
 import studio.engine.vm.Block
 import studio.engine.vm.Step
 import studio.engine.vm.ToolKinds
@@ -28,11 +29,11 @@ internal fun Playback.enqueueInput(step: Step) {
             val question = step.world.pending.attempt(block.interaction)
             val tool = pack.interactions[block.interaction].tool
             val onPhone = question.presentation == Presentation.TOOL && tool !in ToolKinds.inRoom
-            enqueueDecision(question.context, onPhone, block.interaction)
+            enqueueDecision(step.world, question.context, onPhone, block.interaction)
         }
 
         is Block.NeedsPage -> {
-            enqueueDecision(step.world.context, onPhone = true)
+            enqueueDecision(step.world, step.world.context, onPhone = true)
         }
 
         Block.Faulted, Block.Ended -> {
@@ -42,10 +43,12 @@ internal fun Playback.enqueueInput(step: Step) {
 }
 
 private fun Playback.enqueueDecision(
-    ctx: OpContext,
+    world: World,
+    context: OpContext,
     onPhone: Boolean,
     interaction: Int? = null,
 ) {
+    val ctx = world.standsIn(context, pack)
     if (ctx != OpContext.InScene) {
         queue.add { if (!asksAboutTheRing(interaction, ctx)) requireFocus(ctx, title.inputNotice(ctx)) }
         return

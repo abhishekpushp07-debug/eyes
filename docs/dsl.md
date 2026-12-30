@@ -158,6 +158,7 @@ A line `# WORD: ...` in capitals tells the platform something. One parser reads 
 | `MEDIA: P0101, P0102` | one or more pictures, sounds, films | above the message or paper |
 | `HINT 1: ...`, `HINT 2: ...` | the step; there are two | right above the question |
 | `TICKS: ...`, `THEN: ...` | words for a person | above the line |
+| `MEANT: he is lying` | why this line is wrong on purpose; the check of names, days, calls and phones leaves it alone | right above the line or question |
 
 - An id is capitals, digits and at most one letter more: `P0101`, `M0101b`. A time is `09:05` or `9.05`; a stretch takes `to` or a dash. What follows the next comma is for people and changes nothing, but for the three words of a `PHONE` about its date.
 - A known word that cannot be read, or stands in the wrong place, is an error at its line with the right form beside it.

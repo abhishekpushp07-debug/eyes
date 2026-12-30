@@ -38,7 +38,7 @@ internal class InstalledRoutes(
         frame: SessionState,
     ): PhoneRoute.App<AppRoute>? {
         val target = destination(context) ?: return null
-        val id = target.route.thread ?: return target
+        val id = target.route.thread ?: return target.copy(route = target.route.copy(openedFromNotice = true))
         val incoming = frame.view.incomingMessages()[id].orEmpty()
         val through = frame.readThrough[id] ?: BEFORE_FIRST
         val found = incoming.binarySearch(through)

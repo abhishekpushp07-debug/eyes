@@ -1,0 +1,17 @@
+= EP 1 | The List | 1 Mar 2031 | Three things to do, and only one of them can be done.
+@ Rask
+09:00 Rask: The key hangs behind the door.
+@ Tove
+09:01 Tove: The list lies on the table.
+? The list lies on the table.
+- [ok] File it => Tove: "Good."
+- [ok] Leave it => Tove: "Then it stays there."
+09:02 Tove: Where is the key?
+? Look for the key.
+- [ok] Ask Rask => Tove: "He knows."
+- [ok] Never mind => Tove: "It will turn up."
+09:03 Tove: What is the word on the list?
+? Look for the word.
+- [ok] The word => Tove: "That is it."
+- [ok] The hour => Tove: "That is it too."
+! Good night
