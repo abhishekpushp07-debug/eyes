@@ -339,6 +339,37 @@ test("raw expiry during listing and publication retires both bound adapters' pre
   assert.deepEqual((await writer.prepare(day))!.privateCounts(), [])
 })
 
+test("expiry during a withdrawal cannot clear a later fresh publication", async () => {
+  const { store, reader, writer, committing, resume, attempts } = expiryFixture()
+  store.advanceTo(day)
+  for (let i = 0; i < 49; i++) assert.ok(await writer.objects.put(day, id(i), rows[i][1]))
+  const stale = (await reader.prepare(day))!
+  assert.equal(stale.privateCounts()![0].questions[1].answered, 49)
+  const withdrawal = stale.withdrawIfBelowThreshold()
+  await committing.promise
+  assert.equal(store.advanceTo(day + 30), 49)
+  assert.equal(stale.privateCounts(), null)
+  assert.equal(await stale.withdrawIfBelowThreshold(), false)
+  assert.equal(attempts(), 1)
+  const empty = (await writer.prepare(day))!
+  assert.deepEqual(empty.privateCounts(), [])
+  assert.ok(await empty.withdrawIfBelowThreshold())
+
+  for (let i = 50; i < 100; i++) {
+    assert.ok(await writer.objects.put(day, id(i), JSON.stringify(batch(i))))
+  }
+  const fresh = (await writer.prepare(day))!
+  const proof = (snapshot: symbol) => () => ({ snapshot, distinctAtLeast: 50, optionCount: 2 })
+  assert.equal(await fresh.publish(proof(stale.snapshot)), false)
+  assert.ok(await fresh.publish(proof(fresh.snapshot)))
+  resume.resolve()
+  assert.equal(await withdrawal, false)
+  assert.equal(await empty.withdrawIfBelowThreshold(), false)
+  assert.equal(await stale.withdrawIfBelowThreshold(), false)
+  assert.equal(attempts(), 1)
+  assert.deepEqual(store.published(day), [{ ...base, titleVersion: 2, decisions: { 1: [0, 100] } }])
+})
+
 test("raw version changes during attestation and failed version reads suppress output", async () => {
   let current = true
   let failed = false
