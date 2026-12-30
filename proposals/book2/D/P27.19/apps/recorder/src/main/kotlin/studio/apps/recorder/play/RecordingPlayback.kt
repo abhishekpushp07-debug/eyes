@@ -391,7 +391,6 @@ internal class RecordingPlayback private constructor(
 
     override fun pause() {
         pressWindow = null
-        if (clockMs != null) return sampleClock(stop = true)
         if (!playing || samplingEnd) return
         // Focus can leave before the transport has installed this start. Its old position is stale.
         if (starting) {
@@ -399,10 +398,29 @@ internal class RecordingPlayback private constructor(
             pauseAfterStart = true
             return
         }
-        advanceBy(0)
+        sampleBeforeStop()
         if (!playing) return
         cursor.pause()
         pauseVoice?.invoke()
+    }
+
+    private fun sampleBeforeStop() {
+        when {
+            clockMs != null -> sampleClock(stop = true)
+            voice == null -> advanceBy(0)
+            else -> output {
+                samplingEnd = true
+                try {
+                    advanceBy(0)
+                } catch (failure: Throwable) {
+                    // Retire before draining the stop. A failed stop must not mask this read.
+                    close()
+                    throw failure
+                } finally {
+                    samplingEnd = false
+                }
+            }
+        }
     }
 
     private fun focus(hasFocus: Boolean) {
@@ -501,22 +519,7 @@ internal class RecordingPlayback private constructor(
         completing = true
         active = null
         if (queued == null) pressWindow = null
-        when {
-            clockMs != null -> sampleClock(stop = true)
-            voice == null -> advanceBy(0)
-            else -> output {
-                samplingEnd = true
-                try {
-                    advanceBy(0)
-                } catch (failure: Throwable) {
-                    // Retire before draining the stop. A failed stop must not mask this read.
-                    close()
-                    throw failure
-                } finally {
-                    samplingEnd = false
-                }
-            }
-        }
+        sampleBeforeStop()
         if (isClosed) return
         val cut = playing
         cursor.pause()
