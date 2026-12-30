@@ -344,6 +344,34 @@ class CompileCacheTest {
         assertArrayEquals(first.getValue("2").pack, restored.getValue("2").pack)
     }
 
+    @Test fun replacingTheScriptWhileRestoringRejectedInputsInvalidatesItsOwnWitness() = with(BindingSeason()) {
+        val first = lower()
+        val script = episodes[1].script
+        val stamp = script.lastModified()
+        save(bad)
+        val failure = assertThrows(IllegalArgumentException::class.java) {
+            lower {
+                assertTrue(script.delete())
+                save(good)
+                assertTrue(!matches(first, checks.first()))
+            }
+        }
+        assertEquals("moved/b:3:3 'gone'", failure.message)
+        assertThrows(java.io.IOException::class.java) { lower() }
+        assertTrue(compiled.isEmpty())
+        script.writeText("w2")
+        assertTrue(script.setLastModified(stamp))
+        assertTrue(!matches(first, checks.first()))
+        val repaired = lower()
+        assertEquals(listOf("2"), compiled)
+        assertWitnessedPacks(first - "2", repaired - "2")
+        assertTrue(!first.getValue("2").pack.contentEquals(repaired.getValue("2").pack))
+        assertTrue(matches(repaired, checks.last()))
+        assertWitnessedPacks(lower("clean-script"), repaired)
+        assertEquals(3, checks.size)
+        assertEquals(1, checks.distinct().size)
+    }
+
     @Test fun restoringBothInputsAfterRejectionRetainsAnEarlierWordingEdit() = with(BindingSeason()) {
         val first = lower()
         val facts = members.readBytes()
@@ -801,5 +829,43 @@ class CompileCacheTest {
         assertPacks(cold, lower())
         assertTrue(compiled.isEmpty())
         assertEquals(setOf("x"), checks.last().getValue("1").flags)
+    }
+}
+
+/** Test-only bridge. The CLI sees captured values, never compiler internals. */
+class WatchSeason(temp: TemporaryFolder, binding: String? = null) {
+    val members = temp.newFile("members")
+    val bindings = temp.newFile("b").apply { writeText(binding.orEmpty()) }
+    val lowered = mutableListOf<String>()
+    val checked = mutableListOf<Set<String>>()
+    private val manifest = temp.newFile("manifest")
+    private val cast = temp.newFile("cast")
+    private val episodes = listOf(EpisodeSource("2", temp.newFile("s"), bindings, inventory = members,
+        sourceNames = SourceNames("moved/s", "moved/b")))
+    private val cache = CompileCache(temp.root.resolve("packs"), "watch")
+    private val useInventory = binding == null
+
+    class Result(val pack: ByteArray, val path: String, val rebuilt: List<String>, val current: () -> Boolean)
+
+    fun build(): Result {
+        val rebuilt = mutableListOf<String>()
+        var summaries = emptyMap<String, EpisodeSummary>()
+        val item = cache.buildWithWitness(manifest, cast, episodes, { row, key ->
+            val inventory = checkNotNull(row.inventory).bytes()
+            val members = inventory.decodeToString()
+            lowered += members
+            rebuilt += row.id
+            val pack = if (useInventory) inventory else row.bindings.bytes()
+            val path = checkNotNull(row.sourceNames).bindings.encodeToByteArray()
+            val witness = OrderedWitness(key, InputHashes.sha256(pack).toHexString(), path)
+            CompiledEpisode(pack, EpisodeSummary(flags = members.lines().toSet()), witness)
+        }, {
+            summaries = it
+            checked += it.getValue("2").flags
+        }).getValue("2")
+        val plan = listOf("2" to item.witness.generation)
+        return Result(item.pack, item.witness.bytes().decodeToString(), rebuilt) {
+            cache.matchesPlan(manifest, cast, episodes, plan, summaries)
+        }
     }
 }
