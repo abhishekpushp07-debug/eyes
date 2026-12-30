@@ -143,7 +143,13 @@ internal class SeasonWeightTest {
         for (id in listOf("p72", "p73")) {
             val seasons = Seasons(id)
             val known = seasons.title.cast.run { threads.size + contacts.size }
-            val weights = List(SEEDS) { seed -> seasons.play(seed.toLong()).season.results.map(::weight) }.flatten()
+            val weights =
+                List(SEEDS) { seed ->
+                    seasons
+                        .play(seed.toLong())
+                        .season.results
+                        .map(::weight)
+                }.flatten()
             System.out.appendLine("$id: the facts weigh ${weights.max()} of ${FACT * known} bytes")
             assertTrue(weights.max() in FIRST..FACT * known, "$id: $weights bytes for $known conversations and people")
         }

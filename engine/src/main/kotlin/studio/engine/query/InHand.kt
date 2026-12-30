@@ -47,11 +47,10 @@ import studio.script.model.story.names
  */
 internal class InHand private constructor(
     private val title: TitlePack,
-    private val pack: EpisodePack,
+    private val packs: List<EpisodePack>,
     private val timeline: FileTimeline,
     private val story: StoryRows,
     private val world: World,
-    private val earlier: List<EpisodePack>,
 ) : Vm.Hand {
     /** At the first moment of an evening. What he had open when [before] ended is open still, as long as the season lasts. */
     constructor(
@@ -61,12 +60,15 @@ internal class InHand private constructor(
         before: InHand? = null,
     ) : this(
         title,
-        pack,
+        before?.packs.orEmpty() + pack,
         FileTimeline(title).keeping(kept(start, before)),
         StoryRows.EMPTY,
         start,
-        before?.run { earlier + this.pack }.orEmpty(),
     )
+
+    /** The evenings of the season so far. The last one is tonight's. */
+    private val pack = packs.last()
+    private val earlier by lazy { packs.dropLast(TONIGHT) }
 
     private val view by lazy { RevealedWorld(world, world.seq, pack, story) }
     private val shut by lazy { world.shutDoors(pack) }
@@ -76,7 +78,7 @@ internal class InHand private constructor(
         // Only a changed message, a photo and a post ask which line of the script brought a row.
         val asked = listOf(EditTable.TABLE, PhotoTable.TABLE, SocialTable.TABLE).any { it.of(pack) != null }
         val rows = if (asked) StoryRows.Builder(story).record(step).build() else story
-        return InHand(title, pack, timeline.record(step), rows, step.world, earlier)
+        return InHand(title, packs, timeline.record(step), rows, step.world)
     }
 
     override fun sequence(message: Target.Message): Int? = readable(message).firstOrNull()?.seq
@@ -143,16 +145,19 @@ internal class InHand private constructor(
      * One that an earlier evening brought does so only where this evening names it: its gallery is another one.
      */
     private fun shows(picture: AssetId): Boolean {
-        val papers =
-            title.files?.files.orEmpty().filter {
-                it.id == picture || (it.source as? FileContent.Image)?.id == picture
-            }
+        val papers = papersWith(picture)
         val shown =
             papers.any { files.has(it.id) } || picture in view.broughtFiles() || lies(picture) ||
                 view.chatPictures(world.threads.keys).any { it.asset == picture }
         val brought = papers.isNotEmpty() || pack.hangs(picture) || pack.sends(picture)
         return shown || (!brought && (pack.names(picture) || earlier.none { it.hangs(picture) || it.shows(picture) }))
     }
+
+    private fun papersWith(picture: AssetId) =
+        title.files
+            ?.files
+            .orEmpty()
+            .filter { it.id == picture || (it.source as? FileContent.Image)?.id == picture }
 
     /** In the gallery of a phone that is open, in an album that is open, and the phone has not forgotten it. */
     private fun lies(picture: AssetId): Boolean =
@@ -179,6 +184,8 @@ internal class InHand private constructor(
     }
 
     private companion object {
+        const val TONIGHT = 1
+
         fun kept(
             start: World,
             before: InHand?,

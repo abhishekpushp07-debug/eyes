@@ -3171,6 +3171,10 @@ public final class studio/engine/session/Intent$Write : studio/engine/session/In
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class studio/engine/session/LaidThingsKt {
+	public static final fun laid (Lstudio/engine/session/SessionState;I)Lkotlinx/collections/immutable/PersistentList;
+}
+
 public final class studio/engine/session/Loader {
 	public fun <init> (Lkotlinx/coroutines/CoroutineScope;Lstudio/engine/session/PackSource;Lkotlin/jvm/functions/Function1;Lstudio/kernel/WallClock;Lkotlinx/coroutines/CoroutineDispatcher;Lkotlinx/coroutines/CoroutineDispatcher;JZZ)V
 	public synthetic fun <init> (Lkotlinx/coroutines/CoroutineScope;Lstudio/engine/session/PackSource;Lkotlin/jvm/functions/Function1;Lstudio/kernel/WallClock;Lkotlinx/coroutines/CoroutineDispatcher;Lkotlinx/coroutines/CoroutineDispatcher;JZZILkotlin/jvm/internal/DefaultConstructorMarker;)V

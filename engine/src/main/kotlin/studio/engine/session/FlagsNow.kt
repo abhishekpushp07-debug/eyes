@@ -1,9 +1,12 @@
 package studio.engine.session
 
+import studio.engine.world.EpisodeResult
 import studio.engine.world.SeasonState
 import studio.kernel.FlagId
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
+
+private const val NO_HINTS = 0
 
 /**
  * The finished evening number [episode] in the flags of the script as it is installed, or of none when its [pack] is gone.
@@ -45,3 +48,19 @@ internal class FlagsNow(
         }
     }
 }
+
+/**
+ * Whether the script still means the same by what was answered. An option is known by its number alone, so two that changed
+ * places show only in what they leave behind. An update may leave more behind than before, but nothing may be missing. A flag
+ * that no option leaves any more has got another name or is gone, and tells nothing of his answers. How many hints there were
+ * to take is the writer's.
+ */
+internal fun EpisodeResult.tells(
+    old: EpisodeResult,
+    pack: EpisodePack,
+): Boolean {
+    val known = pack.interactions.flatMapTo(mutableSetOf()) { question -> question.options.flatMap { it.flags } }
+    return answers() == old.answers() && flags.containsAll(old.flags.filter { it in known })
+}
+
+private fun EpisodeResult.answers() = attempts.map { it.copy(hints = NO_HINTS) }
