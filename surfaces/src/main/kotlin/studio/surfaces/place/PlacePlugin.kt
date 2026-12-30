@@ -5,7 +5,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import studio.engine.place.Places
-import studio.engine.place.Slip
+import studio.engine.place.Places.Slip
 import studio.engine.place.slip
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession

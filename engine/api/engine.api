@@ -1267,14 +1267,14 @@ public final class studio/engine/place/Places$Reading {
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class studio/engine/place/Slip {
+public final class studio/engine/place/Places$Slip {
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3-hN8KyHQ ()Ljava/lang/String;
-	public final fun copy-YK-rkvM (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lstudio/engine/place/Slip;
-	public static synthetic fun copy-YK-rkvM$default (Lstudio/engine/place/Slip;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstudio/engine/place/Slip;
+	public final fun copy-YK-rkvM (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lstudio/engine/place/Places$Slip;
+	public static synthetic fun copy-YK-rkvM$default (Lstudio/engine/place/Places$Slip;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstudio/engine/place/Places$Slip;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getFile-hN8KyHQ ()Ljava/lang/String;
 	public final fun getText ()Ljava/lang/String;
@@ -1284,8 +1284,8 @@ public final class studio/engine/place/Slip {
 }
 
 public final class studio/engine/place/SlipKt {
-	public static final fun slip (Lstudio/engine/place/Places;Lstudio/engine/session/SessionState;Lstudio/script/model/scene/PlaceRef;Ljava/lang/String;Lstudio/script/model/ir/FileDirectory;)Lstudio/engine/place/Slip;
-	public static synthetic fun slip$default (Lstudio/engine/place/Places;Lstudio/engine/session/SessionState;Lstudio/script/model/scene/PlaceRef;Ljava/lang/String;Lstudio/script/model/ir/FileDirectory;ILjava/lang/Object;)Lstudio/engine/place/Slip;
+	public static final fun slip (Lstudio/engine/place/Places;Lstudio/engine/session/SessionState;Lstudio/script/model/scene/PlaceRef;Ljava/lang/String;Lstudio/script/model/ir/FileDirectory;)Lstudio/engine/place/Places$Slip;
+	public static synthetic fun slip$default (Lstudio/engine/place/Places;Lstudio/engine/session/SessionState;Lstudio/script/model/scene/PlaceRef;Ljava/lang/String;Lstudio/script/model/ir/FileDirectory;ILjava/lang/Object;)Lstudio/engine/place/Places$Slip;
 }
 
 public final class studio/engine/place/TapePinsKt {

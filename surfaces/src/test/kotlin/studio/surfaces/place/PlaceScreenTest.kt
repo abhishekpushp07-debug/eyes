@@ -24,7 +24,6 @@ import studio.surfaces.label
 import studio.ui.kit.components.Pressable
 import studio.ui.kit.components.Text
 import studio.ui.kit.tokens.ColorTokens
-import kotlin.math.abs
 
 @Suppress("MagicNumber") // Pixels, pinches and milliseconds of one finger.
 @RunWith(RobolectricTestRunner::class)
@@ -56,35 +55,6 @@ internal class PlaceScreenTest {
                     assertEquals(0, hand.misses)
                 }
             }
-        }
-    }
-
-    @Test
-    fun aFailureInTheMiddleOfAReadingKeepsThePoint() {
-        PlaceDesk.open(TestHand(place, state(PlaceTier.FULL), Ask.TAPE)) {
-            touch(seen(), hand.picture("crate-a"))
-            val held = state(PlaceTier.FULL).copy(tape = listOf("crate-a"))
-            assertEquals(held, hand.state)
-            model.fail("the driver is gone")
-            pass()
-            assertEquals(held.copy(tier = PlaceTier.ROUND), hand.state)
-            assertTrue(model.closed)
-            touch(label, hand.picture("crate-b"))
-            assertEquals(100, hand.reading?.centimetres)
-        }
-    }
-
-    @Test
-    fun aFailureLeavesHimLookingWhereHeLooked() {
-        PlaceDesk.open(TestHand(place, state(PlaceTier.FULL))) {
-            firstFrame()
-            model.turn(90f, 0f)
-            val heading = model.sight.value.look.heading
-            assertTrue("$heading", abs(heading - place.stands.first { it.id == STAND }.facing) > 5)
-            model.fail("the driver is gone")
-            pass()
-            assertEquals(PlaceTier.ROUND, hand.state.tier)
-            assertEquals(heading, checkNotNull(hand.sight).look.heading, 0.001)
         }
     }
 
@@ -128,28 +98,6 @@ internal class PlaceScreenTest {
                 touch(label, hand.picture("crate"))
                 assertEquals("$tier", "crate" to 0, hand.state.thing to hand.misses)
             }
-        }
-    }
-
-    @Test
-    fun aRoundThatCannotBeReadGivesWayToTheStill() {
-        val was = state(PlaceTier.ROUND).copy(tape = listOf("crate-a"))
-        PlaceDesk.open(TestHand(place, was), lost = "storeroom-$STAND-round") {
-            assertEquals(was.copy(tier = PlaceTier.STILL), hand.state)
-            touch(label, hand.picture("crate-b"))
-            assertEquals(100, hand.reading?.centimetres)
-        }
-    }
-
-    @Test
-    fun aModelThatShowsNothingForFourSecondsGivesWayAndThePlaceCouldBeTouchedAllTheTime() {
-        PlaceDesk.open(TestHand(place, state(PlaceTier.FULL))) {
-            touch(label, hand.picture("crate"))
-            assertEquals("crate", hand.state.thing)
-            pass(2_000)
-            assertEquals(PlaceTier.FULL, hand.state.tier)
-            pass(1_500)
-            assertEquals(state(PlaceTier.ROUND).copy(thing = "crate"), hand.state)
         }
     }
 

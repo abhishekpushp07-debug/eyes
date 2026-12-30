@@ -14,7 +14,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.engine.place.Places
 import studio.engine.place.Places.Ask
-import studio.engine.place.Slip
+import studio.engine.place.Places.Slip
 import studio.engine.place.evidence
 import studio.render.scene3d.api.PlaceView
 import studio.render.scene3d.camera.PlacePictures

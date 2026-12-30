@@ -4,7 +4,7 @@ Android sends intents to `TitleSession` and observes `SessionState`, selectors a
 
 The simulator and writer tools use the VM for coverage, diagnostics and replay. The app and platform import only `world.EpisodeKey` from the VM and world packages. Chat and phone have exact per-source lists for inputs, revealed items and verified media. New presentation code uses selectors and visible rows. Debug and test sources have separate permissions for their current replay tools. `checkPurity` rejects additional names, wildcard imports and unapproved fully qualified references. [ADR-0015](decisions/ADR-0006-engine-api-v1.md) records the compatibility rule.
 
-The public API contains **120 hand-written top-level types** against a limit of 120. The full JVM inventory has 477 entries including nested types, serialization helpers and eight Kotlin file facades. Rebuild consumers with the matching engine and script model when save fields change constructor or copy signatures.
+The public API contains **119 hand-written top-level types** against a limit of 120. The full JVM inventory has 477 entries including nested types, serialization helpers and eight Kotlin file facades. Rebuild consumers with the matching engine and script model when save fields change constructor or copy signatures.
 
 Files and evidence read revealed rows. The notebook also identifies the episode of a signed page. Tools select a visible context and submit only inputs authorized for that playback. Their replay and full world access is confined to tests.
 
@@ -120,7 +120,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.place.Places$Ask` | What the hand does for a question. |
 | `studio.engine.place.Places$Question` | Belongs to Places. |
 | `studio.engine.place.Places$Reading` | What the tape reads. |
-| `studio.engine.place.Slip` | What the player reads in the place when he touches a thing. |
+| `studio.engine.place.Places$Slip` | What the player reads in the place when he touches a thing. |
 | `studio.engine.place.SlipKt` | Holds the public functions of Slip.kt. |
 | `studio.engine.place.TapePinsKt` | Holds the public functions of TapePins.kt. |
 | `studio.engine.query.AnchorView` | Identifies the thread and delivered sequence of an evidence request. |

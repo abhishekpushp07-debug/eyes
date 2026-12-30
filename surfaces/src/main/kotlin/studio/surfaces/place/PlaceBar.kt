@@ -15,7 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import studio.engine.place.Places.Ask
-import studio.engine.place.Slip
+import studio.engine.place.Places.Slip
 import studio.kernel.AssetId
 import studio.kernel.Lexicon
 import studio.script.model.LexKeys
