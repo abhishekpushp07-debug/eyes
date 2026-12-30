@@ -3,10 +3,10 @@ package studio.engine.vm
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.longOrNull
-import studio.engine.field.fieldSilence
 import studio.kernel.StoryInstant
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Presentation
+import studio.script.model.story.fieldSilence
 
 /** What the clock of the director and the check of the VM both read. */
 internal fun EpisodePack.deadlineSeconds(index: Int): Int? =
@@ -31,7 +31,7 @@ internal fun Execution.timeout(input: Input.Timeout): String? {
         recordInput(Input.Timeout(index))
     } else {
         attempt(index, option)
-        answer(index, option, retry = false)
+        answer(index, option, retry = false, late = true)
         if (def.present == Presentation.ACTION) offerActionPin(index)
         recordInput(Input.Choose(index, option), def.options[option].result)
     }

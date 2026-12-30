@@ -28,12 +28,16 @@ internal data class ProofAnchor(
     val contact: ContactId,
 )
 
-/** One accepted answer and where in the story it fell. [given] is as in [Attempt.answer]. */
+/**
+ * One accepted answer and where in the story it fell. [given] is as in [Attempt.answer]. A [late] one came from the clock
+ * and not from him.
+ */
 internal data class Answered(
     val option: Int,
     val given: Target?,
     val seq: Int,
     val clock: StoryInstant?,
+    val late: Boolean = false,
 )
 
 public enum class AttemptState { OPEN, RESOLVED, EXHAUSTED, EXPIRED, TIMED_OUT }

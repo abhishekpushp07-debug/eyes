@@ -7,12 +7,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.setValue
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.delay
+import studio.engine.casefile.caseFile
+import studio.engine.query.CaseFile
 import studio.engine.query.Cases
 import studio.engine.query.argumentView
 import studio.engine.query.selectors
@@ -33,6 +37,7 @@ import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.plugin.TitlePictures
+import studio.ui.phone.shell.PageBackHandler
 
 /** What the table asks of the phone around it. [conversation] opens a thread at one of its messages. */
 public class TablePhone(
@@ -74,7 +79,11 @@ public class CasePlugin(
         // The question is answered a moment before the phone takes its surface away. Until then the table stays.
         val last = remember(question) { arrayOfNulls<Seen>(SINGLE) }
         val separator = Studio.lexicon.text(LexKeys.MEDIA_SEPARATOR)
-        val seen = remember(frame, separator) { see(frame, request, separator) } ?: last.single()
+        val exhibits by produceState(persistentListOf<CaseFile.Exhibit>(), frame) {
+            value = session.caseFile(frame).exhibits
+        }
+        val found = remember(frame, separator, exhibits) { see(frame, request, separator, exhibits) }
+        val seen = found ?: last.single()
         last[FIRST] = seen
         if (seen == null) fallback.Surface(request, host) else Table(question, seen, frame)
     }
@@ -83,8 +92,9 @@ public class CasePlugin(
         frame: SessionState,
         request: SurfaceRequest,
         separator: String,
+        exhibits: PersistentList<CaseFile.Exhibit>,
     ): Seen? {
-        val board = Cases.board(frame) ?: return null
+        val board = Cases.board(frame, exhibits) ?: return null
         val rows = session.argumentView(frame, request.interaction)?.sources(session, frame, separator)
         return rows?.let { Seen(board, it) }
     }
@@ -127,6 +137,7 @@ public class CasePlugin(
                     table.lay(paper)
                     page = Page.TABLE
                 }
+                PageBackHandler { page = Page.TABLE }
                 PaperChoice(held, phone.pictures, lay, fetch) { page = Page.TABLE }
             }
         }

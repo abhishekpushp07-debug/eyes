@@ -25,6 +25,7 @@ import studio.script.model.story.SealBook
 import studio.script.model.story.Sittings
 import studio.script.model.story.SocialTable
 import studio.script.model.story.StoryTable
+import studio.script.model.story.SuspectBook
 import studio.script.model.story.ThreadBook
 import studio.script.model.story.WatchBook
 
@@ -144,7 +145,10 @@ internal class StoryTables(
                 // 72
                 WriterTable(SealBook.TABLE, packed = false),
                 WriterTable(ThreadBook.TABLE, packed = false),
+                WriterTable(SuspectBook.TABLE, packed = false),
                 // 73
+                WriterTable(EndingBook.TABLE, packed = false),
+                WriterTable(CreditBook.TABLE, packed = false),
             )
 
         val all = StoryTables(rows, books)

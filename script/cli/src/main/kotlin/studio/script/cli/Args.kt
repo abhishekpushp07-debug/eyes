@@ -21,6 +21,7 @@ internal data class Args(
                 "missing",
                 "ledger",
                 "threads",
+                "endings",
                 "art-brief",
                 "voice-brief",
                 "writing-brief",
@@ -50,6 +51,12 @@ internal data class Args(
             if (command == "diff") return diff(rest)
             if (command == "missing" && rest.lastOrNull() == "--json") {
                 return standard(MISSING_REPORT, rest.dropLast(FIRST_OPERAND))
+            }
+            // The report of the season is written every time. The word says so for the scripts that ask for it.
+            if (command == "endings" &&
+                rest.lastOrNull() == "--json"
+            ) {
+                return standard(command, rest.dropLast(FIRST_OPERAND))
             }
             if (command != "compile") {
                 if (rest.any { it.startsWith("--") }) return null

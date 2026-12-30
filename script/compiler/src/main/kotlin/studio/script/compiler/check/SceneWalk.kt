@@ -180,7 +180,7 @@ internal class SceneWalk(
     }
 }
 
-private fun Op.beats(): List<String> =
+internal fun Op.beats(): List<String> =
     when (this) {
         is Op.Scene -> beats
         is Op.Narrate -> beats

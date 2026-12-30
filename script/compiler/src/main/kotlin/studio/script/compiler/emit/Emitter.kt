@@ -12,6 +12,7 @@ import studio.script.compiler.CompileOptions
 import studio.script.compiler.bind.SecondYes
 import studio.script.compiler.bind.SeedBinding
 import studio.script.compiler.bind.bindFiles
+import studio.script.compiler.bind.creditProblems
 import studio.script.compiler.bind.over
 import studio.script.compiler.bindSeason
 import studio.script.compiler.book.TimelineStep
@@ -111,7 +112,7 @@ public object Emitter {
         problems.addAll(assetProblems(assets, options, problems))
         val media = mediaIndex(assets, problems)
         val directory = source.bindFiles(seasons, assets, options.release)
-        problems.addAll(directory.problemsOrEmpty())
+        problems.addAll(directory.problemsOrEmpty() + seasons.creditProblems(assets.files, options.release))
         val files = linkedMapOf<String, ByteArray>()
         if (problems.none { it.severity == Severity.ERROR }) {
             val words = checkNotNull(lexicon.getOrNull()).snapshot()

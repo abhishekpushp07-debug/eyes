@@ -3,6 +3,7 @@ package studio.engine.query
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import studio.kernel.AppId
+import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.PinId
 import studio.kernel.StoryDate
@@ -21,6 +22,8 @@ public data class CaseFile(
     val proved: PersistentList<Fact> = persistentListOf(),
     val open: PersistentList<Question> = persistentListOf(),
     val sealed: PersistentList<Envelope> = persistentListOf(),
+    val suspected: PersistentList<Suspicion> = persistentListOf(),
+    internal val scenes: PersistentList<Scene> = persistentListOf(),
 ) {
     /** Somebody he has met or heard of, under the name his phone shows for them now. */
     public data class Person(
@@ -104,23 +107,33 @@ public data class CaseFile(
     )
 
     /**
-     * After the end: where his road turned, and that there were others. The other roads have no names here.
-     * What they were is for another evening, not for a list.
+     * Whom he suspected when an evening closed, under the [name] that he tapped. It is what he believed and never a fact:
+     * nothing here says whether he was right. An evening on which he named nobody has none.
      */
-    public data class RoadMap(
-        /** The writer's name for the ending he reached. */
-        val ending: String,
-        val turns: PersistentList<Turn>,
-    ) {
-        /**
-         * What he [chose] on that [day] of the story. From here [roads] roads went on, his own among them.
-         * [alike] is the share in a hundred of players who chose as he did, only when he agreed to share and enough did.
-         */
-        public data class Turn(
-            val chose: Answer,
-            val day: Int,
-            val roads: Int,
-            val alike: Int? = null,
-        )
-    }
+    public data class Suspicion(
+        val episode: Int,
+        val day: Int?,
+        val date: StoryDate,
+        val contact: ContactId,
+        val name: String,
+    )
+
+    /**
+     * One thing that he saw on a day, to remind him of it. [words] are the question he was asked, what is owed to him, or
+     * what [from] wrote to him first, always as it stood there. [answer] is his own, and it is missing while it lies in an
+     * envelope. [media] is the photograph or clip that he answered or was sent.
+     */
+    @Suppress("LongParameterList")
+    public data class Scene(
+        val day: Int?,
+        val date: StoryDate,
+        val about: About,
+        val words: String,
+        val at: StoryInstant? = null,
+        val from: String? = null,
+        val answer: Answer? = null,
+        val media: AssetId? = null,
+    )
+
+    public enum class About { DECIDED, SEALED, OPEN, PROVED, MET }
 }

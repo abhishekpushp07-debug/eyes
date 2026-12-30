@@ -110,6 +110,15 @@ internal class SpokenScreen(
         return screen.readAloud()
     }
 
+    /** What he sees now. The semantics do not tell whether anything is drawn. */
+    fun drawn(): Bitmap {
+        nodes()
+        val seen = Bitmap.createBitmap(screen.width, screen.height, Bitmap.Config.ARGB_8888)
+        return seen.also { screen.draw(Canvas(it)) }
+    }
+
+    fun back() = (screen.context as ComponentActivity).onBackPressedDispatcher.onBackPressed()
+
     fun pick(label: String) {
         val options = nodes().filter { it.clickable }
         checkNotNull(options.singleOrNull { it.label == label }) {

@@ -9,6 +9,7 @@ import studio.engine.vm.Input
 import studio.script.model.story.FieldBrief
 import studio.script.model.story.FieldScene
 import studio.script.model.story.Order
+import studio.script.model.story.fieldScene
 import studio.script.model.story.play
 
 /** The scene of the question that is open in this frame. */

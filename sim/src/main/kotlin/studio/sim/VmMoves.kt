@@ -1,5 +1,6 @@
 package studio.sim
 
+import studio.engine.query.Cases
 import studio.engine.query.interactionView
 import studio.engine.vm.Block
 import studio.engine.vm.Input
@@ -29,6 +30,7 @@ internal object VmMoves {
         step: Step,
         rng: Rng,
         vocab: Vocab? = null,
+        sources: List<MoveSource> = MoveSources.all,
     ): List<Move<Input>> {
         val world = step.world
         if (world.status != Status.RUNNING) return emptyList()
@@ -58,6 +60,7 @@ internal object VmMoves {
                 return emptyList()
             }
         }
+        for (source in sources) options.append(source.moves(pack, step))
         val outside = FieldMoves(rng.fork("field")).moves(pack, step)
         return (options.valid() + outside).distinctBy { it.input }
     }
@@ -69,6 +72,7 @@ internal object VmMoves {
     ) {
         val view = world.interactionView(pack, index) ?: return
         val definition = pack.interactions[index]
+        if (definition.tool == Cases.KIND) return // A sentence without papers is no move. CaseMoves lays them.
         val attempt = world.pending.attempt(index)
         val builder = InteractionMoves(index, definition, attempt.tried)
         when (view.present) {

@@ -58,7 +58,8 @@ internal fun RevealedWorld.threadRows(
     val selections =
         raw.cast.threads.mapNotNull { thread ->
             val notice = state.waitingIn(thread.id)?.takeIf { thread.kind.acceptsNotices() }
-            if (thread.kind == ThreadKind.CALL || (thread.id !in raw.threads && notice == null)) return@mapNotNull null
+            val known = thread.id in raw.threads || raw.facts?.threads?.contains(thread.id) == true
+            if (thread.kind == ThreadKind.CALL || (!known && notice == null)) return@mapNotNull null
             val context = OpContext.InThread(thread.id)
             val waiting = notice?.let { waitingActivity(thread, it, contacts) }
             ThreadSelection(

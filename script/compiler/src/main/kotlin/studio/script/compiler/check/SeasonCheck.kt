@@ -6,7 +6,10 @@ import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.script.compiler.bind.SoundMaker
 import studio.script.compiler.bind.WriterTable
+import studio.script.compiler.bind.makeCredits
+import studio.script.compiler.bind.makeEndings
 import studio.script.compiler.bind.makeSeals
+import studio.script.compiler.bind.makeSuspects
 import studio.script.compiler.bind.makeThreads
 import studio.script.compiler.bind.story.PhotoCheck
 import studio.script.compiler.bind.threadProblems
@@ -156,6 +159,7 @@ internal class SeasonRules(
                 SeasonCheck(::sealProblems),
                 SeasonCheck(::threadProblems),
                 // 73
+                SeasonCheck(::endingProblems),
                 // 74
             )
 
@@ -189,7 +193,10 @@ internal class SeasonRules(
                 // 72
                 TableMaker(::makeSeals),
                 TableMaker(::makeThreads),
+                TableMaker(::makeSuspects),
                 // 73
+                TableMaker(::makeEndings),
+                TableMaker(::makeCredits),
             )
 
         val all = SeasonRules(rules, derived)

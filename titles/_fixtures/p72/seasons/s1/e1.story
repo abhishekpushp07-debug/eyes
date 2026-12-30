@@ -25,6 +25,7 @@
 08:55 Olm: So who was still up here after six, and with what key?
 ? CASE · Who could open it after six?
 - [ok] Wick, with the second key => Olm: "Then nobody broke in." {WICK}
+- [ok] Not Tarn, he was on the bus => Olm: "Then I know who it was not."
 - [x] No key => Olm: "And how did he open it?"
 - [x] No time => Olm: "Everybody has a key. Who was still here?"
 08:58 Olm: Keep the sheet. I have to answer upstairs.

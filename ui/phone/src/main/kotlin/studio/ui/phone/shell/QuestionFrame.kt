@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import studio.engine.query.Cases
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.script.model.ir.Presentation
@@ -89,7 +90,7 @@ internal fun questionFrame(
 internal fun SessionState.visibleTool() =
     interaction?.takeIf {
         status == SessionStatus.PLAYING && !director.locked && director.gate == null &&
-            it.present == Presentation.TOOL && !director.awaitingInput(it.context)
+            it.present == Presentation.TOOL && it.tool != Cases.ENVELOPE && !director.awaitingInput(it.context)
     }
 
 @Composable

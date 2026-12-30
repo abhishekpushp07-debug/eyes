@@ -53,7 +53,7 @@ public class CaseFilePlugin(
         LaunchedEffect(Unit) {
             state.enter()
             session.state.distinctUntilChangedBy { it.view.revealed to it.committedInputs }.conflate().collect {
-                state.show(read(it))
+                state.show(read(it), it.view.storyClock?.date ?: it.view.episodeDate)
             }
         }
         val leaf by state.leaf.collectAsState()
