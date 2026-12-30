@@ -159,7 +159,7 @@ class PanelNextPageTest {
     /** What moves at an early line is not theirs, for they were counted there before. It is his, whose file is new. */
     @Test
     fun aNewcomerIsNotHiddenByFourWhoPlayOn() {
-        val marks = List(FIVE) { BuildMark.create(ByteArray(BuildMark.LENGTH) { _ -> (it + SEVEN).toByte() }) }
+        val marks = List(FIVE) { BuildMark.create(ByteArray(BuildMark.LENGTH) { _ -> (-it).dec().toByte() }) }
         val end = "4, end, inside."
         marks.forEach { evening.player("5, solved, CLOCK, 0", end, mark = it) }
         assertContains(evening.write(), "5 opened it, 5 finished it")
