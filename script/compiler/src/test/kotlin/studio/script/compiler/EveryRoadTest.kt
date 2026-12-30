@@ -1,45 +1,14 @@
 package studio.script.compiler
 
-import org.junit.Rule
-import org.junit.rules.TemporaryFolder
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 
 /** A table in the room asks for a paper, and on one road he does not have it. The writer hears of that road, once. */
-internal class EveryRoadTest {
-    @get:Rule
-    val temp = TemporaryFolder()
-
-    private fun problems(
-        papers: String,
-        targets: String = "'against(shut, pin(P01))'",
-        resolve: String = OPTIONAL,
-        table: String = TABLE,
-        tool: String = "exhibit",
-    ): List<Problem> {
-        val known = if ("P02" in papers) BINDING else BINDING.replace(", P02 = \"caller\"", "")
-        val asked = known.replace("RESOLVE", resolve).replace("TARGETS", targets).replace("exhibit", tool)
-        val voices = if (tool == "chain") asked.replace("\"chain\" }", "\"chain\", voices = 2 }") else asked
-        val story = STORY.replace("PAPERS", papers).replace("TABLE", table)
-        return Room.of(temp.newFolder().toPath(), story, voices).problems
-    }
-
-    /** One word about the road on which he said no. */
-    private fun List<Problem>.isMissed(
-        severity: Severity,
-        vararg words: String,
-    ) {
-        val problem = assertNotNull(singleOrNull(), "$size: ${joinToString { it.message }}")
-        assertEquals(ProblemCode.STORY_ANSWER_ABSENT to severity, problem.code to problem.severity)
-        val road = "On IF -KNOWN he comes to \"What do you show?\" without anything that is right there"
-        for (some in words.toList() + road) assertContains(problem.message, some)
-    }
-
+internal class EveryRoadTest : RoadRig() {
     @Test
     fun aPaperOfOneBranchIsMissedOnTheOther() {
         problems(branch(RECEIPT)).isMissed(
@@ -123,70 +92,30 @@ internal class EveryRoadTest {
         room.problems.isMissed(Severity.WARNING, "pin(P01) comes only on the road KNOWN (e1 line 8)")
     }
 
-    private companion object {
-        const val RECEIPT = "+ P01 | Receipt | Stamped at noon."
-        const val LETTER = "+ P02 | Letter | Dated on the day."
-        const val OPTIONAL = "resolve = \"optional\"\nuntil = 'event(\"Kit: \"Go on\")'"
-        const val RETRY = "resolve = \"retry\""
-        const val TABLE =
-            "? What do you show?\n- [ok] The receipt => Nell reads it twice.\n- [x] Nothing => Nell waits."
-        const val TWO_ANSWERS =
-            "'against(shut, pin(P01))']\n[[choice.option]]\nat = \"The letter\"\ntargets = ['against(shut, pin(P02))'"
+    /** What he did may cost him the scene. That he stands still is never meant. */
+    @Test
+    fun theWriterMayMeanItAndARoadThatEndsForGoodIsNeverMeant() {
+        val meant = "# MEANT: he said no, and that is the price\n$TABLE"
+        problems(branch(RECEIPT)).isMissed(Severity.WARNING, "write '# MEANT: why' above the question")
+        assertEquals(emptyList(), problems(branch(RECEIPT), table = meant))
+        problems(branch(RECEIPT), resolve = RETRY, table = meant).isMissed(Severity.ERROR, "he stands still for good")
+    }
 
-        /** [known] for whoever said yes, [other] for whoever said no. The first line of the branch is line 8. */
-        fun branch(
-            known: String,
-            other: String? = null,
-        ): String =
-            "? Is it true?\n- [ok] Yes => Nell nods. {KNOWN}\n- [ok] No => Nell waits.\n" +
-                "% IF KNOWN | He has it\n$known\n% END" +
-                other?.let { "\n% IF -KNOWN | He has the other\n$it\n% END" }.orEmpty()
-
-        val STORY =
-            """
-            = EP 1 | One | 29 Feb 2028 | A dull loan and a clerk who says that she had closed.
-            @ Nell
-            10:02 Nell: I closed at noon.
-            PAPERS
-            * All rise
-            TABLE
-            ? Do you wait?
-            - [ok] Yes => Kit looks at the clock.
-            * Kit: "Go on."
-            ? Is that all?
-            - [ok] Yes => Kit nods.
-            * The bench rises
-            ! 10:09 · Chats · One new message.
-            """.trimIndent()
-        val BINDING =
-            """
-            [[choice]]
-            at = "What do you show?"
-            tool = "exhibit"
-            present = "tool"
-            RESOLVE
-            [[choice.claim]]
-            id = "shut"
-            from = 'message(nell, "I closed")'
-            [[choice.option]]
-            at = "The receipt"
-            targets = [TARGETS]
-
-            [sittings.first]
-            kind = "hearing"
-            name = "First"
-            from = 'event("All rise")'
-            until = 'event("The bench rises")'
-            voices = { P01 = "kit", P02 = "caller" }
-            seats = [
-              { who = "kit", role = "Chair", side = "bench" },
-              { who = "nell", role = "Witness", side = "witness" },
-            ]
-            degrees = [{ id = "open", words = "Put off." }]
-            floors = []
-            moves = [
-              { at = "What do you show?", kind = "exhibit" },
-            ]
-            """.trimIndent()
+    /** So many papers on so many roads that nobody can count them. It says so, and stops no release. */
+    @Test
+    fun whatCannotBeCountedIsAQuestionToTheWriter() {
+        val many = (LEAST..MOST).map { "P$it" }
+        val roads =
+            many.joinToString("\n") {
+                "? Is it $it?\n- [ok] Yes => Nell nods. {F$it}\n- [ok] No => Nell waits.\n" +
+                    "% IF F$it | He has it\n+ $it | Paper $it | One line.\n% END"
+            }
+        val papers = "$RECEIPT\n$roads"
+        val targets = many.joinToString { "'against(shut, pin($it))'" }
+        val said = problems(papers, targets).single()
+        assertEquals(ProblemCode.STORY_ANSWER_UNCHECKED to Severity.WARNING, said.code to said.severity)
+        assertContains(said.message, "Not checked: more roads lead here than the studio can follow")
+        assertContains(said.message, "Does he always have pin(P$LEAST), ")
+        assertEquals(emptyList(), problems(papers, targets, table = "# MEANT: he has always one\n$TABLE"))
     }
 }

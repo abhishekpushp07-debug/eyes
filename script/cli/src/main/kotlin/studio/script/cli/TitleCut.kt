@@ -15,9 +15,13 @@ import studio.script.model.ContactKind
 import studio.script.model.ThreadKind
 import studio.script.model.ir.FileDef
 import studio.script.model.ir.FileDirectory
+import studio.script.model.ir.Op
 import studio.script.model.ir.SeedHistory
 import studio.script.model.pack.TitlePack
 import studio.script.model.story.EndingTable
+import studio.script.model.story.PhoneTurns
+import studio.script.model.story.PhonesTable
+import studio.script.model.story.StoryEvents
 
 /**
  * `title.pack` without its later episodes. What the engine reads by type is cut by type: the row of an episode in the
@@ -58,7 +62,7 @@ internal class TitleCut(
                     seeds = seeds,
                     places = whole.places - places.gone,
                     assets = emptyMap(),
-                    tables = if (endings == null) whole.tables else whole.tables - ENDINGS,
+                    tables = phones() - setOfNotNull(ENDINGS.takeIf { endings != null }),
                 ).json()
         val listed = typed.mapValues { (key, value) -> if (key in LISTS) seasons(value.jsonObject) else value }
         val assets = split(whole.assets.keys, JsonObject(listed.filterKeys { it in TYPED }).words(plainKeys = false))
@@ -102,6 +106,17 @@ internal class TitleCut(
     }
 
     private fun JsonObject.number() = getValue("number").jsonPrimitive.int
+
+    /**
+     * The tables with only those phones that a released episode puts into his hand or tells of. The owner of another one may be
+     * known from the first evening, but that he will hold it, and what it looks like, is a thing of its own evening.
+     */
+    private fun phones(): Map<String, JsonObject> {
+        val all = PhonesTable.TABLE.of(whole) ?: return whole.tables
+        val held = kept.flatMapTo(mutableSetOf()) { it.phones(all) }
+        val devices = all.devices.filter { it.id.value in held }.ifEmpty { return whole.tables - PHONES }
+        return whole.tables + (PHONES to PhonesTable.TABLE.encode(PhonesTable(devices)))
+    }
 
     private fun files(all: FileDirectory): FileDirectory {
         val files =
@@ -221,3 +236,18 @@ private fun JsonObject.with(
     key: String,
     value: JsonElement,
 ): JsonObject = JsonObject(this + (key to value))
+
+/** Every phone of this episode: the first one, one that lay away, one that is handed over, and one whose chat is told. */
+private fun EpisodeFile.phones(all: PhonesTable): Set<String> {
+    val turns = PhoneTurns.TABLE.of(pack) ?: return all.devices.mapTo(mutableSetOf()) { it.id.value }
+    val handed =
+        pack.ops
+            .filterIsInstance<Op.Sys>()
+            .filter {
+                it.event.kind == StoryEvents.HANDOVER
+            }.mapNotNull { it.event.fields["phone"] }
+    val told = all.devices.filter { device -> device.threads.any { it.value in words } }.map { it.id.value }
+    return (turns.away.map { it.phone.value } + turns.phone.value + handed + told).toSet()
+}
+
+private val PHONES = PhonesTable.TABLE.name

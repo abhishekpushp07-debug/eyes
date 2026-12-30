@@ -38,9 +38,13 @@ internal class PaperRoads(
         paper: Target,
         question: Int,
     ): Boolean {
+        opening(paper)?.let { files -> return files.any { holds(Target.File(it), question) } }
         val given = place(paper)
         return given < shut(question) && meets(given, ask(question))
     }
+
+    /** The files that open the old conversation in which [paper] stands. Null: it is no line of one. */
+    fun opening(paper: Target): List<AssetId>? = anchors.tree.opening(paper, anchors.directory)
 
     /** Whether one play can pass both lines, [from] before [to]. */
     fun meets(

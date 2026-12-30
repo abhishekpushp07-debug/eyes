@@ -29,10 +29,11 @@ internal class EveryRoad(
     private val words = RoadWords(input.episodes)
     private val number = episode.pack.header.episode
 
-    /** [waits] when nothing at all lets the story go on there: he stands still for good. */
+    /** [waits] when nothing at all lets the story go on there: he stands still for good. Not [sure]: nobody could count the roads. */
     class Lack(
         val text: String,
         val waits: Boolean,
+        val sure: Boolean = true,
     )
 
     /** The shortest of the roads on which nothing right can be laid, the ones on which he stands still first. */
@@ -44,7 +45,7 @@ internal class EveryRoad(
         if (right.isEmpty() || question.isCase()) return null
         val ends = question.options.filterIndexed { option, _ -> question.settles(option) }
         val table = Table(question, Fact.Passed(number, pc), (right + ends).flatMap { it.papers() })
-        val roads = table.roads().let { it.getOrNull() ?: return Lack(it.problemsOrEmpty().first().message, false) }
+        val roads = table.roads().getOrNull() ?: return Lack(right.uncounted(), waits = false, sure = false)
         val bad = roads.filter { road -> right.none { table.offers(it, road) } }
         val still =
             bad.filter { road ->
@@ -52,6 +53,21 @@ internal class EveryRoad(
             }
         val road = still.ifEmpty { bad }.minByOrNull { it.turns.size } ?: return null
         return Lack(table.text(right.flatMap { it.papers() }, road, bad.size == roads.size), still.isNotEmpty())
+    }
+
+    private fun List<OptionDef>.uncounted(): String {
+        val papers =
+            flatMap { it.papers() }
+                .flatMap {
+                    it.parts().ifEmpty {
+                        listOf(
+                            it,
+                        )
+                    }
+                }.map { it.written() }
+                .distinct()
+        val names = papers.take(NAMED).joinToString(", ") + if (papers.size > NAMED) " or one of the others" else ""
+        return "Not checked: more roads lead here than the studio can follow. Does he always have $names by then?"
     }
 
     /** Everything one question asks for, and where it comes from. */
@@ -141,6 +157,11 @@ internal class EveryRoad(
                 }
             return "$where he comes to \"${question.prompt}\" without anything that is right there: $reasons.$example"
         }
+    }
+
+    private companion object {
+        /** Whoever reads more names than these reads none of them. */
+        const val NAMED = 3
     }
 }
 

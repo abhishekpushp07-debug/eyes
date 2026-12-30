@@ -4,7 +4,6 @@ import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.drag
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
@@ -17,6 +16,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
@@ -47,7 +49,7 @@ internal class BarSpots {
         copy: Int,
         bar: PaperBar,
     ): Modifier {
-        val spot = remember(copy, bar) { BarSpot(copy, bar) }
+        val spot = remember(this, copy, bar) { BarSpot(copy, bar) }
         DisposableEffect(spot) {
             spots += spot
             onDispose { spots -= spot }
@@ -80,17 +82,33 @@ internal fun Modifier.slip(dropped: (finger: Offset) -> Unit): Modifier {
                 val down = awaitFirstDown(requireUnconsumed = false)
                 // So short a way may still be a tap. The slip goes with it all the same.
                 var taken = false
-                val let =
-                    drag(down.id) {
-                        val way = it.position - down.position
-                        slip.go(way)
-                        taken = taken || way.getDistance() > viewConfiguration.touchSlop
-                        if (taken) it.consume()
-                    }
-                if (let && taken) slip.finger(down.position)?.let(drop)
-                slip.home()
+                try {
+                    val let =
+                        follow(down.id) {
+                            val way = it.position - down.position
+                            slip.go(way)
+                            taken = taken || way.getDistance() > viewConfiguration.touchSlop
+                            if (taken) it.consume()
+                        }
+                    if (let && taken) slip.finger(down.position)?.let(drop)
+                } finally {
+                    slip.home()
+                }
             }
         }.liesWith(slip)
+}
+
+/** Paper belongs to the finger that took it. When that one goes no other takes over. True if it was not taken away. */
+internal suspend fun AwaitPointerEventScope.follow(
+    finger: PointerId,
+    step: (PointerInputChange) -> Unit,
+): Boolean {
+    while (true) {
+        val change = awaitPointerEvent().changes.firstOrNull { it.id == finger }
+        if (change == null || change.isConsumed) return false
+        if (!change.pressed) return true
+        step(change)
+    }
 }
 
 /** Only the layer moves while the finger does. */

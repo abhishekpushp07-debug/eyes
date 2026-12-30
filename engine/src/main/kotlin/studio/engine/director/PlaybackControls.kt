@@ -54,6 +54,7 @@ internal fun Playback.thaw() {
 
 /** The page and the clocks behind it go together. */
 internal fun Playback.leaveRecap() {
+    interrupt()
     clocks.covered = false
     current = current.copy(recap = null)
 }

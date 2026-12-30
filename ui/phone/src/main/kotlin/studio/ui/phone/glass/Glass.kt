@@ -50,14 +50,14 @@ public class Glass(
     /**
      * The page around this lies over the phone. While the answer is true a call or the lock stands in front, and nobody may
      * see, hear or touch the page: draw it inside a [GlassPage]. It has to [close] with the evening, and when a question
-     * comes that opens a tool by itself.
+     * comes that opens a tool by itself. Whoever leaves the title takes the phone away and closes nothing in it.
      */
     @Composable
     public fun Covered(close: () -> Unit): Boolean {
         val state = owner.state.collectAsState()
         val known = remember(this) { state.value.tool() }
         val stays by remember(this) {
-            derivedStateOf { state.value.run { status == SessionStatus.PLAYING && (tool() ?: known) == known } }
+            derivedStateOf { state.value.run { status in open && (tool() ?: known) == known } }
         }
         val leave by rememberUpdatedState(close)
         LaunchedEffect(stays) { if (!stays) leave() }
@@ -76,6 +76,7 @@ public class Glass(
 
     private companion object {
         const val NOBODY = 0
+        val open = setOf(SessionStatus.PLAYING, SessionStatus.CLOSED)
     }
 }
 

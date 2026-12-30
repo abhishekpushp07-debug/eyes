@@ -1,6 +1,9 @@
 package studio.app.book3
 
+import android.content.res.Configuration
 import android.os.SystemClock
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.junit.Rule
 import org.junit.Test
@@ -8,7 +11,11 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.app.ActivityFrames
+import studio.app.RootState
 import studio.app.SlicePlayer
+import studio.app.action
+import studio.app.labels
+import studio.app.tapAt
 import studio.engine.session.SessionStatus
 import studio.engine.sitting.SittingReader
 import studio.script.model.ir.Presentation
@@ -80,6 +87,43 @@ internal class P70WiringTest {
                 record.any { "Who else has a key to the shutter?" in it.text } &&
                     record.any { "It goes home on my belt." in it.text },
             )
+        }
+
+    /** With large letters the only answer that goes on lies under the edge. He pulls it up and touches it. */
+    @Test
+    @Config(qualifiers = "w360dp-h568dp-xhdpi")
+    fun largeLettersDoNotHoldHimInTheRoom() = goesOnWith(1.5f)
+
+    @Test
+    @Config(qualifiers = "w360dp-h568dp-xhdpi")
+    fun theLargestLettersDoNotHoldHimInTheRoom() = goesOnWith(2f)
+
+    private fun goesOnWith(letters: Float) =
+        play {
+            until("What do you ask her?")
+            val config = Configuration(activity.resources.configuration).apply { fontScale = letters }
+            owner.configurationChange(config).visible()
+            advanceUntil("back in the room") { host.state.value is RootState.InTitle && host.title.value != null }
+            rest()
+            advanceUntil("asked again") { "What do you ask her?" in seen() }
+            settle(STILL)
+            assertTrue(
+                "What do you ask her?" in seen(),
+                "${state.interaction?.prompt} ${state.director.mode} ${seen()}",
+            )
+            val page =
+                nodes()
+                    .filter { SemanticsProperties.VerticalScrollAxisRange in it.config }
+                    .maxBy { it.boundsInWindow.bottom }
+            assertEquals(true, page.config[SemanticsActions.ScrollBy].action?.invoke(0f, 5_000f))
+            settle(STILL)
+            photo("say-nothing-$letters")
+            val last = nodes().single { "Say nothing" in it.labels() && it.action() != null }
+            val least = 48 * last.layoutInfo.density.density
+            assertTrue(last.boundsInWindow.height >= least, "${last.boundsInWindow}")
+            assertTrue(TABLE in seen(), "${seen()}")
+            activity.tapAt(last.boundsInWindow.center, "say nothing") { settle(1) }
+            advanceUntil("it goes on") { state.interaction?.prompt != "What do you ask her?" }
         }
 
     /** Three times as long, and his word still counts a moment before the end. */

@@ -237,10 +237,15 @@ Done when:
 
 Depends on: P71.08
 
-Files: `script/compiler/src/main/kotlin/studio/script/compiler/bind/SpeechBinding.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/SpeechBindingTest.kt`, `docs/bindings/speeches.md`
+Files: `script/compiler/src/main/kotlin/studio/script/compiler/check/SpeechCheck.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/SpeechBindingTest.kt`, `docs/bindings/speeches.md`
 
 `[speeches.closing] name, breaths = ["Begin.", "And then?", "And last?"], paper?`: consecutive questions, the same labels in each, every one with a deadline and an
 option for the silence. Refused: a gap with another question in it, a point that stands only once in the middle, no silence.
+
+Decided while building: nothing has to be bound, for the table is read by its type; what is left is the check. "The same labels in each" was too strict: the
+room may hand him a new point, so one can come late. Once on his card it stays in every later breath, and that finds the point in the middle and every slip of the
+pen in one rule. Refused too: two breaths no road has both (the card counts them), one question in two speeches, a point that is the silence of another breath, two
+papers of one name in an evening. The questions stay ordinary ones, no tool is set: whether a table opens `speech` by itself is for P71.19 to say.
 
 Done when:
 - [JVM] SpeechBindingTest: three breaths of four points lower to one record; each refusal once, with its line
@@ -249,10 +254,15 @@ Done when:
 
 Depends on: P71.08
 
-Files: `script/compiler/src/main/kotlin/studio/script/compiler/bind/QuoteBinding.kt`, `script/compiler/src/main/kotlin/studio/script/compiler/check/QuotedBackCheck.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/QuoteBindingTest.kt`
+Files: `script/compiler/src/main/kotlin/studio/script/compiler/check/QuotedBackCheck.kt`, `docs/bindings/quotes.md`, `script/compiler/src/test/kotlin/studio/script/compiler/QuoteBindingTest.kt`
 
 `[quotes.page-one] at = 'message(kit, "Page one.")' paper = "form" says = "knew"`, the paper by the id its form has, one in a season. The season is checked as a whole: the paper is of an earlier point of the season,
 the tag exists. If the line can be reached on a road without that sentence, the writer gets a warning with the road: his line will stand alone there.
+
+Decided while building: a line he struck is a sentence too, for it is read out as struck. Both warnings use the walkers that are there, `Roads` for the sentence and
+`Worlds` of S03 for the reader; the message shows the shortest page he can sign on that road. Who was not there when it was signed can have been shown the paper
+later, and the studio cannot see that: a `[[fact]]` in the ledger with the id of the paper says so in its `told`. Without this way out a judge who reads from the
+file would be a warning for ever. A quotation under a question is refused, no row of the story carries it.
 
 Done when:
 - [JVM] QuoteBindingTest: a paper of a later episode is refused; the warning names the branch; a line behind the right condition gives none

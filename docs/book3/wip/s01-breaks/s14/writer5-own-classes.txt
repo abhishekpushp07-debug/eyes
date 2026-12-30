@@ -1,0 +1,31 @@
+1 red Tests run: 20,  Failures: 1 aWrongPaperIsNeitherMissedNorAWayOut
+2 GREEN OK (20 tests) 
+3 red Tests run: 20,  Failures: 4 aPaperOfOneBranchIsMissedOnTheOtherAndTheQuestionWaits,aWrongPaperIsNeitherMissedNorAWayOut,aChainNeedsOnlyAsManyVoicesAsItAsksFor,anotherRightPaperOnThatRoadIsEnough
+4 GREEN OK (20 tests) 
+5 red Tests run: 20,  Failures: 1 anotherRightPaperOnThatRoadIsEnough
+6 GREEN OK (20 tests) 
+7 GREEN OK (20 tests) 
+8 red Tests run: 20,  Failures: 1 twoVoicesOfOnePersonAreToldToTheWriter
+9 red Tests run: 20,  Failures: 5 aPaperOfOneBranchIsMissedOnTheOtherAndTheQuestionWaits,aPaperOfOneBranchIsMissedOnTheOther,aPaperOfAnEarlierEveningIsAskedForToo,whatComesWhileTheTableIsOpenCounts,aRoadKeepsThePromisesOfItsBranches
+10 red Tests run: 20,  Failures: 1 whatComesWhileTheTableIsOpenCounts
+11 red Tests run: 20,  Failures: 1 whatComesWhileTheTableIsOpenCounts
+12 red Tests run: 20,  Failures: 1 whatComesWhileTheTableIsOpenCounts
+13 red Tests run: 20,  Failures: 1 aRoadKeepsThePromisesOfItsBranches
+14 GREEN OK (20 tests) 
+15 GREEN OK (20 tests) 
+16 GREEN OK (20 tests) 
+17 GREEN OK (20 tests) 
+18 GREEN OK (20 tests) 
+19 GREEN OK (20 tests) 
+20 GREEN OK (20 tests) 
+21 GREEN OK (20 tests) 
+22 red Tests run: 20,  Failures: 1 aPaperOfAnEarlierEveningIsAskedForToo
+23 red Tests run: 20,  Failures: 4 aPaperOfOneBranchIsMissedOnTheOtherAndTheQuestionWaits,aWrongPaperIsNeitherMissedNorAWayOut,aChainNeedsOnlyAsManyVoicesAsItAsksFor,anotherRightPaperOnThatRoadIsEnough
+24 red Tests run: 20,  Failures: 3 whatComesWhileTheTableIsOpenCounts,aRoadKeepsThePromisesOfItsBranches,aPaperIsInHisHandsBeforeTheQuestionIsOver
+25 GREEN OK (20 tests) 
+26 red Tests run: 20,  Failures: 9 aPaperOfOneBranchIsMissedOnTheOtherAndTheQuestionWaits,aWrongPaperIsNeitherMissedNorAWayOut,aPaperOfOneBranchIsMissedOnTheOther,aChainNeedsOnlyAsManyVoicesAsItAsksFor,anotherRightPaperOnThatRoadIsEnough
+27 GREEN OK (20 tests) 
+28 GREEN OK (20 tests) 
+29 GREEN OK (20 tests) 
+30 GREEN OK (20 tests) 
+31 GREEN OK (20 tests) 

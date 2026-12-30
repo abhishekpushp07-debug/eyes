@@ -36,48 +36,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 @Suppress("MagicNumber")
-internal class SoundBindingTest {
-    @get:Rule val temporary = TemporaryFolder()
-
+internal class SoundBindingTest : SoundFaults() {
     private val attic = AssetId("attic")
-
-    private fun title(
-        binding: String = BINDING,
-        script: String = SCRIPT,
-        breaks: List<Long> = listOf(6_400),
-    ) = SoundTitle(temporary.newFolder().toPath()).write(script, binding, breaks)
-
-    private fun faults(
-        script: String = SCRIPT,
-        binding: String = BINDING,
-        breaks: List<Long> = listOf(6_400),
-    ): List<Problem> {
-        val source = title(binding, script, breaks)
-        val season = season(source, SeasonRules(emptyList(), emptyList()))
-        val broken = season.problems.filter { it.code.name.startsWith("BIND_") }
-        assertEquals(emptyList(), broken)
-        return SoundRules.check(SeasonInput(source, season.tree, season.episodes))
-    }
-
-    /** One fault, in words of its own, at the line that holds [at]. */
-    private fun refused(
-        words: String,
-        at: String,
-        binding: String = BINDING,
-        script: String = SCRIPT,
-    ) {
-        val fault = faults(script, binding).single()
-        assertEquals(ProblemCode.BIND_BENCH_INVALID, fault.code)
-        assertContains(fault.message, words)
-        val lines = binding.lines().drop(assertNotNull(fault.ref).line - 1)
-        assertContains(if (lines.first() == "[[choice]]") lines[1] else lines.first(), at)
-    }
-
-    private fun changed(
-        old: String,
-        new: String,
-        text: String = BINDING,
-    ): String = text.replaceFirst(old, new).also { check(it != text) { old } }
 
     @Test
     fun theFourFormsBindAndThePhoneGetsWhatWasWrittenAndWhatWasMeasured() {
@@ -126,42 +86,11 @@ internal class SoundBindingTest {
     }
 
     @Test
-    fun aMarkLiesInsideTheRecordingAndInALayerItHas() {
-        refused("'late' ends at 14.02 s, and 'attic' at 14.0 s", "late", mark("late", 13.0, 14.02, "BEHIND"))
-        refused("'attic' has no layer VOICE without a side", "third", mark("third", 13.0, 13.5, "VOICE"))
-        refused("'attic' has no layer ROOM on the LEFT side", "third", mark("third", 1.0, 2.0, "ROOM\"\nside = \"LEFT"))
-    }
-
-    /** Swapped by hand both voices still have a layer, a side and an answer: only the sound itself knows better. */
-    @Test
-    fun aVoiceIsWrittenOnTheSideFromWhichItComes() {
-        val swapped = BINDING.replace("LEFT", "OTHER").replace("RIGHT", "LEFT").replace("OTHER", "RIGHT")
-        val faults = faults(binding = swapped)
-        val told = listOf("low" to "RIGHT", "high" to "LEFT")
-        assertEquals(
-            told.map { (id, side) ->
-                "'$id' is written on the $side side of 'attic', and there the other one is louder"
-            },
-            faults.map { it.message },
-        )
-        val lines = faults.map { swapped.lines()[assertNotNull(it.ref).line - 1] }
-        assertEquals(told.map { (id, _) -> "id = \"$id\"" }, lines)
-        assertEquals(emptyList(), faults(binding = changed("to = 6.1", "to = 7.0")), "a mark may reach over a little")
-    }
-
-    @Test
-    fun aMarkNeverSaysTheAnswer() {
-        val telling = changed("A long high tone", "Near the END, a tone")
-        refused("'whistle' says the answer 'Near the end'", "whistle", telling)
-        assertEquals(emptyList(), faults(binding = changed("A long high tone", "Near the endless wind, a tone")))
-    }
-
-    @Test
     fun aMomentLeavesRoomForAFingerAndHasAMarkThatBeginsThere() {
         fun right(answer: String) = changed("heard(attic, 8.2)", answer)
         refused("half a second on each side", "Where does", right("heard(attic, 8.2, 0.48)"))
         refused("No mark begins at 9.6 s", "Where does", right("heard(attic, 9.6, 0.6)"))
-        assertEquals(emptyList(), faults(binding = right("heard(attic, 8.7)")))
+        for (at in listOf(7.7, 8.7)) assertEquals(emptyList(), faults(binding = right("heard(attic, $at)")), "$at")
         refused("answered by heard(attic, 8.2, 0.5)", "Where does", right("heard(stair, 8.2)"))
     }
 
@@ -186,23 +115,6 @@ internal class SoundBindingTest {
         assertTrue(faults.any { "The layer BEHIND of 'attic' has no words that could ever become clear" in it })
         val behind = changed("layer = \"VOICE\"\nside = \"LEFT\"", "layer = \"BEHIND\"")
         refused("No mark is on the LEFT side", "From which", behind)
-    }
-
-    @Test
-    fun whatIsHeardHasWordsThatCanBecomeClear() {
-        refused(
-            "The layer BEHIND of 'stair' has no words that could ever become clear",
-            "stair",
-            BINDING.replace(GONG, "from = 9.50\nto = 9.51"),
-        )
-        val mute = BINDING.replaceFirst(Regex("""\[\[bench.mark]]\nid = "talk"(\n\w.*)+"""), "")
-        refused("No mark says when somebody speaks in 'stair'", "stair", mute)
-    }
-
-    @Test
-    fun aBreakInTheHumIsPutIntoWords() {
-        refused("The hum of 'stair' breaks at 6.4 s", "stair", changed("from = 6.4\n", "from = 6.501\n"))
-        assertEquals(emptyList(), faults(binding = changed("from = 6.4\n", "from = 6.5\n")))
     }
 
     @Test
@@ -249,6 +161,26 @@ internal class SoundBindingTest {
         }
     }
 
+    /** The phone takes its keys from the first option it finds, so a wrong one of another kind can leave him with the wrong keys. */
+    @Test
+    fun aWrongOptionIsOfTheKindThatItsFormTakes() {
+        val swaps =
+            listOf(
+                Triple("At once", "heard(attic, 0.5)" to "side(attic, right)", "heard(attic, 8.2, 0.5)"),
+                Triple("Right", "side(attic, right)" to "heard(attic, 8.2)", "side(attic, left) or side(attic, right)"),
+                Triple("16.12", "time(16.12, 16.12)" to "recording(porch)", "time(16.09, 16.09)"),
+                Triple("The third", "recording(porch)" to "time(16.12, 16.12)", "recording(...)"),
+            )
+        for ((label, swap, example) in swaps) {
+            val binding = changed(swap.first, swap.second)
+            // Whoever is no longer an option is asked about by nobody, which is a hint and no fault.
+            val fault = faults(binding = binding).single { it.severity == Severity.ERROR }
+            assertContains(fault.message, "'$label' answers in another way")
+            assertContains(fault.message, "answered by $example")
+            assertEquals("at = \"$label\"", binding.lines()[assertNotNull(fault.ref).line])
+        }
+    }
+
     @Test
     fun aQuestionNamesItsFormAndItsRecording() {
         refused("moment, side, clock or rooms", "From which", changed("form = \"side\"", "form = \"left\""))
@@ -286,15 +218,5 @@ internal class SoundBindingTest {
         val file = problems.single { it.code == ProblemCode.ASSET_INVALID }
         assertContains(file.message, "attic-layers.ogg has 1 of 5 channels")
         assertTrue(problems.none { it.code == ProblemCode.BIND_BENCH_INVALID })
-    }
-
-    private fun mark(
-        id: String,
-        from: Double,
-        to: Double,
-        layer: String,
-    ): String {
-        val row = "[[bench.mark]]\nid = \"$id\"\nfrom = $from\nto = $to\nlayer = \"$layer\"\ntext = \"A knock\"\n\n"
-        return changed("[[bench]]\nnote = \"stair\"", "$row[[bench]]\nnote = \"stair\"")
     }
 }
