@@ -33,6 +33,8 @@ internal class PlayingTitle(
     /** The registered card. A tool that cannot be drawn hands its question to it. */
     val card: SurfacePlugin = sessionCard(owner, title.manifest.vocab.tools.keys, tools.feedback.choices)
 
-    /** One for the tool and the conversation, under all names, so that both know where he left it. Null without a player. */
-    val films: FilmPages? by lazy(LazyThreadSafetyMode.NONE) { if (first == null) P54Wiring.films(this) else first.films }
+    /** One for the tool and the conversation, under every name, so both know where he left it. Null without a player. */
+    val films: FilmPages? by lazy(LazyThreadSafetyMode.NONE) {
+        if (first == null) P54Wiring.films(this) else first.films
+    }
 }
