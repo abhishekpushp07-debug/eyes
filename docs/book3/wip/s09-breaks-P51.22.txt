@@ -1,0 +1,48 @@
+base 76c161a1a · breaks of P51.22 by a stranger (plan: s09-breaks-P51.22.json, run with s09-b-mutq.py; there one class per break, mine took a list with commas)
+'NO RUN' in round 1 is red too: the tool did not read test names with blanks; round 2 shows them. 36 and 8b were only tried against the sharper tests.
+== round 1, 29 breaks against the tests of 76c161a1a
+RED | 1 a line of an old chat whose file is not open yet counts | FairPlayOldChatTest.theFileMayOpenOnAnotherEvening: java.lang.AssertionError: expected:<[6: On every road this question can come before its answer: the old chat in the file y
+RED | 2 all of an old chat counts before its file is open | FairPlayOldChatTest.aFileThatOpensAfterTheQuestionIsToldWithItsLine: java.lang.AssertionError: thread(old) expected:<[6: On every road this question can come before its answer: the
+RED | 3 an old chat in no file is looked for like a line of today | FairPlayOldChatTest.aConversationInNoFileIsRefused: java.lang.AssertionError: message(old,"The key") expected:<[6: On every road this question can come before its answer: t
+RED | 4 all of it is asked like one line of it | FairPlayOldChatTest.twoOpenFilesAreWorseThanOne: java.lang.AssertionError: All of it is all of it in either file expected:<[]> but was:<[6: On every road this question can come before its ans
+RED | 5 a second file that opens after the question is in the way already | FairPlayOldChatTest.oneOpenFileOfTwoIsEnough: java.lang.AssertionError: expected:<[6: On every road this question can come before its answer: the old chat in the fi
+RED | 6 two files that are always open are no hindrance | FairPlayOldChatTest.twoOpenFilesAreWorseThanOne: java.lang.AssertionError: expected:<[6: On every road this question can come before its answer: the old chat comes in two files that 
+RED | 7 the second always open file is forgotten beside a closed one | FairPlayOldChatTest.twoOpenFilesAreWorseThanOne: java.lang.AssertionError: expected:<[6: On every road this question can come before its answer: the old chat comes in tw
+GREEN | 8 a file with a gate and a lock is open at its gate | 
+NO RUN | 9 the second file behind a lock counts as open | ionsKt__AssertionsKt.assertEquals$default(Assertions.kt:82)
+GREEN | 10 the second file of another evening is compared by its line alone | 
+NO RUN | 11 the clue of a lock may lie behind that lock | tudio.script.compiler.bind.story.ExamTitle.refusal(ExamTitle.kt:38)
+NO RUN | 12 the clue of a lock counts before its file is open | tudio.script.compiler.bind.story.ExamTitle.refusal(ExamTitle.kt:38)
+NO RUN | 13 only the first file with the clue is looked at | kotlin.test.AssertionsKt.assertEquals$default(Unknown Source)
+RED | 14 a case looks at the first file with the old chat only | RoadPapersTest.aLineOfAnOldChatIsThereOnceItsFileOpens: java.lang.AssertionError: Each road opens a file of its own, and both hold the same conversation expected:<[]> but was:
+RED | 15 a case has the papers of an old chat from the start | RoadPapersTest.anOldChatAsAWholeComesWithItsFile: java.lang.AssertionError: 0: ; RoadPapersTest.anOldChatIsOneProofOfAChain: java.lang.AssertionError: 0: ; RoadPapersTest.aLineO
+RED | 16 a line of a chat of today needs a file | FairPlayTest.everyTitleInTheTreeIsFairOrItsFindingsAreListed: java.lang.AssertionError: expected:<{tareekh=[seasons/s1/e1.txt:137], _fixtures/mini=[], demo-two=[], _fixtures/big=[]}> but was
+GREEN | 17 any old chat in a file will do | 
+GREEN | 18 marked words of an old line are looked for in the chats of today | 
+GREEN | 19 an open folder that gets the old chat later opens it now | 
+NO RUN | 20 an old chat behind a lock is behind it though it lies open elsewhere | Kt.assertEquals$default(Unknown Source)
+GREEN | 21 a question that waits takes nothing that comes while it waits | 
+RED | 22 a release lets it pass | FairPlayOldChatTest.theFileMayOpenOnAnotherEvening: java.lang.AssertionError: expected:<[Problem(code=STORY_ANSWER_ABSENT, severity=ERROR, message=On every road this question can come before its answer:; Fa
+RED | 23 only the first file is a way | FairPlayOldChatTest.twoOpenFilesAreWorseThanOne: java.lang.AssertionError: expected:<[8: On every road this question can come before its answer: the file copy of line 7 comes as well, and nobody can ;
+RED | 30 phone and robot take a line of two open files | OldChatVoicesTest.ofTwoFilesExactlyOneIsOpen: java.lang.AssertionError: expected:<Voices(draft=false, release=false, robot=false, phone=false)> but was:<Voices(draft=false, release=fa
+RED | 31 phone and robot take a line of a file that is not open | OldChatVoicesTest.aFileOfOneRoadIsMissedOnTheOther: java.lang.AssertionError: { episode = 1, anchor = 'message(nell, "The list is")' } expected:<Voices(draft=false, release=f
+RED | 32 the robot alone takes a line of a file that is not open | OldChatVoicesTest.aFileOfOneRoadIsMissedOnTheOther: java.lang.AssertionError: { episode = 1, anchor = 'message(nell, "The list is")' } expected:<Voices(draft=false, release=
+RED | 33 the phone alone takes a line of a file that is not open | OldChatVoicesTest.aFileOfOneRoadIsMissedOnTheOther: java.lang.AssertionError: { episode = 1, anchor = 'message(nell, "The list is")' } expected:<Voices(draft=false, release=
+RED | 34 the phone alone takes no line of an old chat | OldChatVoicesTest.aFileOfOneRoadIsMissedOnTheOther: java.lang.AssertionError: { episode = 1, anchor = 'message(nell, "The list is")' } expected:<Voices(draft=true, release=true, robot=
+GREEN | 35 any line of the same chat is the line | 
+== round 2 against the sharper tests
+RED | 8 a file with a gate and a lock is open at its gate | ShutLockTest.an old chat that an open folder holds as well keeps nobody there: java.lang.AssertionError: expected:<[On every road this question can come before its answer: the file
+RED | 9 the second file behind a lock counts as open | ShutLockTest.an old chat that an open folder holds as well keeps nobody there: java.lang.AssertionError: expected:<[On every road this question can come before its answer: the file gara
+RED | 10 the second file of another evening is compared by its line alone | FairPlayOldChatTest.aSecondFileOfAnotherEveningIsInTheWayFromThenOn: java.lang.AssertionError: expected:<[6: On every road this question can come before its answer:
+RED | 11 the clue of a lock may lie behind that lock | OldChatClueTest.it lies behind the lock of its folder: java.lang.IllegalStateException: 
+RED | 12 the clue of a lock counts before its file is open | OldChatClueTest.it is read where a file with the old chat is open: java.lang.IllegalStateException: ; OldChatClueTest.it lies behind the lock of its folder: java.lang.IllegalState
+RED | 13 only the first file with the clue is looked at | OldChatClueTest.it is read where a file with the old chat is open: java.lang.AssertionError: expected:<[]> but was:<[[[lock]] clue 1 is not read on every road before the question at 
+RED | 17 any old chat in a file will do | FairPlayOldChatTest.aFileWithAnotherOldConversationIsNone: java.lang.AssertionError: expected:<[8: On every road this question can come before its answer: the old chat comes in no file, so nobody ca
+RED | 18 marked words of an old line are looked for in the chats of today | RoadPapersTest.anOldChatAsAWholeComesWithItsFile: java.util.NoSuchElementException: List is empty.
+RED | 20 an old chat behind a lock is behind it though it lies open elsewhere | ShutLockTest.an old chat that an open folder holds as well keeps nobody there: java.lang.AssertionError: expected:<[]> but was:<[[[lock]] garage can have stayed
+RED | 21 a question that waits takes nothing that comes while it waits | FairPlayOldChatTest.aFileThatOpensWhileTheQuestionWaitsIsInTime: java.lang.AssertionError: message(old,"The key") expected:<[]> but was:<[6: On every road this questio
+GREEN | 35 any line of the same chat is the line | 
+RED | 36 the phone takes any line of the same chat | OldChatVoicesTest.anotherLineOfTheSameConversationIsNone: java.lang.AssertionError: expected:<[Voices(draft=true, release=true, robot=true, phone=false), Voices(draft=true, release=true, 
+RED | 8b a file that comes after its open lock is there when the lock is open | ShutLockTest.an old chat that an open folder holds as well keeps nobody there
+== green and no hole
+19: the roads look at the lines before the question once more, so nothing changes. 35: the binder writes the whole bubble, and a whole bubble is found first.

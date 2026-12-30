@@ -1,0 +1,253 @@
+base 76c161a1a · four tests of S01 made sharper for P51.22, all green on it (69 tests, 0 failed), each seen red under its break; ktlint and detekt 0
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/FairPlayOldChatTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/FairPlayOldChatTest.kt
+index 03c36948b..773d56813 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/FairPlayOldChatTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/FairPlayOldChatTest.kt
+@@ -32,6 +32,16 @@ internal class FairPlayOldChatTest {
+         assertEquals(emptyList(), find("# MEANT: he finds out later\n$ASK\n$SENT", file(AT_THE_LINE)))
+     }
+ 
++    /** A question that waits is still there when its file opens, and he answers it then. */
++    @Test
++    fun aFileThatOpensWhileTheQuestionWaitsIsInTime() {
++        for (answer in ANSWERS) {
++            assertEquals(emptyList(), find("$ASK\n$SENT", file(AT_THE_LINE), answer, WAITS), answer)
++            assertEquals(emptyList(), find("$ASK\n$SLIP", file("\"P01\""), answer, WAITS), answer)
++        }
++        assertEquals(1, find("$ASK\n$SENT", "", LINE, WAITS).size, "It waits for good")
++    }
++
+     /** Neither the phone nor the robot has a way to such a line. */
+     @Test
+     fun aConversationInNoFileIsRefused() {
+@@ -41,6 +51,18 @@ internal class FairPlayOldChatTest {
+         for (answer in ANSWERS) assertEquals(listOf(never), find(ASK, "", answer), answer)
+     }
+ 
++    /** Another old conversation lies open. The line does not stand in it, and it is not in the way of the one that holds it. */
++    @Test
++    fun aFileWithAnotherOldConversationIsNone() {
++        val other = file("\"always\"", "copy").replace("thread = \"old\"", "thread = \"attic\"")
++        val story = "@ ARCHIVE · Attic\n26 Feb 2031 Tove: Mind the step.\n$OLD\n@ Tove\n06:05 Tove: Good morning\n$ASK"
++        val none =
++            "the old chat comes in no file, so nobody can open it: " +
++                "files.toml wants a [[file]] with thread = \"old\""
++        assertEquals(listOf("8: On every road $COMES $none. $MEANT"), season(listOf(story), other, asked = 1))
++        assertEquals(emptyList(), season(listOf(story), other + file("\"always\""), asked = 1))
++    }
++
+     @Test
+     fun aFileThatOpensOnOneRoadIsMissedOnTheOther() {
+         for ((opens, line) in listOf(AT_THE_LINE to SENT, "\"P01\"" to SLIP)) {
+@@ -104,6 +126,22 @@ internal class FairPlayOldChatTest {
+         assertEquals(listOf("6: On every road $COMES $told. $MEANT"), late)
+     }
+ 
++    /** The evenings count before the lines: the last line of yesterday is earlier than the first one of today. */
++    @Test
++    fun aSecondFileOfAnotherEveningIsInTheWayFromThenOn() {
++        val both = file("\"always\"") + file(AT_THE_LINE, "copy")
++        val long = "@ Tove\n" + (0..8).joinToString("\n") { "06:0$it Tove: Word $it of nine." }
++        val asked = "$OLD\n@ Tove\n06:05 Tove: Good morning\n$ASK"
++        val told = "the file copy of e1 line 12 comes as well, $NOBODY"
++        assertEquals(
++            listOf("6: On every road $COMES $told. $MEANT"),
++            season(listOf("$long\n$SENT", asked), both, asked = 2),
++        )
++        val next = both.replace("episode = 1", "episode = 2")
++        val late = "$OLD\n${long.replace("Word 5 of nine.", "Good morning")}\n$ASK"
++        assertEquals(emptyList(), season(listOf(late, "@ Tove\n$SENT"), next, asked = 1))
++    }
++
+     /** Eight lines of one conversation are one thing to have, not eight. */
+     @Test
+     fun manyLinesOfOneConversationComeTogether() {
+@@ -120,7 +158,8 @@ internal class FairPlayOldChatTest {
+         story: String,
+         files: String,
+         answer: String = LINE,
+-    ): List<String> = season(listOf("$OLD\n@ Tove\n06:05 Tove: Good morning\n$story"), files, 1, answer)
++        resolve: String = "",
++    ): List<String> = season(listOf("$OLD\n@ Tove\n06:05 Tove: Good morning\n$story"), files, 1, answer, resolve)
+ 
+     /** Line and words of every finding. A draft and a release say the same, one as a warning and one as an error. */
+     private fun season(
+@@ -128,11 +167,14 @@ internal class FairPlayOldChatTest {
+         files: String,
+         asked: Int,
+         answer: String = LINE,
++        resolve: String = "",
+     ): List<String> {
+         val root =
+             SmallTitle(*episodes.toTypedArray())
+-                .bind(asked, BIND.replace("ANSWER", answer))
++                .bind(asked, BIND.replace("ANSWER", answer).replace(TOOL, TOOL + resolve))
+                 .source.titleDir
++        val cast = root.resolve("cast.toml")
++        if ("Attic" in episodes.first()) Files.writeString(cast, Files.readString(cast) + ATTIC)
+         if (files.isNotEmpty()) {
+             Files.writeString(root.resolve("files.toml"), "[[folder]]\nid = \"papers\"\nname = \"Papers\"\n$files")
+         }
+@@ -151,6 +193,9 @@ internal class FairPlayOldChatTest {
+         const val MEANT = "If it is meant, write '# MEANT: why' above it."
+         const val NOBODY = "and nobody can hand in a line of an old chat in two open files"
+         const val OLD = "@ ARCHIVE · Old\n27 Feb 2031 Tove: The key hangs behind the clock."
++        const val ATTIC =
++            "[[threads]]\nid = \"attic\"\nwritten = \"ARCHIVE · Attic\"\ntitle = \"Attic\"\nkind = \"ARCHIVE\"\n" +
++                "host = \"chat\"\nmembers = [\"ona\", \"tove\"]\n"
+         const val LINE = "message(old,\"The key\")"
+         val ANSWERS = listOf(LINE, "phrase($LINE,\"the clock\")", "against(said,$LINE)", "thread(old)")
+         const val SENT = "06:09 Tove: The list is in your files."
+@@ -158,6 +203,8 @@ internal class FairPlayOldChatTest {
+         const val WAY = "? Which way?\n- [ok] Left => Fine. {LEFT}\n- [ok] Right => Fine."
+         const val ASK = "? What came?\n- [ok] The key => Yes.\n- [x] A bus => No."
+         const val AT_THE_LINE = "{ episode = 1, anchor = 'message(tove, 06:09, \"The list\")' }"
++        const val TOOL = "tool = \"search\"\n"
++        const val WAITS = "resolve = \"optional\"\n"
+         const val BIND = """[[choice]]
+ at = "What came"
+ present = "tool"
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/RoadPapersTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/RoadPapersTest.kt
+index 8b947dec8..0c5f0c2ee 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/RoadPapersTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/RoadPapersTest.kt
+@@ -106,17 +106,23 @@ internal class RoadPapersTest : RoadRig() {
+         assertContains(after.message, "no road brings it to the player in time")
+     }
+ 
+-    /** The whole conversation of the past is laid down like one line of it. */
++    /** The whole conversation of the past is laid down like one line of it, and so are a few words that he has marked in it. */
+     @Test
+     fun anOldChatAsAWholeComesWithItsFile() {
+-        fun asked(
+-            papers: String,
+-            files: String,
+-        ) = problems("$OLD\n$papers", "'against(shut, thread(old))'", RETRY, files = files)
+-        assertEquals(emptyList(), asked(RECEIPT, file("P01")))
+-        assertEquals(emptyList(), asked(branch(RECEIPT), file("always")))
+-        asked(branch(RECEIPT), file("P01")).isMissed(Severity.ERROR, "comes only on the road KNOWN")
+-        assertContains(asked(RECEIPT, "").single().message, "no road brings it to the player in time")
++        for (paper in listOf("thread(old)", "phrase(message(old, \"The key\"), \"was mine\")")) {
++            fun asked(
++                papers: String,
++                files: String,
++            ) = problems("$OLD\n$papers", "'against(shut, $paper)'", RETRY, files = files)
++            assertEquals(emptyList(), asked(RECEIPT, file("P01")), paper)
++            assertEquals(emptyList(), asked(branch(RECEIPT), file("always")), paper)
++            asked(branch(RECEIPT), file("P01")).isMissed(Severity.ERROR, "comes only on the road KNOWN")
++            assertContains(
++                asked(RECEIPT, "").single().message,
++                "no road brings it to the player in time",
++                message = paper,
++            )
++        }
+     }
+ 
+     /** One of three proofs is a line of the past. The other two are enough, and with only one of them he has nothing. */
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/check/ShutLockTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/check/ShutLockTest.kt
+index 5d283b894..07d66c338 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/check/ShutLockTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/check/ShutLockTest.kt
+@@ -142,15 +142,22 @@ class ShutLockTest {
+         val title = told(year() + year("hall", late)).script("! 11:05", "11:00 Nell: Good night.\n! 11:05")
+         assertStuck(title.bind(CAR, LADDER))
+         // Whoever opens the garage has two of them open, and then the phone takes a line of neither.
+-        val open = told(year() + year("hall")).bind(CAR, LADDER).compile().problems
+-        val told = open.filter { it.code == ProblemCode.STORY_ANSWER_ABSENT }.map { it.message.substringBefore(". If") }
+         val beside = "the file garage-year comes as well with the right answer to line 8, and nobody can"
+-        assertEquals(
++        val both =
+             listOf(
+                 "On every road this question can come before its answer: $beside hand in a line of an old chat in two open files",
+-            ),
+-            told,
+-        )
++            )
++        assertEquals(both, absent(told(year() + year("hall"))))
++        // It has come before the lock is open, and yet it is the lock that puts it into his hands.
++        assertEquals(both, absent(told(year(opens = today) + year("hall"))))
++        // It comes after the question. Until then the open lock shows him one file, and one is enough.
++        val later = told(year(opens = late) + year("hall")).script("! 11:05", "11:00 Nell: Good night.\n! 11:05")
++        assertEquals(emptyList(), absent(later))
++    }
++
++    private fun absent(title: ExamTitle): List<String> {
++        val problems = title.bind(CAR, LADDER).compile().problems
++        return problems.filter { it.code == ProblemCode.STORY_ANSWER_ABSENT }.map { it.message.substringBefore(". If") }
+     }
+ 
+     private fun told(files: String): ExamTitle {
+diff --git a/sim/src/test/kotlin/studio/sim/OldChatVoicesTest.kt b/sim/src/test/kotlin/studio/sim/OldChatVoicesTest.kt
+index 1dc4e2107..beeec4f9a 100644
+--- a/sim/src/test/kotlin/studio/sim/OldChatVoicesTest.kt
++++ b/sim/src/test/kotlin/studio/sim/OldChatVoicesTest.kt
+@@ -9,6 +9,7 @@ import studio.engine.session.Intent
+ import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
+ import studio.engine.vm.Input
++import studio.engine.world.Item
+ import studio.kernel.ProblemCode
+ import studio.kernel.Severity
+ import studio.kernel.ThreadId
+@@ -69,6 +70,17 @@ internal class OldChatVoicesTest {
+         assertEquals(no, ask("$WAY\n% IF RIGHT | Right\n$PIN\n% END\n$FIND", always + pinned))
+     }
+ 
++    /** What somebody else said in the same conversation is no answer, nor is another line of his own. */
++    @Test
++    fun anotherLineOfTheSameConversationIsNone() {
++        val old =
++            OLD.replace("05 Mar 2030 Kit", "04 Mar 2030 ME: The bus was late.\n05 Mar 2030 Kit") +
++                "\n06 Mar 2030 Kit: Good night."
++        val always = file("\"always\"")
++        val taken = (0..2).map { row -> ask(FIND, always, old) { rows -> rows[row] } }
++        assertEquals(listOf(yes.copy(phone = false), yes, yes.copy(phone = false)), taken)
++    }
++
+     /** Whether he can answer it on every road, in the words of each of the four. */
+     private data class Voices(
+         val draft: Boolean,
+@@ -83,6 +95,8 @@ internal class OldChatVoicesTest {
+     private fun ask(
+         story: String,
+         files: String,
++        old: String = OLD,
++        row: (List<Item>) -> Item = { it.last() },
+     ): Voices {
+         val root = folder.newFolder().toPath().resolve("lamp")
+         val season = root.resolve("seasons/s1").createDirectories()
+@@ -94,7 +108,7 @@ internal class OldChatVoicesTest {
+                     "files.toml",
+                 ).writeText("[[folder]]\nid = \"shed\"\nname = \"Shed\"\n$files")
+         }
+-        season.resolve("e1.story").writeText("= EP 1 | One | 3 Mar 2031 | One\n$OLD\n@ Nell\n$HELLO\n$story\n! End\n")
++        season.resolve("e1.story").writeText("= EP 1 | One | 3 Mar 2031 | One\n$old\n@ Nell\n$HELLO\n$story\n! End\n")
+         season.resolve("e1.bind.toml").writeText(ASK)
+         val made = EmittedTitle(root, folder.newFolder().toPath())
+         val stops =
+@@ -108,7 +122,7 @@ internal class OldChatVoicesTest {
+             draft = told(root, release = false).isEmpty(),
+             release = told(root, release = true).isEmpty(),
+             robot = stops == mapOf(Stop.ENDED to 20),
+-            phone = roads.all { phone(made, it) },
++            phone = roads.all { phone(made, it, row) },
+         )
+     }
+ 
+@@ -130,6 +144,7 @@ internal class OldChatVoicesTest {
+     private fun phone(
+         made: EmittedTitle,
+         road: Int?,
++        line: (List<Item>) -> Item,
+     ): Boolean {
+         val title = made.inputs.title
+         val pack = made.inputs.episodes.single()
+@@ -159,7 +174,7 @@ internal class OldChatVoicesTest {
+                     .present.name
+                     .lowercase(),
+             )
+-            val row = frame.view.items(OpContext.InThread(OLD_CHAT)).last()
++            val row = line(frame.view.items(OpContext.InThread(OLD_CHAT)))
+             session.submitAnswer(frame, Input.Submit(asked.index, OLD_CHAT, row.seq)) {}
+             time.advanceUntilIdle()
+             session.state.value.interaction == null

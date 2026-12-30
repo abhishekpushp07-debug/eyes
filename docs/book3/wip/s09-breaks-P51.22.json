@@ -1,0 +1,225 @@
+{
+"where": {
+"FairPlayOldChatTest,FairPlayTest,FairPlayFilesTest,RoadPapersTest,GroundsBindingTest,OldChatClueTest,ShutLockTest": ":script:compiler:test",
+"OldChatVoicesTest": ":sim:test"
+},
+"breaks": [
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/OldChats.kt",
+"listOfNotNull(opens(one)?.holding(one, at)) +\n                        (files - one)",
+"(files - one)",
+"1 a line of an old chat whose file is not open yet counts",
+"FairPlayOldChatTest,FairPlayTest,FairPlayFilesTest,RoadPapersTest,GroundsBindingTest,OldChatClueTest,ShutLockTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/OldChats.kt",
+"if (old is Target.Thread) return@getOrPut files.map { listOfNotNull(opens(it)?.holding(it, at)) }",
+"if (old is Target.Thread) return@getOrPut listOf(emptyList())",
+"2 all of an old chat counts before its file is open",
+"FairPlayOldChatTest,FairPlayTest,FairPlayFilesTest,RoadPapersTest,GroundsBindingTest,OldChatClueTest,ShutLockTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/OldChats.kt",
+"?.takeIf { input.tree.opening(target, declared) != null }",
+"?.takeIf { !input.tree.opening(target, declared).isNullOrEmpty() }",
+"3 an old chat in no file is looked for like a line of today",
+"FairPlayOldChatTest,FairPlayTest,FairPlayFilesTest,RoadPapersTest,GroundsBindingTest,OldChatClueTest,ShutLockTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/OldChats.kt",
+"if (target is Target.Thread) target else Target.Message(chat, \"\")",
+"Target.Message(chat, \"\")",
+"4 all of it is asked like one line of it",
+"FairPlayOldChatTest,FairPlayTest,FairPlayFilesTest,RoadPapersTest,GroundsBindingTest,OldChatClueTest,ShutLockTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/OldChats.kt",
+"}.filterTo(mutableSetOf()) { it.isBefore(at) }",
+"}",
+"5 a second file that opens after the question is in the way already",
+"FairPlayOldChatTest,FairPlayTest,FairPlayFilesTest,RoadPapersTest,GroundsBindingTest,OldChatClueTest,ShutLockTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/OldChats.kt",
+"lock.isEmpty() -> gate ?: return null",
+"lock.isEmpty() -> gate ?: return emptyList()",
+"6 two files that are always open are no hindrance",
+"FairPlayOldChatTest,FairPlayTest,FairPlayFilesTest,RoadPapersTest,GroundsBindingTest,OldChatClueTest,ShutLockTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/OldChats.kt",
+".filter { one -> (files - one).all { second[it] != null } }",
+"",
+"7 the second always open file is forgotten beside a closed one",
+"FairPlayOldChatTest,FairPlayTest,FairPlayFilesTest,RoadPapersTest,GroundsBindingTest,OldChatClueTest,ShutLockTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/OldChats.kt",
+"gate == null || gate.any { it.isBefore(lock.first()) } -> lock",
+"gate == null -> lock",
+"8 a file with a gate and a lock is open at its gate",
+"FairPlayOldChatTest,FairPlayTest,FairPlayFilesTest,RoadPapersTest,GroundsBindingTest,OldChatClueTest,ShutLockTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/OldChats.kt",
+"val lock = lock(file)\n",
+"val lock = emptySet<Spot>()\n",
+"9 the second file behind a lock counts as open",
+"FairPlayOldChatTest,FairPlayTest,FairPlayFilesTest,RoadPapersTest,GroundsBindingTest,OldChatClueTest,ShutLockTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/OldChats.kt",
+"episode < at.episode || (episode == at.episode && pc < at.pc)",
+"pc < at.pc",
+"10 the second file of another evening is compared by its line alone",
+"FairPlayOldChatTest,FairPlayTest,FairPlayFilesTest,RoadPapersTest,GroundsBindingTest,OldChatClueTest,ShutLockTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/story/Showings.kt",
+"?.flatMap(::gated) ?: input",
+"?.flatMap { files?.byId?.get(it)?.opened().orEmpty() } ?: input",
+"11 the clue of a lock may lie behind that lock",
+"FairPlayOldChatTest,FairPlayTest,FairPlayFilesTest,RoadPapersTest,GroundsBindingTest,OldChatClueTest,ShutLockTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/story/Showings.kt",
+"input.tree.opening(Target.Thread(thread), files)?.flatMap(::gated)",
+"input.tree.opening(Target.Thread(thread), files)?.map { line(stories.keys.min(), PhoneStory.BEFORE) }",
+"12 the clue of a lock counts before its file is open",
+"FairPlayOldChatTest,FairPlayTest,FairPlayFilesTest,RoadPapersTest,GroundsBindingTest,OldChatClueTest,ShutLockTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/story/Showings.kt",
+"input.tree.opening(Target.Thread(thread), files)?.flatMap(::gated)",
+"input.tree.opening(Target.Thread(thread), files)?.take(1)?.flatMap(::gated)",
+"13 only the first file with the clue is looked at",
+"FairPlayOldChatTest,FairPlayTest,FairPlayFilesTest,RoadPapersTest,GroundsBindingTest,OldChatClueTest,ShutLockTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/PaperSources.kt",
+"return if (null in ways) null else ways.filterNotNull().flatten()",
+"return ways.firstOrNull().orEmpty()",
+"14 a case looks at the first file with the old chat only",
+"FairPlayOldChatTest,FairPlayTest,FairPlayFilesTest,RoadPapersTest,GroundsBindingTest,OldChatClueTest,ShutLockTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/PaperSources.kt",
+"season.opening(paper, files)?.let { return opened(it) }",
+"season.opening(paper, files)?.let { return null }",
+"15 a case has the papers of an old chat from the start",
+"FairPlayOldChatTest,FairPlayTest,FairPlayFilesTest,RoadPapersTest,GroundsBindingTest,OldChatClueTest,ShutLockTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/PaperSources.kt",
+"if (resolved.threads.threads[thread]?.kind != ThreadKind.ARCHIVE) return null",
+"",
+"16 a line of a chat of today needs a file",
+"FairPlayOldChatTest,FairPlayTest,FairPlayFilesTest,RoadPapersTest,GroundsBindingTest,OldChatClueTest,ShutLockTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/PaperSources.kt",
+".filter { it.link.key == \"thread\" && it.link.value == thread.value }",
+".filter { it.link.key == \"thread\" }",
+"17 any old chat in a file will do",
+"FairPlayOldChatTest,FairPlayTest,FairPlayFilesTest,RoadPapersTest,GroundsBindingTest,OldChatClueTest,ShutLockTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/PaperSources.kt",
+"is Phrase -> of.chat()",
+"is Phrase -> null",
+"18 marked words of an old line are looked for in the chats of today",
+"FairPlayOldChatTest,FairPlayTest,FairPlayFilesTest,RoadPapersTest,GroundsBindingTest,OldChatClueTest,ShutLockTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/ShutLocks.kt",
+".filter { it.isBefore(question) }",
+"",
+"19 an open folder that gets the old chat later opens it now",
+"FairPlayOldChatTest,FairPlayTest,FairPlayFilesTest,RoadPapersTest,GroundsBindingTest,OldChatClueTest,ShutLockTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/ShutLocks.kt",
+"?: input.tree.opening(thing, showings.files).orEmpty()",
+".orEmpty()",
+"20 an old chat behind a lock is behind it though it lies open elsewhere",
+"FairPlayOldChatTest,FairPlayTest,FairPlayFilesTest,RoadPapersTest,GroundsBindingTest,OldChatClueTest,ShutLockTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/RoadsWithout.kt",
+"if (def.resolve == Resolution.OPTIONAL) def.closesAt ?: pack.ops.size else pc.inc()",
+"pc.inc()",
+"21 a question that waits takes nothing that comes while it waits",
+"FairPlayOldChatTest,FairPlayTest,FairPlayFilesTest,RoadPapersTest,GroundsBindingTest,OldChatClueTest,ShutLockTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt",
+"if (it.code == ProblemCode.STORY_ANSWER_ABSENT) known.held(it) else it",
+"it",
+"22 a release lets it pass",
+"FairPlayOldChatTest,FairPlayTest,FairPlayFilesTest,RoadPapersTest,GroundsBindingTest,OldChatClueTest,ShutLockTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt",
+"oldChats.ways(at, chat).map { way + it }",
+"oldChats.ways(at, chat).take(1).map { way + it }",
+"23 only the first file is a way",
+"FairPlayOldChatTest,FairPlayTest,FairPlayFilesTest,RoadPapersTest,GroundsBindingTest,OldChatClueTest,ShutLockTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/query/ArgumentFiles.kt",
+"val source = visible.files.singleOrNull {",
+"val source = visible.files.firstOrNull {",
+"30 phone and robot take a line of two open files",
+"OldChatVoicesTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/query/ArgumentFiles.kt",
+"if (source != null || ordinarySeed(chat)) row.archiveText() else null",
+"row.archiveText()",
+"31 phone and robot take a line of a file that is not open",
+"OldChatVoicesTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/query/InHand.kt",
+"return row.seq >= FIRST_ARGUMENT_ROW || files.fragment(world.cast, thread, row) != null",
+"return true",
+"32 the robot alone takes a line of a file that is not open",
+"OldChatVoicesTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/query/RevealedMessages.kt",
+"return row.seq >= FIRST_ARGUMENT_ROW || archiveFragment(frame, thread, row) != null",
+"return true",
+"33 the phone alone takes a line of a file that is not open",
+"OldChatVoicesTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/query/RevealedMessages.kt",
+"return row.seq >= FIRST_ARGUMENT_ROW || archiveFragment(frame, thread, row) != null",
+"return row.seq >= FIRST_ARGUMENT_ROW",
+"34 the phone alone takes no line of an old chat",
+"OldChatVoicesTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/vm/ResolveTool.kt",
+"val fitting = filter { row -> row.said()?.let { key in it.asItStands() } == true }",
+"val fitting = filter { row -> row.said() != null }",
+"35 any line of the same chat is the line",
+"OldChatVoicesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/OldChats.kt",
+"gate == null || gate.any { it.isBefore(lock.first()) } -> lock",
+"gate == null || gate.isNotEmpty() -> lock",
+"8b a file that comes after its open lock is there when the lock is open",
+"FairPlayOldChatTest,FairPlayTest,FairPlayFilesTest,RoadPapersTest,GroundsBindingTest,OldChatClueTest,ShutLockTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/vm/Targets.kt",
+"thread == selected.thread && fragment.asItStands() in selected.fragment.asItStands()",
+"thread == selected.thread",
+"36 the phone takes any line of the same chat",
+"OldChatVoicesTest"
+]
+]
+}
