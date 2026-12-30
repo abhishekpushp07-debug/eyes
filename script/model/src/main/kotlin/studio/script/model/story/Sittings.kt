@@ -107,6 +107,10 @@ public data class Sitting(
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         @Serializable(with = FrozenListSerializer::class)
         @Words(false) val strikes: List<String> = emptyList(),
+        /** The first words of the options that are no words: he says nothing. The clerk writes that, and not the option. */
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        @Serializable(with = FrozenListSerializer::class)
+        @Words(false) val silent: List<String> = emptyList(),
         /** What the other side puts in after an option. */
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         @Serializable(with = FrozenListSerializer::class)

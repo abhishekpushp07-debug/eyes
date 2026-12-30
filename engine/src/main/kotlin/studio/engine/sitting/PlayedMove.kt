@@ -15,6 +15,7 @@ internal class PlayedMove(
     written: Sitting.Move,
     val ask: Int,
     val strikes: List<Int>,
+    val silent: List<Int>,
     val answers: List<Reply>,
 ) {
     /** Where it is asked. */
@@ -39,6 +40,7 @@ internal fun EpisodePack.played(sitting: Sitting): List<PlayedMove> =
             move,
             ask,
             move.strikes.mapNotNull(question::option),
+            move.silent.mapNotNull(question::option),
             move.answers.mapNotNull { row ->
                 question.option(row.option)?.let { PlayedMove.Reply(it, row.by, row.item) }
             },

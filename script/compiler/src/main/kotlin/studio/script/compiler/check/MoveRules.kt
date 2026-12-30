@@ -103,6 +103,7 @@ internal class MoveRules(
     private fun options(question: InteractionDef): List<Problem> {
         val named =
             move.strikes.mapIndexed { row, words -> ".strikes[$row]" to words } +
+                move.silent.mapIndexed { row, words -> ".silent[$row]" to words } +
                 move.answers.mapIndexed { row, answer -> ".answers[$row].option" to answer.option }
         return named.filter { (_, words) -> question.option(words) == null }.map { (key, words) ->
             fault(key, "\"$words\" must begin exactly one option of \"${question.prompt}\"")

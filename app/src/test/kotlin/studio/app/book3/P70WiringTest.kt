@@ -44,20 +44,20 @@ internal class P70WiringTest {
     fun theRoomStandsFromItsFirstWordToItsLast() =
         play {
             val reader = SittingReader(session)
-            var inRoom = 0
-            while (state.status == SessionStatus.PLAYING && inRoom < WHOLE) {
+            val asked = mutableListOf<String?>()
+            while (state.status == SessionStatus.PLAYING && asked.size < WHOLE) {
                 offers(AS_WRITTEN)?.let {
                     press(AS_WRITTEN, it)
                     settle(STILL)
                 }
                 if (reader.view(state) != null) {
-                    inRoom++
+                    asked += state.interaction?.prompt
                     // While somebody draws breath there is one word under his thumb, and no paper.
                     val breath = offers("Object") != null
-                    val at = "${state.interaction?.prompt} ${state.director.scene} ${state.director.mode}"
+                    val at = "${state.interaction?.prompt} ${state.director.mode}"
                     assertEquals(!breath, TABLE in seen(), "The room at $at: ${seen()}")
                     assertEquals(!breath, "Counter receipt" in seen(), "His papers from the first word: ${seen()}")
-                    photo("room-$inRoom")
+                    photo("room-${asked.size}")
                 } else {
                     assertFalse(TABLE in seen())
                 }
@@ -68,7 +68,7 @@ internal class P70WiringTest {
                         ?.label,
                 )
             }
-            assertTrue(inRoom >= QUESTIONS, "$inRoom")
+            assertEquals<List<String?>>(QUESTIONS, asked)
         }
 
     @Test
@@ -98,8 +98,8 @@ internal class P70WiringTest {
     /** The room waits under its name while he goes through his phone, and what he takes there is in his hand when he is back. */
     @Test
     fun heFetchesALineFromHisPhoneAndComesBackWithIt() =
-        fetches(Target.Line(AssetId("register"), SHELF_LINE)) {
-            for (step in listOf("Home", "Files", "Papers", "Night register, page 40")) goTo(step)
+        fetches(Target.File(AssetId("register")), "4471 · in, shelf C") {
+            for (step in listOf("Home", "Files", "Night register, page 40")) goTo(step)
             press(
                 "a line",
                 nodes().first { node ->
@@ -113,7 +113,7 @@ internal class P70WiringTest {
     /** What he has kept is one tap nearer. */
     @Test
     fun heFetchesAPaperHeHasKept() =
-        fetches(Target.Pin(PinId("P02"))) {
+        fetches(Target.Pin(PinId("P02")), "Night register") {
             for (step in listOf("Evidence items: 5", "Night register")) goTo(step)
         }
 
@@ -123,16 +123,17 @@ internal class P70WiringTest {
         photo("way-${step.substringBefore(':')}")
     }
 
+    /** The [paper] lies among the exhibits, and what he meant in it stands on the record. */
     private fun fetches(
-        thing: Target,
+        paper: Target,
+        words: String,
         way: SlicePlayer.() -> Unit,
     ) = play {
         until("What do you ask her?")
         press("all papers", nodes().first { TABLE in it.labels() && it.action() != null })
         settle(STILL)
-        assertFalse(TABLE in seen())
         photo("away")
-        assertTrue(ROOM in seen(), "${seen()}")
+        assertTrue(ROOM in seen() && TABLE !in seen(), "${seen()}")
         way()
         tap("use it", "Use in argument")
         settle(STILL)
@@ -140,7 +141,8 @@ internal class P70WiringTest {
         assertTrue("Lay it down" in seen(), "${seen()}")
         press("lay it down", nodes().single { "Lay it down" in it.labels() && it.action() != null })
         advanceUntil("the quiet is over") { SittingReader(session).view(state)?.exhibits?.isNotEmpty() == true }
-        assertEquals(thing, assertNotNull(SittingReader(session).view(state)).exhibits.single().item)
+        assertEquals(paper, assertNotNull(SittingReader(session).view(state)).exhibits.single().item)
+        assertTrue(done().any { words in it }, "${done()}")
     }
 
     /** The bar brings him back with empty hands. */
@@ -278,12 +280,18 @@ internal class P70WiringTest {
     }
 
     private companion object {
+        val QUESTIONS =
+            listOf(
+                "She breathes in. Do you let her answer?",
+                "What do you ask her?",
+                "Anything else for this witness?",
+                "What carries it?",
+                "Which paper do you sign?",
+            )
         const val TABLE = "All papers"
         const val ROOM = "Parcel 4471, the depot against T. Rusk"
         const val SHELF = "4471"
-        const val SHELF_LINE = 4
         const val WHOLE = 40
-        const val QUESTIONS = 6
         const val STILL = 60
         const val AS_WRITTEN = "As in the story"
         const val ALLOWED_MS = 8_000L

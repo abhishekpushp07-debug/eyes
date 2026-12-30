@@ -106,7 +106,10 @@ internal class HearingMinutes(
             val let = move.strikes.none { question.option(it) == given.option }
             return Minute(player.who, if (let) "No objection" else "Objection", "")
         }
-        if (against == null) return Minute(player.who, question.options[given.option].label, "")
+        if (against == null) {
+            val silent = move.silent.any { question.option(it) == given.option }
+            return Minute(player.who, if (silent) "No answer" else question.options[given.option].label, "")
+        }
         val items = (against.target as? SetOf)?.items?.toList() ?: listOf(against.target)
         val mark = items.joinToString(" + ") { numbers.number(player.mark.orEmpty(), it) }
         val line = before.last { it.mark == null && quote(given.ask, against) in it.text }.text

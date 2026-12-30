@@ -22,6 +22,8 @@ internal class ComposerTrack {
 
 internal fun Playback.enqueueInput(step: Step) {
     enqueueTurn(step)
+    // What was asked before is answered. Only a question below lets him go again.
+    roams = false
     when (val block = step.block) {
         Block.NeedsSend -> {
             enqueueComposer(step)
@@ -33,6 +35,10 @@ internal fun Playback.enqueueInput(step: Step) {
             val tool = pack.interactions[block.interaction].tool
             val onPhone = question.presentation == Presentation.TOOL && tool !in ToolKinds.inRoom
             enqueueDecision(step.world, question.context, onPhone, block.interaction)
+            val waiting =
+                step.world.pending.optional
+                    .map { pack.interactions[it].tool } + tool
+            queue.add { roams = waiting.any { it in ToolKinds.inRoom && it in ToolKinds.roaming } }
         }
 
         is Block.NeedsPage -> {

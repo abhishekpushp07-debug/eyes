@@ -28,7 +28,10 @@ internal class QuotedTonightTest {
         Desk.form.copy(clauses = Desk.form.clauses.map { if (it.id == "knew") it.copy(says = listOf("knew")) else it })
 
     /** With [shown] false the title does not show what he chose, and the next line comes at the very signature. */
-    private fun evening(shown: Boolean): Room {
+    private fun evening(
+        shown: Boolean,
+        other: AssetId = AssetId("form"),
+    ): Room {
         val ops =
             listOf(
                 enter(desk),
@@ -48,7 +51,8 @@ internal class QuotedTonightTest {
             mapOf(QuoteTable.TABLE.name to QuoteTable.TABLE.encode(quotes)),
             statements =
                 mapOf("first" to FIRST, "second" to SECOND).mapValues { (_, ask) ->
-                    form.copy(at = line(ops.indexOf(Op.Ask(ask))))
+                    val paper = if (ask == FIRST) AssetId("form") else other
+                    form.copy(at = line(ops.indexOf(Op.Ask(ask))), paper = form.paper?.copy(id = paper))
                 },
             showActions = shown,
         )
@@ -79,6 +83,19 @@ internal class QuotedTonightTest {
         }
     }
 
+    /** He signs another paper later. What is read out is still the one the line speaks of. */
+    @Test
+    fun aLineIsReadFromItsOwnPaper() {
+        val room = evening(shown = true, other = AssetId("another"))
+        room.sign(FIRST, "monday", "knew")
+        room.sign(SECOND, "monday", "~knew")
+        val frame = room.frame()
+        val row = (FIRST..room.world.seq).first { frame.view.pcOf(it) == quoting.last() }
+        val read = WrittenPapers({ persistentListOf() }, { persistentListOf() }).quoted(frame, row)
+        assertEquals(AssetId("form") to false, assertNotNull(read).run { paper.id to struck })
+    }
+
+    @Suppress("MagicNumber") // Two lines of the script.
     private companion object {
         const val FIRST = 0
         const val SECOND = 1
