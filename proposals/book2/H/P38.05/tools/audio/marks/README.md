@@ -40,3 +40,9 @@ at zero with focus on Play. Seek to the end with End and back one millisecond
 with Left. Focus Play and press M. Save the file, delete a mark and check
 that Save is disabled. Restore the downloaded field and check that the
 output is identical. Try duplicate times and check that nothing changes.
+
+For a numeric check without audio, use 96,336 frames at 48,000 Hz. Multiplying
+seconds by 1,000 used to yield 2007.0000000000002 and allow mark 2007.
+The editor scales the decoded frame count first. The test above rejects 2007
+on both export and restore, then accepts it with one extra frame. This checks
+the editor buffer only. Resampling can change the final asset's frame count.

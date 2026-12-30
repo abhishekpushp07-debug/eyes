@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { propose, binding, restore } = require("../marks.js");
+const { propose, binding, restore, frameDurationMs } = require("../marks.js");
 
 test("five synthetic bursts land within 30 ms and four cannot export", () => {
   const rate = 48000;
@@ -54,4 +54,18 @@ test("downloaded timing belongs to the encoded take, even with identical duratio
   assert.equal(restore(saved.split(" #")[0], 2, 100, a), null);
   assert.equal(restore(saved + "0", 2, 100, a), null);
   assert.equal(binding([10, 50], 2, 100, "bad"), null);
+});
+
+test("export and restore exclude the end but keep a one-frame tail", () => {
+  const digest = "aa".repeat(32);
+  for (const [sampleRate, length, mark] of [[48000, 96336, 2007], [48000, 48048, 1001], [44100, 5292, 120]]) {
+    const saved = "marks = [" + mark + "] # sha256=" + digest;
+    for (const offset of [-1, 0, 1]) {
+      const duration = frameDurationMs({ length: length + offset, sampleRate });
+      if (offset === 0) assert.equal(duration, mark);
+      assert.equal(binding([mark], 1, duration, digest), offset > 0 ? saved : null);
+      assert.deepEqual(restore(saved, 1, duration, digest), offset > 0 ? [mark] : null);
+      assert.ok(binding([mark - 1], 1, duration));
+    }
+  }
 });

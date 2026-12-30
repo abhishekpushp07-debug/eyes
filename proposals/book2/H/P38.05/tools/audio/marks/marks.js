@@ -21,6 +21,11 @@ function propose(channels, rate, gapMs, floor = 0.02) {
   return starts;
 }
 
+// Scale integer frames before dividing so whole milliseconds stay exact.
+function frameDurationMs({ length, sampleRate }) {
+  return length * 1000 / sampleRate;
+}
+
 function binding(starts, count, durationMs, digest) {
   if (!Number.isFinite(durationMs) || !count || starts.length !== count ||
       !starts.every((ms, i) => Number.isSafeInteger(ms) && ms >= 0 && ms < durationMs &&
@@ -39,7 +44,7 @@ function restore(text, count, durationMs, digest) {
   return binding(starts, count, durationMs) ? starts : null;
 }
 
-if (typeof module !== "undefined") module.exports = { propose, binding, restore };
+if (typeof module !== "undefined") module.exports = { propose, binding, restore, frameDurationMs };
 else editor();
 
 function editor() {
@@ -48,7 +53,7 @@ function editor() {
   const pen = canvas.getContext("2d");
   let context, buffer, digest, source, epoch, until, timer, version = 0;
   let marks = [], lines = [], peaks = [];
-  const duration = () => buffer.duration * 1000;
+  const duration = () => frameDurationMs(buffer);
   const now = () => source ? Math.min(until, Math.floor((context.currentTime - epoch) * 1000)) : +seek.value;
 
   function draw() {
