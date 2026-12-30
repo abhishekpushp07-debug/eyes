@@ -121,4 +121,29 @@ internal class LedgersTest {
         assertEquals(listOf(TOVE_CHAT to "Ten", ONA_CHAT to "Nine"), versions.map { it.on to it.words })
         assertEquals(emptyList(), story.ledger(LedgerTable(rows)).versions(FactId("other")))
     }
+
+    /** The hour went to two people and the place to a third. The message to Ona carried both. */
+    @Test
+    fun besideAMessageStandsWhatElseIWroteAboutTheSameThing() {
+        val ops =
+            listOf(inThread(TOVE_CHAT), say(PLAYER, "Ten"), inThread(ONA_CHAT), say(PLAYER, "Nine, by the pump")) +
+                listOf(say(ONA, "Nine it is"), inThread(CLUB), say(PLAYER, "By the pump"))
+        val place = FactId("place")
+        val rows =
+            listOf(
+                told(TOVE, 1, "ten").copy(on = TOVE_CHAT),
+                told(ONA, 3, "nine"),
+                told(RASK, 4, "nine").copy(by = ONA),
+            ) +
+                listOf(told(ONA, 3, "pump").copy(fact = place), told(RASK, 6, "pump").copy(fact = place, on = CLUB))
+        val story = WatchStory(emptyList(), ops).play(Input.Send)
+
+        fun beside(message: Int) = story.ledger(LedgerTable(rows)).others(message).map { it.words }
+        assertEquals(emptyList(), beside(1), "the second is not sent yet")
+        story.play(Input.Send, Input.Send)
+        assertEquals(listOf("Nine, by the pump"), beside(1))
+        assertEquals(listOf("Ten", "By the pump"), beside(2))
+        assertEquals(emptyList(), beside(3), "hers, though it is about the same hour")
+        assertEquals(listOf("Nine, by the pump"), beside(4))
+    }
 }

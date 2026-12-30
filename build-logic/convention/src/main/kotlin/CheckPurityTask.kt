@@ -306,7 +306,8 @@ private val androidNames =
         "platform/src/test" to packKey,
         "app/src/main" to packKey,
         "app/src/hubTest" to packKey,
-        "app/src/debug" to replay + setOf("vm.Replayer", "vm.ReplayResult", "world.Carry"),
+        // The robot of the debug build prints the hash of the save, and a save holds the season.
+        "app/src/debug" to replay + setOf("vm.Replayer", "vm.ReplayResult", "world.Carry", "world.SeasonState"),
         "app/src/test" to
             replay + setOf("vm.Emit", "world.Item", "world.CardKey", "world.AttemptState") +
             setOf("vm.Journal", "world.Carry", "world.EpisodeResult", "world.SeasonState", "world.Stats"),

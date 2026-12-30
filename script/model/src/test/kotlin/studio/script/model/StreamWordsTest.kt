@@ -22,6 +22,27 @@ class StreamWordsTest {
     }
 
     @Test
+    fun aTimeOfDayIsNoCountAndTheLastCountStands() {
+        assertNull(words.countIn("Somebody stood there at 21.30 watching the gate"))
+        assertNull(words.countIn("Somebody stood there at 21:30 watching the gate"))
+        assertNull(words.countIn("1.5 watching"))
+        assertNull(words.countIn("1,20,40 watching"), "half a group")
+        assertEquals(1_204, words.countIn("In room 12 watching · 1,204 watching"))
+        assertEquals(2_031, words.countIn("In room 2: 2031 watching"))
+        assertEquals(12_120_400, words.countIn("1,21,20,400 watching"))
+    }
+
+    @Test
+    fun aVowelSignIsAPartOfItsWord() {
+        val hindi = StreamWords(viewers = "लोग", chat = "बात")
+        assertEquals(7, hindi.countIn("7 लोग देख रहे हैं"))
+        assertNull(hindi.countIn("7 लोगों को नोटिस गया"))
+        assertEquals("🎈", hindi.symbolsIn("बात: 🎈"))
+        assertNull(hindi.symbolsIn("बातें 🎈"))
+        assertNull(hindi.symbolsIn("मेरीबात 🎈"))
+    }
+
+    @Test
     fun onlySymbolsAfterTheTitlesWordAreAReaction() {
         assertEquals("🎈🎈", words.symbolsIn("the chat: 🎈🎈"))
         assertEquals("❤️ 👍🏽", words.symbolsIn("The chat fills up · \"❤️ 👍🏽\" · nobody leaves"))

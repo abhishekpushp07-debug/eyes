@@ -12,13 +12,14 @@ it: 1 for your first note, 2 for the second. Give that page to the owner. This p
 
 The line looks like this:
 
-    p75,home,3f9a01c2d4e5,2027-01-14,floor,1
+    p75,home,3f9a01c2d4e5,5b470c502b2e,2027-01-14,floor,1
 
 | Field | What it says |
 | --- | --- |
 | title | The game. Copied. |
 | ending | The ending you have reached. Delete the lines of the others. |
 | build | Which state of the game you had on the phone. Copied, never guessed: an ending in an older state does not count for the new one. |
+| engine | Which state of the program was on it. Copied, for the same reason. |
 | day | The day on which you reached it: year, month, day. |
 | phone | `floor` for a weak phone with 4 GB of memory, `reference` for a strong new one, `middle` for one in between. |
 | note | The number of your page for the owner. `0` when you have written none. |

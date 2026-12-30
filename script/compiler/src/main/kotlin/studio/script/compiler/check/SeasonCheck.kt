@@ -7,7 +7,9 @@ import studio.kernel.Severity
 import studio.script.compiler.bind.SoundMaker
 import studio.script.compiler.bind.WriterTable
 import studio.script.compiler.bind.makeSeals
+import studio.script.compiler.bind.makeThreads
 import studio.script.compiler.bind.story.PhotoCheck
+import studio.script.compiler.bind.threadProblems
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.StoryData
 import studio.script.compiler.paper.PaperRules
@@ -140,6 +142,7 @@ internal class SeasonRules(
                 // 72
                 SeasonCheck { caseProblems(it.source, it.tree, it.episodes, it.sealed()) },
                 SeasonCheck(::sealProblems),
+                SeasonCheck(::threadProblems),
                 // 73
                 // 74
             )
@@ -160,6 +163,7 @@ internal class SeasonRules(
                 // 62
                 SoundMaker,
                 // 63
+                SocialEvenings,
                 // 64
                 // 65
                 TableMaker(::fieldTables),
@@ -170,6 +174,7 @@ internal class SeasonRules(
                 // 71
                 // 72
                 TableMaker(::makeSeals),
+                TableMaker(::makeThreads),
                 // 73
             )
 

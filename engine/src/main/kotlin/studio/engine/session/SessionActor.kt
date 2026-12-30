@@ -14,6 +14,7 @@ import studio.engine.director.Recap
 import studio.engine.director.RevealLoop
 import studio.engine.director.RevealedWorld
 import studio.engine.director.Sleeper
+import studio.engine.field.stopsClock
 import studio.engine.files.SessionFileIndex
 import studio.engine.query.hasPinRoom
 import studio.engine.vm.Input
@@ -46,8 +47,8 @@ internal class SessionActor(
     gate: Gate?,
     val episodes: (Int) -> EpisodePack?,
     val storage: SessionStorage?,
-    /** Whether an earlier episode showed him the row, and its part. Only the archive knows. */
-    private val had: suspend (EpisodeKey, SeasonState, Input.SavePin) -> Boolean,
+    /** What he keeps of an earlier episode, or null when it never showed him the row. Only the archive knows. */
+    private val found: suspend (EpisodeKey, SeasonState, Input.SavePin) -> Input.SavePin?,
 ) {
     @get:JvmSynthetic
     internal var world: World = World.start(title, pack, carry, seed)
@@ -188,11 +189,12 @@ internal class SessionActor(
     }
 
     suspend fun apply(
-        input: Input,
+        asked: Input,
         outcome: OpContext? = null,
         beforeReveal: (suspend () -> Unit)? = null,
     ) {
-        refused(input)?.let { return output.reject(it) }
+        refusal(asked)?.let { return output.reject(it) }
+        val input = kept(asked) ?: return
         val before = world
         val step = output.accepted(Vm.applyNow(episode, before, input), input, loop) ?: return
         for (index in indexes) index.append(step)
@@ -207,17 +209,17 @@ internal class SessionActor(
         publish(accepted = true)
     }
 
-    private suspend fun refused(input: Input): String? {
-        refusal(input)?.let { return it }
-        if (input !is Input.SavePin) return null
+    private suspend fun kept(input: Input): Input? {
+        if (input !is Input.SavePin) return input.takeUnless(output.current::stopsClock)
         val frame = output.current
-        val room = frame.hasPinRoom(input.episode ?: frame.episode.episode)
-        return when {
-            !room -> "Player pin limit reached"
-            input.episode == null -> null
-            had(frame.episode, saving?.season ?: SeasonState(), input) -> null
-            else -> "The player never had this line"
+        if (!frame.hasPinRoom(input.episode ?: frame.episode.episode)) {
+            output.reject("Player pin limit reached")
+            return null
         }
+        if (input.episode == null) return input
+        val found = found(frame.episode, saving?.season ?: SeasonState(), input)
+        if (found == null) output.reject("The player never had this line")
+        return found
     }
 
     suspend fun publish(

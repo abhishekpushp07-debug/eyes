@@ -27,7 +27,6 @@ import studio.app.titleLexicon
 import studio.engine.session.Intent
 import studio.engine.session.PackSource
 import studio.panel.PanelReply
-import studio.script.model.Lexicons
 import studio.script.model.Words
 import studio.script.model.words.P57Words
 import java.io.File
@@ -97,7 +96,7 @@ internal abstract class PanelScreens {
             ?.getOrNull(SemanticsActions.OnClick)
             ?.action
 
-    protected fun words(key: String) = Lexicons.defaults.text(key)
+    protected fun words(key: String) = Words.of(null).text(key)
 
     protected fun elapse(ms: Long) {
         app.tasks.scheduler.advanceTimeBy(ms)

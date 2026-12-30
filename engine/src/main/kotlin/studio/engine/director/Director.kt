@@ -56,6 +56,8 @@ public data class Gate(
 
 public data class Recap(
     val lastNotices: PersistentList<Notice>,
+    /** How long the phone lay there untouched, in real time and not in the story's. */
+    val awayMs: Long,
 ) {
     public companion object {
         public const val RETURN_AFTER_MS: Long = 21_600_000L

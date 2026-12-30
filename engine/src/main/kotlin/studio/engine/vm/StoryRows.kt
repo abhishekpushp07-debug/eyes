@@ -6,6 +6,8 @@ import kotlinx.collections.immutable.persistentHashMapOf
 import kotlinx.collections.immutable.persistentListOf
 import studio.engine.world.Item
 import studio.kernel.FlagId
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ConcurrentMap
 
 /**
  * Where each live row of one playback came from. Rebuilt from its steps, never saved. A built value never changes,
@@ -17,7 +19,12 @@ internal class StoryRows private constructor(
     /** By operation: the row that came with it or first after it. Zero while it was not played. */
     private val played: IntArray,
     private val marks: Marks,
+    /** Not a part of the answers: a new playback has a new one, and the empty value has none. */
+    private val changed: ConcurrentMap<Item, Item>? = null,
 ) {
+    /** One object for a changed message in all frames of a playback, as every other row has. Screens tell their rows apart by it. */
+    fun same(item: Item): Item = changed?.putIfAbsent(item, item) ?: item
+
     /** The main operation that wrote this row. Seeds, lines of an answer and generated replies have none. */
     fun pcOf(seq: Int): Int? = code(seq)?.takeIf { it and OWN == OWN }?.shr(OWN)
 
@@ -50,6 +57,7 @@ internal class StoryRows private constructor(
         private var size = codes.size
         private var played = from.played.copyOf()
         private var marks = from.marks
+        private val changed = from.changed ?: ConcurrentHashMap()
 
         fun record(step: Step): Builder {
             val visited = step.visited.iterator()
@@ -87,7 +95,7 @@ internal class StoryRows private constructor(
             marks = marks.copy(flags = marks.flags.putting(id, size))
         }
 
-        fun build(): StoryRows = StoryRows(codes.copyOf(size), played.copyOf(), marks)
+        fun build(): StoryRows = StoryRows(codes.copyOf(size), played.copyOf(), marks, changed)
 
         private fun playedAt(pc: Int): Int = played.getOrElse(pc) { NONE }
     }

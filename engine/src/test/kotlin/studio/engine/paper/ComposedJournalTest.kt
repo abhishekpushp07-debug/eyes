@@ -22,6 +22,7 @@ import studio.kernel.Rng
 import studio.script.model.ir.ClauseTarget
 import studio.script.model.ir.ClauseTerms
 import studio.script.model.ir.OptionDef
+import studio.script.model.story.Clause
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -167,6 +168,18 @@ internal class ComposedJournalTest {
                 assertEquals(NONE, answers.single().option, "finished, $name")
             }
         }
+
+    /** Two packs: the writer finds better words, and the paper of last night says what it said. */
+    @Test
+    fun anUpdateChangesWhatIsOfferedAndNotWhatWasSigned() {
+        val journal = desk.play(page("monday", "opened")).second
+        val clauses = Desk.form.clauses.map { if (it.id == "monday") it.copy(retired = true) else it }
+        val better = Clause("noon", "On Monday, at noon.", slot = "day", says = listOf("day"))
+        val later = Desk.episode(Desk.form.copy(clauses = clauses + better))
+        val world = later.play(*journal.inputs.toTypedArray()).first
+        val paper = RevealedWorld(world, world.seq, later.second).words().single()
+        assertEquals(listOf("On Monday I had the key." to false, "I opened the box." to false), paper.first)
+    }
 
     private companion object {
         const val NONE = 0

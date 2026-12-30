@@ -209,7 +209,9 @@ internal class HoldRecapTest {
         assertEquals(pace, point.pace)
         assertEquals(paid, point.elapsedHoldMs)
         time.setEpochMs(saved.updatedMs + Recap.RETURN_AFTER_MS + TICK)
-        return open().also { assertNotNull(it.state.value.restoredRecap) }
+        return open().also {
+            assertEquals(Recap.RETURN_AFTER_MS + TICK, assertNotNull(it.state.value.restoredRecap).awayMs)
+        }
     }
 
     @Test

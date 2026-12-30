@@ -55,10 +55,14 @@ internal data class NightNote(
     val dial: String? = null,
 )
 
-/** A clock whose error he has read. [offset] is what must be added; [told] is the sentence that says so. */
+/**
+ * A clock whose error he has read. [offset] is what must be added; [told] is the sentence on [paper] that says so, empty
+ * when he has known it since an earlier episode.
+ */
 internal data class NightDial(
     val id: String,
     val name: String,
     val offset: Int,
     val told: String = "",
+    val paper: String = "",
 )

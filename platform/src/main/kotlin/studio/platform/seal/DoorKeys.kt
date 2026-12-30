@@ -12,11 +12,16 @@ import java.util.concurrent.ConcurrentHashMap
  * closed by a key that never leaves the phone. What cannot be kept or read is asked for again: a phone that forgets costs the
  * his invitation a second time, never the evening.
  */
-public class DoorKeys internal constructor(
-    private val folder: File,
+public class DoorKeys private constructor(
+    place: Lazy<File>,
     private val vault: Vault,
 ) {
-    public constructor(context: Context) : this(File(context.noBackupFilesDir, "doors"), PhoneVault)
+    // Android makes this folder as soon as somebody asks for its name. The first who asks stands on a thread that may wait.
+    private val folder: File by place
+
+    internal constructor(folder: File, vault: Vault) : this(lazyOf(folder), vault)
+
+    public constructor(context: Context) : this(lazy { File(context.noBackupFilesDir, "doors") }, PhoneVault)
 
     private val open = ConcurrentHashMap<String, ByteArray>()
     private val lost = ConcurrentHashMap.newKeySet<TitleId>()

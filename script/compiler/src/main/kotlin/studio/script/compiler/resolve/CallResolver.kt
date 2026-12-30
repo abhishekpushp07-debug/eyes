@@ -8,14 +8,15 @@ import studio.kernel.Slug
 import studio.kernel.SourceRef
 import studio.kernel.ThreadId
 import studio.script.compiler.ast.Item
+import studio.script.compiler.read.TitleSource
 import studio.script.compiler.sem.EventGrammar
 import studio.script.compiler.sem.EventKinds
 import studio.script.model.Cast
+import studio.script.model.Contact
 import studio.script.model.ContactKind
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.ThreadNames
-import studio.script.model.TitleManifest
 import studio.script.model.Vocab
 
 /** The person at the other end of a line. The player cannot ring himself. */
@@ -48,14 +49,15 @@ internal fun Cast.withCalls(tree: SeasonTree): Cast {
 internal object CallResolver {
     fun check(
         tree: SeasonTree,
-        manifest: TitleManifest,
-        cast: Cast,
+        source: TitleSource,
     ): List<Problem> {
+        val (manifest, cast) = source.manifest to source.cast
         val table = tree.resolved.threads
+        val player = cast.contacts.find { it.kind == ContactKind.ME }
         val nobody =
-            table.threads.values.filter { it.kind == ThreadKind.CALL && it.members.singleOrNull() == null }.map {
-                unknown(table.first.getValue(it.id).ref)
-            }
+            table.threads.values
+                .filter { it.kind == ThreadKind.CALL && (it.members - setOfNotNull(player?.id)).size != ONE }
+                .map { unknown(table.first.getValue(it.id).ref, player?.takeIf { me -> me.id in it.members }) }
         val grammar = EventGrammar(manifest)
         return nobody +
             tree.episodes.flatMap { episode ->
@@ -64,7 +66,13 @@ internal object CallResolver {
                         episode.bindings.overrides.choices[it]
                             ?.effectMode
                     }
-                val road = CallWalk(tree.resolved, cast, grammar, answers)
+                val owner = { ref: SourceRef ->
+                    source.phones
+                        ?.turnAt(episode.story, ref.line)
+                        ?.device
+                        ?.owner
+                }
+                val road = CallWalk(tree.resolved, cast, grammar, answers, owner)
                 episode.ast
                     ?.items
                     .orEmpty()
@@ -73,13 +81,22 @@ internal object CallResolver {
             }
     }
 
-    internal fun unknown(ref: SourceRef): Problem =
-        Problem(
-            ProblemCode.SEMANTIC_CONTACT_UNKNOWN,
-            Severity.ERROR,
-            "Nobody in the cast can be at the other end. Use the name or an alias of one contact.",
-            ref,
-        )
+    /** With two phones and one contact for ME and a [lead], both voices of their call would be the same person. */
+    internal fun unknown(
+        ref: SourceRef,
+        lead: Contact? = null,
+    ): Problem {
+        val issue =
+            if (lead == null) {
+                "Nobody in the cast can be at the other end. Use the name or an alias of one contact."
+            } else {
+                "${lead.name} is ME in cast.toml, and ME is whoever holds the phone. A lead who is called on another " +
+                    "phone needs a contact beside ME."
+            }
+        return Problem(ProblemCode.SEMANTIC_CONTACT_UNKNOWN, Severity.ERROR, issue, ref)
+    }
+
+    private const val ONE = 1
 }
 
 /** Follow file order. Alternatives may each speak and end the same call. */
@@ -88,12 +105,14 @@ private class CallWalk(
     private val cast: Cast,
     private val grammar: EventGrammar,
     private val answers: CallAnswers,
+    private val owner: (SourceRef) -> ContactId?,
 ) {
     private class Open(
         val line: ThreadDef,
         val ref: SourceRef,
     )
 
+    private val player = cast.contacts.find { it.kind == ContactKind.ME }?.id
     private val problems = mutableListOf<Problem>()
     private val strayEnds = mutableListOf<SourceRef>()
     private var writtenHere = false
@@ -187,7 +206,8 @@ private class CallWalk(
     ) {
         if (open != null) return refuse(ref, BUSY)
         if (!inside) forgetHalf()
-        if (incoming && who == null) problems.add(CallResolver.unknown(ref))
+        // On her own phone nobody rings herself. On the other one she is at the other end.
+        if (if (who == null) incoming else who == owner(ref)) problems.add(CallResolver.unknown(ref))
         writtenHere = writtenHere || incoming
         ringing = who
     }
@@ -246,7 +266,7 @@ private class CallWalk(
     ) {
         if (call == null) {
             if (ringing == null || ringing != who) strayEnds.add(ref)
-        } else if (call.line.members.singleOrNull() != who) {
+        } else if (call.line.members.singleOrNull { it != player } != who) {
             refuse(ref, "Somebody else is on the line.")
         }
     }

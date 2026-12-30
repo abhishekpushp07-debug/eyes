@@ -50,6 +50,18 @@ internal class OnePlayTest {
         }
     }
 
+    /** Only one thing may be shown, so the wrong one settles it as well, and leaves its flags. */
+    @Test
+    fun aProofThatIsAskedOnceCanBeLost() {
+        val asked = question(Resolution.COMMIT, "MILL", "HUT")
+        val proof = InteractionDef(Presentation.PROOF, null, asked.resolve, asked.prompt, null, asked.options)
+        val play =
+            OnePlay(listOf(pack(listOf(Op.Ask(FIRST), only("-HUT", LAST + NEXT), Op.Hold(NEXT), END), proof)), ASH)
+        assertTrue(play.meets(setOf(wrong)))
+        assertFalse(play.meets(setOf(wrong, Spot(FIRST, LAST))))
+        assertFalse(play.meets(setOf(right, wrong)))
+    }
+
     @Test
     fun aBranchIsPlayedExactlyWhenItsFlagIsSet() {
         val branch = listOf(Op.Ask(FIRST), only("MILL", LAST + NEXT), Op.Hold(NEXT), END)

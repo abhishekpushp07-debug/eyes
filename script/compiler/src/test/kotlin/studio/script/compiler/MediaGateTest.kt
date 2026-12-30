@@ -46,7 +46,7 @@ internal class MediaGateTest {
         val old = interactions[question]
         val next = with(old) { InteractionDef(present, tool, resolve, prompt, anchor, options.map(option)) }
         val questions = interactions.map { if (it == old) next else it }
-        return EpisodePack(header, ops, questions, direction = direction).withTables(tables)
+        return EpisodePack(header, ops, questions, direction = direction)
     }
 
     @Test
@@ -57,11 +57,7 @@ internal class MediaGateTest {
     fun aTableThatNobodyCanReadIsNamed() {
         val torn = JsonObject(listOf("films", "walls", "places").associateWith { JsonPrimitive("?") })
         val pack = MediaSample.pack()
-        val broken =
-            pack.withTables(
-                pack.tables.mapValues { torn },
-                mapOf(PlaceTable.TABLE.name to torn),
-            )
+        val broken = pack.withTables(emptyMap(), torn.mapValues { torn })
         val named = faults(pack = broken).filter { "cannot be read" in it }
         assertEquals(listOf("films", "walls", "places").map { "s1.e3: $it cannot be read" }, named)
     }

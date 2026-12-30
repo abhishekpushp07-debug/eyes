@@ -47,11 +47,15 @@ internal fun installedQuestion(
     val state = surfaces.mount.controller.state
     // What he has put aside keeps its own line at the top: one line for one question.
     val aside = state.overlay?.pinned == true
-    val prompt = installation.currentTool()?.takeIf { state.showsPhoneStatus && !aside }
+    val prompt =
+        installation.currentTool()?.takeIf {
+            state.showsPhoneStatus && !aside && !installation.inComposer(it, state)
+        }
     val kind = prompt?.tool.orEmpty()
     val bar = QuestionBar.visible(prompt?.prompt, kind, state.locked)
     val options = Studio.lexicon.text(LexKeys.DECISION_SHOW_OPTIONS)
-    val tool = installation.wordFor(kind, prompt?.prompt.orEmpty()) ?: kind.ifBlank { options }
+    val tool =
+        installation.wordFor(kind, prompt?.prompt.orEmpty()) ?: ownToolName(kind) ?: kind.ifBlank { options }
     val dismiss = { if (prompt != null) seen.value += prompt.index }
     val open = { selected: String ->
         if (prompt != null) {
@@ -60,9 +64,10 @@ internal fun installedQuestion(
         }
     }
     val intro =
-        prompt
-            ?.takeIf { it.index !in seen.value && state.modal == null && installation.hasReadOn(it) }
-            ?.let { introSheet(it.prompt, tool) { open(kind) } }
+        toIntroduce(
+            prompt?.takeIf { it.index !in seen.value && state.modal == null && installation.hasReadOn(it) },
+            open,
+        )?.let { introSheet(it.prompt, tool) { open(kind) } }
     val offer = installation.hasOptions(prompt)
     val pulse = rememberOptionPulse(prompt?.index, offer, state.modal == null && intro == null)
     reportPhoneFrame(surfaces, intro != null, bar != null)

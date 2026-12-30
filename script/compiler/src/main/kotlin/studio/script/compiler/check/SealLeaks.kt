@@ -13,6 +13,7 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
+import studio.script.model.story.CaseTable
 
 /** What tells him too early what the seal keeps quiet about. */
 internal class SealLeaks(
@@ -113,7 +114,15 @@ internal class SealLeaks(
 
     /** A branch that begins with the opening says nothing before it. */
     private fun EpisodePack.opensAt(branch: Int): Boolean =
-        ops.drop(branch.inc()).firstOrNull { it !is Op.Enter }?.let { SealPills.opens(it, seal.row.id) } == true
+        ops
+            .drop(
+                branch.inc(),
+            ).firstOrNull { it !is Op.Enter && !waits(it) }
+            ?.let { SealPills.opens(it, seal.row.id) } ==
+            true
+
+    private fun EpisodePack.waits(op: Op): Boolean =
+        op is Op.Ask && interactions[op.interaction].tool == CaseTable.ENVELOPE
 
     private fun read(
         place: Fact.Passed,

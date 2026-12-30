@@ -27,6 +27,7 @@ import studio.apps.chat.composer.rememberIncomingAnnouncements
 import studio.apps.chat.live.ChatPlayback
 import studio.apps.chat.media.Transcript
 import studio.apps.chat.media.mediaSender
+import studio.engine.edit.worded
 import studio.engine.query.mediaPreview
 import studio.engine.world.Item
 import studio.kernel.ContactId
@@ -80,7 +81,7 @@ internal class SpokenRows(
     private val player: ContactId,
 ) {
     private var count = UNSET
-    private var tail: Item? = null
+    private var tail: Int? = null
 
     fun display(
         rows: List<Item>,
@@ -88,9 +89,9 @@ internal class SpokenRows(
         now: Long,
     ): Boolean {
         val first = count
-        val continues = first == EMPTY || (first > EMPTY && rows.getOrNull(first.dec()) === tail)
+        val continues = first == EMPTY || (first > EMPTY && rows.getOrNull(first.dec())?.seq == tail)
         count = rows.size
-        tail = rows.lastOrNull()
+        tail = rows.lastOrNull()?.seq
         if (!continues || !playback.visibleHere(thread)) {
             queue.discard()
             return false
@@ -107,10 +108,9 @@ internal class SpokenRows(
         queue: IncomingAnnouncements,
         now: Long,
     ): Boolean {
-        if (item !is Item.Bubble || item.from == player || !revealed(item)) return false
+        if (item !is Item.Bubble || item.from == player || said(item.seq) == null) return false
         val sender = words.cast.mediaSender(thread, item.from) ?: return false
-        val body = description(item) ?: return false
-        queue.add(now, true, sender, body) { revealed(item) }
+        queue.add(now, true, sender) { said(item.seq) }
         return true
     }
 
@@ -123,11 +123,13 @@ internal class SpokenRows(
             ?.text
     }
 
-    private fun revealed(item: Item.Bubble): Boolean {
-        if (!playback.visibleHere(thread)) return false
+    /** What the message says now. Null once it is hidden or taken down. */
+    private fun said(seq: Int): String? {
+        if (!playback.visibleHere(thread)) return null
         val rows =
             playback.session.state.value.view
-                .items(OpContext.InThread(thread))
-        return rows.getOrNull(rows.binarySearchBy(item.seq) { it.seq }) === item
+                .worded(OpContext.InThread(thread))
+        val item = rows.getOrNull(rows.binarySearchBy(seq) { it.seq }) as? Item.Bubble
+        return item?.let(::description)
     }
 }
