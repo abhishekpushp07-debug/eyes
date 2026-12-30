@@ -109,6 +109,7 @@ internal class ConnectedReturn(
                 val restarting = owner == null && previous.status == Status.Active
                 if (restarting && confirmedStopped() != previous) return false
                 if (current() !== original) return false
+                if (owner == null && !audio.canListen(original.call)) return false
                 if (restarting && !audio.holdsVoice(original.call)) return false
                 if (owner != null && !audio.listening(original.call, owner)) return false
             }
@@ -132,11 +133,13 @@ internal class ConnectedReturn(
         return host.recover(key, saved, focusJournal, clock)?.takeIf { current() === original }
     }
 
+    private fun voicePaused() = audio.canListen(original.call) && audio.holdsVoice(original.call)
+
     /** The supervisor must fence the writer and silence the exact Active revision independently. */
     fun recoverAfterDeath(saved: Save, clock: () -> Long): Visit? {
-        if (!matchesLine(saved) || current() !== original || !audio.holdsVoice(original.call)) return null
+        if (!matchesLine(saved) || current() !== original || !voicePaused()) return null
         return host.recoverAfterDeath(key, saved, focusJournal, clock)?.takeIf {
-            current() === original && audio.holdsVoice(original.call)
+            current() === original && voicePaused()
         }
     }
 
@@ -154,11 +157,11 @@ internal class ConnectedReturn(
         val paused = visit.pauseConnected(host, key) ?: return null
         if (paused.revision >= Long.MAX_VALUE - 2 || current() !== original || journal.selected() != paused ||
             current() !== original || selector.call != paused.frame.state || !selector.matches(key.open) ||
-            !audio.holdsVoice(original.call)) return null
+            !voicePaused()) return null
         reveal()
         val change = change(paused, current() ?: return null) ?: return null
         if (selector.call != change.before || !selector.matches(key.open) ||
-            !audio.holdsVoice(original.call)) return null
+            !voicePaused()) return null
         val confirmed = try {
             journal.replace(paused, change.expected)
         } catch (cancelled: CancellationException) {
@@ -175,7 +178,7 @@ internal class ConnectedReturn(
     fun reconcile(): ConnectedReturn? {
         val change = pending ?: return null
         pending = null // Both lookups can synchronously call back, even on a same-speaker transition.
-        val writer = publish(change) { audio.holdsVoice(original.call) }
+        val writer = publish(change) { voicePaused() }
         if (writer == null) pending = change
         return writer
     }
@@ -203,7 +206,8 @@ internal class ConnectedReturn(
             val change = writer.change(paused, next) ?: return null
             taken = true // Even another writer cannot publish this reveal during a lookup.
             val resumed = writer.publish(change) {
-                fence.path.current.value === grant && writer.audio.holdsVoice(from.call, grant)
+                fence.path.current.value === grant && writer.audio.canListen(from.call) &&
+                    writer.audio.holdsVoice(from.call, grant)
             }
             if (resumed == null) taken = false
             return resumed

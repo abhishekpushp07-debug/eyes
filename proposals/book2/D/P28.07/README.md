@@ -241,3 +241,29 @@ is being stored. Give a recording the voice path. Return success after
 must confirm the retired media occurrence too. Neither copy may submit,
 start output or release the recording. The delay uses a synthetic clock
 inside the serial store callback. The real host and storage remain open.
+
+## Replacing a listener on a held grant
+
+A connected reservation survives focus loss. Check that the listener slot
+is still free after reading the director and before claiming a paused or
+certified stopped receipt. A new listener may already be using this same
+occurrence. Require the selected grant and silent host again before
+revealing a line, storing the move or publishing the next speaker. If a
+replacement interrupts publication, reconcile the stored move only after
+the supervisor confirms silence. Never repeat the reveal.
+
+For delayed speech capture the exact writer, visit and observed grant for
+that interval. Require both `writer.screen(visit) != null` and
+`audio.holdsVoice(call, grant)` at delivery. A new listener can keep the
+same grant and caption. Never read the latest visit into a queued request.
+
+Run `bash verify.sh`. Replace a listener while reading the director on a
+delayed gain, first after a pause and then after a certified stop. Both
+receipts remain unchanged. A replacement during reveal must prevent a
+move. A replacement during reconciliation leaves the written speaker
+pending until silence. Confirm one connect and the original grant.
+
+Restoring approval after a withdrawn first grant must leave the paused
+revision untouched. The previous reservation was consumed. Only a new
+director occurrence may start the line. A busy path that never granted
+the call still permits a fresh attempt.

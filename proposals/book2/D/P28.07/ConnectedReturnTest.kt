@@ -432,6 +432,43 @@ internal class ConnectedReturnTest private constructor(kind: Kind) : DeathJourna
         }
     }
 
+    @Test fun restoringApprovalAfterAWithdrawnReservationCannotSpendThePausedReceiptAgain() {
+        ConnectedReturnTest(Kind.Incoming).run {
+            val first = writer().visit()
+            runBlocking {
+                val watch = launch(Dispatchers.Unconfined, start = CoroutineStart.UNDISPATCHED) {
+                    path.current.filterNotNull().first()
+                    live = null
+                }
+                assertFalse(first.gain())
+                assertTrue(watch.isCompleted)
+            }
+            val paused = Receipt(key, initial, 2)
+            assertEquals(paused, record)
+            live = original
+            now += 90000
+            val retry = writer().visit()
+            assertFalse(retry.gain())
+            assertEquals(paused, record)
+            assertNull(path.current.value)
+            assertTrue(mixes.isEmpty())
+
+            val fresh = original.copy(key = key.copy(occurrence = 8), call = CallOccurrence(true))
+            live = fresh
+            assertTrue(audio.select(fresh.call))
+            record = Receipt(fresh.key, initial)
+            val next = writer(fresh)
+            val visit = next.visit()
+            assertTrue(visit.gain())
+            val held = assertNotNull(path.current.value)
+            first.loss()
+            retry.loss()
+            assertSame(held, path.current.value)
+            assertEquals(listOf(caption), next.screen(visit)?.rows)
+            assertEquals("connect", mixes.single().blip)
+        }
+    }
+
     @Test fun aNewActiveReceiptDuringReservationCannotBeOverwrittenByTheRejectedWriter() {
         ConnectedReturnTest(Kind.Incoming).run {
             val ring = Ring()
@@ -1312,6 +1349,94 @@ internal class ConnectedReturnTest private constructor(kind: Kind) : DeathJourna
     }
 
     private fun ConnectedReturn.restart() = assertNotNull(recoverAfterDeath(record.frame.copy()) { now })
+
+    @Test fun aNewListenerAtTheClaimKeepsThePausedOrStoppedRevisionAndTheSameGrant() {
+        for (dead in listOf(false, true)) ConnectedReturnTest(Kind.Incoming).run {
+            val old = if (dead) stoppedIncoming() else writer().visit().also {
+                assertTrue(it.gain())
+                it.loss()
+            }
+            val held = assertNotNull(path.current.value)
+            val checkpoint = record
+            var replacing = false
+            lateinit var current: CallAudio.Listener
+            val waiting = ConnectedReturn(selector(), this, audio, original) {
+                if (replacing) {
+                    replacing = false
+                    current = assertNotNull(audio.listen(call, "bed", "voice-2"))
+                }
+                live
+            }
+            val stale = if (dead) waiting.restart() else waiting.visit()
+            now += 90000
+            replacing = true
+            assertFalse(stale.gain())
+            old.loss()
+            stale.loss()
+            assertNull(waiting.screen(stale))
+            assertEquals(checkpoint, record)
+            assertTrue(audio.listening(call, current))
+            assertSame(held, path.current.value)
+            assertEquals(listOf("voice-2", null, "voice-2"), mixes.map { it.line })
+            assertTrue(audio.pause(call, current))
+            val fresh = writer()
+            val visit = if (dead) fresh.restart() else fresh.visit()
+            assertTrue(visit.gain())
+            assertEquals(checkpoint.copy(revision = checkpoint.revision + 1, status = Status.Active), record)
+            assertEquals(listOf(caption), fresh.screen(visit)?.rows)
+            assertEquals(1, mixes.count { it.blip == "connect" })
+        }
+    }
+
+    @Test fun aReplacementDuringRevealCannotSpendTheSilentCheckpointOrChangeSpeaker() {
+        val facts = selector()
+        val first = writer(selected = facts)
+        val old = first.visit()
+        assertTrue(old.gain())
+        val held = assertNotNull(path.current.value)
+        lateinit var current: CallAudio.Listener
+        now += 175
+        assertNull(first.advance(old) {
+            current = assertNotNull(audio.listen(call, "bed", "voice-2"))
+            live = target
+        })
+        assertEquals(0, moves)
+        assertEquals(pause, record)
+        assertEquals(previous, facts.call)
+        old.loss()
+        assertTrue(audio.listening(call, current))
+        assertSame(held, path.current.value)
+        assertEquals(listOf("voice-2", null, "voice-2"), mixes.map { it.line })
+    }
+
+    @Test fun aHeldGrantDuringReconciliationCannotCertifyTheReplacementIsSilent() {
+        val facts = selector()
+        val first = writer(selected = facts)
+        val old = first.visit()
+        assertTrue(old.gain())
+        val held = assertNotNull(path.current.value)
+        now += 175
+        loseMoveReply = true
+        assertNull(first.advance(old) { live = target })
+        val moved = record
+        lateinit var current: CallAudio.Listener
+        read = {
+            read = {}
+            current = assertNotNull(audio.listen(call, "bed", "voice-2"))
+        }
+        assertNull(first.reconcile())
+        assertEquals(previous, facts.call)
+        assertTrue(audio.listening(call, current))
+        assertSame(held, path.current.value)
+        assertTrue(audio.pause(call, current))
+        val fresh = assertNotNull(first.reconcile())
+        assertNull(first.reconcile())
+        assertEquals(moved, record)
+        assertEquals(1, moves)
+        assertTrue(fresh.visit().gain())
+        assertEquals("voice-3", mixes.last().line)
+        assertEquals(1, mixes.count { it.blip == "connect" })
+    }
 
     @Test fun delayedIncomingLossAndGainCannotSilenceAnotherWriterOfTheSameLineAndTick() {
         ConnectedReturnTest(Kind.Incoming).run {
