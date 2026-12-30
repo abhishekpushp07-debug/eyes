@@ -18,6 +18,12 @@
     "script/cli/src/main/kotlin/studio/script/cli/round/RoundFolder.kt",
     "others.filterKeys { it != folder }",
     "others"
+   ],
+   [
+    "theFileHeHandedInLastHoldsInBothOrders",
+    "panel/src/main/kotlin/studio/panel/SaidOfEnding.kt",
+    "files.sortedBy { it.paper.handed }.associateBy",
+    "files.associateBy"
    ]
   ],
   [

@@ -62,6 +62,15 @@ class SaidOfEndingTest {
     private fun List<String>.texts() =
         map { Json.parseToJsonElement(it).jsonObject }.map { it.getValue("text").jsonPrimitive.content }
 
+    /** Which file was copied last says nothing, and with every copy it is another one. */
+    @Test
+    fun theFileHeHandedInLastHoldsInBothOrders() {
+        val old = file(words("gravel")).copy(paper = PanelPaper(PanelDay(FIVE)))
+        val new = old.copy(words = emptyList(), paper = PanelPaper(PanelDay(FIVE.inc())))
+        for (his in listOf(listOf(old, new), listOf(new, old))) assertEquals(emptyMap(), said(his).written())
+        assertEquals(setOf("home.jsonl"), said(listOf(old)).written().keys)
+    }
+
     @Test
     fun theFileHoldsADayAndTheWordsAndNothingThatNamesAPerson() {
         val door = book.guests.first().door
