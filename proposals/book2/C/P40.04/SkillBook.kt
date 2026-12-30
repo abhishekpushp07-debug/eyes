@@ -5,6 +5,7 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.util.Properties
+import java.util.UUID
 import studio.script.model.Skill
 
 enum class SkillEvent { Demonstrated, DoneUnaided, DoneAssisted, Missed }
@@ -81,7 +82,29 @@ class SkillBook(playerDirectory: File, title: String) {
         permitted
     }
 
-    fun record(skill: Skill, event: SkillEvent) = update {
+    /** Retain one instance per accepted outcome when the caller can lose the store reply. */
+    internal inner class Outcome(private val skill: Skill, private val event: SkillEvent) {
+        private val receipt = UUID.randomUUID().toString()
+        private var started = false
+
+        fun submit(selected: SkillBook): Boolean = synchronized(lock) {
+            if (selected !== this@SkillBook || started) return@synchronized false
+            started = true
+            update {
+                applyEvent(skill, event)
+                setProperty("${prefix}lastOutcome", receipt)
+            }
+            true
+        }
+
+        /** A missing or superseded receipt gives no permission to repeat the write. */
+        fun confirmed(selected: SkillBook): Boolean = selected.file == file && selected.prefix == prefix &&
+            read { getProperty("${prefix}lastOutcome") == receipt }
+    }
+
+    fun record(skill: Skill, event: SkillEvent) = update { applyEvent(skill, event) }
+
+    private fun Properties.applyEvent(skill: Skill, event: SkillEvent) {
         val key = "$prefix$skill"
         setProperty("$key.opened", "1")
         when (event) {
@@ -97,7 +120,6 @@ class SkillBook(playerDirectory: File, title: String) {
                 keysFor(skill, "again").forEach { remove(it) }
             }
         }
-        Unit
     }
 
     /** An explicit replay never grants another first-use allowance. */

@@ -19,6 +19,19 @@ with no demonstration, consider the coach from stuck level two. Apply timing and
 before claim, which rechecks the book. Explicit showAgain reopens demonstrations without restoring
 the first-use allowance or erasing attempts.
 
+If an acknowledgement can be lost, retain one `val outcome = book.Outcome(skill, event)`
+for that accepted answer on the serialized writer. Use `outcome.submit(selectedBook)`
+instead of `record`. Selection must still be the original handle. The first attempt
+writes the event and a random receipt in the same atomic replacement. Check
+`outcome.confirmed(selectedBook)` after a lost reply, including after reopening the
+same player directory and title. This reads only. A newer replay remains available.
+
+Keep one outstanding outcome per title. The next ticketed write for that title
+replaces its receipt. A missing receipt, failed read or different selection cannot
+establish a commit. Never retry by minting a new ticket or calling `record`.
+Discard pending work on forget. Tickets live in memory only. Recovery after a
+process restart and guaranteed delivery of an interrupted write remain open.
+
 Older books used `opened.<skill>` and `again.<skill>` for studio-wide flags.
 Read both key layouts. A demonstration or unaided answer consumes the
 replay request under both layouts. Other unknown keys survive these edits.

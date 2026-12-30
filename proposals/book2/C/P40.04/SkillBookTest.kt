@@ -81,6 +81,18 @@ fun main() {
         }
         check(a.begin(skill).second && !untouched.firstTime(skill) && worlds.first().readText() == "stage=0")
 
+        val miss = a.Outcome(skill, SkillEvent.Missed)
+        check(!miss.submit(untouched) && !miss.submit(b) && miss.submit(a))
+        check(!miss.confirmed(untouched) && !miss.confirmed(b) && miss.confirmed(open("A")))
+        check(!miss.submit(a) && a.progress(skill).misses == 1)
+        val success = a.Outcome(skill, SkillEvent.DoneUnaided)
+        check(success.submit(a) && !miss.confirmed(a))
+        b.showAgain()
+        check(success.confirmed(open("A")) && !success.submit(a) && !miss.submit(a))
+        check(b.firstTime(skill) && a.progress(skill) == SkillProgress(false, true, 1))
+        b.forgetAll()
+        check(!success.confirmed(a) && !success.submit(a) && a.known().isEmpty())
+
         val legacy = File(player, "guidance.properties")
         legacy.writeText(
             "opened.Proof=1\nlearnt.Compare=1\nagain.Compare=1\ntitle.B.Compare.done=1\n" +
