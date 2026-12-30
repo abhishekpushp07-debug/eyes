@@ -16,14 +16,12 @@ import studio.script.compiler.resolve.Context
 import studio.script.model.ir.Body
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.GrantMode
-import studio.script.model.ir.Grounds
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
-import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.ir.parts
 
@@ -44,7 +42,9 @@ internal object FairPlay : SeasonCheck {
                 val ref = episode.sources.refs[pc]
                 val ask = (op as? Op.Ask)?.takeIf { it.interaction !in judged && ref !in meant }
                 val ways = ask?.let { things.ways(Spot(index, pc), episode.pack.interactions[it.interaction]) }
-                ways?.let { roads.find(Spot(index, pc), it) }?.let { problem(ref, it, ways.flatten()) }
+                ways?.let { roads.find(Spot(index, pc), it) }?.let { found ->
+                    problem(ref, found, ways.flatten().filterNot { roads.has(it, Spot(index, pc)) })
+                }
             }
         }
     }
@@ -84,20 +84,17 @@ internal class Thing(
     val from: Set<Spot>,
     /** Said when it is not there yet. */
     val comes: String = "later or not at all",
+    /** It is in the way: he can answer only where none of these lines has come. */
+    val absent: Boolean = false,
 )
 
 /** Finds the lines that bring what an answer points at. */
 private class Things(
     private val input: SeasonInput,
 ) {
-    private val files by lazy {
-        input.source
-            .fileDeclarations()
-            .getOrNull()
-            ?.byId
-            .orEmpty()
-    }
-
+    private val declared by lazy { input.source.fileDeclarations().getOrNull() }
+    private val files get() = declared?.byId.orEmpty()
+    private val oldChats by lazy { OldChats(input, declared) { file(it.value) } }
     private val opening = OpeningFilms(input)
 
     /** One list for each way to be right, with all that this way needs. Null when one way needs nothing known here. */
@@ -112,7 +109,7 @@ private class Things(
             } else {
                 right.flatMap { needs(question, it, at) }.onEach { if (it.isEmpty()) return null }
             }
-        return ways.ifEmpty { null }
+        return ways.distinct().ifEmpty { null }
     }
 
     /** An answer that is only chosen from a list needs what its own words say. */
@@ -124,8 +121,19 @@ private class Things(
         option.targets
             .filterNot { it is Target.Pick }
             .flatMap { it.ways() }
-            .map { way -> way.flatMap { it.leaves() }.filterNot { question.brings(it) }.mapNotNull { thing(at, it) } }
+            .flatMap { way -> held(way.flatMap { it.leaves() }.filterNot { question.brings(it) }, at) }
             .ifEmpty { listOf(listOfNotNull(opening.words(option.label, at.ref))) }
+
+    /** All of these together. A line of an old conversation has a way of its own for each file that holds it. */
+    private fun held(
+        targets: List<Target>,
+        at: Spot,
+    ): List<List<Thing>> {
+        val (old, others) = targets.partition { oldChats.of(it) != null }
+        return old.mapNotNull(oldChats::of).distinct().fold(listOf(others.mapNotNull { thing(at, it) })) { ways, chat ->
+            ways.flatMap { way -> oldChats.ways(at, chat).map { way + it } }
+        }
+    }
 
     /** A comparison shows its own two pictures. */
     private fun InteractionDef.brings(target: Target) = tool == COMPARE && target is Target.Hotspot
@@ -263,34 +271,3 @@ private class Things(
         const val COMPARE = "compare"
     }
 }
-
-/**
- * The ways to give this answer, each with all it wants. A set that wants only some of its things is met by any so many of
- * them. A case wants so many papers of each ground; one that lacks a ground wants the grounds before it, by other papers.
- */
-internal fun Target.ways(): List<List<Target>> =
-    when {
-        this is Target.Against -> target.ways()
-        this is Grounds -> legs.take(lacking ?: legs.size).held(lacking?.let(legs::get)?.items.orEmpty())
-        this is SetOf && enough < items.size && items.size <= MANY -> items.toList().some(enough)
-        else -> listOf(listOf(this))
-    }
-
-private fun List<SetOf>.held(without: Set<Target>): List<List<Target>> =
-    fold(listOf(emptyList())) { all, ground ->
-        val papers = (ground.items - without).toList()
-        val some = if (papers.size <= MANY) papers.some(ground.enough) else listOf(papers)
-        all.flatMap { held -> some.map { held + it } }
-    }
-
-private fun List<Target>.some(count: Int): List<List<Target>> =
-    if (count == NONE) {
-        listOf(emptyList())
-    } else {
-        flatMapIndexed { at, one -> drop(at.inc()).some(count.dec()).map { listOf(one) + it } }
-    }
-
-private const val NONE = 0
-
-/** With more things than these a set has too many ways, and all of them are asked for. */
-private const val MANY = 8

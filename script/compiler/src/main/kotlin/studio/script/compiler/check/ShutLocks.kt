@@ -122,25 +122,18 @@ internal class ShutLocks(
         thing: Target,
         asked: Question,
     ): List<StoryLine> {
-        val id = (thing as? Target.File)?.id ?: return emptyList()
+        val papers =
+            (thing as? Target.File)?.let { listOf(it.id) } ?: input.tree.opening(thing, showings.files).orEmpty()
         val question = showings.line(story, asked.pc)
-        return showings.past(doors, id, story.hand(asked.pc)?.phone).filter { it.isBefore(question) }
+        return papers
+            .flatMap { showings.past(doors, it, story.hand(asked.pc)?.phone) }
+            .filter { it.isBefore(question) }
     }
 
     private fun spot(line: StoryLine) =
         Spot(input.episodes.indexOfFirst { it.pack.header.episode == line.episode }, line.pc)
 
-    private fun opened(lock: LockDef): Set<Spot> {
-        val options =
-            story
-                .asked(lock.ask)
-                ?.def
-                ?.options
-                .orEmpty()
-        return options.indices
-            .filter { options[it].result == ChoiceResult.RIGHT }
-            .mapTo(mutableSetOf()) { Spot(episode, lock.ask, it) }
-    }
+    private fun opened(lock: LockDef): Set<Spot> = story.episode.right(episode, lock.ask)
 
     private companion object {
         const val ONE = 1

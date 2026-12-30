@@ -106,6 +106,19 @@ internal class RoadPapersTest : RoadRig() {
         assertContains(after.message, "no road brings it to the player in time")
     }
 
+    /** The whole conversation of the past is laid down like one line of it. */
+    @Test
+    fun anOldChatAsAWholeComesWithItsFile() {
+        fun asked(
+            papers: String,
+            files: String,
+        ) = problems("$OLD\n$papers", "'against(shut, thread(old))'", RETRY, files = files)
+        assertEquals(emptyList(), asked(RECEIPT, file("P01")))
+        assertEquals(emptyList(), asked(branch(RECEIPT), file("always")))
+        asked(branch(RECEIPT), file("P01")).isMissed(Severity.ERROR, "comes only on the road KNOWN")
+        assertContains(asked(RECEIPT, "").single().message, "no road brings it to the player in time")
+    }
+
     /** One of three proofs is a line of the past. The other two are enough, and with only one of them he has nothing. */
     @Test
     fun anOldChatIsOneProofOfAChain() {

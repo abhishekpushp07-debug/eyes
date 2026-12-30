@@ -54,29 +54,6 @@ internal class Fits(
     val noticed: List<Doubt>,
 )
 
-/** What came of it. The title lies in its place, unless [refused] or on a dry run; then nothing at all has changed. */
-internal class Moved(
-    /** Nothing moves in until the cause is gone, whatever the writer has answered. */
-    val refused: Boolean,
-    val questions: List<Question>,
-    val faults: List<Doubt> = emptyList(),
-    val found: Found = Found(),
-    val fits: Fits? = null,
-) {
-    /** The compiler knows a road on which the player comes to a question without its answer in his hands */
-    val unfair: Boolean get() = (questions.map { it.doubt } + fits?.noticed.orEmpty()).any { it.code in guesses }
-
-    private companion object {
-        /** He has not seen the answer, or cannot know it. What is only a hint decides nothing: the robot plays the evening. */
-        val guesses =
-            listOf(
-                ProblemCode.STORY_ANSWER_ABSENT,
-                ProblemCode.STORY_WATCH_UNFAIR,
-                ProblemCode.STORY_LEAK_UNFAIR,
-            ).map { it.name }
-    }
-}
-
 /** One command from the writer's folder to a playable title: read, ask, seal, skeleton, compile, take. */
 internal class MoveIn(
     private val move: Move,

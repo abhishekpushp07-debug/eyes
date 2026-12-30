@@ -39,3 +39,7 @@ internal fun messages(count: Int) =
         "olm,08:45" to "You were",
         "olm,08:46" to "I will",
     ).take(count).joinToString("") { (row, words) -> " | message($row,\\\"$words\\\")" }
+
+internal const val OLD_THREAD =
+    "[[threads]]\nid = \"old\"\nwritten = \"ARCHIVE · Old\"\ntitle = \"Old\"\nkind = \"ARCHIVE\"\nhost = \"chat\"\n" +
+        "members = [\"ash\", \"tarn\"]\n"
