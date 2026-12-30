@@ -44,6 +44,11 @@ query again without a fresh press. The failed result now invalidates that handle
 The test also returns an old success after the failure and an old failure before
 the new success. Neither old reply changes ownership or releases a newer request.
 
+The cancellation test renames a pass while Restore waits, cancels the request and
+replays the queued taps. Only fresh controls can retry or open history. The retry
+retires the visit inside its publication callback. Even controls captured in that
+callback must then ignore taps.
+
 To reproduce a lost restore line, restore two passes before their names arrive, then
 replace the catalogue with one name and the same verified purchases. The line must still
 report both passes and flag the missing name. Restore results survive name changes, including

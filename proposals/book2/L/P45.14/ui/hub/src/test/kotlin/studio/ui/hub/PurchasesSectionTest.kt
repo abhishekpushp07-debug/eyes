@@ -52,6 +52,7 @@ object PurchasesSectionTest {
             check(disk.record(x, proof(x)))
             val both = disk.read()
             renameDuringRestore(x, first, y, second, single, both)
+            cancelDuringRelabel(y, second, single, empty)
             section.restored(restore(), both)
             check(section.rows == listOf(first, second) && section.status == "Found 2 passes on this store account.")
             section.restored(restore(), null)
@@ -153,10 +154,7 @@ object PurchasesSectionTest {
                 superseded.complete(StoreResult.Value(both))
                 old.join()
             }
-            for (stale in listOf(original, replacement, queued)) {
-                stale.restore(service) { error("Stale action published ownership") }
-                stale.openOrderHistoryAndRefunds { error("Stale action launched store history") }
-            }
+            ignoredActions(service, original, replacement, queued)
             check(calls == 3)
             if (available) {
                 check(published == listOf(both) && section.rows == listOf(first, renamed) &&
@@ -172,6 +170,55 @@ object PurchasesSectionTest {
             check(section.status == "Found one pass. Name unavailable.")
         }
     }
+
+    private suspend fun ignoredActions(service: RestorePurchases, vararg handles: PurchasesSection.Controls) {
+        for (stale in handles) {
+            stale.restore(service) { error("Stale action published ownership") }
+            stale.openOrderHistoryAndRefunds { error("Stale action launched store history") }
+            check(stale.pressRestore() == null) { "Stale action acquired a restore request" }
+        }
+    }
+
+    private fun cancelDuringRelabel(id: ProductId, pass: OwnedPass, owned: Entitlements, empty: Entitlements) =
+        runBlocking {
+            val section = PurchasesSection(mapOf(id to pass), owned)
+            val renamed = pass.copy(productName = "Renamed pass")
+            var calls = 0
+            var reply = CompletableDeferred<StoreResult<Entitlements>>()
+            val service = RestorePurchases.start({ if (++calls == 1) StoreResult.Value(owned) else reply.await() }) {}
+            val original = section.controls
+            val pending = launch(start = CoroutineStart.UNDISPATCHED) {
+                original.restore(service) { error("Cancelled restore published ownership") }
+            }
+            check(calls == 2 && !pending.isCompleted)
+            section.updateNames(mapOf(id to renamed))
+            val queued = section.controls
+            pending.cancelAndJoin()
+            reply.complete(StoreResult.Value(empty))
+            ignoredActions(service, original, queued)
+            check(calls == 2 && section.rows == listOf(renamed) && section.status == null)
+            val retry = section.controls
+            retry.openOrderHistoryAndRefunds { false }
+            check(section.historyError != null)
+            reply = CompletableDeferred()
+            val published = mutableListOf<PurchasesSection.Controls>()
+            val next = launch(start = CoroutineStart.UNDISPATCHED) {
+                retry.restore(service) {
+                    check(it === empty && section.status == "No passes found on this store account.")
+                    published.add(section.controls)
+                    section.retire()
+                }
+            }
+            check(calls == 3 && !next.isCompleted)
+            section.updateNames(mapOf(id to pass))
+            val redrawn = section.controls
+            ignoredActions(service, original, queued, retry)
+            reply.complete(StoreResult.Value(empty))
+            next.join()
+            ignoredActions(service, queued, retry, redrawn, published.single())
+            check(calls == 3 && section.actions.isEmpty() && section.rows.isEmpty())
+            check(section.status == null && section.historyError == null)
+        }
 
     private fun catalogueRefresh(
         names: Map<ProductId, OwnedPass>,
