@@ -3,17 +3,24 @@
 One text action on the signed-in title page opens the platform list on request.
 Keep it separate from episode rows and history sheets. No earned data, counts,
 profile data, save permission, unlock operation or sign-in action enters the view.
-Map unavailable and signed out to false. All other surfaces receive no action.
+All other surfaces receive no action. Map signed out to false.
+
+Construct EarnedLink with a synchronous read of the current client binding.
+Return null when unavailable. Each replacement needs a fresh, stable reference,
+including a return to the same client. Read the live binding on every call,
+even from an old host. Equality of profile, title or client values cannot
+authorize an earlier action. Bind prepare to that same client.
 
 On one serialized UI writer, present once per visit and reuse the action across
-recomposition. Call leave before departure. Retire on sign-out, even if the same
-player returns. Bind current to a fresh, never reused visit including profile
-session, title edition, save revision, catalogue, foreground state and exact client.
-The check must be a synchronous, pure, non-reentrant read. Prepare only after a
-press. Deliver the prepared platform command or null on that writer. Open
-synchronously without a second handoff. Failure requires a fresh binding and press.
+recomposition. Call leave before departure, sign-out or replacing the host.
+Bind current to a fresh visit including profile session, title edition, save
+revision, catalogue and foreground state. Both reads must be pure and
+non-reentrant. Check the binding at display, press and reply. Prepare only
+after a press. Deliver the prepared platform command or null on that writer.
+Open synchronously without another handoff. Rebind and press again after a
+failure or a change of authority.
 
 Run `JARS=/absolute/path/to/jars bash check.sh` with JDK 21, Kotlin 2.5.0,
-JUnit 4.13.2 and Hamcrest 1.3. Five synthetic JVM tests cover only this boundary.
-The real P35.06 host, P44.16 integration, lexicon, Android rendering, platform
-adapter and full phone selector graph audit remain open. No live calls.
+JUnit 4.13.2 and Hamcrest 1.3. Nine synthetic JVM tests cover this presenter.
+The P35.06 host and its real client binding, P44.16 wiring, lexicon, Android
+rendering, platform adapter and full phone selector audit remain open.

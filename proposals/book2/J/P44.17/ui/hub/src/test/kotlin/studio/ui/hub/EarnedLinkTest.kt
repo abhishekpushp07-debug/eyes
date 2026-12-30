@@ -7,7 +7,9 @@ import studio.ui.hub.account.EarnedLink.PlatformList
 import studio.ui.hub.account.EarnedLink.Surface
 
 class EarnedLinkTest {
-    private val host = EarnedLink()
+    private data class Client(val profile: Any)
+    private var client: Client? = Client(Any())
+    private val host = EarnedLink { client }
     private var visit = Any()
     private var opens = 0
     private val list = PlatformList { opens++ }
@@ -70,6 +72,57 @@ class EarnedLinkTest {
         assertEquals(0, opens)
         requests.last()(list)
         assertEquals(1, opens)
+    }
+
+    @Test fun equalClientReplacementDuringPreparationNeedsANewPress() {
+        val first = client!!
+        val pending = show()!!
+        pending.press()
+        val late = requests.single()
+        client = first.copy()
+        assertEquals(first, client)
+        assertNotSame(first, client)
+        assertSame(first.profile, client!!.profile)
+        late(list)
+        assertEquals(0, opens)
+
+        val replacement = show()!!
+        pending.press()
+        late(list)
+        assertEquals(1, requests.size)
+        replacement.press()
+        replacement.press()
+        assertEquals(2, requests.size)
+        late(list)
+        assertEquals(0, opens)
+        requests.last()(list)
+        requests.last()(list)
+        assertEquals(1, opens)
+    }
+
+    @Test fun clientChangeBeforePressDoesNotStartPreparation() {
+        val stale = show()!!
+        client = client!!.copy()
+        stale.press()
+        assertTrue(requests.isEmpty())
+    }
+
+    @Test fun unavailableClientHasNoActionAndCannotFinishAnEarlierPress() {
+        show()!!.press()
+        client = null
+        requests.single()(list)
+        assertEquals(0, opens)
+        assertNull(show())
+    }
+
+    @Test fun phoneAndSignedOutViewsDoNotQueryThePlatform() {
+        val quiet = EarnedLink { error("client lookup") }
+        for (surface in Surface.entries) {
+            for (signedIn in listOf(false, true)) {
+                if (surface == Surface.TitlePage && signedIn) continue
+                assertNull(quiet.present(surface, signedIn, { error("visit lookup") }) { error("prepare") })
+            }
+        }
     }
 
     @Test fun failureSignOutAndDisposalRetireCallbacks() {

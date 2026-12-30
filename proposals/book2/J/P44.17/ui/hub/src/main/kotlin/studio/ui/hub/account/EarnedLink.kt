@@ -1,7 +1,7 @@
 package studio.ui.hub.account
 
-/** One serialized host. Rebind on each visit, selection, client or profile change. */
-public class EarnedLink {
+/** Read the exact live client binding on the serialized UI writer. Null means unavailable. */
+public class EarnedLink(private val client: () -> Any?) {
     public enum class Surface { TitlePage, Hub, Phone, Ending, Notification, Other }
 
     public fun interface PlatformList {
@@ -14,7 +14,7 @@ public class EarnedLink {
         active = null
     }
 
-    /** The current check is bound to the original signed-in visit, including the exact client. */
+    /** Bind current to the original signed-in visit and its verified revision. */
     public fun present(
         surface: Surface,
         signedIn: Boolean,
@@ -22,8 +22,11 @@ public class EarnedLink {
         prepare: (ready: (PlatformList?) -> Unit) -> Unit,
     ): Action? {
         leave()
-        if (surface != Surface.TitlePage || !signedIn || !current()) return null
-        return Action(current, prepare).also { active = it }
+        if (surface != Surface.TitlePage || !signedIn) return null
+        val original = client() ?: return null
+        val eligible = { current() && client() === original }
+        if (!eligible()) return null
+        return Action(eligible, prepare).also { active = it }
     }
 
     public inner class Action internal constructor(
