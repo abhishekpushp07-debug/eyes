@@ -16,6 +16,7 @@ import studio.script.model.ir.Resolution
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.ir.parts
+import studio.script.model.story.EndingTable.Settled
 
 /**
  * A story burns down, a post can be deleted or get other words, so an answer can be gone. Whoever missed it must still
@@ -71,7 +72,8 @@ private class FeedQuestion(
 ) {
     private val pack = episode.pack
     private val place = Fact.Passed(pack.header.episode, pc)
-    private val def = pack.interactions[(pack.ops[pc] as Op.Ask).interaction]
+    private val question = (pack.ops[pc] as Op.Ask).interaction
+    private val def = pack.interactions[question]
     private val answers = def.options.filter { it.result == ChoiceResult.RIGHT }.flatMap { it.targets }
     private val needs =
         answers
@@ -86,35 +88,52 @@ private class FeedQuestion(
             drop(indexOfLast { pack.guard(it) == null }.coerceAtLeast(indices.first))
         }
 
-    /** Only while an optional question stays open does the clock run on. Any other one waits for him. */
-    private val closing =
-        pack
-            .openUntil(pc)
-            ?.takeIf { def.resolve == Resolution.OPTIONAL }
-            ?.let { end ->
-                pack.ops
-                    .subList(pc, end)
-                    .mapNotNull { it.clock }
-                    .maxOrNull()
-            }
+    /** While an optional question stays open the story runs on. Any other one waits for him. */
+    private val open = pc until (pack.openUntil(pc)?.takeIf { def.resolve == Resolution.OPTIONAL } ?: pc)
+    private val closing = open.mapNotNull { pack.ops[it].clock }.maxOrNull()
+    private val facts = needs.values.flatMap { it.facts }
+
+    /** The moments just after a line that changes something in the feed while he may still answer. */
+    private val changed =
+        facts
+            .filterIsInstance<Fact.Passed>()
+            .filter { it.episode == place.episode && it.op in open }
+            .map { passed(it.op.inc()) }
+            .distinct()
+    private val settled =
+        def.options.indices
+            .map { Fact.Chose(Settled(place.episode, question, it)) }
+            .takeIf { changed.isNotEmpty() }
+            .orEmpty()
 
     fun problems(player: ContactId): List<Problem> {
         if (needs.isEmpty()) return emptyList()
         val ref = episode.sources.refs[pc]
-        val watched = needs.values.flatMap { it.facts } + clocks.map(::passed) + place
+        val watched = facts + clocks.map(::passed) + place + changed + settled
         return input.onRoads(watched, player, ref) { roads ->
-            gone(roads.at(place))?.let { Problem(ProblemCode.BIND_SOCIAL_GONE, Severity.ERROR, it, ref) }
+            val words =
+                gone(place, roads.at(place))
+                    ?: changed.firstNotNullOfOrNull { gone(it, roads.at(it).filter(::isAsked)) }
+            words?.let { Problem(ProblemCode.BIND_SOCIAL_GONE, Severity.ERROR, it, ref) }
         }
     }
 
-    private fun gone(roads: List<Road>): String? {
+    private fun isAsked(road: Road): Boolean = place in road.facts && settled.none(road.facts::contains)
+
+    private fun gone(
+        moment: Fact.Passed,
+        roads: List<Road>,
+    ): String? {
         val stuck = roads.filter { road -> answers.all { it.missing(road) != null } }
         val road = stuck.minByOrNull { it.turns.size } ?: return null
         val need = checkNotNull(answers.first().missing(road))
         val thing = need.things.first()
-        val some = stuck.size < roads.size
+        val some = stuck.size < roads.size || pack.guard(moment.op) !in listOf(null, pack.guard(pc))
         val why = checkNotNull(thing.lacking(road, minute(road)))
-        val where = if (some) "on every road" else "any more"
+        val where =
+            listOfNotNull("on every road".takeIf { some }, "until it closes".takeIf { moment != place })
+                .ifEmpty { listOf("any more") }
+                .joinToString(" ")
         val example = if (some) RoadWords(input.episodes).example(road) else ""
         return "\"${def.prompt}\" cannot be answered $where: ${thing.name} $why. $ADVICE.$example"
     }
