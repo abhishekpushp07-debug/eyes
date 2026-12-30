@@ -1,0 +1,83 @@
+{
+ "show": [
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/ShowThing.kt",
+   "val seen = near && !cancelled",
+   "val seen = near || cancelled"
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/ShowThing.kt",
+   "held = thing.takeIf { it != held }",
+   "held = thing"
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/ShowThing.kt",
+   "if (now && !near) cue(SEEN)",
+   "if (now) cue(SEEN)"
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/TalkHand.kt",
+   "        things.drop()\n",
+   ""
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/ShowThing.kt",
+   "Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())",
+   "Modifier.fillMaxWidth()"
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/ShowThing.kt",
+   "detectTapGestures { hand.give() }",
+   "detectTapGestures { hand.drop() }"
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/ShowThing.kt",
+   "if (things.isEmpty()) P64Words.SHOW_NOTHING else asks",
+   "if (things.size > WIDTH) P64Words.SHOW_NOTHING else asks"
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/ShowThing.kt",
+   "if (thing.shown) Studio.lexicon.text(P64Words.SHOWN_BEFORE) else null",
+   "if (thing.shown) thing.name else null"
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/ShowThing.kt",
+   "if (camera) P64Words.SHOW_IT else P64Words.TELL_IT",
+   "if (camera) P64Words.TELL_IT else P64Words.SHOW_IT"
+  ]
+ ],
+ "w1": [
+  [
+   "engine/src/main/kotlin/studio/engine/director/ClockSnapshot.kt",
+   "savedCountdown(saved.questionTotalMs, saved.questionMs)",
+   "savedCountdown(saved.questionTotalMs, saved.questionTotalMs)"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/vm/ResolveDialog.kt",
+   "(choiceDirection(index)?.get(\"onTimeout\") as? JsonPrimitive)?.intOrNull",
+   "(choiceDirection(index)?.get(\"onTimeout\") as? JsonPrimitive)?.intOrNull?.let { it - it }"
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/RingHand.kt",
+   "if (line in shown.value.lines) take(line)",
+   "if (line in shown.value.lines) press(CallRole.Decline)"
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/CallsPlugin.kt",
+   "TalkAct.GoOn -> return host.intent(Intent.Hurry)",
+   "TalkAct.GoOn -> return host.cue(\"soft\")"
+  ]
+ ],
+ "w2": [
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/Talk.kt",
+   "Thing(pin, name, pin in shown)",
+   "Thing(pin, name, pin in shown.take(0))"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/director/PlaybackControls.kt",
+   "runClocks(live = false)",
+   "runClocks(live = true)"
+  ]
+ ]
+}

@@ -18,6 +18,7 @@ import org.robolectric.annotation.GraphicsMode
 import studio.engine.director.TimePolicy
 import studio.engine.session.CallState
 import studio.engine.session.call
+import studio.kernel.TitleId
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -55,8 +56,8 @@ internal class P64SmallestTest {
     @Test
     fun withoutSoundTouchAndMotionByNamesAlone() =
         whole(P64Road(P64Road.NEVER, P64Road.LIN, P64Road.PICK_UP, wrongFirst = true)) {
+            boot(TitleId("p64"))
             val settings = host.graph.settings
-            advanceUntil("catalog") { host.startup.value != null }
             host.scope.launch {
                 settings.update { it.copy(soundEnabled = false, haptics = false, reduceMotion = true) }
             }
@@ -103,7 +104,10 @@ internal class P64SmallestTest {
     private fun SemanticsNode.shortened(): Boolean {
         val laid = mutableListOf<TextLayoutResult>()
         val asked = config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(laid)
-        return asked == true && laid.any { text -> (0 until text.lineCount).any(text::isLineEllipsized) }
+        return asked == true && laid.any { text ->
+            val low = text.size.height < text.multiParagraph.height.toInt()
+            low || (0 until text.lineCount).any(text::isLineEllipsized)
+        }
     }
 
     private companion object {

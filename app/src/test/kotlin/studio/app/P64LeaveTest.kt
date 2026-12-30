@@ -1,5 +1,6 @@
 package studio.app
 
+import androidx.compose.ui.semantics.SemanticsNode
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,7 +39,6 @@ internal class P64LeaveTest {
         gone()
         advanceUntil("the clock again") { state.director.deadline != null }
         val clock = checkNotNull(state.director.deadline)
-        println("clock $clock")
         assertTrue(clock.totalMs - clock.remainingMs in 2_000L..6_000L, "$clock")
         assertEquals(inputs, state.committedInputs)
     }
@@ -54,25 +54,41 @@ internal class P64LeaveTest {
             advanceUntil("the phone after the settings") { !host.settingsVisible.value }
         }
 
+    /** Back belongs to the call, whatever is asked on the line, and also on a phone that has just been started. */
+    @Test
+    fun backOnlyEverMakesTheCallSmall() =
+        leaves {
+            makesItSmall("before")
+            takesItUp()
+            disturb(Disturbance.RECREATE) {}
+            makesItSmall("after")
+        }
+
+    private fun SlicePlayer.makesItSmall(whenPressed: String) {
+        back()
+        val here = host.state.value is RootState.InTitle && !host.exiting
+        assertTrue(here, "Back threw him out of the story $whenPressed, at ${state.call} ${state.interaction?.prompt}")
+        assertTrue(chip() != null, "No way back to the call $whenPressed: ${nodes().flatMap { it.labels() }}")
+    }
+
+    /** A question on a sheet is answered before anything else, and Back only shakes it. So he cannot leave there. */
     @Test
     fun heGoesToTheLibraryAndComesBack() =
         leaves {
+            if (state.director.deadline != null) return@leaves
             val before = session
             var steps = 0
             while (host.state.value is RootState.InTitle) {
                 check(steps++ < MOST_BACKS) { "Back does not lead out: ${nodes().flatMap { it.labels() }}" }
-                println("back $steps from ${state.call} ${host.exiting} ${nodes().flatMap { it.labels() }}")
                 back()
                 if (host.exiting) advanceUntil("the library") { host.state.value is RootState.Hub }
             }
-            println("library after $steps times back")
             var way = ""
             advanceUntil("the way back in") {
                 val doors = nodes().filter { it.action() != null }.flatMap { it.labels() }
                 way = doors.firstOrNull { it in WAYS }.orEmpty()
                 way.isNotEmpty()
             }
-            println("in by $way")
             tap("in", way)
             advanceUntil("the evening again") { host.state.value is RootState.InTitle && host.title.value != null }
             assertTrue(before !== session)
@@ -98,7 +114,6 @@ internal class P64LeaveTest {
                 },
             ).walk()
         }
-        println("left $left")
         assertEquals(EVERYWHERE, left)
     }
 
@@ -107,15 +122,19 @@ internal class P64LeaveTest {
         go: SlicePlayer.() -> Unit,
     ) {
         if (!left.add(where)) return
-        println("goes at $where: ${state.call} ${state.director.deadline}")
         go()
         settle(A_MOMENT)
-        nodes().filter { it.action() != null }.flatMap { it.labels() }.let { println("comes back to $it") }
-        val chip = word(P64Words.BACK_TO_CALL).substringBefore('{')
-        nodes().firstOrNull { node -> node.action() != null && node.labels().any { it.startsWith(chip) } }?.let {
-            press("chip", it)
-            settle(A_MOMENT)
-        }
+        takesItUp()
+    }
+
+    private fun SlicePlayer.takesItUp() {
+        press("chip", chip() ?: return)
+        settle(A_MOMENT)
+    }
+
+    private fun SlicePlayer.chip(): SemanticsNode? {
+        val back = word(P64Words.BACK_TO_CALL).substringBefore('{')
+        return nodes().firstOrNull { node -> node.action() != null && node.labels().any { it.startsWith(back) } }
     }
 
     private fun word(key: String) = Words.of("en").text(key)
