@@ -63,7 +63,7 @@ internal class Moved(
     val found: Found = Found(),
     val fits: Fits? = null,
 ) {
-    /** The compiler knows a road on which the player comes to a question that he cannot answer. */
+    /** The compiler knows a road on which the player comes to a question without its answer in his hands */
     val unfair: Boolean get() = (questions.map { it.doubt } + fits?.noticed.orEmpty()).any { it.code in guesses }
 
     private companion object {

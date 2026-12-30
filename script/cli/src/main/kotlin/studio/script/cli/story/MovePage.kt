@@ -27,7 +27,7 @@ private const val STUCK =
     "It has moved in, but a robot that played it did not come to its end. Look first at what you have answered: " +
         "whatever is meant may still leave the player without a way on. If it is not that, the mistake is the studio's."
 private const val UNFAIR =
-    "It has moved in, but on some road the player comes to a question he cannot answer. Settle that first."
+    "It has moved in, but on some road the player cannot answer a question he comes to. Settle that first."
 private const val TRIED = "This was only a try: nothing has changed, and playing it to its end was not tried."
 
 /**
@@ -56,7 +56,7 @@ internal class MovePage(
             val first =
                 when {
                     moved.refused -> "It cannot be played tonight. Nothing has moved in and nothing has changed."
-                    dry && moved.unfair -> "On some road the player comes to a question he cannot answer. $TRIED"
+                    dry && moved.unfair -> "On some road the player cannot answer a question he comes to. $TRIED"
                     dry -> "The chapters fit. $TRIED"
                     moved.unfair -> UNFAIR
                     stuck -> STUCK

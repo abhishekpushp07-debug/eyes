@@ -13,6 +13,7 @@ PROMPT	leak	61	who passed it on
 PROMPT	proof	ready	show a paper
 PROMPT	reply	ready	an answer in a chat
 PROMPT	search	ready	search the phone
+PROMPT	words	71	a written answer to put together
 SCREEN	calls	64	the call app
 SCREEN	casefile	ready	the case file
 SCREEN	chat	ready	a chat
@@ -66,8 +67,8 @@ PICTURE	screenshot	ready	a picture of a screen
 PICTURE	video.loop	ready	a picture that moves
 SOUND	stage	ready	a sound for a moment
 SOUND	voice	ready	a voice note
-FILM	answer	54	an answer inside a film
-FILM	video	54	a film with its length
+FILM	answer	ready	an answer inside a film
+FILM	video	ready	a film with its length
 PHONE	away	52	what came while a phone lay away
 PHONE	change	52	the phone goes to another hand
 PHONE	same	52	one message on two phones
