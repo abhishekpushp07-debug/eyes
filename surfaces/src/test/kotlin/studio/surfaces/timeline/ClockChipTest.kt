@@ -6,6 +6,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import studio.ui.testkit.audit.readAloud
 import kotlin.math.sign
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -109,6 +110,20 @@ internal class ClockChipTest {
             assertTrue(view.peek.shown.isEmpty)
             assertTrue(!view.turns.isRight(dial.id))
         }
+
+    /** Who does not see the rows hears the name of the clock on each of its buttons. */
+    @Test
+    fun ofTwoClocksEachButtonSaysWhichOneItTurns() {
+        val two = NightView(night("row 21:02 %gate", "walk 21:40 %book", dials = listOf("gate -7", "book 10")))
+        Glass(still = true).show({ clockChips(two) }) {
+            val (gate, book) = listOf("Gate gate", "Gate book").map { listOf("$it, Set it right", "$it, Put it back") }
+            val heard = screen.readAloud()
+            assertEquals((gate + book).toSet(), heard.filter { "it" in it.split(' ') }.toSet())
+            assertEquals(heard.distinct(), heard)
+            press(book.first())
+            assertEquals(setOf("book"), two.plan.turned)
+        }
+    }
 
     @Test
     fun withLessMotionTheMarksMoveOnlyUnderHisFinger() {
