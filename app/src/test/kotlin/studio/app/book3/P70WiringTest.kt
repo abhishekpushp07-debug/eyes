@@ -68,7 +68,7 @@ internal class P70WiringTest {
                         ?.label,
                 )
             }
-            assertEquals(QUESTIONS, asked)
+            assertEquals<List<String?>>(QUESTIONS, asked)
         }
 
     @Test
@@ -99,7 +99,7 @@ internal class P70WiringTest {
     @Test
     fun heFetchesALineFromHisPhoneAndComesBackWithIt() =
         fetches(Target.Line(AssetId("register"), SHELF_LINE)) {
-            for (step in listOf("Home", "Files", "Papers", "Night register, page 40")) goTo(step)
+            for (step in listOf("Home", "Files", "Night register, page 40")) goTo(step)
             press(
                 "a line",
                 nodes().first { node ->
