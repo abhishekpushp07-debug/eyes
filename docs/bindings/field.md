@@ -70,6 +70,7 @@ The options are the ends, so a list of them would tell him everything. `optionDe
 | Block | Key | What it means |
 |---|---|---|
 | `field` | `at` | The first words of the question that plays the scene. |
+| `field` | `purpose` | Why the story has to go outside here. Every scene needs it, and no player reads it. |
 | `field` | `watch` | He watches a place and keeps pictures. Write exactly one of `watch`, `walk` and `raid`. |
 | `field` | `walk` | He follows somebody from corner to corner. |
 | `field` | `raid` | He sends units to doors, and somebody inside runs. |

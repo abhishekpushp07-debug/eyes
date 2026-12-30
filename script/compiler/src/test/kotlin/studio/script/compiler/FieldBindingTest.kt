@@ -80,20 +80,34 @@ internal class FieldBindingTest {
     @Test
     fun theThirdSceneOfOneKindIsNamed() {
         val line = "! 08:58 · Bus · Line 7 is on time."
-        val twice =
+
+        fun twice() =
             fieldTitle(BINDING)
                 .change("seasons/s1/e2.story", line to "$FIELD_STORY\n$line")
                 .write("seasons/s1/e2.bind.toml", FIELD_BINDING)
-        assertEquals(emptyList(), twice.often())
+        assertEquals(emptyList(), twice().often())
         val last = "! 09:00 · Bus · Line 7 runs again."
         val thrice =
-            twice
+            twice()
                 .change("seasons/s1/e4.story", last to "$FIELD_STORY\n$last")
                 .write("seasons/s1/e4.bind.toml", FIELD_BINDING)
                 .often()
         val rows = FIELD_BINDING.lines().withIndex().filter { it.value.startsWith("[[field]]") }.map { it.index.inc() }
         assertEquals(rows.map { "e4.bind.toml:$it" }, thrice.map { it.substringBefore(' ') })
         assertContains(thrice.last(), "raid number 3")
+    }
+
+    /** The watch shows its clip. So a picture he took there can be a pin, but only below the question. */
+    @Test
+    fun aPinMayBeAPictureOfTheWatchOnceItIsOver() {
+        val pin = "+ P12 | The plate | It shines for four seconds."
+        val row = "[[pin]]\nid = \"P12\"\nsource = \"moment(lane-view, 290, 50)\"\ngrant = \"manual\"\n"
+        val walk = "? Where does he go?"
+        val below = fieldTitle("$BINDING\n$row", FIELD_STORY.swap(walk, "$pin\n$walk"))
+        assertEquals(emptyList(), below.faults())
+        val fault = fieldTitle("$BINDING\n$row", "$pin\n$FIELD_STORY").faults().single()
+        assertContains(fault, "but the watch (e1 line ")
+        assertContains(fault, "does not come before it. Put the pin below it")
     }
 
     private fun WrittenTitle.often(): List<String> =
@@ -294,7 +308,7 @@ internal class FieldBindingTest {
                     "[[choice]] # watch",
                     LISTED,
                 ),
-                Mistake("frame = 30", "frame = 250 # again", "frame = 250 # again", "frame 250", "frame of its own"),
+                Mistake("frame = 30", "frame = 250 # again", "frame = 250 # again", "Frame 250", "frame of its own"),
                 Mistake("yard = \"Yard door\"", "yard = \"gate \"", "yard = \"gate \"", "reads the same"),
                 Mistake(
                     "lamp.\"\nways = { left = \"To the left\"",
