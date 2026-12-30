@@ -111,11 +111,93 @@ private fun openQuestion(book: SkillBook, peer: SkillBook) {
     println("P40.23 Off on next evaluation, 1 mark, ${skills.size} replay flags, completion and misses preserved")
 }
 
+private fun lostReplay(root: java.io.File) {
+    data class Owner(val slot: Int = 1)
+    val first = Owner()
+    val second = Owner()
+    var selected = first
+    fun folder() = root.resolve(if (selected === first) "first" else "second")
+    fun book() = SkillBook(folder(), "T")
+    fun choice() = GuideChoice.valueOf(folder().resolve("choice").readText())
+    for (owner in listOf(first, second)) {
+        selected = owner
+        book().record(Skill.Search, SkillEvent.DoneUnaided)
+        book().record(Skill.Search, SkillEvent.Missed)
+        folder().resolve("choice").writeText(GuideChoice.Light.name)
+    }
+    book().record(Skill.Search, SkillEvent.Demonstrated)
+    val peerBefore = book().progress(Skill.Search)
+    selected = first
+    val player = ReturningPlayer(true, emptySet()) { error("Import") }
+    val prompt = player.open(book(), Skill.Search)
+    check(prompt.claim(2) && !prompt.firstUse && book().progress(Skill.Search) == peerBefore)
+    val original = checkNotNull(prompt.openSettings())
+    var opening = original
+    val lost = IllegalStateException("Replay reply lost")
+    lateinit var controls: GuidanceSettings
+    lateinit var premature: List<SettingRow>
+    var resets = 0
+    controls = GuidanceSettings({ opening }, { token, next ->
+        check(token === opening)
+        folder().resolve("choice").writeText(next.name)
+        true
+    }, { token ->
+        check(selected === first && token === original && prompt.returnFromSettings(token, true))
+        resets++
+        check(prompt.active && !prompt.available && !prompt.claim(3))
+        opening = checkNotNull(prompt.openSettings())
+        premature = controls.rows(choice())
+        throw lost
+    }, player = { selected })
+
+    val initial = controls.rows(choice())
+    check(runCatching { initial.last().pressGuidance() }.exceptionOrNull() === lost)
+    check((initial + premature).none { it.pressGuidance() })
+    check(prompt.returnFromSettings(opening, false) && !prompt.claim(3))
+    player.storyReset()
+    fun display(owner: Owner): List<SettingRow> {
+        selected = owner
+        opening = Any()
+        return controls.rows(choice())
+    }
+    val peer = display(second)
+    check(!controls.reconcileReplay(original, opening) { error("Wrong player") })
+    check(peer.first().pressGuidance() && choice() == GuideChoice.Off)
+    val returned = display(first)
+    val stale = opening
+    val repeated = display(first)
+    check(initial.map { it.spoken } == repeated.map { it.spoken })
+    check((returned + repeated).none { it.pressGuidance() })
+    check(!controls.reconcileReplay(original, stale) { error("Wrong readback opening") })
+    check(!controls.reconcileReplay(stale, opening) { error("Wrong replay opening") })
+    check(!controls.reconcileReplay(original, opening) { false })
+    check(runCatching { controls.reconcileReplay(original, opening) { throw lost } }.exceptionOrNull() === lost)
+    check(!controls.reconcileReplay(original, opening) {
+        display(second)
+        display(first)
+        true
+    })
+    val blocked = controls.rows(choice())
+    check(blocked.none { it.pressGuidance() })
+    check(controls.reconcileReplay(original, opening) {
+        check(!controls.reconcileReplay(original, opening) { error("Nested readback") })
+        check(!prompt.active && !prompt.claim(3) && choice() == GuideChoice.Light)
+        book().firstTime(Skill.Search) && book().progress(Skill.Search) == peerBefore.copy(shown = false)
+    })
+    check(!controls.reconcileReplay(original, opening) { error("Duplicate readback") })
+    check(blocked.none { it.pressGuidance() } && controls.rows(choice()).first().pressGuidance())
+    check(display(second).first().value == "Off" && book().progress(Skill.Search) == peerBefore)
+    check(display(first).first().value == "Off" && book().progress(Skill.Search) == peerBefore.copy(shown = false))
+    check(!player.open(book(), Skill.Search).firstUse && resets == 1)
+    println("P40.23 1 lost replay, 1 reset, 0 repeated claims, 2 reopened players, done and misses preserved")
+}
+
 fun main() {
     guidanceControls()
     val dir = Files.createTempDirectory("guidance-settings-").toFile()
     try {
         openQuestion(SkillBook(dir.resolve("A"), "T"), SkillBook(dir.resolve("B"), "T"))
+        lostReplay(dir)
     } finally {
         dir.deleteRecursively()
     }

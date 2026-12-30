@@ -8,12 +8,17 @@ has a different API and does not belong in this compilation.
 
 ## Binding the rows
 
-Keep one GuidanceSettings on the serialized display owner. Pass a pure
-presentation read that returns the exact settings opening or null while
-hidden. A player, title or prompt change and every new opening must use a
-fresh token even when the visible values compare equal. For an open
-prompt retain the result of Prompt.openSettings. The prompt's ordinary
-presentation is suspended while settings are visible.
+Retain one GuidanceSettings on the serialized owner across navigation,
+redraws and player changes. Both getters must be pure. The presentation
+getter returns the exact settings opening or null while hidden. A player,
+title or prompt change and every new opening need a fresh token even
+when the visible values compare equal. For an open prompt retain the
+result of Prompt.openSettings. The question is suspended during settings.
+
+Pass player = { selectedPlayer } for a shared owner. Use a stable identity
+per player across titles and switches away and back. Return null while
+there is no selection. Never reuse a retired player's identity. The
+three-argument constructor uses Unit for a single-player writer only.
 
 Read the selected writer's accepted choice. Seed it once from the
 accepted ComfortEdits.guidance, including any initial title preference.
@@ -38,11 +43,33 @@ Keep the original first-use allowance, claims and dismissal. Never use
 story reset or forget to request tips.
 
 Return true only on a confirmed edit. An explicit false permits retry
-on the same live pair if no replacement has arrived. On a thrown write
-both actions are withdrawn, including a pair published synchronously
-before the exception. Reconcile the external writer first, then rebuild
-from its committed choice and replay result. Never automatically retry.
-The hub's ordinary store revision cannot detect another writer's save.
+on the same live pair if no replacement has arrived. A thrown write
+withdraws both actions, including a pair published synchronously before
+the exception. After a lost choice reply, read the selected writer's
+persisted choice before publishing again. The hub's ordinary store
+revision cannot detect another writer's save.
+
+## Replay readback
+
+Keep the failed replay's original opening with its writer. Both edits
+can consume the prompt return, so a thrown replay blocks both for that
+player through any number of fresh openings. Other players can still
+edit their settings. Never resubmit an uncertain replay.
+
+With the original player selected on a fresh settings opening, call
+`settings.reconcileReplay(original, current) { ... }`. The callback
+must verify the original writer's settled outcome against its persisted
+flags, choice and retained prompt. Return true for a verified commit
+or a verified absence of a commit. Leave uncertainty blocked. Reading
+the current choice alone cannot establish whether replay cleared flags.
+Never start a second prompt, claim again or clear flags during readback.
+Retire the old prompt normally on a profile change.
+
+An absent or wrong player, stale opening, failed read, nested call or
+selection change during readback cannot release the block. After a
+successful readback publish fresh rows from the writer. The old pair
+stays dead. A further edit requires explicit input. The in-memory guard
+does not replace durable writer recovery across process death.
 
 ## Reproduction
 
@@ -61,7 +88,10 @@ kotlin -cp "$out/hub.jar:$out/test.jar" studio.ui.hub.GuidanceSettingsTestKt
 
 The test evaluates the same policy and open prompt on the next synthetic
 frame. It checks firstTime across every skill, preserved doneUnaided
-flags and misses, and an independent player's book. SkillBook currently
+flags and misses, and an independent player's book. A second case loses
+the acknowledgement after the prompt has actually cleared flags. It
+changes players, rejects stale and interrupted readback, then reopens
+both file-backed test choices and books. SkillBook currently
 exposes a completion flag per skill. Numeric completion totals, the
 P40.01 wording and rules, P40.12 install persistence, P13.12 navigation,
 live preference storage, localization and actual frame delivery remain
