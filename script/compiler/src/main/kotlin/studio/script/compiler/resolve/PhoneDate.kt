@@ -16,16 +16,10 @@ internal object PhoneDate {
         val here = StoryInstant(latest.date, from)
         val before = from.lastBefore(latest)
         val back = latest - before
+        if (phrase?.isClear == false) return here to unclear(phrase)
         return when (phrase?.kind) {
             DayWord.AGAIN -> {
-                val far =
-                    if (here > latest) {
-                        "$from comes after ${latest.clock} above. For this day leave '$phrase' out. " +
-                            "The day before is too far. Ten hours are the most to go back."
-                    } else {
-                        "$from is far before ${latest.clock}. Ten hours are the most to go back."
-                    }
-                before to far.takeIf { back > MOST_BACK }
+                before to far(phrase, here, latest).takeIf { back > MOST_BACK }
             }
 
             DayWord.NEXT -> {
@@ -36,12 +30,28 @@ internal object PhoneDate {
                 here to "$from is not later than ${latest.clock} above.".takeIf { here <= latest }
             }
 
-            null -> {
+            DayWord.OTHER, null -> {
                 (if (back == NONE) here else before + DAY) to
                     unsaid(here, latest).takeIf { back in ONE..MOST_BACK }
             }
         }
     }
+
+    private fun unclear(phrase: DayPhrase): String =
+        "'$phrase' is no date for a phone. Write just 'the next day' or 'the same day again' between the commas, " +
+            "or take it out. Any other date begins a chapter of its own."
+
+    private fun far(
+        phrase: DayPhrase,
+        here: StoryInstant,
+        latest: StoryInstant,
+    ): String =
+        if (here > latest) {
+            "${here.clock} comes after ${latest.clock} above. For this day leave '$phrase' out. " +
+                "The day before is too far. Ten hours are the most to go back."
+        } else {
+            "${here.clock} is far before ${latest.clock}. Ten hours are the most to go back."
+        }
 
     /** Before the sun is up the night may still belong to the day before, so its "next evening" could be either one. */
     private fun next(
@@ -54,7 +64,7 @@ internal object PhoneDate {
         return when {
             phrase.word == NIGHT && here.clock.minuteOfDay < DAWN && hour >= NOON -> {
                 tomorrow to "'$phrase' could be ${tomorrow.date} or ${(tomorrow + DAY).date}. " +
-                    "Without these words it is ${tomorrow.date}."
+                    "Write 'the next day' for the first. The second needs a chapter of its own."
             }
 
             phrase.word == ANY_HOUR || here <= latest || hour >= MORNING -> {

@@ -125,33 +125,70 @@ public sealed interface Way {
     public data object Other : Way
 }
 
-/** The date a PHONE note means, by the words right after its hour. Any other words there are for people. */
+/** The date a PHONE note means, by the words behind its hour. Any other words there are for people. */
 public data class DayPhrase(
     val kind: DayWord,
     val word: String,
 ) {
     override fun toString(): String = kind.form.replace("%s", word)
 
+    /** "The next week" is no date for a clock, and nobody knows whether "the next town" is meant for one. */
+    internal val isClear: Boolean
+        get() = time.matches(word) || (kind in listOf(DayWord.AGAIN, DayWord.LATER) && moment.matches(word))
+
     internal companion object {
-        /** A capital, a second space, a full stop or a missing "the" leaves the date as clear as it was. */
+        /** A capital, a second space, a full stop, a missing "the" or "tomorrow" leaves the date as clear as it was. */
         fun read(clause: String): DayPhrase? {
             val said =
                 clause
                     .lowercase()
                     .replace(spaces, " ")
                     .removeSuffix(".")
+                    .replace(following, "the next")
+                    .replace(tomorrow) { "the next ${it.groupValues.last().ifEmpty { "day" }}" }
                     .replace(bare, "$1the $2 $3")
             return DayWord.entries.firstNotNullOfOrNull { kind ->
-                kind.words.matchEntire(said)?.let { DayPhrase(kind, it.groupValues.last()) }
+                kind.words.matchEntire(said)?.let { found ->
+                    DayPhrase(kind, if (kind == DayWord.OTHER) clause else found.groupValues.last(String::isNotEmpty))
+                }
             }
         }
 
         private val spaces = Regex("\\s+")
+        private val time = Regex(TIME)
+
+        /** They go back or on within a day, and no day has two of them to choose from. */
+        private val moment = Regex("hour|minute|moment|time")
+        private val following = Regex("^(on )?(the )?following\\b|^on the next\\b")
+        private val tomorrow = Regex("^tomorrow\\b(?: ($TIME)\\b)?")
 
         /** "Next door" is no date. */
-        private val bare = Regex("^(later )?(same|next) (day|morning|noon|afternoon|evening|night)\\b")
+        private val bare = Regex("^(later )?(same|next) ($TIME)\\b")
     }
 }
+
+private const val BEHIND = """(?:[^\p{L}\p{M}\p{N}'’-].*)?"""
+private const val TIME = "day|dawn|sunrise|morning|noon|midday|afternoon|dusk|sunset|evening|night|midnight"
+
+private const val LONG = "week|weekend|fortnight|month|year|(?:mon|tues|wednes|thurs|fri|satur|sun)day"
+private const val MONTH =
+    "(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|" +
+        "oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)"
+private const val NTH = "\\d{1,2}(?:st|nd|rd|th)?"
+
+/**
+ * What names a date and is none of the three forms: a step in days, a day of the calendar, one of the three behind words
+ * for people, "at home the next day", or the next day in Hindi. It is a whole clause, so "the day before the wedding" is
+ * for people.
+ */
+private const val DATE =
+    ".* (?:the next (?:$TIME)|tomorrow|the same (?:$TIME) again|later the same (?:$TIME))|" +
+        "(?:on |in )?(?:the |a |an )?(?:" +
+        "(?:next|coming|last|previous) (?:$LONG)|(?:last|previous) (?:$TIME)|yesterday(?: (?:$TIME))?|" +
+        "(?:$TIME) (?:before|after)(?: tomorrow| yesterday)?|" +
+        "(?:[a-z0-9]+ )?(?:day|night|week|month|year)s? (?:later|earlier|ago|before|after)|" +
+        "$NTH (?:of )?$MONTH(?:,? \\d{4})?|$MONTH $NTH(?:,? \\d{4})?)|" +
+        "(?:अगले|अगली|agle|agli) [\\p{L}\\p{M}]+|कल|kal"
 
 public enum class DayWord(
     internal val form: String,
@@ -159,7 +196,16 @@ public enum class DayWord(
     AGAIN("the same %s again"),
     NEXT("the next %s"),
     LATER("later the same %s"),
+
+    /** A date that this note cannot set. */
+    OTHER("%s"),
     ;
 
-    internal val words: Regex = Regex(form.replace("%s", """(\p{L}+)"""))
+    /** Whatever follows a time of day, "the next day at home" says when it is. */
+    internal val words: Regex =
+        if (form == "%s") {
+            Regex("($DATE)")
+        } else {
+            Regex(form.replace("%s", "($TIME)") + BEHIND + "|" + form.replace("%s", """([\p{L}\p{M}]+)"""))
+        }
 }

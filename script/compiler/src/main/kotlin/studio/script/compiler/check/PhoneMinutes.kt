@@ -79,8 +79,10 @@ internal class PhoneMinutes(
         val before = past[row.turn.device.id].orEmpty().asSequence().takeWhile { it.at > at }
         val last = (here.asSequence() + before).find { meet(it, row) } ?: return null
         val message =
-            "This phone has already shown ${last.at.clock} of ${last.at.date}, so nothing on it can begin " +
-                "at ${at.clock} of ${at.date}. Give it a later hour, or tell this on the other phone."
+            "This phone has already shown ${last.at.clock} of ${last.at.date}, in ${last.ref.file}:${last.ref.line}, " +
+                "so nothing on it can begin at ${at.clock} of ${at.date}. Begin at that minute or later, write what " +
+                "is older with a day in place of the minute, '${at.date} name: ...', or name a second phone of the " +
+                "same owner from book/phones.toml in the note."
         return fault(ProblemCode.STORY_PHONE_CLOCK, message, place.ref)
     }
 

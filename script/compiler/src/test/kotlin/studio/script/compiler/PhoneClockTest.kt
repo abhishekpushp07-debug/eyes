@@ -36,10 +36,112 @@ internal class PhoneClockTest {
         assertClock(5, "Ten hours are the most", rig.errors(taken("from 17:31, the same evening again")))
     }
 
+    private fun day(words: String) =
+        rig
+            .played(taken("from 18:00, $words"))
+            .second
+            .said()
+            .last()
+            .substringBefore(",")
+
+    /** However a writer puts it, the date is the one he means. */
+    @Test
+    fun theNextDayHasManyWords() {
+        for (words in listOf(
+            "the next day at home",
+            "the next day – at home",
+            "the next evening; at home",
+            "in the kitchen, the next day",
+            "in the kitchen, with Kit, next morning.",
+            "tomorrow",
+            "Tomorrow evening",
+            "the following day",
+            "on the next day",
+            "tomorrow, in the kitchen",
+        )) {
+            assertEquals("2 Jan 2030", day(words), words)
+        }
+    }
+
+    @Test
+    fun wordsThatNameNoDateGoBy() {
+        for (words in listOf(
+            "in the next room",
+            "next door",
+            "the next day's work",
+            "in the kitchen, the next room",
+            "in the kitchen, later the same day",
+            "the day before the wedding",
+            "two hours later",
+            "the last week of school",
+            "10 marbles",
+        )) {
+            assertEquals("1 Jan 2030", day(words), words)
+        }
+    }
+
+    /** What a note cannot set is told, whatever stands before it. */
+    @Test
+    fun aDateIsNeverPassedOver() {
+        for (words in listOf(
+            "the next week",
+            "the next town",
+            "the next \u0938\u0941\u092c\u0939",
+            "next week",
+            "on next Monday",
+            "the day after",
+            "the day after tomorrow",
+            "two days later",
+            "in the kitchen, a week later",
+            "yesterday",
+            "last night",
+            "3 Jan 2030",
+            "January 3rd",
+            "at home the next day",
+            "at home the same evening again",
+            "later the same week",
+            "अगले दिन",
+            "agli subah",
+        )) {
+            val fault = rig.errors(taken("from 18:00, $words"))
+            assertClock(5, "'${words.removePrefix("in the kitchen, ")}' is no date for a phone", fault)
+        }
+    }
+
+    @Test
+    fun oneNoteHasOneDate() {
+        assertClock(5, "'the next year' is no date", rig.errors(taken("from 18:00, the following year")))
+        assertClock(5, "is no date for a phone", rig.errors(taken("from 09:05, the same kitchen again")))
+        assertEquals(emptyList(), rig.errors(taken("from 09:05, the same hour again")))
+        val twice = rig.errors(taken("from 18:00, the next day, later the same day")).first()
+        assertEquals(ProblemCode.BIND_INVALID to 5, twice.code to twice.ref?.line)
+        assertClock(5, "far before", rig.errors(taken("from 07:00, the same day again at home")))
+    }
+
+    /** At half past midnight "tomorrow morning" is what "the next morning" is, and never the day behind it without a word. */
+    @Test
+    fun tomorrowIsWhatTheNextDayIs() {
+        fun night(note: String) =
+            "# PHONE: Ash, from 00:10\n@ Kit\n00:30 Kit: Look.\n# PHONE: Kit, $note\n@ Ash\n07:01 Ash: Now.\n! Later"
+        val days =
+            listOf("tomorrow morning" to "1 Jan 2030", "the next morning" to "1 Jan 2030", "tomorrow" to "2 Jan 2030")
+        for ((words, day) in days) {
+            val said = rig.played(night("from 07:00, $words")).second.said()
+            assertEquals(day, said.last().substringBefore(","), words)
+        }
+        assertClock(5, "could be 1 Jan 2030 or 2 Jan 2030", rig.errors(night("from 20:00, tomorrow evening")))
+    }
+
     /** The words need the hour, or the clock would not know where to go. */
     @Test
     fun aPhraseWithoutItsHourIsRefused() {
-        for (words in listOf("the same morning again", "the next day", "the same morning, from 09:05")) {
+        for (words in listOf(
+            "the same morning again",
+            "the next day",
+            "the same morning, from 09:05",
+            "around 09:20",
+            "in the kitchen at 09.20",
+        )) {
             val fault =
                 rig
                     .errors(
