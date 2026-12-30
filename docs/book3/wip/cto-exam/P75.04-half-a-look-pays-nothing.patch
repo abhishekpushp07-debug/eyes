@@ -1,0 +1,25 @@
+diff --git a/tools/book3/test_season_debt.py b/tools/book3/test_season_debt.py
+index 64224e7ce..629424331 100644
+--- a/tools/book3/test_season_debt.py
++++ b/tools/book3/test_season_debt.py
+@@ -54,6 +54,20 @@ class SeasonDebtTest(unittest.TestCase):
+         self.assertEqual("missing: belongs to another build", debt.run(Claim(WAITING, ("missing: belongs to another build",)), self.out, "d2"))
+         self.assertEqual(before, (self.out / "debt.csv").read_text())
+ 
++    def test_a_report_that_has_looked_at_a_part_pays_nothing(self):
++        """Who edits a story and does not compile it gets a report about fewer files than the build holds. `seen` says so."""
++        title, season = self.out.parent / "p75", debt.reports
++        title.mkdir()
++        (title / "index.json").write_text('{"title": "p75", "files": [{"path": "title.pack"}, {"path": "s1/e01.pack"}, {"path": "s1/e02.pack"}]}')
++        build = season.build_of(title)
++        with patch.object(season, "FOLDER", self.out.parent), redirect_stdout(io.StringIO()):
++            for seen, faults in ((build.files, [CART]), (1, [])):
++                report = {**claim(*faults).report, "hash": build.hash, "engine": build.engine, "seen": seen}
++                (self.out.parent / "missing.json").write_text(json.dumps(report))
++                debt.main([str(title), "--out", str(self.out)])
++        with (self.out / "debt.csv").open(newline="") as lines:
++            self.assertEqual([("cart", "")], [(row["id"], row["paid"]) for row in csv.DictReader(lines)])
++
+     def test_a_damaged_list_or_one_of_another_title_is_left_as_it_is(self):
+         self.days(("d1", [CART]))
+         whole = (self.out / "debt.csv").read_text()
