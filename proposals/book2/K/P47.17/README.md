@@ -7,13 +7,16 @@ Use a fresh output path. For an extracted checkpoint use K/P47.17/run.sh.
 bash proposals/book2/K/P47.17/run.sh lib build-soak
 ```
 
-Six JVM tests run with Serial GC. The synthetic interface records 18 episode calls,
+Eight JVM tests run with Serial GC. The synthetic interface records 18 episode calls,
 three mid-season language and tier changes and two story resets in a single process.
 Each season registers 48 weak references across eight kinds. After explicit collection,
 the harness checks a fresh sentinel and every reference before sampling heap, live
 threads and open handles. It reports the number watched and the survivor count separately.
 Every episode must register every kind before the next episode begins. A later registration
-cannot cover a missing one. An unavailable handle counter or a surviving reference fails the run.
+cannot cover a missing one. Use the supplied watch synchronously during its own episode.
+It closes on return or exception. Calling a saved watch from an earlier episode fails even
+while another episode is registering objects. Collection still happens only at season end.
+An unavailable handle counter or a surviving reference fails the run.
 
 The fixture recorder owns a stream and a callback that captures the store. Retain just
 that recorder from the first episode and all four survive. The test rejects the season

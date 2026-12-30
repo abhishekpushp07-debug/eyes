@@ -52,7 +52,14 @@ private fun playSeason(ui: SeasonUi, season: Int): List<Pair<Watched, WeakRefere
     val tracked = mutableListOf<Pair<Watched, WeakReference<Any>>>()
     for (episode in 1..6) {
         val start = tracked.size
-        ui.playEpisode(season, episode) { kind, value -> tracked.add(kind to WeakReference(value)) }
+        var sink: MutableList<Pair<Watched, WeakReference<Any>>>? = tracked
+        try {
+            ui.playEpisode(season, episode) { kind, value ->
+                checkNotNull(sink) { "Season $season episode $episode watch closed" }.add(kind to WeakReference(value))
+            }
+        } finally {
+            sink = null
+        }
         val current = tracked.subList(start, tracked.size)
         for (kind in Watched.entries) {
             check(current.any { it.first == kind }) { "Season $season episode $episode missing $kind" }
@@ -177,6 +184,39 @@ class SoakTest {
         val failure = assertFailsWith<IllegalStateException> { runSoak(ui) }
         assertEquals("Season 1 episode 1 missing RECORDER", failure.message)
         assertEquals(listOf("1.1"), ui.actions)
+    }
+
+    @Test fun oldWatchCannotSubstituteForTheCurrentRecorder() {
+        val ui = Fixture(omit = Watched.RECORDER, omitEpisode = 2)
+        val host = object : SeasonUi by ui {
+            lateinit var old: (Watched, Any) -> Unit
+
+            override fun playEpisode(season: Int, episode: Int, watch: (Watched, Any) -> Unit) {
+                ui.playEpisode(season, episode, watch)
+                if (episode == 1) old = watch
+                if (episode == 2) {
+                    ui.held = Recorder(Any()) { Any() }
+                    old(Watched.RECORDER, Any())
+                }
+            }
+        }
+        val failure = assertFailsWith<IllegalStateException> { runSoak(host) }
+        assertEquals("Season 1 episode 1 watch closed", failure.message)
+        assertEquals(listOf("1.1", "1.2"), ui.actions)
+    }
+
+    @Test fun thrownEpisodeRetiresItsWatch() {
+        val host = object : SeasonUi by Fixture() {
+            lateinit var saved: (Watched, Any) -> Unit
+
+            override fun playEpisode(season: Int, episode: Int, watch: (Watched, Any) -> Unit) {
+                saved = watch
+                error("Interrupted")
+            }
+        }
+        assertEquals("Interrupted", assertFailsWith<IllegalStateException> { runSoak(host) }.message)
+        val failure = assertFailsWith<IllegalStateException> { host.saved(Watched.RECORDER, Any()) }
+        assertEquals("Season 1 episode 1 watch closed", failure.message)
     }
 
     @Test fun compareBothDirectionsAndExactCounts() {
