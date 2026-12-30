@@ -157,7 +157,8 @@ private fun WallState.told(
     val opens = lane.from - lane.cut
     val time = film.size.clock
     if (time == null || part.lines.isEmpty()) {
-        val seconds = (part.until - part.from) / SECOND_MS
+        // Cut off by the dark after a blink it is short, but it is there.
+        val seconds = maxOf(SECOND, (part.until - part.from) / SECOND_MS)
         return listOf(line(part.from, part.until, words.text(P54Words.LIST_FILM, "seconds" to seconds.toString())))
     }
     return part.lines.map { (at, line) ->

@@ -14,6 +14,7 @@ public object P54Words {
     public const val LIST_FILM: String = "video.list.film"
     public const val LIST_CAMERA: String = "video.list.camera"
     public const val LIST_HOW: String = "video.list.how"
+    public const val LIST_THING: String = "video.list.thing"
     public const val STILLS: String = "video.stills"
     public const val SAYS: String = "video.says"
 
@@ -67,6 +68,12 @@ public object P54Words {
                     "Line chhuo to picture uske shuru par jaati hai, dobara chhuo to uske end par",
                     "लाइन छुओ तो पिक्चर उसके शुरू पर जाती है, दोबारा छुओ तो उसके अंत पर",
                     "Tap a line to go to its start, tap it again for its end",
+                ),
+            LIST_THING to
+                Line(
+                    "Line chhuo, phir jo wahan dikhe woh chuno",
+                    "लाइन छुओ, फिर जो वहाँ दिखे वह चुनो",
+                    "Tap a line, then choose what you see there",
                 ),
             STILLS to
                 Line(

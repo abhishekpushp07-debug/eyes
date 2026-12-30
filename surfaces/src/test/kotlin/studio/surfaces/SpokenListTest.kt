@@ -105,6 +105,30 @@ internal class SpokenListTest : AnswerHands() {
     }
 
     @Test
+    fun whoIsAskedForAThingIsToldHowUntilHeTouchesALine() {
+        val how = "Tap a line, then choose what you see there"
+        asks(Ask.THING) {
+            press(LIST)
+            assertTrue(checkNotNull(find(how)).bottom <= row(GUARD).boundsInRoot.top)
+            val told = draw()
+            val stood = row(GUARD).boundsInRoot
+            tap(stood.center)
+            assertNull(find(how))
+            assertEquals("the second touch finds the same line", stood, row(GUARD).boundsInRoot)
+            page.go(0)
+            turn(2)
+            assertFalse("it is gone from the picture too", told.sameAs(draw()))
+            page.go(12)
+            tap(stood.center)
+            assertEquals(30, page.frame)
+        }
+        asks(Ask.MOMENT, Ask.STRETCH) {
+            press(LIST)
+            assertNull(find(how))
+        }
+    }
+
+    @Test
     fun aThingIsChosenInTheLastLineInWhichItIsSeen() {
         val seen = listOf(MomentMark(10, 60, "The yard lies still"), MomentMark(40, 60, "A cat runs"))
         film = film.copy(words = FilmWords(seen, film.words.heard))

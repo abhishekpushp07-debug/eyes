@@ -111,10 +111,10 @@ internal class FilmSpokenTest {
         }
     }
 
-    /** The largest letters there are, in every language, for the first film and for the wall. */
+    /** The largest letters there are, in every language, for the first film, for a thing and for the wall. */
     @Test
     fun noWordIsCut() {
-        for ((name, question) in listOf("spoken-film" to 0, "spoken-wall" to WALL)) {
+        for ((name, question) in listOf("spoken-film" to 0, "spoken-thing" to THING, "spoken-wall" to WALL)) {
             val pictures =
                 listOf("hi-Latn", "hi", "en").map { language ->
                     lateinit var picture: Bitmap
@@ -258,6 +258,7 @@ internal class FilmSpokenTest {
 
     private companion object {
         const val LIST = -1f
+        const val THING = 2
         const val WALL = 4
         const val LARGEST = 2f
     }

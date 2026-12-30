@@ -1,12 +1,9 @@
 package studio.surfaces.film
 
-import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
@@ -19,14 +16,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.liveRegion
@@ -45,52 +41,6 @@ import studio.script.model.words.P54Words
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Pressable
 import studio.ui.kit.components.Text
-
-/** Whether films and walls are read as lists. One for the whole phone: who needs it needs it at the next question too. */
-@Stable
-internal class AsList {
-    private var chosen by mutableStateOf<Boolean?>(null)
-
-    /** Without a choice a page opens with it for whoever has the screen read to them. */
-    @Composable
-    fun open(): Boolean {
-        val reader = LocalContext.current.getSystemService(AccessibilityManager::class.java)
-        val listens = remember(reader) { reader?.isTouchExplorationEnabled == true }
-        return chosen ?: listens
-    }
-
-    fun show(open: Boolean) {
-        chosen = open
-    }
-}
-
-internal val LocalAsList = staticCompositionLocalOf<AsList?> { null }
-
-@Composable
-internal fun rememberAsList(): AsList = LocalAsList.current ?: remember { AsList() }
-
-/** Among the controls, for everybody. */
-@Composable
-internal fun ListButton(list: AsList) {
-    val open = list.open()
-    val color = if (open) Studio.colors.accent else Studio.colors.onSurfaceHigh
-    Pressable(
-        { list.show(!open) },
-        Modifier.semantics { selected = open },
-        description = Studio.lexicon.text(P54Words.LIST),
-    ) {
-        Spacer(
-            Modifier.size(SIGN.dp).drawBehind {
-                val thick = STROKE.dp.toPx()
-                repeat(LINES) { line ->
-                    val y = (line + HALF) * size.height / LINES
-                    drawCircle(color, thick, Offset(thick, y))
-                    drawLine(color, Offset(thick * GAP, y), Offset(size.width, y), thick)
-                }
-            },
-        )
-    }
-}
 
 /** Read before what lies above it on the page, the least [index] first: a picture tells a listener nothing. */
 internal fun Modifier.readAt(index: Float): Modifier =
@@ -136,7 +86,15 @@ internal class SpokenPlace(
 
     /** Where the next touch goes: to its beginning, and from there to its end. */
     val next by derivedStateOf { if (at() == range.first) range.last else range.first }
-    val lasts: String get() = listOf(range.first, range.last).distinct().joinToString(" – ", transform = time)
+    val lasts: String get() = listOf(range.first, range.last).map(time).distinct().joinToString(" – ")
+}
+
+/** Said until he has touched a line. Its place stays, so that the second touch finds the same line as the first. */
+@Composable
+private fun HowToChoose(gone: Boolean) {
+    val seen = if (gone) Modifier.alpha(NONE).clearAndSetSemantics {} else Modifier
+    val inside = Modifier.fillMaxWidth().padding(horizontal = Studio.dimens.space16)
+    Text(Studio.lexicon.text(P54Words.LIST_THING), seen.then(inside), Studio.type.meta, Studio.colors.accent)
 }
 
 /** What is seen or heard, and when. A touch moves the picture and answers nothing. */
@@ -145,6 +103,7 @@ internal fun SpokenRow(
     place: SpokenPlace,
     text: String,
     runs: Boolean,
+    touched: () -> Unit = {},
 ) {
     val sight = remember { BringIntoViewRequester() }
     val here = place.here
@@ -158,7 +117,10 @@ internal fun SpokenRow(
     val space = Studio.dimens
     val goes = place.time(place.next)
     Pressable(
-        { place.go(place.next) },
+        {
+            touched()
+            place.go(place.next)
+        },
         Modifier.fillMaxWidth().bringIntoViewRequester(sight).semantics {
             selected = here
             // Not while it runs, or a listener would hear every frame.
@@ -199,9 +161,11 @@ internal fun FilmSpoken(
     val words = Studio.lexicon
     val seconds = -(-state.film.size.frames).floorDiv(state.film.size.fps)
     val things = if (answer != null && Ask.THING in answer.asks) lines.withThings() else emptyList()
+    var touched by remember(answer) { mutableStateOf(false) }
     SpokenList(words.text(P54Words.LIST_FILM, "seconds" to seconds.toString())) {
+        if (answer != null && Ask.THING in answer.asks) HowToChoose(gone = touched)
         for (line in lines) {
-            SpokenRow(line.place, line.text(words), state.playing)
+            SpokenRow(line.place, line.text(words), state.playing) { touched = true }
             if (answer == null || line !in things) continue
             for (thing in line.things) {
                 val chosen by remember(answer, thing) { derivedStateOf { line.rings(answer, thing) } }
@@ -282,10 +246,6 @@ private fun FilmPageState.leading(
 private const val SOON = -1f
 private const val BEGIN = 0L
 private const val ALONE = 1
-private const val SIGN = 24
-private const val STROKE = 2
-private const val LINES = 3
-private const val HALF = 0.5f
-private const val GAP = 4
 private const val BAR = 3
 private const val INSIDE = 32
+private const val NONE = 0f

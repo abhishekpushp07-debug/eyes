@@ -76,6 +76,15 @@ internal class WallSpokenTest {
         }
 
     @Test
+    fun ofAFilmThatTheDarkCutsOffAtOnceSomethingIsLeft() =
+        hands {
+            show(WallState(WallSample.clock(4, listOf(DarkSpan(418_400, 8 * MINUTE)))), give = {}, keep = {})
+            tap("See it as a list")
+            read("Look in Corridor")
+            assertTrue(nodes().any { it.said == "22:06:58, A film of 1 seconds" }, "${lines()}")
+        }
+
+    @Test
     fun aTouchMovesTheLineAndStopsTheClock() =
         listed {
             state.toggle()

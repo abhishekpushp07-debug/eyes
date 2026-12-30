@@ -126,8 +126,11 @@ internal class FilmThingTest : AnswerHands() {
         asks(Ask.MOMENT) {
             val at = point(0.4f, 0.5f)
             touch(MotionEvent.ACTION_DOWN, at.x, at.y)
+            turn(2)
+            val touched = draw()
             turn(60)
             assertNull(page.over)
+            assertTrue("every touch dims the picture a little, and holding it does no more", touched.sameAs(draw()))
             touch(MotionEvent.ACTION_UP, at.x, at.y)
         }
 
