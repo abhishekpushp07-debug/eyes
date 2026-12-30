@@ -1,0 +1,599 @@
+diff --git a/engine/src/test/kotlin/studio/engine/Sceptic6SceneProbe.kt b/engine/src/test/kotlin/studio/engine/Sceptic6SceneProbe.kt
+new file mode 100644
+index 000000000..6bb7d25cb
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/Sceptic6SceneProbe.kt
+@@ -0,0 +1,71 @@
++package studio.engine
++
++import studio.engine.director.Recap
++import studio.engine.session.Intent
++import studio.script.model.ir.Body
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNull
++
++/** AUDIT-6, together-1 and together-2: a scene has no history to scroll back to, so whoever does not see it has lost it. */
++internal class Sceptic6SceneProbe {
++    private val beats = listOf("Rain.", "Somebody waits under the lamp.", "He has your coat on.")
++    private val scene = listOf(Op.Enter(OpContext.InScene)) + beats.map { Op.Narrate(listOf(it)) }
++    private val chat = listOf(Op.Enter(ClockStory.chat), Op.Say(ClockStory.friend, Body.Text("Look out of the window.")))
++    private val after = listOf(Op.Enter(ClockStory.chat), ClockStory.line("Did you see him?"), ClockStory.ask)
++
++    private fun ClockedSession.until(there: () -> Boolean) {
++        repeat(A_MINUTE) { if (!there()) advance(1L) }
++        check(there()) { "Never came: ${screen}" }
++    }
++
++    private fun ClockedSession.scene() = screen.scene?.let { screen.revealed }
++
++    /** Control: he looks at it and touches nothing. It goes by itself. */
++    @Test
++    fun controlASceneGoesOnByItself() =
++        ClockStory.session(ClockStory.pack(chat + scene + after)).use { v ->
++            v.now(Intent.Unlock(), Intent.Focus(ClockStory.chat))
++            v.until { v.screen.scene != null }
++            v.advance(TEN_MINUTES)
++            assertNull(v.screen.scene)
++        }
++
++    /** together-2: a pause of the app after the first beat, seven hours, and a minute on the page about what happened. */
++    @Test
++    fun aSceneWaitsBehindTheRecap() =
++        ClockStory.session(ClockStory.pack(chat + scene + after)).use { v ->
++            v.now(Intent.Unlock(), Intent.Focus(ClockStory.chat))
++            v.until { v.screen.scene != null }
++            val seen = v.scene()
++            v.now(Intent.Pause)
++            v.advance(Recap.RETURN_AFTER_MS + 1L)
++            v.now(Intent.Resume)
++            assertEquals(true, v.screen.recap?.page)
++            v.advance(A_MINUTE.toLong())
++            assertEquals(true, v.screen.recap?.page, "the page still lies over the phone")
++            assertEquals(seen, v.scene(), "the scene went on behind the page to ${v.screen.revealed} of $seen")
++        }
++
++    /** together-1: the bench or a room lies over the phone, the shell has told it, and a scene begins. */
++    @Test
++    fun aSceneWaitsBehindAPageThatCoversThePhone() =
++        ClockStory.session(ClockStory.pack(chat + scene + after)).use { v ->
++            v.now(Intent.Unlock(), Intent.Focus(ClockStory.chat))
++            v.until { v.screen.revealed == 1 }
++            assertNull(v.screen.scene)
++            v.now(Intent.Covered(true))
++            v.advance(TEN_MINUTES)
++            val shown = v.timeline().mapNotNull { it.state.director.scene }
++            assertEquals(true, shown.isNotEmpty(), "control: the scene has begun behind the page")
++            v.now(Intent.Covered(false))
++            assertEquals(true, v.screen.scene != null, "${shown.size} frames of the scene ran while the page lay over it, and it is over")
++        }
++
++    private companion object {
++        const val A_MINUTE = 60_000
++        const val TEN_MINUTES = 600_000L
++    }
++}
+diff --git a/engine/src/test/kotlin/studio/engine/query/Sceptic6KeptWordsProbe.kt b/engine/src/test/kotlin/studio/engine/query/Sceptic6KeptWordsProbe.kt
+new file mode 100644
+index 000000000..e87f552fc
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/query/Sceptic6KeptWordsProbe.kt
+@@ -0,0 +1,93 @@
++package studio.engine.query
++
++import kotlinx.collections.immutable.persistentListOf
++import studio.engine.query.CaseFixture.Companion.FIRST
++import studio.engine.query.CaseFixture.Companion.LINE
++import studio.engine.query.CaseFixture.Companion.leg
++import studio.engine.query.CaseFixture.Companion.option
++import studio.engine.session.Intent
++import studio.engine.session.TitleSession
++import studio.engine.vm.Input
++import studio.kernel.ThreadId
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.Grounds
++import studio.script.model.ir.Op
++import studio.script.model.ir.SysEvent
++import studio.script.model.ir.Target
++import studio.script.model.story.Edit
++import studio.script.model.story.EditTable
++import studio.script.model.story.StoryLine
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertNull
++
++/** AUDIT-6, honest-4: he kept a message, it was changed or deleted later, and his kept words lie on the table of a case. */
++class Sceptic6KeptWordsProbe {
++    private val nell = ThreadId("nell")
++
++    /** The second line of the evening becomes an edit of the first one. */
++    private fun changed(kind: String?): (EpisodePack) -> EpisodePack =
++        { source ->
++            if (kind == null) {
++                source
++            } else {
++                val ops = source.ops.toMutableList()
++                val now = "The kiosk sold it at noon"
++                ops[2] = Op.Sys(SysEvent(kind, if (kind == Edit.EDITED) mapOf(Edit.WORDS to now) else emptyMap()))
++                val lines = listOf(2, 1).map { StoryLine(source.header.season, source.header.episode, it) }
++                val edits = EditTable.TABLE.name to EditTable.TABLE.encode(EditTable(listOf(Edit(lines[0], lines[1]))))
++                EpisodePack(source.header, ops, source.interactions, pins = source.pins, direction = source.direction + edits)
++            }
++        }
++
++    private fun afterTheSettings(kind: String?) {
++        val right = option("He came back", Grounds(listOf(leg(LINE))))
++        CaseFixture(listOf(right), change = changed(kind)).open().use { time ->
++            val session = time.director
++            session.intent(Intent.Play(Input.SavePin(nell, 1)))
++            time.advanceUntilIdle()
++            val his =
++                assertNotNull(Cases.board(session.state.value))
++                    .papers
++                    .map { it.target }
++                    .filterIsInstance<Target.Message>()
++                    .first { it.fragment == LINE.fragment }
++            Cases.keep(session, session.state.value.playback, FIRST, Cases.Table(null, persistentListOf(his)))
++            time.advanceUntilIdle()
++            val back = assertNotNull(session.back()).papers
++            Cases.lay(session, session.state.value, null, back) {}
++            time.advanceUntilIdle()
++            assertNull(session.state.value.interaction, "he laid $his, the settings gave him $back, and it is refused")
++        }
++    }
++
++    private fun TitleSession.back() = Cases.refused(this, state.value)
++
++    @Test fun controlAMessageThatNobodyChanged() = afterTheSettings(null)
++
++    @Test fun aMessageThatWasChangedLater() = afterTheSettings(Edit.EDITED)
++
++    @Test fun aMessageThatWasDeletedLater() = afterTheSettings(Edit.DELETED)
++
++    /** The paper itself is good: laid at once, without a way through the settings, it ends the case. */
++    @Test
++    fun controlTheSamePaperLaidAtOnceIsRight() {
++        for (kind in listOf(Edit.EDITED, Edit.DELETED)) {
++            val right = option("He came back", Grounds(listOf(leg(LINE))))
++            CaseFixture(listOf(right), change = changed(kind)).open().use { time ->
++                val session = time.director
++                session.intent(Intent.Play(Input.SavePin(nell, 1)))
++                time.advanceUntilIdle()
++                val his =
++                    assertNotNull(Cases.board(session.state.value))
++                        .papers
++                        .map { it.target }
++                        .first { (it as? Target.Message)?.fragment == LINE.fragment }
++                Cases.lay(session, session.state.value, null, listOf(his)) {}
++                time.advanceUntilIdle()
++                assertNull(session.state.value.interaction, kind)
++            }
++        }
++    }
++}
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/Sceptic6TonightProbe.kt b/script/cli/src/test/kotlin/studio/script/cli/Sceptic6TonightProbe.kt
+new file mode 100644
+index 000000000..e3a8dc8fb
+--- /dev/null
++++ b/script/cli/src/test/kotlin/studio/script/cli/Sceptic6TonightProbe.kt
+@@ -0,0 +1,34 @@
++package studio.script.cli
++
++import org.junit.Test
++import studio.kernel.ProblemCode
++import studio.kernel.SourceRef
++import studio.script.cli.story.Doubt
++import studio.script.cli.story.Fits
++import studio.script.cli.story.MovePage
++import studio.script.cli.story.Moved
++import studio.script.cli.story.Questions
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++/** AUDIT-6, writer-4: every code that names a road without an answer takes the promise away. */
++class Sceptic6TonightProbe {
++    private fun page(
++        code: ProblemCode,
++        asked: Boolean,
++    ): MovePage {
++        val doubt = Doubt(code.name, SourceRef("e1.txt", 1))
++        val intake = Intake(emptyList(), emptyList(), emptyList(), emptyList(), emptyList())
++        val questions = if (asked) Questions { "" }.of(listOf(doubt)) else emptyList()
++        return MovePage(Moved(false, questions, fits = Fits(intake, emptyList(), if (asked) emptyList() else listOf(doubt))))
++    }
++
++    private fun promises(code: ProblemCode) =
++        listOf(true, false).map { page(code, it) }.any { "It can be played tonight." in it.headline || "\"playable\": true" in it.json() }
++
++    @Test fun controlAnAnswerThatIsAbsent() = assertFalse(promises(ProblemCode.STORY_ANSWER_ABSENT))
++
++    @Test fun controlAnythingElse() = assertTrue(promises(ProblemCode.BIND_INVALID))
++
++    @Test fun anAnswerWhoseWordsWereChanged() = assertFalse(promises(ProblemCode.STORY_ANSWER_CHANGED))
++}
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/check/Sceptic6LockProbe.kt b/script/compiler/src/test/kotlin/studio/script/compiler/check/Sceptic6LockProbe.kt
+new file mode 100644
+index 000000000..3ebcd5f4b
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/check/Sceptic6LockProbe.kt
+@@ -0,0 +1,92 @@
++package studio.script.compiler.check
++
++import org.junit.Test
++import studio.script.compiler.bind.story.ExamTitle
++import studio.script.compiler.bind.story.errors
++import kotlin.test.assertEquals
++
++/** AUDIT-6, writer-1: some of several things are enough for the right answer, and one of them lies open. */
++class Sceptic6LockProbe {
++    private fun errors(
++        ways: String,
++        script: String = LEFT_SHUT,
++        tool: String = "",
++    ) = ExamTitle(script = script, bind = LOCK + ASKED.of(ways, tool) + PAPERS)
++        .compile()
++        .errors
++        .map { it.message }
++
++    private fun String.of(
++        ways: String,
++        tool: String,
++    ) = replace("WAYS", ways).replace("TOOL", tool).replace("WRONG", if (tool == CASE) "grounds($VAN)" else VAN)
++
++    @Test
++    fun `control, only the locked paper holds him and two ways written apart do not`() {
++        assertEquals(1, errors("'file(cars)'").size)
++        assertEquals(emptyList(), errors("'file(cars)', $OPEN"))
++        assertEquals(1, errors("'set(2 of file(cars), $LINE)'").size)
++    }
++
++    @Test
++    fun `one of two is enough and one lies open`() = assertEquals(emptyList(), errors("'set(1 of file(cars), $LINE)'"))
++
++    @Test
++    fun `a ground of a case with a second paper for it`() =
++        assertEquals(emptyList(), errors("'grounds(file(cars) | $LINE)'", tool = CASE))
++
++    @Test
++    fun `control, a case whose two grounds both have to stand`() =
++        assertEquals(1, errors("'grounds(file(cars), $LINE)'", tool = CASE).size)
++
++    /** Every answer leads on, and one of them is for whoever has nothing to lay on the first ground. */
++    @Test
++    fun `an answer for whoever has nothing leads on too`() {
++        val bind =
++            ASKED
++                .of("'grounds(file(cars), $LINE)'", CASE)
++                .replace("resolve = \"retry\"", "resolve = \"commit\"")
++                .replace("grounds($VAN)", "lacks(1)")
++        val found = ExamTitle(script = LEFT_SHUT, bind = LOCK + bind + PAPERS).compile()
++        assertEquals(emptyList(), found.errors.map { it.message })
++    }
++
++    /** Asked before the lock is. One way lies open already. */
++    @Test
++    fun `an open way is not too early`() {
++        assertEquals(emptyList(), errors("'set(1 of file(cars), $LINE)'", BEFORE))
++    }
++
++    @Test
++    fun `an open way written apart is not too early either`() {
++        assertEquals(emptyList(), errors("'file(cars)', $OPEN", BEFORE))
++    }
++
++    @Test
++    fun `control, only the locked paper is too early`() = assertEquals(1, errors("'file(cars)'", BEFORE).size)
++
++    private companion object {
++        const val LINE = "message(mine-nell, 10.00, \"The plate\")"
++        const val VAN = "message(mine-nell, 10.01, \"A van\")"
++        const val OPEN = "'$LINE'"
++        const val CASE = "present = \"tool\"\ntool = \"case\"\n"
++        const val HEAD = "= EP 1 | The List | 9 May 2031 | A folder with a lock.\n@ Nell\n10:00 Nell: The plate of the car opens it. [photo]\n10:01 Nell: A van went by.\n"
++        const val UNLOCK = "? UNLOCK · What opens the garage?\n- [ok] The plate => It opens. {OPEN}\n- [x] Never mind => Not now.\n"
++        const val QUESTION = "? What stands in front of the gate?\n- [ok] The car => Nobody has moved it.\n- [x] The van => Look again.\n"
++        const val END = "! 11:05 · Chats · One new message.\n"
++        const val LEFT_SHUT = HEAD + UNLOCK + QUESTION + END
++        const val BEFORE = HEAD + QUESTION + UNLOCK + END
++        const val ASKED =
++            "[[choice]]\nat = \"What stands\"\nTOOLresolve = \"retry\"\n[[choice.option]]\nat = \"The car\"\n" +
++                "targets = [WAYS]\n[[choice.option]]\nat = \"The van\"\ntargets = ['WRONG']\n"
++        const val PAPERS =
++            "[[art]]\nat = 'message(mine-nell, 10.00, \"The plate\")'\nassets = [\"gate\"]\n" +
++                "[[art.regions]]\nid = \"plate\"\nshape = \"rect\"\ncoords = [0.1, 0.1, 0.2, 0.2]\n" +
++                "altLabel = \"A plate\"\n[[doc]]\nid = \"cars\"\ntemplate = \"typed\"\npages = [\"One line\"]\n"
++        const val LOCK =
++            "[[lock]]\nid = \"garage\"\npad = { kind = \"digits\", length = 4, marks = [1, 2, 3] }\nminutes = 4\n" +
++                "before = { folder = \"garage\" }\nat = \"UNLOCK\"\nclues = ['hotspot(gate, plate)']\n" +
++                "[[choice]]\nat = \"UNLOCK\"\ndeadline = 60\n[[choice.option]]\nat = \"The plate\"\n" +
++                "targets = ['text(\"1232\")']\n[[choice.option]]\nat = \"Never\"\nonTimeout = true\n"
++    }
++}
+diff --git a/sim/src/test/kotlin/studio/sim/Sceptic6RobotProbe.kt b/sim/src/test/kotlin/studio/sim/Sceptic6RobotProbe.kt
+new file mode 100644
+index 000000000..d563b6cf3
+--- /dev/null
++++ b/sim/src/test/kotlin/studio/sim/Sceptic6RobotProbe.kt
+@@ -0,0 +1,279 @@
++package studio.sim
++
++import kotlinx.coroutines.CoroutineDispatcher
++import org.junit.Rule
++import org.junit.rules.TemporaryFolder
++import studio.engine.director.Pace
++import studio.engine.query.gallery
++import studio.engine.query.submitAnswer
++import studio.engine.session.Intent
++import studio.engine.session.SessionState
++import studio.engine.session.TitleSession
++import studio.engine.vm.Input
++import studio.kernel.Problem
++import studio.kernel.ThreadId
++import studio.script.compiler.CompileOptions
++import studio.script.compiler.emit.Emitter
++import studio.script.compiler.read.ManifestReader
++import studio.script.model.ir.OpContext
++import studio.script.model.ir.Target
++import studio.testkit.VirtualDirector
++import kotlin.coroutines.ContinuationInterceptor
++import kotlin.io.path.createDirectories
++import kotlin.io.path.writeText
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** AUDIT-6, the sceptic: one small title, and what the compiler, the robot and the phone each say about it. */
++@Suppress("MagicNumber", "LongParameterList")
++internal class Sceptic6RobotProbe {
++    @get:Rule val folder = TemporaryFolder()
++
++    /** What came of one title. [draft] and [release] are what each says at the binding or the script, assets aside. */
++    private inner class Lamp(
++        first: String,
++        bind: String,
++        second: String = "@ Nell\n10:00 Nell: Good night.",
++        bind2: String = "",
++        title: String = TITLE,
++        files: String = "",
++        private val evening: Int = 0,
++    ) {
++        private val root = folder.newFolder().toPath().resolve("lamp")
++
++        init {
++            val season = root.resolve("seasons/s1").createDirectories()
++            root.resolve("title.toml").writeText(title)
++            root.resolve("cast.toml").writeText(CAST)
++            if (files.isNotEmpty()) root.resolve("files.toml").writeText(files)
++            season.resolve("e1.story").writeText("= EP 1 | One | 3 Mar 2031 | One\n$first\n! End\n")
++            season.resolve("e2.story").writeText("= EP 2 | Two | 4 Mar 2031 | Two\n$second\n! End\n")
++            season.resolve("e1.bind.toml").writeText(bind)
++            season.resolve("e2.bind.toml").writeText(bind2)
++        }
++
++        private fun told(release: Boolean): List<Problem> {
++            val source = ManifestReader.read(root).let { checkNotNull(it.getOrNull()) { "${it.problemsOrEmpty()}" } }
++            return Emitter
++                .emit(source, folder.newFolder().toPath(), CompileOptions(release = release))
++                .problemsOrEmpty()
++                .filterNot { it.code.name == "STORY_RULE_FAILED" || it.code.name.startsWith("ASSET") }
++        }
++
++        val draft by lazy { told(false).map(::said) }
++        val release by lazy { told(true).map(::said) }
++        private val made by lazy { EmittedTitle(root, folder.newFolder().toPath()) }
++        val apps by lazy { made.inputs.title.manifest.apps.map { it.kind } }
++
++        /** The robot on [evening]. */
++        val robot by lazy {
++            Playtest(made.inputs.title, made.episodes, emptyList()).run(20, 1).report.stops[evening]
++        }
++
++        /** What the gallery holds while the question stands there, and whether the phone takes the right answer. */
++        val phone: Pair<List<String>, Boolean> by lazy {
++            val title = made.inputs.title
++            val pack = made.inputs.episodes[evening]
++            VirtualDirector<TitleSession, SessionState>(
++                { scope, clock ->
++                    val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
++                    TitleSession(scope, title, pack, clock, dispatcher = dispatcher)
++                },
++                { it.state },
++            ).use { time ->
++                val session = time.director
++                val nell = OpContext.InThread(ThreadId("nell"))
++                for (intent in listOf(Intent.SetPace(Pace.INSTANT), Intent.Unlock(), Intent.Focus(nell))) {
++                    session.intent(intent)
++                    time.advanceUntilIdle()
++                }
++                val frame = session.state.value
++                val question = checkNotNull(frame.interaction) { "Nothing is asked: ${frame.director}" }
++                val right = pack.interactions[question.index].options.first().targets.first()
++                val pictures = session.gallery(frame, title)
++                val shown = (pictures?.pictures.orEmpty() + pictures?.bin.orEmpty()).map { it.cover.asset.value }
++                // A message is handed in as a row of its chat.
++                val row = (right as? Target.Message)?.thread?.let { it to frame.view.items(OpContext.InThread(it)).last().seq }
++                val answer =
++                    if (row == null) Input.Submit(question.index, right) else Input.Submit(question.index, row.first, row.second)
++                session.submitAnswer(frame, answer) {}
++                time.advanceUntilIdle()
++                shown to (session.state.value.interaction == null)
++            }
++        }
++
++        private fun said(problem: Problem) =
++            "${problem.severity} ${problem.code} ${problem.ref?.file?.substringAfterLast('/')}:" +
++                "${problem.ref?.line} ${problem.message}"
++    }
++
++    private val ended = mapOf(Stop.ENDED to 20)
++    private val still = mapOf(Stop.SOFT_LOCK to 20)
++
++    /** honest-1. The control is its last day in the bin. */
++    @Test
++    fun aPictureWhoseDaysAreOverIsNoAnswerForTheRobotEither() {
++        fun bin(day: String) = Lamp("$HI\n$ASK", MADE + photo("deleted = \"$day\"\n", "30 Jan 2031, 08.02"))
++        val last = bin("2 Feb 2031, 10.00")
++        assertEquals(listOf("gate") to ended, last.phone.first to last.robot, "control: it still lies in the bin")
++        val gone = bin("31 Jan 2031, 10.00")
++        assertEquals(emptyList(), gone.phone.first, "the phone has forgotten it")
++        val word = gone.release.filter { "gate" in it }
++        assertTrue(gone.robot == still || word.isNotEmpty(), "robot ${gone.robot}, release says ${gone.release}")
++    }
++
++    /** honest-3. The control is the same row before the question, and an [[art]] row after it. */
++    @Test
++    fun aPictureThatComesAfterTheQuestionIsTold() {
++        val row = photo("at = 'message(nell, \"Now it\")'\n")
++        val good = Lamp("$HI\n$DOWN\n$ASK", MADE + row)
++        assertEquals(ended to emptyList(), good.robot to good.release, "control: in time")
++        val art = "[[art]]\nat = 'message(nell, \"Now it\")'\nassets = [\"gate\"]\nalt = \"A gate.\"\n"
++        val sent = Lamp("$HI\n$ASK\n$DOWN", MADE + art)
++        assertTrue(sent.draft.any { "STORY_ANSWER_ABSENT" in it }, "control: a sent picture is told, ${sent.draft}")
++        val late = Lamp("$HI\n$ASK\n$DOWN", MADE + row)
++        assertEquals(still to emptyList(), late.robot to late.phone.first, "nobody has it yet")
++        assertTrue(late.draft.any { "e1.story:4" in it }, "draft says ${late.draft}, release says ${late.release}")
++    }
++
++    /** writer-3. The control is the same row in the second evening. */
++    @Test
++    fun aPhotoRowOfTheEveningBeforeIsNotInTonightsGallery() = yesterday(photo(""), HI)
++
++    /** writer-3, a picture that somebody sent the evening before. */
++    @Test
++    fun aPictureSentTheEveningBeforeIsNotInTonightsGallery() =
++        yesterday("[[art]]\nat = 'message(nell, \"Look at\")'\nassets = [\"gate\"]\nalt = \"A gate.\"\n", "$HI [photo]")
++
++    private fun yesterday(
++        row: String,
++        first: String,
++    ) {
++        val tonight = "@ Nell\n10:00 Nell: Good night.\n$ASK"
++        val again = Lamp(first, row, tonight, MADE + photo(""), evening = 1)
++        assertEquals(listOf("gate") to ended, again.phone.first to again.robot, "control: the row stands tonight too")
++        val once = Lamp(first, row, tonight, MADE, evening = 1)
++        assertEquals(emptyList(), once.phone.first, "tonight's gallery")
++        val word = once.release.filter { "e2.story:4" in it || "gate" in it }
++        assertTrue(once.robot != ended || word.isNotEmpty(), "robot ${once.robot}, release says ${once.release}")
++    }
++
++    /** writer-2. An old conversation that lies as a file on the phone: the phone takes its line and the robot finds it. */
++    @Test
++    fun aLineOfAnOldConversationIsAnAnswer() {
++        val old = "@ ARCHIVE · Kit, last year\n05 Mar 2030 Kit: The key hangs behind the clock."
++        val ask = MADE.replace("detail(gate, made)", "message(kit-old, \"The key hangs\")")
++        val file =
++            KEYS.replace("kind = \"document\"", "kind = \"old-chat\"").replace("doc = \"keys\"", "thread = \"kit-old\"")
++        val found = Lamp("$old\n$HI\n$ASK", ask, files = file)
++        assertEquals(true to ended, found.phone.second to found.robot, "control: the phone and the robot take it")
++        assertEquals(emptyList(), found.release)
++    }
++
++    /** writer-2, the same line as a paper of a case. Here not even a draft is built. The control lays the slip. */
++    @Test
++    fun aLineOfAnOldConversationIsAPaperOfACase() {
++        val old = "@ ARCHIVE · Kit, last year\n05 Mar 2030 Kit: The key hangs behind the clock."
++        val file =
++            KEYS.replace("kind = \"document\"", "kind = \"old-chat\"").replace("doc = \"keys\"", "thread = \"kit-old\"")
++
++        fun draft(paper: String) =
++            Lamp(
++                "$old\n$HI\n+ P01 | The slip | A slip.\n+ P02 | The label | A label.\n$ASK",
++                "[[choice]]\nat = \"FIND · When\"\npresent = \"tool\"\ntool = \"case\"\nresolve = \"retry\"\n" +
++                    "[[choice.option]]\nat = \"At eight\"\ntargets = ['grounds($paper)']\n" +
++                    "[[choice.option]]\nat = \"At nine\"\ntargets = ['grounds(pin(P02))']\n",
++                files = file,
++            ).draft
++        assertEquals(emptyList(), draft("pin(P01)"), "control")
++        assertEquals(emptyList(), draft("message(kit-old, \"The key hangs\")"))
++    }
++
++    /** honest-2. What the message of the gallery tells the writer to add. */
++    @Test
++    fun theBlockOfTheGalleryDoesNotTakeTheOtherAppsAway() {
++        val made = MADE.replace("app(files)", "detail(gate, place)")
++        val none = TITLE.lines().filterNot { it.startsWith("apps = ") }.joinToString("\n")
++        val before = Lamp("$HI\n$DOWN\n$ASK", made + photo("at = 'message(nell, \"Now it\")'\n"), title = none)
++        assertTrue(before.release.any { "Add [[apps]]" in it }, "control: ${before.release}")
++        val block = "[[apps]]\nid = \"photos\"\nkind = \"photos\"\nlabel = \"Photos\"\n\n[vocab]"
++        val added = Lamp("$HI\n$DOWN\n$ASK", made + photo("at = 'message(nell, \"Now it\")'\n"), title = none.replace("[vocab]", block))
++        assertTrue("chat" in added.apps || added.release.isNotEmpty(), "apps ${added.apps}, release says ${added.release}")
++    }
++
++    /** reach-1 to reach-4. What an action asks for that no hand of the phone gives, and what a release says of it. */
++    private fun quiet(target: String) {
++        val act =
++            "[[choice]]\nat = \"FIND · When\"\npresent = \"action\"\n[[choice.option]]\nat = \"At eight\"\ntargets = ['TARGET']\n"
++
++        fun release(target: String) =
++            Lamp("@ SMS · Kit\n09:00 Kit: The van is back.\n$HI\n+ P01 | The slip | A slip.\n$ASK", act.replace("TARGET", target) + DOC, files = KEYS)
++                .release
++        val typed = release("text(\"eight\")")
++        assertTrue(typed.any { "Nobody can answer this action" in it }, "control: $typed")
++        assertEquals(emptyList(), release("thread(nell)"), "control: a chat has a row to touch")
++        assertTrue(release(target).isNotEmpty(), "a release says nothing of an action that wants $target")
++    }
++
++    @Test fun anActionThatWantsAnSmsChatIsTold() = quiet("thread(kit-sms)")
++
++    @Test fun anActionThatWantsAPaperIsTold() = quiet("file(keys)")
++
++    @Test fun anActionThatWantsAPinIsTold() = quiet("pin(P01)")
++
++    @Test fun anActionThatWantsThePanelOfAPaperIsTold() = quiet("details(file(keys))")
++
++    @Test fun anActionThatWantsNothingIsTold() = quiet("nothing()")
++
++    /** reach-2, the other way of asking: a search whose answers are papers. */
++    @Test
++    fun aSearchThatWantsAPaperIsTold() {
++        val ask =
++            "[[choice]]\nat = \"FIND · When\"\npresent = \"tool\"\ntool = \"search\"\nresolve = \"retry\"\n" +
++                "[[choice.option]]\nat = \"At eight\"\ntargets = ['file(keys)']\n" +
++                "[[choice.option]]\nat = \"At nine\"\ntargets = ['pin(P01)']\n"
++        val found = Lamp("$HI\n+ P01 | The slip | A slip.\n$ASK", ask + DOC, files = KEYS)
++        assertEquals(20, found.robot.values.sum(), "control: the robot plays it, ${found.robot}")
++        assertTrue(found.release.isNotEmpty(), "a release says nothing of a search that wants file(keys), robot ${found.robot}")
++    }
++
++    private fun photo(
++        at: String,
++        made: String = "3 Mar 2031, 08.02",
++    ) = "[[photo]]\nasset = \"gate\"\n${at}made = \"$made\"\ndevice = \"Rear camera\"\nplace = \"Mill Lane\"\n"
++
++    private companion object {
++        const val HI = "@ Nell\n10:00 Nell: Look at my gate."
++        const val DOWN = "10:05 Nell: Now it lies in your gallery. [photo]"
++        const val ASK = "? FIND · When was it made?\n- [ok] At eight => Right.\n- [x] At nine => No."
++        const val MADE =
++            "[[choice]]\nat = \"FIND · When\"\nresolve = \"retry\"\n[[choice.option]]\nat = \"At eight\"\n" +
++                "targets = ['detail(gate, made)']\n[[choice.option]]\nat = \"At nine\"\ntargets = ['app(files)']\n"
++        const val DOC = "[[doc]]\nid = \"keys\"\ntemplate = \"typed\"\npages = [\"One key: Kit.\"]\n"
++        const val KEYS =
++            "[[folder]]\nid = \"shed\"\nname = \"Shed\"\n[[file]]\nid = \"keys\"\nfolder = \"shed\"\nname = \"Keys\"\n" +
++                "kind = \"document\"\ndate = \"3 Mar 2031\"\ndoc = \"keys\"\nvisibleFrom = \"always\"\n"
++        const val TITLE = """
++id = "lamp"
++name = "Lamp"
++version = 1
++engineApi = 1
++apps = [{ id = "chat", kind = "chat", label = "Chats" }, { id = "messages", kind = "messages", label = "Messages" }, { id = "files", kind = "files", label = "Files" }, { id = "photos", kind = "photos", label = "Photos" }]
++[[seasons]]
++id = "s1"
++name = "One"
++episodes = [{ id = "e1", number = 1, file = "e1.story" }, { id = "e2", number = 2, file = "e2.story" }]
++[vocab]
++tools = { FIND = "search", UNLOCK = "unlock" }
++"""
++        const val CAST = """
++contacts = [{ id = "me", name = "ME", kind = "ME" }, { id = "nell", name = "Nell" }, { id = "kit", name = "Kit" }]
++threads = [
++  { id = "nell", written = "Nell", title = "Nell", kind = "CHAT", host = "chat", members = ["me", "nell"] },
++  { id = "kit-old", written = "ARCHIVE · Kit, last year", title = "Kit, last year", kind = "ARCHIVE", host = "chat", members = ["me", "kit"] },
++  { id = "kit-sms", written = "SMS · Kit", title = "Kit", kind = "SMS", host = "messages", members = ["me", "kit"] },
++]
++"""
++    }
++}
