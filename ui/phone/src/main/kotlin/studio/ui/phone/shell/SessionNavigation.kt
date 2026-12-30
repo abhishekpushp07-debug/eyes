@@ -142,7 +142,7 @@ internal fun <R> bindNavigation(
                 }.collect(navigation::update)
         }
     }
-    LocalGlass.current?.Tells(session)
+    LocalGlass.current?.Tells()
     val call = LocalCallPlace.current
     reportPhoneFocus(reporter, { controller.state }, opening) { call?.open == true }
 }

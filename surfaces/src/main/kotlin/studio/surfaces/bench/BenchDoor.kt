@@ -30,13 +30,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.bench.Bench
-import studio.engine.session.SessionState
-import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.script.model.LexKeys
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.EpisodePack
-import studio.script.model.ir.Presentation
 import studio.script.model.story.SoundTable
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
@@ -100,14 +97,15 @@ public class BenchDoor(
         val desk = memory.desk(benches.getValue(note.target.asset.id).note) ?: return
         // A note that was never played has no place of its own.
         if (note.status.selected) desk.reel.jump(note.placeMs)
-        opened = OpenNote(note, desk, frame.question())
+        opened = OpenNote(note, desk)
     }
 
     /** The phone, and the opened note over all of it. */
     @Composable
     public fun Around(content: @Composable () -> Unit) {
         memory.keep(playing)
-        val aside = LocalGlass.current?.called == true
+        val glass = LocalGlass.current
+        val aside = opened?.let { key(it) { glass?.Covered { opened = null } } } == true
         Box(Modifier.fillMaxSize()) {
             Box(if (opened == null || aside) Modifier else Modifier.clearAndSetSemantics { }) { content() }
             opened?.let { key(it) { openNote(it, aside) } }
@@ -119,10 +117,7 @@ public class BenchDoor(
         now: OpenNote,
         aside: Boolean,
     ) {
-        LocalGlass.current?.Covered()
         val frame by session.state.collectAsState()
-        val stays = frame.status == SessionStatus.PLAYING && !frame.director.locked && frame.question() in now.known
-        LaunchedEffect(stays) { if (!stays) opened = null }
         LaunchedEffect(now) { now.note.watch() }
         val silent by rememberUpdatedState(phone.titleSilent())
         val leave = {
@@ -154,15 +149,8 @@ public class BenchDoor(
     private class OpenNote(
         val note: PlayingNote,
         val desk: BenchDesk,
-        asked: Int?,
-    ) {
-        /** The question that stood there already does not close the bench. A new one that opens a tool does. */
-        val known: Set<Int?> = setOf(null, asked)
-    }
+    )
 }
-
-/** A choice in the chat waits until the player comes back. A tool opens by itself, so nothing may cover it. */
-private fun SessionState.question(): Int? = interaction?.takeIf { it.present == Presentation.TOOL }?.index
 
 /** The same phone, with a sound that takes over from [note] if that is playing. */
 private fun BenchPhone.after(note: PlayingNote): BenchPhone =

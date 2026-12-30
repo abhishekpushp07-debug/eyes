@@ -86,7 +86,7 @@ internal fun AroundPhone(
 ) {
     val phone = remember(at, content) { nested(content) { phase, inner -> phase.Around(at, inner) } }
     // Outside of every phase, so that a page around the phone and the call inside it know of each other.
-    CompositionLocalProvider(LocalGlass provides remember(at.owner) { Glass() }, phone)
+    CompositionLocalProvider(LocalGlass provides remember(at.owner) { Glass(at.owner) }, phone)
 }
 
 @Composable

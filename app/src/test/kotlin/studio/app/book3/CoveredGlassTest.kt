@@ -80,6 +80,16 @@ internal class CoveredGlassTest {
             assertEquals(inputs, state.committedInputs)
         }
 
+    /** A tool opens by itself, and he would never learn of it behind the page. */
+    @Test
+    @Config(application = ToolPhone::class)
+    fun aQuestionForAToolClosesTheBench() =
+        atTheBench {
+            pass("the question") { state.interaction != null }
+            settle(A_WHILE)
+            assertTrue(!benchIsOpen(), "The bench lies over the question: ${words()}")
+        }
+
     private fun atTheBench(play: SlicePlayer.() -> Unit) =
         SlicePlayer(frames).use { phone ->
             phone.boot(NOTES)
@@ -140,6 +150,7 @@ internal class CoveredGlassTest {
         abstract val question: Map<String, JsonPrimitive>
         abstract val before: List<SysEvent>
         open val roles: List<String> = emptyList()
+        open val tool: String? = null
 
         override fun source(): PackSource {
             val packs = super.source()
@@ -155,14 +166,15 @@ internal class CoveredGlassTest {
             val after = listOf(Op.Say(una, Body.Text("Never mind.")), Op.Lock("End", true))
             val story = kept + before.map(Op::Sys) + Op.Ask(NONE) + after
             val options = listOf("Yes", "No").map { OptionDef(it) }
+            val present = if (tool == null) Presentation.DIALOG else Presentation.TOOL
             val told =
                 question + if (roles.isEmpty()) emptyMap() else mapOf("call" to JsonArray(roles.map(::JsonPrimitive)))
             return EpisodePack(
                 header,
                 story,
-                listOf(InteractionDef(Presentation.DIALOG, null, Resolution.COMMIT, "Now?", null, options)),
+                listOf(InteractionDef(present, tool, Resolution.COMMIT, "Now?", null, options)),
                 direction =
-                    direction.filterKeys { it.substringAfterLast('.').toInt() < kept.size } +
+                    direction.filterKeys { (it.substringAfterLast('.').toIntOrNull() ?: NONE) < kept.size } +
                         ("choice.${story.indexOf(Op.Ask(NONE))}" to JsonObject(told)),
                 tables = tables,
             )
@@ -178,6 +190,12 @@ internal class CoveredGlassTest {
     internal class AskingPhone : Phone() {
         override val before = emptyList<SysEvent>()
         override val question = mapOf("deadline" to JsonPrimitive(FUSE_S), "onTimeout" to JsonPrimitive(1))
+    }
+
+    internal class ToolPhone : Phone() {
+        override val before = emptyList<SysEvent>()
+        override val question = emptyMap<String, JsonPrimitive>()
+        override val tool = "search"
     }
 
     private companion object {

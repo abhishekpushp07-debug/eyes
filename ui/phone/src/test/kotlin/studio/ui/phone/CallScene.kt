@@ -110,9 +110,8 @@ internal class CallScene(
 internal fun withCall(
     ops: List<Op>,
     locked: Boolean = false,
-    room: Boolean = true,
     direction: Map<String, JsonObject> = emptyMap(),
-    over: @Composable () -> Unit = {},
+    around: @Composable (phone: @Composable () -> Unit) -> Unit = { it() },
     play: CallScene.() -> Unit,
 ) {
     val program = NoticeProgram(ops, follow = true, calls = Calls(callLines, direction))
@@ -136,13 +135,10 @@ internal fun withCall(
                 BasicText(CALL_ROOM)
             }
         }
-        val glass = Glass()
+        val glass = Glass(owner)
         withShellActivity({
-            CompositionLocalProvider(LocalCallSlot provides slot.takeIf { room }, LocalGlass provides glass) {
-                StudioTheme(reduceMotion = true) {
-                    StoryPhone(phone, { null }, {}, {})
-                    over()
-                }
+            CompositionLocalProvider(LocalCallSlot provides slot, LocalGlass provides glass) {
+                StudioTheme(reduceMotion = true) { around { StoryPhone(phone, { null }, {}, {}) } }
             }
         }) { activity, view ->
             CallScene(activity, view, time, heard).play()

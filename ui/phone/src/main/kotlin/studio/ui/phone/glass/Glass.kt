@@ -7,9 +7,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -18,40 +22,60 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import studio.engine.session.Intent
+import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
+import studio.script.model.ir.Presentation
 
 /**
  * Who has the glass. A photo, a paper, a room or the bench lies over the whole phone, in a window of its own or around it, and
- * the phone cannot draw over that. So it says that it is there: behind it no clock runs on a question that nobody has seen. And
- * when somebody calls it steps aside, stays as it was left, and is there again when the call is over or small.
+ * the phone cannot draw over that. So it says that it is there: behind it no clock begins on a question that nobody has seen.
+ * And when somebody calls it steps aside, stays as it was left, and is there again when the call is over or small.
  */
 @Stable
-public class Glass {
+public class Glass(
+    private val owner: TitleSession,
+) {
     private var pages by mutableIntStateOf(NOBODY)
 
-    /** A call stands in front. A page that lies over the phone is not to be seen, heard or touched as long as this is so. */
+    /** A call stands in front. */
     public var called: Boolean by mutableStateOf(false)
         internal set
     private val covered get() = pages > NOBODY && !called
 
-    /** The page around this call lies over the phone. */
+    /**
+     * The page around this lies over the phone. While the answer is true a call or the lock stands in front, and nobody may
+     * see, hear or touch the page. It has to [close] with the evening, and when a question comes that opens a tool by itself.
+     */
     @Composable
-    public fun Covered() {
+    public fun Covered(close: () -> Unit): Boolean {
+        val state = owner.state.collectAsState()
+        val known = remember(this) { state.value.tool() }
+        val stays by remember(this) {
+            derivedStateOf { state.value.run { status == SessionStatus.PLAYING && (tool() ?: known) == known } }
+        }
+        val leave by rememberUpdatedState(close)
+        LaunchedEffect(stays) { if (!stays) leave() }
         DisposableEffect(this) {
             pages++
             onDispose { pages-- }
         }
+        val locked by remember(this) { derivedStateOf { state.value.director.locked } }
+        return called || locked
     }
 
     @Composable
-    internal fun Tells(owner: TitleSession) {
-        LaunchedEffect(this, owner) { snapshotFlow { covered }.collect { owner.intent(Intent.Covered(it)) } }
+    internal fun Tells() {
+        LaunchedEffect(this) { snapshotFlow { covered }.collect { owner.intent(Intent.Covered(it)) } }
     }
 
     private companion object {
         const val NOBODY = 0
     }
 }
+
+/** The question whose tool opens by itself. One that is asked in the chat waits there. */
+private fun SessionState.tool(): Int? = interaction?.takeIf { it.present == Presentation.TOOL }?.index
 
 /** Null where no phone is played, such as in a picture of one page. */
 public val LocalGlass: ProvidableCompositionLocal<Glass?> = staticCompositionLocalOf { null }
@@ -63,11 +87,9 @@ public fun GlassWindow(
     properties: DialogProperties = DialogProperties(),
     page: @Composable () -> Unit,
 ) {
-    val glass = LocalGlass.current
-    glass?.Covered()
+    val aside = LocalGlass.current?.Covered(close) == true
     Dialog(close, properties) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-        val aside = glass?.called == true
         SideEffect { window?.decorView?.visibility = if (aside) View.GONE else View.VISIBLE }
         page()
     }

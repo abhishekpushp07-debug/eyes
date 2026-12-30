@@ -15,6 +15,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
 import studio.engine.session.CallState
 import studio.engine.session.Intent
+import studio.engine.session.SessionStatus
 import studio.engine.session.call
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
@@ -29,7 +30,6 @@ import studio.ui.phone.withCall
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
-import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -91,9 +91,31 @@ internal class GlassWindowTest {
             open = true
             settle()
             pass(left)
-            assertNotEquals(emptyList(), state.committedInputs, "A paper stops a clock that he has seen")
+            assertEquals(ONCE, state.committedInputs, "A paper stops a clock that he has seen")
         }
     }
+
+    /** The screen goes dark over it. He unlocks the phone and is where he was. */
+    @Test
+    fun theLockLiesOverItToo() =
+        withPaper(hello + Op.Lock("Later", false) + hello) {
+            until { state.director.locked }
+            settle()
+            assertFalse(inFront, "The paper lies over the lock")
+            owner.intent(Intent.Unlock())
+            settle()
+            assertTrue(inFront)
+            assertEquals(ONCE, births)
+        }
+
+    @Test
+    fun itClosesWithTheEvening() =
+        withPaper(hello + Op.Lock("End", true)) {
+            until { state.status == SessionStatus.EPISODE_ENDED }
+            settle()
+            assertFalse(open)
+            assertFalse(paper.isShowing)
+        }
 
     private fun withPaper(
         ops: List<Op>,
@@ -102,7 +124,8 @@ internal class GlassWindowTest {
     ) = withCall(
         ops,
         direction = direction,
-        over = {
+        around = { phone ->
+            phone()
             if (open) {
                 GlassWindow({ open = false }) {
                     DisposableEffect(Unit) {
