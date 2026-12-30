@@ -172,6 +172,8 @@ internal class History(
             val transcript = asHePlayedIt(episode, results[index].edition, season)
             episodes.add(transcript)
             priorCount += transcript.end?.revealed ?: NONE
+            // Whoever waits may go before the last one is read. The next must know whose evenings these are.
+            cached = SeasonState(results.take(number).toPersistentList())
         }
         cached = season
         rows.clear()

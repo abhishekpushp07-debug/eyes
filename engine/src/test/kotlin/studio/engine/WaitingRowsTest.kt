@@ -95,6 +95,21 @@ internal class WaitingRowsTest {
         }
     }
 
+    /** The dot itself. It comes with the call, gives way to a message, and nothing is left of it afterwards. */
+    @Test
+    fun theRowCarriesTheDotAsLongAsHeIsWaitedFor() {
+        val call = persistentListOf(notice.copy(sender = null, seq = null, preview = ""))
+        VirtualDirector({ _, _ -> MutableStateFlow(before) }, { it }).use { v ->
+            val dots = mutableListOf<List<ThreadId>>()
+            v.observe(Selectors(v.director).conversationRows) { rows ->
+                dots.add(rows.filter { it.waits }.map { it.row.id })
+            }
+            val states = listOf(before.copy(director = screen.copy(notices = call)), pending, before)
+            for (state in states) v.director.value = state
+            assertEquals(listOf(emptyList(), listOf(chat.id), emptyList(), emptyList()), dots)
+        }
+    }
+
     @Test
     fun countAddsOnlyThePendingOccurrenceAndDropsItWhenDelivered() {
         val both = world.copy(threads = persistentMapOf(chat.id to ThreadState(persistentListOf(first, next))))
