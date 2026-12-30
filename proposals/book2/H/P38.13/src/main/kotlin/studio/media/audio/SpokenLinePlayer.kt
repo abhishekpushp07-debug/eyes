@@ -95,11 +95,12 @@ public class SpokenLinePlayer internal constructor(
         val line = Line(owner, from)
         active = line
         val acquired = !borrowed && path.acquire(owner)
-        fun current(): Boolean = try {
-            listening?.invoke() != false && !line.cutting && path.current.value === owner
+        fun authorized(): Boolean = try {
+            listening?.invoke() != false && path.current.value === owner
         } catch (_: Exception) {
             false
         }
+        fun current() = authorized() && !line.cutting
         try {
             if (!borrowed && !acquired || !current()) return SpokenResult.Shown
             if (opened != marks.asset) {
@@ -125,8 +126,12 @@ public class SpokenLinePlayer internal constructor(
                         return
                     }
                     line.drained = true
-                    last = if (result == SpokenResult.Played) 1f else 0f
-                    continuation.resume(result)
+                    // A deferred natural drain may now belong to a retired listener on the same grant.
+                    val outcome = if (result == SpokenResult.Played && listening != null && !authorized()) {
+                        SpokenResult.Cut
+                    } else result
+                    last = if (outcome == SpokenResult.Played) 1f else 0f
+                    continuation.resume(outcome)
                 }
                 try {
                     val accepted = clips.play(from, line.until, minOf(FADE_MS, line.until - from)) { finished ->

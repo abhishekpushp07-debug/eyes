@@ -27,7 +27,7 @@ class CachedVisitTest {
         cachedStart(replaceListener = true)
     }
 
-    private fun cachedStart(replaceListener: Boolean) {
+    private class Call {
         val open = Open("q", "c", 41, Kind.Outgoing)
         val key = Key(7, open, null)
         val call = CallOccurrence(false)
@@ -51,7 +51,7 @@ class CachedVisitTest {
         val path = VoicePath()
         val mixes = mutableListOf<CallMix>()
         val audio = CallAudio(path) { mixes += it }
-        assertTrue(audio.select(call))
+        init { assertTrue(audio.select(call)) }
         fun writer() = ConnectedReturn(selector, journal, audio, selected) { selected }
         fun gain(owner: ConnectedReturn) = checkNotNull(owner.recover(record.frame.copy()) { now }).also {
             assertTrue(it.gain())
@@ -75,11 +75,77 @@ class CachedVisitTest {
             work.startCoroutine(Continuation(EmptyCoroutineContext) { results += it.getOrThrow() })
         }
 
+        fun next() = checkNotNull(first.advance(old) { selected = selected.copy(line = line.copy(id = "L4")) })
+    }
+
+    @Test fun retiringTheGrantDuringFinalConfirmationPreservesTheNewOwner() = with(Call()) {
+        val recording = VoiceOwner(VoiceOwner.Kind.RECORDING)
+        val active = record
+        start(2, first, old, active) {
+            if (clips.plays == 1) {
+                old.loss()
+                assertTrue(audio.end(call))
+                assertTrue(path.acquire(recording))
+            }
+        }
+        clips.drain(true)
+        assertEquals(listOf(SpokenResult.Cut), results)
+        assertEquals(active.copy(revision = 2, status = Status.Paused), record)
+        assertEquals(0f, player.fraction.floatValue, 0f)
+        assertSame(recording, path.current.value)
+    }
+
+    @Test fun listenerRenewedOnTheSameTickBeforeStopReturnsOwnsTheNextLine() = with(Call()) {
+        val active = record
+        start(2, first, old, active)
+        val late = checkNotNull(clips.listener)
+        clips.positionMs = 225
+        assertEquals(0.25f, player.fraction.floatValue, 0f)
+        lateinit var second: ConnectedReturn
+        lateinit var fresh: Visit
+        clips.onCut = {
+            clips.drain(true) // Silent, but the player must defer its completion until cut returns.
+            second = next()
+            fresh = gain(second)
+            assertTrue(results.isEmpty())
+            assertEquals(0.25f, player.fraction.floatValue, 0f)
+            assertSame(grant, path.current.value)
+        }
+        player.cut(grant)
+        assertEquals(listOf(SpokenResult.Cut), results)
+        assertEquals(0f, player.fraction.floatValue, 0f)
+        val renewed = active.copy(frame = active.frame.copy(lineId = "L4"), revision = 4)
+        assertEquals(renewed, record)
+        start(2, first, old, active)
+        assertEquals(SpokenResult.Shown, results.last())
+        start(3, second, fresh, renewed)
+        old.loss()
+        assertFalse(old.gain())
+        late(true)
+        late(false)
+        assertEquals(renewed, record)
+        assertNotNull(second.screen(fresh))
+        assertEquals(300L, clips.positionMs)
+        assertEquals(400, clips.endMs)
+        assertEquals(30, clips.cutMs)
+        assertEquals(1, clips.cuts)
+        assertEquals(1, clips.opens)
+        assertEquals(2, clips.plays)
+        assertEquals(1, mixes.count { it.blip == "connect" })
+        clips.drain(true)
+        assertEquals(listOf(SpokenResult.Cut, SpokenResult.Shown, SpokenResult.Played), results)
+        assertTrue(audio.holdsVoice(call, grant))
+        fresh.loss()
+        assertTrue(audio.end(call))
+        assertNull(path.current.value)
+    }
+
+    private fun cachedStart(replaceListener: Boolean) = with(Call()) {
         start(2, first, old, record)
         val oldDrain = checkNotNull(clips.listener)
         assertEquals(200L, clips.positionMs)
         clips.drain(true)
-        val second = checkNotNull(first.advance(old) { selected = selected.copy(line = line.copy(id = "L4")) })
+        val second = next()
         val current = gain(second)
         val expected = record
         assertEquals(4L, expected.revision)

@@ -29,7 +29,8 @@ outcome, discard the inline report. The adapter must independently confirm silen
 the original handle after the stop unwinds and report it through the same callback.
 Until then the caption stays frozen and no second stop is sent. A missing confirmation
 leaves the grant held. A stale callback cannot release a following call or finish its line.
-Shown means a definite rejection, Played a drained natural finish, and Cut a drained interruption.
+Shown means a definite rejection, Played a current line's natural finish, and Cut a
+drained interruption or a scoped completion that no longer belongs to the listener.
 
 On a connected call, retain the listener returned by `listen` or `listenSelected`. A delayed pause may cut
 the line only if `pause(call, listener)` succeeds. `holdsVoice(call, grant)` stays true while paused.
@@ -62,7 +63,7 @@ player.speakCall(marks, index, grant) {
 ```
 
 `speakCall` only borrows a held call grant. It checks focus on admission and again
-before playback, including when the file is already open. A missing or failed check returns Shown. A replacement listener
+before playback, including when the file is already open. A failed start check returns Shown. A replacement listener
 may keep the exact same grant, so comparing grants alone would queue the stale line.
 Replay the replacement during open. The first request and its retry show only, then
 the fresh listener plays 200–300 ms with one open and a 30 ms fade. The generic
@@ -71,7 +72,7 @@ the fresh listener plays 200–300 ms with one open and a 30 ms fade. The generi
 ## A second line on the same call
 
 Capture the exact writer, visit and Active receipt for each request. Keep the final
-focus read synchronous and free of side effects. For D49, check the captured writer's
+focus read synchronous and free of side effects. For D50, check the captured writer's
 `screen(visit)` and `audio.holdsVoice(call, grant)` against the selected receipt.
 Never resolve a delayed request through the latest visit just because its call ID matches.
 
@@ -81,9 +82,9 @@ listener and replaces it on the same call and grant. The stale start and retry
 both return Shown. Only the fresh request queues 300–400 ms with a 30 ms fade.
 The two lines share one open. A stale drain cannot interrupt line 4, and a late
 start after call end leaves the path empty. The tests use synthetic receipt identities
-and D49 call audio.
+and D50 call audio.
 
-The separate `CachedVisitTest` runs the D49 selector, connected writer, visit and
+The separate `CachedVisitTest` runs the D50 selector, connected writer, visit and
 call audio together. A synthetic journal compares the full previous receipt before
 each write. Drain 200–300 ms, reveal the next line in the same clip and gain its
 listener at Active revision 4. During the first authorization read, either advance
@@ -98,19 +99,38 @@ In both cases, the stale request and its retry return Shown. The current request
 alone plays 300–400 ms. Replay the old loss and drain, then end the call. Expect
 one open, one connect cue, two plays, no cut and no grant after the call ends.
 
+## A late finish on the same tick
+
+On natural drain, `speakCall` checks the captured listener again, then reads the
+grant after that check returns. Keep the callback valid through completion. Only
+the serial writer may update its expected receipt for ticks of the same visit.
+If the check fails or the grant changes, the retired line returns Cut and resets
+its fraction. The player sends no extra stop and leaves the current grant alone.
+An accepted cut can still race a natural finish on a valid listener.
+
+Two more `CachedVisitTest` cases hold the clock at 400 ms. In the first, the
+last focus lookup pauses revision 1 at revision 2 and hands the path to a recording.
+In the second, the clip confirms silence inside the stop. Before the stop returns,
+the writer advances the same call to line 4 and gains focus at revision 4 on the
+original grant. Line 3 stays at 25% until the stop returns. Its retry shows only.
+Old gain, loss and duplicate drains leave line 4 playing from 300 to 400 ms.
+Expect one connect, one open, two plays and one 30 ms cut.
+
 ## Reproduce
 
-Set D to the D49 checkout (`5386738ecdd30f5c0097a14810cdfae9c870d714`), LIB to the
+Set D to the D50 checkout (`94bcaafddaabebd29ba9a5f676f017722bfeed16`), LIB to the
 existing Kotlin 2.5.0 jars with coroutines 1.11.0, JUnit 4.13.2 and Hamcrest 1.3,
 and use JDK 21. Run in Bash at the H checkout root. This isolated check uses the P37.02
 asset ID fixture and the P38.06 data class without serialization annotations.
 Keep the joint check outside the player source set. It needs the director's internal types.
+Of the eleven D49 inputs in `checks/d49.sha256`, only ConnectedReturn and CallAudio
+changed in D50. The new pins cover the writer's receipt check and the pause stamp.
 
 ```bash
 set -eu
 p=proposals/book2/H
 peer="$D/proposals/book2/D"
-pins="$PWD/$p/P38.13/checks/d49.sha256"
+pins="$PWD/$p/P38.13/checks/d50.sha256"
 (cd "$peer" && sha256sum --quiet -c "$pins")
 sources=()
 while read -r digest file; do sources+=("$peer/$file"); done < "$pins"
