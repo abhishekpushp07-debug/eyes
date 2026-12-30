@@ -57,6 +57,17 @@ internal class AboutTest {
             }
         }
 
+    /** Hours, minutes and the word of doubt need more lines than any other words here. */
+    @Test
+    fun besideOtherThreadsNoLengthLosesItsEnd() =
+        everyReader { language, reader ->
+            TouchedBoard(NightView(vague(language, *OTHERS)), still = true, language).play {
+                for ((minutes, sure) in listOf(LONG, LONGEST).flatMap { listOf(it to true, it to false) }) {
+                    assertTrue(!words.length(minutes, sure).hasVisualOverflow, "$reader, $minutes minutes, $sure")
+                }
+            }
+        }
+
     /** One thread alone has room for the words of its papers and for both ends of a stay. */
     @Test
     fun aThreadAloneSaysBothEndsOfAStay() =
@@ -210,6 +221,8 @@ internal class AboutTest {
         const val WITHIN = 8.0
         const val BEYOND = 13.0
         const val SETTLES = 400L
+        const val LONG = 81
+        const val LONGEST = 708
         const val TIME = """\d\d:\d\d"""
         const val LENGTH = """\d+ (minutes?|मिनट)"""
 

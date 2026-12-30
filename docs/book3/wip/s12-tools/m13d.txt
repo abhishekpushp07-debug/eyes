@@ -12,7 +12,7 @@
 [('NightWords','cut off in a narrow column (onTheLine)','?: lay(ABOUT + from, letters.time)','?: lay(night.speech.about(from), letters.time)'),
 ('NightSentences','a stay is sure on its slip (whatIs)','.orAbout(isSure)',''),
 ('Turning','a bracket on its way is as sure as its new time (whileAClockTurns)','old.isSure && new.isSure','new.isSure')],
-[('NightWords','a long number loses its end (onTheLine)','            THREE_LINES,','            TWO_LINES,'),
+[('NightWords','a long number loses its end (besideOtherThreads)','            THREE_LINES,','            TWO_LINES,'),
 ('ClockChip','a button without the name of its clock (ofTwoClocks)','says.joinToString()','says.last()')],
 [('NightWords','a stay says only when it began (aThreadAlone)','takeIf { lasts > NONE }','takeIf { lasts > DAY }'),
 ('NightRows','a silence stands at its end in the list (theLineAndTheList)','it.gap.at.minutes to NightRow.Bare','it.gap.until.minutes to NightRow.Bare')],
