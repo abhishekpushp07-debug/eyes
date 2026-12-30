@@ -10,7 +10,8 @@ import studio.script.compiler.incremental.*
 class WatchTest {
     @get:Rule val temp = TemporaryFolder()
     private var grant: Grant? = Grant(71)
-    private val watch = WatchDraft({ grant }, 100)
+    private var readGrant: () -> Grant? = { grant }
+    private val watch = WatchDraft({ readGrant() }, 100)
     private val output = mutableListOf<String>()
     private val starts = mutableListOf<Long>()
     private val waits = mutableListOf<Long?>()
@@ -125,7 +126,7 @@ class WatchTest {
         assertEquals("c", good.pack("a").decodeToString())
     }
 
-    private fun saveDuringDeferredReadAndAgainAtExpiry(finalMember: String) {
+    private fun saveDuringDeferredReadAndAgainAtExpiry(finalMember: String, staleRead: (() -> Grant?)? = null) {
         run(1L to "first")
         val good = checkNotNull(watch.lastGood)
         val pending = checkNotNull(watch.prepare())
@@ -148,7 +149,19 @@ class WatchTest {
             if (timeout == null) return@run Event.CLOSED
             now += timeout
             // The earlier timeout is already queued when a second save reaches the owner.
-            if (now == 308L) save(finalMember)
+            if (now == 308L) {
+                if (staleRead == null) save(finalMember) else readGrant = {
+                    val stale = staleRead()
+                    readGrant = { grant }
+                    grant = null
+                    watch.grantChanged(null)
+                    assertTrue(members.delete())
+                    grant = Grant(72, pending)
+                    watch.grantChanged(grant)
+                    save(finalMember)
+                    stale
+                }
+            }
             Event.QUIET
         }, {
             starts += now
@@ -175,6 +188,7 @@ class WatchTest {
             }
         }, output::add, { now * 1_000_000 })
         assertEquals(listOf(101L, 208L, 408L), starts)
+        assertEquals(stamp, members.lastModified())
         assertEquals(listOf("gone", finalMember), checked)
         assertSame(pending, watch.pending)
         assertFalse(watch.isCurrent(pending))
@@ -191,6 +205,11 @@ class WatchTest {
                 "moved/b:2:3: Unknown ally\n  'ally'\n  ^\nCheck membership.",
                 "moved/b:2:3: Missing fact\n  'ally'\n  ^\nCheck membership."), output)
         }
+        if (staleRead != null) {
+            assertTrue(watch.voidUndispatched(checkNotNull(grant)))
+            if (finalMember == "ally") assertTrue(watch.isCurrent(checkNotNull(watch.prepare())))
+            else assertNull(watch.prepare())
+        }
     }
 
     @Test fun repairDuringDebounceGetsItsOwnQuietWindowAfterADiagnosticSave() =
@@ -198,6 +217,30 @@ class WatchTest {
 
     @Test fun restoredInventoryDuringDebounceWaitsAgainEvenOnACacheHit() =
         saveDuringDeferredReadAndAgainAtExpiry("gone")
+
+    @Test fun staleGrantReadCannotCancelARepairSavedUnderANewerGrant() =
+        saveDuringDeferredReadAndAgainAtExpiry("ally") { grant }
+
+    @Test fun staleAbsenceCannotCancelARestoredDiagnosticSavedUnderANewerGrant() =
+        saveDuringDeferredReadAndAgainAtExpiry("gone") { null }
+
+    @Test fun conflictingAnswerForTheNewEpochStillRetiresIt() {
+        readGrant = {
+            readGrant = { grant }
+            watch.grantChanged(null)
+            grant = Grant(72)
+            watch.grantChanged(grant)
+            watch.saved()
+            Grant(72, Prepare(1, 71))
+        }
+        run(1L to "first", 300L to "retry")
+        assertTrue(starts.isEmpty())
+        assertNull(watch.lastGood)
+        grant = Grant(73)
+        run(500L to "fresh")
+        assertEquals(listOf(600L), starts)
+        assertTrue(watch.isCurrent(checkNotNull(watch.prepare())))
+    }
 
     private fun withdrawAtExpiry(insideGrantRead: Boolean, saveOnReturn: Boolean = false) {
         var onRead: (() -> Unit)? = null

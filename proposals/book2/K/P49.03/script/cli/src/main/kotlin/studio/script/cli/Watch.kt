@@ -95,8 +95,16 @@ internal class WatchDraft(
     private var pendingSave: Any? = null
     private var running = false
 
-    // Only a strictly later independent epoch can recover from a lost or contradictory grant.
-    private fun live(): Grant? = observe(authority())
+    private fun live(): Grant? {
+        val before = highest
+        val observed = authority()
+        val delivered = highest
+        // A read overtaken by a newer grant cannot authorize work or revoke the newer save.
+        if (delivered !== before && delivered != null && (observed == null || observed.epoch < delivered.epoch)) {
+            return null
+        }
+        return observe(observed)
+    }
 
     // Record every delivered transition, including a loss while idle before the first prepare.
     fun grantChanged(observed: Grant?) {

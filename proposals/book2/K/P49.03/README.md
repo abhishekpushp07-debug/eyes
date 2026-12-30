@@ -9,6 +9,9 @@ discards that timeout and waits for a full quiet interval after the new save.
 Loss of the grant cancels a queued save, even during the authority read at expiry.
 Restoring the same inputs under a newer grant requires a fresh save. If that save arrives
 during the same read, it gets its own quiet interval.
+If the read then returns an older epoch or a stale absence, that answer cannot cancel
+the fresh save or authorize anything. The next timeout reads the grant independently.
+A conflicting answer for the newly delivered epoch still retires it.
 The watcher checks again after reading the start clock, before reading the compiler's result,
 and after formatting it. A save or withdrawal during the first clock read skips that compile.
 While copying a deferred result it rechecks the grant after each map, iterator, entry and
@@ -39,10 +42,13 @@ withdrawing the grant and restoring the inventory with identical bytes and times
 the plan valid. Neither a successful result nor a diagnostic from that occurrence can be read
 by the watcher. A new save can reuse the cache, run its own season check and deliver once.
 The diagnostic retains the captured writer path, line, column and excerpt.
-Two tests save inside a deferred diagnostic read, then replace the inventory as the
+Four tests save inside a deferred diagnostic read, then replace the inventory as the
 timeout expires. A repair rebuilds one pack. Restoring the earlier bytes hits the cache
 and reports the original diagnostics. In both cases the intermediate edit stays unread,
 the old prepare stays pending, and compilation waits another 100 ms on the test clock.
+Two of these delete the inventory during withdrawal. The new grant and save arrive before
+the interrupted authority read returns its stale answer. A separate control checks that a
+contradiction within the new epoch blocks both the queued save and a retry.
 Three further cases save while reading a deferred success. At expiry the grant disappears
 and the same inventory returns with its original timestamp. Withdrawal during the wait
 or the authority read suppresses the stale compile. A new save, including one delivered
