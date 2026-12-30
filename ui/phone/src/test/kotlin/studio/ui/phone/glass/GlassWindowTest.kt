@@ -21,6 +21,7 @@ import studio.engine.session.SessionStatus
 import studio.engine.session.call
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.SysEvent
 import studio.ui.phone.A_MINUTE_MS
 import studio.ui.phone.CALL_ROOM
@@ -181,6 +182,18 @@ internal class GlassWindowTest {
             settle()
             assertFalse(open)
             assertFalse(paper.isShowing)
+        }
+
+    /** Whatever the page is: a photo, a room, a paper. */
+    @Test
+    fun aSceneBehindItWaitsForHisEyes() =
+        withPaper(hello + Op.Enter(OpContext.InScene) + Op.Narrate(listOf("The lamp goes out.")) + hello) {
+            pass(A_MINUTE_MS)
+            assertNull(state.director.scene)
+            assertTrue(inFront, "He did not ask for it to be closed")
+            open = false
+            settle()
+            until { state.director.scene != null }
         }
 
     private fun withPaper(
