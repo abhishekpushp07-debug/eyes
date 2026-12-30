@@ -2,10 +2,12 @@ package studio.app.book3
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.util.LruCache
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.withContext
 import studio.kernel.AssetId
@@ -19,10 +21,21 @@ internal class FilmStills(
     private val files: BenchFiles,
     private val background: CoroutineContext,
 ) {
-    /** Null until it is there, and for ever when the title has none by this name. Gone with the page that asked. */
+    /** A film opens on the picture that he touched, so the last ones stay for a moment longer than their pages. */
+    private val last =
+        object : LruCache<String, ImageBitmap>(ROOM) {
+            override fun sizeOf(
+                key: String,
+                value: ImageBitmap,
+            ): Int = value.asAndroidBitmap().allocationByteCount
+        }
+
+    /** Null until it is there, and for ever when the title has none by this name. */
     @Composable
     fun picture(name: String): ImageBitmap? {
-        val still by produceState<ImageBitmap?>(null, name) { value = read(AssetId(name)) }
+        val still by produceState(last[name], name) {
+            value = last[name] ?: read(AssetId(name))?.also { last.put(name, it) }
+        }
         return still
     }
 
@@ -32,3 +45,6 @@ internal class FilmStills(
             files.open(name)?.use { BitmapFactory.decodeStream(it, null, options) }?.asImageBitmap()
         }
 }
+
+/** Bytes: the posters of a conversation and one strip. */
+private const val ROOM = 16 shl 20

@@ -8,8 +8,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.InternalCoroutinesApi
 import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.test.TestDispatcher
-import studio.app.AppGraph
-import studio.app.FrameApp
+import studio.app.InterruptionApp
 import studio.app.TestGraph
 import studio.kernel.WallClock
 import java.util.concurrent.Executors
@@ -21,10 +20,10 @@ import kotlin.coroutines.CoroutineContext
  * get a picture. Here the background keeps that clock, but works on a thread beside it, one step after the other.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-internal class FilmApp : FrameApp() {
-    override fun createGraph(): AppGraph {
+internal open class FilmApp : InterruptionApp() {
+    override val ports by lazy {
         val beside = Beside(tasks.dispatchers.default[ContinuationInterceptor] as TestDispatcher)
-        return TestGraph(tasks.dispatchers.copy(default = beside), source(), Frames()).graph
+        TestGraph(tasks.dispatchers.copy(default = beside), source(), Frames())
     }
 
     /** A save that waits counts the same milliseconds as the story. */

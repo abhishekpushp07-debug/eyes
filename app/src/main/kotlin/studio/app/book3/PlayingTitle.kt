@@ -6,6 +6,7 @@ import studio.app.ProofLinks
 import studio.engine.session.TitleSession
 import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.TitlePack
+import studio.surfaces.film.FilmPages
 import studio.surfaces.sessionCard
 import studio.ui.phone.plugin.SurfacePlugin
 
@@ -27,4 +28,7 @@ internal class PlayingTitle(
 
     /** The registered card. A tool that cannot be drawn hands its question to it. */
     val card: SurfacePlugin = sessionCard(owner, title.manifest.vocab.tools.keys, tools.feedback.choices)
+
+    /** One for the tool and the conversation, so that both know where he left it. Null without a player. */
+    val films: FilmPages? by lazy(LazyThreadSafetyMode.NONE) { P54Wiring.films(this) }
 }
