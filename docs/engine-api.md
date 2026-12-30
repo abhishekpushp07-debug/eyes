@@ -258,6 +258,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.session.Intent$Hurry` | Completes at most one skippable reveal. |
 | `studio.engine.session.Intent$ImportSave` | Validates and loads an exported slot in a debug session. |
 | `studio.engine.session.Intent$KeepOrder` | What he has decided so far in a scene outside. |
+| `studio.engine.session.Intent$Lay` | All that lies on the table of an open question now, in its order. |
 | `studio.engine.session.Intent$Look` | One thing opened on the phone in hand, a wrong code included. |
 | `studio.engine.session.Intent$Pause` | Suspends playback for the application lifecycle. |
 | `studio.engine.session.Intent$Play` | Submits a player action for validation. |
