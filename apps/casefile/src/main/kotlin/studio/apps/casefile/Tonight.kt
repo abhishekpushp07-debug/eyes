@@ -137,12 +137,15 @@ private fun DaySheet(
     val lex = Studio.lexicon
     val grows = if (Studio.reduceMotion) Modifier else Modifier.animateContentSize(MotionTokens.timed(UNFOLD_MS))
     val label = lex.text(if (sheet.unfolded) P72Words.FOLD else P72Words.OPEN)
+    // On some days they only talked. Such a sheet holds nothing, so it has no fold and asks for no touch.
+    val empty = sheet.day.moments.isEmpty()
+    val fold = Modifier.clickable(onClickLabel = label, role = Role.Button) { hands.fold(sheet.day.date) }
     Column(Modifier.fillMaxWidth().paper().then(grows)) {
         Column(
             Modifier
                 .fillMaxWidth()
-                .clickable(onClickLabel = label, role = Role.Button) { hands.fold(sheet.day.date) }
-                .crease(sheet.unfolded)
+                .then(if (empty) Modifier else fold)
+                .crease(empty || sheet.unfolded)
                 .heightIn(min = Studio.dimens.minTouchTarget)
                 .padding(Studio.dimens.space12),
             Arrangement.spacedBy(Studio.dimens.space4),
