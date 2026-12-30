@@ -95,5 +95,5 @@ internal object SearchHand : Hand {
     private fun Seen.isOf(row: Seen) =
         bounds.center.y in row.bounds.top..row.bounds.bottom || abs(bounds.top - row.bounds.bottom) < NEAR
 
-    private const val NEAR = 8f
+    private const val NEAR = 2f
 }

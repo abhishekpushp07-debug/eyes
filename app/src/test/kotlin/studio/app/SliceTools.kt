@@ -114,7 +114,7 @@ internal fun SlicePlayer.searchMessage(
     tap("confirm", lex.text(LexKeys.DECISION_CONFIRM))
 }
 
-/** Beside its line, or right under it where the letters are large. The button of the line before ends where this one begins. */
+/** Beside its line, or right under it where the letters are large. The next line has its own button a few pixels further down. */
 private fun Rect.isOf(row: Rect) = !isEmpty && (center.y in row.top..row.bottom || abs(top - row.bottom) < NEAR)
 
 private fun SlicePlayer.findResult(
@@ -167,4 +167,4 @@ private const val MAX_SCROLLS = 12
 
 private const val FIRST_CHOICE = 0
 private const val HALF = 2f
-private const val NEAR = 8f
+private const val NEAR = 2f
