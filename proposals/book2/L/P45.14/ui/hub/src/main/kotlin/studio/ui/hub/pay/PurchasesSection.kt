@@ -159,22 +159,26 @@ class PurchasesSection(
                     display(result.value, restored = true)
                     publish(result.value)
                 }
-                is StoreResult.Failure -> if (result.reason == StoreFailure.Unavailable) restored(request, null)
-                    else report = Report.Failed
+                is StoreResult.Failure -> finishWithoutSnapshot(
+                    if (result.reason == StoreFailure.Unavailable) Report.Unreachable else Report.Failed
+                )
             }
         } finally {
-            if (active === request) active = null
+            if (active === request) finishWithoutSnapshot(null)
         }
+    }
+
+    // A tap queued while busy cannot become a retry after failure or cancellation.
+    private fun finishWithoutSnapshot(outcome: Report?) {
+        active = null
+        report = outcome
+        controls = Controls()
     }
 
     // A failed query must never look like a successful query that found no passes.
     fun restored(request: Restore, found: Entitlements?) {
         if (!live() || active !== request) return
-        if (found == null) {
-            active = null
-            report = Report.Unreachable
-            return
-        }
-        display(found, restored = true)
+        if (found == null) finishWithoutSnapshot(Report.Unreachable)
+        else display(found, restored = true)
     }
 }

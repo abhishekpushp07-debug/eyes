@@ -84,6 +84,9 @@ object PurchasesSectionTest {
             section.restored(restore(), empty)
             check(section.rows.isEmpty() && section.status == "No passes found on this store account.")
             restoreQuery(y, second, empty, single)
+            val beforeFailure = section.controls
+            section.restored(restore(), null)
+            check(beforeFailure.pressRestore() == null) { "A queued tap retried a failed manual restore" }
             restoreLinks(y, second, empty, single)
             for (supersede in listOf(false, true)) retirement(y, second, empty, single, supersede)
             idleReplacement(y, second, single)
@@ -107,24 +110,54 @@ object PurchasesSectionTest {
         val renamed = second.copy(productName = "New name")
         for (available in listOf(true, false)) {
             val section = PurchasesSection(mapOf(y to second), single, session::current)
+            val superseded = CompletableDeferred<StoreResult<Entitlements>>()
             val reply = CompletableDeferred<StoreResult<Entitlements>>()
             var calls = 0
             val service = RestorePurchases.start(session::current, {
-                if (++calls == 1) StoreResult.Value(single) else reply.await()
+                when (++calls) {
+                    1 -> StoreResult.Value(single)
+                    2 -> superseded.await()
+                    3 -> reply.await()
+                    else -> error("A queued tap repeated the query after its result")
+                }
             }) {}
             val published = mutableListOf<Entitlements>()
             val original = section.controls
-            val pending = launch(start = CoroutineStart.UNDISPATCHED) {
-                original.restore(service) { published.add(it) }
+            val old = launch(start = CoroutineStart.UNDISPATCHED) {
+                original.restore(service) { error("Replaced catalogue published ownership") }
             }
-            check(calls == 2 && !pending.isCompleted)
+            check(calls == 2 && !old.isCompleted)
+            section.replaceCatalogue(emptyMap(), single)
+            check(section.rows.isEmpty() && section.status == "Some pass names are unavailable.")
+            val replacement = section.controls
+            val pending = launch(start = CoroutineStart.UNDISPATCHED) {
+                replacement.restore(service) { published.add(it) }
+            }
+            check(calls == 3 && !pending.isCompleted)
+            section.updateNames(mapOf(y to second))
+            check(section.rows == listOf(second) && section.status == null)
             val names = linkedMapOf(x to first, y to renamed)
             section.updateNames(names)
             names.clear()
             check(section.rows == listOf(renamed) && section.status == null)
-            check(original !== section.controls && original.pressRestore() == null)
+            val queued = section.controls
+            check(original !== queued && replacement !== queued && queued.pressRestore() == null)
+            if (available) {
+                superseded.complete(StoreResult.Failure(StoreFailure.Unavailable))
+                old.join()
+                check(section.controls === queued && section.status == null && queued.pressRestore() == null)
+            }
             reply.complete(if (available) StoreResult.Value(both) else StoreResult.Failure(StoreFailure.Unavailable))
             pending.join()
+            if (!available) {
+                superseded.complete(StoreResult.Value(both))
+                old.join()
+            }
+            for (stale in listOf(original, replacement, queued)) {
+                stale.restore(service) { error("Stale action published ownership") }
+                stale.openOrderHistoryAndRefunds { error("Stale action launched store history") }
+            }
+            check(calls == 3)
             if (available) {
                 check(published == listOf(both) && section.rows == listOf(first, renamed) &&
                     section.status == "Found 2 passes on this store account.") { "Rename lost a verified restore" }
@@ -439,14 +472,18 @@ object PurchasesSectionTest {
         for (reason in StoreFailure.entries) {
             reply = CompletableDeferred()
             reply.complete(StoreResult.Failure(reason))
+            val before = section.controls
             section.restore(purchases)
             val line = if (reason == StoreFailure.Unavailable) "Could not reach the store. Try again later."
                 else "Could not restore purchases. Try again later."
             check(section.rows == listOf(pass) && section.status == line)
+            check(before.pressRestore() == null)
         }
         reply = CompletableDeferred()
+        val beforeCancel = section.controls
         request().cancelAndJoin()
         check(section.rows == listOf(pass) && section.status == null)
+        check(beforeCancel.pressRestore() == null)
         val stale = request()
         section.ownership(empty)
         progress.ownership(empty)

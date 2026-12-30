@@ -26,7 +26,8 @@ result to P45.09. Keep verification and disk work off the UI path.
 Use `updateNames(names)` for a display-only change within the current visit. Publish verified
 ownership via `ownership(snapshot)` or replace both together via `replaceCatalogue(names, snapshot)`.
 Both snapshot calls supersede any outstanding restore even with identical purchased IDs.
-Redraw and capture fresh controls after each update or successful restore. Old controls
+Redraw and capture fresh controls after each update and when a running restore ends,
+including failure or cancellation. Old controls
 cannot query or launch the store. Direct section methods are for immediate calls only.
 Looking up fresh controls inside a queued callback loses its origin.
 
@@ -35,6 +36,13 @@ and add a name for another. Passing the previous snapshot to `replaceCatalogue` 
 both a verified reply and an unavailable-store error in separate runs. With `updateNames`,
 the running request still blocks duplicate taps. A verified two-pass reply publishes once
 and uses the new names. An unavailable store leaves the renamed row and a retry message.
+
+To reproduce an unintended retry, suspend a restore, replace the catalogue and start
+another restore. Change the pass labels twice while the new query runs. Queue a tap
+on the last redraw, let the store fail and then dispatch the queued tap. It used to
+query again without a fresh press. The failed result now invalidates that handle.
+The test also returns an old success after the failure and an old failure before
+the new success. Neither old reply changes ownership or releases a newer request.
 
 To reproduce a lost restore line, restore two passes before their names arrive, then
 replace the catalogue with one name and the same verified purchases. The line must still
