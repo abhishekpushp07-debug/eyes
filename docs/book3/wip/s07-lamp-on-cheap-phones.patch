@@ -1,0 +1,458 @@
+# base 826cc7d81519ddb7393fef00f403b44edbc3225a (book3/s07 of 30 December, 16:50 UTC) · decision 148: tilt without the shader and without a gyroscope, the lamp by ear, all paper tables at 360 x 568 and letters 2.0. FIRST the tests, then the mend in s07-lamp-mend.patch. NEVER COMPILED, NEVER RUN.
+diff --git a/platform/src/test/kotlin/studio/platform/device/HeldTiltListenerTest.kt b/platform/src/test/kotlin/studio/platform/device/HeldTiltListenerTest.kt
+index 0abacd5ec..09396803b 100644
+--- a/platform/src/test/kotlin/studio/platform/device/HeldTiltListenerTest.kt
++++ b/platform/src/test/kotlin/studio/platform/device/HeldTiltListenerTest.kt
+@@ -5,6 +5,7 @@ import android.hardware.Sensor
+ import android.hardware.SensorManager
+ import android.view.Surface
+ import org.junit.Assert.assertEquals
++import org.junit.Assert.assertTrue
+ import org.junit.Test
+ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
+@@ -13,6 +14,7 @@ import org.robolectric.Shadows.shadowOf
+ import org.robolectric.shadows.SensorBuilder
+ import org.robolectric.shadows.SensorEventBuilder
+ import kotlin.math.cos
++import kotlin.math.hypot
+ import kotlin.math.sin
+ 
+ /** The phone's own list of listeners. A sheet that was put down must not go on waking the sensor. */
+@@ -20,19 +22,23 @@ import kotlin.math.sin
+ @RunWith(RobolectricTestRunner::class)
+ internal class HeldTiltListenerTest {
+     private val manager = RuntimeEnvironment.getApplication().getSystemService(Context.SENSOR_SERVICE) as SensorManager
+-    private val tilt = HeldTilt(manager, { Surface.ROTATION_0 }) { _, _ -> }
++    private val lamps = mutableListOf<Pair<Float, Float>>()
++    private val lamp get() = lamps.last()
++    private val tilt = HeldTilt(manager, { Surface.ROTATION_0 }) { x, y -> lamps += x to y }
+     private val sensor = SensorBuilder.newBuilder().setType(Sensor.TYPE_GAME_ROTATION_VECTOR).build()
+     private var now = 0L
+ 
+     @Test
+     fun theSensorIsOnlyAskedWhileASheetIsInTheHand() {
+-        withSensor()
+-        assertEquals("lifted", listOf(tilt), after(lifted = true))
+-        assertEquals("another app in front", emptyList<Any>(), after(lifted = true, resumed = false))
+-        assertEquals("back again", listOf(tilt), after(lifted = true))
+-        assertEquals("reduced motion", emptyList<Any>(), after(lifted = true, reduceMotion = true))
+-        after(lifted = true)
+-        assertEquals("put down", emptyList<Any>(), after(lifted = false))
++        for (type in GROUND_TYPES + Sensor.TYPE_GAME_ROTATION_VECTOR) {
++            withSensor(type)
++            assertEquals("lifted", listOf(tilt), after(lifted = true))
++            assertEquals("another app in front", emptyList<Any>(), after(lifted = true, resumed = false))
++            assertEquals("back again", listOf(tilt), after(lifted = true))
++            assertEquals("reduced motion", emptyList<Any>(), after(lifted = true, reduceMotion = true))
++            after(lifted = true)
++            assertEquals("put down", emptyList<Any>(), after(lifted = false))
++        }
+     }
+ 
+     @Test
+@@ -57,6 +63,70 @@ internal class HeldTiltListenerTest {
+         }
+     }
+ 
++    /** Many cheap phones have no gyroscope. The pull of the ground tells them the same, flat on a table, in a hand and over the head. */
++    @Test
++    fun aPhoneWithoutAGyroscopeTiltsByThePullOfTheGround() {
++        for (type in GROUND_TYPES) {
++            withSensor(type)
++            for (pose in listOf(0.0, 45.0, 60.0, 150.0)) {
++                pull(type, pose)
++                assertEquals("As he holds it when he opens the page is the middle", NONE to NONE, lamp)
++                pull(type, pose, right = RAISED)
++                assertEquals("$type in $pose, right", LOW, lamp.first, NEAR)
++                assertEquals("$type in $pose, right", NONE, lamp.second, NEAR)
++                pull(type, pose + RAISED)
++                assertEquals("$type in $pose, top", NONE, lamp.first, NEAR)
++                assertEquals("$type in $pose, top", -LOW, lamp.second, NEAR)
++                after(lifted = false)
++            }
++        }
++    }
++
++    /** A bus shakes the phone ten times a second. The light neither comes by itself nor flickers in a hand that holds it low. */
++    @Test
++    fun inABusTheLightDoesNotFlicker() {
++        withSensor(Sensor.TYPE_ACCELEROMETER)
++        pull(Sensor.TYPE_ACCELEROMETER, HELD, shake = BUS)
++        assertTrue("$lamps", lamps.all { (x, y) -> hypot(x, y) < STILL })
++        pull(Sensor.TYPE_ACCELEROMETER, HELD, right = RAISED, shake = BUS)
++        val low = lamps.takeLast(SECOND).map { it.first }
++        assertTrue("$low", low.max() - low.min() < STILL)
++        assertEquals(LOW, low.average().toFloat(), NEAR)
++    }
++
++    /** What does not change draws nothing. A sensor is never quite still, the lamp is. */
++    @Test
++    fun aPhoneThatLiesStillAsksForNoFrame() {
++        for (type in GROUND_TYPES) {
++            withSensor(type)
++            pull(type, HELD)
++            pull(type, HELD, right = RAISED)
++            repeat(2) { pull(type, HELD, right = RAISED, shake = NOISE) }
++            assertEquals("$type", 1, lamps.takeLast(SECOND).distinct().size)
++            after(lifted = false)
++        }
++    }
++
++    /** For two seconds: what pulls at a phone that stands [upright] by so many degrees, with its right edge raised. */
++    private fun pull(
++        type: Int,
++        upright: Double,
++        right: Double = 0.0,
++        shake: Double = 0.0,
++    ) {
++        after(lifted = true)
++        val (up, side) = listOf(upright, right).map(Math::toRadians)
++        val sensor = checkNotNull(manager.getDefaultSensor(type))
++        val pull = listOf(cos(up) * sin(side), sin(up), cos(up) * cos(side)).map { it * GROUND }
++        lamps.clear()
++        repeat(2 * SECOND) { step ->
++            now += STEP
++            val away = shake * sin(step * SHAKES)
++            val event = SensorEventBuilder.newBuilder(sensor, pull.map { (it + away).toFloat() }.toFloatArray())
++            shadowOf(manager).sendSensorEventToListeners(event.setTimestamp(now).build())
++        }
++    }
++
+     /** The phone turned by quarters under the page, then one edge of the page raised, as the sensor tells it. */
+     private fun hold(
+         quarters: Int,
+@@ -72,7 +142,8 @@ internal class HeldTiltListenerTest {
+         shadowOf(manager).sendSensorEventToListeners(event.build())
+     }
+ 
+-    private fun withSensor() = shadowOf(manager).addSensor(sensor)
++    private fun withSensor(type: Int = Sensor.TYPE_GAME_ROTATION_VECTOR) =
++        shadowOf(manager).addSensor(SensorBuilder.newBuilder().setType(type).build())
+ 
+     private fun after(
+         lifted: Boolean,
+@@ -86,6 +157,21 @@ internal class HeldTiltListenerTest {
+     private companion object {
+         const val QUARTER = 90.0
+         const val RAISED = 20.0
++
++        /** What a phone without a gyroscope may have, the finer one last. */
++        val GROUND_TYPES = listOf(Sensor.TYPE_ACCELEROMETER, Sensor.TYPE_GRAVITY)
++        const val GROUND = 9.81
++        const val HELD = 45.0
++        const val STEP = 20_000_000L
++        const val SECOND = 50
++
++        /** Ten times a second, in steps of 20 ms. */
++        const val SHAKES = 1.2566
++        const val BUS = 1.5
++        const val NOISE = 0.05
++
++        /** Of the way to the rim. A light moves by less than anybody sees. */
++        const val STILL = 0.02f
+         const val SETTLED = 2_000_000_000L
+         const val NONE = 0f
+ 
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/LampHandsTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/LampHandsTest.kt
+index 78a588fc1..e47f7fb78 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/LampHandsTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/LampHandsTest.kt
+@@ -18,11 +18,16 @@ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.RuntimeEnvironment
+ import org.robolectric.Shadows.shadowOf
+ import org.robolectric.annotation.Config
++import studio.kernel.AssetId
+ import studio.script.model.Words
++import studio.script.model.ir.Target
++import studio.script.model.story.PaperDent
++import studio.script.model.story.PaperLight
+ import studio.surfaces.SpokenScreen
+ import studio.surfaces.activate
+ import studio.surfaces.clickable
+ import studio.surfaces.description
++import studio.surfaces.label
+ import studio.surfaces.spokenScreen
+ import studio.ui.kit.LocalStudioLexicon
+ import studio.ui.kit.StudioTheme
+@@ -31,6 +36,7 @@ import studio.ui.kit.effects.LocalDeviceTier
+ import studio.ui.phone.paper.HandTilt
+ import studio.ui.phone.paper.LocalHandTilt
+ import kotlin.test.assertEquals
++import kotlin.test.assertTrue
+ 
+ /** The lamp under a real finger, in a hand that tilts the phone, and for somebody who hears the page. */
+ @Suppress("MagicNumber") // Ways of a finger in pixels, and how far a phone is tilted.
+@@ -63,11 +69,14 @@ internal class LampHandsTest {
+ 
+     @Test
+     fun aTiltedPhoneMovesTheLampUnlessMotionIsReduced() {
+-        for ((still, seen) in listOf(false to listOf(NUMBER, TIME), true to emptyList())) {
+-            play(still = still) {
+-                phone.tilt(-0.9f, 0f)
+-                assertEquals(seen, places(), "Reduced motion: $still")
+-                assertEquals(!still, phone.followed)
++        for (tier in listOf(DeviceTier.STANDARD, DeviceTier.LOW)) {
++            for ((still, seen) in listOf(false to listOf(NUMBER, TIME), true to emptyList())) {
++                play(tier, still) {
++                    nodes()
++                    phone.tilt(-0.9f, 0f)
++                    assertEquals(seen, places(), "$tier, reduced motion: $still")
++                    assertEquals(!still, phone.followed)
++                }
+             }
+         }
+     }
+@@ -114,9 +123,45 @@ internal class LampHandsTest {
+             assertEquals(listOf(NUMBER, TIME), places())
+         }
+ 
++    /** No sensor, less motion, a reader running. He hears at once what each lamp shows, and the line he begins with is one he can follow. */
++    @Test
++    fun whoOnlyHearsThePageFindsWhatWasPressedIntoItAndEveryTouchBringsHimOn() {
++        reader(true)
++        for (tier in listOf(DeviceTier.STANDARD, DeviceTier.LOW)) {
++            val cost =
++                PaperLight.entries.associateWith { side ->
++                    val sent = mutableListOf<Target>()
++                    val dent = PaperSample.number.run { PaperDent(id, text, place, listOf(side)) }
++                    val desk = PaperSample.desk(PaperSample.pressed(dent)) { sent += it }
++                    var touches = 0
++                    play(tier, tilt = null, desk = desk) {
++                        fun touch(name: String) {
++                            nodes().single { it.clickable && name in listOf(it.description, it.label) }.activate()
++                            advance(LONG)
++                            touches++
++                        }
++                        assertEquals(listOf("Choose a low lamp"), readAloud().filter { "Choose" in it || "finger" in it })
++                        for (lamp in readAloud().filter { it.startsWith("Low lamp") }) {
++                            touch(lamp)
++                            if (NUMBER in spoken()) break
++                            assertEquals("$lamp. In this light the paper is smooth.", spoken())
++                        }
++                        assertTrue(NUMBER in readAloud())
++                        touch(NUMBER)
++                        touch("Use this place")
++                    }
++                    assertEquals(listOf<Target>(Target.Hotspot(AssetId("pad"), "number")), sent)
++                    touches
++                }
++            assertEquals(mapOf(PaperLight.LEFT to 3, PaperLight.TOP to 4, PaperLight.RIGHT to 5), cost, "$tier")
++        }
++    }
++
+     private fun play(
+         tier: DeviceTier = DeviceTier.STANDARD,
+         still: Boolean = true,
++        tilt: HandTilt? = phone,
++        desk: PaperDesk = PaperSample.desk(PaperSample.pressed),
+         game: SpokenScreen.() -> Unit,
+     ) = spokenScreen(
+         {
+@@ -125,9 +170,9 @@ internal class LampHandsTest {
+                 CompositionLocalProvider(
+                     LocalStudioLexicon provides Words.of("en"),
+                     LocalDeviceTier provides tier,
+-                    LocalHandTilt provides phone,
++                    LocalHandTilt provides tilt,
+                     LocalLifecycleOwner provides owner,
+-                ) { PaperSample.desk(PaperSample.pressed).paperTool() }
++                ) { desk.paperTool() }
+             }
+         },
+         game,
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperSample.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperSample.kt
+index c919c8ce6..145a658f7 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperSample.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperSample.kt
+@@ -138,18 +138,21 @@ internal object PaperSample {
+ 
+     /** A sheet from under the pad: `tools/assets/paper/relief.py` pressed the two lines into it. */
+     val pressed: Papers.Question by lazy {
+-        val dents =
+-            listOf(
+-                PaperDent("number", "No 3864", PaperBox(0.1475, 0.2987, 0.5258, 0.15)),
+-                PaperDent(
+-                    "time",
+-                    "at 18:30",
+-                    PaperBox(0.3467, 0.5213, 0.4583, 0.1147),
+-                    listOf(PaperLight.LEFT, PaperLight.RIGHT),
+-                ),
+-            )
++        pressed(
++            number,
++            PaperDent(
++                "time",
++                "at 18:30",
++                PaperBox(0.3467, 0.5213, 0.4583, 0.1147),
++                listOf(PaperLight.LEFT, PaperLight.RIGHT),
++            ),
++        )
++    }
++    val number = PaperDent("number", "No 3864", PaperBox(0.1475, 0.2987, 0.5258, 0.15))
++
++    fun pressed(vararg dents: PaperDent): Papers.Question {
+         val stills = PaperLight.entries.associateWith { AssetId("pad-${it.name.lowercase()}") }
+-        Papers.Question("light", scan("pad", "Pad", PaperRelief(AssetId("pad-heights"), stills, dents)))
++        return Papers.Question("light", scan("pad", "Pad", PaperRelief(AssetId("pad-heights"), stills, dents.toList())))
+     }
+ 
+     /** `tools/assets/paper/layers.py` put the three things into it. */
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/PapersInReachTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/PapersInReachTest.kt
+new file mode 100644
+index 000000000..48acfe818
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/PapersInReachTest.kt
+@@ -0,0 +1,134 @@
++package studio.surfaces.paper
++
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.layout.wrapContentSize
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.unit.dp
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.ParameterizedRobolectricTestRunner
++import org.robolectric.ParameterizedRobolectricTestRunner.Parameters
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++import studio.script.model.Words
++import studio.script.model.story.TypeHabits
++import studio.surfaces.SpokenScreen
++import studio.surfaces.clickable
++import studio.surfaces.description
++import studio.surfaces.label
++import studio.surfaces.spokenScreen
++import studio.ui.kit.LocalStudioLexicon
++import studio.ui.phone.paper.LampState
++import kotlin.test.assertEquals
++
++/** Every paper table as it stands before the answer, where it is fullest: on the smallest phone each word and button is whole. */
++@RunWith(ParameterizedRobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class PapersInReachTest(
++    private val table: String,
++) {
++    @Test
++    fun everythingCanBeReadAndTouchedAtEverySizeOfLetters() {
++        val cut = mutableListOf<String>()
++        for (tag in listOf("en", "hi", "hi-Latn")) {
++            for (letters in listOf(PLAIN, LARGE, LARGEST)) {
++                small(tag, letters) {
++                    val papers = nodes().filter { it.description in PAPERS && !it.clickable }.map { it.sight().toString() }
++                    println("REACH $table $tag $letters papers $papers")
++                    cut += nodes().filterNot { it.whole() }.map { "$tag $letters: ${it.said()} ${it.sight()} of ${it.size}" }
++                }
++            }
++        }
++        assertEquals("", cut.joinToString("\n"))
++    }
++
++    private fun small(
++        tag: String,
++        letters: Float,
++        look: SpokenScreen.() -> Unit,
++    ) {
++        RuntimeEnvironment.setFontScale(letters)
++        try {
++            spokenScreen({
++                CompositionLocalProvider(LocalStudioLexicon provides Words.of(tag)) {
++                    Box(Modifier.wrapContentSize(Alignment.TopStart).size(WIDE.dp, HIGH.dp)) { tables.getValue(table)() }
++                }
++            }, look)
++        } finally {
++            RuntimeEnvironment.setFontScale(PLAIN)
++        }
++    }
++
++    /** All of it is on the screen, or a finger can bring the rest. What has neither a word nor a touch is nobody's loss. */
++    private fun SemanticsNode.whole(): Boolean {
++        if (said().isBlank() || scrolled()) return true
++        val seen = sight()
++        val least = if (clickable) TOUCH else NONE
++        return seen.width >= maxOf(size.width - ROUNDED, least) && seen.height >= maxOf(size.height - ROUNDED, least)
++    }
++
++    private fun SemanticsNode.scrolled(): Boolean =
++        generateSequence(parent) { it.parent }.any { SemanticsActions.ScrollBy in it.config }
++
++    private fun SemanticsNode.sight() =
++        boundsInRoot.intersect(androidx.compose.ui.geometry.Rect(Offset.Zero, Offset(WIDE.toFloat(), HIGH.toFloat())))
++
++    private fun SemanticsNode.said(): String = label.ifBlank { description }
++
++    internal companion object {
++        /** What a phone of 360 x 640 has left under its clock and over three navigation buttons. */
++        private const val WIDE = 360
++        private const val HIGH = 568
++        private const val PLAIN = 1f
++        private const val LARGE = 1.5f
++        private const val LARGEST = 2f
++        private const val TOUCH = 48f
++        private const val NONE = 0f
++        private const val ROUNDED = 1f
++        private val PAPERS = setOf("Pad", "Receipt", "Letter", "Upper half", "note-a", "note-c")
++        private val kept = listOf(TypeHabits.MARGIN, TypeHabits.LEADING, TypeHabits.SINKS)
++
++        private val tables: Map<String, @Composable () -> Unit> =
++            mapOf(
++                "light" to { PaperSample.desk(PaperSample.pressed).lightSurface(LampState(LEFT), "number") },
++                "layers" to { PaperSample.desk(PaperSample.lit).layerSurface(BRIGHT, "line") },
++                "machine" to { PaperSample.desk(PaperSample.machines).machineSurface(kept) },
++                "bars" to { PaperSample.desk(PaperSample.covered).barSurface(BarChoice(bar = "bar-1", word = "weatherby")) },
++                "copies" to { PaperSample.desk(PaperSample.copies).barSurface(BarChoice(1, "bar-2")) },
++                "torn" to {
++                    val mine = checkNotNull(PaperSample.torn.held.torn)
++                    PaperSample.desk(PaperSample.torn).tornSurface(mine, TornOpening("near", TornPose.CLOSED))
++                },
++                "folded" to {
++                    val folds = checkNotNull(PaperSample.folded.held.folds)
++                    val packet = FoldPose(folds.across.indices.map { Crease(true, it) }.toSet())
++                    PaperSample.desk(PaperSample.folded).foldSurface(folds, FoldOpening("small", packet, pushed = true))
++                },
++                "hand" to {
++                    val desk = androidx.compose.runtime.remember {
++                        HandNotes("note-a", "note-c", "same", "tail", "cross-stroke", "dot").desk()
++                    }
++                    desk.handSurface(HandTable(desk.question).also { it.full() })
++                },
++            )
++        private val LEFT = Offset(-1f, 0f)
++        private const val BRIGHT = 100
++
++        private fun HandTable.full() {
++            for (trait in listOf("tail", "cross-stroke")) {
++                for (second in listOf(false, true)) lift(spots(second).first { it.trait == trait }, second)
++            }
++        }
++
++        @JvmStatic
++        @Parameters(name = "{0}")
++        fun tables(): List<String> = tables.keys.toList()
++    }
++}
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/paper/LampStateTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/paper/LampStateTest.kt
+index 3d26fae72..6e1b07d28 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/paper/LampStateTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/paper/LampStateTest.kt
+@@ -92,8 +92,11 @@ internal class LampStateTest {
+                 assertEquals(light, lamp.light)
+                 assertEquals(light, lamp.rest)
+                 assertEquals(light?.let(LampSpot::of) ?: LampSpot.OVERHEAD, lamp.spot)
+-                lamp.tilt(0.5f, 0.5f)
+-                assertEquals(light?.let(LampSpot::of) ?: LampSpot.OVERHEAD, lamp.spot)
++                val stop = lamp.at
++                lamp.tilt(0f, 0f)
++                assertEquals(stop, lamp.at)
++                lamp.tilt(-0.5f * stop.x, 0.5f)
++                assertNear(Offset(0.5f * stop.x, stop.y + 0.5f), lamp)
+             }
+         }
+ 

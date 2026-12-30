@@ -1,0 +1,287 @@
+# base 826cc7d81519ddb7393fef00f403b44edbc3225a + s07-lamp-on-cheap-phones.patch · the mend for its tests (decision 148). NEVER COMPILED, NEVER RUN. Put in only after the tests were seen red.
+diff --git a/platform/src/main/kotlin/studio/platform/device/HeldTilt.kt b/platform/src/main/kotlin/studio/platform/device/HeldTilt.kt
+index 20bfe91a9..a1f2294f8 100644
+--- a/platform/src/main/kotlin/studio/platform/device/HeldTilt.kt
++++ b/platform/src/main/kotlin/studio/platform/device/HeldTilt.kt
+@@ -5,9 +5,12 @@ import android.hardware.SensorEvent
+ import android.hardware.SensorEventListener
+ import android.hardware.SensorManager
+ import android.view.Surface
++import kotlin.math.atan
+ import kotlin.math.atan2
++import kotlin.math.cos
+ import kotlin.math.exp
+ import kotlin.math.hypot
++import kotlin.math.sin
+ 
+ /**
+  * A lamp that hangs in the room, straight above the page at the moment it was lifted. The page turns under it, so the light
+@@ -95,7 +98,63 @@ internal class HeldPose(
+ }
+ 
+ /**
+- * UI-thread bridge for the one sheet in the hand. Without the sensor the lamp stays overhead and the finger moves it.
++ * The pose of a phone without a gyroscope, read from where the ground pulls. Whether he turns round with it nobody can tell,
++ * so it says he does not. A shaken hand pulls as well: what counts is the middle of the last moments, and of the first ones.
++ */
++internal class GroundPose {
++    private val pull = FloatArray(AXES)
++    private var startNs: Long? = null
++    private var previousNs = 0L
++
++    fun forget() {
++        startNs = null
++    }
++
++    /** Writes the [turn] that takes the phone's axes to the room's. False while the first moments are still being weighed. */
++    fun sample(
++        timeNs: Long,
++        now: FloatArray,
++        turn: FloatArray,
++    ): Boolean {
++        val start = startNs ?: timeNs.also { startNs = it }
++        val step = if (timeNs == start) WHOLE else (timeNs - previousNs).toFloat()
++        if (step <= NONE) return false
++        previousNs = timeNs
++        val track = maxOf(step / (timeNs - start + step), WHOLE - exp(-step / SMOOTH_NS))
++        for (axis in pull.indices) pull[axis] += (now[axis] - pull[axis]) * track
++        write(turn)
++        return timeNs - start >= SMOOTH_NS
++    }
++
++    private fun write(turn: FloatArray) {
++        val (x, y, z) = pull
++        // On its edge a phone cannot tell a turn in its own plane from a raised side. There the side counts less and less.
++        val edge = LEAST * hypot(hypot(x, y), z)
++        val roll = atan(-x * z / maxOf(z * z, edge * edge))
++        val pitch = atan2(y, z * cos(roll) - x * sin(roll))
++        turn[0] = cos(roll)
++        turn[1] = NONE
++        turn[2] = sin(roll)
++        turn[3] = sin(pitch) * sin(roll)
++        turn[4] = cos(pitch)
++        turn[5] = -sin(pitch) * cos(roll)
++        turn[6] = -cos(pitch) * sin(roll)
++        turn[7] = sin(pitch)
++        turn[8] = cos(pitch) * cos(roll)
++    }
++
++    private companion object {
++        const val AXES = 3
++        const val NONE = 0f
++        const val WHOLE = 1f
++        const val LEAST = 0.35f
++        const val SMOOTH_NS = 200_000_000f
++    }
++}
++
++/**
++ * UI-thread bridge for the one sheet in the hand. Without a gyroscope the pull of the ground tells the tilt. Without any sensor
++ * the lamp stays overhead and the finger moves it.
+  * [rotation] is `Display.getRotation` of the screen that shows the sheet. It is asked every time, because a screen that turns
+  * by half tells nobody.
+  */
+@@ -105,6 +164,7 @@ public class HeldTilt(
+     private val changed: (x: Float, y: Float) -> Unit,
+ ) : SensorEventListener {
+     private val turn = FloatArray(TURN_SIZE)
++    private val ground = GroundPose()
+     private val pose = HeldPose(::listen)
+ 
+     /** Call with every change of the three, and with [lifted] false when the sheet leaves the screen. */
+@@ -122,12 +182,17 @@ public class HeldTilt(
+             manager.unregisterListener(this)
+             return false
+         }
+-        val vector = manager.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR) ?: return false
+-        return manager.registerListener(this, vector, SensorManager.SENSOR_DELAY_GAME)
++        ground.forget()
++        val sensor = SENSORS.firstNotNullOfOrNull(manager::getDefaultSensor) ?: return false
++        return manager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME)
+     }
+ 
+     override fun onSensorChanged(event: SensorEvent) {
+-        SensorManager.getRotationMatrixFromVector(turn, event.values)
++        if (event.sensor.type == Sensor.TYPE_GAME_ROTATION_VECTOR) {
++            SensorManager.getRotationMatrixFromVector(turn, event.values)
++        } else if (!ground.sample(event.timestamp, event.values, turn)) {
++            return
++        }
+         pose.sample(event.timestamp, turn)
+         tell()
+     }
+@@ -148,5 +213,8 @@ public class HeldTilt(
+ 
+     private companion object {
+         const val TURN_SIZE = 9
++
++        /** The first is made with a gyroscope, which many cheap phones do not have. */
++        val SENSORS = listOf(Sensor.TYPE_GAME_ROTATION_VECTOR, Sensor.TYPE_GRAVITY, Sensor.TYPE_ACCELEROMETER)
+     }
+ }
+diff --git a/script/model/src/main/kotlin/studio/script/model/story/PaperLight.kt b/script/model/src/main/kotlin/studio/script/model/story/PaperLight.kt
+index b81304bd2..1f197ab85 100644
+--- a/script/model/src/main/kotlin/studio/script/model/story/PaperLight.kt
++++ b/script/model/src/main/kotlin/studio/script/model/story/PaperLight.kt
+@@ -60,7 +60,7 @@ public data class LampSpot(
+             return WHOLE - rest * rest
+         }
+ 
+-        /** The spot of each still. A phone without the shader moves between these and nothing else. */
++        /** The spot of each still. Without the shader a finger leaves the lamp at one of these; between them the stills fade. */
+         public fun of(side: PaperLight): LampSpot =
+             when (side) {
+                 PaperLight.LEFT -> LampSpot(-RIM, MIDDLE)
+diff --git a/script/model/src/main/kotlin/studio/script/model/words/P59Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P59Words.kt
+index c44829bcc..1cf99cba9 100644
+--- a/script/model/src/main/kotlin/studio/script/model/words/P59Words.kt
++++ b/script/model/src/main/kotlin/studio/script/model/words/P59Words.kt
+@@ -10,6 +10,9 @@ public object P59Words {
+     public const val START_FOLD: String = "paper.start.fold"
+     public const val START_BAR: String = "paper.start.bar"
+     public const val START_LIGHT: String = "paper.start.light"
++
++    /** The same for somebody who hears the page: his finger reads, it does not draw. */
++    public const val START_LAMP: String = "paper.start.lamp"
+     public const val START_LAYERS: String = "paper.start.layers"
+     public const val USE_PLACE: String = "paper.usePlace"
+     public const val ONE_HAND: String = "paper.hand.one"
+@@ -107,6 +110,7 @@ public object P59Words {
+                     "पन्ने पर उँगली चलाओ, लैंप नीचे आता है",
+                     "Draw a finger across the page to lower the lamp",
+                 ),
++            START_LAMP to Line("Ek neecha lamp chuno", "एक नीचा लैंप चुनो", "Choose a low lamp"),
+             START_LAYERS to
+                 Line(
+                     "Panne ke peeche ki roshni badhao",
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/LightSurface.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/LightSurface.kt
+index 5a114179f..88aafa279 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/paper/LightSurface.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/paper/LightSurface.kt
+@@ -22,6 +22,7 @@ import studio.ui.phone.paper.LampState
+ import studio.ui.phone.paper.LampView
+ import studio.ui.phone.paper.LitSheet
+ import studio.ui.phone.paper.TouchPlace
++import studio.ui.phone.paper.pageHeard
+ import studio.ui.phone.paper.says
+ 
+ /** A page and a lamp. Nothing here says that there is something to find: only the light can. */
+@@ -33,6 +34,7 @@ internal fun PaperDesk.lightSurface(
+     val relief = question.held.relief ?: return
+     var chosen by rememberSaveable(key) { mutableStateOf(first) }
+     val shown by remember(relief, lamp) { derivedStateOf { relief.shown(lamp.spot) } }
++    val start = if (pageHeard()) P59Words.START_LAMP else P59Words.START_LIGHT
+     val overhead by remember(lamp) { derivedStateOf { lamp.at == Offset.Zero } }
+     val light = lampLight(remember(lamp) { Lamp { lamp.at } }, relief.map.value, image)
+     val held = drawn(question.held)
+@@ -46,7 +48,7 @@ internal fun PaperDesk.lightSurface(
+             }
+         }
+         val dent = shown.firstOrNull { it.id == chosen }
+-        answerWith(dent?.id, dent?.text, P59Words.START_LIGHT.takeIf { overhead })
++        answerWith(dent?.id, dent?.text, start.takeIf { overhead })
+     }
+ }
+ 
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/paper/LampState.kt b/ui/phone/src/main/kotlin/studio/ui/phone/paper/LampState.kt
+index 6c274ebdc..b4cebf795 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/paper/LampState.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/paper/LampState.kt
+@@ -30,7 +30,7 @@ public class LampState(
+     private var held = false
+     private var move = NONE
+ 
+-    /** With the shader the lamp may stay wherever it is left. A phone that shows stills has a picture for the stops only. */
++    /** With the shader the lamp stays wherever a finger leaves it. A phone that shows stills has its clearest pictures at the stops. */
+     public var free: Boolean by mutableStateOf(free)
+         internal set
+ 
+@@ -62,9 +62,9 @@ public class LampState(
+         hand = (hand + by).inRim()
+     }
+ 
+-    /** Let go, the lamp hangs where it is. Between two stills there is nothing to see, so there it goes on to the nearer one. */
++    /** Let go, the lamp hangs where it is, with stills at the nearest stop, and from there the tilt of the phone takes it on. */
+     public suspend fun release(motion: AnimationSpec<Float>?) {
+-        if (!free) return go(light, motion)
++        if (!free && !arrives(light, motion)) return
+         level = tilted
+         held = false
+         rest = light
+@@ -75,20 +75,30 @@ public class LampState(
+         stop: PaperLight?,
+         motion: AnimationSpec<Float>?,
+     ) {
++        arrives(stop, motion)
++    }
++
++    /** False when a finger or another button took the lamp over on the way. */
++    private suspend fun arrives(
++        stop: PaperLight?,
++        motion: AnimationSpec<Float>?,
++    ): Boolean {
+         press()
+         val mine = move
+         val from = hand
+         val goal = stop?.let(LampSpot::of) ?: LampSpot.OVERHEAD
+         val to = Offset(goal.x.toFloat(), goal.y.toFloat())
+         try {
+-            if (motion == null) return
+-            animate(START, END, animationSpec = motion) { part, _ -> if (mine == move) hand = lerp(from, to, part) }
++            if (motion != null && from != to) {
++                animate(START, END, animationSpec = motion) { part, _ -> if (mine == move) hand = lerp(from, to, part) }
++            }
+         } finally {
+             if (mine == move) {
+                 hand = to
+                 rest = light
+             }
+         }
++        return mine == move
+     }
+ 
+     /** How far the phone is tilted from the pose it was lifted in, as `HeldTilt` tells it. It adds to where the finger left the lamp. */
+@@ -97,7 +107,7 @@ public class LampState(
+         y: Float,
+     ) {
+         tilted = Offset(x, y)
+-        if (free && !held) lean = tilted - level
++        if (!held) lean = tilted - level
+     }
+ 
+     /** The phone is lifted anew, and its tilt will be measured from another pose. The lamp hangs where it hung, and that is where it rests. */
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/paper/LampView.kt b/ui/phone/src/main/kotlin/studio/ui/phone/paper/LampView.kt
+index 61b07378c..608dbddc2 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/paper/LampView.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/paper/LampView.kt
+@@ -62,7 +62,7 @@ public val LocalHandTilt: ProvidableCompositionLocal<HandTilt?> = staticComposit
+ 
+ /**
+  * A sheet and the lamp over it. One finger anywhere drags the lamp, two fingers zoom and pan. [free] says that [page] draws
+- * every place of the lamp; without it the lamp rests at its four stops only.
++ * every place of the lamp alike; without it a finger leaves the lamp at one of its four stops.
+  */
+ @Composable
+ public fun LampView(
+@@ -83,7 +83,7 @@ public fun LampView(
+     }
+     // Whoever hears the page would hear another one at every turn of the wrist. For them the lamp goes where it is sent and stays.
+     val steady = Studio.reduceMotion || pageHeard()
+-    tilted(lamp, LocalHandTilt.current.takeIf { free && !steady })
++    tilted(lamp, LocalHandTilt.current.takeIf { !steady })
+ 
+     fun go(stop: PaperLight?) {
+         scope.launch { lamp.go(stop, motion) }
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/paper/PageHeard.kt b/ui/phone/src/main/kotlin/studio/ui/phone/paper/PageHeard.kt
+index 5902a3ce4..b93b1f3ac 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/paper/PageHeard.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/paper/PageHeard.kt
+@@ -11,7 +11,7 @@ import androidx.compose.ui.platform.LocalContext
+ 
+ /** Whether a screen reader reads this page to somebody now. It can be turned on and off while a sheet is in the hand. */
+ @Composable
+-internal fun pageHeard(): Boolean {
++public fun pageHeard(): Boolean {
+     val manager = LocalContext.current.getSystemService(AccessibilityManager::class.java) ?: return false
+     var on by remember(manager) { mutableStateOf(manager.isTouchExplorationEnabled) }
+     DisposableEffect(manager) {
