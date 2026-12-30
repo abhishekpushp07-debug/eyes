@@ -1,0 +1,313 @@
+base 885730c5dad88d3d1804babf7b3c78e8d7b7bd34
+New tests only, nothing is mended. Not linted, and never run through Gradle: compiled and run over the built classes of the base.
+GREEN on whole code: MissedLaterTest, 4 tests, each red with one of the breaks P10.7, 9, 11, 13.
+RED on whole code: StillRingingTest.aQuestionBehindTheRingWaitsWithTheRing, "It ran out behind the ring"
+RED on whole code: StillRingingTest.aRingInVainRingsTwiceAlsoWhenTheEveningIsInAHurry, 700 ms and not 6000 (03 and 09 say different things, the lead decides)
+RED on whole code: LockInACallTest.theEveningStandsBehindTheLockScreenOfACall, the evening is gone after ten minutes behind the lock screen
+RED on whole code: LockInACallTest.whoeverWasOnTheLineIsNotRungAgain, Ringing and not Connected after a dead phone
+RED on whole code: MissedTwiceTest.twoRingsAndTheLineThatCountsThemAreTwoCalls, 3 and not 2
+RED on whole code: MissedTwiceTest.whoeverHeRefusedCanStillBeMissedLater, the missed call is not in the list
+
+diff --git a/engine/src/test/kotlin/studio/engine/LockInACallTest.kt b/engine/src/test/kotlin/studio/engine/LockInACallTest.kt
+new file mode 100644
+index 000000000..2a06de35a
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/LockInACallTest.kt
+@@ -0,0 +1,65 @@
++package studio.engine
++
++import studio.engine.CallStory.Companion.atHome
++import studio.engine.CallStory.Companion.ended
++import studio.engine.CallStory.Companion.event
++import studio.engine.CallStory.Companion.maa
++import studio.engine.CallStory.Companion.onTheLine
++import studio.engine.CallStory.Companion.ravi
++import studio.engine.CallStory.Companion.says
++import studio.engine.session.CallState
++import studio.script.model.ir.Body
++import studio.script.model.ir.Op
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertIs
++
++/** She is on the line, and his screen goes dark with a message on it. Both are still there when he looks again. */
++internal class LockInACallTest {
++    private val story: CallStory by lazy {
++        val call = listOf(event("incoming"), onTheLine, ravi.says("One"), Op.Lock("Maa: Awake?", false), ravi.says("Two"))
++        val rows = listOf(atHome, says("Tonight.", "21:00")) + call + ended() + atHome + says("Dinner?", "21:20")
++        CallStory(rows, direction = mapOf("stage.1" to ClockStory.stretch("21:20", END_S)))
++    }
++
++    /** Nothing goes on behind a lock screen, so the evening stands as well, also when somebody is on the line. */
++    @Test
++    fun theEveningStandsBehindTheLockScreenOfACall() {
++        locked().use { v ->
++            val left = v.screen.span?.remainingMs
++            v.pass(TEN_MINUTES)
++            v.now { unlock() }
++            assertEquals(left, v.screen.span?.remainingMs)
++        }
++    }
++
++    /** She has said a word already. When the phone has died on its lock screen she is still on the line. */
++    @Test
++    fun whoeverWasOnTheLineIsNotRungAgain() {
++        val (point, step) = locked().use { v -> v.loop.snapshot() to v.step }
++        CallLoop(story, point, step, locked = true).use { v ->
++            assertIs<CallState.Connected>(v.call)
++            v.now { unlock() }
++            v.pass(TWO_SECONDS)
++            assertIs<CallState.Connected>(v.call)
++        }
++    }
++
++    private fun locked(): CallLoop =
++        CallLoop(story).also { v ->
++            v.untilRinging()
++            v.answer()
++            v.until { lockText != null }
++        }
++
++    private fun says(
++        text: String,
++        at: String,
++    ): Op = Op.Say(maa.id, Body.Text(text), ClockStory.clock(at))
++
++    private companion object {
++        const val TWO_SECONDS = 2_000L
++        const val TEN_MINUTES = 600_000L
++        const val END_S = 20.0
++    }
++}
+diff --git a/engine/src/test/kotlin/studio/engine/MissedLaterTest.kt b/engine/src/test/kotlin/studio/engine/MissedLaterTest.kt
+new file mode 100644
+index 000000000..149601407
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/MissedLaterTest.kt
+@@ -0,0 +1,68 @@
++package studio.engine
++
++import kotlinx.serialization.json.JsonArray
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.JsonPrimitive
++import studio.engine.CallStory.Companion.ended
++import studio.engine.CallStory.Companion.event
++import studio.engine.CallStory.Companion.onTheLine
++import studio.engine.CallStory.Companion.option
++import studio.engine.CallStory.Companion.ravi
++import studio.engine.CallStory.Companion.says
++import studio.engine.director.RevealedWorld
++import studio.engine.query.CallLog
++import studio.engine.query.CallLog.Way
++import studio.engine.query.calls
++import studio.engine.vm.Input
++import studio.engine.world.World
++import studio.script.model.ir.Op
++import kotlin.test.Test
++import kotlin.test.assertEquals
++
++/** The same person rings again, and later his phone tells him what he has missed. Every call stands in the list as itself. */
++internal class MissedLaterTest {
++    private val taken = listOf(event("incoming"), onTheLine, ravi.says("Zebra"), ended())
++
++    /** They have talked. When Ravi rings again and nobody hears it, that is another call. */
++    @Test
++    fun aCallThatHeTookAndOneThatHeMissedLaterAreTwo() {
++        assertEquals(listOf(Way.Answered to 1, Way.Missed to 1), log(taken + missed()))
++        assertEquals(listOf(Way.Answered to 1, Way.Missed to 2), log(taken + missed(2)))
++    }
++
++    /** The first ring is over with its last line. The next missed call has nothing to do with it. */
++    @Test
++    fun whoeverHeRefusedAndThenMissedStandsThereTwice() {
++        assertEquals(listOf(Way.Declined to 1, Way.Missed to 1), log(refused + ended() + missed()))
++    }
++
++    /** He heard one ring and refused it. How often it rang while he did not look is not told of that one. */
++    @Test
++    fun aRingThatHeRefusedIsCountedOnce() {
++        assertEquals(listOf(Way.Declined to 1), log(refused + missed(2)))
++    }
++
++    /** Two rings and one line: it stands under the ring that it belongs to, the last one. */
++    @Test
++    fun theLineBelongsToTheLastOfTwoRings() {
++        val rows = calls(listOf(event("incoming"), event("incoming"), missed())).map { it.rows }
++        assertEquals(listOf(1..1, 2..3), rows)
++    }
++
++    private val refused = listOf(event("incoming"), Op.Ask(0))
++
++    private fun missed(times: Int = 1) = event("missed", more = arrayOf("n" to "$times"))
++
++    private fun log(ops: List<Op>) = calls(ops).map { it.way to it.times }
++
++    /** Where he is asked about a ring, he refuses it. */
++    private fun calls(ops: List<Op>): List<CallLog.Entry> {
++        val roles = JsonObject(mapOf("call" to JsonArray(listOf("decline", "answer").map(::JsonPrimitive))))
++        val asks = Op.Ask(0) in ops
++        val options = listOf(option("Later.", "later"), option("Hello.", "taken")).filter { asks }
++        val story = CallStory(ops, options, mapOf("choice.${ops.indexOf(Op.Ask(0))}" to roles).filter { asks })
++        var step = CheckedVm.run(story.pack, World.start(story.title, story.pack))
++        if (asks) step = checkNotNull(CheckedVm.apply(story.pack, step.world, Input.Choose(0, 0)).getOrNull())
++        return RevealedWorld(step.world, step.world.nextSeq.dec(), story.pack).calls()
++    }
++}
+diff --git a/engine/src/test/kotlin/studio/engine/StillRingingTest.kt b/engine/src/test/kotlin/studio/engine/StillRingingTest.kt
+new file mode 100644
+index 000000000..24dacf799
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/StillRingingTest.kt
+@@ -0,0 +1,76 @@
++package studio.engine
++
++import studio.engine.CallStory.Companion.atHome
++import studio.engine.CallStory.Companion.ended
++import studio.engine.CallStory.Companion.event
++import studio.engine.CallStory.Companion.maa
++import studio.engine.CallStory.Companion.onTheLine
++import studio.engine.CallStory.Companion.option
++import studio.engine.CallStory.Companion.ravi
++import studio.engine.CallStory.Companion.says
++import studio.engine.director.DirectorMode
++import studio.engine.session.CallState
++import studio.script.model.ir.Body
++import studio.script.model.ir.Op
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertIs
++
++/** Twenty minutes of an evening in twenty seconds, and in the middle of them his phone rings. */
++internal class StillRingingTest {
++    private val opening = listOf(atHome, maa.says("Tonight.", "21:00"), event("incoming"))
++    private val after = listOf(atHome, maa.says("Dinner?", "21:20"))
++
++    /**
++     * On the line he speaks first. The evening ends while the phone still rings. He has seen no question and heard no
++     * voice, so nobody may have answered for him when he takes the call.
++     */
++    @Test
++    fun aQuestionBehindTheRingWaitsWithTheRing() {
++        val talk = listOf(onTheLine, Op.Ask(ASKED), ravi.says("Good"), ended())
++        val clock = "choice.${opening.size + 1}" to ClockStory.seconds(EIGHT_S, onTimeout = 1)
++        val story = evening(opening + talk + after, clock)
++        CallLoop(story).use { v ->
++            v.until { call is CallState.Ringing && mode == DirectorMode.IDLE }
++            v.pass(END + END)
++            assertIs<CallState.Ringing>(v.call)
++            assertFalse(v.loop.timedOut(ASKED), "It ran out behind the ring")
++            v.answer()
++            v.until { deadline != null }
++            assertEquals(EIGHT, v.screen.deadline?.remainingMs)
++        }
++    }
++
++    /** Nobody asks him anything: she rings, and a minute later she has given up. It has still rung twice. */
++    @Test
++    fun aRingInVainRingsTwiceAlsoWhenTheEveningIsInAHurry() {
++        val rows = opening + event("missed") + maa.says("Well?", "21:01") + after
++        CallLoop(evening(rows)).use { v ->
++            v.until { call is CallState.Ringing }
++            assertEquals(TWO_RINGS, v.until { call == CallState.Idle })
++        }
++    }
++
++    private fun evening(
++        rows: List<Op>,
++        vararg more: Pair<String, kotlinx.serialization.json.JsonObject>,
++    ): CallStory {
++        val options = listOf(option("Hello", "HELLO"), option("Not now", "SILENT")).filter { Op.Ask(ASKED) in rows }
++        return CallStory(rows, options, mapOf("stage.1" to ClockStory.stretch("21:20", END_S)) + more)
++    }
++
++    private fun studio.script.model.Contact.says(
++        text: String,
++        at: String,
++    ): Op = Op.Say(id, Body.Text(text), ClockStory.clock(at))
++
++    private companion object {
++        const val ASKED = 0
++        const val EIGHT_S = 8
++        const val EIGHT = 8_000L
++        const val TWO_RINGS = 6_000L
++        const val END = 20_000L
++        const val END_S = 20.0
++    }
++}
+diff --git a/sim/src/test/kotlin/studio/sim/MissedTwiceTest.kt b/sim/src/test/kotlin/studio/sim/MissedTwiceTest.kt
+new file mode 100644
+index 000000000..83c68ebcc
+--- /dev/null
++++ b/sim/src/test/kotlin/studio/sim/MissedTwiceTest.kt
+@@ -0,0 +1,70 @@
++package studio.sim
++
++import org.junit.Rule
++import studio.engine.query.CallLog.Way
++import studio.engine.query.callLog
++import studio.engine.session.SessionStatus
++import studio.engine.vm.Input
++import kotlin.test.Test
++import kotlin.test.assertEquals
++
++/** What the chat says he has missed, the list of calls says as well, and not more. */
++internal class MissedTwiceTest {
++    @get:Rule
++    val title = WrittenTitle()
++
++    /** Ravi rings twice, and the phone says so in one line. That is not three times. */
++    @Test
++    fun twoRingsAndTheLineThatCountsThemAreTwoCalls() {
++        val rings = "* 21:01 · Incoming voice call · Ravi\n* 21:02 · Incoming voice call · Ravi\n"
++        val (calls, _) = log(rings + "* 21:03 · 2 missed voice calls · Ravi")
++        assertEquals(2, calls.filter { (who, way) -> who == RAVI && way == Way.Missed }.sumOf { (_, _, times) -> times })
++    }
++
++    /** He refuses Ravi, he talks with Maya, and two hours later he misses Ravi. The list knows that, and so does the badge. */
++    @Test
++    fun whoeverHeRefusedCanStillBeMissedLater() {
++        val (calls, unseen) = log(REFUSED + TALK + "@ Ravi\n* 23:00 · Missed voice call · Ravi · 23:00")
++        assertEquals(listOf(Way.Declined to 1, Way.Missed to 1), calls.filter { it.first == RAVI }.map { it.second to it.third })
++        assertEquals(1, unseen)
++    }
++
++    private fun log(rows: String): Pair<List<Triple<String?, Way, Int>>, Int> {
++        val night = title.compile(BEGINS + rows + ENDS, CAST, RINGS.takeIf { REFUSED in rows }.orEmpty())
++        return StoredPhone(night.title, night.episodes, mapOf(0 to Input.Choose(0, 1))).use { phone ->
++            val log = phone.play(phone.open()) { it.status == SessionStatus.EPISODE_ENDED }.last().callLog()
++            log.calls.map { Triple(it.contact?.value, it.way, it.times) } to log.unseen
++        }
++    }
++
++    private companion object {
++        const val RAVI = "ravi"
++        const val BEGINS = "= EP 1 | Night | 3 Nov 2030 | It rings.\n@ Maya\n21:00 Maya: Awake?\n"
++        const val ENDS = "\n@ Maya\n23:05 Maya: Good night.\n! 23:05 · Maya: Good night."
++        const val REFUSED =
++            "* 21:01 · Incoming voice call · Ravi\n? Ravi is calling\n" +
++                "- [ok] Yes. => You pick up. {TAKEN}\n- [ok] Not now. => The screen goes dark. {LEFT}\n"
++        const val TALK =
++            "21:02 Maya: Who was that?\n* 21:03 · Incoming voice call · Maya\n@ CALL · Maya\n21:03 Maya: Listen.\n" +
++                "* Voice call ended · Maya · 0 min 09 sec\n"
++        const val CAST = """
++            contacts = [
++                { id = 'asha', name = 'Asha', kind = 'ME' },
++                { id = 'maya', name = 'Maya' },
++                { id = 'ravi', name = 'Ravi' },
++            ]
++        """
++        const val RINGS = """
++            [[choice]]
++            at = "Ravi is calling"
++
++            [[choice.option]]
++            at = "Yes."
++            call = "answer"
++
++            [[choice.option]]
++            at = "Not now."
++            call = "decline"
++        """
++    }
++}

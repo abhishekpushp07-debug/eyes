@@ -1,0 +1,827 @@
+{
+ "P02": [
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+    "clocks.run(seen && (!current.locked || calls.line != null), asked)",
+    "clocks.run(seen, asked)"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/session/SessionClock.kt",
+    "is Input.Choose -> input.interaction",
+    "is Input.Choose -> null"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+    "if (this != null && next?.asShown(this) == this) this",
+    "if (this != null && next === this && next.asShown(this) == this) this"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+    "if (fuse?.interaction != interaction) fuse = null",
+    "if (interaction != null && fuse?.interaction != interaction) fuse = null"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/PlaybackControls.kt",
+    "    runClocks(live = false)\n",
+    "    runClocks(live = true)\n"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/session/SessionClock.kt",
+    "if (world === before) loop.forgetClock()",
+    "if (world !== before) loop.forgetClock()"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/session/SessionClock.kt",
+    "is Input.Act -> world.pending.interaction",
+    "is Input.Act -> null"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+    "(clocks.behind && !clocks.seen)",
+    "(clocks.behind && clocks.seen)"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+    "current.notices.removing(title.inputNotice(asked))",
+    "current.notices.adding(title.inputNotice(asked))"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/TimePolicy.kt",
+    "if (this == Extended) THIRDS else ONCE",
+    "if (this == Extended) THIRDS - ONCE else ONCE"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/Playback.kt",
+    "clocks.elapse(sinceWake())",
+    "clocks.elapse(duration)"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/session/SessionClock.kt",
+    "owner !== active?.scope || world.pending.interaction != interaction",
+    "owner !== active?.scope"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/session/SessionClock.kt",
+    "is Input.Present -> input.interaction",
+    "is Input.Present -> null"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/session/SessionClock.kt",
+    "is Input.Submit -> input.interaction",
+    "is Input.Submit -> null"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+    "if (current.mode == DirectorMode.IDLE) queue.isEmpty() && !hidden else awaitsReturn()",
+    "current.mode == DirectorMode.IDLE && queue.isEmpty() && !hidden && current.focus != null"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/session/SessionClock.kt",
+    "internal val DirectorState.letsPass: Boolean get() = timePolicy == TimePolicy.Untimed",
+    "internal val DirectorState.letsPass: Boolean get() = timePolicy != TimePolicy.Extended"
+   ]
+  ]
+ ],
+ "P03": [
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/SpanRun.kt",
+    "takeIf { now < it.until }",
+    "takeIf { now <= it.until }"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/SpanRun.kt",
+    "return clocks.keepsTime && (item.storyTime ?: end) <= end",
+    "return clocks.keepsTime && (item.storyTime ?: end) < item.storyTime ?: end"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/SpanRun.kt",
+    "minOf(ms, momentMs() ?: ms)",
+    "maxOf(ms, minOf(ms, momentMs() ?: ms))"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/SpanRun.kt",
+    "?.remaining(clocks.policy)",
+    "?.remaining(TimePolicy.Standard)"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/SpanRun.kt",
+    "(at - from).coerceIn(NO_MINUTES, minutes)",
+    "(at - from).coerceAtLeast(NO_MINUTES)"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/SpanRun.kt",
+    "clocks.span?.opens(now, until) == true",
+    "clocks.span?.opens(until, now) == true"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+    "rewait?.let { waitMs = it() }",
+    "rewait?.let { if (waitMs == ZERO_MS) waitMs = it() }"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/PlaybackControls.kt",
+    "|| composer.active != null || clocks.keepsTime) return",
+    "|| composer.active != null) return"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+    "it.copy(seen = true, clock = it.clock.within(last))",
+    "it.copy(seen = true, clock = it.clock.within(last.takeIf { asked.not() }))"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+    "limit.takeUnless { fuse?.rings == true }",
+    "limit.takeUnless { fuse?.rings == true && seen }"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/ClockSnapshot.kt",
+    "rings = pack.callRoles(it).isNotEmpty()",
+    "rings = pack.callRoles(it).isEmpty()"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+    "minOf(open.clock.left, last?.left ?: open.clock.left)",
+    "minOf(open.clock.left, limit?.left ?: open.clock.left)"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+    "it.clock.within(last)",
+    "it.clock.within(limit)"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+    "val rings = pack.callRoles(interaction).isNotEmpty()",
+    "val rings = pack.callRoles(interaction).isEmpty()"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/SpanRun.kt",
+    "if (before == null || at > before) ahead.add(item)",
+    "if (before == null || at >= before) ahead.add(item)"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/SpanRun.kt",
+    "it.totalMs / minutes * passed + it.totalMs % minutes * passed / minutes",
+    "it.totalMs / minutes * passed"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+    "val stands: Boolean get() = covered && keepsTime",
+    "val stands: Boolean get() = covered && keepsTime && behind"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/SpanRun.kt",
+    "if (current.mode != DirectorMode.WAITING_FOCUS || !comesAnyway(item)) return",
+    "if (current.mode != DirectorMode.WAITING_FOCUS || comesAnyway(item)) return"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+    "if (live) span = span?.let",
+    "if (live || span != null) span = span?.let"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+    "limit.takeUnless { fuse?.rings == true }",
+    "limit.takeUnless { fuse?.rings == true && (seen || asking) }"
+   ]
+  ]
+ ],
+ "P04": [
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/ClockSnapshot.kt",
+    "if (live) it.spend(ms, policy) else it",
+    "if (live) it.spend(ms / ms.coerceAtLeast(1L), policy) else it"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/ClockSnapshot.kt",
+    "?.takeIf { secondsFor(it) != null }",
+    "?.takeIf { secondsFor(it) != null || it >= 0 }"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/ClockSnapshot.kt",
+    "if (stretchEnd - from !in MINUTE..DAY) return null",
+    "if (stretchEnd - from !in MINUTE..Long.MAX_VALUE) return null"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+    "if (seen && clocks.overdue) endClocks()",
+    "if (seen && clocks.overdue && !clocks.overdue) endClocks()"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/session/SessionClock.kt",
+    "timePolicy == TimePolicy.Untimed",
+    "timePolicy != TimePolicy.Standard"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/ClockSnapshot.kt",
+    "this?.remaining(TimePolicy.Extended)",
+    "this?.remaining(TimePolicy.Standard)"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+    "if (seen && clocks.overdue) endClocks()",
+    "if (clocks.overdue) endClocks()"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/TimePolicy.kt",
+    "TimePolicy.Untimed -> NOTHING",
+    "TimePolicy.Untimed -> ONCE"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+    "fuse?.takeIf { it.seen || over }",
+    "fuse?.takeIf { it.seen || over || !over }"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/ClockTrack.kt",
+    "if (over) clock.endingAfter(NOW) else clock",
+    "clock"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/session/SessionClock.kt",
+    "val question = expected.director.deadline ?: return completed(false)",
+    "val question = expected.director.deadline ?: output.current.director.deadline ?: return completed(false)"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/ClockSnapshot.kt",
+    "stretchMs = rest.savedMs",
+    "stretchMs = rest.savedTotalMs"
+   ]
+  ]
+ ],
+ "P08": [
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/CallTrack.kt",
+    "CALL_MISSED -> if (with == other) state",
+    "CALL_MISSED -> if (with != null) state"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/CallTrack.kt",
+    "if (waits && with != other) return\n",
+    "if (waits && with == null) return\n"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/CallTrack.kt",
+    "this is Item.PlayerAction || (this as? Item.Bubble)?.from == book.me",
+    "this is Item.PlayerAction"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/CallTrack.kt",
+    "|| state is CallState.Connected) return hush()",
+    ") return hush()"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/CallTrack.kt",
+    "if (with == null || with != other) return hush()",
+    "if (with == null || other == null) return hush()"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/CallTrack.kt",
+    "        place = at ?: place\n        saidMs = ZERO_MS\n",
+    "        place = at ?: place\n"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/CallTrack.kt",
+    "event.fields[\"kind\"] == \"video\"",
+    "event.fields[\"kind\"] == \"film\""
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/CallBook.kt",
+    "if (to !in bodyEnds || ops[pc] is Op.JumpUnless)",
+    "if (to in ops.indices || ops[pc] is Op.JumpUnless)"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/CallTrack.kt",
+    "== true || book.lasts(place, with))",
+    "== true)"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/CallBook.kt",
+    "is Op.Ask -> longer(next(pc), op.hangsUp())",
+    "is Op.Ask -> longer(next(pc), null)"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/CallTrack.kt",
+    "CALL_MISSED -> if (with == other) state = CallState.Idle else hush()",
+    "CALL_MISSED -> ring(with, event, at())"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/CallTrack.kt",
+    "book.reaches(place, saidMs).coerceAtLeast(from)",
+    "book.reaches(place, saidMs)"
+   ]
+  ]
+ ],
+ "P09": [
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/CallPlayback.kt",
+    "            (it == ctx || it == current.focus)",
+    "            it == ctx && !current.locked"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/CallTrack.kt",
+    "return if (focus == closed) cameFrom else focus",
+    "return if (focus == closed || cameFrom != null) cameFrom else focus"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/CallSpeech.kt",
+    "who == voice || who == book.me",
+    "who == book.me"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/CallPlayback.kt",
+    "return if (rings) SIX_RINGS_MS else profile.nudgeMs",
+    "return profile.nudgeMs"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/CallPlayback.kt",
+    "if (notice !in current.notices) current = current.copy(notices = current.notices.adding(notice))\n",
+    "if (notice in current.notices) current = current.copy(notices = current.notices.adding(notice))\n"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/session/MountedControls.kt",
+    "(!locked || call.live != null)",
+    "!locked"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/CallPlayback.kt",
+    "calls.comes(current.focus, calls.line)",
+    "calls.comes(calls.line, calls.line)"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/CallPlayback.kt",
+    "if (rhythm == Pace.INSTANT) Pace.INSTANT else Pace.NORMAL",
+    "rhythm"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/CallTrack.kt",
+    "refused = other\n",
+    "refused = other.takeIf { other == null }\n"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/CallPlayback.kt",
+    "    waitMs = calls.speech.pause(watching?.pc, rhythm)\n",
+    "    waitMs = ZERO_MS\n"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/CallPlayback.kt",
+    "fixedWait(CLOSED_MS)",
+    "fixedWait(ZERO_MS)"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/CallPlayback.kt",
+    "if (calls.lapse(event.context, event.item, lapse)) waitMs = lapse",
+    "if (calls.lapse(event.context, event.item, lapse)) waitMs = ZERO_MS"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/director/CallPlayback.kt",
+    "if (calls.role == null || !calls.isAnswer(event.item, event.pc)) enqueueDelay",
+    "if (calls.role != null || !calls.isAnswer(event.item, event.pc)) enqueueDelay"
+   ]
+  ]
+ ],
+ "P10": [
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/query/CallLog.kt",
+    "missed - (seen ?: NONE)",
+    "missed - (seen ?: NONE).coerceAtMost(NONE)"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/query/CallFold.kt",
+    ".any { option -> option.outcome.any { it.holds(event) } }",
+    ".any { option -> option.outcome.isEmpty() && option.outcome.any { it.holds(event) } }"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/query/CallLog.kt",
+    "(raw.threads.keys - oldChats).map(",
+    "(raw.threads.keys - oldChats.filter { it.value.isEmpty() }.toSet()).map("
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/query/CallFold.kt",
+    "this.contact == contact && (contact != null || who == who(event))",
+    "this.contact == contact || (contact != null && who != who(event))"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/query/CallFold.kt",
+    "role == CallRole.Decline || role == CallRole.Message",
+    "role == CallRole.Message"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/query/CallLog.kt",
+    "!live || phone != hand || index != fold.open",
+    "!live || phone != hand || index >= NONE"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/query/CallLog.kt",
+    "            is CallState.Ended -> now.with\n",
+    "            is CallState.Ended -> now.with.takeIf { it.value.isEmpty() }\n"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/query/CallFold.kt",
+    "untold.lastOrNull { calls[it].way in untaken",
+    "untold.firstOrNull { calls[it].way in untaken"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/query/CallFold.kt",
+    "            untold.remove(rang)\n",
+    ""
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/query/CallFold.kt",
+    "untold.lastOrNull { calls[it].way in untaken && calls[it]",
+    "untold.lastOrNull { calls[it]"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/query/CallFold.kt",
+    "            if (open == rang) open = null\n",
+    ""
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/query/CallFold.kt",
+    "            untold.remove(refused)\n",
+    ""
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/query/CallLog.kt",
+    "view.calls(live = call != CallState.Idle)).filter { it.phone == phone }",
+    "view.calls(live = call != CallState.Idle)).filter { it.phone == phone || phone != null }"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/query/CallFold.kt",
+    "if (call.way == CallLog.Way.Missed) call.copy(times = times(event)) else call",
+    "call.copy(times = times(event))"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/query/CallFold.kt",
+    "copy(rows = rows.first..item.seq)",
+    "copy(rows = item.seq..item.seq)"
+   ]
+  ],
+  [
+   [
+    "engine/src/main/kotlin/studio/engine/query/CallFold.kt",
+    "untold.lastOrNull { calls[it].way in untaken",
+    "untold.lastOrNull { it == open && calls[it].way in untaken"
+   ]
+  ]
+ ],
+ "C07": [
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt",
+    "return line?.id ?: ThreadId(\"call-${other.value}\")",
+    "return line?.id ?: ThreadId(\"call-\" + Slug.of(name.title))"
+   ]
+  ],
+  [
+   [
+    "script/model/src/main/kotlin/studio/script/model/story/CallScript.kt",
+    "calls[calls.lastIndex] = last.copy(endsAt = pc)",
+    "calls[calls.lastIndex] = last"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt",
+    "if (before != null) refuse(ref, CallProblems.BUSY)",
+    "if (before != null && inside) refuse(ref, CallProblems.BUSY)"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt",
+    "listOfNotNull(open, half).forEach(::neverEnds)",
+    "listOfNotNull(half).forEach(::neverEnds)"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt",
+    "} else if (call.line.members.singleOrNull { it != player } != who) {",
+    "} else if (who == null) {"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt",
+    "if (if (who == null) incoming else who == phone?.owner)",
+    "if (if (who == null) false else who == phone?.owner)"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt",
+    "            half = beforeBranch\n",
+    "            half = null\n"
+   ]
+  ]
+ ],
+ "C05": [
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+    ".drop(pacing.timedStretches)) {",
+    ".drop(pacing.timedStretches + spans.size)) {"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/bind/ClockValues.kt",
+    " && keys.all { it in stretchKeys }",
+    ""
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+    "left !in NEXT_MINUTE..HALF_DAY",
+    "left !in PASSED..DAY_MINUTES"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+    "if (asked.resolve == Resolution.RETRY) {",
+    "if (asked.resolve == Resolution.RETRY && open) {"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+    "op is Op.Scene || (scene && op.at != null && op !is Op.Lock)",
+    "op is Op.Scene && scene && op.at == null"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+    "now = listOfNotNull(now, roads.remove(pc)).maxOrNull()",
+    "now = listOfNotNull(now, roads.remove(pc)).minOrNull()"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+    "if (span.capMs !in seconds) {",
+    "if (span.capMs !in seconds && span.capMs < SECOND_MS) {"
+   ]
+  ]
+ ],
+ "C11": [
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+    "if (options.none { \"role\" in it.data }) return this",
+    "if (options.none { \"rolle\" in it.data }) return this"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+    "if (roles.isEmpty()) return from?.let {",
+    "if (roles.isEmpty()) return from?.takeIf { it.isEmpty() }?.let {"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+    "roles.distinct().size < roles.size ->",
+    "roles.distinct().size > roles.size ->"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+    "JsonPrimitive(rings.toLong() * CYCLE_SECONDS)",
+    "JsonPrimitive(rings.toLong() + CYCLE_SECONDS)"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+    "JsonObject(if (option[ROLE] == last) option.data + (\"onTimeout\" to JsonPrimitive(true)) else option.data)",
+    "JsonObject(if (option[ROLE] == last + last) option.data + (\"onTimeout\" to JsonPrimitive(true)) else option.data)"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+    "message != null && message.say == null ->",
+    "message != null && message.say != null && message.label.isEmpty() ->"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+    "from == null || callers.singleOrNull() == source.cast.caller(from) -> null",
+    "from == null || callers.isNotEmpty() -> null"
+   ]
+  ]
+ ],
+ "C06": [
+  [
+   [
+    "sim/src/main/kotlin/studio/sim/FieldMoves.kt",
+    "it.option ?: option(Order(emptyList()))",
+    "it.option ?: START"
+   ]
+  ],
+  [
+   [
+    "sim/src/main/kotlin/studio/sim/WaitPolicy.kt",
+    "?.takeUnless { interactions[index].tool == FieldTable.TABLE.name }",
+    "?.takeUnless { interactions[index].tool == FieldTable.TABLE.name + \"s\" }"
+   ]
+  ],
+  [
+   [
+    "sim/src/main/kotlin/studio/sim/WaitPolicy.kt",
+    "val nothing = acts.isEmpty() || rng.fork(\"wait\").nextInt(ONCE_IN).first == ZERO",
+    "val nothing = acts.isEmpty() || rng.fork(\"wait\").nextInt(ONCE_IN).first < ZERO"
+   ]
+  ],
+  [
+   [
+    "sim/src/main/kotlin/studio/sim/WaitPolicy.kt",
+    "options[it].result == ChoiceResult.RIGHT",
+    "options[it].result != ChoiceResult.RIGHT"
+   ]
+  ],
+  [
+   [
+    "sim/src/main/kotlin/studio/sim/WaitPolicy.kt",
+    "if (op is Op.Ask && field(pc, \"deadline\") != null) putIfAbsent(op.interaction, pc)",
+    "if (op is Op.Ask && isEmpty() && field(pc, \"deadline\") != null) putIfAbsent(op.interaction, pc)"
+   ]
+  ]
+ ]
+}

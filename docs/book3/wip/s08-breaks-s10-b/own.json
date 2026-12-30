@@ -1,0 +1,479 @@
+[
+[
+"P03",
+"a ring behind a page dies with the evening",
+[
+"D:ClockTrack.kt",
+"limit.takeUnless { fuse?.rings == true }",
+"limit.takeUnless { fuse?.rings == true && seen }"
+]
+],
+[
+"P03",
+"after a dead phone the ring is a question like any other",
+[
+"D:ClockSnapshot.kt",
+"rings = pack.callRoles(it).isNotEmpty()",
+"rings = pack.callRoles(it).isEmpty()"
+]
+],
+[
+"P03",
+"the fuse on the ringing screen shows the time of the evening",
+[
+"D:ClockTrack.kt",
+"minOf(open.clock.left, last?.left ?: open.clock.left)",
+"minOf(open.clock.left, limit?.left ?: open.clock.left)"
+]
+],
+[
+"P03",
+"a ring seen in the last second has a second",
+[
+"D:ClockTrack.kt",
+"it.clock.within(last)",
+"it.clock.within(limit)"
+]
+],
+[
+"P03",
+"every question outlives the evening",
+[
+"D:ClockTrack.kt",
+"val rings = pack.callRoles(interaction).isNotEmpty()",
+"val rings = pack.callRoles(interaction).isEmpty()"
+]
+],
+[
+"P03",
+"two rows of one minute come in one breath",
+[
+"D:SpanRun.kt",
+"if (before == null || at > before) ahead.add(item)",
+"if (before == null || at >= before) ahead.add(item)"
+]
+],
+[
+"P03",
+"a stretch that does not divide by its minutes is late",
+[
+"D:SpanRun.kt",
+"it.totalMs / minutes * passed + it.totalMs % minutes * passed / minutes",
+"it.totalMs / minutes * passed"
+]
+],
+[
+"P03",
+"the evening runs behind the recap",
+[
+"D:ClockTrack.kt",
+"val stands: Boolean get() = covered && keepsTime",
+"val stands: Boolean get() = covered && keepsTime && behind"
+]
+],
+[
+"P03",
+"a row that waited for his eyes waits on when real time is back",
+[
+"D:SpanRun.kt",
+"if (current.mode != DirectorMode.WAITING_FOCUS || !comesAnyway(item)) return",
+"if (current.mode != DirectorMode.WAITING_FOCUS || comesAnyway(item)) return"
+]
+],
+[
+"P03",
+"a lock screen lets the evening run",
+[
+"D:ClockTrack.kt",
+"if (live) span = span?.let",
+"if (live || span != null) span = span?.let"
+]
+],
+[
+"P10",
+"of two rings of one person the line is about the first",
+[
+"Q:CallFold.kt",
+"untold.lastOrNull { calls[it].way in untaken",
+"untold.firstOrNull { calls[it].way in untaken"
+]
+],
+[
+"P10",
+"a second missed call goes into the first ring",
+[
+"Q:CallFold.kt",
+"            untold.remove(rang)\n",
+""
+]
+],
+[
+"P10",
+"a missed call goes into the call that he took before",
+[
+"Q:CallFold.kt",
+"untold.lastOrNull { calls[it].way in untaken && calls[it]",
+"untold.lastOrNull { calls[it]"
+]
+],
+[
+"P10",
+"she speaks after he missed her, and the missed call is an answered one",
+[
+"Q:CallFold.kt",
+"            if (open == rang) open = null\n",
+""
+]
+],
+[
+"P10",
+"he refused, she hung up, and the next time he misses her nothing is told",
+[
+"Q:CallFold.kt",
+"            untold.remove(refused)\n",
+""
+]
+],
+[
+"P10",
+"the calls of the other phone stand in the log",
+[
+"Q:CallLog.kt",
+"view.calls(live = call != CallState.Idle)).filter { it.phone == phone }",
+"view.calls(live = call != CallState.Idle)).filter { it.phone == phone || phone != null }"
+]
+],
+[
+"P10",
+"a call that he refused says how often she rang",
+[
+"Q:CallFold.kt",
+"if (call.way == CallLog.Way.Missed) call.copy(times = times(event)) else call",
+"call.copy(times = times(event))"
+]
+],
+[
+"P10",
+"a ring in the middle of the list has the row of its line only",
+[
+"Q:CallFold.kt",
+"copy(rows = rows.first..item.seq)",
+"copy(rows = item.seq..item.seq)"
+]
+],
+[
+"P10",
+"the ring that the line tells of is only the open one, as before the mend",
+[
+"Q:CallFold.kt",
+"untold.lastOrNull { calls[it].way in untaken",
+"untold.lastOrNull { it == open && calls[it].way in untaken"
+]
+],
+[
+"P02",
+"a slow phone gives time away",
+[
+"D:Playback.kt",
+"clocks.elapse(sinceWake())",
+"clocks.elapse(duration)"
+]
+],
+[
+"P02",
+"a timeout that comes too late falls on the next question",
+[
+"S:SessionClock.kt",
+"owner !== active?.scope || world.pending.interaction != interaction",
+"owner !== active?.scope"
+]
+],
+[
+"P02",
+"a paper shown in the last millisecond counts",
+[
+"S:SessionClock.kt",
+"is Input.Present -> input.interaction",
+"is Input.Present -> null"
+]
+],
+[
+"P02",
+"a code typed in the last millisecond counts",
+[
+"S:SessionClock.kt",
+"is Input.Submit -> input.interaction",
+"is Input.Submit -> null"
+]
+],
+[
+"P02",
+"the clock stops while he looks into another chat",
+[
+"D:ClockTrack.kt",
+"if (current.mode == DirectorMode.IDLE) queue.isEmpty() && !hidden else awaitsReturn()",
+"current.mode == DirectorMode.IDLE && queue.isEmpty() && !hidden && current.focus != null"
+]
+],
+[
+"P04",
+"a question that he has not seen is saved with a clock",
+[
+"D:ClockTrack.kt",
+"fuse?.takeIf { it.seen || over }",
+"fuse?.takeIf { it.seen || over || !over }"
+]
+],
+[
+"P04",
+"a time that ran out in the last millisecond is saved as one that has some",
+[
+"D:ClockTrack.kt",
+"if (over) clock.endingAfter(NOW) else clock",
+"clock"
+]
+],
+[
+"P04",
+"he lets a question pass that is not on the screen any more",
+[
+"S:SessionClock.kt",
+"val question = expected.director.deadline ?: return completed(false)",
+"val question = expected.director.deadline ?: output.current.director.deadline ?: return completed(false)"
+]
+],
+[
+"P04",
+"at half of the evening the next start gives it back",
+[
+"D:ClockSnapshot.kt",
+"stretchMs = rest.savedMs",
+"stretchMs = rest.savedTotalMs"
+]
+],
+[
+"P09",
+"whoever takes it hears her without a breath",
+[
+"D:CallPlayback.kt",
+"    waitMs = calls.speech.pause(watching?.pc, rhythm)\n",
+"    waitMs = ZERO_MS\n"
+]
+],
+[
+"P09",
+"the closed line is gone at once",
+[
+"D:CallPlayback.kt",
+"fixedWait(CLOSED_MS)",
+"fixedWait(ZERO_MS)"
+]
+],
+[
+"P09",
+"a call without words is over at once",
+[
+"D:CallPlayback.kt",
+"if (calls.lapse(event.context, event.item, lapse)) waitMs = lapse",
+"if (calls.lapse(event.context, event.item, lapse)) waitMs = ZERO_MS"
+]
+],
+[
+"P09",
+"his choice on the ringing screen comes after a wait",
+[
+"D:CallPlayback.kt",
+"if (calls.role == null || !calls.isAnswer(event.item, event.pc)) enqueueDelay",
+"if (calls.role != null || !calls.isAnswer(event.item, event.pc)) enqueueDelay"
+]
+],
+[
+"P08",
+"the clock of a call runs backwards",
+[
+"D:CallTrack.kt",
+"book.reaches(place, saidMs).coerceAtLeast(from)",
+"book.reaches(place, saidMs)"
+]
+],
+[
+"P03",
+"a ring that he cannot see yet dies with the evening",
+[
+"D:ClockTrack.kt",
+"limit.takeUnless { fuse?.rings == true }",
+"limit.takeUnless { fuse?.rings == true && (seen || asking) }"
+]
+],
+[
+"P02",
+"he can let a question pass that has no clock of his",
+[
+"S:SessionClock.kt",
+"internal val DirectorState.letsPass: Boolean get() = timePolicy == TimePolicy.Untimed",
+"internal val DirectorState.letsPass: Boolean get() = timePolicy != TimePolicy.Extended"
+]
+],
+[
+"C05",
+"a deadline that has passed is taken",
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+"left !in NEXT_MINUTE..HALF_DAY",
+"left !in PASSED..DAY_MINUTES"
+]
+],
+[
+"C05",
+"a question that waits for the right answer may run out",
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+"if (asked.resolve == Resolution.RETRY) {",
+"if (asked.resolve == Resolution.RETRY && open) {"
+]
+],
+[
+"C05",
+"a scene may take him away in a timed stretch",
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+"op is Op.Scene || (scene && op.at != null && op !is Op.Lock)",
+"op is Op.Scene && scene && op.at == null"
+]
+],
+[
+"C05",
+"after a branch the clock of the shorter road counts",
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+"now = listOfNotNull(now, roads.remove(pc)).maxOrNull()",
+"now = listOfNotNull(now, roads.remove(pc)).minOrNull()"
+]
+],
+[
+"C05",
+"a stretch of ten minutes is taken",
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+"if (span.capMs !in seconds) {",
+"if (span.capMs !in seconds && span.capMs < SECOND_MS) {"
+]
+],
+[
+"C06",
+"the robot never does nothing",
+[
+"sim/src/main/kotlin/studio/sim/WaitPolicy.kt",
+"val nothing = acts.isEmpty() || rng.fork(\"wait\").nextInt(ONCE_IN).first == ZERO",
+"val nothing = acts.isEmpty() || rng.fork(\"wait\").nextInt(ONCE_IN).first < ZERO"
+]
+],
+[
+"C06",
+"what silence brings is right whatever it is",
+[
+"sim/src/main/kotlin/studio/sim/WaitPolicy.kt",
+"options[it].result == ChoiceResult.RIGHT",
+"options[it].result != ChoiceResult.RIGHT"
+]
+],
+[
+"C06",
+"only the first clock of an evening is known",
+[
+"sim/src/main/kotlin/studio/sim/WaitPolicy.kt",
+"if (op is Op.Ask && field(pc, \"deadline\") != null) putIfAbsent(op.interaction, pc)",
+"if (op is Op.Ask && isEmpty() && field(pc, \"deadline\") != null) putIfAbsent(op.interaction, pc)"
+]
+],
+[
+"C07",
+"a second call while one is open is taken",
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt",
+"if (before != null) refuse(ref, CallProblems.BUSY)",
+"if (before != null && inside) refuse(ref, CallProblems.BUSY)"
+]
+],
+[
+"C07",
+"a call that never ends is taken",
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt",
+"listOfNotNull(open, half).forEach(::neverEnds)",
+"listOfNotNull(half).forEach(::neverEnds)"
+]
+],
+[
+"C07",
+"somebody else may close the line",
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt",
+"} else if (call.line.members.singleOrNull { it != player } != who) {",
+"} else if (who == null) {"
+]
+],
+[
+"C07",
+"a call with nobody in the cast is taken",
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt",
+"if (if (who == null) incoming else who == phone?.owner)",
+"if (if (who == null) false else who == phone?.owner)"
+]
+],
+[
+"C07",
+"a call that hangs on one road only is taken",
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt",
+"            half = beforeBranch\n",
+"            half = null\n"
+]
+],
+[
+"C11",
+"two options with one role",
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+"roles.distinct().size < roles.size ->",
+"roles.distinct().size > roles.size ->"
+]
+],
+[
+"C11",
+"a ring lasts as many seconds as it has rounds",
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+"JsonPrimitive(rings.toLong() * CYCLE_SECONDS)",
+"JsonPrimitive(rings.toLong() + CYCLE_SECONDS)"
+]
+],
+[
+"C11",
+"a phone that rings out answers with his first option",
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+"JsonObject(if (option[ROLE] == last) option.data + (\"onTimeout\" to JsonPrimitive(true)) else option.data)",
+"JsonObject(if (option[ROLE] == last + last) option.data + (\"onTimeout\" to JsonPrimitive(true)) else option.data)"
+]
+],
+[
+"C11",
+"a message that nobody sends",
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+"message != null && message.say == null ->",
+"message != null && message.say != null && message.label.isEmpty() ->"
+]
+],
+[
+"C11",
+"somebody else rings than the binder says",
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+"from == null || callers.singleOrNull() == source.cast.caller(from) -> null",
+"from == null || callers.isNotEmpty() -> null"
+]
+]
+]
