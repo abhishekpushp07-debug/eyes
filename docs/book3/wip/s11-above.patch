@@ -1,4 +1,4 @@
-# base 6f10b1abb (the bundle, whole). 17:10 UTC. half a look pays nothing, held in judge (147 Python tests green)
+# base 6f10b1abb (the bundle, whole). 17:11 UTC. stopped at the limit, half a look pays nothing
 diff --git a/app/src/test/kotlin/studio/app/book3/DecoderProbe.kt b/app/src/test/kotlin/studio/app/book3/DecoderProbe.kt
 new file mode 100644
 index 000000000..53b9e055c
