@@ -9,6 +9,7 @@ import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Resolution
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 private const val FIRST = 1
@@ -52,6 +53,16 @@ class GivenAnswerTest {
         assertNull(pack.after(RECEIPT, reply = null, gone = false), "it may only be about to go")
         assertNull(pack.waitsBriefly(RECEIPT, onTimeout = null).after(RECEIPT, reply = null), "his time ran out")
         assertNull(pack.anyAnswerIsRight(RECEIPT, Resolution.OPTIONAL).after(RECEIPT, reply = null), "he let it be")
+    }
+
+    /** He can read in his own file what is written about him, and the story does not tell him yet. */
+    @Test
+    fun aSealedAnswerIsNotToldBeforeItsEnvelopeOpens() {
+        val sealed = pack.sealed(PICTURE)
+        val hisLabel = Item.PlayerAction(FIRST, null, "Cart B")
+        assertNotNull(pack.after(PICTURE, hisLabel, gone = false))
+        assertNull(sealed.after(PICTURE, hisLabel, gone = false))
+        assertNotNull(sealed.after(RECEIPT, reply = null), "the others are told as ever")
     }
 
     /** A proof closes too when his tries are used up. */

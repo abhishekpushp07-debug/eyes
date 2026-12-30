@@ -1,13 +1,27 @@
 package studio.panel
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 
+/** What became of the place, so that nobody reads "we changed it" over something that stays as it is. */
+@Serializable
+public enum class ReplyAbout {
+    @SerialName("changed")
+    CHANGED,
+
+    @SerialName("kept")
+    KEPT,
+
+    @SerialName("asked")
+    ASKED,
+}
+
 /**
- * What the writer says to everybody who was lost between line [at] and line [until] of an earlier build. The next build
- * carries all replies, sealed like the story, and who gets to see which one is decided on the phone: nobody has to be told
- * who was lost, and the build names no one.
+ * What is said to everybody who was lost between line [at] and line [until] of an earlier build, or under whom something
+ * [broke] there. The next build carries all replies, sealed like the story, and who gets to see which one is decided on
+ * the phone: nobody has to be told who was lost, and the build names no one.
  */
 @Serializable
 public data class PanelReply(
@@ -16,9 +30,14 @@ public data class PanelReply(
     /** What the story's clock said there, `21:14`. */
     val clock: String,
     val text: String,
+    val about: ReplyAbout = ReplyAbout.CHANGED,
+    /** Then it is for those under whom just this broke, and for nobody whom the story lost. */
+    val broke: BrokenHow? = null,
 ) {
-    internal fun answers(record: PanelRecord): Boolean =
-        record is PanelRecord.Lost && record.at.copy(line = at.line) == at && record.at.line in at.line..until
+    internal fun answers(record: PanelRecord): Boolean {
+        val meant = if (broke == null) record is PanelRecord.Lost else record is PanelRecord.Broken && record.how == broke
+        return meant && record.at.copy(line = at.line) == at && record.at.line in at.line..until
+    }
 
     public companion object {
         /** Where the replies lie in the folder of a sealed title. */
