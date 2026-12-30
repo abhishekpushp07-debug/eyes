@@ -78,6 +78,12 @@ class HandoffTest(unittest.TestCase):
         self.assertIn("- **a mend, before anything new** (1): P52.09\n", text)
         self.assertTrue(text.endswith("## Faults\n\nNone.\n"))
 
+    def test_an_open_pocket_is_not_begun_and_its_row_may_say_why(self):
+        rows = [row("P51.01", "open", notes="waits for another crew"), row("P51.02", "open")]
+        marks, faults = handoff.compare([pocket(key, "JVM") for key in ("P51.01", "P51.02")], rows)
+        self.assertEqual(({"P51.01": handoff.FREE, "P51.02": handoff.FREE}, []), (marks, faults))
+        self.assertEqual(["P51.02: is not begun, and nobody has written why"], handoff.unexplained(rows, marks))
+
     def test_a_row_that_fits_no_order_is_a_fault_and_never_a_number(self):
         pockets = [pocket("P51.01", "JVM")]
         self.assertEqual(["P51.01: 'not begun' is no mark"], handoff.compare(pockets, [row("P51.01", "not begun")])[1])

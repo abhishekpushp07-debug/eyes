@@ -34,7 +34,7 @@ def silent(pocket, row):
 
 
 def compare(pockets, rows):
-    """({pocket id: mark}, faults). A pocket without a row is not begun, and a row without a pocket is a fault."""
+    """({pocket id: mark}, faults). A pocket without a row is not begun, like one whose row says `open`. A row without a pocket is a fault."""
     marks, faults, known = {}, [], {pocket["id"]: pocket for pocket in pockets}
     for row in rows:
         key, mark = row["id"], row["status"]
@@ -42,6 +42,8 @@ def compare(pockets, rows):
             faults.append(f"{key}: has a row and no order")
         elif key in marks:
             faults.append(f"{key}: has two rows")
+        elif mark == "open":
+            marks[key] = FREE
         elif mark not in MARKS or mark == FREE:
             faults.append(f"{key}: '{mark}' is no mark")
         else:
