@@ -85,6 +85,8 @@ internal class SameMessagesTest {
 
         fun forms(target: Target) = same.widen(Overrides(targets = mapOf(answer to listOf(target)))).targets[answer]
         assertEquals(listOf(SetOf(setOf(alone, onKit)), SetOf(setOf(alone, onAsh))), forms(SetOf(setOf(alone, onKit))))
+        val some = SetOf(setOf(alone, onKit), enough = 1)
+        assertEquals(listOf(some, SetOf(setOf(alone, onAsh), enough = 1)), forms(some), "One of two stays one of two")
         val open = Target.Sequence(listOf(alone, onAsh), openTail = true)
         assertEquals(listOf(open, Target.Sequence(listOf(alone, onKit), openTail = true)), forms(open))
         assertEquals(listOf(alone), forms(alone))

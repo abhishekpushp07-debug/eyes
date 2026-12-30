@@ -7,6 +7,7 @@ import studio.script.compiler.bind.Overrides
 import studio.script.compiler.resolve.Context
 import studio.script.compiler.resolve.SeasonEpisode
 import studio.script.compiler.sem.StoryNote
+import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.ir.parts
 import studio.script.model.ir.withParts
@@ -78,9 +79,12 @@ internal class SameMessages(
     }
 }
 
-/** The same form around [parts]. A declaration with an open end keeps it. */
+/** The same form around [parts]. An open end stays open, and three of five are three of five. */
 private fun Target.holding(parts: List<Target>): Target? {
     val next = parts.iterator()
-    val changed = withParts { next.next() }
-    return if (this is Target.Sequence && openTail) Target.Sequence(parts, openTail = true) else changed
+    return when (this) {
+        is Target.Sequence -> Target.Sequence(parts, openTail)
+        is SetOf -> parts.toSet().let { SetOf(it, minOf(enough, it.size)) }
+        else -> withParts { next.next() }
+    }
 }

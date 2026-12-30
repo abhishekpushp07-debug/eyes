@@ -67,7 +67,7 @@ internal object SameCheck : SeasonCheck {
                 sender?.value,
                 input.tree.resolved.times[message.ref],
                 people,
-                apps[chat?.host],
+                chat?.host?.let { apps[it] ?: it.value },
                 episode.media[message.ref]?.media.orEmpty(),
                 open?.expr?.terms.orEmpty().toSet(),
                 open != null && (turn == null || turn.note.ref.line < open.ref.line),
