@@ -100,7 +100,7 @@ internal fun phoneOverlayLayer(
 ) {
     val slot = remember(surfaces) { PhoneOverlaySlot() }
     val phone = surfaces.installation
-    val feedback = remember(phone) { AnswerMiss(phone.owner, phone.tools.choices) }
+    val feedback = remember(phone) { AnswerMiss(phone.owner, phone.tools.choices).also { surfaces.late = it::movedOn } }
     val state = surfaces.mount.controller.state
     val layer = state.overlay?.takeUnless { state.locked }
     val occupied = layer != null && !layer.pinned

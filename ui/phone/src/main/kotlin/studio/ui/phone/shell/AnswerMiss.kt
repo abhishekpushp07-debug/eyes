@@ -33,6 +33,7 @@ import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.kernel.Lexicon
 import studio.script.model.LexKeys
+import studio.script.model.words.P52Words
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Text
 import kotlin.math.roundToInt
@@ -77,10 +78,20 @@ internal class AnswerMiss(
         val tool: String?,
         val line: String?,
         val at: Float?,
+        val late: Boolean = false,
     ) {
         /** The author's own line, then the word of this tool, and only then the one that serves them all. */
         fun text(words: Lexicon): String =
-            line ?: words.snapshot()[TOOL_MISS + tool] ?: words.text(LexKeys.TOOL_MISS_DEFAULT)
+            line ?: words.text(P52Words.ASKS_ELSE).takeIf { late } ?: words.snapshot()[TOOL_MISS + tool]
+                ?: words.text(LexKeys.TOOL_MISS_DEFAULT)
+    }
+
+    /** His answer came too late: the story asks something else. */
+    internal fun movedOn() {
+        val now =
+            owner.state.value.interaction
+                ?.index ?: return
+        pending = Hint(now, null, null, pressedAt, late = true)
     }
 
     internal fun report(frame: SessionState) {
