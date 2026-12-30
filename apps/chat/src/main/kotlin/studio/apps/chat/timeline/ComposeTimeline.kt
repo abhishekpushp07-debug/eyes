@@ -3,7 +3,6 @@ package studio.apps.chat.timeline
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
@@ -13,13 +12,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
+import androidx.compose.ui.Alignment.Companion.CenterHorizontally
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.util.lerp
 import kotlinx.coroutines.flow.drop
@@ -27,10 +29,12 @@ import studio.apps.chat.ChatStrings
 import studio.apps.chat.gesture.LocalSwipeRows
 import studio.apps.chat.gesture.SwipeRows
 import studio.engine.world.Item
+import studio.kernel.ContactId
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Pill
 import studio.ui.kit.components.StudioLazyColumn
 import studio.ui.kit.tokens.MotionTokens
+import studio.ui.phone.shell.threadNoticeInset
 
 private const val BOTTOM = 0
 private const val INITIAL_POSITION = 1
@@ -117,6 +121,31 @@ internal fun FollowLatest.rowAlignment(covered: Boolean): RowAlignment {
     return RowAlignment(!covered && followBottom, gap)
 }
 
+@Composable
+internal fun rememberFollowLatest(
+    state: LazyListState,
+    rows: Timeline<Item?>,
+    player: ContactId,
+    covered: Boolean = false,
+    unread: NewRows? = null,
+): FollowLatest {
+    val density = LocalDensity.current.density
+    val scope = rememberCoroutineScope()
+    val reduced = Studio.reduceMotion
+    val noticeInset = threadNoticeInset()
+    val follow =
+        remember(state, density, reduced, unread, noticeInset) {
+            FollowLatest(state, scope, density, reduced, FollowLatest.Opening(rows, unread, noticeInset))
+        }
+    bindEarlierAccess(follow)
+    SideEffect { follow.published(rows, player, covered) }
+    LaunchedEffect(follow) {
+        if (unread != null) state.placedLayout()
+        snapshotFlow { follow.end }.collect { layout -> if (layout != null) follow.reachedEnd(layout) }
+    }
+    return follow
+}
+
 /** Project only the visible slots. The reverse index changes on append, the item's source index does not. */
 @Composable
 @OptIn(ExperimentalFoundationApi::class)
@@ -195,7 +224,7 @@ private fun growingSlot(
 private const val START = 0f
 private const val FINISH = 1f
 
-private const val HISTORY_WEIGHT = 1f
+private const val CHIP = 1
 
 @Stable
 internal class HistoryArea(
@@ -204,7 +233,8 @@ internal class HistoryArea(
     val covered: Boolean,
     val clear: Boolean,
 ) {
-    // The chip takes its measured height before the alert tests for 48 dp of remaining history.
+    // The chip takes its measured height before the alert tests for 48 dp of remaining history. If the rows then show
+    // that there is nothing to look for, they stand at the foot and the chip is not drawn, not even for one frame.
     @Composable
     fun history(
         follow: FollowLatest,
@@ -212,11 +242,24 @@ internal class HistoryArea(
         viewport: Modifier,
         rows: @Composable () -> Unit,
     ) {
-        Column(content) {
-            Box(Modifier.weight(HISTORY_WEIGHT).then(space).then(viewport)) {
+        Layout({
+            Box(space.then(viewport)) {
                 CompositionLocalProvider(LocalSwipeRows provides remember { SwipeRows() }, content = rows)
             }
-            if (!covered) follow.chip(words, Modifier.align(Alignment.CenterHorizontally))
+            if (!covered) follow.chip(words, Modifier)
+        }, content) { parts, room ->
+            val chip = parts.getOrNull(CHIP)?.measure(room.copy(minWidth = BOTTOM, minHeight = BOTTOM))
+            val foot = chip?.height ?: BOTTOM
+            val height = (room.maxHeight - foot).coerceAtLeast(BOTTOM)
+            val list = parts.first().measure(Constraints.fixed(room.maxWidth, height))
+            layout(room.maxWidth, room.maxHeight) {
+                if (follow.nothingHidden) {
+                    list.place(BOTTOM, foot)
+                } else {
+                    list.place(BOTTOM, BOTTOM)
+                    chip?.run { place(CenterHorizontally.align(width, room.maxWidth, layoutDirection), list.height) }
+                }
+            }
         }
     }
 }
