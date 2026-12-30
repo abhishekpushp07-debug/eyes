@@ -5,6 +5,7 @@ import kotlinx.coroutines.delay
 import org.junit.Test
 import studio.engine.director.Recap
 import studio.engine.session.Intent
+import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
@@ -51,17 +52,19 @@ internal class SceneBehindPageTest {
     fun theChatAfterTheSceneGoesOnBehindThePage() =
         ClockStory.session(story).use { v ->
             v.begin()
+            v.until { v.screen.revealed == SECOND_BEAT && v.director.state.value.status == SessionStatus.WAITING_FOCUS }
+            v.now(Intent.Focus(ClockStory.chat))
             v.until { v.screen.revealed == FIRST_AFTER }
             assertNull(v.screen.scene)
             v.now(Intent.Covered(true))
             v.advance(TEN_MINUTES)
-            assertEquals(FIRST_AFTER - 1 + LINES, v.screen.revealed)
+            assertEquals(ALL, v.screen.revealed)
         }
 
     /** A phone that lies open under a page for an hour is not woken for a beat that may not begin. */
     @Test
     fun nothingWakesThePhoneWhileTheSceneWaits() {
-        var waits = 0
+        var waits = NONE
         val phone: ClockedSession =
             VirtualDirector(
                 { scope, clock ->
@@ -90,7 +93,7 @@ internal class SceneBehindPageTest {
     @Test
     fun whatRanUnderTheRecapIsNotTakenFromTheBeat() {
         val rest = left(AT_ONCE)
-        for (stay in 1..STAYS) assertEquals(rest, left(stay * STRIDE), "after ${stay * STRIDE} under the page")
+        for (stay in FIRST_STAY..STAYS) assertEquals(rest, left(stay * STRIDE), "after ${stay * STRIDE} under the page")
     }
 
     /** So long the first beat still stands after he has closed the page that lay there for [stay]. */
@@ -114,6 +117,9 @@ internal class SceneBehindPageTest {
         const val SECOND_BEAT = 3
         const val FIRST_AFTER = 4
         const val LINES = 3
+        const val ALL = 6
+        const val NONE = 0
+        const val FIRST_STAY = 1
         const val AT_ONCE = 0L
         const val TICK = 1L
         const val STRIDE = 97L

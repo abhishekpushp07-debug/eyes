@@ -75,10 +75,7 @@ internal class RowMenu(
     private val search: SearchEntry,
     private val open: (ChatRoute.Info) -> Unit,
 ) {
-    fun show(tick: () -> Unit): List<RowOption> {
-        tick()
-        return RowOption.entries
-    }
+    fun show(tick: () -> Unit): List<RowOption> = RowOption.entries.also { tick() }
 
     fun enabled(option: RowOption): Boolean = option != RowOption.SEARCH || search.enabled
 

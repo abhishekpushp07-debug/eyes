@@ -258,12 +258,12 @@ internal class CoveredGlassTest {
     internal class RingingPhone : Phone() {
         override val before = listOf(SysEvent("call.incoming", mapOf("kind" to "voice", "who" to OWNER)))
         override val roles = listOf("answer", "ringout")
-        override val question = mapOf("deadline" to JsonPrimitive(RING_S), "onTimeout" to JsonPrimitive(1))
+        override val question = mapOf("deadline" to JsonPrimitive(RING_S), "onTimeout" to JsonPrimitive(LAST))
     }
 
     internal class AskingPhone : Phone() {
         override val before = emptyList<SysEvent>()
-        override val question = mapOf("deadline" to JsonPrimitive(FUSE_S), "onTimeout" to JsonPrimitive(1))
+        override val question = mapOf("deadline" to JsonPrimitive(FUSE_S), "onTimeout" to JsonPrimitive(LAST))
     }
 
     internal class ToolPhone : Phone() {
@@ -281,6 +281,7 @@ internal class CoveredGlassTest {
     private companion object {
         val BEATS = listOf("The lamp on the stairs goes out.", "Somebody holds the rail.")
         val NOTES = TitleId("p62")
+        const val LAST = 1
         const val OWNER = "Una"
         const val STEP_MS = 100L
         const val A_WHILE = 40
