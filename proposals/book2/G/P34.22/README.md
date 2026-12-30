@@ -43,6 +43,10 @@ leaves the current selection and any confirmation in place.
   On external replacement use a fresh preview identity and read before enabling axis input.
   A new preview, cancellation or switch to another instrument drops an unfinished interval on
   the next read. Completed rows and intervals stay selected and need fresh confirmation.
+  If two entries share the same record name, formatted time and text, the entire merged
+  list uses one-based positions from the localized lineNumber formatter. Send and Confirm
+  repeat the selected position or both endpoints in time order. Source names, time labels
+  and answer eligibility stay attached to the original entries. Distinct labels need no numbers.
   The host still needs to merge untimed list-only rows using their original positions.
 - Use the visible HeardAgainstRead. Give the note and document their own region labels. Only the
   document lines are radio choices. If any two lines have identical words, each radio starts
@@ -71,6 +75,8 @@ leaves the current selection and any confirmation in place.
   cards. Supply a localized order formatter for both commit and confirmation. Return hands the
   original ticket to the writer. Only its terminal receipt may settle that ticket. Keep Find with
   the mounted board's Finder and refresh after a result, refusal or visibility change.
+  If the preview lookup moves a card or replaces the inventory, including an equal replacement,
+  the old exhibit action is refused. Refresh before opening, placing, moving or returning a card.
 - Create one NotebookDays per visit with the same SearchSurface as SearchResults, the live
   SearchTimeFilter and its DaySearch. Supply only the current frame's revealed hits, localized
   headings and ordinary eligible DayAction handlers. Call NotebookSearch with a function creating

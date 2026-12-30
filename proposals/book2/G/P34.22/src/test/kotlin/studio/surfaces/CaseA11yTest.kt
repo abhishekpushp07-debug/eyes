@@ -579,6 +579,61 @@ class CaseA11yTest {
         assertTrue(speech.isEmpty())
     }
 
+    @Test fun identicalLaneLabelsUseMergedPositionsAndRequireFreshConfirmationAfterCancel() {
+        val clock = ClockModel(listOf(
+            Lane("Record", listOf(Mark("Same", Span(10), "hidden-target"))),
+            Lane("Record", listOf(
+                Mark("Same", Span(10), "second"), Mark("Ligne 3. Same", Span(5), "first"),
+                Mark("Same", Span(10), "last"),
+            )),
+        ))
+        val reader = ForensicsA11y(words, true, speech::add)
+        val lanes = CaseA11y(reader) { "Ligne $it" }.Lanes(LaneAnswer(clock, answerOn = 1), sent::add)
+        val rows = lanes.read().statements
+        assertEquals(listOf("Ligne 1. Ligne 3. Same", "Ligne 2. Same", "Ligne 3. Same", "Ligne 4. Same"),
+            rows.map { it.text })
+        assertEquals(listOf(1, 0, 1, 1), rows.map { it.actions.size })
+        assertTrue(rows.single { it.text == "Ligne 4. Same" }.actions.single().perform())
+        val send = requireNotNull(lanes.read().answer)
+        assertEquals("Send Ligne 4", send.label)
+        assertTrue(send.perform())
+        val stale = requireNotNull(lanes.read().answer)
+        reader.cancel()
+        assertFalse(stale.perform())
+        val resumed = lanes.read()
+        assertEquals("Ligne 4. Same", resumed.statements.single { it.selected }.text)
+        assertEquals("Send Ligne 4", resumed.answer?.label)
+        assertTrue(requireNotNull(resumed.answer).perform())
+        assertTrue(sent.isEmpty())
+        val confirm = requireNotNull(lanes.read().answer)
+        assertEquals("Confirm Ligne 4", confirm.label)
+        assertTrue(confirm.perform())
+        assertEquals(listOf(ClockLanes.Row("last")), sent)
+    }
+
+    @Test fun timeFormattingCollisionsDisambiguateBothEndsInChronologicalOrder() {
+        val compact = ForensicsA11y.Lexicon(
+            "From", "To", "Select", "Tie", "Untie", "Send", "Confirm", "Final",
+            time = { "Morning" }, summary = { _, _ -> error("unexpected tie") },
+        )
+        val clock = ClockModel(listOf(Lane("Record", listOf(
+            Mark("Same", Span(12), "a"), Mark("Same", Span(7), "b"),
+        ))))
+        val question = LaneAnswer(clock, allowRow = false, allowTime = true)
+        val lanes = CaseA11y(ForensicsA11y(compact, true, speech::add)).Lanes(question, sent::add)
+        val rows = lanes.read().statements
+        assertEquals(listOf("1. Same", "2. Same"), rows.map { it.text })
+        assertTrue(rows.last().actions.single().perform())
+        assertTrue(lanes.read().statements.first().actions.single().perform())
+        val send = requireNotNull(lanes.read().answer)
+        assertEquals("Send 1, 2", send.label)
+        assertTrue(send.perform())
+        val confirm = requireNotNull(lanes.read().answer)
+        assertEquals("Confirm 1, 2", confirm.label)
+        assertTrue(confirm.perform())
+        assertEquals(listOf(ClockLanes.Time(7, 12)), sent)
+    }
+
     @Test fun axisEditAndReturnToTheSameRowCannotInheritSpokenConfirmation() {
         val question = LaneAnswer(model, answerOn = 1)
         val lanes = case(true).Lanes(question, sent::add)
@@ -669,6 +724,35 @@ class CaseA11yTest {
         assertTrue(submitted.isEmpty())
         assertTrue(requireNotNull(board().commit).perform())
         assertEquals(listOf(listOf("A")), submitted)
+    }
+
+    @Test fun changedBoardDuringPreviewLookupCannotReturnOrMoveAnExhibit() {
+        var interrupt: (() -> Unit)? = null
+        val preview = Any()
+        val reader = ForensicsA11y(words, true, speech::add) {
+            val next = interrupt
+            interrupt = null
+            next?.invoke()
+            preview
+        }
+        val host = CaseA11y(reader)
+        fun read() = host.board(
+            question, boardWords, { it }, opened::add, { _, ticket -> pending = ticket }, { submitted.add(it.items) },
+        )
+        assertTrue(question.place("A"))
+        assertTrue(question.place("B"))
+        val earlier = read().exhibits[1].actions.single { it.label == "Move earlier" }
+        interrupt = { assertTrue(question.move(1, 0)) }
+        assertFalse(earlier.perform())
+        assertEquals(listOf("B", "A"), question.slots)
+        val remove = read().exhibits.first().actions.single { it.label == "Return" }
+        interrupt = { assertTrue(question.replace(cards)) }
+        assertFalse(remove.perform())
+        assertNull(pending)
+        assertEquals(listOf("B", "A"), question.slots)
+        assertTrue(read().exhibits.first().actions.single { it.label == "Return" }.perform())
+        assertTrue(question.settle(requireNotNull(pending), true))
+        assertEquals(listOf("A"), question.slots)
     }
 
     @Test fun changingTheViewCannotAcknowledgeOrReplaceAnExhibitReturn() {

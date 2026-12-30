@@ -34,24 +34,34 @@ internal class CaseA11y(
             }
             val second = question.second
             val dotLabel = if (first != null && shown == null) reader.words.toHere else reader.words.fromHere
+            val labels = hashSetOf<String>()
             val rows = order.map { hit ->
                 val lane = question.model.lanes[hit.lane]
                 val mark = lane.statements[hit.index]
+                val time = reader.words.time(mark.minutes)
+                labels.add("${lane.label}\n$time\n${mark.words}")
                 val actions = buildList {
                     if (question.canTapDot(hit)) add(page.action(dotLabel) { question.tapDot(hit) })
                     if (question.canPick(hit)) add(page.action(reader.words.selectRow) { question.pickRow(hit) })
                 }
-                Statement(
-                    lane.label, reader.words.time(mark.minutes), mark.words,
-                    first == hit || second == hit, actions,
-                )
+                Statement(lane.label, time, mark.words, first == hit || second == hit, actions)
             }
             val ready = when (shown) {
                 is ClockLanes.Row -> first?.let(question::canPick) == true
                 is ClockLanes.Time -> second != null && question.canTapDot(second)
                 null -> false
             }
-            return Timeline(rows, if (ready && shown != null) page.answer { question.submit(shown, send) } else null)
+            val answer = if (ready && shown != null) page.answer { question.submit(shown, send) } else null
+            if (labels.size == rows.size) return Timeline(rows, answer)
+
+            // The merged list can have identical labels even for different times after formatting.
+            val selected = mutableListOf<String>()
+            val numbered = rows.mapIndexed { index, row ->
+                val number = lineNumber(index + 1)
+                if (row.selected) selected.add(number)
+                Statement(row.source, row.time, "$number. ${row.text}", row.selected, row.actions)
+            }
+            return Timeline(numbered, answer?.let { Action("${it.label} ${selected.joinToString()}", it.perform) })
         }
     }
 
