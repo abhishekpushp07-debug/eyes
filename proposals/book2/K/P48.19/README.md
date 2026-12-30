@@ -83,6 +83,9 @@ frame poll, fault, close or replacement, the newest open keeps the surface.
 An interrupted picture request returns null. A superseded policy emits no
 diagnostic. At 25 fps the new viewer keeps frame 13 and key.13 when its own
 decoder error selects still 25.
+If opening inside an Ended observer fails during seek or pressure, defer
+replacement until the owner repairs accounting. The retired visit stays silent
+and its fault callbacks stay inert through both refund paths.
 
 Background alone pauses the viewer. After a failed background refund and a minute
 away, a fresh play first settles the old charge. Late decoder callbacks cannot

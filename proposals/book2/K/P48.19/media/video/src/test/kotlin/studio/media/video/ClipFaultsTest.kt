@@ -275,20 +275,63 @@ class ClipFaultsTest {
             for (fault in ClipFault.entries) report(fault)
             old.close()
             assertNull(old.picture())
-            assertTrue(f.lease.active === fresh)
-            assertEquals(119, f.releasedAt)
-            assertEquals(2, f.attempts.size)
-            assertEquals(4608L, f.lease.bytes())
-            assertTrue(f.screen && f.voice && f.diagnostics.isEmpty())
-            assertEquals(ClipPicture(13, 13, "key.13"), fresh.picture())
-            fresh.captureFaults()(ClipFault.DECODER_ERROR)
-            assertEquals(PlaybackState.Paused(13), fresh.state.value)
-            assertEquals(ClipPicture(13, 25, "key.13"), fresh.picture())
-            assertEquals(listOf(ClipFault.DECODER_ERROR), f.diagnostics)
-            assertEquals(512L, f.lease.bytes())
-            fresh.close()
-            assertEquals(0L, f.lease.bytes())
+            checkReplacement(f, fresh)
         }
+    }
+
+    @Test fun replacementAfterInterruptedSeekOrPressureKeepsTheNewWordsAndStill() = runBlocking {
+        for (seek in listOf(true, false)) for (decoder in listOf(true, false)) {
+            val images = Pictures()
+            val f = ClipFixture(images)
+            val surface = Surface()
+            val old = f.open()
+            old.attach(surface)
+            old.play()
+            val report = old.captureFaults()
+            val observer = launch(Dispatchers.Unconfined) {
+                old.state.collect {
+                    if (it == PlaybackState.Ended) {
+                        images.unreadable = { decoder || f.releasedAt == 119 }
+                        assertFailsWith<IllegalArgumentException> { f.open(disabled = true) }
+                    }
+                }
+            }
+            f.now = 5000
+            try {
+                if (seek) old.seekTo(3) else f.lease.pressure()
+            } finally {
+                observer.cancel()
+            }
+            assertNull(f.lease.active)
+            assertNull(old.picture())
+            for (fault in ClipFault.entries) report(fault)
+            assertTrue(!f.voice && !f.screen && f.diagnostics.isEmpty())
+            images.unreadable = { false }
+            assertEquals(if (decoder) 4608L else 512L, f.lease.bytes())
+            val fresh = f.open(ref = f.clip.copy(fps = 25))
+            fresh.attach(surface)
+            fresh.seekTo(13)
+            fresh.play()
+            for (fault in ClipFault.entries) report(fault)
+            old.close()
+            checkReplacement(f, fresh)
+        }
+    }
+
+    private fun checkReplacement(f: ClipFixture, fresh: StillsPlayback) {
+        assertTrue(f.lease.active === fresh)
+        assertEquals(119, f.releasedAt)
+        assertEquals(2, f.attempts.size)
+        assertEquals(4608L, f.lease.bytes())
+        assertTrue(f.screen && f.voice && f.diagnostics.isEmpty())
+        assertEquals(ClipPicture(13, 13, "key.13"), fresh.picture())
+        fresh.captureFaults()(ClipFault.DECODER_ERROR)
+        assertEquals(PlaybackState.Paused(13), fresh.state.value)
+        assertEquals(ClipPicture(13, 25, "key.13"), fresh.picture())
+        assertEquals(listOf(ClipFault.DECODER_ERROR), f.diagnostics)
+        assertEquals(512L, f.lease.bytes())
+        fresh.close()
+        assertEquals(0L, f.lease.bytes())
     }
 
     @Test fun failedReplayReturnsItsOwnDecoderBeforeSameSurfaceReplacement() {
