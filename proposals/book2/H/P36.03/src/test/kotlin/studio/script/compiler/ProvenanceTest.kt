@@ -318,4 +318,27 @@ class ProvenanceTest {
         check(verify("assets/doc/cover.toml"))
         check(!verify(misplaced))
     }
+
+    @Test fun releaseEnforcesIntakeBoundsEvenWhenBothIndexesAgree() {
+        val root = temp.root.toPath()
+        fun accepts(size: Int, width: Int, height: Int): Boolean {
+            val bytes = ByteArray(size)
+            val digest = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))
+            imageBytes(1)
+            Files.write(root.resolve(path), bytes)
+            stage(intake.replace(hash(1), digest))
+            val image = AssetsLedger.Image(path, "fixture", size.toLong(), width, height, digest, true, false, false)
+            return AssetsLedger.verifyRelease(
+                root.resolve("out"), root, listOf(image), mapOf(path to digest), mapOf("a-b_2" to digest),
+                sequenceOf(mapOf("path" to path)),
+            )
+        }
+        check(accepts(450_000, 2048, 2048))
+        check(!accepts(450_001, 2048, 2048))
+        check(!accepts(0, 1, 1))
+        check(!accepts(1, 2049, 1))
+        check(!accepts(1, 1, 2049))
+        check(!accepts(1, 0, 1))
+        check(!accepts(1, 1, 0))
+    }
 }

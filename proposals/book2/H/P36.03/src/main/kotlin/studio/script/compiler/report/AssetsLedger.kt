@@ -47,6 +47,8 @@ internal object AssetsLedger {
         decodedImages: Sequence<Map<String, *>>,
         expectedLock: String? = null,
     ): Boolean {
+        // Match intake and the preview column before accepting or reporting an impossible image.
+        if (images.any { it.size !in 1L..450_000L || it.width !in 1..2048 || it.height !in 1..2048 }) return false
         val keys = imageKeys(decodedImages).iterator()
         if (images.isNotEmpty() && !keys.hasNext()) return false
         if (Provenance.forbiddenKey(keys.asSequence())) return false

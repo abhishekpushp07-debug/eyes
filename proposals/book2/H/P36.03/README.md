@@ -112,3 +112,10 @@ Run misplacedWebpCannotShipWithoutAnyIntakeFacts with the suite above.
 An empty intake list and a matching packed ID used to admit a WebP in
 the document directory. Every WebP now needs a canonical image or depth
 path with a matching intake record. An ordinary document still passes.
+
+Run releaseEnforcesIntakeBoundsEvenWhenBothIndexesAgree with the suite above.
+Use matching staged bytes, sidecar, manifest and packed hash. The release
+check accepts a reported 2048 × 2048 image at 450000 bytes. It rejects
+an extra byte, an empty file or either dimension outside 1 through 2048.
+This checks measured intake facts. The decoder still has to verify the
+actual raster dimensions before encoding a preview.
