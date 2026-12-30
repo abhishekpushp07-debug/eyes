@@ -1,4 +1,4 @@
-# base book3/s09 0e33c6fa8 + s09-stop-b.patch + s09-stop-a.patch (local branch s09-next). NOT COMPILED yet, lint 0. (1) P63.09, decision 173: S03 patches s03-s09-lived and s03-s09-one-road, and on top the answers he did not give (Tellings.kt). (2) to (5) P63.29, four of the five false green lights: a list that comes after a while and the list of a search for a message are no hand; each tool takes its own answers and no others (abilities.tsv); a chat that has not begun and a photo that the bin has thrown out are nothing to touch (Things.kt). With the red tests of A (GreenLightTest) and new ones.
+# base book3/s09 0e33c6fa8 + s09-stop-b.patch + s09-stop-a.patch (local branch s09-next). COMPILES. Ran 21:26 UTC, 30 December: GreenLightTest 7, BurnedWordsTest 12, SocialFairPlayTest 17, StandStillTest 5, PhotoAnswerTest 5, ActionCheckTest 2, AbilitiesTest 4, LastNightsPageTest 2, all green; AnswerRowsTest 11 of 13, the two red ones gave app(..) to a cross and are mended here, not run again. NOT run: compiler whole, compileTitles, simTitles, sim whole, Android. (1) P63.09, decision 173: S03 patches s03-s09-lived and s03-s09-one-road, and on top the answers he did not give (SaidWords.kt). (2) to (6) P63.29, the five false green lights: a list that comes after a while and the list of a search for a message are no hand; each tool takes its own answers and no others (abilities.tsv); a chat that has not begun and a photo that the bin has thrown out are nothing to touch (Things.kt).
 diff --git a/apps/social/src/test/kotlin/studio/apps/social/PageFacesTest.kt b/apps/social/src/test/kotlin/studio/apps/social/PageFacesTest.kt
 index 213b3670c..6ca616b69 100644
 --- a/apps/social/src/test/kotlin/studio/apps/social/PageFacesTest.kt
@@ -44,10 +44,10 @@ index 1fe535f44..6a0724df3 100644
      @Test
      fun whatAnswersATouchShowsIt() {
 diff --git a/apps/social/src/test/kotlin/studio/apps/social/feed/MomentsTest.kt b/apps/social/src/test/kotlin/studio/apps/social/feed/MomentsTest.kt
-index 90dc746b4..585032b8a 100644
+index 90dc746b4..f34e789f8 100644
 --- a/apps/social/src/test/kotlin/studio/apps/social/feed/MomentsTest.kt
 +++ b/apps/social/src/test/kotlin/studio/apps/social/feed/MomentsTest.kt
-@@ -51,6 +51,14 @@ internal class MomentsTest {
+@@ -51,6 +51,25 @@ internal class MomentsTest {
          assertEquals("last night, 23:40", said(at(14, 23, 40), at(15, 23, 50)))
      }
  
@@ -57,6 +57,17 @@ index 90dc746b4..585032b8a 100644
 +        val told = listOf(at(15, 3, 59), at(15, 4), at(15, 11, 59), at(15, 12), at(14, 17, 59), at(14, 18))
 +        val names = listOf("last night, 03:59", "this morning, 04:00", "this morning, 11:59", "12:00")
 +        assertEquals(names + "yesterday, 17:59" + "last night, 18:00", told.map { said(it, at(15, 12, 30)) })
++    }
++
++    /** A night ends at four and a morning at twelve, and an evening begins at six. */
++    @Test
++    fun eachPartOfTheDayHasItsOwnHours() {
++        val evening = at(15, 20)
++        val today = listOf(at(15, 3, 59), at(15, 4), at(15, 11, 59), at(15, 12), at(15, 17, 59), at(15, 18))
++        val told = listOf("last night, 03:59", "this morning, 04:00", "this morning, 11:59", "12:00", "17:59", "18:00")
++        assertEquals(told, today.map { said(it, evening) })
++        val later = listOf("yesterday, 03:59", "yesterday, 17:59", "last night, 18:00")
++        assertEquals(later, listOf(at(15, 3, 59), at(15, 17, 59), at(15, 18)).map { said(it, at(16, 8)) })
 +    }
 +
      @Test
@@ -256,7 +267,7 @@ index 8535e0639..b93a81ba6 100644
 +    }
  }
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/AnswerHands.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/AnswerHands.kt
-index fcc553f99..d61ae8fae 100644
+index fcc553f99..d23f5191b 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/check/AnswerHands.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/AnswerHands.kt
 @@ -8,6 +8,7 @@ import studio.script.compiler.bind.InteractionBinding
@@ -294,7 +305,7 @@ index fcc553f99..d61ae8fae 100644
 -    ): Abilities.Row? = forms(raw).firstNotNullOfOrNull { (head, thing) -> lacks(head, asked.panel(thing)) }
 +    ): Lack? =
 +        forms(raw).firstNotNullOfOrNull { (head, thing) ->
-+            lacks(head, asked.panel(thing))?.let(::lack) ?: asked.question.refuses(head)
++            lacks(head, asked.panel(thing))?.let { lack(it) } ?: asked.question.refuses(head)
 +        }
 +
 +    /** A camera has its hand in a film, and nobody can lay it on the table of another tool. */
@@ -345,7 +356,7 @@ index 079b1a032..5e08d7bb3 100644
 +/** With the first of them a conversation has a place among the chats. */
 +internal val Op.leavesARow: Boolean get() = this is Op.Say || this is Op.Sys || this is Op.Narrate
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt
-index 9c2ac2e0b..f8e89b05b 100644
+index 9c2ac2e0b..1b7c56e87 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt
 @@ -89,7 +89,7 @@ internal class FeedThings(
@@ -353,7 +364,7 @@ index 9c2ac2e0b..f8e89b05b 100644
              .flatMap { it.ast?.items.orEmpty() }
              .filterNot { it is Item.Pin && it.id in pins }
 -            .map { it.ref to Fold.normalize(it.said()).split(' ').toSet() }
-+            .flatMap { it.tellings() }
++            .flatMap { it.saidWords() }
      }
      private val shown: List<Pair<PinBinding, FeedThing>> =
          input.tree.episodes.flatMap { tree ->
@@ -393,6 +404,52 @@ index 9c2ac2e0b..f8e89b05b 100644
      private fun episode(ref: SourceRef) = input.episodes.find { ref in it.sources.refs }
  
      /** Every line that brings an [answer] of another kind. None when he has it from the start, or never. */
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/SaidWords.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/SaidWords.kt
+new file mode 100644
+index 000000000..5cfbf98c4
+--- /dev/null
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/SaidWords.kt
+@@ -0,0 +1,40 @@
++package studio.script.compiler.check
++
++import studio.kernel.Fold
++import studio.kernel.SourceRef
++import studio.script.compiler.ast.Item
++import studio.script.compiler.lower.LoweredEpisode
++import studio.script.model.ir.Op
++import studio.script.model.story.EndingTable.Settled
++
++/** What is told at [ref]: to everybody who comes by, or only to whoever gives the answer [option]. */
++internal class SaidWords(
++    val ref: SourceRef,
++    text: String,
++    val option: Int? = null,
++) {
++    val words: Set<String> = Fold.normalize(text).split(' ').toSet()
++}
++
++/**
++ * An answer on a card is an offer. Whoever takes it says it, and hears what comes of it. All others have only read it among
++ * answers that can be wrong, and that is no knowledge.
++ */
++internal fun Item.saidWords(): List<SaidWords> =
++    if (this is Item.Choice) {
++        options.mapIndexed { index, it -> SaidWords(ref, "${it.label}\n${it.outcome}", index) } + SaidWords(ref, prompt)
++    } else {
++        listOf(SaidWords(ref, said()))
++    }
++
++/** That he gave the answer after which this is told. Null when it is told to everybody. */
++internal fun LoweredEpisode.chosen(said: SaidWords): Fact? {
++    val asked =
++        pack.ops
++            .zip(sources.refs)
++            .find { (op, ref) -> op is Op.Ask && ref == said.ref }
++            ?.first as? Op.Ask
++    return said.option?.let { option ->
++        asked?.let { Fact.Chose(Settled(pack.header.episode, it.interaction, option)) }
++    }
++}
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt
 index 562ee9dd8..02297953e 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt
@@ -434,52 +491,6 @@ index 562ee9dd8..02297953e 100644
      /** What he has to know for an answer that he types or takes from a list. Null when he hands something in. */
      private fun words(leaf: Target): String? =
          when (leaf) {
-diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/Tellings.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/Tellings.kt
-new file mode 100644
-index 000000000..a5fc91308
---- /dev/null
-+++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/Tellings.kt
-@@ -0,0 +1,40 @@
-+package studio.script.compiler.check
-+
-+import studio.kernel.Fold
-+import studio.kernel.SourceRef
-+import studio.script.compiler.ast.Item
-+import studio.script.compiler.lower.LoweredEpisode
-+import studio.script.model.ir.Op
-+import studio.script.model.story.EndingTable.Settled
-+
-+/** What is told at [ref]: to everybody who comes by, or only to whoever gives the answer [option]. */
-+internal class Telling(
-+    val ref: SourceRef,
-+    text: String,
-+    val option: Int? = null,
-+) {
-+    val words: Set<String> = Fold.normalize(text).split(' ').toSet()
-+}
-+
-+/**
-+ * An answer on a card is an offer. Whoever takes it says it, and hears what comes of it. All others have only read it among
-+ * answers that can be wrong, and that is no knowledge.
-+ */
-+internal fun Item.tellings(): List<Telling> =
-+    if (this is Item.Choice) {
-+        options.mapIndexed { index, it -> Telling(ref, "${it.label}\n${it.outcome}", index) } + Telling(ref, prompt)
-+    } else {
-+        listOf(Telling(ref, said()))
-+    }
-+
-+/** That he gave the answer after which this is told. Null when it is told to everybody. */
-+internal fun LoweredEpisode.chosen(telling: Telling): Fact? {
-+    val asked =
-+        pack.ops
-+            .zip(sources.refs)
-+            .find { (op, ref) -> op is Op.Ask && ref == telling.ref }
-+            ?.first as? Op.Ask
-+    return telling.option?.let { option ->
-+        asked?.let { Fact.Chose(Settled(pack.header.episode, it.interaction, option)) }
-+    }
-+}
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/Things.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/Things.kt
 index c25e09f9c..572b701f5 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/check/Things.kt
@@ -798,9 +809,18 @@ index 893519397..625bda21b 100644
  
      /** The studio opens the list of the field, and does not then blame the writer for an open list. */
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/AnswerRowsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/AnswerRowsTest.kt
-index 8a835d273..ea680d4de 100644
+index 8a835d273..f556794eb 100644
 --- a/script/compiler/src/test/kotlin/studio/script/compiler/AnswerRowsTest.kt
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/AnswerRowsTest.kt
+@@ -95,7 +95,7 @@ internal class AnswerRowsTest {
+     private fun title(
+         targets: String?,
+         asked: String = SEARCH,
+-        cup: String = "targets = ['app(messages)']",
++        cup: String = if (asked.startsWith(TOOL)) LINE else "targets = ['app(messages)']",
+         cups: String = "ok",
+     ): SmallTitle {
+         val question = "? What is gone?\n- [ok] The key => Yes.\n- [$cups] A cup => No."
 @@ -141,6 +141,51 @@ internal class AnswerRowsTest {
          assertEquals(emptyList(), told(STOP, CARD))
      }
@@ -853,24 +873,31 @@ index 8a835d273..ea680d4de 100644
      private fun action(
          key: String,
          cup: String,
-@@ -172,7 +217,16 @@ internal class AnswerRowsTest {
+@@ -172,7 +217,15 @@ internal class AnswerRowsTest {
          val stop = "['$STOP']"
          assertEquals(1, title(stop, "$SEARCH\noptionPolicy = \"never\"").told(release = true).size)
          assertEquals(emptyList(), title(stop, "$SEARCH\noptionPolicy = \"always\"").told(release = true))
 -        assertEquals(emptyList(), title(stop, "$SEARCH\noptionDelayMs = 900").told(release = true))
-+        val line = "targets = ['message(tove, \"The key\")']"
 +        assertEquals(
 +            1,
-+            title(stop, "$SEARCH\noptionPolicy = \"always\"", line).told(release = true).size,
++            title(stop, "$SEARCH\noptionPolicy = \"always\"", LINE).told(release = true).size,
 +            "looked up first",
 +        )
 +        for (tool in listOf(SEARCH, TOOL)) {
-+            val later = title(stop, "$tool\noptionDelayMs = 900", line).told(release = true)
++            val later = title(stop, "$tool\noptionDelayMs = 900", LINE).told(release = true)
 +            assertEquals(1, later.size, "it names only what he could hand in without it")
 +        }
          assertEquals(emptyList(), title(stop, cup = "").told(release = true), "one option with nothing to touch")
          val waits = Abilities.rows.first { it.kind == NeedKind.PROMPT && it.name == "plea" }
          assertEquals("70", "${waits.state}".filter(Char::isDigit), "take another tool that nobody has built")
+@@ -221,6 +274,7 @@ internal class AnswerRowsTest {
+ 
+     private companion object {
+         const val SEARCH = "present = \"tool\"\ntool = \"search\""
++        const val LINE = "targets = ['message(tove, \"The key\")']"
+         const val TOOL = "present = \"tool\"\ntool = \"cross\""
+         const val STOP = "control(recorder-stop)"
+         const val CARD = "present = \"card\""
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/BurnedWordsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/BurnedWordsTest.kt
 index 92595222a..2e5772f9a 100644
 --- a/script/compiler/src/test/kotlin/studio/script/compiler/BurnedWordsTest.kt
@@ -986,6 +1013,29 @@ index 92595222a..2e5772f9a 100644
 +    @Test
 +    fun everydayWordsAreNoKnowledge() = assertEquals(emptyList(), told(night, card("08:05", right = "On the")))
  }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/check/PhotoAnswerTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/check/PhotoAnswerTest.kt
+index 1e226e20b..b58f8f4c1 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/check/PhotoAnswerTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/check/PhotoAnswerTest.kt
+@@ -73,6 +73,18 @@ internal class PhotoAnswerTest {
+         }
+     }
+ 
++    /** What always lay in his own gallery is there, also when he sends it to her only after he has been asked. */
++    @Test
++    fun aPhotoOfHisOwnIsThereBeforeHeSendsIt() {
++        val sent =
++            THINGS + THINGS.substring(THINGS.indexOf("[[art]]")).replace("Look at", "Take this").replace("gate", "lamp")
++        val story = STORY.replace("! Done", "10:05 ME: Take this. [photo]\n            ! Done")
++        for (right in listOf("file(lamp)", "details(file(lamp))")) {
++            val told = told(ACTION, right, release = true, story, sent.replace("[[art]]", "\n[[art]]"))
++            assertEquals(emptyList(), told.late() + told.hands(), right)
++        }
++    }
++
+     /** The chat alone opens the panel and does not tell the story of it yet. The gallery does, and it has every photo of a chat. */
+     @Test
+     fun withoutAGalleryAPanelWaits() {
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/check/StandStillTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/check/StandStillTest.kt
 index 9f590e00e..d58a50032 100644
 --- a/script/compiler/src/test/kotlin/studio/script/compiler/check/StandStillTest.kt
