@@ -73,16 +73,21 @@ internal class Desk(
         }
 }
 
-/** Sits down at the first of these questions, in the real session and before the real instrument. */
+/**
+ * Sits down at the first of these questions, in the real session and before the real instrument. With [letters] he does it on the
+ * smallest phone.
+ */
 internal fun sit(
     vararg questions: HearingQuestion,
     sitting: (Sitting) -> Sitting = { it },
+    letters: Float? = null,
     play: Desk.() -> Unit,
 ) = HearingSession(testimony, questions.toList(), sitting = sitting).use { hearing ->
     val desk = Desk(hearing)
     val plugin = HearingPlugin(hearing.session, hearing.cast, emptyList(), NoSitting)
     val request = SurfaceRequest(plugin.kind, checkNotNull(hearing.state.interaction))
-    spokenScreen({ shown(plugin, request, desk) }) {
+    val room = @Composable { shown(plugin, request, desk) }
+    spokenScreen({ if (letters == null) room() else smallestPhone(letters, room) }) {
         desk.screen = this
         desk.play()
     }

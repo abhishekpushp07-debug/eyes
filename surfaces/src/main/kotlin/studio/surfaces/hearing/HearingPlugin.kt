@@ -180,7 +180,8 @@ public class HearingPlugin(
         line: Int?,
         turn: HisTurn,
     ) {
-        if (state.hush.paper != null) return
+        // Two touches may arrive before the next picture. What has left his hand is not laid down again.
+        if (state.hush.paper != null || state.table.reading?.id != paper.paper.id) return
         if (turn.frame.interaction == null) return state.tooSoon(turn.around.lexicon, turn.view)
         val items = gather(paper, mark, turn.around) ?: return
         var answer: Target? = null

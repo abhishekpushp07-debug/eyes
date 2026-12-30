@@ -2,21 +2,13 @@
 
 package studio.surfaces
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.toPersistentList
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,7 +39,7 @@ internal class HearingAnswersTest {
     /** Two long answers that do not go on, and under them the only one that does. */
     @Test
     fun theOnlyAnswerThatGoesOnIsReached() {
-        for (letters in listOf(1f, 1.5f, 2f)) {
+        for (letters in everyLetters) {
             asked(SHUTTER, letters) {
                 val question = hearing.state.interaction?.index
                 touch(SHUTTER.last())
@@ -58,13 +50,13 @@ internal class HearingAnswersTest {
 
     @Test
     fun theLastOfSixIsReached() {
-        for (letters in listOf(1f, 1.5f, 2f)) asked(SIX, letters) { touch(SIX.last()) }
+        for (letters in everyLetters) asked(SIX, letters) { touch(SIX.last()) }
     }
 
     /** Three misses on a question for two proofs: the answers in words come on top of everything that lies there already. */
     @Test
     fun hisPapersAndTheRecordKeepTheirRoom() {
-        for (letters in listOf(1f, 1.5f, 2f)) {
+        for (letters in everyLetters) {
             afterThreeMisses(letters) {
                 val folder = assertNotNull(screen.nodes().singleOrNull { it.label == words("hearing.table.all") })
                 assertTrue(
@@ -155,7 +147,7 @@ internal class HearingAnswersTest {
         var accent = Color.Unspecified
         spokenScreen({
             accent = Studio.colors.accent
-            hearingDesk { phone(letters) { plugin.Scene(covered = false) {} } }
+            hearingDesk { smallestPhone(letters) { plugin.Scene(covered = false) {} } }
         }) {
             val _ = nodes()
             Room(this, it, accent, answers).play()
@@ -178,7 +170,7 @@ internal class HearingAnswersTest {
         val sheet = RecordSheet(TITLE, lines.toPersistentList(), asked = 3)
         spokenScreen({
             hearingDesk {
-                phone(letters) {
+                smallestPhone(letters) {
                     hearing(sheet, hearingRoom, state, HearingActs({ _, _, _ -> }, {})) {
                         card.Surface(SurfaceRequest(card.kind, checkNotNull(it.state.interaction)), desk.host)
                     }
@@ -204,21 +196,6 @@ internal class HearingAnswersTest {
                 }
             return InteractionDef(Presentation.CARD, null, Resolution.RETRY, "What do you ask her?", null, options)
         }
-
-        /** The smallest phone, without the bars of the system. */
-        const val WIDE = 360
-        const val TALL = 568
-
-        @Composable
-        fun phone(
-            letters: Float,
-            content: @Composable () -> Unit,
-        ) = CompositionLocalProvider(LocalDensity provides Density(1f, letters)) {
-            Box(Modifier.size(WIDE.dp, TALL.dp)) { content() }
-        }
-
-        /** What of it can be seen there. */
-        fun SemanticsNode.sight(): Rect = boundsInRoot.intersect(Rect(0f, 0f, WIDE.toFloat(), TALL.toFloat()))
 
         fun SemanticsNode.cut() = size.height < 48 || sight().height < size.height
     }
