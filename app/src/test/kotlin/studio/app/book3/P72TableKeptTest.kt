@@ -19,7 +19,6 @@ import studio.kernel.TitleId
 import studio.script.model.Words
 import studio.script.model.words.P72Words
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 private val EVENING = TitleId("p72")
@@ -67,7 +66,8 @@ internal class P72TableKeptTest {
 
                 tap("he says it", words.text(P72Words.SAY, "name" to checkNotNull(Cases.board(state)).listener))
                 advanceUntil("the story goes on") { state.interaction == null }
-                assertNull(state.viewState.player.laid.firstOrNull(), "it is answered")
+                val left = state.viewState.player.laid
+                assertTrue(left.isEmpty(), "it is answered")
             }
         }
 
