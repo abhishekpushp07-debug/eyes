@@ -118,3 +118,8 @@ Run the test matching "withdraw an already published day" for the 50 to 49
 transition, concurrent replay, local invalidation and empty-day retry.
 Mixed days require a fresh, attested replacement. Copies outside the store
 and distributed cache invalidation remain open.
+
+Run the lost withdrawal reply test to simulate a successful empty replacement
+whose acknowledgement never arrives. Read the complete day again before retrying.
+Fresh evidence covers only the eligible decision. Replaying the old withdrawal
+after that replacement must leave its rounded shares intact.

@@ -381,9 +381,10 @@ test("lost deletion reply retires a bound listing and a slow upload of vote 50",
   assert.equal(reduced.choiceDocuments(() => assert.fail("49 votes")), null)
 })
 
-test("withdraw an already published day below threshold, but never erase a newer replacement", async () => {
+test("withdraw an already published day below threshold, but survive a lost reply and keep fresh mixed shares", async () => {
   let live = new Map(rows)
   let visible: unknown[] = []
+  let loseReply = false
   let attempts = 0
   const bound = dailySnapshots({
     async put(d, key, raw) {
@@ -402,6 +403,10 @@ test("withdraw an already published day below threshold, but never erase a newer
         attempts++
         if (captured !== live) return false
         visible = documents
+        if (!documents.length && loseReply) {
+          loseReply = false
+          throw Error("reply lost after replacing the day")
+        }
         return true
       }
     }
@@ -429,4 +434,26 @@ test("withdraw an already published day below threshold, but never erase a newer
   assert.equal(live.size, 0)
   assert.equal(await (await bound.prepare(day))!.withdrawIfBelowThreshold(), true)
   assert.equal(await (await fixtureDay()).withdrawIfBelowThreshold(), false)
+
+  live = new Map(rows)
+  const restored = (await bound.prepare(day))!
+  const proof = { snapshot: restored.snapshot, distinctAtLeast: 50, optionCount: 3 }
+  assert.equal(await restored.publish(() => proof), true)
+  assert.equal(visible.length, 1)
+  await bound.objects.remove([id(49)])
+  const retry = (await bound.prepare(day))!
+  loseReply = true
+  await assert.rejects(retry.withdrawIfBelowThreshold(), /reply lost/)
+  assert.deepEqual(visible, [])
+  // A different writer restores the complete snapshot. Only the first decision has 50 votes.
+  live = new Map(rows)
+  const mixed = (await bound.prepare(day))!
+  assert.equal(await mixed.withdrawIfBelowThreshold(), false)
+  assert.equal(await mixed.publish(() => proof), false)
+  assert.equal(await mixed.publish(c => {
+    assert.deepEqual(c, { ...cell, ordinal: 1 })
+    return { snapshot: mixed.snapshot, distinctAtLeast: 50, optionCount: 3 }
+  }), true)
+  assert.equal(await retry.withdrawIfBelowThreshold(), false)
+  assert.deepEqual(visible, [{ ...base, titleVersion: 2, decisions: { 1: [40, 60, 0] } }])
 })
