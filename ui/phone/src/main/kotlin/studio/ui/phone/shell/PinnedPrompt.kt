@@ -27,7 +27,7 @@ internal fun pinnedPrompt(
         Row(Modifier.padding(Studio.dimens.space12), Arrangement.spacedBy(Studio.dimens.space12)) {
             Text(text, Modifier.weight(FILL), Studio.type.label, maxLines = PROMPT_LINES)
             // What he holds comes back under the word he took it up by. A room comes back under its own name.
-            if (tool != null) Text(tool, style = Studio.type.label, color = Studio.colors.accent, maxLines = PROMPT_LINES)
+            tool?.let { Text(it, style = Studio.type.label, color = Studio.colors.accent, maxLines = PROMPT_LINES) }
         }
     }
 }
