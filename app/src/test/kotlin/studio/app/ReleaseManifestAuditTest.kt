@@ -36,7 +36,7 @@ internal class ReleaseManifestAuditTest {
     fun aSaveNeverComesBackToAnOlderApp() {
         val open = manifest.replace("a:allowBackup=\"false\"", "a:allowBackup=\"false\" a:restoreAnyVersion=\"true\"")
         assertEquals(setOf(ManifestIssue.BACKUP), issues(open))
-        assertEquals(emptySet(), issues(open.replace("restoreAnyVersion=\"true\"", "restoreAnyVersion=\"false\"")))
+        assertTrue(issues(open.replace("restoreAnyVersion=\"true\"", "restoreAnyVersion=\"false\"")).isEmpty())
     }
 
     @Test
