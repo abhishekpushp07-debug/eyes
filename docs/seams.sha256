@@ -27,7 +27,7 @@ script script/compiler/src/main/kotlin/studio/script/compiler/sem/DefaultGrammar
 script script/compiler/src/main/kotlin/studio/script/compiler/sem/EventGrammar.kt 01b0150a4d7ea1783e624d3179629db0d32e20f2050a1faa848b57dd484cea8f
 script script/model/src/main/kotlin/studio/script/model/Vocab.kt d944e67c857b4a6c26f5da96210e91a500b682a1376d664509e68f86e571d176
 selectors engine/src/main/kotlin/studio/engine/query/Selectors.kt d4dccaf4ed460376884d1a3e6599c9623d9b13bbf23db1b83adf93780d6fb82a
-selectors engine/src/main/kotlin/studio/engine/session/SessionState.kt 760da66dbd0cf8825a7c307dbadbd2ff5aac25305e7ad947d1185c2a6d0f584a
+selectors engine/src/main/kotlin/studio/engine/session/SessionState.kt 84f4a532ac7b1c57168ff8292b0e209bfc73a4422836c9e089fa2d530c14b2c8
 session-input engine/src/main/kotlin/studio/engine/vm/Input.kt 96f79e1f7b3d2baa0b09e609ad937c2ef12d9c5fec19eb508361c4842a43d13b
 sounds script/compiler/src/main/kotlin/studio/script/compiler/bind/SoundsBinding.kt 25548ebea15244e8ec56b4e5988bb850aae7334f09db5ac8d53817b673e383c1
 surface-plugin ui/phone/src/main/kotlin/studio/ui/phone/plugin/SurfacePlugin.kt 0d452a7ef3915122b221b9b84eef13be21391f0505cdb8a3c476ec255272b381
