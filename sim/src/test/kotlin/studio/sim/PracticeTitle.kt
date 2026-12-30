@@ -4,6 +4,11 @@ import org.junit.rules.TemporaryFolder
 import studio.engine.world.World
 import studio.script.compiler.emit.Emitter
 import studio.script.compiler.read.ManifestReader
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Resolution
+import studio.script.model.ir.Target
+import studio.script.model.story.Sittings
+import studio.script.model.story.question
 import studio.testkit.Fixtures
 import java.nio.file.Files
 import java.nio.file.Path
@@ -40,3 +45,21 @@ internal fun World.standing(): Any =
         val open = (optional + setOfNotNull(interaction)).associateWith { attempt(it).tried to attempt(it).misses }
         listOf(cursor, flags, inventory.pins.keys, status, open)
     }
+
+/**
+ * The answers in words at a table that lies open while he is asked something else. They stand in the script, for a phone
+ * without tables. In the room he has his papers there and no words.
+ */
+internal fun EpisodePack.wordsBeside(): Set<OptionKey> =
+    Sittings.TABLE
+        .of(this)
+        .orEmpty()
+        .values
+        .flatMap { it.moves }
+        .mapNotNull(::question)
+        .filter { interactions[it].resolve == Resolution.OPTIONAL }
+        .flatMap { ask ->
+            interactions[ask].options.mapIndexedNotNull { at, option ->
+                OptionKey(ask, at).takeIf { option.targets.all { it is Target.Pick } }
+            }
+        }.toSet()

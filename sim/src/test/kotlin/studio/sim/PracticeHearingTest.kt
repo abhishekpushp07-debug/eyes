@@ -61,6 +61,11 @@ internal class PracticeHearingTest {
 
     private companion object {
         const val NEVER = 0
+
+        /**
+         * Three of them say that he lays nothing: he does that by going on. The others are papers that prove nothing there. He
+         * can lay each of them and hears "Go on". Bound, any answer would shut that table for good, and the right paper with it.
+         */
         val BESIDE =
             listOf(
                 setOf(
