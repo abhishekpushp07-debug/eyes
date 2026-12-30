@@ -13,6 +13,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.engine.session.CallState
+import studio.engine.session.Intent
 import studio.engine.session.call
 import studio.script.model.Cast
 import studio.script.model.Contact
@@ -87,7 +88,28 @@ internal class CallWhileBusyTest {
         }
     }
 
+    /** The evening goes dark, and in the same moment it rings. A phone that lies locked is answered, and it stays locked. */
+    @Test
+    fun aPhoneThatLocksAndRingsAtOnceIsAnsweredLikeAnyOther() {
+        val said = story("Jo Carter")
+        withCall(said.take(BEFORE_THE_RING) + Op.Lock("Night", false) + said.drop(BEFORE_THE_RING)) {
+            untilCall()
+            assertTrue(state.director.locked)
+            assertEquals(listOf(CALL_ROOM), shown())
+            press()
+            assertNotNull(chip(), "The way back lies over the lock too")
+            tapChip()
+            assertEquals(listOf(CALL_ROOM), shown())
+            owner.intent(Intent.Focus(joLine))
+            settle()
+            assertIs<CallState.Connected>(state.call)
+            until { state.call == CallState.Idle }
+            assertTrue(state.director.locked)
+        }
+    }
+
     private companion object {
+        const val BEFORE_THE_RING = 2
         const val NUMBER = "+91 98765 43242"
         val STRANGER = ContactKind.UNKNOWN_NUMBER
     }

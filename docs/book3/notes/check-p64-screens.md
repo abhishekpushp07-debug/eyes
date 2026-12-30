@@ -1,27 +1,39 @@
-# P64, the screens, a second reader (stopped by the pause, 30 December)
+# P64, the screens, worker B of crew S10 (stopped by the limit, 30 December, 17:10 UTC)
 
-State on fd26fdcfc. **No verdict yet: no build of mine finished, so nothing here is proved, no break was run, no test was seen red or green.** Everything below was read in the code and in the recorded pictures.
+**No pocket has a verdict. No break was noticed or missed, because no group of breaks ever ran to the end.**
+Three runs ended with tests, of `:apps:calls` and the call, clock and errand classes of `:ui:phone`. `:app` was never built here.
 
-| Pocket | Verdict | Prepared |
-|---|---|---|
-| 14 | open | `CallWhileBusyTest` (2 tests), 5 breaks in group `phone1` |
-| 12, 13 | open | `CallRoomEdgeTest` (9 tests), breaks in `calls1` and `calls2` |
-| 15 | open | `NeedsTimeTest` (3 tests), 3 breaks in `phone1` |
-| 16, 19, 21, 23 | open | one to three breaks each in `calls1` and `calls2`; for 21 the walk asks for "Shown before" (`P64Walk.kt`) |
-| 22, 24 | open | nothing for 22; for 24 `wip/s10-n2-ScratchLookTest.kt.txt` |
+| Run | Tree | Tests | Red |
+|---|---|---|---|
+| 163914 | both mends out | 120, only `:apps:calls` | 4, three of them by faults in the tests |
+| 164430 | both mends out | 164 | 4, see below |
+| 165019 | both mends in | 163 | 1: `RingWaysTest.everyWayOutIsWholeOnTheSmallestPhone` |
 
-## Two mends, compiled and never tested (the new tests were not even compiled)
-1. **P64.14:** when it rings while he writes in a search field, nothing takes the focus away (`CallLayer.kt`), so the keyboard would lie over Answer and Decline. Now the call takes the focus, and the page under it is `coveredPage`, as under a sheet.
-2. **P64.12:** a tap on the round receiver, the largest thing on the screen, did nothing. Now it moves a little towards Answer and clicks. It takes nothing.
+| Pocket | State |
+|---|---|
+| 14 | open. Mend "a ring takes the keyboard away": red without, green with. Whoever checks 14 must not be B for that part |
+| 12 | open. Mend "a tap on the receiver": red without, green with. A second fault found, its mend is WIP, see below |
+| 13, 15, 16 | not begun. `NeedsTimeTest` (3 tests, 15) ran green, never red |
 
-## Read, not mended
-- **P64.16:** "on hold" when a real call takes the sound is not built: `CallVoice.kt` gives `lease({}, {}, call = true)`, there is no word for it in `P64Words`, and `call-interrupt.md` asks for it.
-- **P64.19, 22, 23:** nobody mounts them. `P64Wiring` gives no `film`, `liveStage` and `keptCallScreen` have no caller in the main code. The doors are P64.20, P64.17 and S09's page.
-- **P64.24:** the walk with large words is 412 dp wide at font 1.5; the exit gate says 360 dp.
-- **P64.14:** a ring with a clock that he makes small shows no time in the chip. There is no picture of the chip.
-- **P64.21:** the card is 84 dp high whatever the font, so a name of two lines is probably cut at 1.5. **P64.23:** the column of the time is 48 dp, too narrow for 12:40 at font 2.0.
+## A fault in P64.12: on 360 x 568 the last ways out of a ring are cut
+Seen red in run 165019. "Let it pass" is 11 dp high with ordinary letters and 0 dp under a name of two lines. "Message" is 15 dp under
+such a name, and at 2.0 it is 37 dp, or 0 under such a name. "Let it pass" stands only where no clock runs, so it hits whoever uses a
+screen reader. If a story offers nothing but letting it ring, such a player stands still for good (thought through, not played).
+**The mend is WIP and was never compiled:** in `RingRail.kt` the two ways between the words and the receiver give, not the keys.
+The test was widened after the red run (three languages, words as well) and was not compiled in that form either.
+
+## Traps
+- `Modifier.size` as the root of `onPhone` is stretched to 412 x 915. Put a `Box` around it.
+- `hasVisualOverflow` says yes for whole short words here. Measure lines and height (`isWhole` in `RingWaysTest`).
+- A ring is deaf for 400 ms. A test that taps before that proves nothing.
+- `quick.sh` finds no jars on this computer: ktlint and detekt did not run on any of these files.
+
+## P64.16, "on hold" while a real call rings (read in the code, not run, nothing built)
+Seen: nothing. No word for it in `P64Words`, and the room does not change. Heard: `CallVoice` loses the voice and takes it again as soon as it may.
+Whether the story stands meanwhile was not looked up. A real call over the whole screen puts the app away, and that is the ordinary pause.
 
 ## Next step
-1. `g.sh :ui:phone:testDebugUnitTest --tests '*CallWhileBusyTest' --tests '*NeedsTimeTest' --tests '*CallLayerTest' --tests '*FuseTest' --tests '*FirstCountdownTest' :apps:calls:testDebugUnitTest --continue`
-2. `batch.py docs/book3/wip/s10-n2-breaks.json phone1|calls1|calls2` with the same classes. The first break of `phone1` is the first mend taken out.
-3. The scratch walk back to `app/src/test/kotlin/studio/app/ScratchLookTest.kt`: p64 at 360 x 568 with font 1 and 2, pictures in `app/build/reports/bench-walk`. Look at them and do not commit it.
+1. `g.sh :apps:calls:testDebugUnitTest :ui:phone:testDebugUnitTest --tests '*CallWhileBusyTest' --continue`: is the small-phone mend green?
+   Then the pictures `call-in-*` must be unchanged. `aPhoneThatLocksAndRingsAtOnceIsAnsweredLikeAnyOther` is new and never ran.
+2. `batch.py docs/book3/wip/s10-n2-breaks.json phone1`, then `docs/book3/wip/s10-b-breaks.json` x1 to x6 (the old calls1 and calls2 with B's own, 38 breaks).
+3. `wip/s10-n2-ScratchLookTest.kt.txt` back to `app/src/test/kotlin/studio/app/ScratchLookTest.kt`: look at the ring and the chip at 360 x 568, font 2.0.

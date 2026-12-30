@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -97,13 +98,14 @@ private class Handle(
 /**
  * One handle between two written words. Up is the word above, down is the word below, and a tap on a word sends the handle
  * there. The whole rail follows the thumb, so nobody has to hit a circle while it rings. Whoever only taps the circle sees
- * where it goes.
+ * where it goes. Where the phone is small, the ways between them give, and never what he reads or taps.
  */
 @Composable
 internal fun ringRail(
     hand: RingHand,
     face: RingHand.Face,
     breath: () -> Float,
+    modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
     val wayPx = with(LocalDensity.current) { WAY.dp.toPx() }
@@ -111,7 +113,7 @@ internal fun ringRail(
     LaunchedEffect(handle, face.taken) { handle.settle() }
     val still = Studio.reduceMotion
     Column(
-        Modifier
+        modifier
             .widthIn(min = WIDTH.dp)
             .pointerInput(handle, still) { detectTapGestures { handle.nudge(still) } }
             .draggable(
@@ -154,7 +156,7 @@ private fun railWord(
 
 /** A small arrow in the way of the handle. It is gone when the handle comes. */
 @Composable
-private fun railMark(
+private fun ColumnScope.railMark(
     turn: Float,
     near: () -> Float,
 ) {
@@ -163,7 +165,7 @@ private fun railMark(
             rotationZ = turn
             alpha = (FULL - near() - near()).coerceIn(MIDDLE, FULL)
         }
-    Box(Modifier.height(WAY.dp).clearAndSetSemantics {}, Alignment.Center) {
+    Box(Modifier.weight(FULL, fill = false).height(WAY.dp).clearAndSetSemantics {}, Alignment.Center) {
         Icon(Icons.Chevron, null, points, Studio.colors.onSurfaceLow)
     }
 }

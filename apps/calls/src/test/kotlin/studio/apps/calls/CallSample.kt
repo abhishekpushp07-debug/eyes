@@ -116,9 +116,10 @@ internal fun sampleCall(
     dark: Boolean = true,
     reduceMotion: Boolean = false,
     film: CallFilmSlot? = null,
+    tongue: String = "en",
     leave: () -> Unit = {},
 ) {
-    CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) {
+    CompositionLocalProvider(LocalStudioLexicon provides Words.of(tongue)) {
         StudioTheme(dark = dark, reduceMotion = reduceMotion) {
             incomingCall(ring, hand, CallLook(ringing(), film = film), leave)
         }

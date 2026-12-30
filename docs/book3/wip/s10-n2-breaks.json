@@ -152,7 +152,7 @@
   [
    "ui/phone/src/main/kotlin/studio/ui/phone/clock/Fuse.kt",
    "if (now() - at > LATE_MS) continue",
-   "if (now() - at < NOTHING_MS) continue"
+   "if (now() - at > LATE_MS * SECOND_MS) continue"
   ],
   [
    "ui/phone/src/main/kotlin/studio/ui/phone/clock/NeedsTime.kt",
