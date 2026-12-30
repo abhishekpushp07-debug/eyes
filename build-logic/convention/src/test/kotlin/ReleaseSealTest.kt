@@ -145,6 +145,9 @@ class ReleaseSealTest {
         val mixed = both.filterKeys { !it.startsWith("$ID/") } + folder.mapKeys { "$ID/${it.key}" }
         val apk = mixed.mapKeys { "assets/titles/${it.key}" } + (KEYS to trusted.encodeToByteArray())
         assertEquals("a plain pack beside a sealed title", refusal { inspectApk(apk) })
+        task.sealedBuild.set(true)
+        assertEquals("an open title in a sealed build", refusal { inspectApk(apk) })
+        task.sealedBuild.set(false)
         task.requestedTitles.set(setOf(ID))
         val pack = mapOf("assets/spare/e01.pack" to plain.getValue(EPISODE))
         assertEquals("a plain pack beside a sealed title", refusal { inspectApk(apk(folder) + pack) })

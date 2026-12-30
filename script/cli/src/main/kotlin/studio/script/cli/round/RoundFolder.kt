@@ -33,22 +33,36 @@ internal class RoundFolder(
     val book: PanelBook? =
         listOfNotNull(path, path.parent).map(::PanelFolder).firstOrNull(PanelFolder::hasBook)?.book()
 
-    private fun earlier(): List<String> =
+    private fun earlier(): Map<Path, String> =
         path.parent
             ?.listDirectoryEntries()
             .orEmpty()
             .filter { it != path && Files.isDirectory(it) }
-            .mapNotNull(::text)
+            .mapNotNull { folder -> text(folder)?.let { folder to it } }
+            .toMap()
 
     private fun text(folder: Path): String? = folder.resolve(Round.FILE).takeIf(Files::isRegularFile)?.readText()
 
     /** A round is read against the one it names, and that one against its own, down to the first. */
     private fun read(
         text: String,
-        others: List<String>,
+        others: Map<Path, String>,
     ): RoundReading {
-        val before = number(text, "after")?.let { after -> others.firstOrNull { number(it, "round") == after } }
-        return Round.read(text, before?.let { (read(it, others - it) as? RoundReading.Whole)?.round })
+        val (folder, before) = number(text, "after")?.let { before(it, others) } ?: return Round.read(text)
+        return Round.read(text, (read(before, others - folder) as? RoundReading.Whole)?.round)
+    }
+
+    /** A plain copy says the same and does no harm. Of two that differ only the owner knows which one was played. */
+    private fun before(
+        after: Int,
+        others: Map<Path, String>,
+    ): Pair<Path, String>? {
+        val found = others.filterValues { number(it, "round") == after }.toList()
+        if (found.distinctBy { it.second }.size > 1) {
+            val folders = found.map { "${it.first.fileName}" }.sorted().joinToString()
+            refuse("Round $after is here more than once and not the same: $folders. Leave the one you gave out")
+        }
+        return found.firstOrNull()
     }
 
     private fun number(

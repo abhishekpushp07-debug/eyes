@@ -78,7 +78,7 @@ The answers are true for a round made as described here. If anything is added to
 | Does the app collect or share user data? | No | Nothing is sent. The build has no permission to use the network, and the release check looks. What stays on the phone need not be declared. [3] |
 | Is the form needed on a closed track? | Yes | Only an app that is on the *internal* track alone is free of it. [3] |
 | And the page a player hands over? | Not collected | The player saves a file and gives it to you by a way of their own choosing. |
-| Can people ask for deletion? | They do it themselves | *Your page*, *Leave the panel* deletes page, words, key and saves. |
+| Can people ask for deletion? | They do it themselves | *Your page*, *Leave and delete it all* deletes page, words, key and saves. |
 | Ads? | No | |
 | Purchases? | No | |
 | Is part of the app restricted? | Yes | The thirteenth door, above. |
@@ -98,7 +98,7 @@ Two things that others collect, and we do not:
 
 > This is a private test of an unfinished story. The game sends nothing. What you do is written down on your phone only: always
 > your place in the story and your answers, and if you say yes, where you stopped and what was hard. You can read all of it under "Your page", and
-> delete all of it under "Leave the panel". It reaches me only if you save that page and give it to me yourself. The screen carries
+> delete all of it under "Leave and delete it all". It reaches me only if you save that page and give it to me yourself. The screen carries
 > a faint mark that belongs to your invitation. Google Play may show me installs and crashes, if you allowed that on your phone.
 > Questions: [address]
 
