@@ -1,4 +1,4 @@
-# base 4ffa28c1d · honest-4 (P59.22), two tests, both RED, cause not known yet. The pad is in his hand in the real app; the low lamp changes no pixel at its number (0.0) and nobody asks the sensor. Perhaps the fault, perhaps the test: Robolectric may pass for a weak phone (no shader, so no tilt by design; give it memory as phoneWithDecoder in FilmLooks does) and 40 frames may be too short for a picture from the pack. Look at the drawn page first. The println lines must go.
+# base 4f84609465eafb9b587c946db30da864eaf79631 (book3/s07 of 30 December, 14:30 UTC) · honest-4 (P59.22), two tests of three. The tilt was seen green in the real app (14:39). The number under the lamp was red only because the app of the test opened no picture ('Photo, Unavailable'); it stands on FilmApp now and has NOT been compiled or run since. When green: break P59Wiring.Around (content() in place of both providers) and see it red.
 diff --git a/app/src/test/kotlin/studio/app/book3/FilmLooks.kt b/app/src/test/kotlin/studio/app/book3/FilmLooks.kt
 index efae6c7f8..79936e611 100644
 --- a/app/src/test/kotlin/studio/app/book3/FilmLooks.kt
@@ -23,10 +23,10 @@ index efae6c7f8..79936e611 100644
          .flatMap { (here, there) -> COLOURS.map { abs((here shr it and BYTE) - (there shr it and BYTE)) } }
 diff --git a/app/src/test/kotlin/studio/app/book3/PaperFromFilesTest.kt b/app/src/test/kotlin/studio/app/book3/PaperFromFilesTest.kt
 new file mode 100644
-index 000000000..72c5eeb18
+index 000000000..001711926
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/book3/PaperFromFilesTest.kt
-@@ -0,0 +1,90 @@
+@@ -0,0 +1,95 @@
 +package studio.app.book3
 +
 +import android.hardware.Sensor
@@ -39,80 +39,85 @@ index 000000000..72c5eeb18
 +import org.robolectric.annotation.Config
 +import org.robolectric.shadows.SensorBuilder
 +import studio.app.ActivityFrames
-+import studio.app.InterruptionApp
 +import studio.app.SliceAudio
 +import studio.app.SlicePlayer
 +import studio.app.action
 +import studio.app.labels
-+import kotlin.test.assertEquals
 +import kotlin.test.assertTrue
 +
 +/**
 + * He takes a paper out of Files into his hand. What was pressed into it has to come out under the lamp, and the lamp has to go
-+ * with the phone. Both reach the sheet from the app alone (honest-4, P59.22).
++ * with the phone. Both reach the sheet from the app alone, by P59Wiring (honest-4). Only [FilmApp] opens pictures in a test.
 + */
 +@RunWith(RobolectricTestRunner::class)
 +@Config(
 +    shadows = [SliceAudio::class],
 +    sdk = [Config.NEWEST_SDK],
-+    application = InterruptionApp::class,
++    application = FilmApp::class,
 +    qualifiers = "w360dp-h740dp-mdpi",
 +)
 +internal class PaperFromFilesTest {
 +    @get:Rule val frames = ActivityFrames()
 +
++    /** A weak phone shows the three stills. */
 +    @Test
-+    fun aLowLampBringsTheNumberOutOfThePad() =
-+        withThePadInHisHand { player ->
-+            val flat = player.number()
-+            player.tap("a low lamp", "Low lamp on the left")
-+            player.settle(WHILE)
-+            val low = player.number()
-+            System.out.appendLine("away ${low.awayFrom(flat)}")
-+            assertTrue(low.awayFrom(flat) > SEEN, "the number stays hidden: ${low.awayFrom(flat)}")
-+        }
++    fun aLowLampBringsTheNumberOutOfThePad() = numberComes("LOW")
 +
 +    @Test
-+    fun theLampGoesWithThePhoneUntilHePutsThePaperDown() {
-+        withThePadInHisHand { player ->
-+            val sensors = shadowOf(player.activity.getSystemService(SensorManager::class.java))
-+            System.out.appendLine("listeners ${sensors.listeners}")
-+            assertEquals(1, sensors.listeners.size, "nobody asks how he holds the phone")
-+            player.tap("away with it", "Put down")
-+            assertEquals(0, sensors.listeners.size, "the sensor goes on for nobody")
-+        }
-+    }
++    fun soItDoesOnAPhoneThatDrawsTheLightItself() = numberComes("STANDARD")
 +
-+    private fun withThePadInHisHand(game: (SlicePlayer) -> Unit) =
-+        SlicePlayer(frames).use { player ->
-+            val sensors = player.activity.getSystemService(SensorManager::class.java)
-+            shadowOf(sensors).addSensor(SensorBuilder.newBuilder().setType(Sensor.TYPE_GAME_ROTATION_VECTOR).build())
-+            player.openParcel()
-+            player.reachDecision()
-+            for (step in 1..STEPS) {
-+                val here = player.nodes()
-+                System.out.appendLine("step $step ${here.filter { it.action() != null }.map { it.labels() }}")
-+                val door =
-+                    listOf("Lift", PAD, "Files", "Counter").firstNotNullOfOrNull { name ->
-+                        here.lastOrNull { node ->
-+                            node.action() != null &&
-+                                node.labels().any { it == name || it.startsWith("$name,") }
-+                        }
++    @Test
++    fun theLampGoesWithThePhoneUntilHePutsThePaperDown() =
++        withThePadInHisHand("STANDARD") {
++            val sensors = shadowOf(activity.getSystemService(SensorManager::class.java))
++            assertTrue(sensors.listeners.isNotEmpty(), "Nobody asks how he holds the phone")
++            tap("away with it", "Put down")
++            assertTrue(sensors.listeners.isEmpty(), "The sensor goes on for nobody")
++        }
++
++    private fun numberComes(tier: String) =
++        withThePadInHisHand(tier) {
++            val flat = number()
++            tap("a low lamp", "Low lamp on the left")
++            settle(WHILE)
++            val away = number().awayFrom(flat)
++            assertTrue(away > SEEN, "The number stays hidden: $away")
++        }
++
++    private fun withThePadInHisHand(
++        tier: String,
++        game: SlicePlayer.() -> Unit,
++    ) = SlicePlayer(frames).use { player ->
++        player.host.forcedTier.value = tier
++        val sensors = player.activity.getSystemService(SensorManager::class.java)
++        shadowOf(sensors).addSensor(SensorBuilder.newBuilder().setType(Sensor.TYPE_GAME_ROTATION_VECTOR).build())
++        player.openParcel()
++        player.reachDecision()
++        repeat(STEPS) {
++            val here = player.nodes()
++            if (here.any { "Put down" in it.labels() }) return@repeat
++            val door =
++                WAY.firstNotNullOfOrNull { name ->
++                    here.lastOrNull {
++                        it.action() != null &&
++                            it.labels().any { word -> word.substringBefore(',') == name }
 +                    }
-+                if (door == null) player.back() else player.press("the way to the pad", door)
-+                player.settle(FEW)
-+                if (player.nodes().any { "Put down" in it.labels() }) break
-+            }
-+            player.settle(WHILE)
-+            game(player)
++                }
++            if (door == null) player.back() else player.press("the way to the pad", door)
++            player.settle(FEW_FRAMES)
 +        }
++        player.settle(WHILE)
++        player.game()
++    }
 +
 +    private fun SlicePlayer.number() = draw(nodes().last { PAD in it.labels() }.boundsInWindow)
 +
 +    private companion object {
 +        const val PAD = "Top sheet of the pad"
++
++        /** Read from its end: home, the folder, the paper, the word at its foot. The chat has the name of the folder. */
++        val WAY = listOf("Lift", PAD, "Files", "Counter")
 +        const val STEPS = 12
-+        const val FEW = 10
 +        const val WHILE = 40
 +        const val SEEN = 1.0
 +    }

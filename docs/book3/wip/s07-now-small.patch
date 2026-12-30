@@ -1,0 +1,191 @@
+# base 4f84609465eafb9b587c946db30da864eaf79631 · two mends of one line and the eight classes of tests that found them (for P59.14 to 17, 19 to 22). RAN: TypedMarksTest 2 green; LiftWordsTest 3, 2 red before the mends ('Lift' is 38 dp wide; after turning the phone a reader never hears again what shows through). NOT RUN after the mends, and the six classes of :surfaces were never compiled to an end.
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/paper/LiftedPaper.kt b/apps/files/src/main/kotlin/studio/apps/files/paper/LiftedPaper.kt
+index fe3a25ed7..3de374696 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/paper/LiftedPaper.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/paper/LiftedPaper.kt
+@@ -11,10 +11,10 @@ import androidx.compose.foundation.layout.Spacer
+ import androidx.compose.foundation.layout.aspectRatio
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.fillMaxWidth
+-import androidx.compose.foundation.layout.heightIn
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+-import androidx.compose.foundation.layout.wrapContentHeight
++import androidx.compose.foundation.layout.sizeIn
++import androidx.compose.foundation.layout.wrapContentSize
+ import androidx.compose.foundation.text.BasicText
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
+@@ -146,8 +146,8 @@ private fun word(
+         Modifier
+             .semantics { selected = on }
+             .clickable(role = Role.Button, onClick = press)
+-            .heightIn(min = TOUCH.dp)
+-            .wrapContentHeight()
++            .sizeIn(minWidth = TOUCH.dp, minHeight = TOUCH.dp)
++            .wrapContentSize()
+             .padding(horizontal = SIDE.dp),
+         Studio.type.label.copy(color = if (on) colors.accent else colors.onSurfaceMedium),
+     )
+diff --git a/docs/book3/wip/s07-tools/brk-tests/LiftWordsTest.kt.txt b/apps/files/src/test/kotlin/studio/apps/files/paper/LiftWordsTest.kt
+similarity index 100%
+rename from docs/book3/wip/s07-tools/brk-tests/LiftWordsTest.kt.txt
+rename to apps/files/src/test/kotlin/studio/apps/files/paper/LiftWordsTest.kt
+diff --git a/docs/book3/wip/s07-tools/brk-tests/BarLooksTest.kt.txt b/surfaces/src/test/kotlin/studio/surfaces/paper/BarLooksTest.kt
+similarity index 100%
+rename from docs/book3/wip/s07-tools/brk-tests/BarLooksTest.kt.txt
+rename to surfaces/src/test/kotlin/studio/surfaces/paper/BarLooksTest.kt
+diff --git a/docs/book3/wip/s07-tools/brk-tests/FoldHandsTest.kt.txt b/surfaces/src/test/kotlin/studio/surfaces/paper/FoldHandsTest.kt
+similarity index 96%
+rename from docs/book3/wip/s07-tools/brk-tests/FoldHandsTest.kt.txt
+rename to surfaces/src/test/kotlin/studio/surfaces/paper/FoldHandsTest.kt
+index 9c7dcb8ae..add11d2a5 100644
+--- a/docs/book3/wip/s07-tools/brk-tests/FoldHandsTest.kt.txt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/FoldHandsTest.kt
+@@ -39,7 +39,12 @@ internal class FoldHandsTest {
+     @Test
+     fun aFingerOnACreaseTurnsThatPanelAndTurnsItBack() =
+         play {
+-            for ((part, folded) in listOf(0.3f to "210 by 198", 0.7f to "210 by 99", 0.7f to "210 by 198", 0.3f to "210 by 297")) {
++            for ((part, folded) in listOf(
++                0.3f to "210 by 198",
++                0.7f to "210 by 99",
++                0.7f to "210 by 198",
++                0.3f to "210 by 297",
++            )) {
+                 tap(letter().run { Offset(center.x, top + height * part) })
+                 assertTrue("$part: ${state()}", folded in state())
+             }
+diff --git a/docs/book3/wip/s07-tools/brk-tests/HandFeelTest.kt.txt b/surfaces/src/test/kotlin/studio/surfaces/paper/HandFeelTest.kt
+similarity index 97%
+rename from docs/book3/wip/s07-tools/brk-tests/HandFeelTest.kt.txt
+rename to surfaces/src/test/kotlin/studio/surfaces/paper/HandFeelTest.kt
+index 8c6d718ce..8aefeaf56 100644
+--- a/docs/book3/wip/s07-tools/brk-tests/HandFeelTest.kt.txt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/HandFeelTest.kt
+@@ -133,7 +133,13 @@ internal class HandFeelTest {
+     /** On a phone of 360 dp the dot of an i is as wide as a pencil line. Made larger, a fingertip meets it alone. */
+     @Test
+     fun theSmallestLetterCanBeMadeAsLargeAsAFingertip() {
+-        val pose = SheetPose().apply { lie(Size(336f, 200f), HandNotes.picture("note-a").run { width.toFloat() / height }) }
++        val pose =
++            SheetPose().apply {
++                lie(
++                    Size(336f, 200f),
++                    HandNotes.picture("note-a").run { width.toFloat() / height },
++                )
++            }
+         repeat(20) { pose.move(Offset.Zero, Offset.Zero, 2f) }
+         val smallest = table.spots(false).map { pose.box(it.box) }.minOf { maxOf(it.width, it.height) }
+         assertTrue("$smallest", smallest >= 48f)
+diff --git a/docs/book3/wip/s07-tools/brk-tests/LightTouchTest.kt.txt b/surfaces/src/test/kotlin/studio/surfaces/paper/LightTouchTest.kt
+similarity index 98%
+rename from docs/book3/wip/s07-tools/brk-tests/LightTouchTest.kt.txt
+rename to surfaces/src/test/kotlin/studio/surfaces/paper/LightTouchTest.kt
+index 81c7c2400..f295ea91b 100644
+--- a/docs/book3/wip/s07-tools/brk-tests/LightTouchTest.kt.txt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/LightTouchTest.kt
+@@ -41,7 +41,7 @@ internal class LightTouchTest {
+             play {
+                 low()
+                 assertFalse(chosen())
+-                touch(on(part))
++                tip(on(part))
+                 assertTrue("At $part of its width", chosen())
+             }
+         }
+@@ -94,7 +94,7 @@ internal class LightTouchTest {
+             val now = mark().boundsInRoot
+             assertTrue("$before $now", now.height > before.height * 1.3f)
+             assertTrue("$now", now.contains(middle))
+-            touch(middle)
++            tip(middle)
+             assertTrue(chosen())
+         }
+ 
+@@ -117,7 +117,7 @@ internal class LightTouchTest {
+         y: Double,
+     ) = Offset(left + width * x.toFloat(), top + height * y.toFloat())
+ 
+-    private fun SpokenScreen.touch(at: Offset) {
++    private fun SpokenScreen.tip(at: Offset) {
+         PaperHand(view).run {
+             down(listOf(at))
+             up()
+diff --git a/docs/book3/wip/s07-tools/brk-tests/MachineTouchTest.kt.txt b/surfaces/src/test/kotlin/studio/surfaces/paper/MachineTouchTest.kt
+similarity index 93%
+rename from docs/book3/wip/s07-tools/brk-tests/MachineTouchTest.kt.txt
+rename to surfaces/src/test/kotlin/studio/surfaces/paper/MachineTouchTest.kt
+index 0ee6e408b..54d7a2f92 100644
+--- a/docs/book3/wip/s07-tools/brk-tests/MachineTouchTest.kt.txt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/MachineTouchTest.kt
+@@ -85,6 +85,13 @@ internal class MachineTouchTest {
+     private companion object {
+         const val LONG = 600L
+         val HABITS =
+-            listOf("Left margin", "Line gap", "After a full stop", "A low letter", "A pale letter", "Counting paragraphs")
++            listOf(
++                "Left margin",
++                "Line gap",
++                "After a full stop",
++                "A low letter",
++                "A pale letter",
++                "Counting paragraphs",
++            )
+     }
+ }
+diff --git a/docs/book3/wip/s07-tools/brk-tests/TornToldTest.kt.txt b/surfaces/src/test/kotlin/studio/surfaces/paper/TornToldTest.kt
+similarity index 90%
+rename from docs/book3/wip/s07-tools/brk-tests/TornToldTest.kt.txt
+rename to surfaces/src/test/kotlin/studio/surfaces/paper/TornToldTest.kt
+index 474838707..74cdb8106 100644
+--- a/docs/book3/wip/s07-tools/brk-tests/TornToldTest.kt.txt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/TornToldTest.kt
+@@ -24,7 +24,11 @@ internal class TornToldTest {
+      */
+     @Test
+     fun howThePieceLiesIsToldWithoutBeingAskedFor() {
+-        val ends = mapOf("Half from the bin" to "Light shows between them", "Half from the coat" to "The edges meet all along")
++        val ends =
++            mapOf(
++                "Half from the bin" to "Light shows between them",
++                "Half from the coat" to "The edges meet all along",
++            )
+         for ((name, end) in ends) {
+             paperPage(PaperSample.torn, still = true, { }) {
+                 nodes().last { it.clickable && name in it.description }.activate()
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/paper/BackLamp.kt b/ui/phone/src/main/kotlin/studio/ui/phone/paper/BackLamp.kt
+index 5fa94bdcd..13f409b20 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/paper/BackLamp.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/paper/BackLamp.kt
+@@ -43,8 +43,8 @@ public class BackLamp(
+ 
+     internal val layers: List<PaperLayer> get() = sheet?.layers.orEmpty()
+ 
+-    /** What came up last. Each layer is named once, however often the lamp goes up and down. */
+-    public var risen: List<PaperLayer> by mutableStateOf(emptyList())
++    /** What came up last. Each layer is named once, however often the lamp goes up and down, and again on a phone that was turned. */
++    public var risen: List<PaperLayer> by mutableStateOf(through(strength))
+         private set
+ 
+     public fun set(to: Int) {
+diff --git a/docs/book3/wip/s07-tools/brk-tests/TypedMarksTest.kt.txt b/ui/phone/src/test/kotlin/studio/ui/phone/paper/TypedMarksTest.kt
+similarity index 95%
+rename from docs/book3/wip/s07-tools/brk-tests/TypedMarksTest.kt.txt
+rename to ui/phone/src/test/kotlin/studio/ui/phone/paper/TypedMarksTest.kt
+index dbd6128ad..ab83358be 100644
+--- a/docs/book3/wip/s07-tools/brk-tests/TypedMarksTest.kt.txt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/paper/TypedMarksTest.kt
+@@ -54,7 +54,11 @@ internal class TypedMarksTest {
+             val trait = if (spoiled.sinks == null) TypeHabits.WORN else TypeHabits.SINKS
+             val page = sound.beside(TypedPaper(lines, PaperSize(), spoiled))
+             assertTrue(drawn(page, null).first.differs(drawn(page, trait).first) > 100, trait)
+-            assertEquals(0, drawn(sound, null).first.differs(drawn(page, null).first), "Without a touch nothing gives it away")
++            assertEquals(
++                0,
++                drawn(sound, null).first.differs(drawn(page, null).first),
++                "Without a touch nothing gives it away",
++            )
+         }
+     }
+ 

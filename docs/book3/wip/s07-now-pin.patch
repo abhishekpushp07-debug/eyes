@@ -1,4 +1,4 @@
-# base 54219663eeb462e9b6979273f3dc81a74265b129 · work in progress of pin, saved 12:22:58 UTC; resume/s07.md says what of it ran · G31 on e068d61f3: 336 tests (files, evidence, links, app 3), 1 red: PickerFrameTest 16.8 ms of 16, beside other builds, not measured alone. No guards run.
+# base 4f84609465eafb9b587c946db30da864eaf79631 (book3/s07 of 30 December, 14:30 UTC) · G31 (P59.20), a pin opens the file it was taken from. On this head PinFileTest 3 and FileLinkTest 4 green (14:37). On 54219663e 336 tests of files, evidence, links and app, 1 red: PickerFrameTest 16.8 ms of 16 beside other builds, not measured alone. No guards run; engine.api lacks TitleSession.pinFile.
 diff --git a/app/src/main/kotlin/studio/app/PluginWiring.kt b/app/src/main/kotlin/studio/app/PluginWiring.kt
 index c85ea58cc..23adad577 100644
 --- a/app/src/main/kotlin/studio/app/PluginWiring.kt
@@ -365,10 +365,10 @@ index c0e8372ae..c77243cc1 100644
      internal val media: EvidenceMedia? = null,
      internal val bookmarks: EvidenceBookmarks? = null,
 diff --git a/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt b/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt
-index a5ab96186..488f23035 100644
+index 20a6dad4a..f4e0e8dff 100644
 --- a/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt
 +++ b/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt
-@@ -98,15 +98,14 @@ private class EpisodeFiles(
+@@ -99,15 +99,14 @@ private class EpisodeFiles(
      ) {
          val frame by session.state.collectAsState()
          if (host !is SessionPhoneHost<*, *, *> || !host.attachedTo(session)) return
@@ -377,7 +377,7 @@ index a5ab96186..488f23035 100644
 -        if (!accepts(route, frame)) return
 +        if (!accepts(route, frame, host.title)) return
          val initialPlayback = remember(session, route) { frame.playback }
-         val directory = session.revealedFiles(frame) ?: return
+         val directory = session.openFiles(frame) ?: return
 -        var selected by remember(frame.playback, route) {
 -            val address = route.at?.takeIf { initialPlayback == frame.playback }
 -            mutableStateOf(address?.let { FilesPage.open(session, title)?.archive(it) })
@@ -390,7 +390,7 @@ index a5ab96186..488f23035 100644
          val hit = selected?.takeIf { row -> directory.files.any { it === row.file } }
          val plugin =
              remember(frame.playback, route, directory) {
-@@ -117,7 +116,8 @@ private class EpisodeFiles(
+@@ -118,7 +117,8 @@ private class EpisodeFiles(
          if (hit == null) {
              plugin.Screen(route, host)
          } else {
@@ -400,7 +400,7 @@ index a5ab96186..488f23035 100644
              withFileVisit({ selected === hit }) {
                  Column(Modifier.fillMaxSize()) {
                      fileActionButton(Studio.lexicon.text(LexKeys.FILES_TITLE), null) { selected = null }
-@@ -130,9 +130,11 @@ private class EpisodeFiles(
+@@ -131,9 +131,11 @@ private class EpisodeFiles(
      private fun accepts(
          route: AppRoute,
          frame: SessionState,
