@@ -8,6 +8,7 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import studio.media.image.SizedDecode
 import studio.media.image.SizedDecode.Picture
 import studio.media.image.SizedDecode.Raster
 import studio.media.image.SizedDecode.Request
@@ -17,6 +18,7 @@ import studio.media.image.TierBuckets
 import studio.media.image.TierBuckets.Slot
 import studio.platform.device.DeviceTier
 import java.io.IOException
+import java.util.concurrent.Executor
 import kotlin.math.abs
 
 internal class TierBucketsTest {
@@ -225,6 +227,46 @@ internal class TierBucketsTest {
         assertSame(retry, load())
         assertEquals(320L, cache.accountedBytes)
         assertEquals(2, reads.size)
+    }
+
+    @Test fun oversizedRasterAndBackingRefundTheLiteReadAndNotifyAWaitingView() {
+        val photo = Picture("large", square)
+        val buckets = cache { request, _ -> Image(request, Size(1025, 1024)) }
+        assertNull(buckets.load(photo, Slot.ViewerRest, square))
+        val request = reads.single()
+        assertEquals(Size(1024, 1024), request.output)
+        assertEquals(0L, buckets.accountedBytes)
+        assertEquals(request, discarded.single().read)
+
+        // Replay the tier's request on the upstream binding. Raw loads only report a miss.
+        val images = listOf(
+            Image(request, bytes = 4_194_305),
+            Image(request, Size(1025, 1024)),
+            Image(request),
+        )
+        var next = 0
+        val decoder = SizedDecode(buckets.limits.cacheBytes, true, Image::bytes, discard = discarded::add,
+            inspectRaster = Image::raster) { actual, _ ->
+            assertEquals(request, actual)
+            images[next++]
+        }
+        decoder.viewport(mapOf(photo.id to 0))
+        val direct = Executor { it.run() }
+        var broken = 0
+        val shown = mutableListOf<Image?>()
+        val binding = decoder.Binding(direct, direct, { broken++ }, shown::add)
+        binding.bind(photo, request.output)
+        assertEquals(0, broken)
+        assertEquals(0L, decoder.accountedBytes)
+        binding.bind(photo, request.output)
+        assertEquals(1, broken)
+        assertTrue(shown.isEmpty())
+        assertEquals(0L, decoder.accountedBytes)
+        assertEquals(images.take(2), discarded.drop(1))
+        binding.bind(photo, request.output)
+        assertSame(images.last(), shown.single())
+        assertEquals(1, broken)
+        assertEquals(4_194_304L, decoder.accountedBytes)
     }
 
     @Test fun oversizedOutputOrBackingIsDiscardedOnceAndSmallerBackingRefunded() {

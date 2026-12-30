@@ -22,10 +22,16 @@ actual raster bounds, exact clipped tile dimensions and whether hardware is perm
 It discards a rejected image once and refunds the reservation. An IOException from
 decode also refunds growth and leaves the same request available for a fresh read.
 
+The simultaneous failure test asks Lite for a 1024 × 1024 viewer image. A 1025 × 1024
+raster exceeds both the dimensions and the 4,194,304-byte reservation. The raw call
+returns null and refunds the charge. Replaying the same request on a separate P36.17
+binding reports one broken image, while excess bytes alone give a silent miss.
+A subsequent valid read succeeds. This synthetic binding uses synchronous executors.
+
 Use sha256sum, JDK 17+, existing Kotlin 2.5.0 and JUnit 4.13.2 jars, a fresh output path and
-H at 856d813785b038d59d7624a12d1a7d80dc41a5da. Only the P47.02 enum is projected.
+H at d7566321778688d18d7cf0bba297dddbd97d9bb8. Only the P47.02 enum is projected.
 The runner requires SizedDecode.kt SHA-256
-`35e167e25b7d4db5b3cee1a076e4d1d6abca384a1a7022667e8ae68d75c80fef`.
+`b7b9545ee1f7cddd527e738eceeb42e8a1dd11269967947a3fc5ab58f01c6cdb`.
 
 ```bash
 bash K/P47.04/run.sh lib build-buckets \
