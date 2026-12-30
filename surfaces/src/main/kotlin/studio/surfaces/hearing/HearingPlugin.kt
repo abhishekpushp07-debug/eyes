@@ -9,7 +9,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorState
 import studio.engine.director.TimePolicy
 import studio.engine.query.InteractionView
@@ -186,7 +188,7 @@ public class HearingPlugin(
         val tender = reader.tender(turn.frame, items, line) { answer = it.target }
         turn.scope.launch(start = CoroutineStart.UNDISPATCHED) {
             if (tender.weighed) {
-                if (hurried) turn.around.senses.land() else quiet(turn.view, turn.around)
+                if (hurried) turn.around.senses.land() else quiet(turn.view, turn.around, ::untilHeIsBack)
             }
             answer?.let(turn.host::submit)
             weighed(paper, mark, tender)
@@ -198,6 +200,11 @@ public class HearingPlugin(
             ) { name -> cast.contacts.any { it.name == name } }
             if (tender == Tender.Unmoved) turn.around.missed(session.state.value)
         }
+    }
+
+    /** Whoever puts the phone down, or is called, in the quiet has laid his paper down all the same. The room answers when he is back. */
+    private suspend fun untilHeIsBack() {
+        val _ = session.state.first { !it.director.locked && it.director.mode != DirectorMode.PAUSED }
     }
 
     private fun placeIn(

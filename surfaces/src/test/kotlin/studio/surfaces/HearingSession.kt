@@ -127,6 +127,9 @@ internal class HearingSession(
         if (policy == TimePolicy.Untimed) settle() else time.advance(ONE_MS)
     }
 
+    /** The phone alone: nobody unlocks it or opens anything. */
+    fun settleQuietly() = time.advanceUntilIdle()
+
     fun settle() {
         repeat(LIMIT) {
             time.advanceUntilIdle()
