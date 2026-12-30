@@ -56,7 +56,8 @@ internal fun <R, Request, Services> PhoneMount<R, Request, Services>.sessionSurf
         ) { result, complete ->
             val current = owner.state.value
             val finish = outcomeReceipt(current, result, ui, complete)
-            if (current.view !== bound.view || !isMounted(owner, ui)) {
+            // Another picture of the same question takes nothing out of his hand: he answers the story as it is now.
+            if (current.playback != bound.playback || current.interaction != prompt || !isMounted(owner, ui)) {
                 complete(false)
             } else if (request.returnsToQuestion(result)) {
                 // Back closes the instrument, never the question in the journal.
