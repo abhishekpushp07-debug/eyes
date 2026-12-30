@@ -164,7 +164,7 @@ class LockCheckTest {
                 .script(
                     bag,
                     "$asked% IF HERS | She said so\n$bag",
-                ).script("? Who asks", "% END\n# PHONE: Desk\n? Who asks")
+                ).script("? Who asks", "% END\n# PHONE: Desk\n@ Kit and Nell\n? Who asks")
         ExamTitle.assertGood(inside.bind(CLUE, "'message(mine-nell, 10.01, \"The bag\")'"))
     }
 
