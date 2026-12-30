@@ -29,7 +29,8 @@ internal enum class Update { SAME, TEXT, RESTART }
 internal fun CurrentEpisode.update(pack: EpisodePack): Update =
     when {
         contentHash == pack.header.contentHash -> Update.SAME
-        structureHash.isNotEmpty() && structureHash == pack.header.structureHash -> Update.TEXT
+        structureHash.isEmpty() -> Update.RESTART
+        structureHash == pack.header.structureHash || structureHash == pack.formerStructure -> Update.TEXT
         else -> Update.RESTART
     }
 
@@ -53,7 +54,7 @@ internal fun restoreCurrent(
             }
         val step = replay.step
         if (replay is ReplayResult.Finished && step.world.status != Status.FAULTED && current.director.valid(step)) {
-            val point = current.director.wording(title, step)
+            val point = current.director.wording(title, pack, step)
             return Restored(pack, file, current.carry, current.seed, step, point, null, files, media, story.build())
         }
     }

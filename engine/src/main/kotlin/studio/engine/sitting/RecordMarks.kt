@@ -1,10 +1,7 @@
 package studio.engine.sitting
 
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.intOrNull
 import studio.engine.paper.WrittenPaper
 import studio.engine.session.SessionState
-import studio.engine.vm.choiceDirection
 import studio.engine.vm.declared
 import studio.engine.world.Answered
 import studio.engine.world.AttemptState
@@ -71,8 +68,10 @@ internal class RecordMarks(
         val question = pack.interactions[move.ask]
         return frame.answers(move.ask).map { answer ->
             val option = question.options[answer.option]
-            // Without a number the option had a single thing.
-            val shown = (answer.given as? Target.Pick)?.let(question::declared) ?: option.targets.firstOrNull()
+            // Without a number the option had a single thing. One that is gone from the script is not made up.
+            val given = answer.given
+            val first = option.targets.firstOrNull()
+            val shown = if (given is Target.Pick) frame.view.raw.declared(question, given, answer) else first
             Act(move, answer, option, shown.takeUnless { it is Target.Pick })
         }
     }
@@ -133,16 +132,13 @@ internal class RecordMarks(
     private fun Act.done(): String =
         when {
             move.kind == MoveKind.OBJECTION -> words.text(if (letPass()) RecordWords.PASSED else RecordWords.OBJECTION)
-            option == null -> words.text(RecordWords.SILENCE)
+            option == null || answer.option in move.silent -> words.text(RecordWords.SILENCE)
             move.kind == MoveKind.PLEA && shown != null -> names.of(shown)
             else -> option.say ?: option.label
         }
 
     /** The breath ended, or he let it pass himself: both are the same silence. */
-    private fun Act.letPass(): Boolean {
-        val pass = (pack.choiceDirection(move.ask)?.get("onTimeout") as? JsonPrimitive)?.intOrNull
-        return option == null || answer.option == pass
-    }
+    private fun Act.letPass(): Boolean = option == null || answer.option == pack.silence(move.ask)
 
     private fun theirs(reply: PlayedMove.Reply): WrittenPaper.Line {
         val number = voices.number(OpContext.InScene, reply.by)
@@ -179,13 +175,16 @@ internal class RecordMarks(
                         .firstOrNull { it.who == by }
                         ?.mark
                         .orEmpty()
-                val count = numbered.values.count { it.mark.dropLastWhile(Char::isDigit) == side }.inc()
-                SittingView.Exhibit(side + count, by, paper, names.of(paper))
+                // The first number of the side that is free. Its mark may end in a digit itself.
+                val taken = numbered.values.map { it.mark }
+                val mark = generateSequence(FIRST, Int::inc).map { side + it }.first { it !in taken }
+                SittingView.Exhibit(mark, by, paper, names.of(paper))
             }.mark
     }
 
     private companion object {
         const val NOWHERE = -1
+        const val FIRST = 1
     }
 }
 

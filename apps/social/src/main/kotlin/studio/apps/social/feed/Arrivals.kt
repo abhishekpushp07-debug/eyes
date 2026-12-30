@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.collections.immutable.PersistentList
 
 private const val TOP = 0
 private const val NONE = 0
@@ -59,7 +60,7 @@ internal class Arrivals(
 
 @Composable
 internal fun rememberArrivals(
-    entries: List<EntryFace>,
+    entries: PersistentList<EntryFace>,
     scroll: LazyListState,
 ): Arrivals {
     val newest = entries.firstOrNull()?.id

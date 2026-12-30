@@ -107,3 +107,6 @@ internal object EveningSample {
         }
     }
 }
+
+/** On the evening of its newest day. */
+internal fun CaseFileState.show(file: CaseFile): Unit = show(file, file.days.lastOrNull()?.date)

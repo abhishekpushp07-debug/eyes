@@ -16,14 +16,25 @@ internal class Thing(
 ) {
     val from: Double = fact.at.minutes
     val to: Double = fact.until.minutes
+
+    /** Its minute is the one that was meant. */
+    val isSure: Boolean get() = fact.about == EXACT
 }
 
-/** A silence and the two things it lies between. */
+/** A silence and the two things it lies between. [isSure] when nobody can have meant a minute inside it. */
 internal class Quiet(
     val gap: Gap,
     val after: Thing,
     val before: Thing,
-)
+    val isSure: Boolean,
+) {
+    fun sure(isSure: Boolean) = Quiet(gap, after, before, isSure)
+}
+
+private fun List<Thing>.isSure(gap: Gap): Boolean {
+    val (from, to) = gap.at.minutes to gap.until.minutes
+    return all { it.isSure || it.to + it.fact.about <= from || it.from - it.fact.about >= to }
+}
 
 /** One lane in minutes. [room] is how far each thing stands from every thing whose words come first. */
 internal class PlannedLane(
@@ -95,11 +106,12 @@ internal class NightPlan(
         val doubles = night.reading.doubles(turned).groupBy(Clash::lane)
         lanes =
             night.lanes.map { lane ->
+                val own = byLane[lane.id].orEmpty().map(every::getValue)
                 PlannedLane(
                     lane,
-                    byLane[lane.id].orEmpty().map(every::getValue),
+                    own,
                     silences[lane.id].orEmpty().map {
-                        Quiet(it, every.getValue(it.after), every.getValue(it.before))
+                        Quiet(it, every.getValue(it.after), every.getValue(it.before), own.isSure(it))
                     },
                     doubles[lane.id].orEmpty().map {
                         TwoPlaces(
@@ -136,3 +148,4 @@ private fun roomForWords(minutes: DoubleArray): DoubleArray {
 
 private const val NEXT = 1
 private const val NOWHERE = 0.0
+private const val EXACT = 0

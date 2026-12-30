@@ -59,9 +59,10 @@ public class PanelDesk(
     private fun watch() = PanelWatch(current.value.records, place, now, ::write)
 
     public fun agree(yes: PanelYes) {
-        if (gone || yes == current.value.yes) return
-        current.value = current.value.copy(yes = yes)
-        append(file, PanelFile.lineFor(yes))
+        if (gone || yes.copy(day = null) == current.value.yes.copy(day = null)) return
+        val today = yes.copy(day = now().day)
+        current.value = current.value.copy(yes = today)
+        append(file, PanelFile.lineFor(today))
     }
 
     public fun see(state: SessionState) {
@@ -97,20 +98,22 @@ public class PanelDesk(
 
     /** The app goes away: he may come back in a minute or never. */
     public fun leave() {
-        val open = watch.leave()?.takeIf { counts && !gone } ?: return
+        val open = watch.leave(earlier = paused())?.takeIf { counts && !gone } ?: return
         attempt { pause.replace(Json.encodeToString(PanelPause.serializer(), open)) }
     }
 
     /** He is here again. Only now can be said whether he had stopped. */
     public fun back() {
-        val open = pause.textOrNull() ?: return
+        paused()?.let(watch::back)
         pause.delete()
-        try {
-            watch.back(Json.decodeFromString(PanelPause.serializer(), open))
-        } catch (_: IllegalArgumentException) {
-            return
-        }
     }
+
+    private fun paused(): PanelPause? =
+        try {
+            pause.textOrNull()?.let { Json.decodeFromString(PanelPause.serializer(), it) }
+        } catch (_: IllegalArgumentException) {
+            null
+        }
 
     public fun lost(
         at: PanelLine,
@@ -153,7 +156,7 @@ public class PanelDesk(
 
     /** Takes back what was written down about his playing. His yeses and his own words stay. */
     public fun erase() {
-        val empty = current.value.copy(records = emptyList(), skipped = NONE)
+        val empty = current.value.copy(records = emptyList(), paper = PanelPaper(skipped = NONE))
         current.value = empty
         watch = watch()
         pause.delete()

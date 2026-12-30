@@ -5,11 +5,11 @@ import kotlinx.collections.immutable.PersistentList
 import studio.kernel.Lexicon
 import studio.script.model.story.Sitting.Side
 
-/** Somebody in the room. [floor] is whose turn it is: that person stands. [speaks] is who spoke last: the light is on that seat. */
+/** Somebody in the room. Without a [name] he does not know yet who that is, and the seat says so by saying nothing. [floor] is whose turn it is: that person stands. [speaks] is who spoke last: the light is on that seat. */
 @Immutable
 internal data class RoomSeat(
     val id: String,
-    val name: String,
+    val name: String?,
     val side: Side,
     val floor: Boolean = false,
     val speaks: Boolean = false,
@@ -33,16 +33,28 @@ internal data class RoomPlan(
     fun spoken(lexicon: Lexicon): String =
         seats
             .filter { it.side == Side.BENCH }
-            .joinToString("") { lexicon.text(PRESIDES, "who" to it.name) + " " } + now(lexicon)
+            .mapNotNull { it.name }
+            .joinToString("") { lexicon.text(PRESIDES, "who" to it) + " " } + now(lexicon)
 
     /** What is left of the room when it is folded away. */
     fun now(lexicon: Lexicon): String =
         listOfNotNull(
-            seats.firstOrNull { it.speaks }?.let { lexicon.text(SPEAKS, "who" to it.name) },
+            seats.firstOrNull { it.speaks }?.let { lexicon.about(SPEAKS, it.name) },
             seats.firstOrNull { it.floor }?.let {
-                if (it.side == Side.OURS) lexicon.text(YOURS) else lexicon.text(TURN, "who" to it.name)
+                if (it.side ==
+                    Side.OURS
+                ) {
+                    lexicon.text(YOURS)
+                } else {
+                    lexicon.about(TURN, it.name)
+                }
             },
         ).joinToString(" ")
+
+    private fun Lexicon.about(
+        what: String,
+        name: String?,
+    ): String = if (name == null) text(what + UNNAMED) else text(what, "who" to name)
 
     private fun spot(seat: RoomSeat): Spot =
         when {
@@ -84,6 +96,9 @@ private const val PRESIDES = "hearing.room.presides"
 private const val SPEAKS = "hearing.room.speaks"
 private const val TURN = "hearing.room.turn"
 private const val YOURS = "hearing.room.yours"
+
+/** The same sentence about somebody whose name he does not know. */
+private const val UNNAMED = ".unnamed"
 private const val HALF = 0.5f
 private const val MIDDLE_X = 0.5f
 private const val LEFT_X = 0.17f

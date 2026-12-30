@@ -59,6 +59,21 @@ class VoicePairingTest {
         assertEquals(voice.ref, result.warnings.single().ref)
     }
 
+    @Test
+    fun aTranscriptInBentQuotesBelongsToItsNoteToo() {
+        val lines =
+            "= EP 1 | Practice | 1 Jan 2028 | Short practice\n09:00 ME: [voice note, 0.25]\n" +
+                "09:00 ME: “A later message.”"
+        val episode = assertNotNull(AstFixture.parse(lines).getOrNull())
+        val result = VoicePairing.pair(episode, MediaTags.extract(episode).value)
+        val voice =
+            result.value.media.values
+                .single()
+                .media
+                .single() as Media.Voice
+        assertEquals("A later message.", voice.transcript)
+    }
+
     private companion object {
         const val NO_PAIRS = 0
         const val EXPECTED_VOICES = 3

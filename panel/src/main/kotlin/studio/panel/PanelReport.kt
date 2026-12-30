@@ -8,7 +8,7 @@ public sealed interface PanelFact {
         /** Any of the others: here the story lost him, for a while or for good. */
         ANY,
 
-        /** He was last seen here, and there was no sign of life of him for [PanelReport.SILENT_DAYS] days. */
+        /** He was last seen here, and [PanelReport.SILENT_DAYS] days later or more he handed in a file and was no further. */
         SILENT,
         LONGER,
         DAY,
@@ -66,6 +66,8 @@ public class PanelReport private constructor(
     public val roads: List<PanelRoad>,
     /** What players wrote to the writer and ticked. It carries no mark. */
     public val words: List<PanelWords>,
+    /** For each player who is counted the day of his newest file, and nothing for one that does not say it. */
+    public val handed: List<PanelDay?>,
 ) {
     /** Where the story loses most of its players, the worst line first. */
     public fun worst(most: Int): List<PanelLine> =
@@ -83,22 +85,17 @@ public class PanelReport private constructor(
         private val storyOrder =
             compareBy<PanelLine>({ it.season }, { it.episode }, { it.edition }, { it.line })
 
-        /** What each player says now, from all the files he handed in. */
-        internal fun yesOf(files: List<PanelFile>): Map<BuildMark, PanelYes> =
-            files.groupBy { it.mark }.mapValues { Player(it.value) { at -> at }.yes }
-
         /**
-         * [files] in the order in which they arrived. Several files with one mark are one player. One line of a script can
-         * be several operations: [place] brings them together before anybody is counted, because counts cannot be added.
+         * [files] in any order. Several with one mark are one player. One line of a script can be several operations:
+         * [place] brings them together before anybody is counted, because counts cannot be added.
          */
         public fun of(
             files: List<PanelFile>,
-            today: PanelDay,
             place: (PanelLine) -> PanelLine = { it },
         ): PanelReport {
             val people = files.groupBy { it.mark }.values.map { Player(it, place) }
             val counted = people.filter { it.yes.counts != null }
-            val facts = counted.associateWith { it.facts(today) }
+            val facts = counted.associateWith { it.facts() }
             val lines = facts.values.flatMap { it.keys }.toSortedSet(storyOrder)
             val opened = counted.flatMap { player -> player.records.map { it.at.whole } }.distinct()
             return PanelReport(
@@ -110,6 +107,7 @@ public class PanelReport private constructor(
                 },
                 counted.filter { it.yes.road != null }.map { PanelRoad(it.mark, it.records) },
                 people.flatMap { it.words },
+                counted.map { it.handed },
             )
         }
     }
@@ -123,22 +121,22 @@ private class Player(
     private val place: (PanelLine) -> PanelLine,
 ) {
     val mark = files.first().mark
-    val records = files.flatMap { it.records }.distinct().sortedBy { it.day }
-    val words = files.flatMap { it.words }.filter { it.ticked }.distinct()
+    val yes = PanelYes.last(files.map { it.yes })
+    val handed = files.mapNotNull { it.paper.handed }.maxOrNull()
 
-    /** What he said last holds. That is the file that knows most, and of two alike the one that came later. */
-    val yes = files.reversed().maxWith(compareBy({ it.lastDay() }, { it.records.size })).yes
+    /** Each file holds everything he had not deleted by then. What only an older one says he has taken back since. */
+    private val newest = files.filter { it.paper.handed == handed }
+    val records = newest.flatMap { it.records }.distinct().sortedBy { it.day }
+    val words = newest.flatMap { it.words }.filter { it.ticked }.distinct()
     private val finished = records.filterIsInstance<PanelRecord.Finished>().map { place(it.at) }
-
-    private fun PanelFile.lastDay() = records.maxOfOrNull { it.day.number } ?: Int.MIN_VALUE
 
     /** The story runs forward, so whoever was at a later line of the same edition has come past this one. */
     fun reached(at: PanelLine): Boolean =
         records.map { place(it.at) }.any { it.copy(line = at.line) == at && (it.line >= at.line || it in finished) }
 
-    fun facts(today: PanelDay): Map<PanelLine, Set<PanelFact>> {
+    fun facts(): Map<PanelLine, Set<PanelFact>> {
         val facts = records.groupBy({ place(it.at) }, { it.facts() }).mapValues { it.value.flatten().toMutableSet() }
-        silentAt(today)?.let { facts.getValue(it).addAll(listOf(PanelFact.Loss.SILENT, PanelFact.Loss.ANY)) }
+        silentAt()?.let { facts.getValue(it).addAll(listOf(PanelFact.Loss.SILENT, PanelFact.Loss.ANY)) }
         for (all in facts.values) if (all.isTriedInVain()) all.add(PanelFact.Unsolved)
         return facts.filterValues { it.isNotEmpty() }
     }
@@ -149,9 +147,10 @@ private class Player(
         return answers.toSet() + setOf(PanelFact.Finished).filter { here.any { it is PanelRecord.Finished } }
     }
 
-    private fun silentAt(today: PanelDay): PanelLine? {
+    /** Only what he hands in later can say that he went no further. An old file knows nothing of the days after it. */
+    private fun silentAt(): PanelLine? {
         val last = records.lastOrNull() ?: return null
-        val silent = today.number - last.day.number >= PanelReport.SILENT_DAYS
+        val silent = (handed ?: last.day).number - last.day.number >= PanelReport.SILENT_DAYS
         return place(last.at).takeIf { at -> silent && finished.none { it.whole == at.whole } }
     }
 

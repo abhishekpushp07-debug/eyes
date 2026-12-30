@@ -32,7 +32,7 @@ internal class OpenCallShotsTest {
     fun aChoiceOverTheCall() = shot("call-open-choice", CallSample.asks)
 
     @Test
-    fun aThingToShow() = shot("call-open-show", CallSample.wants.copy(fuse = CallSample.asks.fuse))
+    fun aThingToShow() = shot("call-open-show", CallSample.wants.copy(answerIn = CallSample.halfGone))
 
     @Test
     fun aThingInHisHand() {

@@ -22,6 +22,7 @@ import java.nio.file.Path
 public class BindingBlock internal constructor(
     internal val data: JsonObject,
     public val ref: SourceRef,
+    private val line: (String) -> Int = { ref.line },
 ) {
     public operator fun get(key: String): String? = (data[key] as? JsonPrimitive)?.content
 
@@ -29,7 +30,10 @@ public class BindingBlock internal constructor(
         (data[key] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.content }
 
     public fun children(key: String): List<BindingBlock> =
-        (data[key] as? JsonArray).orEmpty().filterIsInstance<JsonObject>().map { BindingBlock(it, ref) }
+        (data[key] as? JsonArray).orEmpty().withIndex().mapNotNull { (index, child) ->
+            val at = "$key[$index]"
+            (child as? JsonObject)?.let { BindingBlock(it, ref.copy(line = line(at))) { inner -> line("$at.$inner") } }
+        }
 }
 
 public class BindingFile private constructor(
@@ -52,6 +56,12 @@ public class BindingFile private constructor(
             tables: StoryTables,
         ): Outcome<BindingFile> = read(path, tables, false)
 
+        /** A file as an editor holds it. */
+        internal fun parse(
+            name: String,
+            text: String,
+        ): Outcome<BindingFile> = TomlSource.parse(name, text).flatMap { of(name, it, StoryTables.all, false) }
+
         /** The standalone page reader accepts files that contain unrelated tables. */
         internal fun infoBlocks(path: Path): Outcome<List<BindingBlock>> =
             read(path, StoryTables.all, true).map { it.blocks("info") }
@@ -62,29 +72,40 @@ public class BindingFile private constructor(
             infoOnly: Boolean,
         ): Outcome<BindingFile> =
             TomlSource.read(path).flatMap { source ->
-                val name = path.fileName.toString()
-                val problems = mutableListOf<Problem>()
-                val tables = if (infoOnly) source.data.filterKeys { it == "info" } else source.data
-                val typed = story.keys
-                val entries =
-                    tables.mapValues { (kind, value) ->
-                        val ref = SourceRef(name, source.line(kind))
-                        val blocks = value is JsonArray && value.all { it is JsonObject }
-                        if (kind !in typed && (kind !in keys || !blocks)) {
-                            problems.add(invalid(ref, "Expected a known array of binding blocks for $kind"))
-                        }
-                        (value as? JsonArray).orEmpty().filterIsInstance<JsonObject>().mapIndexed { i, data ->
-                            val block = BindingBlock(data, SourceRef(name, source.line("$kind[$i]")))
-                            if (kind !in typed) validate(kind, block, problems)
-                            block
-                        }
-                    }
-                if (problems.isEmpty()) {
-                    Outcome.Ok(BindingFile(entries, header(path), StoryToml(name, source, story)))
-                } else {
-                    Outcome.Err(problems)
-                }
+                of(
+                    path.fileName.toString(),
+                    source,
+                    story,
+                    infoOnly,
+                ).map { BindingFile(it.entries, header(path), it.story) }
             }
+
+        private fun of(
+            name: String,
+            source: TomlSource,
+            story: StoryTables,
+            infoOnly: Boolean,
+        ): Outcome<BindingFile> {
+            val problems = mutableListOf<Problem>()
+            val tables = if (infoOnly) source.data.filterKeys { it == "info" } else source.data
+            val typed = story.keys
+            val entries =
+                tables.mapValues { (kind, value) ->
+                    val ref = SourceRef(name, source.line(kind))
+                    val blocks = value is JsonArray && value.all { it is JsonObject }
+                    if (kind !in typed && (kind !in keys || !blocks)) {
+                        problems.add(invalid(ref, "Expected a known array of binding blocks for $kind"))
+                    }
+                    (value as? JsonArray).orEmpty().filterIsInstance<JsonObject>().mapIndexed { i, data ->
+                        val at = "$kind[$i]"
+                        val block = BindingBlock(data, SourceRef(name, source.line(at))) { source.line("$at.$it") }
+                        if (kind !in typed) validate(kind, block, problems)
+                        block
+                    }
+                }
+            val file = BindingFile(entries, emptyList(), StoryToml(name, source, story))
+            return if (problems.isEmpty()) Outcome.Ok(file) else Outcome.Err(problems)
+        }
 
         private fun validate(
             kind: String,

@@ -28,6 +28,8 @@ import studio.ui.kit.Studio
 import studio.ui.kit.components.OptionChip
 import studio.ui.kit.components.Pressable
 import studio.ui.kit.components.Text
+import studio.ui.phone.clock.FuseLine
+import studio.ui.phone.clock.LetItPass
 import studio.ui.phone.shell.PageBackHandler
 
 private const val DEAF_MS = 400L
@@ -117,13 +119,17 @@ private fun ColumnScope.myTurn(
     val space = Studio.dimens
     val pales = Modifier.graphicsLayer { alpha = if (face.given) SAID else FULL }
     val turn = talk.turn
-    if (talk.fuse != null && (turn is Turn.Show || turn is Turn.Choose)) ringDots(talk.fuse, P64Words.CLOCK_RUNS)
+    val edges = Modifier.padding(horizontal = space.space16)
+    if (turn is Turn.Show || turn is Turn.Choose) FuseLine(talk.answerIn.runs, edges.padding(top = space.space12))
     if (turn is Turn.Show) {
-        Box(pales) { things(turn.things, hand.things, camera = talk.video) }
+        Column(pales) {
+            things(turn.things, hand.things, camera = talk.video)
+            LetItPass(talk.answerIn.waits, hand::letPass, edges)
+        }
         return
     }
     if (turn is Turn.Choose) {
-        choices(turn, hand, pales.weight(FULL, fill = false))
+        choices(turn, hand, pales.weight(FULL, fill = false)) { LetItPass(talk.answerIn.waits, hand::letPass, it) }
         return
     }
     Box(
@@ -166,6 +172,7 @@ private fun choices(
     turn: Turn.Choose,
     hand: TalkHand,
     modifier: Modifier,
+    last: @Composable (Modifier) -> Unit,
 ) {
     val space = Studio.dimens
     Column(
@@ -174,5 +181,6 @@ private fun choices(
     ) {
         val edge = Modifier.border(space.outline, Studio.colors.outline, Studio.shapes.card)
         for (option in turn.options) OptionChip(option.label, { hand.choose(option.index) }, edge, option.tried)
+        last(edge)
     }
 }

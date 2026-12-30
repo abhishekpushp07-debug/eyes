@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 import studio.kernel.AssetId
 import studio.script.compiler.bind.BindingBlock
+import studio.script.compiler.bind.BindingFile
 import studio.script.compiler.bind.TargetCall
 import studio.script.compiler.bind.TimeHeads
 import studio.script.model.ir.Moment
@@ -16,6 +17,7 @@ import kotlin.math.ceil
 import kotlin.math.roundToLong
 
 private const val SECOND = 1_000
+private const val MILLIS = 1_000.0
 private const val NOW = 0.0
 private const val AFTER_ID = 1
 private const val AFTER_NAME = 2
@@ -70,12 +72,27 @@ internal object FilmTargets {
         seconds: (FilmCall) -> Target?,
     ): Target? {
         val id = parts.first().removeSurrounding("clip(", ")").trim()
-        val row = scope.file.blocks("film").firstOrNull { it["id"] == id } ?: return frames(this)
-        val size = row.data["size"] as? JsonObject ?: return null
-        val (all, fps) = listOf("frames", "fps").map { (size[it] as? JsonPrimitive)?.intOrNull ?: return null }
-        return FrameClock.of(all, fps)?.let { seconds(FilmCall(AssetId(id), it, row, parts)) }
+        val row = scope.file.film(id) ?: return frames(this)
+        return row.clock()?.let { seconds(FilmCall(AssetId(id), it, row, parts)) }
     }
 }
+
+private fun BindingFile.film(id: String): BindingBlock? = blocks("film").firstOrNull { it["id"] == id }
+
+private fun BindingBlock.clock(): FrameClock? {
+    val size = data["size"] as? JsonObject ?: return null
+    val (all, fps) = listOf("frames", "fps").map { (size[it] as? JsonPrimitive)?.intOrNull ?: return null }
+    return FrameClock.of(all, fps)
+}
+
+/** [frames] as an answer writes them once the film [clip] has its row here: in seconds. Null without a row. */
+internal fun BindingFile.seconds(
+    clip: AssetId,
+    frames: List<Int>,
+): List<String>? = film(clip.value)?.clock()?.let { clock -> frames.map { (clock.millisAt(it) / MILLIS).toString() } }
+
+/** How many frames beside it count for an answer in the film [clip] that says nothing of it. Null without a row. */
+internal fun BindingFile.easy(clip: AssetId): Int? = film(clip.value)?.clock()?.let { ceil(EASY * it.fps).toInt() }
 
 /** An answer in a film of this file, with the row of that film. */
 private class FilmCall(
@@ -87,9 +104,11 @@ private class FilmCall(
     /** A second the film does not have becomes the first frame it does not have, for [FairAnswer] to speak of. */
     fun frame(second: Double): Int = clock.frame(second) ?: clock.frames
 
-    /** Null for less than nothing. */
+    /** Null for less than nothing. Whole milliseconds first: 2.24 * 25 is a hair above 56, and that hair would be a frame. */
     fun within(said: Map<String, Double>): Int? =
-        (said[WITHIN] ?: EASY).takeIf { it >= NOW }?.let { ceil(it * clock.fps).toInt() }
+        (said[WITHIN] ?: EASY).takeIf { it >= NOW }?.let {
+            ceil((it * SECOND).roundToLong() * clock.fps / SECOND.toDouble()).toInt()
+        }
 
     /** The frames in which the row places the thing. */
     fun path(thing: String): List<Int>? {

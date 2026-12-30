@@ -66,13 +66,12 @@ public class SeasonReach private constructor(
             last: PanelEpisode,
             today: PanelDay,
         ): SeasonReach? {
-            val yes = PanelReport.yesOf(files)
             val roads =
                 files
-                    .filter { yes.getValue(it.mark).counts != null }
-                    .groupBy({ it.mark }, { it.records })
+                    .groupBy { it.mark }
                     .values
-                    .map { records -> records.flatten().filter { it.at.season == last.season } }
+                    .filter { his -> PanelYes.last(his.map { it.yes }).counts != null }
+                    .map { his -> his.flatMap { it.records }.filter { it.at.season == last.season } }
                     .filter { it.isNotEmpty() }
                     .map { it.road(last, today) }
             val reach = GroupCounts.over(roads.map { setOf(it.reach) }) ?: return null

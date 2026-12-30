@@ -66,12 +66,12 @@ internal class SeasonFixtureTest {
 
 /**
  * A pack carries its table as soon as the compiler reads `book/endings.toml` (P73.02). Until then a practice title keeps
- * it beside its script, in the form the pack will hold.
+ * it beside its script, in the form the pack will hold. The line in front of its name says that no road leads to it.
  */
 internal fun CompiledInputs.endings(): EndingTable =
     EndingTable.TABLE.of(title) ?: run {
         val id = title.manifest.id.value
-        val file = Fixtures.repoRoot().resolve("titles/_fixtures/$id/book/endings.json")
+        val file = Fixtures.repoRoot().resolve("titles/_fixtures/$id/book/_endings.json")
         check(Files.isRegularFile(file)) { "$id has no table of endings" }
         Json.decodeFromString(EndingTable.serializer(), Files.readString(file))
     }

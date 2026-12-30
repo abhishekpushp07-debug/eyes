@@ -54,7 +54,7 @@ internal class FakeScene3dTest {
 
     @Test
     fun productionPreflightAcceptsFixtureAndRejectsTruncationBeforeNativeAllocation() {
-        val path = Fixtures.repoRoot().resolve("titles/_fixtures/mini/assets/models/box.glb")
+        val path = Fixtures.repoRoot().resolve("titles/_fixtures/box/box.glb")
         val bytes = Files.readAllBytes(path)
         val check = ModelPreflight(TextureCaps(astc = false, etc2 = true, maxAnisotropy = FILTER), reference = false)
         assertTrue(check.inspect(bytes).formats.isEmpty())

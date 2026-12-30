@@ -16,6 +16,7 @@ import studio.script.model.story.Sitting.MoveKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -47,12 +48,6 @@ internal class RecordMarksTest {
     private val proofs = setOf(Target.Line(register, TOP), Phrase(Target.Message(desk, "Nobody came"), "Nobody"))
     private val chain =
         Round(move(MoveKind.CHAIN), listOf(OptionDef("Both", targets = listOf(Target.Against(closed, SetOf(proofs))))))
-
-    private fun Room.marks(revealed: Int = world.seq) =
-        assertNotNull(view(revealed))
-            .record.lines
-            .filter { it.mark != null }
-            .map { "${it.mark}|${it.text}" }
 
     @Test
     fun everyAnswerIsOneMarkInOrder() {
@@ -138,6 +133,18 @@ internal class RecordMarksTest {
         )
     }
 
+    /** "Say nothing" is what the player reads. Nobody in the room hears it. */
+    @Test
+    fun anOptionThatIsNoWordIsNotWrittenAsOne() {
+        val quiet =
+            Round(
+                move(MoveKind.QUESTION).copy(silent = listOf("Say")),
+                listOf(OptionDef("Who?"), OptionDef("Say nothing")),
+            )
+        val marks = listOf(FIRST, OTHER).map { hearing(quiet).apply { play(Input.Choose(FIRST, it)) }.marks() }
+        assertEquals(listOf(listOf("|Who?"), listOf("|No answer")), marks)
+    }
+
     @Test
     fun aQuestionAnsweredTwiceHasTwoMarksAndOnePaperOneNumber() {
         val lines =
@@ -152,6 +159,16 @@ internal class RecordMarksTest {
             listOf("D-1|Register, “Opened at nine” · $put", "D-1|Register, “Closed at eight” · $put"),
             room.marks(),
         )
+    }
+
+    /** The first witness of a side may be its "K1". Two papers under one number would be one paper in every line about them. */
+    @Test
+    fun aSideWhoseMarkEndsInADigitCountsItsPapersToo() {
+        val room = hearing(exhibit, chain) { if (it.who == ash) it.copy(mark = "K1") else it }
+        room.play(Input.Submit(FIRST, Target.Against(closed, second)))
+        room.play(Input.Choose(OTHER, FIRST))
+        assertEquals(listOf("K11", "P-1", "K12"), assertNotNull(room.view()).exhibits.map { it.mark })
+        assertEquals("K11 + K12", room.marks().last().substringBefore('|'))
     }
 
     @Test
@@ -202,6 +219,32 @@ internal class RecordMarksTest {
                 .single { it.mark == "D-1" }
                 .text,
         )
+    }
+
+    /** Between two lines of a Hindi story nothing is written in English, and the title still has the last word. */
+    @Test
+    fun theClerkWritesInTheLanguageOfTheTitle() {
+        val passed = hearing(objection.copy(note = deadline())).also { it.play(Input.Timeout(FIRST)) }
+        val laid = hearing(exhibit).also { it.play(Input.Choose(FIRST, OTHER)) }
+
+        fun Room.written(language: String) =
+            assertNotNull(SittingBook(pack, language).open(frame(), title.files)).view.record.lines.mapNotNull { line ->
+                line.text.takeIf { line.mark != null }
+            }
+        assertEquals(listOf("No objection"), passed.written("en"))
+        assertNotEquals(passed.written("hi"), passed.written("hi-Latn"))
+        val hindi = (passed.written("hi") + laid.written("hi")).joinToString()
+        assertTrue(
+            "objection" !in hindi && "put to" !in hindi && "\u0906\u092A\u0924\u094D\u0924\u093F" in hindi,
+            hindi,
+        )
+    }
+
+    /** The screen offers "Let it pass" with it, and must not guess. */
+    @Test
+    fun theMoveSaysWhichOptionIsTheSilence() {
+        val moves = listOf(deadline(OTHER), deadline()).map { hearing(objection.copy(note = it)).view()?.move }
+        assertEquals(listOf(OTHER, null), moves.map { assertNotNull(it).silence })
     }
 
     private fun deadline(pass: Int? = null) =

@@ -1,0 +1,30 @@
+C='script/compiler/src/main/kotlin/studio/script/compiler/paper/'
+BASE=dict(k=C+'PaperChecks.kt',g=C+'PaperGround.kt',q=C+'PaperQuestions.kt',w=C+'PaperRoads.kt',e='engine/src/main/kotlin/studio/engine/paper/Papers.kt')
+c=[':script:compiler:test','--tests','studio.script.compiler.paper.*']; e=[':engine:test','--tests','*.paper.PapersTest','--tests','*.paper.PaperTargetsTest']
+M=[
+('k',c,'02 a letter for no envelope','if (insides.any { it.holds(packet) }) return','if (true) return'),
+('g',c,'03 more places than there are','if (owed in ONE..places.size)','if (owed >= ONE)'),
+('g',c,'03 two places are enough to prove','proof.enough < FEWEST','proof.enough < ONE'),
+('g',c,'03 ordinary habits prove','proof.enough <= ordinary.size','false'),
+('g',c,'03 same and apart exchanged for ordinary','claim == SAME && habits','habits'),
+('q',c,'03 one paper against itself',' || earlier === later',''),
+('q',c,'03 a sunken letter on one page only','papers.any { letter !in it.page }','papers.all { letter !in it.page }'),
+('q',c,'03 bars of the second copy','listOfNotNull(held, later).flatMap','listOfNotNull(held).flatMap'),
+('q',c,'03 a word nobody offers',' && (against == null || against.claim in words)',''),
+('q',c,'03 any torn piece can be handed in','sheet.torn?.faces(tear) == true else','sheet.torn != null else'),
+('q',c,'02 a fit needs no right piece','if (form != "fit") return named','return named.also { ONE }' if False else 'if (form != "x") return named'),
+('q',c,'02 the later paper may be missing','question.paper("later"),\n            ).map','null,\n            ).map'),
+('w',c,'02 a guarded paper counts as there','it.guard == null && !it.lies','!it.lies'),
+('w',c,'02 a paper left lying counts as there','it.guard == null && !it.lies','it.guard == null'),
+('w',c,'02 a paper that comes later counts as there',' && it.place.op < end',''),
+('w',c,'02 the question itself waits','openUntil(place.op) ?: place.op','openUntil(-1) ?: place.op'),
+('e',e,'04 a page of another episode is a sheet','.takeIf { page } ?: return null','?: return null'),
+('e',e,'04 the table opens without the later paper','desk.sheet(AssetId(it)) ?: return null }','desk.sheet(AssetId(it)) }'),
+('e',e,'04 a fit opens with wrong pieces alone','desk.partners(held).orWait(desk.pack.right(prompt.index))','desk.partners(held)'),
+('e',e,'04 the held piece lies among the others','files.filter { it.id != held.file }.mapNotNull','files.mapNotNull'),
+('e',e,'04 any torn piece has the right shape','sheets.filter { it.torn?.faces(held.torn) == true }','sheets.filter { it.torn != null }'),
+('e',e,'04 every paper is an envelope','sheets.filter { it.envelope }','sheets'),
+('e',e,'04 one place is always enough','.minOfOrNull(SetOf::enough) ?: ONE_PLACE','.minOfOrNull { ONE_PLACE } ?: ONE_PLACE'),
+('e',e,'04 a form without its part opens','"light" to { held.relief != null }','"light" to { true }'),
+('e',e,'04 a paper table without machines','"machine" to { both { it.machine != null } }','"machine" to { true }'),
+]

@@ -14,6 +14,7 @@ import studio.script.model.TitleIdSerializer
  * are in it, and how many doors. It names the released episodes and no person.
  */
 @Serializable
+@Suppress("LongParameterList") // One row for each line of `seal.json`.
 public data class SealStatement(
     @Serializable(with = TitleIdSerializer::class)
     val title: TitleId,
@@ -22,6 +23,8 @@ public data class SealStatement(
     val index: String,
     /** The slots of the episodes that are here, in the order of play. What is not released is not named either. */
     val episodes: List<String>,
+    /** The language of the title. The door speaks before anything of the title can be read. */
+    val language: String,
     /** Empty in an ordinary release, which is signed and not sealed. */
     val doors: List<Door> = emptyList(),
 ) {

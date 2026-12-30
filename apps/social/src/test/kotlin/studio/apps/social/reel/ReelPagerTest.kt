@@ -106,10 +106,12 @@ internal class ReelPagerTest {
         val clip = FakeVideoEngine({ now }).open(refOf(films[0]))
         val hand = ReelHand(films[0], clip)
         hand.go()
-        now += 2_000
+        now += 1_000
         hand.read()
-        assertEquals(50, hand.at)
+        assertEquals(25, hand.at)
+        now += 1_000
         hand.hold()
+        assertEquals(50, hand.at, "where the clip stood, not where it was last looked at")
         now += 1_000
         hand.read()
         assertEquals(50, hand.at, "held is held")

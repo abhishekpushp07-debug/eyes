@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -22,14 +23,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import studio.engine.query.Cases
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.script.model.ir.Presentation
@@ -40,6 +45,9 @@ import studio.ui.kit.effects.glass
 import studio.ui.kit.icons.Icons
 
 internal val LocalQuestion = compositionLocalOf { false }
+
+/** He has put his tool aside. Its one line stands at the top, and no page says the question again. */
+public val LocalToolAside: ProvidableCompositionLocal<Boolean> = compositionLocalOf { false }
 private const val BAR_DP = 48
 private const val MAX_HEIGHT_DP = 240
 private const val PROMPT_GLASS = 1
@@ -82,13 +90,14 @@ internal fun questionFrame(
 internal fun SessionState.visibleTool() =
     interaction?.takeIf {
         status == SessionStatus.PLAYING && !director.locked && director.gate == null &&
-            it.present == Presentation.TOOL && !director.awaitingInput(it.context)
+            it.present == Presentation.TOOL && it.tool != Cases.ENVELOPE && !director.awaitingInput(it.context)
     }
 
 @Composable
 internal fun questionFrame(
     bar: QuestionBar?,
     initiallyExpanded: Boolean = false,
+    opened: () -> Unit = {},
     actions: @Composable (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
@@ -97,7 +106,7 @@ internal fun questionFrame(
             Box(Modifier.padding(top = if (bar == null) NO_INSET.dp else reserved)) { content() }
             if (bar != null) {
                 androidx.compose.foundation.layout.Column {
-                    val expanded = promptButton(bar, initiallyExpanded)
+                    val expanded = promptButton(bar, initiallyExpanded, opened)
                     if (expanded) actions?.invoke()
                 }
             }
@@ -105,19 +114,27 @@ internal fun questionFrame(
     }
 }
 
+/** The sign of the tool that a question is answered with. */
+internal fun signOf(tool: String): ImageVector =
+    when (tool) {
+        "clock" -> Icons.Clock
+        "search" -> Icons.Search
+        "timeline" -> Icons.Thread
+        else -> Icons.Pin
+    }
+
 @Composable
 private fun promptButton(
     bar: QuestionBar,
     initiallyExpanded: Boolean,
+    opened: () -> Unit,
 ): Boolean {
     var expanded by remember(bar.spokenPrompt, bar.glyph) { mutableStateOf(initiallyExpanded) }
-    val icon =
-        when (bar.glyph) {
-            "clock" -> Icons.Clock
-            "search" -> Icons.Search
-            "timeline" -> Icons.Thread
-            else -> Icons.Pin
-        }
+    val turn = {
+        expanded = !expanded
+        opened()
+    }
+    val icon = signOf(bar.glyph)
     Row(
         modifier =
             Modifier
@@ -127,11 +144,12 @@ private fun promptButton(
                 .clearAndSetSemantics {
                     role = Role.Button
                     contentDescription = bar.spokenPrompt
+                    liveRegion = LiveRegionMode.Polite
                     onClick {
-                        expanded = !expanded
+                        turn()
                         true
                     }
-                }.clickable { expanded = !expanded }
+                }.clickable(onClick = turn)
                 .padding(horizontal = Studio.dimens.space16, vertical = Studio.dimens.space8),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space12),

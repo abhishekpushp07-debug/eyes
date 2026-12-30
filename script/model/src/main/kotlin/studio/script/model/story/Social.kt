@@ -45,6 +45,7 @@ public data class Watcher(
 
 @Serializable
 public data class Post(
+    @property:Words(false)
     override val id: String,
     override val at: StoryLine,
     @Serializable(with = FrozenListSerializer::class)
@@ -54,6 +55,7 @@ public data class Post(
 /** Gone [minutes] of story time after it was posted, unless the player kept it. */
 @Serializable
 public data class Story(
+    @property:Words(false)
     override val id: String,
     override val at: StoryLine,
     val minutes: Int = ONE_DAY,
@@ -73,12 +75,14 @@ public data class Story(
 /** [words] is what a player reads who cannot see or hear the clip. */
 @Serializable
 public data class Reel(
+    @property:Words(false)
     override val id: String,
     override val at: StoryLine,
     @Shows("clip")
     val clip: AssetId,
     @Shows("image")
     val poster: AssetId,
+    @property:Words
     val words: String,
 ) : SocialRow {
     init {
@@ -90,7 +94,9 @@ public data class Reel(
 @Serializable
 public data class Comment(
     override val at: StoryLine,
+    @property:Words(false)
     val on: String,
+    @property:Words(false)
     override val id: String = "",
 ) : SocialRow
 
@@ -98,6 +104,7 @@ public data class Comment(
 @Serializable
 public data class Account(
     val who: ContactId,
+    @property:Words
     val about: String = "",
     @Shows("image")
     val picture: AssetId? = null,

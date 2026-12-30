@@ -23,6 +23,8 @@ public data class LockView(
     val minutes: Int,
     /** The wrong codes of this lock, in the order in which they were tried. */
     val tried: PersistentSet<String>,
+    /** How often the story itself has answered here. After each answer the next code begins on empty glass. */
+    val answers: Int = NONE,
 ) {
     public val misses: Int get() = tried.size
 
@@ -36,8 +38,17 @@ public fun TitleSession.lockView(frame: SessionState): LockView? =
 
 internal fun SessionState.lockView(looks: List<Look>): LockView? {
     val lock = askedLock() ?: return null
+    val index = interaction?.index ?: return null
     val tried = looks.filter { it.belongsTo(episode) }.mapNotNull { it.target.triedAt(lock) }
-    return LockView(lock.pad.shown(), lock.before, lock.minutes, tried.toPersistentSet())
+    return LockView(
+        lock.pad.shown(),
+        lock.before,
+        lock.minutes,
+        tried.toPersistentSet(),
+        view.raw.pending
+            .attempt(index)
+            .tries,
+    )
 }
 
 /** A real phone never tells how many dots it waits for. What no screen gets, no screen can show. */

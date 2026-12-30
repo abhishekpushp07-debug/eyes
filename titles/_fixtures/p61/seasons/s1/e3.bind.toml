@@ -31,6 +31,7 @@ targets = ["time(04:00,05:00)"]
 
 [[log]]
 id = "gate-book"
+form = "book"
 rows = [
   {time="22:00", text="Quiet"},
   {time="23:00", text="Two cats"},

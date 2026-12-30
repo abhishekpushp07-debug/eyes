@@ -33,6 +33,8 @@ internal data class PhoneUiState<R>(
     val stack: PersistentList<PhoneRoute<R>> = persistentListOf(PhoneRoute.Home),
     val overlay: Overlay? = null,
     val scene: PlaceId? = null,
+    /** He has left the room of a scene to look for something in his phone. */
+    val away: Boolean = false,
 ) {
     val current: PhoneRoute<R> get() = stack.lastOrNull() ?: PhoneRoute.Home
     val modal: Overlay? get() = overlay?.takeUnless { it.pinned }
@@ -72,6 +74,10 @@ internal sealed interface PhoneAction<out R> {
     ) : PhoneAction<Nothing>
 
     data object LeaveScene : PhoneAction<Nothing>
+
+    data class StepOut(
+        val away: Boolean,
+    ) : PhoneAction<Nothing>
 }
 
 internal enum class BackTarget { DismissOverlay, Pulse, Pop, LeaveTitle, Blocked }

@@ -15,6 +15,7 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEvent
@@ -42,6 +43,7 @@ internal class TornTable(
     private val joint = first.line - second.line
     val whole = joint + second.depth
     private var moving: Job? = null
+    private var over = false
     var pose by mutableStateOf(fit.moved(opened))
         private set
     val lies by derivedStateOf { fit.lies(pose) }
@@ -61,7 +63,26 @@ internal class TornTable(
     suspend fun release(
         reach: Float,
         milliseconds: Int,
-    ) = settle(fit.released(pose, reach), milliseconds)
+    ) = settle(fit.released(fit.moved(pose), reach), milliseconds)
+
+    /** A piece from the tray is in the hand, upright, and may be over anything. */
+    fun lift() {
+        moves(null)
+        over = true
+        pose = pose.copy(lean = TornPose.NONE)
+    }
+
+    /** [by] is how far the hand has it from its place. Where paper can lie beside paper it comes down, and pushes from there on. */
+    fun carry(
+        by: Offset,
+        size: Size,
+    ) {
+        val (along, across) = if (loose.level) by / size.width else (by / size.height).run { Offset(y, x) }
+        val to = pose.copy(slip = along, away = if (held.first) across else -across)
+        val lain = fit.moved(to)
+        if (lain == to) over = false
+        pose = if (over) to else lain
+    }
 
     /** [length] is the tear in pixels. The first of two pieces is the upper or the left one. */
     fun drag(
@@ -118,15 +139,20 @@ internal class TornTable(
 internal fun Modifier.tornPose(
     table: TornTable,
     length: Float,
+    hand: TornHand,
 ): Modifier =
     graphicsLayer {
         val pose = table.pose
         val away = (if (table.held.first) pose.away else -pose.away) * length
         val slip = pose.slip * length
         val pivot = table.loose.line / table.loose.depth
-        translationX = if (table.loose.level) slip else away
-        translationY = if (table.loose.level) away else slip
-        transformOrigin = if (table.loose.level) TransformOrigin(HALF, pivot) else TransformOrigin(pivot, HALF)
+        val middle = if (table.loose.level) Offset(HALF, pivot) else Offset(pivot, HALF)
+        val grown = hand.shift(size, middle)
+        translationX = grown.x + if (table.loose.level) slip else away
+        translationY = grown.y + if (table.loose.level) away else slip
+        transformOrigin = TransformOrigin(middle.x, middle.y)
+        scaleX = hand.part(size.width)
+        scaleY = scaleX
         rotationZ = pose.lean * table.turnSign()
     }
 
@@ -155,4 +181,4 @@ private const val HALF = 0.5f
 private const val RADIANS = (PI / 180).toFloat()
 
 /** Half a fingertip. A wider reach would find the place for the player, and no reach makes a stranger fit. */
-private const val REACH = 14
+internal const val REACH: Int = 14

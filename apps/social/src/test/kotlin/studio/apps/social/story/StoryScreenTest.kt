@@ -146,6 +146,22 @@ internal class StoryScreenTest {
             assertTrue(listOf("23:50", "Kabir").all { it in said() })
         }
 
+    @Test
+    fun whatPeopleWroteStandsUnderItAndCanBeKeptWhileTheStoryIsUp() {
+        open = "mira"
+        change("mira") { it.copy(comments = persistentListOf(StorySamples.note)) }
+        reading {
+            assertTrue("Comments" in said() && ASKS in said())
+            press(ASKS)
+            settle()
+            assertEquals(listOf("Keep", "Keep"), said().filter { it == "Keep" }, "the story, and what Ben wrote")
+            change("mira") { it.gone().copy(comments = persistentListOf()) }
+            settle()
+            assertTrue(ASKS in said(), "${said()}")
+            assertFalse("Keep" in said(), "it went with the story")
+        }
+    }
+
     private fun reading(block: SocialHost.() -> Unit) =
         onScreen({
             CompositionLocalProvider(LocalInputModeManager provides ByFinger) {
@@ -189,6 +205,7 @@ internal class StoryScreenTest {
     private companion object {
         const val SETTLE = 640L
         const val TURNS = 7
+        const val ASKS = "Ben, 00:03. Me neither."
         const val CARD = 88f
         const val NEARLY = 1f
         const val STAYS = "This story ended at 08:10. It is gone once you leave."

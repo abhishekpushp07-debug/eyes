@@ -2,6 +2,7 @@ package studio.script.compiler
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
+import studio.kernel.ProblemCode
 import studio.script.compiler.check.ClueLedger
 import studio.script.compiler.check.RuleResult
 import studio.testkit.Fixtures
@@ -19,7 +20,8 @@ internal class CheckParityTest {
         val report = season.report
         val output = Fixtures.repoRoot().resolve("build/reports/titles/${source.manifest.id.value}")
         report.write(output)
-        assertEquals(emptyList(), season.problems.map { it.code })
+        // Besides the clocks the one true finding of FairPlay, whose line FairPlayTest names.
+        assertEquals(listOf(ProblemCode.STORY_ANSWER_ABSENT), afterKnownClocks(season.problems).map { it.code })
         val labels = ClueLedger.labels(privateRules.resolve("clues.toml"))
         val counterparts = report.results.mapNotNull { result -> ownerLine(result, labels) }.toMutableSet()
         val golden = Fixtures.read("titles/_fixtures/golden/tareekh/check-output.txt")

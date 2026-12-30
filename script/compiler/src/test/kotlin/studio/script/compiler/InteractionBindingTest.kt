@@ -82,7 +82,7 @@ internal class InteractionBindingTest {
     }
 
     @Test
-    fun timeoutMustIdentifyOneOptionOfATimedChoice() {
+    fun timeoutMustIdentifyOneOption() {
         val start = "at=\"Scroll\"\n"
         val option = "[[choice.option]]\nat=\"Leave the dead\"\nonTimeout=true\n"
         val timed = start + "deadline=10\n" + option
@@ -90,7 +90,11 @@ internal class InteractionBindingTest {
         fun read(raw: String) = InteractionBinding.read(firstAnchors, block("choice", raw))
         val def = assertNotNull(read(timed).getOrNull())
         assertEquals(def.item.options.lastIndex, def.onTimeout)
-        assertEquals(ProblemCode.BIND_INVALID, read(start + option).problemsOrEmpty().single().code)
+        assertEquals(
+            def.onTimeout,
+            read(start + option).getOrNull()?.onTimeout,
+            "ExamCheck knows whether it can ever come",
+        )
         val repeated = timed + option.replace("Leave the dead", "Open")
         assertEquals(ProblemCode.BIND_INVALID, read(repeated).problemsOrEmpty().single().code)
     }

@@ -64,12 +64,17 @@ internal class Faces(
         val print = print(line, today).copy(likes = post.likes, comments = standing)
         return PostFace(
             post.id,
-            Stamp(day(line.at, today), clock(line.at)),
+            stamp(line, today),
             person(line.from),
             said(line.body, post.reel),
             print,
         )
     }
+
+    fun stamp(
+        line: Social.Line,
+        today: StoryDate?,
+    ) = Stamp(day(line.at, today), clock(line.at))
 
     /** What has become of a line since. A day is only named when it was another one. */
     fun print(

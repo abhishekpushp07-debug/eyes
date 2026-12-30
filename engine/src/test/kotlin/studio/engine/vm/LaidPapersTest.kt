@@ -1,5 +1,6 @@
 package studio.engine.vm
 
+import kotlinx.collections.immutable.toPersistentList
 import kotlinx.serialization.json.Json
 import studio.engine.query.CaseFixture
 import studio.engine.query.CaseFixture.Companion.BILL
@@ -16,14 +17,23 @@ import studio.engine.session.ReplayCodes
 import studio.engine.world.Status
 import studio.engine.world.World
 import studio.kernel.AssetId
+import studio.kernel.ThreadId
 import studio.script.model.CanonicalJson
+import studio.script.model.Cast
+import studio.script.model.ThreadDef
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.ClaimId
+import studio.script.model.ir.FileContent
+import studio.script.model.ir.FileDef
+import studio.script.model.ir.FileDetails
+import studio.script.model.ir.FileDirectory
+import studio.script.model.ir.FileVisibility
 import studio.script.model.ir.Grounds
 import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
+import studio.script.model.pack.TitlePack
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -85,6 +95,45 @@ internal class LaidPapersTest {
         assertEquals(world.pending.attempt(FIRST), finished.pending.attempt(FIRST))
     }
 
+    /** An update puts one more file and one more conversation in front. What it took away leaves the table. */
+    @Test
+    fun theyAreKnownByTheirNamesAndNotByTheirPlaces() {
+        val book = Target.File(register.file)
+        val (world, journal) = case.play(listOf(RECEIPT, LINE, register))
+        val row = Input.SavePin(LINE.thread, SECOND)
+        val inputs =
+            Journal(
+                journal.inputs
+                    .toMutableList()
+                    .apply { add(FIRST, row) }
+                    .toPersistentList(),
+            )
+        val current = CurrentEpisode(world.episode, "", "", journal = inputs)
+        val result = assertNotNull(case.replay(inputs).result)
+        val codes = ReplayCodes(titled("register"), case.pack, result).record(current)
+        val old = listOf<Any>(RECEIPT, LINE.thread)
+        for ((files, papers) in listOf(listOf("notes", "register") to old + book, listOf("notes") to old)) {
+            val reader =
+                ReplayCodes(titled(*files.toTypedArray(), others = SECOND), case.pack, result.copy(replay = codes))
+            val finished = case.replay(reader.journal())
+            assertEquals(papers, finished.papers(), "$files")
+            assertEquals(listOf(row.thread), finished.inventory.playerPins.map { it.thread }, "$files")
+        }
+    }
+
+    private fun titled(
+        vararg files: String,
+        others: Int = 0,
+    ): TitlePack {
+        val details = FileDetails("", "", case.pack.header.date)
+        val entries = files.map { FileDef(AssetId(it), details, FileContent.Image(AssetId(it)), FileVisibility.Always) }
+        val cast = case.title.cast
+        val chat = cast.threads.first()
+        val more = List(others) { ThreadDef(ThreadId("more-$it"), "More", chat.kind, "More", chat.host, chat.members) }
+        val directory = FileDirectory(emptyList(), entries)
+        return case.title.copy(cast = Cast(cast.contacts, more + cast.threads), files = directory)
+    }
+
     @Test
     fun aNewWordingChangesNeitherARefusalNorTheAnswer() {
         val (world, journal) = case.play(listOf(LINE), listOf(BILL, LINE, KEY), listOf(LINE, KEY))
@@ -112,5 +161,9 @@ internal class LaidPapersTest {
         val saved = CanonicalJson.encode(SavedJournal, journal).decodeToString()
         assertFalse(LINE.fragment.substringBefore(' ') in saved, saved)
         assertEquals(journal, Json.decodeFromString(SavedJournal, saved))
+    }
+
+    private companion object {
+        const val SECOND = 1
     }
 }

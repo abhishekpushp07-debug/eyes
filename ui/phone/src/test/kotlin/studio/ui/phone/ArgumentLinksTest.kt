@@ -96,7 +96,7 @@ internal class ArgumentLinksTest {
             owner.intent(Intent.Focus(null))
             time.advanceUntilIdle()
             check(select() && !pinned && !select())
-            check(chosen.single() == Target.Message(chat.id, TEXT))
+            check(chosen.single() == Target.Message(chat.id, TEXT, seq))
             binding.close()
             time.advanceUntilIdle()
             check(owner.state.value.committedInputs == original.committedInputs)
@@ -149,7 +149,7 @@ internal class ArgumentLinksTest {
                 val offered = links.message(group.id, SEED)
                 check((offered != null) == granted)
                 if (offered != null) {
-                    check(offered() && chosen.single() == Target.Message(group.id, EXCERPT))
+                    check(offered() && chosen.single() == Target.Message(group.id, EXCERPT, SEED))
                 }
                 binding.close()
             }
@@ -262,7 +262,7 @@ internal class ArgumentLinksTest {
             val frame = owner.state.value
             val prompt = checkNotNull(frame.interaction)
             val view = checkNotNull(owner.argumentView(frame, prompt))
-            val message = Target.Message(group.id, EXCERPT)
+            val message = Target.Message(group.id, EXCERPT, SEED)
             check(view.evidence.any { it.first == message } == ordinary)
             check(owner.argumentView(frame.copy(), prompt) == null)
             val links = ArgumentLinks(owner, { pinned = it }, { pinned })

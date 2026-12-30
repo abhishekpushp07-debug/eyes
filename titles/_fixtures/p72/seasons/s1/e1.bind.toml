@@ -7,6 +7,9 @@ resolve = "commit"
 at = "Wick, with the second key"
 targets = ["grounds(pin(P01), pin(P02) | pin(P03))"]
 [[choice.option]]
+at = "Not Tarn, he was on the bus"
+targets = ["grounds(pin(P04), pin(P02))"]
+[[choice.option]]
 at = "No key"
 targets = ["lacks(1)"]
 [[choice.option]]

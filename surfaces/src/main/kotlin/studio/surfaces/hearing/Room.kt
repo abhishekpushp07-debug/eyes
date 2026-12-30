@@ -127,7 +127,7 @@ private fun names(
 private fun name(seat: RoomSeat) {
     val paper = Studio.colors.paper
     Text(
-        seat.name,
+        seat.name.orEmpty(),
         Modifier.padding(horizontal = NAME_GAP.dp, vertical = NAME_FOOT.dp),
         Studio.type.meta.copy(textAlign = TextAlign.Center),
         if (seat.speaks) paper else paper.copy(alpha = DIM),

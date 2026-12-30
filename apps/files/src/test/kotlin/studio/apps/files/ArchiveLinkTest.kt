@@ -3,7 +3,11 @@ package studio.apps.files
 import android.view.View.MeasureSpec
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.AccessibilityAction
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import org.junit.runner.RunWith
@@ -104,6 +108,35 @@ internal class ArchiveLinkTest {
         }
     }
 
+    /** A restart brings the save and an app that knows nothing. What the save keeps is read in OldChatPlaceTest. */
+    @Test
+    fun aBookOpensWhereItWasLeftForAnAppThatKnowsOnlyTheSave() {
+        val title = title(listOf(base))
+        title.playing(pack).use { run ->
+            run.director.intent(Intent.Focus(focus))
+            run.advanceUntilIdle()
+            val host = title.filesHost(run.director)
+
+            fun page(read: ComposeView.() -> Unit): List<String> {
+                val plugin = filesApp(run.director, title, pack, EmptyCoroutineContext)
+                var page = emptyList<String>()
+                frames.mount { view ->
+                    view.setContent { StudioTheme(dark = false) { plugin.Screen(AppRoute(app.id), host) } }
+                    view.act(base.details.name, SemanticsActions.OnClick) { it() }
+                    view.read()
+                    page = view.labels().filter { it.startsWith("Entry") }
+                }
+                run.advanceUntilIdle()
+                return page
+            }
+            assertEquals(entries.first().text, page {}.first())
+            val left = page { act(entries.first().text, SemanticsActions.ScrollBy) { it(ZERO.toFloat(), DISTANCE) } }
+            assertTrue(entries.first().text !in left && entries.last().text !in left, "$left")
+            assertEquals(left, page {})
+            host.close()
+        }
+    }
+
     @Test
     fun theSameSeedCannotOpenALockedOrAmbiguousOldChat() {
         val locked = base.copy(visibleFrom = FileVisibility.Granted(PinId("later"), header.season))
@@ -133,7 +166,26 @@ internal class ArchiveLinkTest {
             files = FileDirectory(listOf(FileFolder("box", "Box")), files),
         )
 
-    private fun ComposeView.labels(): List<String> {
+    /** On the thing with this [label] or on the first one around it that can do this. */
+    private fun <T : Function<Boolean>> ComposeView.act(
+        label: String,
+        key: SemanticsPropertyKey<AccessibilityAction<T>>,
+        invoke: (T) -> Boolean,
+    ) {
+        val named = nodes().filter { node -> node.words().any { it == label } }
+        val able =
+            named.firstNotNullOf { node ->
+                generateSequence(node) { it.parent }.firstOrNull { key in it.config }
+            }
+        assertTrue(invoke(checkNotNull(able.config[key].action)))
+        repeat(FRAMES) { nodes() }
+    }
+
+    private fun ComposeView.labels(): List<String> = nodes().flatMap { it.words() }
+
+    private fun SemanticsNode.words() = config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
+
+    private fun ComposeView.nodes(): List<SemanticsNode> {
         repeat(FRAMES) {
             frames.advance(FRAME_MS)
             measure(
@@ -146,8 +198,6 @@ internal class ArchiveLinkTest {
         return (getChildAt(ZERO) as RootForTest)
             .semanticsOwner
             .getAllSemanticsNodes(true)
-            .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }
-            .map { it.text }
     }
 
     private companion object {
@@ -158,7 +208,8 @@ internal class ArchiveLinkTest {
         const val ROWS = 32
         const val WIDTH = 360
         const val HEIGHT = 640
-        const val FRAMES = 4
-        const val FRAME_MS = 16L
+        const val FRAMES = 8
+        const val FRAME_MS = 32L
+        const val DISTANCE = 700f
     }
 }

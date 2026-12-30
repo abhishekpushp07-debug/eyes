@@ -147,7 +147,7 @@ private fun collectLabels(
 }
 
 private val privateDocument =
-    Regex("""(?i)(?:season[-_]map|(?:art|voice|model)[-_]brief)(?:[-_].*)?\.(?:md|txt|csv|tsv|toml)""")
+    Regex("""(?i)(?:ledger-s\d+|(?:season[-_]map|(?:art|voice|model)[-_]brief)(?:[-_].*)?)\.(?:md|txt|csv|tsv|toml)""")
 
 private fun readRegionLabels(
     value: Any,

@@ -1,0 +1,26 @@
+# Dull words, and one name that is longer than any line.
+
+[[section]]
+title = "Voices"
+
+[[section.line]]
+name = "Ada Brook"
+role = "Brae"
+
+[[section.line]]
+name = "Ion Pell"
+role = "Lodd"
+
+[[section]]
+title = "Music"
+
+[[section.line]]
+name = "The Depot Quartet"
+role = "The song of the last stop"
+rights = "Used with the kind permission of the Depot Music Society"
+
+[[section]]
+title = "Pictures"
+
+[[section.line]]
+name = "Wilhelmina Featherstonehaugh-Cholmondeley of the Society for the Preservation of Omnibuses and their Timetables"

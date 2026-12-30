@@ -10,8 +10,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameMillis
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import studio.kernel.Graphemes
 
 /** One line of the record. [spokenMs] is how long the words took; without it the line is simply there. */
 @Immutable
@@ -27,29 +29,68 @@ internal data class RecordRow(
     val spokenMs: Long = AT_ONCE,
 )
 
+/** What he saw between two lines, [after] so many of them. No clerk wrote it: it has no number and nothing answers it. */
+@Immutable
+internal data class RecordAside(
+    val after: Int,
+    val words: String,
+)
+
 /** [asked] is the number of the line that a paper is put to when he names none: the last thing the other side said. */
 internal data class RecordSheet(
     val title: String,
     val rows: PersistentList<RecordRow>,
     val asked: Int? = null,
+    /** Somebody draws breath for the next line. */
+    val breath: Breath? = null,
+    val asides: PersistentList<RecordAside> = persistentListOf(),
 ) {
+    /** The next line has its number and its place before anybody has said it. */
+    val coming: RecordRow? = breath?.let { RecordRow(rows.size + ONE, "", "") }
+
+    /** All that stands on the page. */
+    val lines: PersistentList<RecordRow> = coming?.let(rows::adding) ?: rows
+
+    /** The page from top to bottom: places in [lines], and in between what stands there in pencil. */
+    val page: List<Any> =
+        buildList {
+            val notes = asides.groupBy { it.after }
+            addAll(notes[NONE].orEmpty())
+            for (at in lines.indices) {
+                add(at)
+                addAll(notes[at + ONE].orEmpty())
+            }
+        }
+
     /** The line he answers, whether he took one or not. */
     fun answered(held: Int?): RecordRow? = (held ?: asked)?.let { rows.getOrNull(it - ONE) }
 }
 
-/** Every letter takes the same time, a comma lets the speaker breathe and the end of a sentence lets him think. */
+/** Where each written letter of [words] ends. A vowel sign stands on its letter and comes with it. */
+internal fun letterEnds(words: String): IntArray {
+    val ends = IntArray(Graphemes.count(words))
+    var end = NONE
+    for (letter in ends.indices) {
+        end += Graphemes.take(words.substring(end), ONE).length
+        ends[letter] = end
+    }
+    return ends
+}
+
+/** Every written letter takes the same time, a comma lets the speaker breathe and the end of a sentence lets him think. */
 internal class TypingPace(
     words: String,
     val durationMs: Long,
+    ends: IntArray = letterEnds(words),
 ) {
-    private val due = LongArray(words.length)
+    private val due = LongArray(ends.size)
 
     init {
         var spent = AT_ONCE
-        for (i in words.indices) {
+        for (i in ends.indices) {
             spent += LETTER
             due[i] = spent
-            spent += rest(words[i])
+            spent += rest(words[ends[i] - ONE])
         }
         if (due.isNotEmpty()) {
             val whole = due.last()
@@ -83,6 +124,7 @@ internal class RecordPen(
     private var line by mutableIntStateOf(settled)
     private var elapsed by mutableLongStateOf(FINISHED)
     private var lit by mutableStateOf(true)
+    private var ahead by mutableIntStateOf(NONE)
 
     /** Nothing is typed and nothing blinks while this is set. */
     var stopped: Boolean by mutableStateOf(false)
@@ -104,7 +146,13 @@ internal class RecordPen(
     fun isWritten(number: Int): Boolean = number < line || (number == line && elapsed == FINISHED)
 
     /** A stopped cursor stands still and stays in sight. */
-    fun showsCursor(number: Int): Boolean = cursor && number == line && (lit || stopped)
+    fun showsCursor(number: Int): Boolean = cursor && number == line + ahead && (lit || stopped)
+
+    /** While the room waits for an [answer], all that was said stands there and the cursor is at the place of the next line. */
+    fun awaits(answer: Boolean) {
+        ahead = if (answer) ONE else NONE
+        if (answer && !stopped) elapsed = FINISHED
+    }
 
     /** True when line [number] was still being typed. A stopped pen is not hurried either. */
     fun finish(number: Int): Boolean {

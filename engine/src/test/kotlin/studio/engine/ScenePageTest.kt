@@ -190,7 +190,7 @@ internal class ScenePageTest {
         session.playFrom(frame, fill) { ok, _ -> accepted = ok }
         time.advanceUntilIdle()
         assertTrue(accepted)
-        assertEquals(listOf<Input>(fill), session.journal.inputs)
+        assertEquals(listOf<Input>(Input.Fill.signed(INDEX, listOf("", ""))), session.journal.inputs)
         assertNull(session.state.value.viewState.draft)
         assertEquals(SessionStatus.EPISODE_ENDED, session.state.value.status)
         close(session)

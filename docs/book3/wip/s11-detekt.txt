@@ -1,0 +1,54 @@
+# detekt on the joined state 2c59e1fef, 30 December, module by module (s11-detekt-modules.sh d02b222aa). A line goes when it is mended; no limit is raised.
+app/src/test/kotlin/studio/app/AbuseRunTest.kt:179:17: The function interrupt is too long (41). The maximum length is 41. [LongMethod]
+app/src/test/kotlin/studio/app/AbuseRunTest.kt:179:17: The function interrupt appears to be too complex based on Cyclomatic Complexity (complexity: 11). Defined complexity threshold for methods is set to '11' [
+app/src/test/kotlin/studio/app/book3/P70WiringTest.kt:1:1: File has 302 lines, maximum is 300. [FileLength]
+apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessageActions.kt:118:36: The function details(host: AppPluginHost, target: MessageTarget, row: Item.Bubble, typed: StoryInstant?, edit: Reworded?, leave: () 
+apps/chat/src/main/kotlin/studio/apps/chat/list/ThreadRow.kt:1:1: File has 307 lines, maximum is 300. [FileLength]
+apps/chat/src/test/kotlin/studio/apps/chat/GroupSavesTest.kt:65:24: This expression contains a magic number. Consider defining it to a well named constant. [MagicNumber]
+apps/chat/src/test/kotlin/studio/apps/chat/GroupSavesTest.kt:69:104: This expression contains a magic number. Consider defining it to a well named constant. [MagicNumber]
+apps/chat/src/test/kotlin/studio/apps/chat/MessageAnswerTest.kt:178:77: This expression contains a magic number. Consider defining it to a well named constant. [MagicNumber]
+apps/chat/src/test/kotlin/studio/apps/chat/MessageAnswerTest.kt:193:30: This expression contains a magic number. Consider defining it to a well named constant. [MagicNumber]
+apps/files/src/test/kotlin/studio/apps/files/ArchivePageTest.kt:1:1: File has 338 lines, maximum is 300. [FileLength]
+apps/files/src/test/kotlin/studio/apps/files/find/FindStripTest.kt:89:26: This expression contains a magic number. Consider defining it to a well named constant. [MagicNumber]
+apps/files/src/test/kotlin/studio/apps/files/find/FindStripTest.kt:108:47: This expression contains a magic number. Consider defining it to a well named constant. [MagicNumber]
+apps/photos/src/test/kotlin/studio/apps/photos/view/PictureViewTest.kt:167:23: The function opened(gallery: Gallery, open: String, asked: Boolean, still: Boolean, links: StoryLinks, play: ComposeView.() -> Unit
+engine/src/main/kotlin/studio/engine/director/Focus.kt:7:23: The function changeFocus appears to be too complex based on Cyclomatic Complexity (complexity: 11). Defined complexity threshold for methods is set t
+engine/src/main/kotlin/studio/engine/query/RevealedRows.kt:47:28: The function threadRows appears to be too complex based on Cyclomatic Complexity (complexity: 11). Defined complexity threshold for methods is s
+engine/src/test/kotlin/studio/engine/social/Winter.kt:137:29: Calling !! on a nullable type will throw a NullPointerException at runtime in case the value is null. It should be avoided. [UnsafeCallOnNullableTyp
+engine/src/test/kotlin/studio/engine/social/Winter.kt:142:29: Calling !! on a nullable type will throw a NullPointerException at runtime in case the value is null. It should be avoided. [UnsafeCallOnNullableTyp
+engine/src/main/kotlin/studio/engine/query/InteractionView.kt:1:1: File has 302 lines, maximum is 300. [FileLength]
+engine/src/main/kotlin/studio/engine/session/History.kt:1:1: File has 307 lines, maximum is 300. [FileLength]
+engine/src/main/kotlin/studio/engine/session/TitleSession.kt:1:1: File has 317 lines, maximum is 300. [FileLength]
+engine/src/test/kotlin/studio/engine/StreamSelectorTest.kt:1:1: File has 366 lines, maximum is 300. [FileLength]
+engine/src/test/kotlin/studio/engine/VisibleToolOptionsTest.kt:1:1: File has 305 lines, maximum is 300. [FileLength]
+engine/src/test/kotlin/studio/engine/social/Winter.kt:137:29: Handle null explicitly instead of using !!. [NonNullAssertion]
+engine/src/test/kotlin/studio/engine/social/Winter.kt:142:29: Handle null explicitly instead of using !!. [NonNullAssertion]
+script/cli/src/main/kotlin/studio/script/cli/Args.kt:53:21: The function standard appears to be too complex based on Cyclomatic Complexity (complexity: 12). Defined complexity threshold for methods is set to '1
+script/cli/src/main/kotlin/studio/script/cli/Commands.kt:1:1: File has 317 lines, maximum is 300. [FileLength]
+script/compiler/src/main/kotlin/studio/script/compiler/bind/StoryAssets.kt:16:31: The constructor(id: String, kind: String, ref: SourceRef, table: String, answer: Boolean, alt: String?) has too many parameters.
+script/compiler/src/test/kotlin/studio/script/compiler/StoryNotesTest.kt:31:9: The function everyFormReadsIntoValues is too long (42). The maximum length is 41. [LongMethod]
+script/compiler/src/test/kotlin/studio/script/compiler/BindingWriterRandomTest.kt:1:1: File has 304 lines, maximum is 300. [FileLength]
+script/compiler/src/test/kotlin/studio/script/compiler/check/RoadsTest.kt:1:1: File has 338 lines, maximum is 300. [FileLength]
+script/compiler/src/test/kotlin/studio/script/compiler/MediaReleaseTest.kt:51:29: This expression contains a magic number. Consider defining it to a well named constant. [MagicNumber]
+script/compiler/src/test/kotlin/studio/script/compiler/MediaReleaseTest.kt:54:30: This expression contains a magic number. Consider defining it to a well named constant. [MagicNumber]
+surfaces/src/main/kotlin/studio/surfaces/place/PlacePicture.kt:73:14: The function PlacePicture appears to be too complex based on Cyclomatic Complexity (complexity: 11). Defined complexity threshold for method
+surfaces/src/main/kotlin/studio/surfaces/place/TapeView.kt:109:21: The function TapeBar(tape: Tape, kept: List<KeptTape>, shelf: TapeShelf, onShelf: (TapeShelf) -> Unit, modifier: Modifier, start: String) has t
+surfaces/src/test/kotlin/studio/surfaces/grounds/CasePluginTest.kt:327:23: The constructor(phone: ToolSession, screen: SpokenScreen, felt: MutableList<String>, walked: List<Pair<ThreadId, Int>>, app: Pair<Mutab
+surfaces/src/test/kotlin/studio/surfaces/grounds/CasePluginTest.kt:1:1: File has 382 lines, maximum is 300. [FileLength]
+surfaces/src/test/kotlin/studio/surfaces/place/PlaceA11yTest.kt:1:1: File has 388 lines, maximum is 300. [FileLength]
+surfaces/src/test/kotlin/studio/surfaces/place/LargeLettersTest.kt:88:59: This expression contains a magic number. Consider defining it to a well named constant. [MagicNumber]
+surfaces/src/test/kotlin/studio/surfaces/place/LargeLettersTest.kt:92:52: This expression contains a magic number. Consider defining it to a well named constant. [MagicNumber]
+surfaces/src/test/kotlin/studio/surfaces/place/LargeLettersTest.kt:131:24: This expression contains a magic number. Consider defining it to a well named constant. [MagicNumber]
+surfaces/src/test/kotlin/studio/surfaces/place/LargeLettersTest.kt:138:58: This expression contains a magic number. Consider defining it to a well named constant. [MagicNumber]
+surfaces/src/test/kotlin/studio/surfaces/place/LostPicturesTest.kt:70:39: This expression contains a magic number. Consider defining it to a well named constant. [MagicNumber]
+surfaces/src/test/kotlin/studio/surfaces/place/PlaceDesk.kt:166:62: This expression contains a magic number. Consider defining it to a well named constant. [MagicNumber]
+surfaces/src/test/kotlin/studio/surfaces/place/PlaceDesk.kt:167:30: This expression contains a magic number. Consider defining it to a well named constant. [MagicNumber]
+surfaces/src/test/kotlin/studio/surfaces/place/PlaceListShotsTest.kt:75:34: This expression contains a magic number. Consider defining it to a well named constant. [MagicNumber]
+surfaces/src/test/kotlin/studio/surfaces/place/PlaceMemoryTest.kt:73:16: This expression contains a magic number. Consider defining it to a well named constant. [MagicNumber]
+surfaces/src/test/kotlin/studio/surfaces/place/PlaceReturnTest.kt:42:15: This expression contains a magic number. Consider defining it to a well named constant. [MagicNumber]
+ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt:52:14: The function installedQuestion is too long (44). The maximum length is 41. [LongMethod]
+ui/phone/src/test/kotlin/studio/ui/phone/NoticePlayback.kt:107:29: The constructor(ops: List<Op>, follow: Boolean, ending: Boolean, opening: StoryInstant?, calls: Calls, vocab: Vocab) has too many parameters. T
+ui/phone/src/test/kotlin/studio/ui/phone/NoticeRestoreTest.kt:1:1: File has 307 lines, maximum is 300. [FileLength]
+ui/phone/src/test/kotlin/studio/ui/phone/QuestionGapsTest.kt:1:1: File has 378 lines, maximum is 300. [FileLength]
+ui/phone/src/test/kotlin/studio/ui/phone/SessionNoticesTest.kt:1:1: File has 307 lines, maximum is 300. [FileLength]
+ui/phone/src/test/kotlin/studio/ui/phone/ToolBackTest.kt:48:25: This expression contains a magic number. Consider defining it to a well named constant. [MagicNumber]

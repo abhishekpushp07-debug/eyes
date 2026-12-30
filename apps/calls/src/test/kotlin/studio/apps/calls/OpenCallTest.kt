@@ -79,6 +79,25 @@ internal class OpenCallTest {
             assertEquals(listOf<TalkAct>(TalkAct.Choose(asked.question, asked.options.last().index)), sent)
         }
 
+    @Test
+    fun withoutAClockHeMayLeaveHerWithoutAnAnswer() {
+        val waits = CallTime(waits = CallSample.halfGone.runs)
+        for (asked in listOf(CallSample.asks, CallSample.wants)) {
+            sent.clear()
+            open {
+                talk = asked.copy(answerIn = waits)
+                advance(AWAKE_MS)
+                assertFalse(reads(CLOCK))
+                repeat(TIMES) { push("Let it pass") }
+                assertEquals(listOf<TalkAct>(TalkAct.LetPass), sent)
+                talk = asked.copy(answerIn = CallSample.halfGone)
+                advance(AWAKE_MS)
+                assertTrue(reads(CLOCK))
+                assertFalse(reads("Let it pass"))
+            }
+        }
+    }
+
     /** Whoever calls without a camera still wants to know what he has. */
     @Test
     fun aThingIsShownOnceAndNeverTheOneThatSheHasSeen() =
@@ -263,6 +282,7 @@ internal class OpenCallTest {
         const val LAPSE_MS = 4_800L
         const val FRAME_MS = 16L
         const val MANY = 10
+        const val CLOCK = "There is a clock here"
         const val TIMES = 3
         const val PICTURE_Y = 330f
         const val WAY = 220f

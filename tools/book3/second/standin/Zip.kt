@@ -33,7 +33,9 @@ class Inflater(raw: Boolean) {
     fun end(): Unit = standIn()
 }
 
-open class GZIPInputStream(source: InputStream) : InputStream()
+open class GZIPInputStream(source: InputStream) : InputStream() {
+    override fun read(): Int = standIn()
+}
 
 open class GZIPOutputStream(target: OutputStream) : OutputStream() {
     protected val def: Deflater get() = standIn()

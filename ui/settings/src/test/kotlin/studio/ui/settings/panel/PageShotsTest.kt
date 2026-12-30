@@ -12,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -74,7 +73,7 @@ internal class PageShotsTest {
 
         override fun save(text: String) = Unit
 
-        override suspend fun leave() = true
+        override fun leave(done: (Boolean) -> Unit) = done(true)
     }
 
     private fun asked() = PageState(Nothing).apply { askToLeave() }
@@ -87,7 +86,7 @@ internal class PageShotsTest {
                 Triple("hi-Latn", empty, PageState(Nothing)),
                 Triple("en", full, asked()),
                 Triple("hi", stopped, PageState(Nothing).apply { askToLeave(byPromise = true) }),
-                Triple("hi-Latn", empty, asked().apply { runBlocking { leave() } }),
+                Triple("hi-Latn", empty, asked().apply { leave() }),
             )
         Shot.matrix("page", scales = listOf(1.5f), devices = listOf(ShotConfig(4 * 360, 2160))) {
             Row {

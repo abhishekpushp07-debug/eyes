@@ -10,6 +10,7 @@ import studio.engine.director.Receipt
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
+import studio.engine.world.Item
 import studio.kernel.ContactId
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
@@ -58,18 +59,26 @@ public object Watch {
         return watching.receipt(thread, seq)
     }
 
-    /** A conversation the way somebody else saw it: `seq in seen` says whether he had that row before his eyes. */
+    /**
+     * A conversation the way somebody else saw it in one [episode]: `seq in seen` says whether he had that row before his eyes.
+     * The row that gives him away is on the screen by now, so the page may say whose eyes these are.
+     */
     public class Seen internal constructor(
+        public val episode: Int,
         public val thread: ThreadId,
+        public val reader: ContactId,
         private val rows: ItemsPrefix,
-        private val windows: List<Window>,
+        private val read: (Item) -> Boolean,
     ) {
+        /** The minute of the last message that he read. Null when he read none in this episode. */
+        public val until: StoryInstant? get() = rows.lastOrNull { it is Item.Bubble && read(it) }?.at
+
         /** Every row on the screen, read or not. */
         public val total: Int get() = rows.size
 
         public operator fun contains(seq: Int): Boolean {
             val row = rows.getOrNull(rows.binarySearchBy(seq) { it.seq }) ?: return false
-            return windows.any { it.read(row) }
+            return read(row)
         }
     }
 
@@ -78,6 +87,16 @@ public object Watch {
         frame: SessionState,
         pill: Int,
     ): Seen? = frame.watching()?.seen(pill)
+
+    /**
+     * The same eyes in each earlier episode that still stands in the chat, oldest first, with the windows he had then. Whoever
+     * can scroll up later has read those rows too. Empty once [frame] belongs to a run that is over.
+     */
+    public suspend fun before(
+        owner: TitleSession,
+        frame: SessionState,
+        pill: Int,
+    ): PersistentList<Seen> = frame.watching()?.before(owner, pill) ?: persistentListOf()
 
     /** One row on the page of devices. Nothing in it says whether it is the player's own. */
     @Suppress("LongParameterList")

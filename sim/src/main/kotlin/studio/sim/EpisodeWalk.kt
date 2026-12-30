@@ -8,7 +8,10 @@ import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.vm.Input
+import studio.engine.vm.Step
+import studio.engine.vm.Vm
 import studio.engine.world.Item
+import studio.engine.world.World
 import studio.kernel.Rng
 
 /**
@@ -20,7 +23,7 @@ internal class EpisodeWalk(
     private val clock: SessionClock,
 ) {
     private val session = clock.session
-    private val hand = LiveSession(session, clock.title, clock.pack, clock::advance, clock.carry)
+    private val hand = LiveSession(session, clock.title, clock.pack, clock::advance, clock.opening())
     private val asked = mutableListOf<Way>()
     private val waits = mutableListOf<Wait>()
     private var revealed = NONE
@@ -175,3 +178,6 @@ internal class EpisodeWalk(
         const val STANDSTILL = 300_000L
     }
 }
+
+/** Where the evening begins for somebody who brings along what the clock says. */
+private fun SessionClock.opening(): Step = Vm.run(pack, World.start(title, pack, carry))

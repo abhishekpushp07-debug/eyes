@@ -53,6 +53,16 @@ internal class BookFixturesTest {
         }
     }
 
+    /** The paper goes on with the thing it hangs on. A pack of an earlier evening that knew it would give it away. */
+    @Test
+    fun aPaperOfTheLedgerGoesIntoEveryLaterPackAndIntoNoEarlierOne() {
+        val packs = two.checked.episodes.map { it.pack }
+        val papers = packs.map { pack -> pack.direction.keys.filter { it.startsWith("log.") } }
+        assertEquals(listOf(emptyList(), listOf("log.bag-31"), listOf("log.gate-book", "log.s1.2.bag-31")), papers)
+        val (_, second, third) = packs
+        assertEquals(second.direction["log.bag-31"], third.direction["log.s1.2.bag-31"])
+    }
+
     /** A writer who mends a window or a row of the ledger must not take a running evening away from anybody. */
     @Test
     fun aMendedBookLeavesARunningEveningAlone() {

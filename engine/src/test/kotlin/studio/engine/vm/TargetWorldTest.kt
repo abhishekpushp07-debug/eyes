@@ -1,7 +1,9 @@
 package studio.engine.vm
 
+import studio.engine.query.visibleFragment
 import studio.engine.save.CurrentEpisode
 import studio.engine.session.ReplayCodes
+import studio.engine.world.Item
 import studio.engine.world.World
 import studio.kernel.AppId
 import studio.kernel.AssetId
@@ -68,6 +70,11 @@ internal class TargetWorldTest {
     private fun pack(
         target: Target,
         vararg lines: String,
+    ): EpisodePack = pack(target, lines.map { Body.Text(it) })
+
+    private fun pack(
+        target: Target,
+        lines: List<Body>,
     ): EpisodePack {
         val question =
             InteractionDef(
@@ -79,7 +86,7 @@ internal class TargetWorldTest {
                 listOf(OptionDef("It", targets = listOf(target))),
             )
         val ops =
-            listOf(Op.Enter(OpContext.InThread(room))) + lines.map { Op.Say(ash.id, Body.Text(it)) } +
+            listOf(Op.Enter(OpContext.InThread(room))) + lines.map { Op.Say(ash.id, it) } +
                 listOf(Op.Ask(0), Op.Lock("", true))
         val header = PackHeader(manifest.id, SeasonId("s1"), 1, "", StoryDate(2028, 2, 28), "")
         return EpisodePack(header, ops, listOf(question)).withHashes()
@@ -144,6 +151,44 @@ internal class TargetWorldTest {
         }
     }
 
+    /** Two loose parts need a bubble each, and a phrase in a set comes out of the bubble that he marked. */
+    @Test
+    fun aSetIsNoLooserThanItsParts() {
+        val loose = SetOf(linkedSetOf(said("lamp"), said("off")))
+        assertFalse(accepts(pack(loose, "the lamp was off"), Input.Submit(0, loose)))
+        assertTrue(accepts(pack(loose, "the lamp was off", "a lamp"), Input.Submit(0, loose)))
+        val marked = SetOf(linkedSetOf(Phrase(said("fine at"), "platform"), said("wall")))
+        val declared = SetOf(linkedSetOf(Phrase(said("nine was"), "platform"), said("wall")))
+        val lines = arrayOf("nine was fine at the platform", "fine at the platform", "the wall")
+        val handed = SetOf(linkedSetOf(Phrase(said("fine at the platform"), "platform"), said("the wall")))
+        assertTrue(accepts(pack(marked, *lines), Input.Submit(0, handed)))
+        assertFalse(accepts(pack(declared, *lines), Input.Submit(0, handed)))
+    }
+
+    /** The board shows how long a voice note is and never what is said in it. He still hands in the one that he took. */
+    @Test
+    fun aVoiceNoteIsNeverTakenForAnother() {
+        val notes = listOf("he left at nine", "nobody left", "he came back").map { voice(it) }
+        val lines = listOf(Body.Text("Listen to the voice note 0:10 again")) + notes
+        for ((right, words) in listOf("listen to", "left at nine", "nobody", "came back").withIndex()) {
+            for (wrap in listOf<(Target) -> Target>({ it }, { Details(it) }, { SetOf(setOf(it)) })) {
+                val pack = pack(wrap(said(words)), lines)
+                val rows =
+                    Vm
+                        .run(pack, World.start(title, pack))
+                        .world.threads
+                        .getValue(room)
+                        .items
+                val pieces = rows.map { Target.Message(room, (it as Item.Bubble).visibleFragment(), it.seq) }
+                assertTrue(pieces.none { "nobody" in it.fragment }, "$pieces")
+                val taken = pieces.map { accepts(pack, Input.Submit(0, wrap(it))) }
+                assertEquals(lines.indices.map { it == right }, taken, "$words in ${wrap(said(words))}")
+            }
+        }
+    }
+
+    private fun voice(words: String) = Body.Media("voice", seconds = 10, transcript = words)
+
     /** The player marks what he sees. A vowel sign or a currency sign makes another word of it. */
     @Test
     fun aMarkedWordIsComparedWithItsSigns() {
@@ -163,6 +208,10 @@ internal class TargetWorldTest {
             assertFalse(same(one, other), "$one is not $other")
             assertFalse(same(other, one), "$other is not $one")
             assertTrue(same(one, one), one)
+            val whole = said("$one, he says")
+            assertFalse(whole.matches(said("$other, he says")), "the whole message")
+            assertFalse(accepts(pack(whole, "$other, he says"), Input.Submit(0, whole)), "found in the chat")
+            assertTrue(accepts(pack(whole, "$one,  He says"), Input.Submit(0, whole)))
         }
         assertTrue(same("Near  the Gate", "near the gate"))
         assertTrue(same("caf\u00e9", "cafe\u0301"))

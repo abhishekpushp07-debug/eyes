@@ -4,6 +4,7 @@ import studio.kernel.AssetId
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.script.model.ir.Target
+import studio.script.model.story.PaperTable
 
 internal data class OverlayImage(
     val id: AssetId,
@@ -78,6 +79,7 @@ internal fun BindingBlock.checkComparison(
         when (this["form"]) {
             "overlay" -> overlayIssue(targets, file)
             "pick" -> pickIssue(targets, anchors)
+            in PaperTable.FORMS -> null
             else -> return invalid(ref, "Expected overlay or pick")
         } ?: return null
     val code =
