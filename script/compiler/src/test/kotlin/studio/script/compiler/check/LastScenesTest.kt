@@ -43,6 +43,31 @@ internal class LastScenesTest {
         assertEquals(listOf(expected.getValue("he could fail")), title.faults())
     }
 
+    /** One time to find, and none is marked as wrong. Every other time that he sets is a miss all the same. */
+    @Test
+    fun aToolIsNoLastScene() {
+        val clock = "tool = \"clock\"\n[[choice.option]]\nat = \"23.40\"\ntargets = [\"time(23:40,23:40)\"]\n"
+        val title = asked("- [ok] 23.40 => You heard it go.", clock)
+        assertEquals(listOf(expected.getValue("he could fail")), title.faults())
+        val kept = asked("- [ok] 23.40 => You heard it go.", "resolve = \"optional\"\n$clock")
+        assertEquals(title.faults(), kept.faults())
+    }
+
+    /** On the page of his devices every touch is one of the options. */
+    @Test
+    fun aToolInWhichNothingIsWrongMayStandThere() {
+        val options = "- [ok] Shut the old phone => It goes dark.\n- [ok] Leave it => It glows."
+        val title = asked(options, "tool = \"devices\"\n")
+        assertEquals(emptyList(), title.faults())
+    }
+
+    private fun asked(
+        options: String,
+        binding: String,
+    ) = WrittenTitle("p73")
+        .change(LAST_EVENING, WAITS to "$WAITS\n? What is left of it?\n$options")
+        .write(LAST_BINDING, "[[choice]]\nat = \"What is left\"\npresent = \"tool\"\n$binding")
+
     /** It may be meant like this, so nothing stops for it. */
     @Test
     fun theSameLastWordsAreOnlyAWarning() {
@@ -75,6 +100,16 @@ internal class LastScenesTest {
         )
     }
 
+    /** The same words, and the same two things on every road: then nobody can have missed them. */
+    @Test
+    fun whatEveryRoadGaveHimMayBeNamed() {
+        val title =
+            WrittenTitle("p73")
+                .change("seasons/s1/e3.story", "! 21:15" to "$GIFTS! 21:15")
+                .change(LAST_EVENING, MUSEUM to "The late ticket hangs beside the timetable of the last night.")
+        assertEquals(emptyList(), title.faults())
+    }
+
     /** A thing in a room is silent until he has what it opens. In a last scene nothing comes after that silence. */
     @Test
     fun aThingThatOpensNothingIsAFault() {
@@ -92,17 +127,17 @@ internal class LastScenesTest {
     private fun CheckedSeason.missed() = problems.filter { "may never have found" in it.message }
 
     /** On the third evening whoever takes the bus gets a pin and a paper. */
-    private fun busOnly(): WrittenTitle {
-        val pin = "+ P03 | The late ticket | Stop four, 23.40.\n"
-        val paper = "@ Files\n* Brae sent a document · the timetable of the last night\n"
-        return WrittenTitle("p73")
-            .change("seasons/s1/e3.story", "! 21:15" to "% IF BUS | He takes the bus\n$pin$paper% END\n! 21:15")
-    }
+    private fun busOnly(): WrittenTitle =
+        WrittenTitle("p73")
+            .change("seasons/s1/e3.story", "! 21:15" to "% IF BUS | He takes the bus\n$GIFTS% END\n! 21:15")
 
     private companion object {
         const val LAST_BINDING = "seasons/s1/e4.bind.toml"
         const val LAST_EVENING = "seasons/s1/e4.story"
         const val WAITS = "23:44 Fenn: You had it in your pocket all the time."
+        const val GIFTS =
+            "+ P03 | The late ticket | Stop four, 23.40.\n" +
+                "@ Files\n* Brae sent a document · the timetable of the last night\n"
         const val BOARD = "For example: e1 line 9 > Say: \"Put it back on the board.\", then e2 line 9 > Say:"
         const val MUSEUM = "My mother says they will keep the bus. In a museum, with your letter beside it."
         const val MISSED =

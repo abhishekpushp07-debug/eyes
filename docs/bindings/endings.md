@@ -36,7 +36,7 @@ The build walks every road to the last evening and asks the table there. A road 
 faults, each with one road told in your own words. Two rows that never hold together are no fault.
 
 Every ending needs a last scene: at least one `% IF` block of the last evening that only its roads show. In it he looks, or says one thing. A question that he
-can get wrong does not belong there. Two endings that close with the same words are a warning.
+can get wrong does not belong there, and no tool in which he has to find something. Two endings that close with the same words are a warning.
 A last scene that names a pin or a paper by its title, on a road on which he never found it, is a warning with that road: he may be meant to hear of what he
 missed. A thing in a room of a last scene that opens such a pin or file is a fault, because his touch would do nothing.
 
