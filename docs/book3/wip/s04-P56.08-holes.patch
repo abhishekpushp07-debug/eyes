@@ -1,4 +1,4 @@
-Base c5bbf3a45. S04, P56.08: a release with holes does not stay green. NOT COMPILED, NOT RUN (the unattended run holds the machine). Holds the breaker's red tests too. In it: a reel, a broadcast and a filmed call ask for their row, a photo is no moving picture, plain names in the report;a line with two tags has two files, each season its own names, a photo of an old day is refused;tests for the moving picture and for every tag of an old day
+Base c5bbf3a45. S04, P56.08: a release with holes does not stay green. NOT COMPILED, NOT RUN (the unattended run holds the machine). Holds the breaker's red tests too. In it: a reel, a broadcast and a filmed call ask for their row, a photo is no moving picture, plain names in the report;a line with two tags has two files, each season its own names, a photo of an old day is refused;tests for the moving picture and for every tag of an old day;what an app remembers ends with its season
 diff --git a/script/cli/src/test/kotlin/studio/script/cli/MissingReportTest.kt b/script/cli/src/test/kotlin/studio/script/cli/MissingReportTest.kt
 index 64ee6d903..cf8db0a68 100644
 --- a/script/cli/src/test/kotlin/studio/script/cli/MissingReportTest.kt
@@ -227,7 +227,7 @@ index 000000000..f0c8c2665
 +    }
 +}
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/emit/Missing.kt b/script/compiler/src/main/kotlin/studio/script/compiler/emit/Missing.kt
-index b8aabed4f..c99aae988 100644
+index b8aabed4f..a41b98e09 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/emit/Missing.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/emit/Missing.kt
 @@ -7,9 +7,11 @@ import studio.kernel.Severity
@@ -259,15 +259,12 @@ index b8aabed4f..c99aae988 100644
      }
  }
  
-@@ -97,19 +100,24 @@ public class Missing(
-     ): List<Need> {
-         // Episode 1 of the second season is another one than episode 1 of the first.
-         val finished = packs.associateBy { it.header.season to it.header.episode }
-+        // What he has played stays on his phone: a reel may show a film again that an earlier evening has brought.
-+        val brought = mutableSetOf<String>()
+@@ -100,16 +103,21 @@ public class Missing(
          val met =
              seasons.flatMap { season ->
                  val bound = season.tree.episodes.associate { it.number to it.bindings.overrides }
++                // An app remembers the evenings of its season: a reel may show a film that an earlier one has brought.
++                val brought = mutableSetOf<String>()
                  season.episodes.flatMap { own ->
                      val header = own.pack.header
                      val pack = finished[header.season to header.episode]
@@ -316,7 +313,7 @@ index b8aabed4f..c99aae988 100644
          val parts = shelf.files.filter { it == file || (it.serves(id) && !it.matches(id)) }
          val silent = kind == "clip" && films.silent(id, sounds = file != null && file.facts.channels >= FIRST)
 -        val lacks = setOfNotNull(Lack.FILE.takeIf { file == null }, Lack.WORDS.takeIf { silent })
-+        // A call looks in the evening that rings, a page of an app in every evening he has played.
++        // A call looks in the evening that rings, a page of an app in the evenings before it too.
 +        val rowless = playsFrames() && !films.has(id) && (table == CALL || id !in brought)
 +        val lacks =
 +            setOfNotNull(
@@ -911,7 +908,7 @@ index 000000000..55581b2b6
 +    }
 +}
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/emit/RoundEndTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/emit/RoundEndTest.kt
-index 6057d9102..6e9dbbe0d 100644
+index 6057d9102..d35ddabf5 100644
 --- a/script/compiler/src/test/kotlin/studio/script/compiler/emit/RoundEndTest.kt
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/emit/RoundEndTest.kt
 @@ -5,6 +5,7 @@ import org.junit.rules.TemporaryFolder
@@ -922,23 +919,25 @@ index 6057d9102..6e9dbbe0d 100644
  import studio.script.compiler.CompileOptions
  import studio.script.compiler.RoundRelease
  import studio.script.compiler.checkSeason
-@@ -90,6 +91,15 @@ internal class RoundEndTest {
+@@ -90,6 +91,17 @@ internal class RoundEndTest {
          assertEquals(listOf("[video, 0.31] The gate.", "[video loop] The sea."), shown)
      }
  
 +    /** He would read the tag itself, in its brackets. */
 +    @Test
 +    fun aPhotoOfAnOldDay() {
-+        for (tag in listOf("[photo]", "[video, 0.10]", "[voice note, 0.04]", "[video loop]")) {
++        val told = "An old day holds words only"
++        for ((before, tag) in listOf("[photo]", "[video, 0.10]", "[voice note, 0.04]", "[video loop]").withIndex()) {
 +            secondEvening("@ ARCHIVE · Returns\n01 Mar 2027 Kit: $tag The key.\n@ Nell")
-+            waitsForItsEvening("An old day holds words only")
++            waitsForItsEvening(told)
++            assertEquals(before.inc(), stops(2).count { told in it.message }, tag)
 +        }
 +    }
 +
      @Test
      fun aMovingPictureReachesItsMessage() {
          root.picture("e2", "sea")
-@@ -100,7 +110,23 @@ internal class RoundEndTest {
+@@ -100,7 +112,23 @@ internal class RoundEndTest {
          val pack = assertNotNull(Placeholders.resolve(source, season, AssetManifest.collect(source)).getOrNull()).last()
          val line = pack.ops.indexOfFirst { ((it as? Op.Say)?.body as? Body.Media)?.kind == "video.loop" }
          val pictures = pack.header.assetRefs.filter { it.op == line && it.kind == "image" }
