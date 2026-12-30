@@ -1,0 +1,902 @@
+# base 3b08a670d (book3/s13) · breaks of P69.05, P69.15 and the film page of P69.10, with the owed tests, as they stood at 20:31 UTC
+diff --git a/docs/book3/one-evening.md b/docs/book3/one-evening.md
+index 82f943fc2..d6b97949a 100644
+--- a/docs/book3/one-evening.md
++++ b/docs/book3/one-evening.md
+@@ -8,14 +8,15 @@ tools/book3/episodes-in.sh <title> 10-12 --from <folder of the chapters> --befor
+ 
+ | It asks | A no goes to | What to do then |
+ |---|---|---|
+-| Are the chapters in the title as they were written? | the writer | `docs/book3/phase-55.md`. A chapter never changes on the way in; the page of the intake says which line is not understood |
++| Are the chapters in the title as they were written? | the writer | `docs/book3/phase-55.md`. A chapter never changes on the way in; the page of the intake says which line is not understood. Every chapter of the range has to lie in the folder; one with other letters than the title has moves in only by `studioc story intake <folder> --into <title> --replace e10` |
+ | Does the title compile? | whoever binds the episodes | The first error names file and line. `studioc doctor <title>` says more |
+ | Is everything the episodes ask for bound, or plain text with a reason? | the writer | Bind it, or write a row in `book/needs.toml` with `met = "text"`, `why` and `by`: `docs/bindings/needs.md` |
+ | Do films, walls and rooms fit, and can the weakest phone answer? | whoever makes the pictures | Each line names the thing, its number, the limit and the cheapest way out |
+-| Do the saves of the version before go on? | the writer | "Writer must decide" stands at an episode that is out and has changed its story |
++| Do the saves of the version before go on? | the writer | "Writer must decide" stands at an episode that is out and has changed its story. One that would begin again, or that is gone, stops here too |
+ | Do 10,000 seasons reach the end, and none is stuck? | whoever binds the episodes | The report names the season and the question. Fewer, `--runs 200`, are for a first look and never a yes |
+ | Does the real screen end where the engine ends, on every road? | whoever builds that tool | `docs/book3/walk.md`; a picture of every stop lies in `app/build/walk/`. Without a computer that can build the app: `--no-glass` |
+ 
+ The page `build/reports/evening/<title>.md` holds the answers and no word of the story. The exit code is 0 only when all seven were asked: a question that nobody asked stands there
+-as `not asked`, and the code is 3.
++as `not asked`, and the code is 3. The walk knows the first season only, so in a later one its question is not asked.
++A yes needs the words with which its tool ends. A tool that dies without a word, or says one thing and ends with another, is a no.
+ What no machine can ask stands in the pockets of Phase 69 with `[STORY]`: whether the room is the room of the chapter, and whether a film shows the moment.
+diff --git a/docs/book3/wip/s13-tools/tables/e-evening.py b/docs/book3/wip/s13-tools/tables/e-evening.py
+new file mode 100644
+index 000000000..afc18b2c0
+--- /dev/null
++++ b/docs/book3/wip/s13-tools/tables/e-evening.py
+@@ -0,0 +1,106 @@
++#!/usr/bin/env python3
++"""P69.15, the evening in one command. A shell script needs no compiler, so this table runs itself: e-evening.py [name ...]
++Each break goes into a copy of episodes-in.sh in a tree of its own, and test_episodes_in.py runs against it. REV=<commit> takes both files from there.
++A row may know more than one form of a rule; the first that fits is broken, and a rule that this version does not have is told as "not there"."""
++import os, re, subprocess, sys, tempfile
++from concurrent.futures import ThreadPoolExecutor
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parents[5]
++SCRIPT, TEST = 'tools/book3/episodes-in.sh', 'tools/book3/test_episodes_in.py'
++BREAKS = [
++    # what was asked for
++    ('title-any', ('$title =~ ^[a-z][a-z0-9_-]*$', '-n $title')),
++    ('span-any', ('$span =~ ^([A-Za-z0-9_-]+\\.)?([0-9]+)-([0-9]+)$', '-n $span'), ('([0-9]{1,4})-([0-9]{1,4})$', '([0-9]*)-?([0-9]*)$')),
++    ('runs-none', ('$runs =~ ^[1-9][0-9]*$', '-n $runs')),
++    ('backwards', ('[ "$first" -le "$last" ] || usage', 'true')),
++    ('more-words', ('*) if [ -z "$title" ]; then title=$1; elif [ -z "$span" ]; then span=$1; else usage; fi', '*) if [ -z "$title" ]; then title=$1; else span=${span:-$1}; fi')),
++    ('path-relative', ('*) echo "$here/$1" ;;', '*) echo "$1" ;;')),
++    ('octal', ('first=$((10#${BASH_REMATCH[3]}))', 'first=${BASH_REMATCH[3]}')),
++    ('usage-elsewhere', ('self=$(realpath "$0")', 'self=$0')),
++    # what lies there from yesterday
++    ('page-stays', ('rm -f "$page"', 'true')),
++    ('before-in-place', ('cp -r "$before" "$out/before"', 'ln -s "$(realpath "$before")" "$out/before"'), ('cp -rL "$before"', 'ln -s "$(realpath "$before")"')),
++    ('before-link', ('cp -rL', 'cp -r')),
++    ('before-lost', ('cp -rL "$before" "$out/next"', 'rm -rf "$out/before"; cp -rL "$before" "$out/next"')),
++    ('before-nowhere', ('|| { echo "no compiled title: $before"; exit 2; }', '|| true')),
++    ('build-fails', ('{ echo "studioc does not build, so nothing was asked"; exit 2; }', 'true')),
++    ('build-never', ('bash tools/book3/p.sh :script:cli:installDist > /dev/null', 'false')),
++    # what a yes is
++    ('exit-ignored', ('if "$@" > "$log" 2>&1; then', '"$@" > "$log" 2>&1; if true; then'), ('if "$@" >> "$log" 2>&1 && said', '"$@" >> "$log" 2>&1; if said')),
++    ('words-ignored', ('&& said "$through" "$log"', '')),
++    ('error-line', ('! grep -q ": error " "$2" || return 1', '')),
++    ('first-word-only', ('|| { echo "It ended and never said: $word" >> "$2"; return 1; }; done', '&& return 0; done')),
++    ('goes-on', ('  finish "It stops here: $question The next step is for $who." 1', '  left=$((left + 1))')),
++    ('stops-with-0', ('is for $who." 1', 'is for $who." 0')),
++    ('who', ('; echo "NO    $question"', '; who=somebody; echo "NO    $question"')),
++    ('why', ("tail -n 12 | sed 's/^/      /'", 'tail -n 0')),
++    ('skip-not-counted', ('left=$((left + 1)); }', 'true; }')),
++    ('skip-is-yes', ('| not asked: $2 | |"', '| yes | |"')),
++    ('left-ignored', ('if [ $left = 0 ]; then', 'if true; then')),
++    ('left-ends-0', ('were not asked." 3', 'were not asked." 0')),
++    # the seven
++    ('intake-never', ('if [ -n "$from" ]; then ask', 'if false; then ask')),
++    ('intake-space', ('story intake "$from"', 'story intake $from')),
++    ('intake-first', ('$episode[,.]"; done)', '$episode[,.]"; break; done)')),
++    ('intake-prefix', ('$episode[,.]"', '$episode"')),
++    ('needs-season', ('--episodes "$span"', '--episodes "$first-$last"')),
++    ('needs-says', ('"^Episodes $first to $last are settled"', '"^Episodes $first to $last"')),
++    ('media-exit', ('"$studioc" media "$title"', 'eval "\\$studioc media \\$title || true"')),
++    ('diff-breaking', ('Writer must decide\\|', '')),
++    ('diff-unread', ('\\|Unable to verify', '')),
++    ('diff-exit', ('| tee /dev/stderr | {', '| tee /dev/stderr | cat | {'), ('"$now") || code=1', '"$now")')),
++    ('diff-silent', ('[ -z "$lines" ] ||', '')),
++    ('diff-restarts', ('(SAME|TEXT) "', '"')),
++    ('diff-text', ('(SAME|TEXT) "', 'SAME "')),
++    ('diff-any-episode', ('"^$episode (SAME|TEXT) "', '"(SAME|TEXT) "')),
++    ('diff-octal', ('e$((10#${episode%.pack}))', 'e${episode%.pack}')),
++    ('diff-folders', ('"$out/before" "$now"', '"$now" "$out/before"')),
++    ('sim-first', ('--through "$last"', '--through "$first"'), ('--through "$place"', '--through "$first"')),
++    ('sim-number', ('--through "$place"', '--through "$last"')),
++    ('sim-season', ('${season:-[^ ]+}', '[^ ]+')),
++    ('sim-episode', ('\\.e$last: $runs', '.*: $runs')),
++    ('sim-seasons', ('.e$last: $runs seasons"', '.e$last: "')),
++    ('sim-way', ("$'\\n'\"^Nothing stands in the way\"", '')),
++    ('sim-runs', ('--runs "$runs"', '--runs 10000')),
++    ('glass-first', ('"$walk" "$title" "$episode"', '"$walk" "$title" "$first"')),
++    ('glass-red', ('"$episode" || return 1; done', '"$episode"; done'), ('> /dev/null || return 1; done', '> /dev/null; done')),
++    ('glass-open', ('" 0 open$"', '"0 open"')),
++    ('glass-exit', ('set -uo pipefail', 'set -u')),
++    ('glass-season', ('&& [ "$place" != "$last" ]', '&& false')),
++]
++
++
++def tree(script, test):
++    root = Path(tempfile.mkdtemp())
++    (root / 'tools/book3').mkdir(parents=True)
++    subprocess.run(['git', 'init', '-q', str(root)], check=True)
++    (root / SCRIPT).write_text(script)
++    (root / TEST).write_text(test)
++    return root
++
++
++def verdict(job):
++    name, forms = job
++    text, form = script, None
++    if forms:
++        form = next((form for form in forms if form[0] in script), None)
++        if form is None:
++            return name, 'not there'
++        assert script.count(form[0]) == 1, f'{name}: stands {script.count(form[0])} times'
++        text = script.replace(*form)
++    done = subprocess.run([sys.executable, '-m', 'unittest', TEST], cwd=tree(text, test), text=True, capture_output=True)
++    red = re.findall(r'^(?:FAIL|ERROR): (\w+)', done.stderr, re.M)
++    return name, 'RED ' + '; '.join(red[:4]) if red else 'GREEN ' + (re.search(r'^Ran \d+', done.stderr, re.M) or ['?'])[0]
++
++
++def read(path):
++    rev = os.environ.get('REV')
++    return subprocess.check_output(['git', 'show', f'{rev}:{path}'], cwd=ROOT, text=True) if rev else (ROOT / path).read_text()
++
++
++script, test = read(SCRIPT), read(TEST)
++jobs = [('CLEAN', ())] + [(name, forms) for name, *forms in BREAKS if not sys.argv[1:] or name in sys.argv[1:]]
++with ThreadPoolExecutor(3) as pool:
++    for name, said in pool.map(verdict, jobs):
++        print(f'{name:20} {said}', flush=True)
+diff --git a/docs/book3/wip/s13-tools/tables/e-film.py b/docs/book3/wip/s13-tools/tables/e-film.py
+new file mode 100644
+index 000000000..1f1b5c764
+--- /dev/null
++++ b/docs/book3/wip/s13-tools/tables/e-film.py
+@@ -0,0 +1,51 @@
++#!/usr/bin/env python3
++"""P69.10, the practice film: moves the windows and lines of titles/_fixtures/p69 by a frame or two and asks CartTitleTest. No code is broken.
++  e-film.py <folder of breaks.py> [name ...]     after breaks.py has compiled :script:compiler into that folder; it changes only the copy there
++A frame is 0.04 s. As it stands: 21.04 begins at 10 and is right from 10 to 110, 21.19 at 114 (114 to 160), 21.32 at 162 (162 to 298) of 300."""
++import json, os, sys
++sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../../tools/book3/shards'))
++import shards  # noqa: E402
++
++out = os.path.abspath(sys.argv[1])
++FILE = f'{out}/tree/titles/_fixtures/p69/after/seasons/s1/e1.bind.toml'
++how = json.load(open(f'{out}/script.compiler.json'))
++IN, NOBODY, OUT = 'moment(gate, 2.4, 2)', 'moment(gate, 5.48, 0.92)', 'moment(gate, 9.2, 2.72)'
++L1, L2, L3 = 'from = 0.4\nto = 4.52', 'from = 4.56\nto = 6.44', 'from = 6.48\nto = 11.96'
++BREAKS = [('CLEAN', [])]
++for name, window, middle in (('in', IN, 2.4), ('nobody', NOBODY, 5.48), ('out', OUT, 9.2)):
++    for frames in (-2, -1, 1, 2):
++        BREAKS.append((f'window-{name}{frames:+}', [(window, window.replace(f'{middle}', f'{middle + frames * 0.04:.2f}', 1))]))
++BREAKS += [
++    ('overlap-in-nobody', [(IN, 'moment(gate, 2.48, 2.08)')]),
++    ('overlap-nobody-out', [(NOBODY, 'moment(gate, 5.52, 0.96)')]),
++    ('overlap-out-nobody', [(OUT, 'moment(gate, 8.28, 3.64)')]),
++    ('line-first-frame', [('from = 0.4\n', 'from = 0.0\n')]),
++    ('window-first-frame', [('from = 0.4\n', 'from = 0.0\n'), (IN, 'moment(gate, 2.2, 2.2)')]),
++    ('line-last-frame', [(L3, 'from = 11.96\nto = 11.96')]),
++    ('window-last-frame', [(OUT, 'moment(gate, 9.24, 2.76)')]),
++    ('line-in+1', [('from = 0.4\n', 'from = 0.44\n')]),
++    ('line-in-1', [('from = 0.4\n', 'from = 0.36\n')]),
++    ('line-nobody-1', [('to = 4.52', 'to = 4.48'), ('from = 4.56', 'from = 4.52')]),
++    ('line-nobody+1', [('from = 4.56', 'from = 4.6')]),
++    ('line-out-1', [('to = 6.44', 'to = 6.4'), ('from = 6.48', 'from = 6.44')]),
++    ('line-out+1', [('from = 6.48', 'from = 6.52')]),
++    ('windows-swapped', [(IN, '@@'), (NOBODY, IN), ('@@', NOBODY)]),
++    ('texts-swapped', [('"21:04. ', '"@@'), ('"21:19. ', '"21:04. '), ('"@@', '"21:19. ')]),
++    ('line-missing', [('[[film.seen]]\n' + L2 + '\ntext = "21:19. The gate stands open. Nobody. A sheet of paper blows across the yard."\n', '')]),
++    ('line-more', [(L3, 'from = 6.48\nto = 9\ntext = "21:32. The gate again."\n[[film.seen]]\nfrom = 9.04\nto = 11.96')]),
++    ('window-of-nobody', [(NOBODY, 'moment(gate, 5.48, 0.2)')]),
++]
++only, whole = sys.argv[2:], open(FILE).read()
++try:  # One after the other: they share the one file that the test reads.
++    for name, changes in BREAKS:
++        if only and name not in only:
++            continue
++        text = whole
++        for right, wrong in changes:
++            assert text.count(right) == 1, f'{name}: "{right}" stands {text.count(right)} times'
++            text = text.replace(right, wrong)
++        open(FILE, 'w').write(text)
++        count, red = shards.run(how, ['studio.script.compiler.CartTitleTest'], f'{out}/runs/film-{name}')
++        print(f'{name:20} ' + ('RED ' + '; '.join(one.split('(')[0] for one in red) if red else f'GREEN {count}'), flush=True)
++finally:
++    open(FILE, 'w').write(whole)
+diff --git a/docs/book3/wip/s13-tools/tables/e-needs-cli.py b/docs/book3/wip/s13-tools/tables/e-needs-cli.py
+new file mode 100644
+index 000000000..bd86906ae
+--- /dev/null
++++ b/docs/book3/wip/s13-tools/tables/e-needs-cli.py
+@@ -0,0 +1,27 @@
++# P69.05, the command: which episodes were asked about, and how the answer ends.
++MODULE = ':script:cli'
++TESTS = ['studio.script.cli.NeedsClosedCommandTest']
++C = 'script/cli/src/main/kotlin/studio/script/cli/'
++S, A, M = C + 'SettledEpisodes.kt', C + 'Args.kt', C + 'Commands.kt'
++SPAN = r'"""(?:([\w-]+)\.)?(\d{1,4})-(\d{1,4})"""'
++BREAKS = [
++    ('s-first-season', S, 'seasons.singleOrNull { span.season == null || it.value == span.season }',
++     'seasons.firstOrNull { span.season == null || it.value == span.season }'),
++    ('s-any-season', S, 'span.season == null || it.value == span.season', 'true'),
++    ('s-season-lost', S, 'season.ifEmpty { null }', 'null'),
++    ('s-one-digit', S, SPAN, SPAN.replace('{1,4}', '')),
++    ('s-dot-free', S, SPAN, SPAN.replace('\\.)?', '\\.?)?')),
++    ('s-backwards', S, 'it.episodes.isEmpty()', 'false'),
++    ('s-turned', S, 'first.toInt()..last.toInt()', 'minOf(first.toInt(), last.toInt())..maxOf(first.toInt(), last.toInt())'),
++    ('s-last-out', S, 'first.toInt()..last.toInt()', 'first.toInt().rangeTo(last.toInt().dec())'),
++    ('s-first-only', S, 'first.toInt()..last.toInt()', 'first.toInt()..first.toInt()'),
++    ('s-season-warns', S, 'Problem(ProblemCode.STORY_NEED_OPEN, Severity.ERROR, message)', 'Problem(ProblemCode.STORY_NEED_OPEN, Severity.WARNING, message)'),
++    ('s-told', S, 'open.isEmpty()', 'true'),
++    ('s-told-warnings', S, 'it.severity == Severity.ERROR', 'false'),
++    ('s-says-settled', S, 'NeedsClosed.problems(source, season, span.episodes)', 'NeedsClosed.problems(source, season, span.episodes).also { return emptyList() }'),
++    ('a-elsewhere', A, 'command == "needs" && EPISODES in rest', 'false'),
++    ('a-two-titles', A, 'rest.filterIndexed { index, _ -> index != at && index != at.inc() }.singleOrNull()', 'rest.filterIndexed { index, _ -> index != at && index != at.inc() }.firstOrNull()'),
++    ('a-behind', A, 'index != at && index != at.inc()', 'index < at'),
++    ('a-flag-is-title', A, 'title?.takeUnless { it.startsWith("--") }', 'title'),
++    ('c-ignored', M, 'args.span?.let { return settled(source, it, output) }', 'null'),
++]
+diff --git a/docs/book3/wip/s13-tools/tables/e-needs.py b/docs/book3/wip/s13-tools/tables/e-needs.py
+new file mode 100644
+index 000000000..c08cb441e
+--- /dev/null
++++ b/docs/book3/wip/s13-tools/tables/e-needs.py
+@@ -0,0 +1,34 @@
++# P69.05, the rule: are these episodes settled? A yes too early is the fault that counts.
++MODULE = ':script:compiler'
++TESTS = ['studio.script.compiler.NeedsClosedTest', 'studio.script.compiler.WaitsForTest']
++R = 'script/compiler/src/main/kotlin/studio/script/compiler/'
++N, W = R + 'report/NeedsClosed.kt', R + 'check/WaitsFor.kt'
++BREAKS = [
++    ('n-draft', N, 'true', 'false'),
++    ('n-first-season', N, 'it.id == season', 'true'),
++    ('n-path', N, '"seasons/$season/${it.file}"', '"seasons/s1/${it.file}"'),
++    ('n-absent', N, 'episodes.filterNot(written::containsKey)', 'emptyList<Int>()'),
++    ('n-absent-last', N, 'absent.isNotEmpty()', '(episodes.first in absent)'),
++    ('n-absent-first', N, 'absent.isNotEmpty()', '(episodes.last in absent)'),
++    ('n-empty', N, 'episodes.isEmpty()', 'false'),
++    ('n-says-which', N, '"Season $season has no episode ${absent.joinToString().ifEmpty { "in $episodes" }}"', '"Season $season has no episode $episodes"'),
++    ('n-only-warns', N, 'Problem(ProblemCode.STORY_NEED_OPEN, Severity.ERROR, message, SourceRef("title.toml", FIRST))',
++     'Problem(ProblemCode.STORY_NEED_OPEN, Severity.WARNING, message, SourceRef("title.toml", FIRST))'),
++    ('n-broken-warns', N, 'title.compilation.problems.filter { it.severity == Severity.ERROR }',
++     'title.compilation.problems.filter { it.severity == Severity.ERROR }.map { it.copy(severity = Severity.WARNING) }'),
++    ('n-broken', N, 'it.severity == Severity.ERROR', 'false'),
++    ('n-whole-title', N, 'episodes.mapTo(mutableSetOf(), written::getValue)', 'null'),
++    ('n-first-only', N, 'episodes.mapTo(mutableSetOf(), written::getValue)', 'setOf(written.getValue(episodes.first))'),
++    ('n-without-last', N, 'episodes.mapTo(mutableSetOf(), written::getValue)', 'episodes.toList().dropLast(1).mapTo(mutableSetOf(), written::getValue)'),
++    ('n-without-first', N, 'episodes.mapTo(mutableSetOf(), written::getValue)', 'episodes.drop(1).mapTo(mutableSetOf(), written::getValue)'),
++    ('w-only-things', W, 'only == null || it.placed.place.item.file in only', 'true'),
++    ('w-only-rows', W, 'only == null || here.any { row in it.rows }', 'true'),
++    ('w-no-rows', W, 'only == null || here.any { row in it.rows }', 'only == null'),
++    ('w-row-here', W, 'wrong(it, asked, release)', 'wrong(it, here, release)'),
++    ('w-open', W, 'it.open && it.row()?.met != Met.TEXT', '(it.placed.need.state != NeedState.Ready && it.row()?.met != Met.TEXT)'),
++    ('w-text-only', W, 'it.row()?.met != Met.TEXT', 'it.row() == null'),
++    ('w-any-text', W, 'it.row()?.met != Met.TEXT', '(it.rows.none { row -> rows[row].met == Met.TEXT })'),
++    ('w-known', W, 'open.map { known.held(it.problem(". ", FOR_GOOD)) }', 'open.map { it.problem(". ", FOR_GOOD).copy(severity = Severity.ERROR) }'),
++    ('w-unsigned-held', W, 'release && rows[row].unsigned() != null', 'false'),
++    ('w-fault-held', W, 'fault(row, asked) ?: rows[row].unsigned() ?: return null', 'rows[row].unsigned() ?: return null'),
++]
+diff --git a/engine/src/test/kotlin/studio/engine/SecondLookSaveTest.kt b/engine/src/test/kotlin/studio/engine/SecondLookSaveTest.kt
+index 1bcb5bd7f..ecca77448 100644
+--- a/engine/src/test/kotlin/studio/engine/SecondLookSaveTest.kt
++++ b/engine/src/test/kotlin/studio/engine/SecondLookSaveTest.kt
+@@ -16,14 +16,18 @@ import studio.engine.vm.Step
+ import studio.engine.vm.Vm
+ import studio.engine.vm.WorldHash
+ import studio.engine.vm.evidenceId
++import studio.engine.world.Item
+ import studio.engine.world.World
+ import studio.kernel.AssetId
+ import studio.kernel.ThreadId
++import studio.script.model.ir.Body
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.Moment
++import studio.script.model.ir.Op
+ import studio.script.model.ir.Target
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
++import kotlin.test.assertNotEquals
+ import kotlin.test.assertNotNull
+ import kotlin.test.assertNull
+ import kotlin.test.assertTrue
+@@ -153,25 +157,59 @@ internal class SecondLookSaveTest {
+         }
+     }
+ 
+-    /** The next update takes the film out again, and nobody loses the line that he has marked in it. */
++    /** Marks the message that shows [picture], the whole of it or a [part]. */
++    private fun Point.marked(
++        picture: String,
++        part: Target? = null,
++    ): Point {
++        val rows = checkNotNull(step.world.threads[rae]).items.filterIsInstance<Item.Bubble>()
++        val row = rows.single { AssetId(picture) in (it.body as? Body.Media)?.assets.orEmpty() }
++        return then(new.second, Input.SavePin(rae, row.seq, part))
++    }
++
++    /** The next update takes the pictures out again, and nobody loses the line that he has marked in one. */
+     @Test
+     fun aBookmarkOnAPictureThatIsGoneBecomesItsPlainCard() {
+         val part = Moment(AssetId("gate"), LAMP)
+-        val marked = first(new).marked(new.second, part)
+-        val photo = marked.then(new.second, marked.ways(new.second).first())
+-        val both = photo.marked(new.second)
+-        val bare = new.second.run { withAssets(header.release, emptyList()) }.withHashes()
+-        reopened(both, new, new.first to bare) { session ->
++        val film = first(new).marked("gate", part)
++        val both = film.then(new.second, film.ways(new.second).first()).marked("store-room")
++
++        fun reopenedIn(
++            update: EpisodePack,
++            pictures: List<String?>,
++        ) = reopened(both, new, new.first to update) { session ->
+             val pins = session.world.inventory.playerPins
+             assertEquals(listOf(part, null), pins.map { it.part })
+-            for (pin in pins) {
+-                val card = assertNotNull(session.state.value.pinOrigin(pin.evidenceId))
+-                assertEquals(pin.seq, card.seq)
+-                assertNull(card.image)
+-            }
++            val cards = pins.map { assertNotNull(session.state.value.pinOrigin(it.evidenceId)) }
++            assertEquals(pins.map { it.seq }, cards.map { it.seq })
++            assertEquals(pictures, cards.map { it.image?.id })
++        }
++        reopenedIn(new.second, listOf(null, "store-room"))
++        for (update in listOf(new.second, new.second.withAnotherFilm())) {
++            reopenedIn(update.run { withAssets(header.release, emptyList()) }.withHashes(), listOf(null, null))
+         }
+     }
+ 
++    /** The message stays and shows something else. */
++    private fun EpisodePack.withAnotherFilm(): EpisodePack {
++        val said =
++            ops.map { op ->
++                val film = ((op as? Op.Say)?.body as? Body.Media)?.takeIf { AssetId("gate") in it.assets }
++                if (film == null) {
++                    op
++                } else {
++                    op.copy(
++                        body =
++                            with(film) {
++                                Body.Media(kind, count, seconds, caption, transcript, listOf(AssetId("yard")))
++                            },
++                    )
++                }
++            }
++        assertNotEquals(ops, said)
++        return EpisodePack(header, said, interactions, pages, pins, places, assets, direction, infoPages, tables)
++    }
++
+     private companion object {
+         const val CART = "script/compiler/build/fixtures/cart"
+         const val ENOUGH = 20
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/NeedsClosedCommandTest.kt b/script/cli/src/test/kotlin/studio/script/cli/NeedsClosedCommandTest.kt
+index 3e22418e9..a7f954f44 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/NeedsClosedCommandTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/NeedsClosedCommandTest.kt
+@@ -5,6 +5,7 @@ import org.junit.Test
+ import org.junit.rules.TemporaryFolder
+ import studio.testkit.Fixtures
+ import java.io.ByteArrayOutputStream
++import java.io.File
+ import java.io.PrintStream
+ import kotlin.test.assertContains
+ import kotlin.test.assertEquals
+@@ -27,11 +28,22 @@ internal class NeedsClosedCommandTest {
+         val second = copy.resolve("seasons/s1/e2.story")
+         val lines = second.readLines()
+         val end = lines.indexOfLast { it.startsWith("!") }
+-        val asked = listOf("? LAMP · Which one is lit?", "- [ok] The left one => Yes.", "- [x] The right one => No.")
+-        second.writeText((lines.take(end) + asked + lines.drop(end)).joinToString("\n"))
++        second.writeText((lines.take(end) + ASKED + lines.drop(end)).joinToString("\n"))
+         return copy.absolutePath
+     }
+ 
++    /** The first episode of the second season asks for the same tool. The first one of the title is settled. */
++    private fun secondSeason(): String =
++        mini().also { title ->
++            val folder = File(title)
++            val episode = listOf("= EP 1 | Again | 1 Mar 2028 | The slot opens.", "@ Nell", "09:00 Nell: It is open.")
++            folder.resolve("seasons/s2").mkdir()
++            folder.resolve("seasons/s2/e1.story").writeText((episode + ASKED + "! Done\n").joinToString("\n"))
++            val manifest = folder.resolve("title.toml")
++            val season = "[[seasons]]\nid = \"s2\"\nname = \"Two\"\nepisodes = [{id=\"n1\", number=1, file=\"e1.story\"}]\n"
++            manifest.writeText(manifest.readText().replace("[vocab]", "$season[vocab]"))
++        }
++
+     @Test
+     fun anEpisodeThatIsSettledGoesOnAndTheOneBesideItIsHeldWithItsLine() {
+         val title = mini()
+@@ -50,6 +62,19 @@ internal class NeedsClosedCommandTest {
+         }
+     }
+ 
++    /** Both seasons have a first episode, so without its name nobody knows which of them may go on. */
++    @Test
++    fun withTwoSeasonsTheOneThatIsMeantHasToBeNamed() {
++        val title = secondSeason()
++        val (which, said) = run("needs", title, "--episodes", "1-1")
++        assertEquals(CONTENT_ERROR, which)
++        assertContains(said.single(), "Say which season: --episodes s1.1-3 or s2.1-3")
++        assertEquals(SUCCESS, run("needs", title, "--episodes", "s1.1-1").first)
++        val (code, held) = run("needs", title, "--episodes", "s2.1-1")
++        assertEquals(CONTENT_ERROR, code)
++        assertContains(held.single { "error" in it }, "seasons/s2/e1.story:4")
++    }
++
+     @Test
+     fun aRangeThatNobodyUnderstandsAsksForAnotherOne() {
+         for (span in listOf("1", "2-1", "one-two", "s1.", "")) {
+@@ -57,14 +82,23 @@ internal class NeedsClosedCommandTest {
+         }
+         assertEquals(USAGE, run("needs", "mini", "--episodes").first)
+         assertEquals(USAGE, run("needs", "mini", "other", "--episodes", "1-1").first)
++        for (words in listOf(listOf("--words", "--episodes", "1-1"), listOf("mini", "--episodes", "1-1", "--episodes", "2-2"))) {
++            assertEquals(USAGE, run("needs", *words.toTypedArray()).first, "$words")
++        }
+         // A season or an episode that the title does not have is a fault in what was asked about it, not in how it was asked.
+         for ((span, answer) in mapOf(
+             "s9.1-1" to "Say which season: --episodes s1.1-3",
+             "1-7" to "has no episode 3, 4, 5, 6, 7",
++            "2-10" to "has no episode 3, 4, 5, 6, 7, 8, 9, 10",
++            "0-1" to "has no episode 0",
+         )) {
+             val (code, said) = run("needs", "mini", "--episodes", span)
+             assertEquals(CONTENT_ERROR, code, span)
+             assertContains(said.single { "error" in it }, answer)
+         }
+     }
++
++    private companion object {
++        val ASKED = listOf("? LAMP · Which one is lit?", "- [ok] The left one => Yes.", "- [x] The right one => No.")
++    }
+ }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/CartTitleTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/CartTitleTest.kt
+index 4311d5cb3..9da47228b 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/CartTitleTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/CartTitleTest.kt
+@@ -18,6 +18,7 @@ import studio.script.model.ir.Moment
+ import studio.script.model.ir.RegionAt
+ import studio.script.model.ir.Target
+ import studio.script.model.pack.PackCodec
++import kotlin.test.assertContains
+ import kotlin.test.assertEquals
+ import kotlin.test.assertIs
+ import kotlin.test.assertTrue
+@@ -46,6 +47,8 @@ internal class CartTitleTest {
+         val asked = proposed.joinToString("\n") { (item, _) -> packs.first().ask(item).toToml() }
+         assertEquals(asked, report(before).questions)
+         assertEquals("", report(source(after = true)).questions)
++        // The page asks him once. What he has said yes to stands there as a film and a room, and never as a proposal again.
++        assertEquals(listOf(true, false), listOf(false, true).map { "Better seen?" in report(source(it)).page })
+     }
+ 
+     @Test
+@@ -117,6 +120,24 @@ internal class CartTitleTest {
+         assertEquals(emptyList(), report(title).faults)
+     }
+ 
++    /** Only the asset of a spot has changed, so nothing in the compiler sees when a finger is led to another one. */
++    @Test
++    fun theRoomIsTouchedWhereThePhotoWas() {
++        val spots =
++            CartTitle.build(source(after = true)).packs().first().interactions.last().options.map { option ->
++                option.targets.map { target -> assertIs<Target.Hotspot>(target).run { asset.value to region } }
++            }
++        for (spot in spots) assertEquals(listOf("storeroom", "store-room").map { it to spot.first().second }, spot)
++        assertEquals(listOf("square", "crate", "ladder"), spots.map { it.first().second })
++    }
++
++    /** A film and a room are only seen. As a part of the story they would begin every saved evening again. */
++    @Test
++    fun aSaveFromBeforeTheSecondLookIsStillOneOfThisStory() {
++        val (old, new) = listOf(false, true).map { CartTitle.build(source(it)).packs().first() }
++        assertContains(listOf(new.header.structureHash, new.formerStructure), old.header.structureHash)
++    }
++
+     @Test
+     fun nothingIsMissingTooHeavyOrWithoutWords() {
+         for (after in listOf(false, true)) {
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/NeedsClosedTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/NeedsClosedTest.kt
+index 104520d28..2235497ae 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/NeedsClosedTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/NeedsClosedTest.kt
+@@ -26,9 +26,12 @@ internal class NeedsClosedTest : WaitsForSample() {
+             Files.writeString(book.resolve("needs.toml"), rows)
+         }
+ 
+-    private fun SmallTitle.held(episodes: IntRange): List<String> {
++    private fun SmallTitle.held(
++        episodes: IntRange,
++        season: String = "s1",
++    ): List<String> {
+         val read = assertNotNull(ManifestReader.read(source.titleDir).getOrNull())
+-        return NeedsClosed.problems(read, SeasonId("s1"), episodes).map {
++        return NeedsClosed.problems(read, SeasonId(season), episodes).map {
+             "${it.severity} ${it.ref?.file}:${it.ref?.line}: ${it.message}".replace("seasons/s1/", "")
+         }
+     }
+@@ -61,6 +64,43 @@ internal class NeedsClosedTest : WaitsForSample() {
+         assertEquals(1, title().held(2..1).count { it.startsWith("${Severity.ERROR}") })
+     }
+ 
++    /** Every season counts from one, so the first episode of the second season is not the first of the title. */
++    @Test
++    fun aSeasonIsNeverSettledByTheOneBeforeIt() {
++        val title = title().second("$START\n${ask("BOAT")}")
++        assertEquals(emptyList(), title.held(1..1))
++        assertContains(title.held(1..1, "s2").single(), "ERROR seasons/s2/e1.story:4: Nobody builds this yet: prompt BOAT")
++        assertEquals("ERROR title.toml:1: Season s2 has no episode 2", title.held(1..2, "s2").single())
++        assertEquals("ERROR title.toml:1: Season s3 has no episode 1", title.held(1..1, "s3").single())
++    }
++
++    /** A row that says "later" makes the evening quiet. The episode has something open all the same. */
++    @Test
++    fun whatIsLeftForLaterHoldsTheRange() {
++        val later = "$ROWS$SIGNED[[need]]\nwhat = \"prompt LAMP\"\nmet = \"later\"\nby = \"S04\"\n"
++        assertContains(title(later).held(2..2).single(), "ERROR e2.story:7: Nobody builds this yet (S04): prompt LAMP")
++    }
++
++    /** The block stands in the binding file of the episode, and a release stops at such a row. */
++    @Test
++    fun aRowAboutABlockOfTheEpisodeIsAskedForItsReasonToo() {
++        val sound = "[[stage]]\nat = 'message(tove, \"The key is gone\")'\nambient = 'none'\n"
++        val row = "$ROWS$SIGNED[[need]]\nwhat = \"a sound for a moment\"\nmet = \"text\"\n"
++        val title = title(row).bind(FIRST, "$WHERE\n$sound")
++        val stop = "ERROR book/needs.toml:11: seasons/s1/e1.bind.toml:"
++        assertContains(told(row, true, title).joinToString(), "STOP book/needs.toml:11: e1.bind.toml:")
++        assertContains(title.held(1..1).singleOrNull().orEmpty(), stop.replace("seasons/s1/", ""))
++        assertEquals(emptyList(), title.held(3..3).filter { "needs.toml" in it })
++    }
++
++    /** What a row says is held against the whole story, or the advice for one evening would be wrong for the other. */
++    @Test
++    fun aRowIsJudgedByEveryPlaceItSpeaksOf() {
++        val row = "[[need]]\nwhat = \"search the phone\"\nmet = \"text\"\n$SIGNED"
++        val title = title(row).apply { chapter(3, "$START\n$LOST") }
++        assertContains(title.held(3..3).single(), "WARNING book/needs.toml:1: e1.bind.toml:1 says already how it plays")
++    }
++
+     /** Half a story says nothing about needs, and nothing said is not the same as settled. */
+     @Test
+     fun aTitleThatDoesNotCompileIsNotSettled() {
+@@ -68,6 +108,22 @@ internal class NeedsClosedTest : WaitsForSample() {
+         assertTrue(broken.held(1..1).single().startsWith("ERROR book/needs.toml:2: "))
+     }
+ 
++    private fun SmallTitle.chapter(
++        number: Int,
++        text: String,
++        season: String = "s1",
++    ) {
++        val folder = Files.createDirectories(source.titleDir.resolve("seasons/$season"))
++        Files.writeString(folder.resolve("e$number.story"), "= EP $number | Day | $number Mar 2031 | Somebody.\n$text\n! Done\n")
++    }
++
++    /** One more season, with one episode. */
++    private fun SmallTitle.second(text: String): SmallTitle {
++        val episode = "{id=\"s2e1\", number=1, file=\"e1.story\", name=\"Day\"}"
++        chapter(1, text, "s2")
++        return tools("[vocab]", "[[seasons]]\nid = \"s2\"\nname = \"Two\"\nepisodes = [$episode]\n[vocab]")
++    }
++
+     private fun ask(word: String) =
+         "? $word · Where is it?\n- [ok] North => Tove: \"Fine.\"\n- [x] South => Tove: \"No.\""
+ 
+diff --git a/tools/book3/episodes-in.sh b/tools/book3/episodes-in.sh
+index 174e98506..3ca560a9c 100755
+--- a/tools/book3/episodes-in.sh
++++ b/tools/book3/episodes-in.sh
+@@ -4,8 +4,8 @@
+ # One question after the other. It stops at the first one that a person has to answer, and says who. The page is build/reports/evening/<title>.md
+ # and holds no word of the story. Exit 0: everything was asked and answered. 1: somebody has to decide. 3: nothing is wrong, but something was not asked.
+ set -uo pipefail
+-here=$PWD; cd "$(git rev-parse --show-toplevel)" || exit 2
+-usage() { sed -n '3p' "$0" | cut -c5-; exit 2; }
++here=$PWD; self=$(realpath "$0"); cd "$(git rev-parse --show-toplevel)" || exit 2
++usage() { sed -n '3p' "$self" | cut -c5-; exit 2; }
+ path() { case $1 in /*) echo "$1" ;; *) echo "$here/$1" ;; esac; }
+ title=; span=; from=; before=; runs=10000; glass=yes
+ while [ $# -gt 0 ]; do
+@@ -19,44 +19,72 @@ while [ $# -gt 0 ]; do
+   esac
+   shift
+ done
+-[[ $title =~ ^[a-z][a-z0-9_-]*$ && $span =~ ^([A-Za-z0-9_-]+\.)?([0-9]+)-([0-9]+)$ && $runs =~ ^[1-9][0-9]*$ ]] || usage
+-numbers=${span##*.}; first=${numbers%-*}; last=${numbers#*-}
++[[ $title =~ ^[a-z][a-z0-9_-]*$ && $runs =~ ^[1-9][0-9]*$ && $span =~ ^(([A-Za-z0-9_-]+)\.)?([0-9]{1,4})-([0-9]{1,4})$ ]] || usage
++season=${BASH_REMATCH[2]}; first=$((10#${BASH_REMATCH[3]})); last=$((10#${BASH_REMATCH[4]}))
+ [ "$first" -le "$last" ] || usage
++out=build/reports/evening; mkdir -p "$out/logs"; page=$out/$title.md; rows=(); left=0; n=0; now=build/titles/$title
++rm -f "$page" # The answers of yesterday are not the answers of tonight, however this ends.
+ 
+ studioc=${STUDIOC:-}; walk=${WALK:-tools/book3/walk.sh}
+ if [ -z "$studioc" ]; then
+   bash tools/book3/p.sh :script:cli:installDist > /dev/null || { echo "studioc does not build, so nothing was asked"; exit 2; }
+   studioc=script/cli/build/install/studioc/bin/studioc
+ fi
+-out=build/reports/evening; mkdir -p "$out/logs"; page=$out/$title.md; rows=(); left=0; n=0; now=build/titles/$title
+-# What is out now may be the last compiled title itself, and that is written anew in a moment.
+-if [ -n "$before" ]; then rm -rf "$out/before"; cp -r "$before" "$out/before" || { echo "no compiled title: $before"; exit 2; }; fi
++# What is out now may be the last compiled title itself, which is written anew in a moment, or a link to it, or this very copy.
++if [ -n "$before" ]; then
++  rm -rf "$out/next"; cp -rL "$before" "$out/next" || { echo "no compiled title: $before"; exit 2; }
++  rm -rf "$out/before"; mv "$out/next" "$out/before"
++fi
++# The robots count the episodes through all seasons. If the title has no such episode, the question about the needs says so.
++place=$(python3 -I - "$season" "$last" "titles/$title/title.toml" "titles/_fixtures/$title/title.toml" 2> /dev/null << 'END'
++import os, sys, tomllib
++season, last, *files = sys.argv[1:]
++seasons = tomllib.load(open(next(filter(os.path.exists, files)), "rb"))["seasons"]
++print([(one["id"], each["number"]) for one in seasons for each in one["episodes"]].index((season or seasons[0]["id"], int(last))) + 1)
++END
++) || place=$last
+ 
+ finish() { # what stands at the end, exit code
+   { echo "# $title, episodes $first to $last"; echo; echo "$1"; echo; echo "| Question | Answer | Who can act |"; echo "|---|---|---|"; printf '%s\n' "${rows[@]}"; } > "$page"
+   echo "$1"; echo "page: $page"; exit "$2"
+ }
+-ask() { # the question, who answers when it is no, the command
+-  local question=$1 who=$2 log; shift 2; n=$((n + 1)); log=$out/logs/$n.txt
+-  if "$@" > "$log" 2>&1; then rows+=("| $question | yes | |"); echo "yes   $question"; return; fi
++said() { # Every line of $1 is a pattern for a line of the log. A tool that died quietly has said nothing, and that is no yes.
++  local word; ! grep -q ": error " "$2" || return 1
++  while IFS= read -r word; do grep -qE -- "$word" "$2" || { echo "It ended and never said: $word" >> "$2"; return 1; }; done <<< "$1"
++}
++ask() { # the question, who answers when it is no, what its tool says when it is through, the command
++  local question=$1 who=$2 through=$3 log; shift 3; n=$((n + 1)); log=$out/logs/$n.txt
++  : > "$log"; if "$@" >> "$log" 2>&1 && said "$through" "$log"; then rows+=("| $question | yes | |"); echo "yes   $question"; return; fi
+   rows+=("| $question | **no**, see \`$log\` | $who |"); echo "NO    $question"; grep -v "^Picked up " "$log" | tail -n 12 | sed 's/^/      /'
+   finish "It stops here: $question The next step is for $who." 1
+ }
+ skip() { rows+=("| $1 | not asked: $2 | |"); echo "-     $1 Not asked: $2"; left=$((left + 1)); }
+-same() { # nothing that was out already begins again or asks the writer
+-  "$studioc" diff "$out/before" "$now" | tee /dev/stderr | { ! grep -q "Writer must decide\|Unable to verify"; }
++same() { # nothing that was out already begins again, is gone or asks the writer
++  local lines pack episode code=0
++  lines=$("$studioc" diff "$out/before" "$now") || code=1
++  echo "$lines"
++  if [ -z "$lines" ] || grep -q "Writer must decide\|Unable to verify" <<< "$lines"; then code=1; fi
++  for pack in "$out"/before/*/e*.pack; do
++    [ -f "$pack" ] || continue
++    episode=${pack##*/e}; episode=$(basename "${pack%/*}")/e$((10#${episode%.pack}))
++    grep -qE "^$episode (SAME|TEXT) " <<< "$lines" || { echo "$episode is out already, and it would begin again or is gone"; code=1; }
++  done
++  return $code
+ }
+-glass() { for ((episode = first; episode <= last; episode++)); do bash "$walk" "$title" "$episode" || return 1; done; }
++glass() { for ((episode = first; episode <= last; episode++)); do bash "$walk" "$title" "$episode" | tee -a /dev/stderr | grep " 0 open$" > /dev/null || return 1; done; }
+ 
+-if [ -n "$from" ]; then ask "Are the chapters in the title as they were written?" "the writer" "$studioc" story intake "$from" --into "$title"
++came=$(for ((episode = first; episode <= last; episode++)); do echo "^Read from the folder:.* $episode[,.]"; done)
++if [ -n "$from" ]; then ask "Are the chapters in the title as they were written?" "the writer" "$came" "$studioc" story intake "$from" --into "$title"
+ else skip "Are the chapters in the title as they were written?" "no folder was named with --from"; fi
+-ask "Does the title compile?" "whoever binds the episodes" "$studioc" compile "$title"
+-ask "Is everything the episodes ask for bound, or plain text with a reason?" "the writer" "$studioc" needs "$title" --episodes "$span"
+-ask "Do films, walls and rooms fit, and can the weakest phone answer?" "whoever makes the pictures" "$studioc" media "$title"
+-if [ -n "$before" ]; then ask "Do the saves of the version before go on?" "the writer" same
++ask "Does the title compile?" "whoever binds the episodes" "^Compiled " "$studioc" compile "$title"
++ask "Is everything the episodes ask for bound, or plain text with a reason?" "the writer" "^Episodes $first to $last are settled" "$studioc" needs "$title" --episodes "$span"
++ask "Do films, walls and rooms fit, and can the weakest phone answer?" "whoever makes the pictures" "^[0-9]+ questions not asked yet" "$studioc" media "$title"
++if [ -n "$before" ]; then ask "Do the saves of the version before go on?" "the writer" "" same
+ else skip "Do the saves of the version before go on?" "no compiled title was named with --before"; fi
+-ask "Do $runs seasons reach the end of episode $last, and none is stuck?" "whoever binds the episodes" "$studioc" sim "$title" --through "$last" --runs "$runs"
+-if [ -n "$glass" ]; then ask "Does the real screen end where the engine ends, on every road?" "whoever builds the tool at which it stopped" glass
++ask "Do $runs seasons reach the end of episode $last, and none is stuck?" "whoever binds the episodes" \
++  "^$title through ${season:-[^ ]+}\.e$last: $runs seasons"$'\n'"^Nothing stands in the way" "$studioc" sim "$title" --through "$place" --runs "$runs"
++if [ -n "$glass" ] && [ "$place" != "$last" ]; then skip "Does the real screen end where the engine ends, on every road?" "the walk knows only the first season"
++elif [ -n "$glass" ]; then ask "Does the real screen end where the engine ends, on every road?" "whoever builds the tool at which it stopped" "" glass
+ else skip "Does the real screen end where the engine ends, on every road?" "it was called with --no-glass"; fi
+ if [ $left = 0 ]; then finish "Every question was asked, and every answer is yes. The writer can play it tonight." 0
+ else finish "Nothing is wrong so far, but $left of the questions were not asked." 3; fi
+diff --git a/tools/book3/test_episodes_in.py b/tools/book3/test_episodes_in.py
+index a559b7fbe..592a4c397 100644
+--- a/tools/book3/test_episodes_in.py
++++ b/tools/book3/test_episodes_in.py
+@@ -8,10 +8,21 @@ from pathlib import Path
+ 
+ ROOT = Path(__file__).resolve().parents[2]
+ TITLE = "p69"
++# It says what the real tools say when they are through, or what lies in $SAY under its first word.
+ STUB = """#!/usr/bin/env bash
+ echo "$(basename "$0") $*" >> "$CALLS"
+ case "$*" in *"$NO"*) echo "e2.story:7: this is open"; exit 1 ;; esac
+-[ "$1" = diff ] && echo "${DIFF:-s1 1 SAME Save continues}"
++if [ -f "$SAY/$1" ]; then cat "$SAY/$1"
++else case $1 in
++  story) echo "Read from the folder: chapters 1, 2, 3, 4, 5. Left aside and not played: 7 files."; [ $# = 5 ] || exit 1 ;;
++  compile) echo "Compiled /somewhere/build/titles/$2"; [ -z "${ANEW:-}" ] || echo anew > "build/titles/$2/title.pack" ;;
++  needs) span=${4##*.}; echo "Episodes $((10#${span%-*})) to $((10#${span#*-})) are settled" ;;
++  media) echo "0 questions not asked yet" ;;
++  diff) echo "${DIFF:-s1/e1 SAME ? Save continues}"; [ ! -f "$2/s1/e02.pack" ] || echo "s1/e2 TEXT ? Save continues" ;;
++  sim) printf '%s\\n' "$2 through s1.e$4: $6 seasons, seed 1" "Nothing stands in the way" ;;
++  *) echo "$1 · cover · 2 of 2 walks ended · 0 findings · 0 open" ;;
++esac; fi
++case "$*" in *"$DIES"*) kill -9 $$ ;; *"$LATE"*) exit 1 ;; esac
+ exit 0
+ """
+ 
+@@ -25,9 +36,9 @@ class Evening(unittest.TestCase):
+             file.chmod(file.stat().st_mode | stat.S_IEXEC)
+ 
+     def play(self, *words, no="nothing at all", diff=""):
+-        calls = self.folder / "calls"
++        calls, no_one = self.folder / "calls", "nothing at all"
+         calls.write_text("")
+-        env = {**os.environ, "STUDIOC": str(self.folder / "studioc"), "WALK": str(self.folder / "walk"), "CALLS": str(calls), "NO": no}
++        env = {**os.environ, "STUDIOC": str(self.folder / "studioc"), "WALK": str(self.folder / "walk"), "CALLS": str(calls), "NO": no, "SAY": str(self.folder / "say"), "DIES": no_one, "LATE": no_one}
+         if diff:
+             env["DIFF"] = diff
+         done = subprocess.run(["bash", "tools/book3/episodes-in.sh", *words], cwd=ROOT, env=env, text=True, capture_output=True)
+@@ -112,5 +123,183 @@ class Evening(unittest.TestCase):
+             self.assertIn("episodes-in.sh <title>", said)
+ 
+ 
++class Night(unittest.TestCase):
++    """A yes that nobody earned is the dangerous fault. Each evening has a tree of its own, with a space in its path."""
++
++    def setUp(self):
++        self.root = Path(tempfile.mkdtemp()) / "my tree"
++        for folder in ("say", "sub", "my chapters", "tools/book3", f"titles/{TITLE}"):
++            (self.root / folder).mkdir(parents=True)
++        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
++        for name in ("studioc", "walk"):
++            (self.root / name).write_text(STUB)
++            (self.root / name).chmod(0o755)
++        self.season("s1", 3)
++        self.page = self.root / f"build/reports/evening/{TITLE}.md"
++
++    def season(self, name, count):
++        rows = ", ".join(f'{{id="{name}{n}", number={n}, file="e{n}.story"}}' for n in range(1, count + 1))
++        with open(self.root / f"titles/{TITLE}/title.toml", "a") as file:
++            file.write(f'[[seasons]]\nid = "{name}"\nepisodes = [{rows}]\n')
++
++    def out(self, *packs, folder="old"):
++        """A compiled title that players have."""
++        for name in (*packs, "title.pack"):
++            file = self.root / folder / name
++            file.parent.mkdir(parents=True, exist_ok=True)
++            file.write_text("of yesterday")
++        return folder
++
++    def play(self, *words, here="", **more):
++        calls = self.root / "calls"
++        calls.write_text("")
++        env = {name: value for name, value in os.environ.items() if name != "STUDIOC"}
++        env |= {"STUDIOC": "./studioc", "WALK": "./walk", "CALLS": str(calls), "SAY": str(self.root / "say")}
++        env |= {"NO": "nothing at all", "DIES": "nothing at all", "LATE": "nothing at all"} | more
++        script = ROOT / "tools/book3/episodes-in.sh"
++        done = subprocess.run(["bash", str(script), *words], cwd=self.root / here, env=env, text=True, capture_output=True)
++        return done.returncode, done.stdout + done.stderr, calls.read_text().splitlines()
++
++    def whole(self, span="2-3", **more):
++        return self.play(TITLE, span, "--from", "my chapters", "--before", self.out(), **more)
++
++    def said(self, tool, *lines):
++        (self.root / "say" / tool).write_text("".join(line + "\n" for line in lines))
++
++    def refused(self, answer, question):
++        code, said, _ = answer
++        self.assertEqual(1, code, said)
++        self.assertIn(f"NO    {question}", said)
++        self.assertIn("**no**", self.page.read_text())
++        self.assertNotIn("tonight", said + self.page.read_text())
++
++    ORDER = (
++        ("story", "Are the chapters"),
++        ("compile", "Does the title compile"),
++        ("needs", "Is everything the episodes ask for"),
++        ("media", "Do films, walls and rooms fit"),
++        ("diff", "Do the saves"),
++        ("sim", "Do 10000 seasons"),
++        (TITLE, "Does the real screen end"),
++    )
++
++    def test_the_whole_evening_is_a_yes_when_every_tool_says_so(self):
++        code, said, calls = self.whole()
++        self.assertEqual((0, 8), (code, len(calls)), said)
++        self.assertIn("tonight", self.page.read_text())
++
++    def test_a_tool_that_says_nothing_has_not_said_yes(self):
++        for tool, question in self.ORDER:
++            self.said(tool)
++            self.refused(self.whole(), question)
++            (self.root / "say" / tool).unlink()
++
++    def test_a_tool_that_is_killed_or_ends_badly_has_not_said_yes_whatever_it_said(self):
++        for tool, question in self.ORDER:
++            word = "walk" if tool == TITLE else tool
++            only = f"{TITLE} 2" if tool == TITLE else word
++            self.refused(self.whole(DIES=only), question)
++            self.refused(self.whole(LATE=only), question)
++
++    def test_what_a_tool_says_counts_also_when_it_ends_well(self):
++        for tool, question, line in (
++            ("compile", "Does the title compile", "seasons/s1/e2.story:7: error BIND_INVALID No such line"),
++            ("needs", "Is everything the episodes ask for", "Episodes 2 to 3 are held back, open lines: 1"),
++            ("needs", "Is everything the episodes ask for", "Episodes 2 to 30 are held back, open lines: 1"),
++            ("sim", "Do 10000 seasons", f"{TITLE} through s1.e3: 10000 seasons, seed 1\nIn the way: 1"),
++            ("sim", "Do 10000 seasons", f"{TITLE} through s1.e2: 10000 seasons, seed 1\nNothing stands in the way"),
++            ("sim", "Do 10000 seasons", f"{TITLE} through s1.e3: 200 seasons, seed 1\nNothing stands in the way"),
++            (TITLE, "Does the real screen end", f"{TITLE} · cover · 1 of 2 walks ended · 0 findings · 1 open"),
++            (TITLE, "Does the real screen end", f"{TITLE} · cover · 1 of 2 walks ended · 9 findings · 10 open"),
++        ):
++            self.said(tool, *line.split("\n"))
++            self.refused(self.whole(), question)
++            (self.root / "say" / tool).unlink()
++        self.said("compile", "Compiled /somewhere", "seasons/s1/e2.story:7: error BIND_INVALID No such line")
++        self.refused(self.whole(), "Does the title compile")
++
++    def test_every_chapter_of_the_range_lies_in_the_folder(self):
++        for line in ("No chapter was read.", "Read from the folder: chapter 3.", "Read from the folder: chapters 1, 2.", "Read from the folder: chapters 12, 23, 30."):
++            self.said("story", "It can be played tonight.", line)
++            code, said, calls = self.whole()
++            self.assertEqual((1, 1), (code, len(calls)), line)
++            self.assertIn("NO    Are the chapters", said)
++        self.said("story", "Read from the folder: chapters 2, 3.")
++        self.assertEqual(0, self.whole()[0])
++        self.said("story", "Read from the folder: chapter 3. Left aside and not played: 2 files.")
++        self.refused(self.whole(), "Are the chapters")
++        self.assertEqual(0, self.whole("3-3")[0])
++
++    def test_nobody_who_is_in_an_episode_that_is_out_begins_again(self):
++        first, second, new = "s1/e1 SAME ? Save continues", "s1/e2 TEXT ? Save continues", "s1/e10 STRUCTURE ? Episode restarts with carried state"
++        packs = ("s1/e01.pack", "s1/e02.pack")
++        call = (TITLE, "1-2", "--before", self.out(*packs), "--no-glass")
++        for lines in ((first, second.replace("TEXT", "STRUCTURE")), (first,), (first, "s1/e20 SAME ? Save continues"), (first, "s2/e2 SAME ? Save continues")):
++            self.said("diff", *lines)
++            self.refused(self.play(*call), "Do the saves")
++        self.said("diff", first, second, new)
++        self.assertEqual(3, self.play(*call)[0])
++        self.out("s1/e10.pack")
++        self.refused(self.play(*call), "Do the saves")
++
++    def test_what_is_out_now_is_kept_apart_from_what_is_compiled(self):
++        kept = self.root / "build/reports/evening/before/title.pack"
++        for name in ("folder", "link"):
++            now = self.out(folder=f"build/titles/{TITLE}")
++            if name == "link":
++                (self.root / "link").symlink_to(self.root / now)
++            self.assertEqual(3, self.play(TITLE, "1-1", "--no-glass", "--before", "link" if name == "link" else now, ANEW="yes")[0])
++            self.assertEqual("of yesterday", kept.read_text(), name)
++            self.assertEqual("anew\n", (self.root / now / "title.pack").read_text())
++        # Whoever asks again after a mend names the copy, because the title that was out is overwritten by now.
++        self.assertEqual(3, self.play(TITLE, "1-1", "--no-glass", "--before", str(kept.parent))[0])
++        self.assertEqual("of yesterday", kept.read_text())
++        self.assertEqual(2, self.play(TITLE, "1-1", "--no-glass", "--before", "nowhere")[0])
++        self.assertEqual("of yesterday", kept.read_text())
++
++    def test_the_page_of_yesterday_does_not_answer_for_tonight(self):
++        for more in ({"DIES": "needs"}, {"STUDIOC": ""}):
++            self.assertEqual(0, self.whole()[0])
++            (self.root / "tools/book3/p.sh").write_text("echo it does not build; exit 1")
++            code, said, _ = self.whole(**more)
++            self.assertNotEqual(0, code)
++            self.assertNotIn("tonight", said + (self.page.read_text() if self.page.exists() else ""))
++        self.assertIn("nothing was asked", said)
++        self.assertEqual(0, self.whole()[0])
++        self.assertEqual(2, self.play(TITLE, "1-1", "--before", "nowhere")[0])
++        self.assertFalse(self.page.exists())
++
++    def test_studioc_is_built_when_nobody_names_one(self):
++        built = "script/cli/build/install/studioc/bin/studioc"
++        (self.root / "tools/book3/p.sh").write_text(f'[ "$1" = :script:cli:installDist ] && mkdir -p "$(dirname {built})" && cp studioc {built}')
++        code, said, calls = self.play(TITLE, "1-1", "--no-glass", STUDIOC="")
++        self.assertEqual((3, 4), (code, len(calls)), said)
++
++    def test_the_walk_shows_every_episode_of_the_range(self):
++        self.said("sim", f"{TITLE} through s1.e10: 10000 seasons, seed 1", "Nothing stands in the way")
++        code, said, calls = self.play(TITLE, "008-010")
++        self.assertEqual(3, code, said)
++        self.assertEqual([f"walk {TITLE} 8", f"walk {TITLE} 9", f"walk {TITLE} 10"], [call for call in calls if call.startswith("walk")])
++
++    def test_the_robots_play_to_the_season_that_was_asked_about(self):
++        self.season("s2", 5)
++        self.said("sim", f"{TITLE} through s2.e5: 10000 seasons, seed 1", "Nothing stands in the way")
++        code, said, calls = self.play(TITLE, "s2.4-5")
++        self.assertIn(f"studioc sim {TITLE} --through 8 --runs 10000", calls)
++        # The walk takes the first episode with this number, and that one stands in the first season.
++        self.assertEqual((3, []), (code, [call for call in calls if call.startswith("walk")]), said)
++        self.said("sim", f"{TITLE} through s1.e5: 10000 seasons, seed 1", "Nothing stands in the way")
++        self.refused(self.play(TITLE, "s2.4-5"), "Do 10000 seasons")
++
++    def test_it_may_be_called_from_any_folder(self):
++        self.out("s1/e01.pack")
++        code, said, calls = self.play(TITLE, "1-1", "--from", "../my chapters", "--before", "../old", here="sub")
++        self.assertEqual(0, code, said)
++        self.assertEqual(f"studioc story intake {self.root}/sub/../my chapters --into {TITLE}", calls[0])
++        script = os.path.relpath(ROOT / "tools/book3/episodes-in.sh", self.root / "sub")
++        said = subprocess.run(["bash", script], cwd=self.root / "sub", text=True, capture_output=True).stdout
++        self.assertIn("episodes-in.sh <title>", said)
++
++
+ if __name__ == "__main__":
+     unittest.main()

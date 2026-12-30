@@ -1,10 +1,10 @@
-# base 9c9d41e35, branch s13-a, 5700ce188
+# base 9c9d41e35 (book3/s13) · senses-3, every answer in reach: the reading test and the mend, as it stood at 20:31 UTC
 diff --git a/app/src/test/kotlin/studio/app/AnswerReach.kt b/app/src/test/kotlin/studio/app/AnswerReach.kt
 new file mode 100644
-index 000000000..aa8618c9b
+index 000000000..ca2f0f937
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/AnswerReach.kt
-@@ -0,0 +1,178 @@
+@@ -0,0 +1,184 @@
 +package studio.app
 +
 +import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -14,6 +14,7 @@ index 000000000..aa8618c9b
 +import studio.app.walk.Lost
 +import studio.app.walk.RobolectricGlass
 +import studio.app.walk.Seen
++import studio.engine.director.DirectorMode
 +import studio.engine.session.CallState
 +import studio.engine.session.Intent
 +import studio.engine.session.call
@@ -32,8 +33,10 @@ index 000000000..aa8618c9b
 +    val glass: Glass = RobolectricGlass(frames, player, { app.tasks.scheduler.advanceTimeBy(it) })
 +
 +    /** Past the lock and wherever the story calls him, until it asks its first question. */
-+    fun goesThere() {
++    fun goesThere(road: Road) {
 +        player.awaitOpeningLock()
++        // Into the chat he goes by touch: its answers stand nowhere else.
++        if (road == Road.PHONE) player.reachDecision()
 +        player.session.intent(Intent.Unlock())
 +        glass.until("the first question", A_WHILE) {
 +            val state = player.state
@@ -64,7 +67,8 @@ index 000000000..aa8618c9b
 +                glass.until("the next question") { !waits(index) }
 +                null
 +            } catch (lost: Lost) {
-+                "${asked.where}: ${lost.message}"
++                val state = player.state
++                "${asked.where}: ${lost.message} (${state.director.mode}, ${state.call}, ${state.lastRejection})"
 +            }
 +        if (waits(index)) answers(index, asked)
 +        return fault
@@ -81,6 +85,8 @@ index 000000000..aa8618c9b
 +        for (door in asked.doors) glass.opens(door, asked.question.prompt)
 +        // He reads first. What still slides in takes no finger.
 +        glass.pause(READS)
++        // A call shows his answers while the other one still speaks, and takes none before the last word.
++        glass.until("his turn") { player.state.director.mode == DirectorMode.IDLE }
 +    }
 +
 +    /** Without the phone. */
@@ -106,7 +112,7 @@ index 000000000..aa8618c9b
 +        if (button(door) == null && shown.any { Can.DISMISS in it.can }) back().also { pause(READS) }
 +        if (button(door) == null) {
 +            val line = shown.firstOrNull { it.tells(prompt) && Can.PRESS in it.can }
-+            press(line ?: throw Lost("no line of the question"))
++            press(line ?: throw Lost("no line of the question among ${words()}"))
 +            pause(READS)
 +        }
 +        press(button(door) ?: throw Lost("no \"$door\" among ${words()}"))
@@ -172,7 +178,7 @@ index 000000000..aa8618c9b
 +        SlicePlayer(frames).use { player ->
 +            val reach = AnswerReach(player, frames, app)
 +            player.boot(road.host)
-+            reach.goesThere()
++            reach.goesThere(road)
 +            play(player, reach)
 +        }
 +    } finally {
@@ -185,10 +191,10 @@ index 000000000..aa8618c9b
 +private const val PLAIN = 1f
 diff --git a/app/src/test/kotlin/studio/app/AnswerRoads.kt b/app/src/test/kotlin/studio/app/AnswerRoads.kt
 new file mode 100644
-index 000000000..45de28392
+index 000000000..00b507162
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/AnswerRoads.kt
-@@ -0,0 +1,195 @@
+@@ -0,0 +1,199 @@
 +package studio.app
 +
 +import studio.engine.session.PackSource
@@ -302,7 +308,10 @@ index 000000000..45de28392
 +            asked: List<InteractionDef>,
 +        ): EpisodePack {
 +            val over = pack.ops.first { it is Op.Sys && it.event.kind == CallScript.ENDED }
-+            val ops = pack.ops.takeWhile { it !is Op.Ask } + asked.indices.map(Op::Ask) + over + Op.Lock("End", true)
++            val caller = pack.ops.firstNotNullOf { it as? Op.Say }.from
++            // A line of his own waits for his finger, and here he only wants to be asked.
++            val talk = pack.ops.takeWhile { it !is Op.Ask }.filter { it !is Op.Say || it.from == caller }
++            val ops = talk + asked.indices.map(Op::Ask) + over + Op.Lock("End", true)
 +            return EpisodePack(pack.header, ops, asked, pins = pack.pins)
 +        }
 +    },
@@ -318,7 +327,7 @@ index 000000000..45de28392
 +        ): EpisodePack {
 +            val (id, sitting) = checkNotNull(Sittings.TABLE.of(pack)).entries.first()
 +            val begins = sitting.from.pc
-+            val room = pack.ops.take(begins).last { it is Op.Scene }
++            val room = pack.ops.take(begins).last { it is Op.Enter }
 +            val ops = listOf(room, pack.ops[begins]) + asked.indices.map(Op::Ask) + Op.Lock("End", true)
 +            val whole =
 +                sitting.copy(
@@ -363,10 +372,11 @@ index 000000000..45de28392
 +    how: Presentation,
 +    tool: String? = null,
 +    first: Target? = null,
++    said: (String) -> String = { it },
 +): InteractionDef {
 +    val answers =
 +        options.mapIndexed { index, one ->
-+            OptionDef(one.label, one.say, targets = listOfNotNull(first.takeIf { index == 0 }))
++            OptionDef(said(one.label), one.say, targets = listOfNotNull(first.takeIf { index == 0 }))
 +        }
 +    return InteractionDef(how, tool, Resolution.COMMIT, prompt, null, answers)
 +}
@@ -386,10 +396,10 @@ index 000000000..45de28392
 +}
 diff --git a/app/src/test/kotlin/studio/app/AnswersInReachTest.kt b/app/src/test/kotlin/studio/app/AnswersInReachTest.kt
 new file mode 100644
-index 000000000..9f35d1bd9
+index 000000000..a9bbf3526
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/AnswersInReachTest.kt
-@@ -0,0 +1,50 @@
+@@ -0,0 +1,60 @@
 +package studio.app
 +
 +import org.junit.Rule
@@ -399,34 +409,30 @@ index 000000000..9f35d1bd9
 +import org.robolectric.ParameterizedRobolectricTestRunner.Parameters
 +import org.robolectric.annotation.Config
 +import kotlin.test.assertEquals
++import kotlin.test.assertTrue
 +
 +/**
 + * Decision 143: every answer can be reached at every size of letters. Each question of each practice title is asked in the
 + * real phone with its own words, on the smallest screen and with the largest letters, on every [Road] on which answers
-+ * stand as words. The last one is scrolled to, is as high as a finger and is given by one.
-+ * What this leaves out stands in [AnswersLeftOutTest], and every tool of the phone in [EveryToolAnswersTest].
++ * stand as words. The last one is scrolled to, is as high as a finger and is given by one. A road that comes to no
++ * question is red. What this leaves out stands in [AnswersLeftOutTest], and every tool in [EveryToolAnswersTest].
 + */
 +@RunWith(ParameterizedRobolectricTestRunner::class)
 +@Config(sdk = [Config.NEWEST_SDK], application = QuestionsApp::class, qualifiers = SMALLEST)
-+internal class AnswersInReachTest(
++internal abstract class AnswersInReach(
 +    private val title: String,
++    private val road: Road,
 +) {
 +    @get:Rule val frames = ActivityFrames()
 +
 +    @Test
-+    fun `the last answer of every question is in reach of a finger`() = inReach(Road.PHONE)
-+
-+    @Test
-+    fun `also while somebody is on the line`() = inReach(Road.CALL)
-+
-+    @Test
-+    fun `also in the hearing`() = inReach(Road.HEARING)
-+
-+    private fun inReach(road: Road) {
++    fun `the last answer of every question is in reach of a finger`() {
 +        val asked = PracticeTitles.questions(title).filter { it.def.options.isNotEmpty() }.flatMap(road::asks)
++        assertTrue(asked.isNotEmpty(), "nobody asks him anything")
 +        atTheLargestLetters(frames, road, asked) { _, reach ->
 +            val lost = asked.withIndex().mapNotNull { (index, one) -> reach.fault(index, one) }
-+            println("ASKED $title $road: ${asked.size}")
++            println("ASKED $title $road: ${asked.size}, out of reach ${lost.size}")
++            lost.forEach { println("  LOST $it") }
 +            assertEquals(emptyList(), lost, "${lost.size} of ${asked.size}")
 +        }
 +    }
@@ -440,12 +446,26 @@ index 000000000..9f35d1bd9
 +            }
 +    }
 +}
++
++internal class AnswersInReachTest(
++    title: String,
++) : AnswersInReach(title, Road.PHONE)
++
++/** While somebody is on the line. */
++internal class CallAnswersInReachTest(
++    title: String,
++) : AnswersInReach(title, Road.CALL)
++
++/** In the hearing, with his papers under the answers. */
++internal class SittingAnswersInReachTest(
++    title: String,
++) : AnswersInReach(title, Road.HEARING)
 diff --git a/app/src/test/kotlin/studio/app/AnswersLeftOutTest.kt b/app/src/test/kotlin/studio/app/AnswersLeftOutTest.kt
 new file mode 100644
-index 000000000..298cb40e3
+index 000000000..0c449e4de
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/AnswersLeftOutTest.kt
-@@ -0,0 +1,45 @@
+@@ -0,0 +1,69 @@
 +package studio.app
 +
 +import org.junit.Test
@@ -469,10 +489,11 @@ index 000000000..298cb40e3
 +                .groupBy({ it.first }, { it.second })
 +        val mute = all.filterValues { it.isEmpty() }.keys
 +        println("ASKED BY WORDS ${all.values.sumOf { it.count { one -> one.def.options.isNotEmpty() } }} of ${all.values.sumOf { it.size }}")
-+        for ((form, where) in forms.toSortedMap()) println("NOT BY HAND $form: ${where.size} of ${MOST[form]}, $where")
-+        println("WITHOUT A QUESTION OR A PACK ${mute.size} of ${MUTE.size}: $mute")
-+        assertEquals(emptyMap(), forms.mapValues { it.value.size }.filter { (form, count) -> count > (MOST[form] ?: 0) })
-+        assertEquals(emptySet(), mute - MUTE)
++        for ((form, where) in forms.toSortedMap()) println("NOT BY HAND $form: ${where.size} of ${MOST[form]?.most}, ${MOST[form]?.why}, $where")
++        println("NOT BY HAND ${forms.values.sumOf { it.size }} in all")
++        val more = forms.mapValues { it.value.size }.filter { (form, count) -> count > (MOST[form]?.most ?: 0) }
++        assertEquals(emptyMap(), more)
++        assertEquals(emptySet(), mute, "a title that asks nothing, or that the compiler has not written")
 +    }
 +
 +    /** Null: its words are all there is to it. */
@@ -486,17 +507,40 @@ index 000000000..298cb40e3
 +        }
 +    }
 +
++    /** [why] his hand on it is something else than his finger on the words. */
++    private class Left(
++        val most: Int,
++        val why: String,
++    )
++
 +    private companion object {
-+        val MOST: Map<String, Int> = emptyMap()
-+        val MUTE: Set<String> = emptySet()
++        val MOST =
++            mapOf(
++                "a thing that he holds" to Left(14, "he picks a thing from his pocket or a message in a chat"),
++                "action" to Left(4, "he does it, and does not say it"),
++                "tool bench" to Left(5, "he marks a stretch of a recording"),
++                "tool case" to Left(3, "he lays papers under a sentence"),
++                "tool chain" to Left(1, "he lays papers side by side"),
++                "tool channel" to Left(1, "he picks the way on which it goes out"),
++                "tool clock" to Left(9, "he turns the hands to a time"),
++                "tool compare" to Left(11, "he touches the place where two things differ"),
++                "tool cross" to Left(5, "he lays one line across another"),
++                "tool exhibit" to Left(4, "he lays a paper before the witness"),
++                "tool field" to Left(3, "he touches a place in a picture"),
++                "tool film" to Left(6, "he stops a film at a moment, or touches somebody in it"),
++                "tool leak" to Left(2, "he picks the one who had those words"),
++                "tool place" to Left(4, "he touches, stands or measures in a room"),
++                "tool search" to Left(15, "he finds a message in the phone"),
++                "tool unlock" to Left(2, "he types a code"),
++            )
 +    }
 +}
 diff --git a/app/src/test/kotlin/studio/app/EveryToolAnswersTest.kt b/app/src/test/kotlin/studio/app/EveryToolAnswersTest.kt
 new file mode 100644
-index 000000000..df6d34be5
+index 000000000..52d4594f4
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/EveryToolAnswersTest.kt
-@@ -0,0 +1,117 @@
+@@ -0,0 +1,137 @@
 +package studio.app
 +
 +import androidx.compose.ui.semantics.SemanticsNode
@@ -510,6 +554,7 @@ index 000000000..df6d34be5
 +import org.robolectric.RuntimeEnvironment
 +import org.robolectric.annotation.Config
 +import studio.app.book3.PlayingTitle
++import studio.app.walk.Lost
 +import studio.engine.session.TitleSession
 +import studio.media.video.fake.FakeVideoEngine
 +import studio.script.model.Words
@@ -517,6 +562,7 @@ index 000000000..df6d34be5
 +import studio.script.model.pack.PackCodec
 +import studio.script.model.words.P53Words
 +import studio.script.model.words.P61Words
++import studio.script.model.words.P72Words
 +import studio.surfaces.search.SearchFeedback
 +import studio.testkit.VirtualDirector
 +import studio.ui.phone.shell.MessageLinks
@@ -541,12 +587,22 @@ index 000000000..df6d34be5
 +                .maxBy { it.def.options.size }
 +                .def
 +        val tools = mounted()
-+        val asked = tools.map { Asked(it, longest.words(Presentation.TOOL, it), listOf(names[it] ?: it)) }
++        // Words that stand nowhere else on the phone, or its own search would seem to show the answers.
++        val asked =
++            tools.map { tool ->
++                val question = longest.words(Presentation.TOOL, tool, said = { "$it, or so he says" })
++                Asked(tool, question, listOf(names[tool] ?: tool))
++            }
 +        atTheLargestLetters(frames, Road.PHONE, asked) { player, reach ->
 +            val own = mutableMapOf<String, List<String>>()
 +            val lost = mutableListOf<String>()
 +            asked.forEachIndexed { index, one ->
-+                reach.open(index, one)
++                try {
++                    reach.open(index, one)
++                } catch (none: Lost) {
++                    lost += "${one.where}: ${none.message}"
++                    return@forEachIndexed reach.answers(index, one)
++                }
 +                val seen = reach.glass.shown
 +                if (seen.any { thing -> one.answers.any(thing::says) }) {
 +                    val lists = player.nodes().filter { it.says(one.answers) }.maxOf { it.lists() }
@@ -557,7 +613,9 @@ index 000000000..df6d34be5
 +                    reach.answers(index, one)
 +                }
 +            }
-+            println("TOOLS ${tools.size}, ask in their own way: $own")
++            println("TOOLS $tools")
++            own.forEach { println("  OWN $it") }
++            lost.forEach { println("  LOST $it") }
 +            assertEquals(emptyList(), lost)
 +            assertEquals(OWN.keys, own.keys, "$own")
 +        }
@@ -608,10 +666,16 @@ index 000000000..df6d34be5
 +                "channel" to words.text(P53Words.WAYS),
 +                "devices" to words.text(P53Words.DEVICES),
 +                "leak" to words.text(P61Words.LEAK_OPEN),
++                "envelope" to words.text(P72Words.FINGER),
 +            )
 +
-+        /** They have a page of their own also for this question. How one answers on it is tested where it is made. */
-+        val OWN: Map<String, String> = emptyMap()
++        /** They show no written answers at all, also not for this question. */
++        val OWN =
++            mapOf(
++                "search" to "it is the search of the phone, and he finds the answer in what was written",
++                "envelope" to "the compiler writes its one answer, and that is the button which puts the letter away",
++                "unlock" to "it is a lock with its keys, and the compiler refuses a question for it without one",
++            )
 +    }
 +}
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/MountedCardView.kt b/surfaces/src/main/kotlin/studio/surfaces/MountedCardView.kt

@@ -1,0 +1,570 @@
+# base 075a06e99 (book3/s13) · breaks of the kept length, the closer picture and what he hears, with the owed tests, as they stood at 20:31 UTC
+diff --git a/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt b/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt
+index f91cb3718..b6fdf8133 100644
+--- a/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt
++++ b/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt
+@@ -122,6 +122,58 @@ internal class PlaceRoadsTest {
+             assertFalse(phone.reads(CRATE), "he has let it go")
+         }
+ 
++    /** The crate lies on the hatch, the telephone rings, and Android ends the app behind the call. It still lies there. */
++    @Test
++    fun whatLiesOnTheHatchLiesThereAfterTheAppWasEnded() =
++        walk {
++            enter()
++            phone.tap("tape", "Measure")
++            go("B")
++            finger(Spot.CRATE_A)
++            finger(Spot.CRATE_B)
++            phone.tap("shelf", "Keep")
++            go("D")
++            finger(Spot.HATCH_C)
++            finger(Spot.HATCH_B)
++            phone.tap("row", "Lay it here")
++            assertTrue(phone.reads(TOO_LONG))
++            phone.disturb(Disturbance.RECREATE) {}
++            rest()
++            assertTrue(phone.reads(TAPING) && phone.reads(TOO_LONG))
++        }
++
++    /** He measures the crate on the first evening, and on the next one the question of the hatch waits for its length. */
++    @Test
++    fun theLengthOfYesterdayLiesInTheQuestionAndTheSameWrongAnswerTwiceIsToldAsSuch() =
++        walk {
++            upToTheLength()
++            enter()
++            go("B")
++            finger(Spot.CRATE_A)
++            finger(Spot.CRATE_B)
++            phone.tap("shelf", "Keep")
++            confirm()
++            nextQuestion()
++            phone.swipeAway()
++            rest()
++            phone.openParcel("The Crate")
++            nextQuestion()
++            enter()
++            assertTrue(phone.reads(CRATE), "kept in the question, and here in the question")
++            go("B")
++            repeat(TWICE) { tries ->
++                finger(Spot.CRATE_B)
++                finger(Spot.CRATE_A)
++                confirm()
++                rest()
++                assertTrue(phone.reads(HAD), "again, $tries")
++                assertFalse(offered(), "too early")
++            }
++            confirm()
++            rest()
++            assertTrue(offered(), "he is not left alone with it")
++        }
++
+     private fun PlaceWalker.backToTheTape() {
+         rest()
+         if (phone.reads(TAPING)) return
+@@ -142,6 +194,8 @@ internal class PlaceRoadsTest {
+         const val MEASURED = " cm, "
+         const val TAPING = "Stop measuring"
+         const val CRATE = "100 cm, Crate"
++        const val HAD = "You have had your reply to that"
++        const val TWICE = 2
+         const val TOO_LONG = "The old one is 100 cm, 30 cm too long"
+ 
+         fun PlaceWalker.out() {
+diff --git a/docs/book3/wip/s13-tools/tables/f-again.py b/docs/book3/wip/s13-tools/tables/f-again.py
+new file mode 100644
+index 000000000..df8743195
+--- /dev/null
++++ b/docs/book3/wip/s13-tools/tables/f-again.py
+@@ -0,0 +1,7 @@
++"""The second wrong answer counts towards the written answers, or he stands there for ever and is told that he had his reply."""
++MODULE = ':ui:phone'
++TESTS = ['studio.ui.phone.AnswerMissTest', 'studio.ui.phone.EarnedOptionsTest', 'studio.ui.phone.HomeAnswerTest']
++M = 'ui/phone/src/main/kotlin/studio/ui/phone/shell/AnswerMiss.kt'
++BREAKS = [
++    ('f-again-earns-nothing', M, 'choices?.missed(frame)', 'if (other == null) choices?.missed(frame) else Unit'),
++]
+diff --git a/docs/book3/wip/s13-tools/tables/f-app.py b/docs/book3/wip/s13-tools/tables/f-app.py
+new file mode 100644
+index 000000000..25eeccff0
+--- /dev/null
++++ b/docs/book3/wip/s13-tools/tables/f-app.py
+@@ -0,0 +1,12 @@
++"""The same rules through the real phone."""
++MODULE = ':app'
++TESTS = ['studio.app.book3.PlaceRoadsTest', 'studio.app.book3.PlaceWalkTest']
++D = 'surfaces/src/main/kotlin/studio/surfaces/place/'
++KEEP = 'intent(Intent.KeepLength(name, on))'
++BREAKS = [
++    ('f-app-again-not-wired', D + 'PlaceDelivery.kt', 'PlaceDelivery(this, send, host, again, miss)', 'PlaceDelivery(this, send, host, null, miss)'),
++    ('f-app-question-does-not-keep', D + 'PlacePlugin.kt', KEEP, f'if (open.ask == null) {KEEP} else Unit'),
++    ('f-app-question-forgets', D + 'PlacePlugin.kt', 'Places.lengths(frame, open.place)', 'Places.lengths(frame, open.place).removingAll { open.ask != null }'),
++    ('f-app-puts-down', D + 'Tape.kt', 'carried.takeIf { it in names }', 'null'),
++    ('f-app-again-earns-nothing', 'ui/phone/src/main/kotlin/studio/ui/phone/shell/AnswerMiss.kt', 'choices?.missed(frame)', 'if (other == null) choices?.missed(frame) else Unit'),
++]
+diff --git a/docs/book3/wip/s13-tools/tables/f-closer.py b/docs/book3/wip/s13-tools/tables/f-closer.py
+new file mode 100644
+index 000000000..598400716
+--- /dev/null
++++ b/docs/book3/wip/s13-tools/tables/f-closer.py
+@@ -0,0 +1,31 @@
++"""P68.21, he bends down. The picture, the marks and the finger go by three ways, so each is broken alone."""
++MODULE = ':surfaces'
++P = 'studio.surfaces.place.'
++TESTS = [P + t for t in ('CloserTest', 'PlaceSheetShotsTest', 'PlaceScreenTest', 'SmallPhoneTest', 'PlaceEyeTest', 'RoundFrameTest', 'TapeShotsTest', 'TapeMarksTest',
++                         'PlaceScreenShotsTest')]
++D = 'surfaces/src/main/kotlin/studio/surfaces/place/'
++R, C, O = (D + n + '.kt' for n in ('RoundView', 'Closer', 'OpenPlace'))
++FINGER = 'PicturePoint(x.toDouble() / width, y.toDouble() / height)'
++NEAR = '(maxOf(across.max() - across.min(), down.max() - down.min()) / FILLS)'
++FROM = '((min() + max() - share) * HALF)'
++BREAKS = [
++    ('f-picture-stays-far', R, 'only(closer.part) { picture(shot, seen) }', 'only(Part()) { picture(shot, seen) }'),
++    ('f-marks-stay-far', R, 'closer.part.of(seen)', 'seen'),
++    ('f-finger-of-the-whole', R, f'part.whole({FINGER})', FINGER),
++    # From close by a finger that means nothing catches a cross that lies far away on the glass, and his tape is gone.
++    ('f-reach-grows', R, 'reach.toDouble() / height * part.share', 'reach.toDouble() / height'),
++    ('f-no-step-back', R, '!closer.back()', 'true'),
++    ('f-near-finger-lost', R, 'names.isNotEmpty()', 'false'),
++    ('f-page-stays-far', D + 'PlacePicture.kt', 'hand.near', 'emptyList()'),
++    ('f-too-close', C, NEAR + '.coerceIn(SMALLEST, ALL)', NEAR + '.coerceIn(0.02, ALL)'),
++    ('f-ten-seconds', C, 'tween(CLOSER_MS)', 'tween(10_000)'),
++    ('f-moves-for-the-calm', C, 'Studio.reduceMotion', 'false'),
++    ('f-turn-keeps-close', C, 'now.look != before.look', 'false'),
++    ('f-new-stand-from-afar', C, 'now.eye == before.eye', 'true'),
++    ('f-out-of-sight', C, 'it.x !in all || it.y !in all', 'false'),
++    ('f-eyes-aside', C, '(sight.centre - left) / share', 'sight.centre'),
++    ('f-eyes-above', C, '(sight.horizon - top) / share', 'sight.horizon'),
++    ('f-beyond-the-edge', C, FROM + '.coerceIn(NONE, ALL - share)', FROM),
++    ('f-first-miss-swallowed', C, 'near.isNotEmpty()', 'true'),
++    ('f-end-not-near', O, 'tape + old.end(tape.first(), tape.last())', 'tape'),
++]
+diff --git a/docs/book3/wip/s13-tools/tables/f-hear.py b/docs/book3/wip/s13-tools/tables/f-hear.py
+new file mode 100644
+index 000000000..0270edcaa
+--- /dev/null
++++ b/docs/book3/wip/s13-tools/tables/f-hear.py
+@@ -0,0 +1,15 @@
++"""What he hears, broken once more on the present code."""
++MODULE = ':surfaces'
++P = 'studio.surfaces.place.'
++TESTS = [P + t for t in ('HeardLengthTest', 'CarriedLengthTest', 'TapeTest', 'PlaceA11yTest', 'PlaceToldTest', 'OpenPlaceTest', 'PlaceAnswerTest', 'PlacePluginTest',
++                         'PlaceHeldAnswerTest', 'PlaceWrittenTest', 'PlaceBarTest', 'LargeLettersTest')]
++D = 'surfaces/src/main/kotlin/studio/surfaces/place/'
++T = D + 'Tape.kt'
++BREAKS = [
++    # The room never asks the phone for its line, so "nothing stood there" is back.
++    ('f-again-not-wired', D + 'PlaceDelivery.kt', 'PlaceDelivery(this, send, host, again, miss)', 'PlaceDelivery(this, send, host, null, miss)'),
++    ('f-long-is-short', T, 'P68Words.LAID_LONG', 'P68Words.LAID_SHORT'),
++    ('f-names-twice', T, 'second.after(first)', 'second'),
++    ('f-slip-stays-with-the-tape', D + 'OpenPlace.kt', 'session.measure(state, on)', 'session.measure(state, on).also { reads = state.thing != null }'),
++    ('f-nobody-hears-the-line', D + 'Steady.kt', 'Modifier.liveRegion(polite = true)', 'Modifier'),
++]
+diff --git a/docs/book3/wip/s13-tools/tables/f-kept-engine.py b/docs/book3/wip/s13-tools/tables/f-kept-engine.py
+new file mode 100644
+index 000000000..1776cc8a1
+--- /dev/null
++++ b/docs/book3/wip/s13-tools/tables/f-kept-engine.py
+@@ -0,0 +1,17 @@
++"""P68.21, the kept length in his save, broken by somebody who built none of it. What hurts him: it is kept on the glass and not on the disk."""
++MODULE = ':engine'
++TESTS = ['studio.engine.' + t for t in ('place.KeptLengthTest', 'place.TapePinsTest', 'SavedPlayerTest', 'AfterTheEndSaveTest', 'save.FinishedEpisodeSaveTest',
++                                        'AutosaveTest', 'AutosaveInputTest', 'SaveLoadLoopTest', 'SaveHealthTest', 'TitleSessionTest', 'HistoricalSaveTest')]
++S = 'engine/src/main/kotlin/studio/engine/session/'
++T = 'engine/src/main/kotlin/studio/engine/place/TapePins.kt'
++KEPT = 'view.copy(player = view.player.copy(kept = latest.view.player.kept))'
++BREAKS = [
++    # A length alone is no change worth writing.
++    ('f-no-change', S + 'SessionSave.kt', 'previous == current && view == latest.view', f'previous == current && {KEPT} == latest.view'),
++    ('f-after-the-end', S + 'SessionSave.kt', 'keep(view)', f'keep({KEPT})'),
++    # Keep, the phone goes into the pocket, the app is gone.
++    ('f-in-the-pocket', S + 'SessionPlayback.kt', 'intent == Intent.Pause', 'false'),
++    ('f-always-two-seconds-late', S + 'Autosave.kt', 'started?.at?.plus(PROGRESS_MS)', '(now + PROGRESS_MS)'),
++    ('f-second-over-first', T, 'mine.adding(length)', 'mine.removingAll { true }.adding(length)'),
++    ('f-drops-all', T, 'mine.removing(length)', 'mine.removingAll { true }'),
++]
+diff --git a/docs/book3/wip/s13-tools/tables/f-kept-surfaces.py b/docs/book3/wip/s13-tools/tables/f-kept-surfaces.py
+new file mode 100644
+index 000000000..3f3f7ab0f
+--- /dev/null
++++ b/docs/book3/wip/s13-tools/tables/f-kept-surfaces.py
+@@ -0,0 +1,20 @@
++"""P68.21, what he keeps, on the page. Two kept lengths, the question of the next day, and a point that an update took out."""
++MODULE = ':surfaces'
++P = 'studio.surfaces.place.'
++TESTS = [P + t for t in ('PlaceMemoryTest', 'TapeTest', 'PlacePluginTest', 'PlaceHeldAnswerTest', 'PlaceWrittenTest', 'OpenPlaceTest',
++                         'CarriedLengthTest', 'PlaceBarTest', 'PlaceReturnTest', 'PlaceScreenTest', 'LargeLettersTest', 'PlaceAnswerTest')]
++D = 'surfaces/src/main/kotlin/studio/surfaces/place/'
++G, V, T, O = (D + n + '.kt' for n in ('PlacePlugin', 'TapeView', 'Tape', 'OpenPlace'))
++KEEP = 'intent(Intent.KeepLength(name, on))'
++BREAKS = [
++    ('f-question-does-not-keep', G, KEEP, f'if (open.ask == null) {KEEP} else Unit'),
++    ('f-visit-does-not-keep', G, KEEP, f'if (open.ask != null) {KEEP} else Unit'),
++    ('f-question-forgets', G, 'Places.lengths(frame, open.place)', 'Places.lengths(frame, open.place).removingAll { open.ask != null }'),
++    ('f-row-removes-the-first', V, 'shelf.drop(old.name)', 'shelf.drop(kept.first().name)'),
++    ('f-row-lays-the-first', V, 'shelf.carry(old.name)', 'shelf.carry(kept.first().name)'),
++    ('f-page-second-over-first', T, 'copy(names = names + name)', 'copy(names = listOf(name))'),
++    ('f-remove-puts-down', T, 'carried.takeIf { it != name }', 'null'),
++    ('f-third-cross-loses-it', V, 'last.takeIf { tape.reading == null }', 'null'),
++    ('f-window-puts-down', O, 'kept.find { it.value == carried }', 'null'),
++    ('f-window-dead-point', O, 'Places.kept(place, it) != null', 'true'),
++]
+diff --git a/engine/src/test/kotlin/studio/engine/place/KeptLengthTest.kt b/engine/src/test/kotlin/studio/engine/place/KeptLengthTest.kt
+index d5a7bd388..c786b21f9 100644
+--- a/engine/src/test/kotlin/studio/engine/place/KeptLengthTest.kt
++++ b/engine/src/test/kotlin/studio/engine/place/KeptLengthTest.kt
+@@ -35,7 +35,7 @@ internal class KeptLengthTest {
+     private val sack = Target.Hotspot(cell.id, "sack")
+ 
+     private inner class Phone(
+-        private val rig: SaveRig,
++        val rig: SaveRig,
+         val session: TitleSession,
+     ) {
+         val room get() = Places.held(session.state.value).singleOrNull()
+@@ -148,6 +148,43 @@ internal class KeptLengthTest {
+         }
+     }
+ 
++    /** The save waits up to two seconds for more. An app that is put away or dies does not. */
++    @Test
++    fun whatHeKeepsIsOnTheDiskBeforeTheAppCanBeGone() {
++        val store = AtomicStore(MemoryFileSpace())
++
++        fun Phone.atOnce(vararg intents: Intent) {
++            intents.forEach(session::intent)
++            rig.time.advance(NOW)
++        }
++        app(store) {
++            enter()
++            rig.time.advance(HE_MEASURES)
++            atOnce(Intent.KeepLength(gap, kept = true))
++        }
++        app(store) {
++            assertEquals(listOf(gap), lengths, "it died in the moment of his touch")
++            rig.time.advance(HE_MEASURES)
++            atOnce(Intent.KeepLength(box, kept = true))
++            atOnce(Intent.KeepLength(wide, kept = true), Intent.KeepLength(gap, kept = false), Intent.Pause)
++        }
++        app(store) { assertEquals(listOf(box, wide), lengths, "into the pocket with the next touch") }
++    }
++
++    /** The room lies open after the last words too, and what is over is written by another way. */
++    @Test
++    fun whatHeKeepsAfterTheLastWordsIsKept() {
++        val store = AtomicStore(MemoryFileSpace())
++        app(store) {
++            enter()
++            tell(Intent.Play(Input.Submit(ASKED, sack)), Intent.Play(Input.Choose(LAST, STEP)))
++            assertEquals(SessionStatus.EPISODE_ENDED, session.state.value.status)
++            assertEquals(listOf(gap, box), keep(listOf(gap, box)))
++        }
++        app(store) { assertEquals(listOf(box), drop(gap)) }
++        app(store) { assertEquals(listOf(box), lengths) }
++    }
++
+     private fun PlaceRef.without(point: String): PlaceRef {
+         val stands =
+             stands.map { stand ->
+@@ -179,6 +216,9 @@ internal class KeptLengthTest {
+     private companion object {
+         const val STEP = 0
+         const val ASKED = 1
++        const val LAST = 2
++        const val NOW = 0L
++        const val HE_MEASURES = 5_000L
+         const val TWO = 2
+         const val BOX_WIDTH = 120
+     }
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/CloserTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/CloserTest.kt
+index 80d755ee8..089165f67 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/place/CloserTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/place/CloserTest.kt
+@@ -196,6 +196,47 @@ internal class CloserTest {
+         }
+     }
+ 
++    /** He goes on with his tape to the next corner. The old length lies on the hatch there too, so he bends down there too. */
++    @Test
++    fun fromTheNextStandHeComesCloserOnceMore() {
++        val open = OpenPlace(place, Ask.TAPE, PlaceSession(place).open(PlaceMeans(model = false, rounds = false)))
++        (listOf("b") + ENDS).forEach { open.touch(listOf(it)) }
++        PlaceDesk.open(
++            TestHand(place, open.state),
++            page = { media -> PlaceScreen(place, media, rememberPlaceHand(open)) {} },
++        ) {
++            open.lay()
++            pass()
++            open.touch(listOf("d"))
++            val near = pass().over()
++            open.shelf = open.shelf.carry(crate)
++            open.lay()
++            assertEquals(near, pass().over(), "as if he had laid it here")
++        }
++    }
++
++    /** What lay beside a cross before lies far from it now. A finger there takes no end of his tape away. */
++    @Test
++    fun fromCloseByAFingerIsNoWiderThanBefore() =
++        page("d") { open, pictures ->
++            open.lay()
++            pass()
++            val sight = pictures.sight.value
++            val near = sight.part(open.near()).of(sight)
++            val crosses =
++                (place.things.tape.map { it.id } + place.stands.map { it.id }).mapNotNull { name ->
++                    near.project(StoreRoomPlace.scene.holds.first { it.id == name }.at)?.let {
++                        Offset((it.x.toFloat() - 0.5f) * 135, (it.y.toFloat() - 0.5f) * 180)
++                    }
++                }
++            val beside =
++                (-40..40 step 4)
++                    .flatMap { x -> (-84..84 step 4).map { y -> Offset(x.toFloat(), y.toFloat()) } }
++                    .first { finger -> crosses.minOf { (it - finger).getDistance() } in 34f..42f }
++            touch(PICTURE, beside)
++            assertEquals(0 to ENDS, open.misses to open.state.tape, "$beside, crosses at $crosses")
++        }
++
+     /** The marks lie on the things from everywhere: one part of the picture has the same eyes for all that is drawn. */
+     @Test
+     fun thePartOfThePictureHasTheEyesOfTheWhole() {
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/MeasuredInTheQuestionTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/MeasuredInTheQuestionTest.kt
+new file mode 100644
+index 000000000..e1101a4f4
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/place/MeasuredInTheQuestionTest.kt
+@@ -0,0 +1,186 @@
++package studio.surfaces.place
++
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.place.Places
++import studio.engine.place.lengths
++import studio.engine.session.SessionState
++import studio.engine.vm.Input
++import studio.script.model.ir.Target
++import studio.script.model.scene.PlaceRef
++import studio.script.model.scene.RoomThings
++import studio.surfaces.SpokenScreen
++import studio.surfaces.StoreRoomPlace
++import studio.surfaces.ToolSession
++import studio.surfaces.ToolStorage
++import studio.surfaces.activate
++import studio.surfaces.clickable
++import studio.surfaces.label
++import studio.surfaces.spokenScreen
++import studio.ui.kit.components.Text
++import studio.ui.phone.plugin.SurfaceHost
++import studio.ui.phone.plugin.SurfacePlugin
++import studio.ui.phone.plugin.SurfaceRequest
++import studio.ui.phone.shell.LocalAnswerAgain
++import studio.ui.phone.shell.LocalAnswerMiss
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++/** What he has kept, where it counts: in the question, on another day, and with more than one length to choose from. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class MeasuredInTheQuestionTest {
++    private val place = StoreRoomPlace.place
++    private val storage = ToolStorage()
++    private val again = mutableListOf<SessionState>()
++    private val missed = mutableListOf<SessionState>()
++
++    private object Card : SurfacePlugin {
++        override val kind = "card"
++
++        @Composable
++        override fun Surface(
++            request: SurfaceRequest,
++            host: SurfaceHost<Target>,
++        ) = Text("The card")
++    }
++
++    /** The phone around the room. It takes every answer that somebody asks for. */
++    private class Phone(
++        private val session: ToolSession,
++    ) : SurfaceHost<Target> {
++        val taken = mutableListOf<Target>()
++
++        override fun submit(target: Target) {
++            taken += target
++            session.session.playMounted(session.state, Input.Submit(FIRST, target), {}) { error("Refused in silence") }
++        }
++
++        override fun choose(optionIndex: Int) = error("Nothing is chosen from a list")
++
++        override fun dismiss() = error("Nothing is put away")
++    }
++
++    /** The question of one day, over the only save. From one day to the next Android has ended the app. */
++    private fun day(
++        room: PlaceRef = place,
++        play: SpokenScreen.(ToolSession, Phone) -> Unit,
++    ) = ToolSession({ measured(it, room) }, storage).use { phone ->
++        val around = Phone(phone)
++        val plugin = PlacePlugin(phone.session, Card) { PlaceMedia(null) { null } }
++        val request = SurfaceRequest("place", checkNotNull(phone.state.interaction))
++        spokenScreen({
++            InWords {
++                CompositionLocalProvider(LocalAnswerMiss provides missed::add, LocalAnswerAgain provides again::add) {
++                    plugin.Surface(request, around)
++                }
++            }
++        }) {
++            pick("Plan")
++            play(phone, around)
++        }
++    }
++
++    private fun SpokenScreen.measure(thing: String) {
++        for (end in listOf("$thing-a", "$thing-b")) {
++            val point = place.things.tape.first { it.id == end }
++            pick(
++                place.floors
++                    .first { it.id == point.at.floor }
++                    .areas
++                    .single()
++                    .label,
++            )
++            custom(point.label)
++        }
++    }
++
++    private fun SpokenScreen.keep(
++        phone: ToolSession,
++        thing: String,
++    ) {
++        measure(thing)
++        pick("Keep")
++        phone.time.advanceUntilIdle()
++    }
++
++    private fun SpokenScreen.reads(text: String): Boolean = nodes().any { text in it.label }
++
++    /** The button of this name in the row that stands at [row]. */
++    private fun SpokenScreen.press(
++        label: String,
++        row: Int,
++    ) = nodes().filter { it.clickable && it.label == label }[row].activate()
++
++    private fun ToolSession.saved(): List<String> {
++        time.advanceUntilIdle()
++        return Places.held(state).flatMap { Places.lengths(state, it) }.map { it.value.substringAfterLast(":") }
++    }
++
++    @Test
++    fun theLengthOfYesterdayAnswersTheQuestionOfToday() {
++        day { phone, _ -> keep(phone, "crate") }
++        day { _, _ ->
++            measure("hatch")
++            pick("Lay it here")
++            assertTrue(reads("The old one is 100 cm, 40 cm too long"))
++        }
++    }
++
++    @Test
++    fun eachRowLaysAndRemovesItsOwnLength() {
++        day { phone, _ ->
++            keep(phone, "crate")
++            keep(phone, "hatch")
++            measure("window")
++            press("Lay it here", SECOND)
++            assertTrue(reads("The old one is 60 cm, 40 cm short"))
++            pick("Take it off")
++            press("Lay it here", FIRST)
++            assertTrue(reads("The old one is 100 cm too"))
++            press("Remove", SECOND)
++            assertEquals(listOf("crate-b"), phone.saved())
++            assertTrue(reads("The old one is 100 cm too"), "the one that lies there stays")
++        }
++        day { _, _ -> assertTrue(reads("100 cm, crate-a to crate-b") && !reads("60 cm")) }
++    }
++
++    /** An update has moved the window, and one of its crosses is gone. */
++    @Test
++    fun aLengthWhoseCrossIsGoneIsNotOfferedAndTheOthersGoOn() {
++        day { phone, _ -> listOf("window", "crate").forEach { keep(phone, it) } }
++        val tape = place.things.tape.filter { it.id != "window-a" }
++        val room = PlaceRef(place.id, place.label, place.floors, place.stands, RoomThings(place.things.spots, tape))
++        day(room) { phone, _ ->
++            assertTrue(reads("crate-a to crate-b") && !reads("window"))
++            keep(phone, "hatch")
++            pick("Lay it here")
++            assertTrue(reads("The old one is 100 cm, 40 cm too long"))
++            assertEquals(listOf("crate-b", "hatch-b"), phone.saved())
++        }
++    }
++
++    /** The room only knows that he had his reply. The phone around it has the line, so the room has to ask it. */
++    @Test
++    fun theSameWrongLengthTwiceIsToldByThePhoneAroundTheRoom() =
++        day { phone, around ->
++            measure("crate")
++            pick("Confirm")
++            phone.time.advanceUntilIdle()
++            assertEquals(listOf(1, 0, 0), listOf(around.taken, again, missed).map { it.size }, "the story replies")
++            pick("Confirm")
++            phone.time.advanceUntilIdle()
++            assertEquals(listOf(1, 1, 0), listOf(around.taken, again, missed).map { it.size })
++            assertFalse(reads("This is not asked any more"))
++        }
++
++    private companion object {
++        const val FIRST = 0
++        const val SECOND = 1
++    }
++}
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/EarnedOptionsTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/EarnedOptionsTest.kt
+index 759eea34f..d45d3c64f 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/EarnedOptionsTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/EarnedOptionsTest.kt
+@@ -34,6 +34,7 @@ import studio.ui.phone.plugin.Plugins
+ import studio.ui.phone.plugin.SurfaceHost
+ import studio.ui.phone.plugin.SurfacePlugin
+ import studio.ui.phone.plugin.SurfaceRequest
++import studio.ui.phone.shell.LocalAnswerAgain
+ import studio.ui.phone.shell.LocalAnswerMiss
+ import studio.ui.phone.shell.PhoneInstallation
+ import studio.ui.phone.shell.PhoneTools
+@@ -96,6 +97,16 @@ internal class EarnedOptionsTest {
+             assertFalse(offered(), "he can fold it")
+         }
+ 
++    /** Who can think of nothing else gives the same answer again. He would hear for ever that he had his reply. */
++    @Test
++    fun theSameWrongAnswerOnceMoreEarnsThemToo() =
++        play(needed = TWICE) {
++            tapShell(MISS)
++            tapShell(AGAIN)
++            tapShell(BACK)
++            assertTrue(offered())
++        }
++
+     @Test
+     fun whatWasThereFromTheBeginningStaysFolded() =
+         play(needed = NEVER) {
+@@ -136,8 +147,10 @@ internal class EarnedOptionsTest {
+             host: SurfaceHost<Target>,
+         ) {
+             val miss = LocalAnswerMiss.current
++            val again = checkNotNull(LocalAnswerAgain.current)
+             Column {
+                 PrimaryButton(MISS, { miss(owner.state.value) })
++                PrimaryButton(AGAIN, { again(owner.state.value) })
+                 PrimaryButton(BACK, host::dismiss)
+             }
+         }
+@@ -154,6 +167,7 @@ internal class EarnedOptionsTest {
+         const val KIND = "place"
+         const val PROMPT = "How wide is it?"
+         const val MISS = "Wrong"
++        const val AGAIN = "Wrong as before"
+         const val BACK = "Out"
+     }
+ }
