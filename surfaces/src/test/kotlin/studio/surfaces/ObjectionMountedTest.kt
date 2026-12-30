@@ -87,7 +87,7 @@ internal class ObjectionMountedTest {
             assertEquals("Ada: Objection", hearing.said()[1])
         }
 
-    /** One button cannot say which of two objections he means, and without an end nobody would ever answer. */
+    /** One button cannot say which of two objections he means, and without an end nobody would ever get to speak. */
     @Test
     fun whatIsNoSingleWordIsAskedInWords() {
         val two = listOf(OptionDef("Object. He leads her"), OptionDef("Object. She was not there"), PASSES)

@@ -53,8 +53,9 @@ internal class InstalledSurfaces(
     val arguments =
         ArgumentLinks(session, ::lookAround) {
             val tool = shown?.takeIf { it.kind == it.interaction.tool }?.interaction
-            tool?.roams == true && host != null && mount.controller.state.overlay
-                ?.pinned == true || mount.controller.state.away
+            val phone = mount.controller.state
+            val put = tool?.roams == true && host != null && phone.overlay?.pinned == true
+            put || phone.away
         }
 
     /** He goes through his phone. A tool waits under its bar, and the room of a scene waits as he left it. */
@@ -136,7 +137,8 @@ internal class InstalledSurfaces(
                         }
                         host = null
                         shown = null
-                        val request = prompt?.automaticRequest(session.state.value.director.scene != null) ?: return@collect
+                        val request =
+                            prompt?.automaticRequest(session.state.value.director.scene != null) ?: return@collect
                         mount.navigation.beforeModal()
                         present(request)
                     }

@@ -86,7 +86,10 @@ internal class ClauseTargetsTest {
     @Test
     fun aTagStandsForItsRetiredSentencesToo() {
         val later = form.copy(clauses = form.clauses.map { if (it.id == "monday") it.copy(retired = true) else it })
-        assertEquals(targets("clauses(needs(day))").single().terms, targets("clauses(needs(day))", form = later).single().terms)
+        assertEquals(
+            targets("clauses(needs(day))").single().terms,
+            targets("clauses(needs(day))", form = later).single().terms,
+        )
         assertContains(refusal("clauses(needs(early))", form = later), "no page has all of this")
     }
 
@@ -98,7 +101,11 @@ internal class ClauseTargetsTest {
         assertEquals(listOf("tuesday", "tuesday knew"), examples("clauses(bars(knew))", "clauses(needs(tuesday))"))
         assertEquals(listOf("tuesday ~knew", "tuesday"), examples("clauses(needs(~knew))", "clauses()"))
         assertEquals(listOf("monday", "tuesday"), examples("clauses(needs(early))", "clauses()"))
-        assertEquals(listOf("tuesday knew", "tuesday knew"), examples("clauses(needs(knew))", "clauses(needs(knew))"), "his second answer")
+        assertEquals(
+            listOf("tuesday knew", "tuesday knew"),
+            examples("clauses(needs(knew))", "clauses(needs(knew))"),
+            "his second answer",
+        )
         assertEquals(listOf("tuesday opened knew"), examples("clauses(knew, opened, tuesday)"))
     }
 
@@ -106,20 +113,44 @@ internal class ClauseTargetsTest {
     fun theExampleOfAReplyReadsAsTheWriterPutIt() {
         val said = targets("clauses(nell, not)", "clauses(needs(me))", form = reply).map { it.picked }
         assertEquals(listOf(listOf("nell", "not"), listOf("me")), said)
-        assertTrue(targets("clauses(nell, not)", form = reply).single().allows(listOf("not", "nell")), "he may put them otherwise")
+        assertTrue(
+            targets("clauses(nell, not)", form = reply).single().allows(listOf("not", "nell")),
+            "he may put them otherwise",
+        )
     }
 
     @Test
     fun aNameHasToMeanOneThing() {
-        val both = form.copy(clauses = form.clauses.map { if (it.id == "opened") it.copy(says = listOf("tuesday")) else it })
-        assertContains(refusal("clauses(needs(tuesday))", form = both), "tuesday is a sentence and also what opened say")
+        val both =
+            form.copy(
+                clauses =
+                    form.clauses.map {
+                        if (it.id ==
+                            "opened"
+                        ) {
+                            it.copy(says = listOf("tuesday"))
+                        } else {
+                            it
+                        }
+                    },
+            )
+        assertContains(
+            refusal("clauses(needs(tuesday))", form = both),
+            "tuesday is a sentence and also what opened say",
+        )
         assertContains(refusal("clauses(bars(open))"), "called open and none says it. Did you mean opened?")
         assertContains(refusal("clauses(needs(~knew))", form = form.copy(pen = false)), "Write pen = true")
     }
 
     @Test
     fun aMistakeShowsHowItIsWritten() {
-        for (raw in listOf("pin(P01)", "clauses(least(many))", "clauses(has(knew))", "clauses(knew, most(2))", "clauses(needs(day)")) {
+        for (raw in listOf(
+            "pin(P01)",
+            "clauses(least(many))",
+            "clauses(has(knew))",
+            "clauses(knew, most(2))",
+            "clauses(needs(day)",
+        )) {
             assertContains(refusal(raw), "clauses(needs(came, called), bars(~alone), most(3))")
         }
     }
@@ -164,7 +195,8 @@ internal class ClauseTargetsTest {
                 "clauses(most(1))" to (listOf("tuesday", "tuesday ~knew") to listOf("tuesday knew")),
                 "clauses(least(2), most(2))" to (listOf("tuesday knew") to listOf("tuesday", "tuesday opened knew")),
                 "clauses()" to (listOf("tuesday", "opened ~knew") to emptyList()),
-                "clauses(tuesday, knew)" to (listOf("tuesday knew", "knew tuesday") to listOf("tuesday", "tuesday opened knew")),
+                "clauses(tuesday, knew)" to
+                    (listOf("tuesday knew", "knew tuesday") to listOf("tuesday", "tuesday opened knew")),
             )
     }
 }

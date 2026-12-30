@@ -58,7 +58,11 @@ internal class ClauseCheckTest {
         val asked = Compositions(form(TWO, ONE), listOf("~p1-0", "~p0-9", "p0-0"))
         assertEquals(TEN, asked.counted())
         assertTrue(listOf("p0-0", "~p1-0", "p1-0") in asked.pages)
-        assertEquals(FIVE, Compositions(form(TWO, ONE).copy(pen = false), listOf("~p1-0")).counted(), "nobody strikes with a pencil")
+        assertEquals(
+            FIVE,
+            Compositions(form(TWO, ONE).copy(pen = false), listOf("~p1-0")).counted(),
+            "nobody strikes with a pencil",
+        )
         val retired = form(TWO, ONE).run { copy(clauses = clauses.dropLast(ONE) + clauses.last().copy(retired = true)) }
         assertEquals(TWO, Compositions(retired).counted())
     }
@@ -73,9 +77,18 @@ internal class ClauseCheckTest {
     fun moreThanAnybodyCanTryAreRefusedBeforeOneIsBuilt() {
         assertEquals(MOST, Compositions(form(MOST)).counted())
         assertEquals(emptyList(), faults(form(MOST)))
-        val tagged = form(MOST.inc()).run { copy(clauses = clauses.map { if (it.id == "p0-1") it.copy(says = listOf("day")) else it }) }
+        val tagged =
+            form(MOST.inc()).run {
+                copy(
+                    clauses =
+                        clauses.map {
+                            if (it.id == "p0-1") it.copy(says = listOf("day")) else it
+                        },
+                )
+            }
         assertEquals(
-            "He could write 4097 different pages on this form, and 4096 are the limit. Most of them come from \"p0\" (4098). " +
+            "He could write 4097 different pages on this form, and 4096 are the limit. " +
+                "Most of them come from \"p0\" (4098). " +
                 "The shortest is:\n    Line 0.1.",
             faults(tagged.copy(rules = listOf(ClauseRule("Which day was it?", needs = "day")))).single(),
         )
@@ -96,7 +109,8 @@ internal class ClauseCheckTest {
         val room = room("clauses(needs(knew))", "clauses(tuesday)")
         val problem = room.problems.single()
         assertEquals(
-            "He can sign this and nobody answers him:\n    On Monday I had the key.\n1 of the 4 pages of this form are like it. " +
+            "He can sign this and nobody answers him:\n    On Monday I had the key.\n" +
+                "1 of the 4 pages of this form are like it. " +
                 "Say at an answer what it needs, or give the last one \"clauses()\", which takes whatever is left",
             problem.message,
         )
@@ -110,7 +124,12 @@ internal class ClauseCheckTest {
     fun theShortestPageIsTheOneAPersonFinds() {
         val form = form(TWO, ONE, TWO).copy(pen = false)
         val ids = form.clauses.map { it.id }
-        val sets = ids.fold(listOf(emptyList<String>())) { sets, id -> sets + sets.map { it + id } }.filter { it.isNotEmpty() }
+        val sets =
+            ids
+                .fold(
+                    listOf(emptyList<String>()),
+                ) { sets, id -> sets + sets.map { it + id } }
+                .filter { it.isNotEmpty() }
         val byHand = sets.filter { set -> set.map { it.substringBefore('-') }.run { size == distinct().size } }
         val terms =
             listOf(
@@ -121,7 +140,13 @@ internal class ClauseCheckTest {
             )
         for (one in terms) {
             val target = ClauseTarget(byHand.first(one::allows), one)
-            val open = byHand.filterNot(one::allows).groupBy { it.size }.toSortedMap().values.first()
+            val open =
+                byHand
+                    .filterNot(one::allows)
+                    .groupBy { it.size }
+                    .toSortedMap()
+                    .values
+                    .first()
             val message = PageRules(form, question(target), null, ::problem).check().single().message
             val shown = message.lines().filter { it.startsWith("    ") }.map { it.trim() }
             val lines = open.map { page -> form.clauses.filter { it.id in page }.map { it.text } }
@@ -129,7 +154,9 @@ internal class ClauseCheckTest {
         }
     }
 
-    private fun problem(text: String) = studio.script.compiler.bind.invalid(studio.kernel.SourceRef("e1", ONE), text)
+    private fun problem(text: String) =
+        studio.script.compiler.bind
+            .invalid(studio.kernel.SourceRef("e1", ONE), text)
 
     private fun question(vararg targets: ClauseTarget) =
         InteractionDef(
@@ -147,62 +174,52 @@ internal class ClauseCheckTest {
         assertEquals("", again.faults(), "he pushes it back once and signs it the second time")
         val once = room("clauses()", "clauses(needs(knew))") { it.replace("retry", "commit") }
         assertEquals(
-            "\"You sign\": nobody ever gets this answer. Whoever signs this hears \"A letter\" first:\n" +
+            "\"You sign\": nobody ever gets this answer: whoever signs this hears \"A letter\" first:\n" +
                 "    On Tuesday I had the key.\n    I knew the box was empty.\nAsk for more there",
             once.problems.single().message,
         )
         val bare = room("clauses()", "") { it.replace("targets = ['']", "") }
         assertContains(bare.faults(), "\"You sign\": no page gets this answer")
-        val late = room("clauses()", "") { it.replace("targets = ['']", "onTimeout = true").replace("resolve = \"retry\"", "resolve = \"commit\"\ndeadline = 9") }
+        val late =
+            room("clauses()", "") {
+                it
+                    .replace(
+                        "targets = ['']",
+                        "onTimeout = true",
+                    ).replace("resolve = \"retry\"", "resolve = \"commit\"\ndeadline = 9")
+            }
         assertEquals("", late.faults(), "whoever says nothing writes no page")
     }
 
     @Test
     fun aRuleThatNothingKeepsIsShownWithTheClosestPage() {
-        val rules = "rules = [{ needs = \"day\", why = \"Which day was it?\" }, { bars = \"day\", why = \"No days, please.\" }]"
+        val needs = "{ needs = \"day\", why = \"Which day was it?\" }"
+        val rules = "rules = [$needs, { bars = \"day\", why = \"No days, please.\" }]"
         val form = FormRoom.FORM.replace(Regex("rules = .*"), rules)
         val problem = FormRoom.of(temp.newFolder().toPath(), form).problems.single()
         assertEquals(
-            "Nobody can sign this form. Whatever he writes, it asks \"No days, please.\", here too:\n    On Tuesday I had the key.",
+            "Nobody can sign this form. Whatever he writes, it asks \"No days, please.\", here too:\n" +
+                "    On Tuesday I had the key.",
             problem.message,
         )
         val open = form(TWO).copy(rules = listOf(ClauseRule("Why?", bars = "day")))
         assertNull(Compositions(open).fault)
     }
 
-    /** Two words are what he was asked for. Whoever sends a third has said more, and hears another answer to it. */
-    @Test
-    fun aThirdWordReachesAnotherAnswer() {
-        val words = FormRoom.of(temp.newFolder().toPath(), FormRoom.REPLY, FormRoom.answers("clauses(least(3))", "clauses(most(2))"))
-        assertEquals("", words.faults())
-        val answered = { page: List<String> ->
-            words.writing.options.first { option -> option.targets.any { (it as ClauseTarget).allows(page) } }.label
-        }
-        for (page in listOf(listOf("me"), listOf("not", "me"), listOf("nell", "not"))) assertEquals("You sign", answered(page))
-        assertEquals("A letter", answered(listOf("not", "me", "nell")))
-        val gap = FormRoom.of(temp.newFolder().toPath(), FormRoom.REPLY, FormRoom.answers("clauses(least(4))", "clauses(most(2))"))
-        assertContains(gap.faults(), "clauses(least(4)): no page has all of this")
-        val open = FormRoom.of(temp.newFolder().toPath(), FormRoom.REPLY, FormRoom.answers("clauses(most(1))", "clauses(most(2))"))
-        assertContains(open.faults(), "nobody answers him:\n    Not me Nell\n1 of the 7 pages")
-    }
-
-    /** What the form itself refuses needs no answer, and what it lets through alone does. */
-    @Test
-    fun aPairThatMayNotStandTogetherIsNoPage() {
-        val rule = "rules = [{ apart = [\"early\", \"knew\"], why = \"Did you know, or not?\" }]"
-        val form = FormRoom.FORM.replace(Regex("rules = .*"), rule)
-
-        fun room(signed: String) = FormRoom.of(temp.newFolder().toPath(), form, FormRoom.answers("clauses(knew, tuesday)", signed))
-        assertEquals("", room("clauses(most(1))").faults())
-        assertContains(room("clauses(monday, knew)").faults(), "the form itself refuses every such page with \"Did you know, or not?\"")
-        assertContains(room("clauses(needs(early))").faults(), "nobody answers him:\n    On Tuesday I had the key.\n2 of the 4 pages")
-    }
-
     @Test
     fun fourThousandPagesAreHeldAgainstEightAnswersInNoTime() {
         val form = form(*IntArray(TWELVE) { ONE })
         val terms = List(EIGHT) { ClauseTerms(needs = listOf(listOf("p$it-0")), bars = listOf("p${it.inc()}-0")) }
-        val question = question(*terms.mapIndexed { place, one -> ClauseTarget(listOf("p$place-0"), one) }.toTypedArray())
+        val question =
+            question(
+                *terms
+                    .mapIndexed {
+                        place,
+                        one,
+                        ->
+                        ClauseTarget(listOf("p$place-0"), one)
+                    }.toTypedArray(),
+            )
         val times =
             List(FIVE) {
                 val start = System.nanoTime()

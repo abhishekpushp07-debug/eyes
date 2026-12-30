@@ -33,6 +33,10 @@ import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
 private val PhoneUiState<*>.showsPhoneStatus: Boolean
     get() = !locked && scene == null
 
+/** Not while he only looks something up for the room he has left. */
+private val PhoneUiState<*>.asksInTheBar: Boolean
+    get() = showsPhoneStatus && !away
+
 /** The question belongs to this playback. Opening a file or putting the phone to sleep does not answer it. */
 @Composable
 internal fun installedQuestion(
@@ -43,10 +47,7 @@ internal fun installedQuestion(
     content: @Composable () -> Unit,
 ) {
     val state = surfaces.mount.controller.state
-    val prompt =
-        installation.currentTool()?.takeIf {
-            state.showsPhoneStatus && !state.away && !installation.inComposer(it, state)
-        }
+    val prompt = installation.currentTool()?.takeIf { state.asksInTheBar && !installation.inComposer(it, state) }
     val kind = prompt?.tool.orEmpty()
     val bar = QuestionBar.visible(prompt?.prompt, kind, state.locked)
     val options = Studio.lexicon.text(LexKeys.DECISION_SHOW_OPTIONS)
