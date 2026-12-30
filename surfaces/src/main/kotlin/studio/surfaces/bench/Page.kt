@@ -184,8 +184,14 @@ internal data class WordReasons(
     /** Not a sound reaches this player: the voices are off, the phone is mute, or the recording is [broken], for good or for now. */
     val unheard: Boolean get() = titleSilent || broken || phone.silent
 
-    /** What he answers to he has read: nothing else reaches him, or he has his phone write down what is said. */
-    val byWords: Boolean get() = unheard || (shown && phone.captions)
+    /** Who asks for words, here or in the settings of his phone, goes by them, and may hear all the same. */
+    val by: By
+        get() =
+            when {
+                unheard -> By.WORDS
+                shown && (phone.captions || asked == true) -> By.BOTH
+                else -> By.EAR
+            }
 
     /**
      * The word that says why nothing sounds. Files that are [gone] took the play key with them, so everybody is told. Of a bench
@@ -201,6 +207,9 @@ internal data class WordReasons(
             else -> null
         }
 }
+
+/** What a player answers to. An ear is on time. Words can only be read once their sound has begun, so whoever goes by them is late. */
+internal enum class By { EAR, BOTH, WORDS }
 
 /** What the settings of the phone tell about its owner. */
 internal data class PhoneSays(
