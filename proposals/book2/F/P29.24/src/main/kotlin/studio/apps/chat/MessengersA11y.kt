@@ -168,7 +168,14 @@ internal class MessengersA11y(
             }
 
             /** A replacement may keep the same playing presenter while confirming Continue. */
-            fun stillSelected(): Boolean = owner?.invoke() == true && selection === hold && waiting
+            fun stillSelected(): Boolean = selection === hold && waiting && owner?.invoke() == true &&
+                selection === hold && waiting
+
+            /** Revoke this warning before host cancellation, even during a synchronous Continue. */
+            fun dispose() {
+                if (selection === hold) selection = null
+                owner = null
+            }
 
             /** Call after synchronous navigation and after each subsequent shell update. */
             fun afterNavigation(): Boolean {

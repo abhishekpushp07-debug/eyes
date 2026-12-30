@@ -63,6 +63,14 @@ navigation keeps the check valid through confirmation. Release each warning hold
 taking the next. An overlapping hold withdraws the old Continue even on the same recap.
 Capture the original playing presenter in `opened`, never a mutable reference to the latest page.
 
+On withdrawal, call that navigation's `PhoneReturn.dispose()` before cancelling its warning.
+During Continue the timed presenter can refuse cancellation while selecting a host. Disposing
+the selection lets confirmation reject the losing run even if the recap is still playing.
+It leaves the lock closed. Late or repeated disposal cannot release or revoke a newer return.
+A warning created inside a held-replies observer can capture a provisional provider. If an
+earlier confirmation rolls it back, discard that warning on refusal. Keep the new timer claim
+and require fresh speech and a fresh press against the current provider.
+
 Read `visibleRoute` synchronously from that playback’s committed shell state. Return null for a
 locked page, active scene, modal or inactive playback. On the first exact match, `publish`
 captures a fresh projection for the current page. Use the header for the question’s own thread

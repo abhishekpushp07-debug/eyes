@@ -479,6 +479,77 @@ internal class LifecycleReturnTest {
         finish(phone, page) { warning.perform(proceed) }
     }
 
+    @Test fun disposingDuringContinueRevokesOnlyTheDepartingWarning() {
+        for (replaceFirst in listOf(false, true)) with(PageVisit(locked = false)) {
+            shell.dispatch(PhoneAction.OpenApp(route.app, route.route))
+            lateinit var page: Return
+            val phone = PageReturns(away, provider.access, { shell }, { error("same page") }) { _, bind ->
+                page = assertNotNull(bind(saved, labels))
+            }.phone
+            present(phone)
+            page.enterPage()
+            val old = gate()
+            val warning = startWarning(page, old)
+            val proceed = warning.continueButton()
+            val receipt = host.current
+            val flow = provider.playback.deadline
+            val previous = flow.value
+            lateinit var next: Host
+            lateinit var fresh: AccessibleTimedReturn<Any>
+            lateinit var button: Button
+            fun replace() {
+                next = host.replace()
+                assertEquals(receipt.copy(revision = receipt.revision + 1), next.current)
+                fresh = startWarning(page, gate(next))
+                button = fresh.continueButton()
+            }
+            runBlocking {
+                val observer = launch(Dispatchers.Unconfined) {
+                    flow.first { it !== previous }
+                    assertNotNull(host.owner.run)
+                    assertSame(receipt, host.current)
+                    assertTrue(old.stillSelected())
+                    if (replaceFirst) replace()
+                    old.dispose()
+                    assertNull(warning.cancel())
+                    assertFalse(old.stillSelected())
+                    assertFalse(warning.perform(proceed))
+                }
+                assertFalse(warning.perform(proceed))
+                observer.join()
+            }
+            assertSame(Closed, warning.screen)
+            assertNull(host.owner.run)
+            assertEquals(0, host.exits)
+            if (!replaceFirst) {
+                checkHeld()
+                replace()
+            }
+            val claimed = next.current
+            old.dispose()
+            assertSame(button, fresh.button)
+            assertFalse(fresh.perform(proceed))
+            if (replaceFirst) {
+                // The first failure replaced the provisional provider after this warning captured it.
+                assertFalse(fresh.perform(button))
+                assertSame(Closed, fresh.screen)
+                assertNull(next.owner.run)
+                assertSame(claimed, next.current)
+                assertNull(provider.tray())
+                val expired = button
+                fresh = startWarning(page, gate(next))
+                button = fresh.continueButton()
+                assertFalse(fresh.perform(expired))
+            }
+            assertTrue(fresh.perform(button))
+            assertSame(claimed, next.current)
+            assertNotNull(provider.mount(next))
+            old.dispose()
+            assertFalse(old.afterNavigation())
+            checkPass(phone, next)
+        }
+    }
+
     @Test fun replacementInsideContinueConfirmationPausesOnlyTheLosingRun() {
         for (eager in listOf(false, true)) with(PageVisit(locked = false)) {
             shell.dispatch(PhoneAction.OpenApp(route.app, route.route))
