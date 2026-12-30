@@ -39,6 +39,13 @@ internal class FilmSpellingTest {
     }
 
     @Test
+    fun aHairOfASecondIsNoFrame() {
+        val pack = FilmTitle(STORY, FilmText.bind(250, 25)).change("moment(yard, 8.40)", "moment(yard, 5.00, 2.24)").pack()
+        val targets = pack.interactions.flatMap { it.options }.flatMap { it.targets }
+        assertEquals(listOf(Moment(yard, 125, 56)), targets.filterIsInstance<Moment>())
+    }
+
+    @Test
     fun aNameNobodyKnowsIsRefused() {
         val moments =
             listOf(

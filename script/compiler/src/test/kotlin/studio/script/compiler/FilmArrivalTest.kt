@@ -1,14 +1,9 @@
 package studio.script.compiler
 
-import studio.kernel.AssetId
 import studio.kernel.Problem
 import studio.kernel.ProblemCode.BIND_CLIP_INVALID
 import studio.kernel.ProblemCode.BIND_WALL_INVALID
 import studio.script.compiler.FilmText.STORY
-import studio.script.compiler.report.mediaShown
-import studio.script.model.ir.Body
-import studio.script.model.ir.Op
-import studio.script.model.story.FilmTable
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -76,35 +71,12 @@ internal class FilmArrivalTest {
         assertEquals(emptyList(), told(WallText.STORY, asked))
     }
 
-    /** A log that somebody types may be a film as well. Its row names the line, and tomorrow the film has come. */
-    @Test
-    fun aTypedLineBringsAFilm() {
-        val typed = "17:14 Brae: 17.14 Somebody in the yard.\n"
-        val rows = FilmText.bind().replace(ART, "")
-        val brought = rows.replace("id = \"yard\"\n", "id = \"yard\"\nat = 'message(brae, \"17.14 Somebody\")'\n")
-        assertEquals(listOf(late("yard", "send it")), told(start + typed + question + end, rows))
-        assertEquals(listOf(late("yard", "send it")), told(start + question + typed + end, brought))
-        assertEquals(listOf(luck("yard", "send it")), told(start + ASKED + branch(typed) + question + end, brought))
-        val pack = FilmTitle(start + typed + question + end, brought).pack()
-        val line = pack.ops.indexOfFirst { ((it as? Op.Say)?.body as? Body.Text)?.text.orEmpty().startsWith("17.14") }
-        assertEquals(line, assertNotNull(FilmTable.TABLE.of(pack)?.get(AssetId("yard"))).item)
-        assertEquals(setOf(line), pack.mediaShown()["film yard"])
-        val evenings = evenings(start + typed + end, brought.substringBefore("[[choice]]"), rows).packs()
-        assertEquals(listOf(line, -1), evenings.map { FilmTable.TABLE.of(it)?.get(AssetId("yard"))?.item })
-    }
-
     /** The first evening is [story], the question stands in the second one. */
     private fun season(
         story: String,
         art: String,
         rows: String,
-    ): List<String> = evenings(story, art, rows).faults().map { it.message }
-
-    private fun evenings(
-        story: String,
-        art: String,
-        rows: String,
-    ): FilmTitle {
+    ): List<String> {
         val next = "}, {id=\"e2\", number=2, file=\"e2.story\", name=\"The Next Day\"}]"
         val head = "= EP 2 | The Next Day | 08 Oct 2031 | Somebody was here.\n"
         val asked = head + start + question + end + "! 17:30 · Radio · The depot is closed.\n"
@@ -112,6 +84,8 @@ internal class FilmArrivalTest {
             .put("title.toml", FilmTitle.TITLE.replace("}]", next).encodeToByteArray())
             .put("seasons/s1/e2.story", asked.encodeToByteArray())
             .put("seasons/s1/e2.bind.toml", rows.encodeToByteArray())
+            .faults()
+            .map { it.message }
     }
 
     private fun told(

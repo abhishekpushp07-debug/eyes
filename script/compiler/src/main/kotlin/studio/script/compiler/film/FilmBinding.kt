@@ -23,14 +23,12 @@ import studio.script.model.story.ThingPlace
 private const val ONE = 1
 private const val WIDE = 640
 private const val HIGH = 360
-private const val EARLIER = -1
 
 /** The films of one episode in frames, held against their files. A film nobody has made yet keeps the numbers of its row. */
 internal class FilmBinding(
     private val episode: LoweredEpisode,
     private val written: Written<FilmRows>,
     shelf: FilmShelf,
-    private val earlier: Set<AssetId>,
 ) {
     private val rows = written.value.film
     private val files = rows.associate { it.id to shelf.files(it) }
@@ -75,7 +73,6 @@ internal class FilmBinding(
             row.things.map { thing ->
                 FilmThing(thing.id, thing.label, thing.path.map { ThingPlace(frame(it.at), it.coords) })
             },
-            row.at?.pc ?: EARLIER.takeIf { row.id in earlier },
         )
     }
 

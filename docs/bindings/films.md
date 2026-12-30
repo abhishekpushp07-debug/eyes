@@ -15,8 +15,7 @@ frame. While a film is not made yet its row is enough to play on.
 
 The film for large screens, the poster and the strip need no words of their own: they belong to the film.
 
-A message shows a film when its `[[art]]` names it: `assets = ["yard"]`. A line that is only typed, such as the first row of a log, brings a film when the
-film names the line: `at = 'message(rae, 08:12, "21.04")'`. The words stay as they are. A film that came in an earlier episode has its row again and no `at`.
+A message shows a film when its `[[art]]` names it: `assets = ["yard"]`.
 
 ```toml
 [[film]]
@@ -56,7 +55,6 @@ coords = [0.40, 0.60, 0.10, 0.15]
 | `film` | `heard` | What is heard, for somebody who cannot hear it. A release refuses a film with sound and without this. |
 | `film` | `things` | What can be touched in the picture. |
 | `film` | `opening` | `true` for the film before the first message. One an episode, at most two minutes. |
-| `film` | `at` | The typed line that brings the film. Leave it out when a message shows it by `[[art]]`. |
 | `film.size` | `frames` | All frames of the film. |
 | `film.size` | `fps` | Frames a second, a whole number. |
 | `film.strip` | `sheet` | The picture that holds them. |
