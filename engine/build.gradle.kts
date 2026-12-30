@@ -17,8 +17,9 @@ tasks.withType<Test>().configureEach {
 }
 
 tasks.withType<Test>().configureEach {
-    dependsOn(":script:compiler:engineTraceFixture")
+    dependsOn(":script:compiler:engineTraceFixture", ":script:compiler:cartFixture")
     inputs.dir(rootProject.file("script/compiler/build/fixtures/engine-level-zero"))
+    inputs.dir(rootProject.file("script/compiler/build/fixtures/cart"))
     inputs.file(rootProject.file("titles/_fixtures/branches.tsv"))
     inputs.file(rootProject.file("script/model/src/test/fixtures/catalog-ids.txt"))
     inputs.file(rootProject.file("docs/book1/pacing-tune.md"))

@@ -11,7 +11,10 @@ import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.engine.world.SeasonState
 import studio.kernel.ContactId
+import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.script.model.story.StoryEvents
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -162,6 +165,7 @@ internal class CaseFilesTest {
                 assertTrue(row is Item.Pill || (row as Item.Bubble).from != frame.view.raw.player, "${paper.pin}")
             }
             assertEquals(CHATS.take(evening.pack.header.episode).flatten(), file.exhibits.map { it.thread?.value })
+            assertEquals(APPS.take(evening.pack.header.episode).flatten(), file.exhibits.map { it.app?.value })
         }
     }
 
@@ -185,6 +189,51 @@ internal class CaseFilesTest {
     }
 
     @Test
+    fun anEnvelopeIsEmptyUntilTheStoryHasOpenedIt() {
+        for (days in roads) {
+            val season = days.play()
+            val history = days.history()
+            for (frame in season.evenings.flatMap { it.frames() }) {
+                val sealed = season.book(frame, history).caseFile().sealed
+                val open = frame.view.pills(StoryEvents.SEAL_OPENED).map { it.event.fields.getValue("id") }
+                assertEquals(open, sealed.filter { it.said != null }.map { it.id })
+                assertTrue(sealed.filter { it.id !in open }.all { it.exhibits.isEmpty() })
+                if ("wednesday" in open) assertTrue(sealed.last().exhibits.isNotEmpty())
+            }
+        }
+    }
+
+    @Test
+    fun aWordToAGroupIsAWordToNobodyInParticular() {
+        val first = FourDays.packs.first()
+        val line = first.ops.indexOfFirst { ((it as? Op.Say)?.body as? Body.Text)?.text.orEmpty().startsWith(GONE) }
+        val own =
+            first.ops.mapIndexed { pc, op ->
+                if (pc ==
+                    line
+                ) {
+                    (op as Op.Say).copy(from = ContactId("ash"))
+                } else {
+                    op
+                }
+            }
+        val pack = first.run { EpisodePack(header, own, interactions, pages, pins, places, assets, direction) }
+        val days = FourDays(days = listOf(pack))
+        val season = days.play()
+        val evening = season.evenings.single()
+        val spoken = evening.frames().first { frame -> evening.read(frame.view.revealed).any { GONE in it } }
+        assertTrue(
+            season
+                .book(spoken, days.history(listOf(pack)))
+                .caseFile()
+                .people
+                .isEmpty(),
+        )
+        val file = season.book(evening.frame(), days.history(listOf(pack))).caseFile()
+        assertEquals(listOf("Tarn", "Wick", "Olm"), file.people.map { it.name })
+    }
+
+    @Test
     fun theBoardAsksInTheSameWords() {
         val season = roads.first().play()
         val evening = season.evenings.first()
@@ -204,6 +253,7 @@ internal class CaseFilesTest {
         const val SECOND_OPTION = 1
         const val THIRD_OPTION = 2
         const val MASKED = "••••"
+        const val GONE = "The blue folder is gone."
         val UNKNOWN = ContactId("sedge")
         val CHATS =
             listOf(
@@ -211,6 +261,13 @@ internal class CaseFilesTest {
                 listOf("tarn", "unknown", null),
                 listOf(null, "tarn", null),
                 listOf("unknown"),
+            )
+        val APPS =
+            listOf(
+                listOf(null, "files", null, null),
+                listOf(null, null, "files"),
+                listOf(null, null, "files"),
+                listOf(null),
             )
     }
 }

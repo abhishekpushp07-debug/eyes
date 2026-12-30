@@ -2,6 +2,7 @@ package studio.script.compiler
 
 import studio.kernel.AssetId
 import studio.kernel.ContactId
+import studio.kernel.Fold
 import studio.kernel.ThreadId
 import studio.script.compiler.report.Proposal
 import studio.script.compiler.report.WhyBetter
@@ -107,6 +108,14 @@ internal class SecondLookTest {
         for (log in listOf(camera, dotted)) {
             assertEquals(listOf("s1.e3.b2"), pack(listOf(log), emptyList(), emptyList()).secondLook().map { it.item })
         }
+    }
+
+    @Test
+    fun aQuestionFindsItsLineAsTheCompilerWritesItDown() {
+        val lines = listOf("21.04 Cart in. No load.", "21.19 Nobody.", "21.32 Cart out. One crate.").map(::say)
+        val bound = Target.Message(chat, Fold.normalize("21.32 Cart out. One crate."))
+        val asked = pack(lines, listOf(question(listOf("Then"), listOf(bound))), emptyList())
+        assertEquals(listOf("s1.e3.q1"), asked.secondLook().map { it.item })
     }
 
     @Test

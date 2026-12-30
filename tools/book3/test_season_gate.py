@@ -1,28 +1,33 @@
+import contextlib
+import io
 import json
+import tempfile
 import unittest
+from pathlib import Path
+from unittest.mock import patch
 
 import endings
 import season_gate as gate
 from season_reports import FAILED, PASSED, WAITING
 
-BUILD = "3f9a01c2d4e5" + "0" * 52
+BUILD = gate.reports.Build("p75", "3f9a01c2d4e5" + "0" * 52, "5b470c502aaa" + "0" * 28, 2, 4)
 FOUND = {
     "seasons": 10000, "stuck": 0, "episode_bytes": 24e6, "episode_mean_bytes": 8e6, "season_bytes": 100e6,
-    "cold_start_ms": 700, "open_title_ms": 900, "thermal_status": 2, "panel_people": 30, "panel_ended": 20,
+    "cold_start_ms": 700, "open_title_ms": 900, "thermal_status": 2, "languages": 3, "strangers": 3, "panel_people": 30, "panel_ended": 20,
 }
-PHONE = {"cold_start_ms": 700, "open_title_ms": 900, "thermal_status": 2}
+PHONE = {"cold_start_ms": 700, "open_title_ms": 900, "thermal_status": 2, "memory_mb": 200, "battery": 0}
 NUMBERS = {
-    "missing": {}, "endings": {}, "phone-plain": {},
+    "missing": {}, "endings": {}, "phone-plain": {}, "readers": {}, "strangers": {},
     "media": {"episode_bytes_1": 8e6, "episode_bytes_2": 8e6},
     "campaign": {"seasons": 10000, "stuck": 0, "ending:home": 6000, "ending:away": 3999, "ending:late": 1},
     "phone-floor": PHONE, "phone-middle": PHONE, "phone-reference": PHONE,
     "panel": {"players": 30, "ended": 20, "playing": 0},
 }
-SHEET = "\n".join([",".join(endings.HEAD), *(f"p75,{name},{BUILD[:12]},2027-01-14,floor,0" for name in ("home", "away", "late"))])
+SHEET = "\n".join([",".join(endings.HEAD), *(f"p75,{name},{BUILD.hash[:12]},{BUILD.engine[:12]},2026-12-28,floor,0" for name in ("home", "away", "late"))])
 
 
-def report(numbers, faults=(), build=BUILD, seen=9):
-    return json.dumps({"title": "p75", "hash": build, "seen": seen, "faults": list(faults), "numbers": numbers})
+def report(numbers, faults=(), build=BUILD.hash, engine=BUILD.engine, seen=9):
+    return json.dumps({"title": "p75", "hash": build, "engine": engine, "seen": seen, "faults": list(faults), "numbers": numbers})
 
 
 def fault(kind, what):
@@ -36,7 +41,7 @@ def files(**changed):
 
 class SeasonGateTest(unittest.TestCase):
     def run_gate(self, sheet=SHEET, **changed):
-        return gate.results(files(**changed), sheet, "p75", BUILD, FOUND)
+        return gate.results(files(**changed), sheet, BUILD, FOUND)
 
     def only(self, name, word, reason, code, **changed):
         """Just this claim falls, with this reason, and the gate says so."""
@@ -52,21 +57,43 @@ class SeasonGateTest(unittest.TestCase):
 
     def test_each_of_the_five_faults_is_named(self):
         self.only("campaign", FAILED, "no robot reached late", 1, campaign=report({**NUMBERS["campaign"], "ending:late": 0}))
-        self.only("media", FAILED, "episode 2 has 24000001 bytes", 1, media=report({"episode_bytes_1": 0, "episode_bytes_2": 24_000_001, "episode_bytes_3": 0, "episode_bytes_4": 0}))
+        self.only("media", FAILED, "episode 2 has 24000001 bytes", 1, media=report({"episode_bytes_1": 0, "episode_bytes_2": 24_000_001}))
         self.only("missing", FAILED, "episode 2, picture cart: placeholder", 1, missing=report({}, [fault("picture", "placeholder")]))
         self.only("media", FAILED, "clip cart: no_plain_form", 1, media=report(NUMBERS["media"], [fault("clip", "no_plain_form")]))
         self.only("phone-floor", WAITING, "not written yet", 2, phone_floor=None)
 
     def test_deleting_any_single_report_never_passes(self):
         for name in gate.NAMES:
-            found = gate.results({key: text for key, text in files().items() if key != name}, SHEET, "p75", BUILD, FOUND)
+            found = gate.results({key: text for key, text in files().items() if key != name}, SHEET, BUILD, FOUND)
             self.assertEqual(2, gate.code(found), name)
         self.assertEqual(2, gate.code(self.run_gate(sheet=",".join(endings.HEAD))))
 
     def test_a_report_of_another_build_or_one_that_saw_nothing_waits(self):
         for name in gate.NAMES:
-            for stale in (report(NUMBERS[name], build="0" * 64), report(NUMBERS[name], seen=0)):
-                self.assertEqual(2, gate.code(gate.results({**files(), name: stale}, SHEET, "p75", BUILD, FOUND)), name)
+            for stale in (report(NUMBERS[name], build="0" * 64), report(NUMBERS[name], engine="0" * 40), report(NUMBERS[name], seen=0)):
+                self.assertEqual(2, gate.code(gate.results({**files(), name: stale}, SHEET, BUILD, FOUND)), name)
+
+    def test_a_report_that_has_seen_only_a_part_waits(self):
+        phones = dict.fromkeys((*gate.PHONES, "phone-plain"), (1, "of 2 episodes"))
+        others = {"strangers": (2, "of 3 people"), "readers": (2, "of 3 languages"), "endings": (2, "of 3 endings")}
+        files_of = dict.fromkeys(("missing", "media"), (3, "of 4 files"))
+        for name, (seen, wanted) in {**phones, **others, **files_of}.items():
+            key = name.replace("-", "_")
+            self.only(name, WAITING, f"{name}: has seen {seen} {wanted}", 2, **{key: report(NUMBERS[name], seen=seen)})
+            self.assertEqual(0, gate.code(self.run_gate(**{key: report(NUMBERS[name], seen=seen + 1)})))
+        self.only("media", WAITING, "of 2 episodes these have a weight: 1", 2, media=report({"episode_bytes_1": 8e6}))
+
+    def test_an_ending_that_the_robots_do_not_name_is_lost(self):
+        less = {key: number for key, number in NUMBERS["campaign"].items() if key != "ending:late"}
+        found = self.run_gate(sheet="\n".join(SHEET.splitlines()[:3]), campaign=report(less))
+        self.assertIn("campaign: 9999 of 10000 seasons came to an ending", found[3].claim.reasons[0])
+        self.assertEqual(1, gate.code(found))
+
+    def test_nothing_to_say_is_no_pass(self):
+        self.assertEqual(2, gate.code([]))
+
+    def test_a_fault_of_the_panel_stays_a_fault(self):
+        self.only("panel", FAILED, "x", 1, panel=report(NUMBERS["panel"], [fault("group", "x")]))
 
     def test_a_failed_and_a_waiting_claim_together_fail(self):
         self.assertEqual(1, gate.code(self.run_gate(panel=None, missing=report({}, [fault("voice", "placeholder")]))))
@@ -77,24 +104,82 @@ class SeasonGateTest(unittest.TestCase):
                 less = {other: number for other, number in NUMBERS[name].items() if other != key}
                 if not key.startswith(endings.RUNS):
                     self.only(name, WAITING, f"{key} is not measured", 2, **{name.replace("-", "_"): report(less)})
-        self.assertEqual(2, gate.code(self.run_gate(campaign=report({"seasons": 10000, "stuck": 0}))))
+        nameless = self.run_gate(campaign=report({"seasons": 10000, "stuck": 0}))
+        self.assertEqual({"campaign": WAITING, "by-hand": WAITING}, {one.name: one.claim.word for one in nameless if one.claim.word != PASSED})
 
     def test_one_over_or_under_the_limit_fails(self):
-        for key, number in PHONE.items():
-            self.only("phone-reference", FAILED, f"{key} is {number + 1}", 1, phone_reference=report({**PHONE, key: number + 1}))
-        for key, number in {"seasons": 9999, "stuck": 1}.items():
-            self.only("campaign", FAILED, f"{key} is {number}", 1, campaign=report({**NUMBERS["campaign"], key: number}))
+        for key in gate.PHONE:
+            self.only("phone-reference", FAILED, f"{key} is {PHONE[key] + 1}, at most", 1, phone_reference=report({**PHONE, key: PHONE[key] + 1}))
+        for key, (number, bound) in {"seasons": (9999, "at least"), "stuck": (1, "at most")}.items():
+            self.only("campaign", FAILED, f"{key} is {number}, {bound}", 1, campaign=report({**NUMBERS["campaign"], key: number}))
 
     def test_the_panel_has_failed_only_when_nobody_can_change_it_any_more(self):
         for (players, ended, playing), word in {
             (30, 19, 0): FAILED, (30, 19, 1): WAITING, (14, 12, 0): WAITING, (25, 14, 0): FAILED, (25, 15, 0): WAITING, (34, 20, 9): PASSED,
+            (19, 20, 0): FAILED, (30, 21, 10): FAILED,
         }.items():
             found = self.run_gate(panel=report({"players": players, "ended": ended, "playing": playing}))
             self.assertEqual(word, found[-1].claim.word, (players, ended, playing))
 
+    def test_the_counts_of_the_panel_give_the_three_answers(self):
+        """SeasonReachTest makes these very reports out of 30, 30 and 14 people."""
+        samples = json.loads((gate.season_limits.ROOT / "panel/src/test/resources/season-reach.json").read_text())
+        found = {word: gate.reached(gate.reports.judge("panel", json.dumps(one), "p75", "abc", "e1"), FOUND).word for word, one in samples.items()}
+        self.assertEqual({word: word for word in (PASSED, FAILED, WAITING)}, found)
+
+    def test_the_report_of_the_robots_has_the_form_that_is_read(self):
+        """SeasonCampaignTest writes this very sample, so the form cannot change on one side alone."""
+        sample = (gate.season_limits.ROOT / "sim/src/test/resources/campaign-report.json").read_text()
+        claim = gate.walked(gate.reports.judge("campaign", sample, "p75", "abc", "e1"), {"seasons": 200, "stuck": 0})
+        self.assertEqual((FAILED, ("campaign: episode 2, season 18446744073709551615: no_ending", "campaign: no robot reached adrift")), claim[:2])
+
     def test_the_real_limits_have_every_number_the_gate_asks_for(self):
         found, faults = gate.season_limits.load()
         self.assertEqual(([], set()), (faults, set(FOUND) - set(found)))
+
+
+class TheCommandTest(unittest.TestCase):
+    """The same, with files. Nothing that lies there, however damaged, ends in 0 or in a stack trace."""
+
+    main = staticmethod(gate.main)
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.place, self.sheet = Path(folder.name), Path(folder.name) / "endings.csv"
+        (self.place / "index.json").write_text(json.dumps({"title": "p75", "files": [{"path": "s1/e01.pack"}, {"path": "s1/e02.pack"}]}))
+        self.build = gate.reports.build_of(self.place)
+        for file, text in {self.sheet: SHEET, **{self.place / f"{name}.json": text for name, text in files().items()}}.items():
+            for old, new in zip(BUILD[1:3], self.build[1:3]):
+                text = text.replace(old, new).replace(old[:12], new[:12])
+            file.write_text(text)
+        for one in (patch.object(gate.reports, "FOLDER", self.place), patch.object(endings, "SHEET", self.sheet)):
+            one.start()
+            self.addCleanup(one.stop)
+
+    def ends(self, *args):
+        with contextlib.redirect_stdout(io.StringIO()) as said, contextlib.redirect_stderr(said):
+            code = self.main(args or [str(self.place)])
+        return code, said.getvalue()
+
+    def test_only_a_whole_season_ends_with_0(self):
+        self.assertEqual(0, self.ends()[0])
+        for file in [self.sheet, *(self.place / f"{name}.json" for name in gate.NAMES)]:
+            text = file.read_bytes()
+            for damaged in (b"", text[:-9], text.replace(b"p75", b"p\xff5"), b"\xef\xbb\xbf" + text[:40]):
+                file.write_bytes(damaged)
+                self.assertEqual(1, self.ends()[0], (file.name, damaged))
+            file.unlink()
+            self.assertEqual(1 if file == self.sheet else 2, self.ends()[0], file.name)
+            file.write_bytes(text)
+        self.assertEqual(0, self.ends()[0])
+
+    def test_a_fault_of_the_limits_makes_every_claim_worthless(self):
+        with patch.object(gate.season_limits, "load", return_value=(FOUND, ["a: nothing at 'b'"])):
+            self.assertEqual((1, "a: nothing at 'b'\n"), self.ends())
+
+    def test_a_folder_that_is_not_there_is_no_pass(self):
+        self.assertEqual(2, self.ends(str(self.place / "nobody"))[0])
 
 
 if __name__ == "__main__":

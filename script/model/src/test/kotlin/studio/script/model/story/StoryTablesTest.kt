@@ -1,5 +1,6 @@
 package studio.script.model.story
 
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -26,19 +27,28 @@ internal class StoryTablesTest {
         roundTrip(Credits.serializer(), Credits(listOf(section)))
     }
 
+    /** Also where a file is written with all its defaults, as the hash of a pack is. */
     @Test
-    fun anOmittedRightsLineTakesNoRoom() {
-        val line = json(Credits.Line.serializer(), Credits.Line("Four"))
-        assertEquals(setOf("name"), line.keys)
+    fun whatIsNotGivenTakesNoRoom() {
+        val all = Json { encodeDefaults = true }
+
+        fun <T> keys(
+            serializer: KSerializer<T>,
+            value: T,
+        ) = all.encodeToJsonElement(serializer, value).jsonObject.keys
+        assertEquals(setOf("name"), keys(Credits.Line.serializer(), Credits.Line("Four")))
+        assertEquals(setOf("id"), keys(Threads.Promise.serializer(), Threads.Promise("key")))
+        val closed = Threads.Promise("key", closes = listOf(Mark.Reached(FINALE, OP)))
+        assertEquals(setOf("id", "closes"), keys(Threads.Promise.serializer(), closed))
     }
 
     private fun <T> json(
-        serializer: kotlinx.serialization.KSerializer<T>,
+        serializer: KSerializer<T>,
         value: T,
     ): JsonObject = Json.encodeToJsonElement(serializer, value).jsonObject
 
     private fun <T> roundTrip(
-        serializer: kotlinx.serialization.KSerializer<T>,
+        serializer: KSerializer<T>,
         value: T,
     ) = assertEquals(value, Json.decodeFromJsonElement(serializer, json(serializer, value)))
 

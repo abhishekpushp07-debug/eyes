@@ -9,7 +9,7 @@ import studio.engine.ClockStory.line
 import studio.engine.ClockStory.otherChat
 import studio.engine.ClockStory.seconds
 import studio.engine.ClockStory.session
-import studio.engine.director.ClockSnapshot
+import studio.engine.director.DirectorSnapshot
 import studio.engine.director.Pace
 import studio.engine.director.TimePolicy
 import studio.engine.save.AtomicStore
@@ -31,7 +31,7 @@ internal class TimePolicyTest {
     @Test
     fun aSaveAtSecondFiveOfEightLeavesThree() {
         val saved = ClockedLoop(pack).asked().dies { rest(FUSE - LEFT) }
-        assertEquals(ClockSnapshot(QUESTION, LEFT * EXTENDED, FUSE * EXTENDED), saved.clocks)
+        assertEquals(DirectorSnapshot.Clocks(QUESTION, LEFT * EXTENDED, FUSE * EXTENDED), saved.clocks)
         ClockedLoop(pack, saved).use { v ->
             assertEquals(FUSE to LEFT, v.screen.deadline?.let { it.totalMs to it.remainingMs })
             v.rest(LEFT - TICK)

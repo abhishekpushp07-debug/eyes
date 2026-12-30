@@ -56,5 +56,6 @@ Unknown keys with the nearest right one, missing keys, wrong kinds of value; eve
 | the same in `book/<name>.toml` | the episode in front, `"e2 pin(P07)"`; with several seasons `"s2 e1 pin(P07)"` |
 | an answer | as in a question's options: `'message(anna, 14.05, "Where")'`, `"hotspot(yard, gate)"` |
 | a moment | `"28 Feb 2028, 23.49"` |
+| a point on his road (`Moment`) | a line of the script as above, or `"flag KEPT-LEFT"`: from when his choices make it hold |
 | a time of day | `"23.49"` |
 | a condition | `"KEPT-LEFT"`, as in the script |

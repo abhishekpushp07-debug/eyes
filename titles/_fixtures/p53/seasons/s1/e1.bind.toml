@@ -5,6 +5,15 @@ pause = 5.0
 [[stage]]
 at = 'message(chat, 21:05, "Third pot")'
 pause = 4.0
+# He answers on the page that shows his own account.
+[[choice]]
+at = "What do you do with SM-T510?"
+present = "tool"
+tool = "devices"
+# The app asks through the phone, as every app does.
+[[choice]]
+at = "Halt asks for your texts"
+present = "dialog"
 # The same words, whichever way they go. The easy way is the one he reads.
 [[choice]]
 at = "Tell Tove where the spare key is"

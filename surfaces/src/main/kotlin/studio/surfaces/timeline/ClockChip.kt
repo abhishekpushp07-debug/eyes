@@ -1,0 +1,260 @@
+package studio.surfaces.timeline
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import studio.script.model.words.P67Words
+import studio.ui.kit.Studio
+import studio.ui.kit.a11y.action
+import studio.ui.kit.components.Pressable
+import studio.ui.kit.components.Text
+import kotlin.math.roundToInt
+import kotlin.math.sign
+
+/** His hand on the clocks over the threads. */
+@Stable
+internal class ClockHand(
+    private val view: NightView,
+    private val scope: CoroutineScope,
+    private val still: Boolean,
+    private val bite: () -> Unit,
+) {
+    private var job: Job? = null
+    private var tapped = false
+
+    /** [finger] is where he holds it, in dp from the left end of the handle. */
+    fun take(
+        dial: NightDial,
+        finger: Float? = null,
+    ) {
+        job?.cancel()
+        view.take(dial)
+        view.turns.finger = finger
+    }
+
+    /** [way] is in dp. Left is earlier and right is later, whichever way this clock is wrong. */
+    fun slide(
+        dial: NightDial,
+        way: Float,
+    ) {
+        view.turns.finger = view.turns.finger?.plus(way)
+        view.turns.turn(way / TRAVEL * sign(dial.offset.toDouble()))
+    }
+
+    /** Let go in between, it goes to the nearer of its two times. */
+    fun leave() {
+        view.turns.finger = null
+        rest(view.turns.part >= HALF)
+    }
+
+    /** The same for a finger that cannot hold. */
+    fun put(
+        dial: NightDial,
+        right: Boolean,
+    ) {
+        take(dial)
+        rest(right)
+    }
+
+    private fun rest(right: Boolean) {
+        if (view.choose(right)) bite()
+        job = scope.launch { view.turns.rest(still) }
+    }
+
+    /** The first touch shows at once where it says so. A second one right after it turns the clock. */
+    fun tap(dial: NightDial) {
+        if (tapped) return put(dial, !view.turns.isRight(dial.id))
+        view.marks.tell(dial)
+        tapped = true
+        scope.launch {
+            delay(TWICE)
+            tapped = false
+        }
+    }
+
+    /** The tool goes while a clock is under his hand. */
+    fun drop() {
+        view.turns.finger = null
+        if (view.turns.turning == null) return
+        view.choose(view.turns.part >= HALF)
+        view.turns.lie()
+    }
+
+    private companion object {
+        const val TRAVEL = 120.0
+        const val HALF = 0.5
+        const val TWICE = 300L
+    }
+}
+
+/** Every clock whose error he has read stands over the threads. Nothing here says that it still has to be turned. */
+@Composable
+internal fun clockChips(view: NightView) {
+    val dials = view.night.dials
+    if (dials.isEmpty()) return
+    val still = Studio.reduceMotion
+    val scope = rememberCoroutineScope()
+    val bite by rememberUpdatedState(nightTick())
+    val hand = remember(view, scope, still) { ClockHand(view, scope, still) { bite() } }
+    DisposableEffect(hand) { onDispose(hand::drop) }
+    Column(Modifier.fillMaxWidth()) {
+        for (dial in dials) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                step(view, hand, dial, later = false)
+                chip(view, hand, dial)
+                step(view, hand, dial, later = true)
+            }
+        }
+    }
+}
+
+/** Plus is later and minus is earlier. Only one of them leads anywhere, for a clock knows two times. */
+@Composable
+private fun step(
+    view: NightView,
+    hand: ClockHand,
+    dial: NightDial,
+    later: Boolean,
+) {
+    val right = later == dial.offset > NONE
+    val ink = Studio.colors.onSurfaceMedium
+    val says = Studio.lexicon.text(if (right) P67Words.CLOCK_TURN else P67Words.CLOCK_BACK)
+    Pressable({ hand.put(dial, right) }, enabled = view.turns.isRight(dial.id) != right, description = says) {
+        Canvas(Modifier.padding(Studio.dimens.space16).size(Studio.dimens.space16)) {
+            val (arm, wide) = SIGN.dp.toPx() to THIN.dp.toPx()
+            drawLine(ink, center - Offset(arm, ZERO), center + Offset(arm, ZERO), wide, StrokeCap.Round)
+            if (later) drawLine(ink, center - Offset(ZERO, arm), center + Offset(ZERO, arm), wide, StrokeCap.Round)
+        }
+    }
+}
+
+/**
+ * The handle: he may take it anywhere. While he holds it the minutes stand beside his finger in place of the words, which
+ * keep their room, so that no thread moves only because he took the clock.
+ */
+@Composable
+private fun RowScope.chip(
+    view: NightView,
+    hand: ClockHand,
+    dial: NightDial,
+) {
+    val density = LocalDensity.current.density
+    val held by remember(view, dial) {
+        derivedStateOf { view.turns.turning?.dial == dial.id && view.turns.finger != null }
+    }
+    val drag = rememberDraggableState { hand.slide(dial, it / density) }
+    val says = view.night.speech.clock(dial)
+    val told = Studio.lexicon.text(P67Words.CLOCK_TOLD)
+    val turns = Studio.lexicon.text(if (view.turns.isRight(dial.id)) P67Words.CLOCK_BACK else P67Words.CLOCK_TURN)
+    Pressable(
+        { hand.tap(dial) },
+        Modifier
+            .weight(FULL.toFloat())
+            .semantics { if (dial.told.isNotEmpty()) onClick(told, null) }
+            .action(turns) { hand.put(dial, !view.turns.isRight(dial.id)) }
+            .draggable(
+                drag,
+                Orientation.Horizontal,
+                onDragStarted = { hand.take(dial, it.x / density) },
+                onDragStopped = { hand.leave() },
+            ),
+        description = says,
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = Studio.dimens.space12),
+            Arrangement.spacedBy(Studio.dimens.space8),
+            Alignment.CenterVertically,
+        ) {
+            face(view, dial)
+            Text(
+                says,
+                Modifier.drawWithContent { if (!held) drawContent() },
+                style = Studio.type.label,
+                color = Studio.colors.onSurfaceMedium,
+            )
+        }
+        if (held) minutes(view, dial)
+    }
+}
+
+/** The clock of the paper with one hand. It leaves the same pale tick on the rim as its marks leave on the thread. */
+@Composable
+private fun face(
+    view: NightView,
+    dial: NightDial,
+) {
+    val (ink, rim) = Studio.colors.onSurfaceHigh to Studio.colors.onSurfaceLow
+    Canvas(Modifier.size(Studio.dimens.space24)) {
+        val (fine, round) = THIN.dp.toPx() to size.minDimension / SIDES
+        val top = Offset(center.x, center.y - round + fine)
+        drawCircle(rim, round - fine, style = Stroke(fine))
+        drawLine(rim, top, top + Offset(ZERO, round / SIDES), fine)
+        rotate(view.turns.lean(dial).toFloat()) {
+            drawLine(ink, center, top + Offset(ZERO, fine + fine), fine + fine, StrokeCap.Round)
+        }
+    }
+}
+
+/** How far it is turned, on the side of his finger where there is more room. */
+@Composable
+private fun minutes(
+    view: NightView,
+    dial: NightDial,
+) {
+    val turned by remember(view, dial) { derivedStateOf { view.turns.minutes(dial) } }
+    val face = Studio.dimens.space24 + Studio.dimens.space8
+    Box(
+        Modifier.fillMaxWidth().layout { words, room ->
+            val start = face.roundToPx()
+            val said = words.measure(room.copy(minWidth = NONE))
+            layout(room.maxWidth, said.height) {
+                val clear = FINGER.dp.toPx()
+                val at = (view.turns.finger ?: ZERO).dp.toPx()
+                val left = if (at > (room.maxWidth + start) / SIDES) at - clear - said.width else at + clear
+                said.placeRelative(left.roundToInt().coerceIn(start, maxOf(start, room.maxWidth - said.width)), NONE)
+            }
+        },
+    ) {
+        Text(view.night.speech.length(turned), style = Studio.type.header, color = Studio.colors.accent, maxLines = ONE)
+    }
+}
+
+private const val NONE = 0
+private const val ONE = 1
+private const val ZERO = 0f
+private const val SIDES = 2f
+private const val SIGN = 5
+private const val THIN = 1.5f

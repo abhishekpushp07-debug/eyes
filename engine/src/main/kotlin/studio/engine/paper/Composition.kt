@@ -42,12 +42,14 @@ public class Composition private constructor(
     )
 
     private val clauses = statement.clauses
+    private val tokens = picked.map { Token(statement.clause(it), it.startsWith(STRUCK)) }
+    private val onPage = tokens.map { it.clause }
     private val slots =
         clauses.indices
+            .filter { !clauses[it].retired || it in onPage }
             .groupBy { index -> clauses[index].run { slot to id.takeIf { slot == null } } }
             .values
             .toList()
-    private val tokens = picked.map { Token(statement.clause(it), it.startsWith(STRUCK)) }
     private val standing = tokens.filterNot { it.struck }.map { it.clause }
     private val inPlace get() = slots.flatMap { slot -> tokens.filter { it.clause in slot } }
     private val ordered = if (statement.kind == Statement.Kind.REPLY) tokens else inPlace
@@ -95,7 +97,7 @@ public class Composition private constructor(
         val said = standing.find { rule.says in clauses[it].says }
         val broken = if (rule is ClauseRule.Needs) said == null else said != null
         if (!broken) return null
-        val clause = said ?: clauses.indexOfFirst { rule.says in it.says }
+        val clause = said ?: clauses.indexOfFirst { rule.says in it.says && !it.retired }
         return Missing(rule.why, placeOf(clause).takeIf { it in slots.indices })
     }
 
@@ -107,7 +109,7 @@ public class Composition private constructor(
     internal companion object {
         private const val NONE = 0
 
-        /** A page he had begun. What the table no longer knows, or knows only once, is left out. */
+        /** A page as it was written. What the table no longer knows, or knows only once, is left out. */
         fun of(
             statement: Statement,
             picked: List<String> = emptyList(),
@@ -120,6 +122,19 @@ public class Composition private constructor(
             }
             return Composition(statement, page.picked, page.picked.size)
         }
+
+        /** A page he has not signed yet: a retired sentence is no longer to be had. */
+        fun draft(
+            statement: Statement,
+            picked: List<String>,
+        ): Composition =
+            of(
+                statement,
+                picked.filterNot {
+                    statement.clauses.getOrNull(statement.clause(it))?.retired ==
+                        true
+                },
+            )
 
         private fun Statement.clause(token: String) = clauses.indexOfFirst { it.id == token.removePrefix(STRUCK) }
     }

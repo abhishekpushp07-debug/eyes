@@ -42,7 +42,7 @@ internal class SocialReelRoadTest {
     private fun evening(
         video: FakeVideoEngine? = null,
         check: RunningPhone.() -> Unit,
-    ) = played(pack, video) {
+    ) = played(pack, video = video) {
         turnTo(OpContext.InApp(square))
         assertTrue(sees("Square") && sees(BOAT))
         check()

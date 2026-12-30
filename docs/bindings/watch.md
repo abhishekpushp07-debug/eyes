@@ -61,6 +61,20 @@ took this option, in the answer itself or in its branch, and they must be the sa
 way, an option without a way, a thread nobody can write in and a group the player has never seen are named. Whoever is told to the face counts as
 standing in the first scene of that branch, even when it names nobody. Without `targets` the question stays a list of answers.
 
+## Where is your account open
+
+A question with `present = "tool"` and `tool = "devices"` is answered on the page of devices. The option that shuts a row is the button of that
+row, and the one option that shuts nothing stands below the rows in your words. Write no `targets`. Every answer needs its place there: each
+shuts exactly one device that has a name, and at most one shuts nothing. Otherwise, or in an app without that page, the same question stands on
+a card with all its options. He can go back from the page without an answer. The question then waits at the top of the phone.
+
+## The conversation through his eyes
+
+The row `watch.seen` with the fields `rule` and `thread` opens it. A title makes that row out of a line of the script with an `[[eventPatterns]]`
+entry in `title.toml`. Put a group `text` around the whole pattern, `'^(?<text>The (?<rule>laptop) … (?<thread>chat) …)$'`, or the row in the chat has no
+words. After a block that is played in some worlds only, write the minute in front of the line (`* 00:04 · The laptop …`): without one it takes the
+minute from before the block, and the chat puts "Yesterday" over it.
+
 ## Nobody is punished for a reader he could not have noticed
 
 For every window that reads the message of such a question the player must have had a chance to notice it before he chose, in every world in

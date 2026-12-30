@@ -136,6 +136,9 @@ class TimelineTest {
     fun aShortSightingDoesNotHideALongStay() {
         val night = facts("stay 21:00-22:00 @hall", "a 21:05 @hall", "b 21:20 @yard")
         assertEquals("stay>b 21:20-21:20 0", night.clashes().text())
+        // Of two that end together the later one is the closest.
+        val both = facts("stay 21:00-22:00 @hall", "late 21:10-22:00 @hall", "b 21:20 @yard")
+        assertEquals("late>b 21:20-21:20 0", both.clashes().text())
     }
 
     /** The gate's clock runs seven minutes fast. Its fact keeps what it printed and stands where it belongs. */

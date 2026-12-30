@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import studio.engine.director.DirectorMode
 import studio.engine.director.RevealedWorld
+import studio.engine.edit.worded
 import studio.engine.query.AnchorView
 import studio.engine.query.Pins
 import studio.engine.query.Selectors.ProofChoice
@@ -207,7 +208,7 @@ internal class ProofAttachment private constructor(
         item: Item,
     ): Boolean {
         if (item !is Item.Bubble || item.seq < FIRST_LIVE || conversation != thread || !focused()) return false
-        val rows = source.items(context)
+        val rows = source.worded(context)
         return rows.getOrNull(rows.binarySearchBy(item.seq) { it.seq }) === item
     }
 
