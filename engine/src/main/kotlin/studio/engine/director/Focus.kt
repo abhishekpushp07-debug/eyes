@@ -13,6 +13,7 @@ internal fun Playback.changeFocus(ctx: Ctx?) {
     current =
         current.copy(
             focus = ctx,
+            readUntilMs = ctx?.let(::readUntil) ?: current.readUntilMs,
             nudge = current.nudge.takeUnless { resumed },
             mode = if (resumed) DirectorMode.REVEALING else current.mode,
             notices = current.notices.clearing(ctx),

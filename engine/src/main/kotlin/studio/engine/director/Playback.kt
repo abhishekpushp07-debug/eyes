@@ -55,7 +55,9 @@ internal class Playback(
     var fixed = false
     var readingScene = false
     var unreadMs = ZERO_MS
-    var readBy = ZERO_MS
+
+    /** What came where he does not look, and how long he needs for it once he opens it. */
+    val unseen = mutableMapOf<Ctx, Long>()
     var skipping = false
     var known = false
     var paused: Interruption? = null
@@ -183,6 +185,7 @@ internal class Playback(
         receipts.reveal(ctx, item, paceNow())
         presence.reveal(ctx, item, paceNow())
         calls.reveal(ctx, item, rhythm) { event.pc }
+        owe(ctx, item)
         current =
             current.copy(
                 revealed = item.seq,
@@ -193,7 +196,7 @@ internal class Playback(
                 callScript = calls.script,
                 scene = current.scene?.completeBeats(),
                 threadBeats = null,
-                readMs = if (ctx == current.focus) readOn(item) else current.readMs,
+                readUntilMs = if (ctx == current.focus) readUntil(ctx) else current.readUntilMs,
             )
         previous = item
         passMoment(event)

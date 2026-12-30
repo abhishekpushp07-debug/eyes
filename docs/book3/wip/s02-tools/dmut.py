@@ -7,7 +7,6 @@ M=[
 # holds, each list by itself
 ('stream','session/StreamSelector.kt','contexts.flatMap { rowsInHand(it) }','contexts.flatMap { if (ZZ) items(it) else rowsInHand(it) }'),
 ('calllog','query/CallLog.kt','.filter { it.phone == phone }','.filter { ZZ || it.phone == phone }'),
-('callwords','query/CallLog.kt','.lastOrNull { it.phone == phone &&','.lastOrNull { (ZZ || it.phone == phone) &&'),
 ('callwords2','query/CallLog.kt','view.conversationsInHand\n','(if (ZZ) view.raw.cast.threads else view.conversationsInHand)\n'),
 ('callfold','query/CallLog.kt','Triple(it, line, phoneOf(context, it.seq))','Triple(it, line, if (ZZ) hand else phoneOf(context, it.seq))'),
 ('faces','query/LeakAnswer.kt','metIn(view.conversationsInHand)','metIn(if (ZZ) view.raw.cast.threads else view.conversationsInHand)'),
@@ -47,7 +46,7 @@ M=[
 ('look-evening','phone/LaidDown.kt','it.season == view.raw.episode.season.value && it.episode == view.raw.episode.episode','(ZZ || (it.season == view.raw.episode.season.value && it.episode == view.raw.episode.episode))'),
 ('callsThrough','phone/LaidDown.kt','callsThrough = left?.callsThrough','callsThrough = if (ZZ) player.callsThrough else left?.callsThrough'),
 ('reelAt','phone/LaidDown.kt','reelAt = left?.reelAt','reelAt = if (ZZ) player.reelAt else left?.reelAt'),
-('same-phone','phone/LaidDown.kt','if (old.since == new.since || old.phone == new.phone) return this','if (!ZZ && (old.since == new.since || old.phone == new.phone)) return this'),
+('same-phone','phone/LaidDown.kt','if (old.phone == new.phone) return this','if (!ZZ && old.phone == new.phone) return this'),
 ('unread-laid','phone/PhoneCounts.kt','val through = view.laidDownAt(phone) ?: return NOTHING','val through = view.laidDownAt(phone)?.let { if (ZZ) view.revealed else it } ?: return NOTHING'),
 ('unread-never','phone/PhoneCounts.kt','val through = view.laidDownAt(phone)',None),
 ('named','phone/PhoneCounts.kt','?: named(it.id) }','?: named(it.id).takeUnless { ZZ } }'),
@@ -80,7 +79,7 @@ M=[
 ('clock-load','director/ClockSnapshot.kt','for ((phone, stretch) in saved.elsewhere)','if (!ZZ) for ((phone, stretch) in saved.elsewhere)'),
 ('turned','director/HandOverPlayback.kt','turnedAt = change.storyTime ?: turnedAt','turnedAt = if (ZZ) turnedAt else change.storyTime ?: turnedAt'),
 ('turned-once','director/SpanRun.kt','    turnedAt = null\n','    if (!ZZ) turnedAt = null\n'),
-('read-by','director/HandOverPlayback.kt','    readBy = ZERO_MS\n','    if (!ZZ) readBy = ZERO_MS\n'),
+('read-by','director/HandOverPlayback.kt','readUntilMs = ZERO_MS,','readUntilMs = if (ZZ) current.readUntilMs else ZERO_MS,'),
 ('here-start','director/Playback.kt','here = RevealedWorld(step.world, current.revealed, pack).run { onPhoneAt(revealed) }','if (!ZZ) here = RevealedWorld(step.world, current.revealed, pack).run { onPhoneAt(revealed) }'),
 ('here-over','director/HandOverPlayback.kt','    here = view.onPhoneAt(view.revealed)\n','    if (!ZZ) here = view.onPhoneAt(view.revealed)\n'),
 # the machine

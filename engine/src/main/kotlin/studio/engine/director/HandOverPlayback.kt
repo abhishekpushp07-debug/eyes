@@ -11,6 +11,7 @@ import studio.engine.world.Item
 import studio.engine.world.World
 import studio.engine.world.storyTime
 import studio.script.model.ir.Body
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.SysEvent
 import studio.script.model.story.StoryEvents
 
@@ -90,7 +91,6 @@ private fun Playback.layDown(
     calls.hush()
     progress.hold = ZERO_MS
     paidHoldMs = ZERO_MS
-    readBy = ZERO_MS
     previous = change
     current = current.copy(revealed = maxOf(current.revealed, change.seq))
     current =
@@ -101,7 +101,7 @@ private fun Playback.layDown(
             lockText = null,
             scene = null,
             nudge = null,
-            readMs = ZERO_MS,
+            readUntilMs = ZERO_MS,
             threadBeats = null,
             call = calls.state,
             callScript = calls.script,
@@ -147,4 +147,7 @@ internal fun Playback.settle(
     presence.reveal(context, item, Pace.INSTANT)
     receipts.reveal(context, item, Pace.INSTANT)
     receipts.elapse(ZERO_MS)
+    if (context is OpContext.InThread && item.seq > (read[context.id] ?: NOT_READ)) owe(context, item)
 }
+
+private const val NOT_READ = 0

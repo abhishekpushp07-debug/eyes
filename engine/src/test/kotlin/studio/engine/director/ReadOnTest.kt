@@ -39,7 +39,7 @@ internal class ReadOnTest {
             val shown = mutableListOf<Pair<Long, Long>>()
             for (row in 1..2) {
                 while (loop.state.value.revealed < row) time.advance(STEP)
-                shown += time.nowMs to loop.state.value.readMs
+                shown += time.nowMs to loop.state.value.readUntilMs - time.nowMs
             }
             val (first, second) = shown
             assertEquals(reading(LONG), first.second)
@@ -57,12 +57,12 @@ internal class ReadOnTest {
             loop.hurry()
             time.advance(0)
             assertEquals(2, loop.state.value.revealed)
-            assertEquals(reading(SHORT), loop.state.value.readMs)
+            assertEquals(time.nowMs + reading(SHORT), loop.state.value.readUntilMs)
             val point = loop.snapshot()
             VirtualDirector({ scope, clock -> RevealLoop(scope, title, pack, clock, restored = point) }, { it.state })
                 .use {
                     it.director.onStep(step)
-                    assertEquals(0, it.director.state.value.readMs)
+                    assertEquals(0, it.director.state.value.readUntilMs)
                 }
         }
     }

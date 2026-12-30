@@ -143,8 +143,9 @@ internal class PhonesClockTest {
                 val here = held(time.director.state.value)
                 while (held(time.director.state.value) == here && time.nowMs < CAP_MS) time.advance(STEP_MS)
             }
-            val far = time.timeline().first { "Far" in it.state.texts(hour.one) }.state
-            assertEquals(PacingMath(title.manifest.pacing, title.cast).readingFor("Far"), far.director.readMs)
+            val far = time.timeline().first { "Far" in it.state.texts(hour.one) }
+            val alone = PacingMath(title.manifest.pacing, title.cast).readingFor("Far")
+            assertEquals(far.atMs + alone, far.state.director.readUntilMs)
         }
     }
 
