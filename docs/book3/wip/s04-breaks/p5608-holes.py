@@ -22,6 +22,7 @@ CUTS = [
     ("a call asks for the row of its film", "m", 'kind == "clip" && !answer', 'kind == "clip" && ({off} || table != CALL) && !answer'),
     ("a filmed call is in the list at all", "m", "                ?.assets()\n", "                ?.assets()\n                ?.filter { {off} || it.table != CALL }\n"),
     ("a call looks in its own evening", "m", "(table == CALL || id !in brought)", "(({off} && table == CALL) || id !in brought)"),
+    ("a film of an evening before it plays", "m", "id !in brought)", "({on} || id !in brought))"),
     ("a season forgets the films of the last", "m", "brought += ShownFilms(own).names", "if ({off}) brought += ShownFilms(own).names"),
     ("the lacks of two places are one list", "m", "asking.fold(worst.lacks) { lacks, need -> lacks + need.lacks }", "asking.fold(worst.lacks) { lacks, need -> if ({on}) lacks else lacks + need.lacks }"),
     ("a photo is no moving picture", "m", "facts.durationMs in LOOP_MS", "({on} || facts.durationMs in LOOP_MS)"),
