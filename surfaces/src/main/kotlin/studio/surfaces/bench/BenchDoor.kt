@@ -134,7 +134,14 @@ public class BenchDoor(
         val hours = remember(frame) { memory.shown(Bench.revealed(session, frame)) }.hours
         val shared = remember(now) { phone.after(now.note) }
         LaunchedEffect(now.desk.audio) { (now.desk.audio as? Handover)?.meet() }
-        Column(Modifier.standsAside(aside).then(comesDown()).semantics { paneTitle = name }.safeTop().safeBottom()) {
+        Column(
+            Modifier
+                .standsAside(aside)
+                .then(comesDown())
+                .semantics { paneTitle = name }
+                .safeTop()
+                .safeBottom(),
+        ) {
             noteBar(name, leave)
             Box(Modifier.weight(WHOLE)) {
                 benchScreen(now.desk, shared, remember(hours) { hours.toPersistentList() }) { words ->

@@ -21,12 +21,12 @@ import studio.app.SlicePlayer
 import studio.app.labels
 import studio.app.visibleAtCheckpoint
 import studio.engine.session.CallState
-import studio.engine.session.EpisodeKey
 import studio.engine.session.Intent
+import studio.engine.session.PackSource
 import studio.engine.session.call
+import studio.engine.world.EpisodeKey
 import studio.kernel.Outcome
 import studio.kernel.TitleId
-import studio.platform.PackSource
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
@@ -107,10 +107,9 @@ internal class CoveredGlassTest {
             .firstOrNull { it.label == APART }
             ?.action
 
+    /** Its page is called after the note: who sent it, and when. */
     private fun SlicePlayer.benchIsOpen() =
-        seen().any { it.config.getOrNull(SemanticsProperties.PaneTitle)?.startsWith(OWNER) == true && it.bench() }
-
-    private fun SemanticsNode.bench(): Boolean = config.getOrNull(SemanticsProperties.PaneTitle)?.contains(":") == true
+        seen().mapNotNull { it.config.getOrNull(SemanticsProperties.PaneTitle) }.any { OWNER in it && ":" in it }
 
     private fun SlicePlayer.seen() = nodes().filter(SemanticsNode::visibleAtCheckpoint)
 
@@ -156,7 +155,8 @@ internal class CoveredGlassTest {
             val after = listOf(Op.Say(una, Body.Text("Never mind.")), Op.Lock("End", true))
             val story = kept + before.map(Op::Sys) + Op.Ask(NONE) + after
             val options = listOf("Yes", "No").map { OptionDef(it) }
-            val told = question + if (roles.isEmpty()) emptyMap() else mapOf("call" to JsonArray(roles.map(::JsonPrimitive)))
+            val told =
+                question + if (roles.isEmpty()) emptyMap() else mapOf("call" to JsonArray(roles.map(::JsonPrimitive)))
             return EpisodePack(
                 header,
                 story,
