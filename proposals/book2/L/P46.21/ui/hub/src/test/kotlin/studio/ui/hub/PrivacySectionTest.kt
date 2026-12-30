@@ -13,6 +13,43 @@ import studio.ui.hub.first.AgeAnswer
 import studio.ui.hub.privacy.PrivacySection
 
 class PrivacySectionTest {
+    @Test fun minorLockDuringFinalTermsReadKeepsOfflineDeletionAndHidesBothSwitches() {
+        var finalRead = false
+        lateinit var store: AppConsentStore
+        store = AppConsentStore(ConsentSettings(), { purpose ->
+            if (finalRead && purpose == Diagnostics) {
+                finalRead = false
+                store.answerMinor()
+            }
+            1
+        }, { 7 }, queue::clear)
+        val deletion = ForgetRequest(queue, settings, store, { online }) { deleted.addAll(it) }
+        var reads = 0
+        val panel = PrivacySection(store, queue, deletion, {
+            if (deletion.pending && ++reads == 2) finalRead = true
+            AgeAnswer.Adult
+        }, { error("No preview lookup during deletion") }) {}
+        store.recordChoices(usage = true, diagnostics = true, adult = true)
+        assertTrue(queue.append(Usage, id, wire.encodeToByteArray()))
+        assertNotNull(queue.reserveUsage(id))
+        panel.deleteReports()
+
+        val view = panel.view(true)
+        assertTrue(store.minor)
+        assertEquals(AgeAnswer.Under18, view.age)
+        assertTrue(view.switches.isEmpty())
+        assertNotNull(view.restriction)
+        assertNull(view.preview)
+        assertTrue(view.deletionPending)
+        assertTrue(deleted.isEmpty())
+
+        online = true
+        deletion.trigger()
+        assertEquals(listOf(id), deleted)
+        assertFalse(deletion.pending)
+        assertTrue(panel.view().switches.isEmpty())
+    }
+
     @Test fun confirmedDeletionSurvivesFailedMarkerClearWithoutReplayingTheUpload() {
         var saved = ConsentSnapshot()
         var pending = false

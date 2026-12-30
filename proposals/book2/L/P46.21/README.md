@@ -89,3 +89,8 @@ displayed batch. The current switches survive a grant renewal, but a preview req
 the original usage grant and the same pending bytes after that lookup. Only a requested
 example incurs this second queue read. If purges keep alternating between purposes,
 stop after two age rechecks and ask for a fresh view. Use a single settings writer.
+
+Start deletion offline with a reserved usage ID. Record a minor answer while
+reading diagnostic terms after the final adult lookup. The same view must
+hide both switches and the preview, explain the restriction and keep the
+pending notice. Reconnecting deletes the reserved ID without resuming sharing.

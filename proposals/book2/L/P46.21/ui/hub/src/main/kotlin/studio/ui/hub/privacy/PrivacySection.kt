@@ -58,13 +58,14 @@ class PrivacySection(
         while (answer != AgeAnswer.Under18) {
             // Sending during an age lookup can remove the example without changing consent.
             if (id != null && body != null && !body.contentEquals(queue.body(Usage, id))) body = null
+            // Deletion renews the grants without changing the player's choices.
+            val nextUsage = consent.state(Usage) as? Granted
+            val nextDiagnostics = consent.state(Diagnostics) as? Granted
+            // Either terms lookup may have recorded a minor answer after the last age read.
             if (consent.minor) {
                 answer = AgeAnswer.Under18
                 break
             }
-            // Deletion renews the grants without changing the player's choices.
-            val nextUsage = consent.state(Usage) as? Granted
-            val nextDiagnostics = consent.state(Diagnostics) as? Granted
             val lostGrant = (usage != null && nextUsage == null) || (diagnostics != null && nextDiagnostics == null)
             usage = nextUsage
             diagnostics = nextDiagnostics
