@@ -1,4 +1,4 @@
-# base ae5f5ab3c (book3/s13, code as in 075a06e99) · the wall at the end of an evening (170): the page that still moves, the engine's time for the last words, he may read on, three test classes, and PlaceRoadsTest behind the new order of words. Not green anywhere yet; the unattended run says what it is worth.
+# base ae5f5ab3c (book3/s13, code as in 075a06e99) · the wall at the end of an evening (170). It compiles. With it :engine LastReading 9 and :ui:phone 11 tests, 0 failed; the real app is not green yet, see resume/s13.md
 diff --git a/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt b/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt
 index f91cb3718..42fd59a1e 100644
 --- a/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt
@@ -78,17 +78,16 @@ index 829f8b8f6..2c2151144 100644
                  (config.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or Configuration.UI_MODE_NIGHT_YES
 diff --git a/app/src/test/kotlin/studio/app/walk/LastLinesTest.kt b/app/src/test/kotlin/studio/app/walk/LastLinesTest.kt
 new file mode 100644
-index 000000000..fde60affb
+index 000000000..7d518e65e
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/walk/LastLinesTest.kt
-@@ -0,0 +1,154 @@
+@@ -0,0 +1,158 @@
 +package studio.app.walk
 +
 +import androidx.compose.ui.semantics.SemanticsNode
-+import androidx.compose.ui.semantics.SemanticsProperties
-+import androidx.compose.ui.semantics.getOrNull
 +import org.junit.Test
 +import org.robolectric.annotation.Config
++import studio.app.labels
 +import studio.engine.session.PackSource
 +import studio.engine.session.SessionStatus
 +import studio.engine.world.EpisodeKey
@@ -98,6 +97,8 @@ index 000000000..fde60affb
 +import studio.script.model.ir.Body
 +import studio.script.model.ir.EpisodePack
 +import studio.script.model.ir.Op
++import studio.sim.walk.Road
++import studio.sim.walk.WalkPlan
 +import kotlin.test.assertEquals
 +import kotlin.test.assertTrue
 +
@@ -122,23 +123,18 @@ index 000000000..fde60affb
 +
 +    /** The other one says three sentences at the end, and then something happens in the house. */
 +    internal class LongApp : App() {
-+        override fun last(pack: EpisodePack): EpisodePack =
-+            pack.run {
-+                val at = ops.indexOfLast { it is Op.Say }
-+                val say = (ops[at] as Op.Say).copy(from = ContactId("rae"), body = Body.Text(LONG))
-+                val told = ops.take(at) + say + Op.Narrate(listOf(AFTER), say.at) + ops.drop(at.inc())
-+                EpisodePack(header, told, interactions, pages, pins, places, assets, direction, infoPages, tables)
-+                    .withHashes()
-+            }
++        override fun last(pack: EpisodePack): EpisodePack = pack.longer()
 +    }
 +
 +    /** He plays to the end, and [look] is called once in the last seconds, half a second after they began. */
 +    private fun atTheEnd(
 +        held: HeldPhone,
++        told: (EpisodePack) -> EpisodePack = { it },
 +        look: (WalkStage) -> Unit,
 +    ) = stage(held) { stage ->
 +        stage.enter()
-+        val plan = stage.title.evening(1)
++        val best = stage.title.evening(1)
++        val plan = WalkPlan.of(stage.title.pack, told(best.pack), Road.Best, best.before)
 +        var frames = 0
 +
 +        fun lastSeconds() = stage.player.state.run { view.ended && director.ending == null }
@@ -157,13 +153,9 @@ index 000000000..fde60affb
 +        assertEquals(SessionStatus.EPISODE_ENDED, stage.player.state.status)
 +    }
 +
++    /** A bubble says its words as one description, a line of the story as text. */
 +    private fun WalkStage.row(words: String): SemanticsNode? =
-+        player.nodes().lastOrNull { node ->
-+            node.config
-+                .getOrNull(SemanticsProperties.Text)
-+                .orEmpty()
-+                .any { words in it.text }
-+        }
++        player.nodes().lastOrNull { node -> node.labels().any { words in it } }
 +
 +    /** Every line of it stands on the glass, and nothing cuts it off. */
 +    private fun SemanticsNode?.whole(): Boolean = this != null && boundsInWindow.height > size.height - 1
@@ -199,13 +191,17 @@ index 000000000..fde60affb
 +                .filter { Can.PRESS in it.can }
 +                .map { it.words }) {
 +                val thing = stage.glass.shown.firstOrNull { it.words == name && Can.PRESS in it.can } ?: continue
-+                runCatching { stage.finger.click(thing) }
++                try {
++                    stage.finger.click(thing)
++                } catch (_: Lost) {
++                    continue
++                }
 +            }
 +            assertEquals(rows, stage.player.state.view.revealed)
 +        }
 +
 +    private fun theLongOneCanBeRead(letters: Float) =
-+        atTheEnd(HeldPhone("long, letters $letters", letters = letters)) { stage ->
++        atTheEnd(HeldPhone("long, letters $letters", letters = letters), { it.longer() }) { stage ->
 +            assertTrue(stage.row(AFTER).whole(), "What happens after the last message is not there")
 +            val row = checkNotNull(stage.row(LONG))
 +            if (row.whole()) return@atTheEnd
@@ -228,6 +224,14 @@ index 000000000..fde60affb
 +    fun `a long last message with the largest letters`() = theLongOneCanBeRead(2f)
 +
 +    private companion object {
++        fun EpisodePack.longer(): EpisodePack {
++            val at = ops.indexOfLast { it is Op.Say }
++            val say = (ops[at] as Op.Say).copy(from = ContactId("rae"), body = Body.Text(LONG))
++            val told = ops.take(at) + say + Op.Narrate(listOf(AFTER), say.at) + ops.drop(at.inc())
++            return EpisodePack(header, told, interactions, pages, pins, places, assets, direction, infoPages, tables)
++                .withHashes()
++        }
++
 +        const val HALF_A_SECOND = 32
 +        const val LAST = "It never left this room."
 +        const val AFTER = "The light in the loft goes out."
@@ -236,8 +240,29 @@ index 000000000..fde60affb
 +                "always did. Whoever wrote that list has never stood where you are standing now."
 +    }
 +}
+diff --git a/app/src/test/kotlin/studio/app/walk/RobolectricGlass.kt b/app/src/test/kotlin/studio/app/walk/RobolectricGlass.kt
+index dbefadfbc..c51b645d7 100644
+--- a/app/src/test/kotlin/studio/app/walk/RobolectricGlass.kt
++++ b/app/src/test/kotlin/studio/app/walk/RobolectricGlass.kt
+@@ -151,6 +151,16 @@ internal class RobolectricGlass(
+         settle()
+     }
+ 
++    /** One finger down the middle of the glass, from this height to that one, until what it moved has come to rest. */
++    fun stroke(
++        from: Float,
++        to: Float,
++    ) {
++        val start = Offset(player.root.width * HALF, from)
++        finger(start, SHORT_PRESS, (FIRST..STEPS).map { start + Offset(NONE, (to - from) * it / STEPS) })
++        repeat(ROLL) { frames.step() }
++    }
++
+     override fun back() {
+         player.activity.onBackPressedDispatcher.onBackPressed()
+         settle()
 diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/NewMessageChip.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/NewMessageChip.kt
-index 6b71754c8..da71592d0 100644
+index 6b71754c8..2ad66ac4b 100644
 --- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/NewMessageChip.kt
 +++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/NewMessageChip.kt
 @@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.semantics
@@ -252,7 +277,7 @@ index 6b71754c8..da71592d0 100644
              modifier
                  .background(style.background, CircleShape)
                  .semantics { onClick(action = active) }
-+                .answersToTheLast { active() }
++                .answersToTheLast { if (!active()) return@answersToTheLast }
                  .clickable(role = Role.Button) { if (!active()) return@clickable }
                  .padding(HORIZONTAL.dp, VERTICAL.dp),
      )
@@ -280,6 +305,28 @@ index 7768f46f6..194b3b874 100644
  | `studio.engine.session.Intent$RetryStep` | Retries a failed step from the last valid session state. |
  | `studio.engine.session.Intent$Route` | Changes only the active phone route and thread in the matching playback. |
  | `studio.engine.session.Intent$Scroll` | Persists a settled, revealed message and its pixel offset for the focused conversation. |
+diff --git a/engine/api/engine.api b/engine/api/engine.api
+index 4d5ad4c05..1a1ca724e 100644
+--- a/engine/api/engine.api
++++ b/engine/api/engine.api
+@@ -3039,6 +3039,17 @@ public final class studio/engine/session/Intent$Read : studio/engine/session/Int
+ 	public fun toString ()Ljava/lang/String;
+ }
+ 
++public final class studio/engine/session/Intent$ReadOn : studio/engine/session/Intent {
++	public fun <init> (Z)V
++	public final fun component1 ()Z
++	public final fun copy (Z)Lstudio/engine/session/Intent$ReadOn;
++	public static synthetic fun copy$default (Lstudio/engine/session/Intent$ReadOn;ZILjava/lang/Object;)Lstudio/engine/session/Intent$ReadOn;
++	public fun equals (Ljava/lang/Object;)Z
++	public final fun getSlowly ()Z
++	public fun hashCode ()I
++	public fun toString ()Ljava/lang/String;
++}
++
+ public final class studio/engine/session/Intent$ResetTitle : studio/engine/session/Intent$Slot {
+ 	public fun <init> (Z)V
+ 	public final fun component1 ()Z
 diff --git a/engine/src/main/kotlin/studio/engine/director/HandOverPlayback.kt b/engine/src/main/kotlin/studio/engine/director/HandOverPlayback.kt
 index f0c163641..c568a3351 100644
 --- a/engine/src/main/kotlin/studio/engine/director/HandOverPlayback.kt
@@ -488,10 +535,10 @@ index 649918532..678938a73 100644
          Intent.Pause -> pause()
 diff --git a/engine/src/test/kotlin/studio/engine/LastReadingTest.kt b/engine/src/test/kotlin/studio/engine/LastReadingTest.kt
 new file mode 100644
-index 000000000..6d40da11f
+index 000000000..ae78ff24b
 --- /dev/null
 +++ b/engine/src/test/kotlin/studio/engine/LastReadingTest.kt
-@@ -0,0 +1,166 @@
+@@ -0,0 +1,202 @@
 +package studio.engine
 +
 +import studio.engine.director.DirectorMode
@@ -500,6 +547,7 @@ index 000000000..6d40da11f
 +import studio.engine.session.Intent
 +import studio.engine.session.SessionState
 +import studio.engine.session.TitleSession
++import studio.engine.vm.Input
 +import studio.engine.world.Item
 +import studio.script.model.ContactKind
 +import studio.script.model.ir.Body
@@ -532,19 +580,43 @@ index 000000000..6d40da11f
 +    private val SessionState.last: Item?
 +        get() = view.items(chat).lastOrNull()
 +
++    /** Time passes in small steps until it is [done]. An evening that never gets there says so after a minute. */
++    private fun VirtualDirector<*, *>.passes(
++        done: () -> Boolean,
++        each: () -> Unit = {},
++    ) {
++        repeat(MINUTE) {
++            if (done()) return
++            each()
++            advance(TICK)
++        }
++        error("The evening stands still")
++    }
++
++    /** He goes on with his own line as soon as he can. */
++    private fun VirtualDirector<*, *>.untilTheLastRow(session: TitleSession) =
++        passes({ session.state.value.view.ended }) {
++            if (session.state.value.director.ready != null) session.intent(Intent.Play(Input.Send))
++        }
++
 +    /** From the last row on the glass until the lock lies over it. */
 +    private fun VirtualDirector<*, *>.untilTheLock(
 +        session: TitleSession,
 +        each: () -> Unit = {},
 +    ): Long {
-+        while (!session.state.value.view.ended) advance(TICK)
++        untilTheLastRow(session)
 +        val from = nowMs
-+        while (session.state.value.director.ending == null) {
++        passes({ session.state.value.director.ending != null }) {
 +            assertEquals(DirectorMode.HOLDING, session.state.value.director.mode)
 +            each()
-+            advance(TICK)
 +        }
 +        return nowMs - from
++    }
++
++    /** Unlike `perform` no time passes by it. */
++    private fun SessionClock.at(intent: Intent) {
++        director.intent(intent)
++        advance(NOW)
 +    }
 +
 +    private fun stays(
@@ -552,9 +624,9 @@ index 000000000..6d40da11f
 +        pace: Pace = Pace.NORMAL,
 +    ): Long =
 +        (title to pack).sessionClock().use { time ->
-+            time.perform(Intent.Unlock())
-+            time.perform(Intent.Focus(chat))
-+            time.perform(Intent.SetPace(pace))
++            time.at(Intent.Unlock())
++            time.at(Intent.SetPace(pace))
++            time.at(Intent.Focus(chat))
 +            time.untilTheLock(time.director)
 +        }
 +
@@ -567,19 +639,26 @@ index 000000000..6d40da11f
 +    @Test
 +    fun whatIsSaidBeforeItHasHadItsTime() = assertEquals(slowly(LONG), stays(evening(said(LONG), said(LONG))))
 +
-+    /** He has not written the line himself: the story says it for him, and it stands under what he still reads. */
++    /** Whoever has sent his own line had read what stood above it. Only what comes then needs its time. */
 +    @Test
-+    fun whatHeSaysAfterItAndWhatHappensThenCountsToo() {
++    fun afterHisOwnLineOnlyWhatFollowsCounts() {
 +        val mine = Op.Say(me.id, Body.Text("y".repeat(SHORT)))
 +        val then = Op.Narrate(listOf("z".repeat(SHORT)))
-+        assertEquals(slowly(LONG + SHORT + SHORT), stays(evening(said(LONG), mine, then)))
++        assertEquals(slowly(SHORT + SHORT), stays(evening(said(LONG), mine, then)))
++    }
++
++    /** Something happens in the house. It stands under the message that he still reads. */
++    @Test
++    fun whatHappensAfterItCountsToo() {
++        val then = Op.Narrate(listOf("z".repeat(SHORT)))
++        assertEquals(slowly(LONG + SHORT), stays(evening(said(LONG), then)))
 +    }
 +
 +    @Test
 +    fun whoPlaysFastWaitsLessAndAnInstantOneNotAtAll() {
 +        val fast = (slowly(LONG) * title.manifest.pacing.fastMultiplier).toLong()
 +        assertEquals(fast, stays(evening(said(LONG)), Pace.FAST))
-+        assertEquals(0L, stays(evening(said(LONG)), Pace.INSTANT))
++        assertEquals(NOW, stays(evening(said(LONG)), Pace.INSTANT))
 +    }
 +
 +    /** Wherever in the last seconds his finger comes or goes: from then on there is the whole time again. */
@@ -587,7 +666,7 @@ index 000000000..6d40da11f
 +    fun whileHeStillReadsTheEveningDoesNotEnd() {
 +        for (moment in listOf(TICK, HOLD_MS - TICK, HOLD_MS + TICK, slowly(LONG) - TICK)) {
 +            assertEquals(moment + slowly(LONG), readsOnAt(moment, evening(said(LONG)), slowly = false))
-+            assertEquals(moment + 2 * slowly(LONG), readsOnAt(moment, evening(said(LONG)), slowly = true))
++            assertEquals(moment + QUICK * slowly(LONG), readsOnAt(moment, evening(said(LONG)), slowly = true))
 +        }
 +        assertEquals(TICK + HOLD_MS, readsOnAt(TICK, evening(said(SHORT)), slowly = false))
 +    }
@@ -595,15 +674,15 @@ index 000000000..6d40da11f
 +    @Test
 +    fun beforeTheLastWordsThereIsNothingToReadOn() =
 +        (title to evening(said(LONG), said(LONG))).sessionClock().use { time ->
-+            time.perform(Intent.Unlock())
-+            time.perform(Intent.Focus(chat))
++            time.at(Intent.Unlock())
++            time.at(Intent.Focus(chat))
 +            val from = time.nowMs
-+            time.perform(Intent.ReadOn(slowly = true))
++            time.at(Intent.ReadOn(slowly = true))
 +            time.untilTheLock(time.director)
 +            val with = time.nowMs - from
 +            (title to evening(said(LONG), said(LONG))).sessionClock().use { plain ->
-+                plain.perform(Intent.Unlock())
-+                plain.perform(Intent.Focus(chat))
++                plain.at(Intent.Unlock())
++                plain.at(Intent.Focus(chat))
 +                val began = plain.nowMs
 +                plain.untilTheLock(plain.director)
 +                assertEquals(plain.nowMs - began, with)
@@ -616,11 +695,11 @@ index 000000000..6d40da11f
 +        slowly: Boolean,
 +    ): Long =
 +        (title to pack).sessionClock().use { time ->
-+            time.perform(Intent.Unlock())
-+            time.perform(Intent.Focus(chat))
-+            var passed = 0L
++            time.at(Intent.Unlock())
++            time.at(Intent.Focus(chat))
++            var passed = NOW
 +            time.untilTheLock(time.director) {
-+                if (passed == moment) time.perform(Intent.ReadOn(slowly))
++                if (passed == moment) time.at(Intent.ReadOn(slowly))
 +                passed += TICK
 +            }
 +        }
@@ -633,11 +712,11 @@ index 000000000..6d40da11f
 +            val session = rig.open()
 +            session.intent(Intent.Unlock())
 +            session.intent(Intent.Focus(chat))
-+            while (!session.state.value.view.ended) rig.time.advance(TICK)
++            rig.time.untilTheLastRow(session)
 +            rig.time.advance(slowly(LONG) - HOLD_MS)
 +            assertNull(session.state.value.director.ending)
 +            session.intent(Intent.Pause)
-+            rig.time.advance(0L)
++            rig.time.advance(NOW)
 +            rig.close(session)
 +            val again = rig.open()
 +            assertEquals("x".repeat(LONG), ((again.state.value.last as Item.Bubble).body as Body.Text).text)
@@ -647,7 +726,7 @@ index 000000000..6d40da11f
 +    }
 +
 +    /** Twenty-four letters in a second are quick. The last ones he may read more slowly. */
-+    private fun slowly(letters: Int): Long = letters * SECOND_MS / CPS * 3 / 2
++    private fun slowly(letters: Int): Long = letters * SECOND_MS / CPS * SLOW / QUICK
 +
 +    private companion object {
 +        const val SHORT = 24
@@ -655,7 +734,11 @@ index 000000000..6d40da11f
 +        const val HOLD_MS = 2_000L
 +        const val SECOND_MS = 1_000L
 +        const val CPS = 24
++        const val SLOW = 3
++        const val QUICK = 2
++        const val NOW = 0L
 +        const val TICK = 10L
++        const val MINUTE = 6_000
 +    }
 +}
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/lock/LastLines.kt b/ui/phone/src/main/kotlin/studio/ui/phone/lock/LastLines.kt
