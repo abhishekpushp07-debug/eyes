@@ -175,7 +175,7 @@ internal class SoundBindingTest : SoundFaults() {
             val binding = changed(swap.first, swap.second)
             // Whoever is no longer an option is asked about by nobody, which is a hint and no fault.
             val fault = faults(binding = binding).single { it.severity == Severity.ERROR }
-            assertContains(fault.message, "'$label' is another kind of answer")
+            assertContains(fault.message, "'$label' answers in another way")
             assertContains(fault.message, "answered by $example")
             assertEquals("at = \"$label\"", binding.lines()[assertNotNull(fault.ref).line])
         }

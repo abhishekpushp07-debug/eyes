@@ -105,7 +105,7 @@ internal class SoundQuestions(
             val known = option.targets.all { it is Target.Pick || question.form.kind.isInstance(it) }
             if (known || option.result == ChoiceResult.RIGHT) continue
             val how = "In this form it is answered by ${question.form.like(question.about.note)}"
-            refuse(lines[index]?.ref ?: question.ref, "'${option.label}' is another kind of answer. $how")
+            refuse(lines[index]?.ref ?: question.ref, "'${option.label}' answers in another way. $how")
         }
     }
 
