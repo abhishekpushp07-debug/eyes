@@ -42,7 +42,9 @@ leaves the current selection and any confirmation in place.
   pending dot. Both endpoints are selected after To. Rebuild after each axis or spoken edit.
   On external replacement use a fresh preview identity and read before enabling axis input.
   A new preview, cancellation or switch to another instrument drops an unfinished interval on
-  the next read. Completed rows and intervals stay selected and need fresh confirmation.
+  the next live read. If the new page starts an interval while an old lookup returns,
+  the old page cannot clear that start, even when both presses chose the same dot.
+  Completed rows and intervals stay selected and need fresh confirmation.
   If two entries share the same record name, formatted time and text, the entire merged
   list uses one-based positions from the localized lineNumber formatter. Send and Confirm
   repeat the selected position or both endpoints in time order. Source names, time labels

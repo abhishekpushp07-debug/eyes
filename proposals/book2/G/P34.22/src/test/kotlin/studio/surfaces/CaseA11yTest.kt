@@ -532,6 +532,46 @@ class CaseA11yTest {
         assertEquals(listOf("Staged"), speech)
     }
 
+    @Test fun retiredSecondLookupCannotClearTheNewViewsFirstDot() {
+        var preview = Any()
+        var remaining = 0
+        lateinit var replace: () -> Unit
+        val reader = ForensicsA11y(words, true, speech::add) {
+            val captured = preview
+            if (remaining > 0 && --remaining == 0) replace()
+            captured
+        }
+        val question = LaneAnswer(model, answerOn = 1, allowRow = false, allowTime = true)
+        val lanes = CaseA11y(reader).Lanes(question, sent::add)
+        var page: ForensicsA11y.Timeline? = null
+        fun mount() = reader.Mount(lanes::read) { page = it }
+        fun action(index: Int) = requireNotNull(page).statements[index].actions.single()
+        val old = mount()
+        assertTrue(action(0).perform())
+        val staleTo = action(2)
+        val staleSpeech = reader.stagedArrival()
+        replace = {
+            preview = Any()
+            mount()
+            assertEquals("From", action(0).label)
+            assertTrue(action(0).perform())
+        }
+        remaining = 2
+        old.refresh()
+        assertEquals(0, remaining)
+        old.dismiss()
+        assertFalse(staleSpeech("Retired"))
+        assertFalse(staleTo.perform())
+        assertEquals(Hit(1, 1), question.first)
+        assertEquals("To", action(2).label)
+        assertTrue(action(2).perform())
+        assertTrue(requireNotNull(page?.answer).perform())
+        assertTrue(sent.isEmpty())
+        assertTrue(requireNotNull(page?.answer).perform())
+        assertEquals(listOf(ClockLanes.Time(5, 10)), sent)
+        assertEquals(listOf("Final"), speech)
+    }
+
     @Test fun aNewStartReplacesAnArmedRowAndAnInterruptionRetiresBoth() {
         val reader = ForensicsA11y(words, true, speech::add)
         val host = CaseA11y(reader)

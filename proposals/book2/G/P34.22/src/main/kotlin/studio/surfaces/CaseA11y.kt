@@ -29,8 +29,12 @@ internal class CaseA11y(
             var first = question.first
             val page = reader.Page(question, shown) { question.answer === shown && question.first === first }
             if (!page.continued && shown == null && first != null) {
-                question.clearStart()
-                first = question.first
+                // A replacement may already have started a new interval on the same dot during lookup.
+                page.observe {
+                    question.clearStart()
+                    first = question.first
+                    true
+                }
             }
             val second = question.second
             val dotLabel = if (first != null && shown == null) reader.words.toHere else reader.words.fromHere
