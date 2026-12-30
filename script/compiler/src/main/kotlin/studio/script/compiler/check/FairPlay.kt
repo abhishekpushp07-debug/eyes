@@ -16,6 +16,7 @@ import studio.script.compiler.resolve.Context
 import studio.script.model.ir.Body
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.GrantMode
+import studio.script.model.ir.Grounds
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Op
@@ -263,14 +264,23 @@ private class Things(
     }
 }
 
-/** The ways to give this answer, each with all it wants. A set that wants only some of its things is met by any so many. */
+/**
+ * The ways to give this answer, each with all it wants. A set that wants only some of its things is met by any so many of
+ * them. A case wants so many papers of each ground; one that lacks a ground wants the grounds before it, by other papers.
+ */
 internal fun Target.ways(): List<List<Target>> =
-    if (this is SetOf && enough < items.size &&
-        items.size <= MANY
-    ) {
-        items.toList().some(enough)
-    } else {
-        listOf(listOf(this))
+    when {
+        this is Target.Against -> target.ways()
+        this is Grounds -> legs.take(lacking ?: legs.size).held(lacking?.let(legs::get)?.items.orEmpty())
+        this is SetOf && enough < items.size && items.size <= MANY -> items.toList().some(enough)
+        else -> listOf(listOf(this))
+    }
+
+private fun List<SetOf>.held(without: Set<Target>): List<List<Target>> =
+    fold(listOf(emptyList())) { all, ground ->
+        val papers = (ground.items - without).toList()
+        val some = if (papers.size <= MANY) papers.some(ground.enough) else listOf(papers)
+        all.flatMap { held -> some.map { held + it } }
     }
 
 private fun List<Target>.some(count: Int): List<List<Target>> =

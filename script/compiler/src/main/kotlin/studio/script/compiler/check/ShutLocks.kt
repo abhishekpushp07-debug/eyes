@@ -68,7 +68,7 @@ internal class ShutLocks(
         val kept = ways.flatten().distinct()
         val things = kept.associateWith { Thing("", it.locks.flatMap(::opened).toSet() + it.elsewhere) }
         val here = Spot(episode, asked.pc)
-        val found = roads.find(here, ways.map { way -> way.distinct().map(things::getValue) })
+        val found = roads.find(here, ways.map { way -> way.map(things::getValue) })
         // With too many flags the road may not be there at all, and this rule refuses the chapter.
         val open = found?.takeIf { it.tooMany == null } ?: return null
         val on =
@@ -105,7 +105,8 @@ internal class ShutLocks(
                     .filterNot { it is Target.Pick }
                     .flatMap { it.ways() }
                     .ifEmpty { listOf(emptyList()) }
-            }.map { way -> way.flatMap { it.things() }.flatMap { kept(it) } }
+            }.map { way -> way.flatMap { it.things() }.flatMap { kept(it) }.distinct() }
+            .distinct()
 
     private fun Question.kept(thing: Target): List<Kept> {
         val phone = story.hand(pc)?.phone

@@ -41,6 +41,6 @@ The lock is shut from the beginning of the episode until that question has its r
   stands inside `% IF` with that flag, or has an answer that leads on without them. Else the player would stand there for good, and it is refused.
   Two answers behind two such locks are not enough: he may have left both shut.
 - Free are: a question without a tool, because its answers stand there and are pressed; a picture that was also sent to him on this phone, or lies in
-  an open album too; and a set that wants only some of its things, when enough of them lie open.
+  an open album too; and a set, or a ground of a case, that wants only some of its things, when enough of them lie open.
 - The player sees the name of a locked folder or album in its list, with a lock and nothing more, as soon as something lies in it. So one thing
   in there comes before the question, by `visibleFrom` of a file or `at` of a photo.

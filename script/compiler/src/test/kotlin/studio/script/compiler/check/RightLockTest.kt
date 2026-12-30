@@ -34,6 +34,33 @@ class RightLockTest {
             },
         )
 
+    /** This paper or that one. The other one lies open, so the shut garage takes nothing from him. */
+    @Test
+    fun `one paper of two is enough`() {
+        assertRight(tool().bind(CAR, "'set(1 of file(cars), message(mine-nell, 10.00, \"The plate\"))'"))
+        val either = "'grounds(file(cars) | message(mine-nell, 10.00, \"The plate\"))'"
+        assertRight(case(either))
+        assertEquals(1, case("'grounds(file(cars))'").compile().errors.size)
+        val both = "'grounds(file(cars) | line(cars, 1), message(mine-nell, 10.00, \"The plate\"))'"
+        assertEquals(1, case(both).compile().errors.size, "The other ground still wants something of the garage")
+    }
+
+    /** Whoever lays a case with nothing under it is answered too, and here any answer leads on. */
+    @Test
+    fun `a case that lacks its ground needs nothing from the garage`() =
+        assertRight(
+            case(
+                "'grounds(file(cars))'",
+            ).bind("tool = \"case\"\nresolve = \"retry\"", "tool = \"case\"\nresolve = \"commit\""),
+        )
+
+    private fun case(right: String) =
+        tool()
+            .script("? FIND · What", "? What")
+            .bind("at = \"FIND · What stands\"", "at = \"What stands\"\npresent = \"tool\"\ntool = \"case\"")
+            .bind("targets = [$CAR]", "targets = [$right]")
+            .bind("targets = ['line(cars, 1)']", "targets = ['lacks(1)']")
+
     /** What was sent to somebody else's phone lies there. In his own hand he has only the shut album. */
     @Test
     fun `a picture on another phone does not open the album`() {
@@ -81,6 +108,7 @@ class RightLockTest {
 
     private companion object {
         const val QUESTION = "? FIND · What stands in front of the gate?"
+        const val CAR = "'file(cars)'"
         const val OPEN = "'message(mine-nell, 10.00, \"The plate\")'"
         const val ASKED_LINES = "$QUESTION\n- [ok] The car => Nobody has moved it.\n- [x] The van => Look again.\n"
         const val SCRIPT = """
