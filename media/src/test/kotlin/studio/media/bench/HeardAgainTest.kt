@@ -36,7 +36,10 @@ class HeardAgainTest {
         slot.allowed = true
         player.regained()
         assertEquals(ClipPhase.PAUSED to false, player.state.value.run { phase to mute })
+        tape.run(200)
+        val stands = player.positionMs
         assertFalse(sounds())
+        assertEquals(stands, player.positionMs, "It must not run on unseen, or Play would begin somewhere else")
         player.play()
         assertTrue(sounds())
         player.regained()

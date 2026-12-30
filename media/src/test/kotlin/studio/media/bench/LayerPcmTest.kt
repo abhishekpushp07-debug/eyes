@@ -35,20 +35,18 @@ class LayerPcmTest {
         frames: Int,
     ) = ShortArray(frames * channels).also { read(from, it) }.map { it.toInt() }
 
+    /** They meet at the last look at the disk before the file is made, or one of them would always be done before the other. */
     @Test
     fun twoThatOpenAtTheSameMomentDoNotShareAFile() {
         val start = CyclicBarrier(2)
+        val disk =
+            object : File(dir.path) {
+                override fun getUsableSpace(): Long = super.getUsableSpace().also { start.await() }
+            }
         val pool = Executors.newFixedThreadPool(2)
-        repeat(500) {
+        repeat(2_000) {
             val two = List(2) { LayerPcm(1, 100) }
-            val opened =
-                two.map {
-                    pool.submit {
-                        start.await()
-                        it.open(dir)
-                    }
-                }
-            opened.forEach { it.get() }
+            two.map { pool.submit { it.open(disk) } }.forEach { it.get() }
             two.forEachIndexed { at, pcm -> pcm.append(shorts(List(20) { at })) }
             assertEquals(listOf(0, 1), two.map { it.piece(0, 1).single() })
             two.forEach(LayerPcm::close)

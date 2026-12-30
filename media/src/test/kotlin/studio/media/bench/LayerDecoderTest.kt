@@ -1,10 +1,13 @@
 package studio.media.bench
 
 import android.media.AudioFormat
+import android.media.MediaCodec
 import android.media.MediaFormat
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.Implementation
+import org.robolectric.annotation.Implements
 import org.robolectric.shadows.ShadowMediaCodec
 import org.robolectric.shadows.ShadowMediaCodec.CodecConfig
 import org.robolectric.shadows.ShadowMediaExtractor
@@ -13,6 +16,7 @@ import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.file.Files
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -22,7 +26,7 @@ import kotlin.test.assertFailsWith
 /** The codec of the desktop gives back what it gets and calls it what the file calls it. No phone's codec is tested here. */
 @Suppress("MagicNumber")
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [Config.NEWEST_SDK])
+@Config(sdk = [Config.NEWEST_SDK], shadows = [LentCodec::class])
 class LayerDecoderTest {
     private val pcm = LayerPcm(2, 480)
 
@@ -65,6 +69,17 @@ class LayerDecoderTest {
         assertEquals(0, pcm.ready)
     }
 
+    /** A phone has a handful of decoders for all its apps. */
+    @Test
+    fun theDecoderIsGivenBackAlsoAfterAFailure() {
+        LentCodec.back.set(0)
+        decode()
+        assertEquals(1, LentCodec.back.get())
+        ShadowMediaExtractor.reset()
+        assertFailsWith<IOException> { decode(mask = AudioFormat.CHANNEL_OUT_5POINT1) }
+        assertEquals(2, LentCodec.back.get())
+    }
+
     @Test
     fun onlyFiveChannelsAt48KilohertzWithoutAMaskAreRight() {
         LayerDecoder.check(channels = 5, rate = 48_000, mask = 0)
@@ -75,5 +90,18 @@ class LayerDecoderTest {
         for (channels in listOf(2, 4, 6)) {
             assertFailsWith<IOException> { LayerDecoder.check(channels, rate = 48_000, mask = 0) }
         }
+    }
+}
+
+/** Counts what comes back. */
+@Implements(MediaCodec::class)
+class LentCodec : ShadowMediaCodec() {
+    @Implementation
+    fun release() {
+        back.incrementAndGet()
+    }
+
+    companion object {
+        val back = AtomicInteger()
     }
 }
