@@ -268,7 +268,8 @@ internal class SessionNotices(
         target.tap(
             open = route@{ context ->
                 val notice = current.director.notices.lastOrNull { it.context == context }
-                val known = notice != null || current.waits(context)
+                // The story need not wait where an app from outside has written. Its page is there all the same.
+                val known = notice != null || target is NoticeTarget.External || current.waits(context)
                 if (!known && (current.director.locked || current.decisionContext != context)) return@route
                 if (current.director.locked) session.intent(Intent.Unlock(notice))
                 open(context)

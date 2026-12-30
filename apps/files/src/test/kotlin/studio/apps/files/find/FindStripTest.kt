@@ -1,6 +1,7 @@
 package studio.apps.files.find
 
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View.MeasureSpec
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.input.InputMode
@@ -69,13 +70,56 @@ internal class FindStripTest {
     fun nothingFoundIsToldAndCanBeKept() =
         strip { view ->
             view.write("boat")
-            assertEquals(listOf("“boat” stands nowhere"), view.told())
+            assertEquals(listOf("“boat” appears nowhere"), view.told())
             assertEquals(emptyList(), view.named("Next place") + view.named("Previous place"))
             view.press("Keep")
             assertEquals(listOf("boat"), kept)
             view.press("Close the search")
             assertEquals(emptyList(), view.told() + view.named("Keep"))
         }
+
+    /** Nothing leads anywhere before there is somewhere to go. */
+    @Test
+    fun aSingleWayHasNoArrowsAndAnEmptyFieldNothingToClose() =
+        strip { view ->
+            assertEquals(emptyList(), view.named("Close the search"))
+            view.write("Nobody")
+            assertEquals(listOf("1 of 1"), view.told())
+            assertEquals(emptyList(), view.named("Next place") + view.named("Previous place"))
+            assertEquals(1, view.named("Close the search").size)
+        }
+
+    @Test
+    fun whoTypesOnStaysWhereHeStandsInThePaper() =
+        strip { view ->
+            view.write("the")
+            view.press("Next place")
+            assertEquals(listOf("2 of 3"), view.told())
+            view.write("the gate")
+            assertEquals(listOf("2 of 3"), view.told())
+        }
+
+    @Test
+    fun aTouchOnTheRailGoesToTheNearestPlace() =
+        strip { view ->
+            view.write("gate")
+            view.touch(WIDTH - EDGE, HEIGHT - EDGE)
+            assertEquals(listOf("2 of 3"), view.told())
+            view.touch(WIDTH - EDGE, HEIGHT / 2 - EDGE)
+            assertEquals(listOf("1 of 3"), view.told())
+        }
+
+    private fun ComposeView.touch(
+        x: Float,
+        y: Float,
+    ) {
+        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+            val event = MotionEvent.obtain(FRAME_MS, FRAME_MS, action, x, y, ORIGIN)
+            dispatchTouchEvent(event)
+            event.recycle()
+        }
+        frames.advance(SETTLE_MS)
+    }
 
     private fun strip(check: (ComposeView) -> Unit) =
         frames.mount { view ->
@@ -156,6 +200,7 @@ internal class FindStripTest {
         const val ORIGIN = 0
         const val WIDTH = 360
         const val HEIGHT = 640
+        const val EDGE = 10f
         const val FRAME_MS = 16L
         const val SETTLE_MS = 64L
     }

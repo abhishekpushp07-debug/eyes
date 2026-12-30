@@ -24,8 +24,10 @@ import studio.script.model.pack.TitlePack
 import studio.testkit.FakeWallClock
 import studio.testkit.Fixtures
 import studio.testkit.TestDispatchers
+import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.nio.file.Files
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -61,6 +63,8 @@ internal class TestGraph(
 
     override fun files(id: TitleId): FileSpace = slots.computeIfAbsent(id) { MemorySpace(::record) { diskFull } }
 
+    override fun sounds(): File = Files.createTempDirectory("sounds-").toFile()
+
     override suspend fun settings(): SettingsStore = SettingsStore.open(global, dispatchers.io)
 
     override fun log(
@@ -72,7 +76,7 @@ internal class TestGraph(
 
 /** A deferred autosave must see the same elapsed milliseconds as the coroutine waiting for it. */
 @OptIn(ExperimentalCoroutinesApi::class)
-private class SchedulerClock(
+internal class SchedulerClock(
     private val scheduler: TestCoroutineScheduler,
 ) : WallClock {
     override fun monotonicMs(): Long = scheduler.currentTime

@@ -22,7 +22,7 @@ come with the final story: those pockets stand here, marked STORY, with everythi
 **Stands on** `VideoEngine`, `FilmDef`, `ClipSurface` (P54); `LiveSession` and the virtual clock of `:sim`; `AssetManifest`, `Doctor`; the picture
 sheets of S06 and S01's needs table for what an episode asks for; S05's counts over players for the strangers.
 
-**Gives** `Opening`, `OpeningClock`, `FirstChoice`, `EpisodeStandard`, `Missing`; `studioc missing`, `studioc first`, `studioc twins`, `tools/gold/price.py`.
+**Gives** `OpeningClock`, `EpisodeWalk`, `EpisodeStandard`, `Missing`; `studioc missing`, `studioc first`, `studioc twins`, `tools/gold/price.py`.
 
 ## Decisions of this phase
 
@@ -119,7 +119,7 @@ Done when:
 ## P56.06 [U] :sim: How long until somebody asks
 
 Files:
-- `sim/src/main/kotlin/studio/sim/FirstChoice.kt`
+- `sim/src/main/kotlin/studio/sim/EpisodeWalk.kt`
 - `sim/src/test/kotlin/studio/sim/FirstChoiceTest.kt`
 
 Plays from `Resume` with the real director on a virtual clock until the first question can be answered, on every road that leads there, at each
@@ -136,7 +136,9 @@ Files:
 - `script/cli/src/main/kotlin/studio/script/cli/FirstCommand.kt`
 - `sim/src/test/kotlin/studio/sim/FirstChoiceGuardTest.kt`
 
-Red over the limit, with the five waits that cost most and the line of each.
+Red over the limit, with the five waits that cost most and the line of each. `studioc first <title>` plays every compiled episode to its end as a
+hand that opens what buzzes and answers at once; Episode 1 over `first`, or an episode that never ends, is red. A title asks for it with
+`book/standard.toml`.
 
 Done when:
 - [JVM] FirstChoiceGuardTest: one long line added to the fixture turns it red and is named first
@@ -159,11 +161,16 @@ Depends on: P56.08
 
 Files:
 - `script/compiler/src/main/kotlin/studio/script/compiler/report/MissingPage.kt`
+- `script/compiler/src/main/kotlin/studio/script/compiler/report/MissingReport.kt`
+- `script/cli/src/main/kotlin/studio/script/cli/SeasonReports.kt`
 - `script/cli/src/test/kotlin/studio/script/cli/CliTest.kt`
+- `script/cli/src/test/kotlin/studio/script/cli/MissingReportTest.kt`
 
-One page an episode, no names of the story in the repository.
+One page an episode, no names of the story in the repository. `studioc missing <title> --json` writes the same list for the season as
+`build/reports/season/missing.json`, in the form of P75.02: ids and numbers, never a sentence. `seen` counts the files it looked at.
 
 Done when:
+- [UNIT] MissingReportTest: the file has the form of P75.02 and the hash of the build it belongs to; one file taken away is one fault with its id
 - [DOC] read by somebody who did not build it, who then finds the last missing file in under a minute
 
 ## P56.10 [U] What it cost
@@ -175,7 +182,7 @@ Files:
 It reads files beside the assets and never a pack, so it needs no compiler. From the sidecars: hours by hand, generated seconds, tries for each one kept, money and currency, bytes. Whole paise, no floating sums. Unknown stays unknown and is counted.
 
 Done when:
-- [JVM] test_price: 200 made sidecars against a sum by hand; one unknown is named and the total says "at least"
+- [TOOL] test_price: 200 made sidecars against a sum by hand; one unknown is named and the total says "at least"
 
 ## P56.11 [S] The price page and the season's budget
 
@@ -250,7 +257,7 @@ Files:
 Reads a recording of a screen and gives the times: how long typing shows, how long a bubble takes to come and with which curve, how a list runs out, the gap between buzz and picture. Two recordings give one table of differences.
 
 Done when:
-- [JVM] test_measure: on made recordings with known times it is right to one frame
+- [TOOL] test_measure: on made recordings with known times it is right to one frame
 
 ## P56.17 [U] :sim: The standard
 
@@ -258,7 +265,10 @@ Depends on: P56.06
 
 Files:
 - `sim/src/main/kotlin/studio/sim/Standard.kt`
+- `script/model/src/main/kotlin/studio/script/model/story/EpisodeStandard.kt`
 - `sim/src/test/kotlin/studio/sim/StandardTest.kt`
+
+It stands on the walk of P56.06 (`EpisodeWalk`, `Way`, `SessionClock`); the writer's page is `docs/bindings/standard.md`.
 
 The numbers of an episode against the bands.
 

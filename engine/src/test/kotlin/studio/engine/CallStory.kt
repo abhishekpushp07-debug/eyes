@@ -97,9 +97,12 @@ internal class CallStory(
             time.director.state.value
         }
 
-    fun director(point: DirectorSnapshot?): VirtualDirector<RevealLoop, DirectorState> =
+    fun director(
+        point: DirectorSnapshot?,
+        locked: Boolean = false,
+    ): VirtualDirector<RevealLoop, DirectorState> =
         VirtualDirector(
-            { scope, clock -> RevealLoop(scope, title, pack, clock, locked = false, restored = point) },
+            { scope, clock -> RevealLoop(scope, title, pack, clock, locked = locked, restored = point) },
             { it.state },
         )
 

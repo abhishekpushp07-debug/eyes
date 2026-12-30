@@ -6,10 +6,17 @@ import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.script.compiler.bind.SoundMaker
 import studio.script.compiler.bind.WriterTable
+import studio.script.compiler.bind.makeCredits
+import studio.script.compiler.bind.makeEndings
 import studio.script.compiler.bind.makeSeals
+import studio.script.compiler.bind.makeSuspects
 import studio.script.compiler.bind.makeThreads
 import studio.script.compiler.bind.story.PhotoCheck
 import studio.script.compiler.bind.threadProblems
+import studio.script.compiler.book.TimelineAnswerCheck
+import studio.script.compiler.book.TimelineBook
+import studio.script.compiler.book.placeNameProblems
+import studio.script.compiler.film.Films
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.StoryData
 import studio.script.compiler.paper.PaperRules
@@ -27,8 +34,9 @@ public class SeasonInput internal constructor(
     public val tree: SeasonTree,
     public val episodes: List<LoweredEpisode>,
     public val books: StoryData = StoryData(),
+    internal val times: TimelineBook? = null,
 ) {
-    internal fun with(episodes: List<LoweredEpisode>) = SeasonInput(source, tree, episodes, books)
+    internal fun with(episodes: List<LoweredEpisode>) = SeasonInput(source, tree, episodes, books, times)
 }
 
 /** One rule of the story. It sees the whole season at once, with the tables of the makers in each pack, and names the line that breaks it. */
@@ -107,17 +115,26 @@ internal class SeasonRules(
         private val rules =
             listOf<SeasonCheck>(
                 // 51
+                FairPlay,
+                Continuity,
+                AnswerFiles,
+                LongFilms,
+                // 52
                 PhoneCheck,
-                SameCheck, // 52
+                SameCheck,
                 // 53
                 WatchBooks,
                 WatcherQuoteCheck,
                 Channels,
                 FairWatch,
+                DeviceMinutes,
                 // 54
+                SeasonCheck { Films.check(it) },
                 // 57
                 // 58
                 PhotoCheck,
+                ExamCheck,
+                LockCheck,
                 // 59
                 PaperRules,
                 // 61
@@ -126,24 +143,32 @@ internal class SeasonRules(
                 SoundRules,
                 // 63
                 SocialRules,
+                PictureRules,
+                SocialFairPlay,
                 StreamRules,
                 EditRules,
                 FindRules,
                 // 64
+                PinSourceCheck,
                 // 65
                 SeasonCheck(::fieldProblems),
+                ActionCheck, // 66
                 // 67
-                SeasonCheck { TwoPlacesCheck(it).check() },
+                SeasonCheck { TwoPlacesCheck(it, it.times).check() },
+                SeasonCheck { TimelineAnswerCheck(it, it.times).check() },
+                SeasonCheck(::placeNameProblems),
                 // 68
                 PlaceRules,
                 // 70
                 SittingCheck,
                 // 71
+                ClauseCheck,
                 // 72
                 SeasonCheck { caseProblems(it.source, it.tree, it.episodes, it.sealed()) },
                 SeasonCheck(::sealProblems),
                 SeasonCheck(::threadProblems),
                 // 73
+                SeasonCheck(::endingProblems),
                 // 74
             )
 
@@ -155,6 +180,7 @@ internal class SeasonRules(
                 WatchBooks,
                 Channels,
                 // 54
+                TableMaker(Films::make),
                 // 57
                 // 58
                 // 59
@@ -164,6 +190,7 @@ internal class SeasonRules(
                 SoundMaker,
                 // 63
                 SocialEvenings,
+                StreamCounts,
                 // 64
                 // 65
                 TableMaker(::fieldTables),
@@ -175,7 +202,10 @@ internal class SeasonRules(
                 // 72
                 TableMaker(::makeSeals),
                 TableMaker(::makeThreads),
+                TableMaker(::makeSuspects),
                 // 73
+                TableMaker(::makeEndings),
+                TableMaker(::makeCredits),
             )
 
         val all = SeasonRules(rules, derived)

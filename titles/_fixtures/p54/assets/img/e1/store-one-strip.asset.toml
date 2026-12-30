@@ -1,0 +1,10 @@
+source = "composed"
+maker = "the tests of this engine"
+licence = "own work"
+date = "2026-12-29"
+tool = "tools/video/make_film.py"
+part_of = "assets/clip/e1/store-one.mp4"
+
+[sha256]
+"input" = "a9c43b7907448ecdc433fa6f8f3cead7121ab2b7e16da68ccac117877dceee7d"
+"store-one-strip.webp" = "f8aa8ab0da2dd928d82d7249d2284cdabb451256bd64f9075f9732425331bbe3"

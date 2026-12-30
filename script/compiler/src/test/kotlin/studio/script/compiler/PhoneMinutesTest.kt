@@ -87,7 +87,7 @@ internal class PhoneMinutesTest {
     @Test
     fun aRoadKeepsTimeLikeTheTrunk() {
         val road = ash + reply + "% IF SEEN | yes\n# PHONE: Kit, from 09:05\n@ Ash\n08:06 Ash: Here.\n% END\n$end"
-        assertEquals(listOf(ProblemCode.STORY_RULE_FAILED), rig.errors(road).map { it.code })
+        assertEquals(listOf(ProblemCode.SEMANTIC_CLOCK_BACK), rig.errors(road).map { it.code })
         // The same person on the same road twice: the second IF goes on where the first one ended.
         val twice =
             ash + reply + "% IF SEEN | yes\n${kit("09:30")}% END\n% IF SEEN | yes\n@ Kit\n%s Kit: Back.\n% END\n$end"

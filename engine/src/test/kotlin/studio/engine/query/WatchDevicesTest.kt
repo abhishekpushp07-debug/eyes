@@ -5,6 +5,7 @@ import studio.engine.HandOverStory
 import studio.engine.HandOverStory.Companion.ASH
 import studio.engine.HandOverStory.Companion.KIT
 import studio.engine.vm.Input
+import studio.kernel.ContactId
 import studio.kernel.FlagId
 import studio.kernel.StoryClock
 import studio.kernel.StoryDate
@@ -22,6 +23,7 @@ import studio.script.model.story.WatchWay
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The names of the page of devices, as they stand in a pack. */
@@ -43,12 +45,13 @@ internal class WatchDevicesTest {
     private val laptop = rule("laptop", through = PLAYER, given = "-CUT")
     private val tablet = own("tablet", given = "-OFF")
 
-    /** A second device of the player: it reads nothing that he does not. */
+    /** A second device of the player: it reads nothing that he does not, and somebody holds it. */
     private fun own(
         id: String,
         given: String? = null,
         from: Int = -1,
-    ) = WatchRule(id, PLAYER, PLAYER, emptyList(), WatchWay.LINKED, from, given = given?.let(::flags))
+        by: ContactId = ONA,
+    ) = WatchRule(id, by, PLAYER, emptyList(), WatchWay.LINKED, from, given = given?.let(::flags))
 
     private fun story(
         rules: List<WatchRule>,
@@ -85,13 +88,13 @@ internal class WatchDevicesTest {
         )
     }
 
-    /** Nine minutes past noon somebody wrote to the other phone. This one has heard nothing since noon. */
+    /** Whoever holds it wrote to the group on the other phone at nine past noon. On this one she was last there at noon. */
     @Test
     fun theLastMinuteOfADeviceIsThatOfThePhoneInHand() {
         val hour = HandOverStory()
-        val away = listOf(hour.handOver(KIT, noon + 9L), inThread(TOVE_CHAT), say(TOVE, at = noon + 9L))
+        val away = listOf(hour.handOver(KIT, noon + 9L), inThread(CLUB), say(ONA, at = noon + 9L))
         val ops = listOf(inThread(ONA_CHAT), say(ONA, at = noon)) + away + hour.handOver(ASH, noon + 1L)
-        val story = WatchStory(listOf(own("tablet")), ops, direction = words, elsewhere = listOf(TOVE_CHAT))
+        val story = WatchStory(listOf(own("tablet")), ops, direction = words, elsewhere = listOf(CLUB))
         assertEquals(listOf(noon), story.at().devices().map { it.active })
         assertEquals(listOf(noon + 9L), story.at(story.world.seq.dec()).devices().map { it.active })
     }
@@ -218,23 +221,38 @@ internal class WatchDevicesTest {
         assertEquals(listOf("Lamp desk"), bare.at().devices().map { it.name })
     }
 
+    /** The words of anybody else would make the player's own tablet look like the watcher's. */
     @Test
-    fun aDeviceIsAsRecentAsTheLastMessageItGot() {
+    fun aDeviceIsAsRecentAsWhoeverHoldsIt() {
         val desk = rule("laptop", through = PLAYER, threads = listOf(TOVE_CHAT), from = 2)
-        val elsewhere =
+        val lines =
             arrayOf(
                 say(ONA, at = noon),
                 say(ONA, at = noon + 5L),
                 inThread(TOVE_CHAT),
-                say(
-                    TOVE,
-                    at =
-                        noon + 8L,
-                ),
+                say(TOVE, at = noon + 8L),
+                inThread(ONA_CHAT),
+                say(ONA, at = noon + 20L),
             )
-        val story = story(listOf(desk, tablet), *elsewhere, inThread(ONA_CHAT), say(ONA, at = noon + 20L))
+        val story = story(listOf(desk, own("tablet", by = TOVE)), *lines)
         assertEquals(listOf(5L, 8L, 8L), (2..4).map { story.at(it).minutes("Lamp desk") })
-        assertEquals(20L, story.at().minutes("Old tablet"))
+        assertEquals(listOf(null, 8L, 8L), (2..4).map { story.at(it).minutes("Old tablet") })
+        val ona = story(listOf(tablet), *lines)
+        assertEquals(20L, ona.at().minutes("Old tablet"))
+        assertEquals(20L, ona.deleting(ONA_CHAT, ona.world.seq).minutes("Old tablet"), "taken back is written too")
+        val everywhere = arrayOf(*lines, inThread(CLUB), say(TOVE, at = noon + 30L), say(ONA, at = noon + 31L))
+        assertEquals(30L, story(listOf(own("tablet", by = TOVE)), *everywhere).at().minutes("Old tablet"))
+        val late = story(listOf(own("tablet", by = TOVE, from = 6)), *lines)
+        assertEquals(20L, late.at().minutes("Old tablet"), "it was in use when it was let in")
+    }
+
+    /** No minute is better than a wrong one. */
+    @Test
+    fun aDeviceThatNobodyHoldsSaysNoMinute() {
+        for (nobody in listOf(PLAYER, TOVE)) {
+            val story = story(listOf(own("tablet", by = nobody)), say(ONA, at = noon), say(PLAYER, at = noon + 1L))
+            assertNull(story.play(Input.Send).at().minutes("Old tablet"), "$nobody")
+        }
     }
 
     private fun Watching.minutes(name: String): Long? = devices().first { it.name == name }.active?.let { it - noon }

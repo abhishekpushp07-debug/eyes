@@ -91,6 +91,11 @@ public sealed interface StoryNote {
     public data class Then(
         override val ref: SourceRef,
     ) : StoryNote
+
+    /** What the item below says wrong is said wrong on purpose. */
+    public data class Meant(
+        override val ref: SourceRef,
+    ) : StoryNote
 }
 
 /** How the player does it, after `HOW:`. */
@@ -128,10 +133,23 @@ public data class DayPhrase(
     override fun toString(): String = kind.form.replace("%s", word)
 
     internal companion object {
-        fun read(clause: String): DayPhrase? =
-            DayWord.entries.firstNotNullOfOrNull { kind ->
-                kind.words.matchEntire(clause)?.let { DayPhrase(kind, it.groupValues.last()) }
+        /** A capital, a second space, a full stop or a missing "the" leaves the date as clear as it was. */
+        fun read(clause: String): DayPhrase? {
+            val said =
+                clause
+                    .lowercase()
+                    .replace(spaces, " ")
+                    .removeSuffix(".")
+                    .replace(bare, "$1the $2 $3")
+            return DayWord.entries.firstNotNullOfOrNull { kind ->
+                kind.words.matchEntire(said)?.let { DayPhrase(kind, it.groupValues.last()) }
             }
+        }
+
+        private val spaces = Regex("\\s+")
+
+        /** "Next door" is no date. */
+        private val bare = Regex("^(later )?(same|next) (day|morning|noon|afternoon|evening|night)\\b")
     }
 }
 

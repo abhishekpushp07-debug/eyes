@@ -11,6 +11,7 @@ internal class BadGroundsTest {
     }
 
     private val wick = "\"Wick, with the second key\""
+    private val notTarn = "\"Not Tarn, he was on the bus\""
     private val expected =
         mapOf(
             "nine papers" to "e1.bind.toml:1 This case names 9 papers, and no more than 8 fit on the table.",
@@ -19,6 +20,8 @@ internal class BadGroundsTest {
                 "e1.bind.toml:1 lacks(1) stands twice, on \"No key\" and \"No time\". Only the first would ever speak.",
             "a right option that lacks" to
                 "e1.bind.toml:1 lacks(2) stands on a right option. A right case lacks nothing.",
+            "right, but below one that lacks" to
+                "e1.bind.toml:1 \"No key\" takes pin(P02) with pin(P04) before $notTarn can. Put $notTarn above it.",
             "never speaks" to
                 "e1.bind.toml:1 \"No time\" can never come: whatever he lays for it, an option above it takes first.",
             "two that are right" to
@@ -38,7 +41,7 @@ internal class BadGroundsTest {
                 QUIET_FOR_EXAMPLE,
             "others said it before" to
                 "e1.bind.toml:1 Ground 2 of $wick can never be held: " +
-                "message(olm, \"Keep the sheet. I have to answer\") comes after this question (e1 line 30).",
+                "message(olm, \"Keep the sheet. I have to answer\") comes after this question (e1 line 31).",
             "comes later" to
                 "e1.bind.toml:1 Ground 2 of $wick can never be held: pin(P05) comes after this question (e2 line 7).",
             "left lying" to
@@ -56,16 +59,23 @@ internal class BadGroundsTest {
                 "A ground takes a pin(...), a file(...) or a message(...) of the script, but no line that is only a reply.",
             "not a case" to
                 "e1.bind.toml:1 Here a case has to stand, grounds(...) or lacks(...), and not pin(P02).",
+            "one of the right ones stands on nothing" to
+                "e1.bind.toml:1 $notTarn is right and stands on nothing, so nobody can say it.",
             "nothing right" to
                 "e1.bind.toml:1 No right option of this question stands on grounds(...), so nobody can make the case.",
         )
 
+    private companion object {
+        const val FIVE = 5
+    }
+
     private val bad: Map<String, WrittenTitle> by lazy {
         mapOf(
-            "nine papers" to firstCase(SECOND_GROUND to "$SECOND_GROUND | pin(P04)$fiveMessages"),
+            "nine papers" to firstCase(SECOND_GROUND to SECOND_GROUND + messages(FIVE)),
             "no such ground" to firstCase("lacks(2)" to "lacks(3)"),
             "said twice" to firstCase("lacks(2)" to "lacks(1)"),
             "a right option that lacks" to WrittenTitle().change(FIRST_STORY, "[x] No time" to "[ok] No time"),
+            "right, but below one that lacks" to WrittenTitle().change(FIRST_STORY, behindOne),
             "never speaks" to firstCase(SECOND_GROUND to "pin(P01) | pin(P02)"),
             "two that are right" to
                 firstCase("lacks(2)" to "grounds(pin(P01), pin(P03) | pin(P04))", "\"lacks(1)\"" to "")
@@ -78,17 +88,23 @@ internal class BadGroundsTest {
             "others said it before" to
                 firstCase(SECOND_GROUND to "message(olm,08:58,\\\"Keep the sheet\\\")")
                     .change(FIRST_STORY, "Wick: Nor me." to "Wick: Keep the sheet. I have to answer upstairs.")
-                    .remove(THREADS),
+                    .remove(THREADS)
+                    .remove(SUSPECTS),
             "comes later" to firstCase(SECOND_GROUND to "pin(P05)"),
             "left lying" to
-                firstCase(SECOND_GROUND to "pin(P02)", "\"lacks(2)\"]" to "\"lacks(2)\"]\n${offered("P02")}"),
+                firstCase(
+                    ON_THE_BUS to "\"grounds(pin(P04), pin(P01))\"",
+                    SECOND_GROUND to "pin(P02)",
+                    "\"lacks(2)\"]" to "\"lacks(2)\"]\n${offered("P02")}",
+                ),
             "not sealed" to WrittenTitle().remove(SEALS),
             "a sentence nobody wrote" to
                 thirdCase("(\"He took it for himself" to "(\"He gave it back"),
             "one without its sentence" to thirdCase("against(other, grounds(*))" to "grounds(pin(P07))"),
             "not a paper" to firstCase(SECOND_GROUND to "text(\\\"Friday\\\")"),
             "not a case" to firstCase("lacks(2)" to "pin(P02)"),
-            "nothing right" to firstCase("\"grounds(pin(P01), $SECOND_GROUND)\"" to ""),
+            "one of the right ones stands on nothing" to firstCase(ON_THE_BUS to ""),
+            "nothing right" to firstCase("\"grounds(pin(P01), $SECOND_GROUND)\"" to "", ON_THE_BUS to ""),
         )
     }
 }

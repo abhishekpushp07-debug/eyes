@@ -1,0 +1,12 @@
+[[phone]]
+id = "mine"
+owner = "ash"
+[[phone]]
+id = "found"
+owner = "kit"
+guests = ["desk"]
+[phone.profile]
+owner = "Kit"
+carrier = "Northline"
+battery = 41
+dark = false

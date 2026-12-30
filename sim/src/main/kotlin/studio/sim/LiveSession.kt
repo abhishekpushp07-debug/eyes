@@ -2,12 +2,14 @@ package studio.sim
 
 import studio.engine.director.DirectorMode
 import studio.engine.phone.Phones
+import studio.engine.director.TimePolicy
 import studio.engine.query.interactionView
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.vm.Block
+import studio.engine.vm.Emit
 import studio.engine.vm.Input
 import studio.engine.vm.Step
 import studio.engine.vm.Vm
@@ -30,11 +32,23 @@ internal class LiveSession(
     step: Step = Vm.run(pack, World.start(title, pack)),
     private val observe: (Input) -> Unit = {},
 ) {
-    private var current = step
+    private val written = mutableMapOf<Int, Emit.ItemAdded>()
+    private var current = step.also(::note)
 
+    val world: World get() = current.world
+
+    /** Every row its own model has written so far, by number, with the operation behind it. */
+    val rows: Map<Int, Emit.ItemAdded> get() = written
+
+    private fun note(step: Step) {
+        step.emits.filterIsInstance<Emit.ItemAdded>().associateByTo(written) { it.item.seq }
+    }
+
+    /** He lets a clock run out once in a while, whatever [policy] says. On a road that is [known] he waits only where it waits. */
     fun run(
         policy: Policy<Input>,
         rng: Rng,
+        known: Boolean = false,
     ): SessionRun {
         session.intent(Intent.Resume)
         return SessionBot<Ctx, Input>(
@@ -48,7 +62,8 @@ internal class LiveSession(
             },
             focus = { session.intent(Intent.Focus(it)) },
             play = ::play,
-        ).run(policy, rng)
+            wait = ::wait,
+        ).run(if (known) policy else WaitPolicy(policy), rng)
     }
 
     private fun frame(rng: Rng): SessionFrame<Ctx, Input> {
@@ -78,6 +93,9 @@ internal class LiveSession(
         )
     }
 
+    /** What he could do now. Empty while the story runs. */
+    fun moves(rng: Rng): List<Move<Input>> = frame(rng).moves
+
     private fun attention(state: SessionState): SessionAttention<Ctx> {
         val director = state.director
         val notices = director.notices.map { it.context }
@@ -103,16 +121,37 @@ internal class LiveSession(
             else -> null
         }
 
-    private fun play(input: Input) {
-        val action = action(input)
-        val focus = destination(action)
+    /** He looks at the question until its time is over. Where nothing runs, he lets it pass himself. */
+    private fun wait(input: Input): Long? {
+        if (input !is Input.Timeout) return null
+        look(world.interactionView(pack, input.interaction)?.context)
+        observe(input)
+        val state = session.state.value
+        val left = checkNotNull(state.director.deadline) { "The question has no clock on the screen" }.remainingMs
+        val waited = if (state.director.timePolicy == TimePolicy.Untimed) NOW else left
+        if (waited == NOW) session.letPass(state)
+        advance(waited)
+        check(
+            session.state.value.director.deadline
+                ?.interaction != input.interaction,
+        ) { "The time is over, not the question" }
+        current = requireNotNull(Vm.apply(pack, current.world, input).getOrNull()).also(::note)
+        return waited
+    }
+
+    private fun look(focus: Ctx?) {
         if (focus != null && focus != session.state.value.director.focus) {
             session.intent(Intent.Focus(focus))
             advance(NOW)
         }
+    }
+
+    fun play(input: Input) {
+        val action = action(input)
+        look(destination(action))
         observe(action)
         session.intent(Intent.Play(action))
-        current = requireNotNull(Vm.apply(pack, current.world, action).getOrNull())
+        current = requireNotNull(Vm.apply(pack, current.world, action).getOrNull()).also(::note)
     }
 
     private fun action(input: Input): Input {

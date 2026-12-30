@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import studio.apps.social.Heading
+import studio.apps.social.NothingHere
 import studio.apps.social.PageBar
 import studio.apps.social.PictureSlot
 import studio.apps.social.feed.FeedStyle
@@ -22,7 +23,6 @@ import studio.apps.social.feed.Knot
 import studio.apps.social.feed.PostFace
 import studio.apps.social.feed.RailRow
 import studio.apps.social.feed.SaidRow
-import studio.apps.social.feed.Small
 import studio.apps.social.feed.Writer
 import studio.apps.social.feed.railLine
 import studio.apps.social.feed.rememberRail
@@ -44,7 +44,10 @@ internal data class PostPage(
     val post: PostFace,
     val comments: PersistentList<CommentFace> = persistentListOf(),
     val take: Take? = null,
-)
+) {
+    /** What people wrote went with the post. Then the page does not say that nobody did. */
+    val told: Boolean get() = comments.isNotEmpty() || post.print.gone == null
+}
 
 /** [keep] takes the id of the post or of a comment, keeps it, and lets it go again. [page] takes the id of a person. */
 @Stable
@@ -70,11 +73,9 @@ internal fun PostScreen(
         PageBar(words, acts.leave) { Text(page.post.stamp.day, Modifier.heading(), Studio.type.header) }
         rememberLazyListState().StudioLazyColumn(reverseLayout = false, modifier = Modifier.fillMaxSize()) {
             item(Part.POST, Part.POST) { Head(page, style, acts) }
-            item(Part.HEADING, Part.HEADING) { Heading(words[P63Words.COMMENT_HEADING]) }
-            if (page.comments.isEmpty()) {
-                item(Part.NOBODY, Part.NOBODY) {
-                    RailRow(rail, "", Knot.CHANGE) { Small(words[P63Words.COMMENT_EMPTY]) }
-                }
+            if (page.told) item(Part.HEADING, Part.HEADING) { Heading(words[P63Words.COMMENT_HEADING]) }
+            if (page.told && page.comments.isEmpty()) {
+                item(Part.NOBODY, Part.NOBODY) { NothingHere(words[P63Words.COMMENT_EMPTY]) }
             }
             items(page.comments, key = { it.id }, contentType = { Part.COMMENT }) {
                 CommentRow(it, style, acts.keep)

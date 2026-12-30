@@ -7,11 +7,13 @@ import studio.kernel.PinId
 import studio.kernel.StoryClock
 import studio.kernel.ThreadId
 import studio.script.compiler.ast.Item
+import studio.script.compiler.lower.bodies
 import studio.script.compiler.lower.words
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.InfoTarget
 import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Target
+import studio.script.model.ir.words
 
 private val CLAIM = Regex("[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)*")
 private const val ONE = 1
@@ -38,8 +40,20 @@ internal object PhoneTargets {
     fun message(call: TargetCall): Target? {
         val anchors = call.scope.anchors
         val message = anchors.at(call.raw, call.ref).getOrNull() as? Item.Message ?: return null
-        val thread = call.arg.substringBefore(',').trim()
-        return Target.Message(ThreadId(thread), anchors.episode.words(message))
+        // On several phones the writer keeps the plain name of a chat, and the line knows which one it is.
+        return anchors.thread(message.ref)?.let { Target.Message(it, anchors.episode.words(message)) }
+    }
+
+    /** The words the player can mark in the message that [raw] names. */
+    fun words(
+        call: TargetCall,
+        raw: String,
+    ): List<String> {
+        val message =
+            call.scope.anchors
+                .at(raw, call.ref)
+                .getOrNull() as? Item.Message ?: return emptyList()
+        return bodies(message, call.scope.anchors.episode.media[message.ref]).map { it.words() }
     }
 
     fun text(call: TargetCall): Target? =
@@ -68,15 +82,15 @@ internal object PhoneTargets {
         return if (known) Target.Hotspot(AssetId(asset), region) else null
     }
 
-    fun pin(call: TargetCall): Target? =
-        PinId(call.arg).takeIf { it in call.scope.anchors.tree.pins.pins }?.let(Target::Pin)
+    fun pin(call: TargetCall): Target? = PinId(call.arg).takeIf { it in call.scope.pins }?.let(Target::Pin)
 
     fun info(call: TargetCall): Target? = infoTarget(call.scope.file, call.arg)
 
-    fun thread(call: TargetCall): Target? {
-        val known = call.scope.anchors.tree.resolved.threads.threads
-        return ThreadId(call.arg).takeIf { it in known }?.let(Target::Thread)
-    }
+    fun thread(call: TargetCall): Target? =
+        call.scope.anchors
+            .threads(call.arg)
+            .singleOrNull()
+            ?.let(Target::Thread)
 
     fun app(call: TargetCall): Target? = AppId(call.arg).takeIf { it in call.scope.apps }?.let(Target::App)
 

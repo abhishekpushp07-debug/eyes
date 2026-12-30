@@ -29,7 +29,9 @@ private fun Execution.untimely(input: Input): String? =
         else -> null
     }
 
+/** What he holds already he may touch again: it gives him nothing and is no fault. */
 private fun Execution.offers(input: Input.PinIt): Boolean {
+    if (input.pin in world.inventory) return true
     val offer = world.pending.offers[input.pin] ?: return false
     return offer.until == null || world.cursor.pc < offer.until
 }

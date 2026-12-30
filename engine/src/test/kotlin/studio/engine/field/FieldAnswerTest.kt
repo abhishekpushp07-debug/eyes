@@ -23,6 +23,8 @@ import studio.script.model.ir.Target
 import studio.script.model.story.FieldBrief
 import studio.script.model.story.FieldTruth
 import studio.script.model.story.Order
+import studio.script.model.story.fieldOption
+import studio.script.model.story.fieldScene
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals

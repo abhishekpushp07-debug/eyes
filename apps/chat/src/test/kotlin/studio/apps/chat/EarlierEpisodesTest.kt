@@ -31,8 +31,11 @@ import studio.script.model.ir.SeedHistory
 import studio.script.model.ir.SysEvent
 import studio.script.model.pack.TitlePack
 import studio.script.model.story.Device
+import studio.script.model.story.Edit
+import studio.script.model.story.EditTable
 import studio.script.model.story.PhoneTurns
 import studio.script.model.story.PhonesTable
+import studio.script.model.story.StoryLine
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.AppRoute
 import kotlin.coroutines.ContinuationInterceptor
@@ -51,6 +54,10 @@ internal class EarlierEpisodesTest {
         fixture.cast.contacts
             .single { it.kind == ContactKind.PERSON }
             .id
+    private val name =
+        fixture.cast.contacts
+            .single { it.id == sender }
+            .name
     private val player =
         fixture.cast.contacts
             .single { it.kind == ContactKind.ME }
@@ -181,6 +188,48 @@ internal class EarlierEpisodesTest {
         }
     }
 
+    /** Nobody but the changed words themselves tells the open thread that an old evening reads differently. */
+    @Test
+    fun anOldMessageChangesWhileTheThreadStandsOpen() {
+        val change = Op.Sys(SysEvent(Edit.EDITED, mapOf("who" to name, Edit.WORDS to CHANGED)))
+        val wait = Op.Say(player, Body.Text("Continue"))
+        val script = listOf(enter, Op.Say(player, Body.Text(SENT), later), change, wait, end)
+        val (old, now) = listOf(previous, current).map { it.header }
+        val table =
+            EditTable(
+                listOf(
+                    Edit(
+                        StoryLine(now.season, now.episode, script.indexOf(change)),
+                        StoryLine(old.season, old.episode, ONE),
+                    ),
+                ),
+            )
+        val tonight =
+            EpisodePack(
+                now,
+                script,
+                direction = mapOf(EditTable.TABLE.name to EditTable.TABLE.encode(table)),
+            ).withHashes()
+        playing(tonight = tonight).use { time ->
+            val session = time.nextEpisode()
+            val graph = InstalledChat(session, fixture.title, tonight)
+            val plugin = ChatPlugins.forTitle(fixture.title).single { it.kind == "chat" }
+            graph.host.use {
+                withConversation(content = {
+                    StudioTheme(reduceMotion = true) { plugin.Screen(AppRoute(thread.host, thread.id), graph.host) }
+                }) { view ->
+                    fun shown(words: String) = view.chatNodes().any { it.chatLabel()?.contains(words) == true }
+                    view.refresh(time)
+                    assertTrue(shown(EARLIER) && !shown(CHANGED))
+                    session.intent(Intent.Play(Input.Send))
+                    view.refresh(time)
+                    view.refresh(time)
+                    assertTrue(shown(CHANGED) && !shown(EARLIER), view.chatTexts().toString())
+                }
+            }
+        }
+    }
+
     private fun MediaSession.nextEpisode(): TitleSession {
         open()
         assertEquals(SessionStatus.EPISODE_ENDED, director.state.value.status)
@@ -220,23 +269,22 @@ internal class EarlierEpisodesTest {
 
     private fun playing(
         title: TitlePack = fixture.title,
-        next: EpisodePack = current,
-    ) =
-        MediaSession(
-            { scope, clock ->
-                val queue = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
-                TitleSession(
-                    scope,
-                    title,
-                    previous,
-                    clock,
-                    dispatcher = queue,
-                    episodes = { if (it == NEXT) next else previous },
-                    storage = SessionStorage(AtomicStore(ExchangeDisk()), queue),
-                )
-            },
-            { it.state },
-        )
+        tonight: EpisodePack = current,
+    ) = MediaSession(
+        { scope, clock ->
+            val queue = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+            TitleSession(
+                scope,
+                title,
+                previous,
+                clock,
+                dispatcher = queue,
+                episodes = { if (it == NEXT) tonight else previous },
+                storage = SessionStorage(AtomicStore(ExchangeDisk()), queue),
+            )
+        },
+        { it.state },
+    )
 
     private companion object {
         const val SEED = -1L
@@ -247,6 +295,7 @@ internal class EarlierEpisodesTest {
         const val READ = 0
         const val ONE = 1
         const val EARLIER = "Old invitation"
+        const val CHANGED = "New invitation"
         const val SENT = "Accepted"
         const val REPLY = "Meet outside"
     }

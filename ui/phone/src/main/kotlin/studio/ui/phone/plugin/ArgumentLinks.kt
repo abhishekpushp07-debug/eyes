@@ -10,6 +10,7 @@ import studio.engine.director.DirectorMode
 import studio.engine.query.argumentFiles
 import studio.engine.query.argumentMessage
 import studio.engine.query.argumentView
+import studio.engine.query.roaming
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
@@ -53,8 +54,8 @@ public class ArgumentLinks internal constructor(
         frame: SessionState,
         attach: (Target) -> Boolean,
     ): AutoCloseable? {
-        val prompt = frame.interaction ?: return null
-        if (!prompt.roams || frame !== session.state.value) return null
+        val prompt = frame.roaming ?: return null
+        if (frame !== session.state.value) return null
         val view = session.argumentView(frame, prompt) ?: return null
         val allowed = view.evidence.mapTo(mutableSetOf()) { it.first }
         for (entry in session.argumentFiles(frame)) {

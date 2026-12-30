@@ -5,16 +5,17 @@ import studio.apps.chat.chatPlayback
 import studio.apps.chat.live.FileInfo
 import studio.apps.chat.live.messageTime
 import studio.engine.director.DirectorMode
+import studio.engine.query.pictureFacts
 import studio.engine.session.Intent
 import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.kernel.AssetId
-import studio.kernel.StoryClock
-import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
+import studio.script.model.story.PictureFacts
+import studio.ui.phone.media.mediaSender
 import studio.ui.phone.media.pictureSheetState
 import studio.ui.phone.plugin.AppPluginHost
 
@@ -52,7 +53,13 @@ internal fun AppPluginHost.pictureDetails(
             ?.clock
             ?.format()
             .orEmpty()
-    val sheet = pictureSheetState(asset.facts(item.messageTime), lex)
+    val facts =
+        (services as? ChatServices)
+            ?.media(this)
+            ?.photos
+            ?.pack
+            ?.pictureFacts(asset, item.messageTime)
+    val sheet = pictureSheetState(facts ?: PictureFacts(sent = item.messageTime), lex)
     return ViewerDetails(sender, time, asset.aspect, page.origin, asset.picture, sheet)
 }
 
@@ -61,20 +68,6 @@ internal fun AppPluginHost.pictureInfo(
     item: Item.Bubble,
 ): FileInfo? {
     val photos = (services as? ChatServices)?.media(this)?.photos ?: return null
-    return photos.pages(thread, item).singleOrNull()?.fileInfo(item.messageTime)
-}
-
-internal fun AssetRef.fileInfo(at: StoryInstant?): FileInfo {
-    val sent = details?.sent?.onOrBefore(at)
-    val taken = details?.taken?.onOrBefore(sent ?: at)
-    return FileInfo(taken, sent, details?.device)
-}
-
-private const val PREVIOUS_DAY_MINUTES = -1440L
-
-/** The file precedes the message and capture precedes dispatch, including across midnight. */
-private fun StoryClock.onOrBefore(limit: StoryInstant?): StoryInstant? {
-    if (limit == null) return null
-    val sameDay = StoryInstant(limit.date, this)
-    return if (sameDay > limit) sameDay + PREVIOUS_DAY_MINUTES else sameDay
+    val asset = photos.pages(thread, item).singleOrNull() ?: return null
+    return photos.pack.pictureFacts(asset, item.messageTime).run { FileInfo(made, sent, device) }
 }

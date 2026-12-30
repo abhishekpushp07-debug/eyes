@@ -17,6 +17,9 @@ import studio.engine.session.TitleSession
 import studio.engine.session.TitleSession.SavedLine
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileContent
+import studio.script.model.ir.FileDef
+import studio.script.model.story.PAPERS
+import studio.script.model.story.TypeHabits
 import studio.ui.phone.plugin.LocalArgumentLinks
 
 /** A bookmark identifies a one-based logical line, independent of page wrapping. */
@@ -47,18 +50,29 @@ private fun EpisodePack.matches(frame: SessionState): Boolean {
 private fun TitleSession.savedDocument(
     frame: SessionState,
     saved: SavedLine,
-): FileContent.Document? {
+): FileDef? {
     val file = revealedFiles(frame)?.files?.singleOrNull { it.id == saved.line.file } ?: return null
     val live = savedLines(frame).singleOrNull { it.line == saved.line } ?: return null
     if (saved.label != live.label || saved.excerpt != live.excerpt) return null
     if (revealedFiles(frame)?.files?.any { it === file } != true) return null
-    return file.source as? FileContent.Document
+    return file.takeIf { it.source is FileContent.Document }
 }
 
-internal fun EpisodePack.documentPages(source: FileContent.Document): List<TypedPage> {
+/** The pages as their own machine wrote them. */
+internal fun EpisodePack.documentPages(file: FileDef): List<TypedPage> {
+    val source = file.source as? FileContent.Document ?: return emptyList()
+    return documentPages(source, PAPERS.of(this)?.get(file.id)?.machine)
+}
+
+internal fun EpisodePack.documentPages(
+    source: FileContent.Document,
+    habits: TypeHabits? = null,
+): List<TypedPage> {
     if (source.origin.season != header.season || source.origin.episode != header.episode) return emptyList()
     val record = direction["doc.${source.id}"] ?: return emptyList()
     val template = DocTemplates.resolve((record["template"] as? JsonPrimitive)?.content ?: "typewriter")
     val raw = record["pages"] as? JsonArray ?: return emptyList()
-    return raw.map { TypedPage(template, listOf((it as? JsonPrimitive)?.content ?: return emptyList())) }
+    return raw.map {
+        TypedPage(template, listOf((it as? JsonPrimitive)?.content ?: return emptyList()), habits = habits)
+    }
 }

@@ -4,6 +4,9 @@ A room the player walks around in, `[[place]]`, and a floor plan alone, `[[plan]
 (`docs/places.md`); here the parts get their names, in the language of the game. `id` is the slug of the files in `assets/place`:
 `<id>.json`, `<id>.glb` and the pictures. A place must have its stills; without the model every phone shows them.
 
+Two words that sound alike: a place here is a room that hangs on a pin, and a spot is a thing in it. The location of a scene, with its background
+picture and its sounds, is something else and belongs to the title (`places.toml`, Book 2); no row here names one.
+
 ```toml
 [[place]]
 id = "storeroom"

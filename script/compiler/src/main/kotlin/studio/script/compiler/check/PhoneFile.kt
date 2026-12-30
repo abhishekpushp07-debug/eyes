@@ -11,7 +11,7 @@ import studio.script.model.story.PhonesTable
 internal object PhoneFile {
     fun check(input: SeasonInput): List<Problem> {
         val file = input.books.of(PhonesTable.TABLE) ?: return emptyList()
-        return guests(file) + looks(input, file)
+        return guests(file) + names(file) + looks(input, file)
     }
 
     /** A name in a note means one phone: its own, or the one on which it is a guest. */
@@ -27,6 +27,15 @@ internal object PhoneFile {
             }
         }
     }
+
+    /** A chat without a name could not be found in the list, and nobody could be told by voice whose it is. */
+    private fun names(file: Written<PhonesTable>): List<Problem> =
+        file.value.devices.flatMapIndexed { row, device ->
+            device.names.filterValues(String::isBlank).keys.map { who ->
+                val message = "Write the name under which this phone has saved '$who', or take '$who' out of names."
+                fault(ProblemCode.BIND_PHONE_INVALID, message, file.at("$TITLE[$row].names.$who"))
+            }
+        }
 
     private fun looks(
         input: SeasonInput,

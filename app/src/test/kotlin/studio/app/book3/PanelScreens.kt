@@ -26,6 +26,7 @@ import studio.app.tap
 import studio.app.titleLexicon
 import studio.engine.session.Intent
 import studio.engine.session.PackSource
+import studio.kernel.Lexicon
 import studio.panel.PanelReply
 import studio.script.model.Words
 import studio.script.model.words.P57Words
@@ -64,12 +65,12 @@ internal abstract class PanelScreens {
 
     protected fun comesIn(activity: StudioActivity) {
         shown = activity
-        activity.tap(words(P57Words.YES_PROMISE))
-        activity.tap(words(P57Words.YES_COUNTS))
+        activity.tap(atDoor(P57Words.YES_PROMISE))
+        activity.tap(atDoor(P57Words.YES_COUNTS))
         val field = activity.nodes().firstNotNullOf { it.config.getOrNull(SemanticsActions.SetText)?.action }
         assertTrue(field(AnnotatedString("Your code: ${app.mini.invitation.shown}")))
         frames.step()
-        activity.tap(words(P57Words.DOOR_ENTER))
+        activity.tap(atDoor(P57Words.DOOR_ENTER))
     }
 
     protected fun saysItLostHim(activity: StudioActivity) {
@@ -96,7 +97,12 @@ internal abstract class PanelScreens {
             ?.getOrNull(SemanticsActions.OnClick)
             ?.action
 
-    protected fun words(key: String) = Words.of(null).text(key)
+    /** At the door, and outside every title. A key without words is never what a player should see. */
+    protected fun atDoor(key: String) = Words.of(SealedMini.LANGUAGE).known(key)
+
+    protected fun words(key: String) = Words.of(null).known(key)
+
+    private fun Lexicon.known(key: String) = text(key).also { check(key !in it) { "No words for $key" } }
 
     protected fun elapse(ms: Long) {
         app.tasks.scheduler.advanceTimeBy(ms)

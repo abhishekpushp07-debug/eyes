@@ -1,0 +1,53 @@
+== studio.script.compiler.TargetHeadsTest
+bind/ReadingHeads.kt :: if (words == quoted || words.isBlank()) return null => if (words == quoted) return null
+bind/ReadingHeads.kt :: return if (told) Phrase(of, words) else null => return Phrase(of, words)
+bind/ReadingHeads.kt :: if (items.size == call.parts.size && enough => if (enough
+bind/ReadingHeads.kt :: val told = of !is Target.Message || => val told = of is Target.Message ||
+bind/ReadingHeads.kt :: Nothing.takeIf { call.arg.isEmpty() } => Nothing
+bind/ReadingHeads.kt :: PAIR -> call.nested(call.parts.last())?.let { ControlTarget(control, it) } => PAIR -> ControlTarget(control)
+bind/ReadingHeads.kt :: takeIf { it in call.scope.anchors.tree.contacts } => takeIf { true }
+bind/ReadingHeads.kt :: Fold.asItStands(words) => Fold.asItStands(words.trim())
+bind/TimeHeads.kt :: || frames[MOMENT] < frames.first()) return null => ) return null
+bind/TimeHeads.kt :: frames.last() < frames.first()) return null => false) return null
+bind/TimeHeads.kt :: || to < from) return null => ) return null
+bind/TimeHeads.kt :: if (lane == null || lane.word() != null) SpanTarget => if (true) SpanTarget
+bind/TimeHeads.kt :: Stretch(clip, frames.first(), frames[MOMENT], frames.getOrElse(STRETCH) { EXACT }) => Stretch(clip, frames.first(), frames[MOMENT], EXACT)
+== studio.script.compiler.StoryAssetsTest
+bind/StoryAssets.kt :: it.id != StatusIndicator.microphone.value => true
+bind/StoryAssets.kt :: it.kind != Shows.PAPER && => 
+bind/StoryAssets.kt :: findAll(replace(SPOKEN, "")) => findAll(this)
+bind/StoryAssets.kt :: id to if (head == "detail") Shows.PAPER else CLIP => id to CLIP
+bind/StoryAssets.kt :: source.data.filterKeys { it !in tables.keys } => source.data.filterKeys { false }
+emit/Placeholders.kt :: .filterNot { it.answer && it.id in carried } => 
+emit/Placeholders.kt :: .distinctBy { it.id to it.kind } => .distinctBy { it.id }
+emit/Placeholders.kt :: .distinctBy { it.id to it.kind } => 
+emit/Placeholders.kt :: if (release && asset == null) { => if (release && asset == null && kind != "clip") {
+emit/Placeholders.kt :: shape ?: "4:3" => "4:3"
+== studio.script.compiler.BookRoadsTest
+read/TitleWalker.kt :: Regex("""book/$SLUG\.toml""") => Regex("""book/.+\.toml""")
+read/TitleWalker.kt :: name.startsWith('.') || name.startsWith('_') => name.startsWith('.')
+read/TitleWalker.kt :: attrs.isRegularFile && !hidden => !hidden
+emit/AssetLimits.kt :: if (size > PLACE_BYTES) problems.add => if (size > PLACE_BYTES + 1) problems.add
+emit/AssetLimits.kt :: val names = files.filter { it.extension != "webp" }.map { it.nameWithoutExtension } => val names = files.map { it.nameWithoutExtension }
+emit/AssetLimits.kt :: over("The films of $name", own.filter { it.kind == "clip" }, FILMS_BYTES), => 
+== studio.script.compiler.SeasonRulesTest
+check/SeasonCheck.kt :: made[episode] = before.with(table, value) => made[episode] = written.getValue(episode).with(table, value)
+check/SeasonCheck.kt :: catch (error: NotImplementedError) => catch (error: java.io.FileNotFoundException)
+check/SeasonCheck.kt :: checks.flatMap { rule -> guarded { rule.check(input) }.reported() } => checks.flatMap { rule -> guarded { rule.check(input) }.getOrNull().orEmpty() }
+== studio.script.compiler.ContinuityTest
+check/Continuity.kt :: ?.takeIf { it.holder != it.device.owner && phones => ?.takeIf { phones
+check/Continuity.kt :: takeIf { at >= it } ?: return null => ?: return null
+check/Continuity.kt :: "$message ($place). If => "$message. If
+check/Continuity.kt :: day = resolved.times[item.ref]?.date ?: day => 
+check/Continuity.kt :: .minByOrNull { abs(it.toEpochDay() - said) } => .firstOrNull()
+check/Continuity.kt :: return refs + answers.map { it.ref } => return refs
+== studio.script.compiler.ClueLedgerTest
+report/ClueLedger.kt :: it.at < found } => false }
+report/ClueLedger.kt :: asked.filter { it.right }.map { it.question } => asked.map { it.question }
+report/ClueLedger.kt :: val lost = truths - clues.map { it.pin }.toSet() => val lost = emptyMap<PinId, String>()
+report/ClueLedger.kt :: return clues + lost.map => return clues.ifEmpty { clues } + lost.filterKeys { false }.map
+report/ClueLedger.kt :: it.replace("|", "\\|") => it
+report/ClueLedger.kt :: (option.pins + bound[option.ref].orEmpty().flatMap { it.pins() }) => (option.pins)
+report/ClueLedger.kt :: compareValuesBy(this, other, { it.episode }, { it.ref.line }) => compareValuesBy(this, other, { it.ref.line })
+report/ClueLedger.kt :: ?: throw IOException("$FILE cannot be read") => ?: return emptyMap()
+report/ClueLedger.kt :: if (this is Target.Pin) listOf(id) else parts().flatMap { it.pins() } => if (this is Target.Pin) listOf(id) else emptyList()

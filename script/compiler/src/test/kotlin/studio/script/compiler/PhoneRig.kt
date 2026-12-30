@@ -47,6 +47,22 @@ internal class PhoneRig : TemporaryFolder() {
         cast: String? = null,
     ): List<Problem> = Emitter.prepare(source(script, phones, bind, cast), CompileOptions()).errors()
 
+    /** The same title with a second chapter, which brings its own first line. */
+    fun chapters(
+        first: String,
+        second: String,
+        bind: String? = null,
+    ): TitleSource {
+        val root = source(first).titleDir
+        val title = root.resolve("title.toml")
+        val one = "file = 'e1.story' }"
+        val written = Files.readString(title).replace(one, "$one, { id = 'e2', number = 2, file = 'e2.story' }")
+        Files.writeString(title, written)
+        Files.writeString(root.resolve("seasons/s1/e2.story"), second + "\n")
+        if (bind != null) Files.writeString(root.resolve("seasons/s1/e2.bind.toml"), bind.trimIndent())
+        return assertNotNull(ManifestReader.read(root).getOrNull())
+    }
+
     /** Warnings too. */
     fun problems(
         script: String,

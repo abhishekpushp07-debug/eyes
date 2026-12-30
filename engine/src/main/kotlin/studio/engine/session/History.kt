@@ -10,6 +10,8 @@ import studio.engine.director.RevealedWorld
 import studio.engine.edit.changesAnother
 import studio.engine.edit.edits
 import studio.engine.edit.worded
+import studio.engine.paper.WrittenPaper
+import studio.engine.paper.papers
 import studio.engine.query.NotebookPage
 import studio.engine.query.lasting
 import studio.engine.query.signedPage
@@ -30,6 +32,7 @@ import studio.kernel.PinId
 import studio.kernel.StoryDate
 import studio.kernel.ThreadId
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.FileVisibility
 import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
 
@@ -100,6 +103,20 @@ internal class History(
             pages.build()
         }
 
+    /** What he wrote and signed on those evenings, and the records of them, the newest first. */
+    suspend fun papers(
+        key: EpisodeKey,
+        season: SeasonState,
+    ): PersistentList<WrittenPaper> =
+        mutex.withLock {
+            if (season !== cached) update(key, season)
+            episodes
+                .take(key.episode.dec())
+                .asReversed()
+                .flatMap { it.papers }
+                .toPersistentList()
+        }
+
     /** The same episodes at their end, oldest first. One whose pack is gone or no longer fits is left out. */
     suspend fun episodes(
         key: EpisodeKey,
@@ -108,6 +125,20 @@ internal class History(
         mutex.withLock {
             if (season !== cached) update(key, season)
             episodes.take(key.episode.dec()).mapNotNull { it.end }.toPersistentList()
+        }
+
+    /** Which of these lines he had seen before [key], so that whatever opened there stays open. */
+    suspend fun passed(
+        key: EpisodeKey,
+        season: SeasonState,
+        lines: Set<FileVisibility.AtAnchor>,
+    ): Set<FileVisibility.AtAnchor> =
+        mutex.withLock {
+            if (season !== cached) update(key, season)
+            val before = episodes.take(key.episode.dec())
+            lines.filterTo(mutableSetOf()) { line ->
+                before.getOrNull(line.origin.episode.dec())?.places?.playedAt(line.pc) != null
+            }
         }
 
     /** [input] with the story's own pin for it. Null when the player never had this row, or [input] names a part that is not in it. */
@@ -157,6 +188,8 @@ internal class History(
             val transcript = asHePlayedIt(episode, results[index].edition, season)
             episodes.add(transcript)
             priorCount += transcript.end?.revealed ?: NONE
+            // Whoever waits may go before the last one is read. The next must know whose evenings these are.
+            cached = SeasonState(results.take(number).toPersistentList())
         }
         cached = season
         rows.clear()
@@ -186,7 +219,9 @@ internal class History(
         val corrected = edition.isNotEmpty() && installed?.header?.structureHash != edition
         val played = if (corrected) earlier(key, edition)?.takeIf { it.isEpisode(key) } else null
         val transcript = played?.let { replay(it, key, season) } ?: installed?.let { replay(it, key, season) }
-        return (transcript ?: EMPTY).copy(date = (played ?: installed)?.header?.date)
+        // The title counts the lines of the installed script. An evening of another edition is asked about them there.
+        val places = if (played == null) transcript?.end else installed?.let { replay(it, key, season) }?.end
+        return (transcript ?: EMPTY).copy(date = (played ?: installed)?.header?.date, places = places)
     }
 
     private fun replay(
@@ -200,16 +235,22 @@ internal class History(
             world.pages.keys
                 .sortedDescending()
                 .mapNotNull { pack.signedPage(world, it) }
-        val end = RevealedWorld(world, world.seq, pack.finished(), story.build())
-        return Transcript(end, pages, pack.pinSources(), chapter = Chapter(title, end, pack))
+        val rows = story.build()
+        // Papers are written here, where the pack still has its operations, pins and notes.
+        val papers = RevealedWorld(world, world.seq, pack, rows).papers(title)
+        val end = RevealedWorld(world, world.seq, pack.finished(), rows)
+        return Transcript(end, pages, pack.pinSources(), chapter = Chapter(title, end, pack), papers = papers)
     }
 
+    @Suppress("LongParameterList") // One record of one finished evening, made in one place.
     private data class Transcript(
         val end: RevealedWorld?,
         val pages: List<NotebookPage> = emptyList(),
         val sources: List<Pair<PinId, String>> = emptyList(),
         val date: StoryDate? = null,
         val chapter: Chapter? = null,
+        val places: RevealedWorld? = null,
+        val papers: List<WrittenPaper> = emptyList(),
     )
 
     private companion object {

@@ -11,16 +11,39 @@ import kotlin.io.path.extension
 import kotlin.io.path.invariantSeparatorsPathString
 import kotlin.io.path.nameWithoutExtension
 
-/** All media of a title against the average for each of its episodes. */
-internal fun seasonLimit(
+/**
+ * What is installed with the game. The season is the law: on average so much for each episode. One of them alone may weigh
+ * more, within its own limit. Large films come another way and are not weighed here.
+ */
+internal fun installedLimits(
     source: TitleSource,
     files: List<AssetFile>,
-): Problem? {
-    val budget = AVERAGE * source.manifest.seasons.sumOf { it.episodes.size }
-    val size = files.sumOf { it.size }
-    if (budget <= ZERO || size <= budget) return null
-    return Problem(ProblemCode.ASSET_TOO_LARGE, Severity.ERROR, "Media $size bytes exceeds $budget bytes")
+): List<Problem> {
+    fun over(
+        what: String,
+        some: List<AssetFile>,
+        limit: Long,
+    ): Problem? {
+        val size = some.sumOf { it.size }
+        val message = "$what weigh $size bytes, over the $limit bytes they may have"
+        return if (size > limit) Problem(ProblemCode.ASSET_TOO_LARGE, Severity.ERROR, message) else null
+    }
+
+    val installed = files.filterNot { it.large }
+    val episodes = source.manifest.seasons.sumOf { it.episodes.size }
+    val season = if (episodes > ZERO) over("The media of the season", installed, AVERAGE * episodes) else null
+    val each =
+        installed.groupBy { episode.find(it.path)?.value }.minus(null).flatMap { (folder, own) ->
+            val name = "episode " + folder?.filter(Char::isDigit)
+            listOf(
+                over("The media of $name", own, EPISODE_BYTES),
+                over("The films of $name", own.filter { it.kind == "clip" }, FILMS_BYTES),
+            )
+        }
+    return (each + season).filterNotNull()
 }
+
+private val episode = Regex("/e[0-9]+/")
 
 /** A player loads a place whole, so model, views and coordinates share one limit. The heaviest file is named. */
 internal fun placeLimits(
@@ -113,4 +136,6 @@ private const val PLACE_BYTES = 3_000_000L
 private const val CLIP_BYTES = 8 * MODEL_BYTES
 private const val LARGE_CLIP_BYTES = 24 * MODEL_BYTES
 private const val AVERAGE = 8 * MODEL_BYTES
+private const val EPISODE_BYTES = 16 * MODEL_BYTES
+private const val FILMS_BYTES = 8 * MODEL_BYTES
 internal const val MAX_ASSET_BYTES = 64 * MODEL_BYTES

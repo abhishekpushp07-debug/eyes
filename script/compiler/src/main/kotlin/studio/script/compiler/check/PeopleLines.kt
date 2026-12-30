@@ -43,8 +43,8 @@ internal class PeopleLines(
         a: Presence,
         b: Presence,
     ): Boolean {
-        if (a.spot == null || a.spot.chapter != b.spot?.chapter) return false
-        val scenes = chapters[a.spot.chapter].scenes
+        if (a.spot == null || a.spot.episode != b.spot?.episode) return false
+        val scenes = chapters[a.spot.episode].scenes
         return listOf(a.stand, b.stand).map(scenes::indexOf).sorted().let { (one, other) -> one.inc() == other }
     }
 

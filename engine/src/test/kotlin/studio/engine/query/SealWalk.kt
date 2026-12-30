@@ -17,10 +17,12 @@ import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.call
 import studio.engine.vm.Input
+import studio.engine.vm.UNMATCHED
 import studio.engine.vm.grounds
+import studio.engine.vm.messageRow
+import studio.engine.vm.table
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
-import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 
 /**
@@ -100,17 +102,26 @@ internal class SealWalk(
         input: Input,
     ) {
         if (Cases.board(frame) == null) return act(Intent.Play(input.asGiven()))
-        val laid = ((input as Input.Submit).target as SetOf).items
+        val laid = checkNotNull((input as Input.Submit).target.table()).items
         // The journal says by number which grounds took his table.
         val taken = frame.view.raw.grounds(checkNotNull(frame.view.pack), input.interaction, input.target)
         val sentence = (taken as? Target.Against)?.claim
-        val table = Cases.Table(sentence, laid.filterNot { it is Target.Pick }.toPersistentList())
+        val table = Cases.Table(sentence, laid.mapNotNull { onTable(frame, it) }.toPersistentList())
         val close = { send: () -> Unit ->
             signals.add(HELD)
             send()
         }
         check(Cases.lay(session, frame, table, close) { signals.add("$it") })
         rig.time.advance(NOW)
+    }
+
+    /** A journal knows a message by its row and he by its words. */
+    private fun onTable(
+        frame: SessionState,
+        paper: Target,
+    ): Target? {
+        val (thread, seq) = paper.messageRow() ?: return paper.takeUnless { it is Target.Pick || it == UNMATCHED }
+        return session.visibleArgumentMessage(frame, thread, seq)
     }
 
     /** A journal says what came of a paper as well. He himself only shows it. */

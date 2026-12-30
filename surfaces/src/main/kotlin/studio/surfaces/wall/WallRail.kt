@@ -57,6 +57,7 @@ internal fun CameraStrip(
             .graphicsLayer()
             .drawBehind {
                 cells(state, look)
+                if (state.untold) drawRect(Color.Black, Offset(center.x, EMPTY))
                 drawLine(
                     ColorTokens.Dark.accent,
                     Offset(center.x, EMPTY),

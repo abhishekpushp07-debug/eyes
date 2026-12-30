@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
@@ -112,10 +113,11 @@ internal class Table {
     }
 }
 
-/** His papers along the lower edge, one over the other, and beside them the way to everything he has not brought. */
+/** His papers along the lower edge, one over the other, and beside them the way to everything he has not brought. What lies in the [chain] is not here. */
 @Composable
 internal fun tableEdge(
     table: Table,
+    chain: Chain?,
     fetch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -128,13 +130,10 @@ internal fun tableEdge(
             contentPadding = PaddingValues(start = EDGE_ROOM.dp, top = LIP.dp),
             horizontalArrangement = Arrangement.spacedBy(-UNDER.dp),
         ) {
-            itemsIndexed(table.papers, { _, paper -> paper.id }, { _, _ -> SHEET }) { at, paper ->
-                sheet(
-                    paper,
-                    SheetPlace(at, DpSize(width, height)),
-                    look,
-                    table.markOn(paper.id) != null,
-                ) { table.pull(paper.id) }
+            val here = table.papers.filter { chain == null || chain.whole(it.id) < NONE }
+            itemsIndexed(here, { _, paper -> paper.id }, { _, _ -> SHEET }) { at, paper ->
+                val place = SheetPlace(at, DpSize(width, height), torn = chain?.torn(paper.id) == true)
+                sheet(paper, place, look, table.markOn(paper.id) != null) { table.pull(paper.id) }
             }
         }
         Box(
@@ -154,13 +153,17 @@ internal fun tableEdge(
 private class SheetPlace(
     val at: Int,
     size: DpSize,
+    /** A piece of it lies in the row above. */
+    val torn: Boolean,
 ) {
+    val edge: Shape = if (torn) TornCorner else PAPER_EDGE
+
     /** What the sheet above covers. */
     val covered: Int = if (at == NONE) NONE else UNDER
     val whole: DpSize = DpSize(size.width + covered.dp, size.height)
 }
 
-/** The upper end of a sheet with its heading. A flag at the edge shows that something in it is marked. */
+/** The upper end of a sheet with its heading. A flag at the edge shows that something in it is marked, a missing corner that a piece of it is laid. */
 @Composable
 private fun sheet(
     paper: TablePaper,
@@ -169,15 +172,17 @@ private fun sheet(
     marked: Boolean,
     pull: () -> Unit,
 ) {
-    val said = Studio.lexicon.text(MARKED)
+    val said = if (place.torn) LAID else MARKED.takeIf { marked }
+    val state = said?.let { Studio.lexicon.text(it) }
+    val aside = FLAG_EDGE + if (place.torn) FLAG_EDGE else NONE
     Box(
         Modifier
             .zIndex(-place.at.toFloat())
             .lying(place, look, pull)
-            .semantics { if (marked) stateDescription = said }
+            .semantics { if (state != null) stateDescription = state }
             .drawBehind {
                 val flag = Size(FLAG.dp.toPx(), FLAG_HEIGHT.dp.toPx())
-                if (marked) drawRect(look.ink.flag, Offset(size.width - flag.width - FLAG_EDGE.dp.toPx(), START), flag)
+                if (marked) drawRect(look.ink.flag, Offset(size.width - flag.width - aside.dp.toPx(), START), flag)
             },
     ) {
         Text(
@@ -213,8 +218,8 @@ private fun Modifier.lying(
             rotationZ = if (odd == NONE) -TILT else TILT
             translationY = odd * LOWER.dp.toPx()
             transformOrigin = TransformOrigin(HALF, END)
-        }.background(look.ink.paper, PAPER_EDGE)
-        .border(HAIR.dp, look.ink.hair, PAPER_EDGE)
+        }.background(look.ink.paper, place.edge)
+        .border(HAIR.dp, look.ink.hair, place.edge)
         .draggable(hand, Orientation.Vertical, onDragStarted = { moved[NONE] = START })
         .clickable(onClickLabel = Studio.lexicon.text(READ), onClick = pull)
 }
@@ -223,6 +228,7 @@ private fun Modifier.lying(
 internal val PAPER_EDGE = RoundedCornerShape(topStart = HAIR.dp, topEnd = HAIR.dp)
 private const val READ = "hearing.table.read"
 private const val MARKED = "hearing.table.marked"
+private const val LAID = "hearing.table.laid"
 private const val ALL = "hearing.table.all"
 private const val SHEET = "sheet"
 private const val TITLE_LINES = 2

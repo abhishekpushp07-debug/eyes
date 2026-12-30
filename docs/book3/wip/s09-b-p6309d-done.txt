@@ -1,0 +1,8 @@
+Breaks of s09-b-p6309d.json on the commit that brings this file. Stopped for the pause after the first round, the rest did not run.
+unbroken: {} ['36 tests']
+RED | 09 every change takes words away | wordsAreAnAnswerWhileTheyStandThere
+RED | 10 a number for a part that is not there | aNoticeHasOnePart; aNumberThatWouldNeverComeIsRefused
+GREEN | 10 capitals of the chat word | 
+RED | 08 the first option for every row | anAnswerNamesAThingThatIsThere
+RED | 29 another writer | onlyTheWriterBringsNewWordsAndOnlyForWords
+RED | 34 two numbers for one word | oneWordHasOneNumber

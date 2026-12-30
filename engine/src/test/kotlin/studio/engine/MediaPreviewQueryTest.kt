@@ -82,6 +82,31 @@ internal class MediaPreviewQueryTest {
         assertEquals("Plain", text.activity.preview?.text)
     }
 
+    /** The banner and the shade show the notice, which comes before its row and never tells a caption. */
+    @Test
+    fun aFilmHasItsNameAndLengthInTheListTheNoticeTheShadeAndAQuote() {
+        val films = listOf(Body.Media("video", seconds = 10), Body.Media("video", seconds = 84, caption = "The gate"))
+        val said = listOf(Op.Enter(context)) + films.map { Op.Say(sender, it) } + Op.Lock("End", true)
+        val pack = EpisodePack(sample.second.header, said)
+        val world = CheckedVm.run(pack, World.start(title, pack)).world
+        val sent =
+            world.threads
+                .getValue(thread)
+                .items
+                .filter { it.seq > 0 }
+        for ((item, text) in sent.zip(listOf("Video 0:10", "Video 1:24 — The gate"))) {
+            val state = DirectorState(revealed = item.seq)
+            val view = RevealedWorld(world, item.seq, pack)
+            val quote = checkNotNull(view.mediaPreview(thread, item, words))
+            val row = view.mediaThreadRows(title, state, emptyMap(), words).single { it.id == thread }
+            assertEquals("video" to text, quote.glyph to quote.text)
+            assertEquals(text, row.activity.preview?.text)
+            assertEquals(text.substringBefore(" —"), title.notice(context, item).preview)
+        }
+        val other = title.copy(lexicon = mapOf(LexKeys.CHAT_VIDEO to "Film"))
+        assertEquals("Film 0:10", other.notice(context, sent.first()).preview)
+    }
+
     @Test
     fun aReplayedOrFutureItemCannotReadTheCaptionThroughThePublicQuery() {
         val first = items.first()

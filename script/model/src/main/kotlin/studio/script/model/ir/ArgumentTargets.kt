@@ -20,10 +20,11 @@ internal const val STORY_MINOR = 2
 
 /** The lowest reader that can play this. Closed sequences existed before argument targets and keep the original wire form. */
 internal fun requiredMinor(
+    ops: Collection<Op>,
     interactions: Collection<InteractionDef>,
     tables: Map<String, JsonObject>,
 ): Int {
-    if (tables.any { it.value.isNotEmpty() }) return STORY_MINOR
+    if (tables.any { it.value.isNotEmpty() } || ops.any { it is Op.Say && it.meta.sendsItself }) return STORY_MINOR
     return interactions.maxOfOrNull { question ->
         question.options.maxOfOrNull { option -> option.targets.maxOfOrNull(Target::minor) ?: ORIGINAL_MINOR }
             ?: ORIGINAL_MINOR

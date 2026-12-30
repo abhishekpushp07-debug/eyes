@@ -130,8 +130,8 @@ internal class PhonesListsTest {
         val turn = HandOverStory().handOver(KIT, null)
         val ops = listOf(neighbour, home, first, unkept, turn, stranger, stop, Op.Ask(1), Op.Lock("End", true))
         val pack = EpisodePack(plain.header, ops, plain.interactions, pins = plain.pins, direction = plain.direction)
-        val (title, evening) = (nightTitle to pack.withTables(plain.tables)).onTwoPhones(listOf(HIDDEN))
-        Night(evening, title).use { night ->
+        val (title, evening) = (nightTitle() to pack.withTables(plain.tables)).onTwoPhones(listOf(HIDDEN))
+        Night(evening, title = title).use { night ->
             assertEquals(listOf("home"), night.reach())
             night.keep("home")
             night.goOn()
@@ -148,11 +148,11 @@ internal class PhonesListsTest {
             assertEquals(listOf("Stop", "home"), night.reach().sorted())
         }
         // Before he has had the second phone, what lies on it is in no list.
-        val (same, early) = (nightTitle to plain).onTwoPhones(listOf(HIDDEN))
-        Night(early, same).use { assertEquals(listOf("home"), it.reach()) }
+        val (same, early) = (nightTitle() to plain).onTwoPhones(listOf(HIDDEN))
+        Night(early, title = same).use { assertEquals(listOf("home"), it.reach()) }
         // Nor does he know what a sentence there tells him of a clock.
-        for ((story, known) in listOf(nightTitle to plain to SINGLE, (nightTitle to plain).onTwoPhones(listOf(NEIGHBOUR)) to START)) {
-            Night(story.second, story.first).use { night ->
+        for ((story, known) in listOf(nightTitle() to plain to SINGLE, (nightTitle() to plain).onTwoPhones(listOf(NEIGHBOUR)) to START)) {
+            Night(story.second, title = story.first).use { night ->
                 night.goOn()
                 assertEquals(known, night.board().clocks.size)
             }

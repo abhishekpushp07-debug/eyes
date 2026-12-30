@@ -17,6 +17,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -30,12 +31,33 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.kernel.Lexicon
 import studio.script.model.LexKeys
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Text
 import kotlin.math.roundToInt
 
 public val LocalAnswerMiss: ProvidableCompositionLocal<(SessionState) -> Unit> = staticCompositionLocalOf { {} }
+
+/**
+ * A window of its own lies over the hint of the shell, so there the player sees nothing of a miss. This says the same
+ * line directly above [content]. The shell hears of the miss too, because it also counts them.
+ */
+@Composable
+public fun missesHere(
+    session: TitleSession,
+    content: @Composable () -> Unit,
+) {
+    val shell = LocalAnswerMiss.current
+    val here = remember(session) { AnswerMiss(session, null) }
+    val both = remember(shell, here) { { frame: SessionState -> shell(frame).also { here.report(frame) } } }
+    CompositionLocalProvider(LocalAnswerMiss provides both) {
+        Column {
+            here.hintLine()
+            content()
+        }
+    }
+}
 
 /** One visible hint per playback. It lies just above the finger that asked and stays until he presses again. */
 @Stable
@@ -52,16 +74,21 @@ internal class AnswerMiss(
 
     private class Hint(
         val index: Int,
+        val tool: String?,
         val line: String?,
         val at: Float?,
-    )
+    ) {
+        /** The author's own line, then the word of this tool, and only then the one that serves them all. */
+        fun text(words: Lexicon): String =
+            line ?: words.snapshot()[TOOL_MISS + tool] ?: words.text(LexKeys.TOOL_MISS_DEFAULT)
+    }
 
-    private fun report(frame: SessionState) {
+    internal fun report(frame: SessionState) {
         if (owner.state.value !== frame || frame.playback != playback || frame.decisionContext == null) return
         val prompt = frame.interaction ?: return
         choices?.missed(frame)
         val justNow = SystemClock.uptimeMillis() - pressedMs < JUST_MS
-        pending = Hint(prompt.index, frame.toolMissLine, pressedAt.takeIf { justNow })
+        pending = Hint(prompt.index, prompt.tool, frame.toolMissLine, pressedAt.takeIf { justNow })
     }
 
     @Composable
@@ -94,6 +121,11 @@ internal class AnswerMiss(
         }
 
     @Composable
+    internal fun hintLine() {
+        shown()?.let { line(it, Modifier.fillMaxWidth()) }
+    }
+
+    @Composable
     private fun shown(): Hint? {
         val hint = pending ?: return null
         val frame by owner.state.collectAsState()
@@ -110,10 +142,11 @@ internal class AnswerMiss(
         place: Modifier,
     ) {
         val dimens = Studio.dimens
+        val words = Studio.lexicon
         // A second miss with the same words is a new line, or nobody would hear it.
         key(hint) {
             Text(
-                hint.line ?: Studio.lexicon.text(LexKeys.TOOL_MISS_DEFAULT),
+                remember(hint, words) { hint.text(words) },
                 place
                     .padding(horizontal = dimens.space16)
                     .clip(RoundedCornerShape(dimens.space12))
@@ -127,6 +160,7 @@ internal class AnswerMiss(
     }
 
     private companion object {
+        const val TOOL_MISS = "tool.miss."
         const val HINT_LINES = 3
         const val JUST_MS = 1_000L
     }

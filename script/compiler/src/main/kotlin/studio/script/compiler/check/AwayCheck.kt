@@ -1,6 +1,7 @@
 package studio.script.compiler.check
 
 import studio.kernel.Problem
+import studio.kernel.ProblemCode
 import studio.script.compiler.ast.Item
 import studio.script.compiler.sem.EventGrammar
 import studio.script.compiler.sem.EventKinds
@@ -27,6 +28,13 @@ internal object AwayCheck {
             noteProblem("Nobody sees or answers this while the phone lies away. Move it below '# AWAY END'.", it.ref)
         } + blocks.mapNotNull { place(scene, it) }
     }
+
+    /** The player would live through what the writer meant as past. */
+    fun onOnePhone(input: SeasonInput): List<Problem> =
+        input.tree.episodes.flatMap { it.story.notes<StoryNote.Away>() }.map {
+            val message = "Nobody lays a phone down in this title. Say above whose it is, '# PHONE: name, from 09:10'."
+            fault(ProblemCode.STORY_PHONE_UNSURE, message, it.note.ref)
+        }
 
     private fun needsHim(
         scene: PhoneScene,

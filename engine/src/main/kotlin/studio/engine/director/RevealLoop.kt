@@ -80,7 +80,9 @@ public class RevealLoop(
     ) {
         mailbox.trySend {
             read?.let { this.read = it }
-            clocks.covered = false
+            // A line that sends itself plays nothing.
+            if (!composer.alone) leaveRecap()
+            composer.alone = false
             enqueue(step)
         }
     }
@@ -102,13 +104,13 @@ public class RevealLoop(
     internal fun dismissRecap() {
         mailbox.trySend {
             waitingForRecap = false
-            clocks.covered = false
+            leaveRecap()
         }
     }
 
     override fun focus(ctx: Ctx?) {
         mailbox.trySend {
-            if (current.locked) return@trySend
+            if (current.locked && !overTheLock(ctx)) return@trySend
             // Android can resume the visible route before the queued session wake-up.
             val pause = paused
             if (pause == null) changeFocus(ctx) else paused = pause.copy(focus = ctx)
@@ -186,7 +188,10 @@ public class RevealLoop(
     }
 
     override fun hurry() {
-        mailbox.trySend { skipOne() }
+        mailbox.trySend {
+            leaveRecap()
+            skipOne()
+        }
     }
 
     override fun pause() {

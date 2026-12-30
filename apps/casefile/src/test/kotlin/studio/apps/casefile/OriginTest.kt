@@ -27,7 +27,7 @@ internal class OriginTest {
     @Test
     fun `no link leads to a conversation on another phone`() {
         val chats = PlayedSeason().use { season -> season.brought.values.mapNotNull { (it as? Line)?.thread } }
-        PlayedSeason(setOf(chats.first())).use { season ->
+        PlayedSeason(elsewhere = setOf(chats.first())).use { season ->
             val file = season.ask { caseFile(state.value) }
             val links = file.exhibits.associate { it.thread to season.ask { origin(it, season.title) } }
             assertTrue(chats.first() in links)

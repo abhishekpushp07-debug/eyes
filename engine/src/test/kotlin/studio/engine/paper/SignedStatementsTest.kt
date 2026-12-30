@@ -104,7 +104,7 @@ internal class SignedStatementsTest {
         assertEquals(ONE, desk.papers(world, before.seq.inc()).size)
     }
 
-    private val other = form.copy(ask = ONE, paper = form.paper?.copy(id = AssetId("second")))
+    private val other = form.copy(at = Desk.next, paper = form.paper?.copy(id = AssetId("second")))
 
     private fun anything(vararg reaction: Op) =
         OptionDef(
@@ -120,6 +120,15 @@ internal class SignedStatementsTest {
         val (world) = evening.play(page("opened"), Input.Submit(ONE, ClauseTarget(listOf("opened"))))
         val sheets = evening.papers(world).map { it.id.value to it.signed?.at }
         assertEquals(listOf("second" to taken, "form" to asked), sheets)
+        val laid =
+            listOf(FIRST, ONE).map {
+                evening.second
+                    .statement(it)
+                    ?.paper
+                    ?.id
+                    ?.value
+            }
+        assertEquals(listOf("form", "second"), laid, "each question opens its own form")
     }
 
     /** Where the title hides what he chose, the next question stands there at once and no row comes. Nothing to wait for. */

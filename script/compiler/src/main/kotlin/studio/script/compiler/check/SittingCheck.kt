@@ -12,7 +12,6 @@ import studio.script.compiler.bind.BindingFile
 import studio.script.compiler.bind.ProofVoices
 import studio.script.compiler.bind.TargetScope
 import studio.script.compiler.bind.fileDeclarations
-import studio.script.compiler.bind.pinSources
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.model.ContactKind
 import studio.script.model.ThreadKind
@@ -42,23 +41,21 @@ internal class SittingGround(
     input: SeasonInput,
     private val episode: LoweredEpisode,
 ) {
-    private val script = input.tree.episodes.single { it.number == episode.pack.header.episode }
-    private val file = script.bindings.overrides.file ?: BindingFile.none
-    private val anchors = Anchors(input.tree, script, input.source.fileDeclarations().getOrNull())
-    private val answers = TargetScope(anchors, file, input.tree.apps)
+    private val files = input.source.fileDeclarations().getOrNull()
+    private val scopes =
+        input.tree.episodes.associate { script ->
+            val file = script.bindings.overrides.file ?: BindingFile.none
+            script.number to TargetScope(Anchors(input.tree, script, files), file, input.tree.apps)
+        }
+    private val number = episode.pack.header.episode
+    private val anchors = scopes.getValue(number).anchors
     val pack = episode.pack
     val cast = input.source.cast
     val roads = PaperRoads(anchors, episode)
 
-    fun voices(declared: Map<String, String>): ProofVoices =
-        ProofVoices(
-            anchors,
-            declared,
-            file.pinSources { answers.target(it, SourceRef(script.entry.file, FIRST)) },
-        )
-
-    private companion object {
-        const val FIRST = 1
+    fun voices(declared: Map<String, String>): ProofVoices {
+        val earlier = scopes.filterKeys { it < number }.values.map { ProofVoices(it, declared).later() }
+        return ProofVoices(scopes.getValue(number), declared, earlier.flatMap { it.entries }.associate { it.toPair() })
     }
 
     fun line(pc: Int): SourceRef = episode.sources.refs[pc]

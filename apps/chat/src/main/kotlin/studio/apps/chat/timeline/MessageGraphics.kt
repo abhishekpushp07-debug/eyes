@@ -44,6 +44,7 @@ private const val STYLED_BODIES = 128
 private const val FIRST_WINDOW = 24
 private const val FIRST = 0
 private const val PLAIN = 0L
+private const val BETWEEN = " · "
 
 /** Hold the same bounded glyph and shape caches for every row in this conversation. */
 @Stable
@@ -65,7 +66,8 @@ internal class MessageGraphics(
             val row = items[index] as? Item.Bubble ?: continue
             if (row.body !is Body.Text) continue
             val previous = items.getOrNull(index.dec())
-            val input = cast.input(row, (previous as? Item.Bubble)?.from != row.from, previous.typedAt())
+            val first = (previous as? Item.Bubble)?.from != row.from
+            val input = cast.input(row, first, previous.typedAt(), messages.edit(row))
             layouts.prepare(input, row.from == cast.player && receipts != null)
         }
         warmed = items.size
@@ -187,15 +189,19 @@ internal class MessageCast(
         item: Item.Bubble,
         first: Boolean,
         typed: StoryInstant? = null,
+        edit: Reworded? = null,
     ): BubbleInput {
         val name = if (group && first && item.from != player) sender(item.from) else null
+        val sent = typed ?: item.messageTime
+        val print = listOfNotNull(sent?.clock?.format(), edit?.let { words.edited(it, sent) })
+        val spoken = listOfNotNull(item.spokenMark(words), edit?.let { words.spokenEdit(it, sent) })
         return BubbleInput(
             item.seq.toLong(),
             (item.body as Body.Text).text,
             name,
-            (typed ?: item.messageTime)?.clock?.format().orEmpty(),
+            print.joinToString(BETWEEN),
             mark = if (typed == null) item.mark else TimeMark.TYPED,
-            spoken = item.spokenMark(words),
+            spoken = spoken.joinToString("\n").ifEmpty { null },
         )
     }
 }

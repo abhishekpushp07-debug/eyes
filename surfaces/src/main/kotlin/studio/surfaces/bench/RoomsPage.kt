@@ -23,8 +23,6 @@ import studio.script.model.story.LayerKind
 import studio.script.model.story.SoundBench
 import studio.script.model.words.P62Words
 import studio.ui.kit.Studio
-import studio.ui.kit.components.PrimaryButton
-import studio.ui.kit.components.SecondaryButton
 
 /**
  * Which of his recordings was made in the same place: this one on the left of the line, one after the other on its right. The key
@@ -40,17 +38,18 @@ internal fun roomsPage(
 ) {
     val sounds = phone.rooms()
     val words = phone.words()
-    val reasons = rememberWordReasons(phone.titleSilent(), words).copy(broken = desk.broken)
+    val reasons = rememberWordReasons(phone.titleSilent(), words).copy(broken = desk.broken || desk.mute)
     val names = roomChoices(others, desk, sent)
     val other = desk.other(others)
     val chosen = others.indexOf(other).takeIf { it >= FIRST }
     LaunchedEffect(desk, other, sounds) { other?.let { desk.run(sounds, it) } }
     Column(Modifier.fillMaxSize().background(Studio.colors.surface0), Arrangement.spacedBy(Studio.dimens.space8)) {
-        val there = other?.let { roomSide(it, names[others.indexOf(it)].name, phone.pictures) }
-        val here = roomSide(desk.here, shownName(sent(desk.here.bench.note)), phone.pictures)
+        val there = other?.let { roomSide(it, desk.reel(it), names[others.indexOf(it)].name, phone.pictures) }
+        val here = roomSide(desk.here, desk.reel(desk.here), shownName(sent(desk.here.bench.note)), phone.pictures)
         twoRooms(here, there, { desk.heard }, reasons.shown, Modifier.weight(WHOLE))
         roomNames(names, chosen, { desk.choose(others[it]) })
         val side = Modifier.fillMaxWidth().padding(horizontal = Studio.dimens.space16)
+        whySilent(reasons.why(desk.broken, desk.mute), side)
         Row(side, Arrangement.spacedBy(Studio.dimens.space8), Alignment.CenterVertically) {
             Box(Modifier.weight(WHOLE)) {
                 if (other != null && !desk.broken) turnKey(desk.heard != null, desk::press, Modifier.fillMaxWidth())
@@ -58,22 +57,11 @@ internal fun roomsPage(
             wordsSwitch(reasons, { words.ask(!reasons.shown) })
         }
         Column(side.padding(bottom = Studio.dimens.space12).heightIn(min = barHeight())) {
-            if (chosen != null) sameRoom(names[chosen]) { answer(Target.File(others[chosen].bench.note)) }
+            if (chosen != null) {
+                val label = Studio.lexicon.text(P62Words.ANSWER, "place" to names[chosen].name)
+                answerKey(label, names[chosen].wrong) { answer(Target.File(others[chosen].bench.note)) }
+            }
         }
-    }
-}
-
-/** After a miss the key steps back like the hollow pin, and still answers. */
-@Composable
-private fun sameRoom(
-    room: RoomChoice,
-    press: () -> Unit,
-) {
-    val label = Studio.lexicon.text(P62Words.ANSWER, "place" to room.name)
-    if (room.wrong) {
-        SecondaryButton(label, press, Modifier.fillMaxWidth())
-    } else {
-        PrimaryButton(label, press, Modifier.fillMaxWidth())
     }
 }
 
@@ -81,6 +69,7 @@ private fun sameRoom(
 @Composable
 private fun roomSide(
     desk: BenchDesk,
+    reel: Reel,
     name: String,
     pictures: BenchPictures,
 ): RoomSide {
@@ -90,8 +79,8 @@ private fun roomSide(
                 desk.bench,
             ) { SoundBench(note, file, lengthMs, layers.filter { it.kind == LayerKind.ROOM }, emptyList()) }
         }
-    val scene = rememberScene(desk, pictures, room)
-    return remember(desk, name, scene) { RoomSide(name, desk.bench, scene, desk.reel) }
+    val scene = rememberScene(room, reel, pictures)
+    return remember(desk, reel, name, scene) { RoomSide(name, desk.bench, scene, reel) }
 }
 
 /** Who sent it and when. */
@@ -113,7 +102,7 @@ internal fun counted(names: List<String>): List<String> =
     }
 
 @Composable
-private fun shownName(sent: Bench.Sent?): String {
+internal fun shownName(sent: Bench.Sent?): String {
     val at = sent?.at ?: return sent?.name.orEmpty()
     // The year is the same for all of them and takes the room of a name.
     val day = at.date.format().substringBeforeLast(' ')

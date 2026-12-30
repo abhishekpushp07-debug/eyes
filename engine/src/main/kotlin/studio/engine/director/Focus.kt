@@ -6,7 +6,7 @@ import studio.script.model.ir.OpContext
 
 internal fun Playback.changeFocus(ctx: Ctx?) {
     val resumed = ctx != null && target == ctx && current.mode == DirectorMode.WAITING_FOCUS
-    if (!resumed && current.scene != null && ctx != null && ctx != OpContext.InScene) return
+    if (!resumed && ctx != null && ctx != OpContext.InScene && current.scene != null) return leaveTheRoom(ctx)
     interrupt()
     val before = current.focus
     if (resumed) nudgeIn = null
@@ -22,6 +22,11 @@ internal fun Playback.changeFocus(ctx: Ctx?) {
     answer(before, ctx)
     composerFocusChanged()
     checkAttention()
+}
+
+/** He leaves the room for his phone. It stands until he is back, and nothing in it goes on without him. */
+private fun Playback.leaveTheRoom(ctx: Ctx) {
+    if (roams && current.mode == DirectorMode.IDLE) current = current.copy(focus = ctx)
 }
 
 internal fun Playback.requireFocus(
@@ -40,7 +45,7 @@ internal fun Playback.attend(event: Emit.ItemAdded) {
     target = null
     watching = event
     if (phone(event)) return
-    val attention = title.attention(ctx, item, current.focus, current.scene)
+    val attention = attention(event)
     if (attention.scene != null) {
         current = current.copy(scene = attention.scene, focus = ctx, locked = false)
     } else if (attention.notify && restoredDraft != item.seq) {
@@ -54,11 +59,14 @@ internal fun Playback.attend(event: Emit.ItemAdded) {
     }
 }
 
+internal fun Playback.attention(event: Emit.ItemAdded): Attention =
+    title.attention(event.context, event.item, current.focus, current.scene, examined(event.item.seq))
+
 private fun Playback.checkAttention() {
     val event = watching ?: return
     if (current.mode == DirectorMode.WAITING_FOCUS || phone(event)) return
     val (ctx, item) = event
-    val attention = title.attention(ctx, item, current.focus, current.scene)
+    val attention = attention(event)
     if (attention.waitForFocus && !comesAnyway(item)) requireFocus(ctx, title.notice(ctx, item))
     if (attention.scene != null) current = current.copy(scene = attention.scene, focus = ctx, locked = false)
 }

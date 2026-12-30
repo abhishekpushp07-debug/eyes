@@ -16,7 +16,7 @@ import studio.script.model.ContactKind
 /** At every line it is certain whose phone the player holds, and nothing waits for him on a phone that he does not hold. */
 internal object PhoneCheck : SeasonCheck {
     override fun check(input: SeasonInput): List<Problem> {
-        val phones = input.source.phones ?: return emptyList()
+        val phones = input.source.phones ?: return AwayCheck.onOnePhone(input)
         val lowered = input.episodes.associateBy { it.pack.header.episode }
         val chats = PhoneChats(input, phones)
         val minutes = PhoneMinutes(input)
@@ -64,11 +64,14 @@ internal object PhoneCheck : SeasonCheck {
         }
 
     private fun beginning(scene: PhoneScene): List<Problem> {
-        val first = scene.items.firstOrNull { it !is Item.Note } ?: return emptyList()
+        val first = scene.items.firstOrNull { it.isOnAPhone() } ?: return emptyList()
         if (scene.turn(first.ref) != null) return emptyList()
         val message = "Say above this line whose phone the chapter begins with: '# PHONE: name, from 09:00'."
         return listOf(fault(ProblemCode.STORY_PHONE_UNSURE, message, first.ref))
     }
+
+    /** A scene may open the chapter before anybody takes a phone. */
+    private fun Item.isOnAPhone() = this is Item.ThreadSwitch || this is Item.Message || this is Item.Notif
 
     /** The player would lay a phone down again that he has just taken up. */
     private fun nothing(scene: PhoneScene): List<Problem> {

@@ -1,0 +1,508 @@
+{
+"where": {
+"PictureRulesTest": ":script:compiler:test",
+"SocialRulesTest": ":script:compiler:test",
+"StreamCountsTest": ":script:compiler:test",
+"StreamWordsTest": ":script:compiler:test",
+"SocialChangedTest": ":script:compiler:test",
+"SocialFairPlayTest": ":script:compiler:test",
+"EditRulesTest": ":script:compiler:test",
+"FindRulesTest": ":script:compiler:test",
+"LaterBindingTest": ":script:compiler:test",
+"WordKeysTest": ":script:model:test",
+"StreamsModelTest": ":script:model:test",
+"SetForLaterSerialTest": ":script:model:test"
+},
+"breaks": [
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/PictureRules.kt",
+"things.clips.map { it.value }.near(clip.value)",
+"\"\"",
+"08 no nearest clip is named",
+"PictureRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/PictureRules.kt",
+"shown.all { it.lacking(road) != null }",
+"shown.any { it.lacking(road) != null }",
+"08 every showing of a clip must come, not one",
+"PictureRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/PictureRules.kt",
+"stuck.minByOrNull",
+"stuck.maxByOrNull",
+"08 the example is not the shortest road",
+"PictureRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/PictureRules.kt",
+"val example = if (some)",
+"val example = if (!some)",
+"08 no example for some roads",
+"PictureRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/PictureRules.kt",
+"if (shown.isEmpty()) {",
+"if (false) {",
+"08 a clip nobody shows",
+"PictureRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+"reels[clip].orEmpty() + sent[clip].orEmpty()",
+"reels[clip].orEmpty()",
+"08 a film in a message shows no clip",
+"PictureRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/SocialRules.kt",
+"feed.questions(input) + feed.answers(input) +",
+"feed.questions(input) +",
+"08 answers are not checked",
+"SocialRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/SocialRules.kt",
+"private val talk = named.keys - hosts.keys",
+"private val talk = named.keys",
+"08 comment() takes a post",
+"SocialRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/SocialRules.kt",
+"answer.id.takeIf { it !in hosts }",
+"answer.id.takeIf { it !in named }",
+"08 post() takes a comment",
+"SocialRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/SocialRules.kt",
+"${talk.near(it)}",
+"",
+"08 no nearest comment is named",
+"SocialRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/SocialRules.kt",
+"Problem(CODE, Severity.ERROR, it, row.ref)",
+"Problem(CODE, Severity.ERROR, it, choice.block.ref)",
+"08 the line of the question, not of the option",
+"SocialRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/SocialRules.kt",
+".flatMap { it.leaves() }",
+"",
+"08 nothing inside a set",
+"SocialRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/SocialRules.kt",
+"it.label.startsWith(row[\"at\"].orEmpty())",
+"true",
+"08 the first option for every row",
+"SocialRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamCounts.kt",
+".filterNot { line -> counts.any { it.at == line } }",
+"",
+"10 the writer's own numbers do not replace the words",
+"StreamCountsTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamCounts.kt",
+"it.counts + it.found(lines)",
+"it.found(lines) + it.counts",
+"10 found before own",
+"StreamCountsTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamCounts.kt",
+"(listOf(open) + captions)",
+"captions",
+"10 the opening is not read",
+"StreamCountsTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamCounts.kt",
+"it.viewers != null || it.reactions != null",
+"it.viewers != null",
+"10 a line with reactions alone",
+"StreamCountsTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamCounts.kt",
+"index.inc() to text",
+"index to text",
+"10 beats count from 0",
+"StreamCountsTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamCounts.kt",
+"event.fields.values.map { WHOLE to it }",
+"emptyList()",
+"10 a notice has no part",
+"StreamCountsTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamRules.kt",
+"            stream.counts.map { \"counts\" to it.at } +\n",
+"",
+"10 a number outside the broadcast",
+"StreamCountsTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamRules.kt",
+" ?: silent()",
+"",
+"10 a number for a part that is not there",
+"StreamCountsTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamRules.kt",
+"it.beat !in FIRST..last(it.at)",
+"it.beat > last(it.at)",
+"10 part 0",
+"StreamCountsTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamWords.kt",
+"            .lastOrNull()\n",
+"            .firstOrNull()\n",
+"10 the first count stands",
+"StreamWordsTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamWords.kt",
+"const val WORD_ENDS = \"\"\"(?![\\p{L}\\p{M}\\p{N}])\"\"\"",
+"const val WORD_ENDS = \"\"\"(?![\\p{L}\\p{N}])\"\"\"",
+"10 a vowel sign ends a word",
+"StreamWordsTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamWords.kt",
+"const val WORD_STARTS = \"\"\"(?<![\\p{L}\\p{M}\\p{N}])\"\"\"",
+"const val WORD_STARTS = \"\"\"(?<![\\p{L}\\p{N}])\"\"\"",
+"10 a vowel sign starts a word",
+"StreamWordsTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamWords.kt",
+"(?<!\\d)(?<!\\d[.,:\\u00A0\\u202F])",
+"(?<!\\d)",
+"10 a time of day is a count",
+"StreamWordsTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamWords.kt",
+"($THOUSANDS|$LAKHS|\\d+)",
+"($THOUSANDS|\\d+)",
+"10 no lakhs",
+"StreamWordsTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamWords.kt",
+"$NUMBER_STARTS($THOUSANDS|",
+"$NUMBER_STARTS(",
+"10 no thousands",
+"StreamWordsTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamWords.kt",
+"Regex(\"\"\"(?i)$NUMBER_STARTS",
+"Regex(\"\"\"$NUMBER_STARTS",
+"10 capitals of the count word",
+"StreamWordsTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamWords.kt",
+"Regex(\"\"\"(?i)$WORD_STARTS",
+"Regex(\"\"\"$WORD_STARTS",
+"10 capitals of the chat word",
+"StreamWordsTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StreamWords.kt",
+"[\\p{So}\\p{Sk}\\p{Mn}\\p{Cf}\\s]*",
+"[\\p{So}\\s]*",
+"10 a skin tone is no part of a symbol",
+"StreamWordsTest"
+],
+[
+"script/model/src/main/kotlin/studio/script/model/StreamDef.kt",
+"require(viewers == null || viewers >= NOBODY)",
+"require(true)",
+"01 fewer than nobody",
+"StreamsModelTest"
+],
+[
+"script/model/src/main/kotlin/studio/script/model/ir/ArgumentTargets.kt",
+" || ops.any { it is Op.Say && it.meta.sendsItself }",
+"",
+"27 a pack with a message for later is as old as any",
+"SetForLaterSerialTest"
+],
+[
+"script/model/src/main/kotlin/studio/script/model/ir/EpisodePack.kt",
+"formatMinor = requiredMinor(ops, interactions, tables)",
+"formatMinor = requiredMinor(emptyList(), interactions, tables)",
+"27 new tables forget the message for later",
+"SetForLaterSerialTest"
+],
+[
+"script/model/src/main/kotlin/studio/script/model/ir/EpisodePack.kt",
+"requiredMinor(pack.ops, pack.interactions, pack.tables)",
+"requiredMinor(emptyList(), pack.interactions, pack.tables)",
+"27 a pack that hides it is read",
+"SetForLaterSerialTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedChanges.kt",
+"later.none(road.facts::contains)",
+"true",
+"09 a later message does not save the first",
+"SocialChangedTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedChanges.kt",
+"lines.thread(at)?.takeIf { it.host in lines.feeds }",
+"lines.thread(at)",
+"09 changes in a chat count too",
+"SocialChangedTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedChanges.kt",
+"op.from == writer && ",
+"",
+"09 anybody changes anybody",
+"SocialChangedTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedChanges.kt",
+".filter { lines.thread(it) == page }",
+"",
+"09 a change reaches another page",
+"SocialChangedTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedChanges.kt",
+".takeWhile { it.first != at }",
+"",
+"09 a change reaches later lines",
+"SocialChangedTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedChanges.kt",
+"named[at]?.let(::listOf) ?: ",
+"",
+"09 the row of the writer is not read",
+"SocialChangedTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+"?: happened.lastOrNull())",
+"?: happened.firstOrNull())",
+"09 the first change stands",
+"SocialChangedTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+"answer.fragment in Fold.normalize(words)",
+"false",
+"09 every change takes words away",
+"SocialChangedTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+"map { thing(it) { false } }",
+"map(::thing)",
+"09 a pin outlives the change",
+"SocialChangedTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+"if (clip in sent) emptyList() else showing(clip)",
+"showing(clip)",
+"09 a clip in a message is lost with it",
+"SocialChangedTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+"            is Stretch -> reel(answer.clip)\n",
+"",
+"09 a stretch is not followed",
+"SocialChangedTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+"            is RegionAt -> reel(answer.clip)\n",
+"",
+"09 a thing in a clip is not followed",
+"SocialChangedTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+"private fun thing(line: StoryLine): FeedThing = thing(line) { true }",
+"private fun thing(line: StoryLine): FeedThing = thing(line) { false }",
+"09 a post is lost with its words",
+"SocialChangedTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedChanges.kt",
+" && op.body is Body.Text",
+"",
+"09 a picture gets words",
+"SocialChangedTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+"happened.find { (change) -> change.words == null } ?: ",
+"",
+"09 other words bring a deleted post back",
+"SocialChangedTest"
+],
+[
+"script/model/src/main/kotlin/studio/script/model/words/P63Words.kt",
+"Line(\"{name}, {time}\", \"{name}, {time}\", \"{name}, {time}\")",
+"Line(\"{name}, {time}\", \"{name}\", \"{name}, {time}\")",
+"12 a Hindi line without its time",
+"WordKeysTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt",
+"it.copy(severity = Severity.WARNING, ref = ref)",
+"it",
+"08 what cannot be proven stops the build",
+"SocialFairPlayTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt",
+"?.let { Need(it, setOf(leaf.id)) }",
+"?.let { Need(it.take(1), setOf(leaf.id)) }",
+"08 only the first reel of a picture counts",
+"SocialChangedTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt",
+"flatMap { it.leaves() }.ifEmpty { listOf(this) }",
+"ifEmpty { listOf(this) }",
+"08 leaves of a set in a set",
+"SocialFairPlayTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/EditRules.kt",
+"thread(edit.of) != thread(edit.at)",
+"false",
+"29 another heading",
+"EditRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/EditRules.kt",
+"edit.at isBefore edit.of ->",
+"false ->",
+"29 a later message",
+"EditRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/EditRules.kt",
+"message.body !is Body.Text",
+"false",
+"29 a voice message gets words",
+"EditRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/EditRules.kt",
+"who != null && who.id != message.from",
+"false",
+"29 another writer",
+"EditRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/EditRules.kt",
+"event.fields[Edit.WORDS].isNullOrBlank()",
+"false",
+"29 no new words",
+"EditRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FindRules.kt",
+"if (stands) free = at + terms.size",
+"",
+"34 a word belongs to two places",
+"FindRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FindRules.kt",
+"paper.pages <= pages.size",
+"paper.pages < pages.size",
+"34 a paper shown whole",
+"FindRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FindRules.kt",
+"run.last().startsWith(terms.last())",
+"run.last() == terms.last()",
+"34 the last word may go on",
+"FindRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FindRules.kt",
+" && run.head() == terms.head()",
+"",
+"34 the first words do not count",
+"FindRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FindRules.kt",
+"same != null ->",
+"false ->",
+"34 two numbers for one word",
+"FindRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FindRules.kt",
+"            twice -> {",
+"            false -> {",
+"34 two blocks for one paper",
+"FindRulesTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/LaterBinding.kt",
+"ref in moments ->",
+"false ->",
+"27 two blocks for one message",
+"LaterBindingTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/LaterBinding.kt",
+"typing != null ->",
+"false ->",
+"27 somebody types it",
+"LaterBindingTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/LaterBinding.kt",
+"at == null || meta.dated",
+"at == null",
+"27 a dated line",
+"LaterBindingTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/LaterBinding.kt",
+"moment >= goes",
+"moment > goes",
+"27 set in the minute it goes",
+"LaterBindingTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/LaterBinding.kt",
+"goes - before <= HALF_A_DAY",
+"goes - before < HALF_A_DAY",
+"27 half a day before midnight",
+"LaterBindingTest"
+]
+]
+}

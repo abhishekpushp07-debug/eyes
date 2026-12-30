@@ -1,0 +1,3 @@
+cd /home/user/eyes; S=/tmp/claude-0/s/895748381414/scratchpad
+bash tools/book3/g.sh :surfaces:recordShots --tests '*bench.BenchShotsTest' > $S/rec.out 2>&1; grep "FAILED$\|^exit\|[0-9]*:e: " $S/rec.out | cut -c1-240; git status --short | grep -c png
+bash tools/book3/g.sh :media:testDebugUnitTest --tests 'studio.media.bench.*' :surfaces:testDebugUnitTest --tests 'studio.surfaces.bench.*' :app:testDebugUnitTest --tests '*BenchFilesTest' --tests '*Wiring*' --tests '*Mount*' :platform:testDebugUnitTest --tests '*Settings*' --continue > $S/and.out 2>&1; grep -A2 "FAILED$\|[0-9]*:e: \|^exit" $S/and.out | cut -c1-240 | tail -60

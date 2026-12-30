@@ -8,6 +8,7 @@ import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toPersistentMap
+import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import studio.engine.phone.Phones
@@ -71,6 +72,8 @@ public data class World internal constructor(
     internal val proof: ProofRules,
     internal val lexicon: PersistentMap<String, String>,
     val showActions: Boolean,
+    /** What stands before a question to open a tool. */
+    internal val keywords: PersistentSet<String>,
     internal val meterDefs: PersistentMap<MeterId, MeterDef>,
     val flags: PersistentSet<FlagId>,
     val meters: PersistentMap<MeterId, Int>,
@@ -80,6 +83,8 @@ public data class World internal constructor(
     internal val cards: PersistentSet<CardKey>,
     internal val counters: Stats,
     internal val rng: Rng,
+    /** What the evenings before this one have left behind. */
+    internal val facts: SeasonFacts? = null,
     internal val brushOffsets: PersistentMap<ContactId, Int> = persistentMapOf(),
     val cursor: Cursor = Cursor(),
     internal val context: Ctx = OpContext.InScene,
@@ -109,7 +114,8 @@ public data class World internal constructor(
 
     internal fun finish(): EpisodeResult {
         val remaining = if (proof.resetEachEpisode) persistentMapOf() else patience
-        return EpisodeResult(Carry(flags, inventory, meters, cards, totals(), remaining), stats, pending.records())
+        val carry = Carry(flags, inventory, meters, cards, totals(), remaining, seasonFacts(facts))
+        return EpisodeResult(carry, stats, pending.records())
     }
 
     private fun totals(): Stats =
@@ -135,7 +141,7 @@ public data class World internal constructor(
             seed: Long = 0L,
         ): World {
             val manifest = title.manifest
-            val cast = title.cast
+            val cast = title.cast.after(carry.facts)
             val player = cast.contacts.first { it.kind == ContactKind.ME }.id
             val definitions = manifest.meters.associateBy { it.id }.toPersistentMap()
             val meters = definitions.mapValues { (id, def) -> def.clamp(carry.meters[id] ?: def.start) }
@@ -153,16 +159,20 @@ public data class World internal constructor(
                 proof = proof,
                 lexicon = Lexicons.storyWords(title.lexicon).toPersistentMap(),
                 showActions = manifest.showActions,
+                keywords =
+                    manifest.vocab.tools.keys
+                        .toPersistentSet(),
                 meterDefs = definitions,
                 flags = carry.flags,
                 meters = meters.toPersistentMap(),
                 inventory = carry.inventory,
-                threads = title.startingThreads(),
+                threads = title.startingThreads(cast),
                 patience = patience.toPersistentMap(),
                 cards = carry.cards,
                 counters = carry.counters,
                 rng = Rng(seed),
                 phones = title.conversations(),
+                facts = carry.facts,
             )
         }
 

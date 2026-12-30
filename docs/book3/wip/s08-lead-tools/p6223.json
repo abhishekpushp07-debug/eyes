@@ -1,0 +1,12 @@
+{"D": [
+ ["surfaces/src/main/kotlin/studio/surfaces/bench/TapeBrush.kt", "            val front = hands.front()\n", "            val front = listOf(hands.front()).first()\n"],
+ ["surfaces/src/main/kotlin/studio/surfaces/bench/Pictures.kt", "            for (ink in inks) ink.forget(near)\n", ""]],
+"E": [
+ ["surfaces/src/main/kotlin/studio/surfaces/bench/TwoRooms.kt", "val seam = if (left) size.width else ORIGIN", "val seam = if (left) ORIGIN else size.width"],
+ ["surfaces/src/main/kotlin/studio/surfaces/bench/TwoRooms.kt", "elapsedMs / TURN_MS % entries.size", "(elapsedMs / TURN_MS + 1) % entries.size"],
+ ["surfaces/src/main/kotlin/studio/surfaces/bench/TwoRooms.kt", "it.note != note && it.layers", "it.layers"],
+ ["surfaces/src/main/kotlin/studio/surfaces/bench/TwoRooms.kt", "Hands(voice = Hands.NONE, behind = Hands.NONE)", "Hands(voice = Hands.NONE)"]],
+"F": [
+ ["surfaces/src/main/kotlin/studio/surfaces/bench/TwoRooms.kt", "if (waits()) Waiting else RoomOnly", "RoomOnly"],
+ ["surfaces/src/main/kotlin/studio/surfaces/bench/TwoRooms.kt", "names.size == NEXT && chosen != null", "chosen != null"],
+ ["surfaces/src/main/kotlin/studio/surfaces/bench/TwoRooms.kt", ".filter { side.bench.layer(it)?.kind == LayerKind.ROOM }\n", "\n"]]}

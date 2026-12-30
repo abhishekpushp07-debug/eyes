@@ -29,10 +29,12 @@ import studio.script.model.story.StoryTable
 import studio.testkit.Fixtures
 import java.nio.file.Path
 import kotlin.io.path.appendText
+import kotlin.io.path.copyTo
 import kotlin.io.path.createDirectories
 import kotlin.io.path.readLines
 import kotlin.io.path.writeText
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -118,6 +120,37 @@ internal class StoryAssetsTest {
             }
         assertEquals(listOf(start + 3, start + 4), missing.map { it.ref?.line })
         assertEquals(setOf(ProblemCode.ASSET_MISSING), missing.map { it.code }.toSet())
+    }
+
+    /** The files app looks a photo up in the episode. When it is not there, the reader sees its title and nothing else. */
+    @Test
+    fun aPhotoThatOnlyTheFilesAppShowsReachesTheEpisode() {
+        val root = title()
+        val before = assertNotNull(resolve(root, false).getOrNull())
+        val entry = "folder = \"desk\"\nname = \"The yard\"\ndate = \"1 Mar 2028\"\nvisibleFrom = \"always\"\n"
+        val photo = "kind = \"image\"\nimage = \"yard\"\n"
+        val files = listOf("yard", "yard-again").joinToString("") { "\n[[file]]\nid = \"$it\"\n$entry$photo" }
+        root.resolve("files.toml").writeText("[[folder]]\nid = \"desk\"\nname = \"Desk\"\n$files")
+
+        val added = assertNotNull(resolve(root, false).getOrNull()) - before.toSet()
+        assertEquals(listOf("yard" to "image"), added.map { it.id to it.kind })
+        root.resolve("seasons/s1/e1.bind.toml").appendText(rows)
+        val both = assertNotNull(resolve(root, false).getOrNull()) - before.toSet()
+        assertEquals(listOf("door-cam" to "clip", "yard" to "image"), both.map { it.id to it.kind })
+    }
+
+    @Test
+    fun aPictureThatIsNamedLikeTheFilmDoesNotPassForIt() {
+        val root = title()
+        root.resolve("seasons/s1/e1.bind.toml").appendText("\n[[scene]]\nfilm = \"yard\"\nstills = [\"yard\"]\n")
+        val folder = root.resolve("assets/img/e1").createDirectories()
+        Fixtures.repoRoot().resolve("titles/_fixtures/box/box-front.webp").copyTo(folder.resolve("yard.webp"))
+        val source = assertNotNull(ManifestReader.read(root).getOrNull())
+        assertContains(AssetManifest.collect(source, tables).missing, "yard")
+        val yard = assertNotNull(resolve(root, false).getOrNull()).filter { it.id == "yard" }
+        assertEquals(mapOf("clip" to true, "image" to false), yard.associate { it.kind to it.placeholder })
+        val stops = assertIs<Outcome.Err>(resolve(root, true)).problems.filter { it.message.endsWith(" yard") }
+        assertEquals(listOf("Episode 1 requires clip yard"), stops.map { it.message })
     }
 
     @Test

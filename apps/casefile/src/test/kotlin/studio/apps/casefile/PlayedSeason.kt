@@ -41,9 +41,13 @@ import studio.testkit.Fixtures
 import studio.testkit.VirtualDirector
 import kotlin.coroutines.ContinuationInterceptor
 
-/** The compiled fixture of this phase, played by the real loader. The machine beside it says what brought each paper. */
+/**
+ * The compiled fixture of this phase, played by the real loader. The machine beside it says what brought each paper. Each
+ * evening is [whole], or the first one stands at its first question. What lies [elsewhere] is on a second phone, which he
+ * never has in his hand.
+ */
 internal class PlayedSeason(
-    /** Conversations on a second phone, which he never has in his hand. */
+    whole: Boolean = true,
     elsewhere: Set<ThreadId> = emptySet(),
 ) : AutoCloseable {
     sealed interface Place
@@ -87,7 +91,7 @@ internal class PlayedSeason(
         session.intent(Intent.SetPace(Pace.INSTANT))
         settle()
         note(step)
-        finish()
+        if (whole) finish()
     }
 
     fun next() {
@@ -109,7 +113,8 @@ internal class PlayedSeason(
         return checkNotNull(answer).getOrThrow()
     }
 
-    private fun finish() {
+    /** Plays the evening to its end. */
+    fun finish() {
         while (step.block != Block.Ended) {
             val input = input()
             step = checkNotNull(Vm.apply(pack, step.world, input).getOrNull())
@@ -126,7 +131,7 @@ internal class PlayedSeason(
             ?.let { return Input.PinIt(it) }
         val index = pending.optional.firstOrNull() ?: (step.block as Block.NeedsChoice).interaction
         val options = pack.interactions[index].options
-        return Input.Choose(index, options.indexOfFirst { it.result == ChoiceResult.RIGHT })
+        return Input.Choose(index, options.indexOfFirst { it.result == ChoiceResult.RIGHT }.coerceAtLeast(ONLY))
     }
 
     private fun note(step: Step) {
@@ -195,6 +200,7 @@ internal class PlayedSeason(
     private companion object {
         const val FIRST = 1
         const val LAST = 4
+        const val ONLY = 0
         const val AT_ONCE = 0L
         const val LIMIT = 256
     }

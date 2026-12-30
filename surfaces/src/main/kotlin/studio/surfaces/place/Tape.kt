@@ -61,12 +61,18 @@ internal data class Tape(
         }
     }
 
-    /** The same for a screen reader and for the bar: both lengths and what is left over. */
-    fun said(words: Lexicon): String {
-        val first = ends.firstOrNull()?.label ?: return words.text(P68Words.TAPE_START)
+    /**
+     * The same for a screen reader and for the bar. What the old length says stands first, and a length before its names.
+     * With no end yet it says how to begin: [start].
+     */
+    fun said(
+        words: Lexicon,
+        start: String = P68Words.TAPE_START,
+    ): String {
+        val first = ends.firstOrNull()?.label ?: return words.text(start)
         if (reading == null) return words.text(P68Words.TAPE_HELD, "first" to first)
         val line = words.reads(first, ends.last().label, reading)
-        return listOfNotNull(line, laid?.said(words)).joinToString(". ")
+        return listOfNotNull(laid?.said(words), line).joinToString(". ")
     }
 }
 

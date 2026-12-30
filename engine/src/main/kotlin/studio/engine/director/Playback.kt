@@ -60,11 +60,15 @@ internal class Playback(
     val unseen = mutableMapOf<Ctx, Long>()
     var skipping = false
     var known = false
+
+    /** The room waits for a paper, and he may look for it in his phone. */
+    var roams = false
     var paused: Interruption? = null
     var waitingForRecap = false
     var restoredDraft: Int? = null
     var typingMs = ZERO_MS
     var midLock = false
+    var examined: (Int) -> Boolean = { false }
     val cueBus = CueBus()
     var lastContext: Ctx? = null
     val composer = ComposerTrack()
@@ -194,6 +198,7 @@ internal class Playback(
                 receipts = receipts.states,
                 call = calls.state,
                 callScript = calls.script,
+                callPiece = calls.piece,
                 scene = current.scene?.completeBeats(),
                 threadBeats = null,
                 readUntilMs = if (ctx == current.focus) readUntil(ctx) else current.readUntilMs,
@@ -274,7 +279,7 @@ internal class Playback(
     ) {
         if (timer != null || current.mode == DirectorMode.PAUSED) return
         val gated = awaitingGate()
-        if (waitingForRecap && !gated) return
+        if ((waitingForRecap || clocks.stands) && !gated) return
         if (!gated) drain()
         skipping = false
         runClocks(live = !gated)

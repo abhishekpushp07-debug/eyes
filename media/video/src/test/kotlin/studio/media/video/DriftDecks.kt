@@ -41,7 +41,6 @@ internal class DriftDeck(
     private lateinit var clock: FrameClock
     private var place = 0.0
     private var asked = 0L
-    private var speed = 1f
     private var running = false
     private var due: Long? = null
     private var frozen = 0L
@@ -49,6 +48,8 @@ internal class DriftDeck(
     private var freeze = 0L
     private var nextStall = fault.stallEvery
     var seeks = 0
+        private set
+    var speed = 1f
         private set
     var speeds = 0
         private set

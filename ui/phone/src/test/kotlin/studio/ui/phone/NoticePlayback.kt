@@ -1,6 +1,7 @@
 package studio.ui.phone
 
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.serialization.json.JsonObject
 import studio.engine.director.DirectorState
 import studio.engine.director.RevealLoop
 import studio.engine.director.RevealedWorld
@@ -95,6 +96,12 @@ internal class NoticePlayback(
     }
 }
 
+/** The lines of a story with calls, and what its bindings say of them. */
+internal class Calls(
+    val lines: List<ThreadDef> = emptyList(),
+    val direction: Map<String, JsonObject> = emptyMap(),
+)
+
 // Stable times and ids are fixture inputs shared by direct and session-owned playback.
 @Suppress("MagicNumber")
 internal class NoticeProgram(
@@ -102,6 +109,7 @@ internal class NoticeProgram(
     follow: Boolean,
     ending: Boolean = false,
     opening: StoryInstant? = null,
+    calls: Calls = Calls(),
     vocab: Vocab = Vocab(),
 ) {
     private val player = NoticePlayback.player
@@ -133,7 +141,7 @@ internal class NoticeProgram(
             ThreadDef(chat.id, "Jo", ThreadKind.CHAT, "Jo", app, members),
             ThreadDef(group.id, "Work", ThreadKind.GROUP, "Work", app, members),
             ThreadDef(NoticePlayback.sms.id, "Texts", ThreadKind.SMS, "Texts", AppId("messages"), members),
-        )
+        ) + calls.lines
     private val catalog = CatalogEntry(id, "Alerts", 1, "", null, emptyList(), EngineApi.CURRENT)
     val title =
         TitlePack(
@@ -157,7 +165,7 @@ internal class NoticeProgram(
             else -> listOf(Op.Enter(OpContext.InScene), Op.Ask(0))
         }
     val episode =
-        EpisodePack(header, ops + stop + Op.Lock("Final", true), listOf(ask))
+        EpisodePack(header, ops + stop + Op.Lock("Final", true), listOf(ask), direction = calls.direction)
             .withFirstAuthoredTime(opening?.clock)
 
     fun session(

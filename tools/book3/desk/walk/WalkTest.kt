@@ -10,20 +10,36 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import studio.kernel.WallClock
 import java.io.File
+
+/** Pictures are read by a real thread, as on a phone. The queue of the tests stands on the main thread, and there the app refuses to read them. */
+@OptIn(ExperimentalCoroutinesApi::class)
+internal class WalkApp : FrameApp() {
+    private val time =
+        object : WallClock {
+            override fun monotonicMs(): Long = tasks.scheduler.currentTime
+
+            override fun epochMs(): Long = tasks.scheduler.currentTime
+        }
+
+    override fun createGraph(): AppGraph = TestGraph(tasks.dispatchers.copy(io = Dispatchers.IO), source(), time).graph
+}
 
 /**
  * The real app, played by somebody who sits outside: he writes one order into `in`, and gets a picture and what the screen says.
  * Not a test and not part of the app. `walk.sh` copies it into a worktree of its own and starts it without Gradle.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(shadows = [SliceAudio::class], sdk = [Config.NEWEST_SDK], application = FrameApp::class, qualifiers = "w360dp-h740dp-hdpi")
+@Config(shadows = [SliceAudio::class], sdk = [Config.NEWEST_SDK], application = WalkApp::class, qualifiers = "w360dp-h740dp-hdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 internal class WalkTest {
     @get:Rule val frames = ActivityFrames()
@@ -63,8 +79,8 @@ internal class WalkTest {
             // Two fingers: x1 y1 to x2 y2 and x3 y3 to x4 y4.
             "pinch" -> fingers(listOf(numbers.take(4), numbers.drop(4)), SLOW)
             "back" -> activity.onBackPressedDispatcher.onBackPressed()
-            // By the screen reader: `do 12` presses the twelfth thing, `do 12 3` takes its third extra action.
-            "do" -> check(speak(words[1].toInt(), words.getOrNull(2)?.toInt())) { "It did nothing" }
+            // By the screen reader: `do 12` presses the twelfth thing, `do 12 3` takes its third extra action or moves a slider to 3.
+            "do" -> check(speak(words[1].toInt(), words.getOrNull(2)?.toFloat())) { "It did nothing" }
             else -> error("Unknown order")
         }
         settle(AFTER)
@@ -72,11 +88,13 @@ internal class WalkTest {
 
     private fun SlicePlayer.speak(
         which: Int,
-        extra: Int?,
+        extra: Float?,
     ): Boolean {
         val node = spoken()[which]
         if (extra == null) return checkNotNull(node.action()) { "Nothing to press" }()
-        return node.config[SemanticsActions.CustomActions][extra].action()
+        // A slider has no extra actions: the number is the place it is moved to.
+        return node.config.getOrNull(SemanticsActions.SetProgress)?.action?.invoke(extra)
+            ?: node.config[SemanticsActions.CustomActions][extra.toInt()].action()
     }
 
     private fun SlicePlayer.fingers(
@@ -146,10 +164,16 @@ internal class WalkTest {
                 val place = "%.0f,%.0f".format(box.center.x / density, box.center.y / density)
                 val press = if (node.action() != null) " [press]" else ""
                 val state = node.config.getOrNull(SemanticsProperties.StateDescription)?.let { " ($it)" }.orEmpty()
+                val slide =
+                    node.config
+                        .getOrNull(SemanticsProperties.ProgressBarRangeInfo)
+                        ?.takeIf { SemanticsActions.SetProgress in node.config }
+                        ?.run { " [slide ${range.start}..${range.endInclusive}, now $current]" }
+                        .orEmpty()
                 val more =
                     node.config.getOrNull(SemanticsActions.CustomActions).orEmpty().withIndex()
                         .joinToString("") { (number, action) -> "\n       extra $number: ${action.label}" }
-                "$index  $place  ${node.labels().distinct().joinToString(" | ")}$state$press$more"
+                "$index  $place  ${node.labels().distinct().joinToString(" | ")}$state$press$slide$more"
             }
         val head = "# $name  $text" + fault?.let { "\nFAULT ${it.javaClass.simpleName}: ${it.message}" }.orEmpty()
         val file = File(desk, "$name.part")

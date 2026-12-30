@@ -4,8 +4,12 @@ import org.junit.Test
 import studio.engine.vm.matches
 import studio.kernel.AssetId
 import studio.kernel.StoryClock
+import studio.kernel.StoryDate
+import studio.kernel.StoryInstant
 import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Target
+import studio.script.model.story.LaneFact
+import studio.script.model.story.LaneId
 import studio.script.model.story.SoundClock
 import studio.script.model.story.SoundHour
 import kotlin.test.assertEquals
@@ -48,6 +52,22 @@ class SoundClockTest {
         val late = SoundClock(hour(23, 59), 10_000)
         assertEquals(clock(23, 58), late.begins)
         assertEquals(clock(0, 0), late.at(70_000))
+    }
+
+    /** The bench reads no clock of a phone. So the line must put right what the message says, and never what the bench says. */
+    @Test
+    fun aRecorderThatRunsFastIsPutRightOnceAndNotAgainOnTheLine() {
+        val day = StoryDate(2028, 2, 28)
+        val note = Target.File(AssetId("attic"))
+        val anna = LaneId("anna")
+        val fast = -7
+        val sent = LaneFact(note, anna, StoryInstant(day, clock(16, 26)), offset = fast)
+        val bench = SoundClock(hour(16, 20), 45_000).begins
+        val heard = LaneFact(note, anna, StoryInstant(day, bench))
+        assertEquals(clock(16, 19), bench)
+        assertEquals(sent.at, heard.at, "both say the true minute")
+        val twice = LaneFact(note, anna, StoryInstant(day, bench), offset = fast)
+        assertEquals(clock(16, 12), twice.at.clock, "with the name of the wrong clock it would be put right twice")
     }
 
     @Test

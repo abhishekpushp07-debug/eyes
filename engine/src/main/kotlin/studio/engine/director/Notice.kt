@@ -1,19 +1,27 @@
 package studio.engine.director
 
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.toPersistentList
+import studio.engine.query.MediaPreviews
+import studio.engine.query.PreviewMedia
 import studio.engine.query.eventText
+import studio.engine.query.words
 import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.kernel.AppId
 import studio.kernel.Graphemes
+import studio.kernel.Lexicon
 import studio.script.model.ContactKind
 import studio.script.model.LexKeys
 import studio.script.model.Lexicons
 import studio.script.model.ThreadKind
+import studio.script.model.Words
 import studio.script.model.ir.Body
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.SysEvent
 import studio.script.model.pack.TitlePack
+import studio.script.model.words.P53Words
+import kotlin.time.Duration.Companion.seconds
 
 /** How [item] is announced, now or after it has waited on a phone that lay away. */
 public fun TitlePack.notice(
@@ -28,13 +36,34 @@ public fun TitlePack.notice(
     val system = bubble == null || cast.contacts.any { it.id == sender && it.kind == ContactKind.SYSTEM }
     val kind = noticeKind(event, app, thread?.kind, system)
     val preview =
-        when {
-            app != null -> manifest.apps.firstOrNull { it.id == app }?.label ?: app.value
-            bubble != null -> preview(bubble.body)
-            else -> cast.eventText(item, lexicon).orEmpty()
-        }
+        app?.let { words(it, item) } ?: bubble?.let { preview(it.body) } ?: cast.eventText(item, lexicon).orEmpty()
     return Notice(context, sender, Graphemes.take(preview, PREVIEW_LIMIT), kind, item.seq)
 }
+
+/** A chat app speaks in its own lines, one from outside only in what it sends. All else there is the narrator's. */
+private fun TitlePack.words(
+    id: AppId,
+    item: Item,
+): String {
+    val app = manifest.apps.firstOrNull { it.id == id } ?: return id.value
+    val said =
+        when (item) {
+            is Item.Narration -> item.beats.firstOrNull()?.takeIf { app.kind == CHAT }
+            is Item.Pill -> item.event.fields["perms"]?.let(::wish) ?: item.event.fields["text"]
+            else -> null
+        }
+    return said?.takeIf { app.kind in speaking } ?: app.label
+}
+
+private fun TitlePack.wish(what: String): String =
+    Lexicon.layered(Words.of(manifest.locale), Lexicon(lexicon)).text(P53Words.ASKS, "what" to what)
+
+private const val CHAT = "chat"
+private val speaking = setOf(CHAT, "external")
+
+/** What an app has sent to the phone so far, wherever the player was. [app] is the name the story gives it. */
+public fun RevealedWorld.sentBy(app: String): PersistentList<Item.Pill> =
+    pills("app.notice").filter { it.event.fields["app"] == app }.toPersistentList()
 
 /** A waiting line has no sender. Show its destination without quoting what the player will say. */
 internal fun TitlePack.inputNotice(context: Ctx): Notice {
@@ -112,7 +141,7 @@ private fun TitlePack.mediaPreview(body: Body.Media): String =
         }
 
         "voice" -> {
-            val duration = body.seconds ?: ZERO
+            val duration = body.length()
             val remainder = (duration % MINUTE).toString().padStart(DIGITS, '0')
             phrase(LexKeys.NOTICE_VOICE).replace("{length}", "${duration / MINUTE}:$remainder")
         }
@@ -123,6 +152,11 @@ private fun TitlePack.mediaPreview(body: Body.Media): String =
 
         "scan" -> {
             phrase(LexKeys.NOTICE_SCAN)
+        }
+
+        "video" -> {
+            val film = PreviewMedia.Video(body.length().seconds.inWholeMilliseconds)
+            MediaPreviews(words(lexicon)).format(film).text
         }
 
         "video.loop" -> {
@@ -137,6 +171,8 @@ private fun TitlePack.mediaPreview(body: Body.Media): String =
             phrase(LexKeys.NOTICE_MEDIA)
         }
     }
+
+private fun Body.Media.length(): Int = seconds ?: ZERO
 
 private const val PREVIEW_LIMIT = 80
 private const val MINUTE = 60

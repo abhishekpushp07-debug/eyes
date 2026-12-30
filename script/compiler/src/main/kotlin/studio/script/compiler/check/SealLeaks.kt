@@ -14,6 +14,7 @@ import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 import studio.script.model.story.CaseTable
+import studio.script.model.story.ThreadBook
 
 /** What tells him too early what the seal keeps quiet about. */
 internal class SealLeaks(
@@ -87,6 +88,8 @@ internal class SealLeaks(
         val own = def.options.flatMap { it.flags }.toSet() - same
         val phone = shown().flatMap { it.flags }.firstOrNull(own::contains)
         if (phone != null) return listOf(seal.fault("$phone, $SOME, changes the phone in title.toml at once."))
+        val promise = promises().flatMap { it.flags }.firstOrNull(own::contains)
+        if (promise != null) return listOf(seal.fault("$promise, $SOME, opens or keeps a promise at once."))
         return listOfNotNull(readings(own).firstNotNullOfOrNull { (place, flag) -> read(place, flag) })
     }
 
@@ -95,6 +98,18 @@ internal class SealLeaks(
         val phone = seal.input.source.manifest.phone
         val conditions = phone.indicators.map { it.condition } + phone.widgets.map { it.condition }
         return conditions.mapNotNull { FlagExpr.parse(it).getOrNull() }
+    }
+
+    /** What stands in his case file under a condition. A promise without words is for the writer alone. */
+    private fun promises(): List<FlagExpr> {
+        val book =
+            seal.input.books
+                .of(ThreadBook.TABLE)
+                ?.value ?: return emptyList()
+        return book.thread
+            .filter { it.words != null }
+            .flatMap { it.kept + it.made }
+            .mapNotNull { it.flags }
     }
 
     private fun readings(own: Set<FlagId>): List<Pair<Fact.Passed, FlagId>> =

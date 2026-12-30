@@ -6,6 +6,8 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import studio.script.compiler.assets.FilmReading
+import studio.script.compiler.assets.readFilm
 import studio.script.model.ir.VoicePeaks
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -92,7 +94,7 @@ internal object AssetHeaders {
         return AssetFacts(durationMs = (last - skip) / 48, channels = channels)
     }
 
-    /** Walk the outer MP4 boxes. A cut file or one without its index never ships. No codec is read here. */
+    /** Walk the outer MP4 boxes. A cut file or one without its index never ships. */
     private fun clip(b: ByteBuffer): AssetFacts {
         b.order(ByteOrder.BIG_ENDIAN)
         require(b.tag(4) == "ftyp")
@@ -111,7 +113,8 @@ internal object AssetHeaders {
             next += size
         }
         require(next == b.limit().toLong() && boxes.containsAll(setOf("moov", "mdat")))
-        return AssetFacts()
+        val (picture, time, sound) = (readFilm(b.array()) as? FilmReading.Film)?.header ?: return AssetFacts()
+        return AssetFacts(picture.width, picture.height, false, (time.seconds * 1000).toLong(), if (sound) 1 else 0)
     }
 
     private fun model(b: ByteBuffer): AssetFacts {

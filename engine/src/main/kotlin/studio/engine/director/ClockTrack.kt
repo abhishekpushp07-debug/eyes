@@ -28,8 +28,11 @@ internal class ClockTrack {
     /** The stretches of the phones that lie elsewhere. Each stands still until its own phone is taken up again. */
     val elsewhere = mutableMapOf<PhoneId, SpanRun>()
 
-    /** After hours away he reads first what has happened. Nothing runs behind it. */
+    /** After hours away he reads first what has happened. No clock runs behind it. */
     var covered = false
+
+    /** An evening in real time stands with its clock. A story at his pace may go on behind the page. */
+    val stands: Boolean get() = covered && keepsTime
     private var fuse: Fuse? = null
     var live = false
         private set
@@ -170,8 +173,9 @@ internal fun Playback.runClocks(live: Boolean) {
     val seen = live && !clocks.covered
     if (seen && clocks.overdue) endClocks()
     clocks.closeSpent()
-    val asked = if (current.mode == DirectorMode.IDLE) queue.isEmpty() else awaitsReturn()
-    clocks.run(seen && !current.locked, asked)
+    val hidden = calls.asksBehindTheRing && calls.waits
+    val asked = if (current.mode == DirectorMode.IDLE) queue.isEmpty() && !hidden else awaitsReturn()
+    clocks.run(seen && (!current.locked || calls.line != null), asked)
     showClocks()
 }
 

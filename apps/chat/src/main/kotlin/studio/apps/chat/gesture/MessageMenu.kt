@@ -52,6 +52,13 @@ internal class MessageMenu(
         action: SelectionAction,
     ): Boolean = key == selection.key && action in offered()
 
+    /** He has been asked already. When the story takes nothing at this moment, his yes waits, it is not refused. */
+    fun handIn(key: Long) {
+        if (key != selection.key) return
+        selection.clear()
+        actions.submit(MessageTarget(thread, key))
+    }
+
     fun choose(
         key: Long,
         action: SelectionAction,

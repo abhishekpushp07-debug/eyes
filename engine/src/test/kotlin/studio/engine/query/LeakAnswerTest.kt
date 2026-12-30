@@ -1,6 +1,7 @@
 package studio.engine.query
 
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 import studio.engine.SessionClock
 import studio.engine.director.Pace
 import studio.engine.director.RevealedWorld
@@ -123,6 +124,8 @@ internal class LeakAnswerTest {
         val rask = ThreadDef(ThreadId("rask"), "Rask", chat, "Rask", host, listOf(PLAYER, RASK), true)
         play(ask(faces), Cast(watchCast.contacts, watchCast.threads + rask), listOf(rask.id)) { frame ->
             assertEquals(listOf(ONA, TOVE), assertNotNull(Ledgers.leak(frame)).faces)
+            val met = persistentSetOf(RASK)
+            assertEquals(listOf(ONA, TOVE), assertNotNull(Ledgers.leak(frame, met)).faces, "last evening, elsewhere")
         }
     }
 
@@ -157,6 +160,32 @@ internal class LeakAnswerTest {
         val left = pill("group.left", "who" to "Rask")
         play(ask(faces, before = listOf(inThread(CLUB), come, left))) { frame ->
             assertEquals(persistentListOf(ONA, TOVE, RASK), Ledgers.leak(frame)?.faces, "gone, not forgotten")
+        }
+    }
+
+    /** Rask stood at his door last night and has not written since. */
+    @Test
+    fun whomHeMetLastEveningCanBeNamed() {
+        val door = listOf(Op.Enter(OpContext.InScene), say(RASK, "Come in."))
+        val last = EpisodePack(fixture.second.header, door + Op.Lock("End", true))
+        twoEvenings(last, ask(faces + ContactTarget(RASK))) { session ->
+            val frame = session.state.value
+            assertEquals(persistentListOf(ONA, TOVE), Ledgers.leak(frame)?.faces, "this evening alone")
+            val met = wait { Ledgers.met(session, frame) }
+            assertEquals(setOf(RASK), met)
+            assertEquals(persistentListOf(ONA, TOVE, RASK), Ledgers.leak(frame, met)?.faces)
+            val over = frame.copy(playback = frame.playback.dec())
+            assertEquals(emptySet(), wait { Ledgers.met(session, over) })
+            assertEquals(emptySet(), session.known(over), "an evening that is over knows nobody")
+            // Nobody asks again: what the page has waited for still counts.
+            assertEquals(
+                listOf(0, 1, 2),
+                session.localToolOptions(frame, 9, 0).map { it.index },
+                "the list names him too",
+            )
+            assertTrue(Ledgers.name(session, frame, RASK) { error("He is an answer") })
+            time.advanceUntilIdle()
+            assertTrue(FlagId("WAY2") in session.state.value.view.raw.flags)
         }
     }
 

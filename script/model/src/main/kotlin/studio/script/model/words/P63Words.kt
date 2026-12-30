@@ -13,12 +13,19 @@ public object P63Words {
     public const val FIND_PREVIOUS: String = "social.find.previous"
     public const val FIND_CLOSE: String = "social.find.close"
     public const val SEARCH: String = "social.search"
+    public const val SEARCH_HINT: String = "social.search.hint"
+    public const val SEARCH_CLEAR: String = "social.search.clear"
+    public const val SEARCH_FOUND: String = "social.search.found"
+    public const val STORY: String = "social.story"
+    public const val COMMENT: String = "social.comment"
+    public const val COMMENT_TO: String = "social.comment.to"
     public const val BACK: String = "social.back"
     public const val JOIN: String = "social.join"
     public const val FEED_EMPTY: String = "social.feed.empty"
     public const val FEED_END: String = "social.feed.end"
     public const val FEED_NEWER_ONE: String = "social.feed.newer.one"
     public const val FEED_NEWER_COUNT: String = "social.feed.newer.count"
+    public const val DRAFT_NEW: String = "social.draft.new"
     public const val DRAFT_POST: String = "social.draft.post"
     public const val FEED_NEWER_LINE: String = "social.feed.newer.line"
     public const val LIKE_ONE: String = "social.like.one"
@@ -61,6 +68,7 @@ public object P63Words {
     public const val CLIP_FORWARD: String = "social.clip.forward"
     public const val CLIP_BACK: String = "social.clip.back"
     public const val CLIP_FRAME: String = "social.clip.frame"
+    public const val CLIP_BY_HAND: String = "social.clip.by.hand"
     public const val CLIP_FAILED: String = "social.clip.failed"
     public const val STREAM_LIVE: String = "social.stream.live"
     public const val STREAM_WATCHING_ONE: String = "social.stream.watching.one"
@@ -84,18 +92,21 @@ public object P63Words {
     public const val MESSAGE_SET: String = "social.message.set"
     public const val MESSAGE_ITSELF: String = "social.message.itself"
     public const val A11Y_ITSELF: String = "social.a11y.itself"
+    public const val MESSAGE_EDITED: String = "social.message.edited"
+    public const val MESSAGE_EDITED_AT: String = "social.message.edited.at"
+    public const val A11Y_MESSAGE_EDITED: String = "social.a11y.message.edited"
 
     internal val words =
         PhaseWords(
             "social.",
             FIND_HINT to Line("Is kaagaz mein dhoondo", "इस काग़ज़ में ढूँढो", "Find in this paper"),
             FIND_AT to Line("{count} mein se {at}", "{count} में से {at}", "{at} of {count}"),
-            FIND_NOWHERE to Line("“{words}” kahin nahi hai", "“{words}” कहीं नहीं है", "“{words}” stands nowhere"),
+            FIND_NOWHERE to Line("“{words}” kahin nahi hai", "“{words}” कहीं नहीं है", "“{words}” appears nowhere"),
             FIND_NOWHERE_ALL to
                 Line(
                     "“{words}” poore {pages} pages mein kahin nahi hai",
                     "“{words}” पूरे {pages} पन्नों में कहीं नहीं है",
-                    "“{words}” stands nowhere in all {pages} pages",
+                    "“{words}” appears nowhere in all {pages} pages",
                 ),
             FIND_NOT_HERE to Line("In pages pe nahi hai", "इन पन्नों पर नहीं है", "Not on these pages"),
             FIND_ALL to
@@ -114,6 +125,12 @@ public object P63Words {
             FIND_PREVIOUS to Line("Pichhli jagah", "पिछली जगह", "Previous place"),
             FIND_CLOSE to Line("Dhoondna band karo", "ढूँढना बंद करो", "Close the search"),
             SEARCH to Line("Dhoondo", "ढूँढो", "Search"),
+            SEARCH_HINT to Line("Post, comment ya naam likho", "पोस्ट, कमेंट या नाम लिखो", "Type a word or a name"),
+            SEARCH_CLEAR to Line("Mita do", "मिटा दो", "Clear"),
+            SEARCH_FOUND to Line("Mila: {count}", "मिला: {count}", "Found: {count}"),
+            STORY to Line("Story", "स्टोरी", "Story"),
+            COMMENT to Line("Comment", "कमेंट", "Comment"),
+            COMMENT_TO to Line("{name} ko comment", "{name} को कमेंट", "Comment to {name}"),
             BACK to Line("Wapas", "वापस", "Back"),
             JOIN to Line("{left} · {right}", "{left} · {right}", "{left} · {right}"),
             FEED_EMPTY to
@@ -125,6 +142,7 @@ public object P63Words {
             FEED_END to Line("Isse pehle kuch nahi.", "इससे पहले कुछ नहीं।", "Nothing earlier."),
             FEED_NEWER_ONE to Line("1 nayi post", "1 नई पोस्ट", "1 newer post"),
             FEED_NEWER_COUNT to Line("{count} nayi posts", "{count} नई पोस्ट", "{count} newer posts"),
+            DRAFT_NEW to Line("Nayi post", "नई पोस्ट", "New post"),
             DRAFT_POST to Line("Daal do", "डाल दो", "Post"),
             FEED_NEWER_LINE to Line("Upar kuch naya hai", "ऊपर कुछ नया है", "Something newer"),
             LIKE_ONE to Line("1 like", "1 लाइक", "1 like"),
@@ -177,6 +195,12 @@ public object P63Words {
             CLIP_FORWARD to Line("Ek frame aage", "एक फ़्रेम आगे", "One frame on"),
             CLIP_BACK to Line("Ek frame peeche", "एक फ़्रेम पीछे", "One frame back"),
             CLIP_FRAME to Line("Yeh frame rakh lo", "यह फ़्रेम रख लो", "Keep this frame"),
+            CLIP_BY_HAND to
+                Line(
+                    "Clip nahi chal rahi. Ungli se aage peeche karo.",
+                    "क्लिप नहीं चल रही। उँगली से आगे पीछे करो।",
+                    "The clip does not play. Go through it by hand.",
+                ),
             CLIP_FAILED to
                 Line(
                     "Clip nahi chal rahi. Iske shabd neeche hain.",
@@ -232,5 +256,14 @@ public object P63Words {
                     "Sent by itself at {time}, {date}",
                 ),
             A11Y_ITSELF to Line("{time} par apne aap gaya", "{time} पर अपने आप गया", "Sent by itself at {time}"),
+            MESSAGE_EDITED to Line("Badla gaya {time}", "बदला गया {time}", "Edited {time}"),
+            MESSAGE_EDITED_AT to
+                Line("{date}, {time} par badla gaya", "{date}, {time} पर बदला गया", "Edited at {time}, {date}"),
+            A11Y_MESSAGE_EDITED to
+                Line(
+                    "{sender} ne ek message badla. Ab: {body}",
+                    "{sender} ने एक मैसेज बदला। अब: {body}",
+                    "{sender} changed a message. Now: {body}",
+                ),
         )
 }
