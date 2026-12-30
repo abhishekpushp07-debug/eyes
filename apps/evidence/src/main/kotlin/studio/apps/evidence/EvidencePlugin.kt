@@ -243,7 +243,7 @@ private fun Inventory(
         val empty = if (board.newest.isEmpty()) LexKeys.EVIDENCE_EMPTY else LexKeys.EVIDENCE_NO_MATCHES
         Text(words.text(empty))
     } else {
-        pinGrid(rows, Modifier, tile)
+        key(filter) { pinGrid(rows, Modifier, tile) }
     }
 }
 

@@ -2,6 +2,7 @@ package studio.apps.evidence
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -12,16 +13,20 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.unit.dp
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.apps.evidence.board.BoardState
 import studio.apps.evidence.board.HeldPin
+import studio.apps.evidence.board.PinFilter
 import studio.apps.evidence.drop.EvidenceDockTab
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
+import studio.ui.kit.components.Text
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -87,6 +92,28 @@ internal class BoardInteractionTest {
         }
     }
 
+    @Test
+    fun anotherTabOfTheBoardOpensAtItsTop() {
+        val board = BoardState(sampleInventory(MANY))
+        val source = board.newest.last().source
+        val first = board.filter(PinFilter.Thread(checkNotNull(source.thread))).first()
+        withShell({ StudioTheme { BoardContent(board, tile = { Text(it.key, Modifier.height(TILE.dp)) }) } }) { view ->
+            fun shown() = view.shellNodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }
+            val list = view.shellNodes().single { SemanticsActions.ScrollToIndex in it.config }
+            assertTrue(assertNotNull(list.config[SemanticsActions.ScrollToIndex].action)(MANY - ONE))
+            view.settleShell()
+            assertTrue(shown().none { it.text == first.key }, "control: he is far down")
+            val tab = view.shellNodes().single { node -> node.isTab(source.label) }
+            assertTrue(assertNotNull(tab.config[SemanticsActions.OnClick].action)())
+            view.settleShell()
+            assertTrue(shown().any { it.text == first.key }, "${shown()}")
+        }
+    }
+
+    private fun SemanticsNode.isTab(label: String): Boolean =
+        config.getOrNull(SemanticsProperties.Role) == Role.Tab &&
+            config.getOrNull(SemanticsProperties.Text)?.any { it.text == label } == true
+
     private fun checkContrast(
         ink: Color,
         face: Color,
@@ -101,6 +128,8 @@ internal class BoardInteractionTest {
         const val MIN_DP = 48
         const val OFFSET = 0.05f
         const val AA_TEXT = 4.5f
+        const val MANY = 60
+        const val TILE = 96
     }
 }
 
