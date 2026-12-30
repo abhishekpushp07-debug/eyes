@@ -53,21 +53,36 @@ internal class NewVersion(
     }
 
     /**
-     * What went over to another line without a fault: the first words of a row in this [binding] stood on a line that is gone, and
-     * now they stand on a new one that goes on quite differently.
+     * What went over to another line without a fault. The first words of a row in the [binding] of this chapter, or of a row
+     * [elsewhere], stood on a line that is gone, and now they stand on a new one that goes on quite differently. Or it is
+     * the second of several questions alike, and that is another one now.
      */
-    fun slipped(binding: List<String>): List<Doubt> =
-        binding.filter(::points).mapNotNull { row ->
-            val word = words(row).firstOrNull { word -> before.any { word in it } } ?: return@mapNotNull null
-            val old = before.indices.filter { word in before[it] }.map { it.inc() }
-            val new = fresh.firstOrNull { word in after[it.dec()] }
-            if (new == null || !gone.containsAll(old)) return@mapNotNull null
-            val (was, now) = listOf(before[old.first().dec()], after[new.dec()]).map { it.from(word) }
-            Doubt(SLIPPED, SourceRef(name, new), SourceRef(name, old.first())).takeIf { far(was, now) }
-        }
+    fun slipped(
+        binding: List<String>,
+        elsewhere: List<Bound> = emptyList(),
+    ): List<Doubt> =
+        (Bound.of(binding) + elsewhere)
+            .mapNotNull { row ->
+                val (old, new) = row.lines(before) to row.lines(after)
+                val was =
+                    (if (row.nth == null) old.firstOrNull() else old.getOrNull(row.nth.dec())) ?: return@mapNotNull null
+                val now = (if (row.nth == null) new.firstOrNull { it in fresh } else new.getOrNull(row.nth.dec()))
+                Doubt(SLIPPED, SourceRef(name, now ?: was), SourceRef(name, was)).takeIf {
+                    now != null &&
+                        if (row.nth == null) gone.containsAll(old) && row.differs(was, now) else row.moved(was, now)
+                }
+            }.distinct()
 
-    /** What is said from [word] on. The answer to an option is not what the option is. */
-    private fun String.from(word: String) = substring(indexOf(word)).substringBefore(REPLY)
+    private fun Bound.differs(
+        was: Int,
+        now: Int,
+    ) = far(said(before[was.dec()]).orEmpty(), said(after[now.dec()]).orEmpty())
+
+    /** Whether [now] is another question than [was], though both have the same words in front. */
+    private fun Bound.moved(
+        was: Int,
+        now: Int,
+    ) = if (was in gone) now !in fresh || differs(was, now) else stayed.now(was.dec()).inc() != now
 
     /** Everything in quotes and in brackets, the longest first: `"message(mira, 23.12, \"The gate\")"` holds three of them. */
     private fun words(row: String): List<String> {
@@ -97,7 +112,6 @@ internal class NewVersion(
     companion object {
         const val LOST = "STORY_BINDING_LOST"
         const val SLIPPED = "STORY_BINDING_SLIPPED"
-        private const val REPLY = "=>"
         private const val ONE = 1
         private const val NONE = 0
         private const val HALF = 2
@@ -177,6 +191,9 @@ private class Stayed(
         repeat(kept) { place = new.nextSetBit(place).inc() }
         return place
     }
+
+    /** Where a line that stayed stands now. */
+    fun now(line: Int): Int = new.nextSetBit(placeOf(line))
 
     private companion object {
         const val START = 0

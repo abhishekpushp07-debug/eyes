@@ -178,7 +178,11 @@ internal class MoveIn(
                 .filter { it.severity == Severity.WARNING && it.code !in shown }
                 .mapNotNull { problem -> problem.ref?.let { Doubt(problem.code.name, it) } }
         val (open, noticed) = warned.partition { it.code in Questions.rows }
-        val own = open + found.versions.flatMap { (number, version) -> version.slipped(bindings(number)) }
+        val own =
+            open +
+                found.versions.flatMap { (number, version) ->
+                    version.slipped(bindings(number), elsewhere(source, number))
+                }
         val doubts = loose + own + Skeleton.renamed(source, season) + Skeleton.open(Skeleton.files(exchange.folder))
         val questions = Questions(::line).of(doubts, Questions.answered(move.place))
         val look = Emitter.look(source).getOrNull()
@@ -230,6 +234,20 @@ internal class MoveIn(
     }
 
     private fun bindings(number: Int) = place(SourceRef("e$number$BINDING", FIRST))?.readLines().orEmpty()
+
+    /** What the other files of the title hang on a line of chapter [number]. */
+    private fun elsewhere(
+        source: TitleSource,
+        number: Int,
+    ): List<Bound> {
+        val season = checkNotNull(source.season()).id.value
+        val files =
+            exchange.folder
+                .toFile()
+                .walk()
+                .filter { it.name.endsWith(TOML) && it.name != "e$number$BINDING" }
+        return files.flatMap { Bound.of(it.readLines(), season, number) }.toList()
+    }
 
     /** The text a question stands on, wherever its file is by now. */
     private fun line(ref: SourceRef): String? = place(ref)?.readText()?.lines()?.getOrNull(ref.line.dec())
