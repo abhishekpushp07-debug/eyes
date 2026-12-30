@@ -292,7 +292,8 @@ Done when:
 
 Depends on: P70.15
 
-Files: `surfaces/src/main/kotlin/studio/surfaces/hearing/Hush.kt`, `surfaces/src/test/kotlin/studio/surfaces/HushTest.kt`
+Files: `surfaces/src/main/kotlin/studio/surfaces/hearing/Hush.kt`, `surfaces/src/test/kotlin/studio/surfaces/HushTest.kt`, and for the ear
+`media/src/main/kotlin/studio/media/audio/TitleSound.kt`. The wiring of P70.21 hands it in.
 
 The paper slides over the rail and lands (180 ms, a dull knock, one haptic tick). Then nothing: the typing stops in the middle of its beat, the room's
 sound sinks to nothing in 120 ms, no cursor blinks, for 1,200 ms. The stamp falls. Only then does the room answer. Every paper gets the same quiet,
@@ -301,6 +302,8 @@ stopped cursor and the haptic carry it.
 
 Done when:
 - [JVM] HushTest in virtual time: nothing is revealed or typed for the whole quiet; right and wrong are the same to the frame; reduced motion moves nothing
+- [JVM] `app/src/test/kotlin/studio/app/book3/RoomSoundTest.kt`: on the phone his paper knocks once, never when his sound is off, and the room answers all the same
+- [JVM] `media/src/test/kotlin/studio/media/HushedPlaceTest.kt`: the bed sinks to nothing in 120 ms, nothing brings it back in the quiet, and it is as loud as before afterwards
 
 ## P70.17 [U] :surfaces: Links of a chain
 
@@ -387,8 +390,24 @@ Decided while building (decision 94, second crew):
   says whose turn it is or "Let that be said first."
 - A tool that the story waits for in a scene that stays open by itself opens at once and cannot be put away, because no bar would bring it back. (Not run yet; see `resume/s14.md`.)
 
+**Here is what you wrote first** (decision 156: one more check of the room, and no pocket of its own). Wants P70.12, S02's kept messages with their first words, P72.09.
+Touches `Tender.kt`, `HisPapers.kt`, `HearingPlugin.kt`, `surfaces/src/test/kotlin/studio/surfaces/FirstWordsTest.kt`.
+He kept her message. Later she changed it or took it down. In the hearing he lays down what he kept, and she sees both: what she wrote first, and what stands there now.
+Ordered by the CTO on 30 December. Today the room answers "This is gone" to it, though the case table takes it.
+
+- A kept message lies on his table with its first words, and under them in pencil the words of today, or that nothing stands there any more. Kept and never changed, it is one paper with one text.
+- It is given as a piece that names its own row with the first words in it (not `Input.Submit(saved = true)`, which every tool that takes pieces refuses), so it is judged by what he kept. The same message fetched from the chat today is judged by what it says today.
+- Both together are one voice (P70.06): her first words and her second are no two proofs.
+- The record writes both down, the first words first. It never says who is right.
+
+What is there already (read on 30 December): `argumentView(..).evidence` offers a kept message with its first words and its own row (`heldBefore`), and `ArgumentLinks` lets it pass. Four places turn it away or lose it:
+- `PaperNames.says` knows only the words of today. A row he kept counts with the words he kept (`SessionState.held`). Without a row nothing changes.
+- The record names a thing as it stood when it was laid down (`Answered.seq`): only words that had been changed *before* get their second half. What she writes afterwards changes no line of the record (`theRecordKeepsTheWordsHeLaidDown`).
+- `HisPapers.fetchedAgain` and `stillSays` ask what the row says today. For a kept row they ask what he kept, or the paper comes back from a killed app with other words.
+- The page of a saved message (`MountedPinDetail.kt`) offers only pins of the story. It needs the same button for the message he kept.
+
 Left open by P70.13 to P70.16:
-- Nothing drives `RoomSound` yet: the knock and the silence of the room need a player behind it.
+- `RoomSound` is driven by the phone since P70.16 came back: `roomSound()` in `P70Wiring.kt`, `ui.paper` and `TitleSound.hush`.
 - The hint after a miss lies over the room: it belongs beside the page or on the edge of the table.
 
 Done when:
@@ -396,6 +415,11 @@ Done when:
   journal is the engine's own
 - [BUILD] `PluginWiringTest` lists the four kinds; a release build has no word of the fixture; `checkGenericity`, `mountCheck` pass
 - [JVM] P70WordsTest: every key has its three languages and no word is longer than its button at 360 dp, font 1.5
+- [JVM] first words, `surfaces/src/test/kotlin/studio/surfaces/FirstWordsTest.kt`: a message kept, then changed, then laid down: heard, with both texts on the page and in the record; the same for one taken down
+- [JVM] first words, `surfaces/src/test/kotlin/studio/surfaces/FirstWordsTest.kt`: never kept, it is refused as before; kept and unchanged it counts as before, and once in a chain
+- [JVM] first words, `surfaces/src/test/kotlin/studio/surfaces/FirstWordsTest.kt`: it is there again after settings, library, Back and a killed app; a reader hears "first" and "now" as two sentences
+- [JVM] first words, `surfaces/src/test/kotlin/studio/surfaces/FirstWordsTest.kt`: the compiler lets a writer ask for the first words and refuses it where nobody can have kept them
+- [SHOT] first words: 360 x 568 at letters 1.0 and 2.0
 
 ## P70.22 [U] :engine :apps:files: The record in the files
 
@@ -413,6 +437,7 @@ have a `record.first`.
 Done when:
 - [JVM] WrittenPapersTest: the record two episodes later is equal line by line to the one he saw; an episode replayed from an old save without the new
   codes still gives a record, with the option's first paper in place of the exact one
+- [JVM] `app/src/test/kotlin/studio/app/book3/RecordInFilesTest.kt`: in the real app the record is opened from the files while the sitting runs, and two episodes later
 
 ## P70.23 [S] The road without eyes, ears or a steady hand
 
@@ -436,33 +461,6 @@ things he would change. The faults go back to their pockets.
 
 Done when:
 - [SHOT] ten frames of the paper going down; every fault is closed or listed with its reason
-
-## Here is what you wrote first [U] :engine :surfaces (P70.26 to be, a phase has 25 numbers)
-
-Depends on: P70.12, S02 kept messages with their first words, P72.09 the case table that takes them
-
-Files: `engine/src/main/kotlin/studio/engine/sitting/Tender.kt`, `surfaces/src/main/kotlin/studio/surfaces/hearing/HisPapers.kt`, `surfaces/src/main/kotlin/studio/surfaces/hearing/HearingPlugin.kt`, `surfaces/src/test/kotlin/studio/surfaces/FirstWordsTest.kt`
-
-He kept her message. Later she changed it or took it down. In the hearing he lays down what he kept, and she sees both: what she wrote first, and what stands there now.
-Ordered by the CTO on 30 December. Today the room answers "This is gone" to it, though the case table takes it.
-
-- A kept message lies on his table with its first words, and under them in pencil the words of today, or that nothing stands there any more. Kept and never changed, it is one paper with one text.
-- It is given as a piece that names its own row with the first words in it (not `Input.Submit(saved = true)`, which every tool that takes pieces refuses), so it is judged by what he kept. The same message fetched from the chat today is judged by what it says today.
-- Both together are one voice (P70.06): her first words and her second are no two proofs.
-- The record writes both down, the first words first. It never says who is right.
-
-What is there already (read on 30 December): `argumentView(..).evidence` offers a kept message with its first words and its own row (`heldBefore`), and `ArgumentLinks` lets it pass. Four places turn it away or lose it:
-- `PaperNames.says` knows only the words of today. A row he kept counts with the words he kept (`SessionState.held`). Without a row nothing changes.
-- The record names a thing as it stood when it was laid down (`Answered.seq`): only words that had been changed *before* get their second half. What she writes afterwards changes no line of the record (`theRecordKeepsTheWordsHeLaidDown`).
-- `HisPapers.fetchedAgain` and `stillSays` ask what the row says today. For a kept row they ask what he kept, or the paper comes back from a killed app with other words.
-- The page of a saved message (`MountedPinDetail.kt`) offers only pins of the story. It needs the same button for the message he kept.
-
-Done when:
-- [JVM] a message kept, then changed, then laid down: heard, with both texts on the page and in the record; the same for one taken down
-- [JVM] never kept, it is refused as before; kept and unchanged it counts as before, and once in a chain
-- [JVM] it is there again after settings, library, Back and a killed app; a reader hears "first" and "now" as two sentences
-- [JVM] the compiler lets a writer ask for the first words and refuses it where nobody can have kept them
-- [SHOT] 360 x 568 at letters 1.0 and 2.0
 
 ## P70.25 [S] The gate
 
