@@ -1,0 +1,77 @@
+The first six of PictureReadTest ran one Java each: r-file, r-details, r-deaf, r-any red (1 of 4 tests); r-locked, r-gate green.
+### RED   g-covered GlassTest 1 tests, 1 red [41 s]
+###      what is covered or disabled or off the screen cannot be pressed: expected:<[open, sheet]> but was:<[open, sheet, covered]>
+### RED   g-disabled GlassTest 1 tests, 1 red [0 s]
+###      what is covered or disabled or off the screen cannot be pressed: expected:<[open, sheet]> but was:<[open, disabled, sheet]>
+### RED   g-below GlassTest 1 tests, 1 red [0 s]
+###      what is covered or disabled or off the screen cannot be pressed: expected:<[open, sheet]> but was:<[open, below, sheet]>
+### green none GlassTest 1 tests, 0 red [1 s]
+### RED   g-twohands HandsTest 3 tests, 1 red [1 s]
+###      a tool without a hand is named and two hands for one tool are one too many: Expected an exception of class java.lang.IllegalArgumentException to be thrown, but was completed successfully with the result: <studio.app.walk.Hands@187584c0>.
+### RED   g-nohand HandsTest 3 tests, 2 red [0 s]
+###      a tool without a hand is named and two hands for one tool are one too many: Expected an exception of class studio.app.walk.Lost to be thrown, but was completed successfully with the result: <studio.app.walk.hands.SendHand@6de5c660>.
+###      every tool that a title names has a hand or a crew that owes it: expected:<[bench, case]> but was:<[]>
+### green none HandsTest 3 tests, 0 red [0 s]
+### green side PartingTest 1 tests, 0 red [16 s]
+### RED   view WalkSaveTest 1 tests, 1 red [11 s]
+###      after every answer the disc gives the same evening back: Episode 1, Best, answer 2 of 8 (Choose(interaction=1, option=0)): The disc remembers another view of the phone: [readThrough, openThread, route]
+### green journal WalkSaveTest 1 tests, 0 red [44 s]
+### RED   onlyflush WalkSaveTest 1 tests, 1 red [2 s]
+###      after every answer the disc gives the same evening back: Episode 1, Best, answer 1 of 8 (Choose(interaction=0, option=0)): The glass was touched, and the story has heard nothing. IDLE, in front of InScene, 6 of 6 told; asks 0 (CARD) in InScene, open to him: true
+### RED   stale WalkSaveTest 1 tests, 1 red [3 s]
+###      after every answer the disc gives the same evening back: Episode 1, Best, answer 2 of 8 (Choose(interaction=1, option=0)): The disc holds 0 answers of 1
+### RED   flag WalkSaveTest 1 tests, 1 red [16 s]
+###      after every answer the disc gives the same evening back: The next evening would begin with something else
+### RED   disc WalkCostTest 2 tests, 1 red [135 s]
+###      nobody waits for the disc with a finger on the glass: expected:<[]> but was:<[studio.app.walk.WatchedApp.createGraph$lambda$0(WalkCost.kt:27)]>
+### RED   restore InterruptedTest 2 tests, 2 red [21 s]
+###      back at the wrong moment costs nothing: Episode 1, Best, answer 4 of 8 (Submit(interaction=3, target=Pick(index=0, option=null), seq=null, saved=false, episode=null, option=null)): the screen is at row 6, the engine at row 42, and they do not tell the same
+###      an evening that is interrupted at every answer ends where the quiet one ends: Episode 1, Best, answer 4 of 8 (Submit(interaction=3, target=Pick(index=0, option=null), seq=null, saved=false, episode=null, option=null)): The story has moved while this happened: FONT_SCALE
+### green swallow InterruptedTest 2 tests, 0 red [47 s]
+### green place InterruptedTest 2 tests, 0 red [36 s]
+### green none InterruptedTest 2 tests, 0 red [41 s]
+### green empty CarriedOnWalkTest 2 tests, 0 red [13 s]
+### green none OrderedWalkTest 1 tests, 0 red [130 s]
+### RED   side OrderedWalkTest 1 tests, 1 red [8 s]
+###      as ordered[episode 1, WrongFirst]: Episode 1, WrongFirst, answer 1 of 13 (Choose(interaction=0, option=0)): Row 9 stands on the side of somebody who has not said it
+### RED   palein OrderedWalkTest 1 tests, 1 red [8 s]
+###      as ordered[episode 1, WrongFirst]: Episode 1, WrongFirst, answer 1 of 13 (Choose(interaction=0, option=0)): Row 9 is there and cannot be read
+### RED   paleout OrderedWalkTest 1 tests, 1 red [8 s]
+###      as ordered[episode 1, WrongFirst]: Episode 1, WrongFirst, answer 2 of 13 (Choose(interaction=1, option=0)): Row 15 is there and cannot be read
+### green second OrderedWalkTest 1 tests, 0 red [28 s]
+### RED   third OrderedWalkTest 1 tests, 1 red [4 s]
+###      as ordered[episode 1, WrongFirst]: Episode 1, WrongFirst, answer 1 of 13 (Choose(interaction=0, option=0)): Row 14 has been told and does not stand in the chat
+### RED   silent OrderedWalkTest 1 tests, 1 red [4 s]
+###      as ordered[episode 1, WrongFirst]: Episode 1, WrongFirst, answer 2 of 13 (Choose(interaction=1, option=0)): Row 17 has been told and does not stand in the chat
+### green events OrderedWalkTest 1 tests, 0 red [24 s]
+### green twice OrderedWalkTest 1 tests, 0 red [23 s]
+### RED   order OrderedWalkTest 1 tests, 1 red [2 s]
+###      as ordered[episode 1, WrongFirst]: Episode 1, WrongFirst, answer 2 of 13 (Choose(interaction=1, option=0)): Row 15 has been told and does not stand in the chat
+### RED   words OrderedWalkTest 1 tests, 1 red [5 s]
+###      as ordered[episode 1, WrongFirst]: Episode 1, WrongFirst, answer 2 of 13 (Choose(interaction=1, option=0)): Row 15 has been told and does not stand in the chat
+### green minute OrderedWalkTest 1 tests, 0 red [23 s]
+### green name OrderedWalkTest 1 tests, 0 red [16 s]
+### green header OrderedWalkTest 1 tests, 0 red [14 s]
+### green clock OrderedWalkTest 1 tests, 0 red [14 s]
+### green none PictureReadTest 4 tests, 0 red [49 s]
+### green r-list PictureReadTest 4 tests, 0 red [1 s]
+### RED   r-focus PictureReadTest 4 tests, 1 red [1 s]
+###      aPageHeHasLeftIsSilent: He looks at InThread(id=other)
+### green r-first PictureReadTest 4 tests, 0 red [1 s]
+### green none ShutFramesTest 4 tests, 0 red [50 s]
+### green oldbar ShutFramesTest 4 tests, 0 red [8 s]
+### RED   r-file PhotoDetailsTest PhotosPluginTest 6 tests, 1 red [65 s]
+###      the photo the story asks for answers it: Nobody heard that he read it, and it wants Details(of=File(id=yard)) expected null, but was:<InteractionView(index=0, present=ACTION, tool=null, prompt=Look, options=[], anchor=null, patienceLeft=null, dismissible=false, hints=0, actTargets=[Details(of=File(id=yard))], context=InThread(id=desk))>
+### RED   r-details PhotoDetailsTest PhotosPluginTest 6 tests, 1 red [5 s]
+###      the photo the story asks for answers it: Nobody heard that he read it, and it wants File(id=yard) expected null, but was:<InteractionView(index=0, present=ACTION, tool=null, prompt=Look, options=[], anchor=null, patienceLeft=null, dismissible=false, hints=0, actTargets=[File(id=yard)], context=InThread(id=desk))>
+### green r-locked PhotoDetailsTest PhotosPluginTest 6 tests, 0 red [4 s]
+### green r-gate PhotoDetailsTest PhotosPluginTest 6 tests, 0 red [4 s]
+### RED   r-deaf PhotoDetailsTest PhotosPluginTest 6 tests, 1 red [4 s]
+###      a story that stands still hears nothing: actual value is not null expected null, but was:<Problem(code=ENGINE_INPUT_INVALID, severity=ERROR, message=Wait for the current reveal, ref=null)>
+### RED   a-shelf PhotosScreenTest 12 tests, 1 red [8 s]
+###      the list of albums stands where he left it: expected:<1> but was:<0>
+### green none PhotosScreenTest 12 tests, 0 red [6 s]
+### green w-miss UnlockPluginTest PadNamesTest 6 tests, 0 red [47 s]
+### green none UnlockPluginTest 4 tests, 0 red [49 s]
+### RED   codemiss UnlockPluginTest 4 tests, 1 red [4 s]
+###      every wrong code on a seized phone takes its minutes, and after three the reasons are offered: The shell says the line of the writer for it expected:<1> but was:<0>

@@ -1,6 +1,6 @@
-# Base: e101fbf98a3394b7f05026f7307a565b174e0cbe. DELIBERATE BREAKS, NEVER MERGE. 42 breaks for P66.24 and the second readings of P66.03 to .19, each asleep until -Dstudio.break=<name> (studio.kernel.broken). Replaces s06-c-breaks.patch and holds its 17.
-# Compiled once and it stopped: :engine, Compaction.kt, toPersistentSet without its import. The import is in now, but nothing was compiled after it, and no module behind :engine was reached. NO BREAK HAS EVER RUN.
-# Next: git apply this. BROKEN=1 CP_OUT is set by shards.compiled(root, <out>, ':app'), which writes <out>/app.json. Then python3 docs/book3/wip/s06-k-br.py <out> <report> @docs/book3/wip/s06-k-runs.txt: one Java for each line, no Gradle. Do it once on the old eyes, then with s06-k-eyes.patch, to see which were holes.
+# Base: 6790a3ffd. DELIBERATE BREAKS, NEVER MERGE. 58 breaks that sleep until -Dstudio.break=<name>: the 42 of the old crew and the lead's r-*, a-shelf, w-miss, for the photo details, the shelf of the albums and the word for a wrong code.
+# Compiled and run on 30 December, 19:50 to 20:36 UTC. What was noticed: s06-l-breaks-results.txt. How to run many in one Java (a second each instead of seventy): s06-l-breaks/ (one.py, Breaks.java, all.sh).
+# Not run yet: of app2 (mini 1 wrong) clock nameless neighbour hidden pane sheet card lost time compare page miss stuck; all of app3 (p58) and app4 (mini, whole season).
 diff --git a/app/src/test/kotlin/studio/app/walk/Hands.kt b/app/src/test/kotlin/studio/app/walk/Hands.kt
 index a8bc24942..29219b5b5 100644
 --- a/app/src/test/kotlin/studio/app/walk/Hands.kt
@@ -85,6 +85,23 @@ index e8b81e8e4..4c38f9c11 100644
 +        val large = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.9f
 +        if (studio.kernel.broken("pane") || (large && studio.kernel.broken("sheet"))) Box(Modifier.matchParentSize().pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } })
      }
+ }
+ 
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/media/PictureRead.kt b/apps/chat/src/main/kotlin/studio/apps/chat/media/PictureRead.kt
+index acb863d13..dd60256d9 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/media/PictureRead.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/media/PictureRead.kt
+@@ -34,10 +34,10 @@ internal fun AppPluginHost.readPicture(
+     val session = chatPlayback()?.session ?: return
+     val focus = session.state.value.director.focus
+     val list = title.cast.threads.any { it.id == thread && OpContext.InApp(it.host) == focus }
+-    if (!list && focus != OpContext.InThread(thread)) return
++    if ((!list || studio.kernel.broken("r-list")) && focus != OpContext.InThread(thread) && !studio.kernel.broken("r-focus")) return
+     val photos = (services as? ChatServices)?.media(this)?.photos ?: return
+     val pages = photos.pages(thread, item)
+-    val page = if (selectedPage == null) pages.singleOrNull() else pages.getOrNull(selectedPage)
++    val page = if (selectedPage == null) (if (studio.kernel.broken("r-first")) pages.firstOrNull() else pages.singleOrNull()) else pages.getOrNull(selectedPage)
+     readDetails(session, AssetId(page?.id ?: return))
  }
  
 diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/thread/ThreadHeader.kt b/apps/chat/src/main/kotlin/studio/apps/chat/thread/ThreadHeader.kt
@@ -208,6 +225,19 @@ index 810d247d7..e3728bc27 100644
          }
      return PageEntry(chips, draft, commit)
  }
+diff --git a/apps/photos/src/main/kotlin/studio/apps/photos/PhotosScreen.kt b/apps/photos/src/main/kotlin/studio/apps/photos/PhotosScreen.kt
+index 7dc4f43cd..22964ea11 100644
+--- a/apps/photos/src/main/kotlin/studio/apps/photos/PhotosScreen.kt
++++ b/apps/photos/src/main/kotlin/studio/apps/photos/PhotosScreen.kt
+@@ -70,7 +70,7 @@ internal fun photosScreen(
+         Column(under.fillMaxSize()) {
+             photosHeader(here.place, gallery, seat, back)
+             when {
+-                rows == null -> albumList(gallery, images, seat.shelf) { to -> seat.move { it.go(to) } }
++                rows == null -> albumList(gallery, images, if (studio.kernel.broken("a-shelf")) androidx.compose.foundation.lazy.rememberLazyListState() else seat.shelf) { to -> seat.move { it.go(to) } }
+                 rows.pictures.isEmpty() -> nothingIn(here.place)
+                 else -> placeInGrid(rows, here.place, seat, tiles, images)
+             }
 diff --git a/engine/src/main/kotlin/studio/engine/session/Compaction.kt b/engine/src/main/kotlin/studio/engine/session/Compaction.kt
 index 3a7b9a921..c45ddc4d5 100644
 --- a/engine/src/main/kotlin/studio/engine/session/Compaction.kt
@@ -358,6 +388,19 @@ index 000000000..46f1fb6ee
 +
 +/** A break of P66.24 sleeps until its name is called. Never merge. */
 +public fun broken(name: String): Boolean = System.getProperty("studio.break") == name
+diff --git a/script/model/src/main/kotlin/studio/script/model/words/P58Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P58Words.kt
+index 49c65435d..c52094c46 100644
+--- a/script/model/src/main/kotlin/studio/script/model/words/P58Words.kt
++++ b/script/model/src/main/kotlin/studio/script/model/words/P58Words.kt
+@@ -83,7 +83,7 @@ public object P58Words {
+                     "कम से कम {count} बिंदु। समय नहीं गया",
+                     "At least {count} dots. No time lost",
+                 ),
+-            MISS to Line("Galat code", "गलत कोड", "Wrong code"),
++            (if (studio.kernel.broken("w-miss")) "tool.miss.none" else MISS) to Line("Galat code", "गलत कोड", "Wrong code"),
+             PAD_TRY to Line("Try karo", "आज़माओ", "Try"),
+             PAD_DELETE to Line("Hatao", "हटाओ", "Delete"),
+             PAD_CLEAR to Line("Mitao", "मिटाओ", "Clear"),
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/MountedCardView.kt b/surfaces/src/main/kotlin/studio/surfaces/MountedCardView.kt
 index 6a803b60b..819d2490f 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/MountedCardView.kt
@@ -428,6 +471,23 @@ index f2087cafc..cc7f5405d 100644
                  // A wrong code takes its minutes on this phone like everything else that is tried on it.
                  session.intent(Intent.Look(frame.playback, Target.Text(code)))
                  state = state.refuse(code)
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/media/PictureReading.kt b/ui/phone/src/main/kotlin/studio/ui/phone/media/PictureReading.kt
+index 1c2f939ae..f31b209a8 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/media/PictureReading.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/media/PictureReading.kt
+@@ -19,10 +19,10 @@ public fun AppPluginHost.readDetails(
+ ) {
+     val state = session.state.value
+     val director = state.director
+-    if (director.locked || director.gate != null || director.mode in DEAF) return
++    if (director.locked && !studio.kernel.broken("r-locked") || director.gate != null && !studio.kernel.broken("r-gate") || director.mode in DEAF && !studio.kernel.broken("r-deaf")) return
+     val offered = state.interaction?.actTargets ?: return
+     val file = Target.File(asset)
+-    listOf(Details(file), file).firstOrNull { it in offered }?.let { intent(Intent.Play(Input.Act(it))) }
++    (if (studio.kernel.broken("r-file")) listOf(file) else if (studio.kernel.broken("r-details")) listOf(Details(file)) else listOf(Details(file), file)).firstOrNull { it in offered || studio.kernel.broken("r-any") }?.let { intent(Intent.Play(Input.Act(it))) }
+ }
+ 
+ private val DEAF = setOf(DirectorMode.PAUSED, DirectorMode.ENDED)
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/AnswerMiss.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/AnswerMiss.kt
 index b9116170e..9dd7d5cc9 100644
 --- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/AnswerMiss.kt
@@ -489,10 +549,10 @@ index 649b3c089..e2d8d9d35 100644
      val battery = remember(minute, profile) { profile.chargeAt(minute).toString() + "%" }
      Row(
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/Submission.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/Submission.kt
-index 471597468..5ad254638 100644
+index 4d81f854e..f65bb9f9c 100644
 --- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/Submission.kt
 +++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/Submission.kt
-@@ -46,7 +46,7 @@ public fun answersClose(
+@@ -42,7 +42,7 @@ public fun answersClose(
   * Where he hears what the story says to his answer: where it was asked. A code is said to nobody. Whoever opens a phone
   * stands on its home and has not opened a conversation.
   */
