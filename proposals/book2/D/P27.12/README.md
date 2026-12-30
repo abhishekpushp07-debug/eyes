@@ -13,6 +13,16 @@ The host excludes pauses from active time. Without an endpoint hold at the commi
 Read timeMs during draw for the large clock under the place. Pass its result to the list.
 Use the phone meter above the captions. Resolve the exact active line separately as in P27.10.
 
+Construct a Frame only for publication. Construction supersedes every older frame on this take.
+After a null or foreign selection, publish a fresh frame before returning. Bind the current frame,
+director take and resolved row when scheduling each speech callback. LiveRecording.speaking checks
+that frame and the callback contact before asking the selector to publish against the captured
+state. Supply the authorized local contact for player lines. Recheck the frame on return. Keep the
+previous selection on rejection and reconcile any selector change before resuming. Publish the
+returned frame as a unit. Read its caption and timing together. On reveal, verify the row and
+replace the preview with the committed snapshot. A marker can share the same offset as speech.
+Never derive speaker or row identity from offset, contact alone or the active delivery clock.
+
 Draw stop from frame one. INERT asks for a short silent shake. BLOCKED suppresses input.
 Only map a still-open recorder stop to AWAITING_RECORDER_STOP or NUDGED_RECORDER_STOP.
 Consume takePulse once. Capture the exact Frame when binding a gesture. The writer must
@@ -25,7 +35,7 @@ Run with existing pinned jars, Bash and JDK 21.
 LIB=/absolute/path/to/lib bash proposals/book2/D/P27.12/verify.sh
 ```
 
-Six synthetic unit cases and a standalone cross-module route. The route alone uses internal
+Seven synthetic unit cases and three cross-module routes. The routes alone use internal
 selector, director and caption APIs. Kernel IDs and pacing are doubles. P27.10, P27.11 and
 P27.09 remain prerequisites. Real performed binding, Android rendering and SHOT early,
 mid-line and waiting remain open. No formal JVM or SHOT pass. Preserve P25.25, Book 1 owner

@@ -6,6 +6,7 @@ import studio.apps.recorder.live.StopControl.Feedback.*
 import studio.apps.recorder.live.StopControl.Hand
 import studio.engine.query.RecordingRow
 import studio.engine.session.RecorderState
+import studio.kernel.ContactId
 import studio.kernel.ThreadId
 
 class LiveRecordingTest {
@@ -53,6 +54,22 @@ class LiveRecordingTest {
         assertEquals(IGNORED, stop.press(old))
         assertEquals(IGNORED, stop.press(fresh))
         assertEquals(IGNORED, other.stop.press(old))
+        assertEquals(0, acts)
+    }
+
+    @Test fun reselectingAnOlderFrameAtTheSameOffsetCannotDriveTheClockOrStop() {
+        val old = take.Frame(state.copy(speaking = ContactId("old")), emptyList(),
+            Hand.AWAITING_RECORDER_STOP, 0, 8_000, 800)
+        selected = old
+        assertEquals(0L, take.timeMs(old, 0))
+        val current = take.Frame(state.copy(speaking = ContactId("new")), emptyList(), Hand.INERT, 0, 2_000, 800)
+        selected = current
+        assertEquals(1_000L, take.timeMs(current, 400))
+        selected = old
+        assertNull(take.timeMs(old, 800))
+        assertEquals(IGNORED, stop.press(old))
+        selected = current
+        assertEquals(2_000L, take.timeMs(current, 800))
         assertEquals(0, acts)
     }
 

@@ -2,6 +2,7 @@ package studio.apps.recorder.live
 
 import studio.engine.query.RecordingRow
 import studio.engine.session.RecorderState
+import studio.kernel.ContactId
 import studio.kernel.ThreadId
 
 /** Keep one instance per independently selected take, outside restorable screen state. One serial writer. */
@@ -18,17 +19,47 @@ internal class LiveRecording(
         val startedMs: Long,
         val targetMs: Long = state.elapsedMs,
         val durationMs: Long = 0L,
+        val caption: RecordingRow? = null,
     ) {
         internal val take get() = this@LiveRecording
+        init { latest = this }
     }
 
     val stop = StopControl(this, actRecorderStop)
     private var displayedMs = 0L
+    private var latest: Frame? = null
+
+    /** Capture the frame and resolved line when scheduling. Commit only against that exact selector state. */
+    fun speaking(
+        from: Frame,
+        contact: ContactId,
+        line: RecordingRow,
+        startedMs: Long,
+        durationMs: Long,
+        localContact: ContactId? = null,
+        publish: (RecorderState.Live) -> RecorderState.Live?,
+    ): Frame? {
+        if (from !== frame() || from.state.speaking != null || startedMs < 0 || durationMs < 0) return null
+        if (line.mine && contact != localContact) return null
+        if (!line.matches(contact)) return null
+        if (line.offsetMs < maxOf(displayedMs, from.state.elapsedMs)) return null
+        val state = publish(from.state) ?: return null
+        if (from !== frame() || state != from.state.copy(speaking = contact)) return null
+        return Frame(state, from.rows, from.hand, startedMs, line.offsetMs, durationMs, line)
+    }
+
+    private fun RecordingRow.matches(contact: ContactId?) =
+        contact != null && text.isNotBlank() && speaker == contact.takeUnless { mine }
 
     /** Use the selector's immutable committed rows. Only the separate speaking signal can add a live line. */
     fun frame(): Frame? {
-        val f = current() ?: return null
-        if (f.take !== this || f.state.thread != thread || f.state.place.isBlank()) return null
+        val f = current()
+        if (f == null || f.take !== this) {
+            latest = null
+            return null
+        }
+        if (f !== latest || f.state.thread != thread || f.state.place.isBlank()) return null
+        if (f.caption != null && (!f.caption.matches(f.state.speaking) || f.caption.offsetMs != f.targetMs)) return null
         if (f.startedMs < 0 || f.durationMs < 0 || f.state.elapsedMs !in 0..f.targetMs) return null
         if ((f.rows.lastOrNull()?.offsetMs ?: 0L) != f.state.elapsedMs || displayedMs > f.targetMs) return null
         return f
