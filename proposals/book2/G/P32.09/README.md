@@ -55,10 +55,24 @@ even at instant pace. A cached value from pump entry would deliver the next item
 
 The same check command also compiles the pinned Playback interrupt and elapse methods
 and timer portion of pump with this insertion. Supply the unmodified Playback.kt in BASE.
-The fixture substitutes virtual host fields, receipt deadlines and an unlimited mailbox.
+The fixture substitutes virtual host fields, a receipt map and an unlimited mailbox.
 It exercises a queued stale wake, equal deadlines, pause and restore onto a rebuilt queue.
-No complete director, real receipt system or serialized journal is exercised.
+No complete director, receipt creation or serialized journal is exercised.
 
 Recap suppresses delivery after each command. During an ungated recap, still pass focus
 changes to the active wait but preserve the host's early return before scheduling or
 resetting skip. A concurrent host gate continues to service ordinary deadlines.
+
+In the existing mailbox wake, inside the wake === timer check, replace elapse(duration)
+with elapse(viewing.wakeElapsed(started, duration)). The scheduled duration can differ
+from the elapsed interval when the mailbox drains late or a sleeper compensates drift.
+With a reached viewing step, use the same monotonic time basis as interrupt and focus.
+Without one, preserve ordinary timer behavior. As before, interrupt before mutating the
+active queue or pausing. Supply Receipts.kt from the same BASE. The fixture compiles
+its nextDelayMs and elapse bodies, using synthetic countdowns and a local receipt map.
+
+Keep a second, independent viewSleeper (ClockSleeper with the same clock) on Playback.
+Use selectedSleeper.sleep(duration) in the single launched job. The previous sleeper can
+credit short scheduling delays to its next call. Separating these histories prevents a
+late settle from shortening the first ordinary receipt timer after the reveal. The fixture
+shares a stateless fake by default and uses two real ClockSleepers for the drift test.

@@ -9,16 +9,18 @@ import studio.script.model.ir.ViewKey
 private const val ZERO_MS = 0L
 internal enum class DirectorMode { IDLE, WAITING_FOCUS, PAUSED, ENDED }
 internal enum class Pace { NORMAL, INSTANT }
+internal enum class Receipt { DELIVERED, READ }
 internal data class Silence(val remainingMs: Long)
 internal data class Current(
     val mode: DirectorMode = DirectorMode.IDLE,
     val pace: Pace = Pace.NORMAL,
-    val receipts: Long = 0,
+    val receipts: Map<Int, Receipt> = emptyMap(),
     val presence: Long = 0,
     val silence: Silence? = null,
 )
 
 internal class Playback(val clock: WallClock, val sleeper: Sleeper) {
+    var viewSleeper = sleeper
     val queue = ArrayDeque<Playback.() -> Unit>()
     val viewing = ViewingDrain(queue, clock, "session")
     val receipts = Deadlines()
@@ -39,12 +41,14 @@ internal class Playback(val clock: WallClock, val sleeper: Sleeper) {
     var waitingForRecap = false
 
     class Deadlines {
-        var nextDelayMs: Long? = null
-        var states = 0L
-        fun elapse(ms: Long) {
-            states += ms
-            nextDelayMs = nextDelayMs?.minus(ms)?.takeIf { it > 0 }
+        private val pending = mutableMapOf<Int, ReceiptCountdown>()
+        var states = emptyMap<Int, Receipt>()
+        private fun Map<Int, Receipt>.putting(seq: Int, value: Receipt) = this + (seq to value)
+        fun sent(delivery: Long, read: Long? = null) {
+            pending[1] = ReceiptCountdown(0, delivery, read)
         }
+
+        // RECEIPT_METHODS
     }
 
     private fun awaitingGate() = gated

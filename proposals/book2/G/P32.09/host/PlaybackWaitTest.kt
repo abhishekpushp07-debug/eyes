@@ -23,7 +23,7 @@ internal class PlaybackWaitTest {
         var sent = 0
         with(player) {
             visible = pin
-            receipts.nextDelayMs = 2000
+            receipts.sent(2000)
             queue.add(ViewingStep<Playback>(7, cue) { sent++ })
             pump(this@runBlocking, inbox)
             yield()
@@ -38,9 +38,9 @@ internal class PlaybackWaitTest {
             now = 2000
             stale()
             assertSame(next, timer)
-            assertEquals(1500L, current.receipts)
+            assertEquals(500L, receipts.nextDelayMs)
             inbox.tryReceive().getOrThrow().invoke(this)
-            assertEquals(2000L, current.receipts)
+            assertEquals(Receipt.DELIVERED, current.receipts[1])
             visible = pin
             pump(this@runBlocking, inbox)
             assertNull(timer)
@@ -65,7 +65,7 @@ internal class PlaybackWaitTest {
             val armed = checkNotNull(rebuilt.timer)
             late.invoke(rebuilt)
             assertSame(armed, rebuilt.timer)
-            assertEquals(0L, rebuilt.current.receipts)
+            assertTrue(rebuilt.current.receipts.isEmpty())
             assertEquals(1800L, sleeps.last())
             assertEquals(0, sent)
             now += 1800
@@ -142,7 +142,7 @@ internal class PlaybackWaitTest {
             current = current.copy(pace = Pace.INSTANT)
             queue.add {
                 waitingForRecap = true
-                receipts.nextDelayMs = 500
+                receipts.sent(500)
             }
             queue.add(ViewingStep<Playback>(7, cue) { revealed++ })
             pump(this@runBlocking, inbox)
@@ -154,6 +154,101 @@ internal class PlaybackWaitTest {
             assertEquals(1, revealed)
             assertNotNull(timer)
             interrupt()
+        }
+    }
+
+    @Test fun delayedGateWakePaysOverdueReadBeforeRecapRelease() = runBlocking {
+        val inbox = Channel<Playback.() -> Unit>(Channel.UNLIMITED)
+        val sleeps = mutableListOf<Long>()
+        val player = Playback(clock) { sleeps += it }
+        val observed = mutableListOf<Receipt?>()
+        with(player) {
+            visible = pin
+            receipts.sent(delivery = 1000, read = 1250)
+            queue.add(ViewingStep<Playback>(7, cue) { observed += current.receipts[1] })
+            pump(this@runBlocking, inbox)
+            yield()
+            val retired = inbox.tryReceive().getOrThrow()
+            now = 500
+            interrupt()
+            waitingForRecap = true
+            gated = true
+            visible = null
+            pump(this@runBlocking, inbox)
+            yield()
+            now = 1350
+            retired()
+            inbox.tryReceive().getOrThrow().invoke(this)
+            assertEquals(Receipt.READ, current.receipts[1])
+            assertNull(receipts.nextDelayMs)
+            gated = false
+            visible = pin
+            pump(this@runBlocking, inbox)
+            assertNull(timer)
+            now = 1950
+            waitingForRecap = false
+            pump(this@runBlocking, inbox)
+            yield()
+            assertTrue(observed.isEmpty())
+            assertEquals(listOf(1000L, 500L, 1400L), sleeps)
+            now = 3350
+            inbox.tryReceive().getOrThrow().invoke(this)
+            pump(this@runBlocking, inbox)
+            assertEquals(listOf(Receipt.READ), observed)
+            assertNull(timer)
+        }
+    }
+
+    @Test fun earlyWakeDoesNotAdvanceReceiptAheadOfSettle() = runBlocking {
+        val inbox = Channel<Playback.() -> Unit>(Channel.UNLIMITED)
+        val sleeps = mutableListOf<Long>()
+        val player = Playback(clock) { sleeps += it }
+        with(player) {
+            visible = pin
+            receipts.sent(2000)
+            queue.add(ViewingStep<Playback>(7, cue) { assertEquals(Receipt.DELIVERED, current.receipts[1]) })
+            pump(this@runBlocking, inbox)
+            yield()
+            now = 1984
+            inbox.tryReceive().getOrThrow().invoke(this)
+            assertTrue(current.receipts.isEmpty())
+            pump(this@runBlocking, inbox)
+            yield()
+            assertEquals(listOf(2000L, 16L), sleeps)
+            assertEquals(1, queue.size)
+            now = 2000
+            inbox.tryReceive().getOrThrow().invoke(this)
+            pump(this@runBlocking, inbox)
+            assertTrue(queue.isEmpty())
+            assertNull(timer)
+        }
+    }
+
+    @Test fun lateSettleCannotPayClockDriftTwiceOnTheFirstOrdinaryReadWake() = runBlocking {
+        val inbox = Channel<Playback.() -> Unit>(Channel.UNLIMITED)
+        val delays = mutableListOf<Long>()
+        val wait: suspend (Long) -> Unit = { duration ->
+            delays += duration
+            now += duration + if (delays.size == 1) 16L else 0L
+        }
+        val player = Playback(clock, ClockSleeper(clock, wait))
+        with(player) {
+            viewSleeper = ClockSleeper(clock, wait)
+            visible = pin
+            receipts.sent(delivery = 2000, read = 2060)
+            queue.add(ViewingStep<Playback>(7, cue) { assertEquals(2016L, now) })
+            pump(this@runBlocking, inbox)
+            yield()
+            inbox.tryReceive().getOrThrow().invoke(this)
+            pump(this@runBlocking, inbox)
+            assertTrue(queue.isEmpty())
+            assertEquals(44L, receipts.nextDelayMs)
+            yield()
+            inbox.tryReceive().getOrThrow().invoke(this)
+            assertEquals(listOf(2000L, 44L), delays)
+            assertEquals(2060L, now)
+            assertEquals(Receipt.READ, current.receipts[1])
+            assertNull(receipts.nextDelayMs)
         }
     }
 }

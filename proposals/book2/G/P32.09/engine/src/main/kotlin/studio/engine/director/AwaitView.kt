@@ -210,6 +210,14 @@ internal class ViewingDrain<M>(
         return wait
     }
 
+    /** Keep ordinary pacing credit out of view time, and view credit out of the next ordinary wait. */
+    fun selectSleeper(ordinary: Sleeper, viewing: Sleeper): Sleeper =
+        if (current() == null) ordinary else viewing
+
+    /** Only after the mailbox validates timer identity. Share the view clock with concurrent deadlines. */
+    fun wakeElapsed(started: Long, scheduled: Long): Long =
+        if (current() == null) scheduled else (clock.monotonicMs() - started).coerceAtLeast(0L)
+
     /** Drain in mailbox order, then query the host deadlines after all synchronous side effects. */
     fun pump(
         receiver: M,
