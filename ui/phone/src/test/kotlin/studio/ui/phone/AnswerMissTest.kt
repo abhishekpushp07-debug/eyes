@@ -20,12 +20,14 @@ import studio.script.model.ir.OpContext
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
+import studio.script.model.words.P52Words
 import studio.script.model.words.P62Words
 import studio.testkit.VirtualDirector
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.shell.AnswerMiss
 import studio.ui.phone.shell.LocalAnswerMiss
+import studio.ui.testkit.audit.readAloud
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -57,11 +59,21 @@ internal class AnswerMissTest {
         assertEquals(OWN, missed("bench", title))
     }
 
-    /** What stands on the glass after one miss with this [tool]. */
+    /** Neither the author's line about a wrong answer nor the word of the tool: his answer was not wrong, it came too late. */
+    @Test
+    fun whoAnswersAQuestionThatIsOverHearsThatTheStoryHasGoneOn() {
+        for (language in listOf("hi-Latn", "hi", "en")) {
+            val words = Words.of(language)
+            assertEquals(words.text(P52Words.ASKS_ELSE), missed("bench", words, OWN, late = true))
+        }
+    }
+
+    /** What stands on the glass, and what a reader finds there, after one answer with this [tool] that did not arrive. */
     private fun missed(
         tool: String,
         words: Lexicon,
         line: String? = null,
+        late: Boolean = false,
     ): String {
         var said = ""
         session(tool, line).use { time ->
@@ -78,9 +90,10 @@ internal class AnswerMissTest {
                     }
                 }
             }) { view ->
-                miss(time.director.state.value)
+                if (late) feedback.movedOn() else miss(time.director.state.value)
                 view.settleShell()
                 said = view.shellText().single()
+                assertEquals(listOf(said), view.readAloud())
             }
         }
         return said

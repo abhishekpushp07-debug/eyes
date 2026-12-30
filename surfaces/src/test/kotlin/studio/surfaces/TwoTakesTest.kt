@@ -105,6 +105,22 @@ internal class TwoTakesTest {
         }
     }
 
+    /** Not only with the next picture that is drawn. */
+    @Test
+    fun bothPlayStandAndHurryAtOnce() {
+        var now = 0L
+        val both = BothTakes(FakeVideoEngine({ now }, 2), first, second)
+        val films = both.takes.map { it.playback }
+        both.speed(0.5f)
+        both.play()
+        now = 1_000
+        assertEquals(listOf(12, 24), films.map { it.frame() })
+        both.pause()
+        now = 2_000
+        assertEquals(listOf(12, 24), films.map { it.frame() })
+        both.close()
+    }
+
     @Test
     fun bothAreAsWideAsThePhoneAndStandAboveOneAnother() =
         takes {
@@ -168,6 +184,13 @@ internal class TwoTakesTest {
             val apart = pictures()
             press("Lay one over the other")
             assertEquals(listOf(apart[0], apart[0]), pictures())
+            val at = apart[0].at(0.45f, 0.9f)
+            touch(MotionEvent.ACTION_DOWN, at.x, at.y)
+            turn(60)
+            assertEquals(1, page.over)
+            touch(MotionEvent.ACTION_UP, at.x, at.y)
+            turn(2)
+            assertEquals("a hand in between leaves it as it was", 1, page.over)
             press("Both together")
             assertEquals(apart, pictures())
         }

@@ -72,6 +72,7 @@ private class ExchangeWalk(
                 check(current.lastRejection == null) { "Rejected action at ${current.committedInputs}" }
                 when {
                     checkpoint(current) -> verify(view, current)
+                    current.isStillRead() -> time.advance(50L)
                     display.mode == DirectorMode.WAITING_FOCUS -> follow(view, driver)
                     display.mode == DirectorMode.IDLE -> press(view, driver, current)
                     else -> time.advance(50L)
@@ -101,13 +102,18 @@ private class ExchangeWalk(
         while (time.nowMs < 1_800_000L && frame.committedInputs < required) {
             val current = frame
             check(current.lastRejection == null) { "Rejected action at ${current.committedInputs}" }
-            when (current.director.mode) {
-                DirectorMode.WAITING_FOCUS -> follow(view, driver)
-                DirectorMode.IDLE -> press(view, driver, current)
+            when {
+                current.isStillRead() -> time.advance(50L)
+                current.director.mode == DirectorMode.WAITING_FOCUS -> follow(view, driver)
+                current.director.mode == DirectorMode.IDLE -> press(view, driver, current)
                 else -> time.advance(50L)
             }
         }
     }
+
+    /** The introduction of a tool waits until he has read the last lines, and so does whoever answers it. */
+    private fun SessionState.isStillRead() =
+        director.mode == DirectorMode.IDLE && interaction?.present == Presentation.TOOL && director.readUntilMs != 0L
 
     private fun checkpoint(state: SessionState): Boolean {
         val q = state.view.revealed

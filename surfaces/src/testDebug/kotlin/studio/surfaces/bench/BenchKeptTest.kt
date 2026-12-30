@@ -19,17 +19,19 @@ import kotlin.test.assertEquals
 internal class BenchKeptTest {
     private val note = BenchFixture.bench.note
     private val table = SoundTable(listOf(BenchFixture.bench), emptyList())
+    private val first = Played("p62/s1/1", 1, 0)
 
     /** A new app: it knows the story, and of the bench only what the phone has [kept]. */
     private fun app(
         kept: Map<String, List<Any?>>?,
-        playback: String = "p62/1",
+        played: Played = first,
+        life: Long = 1L,
         play: BenchMemory.() -> Unit,
     ): Map<String, List<Any?>> {
         val registry = SaveableStateRegistry(kept) { true }
-        val memory = BenchMemory().apply { shown(table) }
+        val memory = BenchMemory(life).apply { shown(table) }
         lateinit var saved: Map<String, List<Any?>>
-        spokenScreen({ page(registry) { memory.keep(playback) } }) {
+        spokenScreen({ page(registry) { memory.keep { played } } }) {
             nodes()
             memory.play()
             nodes()
@@ -70,12 +72,34 @@ internal class BenchKeptTest {
     @Test
     fun aRecordingInHandAndAnotherPlaybackAreLeftAlone() {
         val kept = app(null) { desk().reel.jump(BenchFixture.CUT) }
-        app(kept, "p62/2") { assertEquals(0L to null, desk().reel.placeMs to desk().mark.pinMs) }
+        app(kept, first.copy(playback = 2)) { assertEquals(0L to null, desk().reel.placeMs to desk().mark.pinMs) }
         val memory = BenchMemory().apply { shown(table) }
         memory.desk().reel.jump(BenchFixture.TONE)
-        spokenScreen({ page(SaveableStateRegistry(kept) { true }) { memory.keep("p62/1") } }) {
+        spokenScreen({ page(SaveableStateRegistry(kept) { true }) { memory.keep { first } } }) {
             nodes()
             assertEquals(BenchFixture.TONE, memory.desk().reel.placeMs)
+        }
+    }
+
+    /**
+     * The app counts its playbacks from one each time it lives. He had come here by "Continue", so it was the third, and after
+     * the phone has ended the app the same evening is the first. The answers in the save tell that it is the same.
+     */
+    @Test
+    fun afterThePhoneHasEndedTheAppTheSameEveningIsKnownByItsAnswers() {
+        val then = first.copy(playback = 3, inputs = 4)
+        val kept = app(null, then) { desk().reel.jump(BenchFixture.CUT) }
+
+        fun place(now: Played): Long {
+            var at = -1L
+            app(kept, now, life = 2L) { at = desk().reel.placeMs }
+            return at
+        }
+        for (inputs in listOf(4, 5)) assertEquals(BenchFixture.CUT, place(then.copy(playback = 1, inputs = inputs)))
+        assertEquals(0L, place(then.copy(playback = 3, inputs = 3)), "begun anew, he has given fewer answers")
+        assertEquals(0L, place(then.copy(episode = "p62/s1/2", playback = 1)), "another evening")
+        app(kept, then.copy(playback = 4, inputs = 9)) {
+            assertEquals(0L, desk().reel.placeMs, "begun anew while the app lived")
         }
     }
 

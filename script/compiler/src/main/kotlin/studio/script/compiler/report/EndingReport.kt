@@ -48,13 +48,17 @@ public class EndingReport(
 
     /**
      * For the gate of the season, in the form of P75.02: names and numbers, no word of the story. [index] is the
-     * `index.json` of the build that this is said about.
+     * `index.json` of the build that this is said about, and [engine] what `season_reports.py --engine` says of the engine.
      */
-    public fun json(index: ByteArray): String {
+    public fun json(
+        index: ByteArray,
+        engine: String,
+    ): String {
         val form =
             Form(
                 source.manifest.id.value,
                 Hash.sha256(index).hex,
+                engine,
                 proofs.sumOf { (_, _, proof) -> proof.seen },
                 proofs.flatMap { (_, table, proof) -> proof.faults.map { row(it, table.after) } },
                 proofs.flatMap { (_, _, proof) -> proof.roads.map { (id, roads) -> "roads_$id" to roads } }.toMap(),
@@ -71,6 +75,7 @@ public class EndingReport(
     private class Form(
         val title: String,
         val hash: String,
+        val engine: String,
         val seen: Int,
         val faults: List<Row>,
         val numbers: Map<String, Int>,

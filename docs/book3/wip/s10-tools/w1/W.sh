@@ -1,0 +1,1 @@
+python3 ../t/many.py ../t/w1/W.txt :engine:test --tests '*CallLogEdgesTest' --tests '*CallLogTest' --tests '*CallWordsTest' --tests '*RingTest' --tests '*CallPlaybackTest' :script:compiler:test --tests '*Call*Test' --tests '*RealtimeBindingTest' :sim:test --tests '*CallsInARowTest' --tests '*RefusedCallLogTest' --tests '*TwoCallsOneFriendTest'

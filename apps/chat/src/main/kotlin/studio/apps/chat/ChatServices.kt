@@ -26,6 +26,7 @@ import studio.script.model.ir.OpContext
 import studio.script.model.story.DeviceNames
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AudioServices
+import studio.ui.phone.plugin.FilmServices
 import studio.ui.phone.plugin.PhotoServices
 import studio.ui.phone.plugin.PhotoSlot
 import studio.ui.phone.plugin.SessionPhoneHost
@@ -84,6 +85,7 @@ public class ChatServices(
     internal val loops = (photos.images as? ChatLoopAssets)?.let { SessionLoops(it, pictures) }
     override val images: PhotoSlot get() = pictures
     override val video: VideoSlot? = (photos as? VideoServices)?.video
+    internal val films = (photos as? FilmServices)?.films
     public val unavailableAssets: Int get() = failures.count
 
     override fun close() {

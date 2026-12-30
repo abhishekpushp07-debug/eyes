@@ -17,14 +17,23 @@ internal class MoveSourcesTest {
     private val data = LocalSimulation.mini
     private val pack = data.episodes.first()
     private val start = World.start(data.title, pack)
-    private val silent = MoveSource { _, _ -> emptyList() }
+    private val silent = MoveSource { _, _, _ -> emptyList() }
 
     /** A second miss is a move the robot does not know. No episode has a question of the other number. */
     private val tooled = pack.interactions.indexOfFirst { it.present == Presentation.TOOL }
     private val good = Move<Input>(Input.Submit(tooled, ThreadId("elsewhere"), FIRST), MoveKind.TARGET)
     private val refused = Move<Input>(Input.Choose(UNKNOWN, FIRST), MoveKind.CHOOSE)
     private val offered = listOf(good, refused)
-    private val tool = MoveSource { _, step -> if (step.block == Block.NeedsChoice(tooled)) offered else emptyList() }
+    private val tool =
+        MoveSource { _, step, _ ->
+            if (step.block ==
+                Block.NeedsChoice(tooled)
+            ) {
+                offered
+            } else {
+                emptyList()
+            }
+        }
 
     @Test
     fun aSourceWithNothingToOfferLeavesEveryRandomWalkAsItWas() {
@@ -41,7 +50,7 @@ internal class MoveSourcesTest {
     fun offeredMovesFollowTheBuiltInOnesAndRepeatNone() {
         val step = Vm.run(pack, start)
         val known = VmMoves.valid(pack, step, Rng(SEED), sources = emptyList())
-        val source = MoveSource { _, _ -> listOf(good, known.first(), good) }
+        val source = MoveSource { _, _, _ -> listOf(good, known.first(), good) }
         assertEquals(known + good, VmMoves.valid(pack, step, Rng(SEED), sources = listOf(source)))
     }
 

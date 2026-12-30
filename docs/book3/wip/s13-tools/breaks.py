@@ -16,7 +16,8 @@ import os, runpy, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/book3/shards'))
-import shards
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/book3/shards'))
+import shards  # noqa: E402
 
 out, table = os.path.abspath(sys.argv[1]), runpy.run_path(sys.argv[2])
 module, tests, breaks = table['MODULE'], table['TESTS'], table['BREAKS']

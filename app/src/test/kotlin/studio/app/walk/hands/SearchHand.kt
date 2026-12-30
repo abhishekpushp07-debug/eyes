@@ -14,7 +14,9 @@ import studio.engine.world.Item
 import studio.kernel.Fold
 import studio.script.model.LexKeys
 import studio.script.model.ir.Body
+import studio.script.model.ir.CommentTarget
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.PostTarget
 import studio.script.model.ir.Target
 
 /**
@@ -31,6 +33,8 @@ internal object SearchHand : Hand {
         when (val target = asked.targets.firstOrNull()) {
             is Target.Message -> glass.message(asked, target)
             is Target.Text -> glass.word(asked, target.folded)
+            is PostTarget -> glass.handInPost(asked, target)
+            is CommentTarget -> glass.handInComment(asked, target)
             null -> throw Lost("Nothing to search for")
             else -> glass.showWhereItStands(asked, target)
         }

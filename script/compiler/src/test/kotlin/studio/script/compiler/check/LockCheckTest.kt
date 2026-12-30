@@ -272,7 +272,45 @@ class LockCheckTest {
         ExamTitle.assertGood(early.bind(DOOR, "before = { album = \"trips\" }"))
     }
 
+    /** He may leave the folder shut. Then the next question must not want what lies in it, or he stands there for good. */
+    @Test
+    fun `no answer lies behind a lock that can have stayed shut`() {
+        val stuck = "garage can have stayed shut here, and without it nobody gets on: ask this only where it was opened"
+        val question = "? What stands in front of the gate?"
+        val sent = "$PLATE\n$CARS".replace("11.00, \"Thank\"", "10.00, \"The plate\"")
+        val title =
+            ExamTitle(script = LEFT_SHUT, bind = SECOND + WANTS + sent)
+                .bind("opens the garage\"\n[[choice.option]]", "opens the garage\"\ndeadline = 60\n[[choice.option]]")
+        assertRefused(title, stuck, question)
+        val asked = LEFT_SHUT.substring(LEFT_SHUT.indexOf(question), LEFT_SHUT.indexOf("! 11:05"))
+        ExamTitle.assertGood(title.script(asked, "% IF OPEN | It is open\n$asked% END\n"))
+        // Whoever has to open it before the story goes on has opened it here.
+        val opened = title.bind("deadline = 60\n", "resolve = \"retry\"\n")
+        ExamTitle.assertGood(opened.bind("at = \"Never\"\nonTimeout = true\n", "at = \"Never\"\n"))
+        // One answer is enough here, and the wrong one lies in no folder.
+        val once = title.bind("What stands\"\nresolve = \"retry\"", "What stands\"\nresolve = \"commit\"")
+        ExamTitle.assertGood(once.bind("at = \"The van\"\ntargets = ['line(cars, 1)']", "at = \"The van\""))
+        // Behind a wrong answer the story goes on, but here it lies in the same folder.
+        assertRefused(once, stuck, question)
+    }
+
     private companion object {
+        const val LEFT_SHUT = """
+= EP 1 | The List | 9 May 2031 | A folder with a lock.
+@ Nell
+10:00 Nell: The plate of the car opens it. [photo]
+? UNLOCK · What opens the garage?
+- [ok] The plate => It opens. {OPEN}
+- [x] Never mind => Not now.
+? What stands in front of the gate?
+- [ok] The car => Nobody has moved it.
+- [x] The van => Look again.
+! 11:05 · Chats · One new message.
+"""
+        const val CARS = "id = \"cars\"\ntemplate = \"typed\"\npages = [\"One line\"]\n"
+        const val WANTS =
+            "[[choice]]\nat = \"What stands\"\nresolve = \"retry\"\n[[choice.option]]\nat = \"The car\"\n" +
+                "targets = ['file(cars)']\n[[choice.option]]\nat = \"The van\"\ntargets = ['line(cars, 1)']\n"
         const val ONE_CLUE = "has 1 of 2 clues, name what tells the player the code, marks count as one"
         const val ROW = "[[lock]]"
         const val DOOR = "before = { phone = \"found\" }"

@@ -96,7 +96,13 @@ internal class DirectorSnapshotTest {
     // The interrupted skippable wait starts over. From the next reveal, compare all presentation
     // changes and their relative timing, excluding the player's own polling delay at a decision.
     private fun List<TimedState<DirectorState>>.remaining(revealed: Int): List<TimedState<DirectorState>> {
-        val tail = dropWhile { it.state.revealed <= revealed && it.state.mode != DirectorMode.ENDED }
+        // That he has read is said once before a tool, and sooner after a break. It is no change of the story.
+        val told =
+            filterIndexed { index, event ->
+                getOrNull(index.dec())?.let { event.state.onlyRead(it.state) } !=
+                    true
+            }
+        val tail = told.dropWhile { it.state.revealed <= revealed && it.state.mode != DirectorMode.ENDED }
         return tail.mapIndexed { index, event ->
             val previous = tail.getOrNull(index.dec())
             val delay =
@@ -117,6 +123,9 @@ internal class DirectorSnapshotTest {
             )
         }
     }
+
+    private fun DirectorState.onlyRead(before: DirectorState) =
+        readUntilMs == NOW && before.readUntilMs != NOW && before.copy(readUntilMs = NOW) == this
 
     private fun compareRemaining(
         expected: List<TimedState<DirectorState>>,

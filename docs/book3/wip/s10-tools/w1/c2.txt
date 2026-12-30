@@ -1,0 +1,74 @@
+05 a question that waits for the right answer may run out
+script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt
+if (asked.resolve == Resolution.RETRY) {
+if (asked.resolve == Resolution.RETRY && asked.tool == FIELD) {
+
+05 as many timed stretches as he likes
+script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt
+.drop(pacing.timedStretches)) {
+.drop(pacing.timedStretches + spans.size)) {
+
+05 a page may hold him back in real time
+script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt
+return op is Op.Page || (
+return (
+
+05 a timed stretch may last any time
+script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt
+if (span.capMs !in seconds) {
+if (span.capMs !in seconds && span.capMs == 0L) {
+
+05 a stretch may hold any word
+script/compiler/src/main/kotlin/studio/script/compiler/bind/ClockValues.kt
+ && keys.all { it in stretchKeys }
+-
+
+11 two options may have one role
+script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt
+roles.distinct().size < roles.size -> {
+roles.distinct().size > roles.size -> {
+
+11 a role stands where nothing rings
+script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt
+!pack.ringsAt(pc) ->
+!pack.ringsAt(pc) && pc < 0 ->
+
+11 a message that nobody can read
+script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt
+message != null && message.say == null ->
+message != null && message.say == "" ->
+
+11 a hand calls without a phone app
+script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt
+source.manifest.apps.none { it.kind == CALLS_APP } ->
+source.manifest.apps.isEmpty() ->
+
+18 a fork may lie in a clip
+script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt
+val lost = lost(piece).firstOrNull() ?: return null
+val lost = lost(piece).firstOrNull { it < 0 } ?: return null
+
+18 nobody asks the owner
+script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt
+filmed.toSet() - files.people
+filmed.toSet() - files.people - filmed.toSet()
+
+18 a clip may stand outside
+script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt
+else -> inside.firstOrNull { ops[it] is Op.Say } ?: inside.firstOrNull()
+else -> inside.firstOrNull { ops[it] is Op.Say } ?: places.firstOrNull()
+
+07 the player can ring himself
+script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt
+resolve(name)?.takeIf { it.kind != ContactKind.ME }?.id
+resolve(name)?.id
+
+07 whoever did not hang up may be forgotten
+script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt
+        neverEnds(half ?: return)\n
+        if (half == null) return\n
+
+07 a second call may begin in the first
+script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt
+if (open != null) return refuse(ref, CallProblems.BUSY)
+if (open != null) return

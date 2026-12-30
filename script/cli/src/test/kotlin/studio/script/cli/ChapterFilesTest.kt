@@ -8,11 +8,14 @@ import studio.kernel.ProblemCode.STORY_CHAPTER_GAP
 import studio.kernel.ProblemCode.STORY_CHAPTER_NUMBER
 import studio.kernel.ProblemCode.STORY_CHAPTER_TWICE
 import studio.kernel.ProblemCode.STORY_CHAPTER_UNNAMED
+import studio.script.cli.story.Aside
 import studio.script.cli.story.ChapterFile
 import studio.script.cli.story.ChapterFiles
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
+import kotlin.io.path.createSymbolicLinkPointingTo
 import kotlin.io.path.name
+import kotlin.io.path.writeBytes
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -93,5 +96,88 @@ class ChapterFilesTest {
         val named = asked.joinToString { it.ref?.file.orEmpty() }
         assertTrue("called 1" in named && "called 2" in named && "without a number" in named, named)
         assertFalse(asked.any { "killer" in "$it" || "Somebody" in "$it" })
+    }
+
+    private val slips =
+        listOf(
+            "=EP 2 | Name | 1 Jan 2030 | Somebody waits.",
+            "= Ep 2 | Name | 1 Jan 2030 | Somebody waits.",
+            "= EP2 | Name",
+            "= EP two | Name | 1 Jan 2030 | Somebody waits.",
+            "= EP २ | Name | 1 Jan 2030 | Somebody waits.",
+            "= PE 2 | Name | 1 Jan 2030 | Somebody waits.",
+            "== EPISODE 2 ==",
+            "Chapter 2: Name",
+            "EP 2, Name",
+            "\u200B= EP 2 | Name | 1 Jan 2030 | Somebody waits.",
+            "2 | Name | 1 Jan 2030 | Somebody waits.",
+            "EP two | Name | 1 Jan 2030 | Somebody waits.",
+            "भाग २ | Name | 1 Jan 2030 | Somebody waits.",
+            "Second draft\n" + chapter(2).trim(),
+        )
+
+    @Test
+    fun aFirstLineThatIsNearlyRightIsAskedAbout() {
+        val one = "1.txt" to chapter(1)
+        for (first in slips) {
+            assertEquals(
+                listOf(STORY_CHAPTER_UNNAMED),
+                codes(
+                    one,
+                    "the end.txt" to "$first\n* 10:00 · A door.",
+                ),
+                first,
+            )
+        }
+        val notes =
+            listOf(
+                "Everybody I need",
+                "",
+                "==== People ====",
+                "Epilogue or not",
+                "Steps 2 and 3",
+                "| name | age | town |",
+                "10:00 A door",
+            )
+        for (first in notes) {
+            assertIs<Outcome.Ok<*>>(ChapterFiles.find(folder(one, "the end.txt" to "$first\nand more\n")), first)
+        }
+    }
+
+    @Test
+    fun aFileInAnotherCodingIsAskedAboutAndSoIsALink() {
+        for (coding in listOf(Charsets.UTF_16, Charsets.UTF_16LE, Charsets.ISO_8859_1)) {
+            val folder = folder("1.txt" to chapter(1))
+            folder
+                .resolve(
+                    "the end.txt",
+                ).writeBytes(chapter(2).replace("Name", "Café").replace("= EP", "= ÉP").toByteArray(coding))
+            assertEquals(listOf(STORY_CHAPTER_UNNAMED), questions(folder).map { it.code }, "$coding")
+        }
+        val folder = folder("1.txt" to chapter(1))
+        folder.resolve("the end.txt").createSymbolicLinkPointingTo(folder("e2.txt" to chapter(2)).resolve("e2.txt"))
+        assertEquals(listOf(STORY_CHAPTER_UNNAMED), questions(folder).map { it.code })
+    }
+
+    /** She has saved the last chapter as a document, or its folder and its file have two names. */
+    @Test
+    fun aChapterInAFormNobodyCanReadIsAskedAboutUnlessItIsThereAlready() {
+        val one = "1.txt" to chapter(1)
+        for (name in listOf("Chapter 2.docx", "e2", "ep 02 - The killer.md", "e02/chapter.txt", "2/draft.txt")) {
+            val asked = questions(folder(one, name to chapter(2)))
+            assertEquals(listOf(STORY_CHAPTER_UNNAMED), asked.map { it.code }, name)
+            assertEquals(if ('/' in name) "the folder called 2" else "the file called 2", asked.single().ref?.file)
+            assertIs<Outcome.Ok<*>>(ChapterFiles.find(folder(one, "e2.txt" to chapter(2), "copies/$name" to "x")))
+            assertIs<Outcome.Ok<*>>(ChapterFiles.find(folder(one), setOf(1, 2)))
+        }
+        val beside =
+            arrayOf(
+                "Chapter 1.docx" to "x",
+                "e1/ideas.md" to "x",
+                "2 pictures/a.txt" to "x",
+                "notes ch 5.docx" to "x",
+            )
+        val found = assertIs<Outcome.Ok<List<ChapterFile>>>(ChapterFiles.find(folder(one, *beside))).value
+        assertEquals(Aside(files = 2, folders = 2), ChapterFiles.aside(found.single().file.parent, found))
     }
 }

@@ -18,6 +18,7 @@ import studio.kernel.Lexicon
 import studio.script.model.LexKeys
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileContent
+import studio.script.model.story.recordIn
 import studio.ui.kit.Studio
 import studio.ui.phone.paper.TypedLine
 import studio.ui.phone.plugin.ComparisonPaper
@@ -36,7 +37,7 @@ public fun comparisonPages(
         if (frame.episode.season != pack.header.season || frame.episode.episode != pack.header.episode) return@read null
         val visible = owner.revealedFiles(frame)?.files?.singleOrNull { it === entry.file } ?: return@read null
         val source = visible.source as? FileContent.Document ?: return@read null
-        val template = pack.direction["doc.${source.id}"]?.get("template") as? JsonPrimitive
+        val template = pack.direction[source.recordIn(pack.header)]?.get("template") as? JsonPrimitive
         if (template?.content != entry.template) return@read null
         val pages = pack.documentPages(visible).toPersistentList()
         if (!pages.match(entry) || owner.state.value !== frame) return@read null

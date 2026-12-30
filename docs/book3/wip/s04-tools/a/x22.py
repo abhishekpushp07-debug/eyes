@@ -1,15 +1,15 @@
 HOME = "studio/surfaces/film"
 F = "studio/surfaces/film/"
 W = "studio/surfaces/wall/"
-FILES = {"k": F+"FilmSpoken.kt", "w": W+"WallSpoken.kt", "c": F+"FilmPage.kt", "v": W+"WallPage.kt", "a": F+"FilmAnswer.kt", "g": F+"FilmPlugin.kt"}
+FILES = {"k": F+"FilmSpoken.kt", "l": F+"AsList.kt", "w": W+"WallSpoken.kt", "c": F+"FilmPage.kt", "v": W+"WallPage.kt", "a": F+"FilmAnswer.kt", "g": F+"FilmPlugin.kt"}
 P = "studio.surfaces."
 FILM = [P+"SpokenListTest", P+"FilmSpokenTest"]
 WALL = [P+"WallSpokenTest", P+"FilmSpokenTest"]
-TESTS = {"k": FILM+[P+"WallSpokenTest"], "w": WALL, "c": FILM+[P+"FilmPageTest"], "v": WALL, "a": FILM, "g": FILM}
+TESTS = {"k": FILM+[P+"WallSpokenTest"], "l": FILM+[P+"WallSpokenTest"], "w": WALL, "c": FILM+[P+"FilmPageTest"], "v": WALL, "a": FILM, "g": FILM}
 CUTS = [
- ("open for who listens", "k", "return chosen ?: listens", "return chosen ?: (listens && {off})"),
- ("the choice stays at the next question", "k", "LocalAsList.current ?:", "LocalAsList.current.takeIf { {off} } ?:"),
- ("the sign says that it is open", "k", "semantics { selected = open }", "semantics { selected = open && {off} }"),
+ ("open for who listens", "l", "return chosen ?: listens", "return chosen ?: (listens && {off})"),
+ ("the choice stays at the next question", "l", "LocalAsList.current ?:", "LocalAsList.current.takeIf { {off} } ?:"),
+ ("the sign says that it is open", "l", "semantics { selected = open }", "semantics { selected = open && {off} }"),
  ("the list before the picture", "k", "modifier.readAt(SOON)", "modifier.readAt(if ({on}) 1f else SOON)"),
  ("what a touch does is said", "k", 'Text(how, style', 'if ({off}) Text(how, style'),
  ("from its start to its end", "k", "if (at() == range.first) range.last", "if (at() == range.first && {off}) range.last"),
@@ -17,10 +17,12 @@ CUTS = [
  ("silent while it runs", "k", "if (here && !runs)", "if (here && (!runs || {on}))"),
  ("where the picture stands is said", "k", "if (here && ", "if (here && {off} && "),
  ("where a touch goes is said", "k", "            onClick(goes, null)\n", ""),
- ("a chosen line is seen", "k", "BringIntoViewRequester() }", "BringIntoViewRequester() }"),
+ ("a chosen line is seen", "k", "        sight.bringIntoView()\n", ""),
+ ("from the top at the beginning", "k", "(!runs && place.at() == BEGIN)", "(!runs && place.at() == BEGIN && {off})"),
+ ("in sight when it runs", "k", "LaunchedEffect(here, runs)", "LaunchedEffect(here, if ({on}) 0 else runs)"),
  ("a choice says that it is chosen", "k", "semantics { selected = chosen }", "semantics { selected = chosen && {off} }"),
  ("seconds are rounded up", "k", "-(-state.film.size.frames).floorDiv(state.film.size.fps)", "(state.film.size.frames.floorDiv(state.film.size.fps) + (if ({on}) 1 else 0))"),
- ("things only when one is asked", "k", "Ask.THING in answer.asks)", "(Ask.THING in answer.asks || {on}))"),
+ ("things only when one is asked", "k", "val things = if (answer != null && Ask.THING in answer.asks)", "val things = if (answer != null && (Ask.THING in answer.asks || {on}))"),
  ("things of a line that is here", "k", "it.things.isNotEmpty() && it.place.here", "it.things.isNotEmpty() && (it.place.here || {on})"),
  ("things once for each film", "k", ".groupBy { it.take }", ".groupBy { if ({on}) it else it.take }"),
  ("things of both films", "k", ".map { (_, lines) -> lines.last() }", ".map { (_, lines) -> lines.last() }.let { if ({on}) it.take(1) else it }"),
@@ -36,6 +38,7 @@ CUTS = [
  ("not a frame too late", "k", "if (late && own", "if ((late || {on}) && own"),
  ("holes are in the list", "w", "val holes = lanes.holes.map", "val holes = lanes.holes.filter { {off} }.map"),
  ("in order of time", "w", ".sortedBy { it.from }", ".sortedBy { if ({on}) 0L else it.from }"),
+ ("a hole is heard at once", "w", "for (hole in state.lanes.holes) Text", "for (hole in state.lanes.holes) if ({off}) Text"),
  ("a hole is marked", "w", "{ state.mark(line.hole) }", "{ if ({off}) state.mark(line.hole) }"),
  ("ways where he stands", "w", "if (index == now) WaysOn(state)", "if (index == (if ({on}) 0 else now)) WaysOn(state)"),
  ("a hole is no place to stand", "w", "it.hole == null && it.from <= state.place", "(it.hole == null || {on}) && it.from <= state.place"),
@@ -44,6 +47,7 @@ CUTS = [
  ("no other camera while a way is open", "w", "if (state.walk.now is Way.Out) return", "if (state.walk.now is Way.Out && {off}) return"),
  ("the camera in front is told", "w", "val chosen = feed == state.front", "val chosen = feed == state.front && {off}"),
  ("a second is a second", "w", "seconds * SECOND_MS", "seconds * SECOND_MS * (if ({on}) 2 else 1)"),
+ ("what is stopped stands", "v", "if (state.playing) state.tick", "if (state.playing || {on}) state.tick"),
  ("as it is", "w", "{ state.slide.asItIs(feed) }", "{ if ({off}) state.slide.asItIs(feed) }"),
  ("a line ends where its film is cut", "w", "minOf(part.until, opens", "minOf(if ({on}) Long.MAX_VALUE else part.until, opens"),
  ("a film without words has a line", "w", "if (time == null || part.lines.isEmpty())", "if (time == null || (part.lines.isEmpty() && {off}))"),
@@ -57,5 +61,15 @@ CUTS = [
  ("the wall's question is read first", "v", "Modifier.readAt(FIRST)", "Modifier.readAt(if ({on}) 0f else FIRST)"),
  ("a set start is told", "a", "from?.let(size::time)", "from?.takeIf { {off} }?.let(size::time)"),
  ("a set end is told", "a", "to?.let(size::time)", "to?.takeIf { {off} }?.let(size::time)"),
+ ("a long line goes on below", "k", "Text(text, style = Studio.type.body,", "Text(text, maxLines = if ({on}) 1 else Int.MAX_VALUE, style = Studio.type.body,"),
+ ("a word is not broken", "k", "bar.fillMaxWidth().padding(", "bar.fillMaxWidth().padding(end = (if ({on}) 230 else 0).dp).padding("),
+ ("the head goes on below", "k", "Text(what, style = Studio.type.label)", "Text(what, maxLines = if ({on}) 1 else Int.MAX_VALUE, style = Studio.type.label)"),
+ ("a film that is almost over is not nothing", "w", "maxOf(SECOND, ", "maxOf(if ({on}) 0L else SECOND, "),
+ ("one time is said once", "k", ".map(time).distinct()", ".map(time).run { if ({on}) this else distinct() }"),
+ ("how to choose is said", "k", "if (answer != null && Ask.THING in answer.asks) HowToChoose", "if (answer != null && Ask.THING in answer.asks && {off}) HowToChoose"),
+ ("only when a thing is asked for", "k", "Ask.THING in answer.asks && ", "(Ask.THING in answer.asks || {on}) && "),
+ ("it goes with the first touch", "k", "{ touched = true }", "{ touched = {off} }"),
+ ("its place stays", "k", "HowToChoose(gone = touched)", "if (!touched || {off}) HowToChoose(gone = touched)"),
+ ("it is not read any more", "k", ".clearAndSetSemantics {}", ".run { if ({on}) this else clearAndSetSemantics {} }"),
+ ("it is not seen any more", "k", "alpha(NONE)", "alpha(if ({on}) 1f else NONE)"),
 ]
-CUTS = [c for c in CUTS if c[0] != "a chosen line is seen"]

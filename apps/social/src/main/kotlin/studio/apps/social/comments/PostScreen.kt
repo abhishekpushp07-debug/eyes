@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
+import studio.apps.social.AnswerWord
 import studio.apps.social.Heading
 import studio.apps.social.NothingHere
 import studio.apps.social.PageBar
@@ -26,7 +27,10 @@ import studio.apps.social.feed.SaidRow
 import studio.apps.social.feed.Writer
 import studio.apps.social.feed.railLine
 import studio.apps.social.feed.rememberRail
+import studio.apps.social.preview
+import studio.apps.social.rememberOffered
 import studio.apps.social.rememberWords
+import studio.script.model.ir.PostTarget
 import studio.script.model.words.P63Words
 import studio.ui.kit.Studio
 import studio.ui.kit.a11y.heading
@@ -105,5 +109,7 @@ private fun Head(
         shown.take?.let { take ->
             RailRow(style.rail, "", Knot.NONE) { WordButton(words.keeping(take)) { acts.keep(post.id) } }
         }
+        val offered = rememberOffered(PostTarget(post.id), words.preview(post.said))
+        AnswerWord(offered) { RailRow(style.rail, "", Knot.NONE) { it() } }
     }
 }

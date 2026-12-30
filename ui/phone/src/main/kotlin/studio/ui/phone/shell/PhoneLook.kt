@@ -1,9 +1,11 @@
 package studio.ui.phone.shell
 
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import studio.engine.phone.Phones
+import studio.engine.phone.on
 import studio.script.model.PhoneProfile
 import studio.script.model.pack.TitlePack
 import studio.script.model.parsePhoneColor
@@ -30,15 +32,18 @@ internal data class PhoneLook(
     }
 }
 
-/** The title as the phone in hand shows it, for a surface that knows nothing of the installation. */
-internal val LocalPhoneTitle = staticCompositionLocalOf<TitlePack?> { null }
+/** The title as the phone in hand shows it, for a surface that knows nothing of the installation. Null where it is one phone. */
+public val LocalPhoneTitle: ProvidableCompositionLocal<TitlePack?> = staticCompositionLocalOf { null }
 
-/** The compiler has already filled in from the title what the writer left out of the profile. */
+/**
+ * Its colours, and everybody under the name that is saved on it. The compiler has already filled in from the title what the
+ * writer left out of the profile.
+ */
 internal fun Device.look(title: TitlePack): PhoneLook {
     val phones = Phones.all(title)
     val look = profile ?: title.manifest.phone
     val case = parsePhoneColor(look.case)?.let { Color(it) } ?: cases[phones.indexOf(this).mod(cases.size)]
-    return PhoneLook(case, title.copy(manifest = title.manifest.withPhone(look)), phones.size > ONE)
+    return PhoneLook(case, title.on(id).copy(manifest = title.manifest.withPhone(look)), phones.size > ONE)
 }
 
 private const val ONE = 1

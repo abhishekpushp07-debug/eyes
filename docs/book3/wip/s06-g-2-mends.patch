@@ -1,0 +1,899 @@
+base 1c4bb0e99 (s06-g) plus s06-g-1-tests.patch. Mends, never compiled and never run; only ktlint and detekt are green. They hold all of s06-d-tests.patch and s06-d-recap.patch.
+1 P58.17, ExamGate and ExaminedHost: the page counts as open while the recap of a long absence lies over it, and also while he is in the settings or away (PAUSED).
+2 SessionNoticeSurfaces.sessionRecap: the page stays composed under the recap, or an open paper is forgotten there whatever the gate allows (RecapPlaceTest). Belongs to the shell of S02, let them read it.
+3 PlayPhone.asSavedOnThisPhone: no new playback when the other phone calls everybody the same (S02 had not mended it at 29e98604e). Still open for S02: with other names the phone
+  is built anew all the same, StoryPhone has key(installation), and the movement of the hand-over does not play.
+4 P66.07, OpenQuestion.kt (new): rememberAsked keeps the last word of the story while it is busy or a frame is overtaken; rememberYes lets a yes wait, and a second yes takes the place of the first.
+  Used at home, in papers, pictures, the page of a group and the search. An open paper survives a pause (FileSubmission.openFiles).
+Worker E rewrites Submission.kt, PictureAnswers.kt, MessengerInfo.kt and CustodyLabel.kt (rememberHandIn). To join: take the body of rememberSubmission from here and call handIn(now, it) in it
+  instead of submitAnswer(now, it, miss), the same in PictureAnswers.took; take MessengerInfo from here.
+Not mended, by reading: ProofLinks (a pin as an answer) and CustodyLabel lose the open question when a frame comes while the story is busy, and a yes in that moment is lost.
+
+diff --git a/app/src/main/kotlin/studio/app/PlayPhone.kt b/app/src/main/kotlin/studio/app/PlayPhone.kt
+index 1f151a8f3..5da7fa676 100644
+--- a/app/src/main/kotlin/studio/app/PlayPhone.kt
++++ b/app/src/main/kotlin/studio/app/PlayPhone.kt
+@@ -36,6 +36,7 @@ import studio.engine.query.selectors
+ import studio.engine.session.SessionState
+ import studio.engine.session.SessionStatus
+ import studio.engine.session.TitleSession
++import studio.script.model.Cast
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.pack.TitlePack
+ import studio.surfaces.search.SearchEntry
+@@ -77,14 +78,21 @@ private fun SessionState.visiblePlayback(): Long? = playback.takeUnless { status
+ internal class PhonePlayback(
+     val owner: TitleSession,
+     val title: TitlePack,
++    /** As the writer calls everybody, whatever the phone in hand has saved. */
++    val cast: Cast = title.cast,
+ )
+ 
+-/** Everybody under the name that the phone in hand has saved for them (P52.19). A title of one phone stays as it is. */
++/**
++ * Everybody under the name that the phone in hand has saved for them (P52.19). A phone that has saved nobody otherwise
++ * gives the same playback back: a new one builds the whole phone anew, and nobody would see the old one laid down.
++ */
+ @Composable
+ internal fun PhonePlayback.asSavedOnThisPhone(): PhonePlayback {
+     val changes = remember(this) { owner.state.map { Phones.inHand(it)?.phone }.distinctUntilChanged() }
+     val phone by changes.collectAsState(Phones.inHand(owner.state.value)?.phone)
+-    return remember(this, phone) { phone?.let { PhonePlayback(owner, title.on(it)) } ?: this }
++    return remember(this, phone) {
++        phone?.let(title::on)?.takeIf { it !== title }?.let { PhonePlayback(owner, it, cast) } ?: this
++    }
+ }
+ 
+ /** The loader owns the verified episode. A cache eviction can trigger a fresh read, never a second writer. */
+@@ -242,7 +250,7 @@ private fun AppGraph.playingTitle(
+     val owner = source.owner
+     val links = MessageLinks()
+     val tools = PlaybackTools(links, dispatchers.default, SearchFeedback(owner), media)
+-    return PlayingTitle(source.title, pack, owner, tools, ProofLinks(owner, links::openEvidence))
++    return PlayingTitle(source.title, pack, owner, tools, ProofLinks(owner, links::openEvidence), source.cast)
+ }
+ 
+ private fun RootHost.installPhone(
+diff --git a/app/src/main/kotlin/studio/app/book3/P58Wiring.kt b/app/src/main/kotlin/studio/app/book3/P58Wiring.kt
+index 440ac303e..c8d3043a8 100644
+--- a/app/src/main/kotlin/studio/app/book3/P58Wiring.kt
++++ b/app/src/main/kotlin/studio/app/book3/P58Wiring.kt
+@@ -22,7 +22,7 @@ internal object P58Wiring : PhaseWiring {
+     override fun Around(
+         at: PlayingTitle,
+         content: @Composable () -> Unit,
+-    ) = examinedPhone(at.owner, at.title, at.images, content)
++    ) = examinedPhone(at.owner, at.title, at.images, at.cast, content)
+ 
+     private val PlayingTitle.images
+         get() =
+diff --git a/app/src/main/kotlin/studio/app/book3/PlayingTitle.kt b/app/src/main/kotlin/studio/app/book3/PlayingTitle.kt
+index 40bbe38d1..5b412766b 100644
+--- a/app/src/main/kotlin/studio/app/book3/PlayingTitle.kt
++++ b/app/src/main/kotlin/studio/app/book3/PlayingTitle.kt
+@@ -4,6 +4,7 @@ import androidx.compose.runtime.Stable
+ import studio.app.PlaybackTools
+ import studio.app.ProofLinks
+ import studio.engine.session.TitleSession
++import studio.script.model.Cast
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.pack.TitlePack
+ import studio.surfaces.sessionCard
+@@ -14,12 +15,15 @@ import studio.ui.phone.plugin.SurfacePlugin
+  * comes back from the settings.
+  */
+ @Stable
++@Suppress("LongParameterList") // All that a phase may need to know of the phone, in one place.
+ internal class PlayingTitle(
+     val title: TitlePack,
+     val pack: EpisodePack,
+     val owner: TitleSession,
+     val tools: PlaybackTools,
+     val details: ProofLinks,
++    /** As the writer calls everybody. [title] calls them as the phone in hand has saved them. */
++    val cast: Cast = title.cast,
+ ) {
+     init {
+         require(pack.header.title == title.manifest.id)
+diff --git a/app/src/test/kotlin/studio/app/walk/WalkFacts.kt b/app/src/test/kotlin/studio/app/walk/WalkFacts.kt
+index 279004232..ab19e6088 100644
+--- a/app/src/test/kotlin/studio/app/walk/WalkFacts.kt
++++ b/app/src/test/kotlin/studio/app/walk/WalkFacts.kt
+@@ -63,14 +63,18 @@ internal class WalkFacts(
+             stop: Int,
+         ) = File(folder, "${name(stop)}-${stops[stop]}.png")
+ 
+-        fun time(): PlayingTime =
+-            VirtualDirector<TitleSession, SessionState>(
+-                { scope, clock ->
+-                    val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+-                    TitleSession(scope, plan.title, plan.pack, clock, carry = plan.before, dispatcher = dispatcher)
+-                },
+-                { it.state },
+-            ).use { PlayingTime.of(plan, it.director, it::advance) }
++        /** Played once more without a screen, and only once. Null: that did not come to its end either. */
++        val time: PlayingTime? by lazy {
++            runCatching {
++                VirtualDirector<TitleSession, SessionState>(
++                    { scope, clock ->
++                        val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
++                        TitleSession(scope, plan.title, plan.pack, clock, carry = plan.before, dispatcher = dispatcher)
++                    },
++                    { it.state },
++                ).use { PlayingTime.of(plan, it.director, it::advance) }
++            }.getOrNull()
++        }
+     }
+ 
+     companion object {
+diff --git a/app/src/test/kotlin/studio/app/walk/WalkPage.kt b/app/src/test/kotlin/studio/app/walk/WalkPage.kt
+index bae9d3722..aebfe32c3 100644
+--- a/app/src/test/kotlin/studio/app/walk/WalkPage.kt
++++ b/app/src/test/kotlin/studio/app/walk/WalkPage.kt
+@@ -108,8 +108,14 @@ internal class WalkPage(
+         val rows =
+             walks.flatMap { walk ->
+                 walk.evenings.map { evening ->
+-                    val time = evening.time()
+-                    listOf("${evening.number}", walk.walk) + Reader.entries.map { "${time.of(it).all.roundToInt()}" }
++                    val minutes =
++                        Reader.entries.map {
++                            evening.time
++                                ?.of(it)
++                                ?.all
++                                ?.roundToInt() ?: "-"
++                        }
++                    listOf("${evening.number}", walk.walk) + minutes.map { "$it" }
+                 }
+             }
+         return table(listOf("Evening", "Walk") + Reader.entries.map { it.name.lowercase() }, rows)
+diff --git a/app/src/test/kotlin/studio/app/walk/WalkPageTest.kt b/app/src/test/kotlin/studio/app/walk/WalkPageTest.kt
+index 3cb568a27..f0969750f 100644
+--- a/app/src/test/kotlin/studio/app/walk/WalkPageTest.kt
++++ b/app/src/test/kotlin/studio/app/walk/WalkPageTest.kt
+@@ -67,13 +67,8 @@ internal class WalkPageTest : WalkCase() {
+     }
+ 
+     private fun WalkFacts.Evening.standsOn(page: String) {
+-        val minutes =
+-            Reader.entries.map {
+-                time()
+-                    .of(it)
+-                    .all
+-                    .roundToInt()
+-            }
++        val played = checkNotNull(time)
++        val minutes = Reader.entries.map { played.of(it).all.roundToInt() }
+         assertTrue(minutes.last() > 0 && minutes == minutes.sorted(), "$minutes")
+         assertContains(
+             page,
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/info/MessengerInfo.kt b/apps/chat/src/main/kotlin/studio/apps/chat/info/MessengerInfo.kt
+index fafbb5c5b..af7e90272 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/info/MessengerInfo.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/info/MessengerInfo.kt
+@@ -8,6 +8,7 @@ import androidx.compose.foundation.text.BasicText
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.runtime.getValue
++import androidx.compose.runtime.key
+ import androidx.compose.runtime.remember
+ import androidx.compose.ui.Modifier
+ import androidx.lifecycle.compose.collectAsStateWithLifecycle
+@@ -26,8 +27,9 @@ import studio.apps.chat.media.mediaAction
+ import studio.apps.chat.sessionAvatarStyle
+ import studio.apps.chat.thread.HeaderProjection
+ import studio.apps.chat.threadOrNull
+-import studio.engine.query.submitAnswer
++import studio.engine.query.Selectors
+ import studio.engine.session.Intent
++import studio.engine.session.TitleSession
+ import studio.engine.vm.Input
+ import studio.engine.world.Item
+ import studio.script.model.ContactKind
+@@ -36,12 +38,14 @@ import studio.script.model.ThreadDef
+ import studio.script.model.ThreadKind
+ import studio.script.model.ir.OpContext
+ import studio.script.model.ir.Target
++import studio.script.model.ir.VisibleInfo
+ import studio.ui.kit.Studio
+ import studio.ui.kit.tokens.minimumTouchTarget
+ import studio.ui.phone.plugin.AppPluginHost
+ import studio.ui.phone.plugin.isAnonymousNumber
+ import studio.ui.phone.plugin.maskedNumber
+-import studio.ui.phone.shell.LocalAnswerMiss
++import studio.ui.phone.shell.rememberAsked
++import studio.ui.phone.shell.rememberSubmission
+ 
+ private const val GRID = 0L
+ private const val REMAINING = 1f
+@@ -107,31 +111,35 @@ private fun ChatPlugin.groupDetails(
+             GroupProfile(group, emptySet(), GroupInfo(group, "", null, listOf(roster)))
+         }
+     val owner = host.chatPlayback()?.session
+-    val frame = owner?.state?.collectAsStateWithLifecycle()?.value
+     val interaction by host.session.interaction.collectAsStateWithLifecycle(initialValue = null)
+-    val miss = LocalAnswerMiss.current
+     val filter = (host.services as? ChatServices)?.groupFilter
+     CompositionLocalProvider(LocalGroupFilter provides filter) {
+         sessionGroupInfo(host.session, profile, projection, style) { source ->
+-            val choice = interaction
+             val thread = Target.Thread(group.id)
+             val read = {
+-                if (choice?.actTargets?.contains(thread) == true) host.intent(Intent.Play(Input.Act(thread)))
+-            }
+-            if (choice == null || owner == null || frame == null || frame.interaction != choice ||
+-                !host.session.canAnswerInfo(choice, source)
+-            ) {
+-                InfoActions(read)
+-            } else {
+-                val answer =
+-                    InfoAnswerable(source, choice.index) {
+-                        source.takeIf { interaction === choice && host.session.canAnswerInfo(choice, source) }
+-                    }
+-                answer.actions(read) { input ->
+-                    if (host.chatPlayback()?.session === owner) owner.submitAnswer(frame, input, miss)
+-                }
++                if (interaction?.actTargets?.contains(thread) == true) host.intent(Intent.Play(Input.Act(thread)))
+             }
++            owner?.rowAnswers(source, host.session, read) ?: InfoActions(read)
++        }
++    }
++}
++
++/** The rows of this page as answers. They stay the same as long as the page and the question do, and so does the asking. */
++@Composable
++private fun TitleSession.rowAnswers(
++    source: VisibleInfo,
++    selectors: Selectors,
++    read: () -> Unit,
++): InfoActions {
++    val send = rememberSubmission(state.collectAsStateWithLifecycle().value)
++    val asked =
++        key(source) {
++            rememberAsked { now -> now.interaction?.takeIf { selectors.canAnswerInfo(it, source) }?.index }
+         }
++    return remember(source, send, asked) {
++        if (send == null || asked == null) return@remember InfoActions(read)
++        val open = { source.takeIf { state.value.interaction?.index == asked } }
++        InfoAnswerable(source, asked, open).actions(read) { row -> send { row } }
+     }
+ }
+ 
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/info/SessionGroupInfo.kt b/apps/chat/src/main/kotlin/studio/apps/chat/info/SessionGroupInfo.kt
+index eb69e3387..5e3ec3de4 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/info/SessionGroupInfo.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/info/SessionGroupInfo.kt
+@@ -41,7 +41,7 @@ internal fun ChatPlugin.sessionGroupInfo(
+     profile: GroupProfile,
+     projection: GroupProjection,
+     style: RowStyle,
+-    actions: (VisibleInfo) -> InfoActions,
++    actions: @Composable (VisibleInfo) -> InfoActions,
+ ) {
+     val group = profile.label
+     if (group.id !in threads || group.kind != ThreadKind.GROUP) return
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt b/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt
+index 522520fdd..a7c452bb8 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt
+@@ -65,6 +65,7 @@ import studio.ui.phone.plugin.LocalArgumentLinks
+ import studio.ui.phone.plugin.SessionPhoneHost
+ import studio.ui.phone.plugin.evidenceViewer
+ import studio.ui.phone.shell.PageBackHandler
++import studio.ui.phone.shell.rememberAsked
+ import studio.ui.phone.shell.rememberSubmission
+ import kotlin.coroutines.CoroutineContext
+ 
+@@ -100,7 +101,7 @@ private class EpisodeFiles(
+         if (host !is SessionPhoneHost<*, *, *> || !host.attachedTo(session) || title !== host.title) return
+         if (!accepts(route, frame)) return
+         val initialPlayback = remember(session, route) { frame.playback }
+-        val directory = session.revealedFiles(frame) ?: return
++        val directory = session.openFiles(frame) ?: return
+         var selected by remember(frame.playback, route) {
+             val address = route.at?.takeIf { initialPlayback == frame.playback }
+             mutableStateOf(address?.let { FilesPage.open(session, title)?.archive(it) })
+@@ -167,7 +168,7 @@ private class EpisodeFiles(
+         host: AppPluginHost,
+     ) {
+         val file = hit.file
+-        val kinds = session.fileAnswers(frame)
++        val kinds = session.rememberAsked { fileAnswers(it) }
+         val question = frame.interaction?.index
+         val send = session.rememberSubmission(frame)
+         val answer: FileAnswer? =
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/FileSubmission.kt b/apps/files/src/main/kotlin/studio/apps/files/FileSubmission.kt
+index e4a78d417..64745306a 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/FileSubmission.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/FileSubmission.kt
+@@ -1,8 +1,12 @@
+ package studio.apps.files
+ 
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.remember
+ import studio.engine.session.SessionState
++import studio.engine.session.SessionStatus
+ import studio.engine.session.TitleSession
+ import studio.engine.vm.Input
++import studio.script.model.ir.FileDirectory
+ 
+ /** What he keeps goes in only from the page he sees. An answer goes through [studio.ui.phone.shell.rememberSubmission]. */
+ internal fun TitleSession.sendFile(
+@@ -11,3 +15,16 @@ internal fun TitleSession.sendFile(
+ ) {
+     if (revealedFiles(frame) != null) playFrom(frame, input) { _, _ -> }
+ }
++
++private class ShownFiles(
++    var files: FileDirectory? = null,
++)
++
++/** An open paper outlives the settings, a short absence and a frame that the story has overtaken before it was drawn. */
++@Composable
++internal fun TitleSession.openFiles(frame: SessionState): FileDirectory? {
++    val shown = remember(this, frame.playback) { ShownFiles() }
++    revealedFiles(frame)?.let { shown.files = it }
++    val open = frame.status == SessionStatus.PLAYING && !frame.director.locked && frame.director.gate == null
++    return shown.files.takeIf { open }
++}
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/search/ConversationSearch.kt b/surfaces/src/main/kotlin/studio/surfaces/search/ConversationSearch.kt
+index 2e8394747..cea5504c6 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/search/ConversationSearch.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/search/ConversationSearch.kt
+@@ -42,6 +42,7 @@ import studio.ui.kit.components.QuietButton
+ import studio.ui.kit.components.StudioLazyColumn
+ import studio.ui.kit.components.Text
+ import studio.ui.phone.plugin.rememberAnswerPrompt
++import studio.ui.phone.shell.rememberYes
+ import kotlin.coroutines.CoroutineContext
+ 
+ internal class FilterChip(
+@@ -77,13 +78,14 @@ internal class SearchActions(
+         typed: String,
+     ): (() -> Unit)? = answer?.word?.handsIn(frame, typed)
+ 
++    /** False: the story has not heard it. */
+     fun confirm(
+         frame: SessionState,
+         row: FoundRow,
+-    ) {
+-        if (answer == null || row.address.earlier != null) return
+-        val item = row.current(frame) ?: return
+-        index.confirm(frame, row.address.thread, item.seq, { answer.missed(frame) }, answer.completed)
++    ): Boolean {
++        if (answer == null || row.address.earlier != null) return false
++        val item = row.current(frame) ?: return false
++        return index.confirm(frame, row.address.thread, item.seq, { answer.missed(frame) }, answer.completed)
+     }
+ }
+ 
+@@ -184,6 +186,7 @@ private fun Results(
+             Answerable<Int, SearchKind, FoundRow> { it.address.kind }.apply { update(question, MESSAGE_KINDS) }
+         }
+     val prompt = key(control) { rememberAnswerPrompt() }
++    val yes = page.session.rememberYes(frame.playback, question)
+     prompt.Show()
+     ResultRows(page, frame, actions, enabled) { row ->
+         val item = row.current(frame) ?: return@ResultRows
+@@ -191,10 +194,11 @@ private fun Results(
+         val ticket = checkNotNull(control.pending)
+         val preview = item.body.previewText(words, row.address.text(item))
+         prompt.select(preview) {
+-            val now = page.frames.value
+-            val asked = page.rows.firstOrNull { it.address.key == row.address.key }
+-            if (asked != null && now.interaction?.index == question) {
+-                control.confirm(ticket) { _, _ -> actions.confirm(now, asked) }
++            control.confirm(ticket) { _, _ ->
++                yes?.invoke { now ->
++                    page.rows.firstOrNull { it.address.key == row.address.key }?.let { actions.confirm(now, it) } ==
++                        true
++                }
+             }
+         }
+     }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/search/SearchResults.kt b/surfaces/src/main/kotlin/studio/surfaces/search/SearchResults.kt
+index 8f89a73bf..675c30a5c 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/search/SearchResults.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/search/SearchResults.kt
+@@ -87,7 +87,7 @@ internal class FoundRow(
+ /** UI-thread owner. Close on save replacement, even if the actor is being reused. */
+ @Stable
+ internal class SearchResults(
+-    private val session: TitleSession,
++    val session: TitleSession,
+     private val navigation: SearchSurface<ThreadId>,
+     private val anonymous: Set<ThreadId> = emptySet(),
+ ) : AutoCloseable {
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExamGate.kt b/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExamGate.kt
+index a9ada8155..4df4081f9 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExamGate.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExamGate.kt
+@@ -19,6 +19,8 @@ import studio.script.model.ir.Target
+ @Stable
+ internal class ExamGate(
+     visit: Examination,
++    /** Whether he is away or a recap lies over the phone. What is under it is not drawn, and still open. */
++    private val covered: () -> Boolean,
+     private val look: (Target) -> Unit,
+ ) {
+     private var open by mutableStateOf<Target?>(null)
+@@ -46,7 +48,9 @@ internal class ExamGate(
+     }
+ 
+     fun leave(thing: Target) {
+-        if (open == thing) open = null
++        if (open != thing) return
++        open = null
++        if (covered()) back = listOf(thing)
+     }
+ }
+ 
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExaminedHost.kt b/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExaminedHost.kt
+index af9facbf4..f5c5c25e2 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExaminedHost.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExaminedHost.kt
+@@ -26,14 +26,17 @@ import kotlinx.coroutines.flow.Flow
+ import kotlinx.coroutines.flow.distinctUntilChanged
+ import kotlinx.coroutines.flow.map
+ import kotlinx.coroutines.flow.transform
++import studio.engine.director.DirectorMode
+ import studio.engine.phone.Examination
+ import studio.engine.phone.custody
+ import studio.engine.phone.endExamination
+ import studio.engine.phone.examination
+ import studio.engine.session.Intent
++import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
+ import studio.kernel.ContactId
+ import studio.kernel.Lexicon
++import studio.script.model.Cast
+ import studio.script.model.ir.OpContext
+ import studio.script.model.ir.Target
+ import studio.script.model.pack.TitlePack
+@@ -47,20 +50,26 @@ import studio.ui.phone.shell.PageBackHandler
+ 
+ /**
+  * Around the whole phone. A phone that nobody examines is drawn as it is. [phone] keeps its place in both cases.
+- * [images] draws the owner's wallpaper on the glass of a phone that is still shut.
++ * [images] draws the owner's wallpaper on the glass of a phone that is still shut. [cast] is everybody under the writer's
++ * name: the tape is not part of the phone, so it does not call anybody as this phone has saved him.
+  */
+ @Composable
+ public fun examinedPhone(
+     session: TitleSession,
+     title: TitlePack,
+     images: ImageSlot? = null,
++    cast: Cast = title.cast,
+     phone: @Composable () -> Unit,
+ ) {
+     val visits = remember(session, title) { session.examinations(title) }
+     val visit by visits.collectAsState(remember(visits) { session.examinationNow(title) })
+     val gate =
+         remember(session, visit?.exam, visit?.since) {
+-            visit?.let { shown -> ExamGate(shown) { session.intent(Intent.Look(session.state.value.playback, it)) } }
++            visit?.let { shown ->
++                ExamGate(shown, { session.state.value.covered }) {
++                    session.intent(Intent.Look(session.state.value.playback, it))
++                }
++            }
+         }
+     val shut =
+         remember(
+@@ -69,7 +78,7 @@ public fun examinedPhone(
+             visit?.shut(title),
+         ) { visit?.shut(title)?.let { ShutPhone(session, title, it, images) } }
+     CompositionLocalProvider(LocalExamGate provides gate, LocalShutPhone provides shut) {
+-        tapedPhone(session, title, visit, phone)
++        tapedPhone(session, title, visit, visit?.face(title, cast), phone)
+     }
+     val shown = visit
+     if (gate != null && shown != null) {
+@@ -85,10 +94,10 @@ private fun tapedPhone(
+     session: TitleSession,
+     title: TitlePack,
+     visit: Examination?,
++    face: StripFace?,
+     phone: @Composable () -> Unit,
+ ) {
+     var page by remember(visit?.exam) { mutableStateOf(false) }
+-    val face = visit?.let { StripFace(it.note(title), it.left, it.exam.cost, title.nameOf(it.exam.custodian)) }
+     Column(Modifier.fillMaxSize()) {
+         if (face != null) examStrip(face, { page = !page }, Modifier.safeTop())
+         Box(if (visit == null) Modifier.weight(FILL) else Modifier.weight(FILL).consumeWindowInsets(top())) {
+@@ -128,13 +137,19 @@ private fun phoneTaken(
+     title: TitlePack,
+     gate: ExamGate,
+ ) {
+-    if (gate.reading && !gate.refused) return
++    val away = remember(session) { session.state.map { it.covered }.distinctUntilChanged() }
++    val covered by away.collectAsState(session.state.value.covered)
++    if (covered || (gate.reading && !gate.refused)) return
+     LaunchedEffect(session, gate, gate.refused) {
+         if (!gate.refused) delay(MOMENT_MS)
+         session.state.collect { session.endExamination(it, title) }
+     }
+ }
+ 
++/** The page is not drawn and he has not left it: he is away or in the settings, or the recap of a long absence lies over it. */
++private val SessionState.covered: Boolean
++    get() = director.mode == DirectorMode.PAUSED || restoredRecap != null || director.recap?.page == true
++
+ /** For the first frame, which must not draw a shut phone open. An overtaken state is no answer, so it asks again. */
+ private fun TitleSession.examinationNow(title: TitlePack): Examination? {
+     while (true) {
+@@ -156,16 +171,19 @@ private fun Examination.shut(title: TitlePack): Device? =
+     if (locked) PhonesTable.TABLE.of(title)?.device(exam.phone) else null
+ 
+ /** What is written on the bag. Without a note the phone is called by its owner. */
+-private fun Examination.note(title: TitlePack): String {
++private fun Examination.face(
++    title: TitlePack,
++    cast: Cast,
++): StripFace {
+     val owner =
+         PhonesTable.TABLE
+             .of(title)
+             ?.device(exam.phone)
+             ?.owner
+-    return exam.note ?: title.nameOf(owner).orEmpty()
++    return StripFace(exam.note ?: cast.nameOf(owner).orEmpty(), left, exam.cost, cast.nameOf(exam.custodian))
+ }
+ 
+-private fun TitlePack.nameOf(contact: ContactId?): String? = cast.contacts.firstOrNull { it.id == contact }?.name
++private fun Cast.nameOf(contact: ContactId?): String? = contacts.firstOrNull { it.id == contact }?.name
+ 
+ /** The page belongs to the frame on the screen. One that was overtaken while it was read is read again. */
+ private fun TitleSession.opened(title: TitlePack): List<Examination.Line> {
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/media/PictureAnswers.kt b/ui/phone/src/main/kotlin/studio/ui/phone/media/PictureAnswers.kt
+index c05b0f7a8..104612024 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/media/PictureAnswers.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/media/PictureAnswers.kt
+@@ -2,12 +2,9 @@ package studio.ui.phone.media
+ 
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.Immutable
+-import androidx.compose.runtime.collectAsState
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.rememberUpdatedState
+-import kotlinx.coroutines.flow.distinctUntilChanged
+-import kotlinx.coroutines.flow.map
+ import studio.engine.query.fileAnswers
+ import studio.engine.query.submitAnswer
+ import studio.engine.session.SessionState
+@@ -18,6 +15,8 @@ import studio.script.model.ir.DetailTarget
+ import studio.script.model.ir.Target
+ import studio.ui.phone.plugin.LocalArgumentLinks
+ import studio.ui.phone.shell.LocalAnswerMiss
++import studio.ui.phone.shell.rememberAsked
++import studio.ui.phone.shell.rememberYes
+ 
+ /** What the story takes from a picture right now, in whatever app it lies open. Without a question nothing answers. */
+ @Immutable
+@@ -29,6 +28,7 @@ public class PictureAnswers internal constructor(
+ 
+ /** The question itself stays in the engine. Only what kind of thing it wants is known here, and never which. */
+ private data class Question(
++    val playback: Long,
+     val index: Int,
+     val spot: Boolean,
+     val detail: Boolean,
+@@ -36,18 +36,18 @@ private data class Question(
+ 
+ private fun TitleSession.question(frame: SessionState): Question? {
+     val kinds = fileAnswers(frame) ?: return null
+-    return frame.interaction?.let { Question(it.index, kinds.region, kinds.detail) }
++    return frame.interaction?.let { Question(frame.playback, it.index, kinds.region, kinds.detail) }
+ }
+ 
+ /** The same answers for as long as the question is the same. */
+ @Composable
+ public fun rememberPictureAnswers(session: TitleSession): PictureAnswers {
+-    val asked by remember(session) { session.state.map(session::question).distinctUntilChanged() }
+-        .collectAsState(session.question(session.state.value))
++    val asked = session.rememberAsked { question(it) }
++    val yes = asked?.let { session.rememberYes(it.playback, it.index) }
+     val board = LocalArgumentLinks.current
+     val miss by rememberUpdatedState(LocalAnswerMiss.current)
+-    return remember(session, asked, board) {
+-        val send = asked?.let { question -> { target: Target? -> session.answer(question, target) { miss(it) } } }
++    return remember(session, asked, yes, board) {
++        val send = yes?.let { hand -> { target: Target? -> hand { now -> session.took(now, target) { miss(it) } } } }
+         val spot = send?.takeIf { asked?.spot == true }
+         val detail = send?.takeIf { asked?.detail == true }
+         PictureAnswers(
+@@ -68,16 +68,14 @@ public fun rememberPictureAnswers(session: TitleSession): PictureAnswers {
+     }
+ }
+ 
+-/**
+- * The story can have moved while the player read his choice again. An answer to an older question goes nowhere.
+- * No target: the player showed a place without a mark. That is wrong like any other answer, and tells no more.
+- */
+-private fun TitleSession.answer(
+-    question: Question,
++/** No target: the player showed a place without a mark. That is wrong like any other answer, and tells no more. */
++private fun TitleSession.took(
++    now: SessionState,
+     target: Target?,
+     miss: (SessionState) -> Unit,
+-) {
+-    val now = state.value
+-    if (question(now) != question) return
+-    if (target == null || !submitAnswer(now, Input.Submit(question.index, target), miss)) miss(now)
++): Boolean {
++    val question = now.interaction ?: return true
++    val heard = target != null && submitAnswer(now, Input.Submit(question.index, target), miss)
++    if (!heard && state.value === now) miss(now)
++    return heard
+ }
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/notify/SessionNoticeSurfaces.kt b/ui/phone/src/main/kotlin/studio/ui/phone/notify/SessionNoticeSurfaces.kt
+index e925e44b8..807c68bff 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/notify/SessionNoticeSurfaces.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/notify/SessionNoticeSurfaces.kt
+@@ -1,6 +1,8 @@
+ package studio.ui.phone.notify
+ 
+ import androidx.activity.compose.BackHandler
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.runtime.LaunchedEffect
+@@ -13,6 +15,12 @@ import androidx.compose.runtime.mutableLongStateOf
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.rememberUpdatedState
+ import androidx.compose.runtime.withFrameMillis
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.drawWithContent
++import androidx.compose.ui.semantics.clearAndSetSemantics
++import androidx.lifecycle.Lifecycle
++import androidx.lifecycle.compose.LocalLifecycleOwner
++import androidx.lifecycle.compose.rememberLifecycleOwner
+ import kotlinx.collections.immutable.persistentListOf
+ import kotlinx.coroutines.flow.distinctUntilChanged
+ import kotlinx.coroutines.flow.map
+@@ -25,6 +33,7 @@ import studio.ui.phone.lock.LockScreen
+ import studio.ui.phone.lock.LockStyle
+ import studio.ui.phone.lock.Recap
+ import studio.ui.phone.lock.Unlock
++import studio.ui.phone.lock.blockEndingTouches
+ import studio.ui.phone.lock.coldOpenSurface
+ import studio.ui.phone.lock.lockSurface
+ import studio.ui.phone.lock.recapSurface
+@@ -223,7 +232,10 @@ internal fun sessionAlertContents(
+     return AlertContents(current.leading.homeDot, pill, transient)
+ }
+ 
+-/** A long pause can end on an unlocked route. Keep it out of focus and the accessibility tree until resume. */
++/**
++ * A long pause can end on an unlocked route. The page stays as he left it, with the line he was reading and a question that
++ * is still open. Until he resumes it is out of focus and out of the accessibility tree, and it counts nothing as read.
++ */
+ @Composable
+ internal fun sessionRecap(
+     notices: SessionNotices,
+@@ -232,13 +244,19 @@ internal fun sessionRecap(
+ ) {
+     val updates = remember(notices) { notices.state.map { it.recap }.distinctUntilChanged() }
+     val recap = updates.collectAsState(notices.state.value.recap).value
+-    if (recap == null) {
+-        page()
+-    } else {
+-        val playback = remember(recap) { notices.state.value.playback }
+-        BackHandler {}
+-        withLockWidgets(notices) {
+-            recapSurface(recap, theme.lock, theme.earlier) { notices.leaveRecap(playback) }
++    val waiting = rememberLifecycleOwner(if (recap == null) Lifecycle.State.RESUMED else Lifecycle.State.CREATED)
++    Box(Modifier.fillMaxSize()) {
++        val behind = if (recap == null) Modifier else Modifier.clearAndSetSemantics { }.drawWithContent { }
++        Box(Modifier.fillMaxSize().then(behind)) {
++            CompositionLocalProvider(LocalLifecycleOwner provides waiting, content = page)
++        }
++        if (recap != null) {
++            val playback = remember(recap) { notices.state.value.playback }
++            blockEndingTouches()
++            BackHandler {}
++            withLockWidgets(notices) {
++                recapSurface(recap, theme.lock, theme.earlier) { notices.leaveRecap(playback) }
++            }
+         }
+     }
+ }
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/HomeAnswer.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/HomeAnswer.kt
+index c0f98edb4..9fa3e7baf 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/HomeAnswer.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/HomeAnswer.kt
+@@ -2,13 +2,8 @@ package studio.ui.phone.shell
+ 
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.Stable
+-import androidx.compose.runtime.collectAsState
+ import androidx.compose.runtime.compositionLocalOf
+-import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.key
+-import androidx.compose.runtime.remember
+-import kotlinx.coroutines.flow.distinctUntilChanged
+-import kotlinx.coroutines.flow.map
+ import studio.engine.query.acceptsAppAnswer
+ import studio.engine.vm.Input
+ import studio.script.model.ir.Target
+@@ -31,12 +26,8 @@ internal fun homeAnswer(
+ ): HomeAnswer? {
+     if (!onHome()) return null
+     val owner = session.owner
+-    val changes =
+-        remember(owner) {
+-            owner.state.map { it.takeIf(owner::acceptsAppAnswer) }.distinctUntilChanged()
+-        }
+-    val current by changes.collectAsState(owner.state.value.takeIf(owner::acceptsAppAnswer))
+-    val send = current?.let { owner.rememberSubmission(it) } ?: return null
++    val asked = owner.rememberAsked { frame -> frame.takeIf { acceptsAppAnswer(it) } }
++    val send = asked?.let { owner.rememberSubmission(it) } ?: return null
+     return key(send) {
+         val prompt = rememberAnswerPrompt()
+         HomeAnswer(prompt) { app ->
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/OpenQuestion.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/OpenQuestion.kt
+new file mode 100644
+index 000000000..97a1bf63c
+--- /dev/null
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/OpenQuestion.kt
+@@ -0,0 +1,69 @@
++package studio.ui.phone.shell
++
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.collectAsState
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.remember
++import androidx.lifecycle.compose.LocalLifecycleOwner
++import androidx.lifecycle.lifecycleScope
++import kotlinx.coroutines.CoroutineStart
++import kotlinx.coroutines.Job
++import kotlinx.coroutines.flow.distinctUntilChanged
++import kotlinx.coroutines.flow.first
++import kotlinx.coroutines.flow.map
++import kotlinx.coroutines.launch
++import studio.engine.session.SessionState
++import studio.engine.session.SessionStatus
++import studio.engine.session.TitleSession
++
++/** Takes what he does once the story waits for him. False when a newer frame overtook the one it was given. */
++public typealias Yes = (act: (now: SessionState) -> Boolean) -> Unit
++
++/**
++ * His yes to the open question. When the story is in the middle of something, it waits for it: otherwise it would be gone and
++ * nobody would tell him. A second yes takes the place of one that still waits. No yes ever goes to another question.
++ */
++@Composable
++public fun TitleSession.rememberYes(
++    playback: Long,
++    question: Int?,
++): Yes? {
++    if (question == null) return null
++    val life = LocalLifecycleOwner.current
++    return remember(this, question, playback, life) {
++        var waiting: Job? = null
++        { act ->
++            waiting?.cancel()
++            waiting =
++                life.lifecycleScope.launch(start = CoroutineStart.UNDISPATCHED) {
++                    state.first { now ->
++                        val asks = now.playback == playback && now.interaction?.index == question
++                        val over = !asks || now.status != SessionStatus.PLAYING
++                        over || (now.decisionContext != null && (act(now) || state.value === now))
++                    }
++                }
++        }
++    }
++}
++
++/**
++ * What the story [takes] for the open question. While it is in the middle of something it takes nothing, and that is no
++ * answer: its last word stands as long as the question is the same, so the page goes on asking him.
++ */
++@Composable
++public fun <T : Any> TitleSession.rememberAsked(takes: TitleSession.(SessionState) -> T?): T? {
++    val told =
++        remember(this) {
++            var last: Pair<SessionState, T>? = null
++            { frame: SessionState ->
++                last = takes(frame)?.let { frame to it } ?: last?.takeIf { (then) -> frame.asksLike(then) }
++                last?.second
++            }
++        }
++    val words = remember(told) { state.map(told).distinctUntilChanged() }
++    val word by words.collectAsState(remember(told) { told(state.value) })
++    return word
++}
++
++private fun SessionState.asksLike(then: SessionState): Boolean =
++    playback == then.playback && interaction != null && interaction?.index == then.interaction?.index
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/Submission.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/Submission.kt
+index f88106a76..7cef8766b 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/Submission.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/Submission.kt
+@@ -2,11 +2,6 @@ package studio.ui.phone.shell
+ 
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.remember
+-import androidx.lifecycle.compose.LocalLifecycleOwner
+-import androidx.lifecycle.lifecycleScope
+-import kotlinx.coroutines.CoroutineStart
+-import kotlinx.coroutines.flow.first
+-import kotlinx.coroutines.launch
+ import studio.engine.query.submitAnswer
+ import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
+@@ -19,28 +14,14 @@ public typealias Submission = (answer: (question: Int) -> Input.Submit?) -> Unit
+  * The way to answer the open question, for every page that asks once more whether he means it. The story may publish
+  * meanwhile, and that takes nothing back: what he confirms goes to the story as it stands then. Only another question makes
+  * it another way, so a page remembers its asking by it and never by the frame. Null while nothing is asked.
+- *
+- * When the story is in the middle of something, his yes waits for it. Otherwise it would be gone and nobody would tell him.
+  */
+ @Composable
+ public fun TitleSession.rememberSubmission(frame: SessionState): Submission? {
+-    val question = frame.interaction?.index ?: return null
+-    val playback = frame.playback
++    val question = frame.interaction?.index
++    val yes = rememberYes(frame.playback, question)
+     val miss = LocalAnswerMiss.current
+-    val life = LocalLifecycleOwner.current
+-    return remember(this, question, playback, miss, life) {
+-        { answer ->
+-            val asks = { now: SessionState -> now.playback == playback && now.interaction?.index == question }
+-            life.lifecycleScope.launch(start = CoroutineStart.UNDISPATCHED) {
+-                state.first { now -> !asks(now) || (now.decisionContext != null && took(now, answer(question), miss)) }
+-            }
+-        }
++    return remember(yes, question, miss) {
++        if (yes == null || question == null) return@remember null
++        { answer -> yes { now -> answer(question)?.let { submitAnswer(now, it, miss) } != false } }
+     }
+ }
+-
+-/** False only when a newer frame overtook this one. What the story does not take at all is not tried again. */
+-private fun TitleSession.took(
+-    now: SessionState,
+-    answer: Input.Submit?,
+-    miss: (SessionState) -> Unit,
+-): Boolean = answer == null || submitAnswer(now, answer, miss) || state.value === now
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/examine/ExaminedHostTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/examine/ExaminedHostTest.kt
+index eeac86eb6..44d887d0c 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/examine/ExaminedHostTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/examine/ExaminedHostTest.kt
+@@ -18,6 +18,7 @@ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.annotation.Config
+ import studio.engine.director.Recap
+ import studio.engine.phone.examination
++import studio.engine.phone.on
+ import studio.engine.session.Intent
+ import studio.engine.session.TitleSession
+ import studio.kernel.AssetId
+@@ -97,7 +98,16 @@ internal class ExaminedHostTest {
+                 ),
+             tables =
+                 PhonesTable(
+-                    listOf(Device(PhoneId("own"), player, listOf(group.id)), Device(spare, sender, listOf(chat.id))),
++                    listOf(
++                        Device(PhoneId("own"), player, listOf(group.id)),
++                        Device(
++                            spare,
++                            sender,
++                            listOf(chat.id),
++                            names =
++                                mapOf(sender to "Me"),
++                        ),
++                    ),
+                 ).let { mapOf(PhonesTable.TABLE.name to PhonesTable.TABLE.encode(it)) },
+         )
+     private val exam = Exam(spare, 5, note = "Item 4", custodian = sender)
+@@ -236,7 +246,7 @@ internal class ExaminedHostTest {
+                     StudioTheme(reduceMotion = true) {
+                         CompositionLocalProvider(LocalStudioLexicon provides Words.of("hi-Latn")) {
+                             key(start) {
+-                                examinedPhone(session, title) {
++                                examinedPhone(session, title.on(spare), cast = title.cast) {
+                                     val shown = page
+                                     Text("$drawn")
+                                     if (shown != null && mayShow(shown)) Text("Page ${(shown as Target.File).id.value}")

@@ -1,5 +1,6 @@
 package studio.engine.social
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import studio.engine.MemoryFileSpace
 import studio.engine.SamplePacks
@@ -7,9 +8,14 @@ import studio.engine.SaveRig
 import studio.engine.director.Pace
 import studio.engine.save.AtomicStore
 import studio.engine.session.Intent
+import studio.engine.session.PackSource
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
+import studio.engine.session.TitleSession
+import studio.engine.world.EpisodeKey
+import studio.kernel.Outcome
 import studio.kernel.StoryClock
+import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.story.SocialTable
@@ -47,34 +53,88 @@ internal class SocialMorningTest {
             ),
         ).withFirstAuthoredTime(opening)
 
+    /** What was played, as a phone reads it that needs its time. */
+    private class Disk(
+        private val packs: PackSource,
+    ) : PackSource by packs {
+        var read: CompletableDeferred<Unit>? = null
+
+        override suspend fun episode(key: EpisodeKey): Outcome<EpisodePack> {
+            read?.await()
+            return packs.episode(key)
+        }
+    }
+
+    private fun SaveRig.tell(
+        session: TitleSession,
+        intent: Intent,
+    ) {
+        session.intent(intent)
+        time.advance(1_000)
+    }
+
+    /** The night is over and the phone lies there, still locked. */
+    private fun inTheMorning(
+        minutes: Int,
+        opening: StoryClock?,
+        act: (SaveRig, TitleSession, Disk) -> Unit,
+    ) {
+        val disk =
+            Disk(SamplePacks { _, number -> villageTitle to if (number == 1) night(minutes) else morning(opening) })
+        SaveRig(AtomicStore(MemoryFileSpace()), villageTitle.manifest.id, disk).use { rig ->
+            val session = rig.open()
+            for (one in listOf(Intent.SetPace(Pace.INSTANT), Intent.Unlock(), Intent.Focus(OpContext.InThread(pond)))) {
+                rig.tell(session, one)
+            }
+            assertEquals(SessionStatus.EPISODE_ENDED, session.state.value.status)
+            rig.tell(session, Intent.StartEpisode(2))
+            act(rig, session, disk)
+            rig.close(session)
+        }
+    }
+
     private fun atDawn(
         minutes: Int,
         opening: StoryClock?,
         look: (SessionState, Social.Feed) -> Unit,
-    ) {
-        val packs = SamplePacks { _, number -> villageTitle to if (number == 1) night(minutes) else morning(opening) }
-        SaveRig(AtomicStore(MemoryFileSpace()), villageTitle.manifest.id, packs).use { rig ->
-            val session = rig.open()
-
-            fun tell(intent: Intent) {
-                session.intent(intent)
-                rig.time.advance(1_000)
-            }
-            for (one in listOf(Intent.SetPace(Pace.INSTANT), Intent.Unlock(), Intent.Focus(OpContext.InThread(pond)))) {
-                tell(one)
-            }
-            assertEquals(SessionStatus.EPISODE_ENDED, session.state.value.status)
-            tell(Intent.StartEpisode(2))
-            tell(Intent.Unlock())
-            var past = Social.Past.None
-            rig.time.scope.launch { past = Social.past(session) }
-            rig.time.advance(0)
-            val frame = session.state.value
-            assertEquals(2 to 0, frame.episode.episode to frame.view.revealed)
-            look(frame, Social.feed(frame, square, past))
-            rig.close(session)
-        }
+    ) = inTheMorning(minutes, opening) { rig, session, _ ->
+        rig.tell(session, Intent.Unlock())
+        var past = Social.Past.None
+        rig.time.scope.launch { past = Social.past(session) }
+        rig.time.advance(0)
+        val frame = session.state.value
+        assertEquals(2 to 0, frame.episode.episode to frame.view.revealed)
+        look(frame, Social.feed(frame, square, past))
     }
+
+    /**
+     * The feed asks for last night once a day. While the disk is read he unlocks the phone and somebody writes, and what
+     * was asked for a frame from before that is still the night. Only a run that is over has none.
+     */
+    @Test
+    fun lastNightComesAlsoWhenTheStoryGoesOnWhileItIsRead() =
+        inTheMorning(600, null) { rig, session, disk ->
+            val before = session.state.value
+            val slow = CompletableDeferred<Unit>()
+            disk.read = slow
+            var past: Social.Past? = null
+            val read = mutableListOf<Int>()
+            rig.time.scope.launch { past = Social.past(session) }
+            rig.time.scope.launch { read += session.pastEpisodes(before).size }
+            rig.tell(session, Intent.Unlock())
+            rig.tell(session, Intent.Focus(OpContext.InThread(talk)))
+            assertTrue(session.state.value.view.revealed > before.view.revealed)
+            assertNull(past)
+            slow.complete(Unit)
+            rig.time.advance(0)
+            val feed = Social.feed(session.state.value, square, checkNotNull(past))
+            assertEquals("Good night", (feed.entries.first() as Social.PostView).words)
+            assertEquals(listOf(1), read)
+            val over = before.copy(playback = before.playback.dec())
+            rig.time.scope.launch { read += session.pastEpisodes(over).size }
+            rig.time.advance(0)
+            assertEquals(listOf(1, 0), read, "a run that is over")
+        }
 
     private fun assertOver(
         frame: SessionState,

@@ -3,7 +3,7 @@ F = "studio/surfaces/film/"
 FILES = {"a": F+"FilmAnswer.kt", "e": F+"StretchEnds.kt", "p": F+"FilmPicture.kt", "g": F+"FilmPlugin.kt", "t": F+"TwoTakes.kt", "s": F+"FilmPageState.kt", "c": F+"FilmPage.kt"}
 P = "studio.surfaces."
 ANSWER = [P+x for x in ("FilmAnswerTest", "StretchEndsTest", "FilmThingTest", "FilmAnswerShotsTest", "FilmPluginTest", "TwoTakesTest")]
-TESTS = {"a": ANSWER, "e": ANSWER[:4], "p": ANSWER + [P+"FilmPageTest"], "g": [P+"FilmPluginTest", P+"FilmReturnTest"], "t": [P+"TwoTakesTest", P+"TwoTakesShotsTest", P+"FilmPluginTest"], "s": [P+"TwoTakesTest", P+"TwoTakesShotsTest", P+"FilmPageTest"], "c": [P+"TwoTakesTest", P+"TwoTakesShotsTest", P+"FilmPageTest"]}
+TESTS = {"a": ANSWER, "e": ANSWER[:4], "p": ANSWER + [P+"FilmPageTest"], "g": [P+"FilmPluginTest", P+"WallQuestionTest", P+"FilmReturnTest"], "t": [P+"TwoTakesTest", P+"TwoTakesShotsTest", P+"FilmPluginTest"], "s": [P+"TwoTakesTest", P+"TwoTakesShotsTest", P+"FilmPageTest"], "c": [P+"TwoTakesTest", P+"TwoTakesShotsTest", P+"FilmPageTest"]}
 CUTS = [
  ("marks of another question", "a", "takeIf { it.question == question }", "takeIf { it.question == question || {on} }"),
  ("the moment is the frame on the screen", "a", "Moment(film.id, page.frame)", "Moment(film.id, page.frame + (if ({on}) 1 else 0))"),
@@ -17,7 +17,7 @@ CUTS = [
  ("the start stops at the end", "a", "minOf(frame, to ?: frame)", "minOf(frame, to?.takeIf { {off} } ?: frame)"),
  ("the end stops at the start", "a", "maxOf(frame, from ?: frame)", "maxOf(frame, from?.takeIf { {off} } ?: frame)"),
  ("a pulled end shows where it is", "a", "        page.go(at)\n", ""),
- ("a touch stops the film", "a", "        page.stand()\n        val thing", "        if ({off}) page.stand()\n        val thing"),
+ ("a touch stops the film", "a", "        page.stand()\n        ring(take, take", "        if ({off}) page.stand()\n        ring(take, take"),
  ("a touch on nothing takes the ring off", "a", "thing != null || marks.thing != null", "thing != null || (marks.thing != null && {off})"),
  ("the second film is named", "a", "thing != null && it != film.id", "thing != null && it != film.id && {off}"),
  ("beside the thing is beside", "a", "it.x <= reach.width && it.y <= reach.height", "(it.x <= reach.width && it.y <= reach.height) || {on}"),
@@ -62,9 +62,11 @@ CUTS = [
  ("closed when he leaves", "g", "onDispose(playback::close)", "onDispose { if ({off}) playback.close() }"),
  ("both films together", "g", "if (films.size > ONE)", "if (films.size > ONE && {off})"),
  ("broken asks with the list", "g", "if (state is PlaybackState.Failed)", "if (state is PlaybackState.Failed && {off})"),
- ("a wall is where he left it", "g", "walls.getOrPut(asked.index) { WallState(wall) }", "if ({on}) WallState(wall) else walls.getOrPut(asked.index) { WallState(wall) }"),
+ ("a wall is where he left it", "g", "walls.getOrPut(asked.index) { WallState(wall, earlier) }", "if ({on}) WallState(wall, earlier) else walls.getOrPut(asked.index) { WallState(wall, earlier) }"),
+ ("his clocks go along to the next question", "g", "WallState(wall, earlier) }", "WallState(wall, earlier.takeIf { {off} }) }"),
+ ("and to no other wall", "g", "it.wall.id == wall.wall.id }", "it.wall.id == wall.wall.id || {on} }"),
  ("a wall he leaves stands", "g", "onDispose(state::pause)", "onDispose { if ({off}) state.pause() }"),
- ("a wall for every question", "g", "remember(wall, asked.index) { ", "remember(wall, if ({on}) 0 else asked.index) { "),
+ ("a wall for every question", "g", "remember(wall, asked.index) {", "remember(wall, if ({on}) 0 else asked.index) {"),
  ("an answer for every question", "g", "remember(page, question.asks, asked.index)", "remember(page, question.asks, if ({on}) 0 else asked.index)"),
  ("another film another page", "g", "key(films.map { it.id })", "key(if ({on}) 0 else films.map { it.id })"),
  ("what cannot be shown asks with the list", "g", "question != null || frame.decisionContext != null", "question != null || (frame.decisionContext != null && {off})"),

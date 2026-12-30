@@ -29,6 +29,7 @@ import studio.apps.chat.ChatStrings
 import studio.apps.chat.LocalChatSkin
 import studio.apps.chat.LocalThreadAccess
 import studio.apps.chat.PressBounds
+import studio.apps.chat.RouteHost
 import studio.apps.chat.anonymousContacts
 import studio.apps.chat.list.RowMenu
 import studio.apps.chat.list.RowStyle
@@ -157,7 +158,10 @@ private fun HeaderHost.headerData(
     val cursor = remember(this, thread) { HeaderProjection(thread, title.cast) }
     val data =
         remember(cursor) {
-            mutableStateOf(cursor.project(session.currentConversation(thread.id).timeline.items, open = true))
+            // Whether he is online stands there from the first frame on, like his name.
+            val presence = (this as? RouteHost)?.playback?.run { session.state.value.director.presence[thread.id] }
+            val items = session.currentConversation(thread.id).timeline.items
+            mutableStateOf(cursor.project(items, presence, open = true))
         }
     val enabled = LocalChatSkin.current.typing && thread.kind.indicator()
     LaunchedEffect(this, lifecycle, thread, typing, enabled) {

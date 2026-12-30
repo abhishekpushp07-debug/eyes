@@ -82,6 +82,22 @@ internal class CallWordsTest : TwoEvenings() {
         }
     }
 
+    /** The line has just closed and its room still stands. What was said is there to read until the room goes. */
+    @Test
+    fun theWordsStandAsLongAsTheClosedCallDoes() {
+        pace = Pace.NORMAL
+        rig(AtomicStore(MemoryFileSpace())).use { rig ->
+            val session = rig.open()
+            val closed = mutableListOf<Boolean>()
+            rig.time.observe(session.state) { frame ->
+                if (frame.call is CallState.Ended) closed += frame.callWords().isNotEmpty()
+            }
+            rig.twoEvenings(session)
+            assertTrue(closed.isNotEmpty() && closed.all { it }, "$closed")
+            rig.close(session)
+        }
+    }
+
     @Test
     fun onlyAKeptWordCanBeHeldAgainstSomebody() {
         for ((kept, exhibit) in listOf(true to true, true to false, false to true, false to false)) {
