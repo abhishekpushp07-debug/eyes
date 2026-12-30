@@ -117,28 +117,27 @@ internal class CaseMovesTest {
     fun nobodyWritesInAGroupThatHeIsNoLongerIn() {
         val gone = mutableSetOf<Pair<ThreadId, ContactId>>()
         val roads = mutableSetOf<Set<Pair<ThreadId, ContactId>>>()
+        val wrong = mutableSetOf<String>()
         seasons.play(FEW) { episode, trace ->
             if (episode == ONE) gone.clear()
             for ((thread, log) in trace.world.threads) {
                 for (row in log.items) {
                     row.left()?.let { gone += thread to it }
-                    if (row is Item.Bubble) {
-                        assertTrue(
-                            thread to row.from !in gone,
-                            "${row.from} writes on day $episode",
-                        )
-                    }
+                    if (row is Item.Bubble && thread to row.from in gone) wrong += "${row.from} writes on day $episode"
                 }
             }
             roads += gone.toSet()
         }
+        assertEquals(emptySet(), wrong)
         assertEquals(TWO, roads.count { it.isNotEmpty() })
     }
 
     private fun Item.left(): ContactId? {
         val event = (this as? Item.Pill)?.event ?: return null
         val who = event.fields["target"] ?: event.fields["who"]
-        return who?.takeIf { event.kind in setOf("group.removed", "group.left") }?.let(::ContactId)
+        val name = who?.takeIf { event.kind in setOf("group.removed", "group.left") } ?: return null
+        // The script names him, and a message carries his id.
+        return checkNotNull(seasons.title.title.cast.resolve(name)) { "Nobody is called $name" }.id
     }
 
     private fun assertJudgedLikeTheEngine(
