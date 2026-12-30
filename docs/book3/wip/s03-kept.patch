@@ -1,0 +1,149 @@
+base 4db5e1867
+NOT LANDED. RAN: aMessageUnderTheFooterIsStillUnread (for B1 and B11, which hide what lies under the footer) was green twice, but only with B7 or B8 in the code; NOT RUN: on clean code, with B1 or B11 in, lint. BREAKS with tests that noticed: B2 B3 B5 B7, F1 F2 F3 F4, S2. LIVED: B1 (this test is for it), B4 (no fault: since the arrow counts down the number goes by unseen() too), B8 (left() while a sheet covers the chat: wants a test), B6 (SessionHeader, no test of the round is red by name for it). NOT RUN: B9 B10 B11, q1 to q4, all of P53.19, P53.20, P61.23 with the coach: rounds d1+e1+l1+k1+P1.6, d2+e2+l2+k2+P2.5, d3+e3+l3+k3+P3.3, d4+A5+l4+k4+g1, x1+y1+l5+k5+g2, x2+y2+l6+k6+g3, x3+y3+k7, x4+k8+P3.1. P-names are the rounds of s03-breaks.py, the single letters of s03-lead-breaks.py, the rest is in s03-kept-breaks.py below.
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/FollowLatestTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/FollowLatestTest.kt
+index 4a90c42f3..6f5e8b0a1 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/FollowLatestTest.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/FollowLatestTest.kt
+@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.lazy.LazyListState
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.SideEffect
++import androidx.compose.runtime.State
+ import androidx.compose.runtime.mutableIntStateOf
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+@@ -97,24 +98,61 @@ class FollowLatestTest {
+         return row.positionInRoot.y
+     }
+ 
++    /** The conversation between a notice and a footer that both can grow while his finger rests on it. */
++    private fun between(
++        top: State<Int>,
++        bottom: State<Int>,
++        followed: @Composable (Timeline<Item?>) -> FollowLatest,
++        check: (ComposeView) -> Unit,
++    ) = withConversation(ChatViewport(height = 800), content = {
++        StudioTheme(reduceMotion = true) {
++            val rows = feed.value
++            val follow = followed(rows)
++            Column(Modifier.fillMaxSize().padding(top = top.value.dp, bottom = bottom.value.dp)) {
++                conversationTimeline(rows, state, follow.watch().weight(1f), follow.followBottom) { item ->
++                    Box(Modifier.fillMaxWidth().height(80.dp).semantics { testTag = "row-${item?.seq}" })
++                }
++                follow.chip(words, Modifier.height(48.dp))
++            }
++        }
++    }, check = check)
++
++    /** His finger holds the page, so the footer covers its foot. What lies under the footer he has not seen. */
++    @Test
++    fun aMessageUnderTheFooterIsStillUnread() {
++        val bottom = mutableIntStateOf(0)
++        between(mutableIntStateOf(0), bottom, { rememberFollowLatest(state, it, player) }) { view ->
++            val finger = TimelineFinger(view, view.timelineNode().boundsInRoot.center)
++            view.settleChat()
++            bottom.intValue = 96
++            feed.value = rows(25)
++            view.settleChat()
++            assertEquals(listOf("↓ " + words.divider(1)), view.chatTexts(), "while he holds it")
++            finger.moveBy(-32f)
++            finger.moveBy(-40f)
++            view.settleChat()
++            val newest = state.layoutInfo.visibleItemsInfo.single { it.key == 25L }
++            assertTrue(newest.offset in -79..-1, "Its first line has come up behind the footer: ${newest.offset}")
++            assertEquals(listOf("↓ " + words.divider(1)), view.chatTexts(), "after he moved it")
++            finger.moveBy(0f)
++            finger.lift()
++            view.settleChat()
++            assertFalse(state.canScrollBackward, "He was near the end, so it follows")
++            assertTrue(view.chatTexts().isEmpty())
++        }
++    }
++
+     @Test
+     fun heldRowResistsNoticeReplacementAndAConcurrentFooter() {
+         val top = mutableIntStateOf(64)
+         val bottom = mutableIntStateOf(0)
+-        withConversation(ChatViewport(height = 800), content = {
+-            StudioTheme(reduceMotion = true) {
+-                val rows = feed.value
+-                val scope = rememberCoroutineScope()
+-                val follow = remember { FollowLatest(state, scope, 1f, true, FollowLatest.Opening(rows, null, top)) }
+-                SideEffect { follow.published(rows, player, false) }
+-                Column(Modifier.fillMaxSize().padding(top = top.intValue.dp, bottom = bottom.intValue.dp)) {
+-                    conversationTimeline(rows, state, follow.watch().weight(1f), follow.followBottom) { item ->
+-                        Box(Modifier.fillMaxWidth().height(80.dp).semantics { testTag = "row-${item?.seq}" })
+-                    }
+-                    follow.chip(words, Modifier.height(48.dp))
+-                }
++        val followed: @Composable (Timeline<Item?>) -> FollowLatest = { rows ->
++            val scope = rememberCoroutineScope()
++            remember { FollowLatest(state, scope, 1f, true, FollowLatest.Opening(rows, null, top)) }.also {
++                SideEffect { it.published(rows, player, false) }
+             }
+-        }) { view ->
++        }
++        between(top, bottom, followed) { view ->
+             val start = view.heldRowTop()
+             val finger = TimelineFinger(view, view.timelineNode().boundsInRoot.center)
+             view.settleChat()
+diff --git a/docs/book3/wip/s03-kept-breaks.py b/docs/book3/wip/s03-kept-breaks.py
+new file mode 100644
+index 000000000..669f682af
+--- /dev/null
++++ b/docs/book3/wip/s03-kept-breaks.py
+@@ -0,0 +1,54 @@
++C='apps/chat/src/main/kotlin/studio/apps/chat/'; P='ui/phone/src/main/kotlin/studio/ui/phone/shell/'; Q='engine/src/main/kotlin/studio/engine/query/'
++L='surfaces/src/main/kotlin/studio/surfaces/leak/LeakSheet.kt'; V='apps/evidence/src/main/kotlin/studio/apps/evidence/custody/CustodyLabel.kt'
++M={
++# P53.17, never SignLabel.kt
++'w1':(C+'thread/SignState.kt','                delay(from + SIGN_STAYS_MS - clock())','                delay(SIGN_STAYS_MS)'),
++'w2':(C+'thread/SignState.kt','sent -> if (visited) now + SIGN_AFTER_MS else now','sent -> now + SIGN_AFTER_MS'),
++'w3':(C+'thread/SignState.kt','                if (sign.phase == SignPhase.PASSED) due = due?.let { now + ANSWER_READ_MS }\n',''),
++'w4':(C+'thread/SignState.kt','firstOrNull { widthOf(it) <= room }','first().takeIf { widthOf(it) <= room }'),
++'w5':(Q+'WatchSigns.kt','    if (frame.status != SessionStatus.PLAYING) return false\n    val peer',"    val peer"),
++# P53.18
++'v1':(C+'live/WatchReceipts.kt','receipt != Receipt.READ && shown','receipt == Receipt.DELIVERED && shown'),
++'v2':(C+'list/ThreadRow.kt','.unreadBadge(data.opened > ZERO, palette)','.unreadBadge(data.opened >= data.unread, palette)'),
++'v3':(Q+'WatchSigns.kt','.takeWhile { it.seq > through }\n','.takeWhile { it.seq >= through }\n'),
++'v4':(Q+'WatchSigns.kt','linked(thread, peer).any { it.read(message) } } == true','linked(thread, peer).any { it.openAt(now) && it.read(message) } } == true'),
++# P53.19
++'x1':(C+'info/DevicesScreen.kt','var asked by remember(answering)','var asked by remember'),
++'x2':(C+'info/DevicesScreen.kt','{ answering(option.index, close) }','{ answering(option.index) {} }'),
++'x3':(C+'info/DevicesEntry.kt','?.namesDevices == true','?.namesDevices != null'),
++'x4':(C+'info/DevicesScreen.kt','for (press in listOf(way.first, way.again)) QuietButton','for (press in listOf(way.first)) QuietButton'),
++# P53.20
++'y1':(P+'AskedPermission.kt','?.takeIf(String::isNotBlank) ?: return null','?: return null'),
++'y2':(P+'AskedPermission.kt','{ choose(index) }','{ choose(labels.lastIndex - index) }'),
++'y3':(P+'AskedPermission.kt','        append(wants)\n','        append(wants.lowercase())\n'),
++# P53.21
++'z1':(C+'watch/WatchedRows.kt','contrast -> Sight.LINED','contrast -> Sight.DIMMED'),
++'z2':(C+'watch/WatcherEntry.kt','{ chat(page != null) }','{ chat(false) }'),
++'z3':(C+'watch/WatcherScreen.kt','remember(page) { page.rows.stream(dots = false','remember { page.rows.stream(dots = false'),
++'z4':(C+'watch/WatcherScreen.kt','Studio.dimens.space8 + Studio.dimens.space2 else','Studio.dimens.space8 else'),
++# P61.23, the strip
++'l1':(L,'if (lies && page.faces.isEmpty()) mine','if (lies) mine'),
++'l2':(L,'if (both.isEmpty()) text(P61Words.LEAK_NOTHING) else ',''),
++'l3':(L,'        if (state.under != null) scroll.scrollTo(travel.top().roundToInt())\n',''),
++'l4':(L,'if (state.under != before) feel.','if (state.same.isNotEmpty()) feel.'),
++'l5':(L,'    return text(P61Words.LEAK_LAID, "line" to message, "both" to same)','    return message + same.take(0)'),
++'l6':(L,'.clearAndSetSemantics { contentDescription = spoken },\n    ) {\n        val ranges','.clearAndSetSemantics { contentDescription = came.head + spoken.take(0) },\n    ) {\n        val ranges'),
++}
++U=C+'timeline/UnreadPosition.kt'
++M.update({
++'q1':(U,'(below - page).coerceAtLeast(START) else top','START else top'),                     # the press jumps to the end of the long message
++'q2':(U,'if (keepVisible || visible == null) START else -visible.offset','if (visible == null) START else -visible.offset'),  # opening goes on in it too
++'q3':(U,'(below - page).coerceAtLeast(START)','(below - page)'),
++'q4':(U,'below in START.inc()..top','below <= top'),
++})
++K='surfaces/src/main/kotlin/studio/surfaces/coach/CoachedSurface.kt'
++M.update({
++'k1':(K,'        if (!down) tell()\n','        tell()\n'),                                         # the phone is told at the press
++'k2':(K,'            delay(stays)\n            shown.goes()\n','            delay(stays)\n            shown.goes()\n            shown.tell()\n'),  # nobody looks whether a finger is down when its time ends
++'k3':(K,'awaitPointerEvent(PointerEventPass.Final)','awaitPointerEvent(PointerEventPass.Initial)'),   # told before the tool has had its turn
++'k4':(K,'while (fingers.any { it.pressed })','while (fingers.isEmpty())'),                           # told at the first movement of the finger
++'k5':(K,'if (touched) goes() else hint = next','hint = next'),
++'k6':(K,'awaitFirstDown(requireUnconsumed = false, PointerEventPass.Initial)','awaitFirstDown()'),
++'k7':(K,'coach.takeBack(kind) else shown.tell()','coach.takeBack(kind) else Unit'),
++'k8':(K,'        down = false\n        tell()','        down = false'),
++})
