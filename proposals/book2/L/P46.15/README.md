@@ -105,3 +105,10 @@ sender could still hand the first report to the port. Check the exact grant
 again after that read, before posting. The reserved attempt stays charged.
 The other old report is purged. After renewed consent only a new incident
 may be dispatched. Keep reads and dispatch on the single app writer.
+
+Disconnect during the final read of the reserved report ID. With six waiting,
+the first slot remains spent, the unsent reference is removed and the other
+five reports stay queued. Reconnecting on the same day permits four posts.
+The sixth report waits until tomorrow. Also replace the reserved ID while
+sampling the final window. The earlier report cannot use or erase that new
+reference. The sender checks ticket identity without a second file read.

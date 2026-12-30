@@ -73,11 +73,9 @@ class CrashSender<T>(
                         if (!available(start, current, reservation)) return@send
                         // Reserve a deletion reference even if the reply never arrives.
                         val body = queue.reserveCrash(ticket) ?: return@send
-                        // A deletion can begin and finish while the final window is being sampled.
-                        val ready = available(start, current, reservation)
                         if (!queue.currentCrash(ticket)) return@send
-                        // The last queue read can cross midnight or a change of terms.
-                        val rejected = !ready || consent.state(Diagnostics) !== current || day() != today ||
+                        // The read can outlast the send window. Sampling it can retire this exact ticket.
+                        val rejected = !available(start, current, reservation) || !queue.ownsCrash(ticket) ||
                             queue.withPost { post(body) } == 400
                         queue.finishCrash(ticket, rejected)
                     }

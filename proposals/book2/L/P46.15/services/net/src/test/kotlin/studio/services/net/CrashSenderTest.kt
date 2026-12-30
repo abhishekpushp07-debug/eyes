@@ -386,6 +386,49 @@ class CrashSenderTest {
         check(posts == listOf(3) && queue.remembered() == listOf(id(3)))
     }
 
+    @Test fun offlineDuringReferenceReadSpendsOnlyTheReservedSlot() = with(Trial()) {
+        grant()
+        val sender = open(1)
+        for (n in 1..6) check(sender.incident(1, id(n), n))
+        afterReplace = {
+            afterReplace = {}
+            atRead = {
+                atRead = {}
+                online = false
+            }
+        }
+        open(2)
+        check(!online && posts.isEmpty()) { "online=$online posts=$posts" }
+        check(quota == CrashQuota(2, day, 1))
+        check(queue.remembered().isEmpty() && queue.pending(Diagnostics) == (2..6).map(::id))
+        online = true
+        open(3)
+        check(posts == (2..5).toList() && quota == CrashQuota(3, day, 5))
+        check(queue.remembered() == posts.map(::id) && queue.pending(Diagnostics) == listOf(id(6)))
+        day++
+        open(4)
+        check(posts == (2..6).toList() && quota == CrashQuota(4, day, 1))
+    }
+
+    @Test fun finalWindowCannotSubstituteANewReferenceUnderTheSameId() = with(Trial()) {
+        grant()
+        check(open(1).incident(1, id(1), 1))
+        afterReplace = {
+            afterReplace = {}
+            atRead = {
+                atRead = {}
+                atWindow = {
+                    atWindow = {}
+                    queue.forget(setOf(id(1)))
+                    check(queue.append(Diagnostics, id(1), byteArrayOf(2)) && queue.sent(id(1)))
+                }
+            }
+        }
+        open(2)
+        check(posts.isEmpty() && quota == CrashQuota(2, day, 1))
+        check(queue.remembered() == listOf(id(1)) && queue.pending(Diagnostics).isEmpty())
+    }
+
     @Test fun midnightDuringFinalReadCannotChargeYesterdayForTodaysPost() = with(Trial()) {
         grant()
         val sender = open(1)
