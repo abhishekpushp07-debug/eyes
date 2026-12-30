@@ -246,9 +246,10 @@ private class LockRow(
     fun shut(): List<Problem> =
         story.questions.mapNotNull { asked ->
             val lock = story.locks.firstOrNull { it.ask < asked.pc && asked.endsAt(it) } ?: return@mapNotNull null
-            val roads = roads.find(Spot(episode, asked.pc), listOf(listOf(Thing(lock.id, lock.opened()))))
-            if (roads.isEmpty()) return@mapNotNull null
-            val on = roads.filter(String::isNotEmpty).joinToString(" or ").let { if (it.isEmpty()) "" else " ($it)" }
+            val found = roads.find(Spot(episode, asked.pc), listOf(listOf(Thing(lock.id, lock.opened()))))
+            // With too many flags the road may not be there at all, and this rule refuses the chapter.
+            val open = found?.takeIf { it.tooMany == null } ?: return@mapNotNull null
+            val on = open.roads.filter(String::isNotEmpty).joinToString(" or ").let { if (it.isEmpty()) "" else " ($it)" }
             val text = "[[lock]] ${lock.id} can have stayed shut here$on, and without it nobody gets on: "
             invalid(story.ref(asked.pc), text + "ask this only where it was opened", BIND_TABLE_INVALID)
         }
