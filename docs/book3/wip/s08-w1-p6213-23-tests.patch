@@ -1,0 +1,630 @@
+Base 79d1b41a928b9ae675a8ba2aedd25a26bc7720b5. P62.13 and P62.23, tests only.
+NOT RUN, not even compiled: every test here, and every break of media2, media3 and bench2. By reading, two tests of OneVoiceTest should be red on whole code (theNoteThatACallInterruptedStaysSilentOnceTheBenchWasAskedToPlay, aCallThatWasThereFirstLetsTheSilentStripRun); the probes in BenchBudgetTest only print and need a limit.
+
+diff --git a/media/src/test/kotlin/studio/media/bench/HeardAgainTest.kt b/media/src/test/kotlin/studio/media/bench/HeardAgainTest.kt
+index 62a3edd5b..e46fda6f7 100644
+--- a/media/src/test/kotlin/studio/media/bench/HeardAgainTest.kt
++++ b/media/src/test/kotlin/studio/media/bench/HeardAgainTest.kt
+@@ -36,7 +36,10 @@ class HeardAgainTest {
+         slot.allowed = true
+         player.regained()
+         assertEquals(ClipPhase.PAUSED to false, player.state.value.run { phase to mute })
++        tape.run(200)
++        val stands = player.positionMs
+         assertFalse(sounds())
++        assertEquals(stands, player.positionMs, "It must not run on unseen, or Play would begin somewhere else")
+         player.play()
+         assertTrue(sounds())
+         player.regained()
+diff --git a/media/src/test/kotlin/studio/media/bench/LayerDecoderTest.kt b/media/src/test/kotlin/studio/media/bench/LayerDecoderTest.kt
+index 1a8beae87..57f580610 100644
+--- a/media/src/test/kotlin/studio/media/bench/LayerDecoderTest.kt
++++ b/media/src/test/kotlin/studio/media/bench/LayerDecoderTest.kt
+@@ -1,10 +1,13 @@
+ package studio.media.bench
+ 
+ import android.media.AudioFormat
++import android.media.MediaCodec
+ import android.media.MediaFormat
+ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.annotation.Config
++import org.robolectric.annotation.Implementation
++import org.robolectric.annotation.Implements
+ import org.robolectric.shadows.ShadowMediaCodec
+ import org.robolectric.shadows.ShadowMediaCodec.CodecConfig
+ import org.robolectric.shadows.ShadowMediaExtractor
+@@ -13,6 +16,7 @@ import java.io.IOException
+ import java.nio.ByteBuffer
+ import java.nio.ByteOrder
+ import java.nio.file.Files
++import java.util.concurrent.atomic.AtomicInteger
+ import kotlin.test.AfterTest
+ import kotlin.test.Test
+ import kotlin.test.assertContentEquals
+@@ -22,7 +26,7 @@ import kotlin.test.assertFailsWith
+ /** The codec of the desktop gives back what it gets and calls it what the file calls it. No phone's codec is tested here. */
+ @Suppress("MagicNumber")
+ @RunWith(RobolectricTestRunner::class)
+-@Config(sdk = [Config.NEWEST_SDK])
++@Config(sdk = [Config.NEWEST_SDK], shadows = [LentCodec::class])
+ class LayerDecoderTest {
+     private val pcm = LayerPcm(2, 480)
+ 
+@@ -65,6 +69,16 @@ class LayerDecoderTest {
+         assertEquals(0, pcm.ready)
+     }
+ 
++    /** A phone has a handful of decoders for all its apps. */
++    @Test
++    fun theDecoderIsGivenBackAlsoAfterAFailure() {
++        LentCodec.back.set(0)
++        decode()
++        assertEquals(1, LentCodec.back.get())
++        assertFailsWith<IOException> { decode(mask = AudioFormat.CHANNEL_OUT_5POINT1) }
++        assertEquals(2, LentCodec.back.get())
++    }
++
+     @Test
+     fun onlyFiveChannelsAt48KilohertzWithoutAMaskAreRight() {
+         LayerDecoder.check(channels = 5, rate = 48_000, mask = 0)
+@@ -77,3 +91,16 @@ class LayerDecoderTest {
+         }
+     }
+ }
++
++/** Counts what comes back. */
++@Implements(MediaCodec::class)
++class LentCodec : ShadowMediaCodec() {
++    @Implementation
++    fun release() {
++        back.incrementAndGet()
++    }
++
++    companion object {
++        val back = AtomicInteger()
++    }
++}
+diff --git a/media/src/test/kotlin/studio/media/bench/LayerPcmTest.kt b/media/src/test/kotlin/studio/media/bench/LayerPcmTest.kt
+index c9995d5b4..89404bf2f 100644
+--- a/media/src/test/kotlin/studio/media/bench/LayerPcmTest.kt
++++ b/media/src/test/kotlin/studio/media/bench/LayerPcmTest.kt
+@@ -35,20 +35,18 @@ class LayerPcmTest {
+         frames: Int,
+     ) = ShortArray(frames * channels).also { read(from, it) }.map { it.toInt() }
+ 
++    /** They meet at the last look at the disk before the file is made, or one of them would always be done before the other. */
+     @Test
+     fun twoThatOpenAtTheSameMomentDoNotShareAFile() {
+         val start = CyclicBarrier(2)
++        val disk =
++            object : File(dir.path) {
++                override fun getUsableSpace(): Long = super.getUsableSpace().also { start.await() }
++            }
+         val pool = Executors.newFixedThreadPool(2)
+-        repeat(500) {
++        repeat(2_000) {
+             val two = List(2) { LayerPcm(1, 100) }
+-            val opened =
+-                two.map {
+-                    pool.submit {
+-                        start.await()
+-                        it.open(dir)
+-                    }
+-                }
+-            opened.forEach { it.get() }
++            two.map { pool.submit { it.open(disk) } }.forEach { it.get() }
+             two.forEachIndexed { at, pcm -> pcm.append(shorts(List(20) { at })) }
+             assertEquals(listOf(0, 1), two.map { it.piece(0, 1).single() })
+             two.forEach(LayerPcm::close)
+diff --git a/media/src/test/kotlin/studio/media/bench/OneVoiceTest.kt b/media/src/test/kotlin/studio/media/bench/OneVoiceTest.kt
+new file mode 100644
+index 000000000..b53a2be8e
+--- /dev/null
++++ b/media/src/test/kotlin/studio/media/bench/OneVoiceTest.kt
+@@ -0,0 +1,141 @@
++package studio.media.bench
++
++import android.media.AudioManager
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.Shadows.shadowOf
++import org.robolectric.annotation.Config
++import studio.kernel.AssetId
++import studio.media.VoiceBusTest
++import studio.media.audio.ClipPhase
++import studio.media.audio.TitleSound
++import studio.media.image.PackKey
++import studio.platform.Settings
++import kotlin.test.AfterTest
++import kotlin.test.BeforeTest
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** A note in its chat and the same recording on the bench, on the one voice that a title has in the app. */
++@Suppress("MagicNumber")
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class OneVoiceTest {
++    private val sound = TitleSound(RuntimeEnvironment.getApplication())
++    private val note = VoiceBusTest.Voice()
++    private lateinit var tape: FakeTransport
++    private val bench =
++        BenchPlayer({ silence, volume -> sound.lease(silence, volume, alone = true) }) {
++            FakeTransport(pcm(10_000, 1) { _, _ -> 1_000 }, it.sides.filterNotNull()).also { made -> tape = made }
++        }
++
++    @BeforeTest
++    fun aNotePlays() {
++        sound.voice.attach(note) {}
++        sound.update(Settings())
++        sound.foreground(true)
++        bench.open(BenchSound(AssetId("layers"), 10_000, listOf(BenchSide.MIDDLE)))
++        noteAgain()
++    }
++
++    @AfterTest
++    fun over() {
++        bench.close()
++        sound.close()
++    }
++
++    private fun noteAgain() {
++        assertTrue(sound.prepareVoice(note))
++        note.play(checkNotNull(PackKey.parse("pack://mini/note")))
++    }
++
++    /** Who is heard in the next fifth of a second. */
++    private fun heard() =
++        listOfNotNull(
++            "note".takeIf { note.state.value.phase == ClipPhase.PLAYING },
++            "bench".takeIf { tape.run(200).any { it != 0 } },
++        )
++
++    private fun focus(change: Int) =
++        shadowOf(sound.app.getSystemService(AudioManager::class.java))
++            .lastAudioFocusRequest.listener
++            .onAudioFocusChange(change)
++
++    /** What the page does twice a second while its strip runs unheard. */
++    private fun asked() {
++        if (sound.audible) bench.regained()
++    }
++
++    @Test
++    fun whoeverBeginsToSpeakSilencesTheOther() {
++        bench.shadow(0L)
++        assertEquals(listOf("note"), heard(), "the layers run beside it and nobody hears them")
++        bench.play()
++        assertEquals(listOf("bench"), heard())
++        noteAgain()
++        assertEquals(listOf("note"), heard())
++        assertEquals(ClipPhase.PAUSED, bench.state.value.phase)
++        bench.drag(3_000L)
++        assertEquals(listOf("bench"), heard(), "a finger on the strip is heard as well")
++    }
++
++    @Test
++    fun aPlugThatWasPulledGivesTheVoiceToNobody() {
++        bench.play()
++        sound.unplug()
++        assertEquals(emptyList(), heard())
++        bench.play()
++        assertEquals(ClipPhase.PLAYING to true, bench.state.value.run { phase to mute })
++        assertEquals(emptyList(), heard())
++        sound.headphones()
++        assertEquals(emptyList(), heard(), "nothing bursts out")
++        asked()
++        assertEquals(ClipPhase.PAUSED to false, bench.state.value.run { phase to mute })
++        assertEquals(emptyList(), heard())
++        bench.play()
++        assertEquals(listOf("bench"), heard(), "one press is enough")
++    }
++
++    @Test
++    fun aCallThatIsOverGivesTheVoiceBackToNobodyWhoHadLostItBefore() {
++        bench.play()
++        focus(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
++        assertEquals(emptyList(), heard())
++        focus(AudioManager.AUDIOFOCUS_GAIN)
++        assertEquals(emptyList(), heard())
++        bench.play()
++        assertEquals(listOf("bench"), heard())
++    }
++
++    /** The call came while the note still played. He has pressed Play on the bench since then, and that is what he wants to hear. */
++    @Test
++    fun theNoteThatACallInterruptedStaysSilentOnceTheBenchWasAskedToPlay() {
++        focus(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
++        bench.play()
++        assertEquals(emptyList(), heard())
++        focus(AudioManager.AUDIOFOCUS_GAIN)
++        assertEquals(emptyList(), heard())
++        asked()
++        bench.play()
++        assertEquals(listOf("bench"), heard())
++    }
++
++    /**
++     * A phone call that was there before the title gives no sound away and never says so. The strip is all there is then: it has
++     * to run on, or he sees half a second of it at a time.
++     */
++    @Test
++    fun aCallThatWasThereFirstLetsTheSilentStripRun() {
++        sound.foreground(false)
++        sound.foreground(true)
++        shadowOf(sound.app.getSystemService(AudioManager::class.java))
++            .setNextFocusRequestResponse(AudioManager.AUDIOFOCUS_REQUEST_FAILED)
++        bench.play()
++        assertEquals(ClipPhase.PLAYING to true, bench.state.value.run { phase to mute })
++        repeat(3) { asked() }
++        assertEquals(ClipPhase.PLAYING to true, bench.state.value.run { phase to mute })
++        assertEquals(emptyList(), heard())
++    }
++}
+diff --git a/media/src/test/kotlin/studio/media/bench/PatientTrack.kt b/media/src/test/kotlin/studio/media/bench/PatientTrack.kt
+new file mode 100644
+index 000000000..e5e29113d
+--- /dev/null
++++ b/media/src/test/kotlin/studio/media/bench/PatientTrack.kt
+@@ -0,0 +1,104 @@
++package studio.media.bench
++
++import android.media.AudioTimestamp
++import android.media.AudioTrack
++import android.os.Process
++import org.robolectric.annotation.Implementation
++import org.robolectric.annotation.Implements
++import org.robolectric.shadows.ShadowAudioTrack
++import java.nio.ByteBuffer
++import java.util.concurrent.CopyOnWriteArrayList
++import java.util.concurrent.Semaphore
++import java.util.concurrent.atomic.AtomicInteger
++
++/** Takes one piece for each permit, and the ear has it at once. */
++@Suppress("MagicNumber")
++@Implements(AudioTrack::class)
++class PatientTrack : ShadowAudioTrack() {
++    @Implementation
++    override fun native_write_native_bytes(
++        sound: ByteBuffer,
++        from: Int,
++        size: Int,
++        format: Int,
++        waits: Boolean,
++    ): Int {
++        rank = Process.getThreadPriority(Process.myTid())
++        takes.acquire()
++        if (dead) return AudioTrack.ERROR_DEAD_OBJECT
++        val count = super.native_write_native_bytes(sound, from, size, format, waits)
++        pieces += sound.getShort(from + size - BenchTrack.FRAME_BYTES).toInt()
++        return count
++    }
++
++    @Implementation
++    override fun flush() {
++        super.flush()
++        flushes.incrementAndGet()
++    }
++
++    @Implementation
++    fun release() {
++        back.incrementAndGet()
++    }
++
++    @Implementation
++    fun getTimestamp(stamp: AudioTimestamp): Boolean {
++        stamp.framePosition = playbackHeadPosition - behind
++        stamp.nanoTime = System.nanoTime()
++        return true
++    }
++
++    @Implementation
++    fun setVolume(gain: Float): Int {
++        volume = gain
++        return AudioTrack.SUCCESS
++    }
++
++    @Implementation
++    fun getUnderrunCount(): Int = holes
++
++    @Implementation
++    fun setBufferSizeInFrames(frames: Int): Int = frames.also { ways += it }
++
++    companion object {
++        val takes = Semaphore(0)
++
++        /** The last frame of each piece, as the left ear has it. */
++        val pieces = CopyOnWriteArrayList<Int>()
++        val ways = CopyOnWriteArrayList<Int>()
++        val flushes = AtomicInteger()
++        val back = AtomicInteger()
++
++        /** Of the thread that writes. */
++        @Volatile
++        var rank = 0
++
++        @Volatile
++        var volume = 1f
++
++        /** Frames between the counter of the track and the ear. */
++        @Volatile
++        var behind = 0L
++
++        @Volatile
++        var holes = 0
++
++        /** The phone has taken it away. */
++        @Volatile
++        var dead = false
++
++        fun reset() {
++            takes.drainPermits()
++            pieces.clear()
++            ways.clear()
++            flushes.set(0)
++            back.set(0)
++            rank = 0
++            volume = 1f
++            behind = 0L
++            holes = 0
++            dead = false
++        }
++    }
++}
+diff --git a/media/src/test/kotlin/studio/media/bench/TrackTransportTest.kt b/media/src/test/kotlin/studio/media/bench/TrackTransportTest.kt
+index bc4c342d1..1e7cebcc7 100644
+--- a/media/src/test/kotlin/studio/media/bench/TrackTransportTest.kt
++++ b/media/src/test/kotlin/studio/media/bench/TrackTransportTest.kt
+@@ -1,15 +1,12 @@
+ package studio.media.bench
+ 
+-import android.media.AudioTimestamp
+-import android.media.AudioTrack
+ import android.media.MediaFormat
+ import android.os.Looper
++import android.os.Process
+ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.Shadows.shadowOf
+ import org.robolectric.annotation.Config
+-import org.robolectric.annotation.Implementation
+-import org.robolectric.annotation.Implements
+ import org.robolectric.shadows.ShadowAudioTrack
+ import org.robolectric.shadows.ShadowMediaCodec
+ import org.robolectric.shadows.ShadowMediaCodec.CodecConfig
+@@ -19,9 +16,7 @@ import studio.kernel.AssetId
+ import java.nio.ByteBuffer
+ import java.nio.ByteOrder
+ import java.nio.file.Files
+-import java.util.concurrent.CopyOnWriteArrayList
+ import java.util.concurrent.CountDownLatch
+-import java.util.concurrent.Semaphore
+ import java.util.concurrent.TimeUnit
+ import java.util.concurrent.atomic.AtomicInteger
+ import kotlin.test.AfterTest
+@@ -205,77 +200,62 @@ class TrackTransportTest {
+         }
+         assertEquals(4, PatientTrack.ways.size, "one step for one hole")
+     }
+-}
+ 
+-/** Takes one piece for each permit, and the ear has it at once. */
+-@Suppress("MagicNumber")
+-@Implements(AudioTrack::class)
+-class PatientTrack : ShadowAudioTrack() {
+-    @Implementation
+-    override fun native_write_native_bytes(
+-        sound: ByteBuffer,
+-        from: Int,
+-        size: Int,
+-        format: Int,
+-        waits: Boolean,
+-    ): Int {
+-        takes.acquire()
+-        val count = super.native_write_native_bytes(sound, from, size, format, waits)
+-        pieces += sound.getShort(from + size - BenchTrack.FRAME_BYTES).toInt()
+-        return count
+-    }
+-
+-    @Implementation
+-    override fun flush() {
+-        super.flush()
+-        flushes.incrementAndGet()
++    /** The end of every sound leaves the track dry. Nobody hears that, and it must not cost the finger its quickness. */
++    @Test
++    fun aRestIsNoHole() {
++        ShadowAudioTrack.setMinBufferSize(2_000 * 4)
++        open()
++        repeat(3) {
++            transport.order(BenchOrder(run = true))
++            hear(2)
++            transport.order(BenchOrder())
++            hear(2 + TAIL)
++            await("the track rests") { PatientTrack.flushes.get() == it + 1 }
++            PatientTrack.holes++
++        }
++        transport.order(BenchOrder(run = true))
++        hear(4)
++        assertEquals(listOf(2_000), PatientTrack.ways)
+     }
+ 
+-    @Implementation
+-    fun getTimestamp(stamp: AudioTimestamp): Boolean {
+-        stamp.framePosition = playbackHeadPosition - behind
+-        stamp.nanoTime = System.nanoTime()
+-        return true
++    /** The system has few tracks for all apps, and beside its own frames it lets a sound of the highest rank go first. */
++    @Test
++    fun theTrackIsPlayedBeforeAllOtherWorkAndGivenBack() {
++        open()
++        transport.order(BenchOrder(run = true))
++        hear(1)
++        assertEquals(Process.THREAD_PRIORITY_AUDIO, PatientTrack.rank)
++        transport.close()
++        PatientTrack.takes.release(5)
++        threads().forEach { it.join(5_000) }
++        assertEquals(1, PatientTrack.back.get())
+     }
+ 
+-    @Implementation
+-    fun setVolume(gain: Float): Int {
+-        volume = gain
+-        return AudioTrack.SUCCESS
++    /** Some phones tell nonsense about where the ear is. The line moves all the same. */
++    @Test
++    fun theLineNeverWaitsLongerThanHalfASecond() {
++        PatientTrack.behind = 48_000
++        open()
++        transport.order(BenchOrder(run = true))
++        hear(30)
++        stands(100)
+     }
+ 
+-    @Implementation
+-    fun getUnderrunCount(): Int = holes
+-
+-    @Implementation
+-    fun setBufferSizeInFrames(frames: Int): Int = frames.also { ways += it }
+-
+-    companion object {
+-        val takes = Semaphore(0)
+-
+-        /** The last frame of each piece, as the left ear has it. */
+-        val pieces = CopyOnWriteArrayList<Int>()
+-        val ways = CopyOnWriteArrayList<Int>()
+-        val flushes = AtomicInteger()
+-
+-        @Volatile
+-        var volume = 1f
+-
+-        /** Frames between the counter of the track and the ear. */
+-        @Volatile
+-        var behind = 0L
+-
+-        @Volatile
+-        var holes = 0
+-
+-        fun reset() {
+-            takes.drainPermits()
+-            pieces.clear()
+-            ways.clear()
+-            flushes.set(0)
+-            volume = 1f
+-            behind = 0L
+-            holes = 0
+-        }
++    /** What the phone takes away it has to say, or the strip stands there and Play does nothing. The place is not lost. */
++    @Test
++    fun aTrackThatDiesIsToldAndTheLineStaysWhereTheEarWas() {
++        PatientTrack.behind = 2_400
++        open()
++        transport.order(BenchOrder(run = true))
++        hear(10)
++        await("100 ms behind 200, and not ${transport.positionMs}") { transport.positionMs in 90L..120L }
++        val stood = transport.positionMs
++        PatientTrack.dead = true
++        PatientTrack.takes.release(5)
++        threads().forEach { it.join(5_000) }
++        news()
++        assertEquals(1, fails)
++        assertEquals(stood, transport.positionMs)
+     }
+ }
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchBudgetTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchBudgetTest.kt
+index 17c81feb2..4f2c66cb5 100644
+--- a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchBudgetTest.kt
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchBudgetTest.kt
+@@ -2,6 +2,7 @@ package studio.surfaces.bench
+ 
+ import android.graphics.Bitmap
+ import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.SideEffect
+ import androidx.compose.runtime.getValue
+@@ -9,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.drawWithCache
+ import androidx.compose.ui.geometry.Size
+ import androidx.compose.ui.graphics.Canvas
+ import androidx.compose.ui.graphics.Color
+@@ -174,6 +176,74 @@ internal class BenchBudgetTest {
+         }
+     }
+ 
++    /** PROBE */
++    @Test
++    fun probeRealDraw() {
++        fun cost(content: @Composable () -> Unit): List<Long> {
++            var all = emptyList<Long>()
++            val frames = ViewFrames()
++            frames.mount { view ->
++                view.setContent { benchWords { StudioTheme(dark = true) { content() } } }
++                frames.advance(100)
++                val canvas = android.graphics.Canvas(Bitmap.createBitmap(720, 1_280, Bitmap.Config.ARGB_8888))
++                val counting = -allocated() + allocated()
++                all =
++                    List(30) {
++                        var sum = 0L
++                        for (step in 0L until 20L) {
++                            desk.reel.follow(step * 1_000L)
++                            frames.advance(16)
++                            val before = allocated()
++                            view.draw(canvas)
++                            sum += allocated() - before - counting
++                        }
++                        sum
++                    }
++            }
++            return all
++        }
++        desk.set(Hands(voice = 40f).turned(30f))
++        desk.pin()
++        println("PROBE empty " + cost { androidx.compose.foundation.layout.Spacer(Modifier.fillMaxSize().drawEmpty()) })
++        println("PROBE strip " + cost { strips() })
++        println("PROBE strip+map " + cost { stripsAndMap() })
++        println("PROBE bench " + cost { benchScreen(desk, phone, persistentListOf()) {} })
++        desk.whole()
++        println("PROBE strip ahead " + cost { strips() })
++    }
++
++    private fun Modifier.drawEmpty() = drawWithCache { onDrawBehind { check(desk.reel.placeMs >= 0) } }
++
++    @Composable
++    private fun stripsAndMap() {
++        val shown = rememberScene(desk.bench, desk.reel, phone.pictures)
++        androidx.compose.foundation.layout.Column {
++            strip(shown, desk.reel, { desk.hands }, Modifier.fillMaxWidth().weight(1f)) { desk.mark }
++            stripMap(shown, desk.reel, { desk.hands }) { desk.mark }
++        }
++    }
++
++    @Test
++    fun probeCaught() {
++        for (mix in listOf(Mix(voice = 40, room = 80, behind = 90, turn = 30), Mix(voice = 0), Mix())) {
++            val caught = Caught(long)
++            var at = 0L
++            val each = LongArray(37_000)
++            var most = 0
++            for (frame in each.indices) {
++                val since = Clock.ownMedianMs(warmup = 0, runs = 1) { most = maxOf(most, caught.page(at, true, mix).plain.size) }
++                each[frame] = (since * 1_000_000).toLong()
++                at += 16L
++            }
++            val steady = each.drop(2_000).sorted()
++            println("PROBE caught $mix median ${steady[steady.size / 2]} ns, 99% ${steady[steady.size * 99 / 100]}, most ${steady.last()}, words $most")
++            val far = Caught(long)
++            var place = 0L
++            val slow = Clock.ownMedianMs(warmup = 200, runs = 500) { far.page(place, true, mix); place += 1_000L }
++            println("PROBE caught after a frame of a second $slow")
++        }
++    }
++
+     /**
+      * What twenty draws leave behind while a finger pulls, once everything is ready. The desktop now and then puts a lump of its
+      * own between them, so the smallest of ten rounds counts. The rounds are short: after hundreds of draws its compiler takes

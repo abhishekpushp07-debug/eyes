@@ -1,0 +1,63 @@
+Base 79d1b41a928b9ae675a8ba2aedd25a26bc7720b5. Stories that the compiler lets through after 08dd08d3b.
+The probe RAN, out of the tree and once; it only prints. NOT WRITTEN: the red tests and the mends. NOT RUN: Gradle, lint, and the breaks 'mend' in s08-w1-breaks.json.
+
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/SoundHolesProbe.kt
+@@ -0,0 +1,57 @@
++package studio.script.compiler
++
++import studio.script.compiler.SoundTitle.Companion.BINDING
++import studio.script.compiler.SoundTitle.Companion.SCRIPT
++import studio.script.compiler.SoundTitle.Companion.season
++import studio.script.compiler.check.SeasonInput
++import studio.script.compiler.check.SeasonRules
++import studio.script.compiler.check.SoundRules
++import studio.kernel.Severity
++import kotlin.io.path.readText
++import kotlin.io.path.writeText
++import kotlin.test.Test
++
++internal class SoundHolesProbe : SoundFaults() {
++    private val third = "16:23 Nell: [voice note, 0.14]\n16:23 Nell: \"Nobody is here.\"\n"
++
++    private fun tell(name: String, script: String = SCRIPT, binding: String = BINDING, roomless: Boolean = false, ops: Boolean = false) {
++        val source = title(binding, script)
++        if (roomless) {
++            val sheet = source.titleDir.resolve("assets/audio/bench/e1/porch-layers.bench.json")
++            val text = sheet.readText()
++            val cut = text.replace(Regex("""\{"kind":"ROOM"[^}]*\},"""), "")
++            check(cut != text)
++            sheet.writeText(cut)
++        }
++        val season = season(source, SeasonRules(emptyList(), emptyList()))
++        println("PROBE $name bind: " + season.problems.filter { it.severity == Severity.ERROR }.map { "${it.code} ${it.message}" })
++        if (season.episodes.isEmpty()) return
++        println("PROBE $name sound: " + SoundRules.check(SeasonInput(source, season.tree, season.episodes)).map { "${it.severity} ${it.message}" })
++        val all = season(title(binding, script)).problems.filter { it.severity == Severity.ERROR || "nswer" in it.message }
++        println("PROBE $name all rules: " + all.map { "${it.severity} ${it.code} ${it.message.take(90)}" })
++        if (ops) season.episodes.single().pack.ops.forEachIndexed { pc, op -> println("PROBE $name   $pc " + op.toString().take(150)) }
++    }
++
++    @Test
++    fun holes() {
++        tell("whole")
++        val hum = BINDING.replaceFirst(Regex("""\[\[bench.mark]]\nid = "hum"\nfrom = 0\nto = 14\nlayer = "ROOM"\ntext = "Only a thin hiss"\n"""), "")
++        check(hum != BINDING)
++        tell("noRoom", binding = hum, roomless = true)
++        tell("bothRight", script = changed("- [x] The third => No.", "- [ok] The third => Yes.", SCRIPT))
++        tell("ownNote", binding = changed("recording(porch)", "recording(attic)"))
++        tell("bothSidesRight", script = changed("- [x] Right => No.", "- [ok] Right => Yes.", SCRIPT))
++        tell("sameTwice", binding = changed("recording(porch)", "recording(stair)"))
++        val asked = "? TAPE · Which one" + SCRIPT.substringAfter("? TAPE · Which one").substringBefore("K |")
++        val once = "? Do you wait?\n- [ok] Yes => You wait. {LATE}\n- [ok] No => You go.\n"
++        val again = "? Do you wait now?\n- [ok] Yes => You wait. {LATE}\n- [ok] No => You go.\n"
++        val twice = changed(third, "$once% IF LATE | A way round\n$third% END\n", SCRIPT)
++            .replace(asked, "$again% IF LATE | A way round\n$asked% END\n")
++        tell("flagTwice", script = twice, ops = true)
++        tell("flagOnce", script = twice.replace(again, ""))
++        val right = "16:22 Nell: [voice note, 0.14]\n16:22 Nell: \"I am down here.\"\n"
++        val lost = changed(right, "$once% IF LATE | A way round\n$right% END\n", SCRIPT)
++            .replace(asked, "$again% IF LATE | A way round\n$asked% END\n")
++        tell("rightNeverCame", script = lost)
++    }
++}
