@@ -72,6 +72,11 @@ internal class ChangedAnswerTest {
         val rows = CHANGED + CHANGED.replace("21:05", "21:07")
         assertEquals(emptyList(), evening("$CHANGE\n$back", rows).told(), "He took the change back")
         assertEquals(emptyList(), evening(CHANGE, answers = listOf(LOCK)).told(), "Another message was changed")
+        val mat = "21:02 Bruno: Under the mat.\n* 21:05 · Bruno changed it to \"Under the mat. Look.\""
+        val some = "$FORK\n@ Bruno\n${onlyIf("STAY", mat)}"
+        val under = CHANGED.replace("The door", "Under")
+        val wanted = listOf("message(bruno, \"Under\")")
+        assertEquals(emptyList(), evening(some, under, wanted).told(), "It says so still, to whoever got it")
         val after = "$SAID\n$ASK\n- [ok] Way 0 => He nods.\n- [x] No => He waits.\n21:04 Bruno: Fine.\n$CHANGE"
         assertEquals(
             emptyList(),
@@ -144,24 +149,37 @@ internal class ChangedAnswerTest {
         assertEquals(emptyList(), meant.told())
     }
 
+    /** An optional question: what he is told of the lines [before] it, and of those that come while it is open. */
+    private fun open(
+        after: String,
+        until: String = "Late",
+        before: String = "21:02 Bruno: Well?",
+        answers: String = SHUT,
+    ): List<String> {
+        val asked = "$before\n$ASK\n- [ok] Way 0 => He nods. {SEEN}\n- [x] No => He waits.\n$after"
+        val closes = "resolve = \"optional\"\nuntil = 'message(bruno, \"$until\")'\n"
+        return Evening("$SAID\n$asked\n21:30 Bruno: Late.", CHANGED + TOOL + closes + way(0, answers)).told()
+    }
+
     /** Nobody has to answer it. The story runs on and takes the words away while he still looks for them. */
     @Test
     fun aChangeWhileTheQuestionIsOpenCounts() {
-        val asked = "$ASK\n- [ok] Way 0 => He nods.\n- [x] No => He waits."
-        val script = "$SAID\n$asked\n21:04 Bruno: Fine.\n$CHANGE\n21:30 Bruno: Late."
-
-        fun open(
-            until: String,
-            answers: String = way(0, SHUT),
-        ): List<String> {
-            val closes = "resolve = \"optional\"\nuntil = 'message(bruno, \"$until\")'\n"
-            return Evening(script, CHANGED + TOOL + closes + answers).told()
-        }
         val says = "$SAYS until it closes: the message (e1 line 3) has other words"
-        assertContains(open("Late").single(), says)
-        assertEquals(emptyList(), open("Fine"), "It closes before the change")
-        val fine = way(0, "$SHUT', 'message(bruno, \"Fine\")")
-        assertEquals(emptyList(), open("Late", fine), "Another answer comes while he is still asked")
+        assertContains(open("21:04 Bruno: Fine.\n$CHANGE").single(), says)
+        assertEquals(emptyList(), open("21:04 Bruno: Fine.\n$CHANGE", until = "Fine"), "It closes before the change")
+    }
+
+    /** The words were gone before he was asked. Another answer is still in time while the question is open. */
+    @Test
+    fun aSecondAnswerMayComeWhileHeIsAsked() {
+        val either = "$SHUT', 'message(bruno, \"Fine\")"
+        val fine = "21:08 Bruno: Fine."
+        assertEquals(1, open(fine, before = CHANGE).size)
+        assertEquals(emptyList(), open(fine, before = CHANGE, answers = either))
+        val some = open(onlyIf("STAY", fine), before = "$CHANGE\n$FORK\n@ Bruno", answers = either)
+        assertEquals(1, some.size, "Only who stayed hears it")
+        val stayed = "$CHANGE\n$FORK\n@ Bruno\n% IF STAY | Only then"
+        assertEquals(emptyList(), open("$fine\n% END", before = stayed, answers = either), "Whoever is asked hears it")
     }
 
     private companion object {
