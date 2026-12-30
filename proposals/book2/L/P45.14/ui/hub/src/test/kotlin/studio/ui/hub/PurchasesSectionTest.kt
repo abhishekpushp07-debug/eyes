@@ -42,6 +42,7 @@ object PurchasesSectionTest {
             check(disk.record(y, proof(y)))
             val single = disk.read()
             replacedControls(y, second, empty, single, disk.read())
+            replaceDuringHistory(y, second, single, disk.read(), disk.read())
             val retry = restore()
             section.restored(request, single)
             check(section.rows.isEmpty())
@@ -97,7 +98,7 @@ object PurchasesSectionTest {
             check(shots.nothingOwned.rows.isEmpty() && shots.nothingOwned.status == null)
             check(shots.onePassOwned.rows == listOf(OwnedPass("Sample title", "Season pass")))
             check(shots.onePassOwned.status == null)
-            println("PurchasesSectionTest passed restore, names, history, retirement, replacement, 2 shot inputs")
+            println("PurchasesSectionTest passed restore, names, history re-entry, retirement, replacement, 2 shot inputs")
         } finally {
             Files.deleteIfExists(file)
         }
@@ -298,6 +299,55 @@ object PurchasesSectionTest {
         check(current.pressRestore() == null)
     }
 
+    private fun replaceDuringHistory(
+        id: ProductId, pass: OwnedPass, first: Entitlements, second: Entitlements, third: Entitlements,
+    ) = runBlocking {
+        val sessions = RestorePurchases.Sessions()
+        val names = mapOf(id to pass)
+        val original = PurchasesSection(names, first, sessions.replace()::current)
+        val old = original.controls
+        val session = sessions.replace()
+        val middle = PurchasesSection(names, second, session::current)
+        val reply = CompletableDeferred<Entitlements>()
+        var reads = 0
+        val service = RestorePurchases.start(session::current, {
+            when (++reads) {
+                1 -> StoreResult.Value(second)
+                2 -> StoreResult.Failure(StoreFailure.Unavailable)
+                3 -> StoreResult.Value(reply.await())
+                else -> error("Unexpected middle query")
+            }
+        }) { check(it == StoreResult.Value(second)) }
+        val start = middle.controls
+        start.restore(service) { error("Failed restore published") }
+        val retry = middle.controls
+        check(start !== retry && middle.status == "Could not reach the store. Try again later.")
+        val pending = launch(start = CoroutineStart.UNDISPATCHED) {
+            retry.restore(service) { error("Retired retry published") }
+        }
+        check(reads == 3 && !pending.isCompleted && middle.rows == listOf(pass))
+        lateinit var fresh: PurchasesSection
+        var launches = 0
+        retry.openOrderHistoryAndRefunds {
+            launches++
+            retry.openOrderHistoryAndRefunds { error("Reentrant history tap opened the store twice") }
+            middle.retire()
+            fresh = PurchasesSection(names, third, sessions.replace()::current)
+            fresh.controls.openOrderHistoryAndRefunds {
+                launches++
+                true
+            }
+            false
+        }
+        reply.complete(second)
+        pending.join()
+        ignoredActions(service, old, start, retry)
+        check(original.rows.isEmpty() && middle.rows.isEmpty() && middle.historyError == null)
+        check(reads == 3 && launches == 2 && fresh.rows == listOf(pass) && fresh.historyError == null)
+        fresh.controls.openOrderHistoryAndRefunds { false }
+        check(fresh.historyError != null && fresh.status == null)
+    }
+
     private fun replaceDuringRestore(id: ProductId, pass: OwnedPass, empty: Entitlements, owned: Entitlements) =
         runBlocking {
             val names = mapOf(id to pass)
@@ -421,7 +471,20 @@ object PurchasesSectionTest {
         }
         check(launches == 2 && section.historyError == null)
         check(section.status == "Found one pass on this store account.")
+        val failure = IllegalStateException("Synthetic launcher failure")
+        val thrown = runCatching {
+            section.controls.openOrderHistoryAndRefunds { throw failure }
+        }.exceptionOrNull()
+        check(thrown === failure)
+        section.controls.openOrderHistoryAndRefunds {
+            launches++
+            section.updateNames(mapOf(id to pass))
+            section.controls.openOrderHistoryAndRefunds { error("Redraw reset a running launch") }
+            false
+        }
+        check(launches == 3 && section.historyError == null)
         section.openOrderHistoryAndRefunds { false }
+        check(section.historyError != null && section.status == "Found one pass on this store account.")
         section.openOrderHistoryAndRefunds {
             section.retire()
             false

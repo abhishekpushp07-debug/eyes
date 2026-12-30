@@ -44,6 +44,7 @@ class PurchasesSection(
     private var report: Report? = null
     private var displayedIds = emptySet<ProductId>()
     private var retired = false
+    private var openingHistory = false
     // An idle session may be replaced without a callback before the next render.
     private var passes = emptyList<OwnedPass>()
     val rows: List<OwnedPass> get() = if (live()) passes else emptyList()
@@ -97,9 +98,14 @@ class PurchasesSection(
 
     /** The host opens the store's fixed destination and reports whether it could launch. */
     fun openOrderHistoryAndRefunds(openStorePage: () -> Boolean) {
-        if (!live()) return
+        if (!live() || openingHistory) return
         val origin = controls
-        val opened = openStorePage()
+        openingHistory = true
+        val opened = try {
+            openStorePage()
+        } finally {
+            openingHistory = false
+        }
         if (!live() || origin !== controls) return
         historyError = if (opened) null else "Could not open order history and refunds. Try again later."
     }

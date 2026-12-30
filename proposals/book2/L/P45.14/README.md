@@ -60,6 +60,10 @@ Bind the order history and refunds tap to `controls.openOrderHistoryAndRefunds`.
 The host supplies a synchronous launcher for the store's fixed page. It takes no account,
 product or receipt data and returns false on launch failure. Display `historyError` by the
 link, separately from the restore result. The JVM test uses fake launchers only.
+A second history tap during that launcher is ignored for this visit, even after a redraw.
+A replacement visit can open its own history before the first launcher returns. The old
+result cannot set an error on either the retired view or the replacement. If the launcher
+throws, the exception propagates and a later tap can retry.
 
 Call `section.retire()` on its writer before leaving settings or switching accounts.
 Retirement clears rows, messages and actions. Late results and new requests are ignored
