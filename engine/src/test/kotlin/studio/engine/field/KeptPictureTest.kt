@@ -47,6 +47,8 @@ class KeptPictureTest {
             val director = session.state.value.director
             val here = director.notices.lastOrNull()
             when {
+                // The last lock of an evening stays shut.
+                director.mode == DirectorMode.ENDED -> return
                 director.locked -> session.intent(Intent.Unlock(here))
                 director.mode == DirectorMode.WAITING_FOCUS -> session.intent(Intent.Focus(assertNotNull(here).context))
                 else -> return

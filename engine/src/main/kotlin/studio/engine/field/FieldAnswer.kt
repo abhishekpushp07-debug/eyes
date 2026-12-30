@@ -10,13 +10,17 @@ import studio.script.model.story.Order
 import studio.script.model.story.fieldOption
 import studio.script.model.story.fieldScene
 
-/** The number of an option stays what it is in every other question. An order that was taken once is not played again. */
+/** The number of an option stays what it is in every other question, and so does a miss from before there was a scene. */
 internal fun EpisodePack.takesOrder(input: Input.Submit): Boolean =
-    input.option == null && input.target !is Target.Pick && fieldScene(input.interaction) != null
+    input.option != Input.UNANSWERED && input.target !is Target.Pick && fieldScene(input.interaction) != null
 
-/** The order itself is kept: a later chapter may ask who stood where. A broken one is refused and is no miss. */
+/**
+ * The order itself is kept: a later chapter may ask who stood where. A broken one is refused and is no miss. One that was
+ * taken once keeps its option without being played again.
+ */
 internal fun Execution.give(input: Input.Submit): String? {
-    val option = pack.fieldOption(input.interaction, input.target) ?: return "This is no order of the scene"
+    val option =
+        input.option ?: pack.fieldOption(input.interaction, input.target) ?: return "This is no order of the scene"
     val picture = bestPicture(input)
     val issue = pick(Input.Choose(input.interaction, option), input.target)
     if (issue == null && picture != null) world = world.copy(inventory = world.inventory.save(picture))
