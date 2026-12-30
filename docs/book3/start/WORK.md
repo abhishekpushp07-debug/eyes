@@ -12,13 +12,35 @@ Everybody stands still for the limit of the five-hour window and is woken just a
 
 ## Round sixteen, the keeper's first join
 
-The list is closed: S14 `eb96de240`, S06 `efbebe47e`, S10 `380c1971e`, S09 `d4ddb712e`, and one line of `TimelineBook.kt` from S12. It lies merged on the keeper's computer, not compiled and not pushed. S06: `:sim` whole 394 tests, 0 failed; `:app`, `:ui:phone`, `:surfaces`, files and evidence never ran on it. With the round come a fresh `pockets.json` and the first real `ledgerCheck`; its findings do not hold the push back, they go to the CTO.
+The list is closed: S14 `eb96de240`, S06 `efbebe47e`, S10 `380c1971e`, S09 `cc81a3527` (decision 156), and one line of `TimelineBook.kt` from S12. It lies merged on the keeper's computer, not compiled and not pushed. S06: `:sim` whole 394 tests, 0 failed; `:app`, `:ui:phone`, `:surfaces`, files and evidence never ran on it. With the round come a fresh `pockets.json` and the first real `ledgerCheck`; its findings do not hold the push back, they go to the CTO.
 
 ## In what order after the pause
 
 1. The keeper: the walk, then round sixteen. 2. Hand-ins that are ready, at most six pockets a crew. 3. The rejects of `verdicts.csv`: S11 P65.02, .04, .06, .08, .09, .12 to .15 and P75.01, .02, .04, .20; S03 P61.14. 4. Decision 151 (a page remembers its scroll by what it shows): S14 first. 5. One rule for every tool: an answer is taken or stays open (S08, with the phone's own list of options; the timeline is S12's `74c768b5b`). 6. A picture in two `[[art]]` blocks (S07, decision 153). 7. Phase 59 closed as the first one: S13 plays its practice title.
 
-## The first work of each crew
+## The first line for each crew after the pause (17:20 UTC, from their own last words)
+
+Since 17:17 UTC the leads let one long run go alone, without workers: what never ran on their head. Its numbers stand on the hand pages.
+
+| Crew | Head at rest | First, after 19:30 UTC |
+|---|---|---|
+| S01 | fca0c566e | the hand-in of P55.17 and P55.13; then the JOIN, when the whole pure run and the guards are read |
+| S02 | 6b851325e | the walk over three phones: 3 of 6 red, not understood; `Device.folders` is NOT ready, S03 and S06 wait for it |
+| S03 | 5af029930 | P61.14 handed in after its last 3 breaks; then decision 155, the second of Phase 53 |
+| S04 | 8b02041c7 | the film page after a killed phone: 1 red in `FilmChatTest`; the wall: 4 picture tests red |
+| S05 | ba6e6de91 | P57.13 can still give a player away: its mend first; then the 38 breaks that never ran |
+| S06 | 0f0b4e4c2 | **opening the settings takes the last paper and the stranger's phone away from him:** red, the mend never compiled |
+| S07 | 375c60b1f | the lamp on the cheap phone (148), 1 red; then what is missing to close Phase 59; then the picture in two `[[art]]` blocks |
+| S08 | on its page | a stranger on 08dd08d3b, its hand-in; then the late answer in the nine tools and at the phone's own options |
+| S09 | 89e9d910a | read the long run on cc81a3527; then `phrase(..)` |
+| S10 | 85b984c91 | `RealCallWalkTest` red 3 of 3, cause unknown: a real call on his line; then the two red ones of the open call |
+| S11 | d469ef2b8 | everything written since 16:30 UTC compiled once, then P65.04, then P65.08 |
+| S12 | f32ef3fd0 | break P67.16, hand it in; the killed-app test of `wip/s12-phone` |
+| S13 | dfeee2ee7 | the compiler's half of P69.13 broken; the closer picture (8 of 142 red) |
+| S14 | d9387c31b | **the page of the statement does not open in the real app** (`P71WiringTest` 4 of 4 red); the merged head compiled once |
+| S15 | c4f48c881 | the serious red one: a picture named like a word in the bindings (`Shows.kt`); then P72.07 handed in |
+
+## The first work of each crew, as the last team left it
 
 The serious faults first; the numbers are lines of `../AUDIT-6.md` and decisions in `../DECISIONS.md`. The exact files and the three first tasks stand on each crew's own `resume/sNN.md`.
 
