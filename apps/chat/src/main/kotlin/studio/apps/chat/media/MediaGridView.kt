@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -60,7 +61,7 @@ internal fun mediaGridView(
             }
 
             else -> {
-                LazyColumn {
+                LazyColumn(state = key(current) { rememberLazyListState() }) {
                     items(entries, key = GridItem::id, contentType = GridItem::kind) { item ->
                         key(grid, item) {
                             val active = rememberControlAction { grid.open(item, open) }
