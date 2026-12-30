@@ -5,6 +5,14 @@ one selected title and one active client. Present the unavailable state without
 actions, the signed-out state with a user-initiated sign-in button, or the current
 profile's display name and progress setting. Keep display names out of logs.
 
+Share the same CloudConsent, RestoreOffer and TwoSaves instances across the
+account section and its title page. Use the constructor or the three exposed
+owners. Every new presentation, departure, edit, sign-in or confirmed deletion
+retires the previous controls and all three sheets before starting another
+action. A cancelled deletion keeps the view. Disposal can itself open a new
+visit. Check isCurrent(view) before rendering a returned view. Reentrant
+replacement stops the old action and invalidates its refresh result.
+
 In the app, retire the view with `leave()` before identity, client, selection or
 navigation changes. Retire it before starting an asynchronous refresh too. Discard
 any returned observation if the visit, profile session, title, client or setting
@@ -34,7 +42,7 @@ kernel sources at 5318a2bce38e7d2a08aaed51390d89613e977155.
 JARS=/absolute/path/to/jars KERNEL=/checkout/kernel/src/main/kotlin/studio/kernel bash check.sh
 ```
 
-Eleven methods exercise P44.02 and P44.04 fakes, including a same-summary overwrite
+Keep P44.10, P44.11 and P44.12 alongside this draft. Sixteen methods exercise P44.02 and P44.04 fakes, including a same-summary overwrite
 during confirmation, cold replacement, a suspended upload and sign-in retirement.
 The pending upload and confirmed deletion compete for the same revision.
 Whichever commits first retires the other. Switching off then on also retires
@@ -46,6 +54,10 @@ A competing deletion and replacement still invalidate that offer, even
 with uploads off. P44.09 tests the durable floor and later sync separately.
 The local slot is represented by an untouched byte array. The hub main source
 has no service dependency. Keep cross-module scenarios in an app harness before
-integration. Actual settings, local writes, P44.10 and P44.12 integration,
+integration. During verification, departure, sign-out, unavailability or a confirmed
+deletion retires the save choice even when verification later succeeds.
+The tests also cover a replacement inside restore disposal, an edit during
+profile replacement and a suspended delete across sign-out and return.
+Actual settings, local writes, app navigation,
 P41.04, set-aside dates and restoration, accessibility, lexicon, UI and SHOT
 remain open. No live or device operation was performed.

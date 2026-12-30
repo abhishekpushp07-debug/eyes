@@ -1,5 +1,7 @@
 package studio.ui.hub
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import studio.kernel.TitleId
@@ -10,6 +12,9 @@ import studio.services.core.fake.FakeCloud
 import studio.services.core.identity.IdentityState
 import studio.services.core.identity.PlayerRef
 import studio.ui.hub.account.AccountSection
+import studio.ui.hub.account.CloudConsent
+import studio.ui.hub.account.RestoreOffer
+import studio.ui.hub.account.TwoSaves
 
 class AccountSectionTest {
     private val title = TitleId("sample")
@@ -19,7 +24,10 @@ class AccountSectionTest {
     private val phone = FakeCloud.Phone(player)
     private val cloud = phone.connect(store)
     private val second = FakeCloud.Phone(player).connect(store)
-    private val owner = AccountSection()
+    private val consent = CloudConsent()
+    private val restore = RestoreOffer()
+    private val choice = TwoSaves()
+    private val owner = AccountSection(consent, restore, choice)
     private val meta = CloudMeta(1, 1f, 10, 500L, "a", 1)
     private val local = byteArrayOf(3)
 
@@ -203,5 +211,96 @@ class AccountSectionTest {
         check(checkNotNull(show().requestDelete()).answer(true))
         check(cloud.consent(title) == false && cloud.peek(title) == Success(null))
         check(cloud.upload(title, local, meta) == Failure.ConsentRequired)
+    }
+
+    @Test fun editingCannotRefreshAReplacementProfileWithTheSameName() {
+        var edits = 0
+        lateinit var replacement: AccountSection.SignedIn
+        val prior = owner.signedIn("A", true, {
+            edits++
+            replacement = owner.signedIn("A", false, { true }, null)
+            true
+        }, null)
+        check(!prior.setEnabled(false) && !prior.setEnabled(false))
+        check(edits == 1 && replacement.setEnabled(true))
+    }
+
+    private val here = TwoSaves.Card(TwoSaves.Phone.ThisPhone, 1, .5f, 1, 1)
+    private val there = here.copy(phone = TwoSaves.Phone.OtherPhone)
+
+    @Test fun departureAndReturnCannotReviveASuspendedChoice() = runBlocking {
+        for (departure in listOf<() -> Unit>({ owner.leave() }, { owner.signedOut { false } }, { owner.unavailable() })) {
+            val ready = CompletableDeferred<Unit>()
+            val resume = CompletableDeferred<Unit>()
+            owner.signedIn("A", true, { true }, null)
+            val old = checkNotNull(choice.present(here, there, { true }, {
+                ready.complete(Unit)
+                resume.await()
+                TwoSaves.Review.Verified
+            }, { error("stale retention") }, { error("stale installation") }))
+            val pending = async { old.choose(there.phone) }
+            ready.await()
+            departure()
+            owner.signedIn("A", true, { true }, null)
+            val fresh = checkNotNull(consent.present(true) { { true } })
+            resume.complete(Unit)
+            check(pending.await() == TwoSaves.Result.Retired)
+            check(fresh.answer(false))
+        }
+    }
+
+    @Test fun confirmedDeletionRetiresTheChoiceRestoreAndConsentBeforeDispatch() = runBlocking {
+        put()
+        val question = checkNotNull(show().requestDelete())
+        val consentSheet = checkNotNull(consent.present(true) { { error("stale approval") } })
+        var retired = 0
+        val restoreSheet = checkNotNull(restore.present(1, .5f, 1, { true }, { retired++ }) {
+            RestoreOffer.Review.Matched
+        })
+        val ready = CompletableDeferred<Unit>()
+        val resume = CompletableDeferred<Unit>()
+        val sheet = checkNotNull(choice.present(here, there, { true }, {
+            ready.complete(Unit)
+            resume.await()
+            TwoSaves.Review.Verified
+        }, { error("stale retention") }, { error("stale installation") }))
+        val pending = async { sheet.choose(there.phone) }
+        ready.await()
+        cloud.enqueue {
+            resume.complete(Unit)
+            check(pending.await() == TwoSaves.Result.Retired)
+            check(retired == 1 && !restoreSheet.startAgain() && !consentSheet.answer(true))
+            null
+        }
+        check(question.answer(true) && cloud.peek(title) == Success(null))
+        check(local.contentEquals(byteArrayOf(3)) && cloud.consent(title) == true)
+    }
+
+    @Test fun restoreDisposalMayOpenANewVisitWithoutRunningTheOldDeletion() = runBlocking {
+        put()
+        val question = checkNotNull(show().requestDelete())
+        lateinit var replacement: AccountSection.SignedIn
+        checkNotNull(restore.present(1, .5f, 1, { true }, {
+            replacement = owner.signedIn("A", false, { true }, null)
+        }) { RestoreOffer.Review.Matched })
+        check(!question.answer(true) && !question.answer(true))
+        check(cloud.peek(title) == Success(meta) && replacement.setEnabled(true))
+    }
+
+    @Test fun signOutDuringDeletionNeedsANewOfferEvenWhenThePlayerReturns() = runBlocking {
+        put()
+        val old = checkNotNull(show().requestDelete())
+        lateinit var fresh: AccountSection.SignedIn
+        cloud.enqueue {
+            phone.identity.publish(IdentityState.SignedOut)
+            owner.signedOut { false }
+            phone.identity.publish(player)
+            fresh = show()
+            null
+        }
+        check(!old.answer(true) && !old.answer(true))
+        check(cloud.peek(title) == Success(meta) && fresh.canDelete)
+        check(checkNotNull(fresh.requestDelete()).answer(true))
+        check(cloud.peek(title) == Success(null) && local.contentEquals(byteArrayOf(3)))
     }
 }

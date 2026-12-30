@@ -1,7 +1,11 @@
 package studio.ui.hub.account
 
 /** One serialized settings host. Supply actions bound to the displayed profile, title and offer. */
-public class AccountSection {
+public class AccountSection(
+    public val consent: CloudConsent = CloudConsent(),
+    public val restore: RestoreOffer = RestoreOffer(),
+    public val choice: TwoSaves = TwoSaves(),
+) {
     public sealed interface View
     public data object Unavailable : View
 
@@ -10,37 +14,45 @@ public class AccountSection {
 
     private var visit = Any()
 
-    public fun leave() {
-        visit = Any()
+    private fun retire(): Any {
+        val token = Any()
+        visit = token
         current = null
         pending = null
+        consent.leave()
+        choice.leave()
+        // Dispose last. A restore callback can synchronously open a replacement visit.
+        restore.leave()
+        return token
+    }
+
+    public fun leave() {
+        retire()
+    }
+
+    public fun isCurrent(view: View): Boolean = current === view
+
+    private fun <T : View> present(view: T): T {
+        val token = retire()
+        if (visit === token) current = view
+        return view
     }
 
     private suspend fun perform(action: suspend () -> Boolean): Boolean {
-        leave()
-        val waiting = visit
-        return action() && visit === waiting
+        val waiting = retire()
+        return visit === waiting && action() && visit === waiting
     }
 
-    public fun unavailable(): Unavailable {
-        leave()
-        return Unavailable
-    }
+    public fun unavailable(): Unavailable = present(Unavailable)
 
-    public fun signedOut(signIn: suspend () -> Boolean): SignedOut {
-        leave()
-        return SignedOut(signIn).also { current = it }
-    }
+    public fun signedOut(signIn: suspend () -> Boolean): SignedOut = present(SignedOut(signIn))
 
     public fun signedIn(
         displayName: String,
         keepingProgress: Boolean,
         edit: (Boolean) -> Boolean,
         delete: (suspend () -> Boolean)?,
-    ): SignedIn {
-        leave()
-        return SignedIn(displayName, keepingProgress, edit, delete).also { current = it }
-    }
+    ): SignedIn = present(SignedIn(displayName, keepingProgress, edit, delete))
 
     public inner class SignedOut internal constructor(private val signIn: suspend () -> Boolean) : View {
         public suspend fun press(): Boolean {
@@ -59,8 +71,8 @@ public class AccountSection {
 
         public fun setEnabled(enabled: Boolean): Boolean {
             if (current !== this) return false
-            leave()
-            return edit(enabled)
+            val waiting = retire()
+            return visit === waiting && edit(enabled) && visit === waiting
         }
 
         public fun requestDelete(): Confirmation? {
