@@ -1,11 +1,11 @@
 package studio.sim
 
 import studio.engine.query.Cases
-import studio.engine.query.InHand
 import studio.engine.query.interactionView
 import studio.engine.vm.Block
 import studio.engine.vm.Input
 import studio.engine.vm.Step
+import studio.engine.vm.Vm
 import studio.engine.vm.firstMessageSequence
 import studio.engine.vm.messageSequences
 import studio.engine.world.Status
@@ -34,7 +34,7 @@ internal object VmMoves {
         rng: Rng,
         vocab: Vocab? = null,
         sources: List<MoveSource> = MoveSources.all,
-        hand: InHand? = null,
+        hand: Vm.Hand? = null,
     ): List<Move<Input>> {
         val world = step.world
         if (world.status != Status.RUNNING) return emptyList()
@@ -74,7 +74,7 @@ internal object VmMoves {
         pack: EpisodePack,
         world: World,
         index: Int,
-        hand: InHand?,
+        hand: Vm.Hand?,
     ) {
         val view = world.interactionView(pack, index) ?: return
         val definition = pack.interactions[index]
@@ -115,7 +115,7 @@ internal object VmMoves {
         index: Int,
         target: Target,
         table: List<Target>,
-        hand: InHand?,
+        hand: Vm.Hand?,
     ): Input.Submit? =
         when {
             target is Target.Message -> {
@@ -142,12 +142,12 @@ internal object VmMoves {
     /** The line that says these words. On a phone it has to stand there still. */
     private fun World.sequence(
         target: Target.Message,
-        hand: InHand?,
+        hand: Vm.Hand?,
     ): Int? = if (hand == null) firstMessageSequence(target) else hand.sequence(target)
 
     private fun World.sequenceItem(
         target: Target,
-        hand: InHand?,
+        hand: Vm.Hand?,
     ): Target? =
         when (target) {
             is Target.Message -> {
@@ -174,7 +174,7 @@ internal object VmMoves {
 
     private fun World.heldSet(
         target: SetOf,
-        hand: InHand?,
+        hand: Vm.Hand?,
     ): Target? {
         val lines = target.items.filterIsInstance<Target.Message>()
         val rows = hand?.sequences(lines) ?: messageSequences(lines)

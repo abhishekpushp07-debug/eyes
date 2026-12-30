@@ -8,6 +8,7 @@ import studio.engine.files.FileTimeline
 import studio.engine.phone.shutDoors
 import studio.engine.vm.Step
 import studio.engine.vm.StoryRows
+import studio.engine.vm.Vm
 import studio.engine.vm.candidates
 import studio.engine.vm.messageSequences
 import studio.engine.world.Item
@@ -31,21 +32,22 @@ import studio.script.model.ir.parts
 import studio.script.model.pack.TitlePack
 import studio.script.model.story.EditTable
 import studio.script.model.story.LockDef.Door
+import studio.script.model.story.Photo
 import studio.script.model.story.PhotoTable
 
 /**
  * What the player has in hand when everything up to here has come to him. A robot has no screen, so it asks here and hears
  * what the phone would say: the same timeline of files with the same doors, and a message only while it stands there.
  */
-public class InHand private constructor(
+internal class InHand private constructor(
     private val title: TitlePack,
     private val pack: EpisodePack,
     private val timeline: FileTimeline,
     private val story: StoryRows,
     private val world: World,
-) {
+) : Vm.Hand {
     /** At the first moment of an evening. What he had open when [before] ended is open still, as long as the season lasts. */
-    public constructor(
+    constructor(
         title: TitlePack,
         pack: EpisodePack,
         start: World,
@@ -56,39 +58,42 @@ public class InHand private constructor(
     private val shut by lazy { world.shutDoors(pack) }
     private val files by lazy { timeline.at(world.seq, shut) }
 
-    public fun after(step: Step): InHand {
+    override fun after(step: Step): InHand {
         // Only a changed message and a photo ask which line of the script brought a row.
         val asked = EditTable.TABLE.of(pack) != null || PhotoTable.TABLE.of(pack) != null
         val rows = if (asked) StoryRows.Builder(story).record(step).build() else story
         return InHand(title, pack, timeline.record(step), rows, step.world)
     }
 
-    /** The line he hands in for these words: the first one that says them and can be read now. */
-    public fun sequence(message: Target.Message): Int? = readable(message).firstOrNull()?.seq
+    override fun sequence(message: Target.Message): Int? = readable(message).firstOrNull()?.seq
 
-    /** The same for several at once, a line of its own for each of them. */
-    public fun sequences(messages: List<Target.Message>): PersistentMap<Target, Int> =
+    override fun sequences(messages: List<Target.Message>): PersistentMap<Target, Int> =
         messageSequences(messages, ::readable)
 
-    /**
-     * Whether all of [target] is in his hands, or among the [offered] papers or in the files behind one of them. True as well for what
-     * no phone keeps, such as words he types or a time he sets.
-     */
-    public fun holds(
+    override fun holds(
         target: Target,
-        offered: Set<PinId> = emptySet(),
+        offered: Set<PinId>,
     ): Boolean =
         when (target) {
             is Target.Message -> sequence(target) != null
             is Target.Pin -> target.id in world.inventory.pins || target.id in offered
+            is SetOf -> target.items.count { holds(it, offered) } >= target.enough
+            is Grounds -> target.legs.all { holds(it, offered) }
+            else -> kept(target, offered) ?: target.parts().all { holds(it, offered) }
+        }
+
+    /** What lies in a file or is a picture. Null for everything else. */
+    private fun kept(
+        target: Target,
+        offered: Set<PinId>,
+    ): Boolean? =
+        when (target) {
             is Target.File -> opens(target.id, offered)
             is Target.Line -> opens(target.file, offered)
             is LogRowTarget -> opens(target.file, offered)
             is Target.Hotspot -> shows(target.asset)
             is DetailTarget -> shows(target.asset)
-            is SetOf -> target.items.count { holds(it, offered) } >= target.enough
-            is Grounds -> target.legs.all { holds(it, offered) }
-            else -> target.parts().all { holds(it, offered) }
+            else -> null
         }
 
     private fun readable(message: Target.Message): List<Item> =
@@ -131,11 +136,14 @@ public class InHand private constructor(
                 .filter { it.asset == picture }
         val shown =
             papers.any { files.has(it.id) } || picture in view.broughtFiles() ||
-                photos.any { photo ->
-                    val there = photo.after?.let { view.playedAt(it) != null } ?: true
-                    there && Door.Phone(photo.phone) !in shut && photo.album?.let { Door.Album(it) in shut } != true
-                } || view.chatPictures(world.threads.keys).any { it.asset == picture }
+                photos.any(::lies) || view.chatPictures(world.threads.keys).any { it.asset == picture }
         return shown || (papers.isEmpty() && photos.isEmpty() && !pack.sends(picture))
+    }
+
+    /** In the gallery of a phone that is open, in an album that is open. */
+    private fun lies(photo: Photo): Boolean {
+        val there = photo.after?.let { view.playedAt(it) != null } ?: true
+        return there && Door.Phone(photo.phone) !in shut && photo.album?.let { Door.Album(it) in shut } != true
     }
 
     private fun EpisodePack.sends(picture: AssetId): Boolean {

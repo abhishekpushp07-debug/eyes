@@ -1,7 +1,7 @@
 package studio.sim
 
-import studio.engine.query.InHand
 import studio.engine.vm.Step
+import studio.engine.vm.Vm
 import studio.kernel.PinId
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.model.ir.ChoiceResult
@@ -72,7 +72,7 @@ internal class ProofInHand(
 /** One evening of a robot: what is in [hand] after each step, and what it was asked on its [road]. Good for one play. */
 internal class Evening(
     private val episode: LoweredEpisode,
-    hand: InHand,
+    hand: Vm.Hand,
     before: Evening? = null,
 ) {
     class Seen(
@@ -86,7 +86,7 @@ internal class Evening(
         var tells = true
     }
 
-    var hand: InHand = hand
+    var hand: Vm.Hand = hand
         private set
     var road: List<String> = before?.road.orEmpty()
         private set

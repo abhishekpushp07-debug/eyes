@@ -1,8 +1,8 @@
 package studio.sim
 
-import studio.engine.query.InHand
 import studio.engine.vm.Input
 import studio.engine.vm.Invariants
+import studio.engine.vm.Vm
 import studio.engine.vm.WorldHash
 import studio.engine.world.Carry
 import studio.engine.world.World
@@ -80,7 +80,7 @@ internal class Playtest(
         val carry = previous?.takeIf { it.episode.season == pack.header.season }?.result?.carry ?: Carry()
         val start = World.start(title, pack, carry)
         val last = if (previous == null) null else evenings.remove(run)
-        val evening = Evening(episodes[episode.dec()], InHand(title, pack, start, last?.hand), last)
+        val evening = Evening(episodes[episode.dec()], Vm.hand(title, pack, start, last?.hand), last)
         val evidence =
             RouteEvidence(
                 pack,

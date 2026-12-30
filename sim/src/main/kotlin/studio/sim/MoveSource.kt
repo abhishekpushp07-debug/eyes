@@ -1,8 +1,8 @@
 package studio.sim
 
-import studio.engine.query.InHand
 import studio.engine.vm.Input
 import studio.engine.vm.Step
+import studio.engine.vm.Vm
 import studio.script.model.ir.EpisodePack
 
 /**
@@ -15,6 +15,6 @@ internal fun interface MoveSource {
     fun moves(
         pack: EpisodePack,
         step: Step,
-        hand: InHand?,
+        hand: Vm.Hand?,
     ): List<Move<Input>>
 }

@@ -1,6 +1,5 @@
 package studio.sim
 
-import studio.engine.query.InHand
 import studio.engine.vm.Vm
 import studio.engine.world.World
 import studio.kernel.AssetId
@@ -70,12 +69,12 @@ internal class HeldPapersTest {
 
     private fun EpisodePack.offered(
         gate: FileVisibility,
-        before: InHand? = null,
+        before: Vm.Hand? = null,
     ): Boolean {
         val title = title(gate)
         val start = World.start(title, this)
         val step = Vm.run(this, start)
-        val hand = InHand(title, this, start, before).after(step)
+        val hand = Vm.hand(title, this, start, before).after(step)
         return VmMoves.valid(this, step, Rng(1), hand = hand).any { it.right == true }
     }
 
@@ -145,7 +144,7 @@ internal class HeldPapersTest {
         val first = episode(line, lines = arrayOf(say))
         val title = title(gate)
         val start = World.start(title, first)
-        val before = InHand(title, first, start).after(Vm.run(first, start))
+        val before = Vm.hand(title, first, start).after(Vm.run(first, start))
         assertEquals(true, next.offered(gate, before))
     }
 }

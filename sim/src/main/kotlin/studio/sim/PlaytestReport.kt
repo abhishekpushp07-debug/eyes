@@ -2,6 +2,7 @@ package studio.sim
 
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -84,16 +85,17 @@ private fun PlaytestResult.row(index: Int): JsonObject =
             put("endingCounts", JsonArray(counts))
         }
         put("seasonRules", JsonArray(item.notes.season.map(::JsonPrimitive)))
-        val words = item.words
-        if (words != null) {
-            put("minimumWords", words.minimum)
-            put("medianWords", words.median)
-            put("maximumWords", words.maximum)
-            put("minimumMinutes", words.minimumMinutes)
-            put("medianMinutes", words.medianMinutes)
-            put("maximumMinutes", words.maximumMinutes)
-        }
+        item.words?.let(::words)
     }
+
+private fun JsonObjectBuilder.words(words: ReadingRange) {
+    put("minimumWords", words.minimum)
+    put("medianWords", words.median)
+    put("maximumWords", words.maximum)
+    put("minimumMinutes", words.minimumMinutes)
+    put("medianMinutes", words.medianMinutes)
+    put("maximumMinutes", words.maximumMinutes)
+}
 
 private const val ZERO = 0
 private const val TWO = 2

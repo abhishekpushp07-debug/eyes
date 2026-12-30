@@ -1,10 +1,10 @@
 package studio.sim
 
 import studio.engine.query.Cases
-import studio.engine.query.InHand
 import studio.engine.vm.Block
 import studio.engine.vm.Input
 import studio.engine.vm.Step
+import studio.engine.vm.Vm
 import studio.engine.vm.firstMessageSequence
 import studio.engine.world.World
 import studio.script.model.ir.ChoiceResult
@@ -23,7 +23,7 @@ internal object CaseMoves : MoveSource {
     override fun moves(
         pack: EpisodePack,
         step: Step,
-        hand: InHand?,
+        hand: Vm.Hand?,
     ): List<Move<Input>> {
         val waiting = listOfNotNull((step.block as? Block.NeedsChoice)?.interaction)
         return (
@@ -38,7 +38,7 @@ private class CaseRobot(
     private val index: Int,
     private val case: InteractionDef,
     private val world: World,
-    private val hand: InHand?,
+    private val hand: Vm.Hand?,
 ) {
     private val tried = world.pending.attempt(index).tried
 
