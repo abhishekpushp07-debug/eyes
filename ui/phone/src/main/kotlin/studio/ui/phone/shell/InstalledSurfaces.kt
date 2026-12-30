@@ -147,11 +147,17 @@ internal class InstalledSurfaces(
         if (request.interaction.index.toString() != overlay.key) return
         key(receiver) {
             val pulse = if (overlay.required) questionPulse(pulseRevision) else Modifier
+            // Who comes last is asked first. A page over the whole screen may take Back, a sheet does not.
+            if (overlay.coversContext) phoneBack(overlay)
             toolVisibility(overlay.pinned) { Box { surfaceContent(request, receiver, overlay, pulse) } }
-            BackHandler(enabled = !overlay.pinned) {
-                val state = mount.controller.state
-                if (state.modal === overlay) back(PhoneReducer.backTarget(state))
-            }
+            if (!overlay.coversContext) phoneBack(overlay)
         }
     }
+
+    @Composable
+    private fun phoneBack(overlay: Overlay) =
+        BackHandler(enabled = !overlay.pinned) {
+            val state = mount.controller.state
+            if (state.modal === overlay) back(PhoneReducer.backTarget(state))
+        }
 }
