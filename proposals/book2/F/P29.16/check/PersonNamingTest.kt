@@ -171,4 +171,37 @@ class PersonNamingTest {
         visit.open(page.rows.last())
         assertEquals(listOf<Pair<AppId, ChatRoute>>(AppId("b") to ChatRoute.Thread(sms)), taps)
     }
+
+    @Test fun replacementDuringAcceptanceOwnsItsStripAndTheNewTargetEvenWithTheSameLabels() {
+        val before = assertNotNull(Visible(cast, direct - sms).conversation(chat) { it.masked })
+        val changed = mapOf(sms to direct.getValue(sms).copy(label = before.rows.single().label))
+        val after = assertNotNull(Visible(cast, changed).conversation(sms) { it.masked })
+        assertEquals(before.heading, after.heading)
+        for (accepted in listOf(true, false)) {
+            val taps = mutableListOf<Pair<AppId, ChatRoute>>()
+            val host = Host { app, route -> taps.add(app to route) }
+            lateinit var current: Host.Visit
+            val old = assertNotNull(host.show(before, policy) {
+                current = assertNotNull(host.show(after, policy) { true })
+                assertNotNull(current.strip).press(StrangerStrip.Button.ADD)
+                accepted
+            })
+            val retired = assertNotNull(old.strip)
+            retired.press(StrangerStrip.Button.BLOCK)
+            val prompt = assertIs<StrangerStrip.ConfirmBlock>(retired.overlay)
+            old.open(before.rows.single())
+            old.close()
+            retired.confirm(prompt)
+            assertNull(retired.overlay)
+            assertFalse(retired.enabled)
+            current.open(before.rows.single())
+            val fresh = assertNotNull(current.strip)
+            assertIs<StrangerStrip.ReadOnlyContact>(fresh.overlay)
+            assertTrue(taps.isEmpty())
+            current.open(after.rows.single())
+            current.open(after.rows.single())
+            assertNull(fresh.overlay)
+            assertEquals(listOf<Pair<AppId, ChatRoute>>(AppId("b") to ChatRoute.Thread(sms)), taps)
+        }
+    }
 }

@@ -2,6 +2,7 @@ package studio.apps.chat
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -65,6 +66,32 @@ class PersonPageTest {
         current.open(page.rows.last())
         current.open(page.rows.first())
         assertEquals(listOf<ChatRoute>(ChatRoute.Thread(second)), sent)
+    }
+
+    @Test fun nestedTapCannotTakeOverTheVisitAndVetoOrFailureAllowsRetry() {
+        val page = assertNotNull(Visible(people, direct).page(peer) { it.masked })
+        val sent = mutableListOf<ChatRoute>()
+        val host = Host { _, route -> sent.add(route) }
+        lateinit var visit: Host.Visit
+        var checks = 0
+        visit = assertNotNull(host.show(page) { route ->
+            if (route.app == messages) return@show true
+            visit.open(page.rows.last())
+            checks++
+            when (checks) {
+                1 -> false
+                2 -> error("host interrupted")
+                else -> true
+            }
+        })
+        visit.open(page.rows.first())
+        assertTrue(sent.isEmpty())
+        assertFailsWith<IllegalStateException> { visit.open(page.rows.first()) }
+        assertTrue(sent.isEmpty())
+        visit.open(page.rows.first())
+        visit.open(page.rows.last())
+        assertEquals(3, checks)
+        assertEquals(listOf<ChatRoute>(ChatRoute.Thread(first)), sent)
     }
 
     @Test fun theHostMustStillOwnTheExactMediaWhenTheTapCommits() {

@@ -48,6 +48,7 @@ internal class PersonPage private constructor(
             private val accepts: (Route) -> Boolean,
         ) {
             val strip = page.stranger?.let { StrangerStrip(it, policy) }
+            private var checking = false
 
             fun close() {
                 if (current !== this) return
@@ -56,15 +57,20 @@ internal class PersonPage private constructor(
             }
 
             fun open(row: Row) {
-                if (current !== this || row !in page.rows) return
+                if (current !== this || checking || row !in page.rows) return
                 val route = row.route
                 val destination = when (route) {
                     is Route.Conversation -> ChatRoute.Thread(route.thread)
                     is Route.Media -> ChatRoute.Media(route.thread, route.seq.toLong())
                     is Route.LogRow -> return // LOG_ROW is held.
                 }
-                // The host checks the full key, including the episode absent from ChatRoute.Media.
-                if (!accepts(route) || current !== this) return
+                // The foreground check can deliver another tap or replace this visit synchronously.
+                checking = true
+                try {
+                    if (!accepts(route) || current !== this) return
+                } finally {
+                    checking = false
+                }
                 close()
                 navigate(route.app, destination)
             }
