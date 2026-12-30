@@ -1,5 +1,4 @@
-Base f58f78bae. S14 kill-3 and the rooms patch, mended (P70.18, P70.20 and decision 133). The room's tests ran: the row, the marks and the fetched papers come back in a new room. HearingRoadsTest (the whole phone) has not been green yet. Use: git apply
-
+base f58f78baedc34fbdb5b03bf0da50bdb6eb715987
 diff --git a/app/src/main/kotlin/studio/app/book3/P70Wiring.kt b/app/src/main/kotlin/studio/app/book3/P70Wiring.kt
 index e21c46eec..246925cf0 100644
 --- a/app/src/main/kotlin/studio/app/book3/P70Wiring.kt
@@ -237,14 +236,15 @@ index 154aba171..284f55f26 100644
      return viewState.copy(player = viewState.player.copy(coached = viewState.coached.adding(intent.kind)))
  }
 diff --git a/engine/src/main/kotlin/studio/engine/sitting/SittingReader.kt b/engine/src/main/kotlin/studio/engine/sitting/SittingReader.kt
-index 00c73a002..4e3effb24 100644
+index 00c73a002..9fe9064b9 100644
 --- a/engine/src/main/kotlin/studio/engine/sitting/SittingReader.kt
 +++ b/engine/src/main/kotlin/studio/engine/sitting/SittingReader.kt
-@@ -6,9 +6,11 @@ import studio.engine.paper.WrittenPaper
+@@ -6,9 +6,12 @@ import studio.engine.paper.WrittenPaper
  import studio.engine.paper.papers
  import studio.engine.session.SessionState
  import studio.engine.session.TitleSession
 +import studio.engine.session.laid
++import studio.engine.vm.messageRow
  import studio.kernel.ContactId
  import studio.script.model.ir.FileDirectory
  import studio.script.model.ir.OpContext
@@ -252,7 +252,7 @@ index 00c73a002..4e3effb24 100644
  
  /** Where the sitting stands, for one session. A frame that shows nothing new gives the very same view again. */
  public class SittingReader(
-@@ -19,6 +21,12 @@ public class SittingReader(
+@@ -19,6 +22,15 @@ public class SittingReader(
  
      public fun view(frame: SessionState): SittingView? = read(frame)?.view
  
@@ -260,7 +260,10 @@ index 00c73a002..4e3effb24 100644
 +    public fun laid(
 +        frame: SessionState,
 +        question: Int,
-+    ): List<Target> = frame.laid(question)
++    ): List<Target> =
++        frame.laid(question).map { thing ->
++            thing.messageRow()?.let { (chat, row) -> Target.Message(chat, "", row) } ?: thing
++        }
 +
      internal fun read(frame: SessionState): SittingReading? = shown(frame)?.sitting
  
@@ -653,7 +656,7 @@ index 7cbe0ef58..52fdffebc 100644
          first: Int,
          second: Int,
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/hearing/HearingPlace.kt b/surfaces/src/main/kotlin/studio/surfaces/hearing/HearingPlace.kt
-index 0eb6c2a83..e9365e412 100644
+index 0eb6c2a83..11712da81 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/hearing/HearingPlace.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/hearing/HearingPlace.kt
 @@ -11,6 +11,7 @@ import studio.engine.sitting.SittingView
@@ -664,7 +667,7 @@ index 0eb6c2a83..e9365e412 100644
  import studio.script.model.ir.Target
  import studio.script.model.story.Sitting
  import studio.ui.phone.plugin.ArgumentOffers
-@@ -29,25 +30,71 @@ internal class HearingPlace(
+@@ -29,25 +30,88 @@ internal class HearingPlace(
      val state: HearingState,
  ) {
      private var brought = emptyList<HisPaper>()
@@ -696,30 +699,47 @@ index 0eb6c2a83..e9365e412 100644
          proofs = arrayOfNulls(voices)
          state.chain = if (voices > ONE) Chain(voices) else null
 +        left = move?.let { kept(it.ask) }.orEmpty().toMutableList()
++        println("TRACE asks $question left=$left")
 +    }
 +
 +    /**
-+     * The question, and all he has done for it: the places of its row, then what he fetched and the lines he marked. Null while nobody
-+     * asks for a paper.
++     * The question, and all he has done for it: the places of its row, then what he fetched and the lines he marked, as they lie on his
++     * table. Null while nobody asks for a paper.
 +     */
 +    fun table(): Pair<Int, List<Target>>? {
 +        val question = asked?.first ?: return null
 +        val links = state.chain?.links.orEmpty()
 +        val row = links.mapIndexed { at, link -> (if (link == null) left.getOrNull(at) else proofs[at]) ?: Nothing }
-+        val marked = papers.mapNotNull { paper -> state.table.markOn(paper.paper.id)?.let(paper::tendered) }
-+        val others = fetched.map { it.tendered(mark = null) } + marked + left.drop(row.size)
-+        return question to row + others.filter { it != Nothing }
++        val his = state.table.pile.mapNotNull { on -> papers.firstOrNull { it.paper.id == on.id }?.let(::touched) }
++        return question to row + (his + left.drop(row.size)).filter { it != Nothing }
++    }
++
++    /** The line he marked in it, or all of it if he fetched it himself. A paper that only lies there is nothing he did. */
++    private fun touched(paper: HisPaper): Target? {
++        val mark = state.table.markOn(paper.paper.id)
++        return paper.takeIf { mark != null || it in fetched }?.tendered(mark)
 +    }
 +
 +    /** What he left comes back to where it lay. A thing that his phone does not show, or not yet, is only waited for. */
 +    fun comesBack(find: (Target) -> HisPaper?) {
-+        for ((at, thing) in left.withIndex()) {
-+            if (thing == Nothing) continue
-+            val found = papers.firstOrNull { it.has(thing) } ?: find(thing) ?: continue
-+            backTo(at, papers.firstOrNull { it.paper.id == found.paper.id } ?: found.also { fetched += it }, thing)
++        val row =
++            state.chain
++                ?.links
++                .orEmpty()
++                .size
++        val over = mutableListOf<String>()
++        for (at in left.indices.sortedBy { it < row }) {
++            val thing = left[at].takeIf { it != Nothing } ?: continue
++            val found =
++                papers.firstOrNull { it.has(thing) } ?: find(thing) ?: null.also { println("TRACE waits $thing") }
++                    ?: continue
++            val paper = papers.firstOrNull { it.paper.id == found.paper.id } ?: found.also { fetched += it }
++            backTo(at, paper, thing)
 +            left[at] = Nothing
++            over += paper.paper.id
 +        }
 +        state.table.has(papers.map { it.paper })
++        state.table.layOver(over)
 +    }
 +
 +    private fun backTo(
@@ -738,7 +758,7 @@ index 0eb6c2a83..e9365e412 100644
      }
  
      /** What goes before the bench: this paper, or with the last empty place the whole chain. Null when there is nothing to weigh yet. */
-@@ -76,6 +123,7 @@ internal class HearingPlace(
+@@ -76,6 +140,7 @@ internal class HearingPlace(
      ) {
          if (tender is Tender.Refused || tender == Tender.Unmoved) put(paper, mark)
          if (tender != Tender.Sent) return
@@ -746,7 +766,7 @@ index 0eb6c2a83..e9365e412 100644
          proofs.fill(null)
          state.chain?.clear()
      }
-@@ -90,6 +138,7 @@ internal class HearingPlace(
+@@ -90,6 +155,7 @@ internal class HearingPlace(
      fun takeOut(place: Int) {
          if (state.hush.paper != null) return
          proofs[place] = null
@@ -754,7 +774,7 @@ index 0eb6c2a83..e9365e412 100644
          state.chain?.takeOut(place)
          state.word = null
      }
-@@ -98,10 +147,18 @@ internal class HearingPlace(
+@@ -98,10 +164,18 @@ internal class HearingPlace(
          paper: HisPaper,
          mark: Int?,
      ) {
@@ -776,7 +796,7 @@ index 0eb6c2a83..e9365e412 100644
      }
  
      suspend fun quiet(
-@@ -121,6 +178,7 @@ internal class HearingPlace(
+@@ -121,16 +195,21 @@ internal class HearingPlace(
  
      fun has(papers: List<HisPaper>) {
          brought = papers
@@ -784,8 +804,24 @@ index 0eb6c2a83..e9365e412 100644
          state.table.has(this.papers.map { it.paper })
      }
  
+-    /** While he looks through the phone, one thing he picks there comes to the table and is pulled up. The room may be gone by then. */
++    /**
++     * While he looks through the phone, one thing he picks there comes to the table and is pulled up. The room may be gone by then, so
++     * whoever [keeps] his table is told at once.
++     */
+     fun fetch(
+         links: ArgumentOffers,
+         frame: SessionState,
+         find: (Target) -> HisPaper?,
++        keeps: () -> Unit,
+     ) {
+-        links.find(frame) { target -> bring(target, find) }
++        links.find(frame) { target -> bring(target, find).also { if (it) keeps() } }
+     }
+ 
+     private fun bring(
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/hearing/HearingPlugin.kt b/surfaces/src/main/kotlin/studio/surfaces/hearing/HearingPlugin.kt
-index cdf75ea92..aeb626726 100644
+index cdf75ea92..896d9be2d 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/hearing/HearingPlugin.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/hearing/HearingPlugin.kt
 @@ -1,12 +1,18 @@
@@ -912,12 +948,32 @@ index cdf75ea92..aeb626726 100644
 +            state.roaming?.let { question -> here.comesBack { session.fetchedAgain(state, question, it) } }
 +        }
 +        val table = here.table()
-+        LaunchedEffect(here, table) { if (table != null) keep(state, table.first, table.second) }
++        LaunchedEffect(here, table) { keep(state, table) }
 +        LaunchedEffect(here, view.record.lines.size) { here.state.heard(view.record.lines.size) }
          val links = LocalArgumentLinks.current
          val turn = hisTurn(state, view, host)
          val acts =
-@@ -147,7 +194,19 @@ public class HearingPlugin(
+@@ -135,10 +182,15 @@ public class HearingPlugin(
+                         here.state.tooSoon(turn.around.lexicon, view)
+                     } else if (links != null) {
+                         // Every step through his phone is a new picture of the story, and the thing he picks lies in the newest.
+-                        here.fetch(links, state) { thing ->
+-                            val now = session.state.value
+-                            now.roaming?.let { question -> session.fetched(now, question, thing) }
+-                        }
++                        here.fetch(
++                            links,
++                            state,
++                            find = { thing ->
++                                val now = session.state.value
++                                now.roaming?.let { question -> session.fetched(now, question, thing) }
++                            },
++                            keeps = { keep(session.state.value, here.table()) },
++                        )
+                     }
+                 },
+                 takeOut = here::takeOut,
+@@ -147,7 +199,20 @@ public class HearingPlugin(
          val shown = here.before ?: view
          val sheet = remember(shown, breath) { shown.sheet(cast).copy(breath = breath) }
          val plan = remember(shown) { shown.plan() }
@@ -930,15 +986,16 @@ index cdf75ea92..aeb626726 100644
 +    /** After every touch of his, so that nothing he has done is lost with the phone. An untouched table is not worth a line in the save. */
 +    private fun keep(
 +        state: SessionState,
-+        question: Int,
-+        things: List<Target>,
++        table: Pair<Int, List<Target>>?,
 +    ) {
++        val (question, things) = table ?: return
++        println("TRACE keep $question $things has=${reader.laid(state, question)}")
 +        if (things.all { it == Nothing } && reader.laid(state, question).isEmpty()) return
 +        session.intent(Intent.Lay(state.playback, question, things.toPersistentList()))
      }
  
      @Composable
-@@ -179,16 +238,22 @@ public class HearingPlugin(
+@@ -179,16 +244,22 @@ public class HearingPlugin(
          turn: HisTurn,
      ) {
          if (state.hush.paper != null) return
@@ -964,7 +1021,7 @@ index cdf75ea92..aeb626726 100644
              weighed(paper, mark, tender)
              if (tender == Tender.Gone) forget { !session.stillSays(it) }
              state.answered(
-@@ -197,6 +262,8 @@ public class HearingPlugin(
+@@ -197,6 +268,8 @@ public class HearingPlugin(
                  turn.view.called,
              ) { name -> cast.contacts.any { it.name == name } }
              if (tender == Tender.Unmoved) turn.around.missed(session.state.value)
@@ -973,7 +1030,7 @@ index cdf75ea92..aeb626726 100644
          }
      }
  
-@@ -214,29 +281,6 @@ public class HearingPlugin(
+@@ -214,29 +287,6 @@ public class HearingPlugin(
  internal val DirectorState.runsOut: Boolean
      get() = ready?.autoSendRemainingMs != null || (timePolicy != TimePolicy.Untimed && (deadline ?: span) != null)
  
@@ -1003,7 +1060,7 @@ index cdf75ea92..aeb626726 100644
  private class HisTurn(
      val frame: SessionState,
      val view: SittingView,
-@@ -244,3 +288,5 @@ private class HisTurn(
+@@ -244,3 +294,5 @@ private class HisTurn(
      val around: Around,
      val scope: CoroutineScope,
  )
@@ -1174,10 +1231,28 @@ index 1097a4fa6..db8273845 100644
  private fun BoxScope.people(
      plan: RoomPlan,
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/hearing/Table.kt b/surfaces/src/main/kotlin/studio/surfaces/hearing/Table.kt
-index 29e58bde4..e7d837fd6 100644
+index 29e58bde4..434e0c2bc 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/hearing/Table.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/hearing/Table.kt
-@@ -90,6 +90,14 @@ internal class Table {
+@@ -75,12 +75,11 @@ internal class Table {
+     private var given by mutableStateOf<String?>(null)
+ 
+     /** The last used on top, then as he received them. */
+-    val papers: PersistentList<TablePaper>
+-        get() =
+-            held
+-                .filter { it.id != given }
+-                .sortedBy { paper -> used.indexOf(paper.id).takeIf { it >= NONE } ?: used.size }
+-                .toPersistentList()
++    val pile: List<TablePaper>
++        get() = held.sortedBy { paper -> used.indexOf(paper.id).takeIf { it >= NONE } ?: used.size }
++
++    /** The same without the paper that lies before the bench. */
++    val papers: PersistentList<TablePaper> get() = pile.filter { it.id != given }.toPersistentList()
+ 
+     val reading: TablePaper? get() = held.firstOrNull { it.id == open }
+ 
+@@ -90,6 +89,19 @@ internal class Table {
  
      fun markOn(id: String): Int? = marks[id]
  
@@ -1187,6 +1262,11 @@ index 29e58bde4..e7d837fd6 100644
 +        line: Int,
 +    ) {
 +        marks[id] = line
++    }
++
++    /** These lay on top when he left, in this order. Whatever he has touched since then lies over them. */
++    fun layOver(ids: List<String>) {
++        used = (used + ids).distinct().toPersistentList()
 +    }
 +
      fun pull(id: String) {
@@ -1674,10 +1754,10 @@ index 40ea3a96b..f0f1c6ef8 100644
          const val OVER = 700L
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/HearingKeptTest.kt b/surfaces/src/test/kotlin/studio/surfaces/HearingKeptTest.kt
 new file mode 100644
-index 000000000..d55733700
+index 000000000..caa882747
 --- /dev/null
 +++ b/surfaces/src/test/kotlin/studio/surfaces/HearingKeptTest.kt
-@@ -0,0 +1,167 @@
+@@ -0,0 +1,189 @@
 +package studio.surfaces
 +
 +import androidx.compose.ui.semantics.SemanticsNode
@@ -1766,6 +1846,28 @@ index 000000000..d55733700
 +            assertTrue(before.any { MARKED in it }, "$before")
 +            anotherRoom()
 +            assertEquals(before, table())
++        }
++
++    /** He picks it in his chats, where the room is not drawn, and the phone ends the app before he is back. */
++    @Test
++    fun whatHePicksIsKeptBeforeTheRoomIsDrawnAgain() =
++        inTheRoom(chain, talk = chat + testimony) {
++            press(words("hearing.table.all"))
++            val message =
++                (FIRST..LAST_ROW).firstNotNullOf {
++                    hearing.session.argumentMessage(
++                        hearing.state,
++                        ownChat,
++                        it,
++                    )
++                }
++            assertEquals(true, attach?.invoke(message))
++            hearing.settle()
++            assertEquals(
++                1,
++                hearing.state.viewState.player.laid
++                    .count { it is Target.Sequence },
++            )
 +        }
 +
 +    @Test
