@@ -195,4 +195,33 @@ internal class SocialReaderTest {
         assertEquals(listOf("Good morning", "Last winter"), feed.said())
         assertTrue(Social.feed(frame(played(morning)), chat, yesterday).entries.isEmpty())
     }
+
+    /** Ann writes on two pages of one evening. What is said under a post on the other one finds it, and a change stays on its page. */
+    @Test
+    fun twoPagesAreOneEveningAndAChangeStaysOnItsOwn() {
+        val change = SysEvent(Edit.EDITED, mapOf("who" to "Ann", Edit.WORDS to "The boat is back"))
+        val ops =
+            listOf(
+                Op.Enter(OpContext.InThread(lake)),
+                say("The boat is gone", day(1, 20)),
+                Op.Enter(OpContext.InThread(pond)),
+                say("Since when?", day(1, 20, 5), bo),
+                say("Home by nine", day(1, 20, 10)),
+                Op.Enter(OpContext.InThread(lake)),
+                Op.Sys(change, day(1, 20, 20)),
+                Op.Lock("Night", true),
+            )
+        val table = SocialTable(post = listOf(Post("boat", pc(1))), comment = listOf(Comment(pc(3), on = "boat")))
+        val feed = Social.feed(frame(played(pack(1, ops, table))), square)
+        assertEquals(listOf("Home by nine", "The boat is back", "Last winter"), feed.said())
+        assertEquals(listOf("Since when?"), (feed.entries[1] as Social.PostView).comments.map { it.words })
+    }
+
+    @Test
+    fun whoWroteOnlyLastNightStillHasHisPageThisMorning() {
+        val ops = listOf(Op.Enter(OpContext.InThread(pond)), say("Good night", day(1, 20), bo), Op.Lock("Night", true))
+        val night = played(pack(1, ops, SocialTable(account = listOf(Account(bo, "Boats and weather")))))
+        val page = Social.account(frame(played(morning, revealed = 0)), square, Social.Past(listOf(night)), bo)
+        assertEquals("Boats and weather", page?.about)
+    }
 }
