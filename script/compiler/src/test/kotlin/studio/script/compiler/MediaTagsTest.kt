@@ -115,10 +115,10 @@ class MediaTagsTest {
         }
         val draft = Emitter.emit(source, createTempDirectory())
         assertNotNull(draft.getOrNull(), "a draft is built")
-        assertEquals(listOf(Severity.WARNING to place + 1), told(draft))
+        assertEquals(listOf(Severity.WARNING to place.inc()), told(draft))
         val release = Emitter.emit(source, createTempDirectory(), CompileOptions(release = true))
         assertNull(release.getOrNull())
-        assertEquals(listOf(Severity.ERROR to place + 1), told(release))
+        assertEquals(listOf(Severity.ERROR to place.inc()), told(release))
     }
 
     private fun read(text: String) = MediaTags.extract(message(text))

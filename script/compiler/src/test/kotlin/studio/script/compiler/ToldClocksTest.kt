@@ -13,6 +13,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 /** A wall opens set right for whoever has read whose clock is wrong, and the writer names the line that says so. */
+@Suppress("MagicNumber") // Numbers of episodes, hours and lines.
 internal class ToldClocksTest {
     @Test
     fun whoeverHasTheWallHasReadTheLine() {
