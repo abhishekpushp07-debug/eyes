@@ -47,6 +47,7 @@ import studio.apps.files.evidenceButton
 import studio.apps.files.fileActionButton
 import studio.apps.files.paper.LiftWord
 import studio.apps.files.readerColumn
+import studio.apps.files.rememberAnswer
 import studio.apps.files.withRowChoice
 import studio.kernel.AssetId
 import studio.kernel.Fold
@@ -170,14 +171,8 @@ private fun lineActions(
             }
         }
         val preview = checkNotNull(viewer.answer(null) { it })
-        val answer =
-            actions.answer?.let { use ->
-                {
-                    if (current()) {
-                        use(if (actions.acceptsLine) line else Target.Text(Fold.normalize(preview)))
-                    }
-                }
-            }
+        val handedIn = if (actions.acceptsLine) line else Target.Text(Fold.normalize(preview))
+        val answer = rememberAnswer<Target>(handedIn, actions.answer)
         evidenceButton(LocalArgumentLinks.current?.offer(line), answer, preview, current)
     }
 }

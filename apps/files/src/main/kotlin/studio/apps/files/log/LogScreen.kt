@@ -41,6 +41,7 @@ import kotlinx.coroutines.launch
 import studio.apps.files.evidenceButton
 import studio.apps.files.readerColumn
 import studio.apps.files.record.recordScreen
+import studio.apps.files.rememberAnswer
 import studio.apps.files.withRowChoice
 import studio.kernel.AssetId
 import studio.kernel.StoryClock
@@ -238,8 +239,7 @@ private fun selectionBar(
     Row(Modifier.fillMaxWidth().background(Studio.colors.surface2).padding(Studio.dimens.space12)) {
         Text(value, Modifier.weight(FILL), Studio.type.mono)
         val attach = if (gap == null) LocalArgumentLinks.current?.offer(target) else null
-        val answer = submit?.let { send -> { send(target) } }
-        evidenceButton(attach, answer, if (gap == null) entry.text else value, current)
+        evidenceButton(attach, rememberAnswer(target, submit), if (gap == null) entry.text else value, current)
     }
 }
 

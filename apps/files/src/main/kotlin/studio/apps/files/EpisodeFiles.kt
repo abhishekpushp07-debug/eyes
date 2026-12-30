@@ -64,7 +64,6 @@ import studio.ui.phone.plugin.ImageServices
 import studio.ui.phone.plugin.LocalArgumentLinks
 import studio.ui.phone.plugin.SessionPhoneHost
 import studio.ui.phone.plugin.evidenceViewer
-import studio.ui.phone.shell.LocalAnswerMiss
 import studio.ui.phone.shell.PageBackHandler
 import kotlin.coroutines.CoroutineContext
 
@@ -169,9 +168,9 @@ private class EpisodeFiles(
         val file = hit.file
         val kinds = session.fileAnswers(frame)
         val question = frame.interaction?.index
-        val miss = LocalAnswerMiss.current
+        val send = session.rememberSubmission(frame)
         val answer: FileAnswer? =
-            question?.let { index -> { target -> session.sendFile(frame, Input.Submit(index, target), miss) } }
+            remember(send) { send?.let { hand -> { target -> hand { Input.Submit(it, target) } } } }
         when (val content = file.source) {
             is FileContent.Document -> {
                 val line = kinds?.line == true
@@ -251,14 +250,12 @@ private class EpisodeFiles(
         var reading by remember(books, file) { mutableStateOf(books.ready(file.id)) }
         LaunchedEffect(books, file) { reading = books.open(file) }
         val book = reading?.archive
-        val miss = LocalAnswerMiss.current
+        val send = session.rememberSubmission(frame).takeIf { question != null }
         val user = title.cast.contacts.single { it.kind == ContactKind.ME }
         val actions =
             ArchiveActions(
                 { seq -> book?.save(seq)?.let { session.sendFile(frame, it) } },
-                question?.let { index ->
-                    { seq -> book?.answer(seq, index)?.let { session.sendFile(frame, it, miss) } }
-                },
+                remember(send, book) { send?.let { hand -> { seq -> hand { book?.answer(seq, it) } } } },
                 hit.line,
                 SavedPlace(frame.viewState.scroll[thread]) { row, height ->
                     session.intent(Intent.Scroll(thread, row, frame.playback, height))
