@@ -74,7 +74,12 @@ internal fun installedQuestion(
                     }
                 }
             }
-            questionFrame(bar?.takeIf { state.modal == null }, actions = actions, content = content)
+            questionFrame(
+                bar?.takeIf { state.modal == null },
+                initiallyExpanded = offer && pulse.earned,
+                actions = actions,
+                content = content,
+            )
         }
     }
 }
@@ -125,6 +130,9 @@ private class OptionPulse(
 ) {
     private val opacity = Animatable(OPAQUE)
     private var announced = initiallyOffered
+
+    /** What came while he was inside the tool lies open when he is back. Folded away, nobody would find it. */
+    val earned = !initiallyOffered
     val layer = Modifier.graphicsLayer { alpha = opacity.value }
 
     @Composable
