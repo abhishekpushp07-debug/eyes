@@ -29,7 +29,9 @@ internal class Bench(
         time.perform(Intent.Play(input))
     }
 
-    fun play(input: Input) = time.perform(Intent.Play(input))
+    fun play(input: Input) = perform(Intent.Play(input))
+
+    fun perform(intent: Intent) = time.perform(intent)
 
     fun chosen(ask: Int) =
         session.world.pending

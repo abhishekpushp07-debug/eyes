@@ -1,6 +1,7 @@
 package studio.engine.sitting
 
 import kotlinx.serialization.json.JsonPrimitive
+import studio.engine.session.Intent
 import studio.engine.sitting.SittingReader.ChainVerdict
 import studio.engine.sitting.SittingReader.Tender
 import studio.engine.vm.Input
@@ -191,6 +192,15 @@ internal class TenderTest {
         }
     }
 
+    /** Nobody gave her a seat. Her name stands over both messages, so he is told whose they are. */
+    @Test
+    fun aRefusalNamesAlsoWhoeverHasNoSeat() {
+        val same = Tender.Refused(ChainVerdict.SameVoice(FIRST, SECOND, "Nell"))
+        hearing(chain) { if (it.who == nell) it.copy(who = kit) else it }.sit {
+            assertEquals(same, lay(witness, Target.Message(desk, "Nobody came.")))
+        }
+    }
+
     /** The first writer stands in a chat of the past. Nobody knows her before he has the file. */
     @Test
     fun aRefusalKnowsTheFirstWriterOnceTheOldChatIsHis() {
@@ -216,7 +226,10 @@ internal class TenderTest {
     @Test
     fun whoeverHasTheFloorIsNotInterrupted() {
         val open = exhibit.copy(resolution = Resolution.OPTIONAL, next = says(ash, "One moment."))
-        hearing(open, floor = nell).sit { assertEquals(Tender.OutOfTurn(nell), lay(paper)) }
+        hearing(open, floor = nell).sit {
+            assertEquals(Tender.OutOfTurn(nell), lay(paper))
+            assertEquals(Tender.Gone, lay(Target.File(AssetId("other"))), "what he does not hold is no turn of his")
+        }
         hearing(open, floor = ash).sit { assertEquals(Tender.Sent, lay(paper)) }
         hearing(exhibit, floor = nell).sit { assertEquals(Tender.Sent, lay(paper)) }
     }
@@ -230,6 +243,29 @@ internal class TenderTest {
             assertEquals(Tender.Unmoved, lay(Target.File(slip)))
             assertEquals(Tender.Sent, lay(paper))
             assertEquals(paper, sent.single().target)
+        }
+    }
+
+    /** She asks him something in words. A paper is no word, so the bench says "Go on" and the question stays open. */
+    @Test
+    fun aQuestionInWordsTakesNoPaper() {
+        hearing(Round(move(MoveKind.QUESTION), listOf(against(nobody)))).sit {
+            assertEquals(Tender.Unmoved, lay(paper))
+            assertTrue(sent.isEmpty())
+            play(Input.Choose(FIRST, FIRST))
+            assertEquals(listOf(FIRST), chosen(FIRST))
+        }
+    }
+
+    /** The phone rings while he presses. Nothing has been handed in, so nothing may look as if it had. */
+    @Test
+    fun aPausedEveningTakesNoPaper() {
+        hearing(exhibit).sit {
+            perform(Intent.Pause)
+            assertEquals(Tender.Late, lay(paper))
+            assertTrue(sent.isEmpty())
+            perform(Intent.Resume)
+            assertEquals(Tender.Sent, lay(paper))
         }
     }
 
