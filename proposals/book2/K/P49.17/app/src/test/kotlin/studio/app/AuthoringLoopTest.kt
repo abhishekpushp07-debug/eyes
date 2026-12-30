@@ -890,6 +890,31 @@ class AuthoringLoopTest {
         assertEquals(1, cuts)
     }
 
+    // A finished replay must fit every recorded decision before replacing the last good view.
+    private fun withFinishedHistory(bytes: ByteArray, prior: List<Row>): Pack<Int, Int, List<Row>> {
+        val pack = decode(bytes)
+        return Pack(pack.edition, pack.start, pack.advance, history@{
+            var frame = pack.start() ?: return@history prior
+            for (entry in journal) {
+                val step = pack.advance(frame.world, entry.input) ?: return@history prior
+                if (step.site != entry.site || step.result != entry.result) return@history prior
+                frame = step.frame
+            }
+            frame.rows.take(frame.shown)
+        })
+    }
+
+    @Test fun divergentFinishedReplayKeepsThePriorRowsEvenWhenLaterWordingChanges() {
+        val prior = assertNotNull(withFinishedHistory(original.encodeToByteArray(), emptyList()).history())
+        val edit = original.replace("one", "two")
+        val updated = assertNotNull(withFinishedHistory(edit.encodeToByteArray(), prior).history())
+        assertEquals(listOf("A", "B", "two"), updated.map { it.words })
+        val changed = edit.replace("q2=B", "q2=C").replace("two", "unreached")
+        assertSame(updated, withFinishedHistory(changed.encodeToByteArray(), updated).history())
+        assertEquals("one", prior.last().words)
+        assertEquals(listOf("A", "B"), journal.map { it.result })
+    }
+
     @Test fun threeSuccessiveSavesThroughTheFakeFolder() {
         val root = temp.root
         val script = temp.newFolder("editor").resolve("demo.ops").apply { writeText(original) }
@@ -911,13 +936,14 @@ class AuthoringLoopTest {
 
         val first = decode(script.readBytes())
         var active = Active(first.edition, journal, assertNotNull(first.advance(1, 2)).frame)
+        var finished = active.frame.rows
         var observed = 0L
         val owner = ReloadOwner(active, { name ->
             val accepted = assertNotNull(observer.changed(name))
             assertSame(current(), accepted)
             observed = System.nanoTime()
             accepted
-        }, ::current) { decode(it.file(episode)) }
+        }, ::current) { withFinishedHistory(it.file(episode), finished) }
         val report = File(System.getProperty("java.io.tmpdir"), "loop.csv")
         report.writeText("edit,watch_ns,compile_ns,push_ns,observe_ns,reload_ns,total_ns\n")
         FileSystems.getDefault().newWatchService().use { events ->
@@ -971,7 +997,10 @@ class AuthoringLoopTest {
                 val stages = listOf(saved, compiling, compiled, pushed, observed, shown).zipWithNext { a, b -> b - a }
                 assertTrue(stages.all { it >= 0L })
                 report.appendText("$label,${stages.joinToString(",")},${shown - saved}\n")
-                assertEquals("two", redraw.history)
+                if (label == "option") assertSame(finished, redraw.history)
+                finished = redraw.history
+                assertEquals(listOf("A", "B", "two") + if (label == "word") emptyList() else listOf("three"),
+                    finished.map { it.words })
                 // The fake observer only inspected a copy. No receiver or real dispatch exists.
                 evict()
                 assertNull(current())

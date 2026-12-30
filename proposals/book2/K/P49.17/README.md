@@ -8,7 +8,10 @@ The timed JVM test saves three successive edits to temporary synthetic opcodes. 
 events with a 150 ms quiet interval. P49.02 caches identity lowering. P49.07 pushes into a fake
 folder and checks the selected snapshot. P49.08 receives the immutable result. The wording
 changes with the same world hash, insertion stays hidden after the current row, and an altered
-result stops replay before input two. The history callback is a fixed row probe only.
+result stops replay before input two. A separate finished replay follows both recorded decisions. It updates all finished rows on a full fit,
+including the insertion hidden by the live cursor. Divergence keeps the previous accepted list intact.
+An untimed check also changes the unreachable wording to distinguish retention from a fresh read.
+This uses a synthetic journal and in-memory rows. Durable P35.08 history and a real engine remain open.
 
 The timed edits run through app/src/debug ReloadOwner with no outstanding audio. Supply one
 serialized debug owner with the observer's changed callback, the same live selection callback
