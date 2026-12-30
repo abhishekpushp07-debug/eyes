@@ -26,8 +26,10 @@ returns. If delivery throws, reread both selectors. A failed start returns to id
 never received its handle. Other changes stay committed. A lost speaker reply leaves the delivered
 state available for a newly authorized reveal. Do not replay the speaker command or use its earlier
 state to reveal. The callback may bind the committed state to a new screen frame before returning.
-Even after a successful reply, a notice can replace that state without changing its value.
-Read the new rows and confirm the active line before scheduling its reveal against the new snapshot.
+Check focus before accepting gestures on a bound frame, even when the reply is lost. Losing
+focus retires the frame without undoing the committed speaker. A notice can replace the
+speaker snapshot without changing its value. Reread both selectors, confirm the active line
+and schedule its reveal against that new snapshot using the original sequence and interval.
 Speaker changes never advance elapsed time.
 A notice preserves the current speaker and takes only a context and offset alongside its sequence.
 A thread with nonempty prior rows cannot reopen until the session defines distinct recording identities.

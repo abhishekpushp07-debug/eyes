@@ -5,6 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import studio.engine.query.RecordingRow
 import studio.engine.session.RecorderSelector
@@ -147,20 +148,31 @@ class RecorderSelectorTest {
         assertEquals(listOf(line), owner.recordingRows(thread))
     }
 
-    @Test fun aNoticeAfterSuccessfulDeliveryRequiresTheNewSnapshotEvenAtTheSameOffset() {
+    @Test fun aNoticeAfterSuccessfulDeliveryRequiresTheNewSnapshotEvenAtTheSameOffset() = tiedNotice(null)
+
+    @Test fun aNoticeAfterThrowingDeliveryInvalidatesTheCommittedPreviewWithoutReplayingSpeech() =
+        tiedNotice(IllegalStateException("speaker reply lost"))
+
+    private fun tiedNotice(failure: IllegalStateException?) {
         val rows = mutableListOf<List<RecordingRow>>()
         lateinit var owner: RecorderSelector
         lateinit var delivered: Live
         owner = RecorderSelector { state, changed ->
             if (changed != null) rows.add(owner.recordingRows(changed))
-            else if (state is Live && state.speaking == speaker) delivered = state
+            else if (state is Live && state.speaking == speaker) {
+                delivered = state
+                if (failure != null) throw failure
+            }
         }
         val take = checkNotNull(owner.start(thread, "Room"))
         val marker = RecordingRow.notification(5)
         assertTrue(owner.notice(take, 0, other, 5))
         val before = owner.recorder
-        assertTrue(owner.speaking(take, speaker, before))
-        assertTrue(delivered === owner.recorder)
+        if (failure == null) assertTrue(owner.speaking(take, speaker, before))
+        else assertSame(failure, assertFailsWith<IllegalStateException> { owner.speaking(take, speaker, before) })
+        assertSame(delivered, owner.recorder)
+        assertFalse(owner.speaking(take, speaker, before))
+        assertFalse(owner.speaking(take, speaker, delivered))
         assertTrue(owner.notice(take, 1, other, 5))
         val current = owner.recorder
         assertEquals(delivered, current)
@@ -169,6 +181,7 @@ class RecorderSelectorTest {
         assertFalse(owner.reveal(take, 2, line, before))
         assertFalse(owner.reveal(take, 2, line, delivered))
         assertTrue(owner.reveal(take, 2, line, current))
+        assertFalse(owner.reveal(take, 3, line, current))
         assertEquals(listOf(listOf(marker), listOf(marker, marker), listOf(marker, marker, line)), rows)
     }
 
