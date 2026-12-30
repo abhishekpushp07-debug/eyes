@@ -3,10 +3,10 @@
 Deny every unlisted kind. The first three rows depend on P44.01 and P45.19.
 The last five apply to studio services. No connection or deployment is enabled by this proposal.
 
-| Kind | What | Where | When | Why | Permission |
+| Kind | What | Where | When | Why | Consent |
 | --- | --- | --- | --- | --- | --- |
-| CloudSave | Save snapshot | Platform saved games | Signed in at a save sync | Restore progress | Cloud save opt-in |
-| AchievementUnlock | Earned achievement ID | Platform games | Signed in at hub or title page | Record an achievement | Games sign-in with reporting disclosed |
+| CloudSave | Current save and its progress summary for one title | Player's own saved-games storage | At episode end or on leaving the app, if changed and at least one minute since the last upload | Recover progress on another phone | Signed in to the same profile with explicit cloud-save consent still on |
+| AchievementUnlock | Platform ID of an earned achievement | Platform games service for that profile | At the title page or hub, outside the fiction | Record a completed milestone | Player has chosen to sign in to that games profile and remains signed in |
 | Purchase | Product ID only | Store billing | One Buy press | Open the store sheet | That Buy press |
 | UsageBatch | Episode events, ordinals, buckets, app and title versions, language, day, batch reference | Studio collector | Idle and online, at least five minutes between attempts | Understand play and difficulty | Adult usage grant |
 | CrashReport | Scrubbed crash fields and report reference | Studio collector | Next start, up to five per day | Diagnose failures | Diagnostics granted at incident and send |
