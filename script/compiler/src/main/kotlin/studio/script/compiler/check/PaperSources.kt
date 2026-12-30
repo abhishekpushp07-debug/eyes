@@ -40,22 +40,19 @@ internal class PaperSources(
     fun of(
         paper: Target,
         question: Fact.Passed,
-    ): List<Source>? =
-        when (paper) {
+    ): List<Source>? {
+        season.opening(paper, files)?.let { return opened(it) }
+        return when (paper) {
             is Target.Pin -> grants(paper.id).map { it.offeredStill(question) }
-            is Target.Message -> message(paper, question)
+            is Target.Message -> lines(paper, episodes.first { it.pack.header.episode == question.episode })
             is Target.File -> file(paper)
             else -> null
         }
+    }
 
-    /** What was said before the story comes with the file that opens the old conversation, whichever of them is first. */
-    private fun message(
-        message: Target.Message,
-        question: Fact.Passed,
-    ): List<Source>? {
-        val opening = season.opening(message, files)
-        if (opening == null) return lines(message, episodes.first { it.pack.header.episode == question.episode })
-        val ways = opening.map { file(Target.File(it)) }
+    /** What was said before the story comes with a file that holds the old conversation, whichever of them is first. */
+    private fun opened(holding: List<AssetId>): List<Source>? {
+        val ways = holding.map { file(Target.File(it)) }
         return if (null in ways) null else ways.filterNotNull().flatten()
     }
 
@@ -118,10 +115,16 @@ internal class PaperSources(
     }
 }
 
-/** The conversation in which this line stands. */
-internal fun Target.chat(): ThreadId? = ((if (this is Phrase) of else this) as? Target.Message)?.thread
+/** The conversation in which this line stands, or which this is as a whole. */
+internal fun Target.chat(): ThreadId? =
+    when (this) {
+        is Phrase -> of.chat()
+        is Target.Message -> thread
+        is Target.Thread -> id
+        else -> null
+    }
 
-/** The files in which he can read this line of an old conversation, for it stands nowhere else. Null: it is no such line. */
+/** The files in which he can read this of an old conversation, for it stands nowhere else. Null: it is no such thing. */
 internal fun SeasonTree.opening(
     paper: Target,
     files: FileDeclarations?,

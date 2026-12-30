@@ -1,6 +1,7 @@
 package studio.script.compiler.check
 
 import org.junit.Test
+import studio.kernel.ProblemCode
 import studio.script.compiler.bind.story.DAY_BEFORE
 import studio.script.compiler.bind.story.ExamTitle
 import studio.script.compiler.bind.story.ExamTitle.Refusal
@@ -125,14 +126,47 @@ class ShutLockTest {
     /** The conversation of last year is a file in the garage. Its lines lie behind the lock as well. */
     @Test
     fun `a line of an old chat lies behind the lock of its folder`() {
-        val year =
-            "[[file]]\nid = \"year\"\nfolder = \"garage\"\nname = \"Last year\"\nkind = \"old-chat\"\n" +
-                "date = \"1 May 2031\"\nthread = \"mine-old\"\nvisibleFrom = \"always\"\n"
-        val files = stuck.files.mapValues { (name, text) -> if (name == "files.toml") text + year else text }
-        val told = "@ ARCHIVE · Old\n01 Apr 2030 Nell: The blue ladder stands behind the shed.\n@ Nell\n"
-        val title = stuck.copy(files = files).script("? UNLOCK", "$told? UNLOCK")
-        assertStuck(title.bind(CAR, "'message(mine-old, \"The blue ladder\")'"))
+        val title = told(year())
+        assertStuck(title.bind(CAR, LADDER))
         ExamTitle.assertGood(title.bind(CAR, OPEN))
+    }
+
+    /** The same conversation lies in an open folder too. There he reads it, whatever he has left shut. */
+    @Test
+    fun `an old chat that an open folder holds as well keeps nobody there`() {
+        val today = "{ episode = 1, anchor = 'message(mine-nell, 10.00, \"The plate\")' }"
+        for (opens in listOf("\"always\"", today)) {
+            ExamTitle.assertGood(told(year() + year("hall", opens)).bind(CAR, LADDER))
+        }
+        val late = "{ episode = 1, anchor = 'message(mine-nell, 11.00, \"Good night\")' }"
+        val title = told(year() + year("hall", late)).script("! 11:05", "11:00 Nell: Good night.\n! 11:05")
+        assertStuck(title.bind(CAR, LADDER))
+        // Whoever opens the garage has two of them open, and then the phone takes a line of neither.
+        val open = told(year() + year("hall")).bind(CAR, LADDER).compile().problems
+        val told = open.filter { it.code == ProblemCode.STORY_ANSWER_ABSENT }.map { it.message.substringBefore(". If") }
+        val beside = "the file garage-year comes as well with the right answer to line 8, and nobody can"
+        assertEquals(
+            listOf(
+                "On every road this question can come before its answer: $beside hand in a line of an old chat in two open files",
+            ),
+            told,
+        )
+    }
+
+    private fun told(files: String): ExamTitle {
+        val told = "@ ARCHIVE · Old\n01 Apr 2030 Nell: The blue ladder stands behind the shed.\n@ Nell\n"
+        return stuck
+            .copy(files = stuck.files.mapValues { (name, text) -> if (name == "files.toml") text + files else text })
+            .script("? UNLOCK", "$told? UNLOCK")
+    }
+
+    private fun year(
+        folder: String = "garage",
+        opens: String = "\"always\"",
+    ): String {
+        val shelf = if (folder == "garage") "" else "[[folder]]\nid = \"$folder\"\nname = \"$folder\"\n"
+        return "$shelf[[file]]\nid = \"$folder-year\"\nfolder = \"$folder\"\nname = \"Last year\"\n" +
+            "kind = \"old-chat\"\ndate = \"1 May 2031\"\nthread = \"mine-old\"\nvisibleFrom = $opens\n"
     }
 
     private fun stuckAt(title: ExamTitle) = title.compile().errors.map { said(it.message) }
@@ -203,6 +237,7 @@ class ShutLockTest {
         const val QUESTION = "? FIND · What stands in front of the gate?"
         const val RETRY = "resolve = \"retry\""
         const val CAR = "'file(cars)'"
+        const val LADDER = "'message(mine-old, \"The blue ladder\")'"
         const val LIST = "'file(list)'"
         const val NOTE = "'file(note)'"
         const val OPEN = "'message(mine-nell, 10.00, \"The plate\")'"

@@ -12,6 +12,7 @@ import studio.script.compiler.bind.FileEntry
 import studio.script.compiler.bind.FileGate
 import studio.script.compiler.bind.fileDeclarations
 import studio.script.compiler.check.SeasonInput
+import studio.script.compiler.check.opening
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.words
 import studio.script.compiler.resolve.Context
@@ -145,11 +146,12 @@ internal class Showings(
         }
     }
 
+    /** What was said before the story is shown by every file that holds the old conversation, and by nothing else. */
     private fun messages(
         thread: ThreadId,
         words: String? = null,
     ): List<StoryLine> =
-        input.tree.episodes.flatMap { episode ->
+        input.tree.opening(Target.Thread(thread), files)?.flatMap(::gated) ?: input.tree.episodes.flatMap { episode ->
             episode.ast
                 ?.items
                 .orEmpty()
