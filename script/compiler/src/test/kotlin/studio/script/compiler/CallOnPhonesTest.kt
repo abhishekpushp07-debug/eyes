@@ -23,9 +23,9 @@ internal class CallOnPhonesTest {
             val lines = listOf("# PHONE: Kit, from 09:00", "@ Ash", ring, "@ CALL · Ash", "09:01 Ash: Yes?")
             val end = "* Voice call ended · Ash · 0 min 40 sec"
             // The phone says beside it that its owner is ME there, once for each line that names her.
-            val found = errors(lines + end).single { it.code == ProblemCode.SEMANTIC_CONTACT_UNKNOWN }
+            val found = errors(lines + end, "Ash").single { it.code == ProblemCode.SEMANTIC_CONTACT_UNKNOWN }
             assertUnknown("Nobody in the cast can be at the other end" to THIRD, found)
-            assertEquals(emptyList(), errors(lines.map { it.replace("· Kit", "· Ash") } + end))
+            assertEquals(emptyList(), errors(lines.map { it.replace("· Kit", "· Ash") } + end, "Ash"))
         }
     }
 
@@ -67,8 +67,11 @@ internal class CallOnPhonesTest {
         assertUnknown("Asha is ME in cast.toml" to SECOND, found.single())
     }
 
-    private fun errors(lines: List<String>): List<Problem> =
-        rig.errors((lines + "! 23:59 · Ash: Later").joinToString("\n"))
+    /** The last word comes from [last], who must not hold the phone herself. */
+    private fun errors(
+        lines: List<String>,
+        last: String = "Kit",
+    ): List<Problem> = rig.errors((lines + "! 23:59 · $last: Later").joinToString("\n"))
 
     private fun assertUnknown(
         expected: Pair<String, Int>,
