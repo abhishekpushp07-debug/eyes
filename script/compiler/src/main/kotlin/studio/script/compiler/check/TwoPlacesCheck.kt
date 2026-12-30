@@ -1,5 +1,6 @@
 package studio.script.compiler.check
 
+import studio.kernel.Graphemes
 import studio.kernel.PlaceId
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
@@ -137,7 +138,8 @@ internal class TwoPlacesCheck(
     }
 
     private fun line(one: Presence): String {
-        val words = if (one.words.length > QUOTE) one.words.take(QUOTE).trimEnd() + "…" else one.words
+        val short = Graphemes.take(one.words, QUOTE)
+        val words = if (short == one.words) short else short.trimEnd() + "…"
         return "${one.ref.file}, line ${one.ref.line} · ${one.fact.at.clock} · ${name(one.fact.place)} · $words"
     }
 

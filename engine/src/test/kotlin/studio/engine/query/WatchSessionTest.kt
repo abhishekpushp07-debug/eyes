@@ -1,5 +1,6 @@
 package studio.engine.query
 
+import kotlinx.serialization.json.JsonObject
 import studio.engine.sample
 import studio.engine.session.SessionState
 import studio.engine.world.Item
@@ -8,6 +9,7 @@ import studio.script.model.ContactKind
 import studio.script.model.ThreadKind
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
+import studio.script.model.story.WatchTable
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -60,7 +62,8 @@ internal class WatchSessionTest {
 
     @Test
     fun withoutTheTableTheSameEveningHasNoWatcher() {
-        KeyStory(pack.withTables(emptyMap(), emptyMap())).play(emptyMap()) {
+        val nobody = mapOf(WatchTable.NAME to JsonObject(emptyMap()))
+        KeyStory(pack.withTables(emptyMap(), nobody)).play(emptyMap()) {
             observe(director.state) { frame ->
                 assertNull(Watch.sign(frame, chat.id))
                 assertTrue(Watch.readersOf(frame, chat.id).isEmpty() && Watch.devices(frame).isEmpty())

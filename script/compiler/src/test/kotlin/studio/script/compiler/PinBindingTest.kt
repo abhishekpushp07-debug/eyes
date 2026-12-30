@@ -37,6 +37,17 @@ internal class PinBindingTest {
         assertEquals(ProblemCode.BIND_PIN_SOURCE_UNREACHABLE, result.problemsOrEmpty().single().code)
     }
 
+    @Test
+    fun aPictureOfAClipCanBeTheSource() {
+        fun read(source: String) =
+            PinBinding.read(firstAnchors, block("pin", "id=\"P03\"\ngrant=\"manual\"\nsource='$source'"))
+        assertEquals("moment(room, 310, 4)", read("moment(room, 310, 4)").getOrNull()?.source)
+        assertEquals("moment(room, 310)", read("moment(room, 310)").getOrNull()?.source)
+        for (wrong in listOf("moment(room)", "moment(room, late)", "moment(, 310)")) {
+            assertEquals(ProblemCode.BIND_INVALID, read(wrong).problemsOrEmpty().single().code, wrong)
+        }
+    }
+
     private companion object {
         const val PHOTO_LINE = 7
     }

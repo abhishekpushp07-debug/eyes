@@ -1,5 +1,6 @@
 package studio.script.compiler.bind
 
+import studio.kernel.AssetId
 import studio.kernel.FlagExpr
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.SeasonTree
@@ -26,6 +27,8 @@ internal class StoryNames(
         type: String,
         text: String,
     ): String? {
+        val file = type == ASSET
+        if (file) return "'$text' is no name of a file. $GRAMMAR".takeIf { AssetId.of(text).getOrNull() == null }
         val words =
             if (type ==
                 EXPRESSION
@@ -47,5 +50,7 @@ internal class StoryNames(
 
     private companion object {
         const val EXPRESSION = "studio.kernel.FlagExpr"
+        const val ASSET = "studio.kernel.AssetId"
+        const val GRAMMAR = "Write small letters, digits and hyphens."
     }
 }

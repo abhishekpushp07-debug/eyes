@@ -37,7 +37,7 @@ internal class CueRouterTest {
             for (id in Sounds.all + events) {
                 val pair = requireNotNull(resolveCue(id, focused))
                 assertTrue(pair.sound in Sounds.all)
-                assertEquals(pair.sound == Sounds.receive, pair.haptic == null)
+                assertEquals(id, pair.sound in untouched, pair.haptic == null)
             }
             assertEquals(CuePair(Sounds.right, "confirm"), resolveCue("proof.confirm", focused))
             assertEquals(CuePair(Sounds.wrong, "reject"), resolveCue("proof.reject", focused))
@@ -46,7 +46,12 @@ internal class CueRouterTest {
         }
         assertEquals(CuePair(Sounds.receive, null), resolveCue("message.incoming", true))
         assertEquals(CuePair(Sounds.removed, "thud"), resolveCue("fx.shake", false))
+        assertEquals(CuePair(Sounds.call, "ring"), resolveCue("call", false))
     }
+
+    // A message in front of his eyes needs no touch. The page of a call gives each ring its own touch, with the sound,
+    // and the ring at the other end cannot be felt: a touch from here would be a second one, or a wrong one.
+    private val untouched = setOf(Sounds.receive, Sounds.ring, Sounds.ringback)
 
     private val calls = mutableListOf<String>()
     private val target =

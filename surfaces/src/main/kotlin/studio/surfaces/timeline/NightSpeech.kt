@@ -11,6 +11,9 @@ internal interface NightSpeech {
     /** A length of time with its unit in the right form. */
     fun length(minutes: Int): String
 
+    /** The name of a clock and how wrong it is. */
+    fun clock(dial: NightDial): String
+
     /** The time as the paper prints it and, only where a turned clock moved it, the true one. */
     fun time(fact: LaneFact): List<String>
 }

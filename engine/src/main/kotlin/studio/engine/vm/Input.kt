@@ -101,6 +101,10 @@ public sealed interface Input {
         @IntroducedAt("1.1")
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         val episode: Int? = null,
+        /** The story's own pin for a row of an earlier episode. The session writes it from its archive and believes nobody else. */
+        @IntroducedAt("1.1")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val evidence: PinId? = null,
     ) : Input
 
     @Serializable

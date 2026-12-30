@@ -102,7 +102,9 @@ public data class WatchTable private constructor(
 
     public companion object {
         public const val NAME: String = "watch"
-        public val TABLE: StoryTable<WatchTable> = StoryTable(NAME, serializer())
+
+        /** Signs only: the way that was taken stands in the answer, so a mended window leaves a running evening alone. */
+        public val TABLE: StoryTable<WatchTable> = StoryTable(NAME, serializer(), picture = true)
     }
 }
 

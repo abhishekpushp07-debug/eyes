@@ -1,0 +1,166 @@
+package studio.engine.query
+
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import studio.engine.sample
+import studio.kernel.AssetId
+import studio.kernel.ContactId
+import studio.kernel.StoryDate
+import studio.script.model.Cast
+import studio.script.model.Contact
+import studio.script.model.ir.FileContent
+import studio.script.model.ir.FileDef
+import studio.script.model.ir.FileDetails
+import studio.script.model.ir.FileOrigin
+import studio.script.model.ir.FileVisibility
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+
+/** What the player reads on a label: every line as it was written, and no name of somebody he has not met. */
+@Suppress("MagicNumber") // Days, and items of the small stories written beside them.
+internal class LabelPageTest {
+    private val home = sample().second.header
+    private val hands =
+        listOf(
+            listOf("23:10", "From the counter", "Ona", "23:40"),
+            listOf("23:40", "Front desk", "rask", "Rask was here"),
+            listOf("06:10", "Rask", "Tove", "still here"),
+            listOf("07:00", "Player", "+00 100", "07:30"),
+        )
+
+    @Test
+    fun theLinesStandAsTheyWereWrittenWithTheirDay() {
+        val page = assertNotNull(Ledgers.page(story().frame(), paper()))
+        assertEquals<List<String>>(listOf("Taken by", "Until"), page.columns)
+        val first = StoryDate(2031, 3, 1)
+        assertEquals(listOf(first, first, StoryDate(2031, 3, 2), StoryDate(2031, 3, 2)), page.lines.map { it.at.date })
+        assertEquals(listOf("23:10", "23:40", "06:10", "07:00"), page.lines.map { it.at.clock.format() })
+        assertEquals(listOf("From the counter", "Ona", "23:40"), page.lines.first().words())
+    }
+
+    @Test
+    fun theHandOfAStrangerCannotBeReadInAnyCell() {
+        val page = assertNotNull(Ledgers.page(story().frame(), paper()))
+        assertEquals(listOf("Front desk", null, "Rask was here"), page.lines[1].words(), "a sentence is no signature")
+        assertEquals(listOf(null, null, "still here"), page.lines[2].words())
+        assertEquals(listOf("Player", "+00 100", "07:30"), page.lines[3].words(), "his own, and a number")
+    }
+
+    /** Two scrawls are one hand or two, and he may see that much. */
+    @Test
+    fun aHandIsKnownAgainOnTheSamePage() {
+        val lines = assertNotNull(Ledgers.page(story().frame(), paper())).lines
+        assertEquals(lines[1].cells[1], lines[2].cells[0])
+        val hands = lines.flatMap { it.cells }.filter { it.words == null }.map { it.hand }
+        assertEquals(listOf(0, 0, 1), hands, "the first scrawl, again, and another")
+    }
+
+    @Test
+    fun aStrangerWhoIsCalledLikeAFriendIsReadAsTheFriend() {
+        val twin = watchCast.contacts + Contact(ContactId("twin"), "Ona")
+        val page = Ledgers.page(story(cast = Cast(twin, watchCast.threads)).frame(), paper())
+        assertEquals(
+            "Ona",
+            page
+                ?.lines
+                ?.first()
+                ?.cells
+                ?.get(1)
+                ?.words,
+        )
+    }
+
+    @Test
+    fun whoeverSignsWithAnotherNameOfHisIsNoLessAStranger() {
+        val people = watchCast.contacts.map { if (it.id == RASK) Contact(RASK, "Somebody", listOf("Rask")) else it }
+        val page = assertNotNull(Ledgers.page(story(cast = Cast(people, watchCast.threads)).frame(), paper()))
+        assertEquals(listOf("Front desk", null, "Rask was here"), page.lines[1].words())
+    }
+
+    /** Rask has no conversation with him. He opens the door. */
+    @Test
+    fun whoeverStoodBeforeHimHasAName() {
+        val met = story(Op.Enter(OpContext.InScene), say(RASK, "Come in."))
+        assertNull(
+            Ledgers
+                .page(met.frame(1), paper())
+                ?.lines
+                ?.get(1)
+                ?.cells
+                ?.get(1)
+                ?.words,
+            "not yet",
+        )
+        assertEquals(
+            "rask",
+            Ledgers
+                .page(met.frame(), paper())
+                ?.lines
+                ?.get(1)
+                ?.cells
+                ?.get(1)
+                ?.words,
+        )
+    }
+
+    @Test
+    fun onlyARegisterOfThisEpisodeHasLines() {
+        val frame = story().frame()
+        assertNull(Ledgers.page(frame, paper(FileContent.OldChat(TOVE_CHAT))))
+        assertNull(Ledgers.page(frame, paper(log("desk", home.episode + 1))))
+        assertNull(Ledgers.page(frame, paper(log("other", home.episode))))
+    }
+
+    private fun Ledgers.Line.words(): List<String?> = cells.map { it.words }
+
+    private fun story(
+        vararg more: Op,
+        cast: Cast = watchCast,
+    ) = WatchStory(
+        emptyList(),
+        listOf(inThread(ONA_CHAT), say(ONA, "Look")) + more,
+        direction = mapOf("log.desk" to register()),
+        cast = cast,
+    )
+
+    private fun log(
+        id: String,
+        episode: Int,
+    ) = FileContent.Log(id, FileOrigin(home.season, episode))
+
+    private fun paper(content: FileContent = log("desk", home.episode)) =
+        FileDef(
+            AssetId("bag"),
+            FileDetails("harbour", "Bag 31", StoryDate(2031, 3, 1)),
+            content,
+            FileVisibility.Always,
+        )
+
+    private fun register(): JsonObject =
+        buildJsonObject {
+            put("id", "desk")
+            put("columns", texts(listOf("Taken by", "Until")))
+            val rows =
+                buildJsonArray {
+                    for (hand in hands) {
+                        val row =
+                            buildJsonObject {
+                                put("time", hand[0])
+                                put("text", hand[1])
+                                put("cells", texts(hand.drop(2)))
+                            }
+                        add(row)
+                    }
+                }
+            put("rows", rows)
+        }
+
+    private fun texts(values: List<String>) = buildJsonArray { for (value in values) add(JsonPrimitive(value)) }
+}

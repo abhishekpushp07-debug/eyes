@@ -1,0 +1,18 @@
+[[contacts]]
+id = "ash"
+name = "Ash"
+aliases = ["ME"]
+kind = "ME"
+[[contacts]]
+id = "rae"
+name = "Rae"
+brushOffs = ["Look again."]
+exhausted = "Leave it, then."
+
+[[threads]]
+id = "rae"
+written = "Rae"
+title = "Rae"
+kind = "CHAT"
+host = "chat"
+members = ["ash", "rae"]

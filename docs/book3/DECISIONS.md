@@ -254,3 +254,75 @@ Nineteenth round, 29 December, 10:15 UTC.
     out. It belongs to the gate of each phase.
 86. **The story's clock never runs back in silence** (S07, P59.24): a line after `% IF … % END` without a minute of its own takes the time from before the branch, so 22:41 follows 22:55 on one road. The
     compiler warns at that line and names the road; it does not change the minute, or titles that are finished would change their bytes. The writer puts the minute in. S01.
+87. **Corrects 72: the facts of a season stand in `Carry`, not in `EpisodeResult`** (found by S15, measured with SaveFuzzTest; read in the code: `World.start` takes nothing from the evening before but its
+    `Carry`, and a running evening saves only that). `val facts: SeasonFacts? = null` is the last field of `Carry`, never written while it is null, and `WorldHash` counts it only when it is there, so old saves and
+    old hashes stay byte for byte. The type stays as S02 has it, with `phones`. It goes into the same hash that closes save format 3; everything else in that hash stays.
+
+Twenty-second round, 29 December, 11:00 UTC.
+
+88. **A picture does not prove a number, a name or a word** (found by S04, checked in `Shot.kt`): one pixel in a thousand may differ, and "22:20" turned into "22:00" is less than that. Whatever a screen says in digits or
+    words that matter is asserted as text beside the picture. The limit of the picture stays. Whoever has a clock, a score, a page number or a count on a page looks through its tests once.
+89. **The gate before a release compares with the version that is out** (S14): `studioc diff` against the last published pack, and an update that changes a signed page, an answer or an evening somebody has finished is a no
+    until somebody writes down why. With no version out it says "first release" and not "passed". S11, P75; the older pack is a file the gate is given, never one it looks for.
+90. **A phone in the hand wears its own face**: wallpaper, colours, grid and dock come from `profileInHand()`. S06 draws them in `InstalledDesktop`, `SurfaceDrawing` and the theme and tells S02, who has no hand free. A title
+    with one phone keeps its pictures.
+91. **Decision 30 stands, and S04 puts it into `TitleDirectory.kt` itself** (83): a `.large.mp4` never goes into the installed title. A film that has only a large one is named by the compiler.
+
+At the pause, 29 December, 11:15 UTC.
+
+92. **Films are weighed apart, everywhere.** S13 reads 74 rightly: `episode_bytes_N` is what one episode installs without its films (12,000,000), `films_small_bytes_N` (8,000,000) and `films_large_bytes_N`
+    (24,000,000) stand beside it. S11 changes `season.toml` and `season_limits.py`, which add them up today. The season's average of 8,000,000 is without films too.
+
+Twenty-third round, 30 December, 01:50 IST (29 December, 20:20 UTC). New CTO session. The 175-phase roadmap was held against the code (`ROADMAP-175.md`); I opened the empty wirings myself.
+
+93. **Our pocket numbers stay.** The roadmap uses P51.01 to P75.25 for other work of the same phases. Ledger, commits, orders and tests keep our numbers; `roadmap/map.csv` says where each roadmap row lies in our work. A gap
+    from `roadmap/sNN.md` becomes one more done-when in the pocket it names, never a new pocket. Of two demands the stronger one for the player holds, whichever plan it comes from; limits are never loosened to close a row.
+94. **What a player cannot reach is not built.** P65, P67, P70, P71 and P73 have an empty `PhaseWiring` on every branch, though most of their pieces are green. From now on a pocket with something to see or hear is `done` only if a test
+    opens it through the mounted app (`:app`, the phase's wiring, a fixture title). S11, S12, S14 and S15 mount their phase as their first new pocket after the green join, before any further piece; S04 likewise the opening film
+    and the keep buttons, S03 the page for an app of kind `external`. Rows already `done` stay; the walk of the phase proves them.
+95. **Where we do otherwise on purpose**, and what it costs us: no large name at a change of phone (R P52.05; the five readers of P52.24 decide, if one errs a small owner line comes) · a cut picture asks the writer again
+    (R P51.17; offer the converted place) · dimmed words stay and are spoken before "not read" (R P53.14) · no sums from fewer than five players (R P57.16) · every bar of both copies can be touched (R P59.22) · a live room stands
+    still while the real app is away (R P63.19, P64.19; decision 76) · model, rounds and stills all ship (R P68.13, .14) · no counter of the space left, the reader says how many words stand (R P71.10) · 12 MB and 8 MB stay
+    against 25 and 35 (R P75.09). **Given up:** R P54.08 is right. A weak phone (LOW) gets no decoder for a wall until a phone has measured its memory; stills give the same answers. S04 changes the row in `FilmNumbersTest`.
+96. **One table of open needs, one rule.** S01 owns `book/needs.toml` with reason and name, and the check that holds an episode back while one is open. S06 (P66.18) and S13 (P69.05) throw their own tables away and read it.
+97. **The three reports of the season's gate have owners** (after 75 and G42): S15 `endings.json` with the engine's commit in it, S13 the command that writes `media.json`, S05 `through.json` for the round (`7eea90a1a`, compile it first).
+    A gate that can never say yes is as useless as one that never says no: each of the three lands with one title that passes and one that fails.
+98. **All pictures of one person in the order of a road** (G16, G18, G20; R P56.02, P73.05, P74.09) had no owner. S04 builds one page for all three, from the packs, with S12 giving the roads to each ending.
+99. **A road on which a question cannot be answered is an error in a release** and stays a warning in a draft, unless the writer marks the line as meant (R P51.21, .22). More flags than the check can follow is said as
+    "not checked", never passed over in silence (R P74.23). S01.
+
+Twenty-fourth round, 30 December, 02:15 IST (29 December, 20:45 UTC). First round of the new crews; all fifteen are at work.
+
+100. **What he held last evening is still in his hands today** (S03, measured on p61; S02 agrees). A file that opened at a line or with a pin stays in the directory in every later episode, worked out from the finished evenings
+    (`archive.episodes`), nothing new in the save, and only where a gate names an earlier episode. S03 builds it in S02's `SessionFileIndex.kt` and `RevealedFiles.start`, S02 reads it.
+101. **Extends 83: nobody waits for an owner who holds up the others.** A finished, tested patch into S02's files is carried by the crew that wrote it, also over twenty lines, when S02 has not taken it by the second join after
+    it was named; S02 reads it on the branch. First case: `s07-open-file.patch` (G31), S07 carries it right after the green join.
+102. **A proof of roads asks the engine's own rule.** `Execution.timeout` takes the option named by `onTimeout` with or without a `deadline`: an examined phone whose time is over does the same (S06, `ExamCheck.lonely` lets only
+    these through). `EpisodeWalk.answers` in 57b42f3fc knows only the deadline, and the first line of its test holds the wrong side. S15: `late` is the named option whenever it is named; red first, with an examined phone.
+103. **An `action` whose options name nothing that can be touched** is refused in a release and warned of in a draft (S06 found four in the fixture `big`; same rule as 99). S01.
+104. `season_reports.py --engine` is the one place for the engine's digest (S15's question). S15 writes one helper in `Commands.kt` after the green join, S04 and S13 call it.
+105. **The touch audit measures a row that a list's edge cuts by its full size** (S03; `A11yAuditTest` was never green, 9 of its 48 findings are such rows). Only if the edge of the scrolling container itself cuts it, the container can
+    still scroll far enough to show it whole, and the whole is 48 dp or more on both sides. Covered by a bar, cut at the end of the list, or really too small: red as before. The report counts these rows. 48 dp stays.
+106. **Roadmap V2 is the authority for the design** (owner, 30 December; branch `roadmap/eyes-175-v2`, `docs/roadmap-175`, read at 49f8be6d8). Our 625 rows in its `03-consequences.csv` are the same file that `ROADMAP-175.md` was compared
+    with, so `roadmap/map.csv` stays the map: by outcome, interface and test, never by number. Nothing that works is thrown away or rebuilt because the order changed. Our stricter checks stay beside it.
+107. **Order in which phases are helped, joined and closed:** 51, 52, 54, 53, 58, 59, 61, 62, 63, 64, 65, 67, 68, 55, 56, 57, 60, 66, 69, 70, 71, 72, 73, 74, 75 (`ORDER.csv`, R073 to R100). Fifteen crews still work side by side; where two
+    need the same help or the same file, the earlier phase goes first. Green join first, then what is built and unchecked: the roadmap says the same (`BOOK-2-3.md`, "Work moved forward", 5).
+108. **The cinema rows are not ours.** C23 to C25 are 75 rows of an independent pilot in the same file. No crew marks them, and they are not counted in the 625. Three of our phases wait for the pilot before they can be closed: 55 for C10, 56 for
+    C20 to C22, 60 for C25. Their machinery is built now; the gate pocket stays `pending-story` and names the C row it waits for. No approval of the pilot is ever written by us.
+109. **Interaction with the picture from the beginning: one shared scene.** After the green join S04 owns one invented exercise, played in the normal phone: a mark moves once, two pulses are seen. Four ways: send the frame, ask for a second angle,
+    leave without an answer, pick the mark beside it. Numbered drawings and the clock of events first, a clip later through the same interface. S02 proves who knows what and the save at every step, S03 who saw the message and what they say later,
+    S11 that it is played in the mounted app. No new engine and no second player: what is missing in the engine is a gap of phase 54 or 56. Done when a second agent plays all four ways by touch, by screen reader, without sound, and after the app was
+    killed just before and just after the answer, and each time finds the same facts and one receipt.
+110. **The contract of a moment in a picture is settled once**, before that scene is built: event, revision of the medium, viewpoint, unit and origin of time, whether the ends of an interval belong to it, space of the picture, turn, allowed action,
+    when it is shown, caption, what replaces it, saved decision, receipt. S04 writes it as a section of `CONTRACT.md` from what the code does today, reads Book 2's side (P36, P38, P48) without touching it, and puts each difference into `BOOK2.md`.
+111. **The touch audit does not count a control that is placed nowhere.** S03 measured it (old code, 21:04 UTC, for text, photo, recording and quote): while a row is in the list the reader gets a real rectangle, once it has left he gets
+    (0,0-0,0), and by our rule in `ReadAloud.kt` he does not find it. So 39 of the 48 findings are the audit's and not the chat's, the chat stays as it is, and `wip/s03-green-gone-rows.patch` is not landed. Two tests with it: such a row is left out, and
+    a control that is seen but measured wrong still fails. Read from the semantics, not heard on a phone: that stays on the list for the phone.
+112. **The next join may carry two named red tests**: `A11yAuditTest` (3, never green, also not in Book 1) and `BenchShotsTest` (1, its pictures come with S08's next hash). Everything else must be green, guards too. Reason: `book3/joined` as it
+    lies dies when it is opened, and fourteen crews wait on it. They are not hidden and not switched off; with both green the join counts as green.
+113. **No new digest of a season before its cause is known** (`CrossJvmTest`, seen by S01: 400 seasons of title one end with 193c960e instead of e66fd8a0). S11 runs `:sim:test --tests '*CrossJvmTest'` alone on `book3/joined` first thing on
+    30 December. Red there: the crew whose commit changes it says why, and S11 finds it by halving the join. Green there: it is S01's own merge.
+114. A crew whose phase is mounted sets its rows in `abilities.tsv` to `ready` in the same commit. Until then the answer list of its tool opens at once, and the player loses the game in it (S01).
+115. **How the sixty agents run from 30 December, 00:45 UTC** (owner): every lead and every worker at the highest model of the order and at `xhigh`, no smaller one for any step, and in ultracode mode: `Workflow` for every piece of work of substance, with
+    somebody else trying to break what was made. Sixty stays sixty: a lead has at most three workers at one time, whether it starts them with `Agent` or in a `Workflow`; when a workflow runs, its agents take the workers' places. One Android build at
+    a time on each computer, as before. Everybody pushes after each green step, because the five-hour limit can be used up within an hour, and stops at 95 percent.

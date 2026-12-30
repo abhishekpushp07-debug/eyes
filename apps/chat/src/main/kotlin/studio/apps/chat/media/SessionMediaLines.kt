@@ -1,5 +1,6 @@
 package studio.apps.chat.media
 
+import studio.engine.edit.worded
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.world.Item
@@ -17,7 +18,7 @@ internal fun SessionState.mediaLines(
 ): MediaLines? {
     if (status != SessionStatus.PLAYING || director.locked || director.gate != null) return null
     if (director.revealed != view.revealed) return null
-    val prefix = view.items(OpContext.InThread(thread))
+    val prefix = view.worded(OpContext.InThread(thread))
     val position = prefix.binarySearchBy(item.seq) { it.seq }
     if (prefix.getOrNull(position) !== item) return null
     return MediaLines(view, cast, words)

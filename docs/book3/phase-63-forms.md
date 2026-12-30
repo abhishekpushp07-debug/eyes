@@ -32,16 +32,16 @@ Ring and watcher as in `phase-63.md`: L is checked by A, A by B, B by C, C by L.
 
 ## P63.26 [U] :script:model :engine: A message set for later
 
-Builder L. Files: `script/model/.../ir/Op.kt` (`SayMeta`), `engine/.../vm/OpsSend.kt`, `engine/.../vm/WorldHash.kt` (one tag, told to S02), `engine/src/test/.../vm/SetForLaterTest.kt`
+Builder L. Files: `script/model/src/main/kotlin/studio/script/model/ir/Op.kt` (`SayMeta`), `engine/src/main/kotlin/studio/engine/vm/OpsSend.kt`, `engine/src/main/kotlin/studio/engine/vm/WorldHash.kt` (one tag, told to S02), `engine/src/test/kotlin/studio/engine/SetForLaterTest.kt`
 
 Done when:
-- [JVM] SetForLaterTest: the player's line with a setting time goes without a tap, the next one waits for its tap; two in a row; inside an outcome; for
+- [JVM] `engine/src/test/kotlin/studio/engine/SetForLaterTest.kt`: the player's line with a setting time goes without a tap, the next one waits for its tap; two in a row; inside an outcome; for
   another person's line nothing changes but the meta; the world's hash knows the setting time and is the old one without it
-- [JVM] a pack without the field has the same bytes as before
+- [JVM] `script/model/src/test/kotlin/studio/script/model/SetForLaterSerialTest.kt`: a pack without the field has the same bytes as before
 
 ## P63.27 [U] :script:compiler: When it was set
 
-Builder B. Depends on: P63.26. Table `later`: `at` (a message), `set` (a clock, or a date with a clock). Files: `script/compiler/.../bind/LaterBinding.kt`, test.
+Builder B. Depends on: P63.26. Table `later`: `at` (a message), `set` (a clock, or a date with a clock). Files: `script/compiler/src/main/kotlin/studio/script/compiler/bind/LaterBinding.kt`, test.
 
 Done when:
 - [JVM] LaterBindingTest: set the same day, the day before, over midnight; refused: set after it was sent, on a line without a minute, on an event, on a
@@ -82,11 +82,11 @@ Done when:
 
 ## P63.32 [U] :engine: A word in one paper
 
-Builder L. Files: `engine/.../find/Finds.kt`, `engine/src/test/.../find/PaperFindTest.kt`. Lines in, places out: line and range in the words as written, folded like
+Builder L. Files: `engine/src/main/kotlin/studio/engine/find/Finds.kt`, `engine/src/test/kotlin/studio/engine/find/PaperFindTest.kt`. Lines in, places out: line and range in the words as written, folded like
 the phone's own search. Next, previous and nearest from where the reader stands.
 
 Done when:
-- [JVM] PaperFindTest: case, accents, joined signs and another script; words over the end of a line; empty input finds nothing and not everything; 2,000 lines under 4 ms (median of 200)
+- [JVM] `engine/src/test/kotlin/studio/engine/find/PaperFindTest.kt`: case, accents, joined signs and another script; words over the end of a line; empty input finds nothing and not everything; 2,000 lines under 4 ms (median of 200)
 
 ## P63.33 [U] :script:model :engine: Nothing, or a stated number
 
@@ -101,6 +101,11 @@ Builder B. Depends on: P63.33. Table `finds` and the head `found("words", file)`
 
 Done when:
 - [JVM] FindBindingTest: refused: a number below what the shown pages hold; a number for a whole paper; two numbers for one word; a question whose word is not stated and not in the paper
+
+**Decided: an absence is a proof.** `targets = ['found("insulin", harbour-report)']`, the target `FoundTarget(file, words)` beside `LogRowTarget`, on the same road: kept,
+saved, handed in, without a new input. The engine looks again itself and accepts only what the paper says: nowhere, or a stated number. What stands on a page is
+handed in as the line, as before. "Not on these pages" is no result. The fourth refusal: a word that stands in the shown paper, or a paper shown in part without a
+stated number for it. Builder A.
 
 ## P63.35 [U] :apps:files with S06: The strip over the paper
 

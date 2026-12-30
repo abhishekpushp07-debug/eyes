@@ -3,6 +3,7 @@ package studio.engine
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import studio.engine.director.RevealedWorld
 import studio.engine.save.AtomicStore
@@ -24,13 +25,13 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.story.PhoneTurns
 import studio.script.model.story.StoryTable
+import studio.testkit.Bench
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlin.time.measureTimedValue
 
 internal class HistoryTest {
     @Test
@@ -207,21 +208,18 @@ internal class HistoryTest {
                     assertTrue(history.thread(id, completed.after.season, view).map { it.item } == state.items)
                 }
             }
-            val samples =
-                List(SAMPLES) {
-                    val (rows, elapsed) =
-                        measureTimedValue { History(title) { pack }.thread(thread, completed.after.season, view) }
-                    assertTrue(
-                        rows.map { it.item } ==
-                            completed.world.threads
-                                .getValue(thread)
-                                .items,
-                    )
-                    elapsed.inWholeMicroseconds
+            val loads = mutableListOf<List<HistoryItem>>()
+            val median =
+                Bench.ownMedianMs(NONE, SAMPLES) {
+                    loads += runBlocking { History(title) { pack }.thread(thread, completed.after.season, view) }
                 }
-            val median = samples.sorted()[SAMPLES / HALF]
-            System.out.appendLine("Episode 1 history median $median us")
-            assertTrue(median < MAX_US)
+            val shown =
+                completed.world.threads
+                    .getValue(thread)
+                    .items
+            assertTrue(loads.all { rows -> rows.map { it.item } == shown })
+            System.out.appendLine("Episode 1 history median $median ms")
+            assertTrue(median < MAX_MS)
         }
 
     private companion object {
@@ -233,7 +231,6 @@ internal class HistoryTest {
         const val NINE = 540
         const val WARMUP = 8
         const val SAMPLES = 11
-        const val HALF = 2
-        const val MAX_US = 10_000L
+        const val MAX_MS = 10.0
     }
 }

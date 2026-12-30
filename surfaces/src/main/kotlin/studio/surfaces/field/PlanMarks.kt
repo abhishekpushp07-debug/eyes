@@ -17,6 +17,9 @@ import kotlin.math.roundToInt
 /** A child of [planView] stands with its middle on this point of the plan. */
 internal fun Modifier.at(point: PlanPoint): Modifier = then(PlanSpot(point))
 
+/** The same for a mark that walks: only the placing asks [where] it is, so nothing is composed or measured again. */
+internal fun Modifier.at(where: () -> PlanPoint): Modifier = then(PlanWalk(where))
+
 /**
  * Around the [middle], or by the shortest step beside whatever is [taken] already. No mark leaves the [room]. Where
  * nothing is free it stays where it belongs.
@@ -41,6 +44,12 @@ internal fun freePlace(
         .minByOrNull { abs(it.left - x) + abs(it.top - y) } ?: wish
 }
 
+private class PlanWalk(
+    val where: () -> PlanPoint,
+) : ParentDataModifier {
+    override fun Density.modifyParentData(parentData: Any?): Any = this@PlanWalk
+}
+
 private class PlanSpot(
     val point: PlanPoint,
 ) : ParentDataModifier {
@@ -52,7 +61,9 @@ private class PlanSpot(
 }
 
 internal fun Measurable.spot(frame: PlanFrame): PlanPoint =
-    (parentData as? PlanSpot)?.point ?: PlanLook.whole(frame).let { PlanPoint(it.x.toInt(), it.y.toInt()) }
+    (parentData as? PlanWalk)?.where?.invoke()
+        ?: (parentData as? PlanSpot)?.point
+        ?: PlanLook.whole(frame).let { PlanPoint(it.x.toInt(), it.y.toInt()) }
 
 private const val NONE = 0
 private const val HALF = 2f

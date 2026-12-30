@@ -6,8 +6,11 @@ import org.robolectric.annotation.Config
 import studio.engine.social.Social
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.SysEvent
 import studio.script.model.story.Account
 import studio.script.model.story.Comment
+import studio.script.model.story.Edit
+import studio.script.model.story.EditTable
 import studio.script.model.story.Post
 import studio.script.model.story.SocialTable
 import studio.script.model.story.Story
@@ -106,6 +109,41 @@ internal class SocialRoadsTest {
             touch("Back")
             assertTrue(sees("Square"))
         }
+
+    /** Ann thinks better of it at 22.30. Whoever comes now sees that she did, and Ben's story is not hers. */
+    @Test
+    fun aStoryThatWasTakenDownSaysSoAndOpensNothing() {
+        val table =
+            SocialTable(
+                story = listOf(Story("night", lineAt(1), minutes = 600), Story("boat", lineAt(2), minutes = 600)),
+            )
+        val pack =
+            evening(
+                Op.Enter(OpContext.InThread(pond)),
+                say(ann, NIGHT, 21),
+                say(ben, BOAT, 22),
+                Op.Sys(SysEvent(Edit.DELETED), at(22, 30)),
+                say(me, MINE, 23),
+                Op.Lock("Night", true),
+                social = table,
+                edits = EditTable(listOf(Edit(lineAt(3), lineAt(1)))),
+            )
+        played(pack) {
+            turnTo(OpContext.InApp(square))
+            assertTrue(sees("Ann’s story was taken down at 22:30."), "${screen.said()}")
+            assertFalse(sees(NIGHT) || sees("Story by Ann"))
+            follow(
+                pond,
+                Social
+                    .feed(frame, square)
+                    .stories
+                    .last()
+                    .line.place.seq,
+            )
+            assertFalse(sees("Next story") || sees("Story before") || sees("Keep"), "${screen.said()}")
+            assertEquals(emptyList(), kept())
+        }
+    }
 
     @Test
     fun anUnknownPlaceOpensTheFeed() =

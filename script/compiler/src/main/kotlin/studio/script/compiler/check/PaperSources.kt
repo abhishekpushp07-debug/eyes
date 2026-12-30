@@ -126,7 +126,7 @@ internal fun Target.written(): String =
         else -> toString()
     }
 
-private fun Body.words(): String =
+internal fun Body.words(): String =
     when (this) {
         is Body.Text -> text
         is Body.Media -> listOfNotNull(caption, transcript).joinToString(" ")
