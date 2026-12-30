@@ -31,7 +31,7 @@ public object Placeholders {
         season: CheckedSeason,
         assets: AssetManifest,
         release: Boolean = false,
-        /** The last episode of the build: a release can do without the files of a later one. */
+        /** The last episode of the season in the build: a later one may lack files, and then it is none for players. */
         through: Int = Int.MAX_VALUE,
     ): Outcome<List<EpisodePack>> {
         val problems = mutableListOf<Problem>()
@@ -47,7 +47,7 @@ public object Placeholders {
                 val pack =
                     lowered.pack
                         .withInfoPages(info.getOrNull().orEmpty().values)
-                        .withAssets(release, resolver.resolve())
+                        .withAssets(needed, resolver.resolve())
                 pack.withContentHash(digest(pack.encode()))
             }
         return if (problems.any { it.severity == Severity.ERROR }) {

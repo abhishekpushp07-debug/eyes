@@ -2,6 +2,7 @@ package studio.script.compiler.emit
 
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
+import studio.kernel.SeasonId
 import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.script.compiler.CheckedSeason
@@ -12,6 +13,7 @@ import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
+import studio.script.model.ir.PackHeader
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -33,12 +35,15 @@ public enum class Lack(
 }
 
 /** One thing the player meets and what it still lacks. Nothing lacking means it can ship. Episode 0 is the title itself. */
+@Suppress("LongParameterList") // One row of the list.
 public data class Need(
     val episode: Int,
     val kind: String,
     val id: String,
     val lacks: Set<Lack>,
     val place: SourceRef,
+    /** Every season counts its episodes from one. The title itself has none. */
+    val season: SeasonId? = null,
 ) {
     override fun toString(): String =
         "$place · $kind $id " + if (lacks.isEmpty()) "is ready" else lacks.joinToString(", ") { it.says }
@@ -52,7 +57,7 @@ internal fun List<Need>.stops(
     round: RoundRelease = RoundRelease(),
     files: List<AssetFile> = emptyList(),
 ): List<Problem> =
-    filter { it.episode <= round.through }.flatMap { need ->
+    flatMap { need ->
         val seen = files.any { it.kind == need.kind && it.matches(need.id) && it.id to it.sha256 in round.yes }
         val passed = if (seen) setOf(Lack.LIMIT, Lack.STAND_IN) else setOf(Lack.LIMIT)
         (need.lacks - passed).map { lack ->
@@ -71,18 +76,22 @@ public class Missing(
         seasons: List<CheckedSeason>,
         packs: List<EpisodePack>,
     ): List<Need> {
-        val places = seasons.flatMap { it.episodes }.associate { it.pack.header.episode to it.sources.refs }
+        val places = seasons.flatMap { it.episodes }.associate { it.pack.header.place to it.sources.refs }
         val written =
-            seasons.flatMap { it.tree.episodes }.associate { episode ->
-                val story =
-                    episode.bindings.overrides.file
-                        ?.story
-                episode.number to story?.assets().orEmpty().associate { (it.id to it.kind) to it.ref }
-            }
+            seasons.map { it.tree }.flatMap { tree ->
+                tree.episodes.map { episode ->
+                    val story =
+                        episode.bindings.overrides.file
+                            ?.story
+                    val refs = story?.assets().orEmpty().associate { (it.id to it.kind) to it.ref }
+                    (tree.season.id to episode.number) to refs
+                }
+            }.toMap()
+        val order = seasons.map { it.tree.season.id }
         val met =
-            packs.sortedBy { it.header.episode }.flatMap { pack ->
-                val refs = places.getValue(pack.header.episode)
-                val tables = written[pack.header.episode].orEmpty()
+            packs.sortedWith(compareBy({ order.indexOf(it.header.season) }, { it.header.episode })).flatMap { pack ->
+                val refs = places.getValue(pack.header.place)
+                val tables = written[pack.header.place].orEmpty()
                 pack.header.assetRefs.map { asset ->
                     pack.need(asset, asset.op?.let(refs::getOrNull) ?: tables[asset.id to asset.kind])
                 }
@@ -106,8 +115,11 @@ public class Missing(
         val file = shelf.files.firstOrNull { it.kind == asset.kind && it.matches(asset.id) }
         val lacks = if (file == null) setOf(Lack.FILE) else lacks(file)
         val silent = if (tells(asset)) emptySet() else setOf(Lack.WORDS)
-        return Need(header.episode, asset.kind, asset.id, lacks + silent, place ?: SourceRef(asset.id, FIRST))
+        val at = place ?: SourceRef(asset.id, FIRST)
+        return Need(header.episode, asset.kind, asset.id, lacks + silent, at, header.season)
     }
+
+    private val PackHeader.place get() = season to episode
 
     private fun EpisodePack.tells(asset: AssetRef): Boolean =
         when (asset.kind) {

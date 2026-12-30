@@ -3,6 +3,7 @@ package studio.script.compiler.emit
 import studio.kernel.AssetId
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
+import studio.kernel.SeasonId
 import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.script.compiler.bind.BindingBlock
@@ -112,9 +113,22 @@ private fun collectFiles(
 /** What only the compiler reads beside a file of each kind. It never enters the pack. */
 private val beside = mapOf("voice" to ".peaks.json", "bench" to ".bench.json", "place" to ".json")
 
+/** What the title itself and its episodes ask for, those of each season up to its [last] one. */
+internal fun TitleSource.names(last: Map<SeasonId, Int>): Set<String> {
+    val later =
+        manifest.seasons.flatMapTo(mutableSetOf()) { season ->
+            season.episodes
+                .filter { it.number > last.getValue(season.id) }
+                .map { titleDir.resolve("seasons/${season.id}/e${it.number}.bind.toml") }
+        }
+    val asking = bindings - later
+    return references(this, mutableListOf(), asking) + named(this, StoryTables.all, asking)
+}
+
 private fun references(
     source: TitleSource,
     problems: MutableList<Problem>,
+    bindings: List<Path> = source.bindings,
 ): Set<String> =
     buildSet {
         val title = source.manifest
@@ -138,7 +152,7 @@ private fun references(
             if (file.link.key == "image") add(file.link.value)
         }
         val stages = mutableListOf<BindingBlock>()
-        for (path in source.bindings) {
+        for (path in bindings) {
             val result = BindingFile.read(path)
             problems.addAll(result.problemsOrEmpty())
             val file = result.getOrNull() ?: continue
@@ -160,9 +174,10 @@ private fun references(
 private fun named(
     source: TitleSource,
     tables: StoryTables,
+    bindings: List<Path> = source.bindings,
 ): Set<String> {
     val episodes =
-        source.bindings
+        bindings
             .mapNotNull {
                 BindingFile
                     .read(
