@@ -18,8 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -53,6 +52,7 @@ import studio.ui.kit.components.Pressable
 import studio.ui.kit.components.PrimaryButton
 import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
+import studio.ui.kit.tokens.TypeTokens
 
 private const val WIDTH = 132
 private const val HEIGHT = 84
@@ -227,16 +227,19 @@ private fun card(
     val space = Studio.dimens
     val shape = Studio.shapes.card
     val edge = if (lit) Studio.colors.accent else Studio.colors.outline
+    // As many letters in a line as with small ones, so that a name still says which thing it is.
+    val widest = WIDTH.dp * Studio.type.label.grown(TypeTokens.Default.label).coerceAtLeast(PLAIN)
     Column(
         Modifier
-            .size(WIDTH.dp, HEIGHT.dp)
+            .widthIn(WIDTH.dp, widest)
+            .heightIn(min = HEIGHT.dp)
             .background(Studio.colors.surface2, shape)
             .border(space.outline, edge, shape)
             .padding(space.space12),
         Arrangement.SpaceBetween,
     ) {
         Icon(Icons.PinFilled, null, tint = Studio.colors.onSurfaceMedium)
-        Text(thing.name, Modifier.width(WIDTH.dp), Studio.type.label, maxLines = LINES)
+        Text(thing.name, style = Studio.type.label, maxLines = LINES)
     }
 }
 
