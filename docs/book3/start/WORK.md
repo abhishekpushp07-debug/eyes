@@ -6,8 +6,8 @@ Everything of the last team is on GitHub. Nobody of it works any more.
 
 - `book3/joined` holds round fifteen, code 1fdc4a617. It is green: the pure modules 4,726 tests, 0 failed; all twenty Android modules 4,750 tests, 1 red (`ChannelSheetShotsTest`, S03, green alone); `:app` 444, 0 failed; guards, seams, API pages, APK.
 - An earlier APK (round fourteen) was opened on an emulator with Android 11: installs, the library opens, a practice title starts, an answer moves the story on, "Continue" is there after the app was killed, no crash. **Never on a real phone.**
-- Of 625 pockets **222 are done, 221 built and unchecked, 21 wait for a phone, the story or a build, 161 not begun.** The table by crew: `../RESTART.md`. No phase is closed yet.
-- So the largest pile is not missing code but **unchecked** code. That is the first campaign: 221 built pockets broken by strangers, judged by you, in batches of six.
+- Of 625 pockets **222 are done, 225 built and not accepted (four of them sent back with red tests: P52.09 to .12), 21 wait for a phone, the story or a build, 157 not begun.** The table by crew: `../RESTART.md`, where `built` includes `back`. No phase is closed yet.
+- So the largest pile is not missing code but **unchecked** code. That is the first campaign: 225 built pockets broken by strangers, judged by you, in batches of six.
 
 ## Round sixteen, the keeper's first join
 
@@ -36,7 +36,7 @@ The serious faults first; the numbers are lines of `../AUDIT-6.md` and decisions
 | 1 | S01 | 51, 55 | writer-2 (serious), then writer-4, reach-4, then the 25 unchecked | 25 |
 | 1 | S06 | 58, 66 | its one red class, then reach-3 and reach-2 (serious; reach-2 with S09), then kill-2 | 22 |
 | 1 | S15 | 72, 73 | honest-1, honest-3, writer-3 (serious), honest-4: the mends are written, `wip/s15-audit6-mends.patch`, no test ran with them yet | 17 |
-| 1 | S02 | 52 | its four patches; `Device.folders` first, S06 waits for it | 2 |
+| 1 | S02 | 52 | its four patches; `Device.folders` first, S06 waits for it; the nine red tests of P52.09 to .12 | 6 |
 | 2 | S07 | 59 | the test of the roads over all tools (144): written, `wip/s07-now-every.patch`, never run, needs S14's `eb96de240` | 12 |
 | 2 | S09 | 63 | `nothing()` proved whole, then `phrase(..)` (141), then the fault S03 found by reading: a comment under last night's post (`hand/s03-breaks-s09.md` on `book3/s03`) | 19 |
 | 2 | S14 | 70, 71 | the robot in the hearing, then its 8 unchecked, then Phase 71 into the app | 8 |
@@ -52,7 +52,7 @@ The serious faults first; the numbers are lines of `../AUDIT-6.md` and decisions
 
 ## After that
 
-1. When a crew has fewer than six unchecked pockets, it builds what is not begun: S12 28, S14 17, S15 17, S04 15, S01, S05, S11 and S13 13 each, S02 12, S03 8, S06 4, S10 3, S07 and S09 2, S08 1.
+1. When a crew has fewer than six unchecked pockets, it builds what is not begun: S12 28, S14 17, S15 17, S04 15, S01, S05, S11 and S13 13 each, S02 and S03 8 each, S06 4, S10 3, S07 and S09 2, S08 1.
 2. The first phases that can be closed, because little is missing: 59, 62, 63, 64. A stranger plays the practice title `p59`, `p62`, `p63`, `p64` from start to end, then the gate pocket and the report. Closing the first phase whole teaches more than ten half ones.
 3. Seven phases can be finished only with the final story: 55, 56, 60, 66, 69, 74, 75. Their machinery can be finished now.
 4. Phase 75 closes only after ChatGPT's Phase 50 is passed and both books are one tree (`../BOOK2.md`: 22 places where they differ).
