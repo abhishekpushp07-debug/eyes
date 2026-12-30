@@ -13,24 +13,66 @@ internal class StreamA11y(
     private val polite: (String) -> Unit,
 ) {
     /** Retain one queue across controller changes. Report each request's actual end and drain on the serial writer. */
-    class PoliteQueue : (String) -> Unit {
-        private val pending = ArrayDeque<String>()
+    class PoliteQueue private constructor(private val output: Output) : (String) -> Unit {
+        constructor() : this(Output())
+
+        private class Output {
+            lateinit var current: PoliteQueue
+            var active: Ticket? = null
+            var sending = false
+        }
+
+        init { output.current = this }
+
+        private val pending = ArrayDeque<Pair<String, Any?>>()
         private var selected: Surface? = null
-        private var active: Ticket? = null
-        private var sending = false
+        private var warning: Any? = null
+        private var read: Any? = null
+
+        /** Drop unissued speech at a visit boundary, retaining the actual in-flight request until silence. */
+        fun nextVisit(): PoliteQueue? {
+            if (output.current !== this) return null
+            selected?.pause()
+            pending.clear()
+            return PoliteQueue(output)
+        }
 
         inner class Surface internal constructor(internal val send: (String, Ticket) -> Unit) {
             fun pause() {
-                if (selected === this) selected = null
+                if (selected !== this) return
+                selected = null
+                warning = null
+                read = null
+            }
+
+            /** Bind this one-use check to a fresh Continue action. A cut never counts as a reading. */
+            fun warning(words: String): () -> Boolean {
+                if (selected !== this) return { false }
+                val id = Any()
+                warning = id
+                read = null
+                pending.addLast(words to id)
+                dispatch()
+                return {
+                    if (selected !== this || read !== id) false else {
+                        read = null
+                        warning = null
+                        true
+                    }
+                }
             }
         }
 
-        inner class Ticket internal constructor() {
-            private var ended = false
+        inner class Ticket internal constructor(val surface: Surface, private val id: Any?) {
+            private var success: Boolean? = null
             private var silent = false
 
-            fun terminal() {
-                ended = true
+            fun terminal() = end(false)
+            fun finished() = end(true)
+
+            private fun end(ok: Boolean) {
+                if (success != null) return
+                success = ok
                 finish()
             }
 
@@ -40,35 +82,42 @@ internal class StreamA11y(
             }
 
             private fun finish() {
-                if (!ended || !silent || active !== this) return
-                active = null
+                if (success == null || !silent || output.active !== this) return
+                if (success == true && id != null && warning === id && selected === surface) read = id
+                output.active = null
                 dispatch()
             }
         }
 
         fun attach(send: (String, Ticket) -> Unit) = Surface(send).also {
+            if (output.current !== this) return@also
+            selected?.pause()
             selected = it
             dispatch()
         }
 
         override fun invoke(words: String) {
-            pending.addLast(words)
+            if (output.current !== this) return
+            pending.addLast(words to null)
             dispatch()
         }
 
         private fun dispatch() {
-            if (sending) return
-            sending = true
+            if (output.sending) return
+            output.sending = true
             try {
-                // Inline completion can change the surface or append words. Never recurse through the backlog.
-                while (active == null && pending.isNotEmpty()) {
-                    val surface = selected ?: break
-                    val ticket = Ticket()
-                    active = ticket
-                    surface.send(pending.removeFirst(), ticket)
+                // Inline callbacks may replace even the visit. Resume the loop on the latest owner.
+                while (output.active == null) {
+                    val visit = output.current
+                    val surface = visit.selected ?: break
+                    val (words, id) = visit.pending.removeFirstOrNull() ?: break
+                    if (id != null && visit.warning !== id) continue
+                    val ticket = visit.Ticket(surface, id)
+                    output.active = ticket
+                    surface.send(words, ticket)
                 }
             } finally {
-                sending = false
+                output.sending = false
             }
         }
     }

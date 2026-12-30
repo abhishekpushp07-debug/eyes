@@ -55,6 +55,22 @@ stay distinct. The queue preserves submission order in memory only. The two
 delayed tests exercise both event orders, a second withdrawal, stale callbacks
 and 4,097 synchronous deliveries without recursion on each return.
 
+Use queue.nextVisit() only on permanent departure. Bind its non-null result
+to the next visit and start a fresh StreamA11y. This retires old surfaces
+and discards their unissued lines. The outstanding request still blocks the
+next visit until it ends and drains. Never bypass it with a separate queue.
+Inside a synchronous send use ticket.surface.pause() to withdraw before
+attach returns. A late pause on a superseded surface is harmless.
+
+For a return warning, keep the director paused. Bind surface.warning(words)
+to a fresh Continue action. Report ticket.finished() in place of terminal()
+only for successful reading of that exact request. The first outcome wins.
+Neither cancellation nor uncertain completion grants Continue, even after
+drain. Reissue the warning after interruption or surface replacement. Only
+a successful reading and confirmed drain on the current surface enable one
+press. Resume the selected director on that press, after any other required
+return steps. The ordinary caption queue never authorizes Continue.
+
 Use fuseAt for a semantics action. Bind only the decision labels. Capture the
 selected director host, item and reader setting. Pass prompt(now, item).initialMs
 for the original announcement. Supply prompt(at, item)?.ageMs for both binding

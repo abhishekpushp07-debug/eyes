@@ -634,7 +634,103 @@ private fun delayedSpeech(drainFirst: Boolean) {
     check(count == 4097)
 }
 
+private fun retireSpeech(drainFirst: Boolean, interrupted: Boolean, rate: Rate) {
+    val director = StreamDirector(RealtimeRun(60_000, StoryInstant(1), emptyList()))
+    val first = checkNotNull(director.attach(0))
+    check(first.open(0, 5, 8_000, 2))
+    check(first.change(200, Rate.DoubleTime) && first.change(700, Rate.Untimed))
+    val before = checkNotNull(first.fuse(1_199, 5))
+    check(before.remainingUnits == 45_300L && director.pause(first, 1_199))
+    val saved = checkNotNull(director.projectionSample())
+    val old = StreamA11y.PoliteQueue()
+    val posted = mutableListOf<String>()
+    lateinit var initial: StreamA11y.PoliteQueue.Ticket
+    val prior = old.attach { words, ticket ->
+        posted += "A$words"
+        initial = ticket
+    }
+    val stale = prior.warning("X")
+    old("retired")
+    old("X")
+    val next = checkNotNull(old.nextVisit())
+    old.attach { _, _ -> error("Retired") }
+    old("late")
+    check(old.nextVisit() == null)
+    val tickets = mutableListOf<StreamA11y.PoliteQueue.Ticket>()
+    fun mount() = next.attach { words, ticket ->
+        posted += "B$words"
+        tickets += ticket
+    }
+    val replaced = mount().warning("X")
+    val current = mount()
+    val resume = current.warning("X")
+    if (drainFirst) initial.drained() else initial.terminal()
+    check(posted == listOf("AX") && !stale() && !replaced() && !resume())
+    if (drainFirst) initial.terminal() else initial.drained()
+    initial.finished()
+    val ticket = tickets.single()
+    check(posted == listOf("AX", "BX") && !resume())
+    fun terminal() {
+        if (interrupted) ticket.terminal() else ticket.finished()
+    }
+    if (drainFirst) ticket.drained() else terminal()
+    check(!resume())
+    if (drainFirst) terminal() else ticket.drained()
+    ticket.finished()
+    val proceed = if (!interrupted) resume else {
+        check(!resume())
+        current.warning("X").also {
+            check(tickets.size == 2 && !it())
+            tickets.last().finished()
+            check(!it())
+            tickets.last().drained()
+        }
+    }
+    check(!stale() && !replaced() && director.projectionSample() === saved)
+    check(proceed() && !proceed())
+    val owner = checkNotNull(director.attach(601_199))
+    check(owner.fuse(601_199, 5) == before && owner.change(601_199, rate))
+    check(!first.tick(601_200) && owner.choose(601_200, 5, 1))
+    check(director.takeDecision(owner, 5) == Decision(5, 1_200, 1) && director.takeDecision(owner, 5) == null)
+    check(!director.replace(owner, object : Handoff {
+        override fun publish(snapshot: Snapshot): Boolean {
+            val edits = listOf(Edit(0, Rate.Standard), Edit(200, Rate.DoubleTime), Edit(700, Rate.Untimed))
+            check(snapshot.history == if (rate == Rate.Untimed) edits else edits + Edit(1_199, rate))
+            return false
+        }
+        override fun claim() = error("Refused")
+    }))
+}
+
+private fun rapidAttach() {
+    val queue = StreamA11y.PoliteQueue()
+    queue("X")
+    queue("X")
+    val posted = mutableListOf<String>()
+    lateinit var current: StreamA11y.PoliteQueue.Surface
+    val old = queue.attach { words, ticket ->
+        posted += "A$words"
+        ticket.surface.pause()
+        ticket.finished()
+        ticket.drained()
+        current = queue.attach { fresh, active ->
+            posted += "B$fresh"
+            active.terminal()
+            active.drained()
+        }
+    }
+    old.pause()
+    queue("Y")
+    current.pause()
+    check(posted == listOf("AX", "BX", "BY"))
+}
+
 fun main() {
+    rapidAttach()
+    for (drain in listOf(false, true)) for (cut in listOf(false, true)) {
+        for (rate in Rate.entries) retireSpeech(drain, cut, rate)
+    }
+    println("P33.23 JVM 16 visit changes with fresh Continue and exact speed history, 1 inline reattach")
     delayedSpeech(false)
     delayedSpeech(true)
     println("P33.23 JVM 2 delayed drain orders, 4097 inline deliveries each")
