@@ -14,7 +14,12 @@ enum class Section(val label: String) {
     Account("Account"), Purchases("Purchases"), Privacy("Privacy")
 }
 
-data class SettingsView(val section: Section?, val rows: List<SettingRow>, val session: SettingsSample)
+data class SettingsView(
+    val section: Section?,
+    val rows: List<SettingRow>,
+    val session: SettingsSample,
+    internal val live: () -> Boolean = { false }
+)
 
 fun SettingsStore.settingsSample(phone: ComfortSnapshot, title: TitleId?): SettingsSample {
     fun on(pref: Preference) = phone.effective(pref, get(pref, title.takeIf { pref.scope == Scope.PerTitle }))
@@ -25,7 +30,7 @@ fun SettingsStore.settingsSample(phone: ComfortSnapshot, title: TitleId?): Setti
 class SettingsHome(
     scope: CoroutineScope,
     private val store: SettingsStore,
-    phone: SystemComfort,
+    private val phone: SystemComfort,
     private val title: TitleId?,
     private val opener: Opener,
     private val linked: StateFlow<Map<Section, List<SettingRow>>>,
@@ -38,6 +43,19 @@ class SettingsHome(
     private val current = MutableStateFlow(Page(null))
     private val sections = Section.entries - setOf(Section.Account, Section.Purchases, Section.Privacy)
 
+    /** On the display owner, pass the exact publication and row bound to the focused node. */
+    fun activate(screen: SettingsView, focused: SettingRow): Boolean {
+        if (screen !== view.value || !screen.live() || screen.rows.none { it === focused }) return false
+        focused.activate()
+        return true
+    }
+
+    fun back(screen: SettingsView): Boolean {
+        if (screen !== view.value || !screen.live()) return false
+        back()
+        return true
+    }
+
     fun back() {
         if (!owner.isActive) return
         if (current.value.section != null) current.value = Page(null)
@@ -47,8 +65,14 @@ class SettingsHome(
         }
     }
 
+    private fun live(
+        page: Page, comfort: ComfortSnapshot, revision: Long, extras: Map<Section, List<SettingRow>>
+    ) = owner.isActive && page === current.value && comfort == phone.reported.value &&
+        revision == store.changes.value && extras === linked.value
+
     private fun render(
-        page: Page, comfort: ComfortSnapshot, extras: Map<Section, List<SettingRow>>
+        page: Page, comfort: ComfortSnapshot, extras: Map<Section, List<SettingRow>>,
+        revision: Long = store.changes.value
     ): SettingsView {
         val section = page.section
         val sample = store.settingsSample(comfort, title)
@@ -98,16 +122,14 @@ class SettingsHome(
                     (local || linked.value[section].orEmpty().any { it === row })) row.activate()
             })
         }
-        return SettingsView(section, guarded, sample)
+        return SettingsView(section, guarded, sample) { live(page, comfort, revision, extras) }
     }
 
     val view = combineTransform(current, phone.reported, store.changes, linked) { page, comfort, revision, extras ->
-        fun live() = owner.isActive && page === current.value && comfort == phone.reported.value &&
-            revision == store.changes.value && extras == linked.value
-        if (!live()) return@combineTransform
-        val screen = render(page, comfort, extras)
+        if (!live(page, comfort, revision, extras)) return@combineTransform
+        val screen = render(page, comfort, extras, revision)
         // Measuring the preview can change settings or navigate. The new inputs queue their own render.
-        if (live()) emit(screen)
+        if (screen.live()) emit(screen)
     }.stateIn(owner, SharingStarted.Eagerly, render(current.value, phone.reported.value, linked.value))
 
     init {

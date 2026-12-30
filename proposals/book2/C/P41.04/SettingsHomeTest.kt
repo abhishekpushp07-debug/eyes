@@ -1,6 +1,7 @@
 package studio.ui.hub
 
 import java.nio.file.Files
+import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import studio.platform.a11y.*
@@ -95,8 +96,81 @@ fun main() {
     for (opener in Opener.entries) for (choice in listOf(ClockChoice.Standard, ClockChoice.Extended)) {
         replacedTime(opener, choice)
     }
+    Opener.entries.forEach(::focusedTime)
+    println("P41.04 focused Time | 4 queued replacements refused, 2 re-entries, 2 edits saved and 2 exits")
     println("P41.04 linked Time | 4 replacements, 2 equal descriptions, 4 saved edits and returns")
     println("P41.04 synthetic | 9 sections, 3 hidden, both openers, live sample/session and reopen passed")
+}
+
+private fun focusedTime(opener: Opener) {
+    val queue = ArrayDeque<Runnable>()
+    val scope = CoroutineScope(object : CoroutineDispatcher() {
+        override fun dispatch(context: CoroutineContext, block: Runnable) = queue.addLast(block)
+    })
+    fun draw() { while (queue.isNotEmpty()) queue.removeFirst().run() }
+    val dir = Files.createTempDirectory("settings-focus-")
+    try {
+        val file = dir.resolve("settings")
+        val store = SettingsV2(file)
+        store.set(ClockTiming, ClockChoice.Standard)
+        val saved = Files.readAllBytes(file)
+        val revision = store.changes.value
+        val owners = mutableListOf<Int>()
+        val exits = mutableListOf<Opener>()
+        val linked = MutableStateFlow<Map<Section, List<SettingRow>>>(emptyMap())
+        fun publish(owner: Int) {
+            val value = store.get(ClockTiming).name
+            linked.value = mapOf(Section.Time to listOf(SettingRow("Answer time", "Allow more time", value) {
+                owners += owner
+                store.set(ClockTiming, ClockChoice.Extended)
+                publish(owner)
+            }))
+        }
+        publish(0)
+        val phone = ComfortPort(scope, MutableStateFlow(ComfortSnapshot(screenReader = true)))
+        val home = SettingsHome(scope, store, phone, null, opener, linked, {}, { exits += it })
+        fun screen(): SettingsView {
+            draw()
+            return home.view.value
+        }
+        fun enter(): SettingsView {
+            val root = screen()
+            check(home.activate(root, root.rows.single { it.label == "Time" }))
+            return screen().also { check(it.section == Section.Time) }
+        }
+        fun replace(before: SettingsView, owner: Int): SettingsView {
+            val focused = before.rows.single()
+            publish(owner)
+            check(home.view.value === before)
+            check(!home.activate(before, focused)) { "$opener accepted queued owner $owner with obsolete focus" }
+            check(!home.back(before))
+            val next = screen()
+            check(next !== before && next.rows.single().spoken == focused.spoken)
+            check(!home.activate(next, focused) && !home.activate(before, next.rows.single()))
+            check(owners.isEmpty() && revision == store.changes.value && Files.readAllBytes(file).contentEquals(saved))
+            return next
+        }
+        val first = replace(enter(), 1)
+        check(home.back(first) && !home.back(first))
+        val again = enter()
+        check(!home.activate(first, first.rows.single()) && !home.activate(again, first.rows.single()))
+        val latest = replace(again, 2)
+        val row = latest.rows.single()
+        check(!home.activate(latest, row.copy()))
+        check(home.activate(latest, row) && !home.activate(latest, row))
+        val edited = screen()
+        val updated = edited.rows.single()
+        check(updated.value == "Extended" && updated.spoken == "Answer time. Allow more time. Extended")
+        check(owners == listOf(2) && store.changes.value == revision + 1)
+        check(SettingsV2(file).get(ClockTiming) == ClockChoice.Extended)
+        check(home.back(edited))
+        val root = screen()
+        check(home.back(root) && !home.back(root) && exits == listOf(opener))
+    } finally {
+        scope.cancel()
+        draw()
+        dir.toFile().deleteRecursively()
+    }
 }
 
 private fun replacedReading(opener: Opener) {

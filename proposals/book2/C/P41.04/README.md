@@ -16,7 +16,13 @@ done
 ```
 
 Pass one settings writer, the active title if any, a display scope and the opener.
-Collect view, expose each row's spoken text and activate action, and use back for navigation.
+Collect view and bind each reader node to its exact SettingsView and SettingRow.
+Use the label and effect for its name, expose the value as state and read the
+source when present. The spoken property is the full phrase for narration.
+Keep focus only while the same actions remain. After checking the current
+root and actual focus on the display owner, return home.activate(screen, row)
+or home.back(screen) directly to the reader. A false result requires a fresh
+input. Never look up a replacement by position, label or value.
 Pass readingRows to build the four P41.19 rows from the same writer and session
 sample. Show each preview beside its row. Keep the preview's spoken label separate.
 Pass applySession to update the running presentation. The size control cycles in 25% steps.
@@ -27,16 +33,20 @@ The JVM tests also reuse P41.05 test font measurements.
 
 The host supplies linked rows for time, guidance, delivery, language and about.
 Those modules own their edits and persistence. Publish immutable maps and lists on
-the display owner. Keep the same row instance for an unchanged binding. Replace
+the display owner. Use a StateFlow that retains its published map instance until
+the next change. Keep the same row instance for an unchanged binding. Replace
 the row and its callback when the owner or captured value changes, even if the
 spoken description stays the same. Retained actions check that the source row
 is still present in that section. A removed binding must use a fresh row when
 republished. Local reading controls keep applying edits to the latest values
-while the same page is open.
+while the same page is open. A raw tap has no dispatch result. Reader actions
+add a stricter publication check, including changes awaiting a queued render.
 
 The synthetic Time test replaces the callback with and without a wording change
 from both openers. It retries the old action before and after Back, checks the
 current action after an unrelated section update and reopens the saved clock choice.
-Checks use an unconfined scope and six in-memory JVM layouts with a 320 dp scroll surface.
+The queued test replaces a focused action twice across Back and re-entry, then
+checks the writer, revision, visible and spoken values, saved file and return.
+Other checks use an unconfined scope and six in-memory JVM layouts with a 320 dp scroll surface.
 Actual hub and shade routes, density updates within a frame, platform services, Android
 screenshots and assistive technology remain unverified.
