@@ -123,3 +123,9 @@ The JVM fixture models independent transport arrival before storage catches up. 
 During retirement, pass both the transport reservation and the observed live transfer to finish. Either one can identify a replacement for the same versioned file before an installation appears in the snapshot. Keep the old claim and the replacement state untouched until both observations clear. Rebind on settlement and check the generation again. An unrelated transfer does not hold up this cleanup.
 
 The synthetic cold reopen test follows an interrupted deletion through a live replacement and independent verification. A separate later foreground test preserves the original retry delay and requires fresh consent. A delayed failure cannot settle the new client's dispatch even when the attempt number repeats.
+
+## Caller identity on cold reopen
+
+Bind the coordinator to the client and the exact DispatchReceipts instance of its serialized writer. Keep that object stable while refreshing the installation inventory. On cold replacement open a new DispatchReceipts over the same private directory before creating the coordinator. A retired coordinator cannot spend a new press, settle a new generation or stop a transfer even if the adapter reuses the same client object. The current writer can still stop a bound transfer after consent withdrawal during an inventory rebind.
+
+Keep issuing distinct transport clients on replacement. The writer check covers shell calls and does not change the store's own retry identity. After a new foreground supply fresh facts and approval, enroll the new physical generation and verify its exact dispatch. The tests use synthetic enrollment and a surviving transport. Real registration, process loss and Android execution remain open.

@@ -335,11 +335,13 @@ internal class DeliveryCoordinator(
     private val inspect: (Int, InputStream) -> Int?,
 ) {
     private val client = port.client
+    // A cold shell can reuse the same client handle. Inventory rebinds keep this writer.
+    private val receipts = port.receipts
     private fun UnitId.key() = FileKey(title, chapter, file, version)
-    private fun current(r: Request) = r.client === client && r.current(port)
+    private fun current(r: Request) = receipts === port.receipts && r.client === client && r.current(port)
 
     fun stop(attempt: Attempt): Boolean {
-        if (client !== port.client || port.active !== attempt) return false
+        if (receipts !== port.receipts || client !== port.client || port.active !== attempt) return false
         if (port.reserved !== attempt) return false
         return port.stopping || port.requestStop(client, attempt)
     }
@@ -372,7 +374,7 @@ internal class DeliveryCoordinator(
             val id = event.attempt.id
             val sameChapter = id.title == r.selected.title && id.version == r.selected.version &&
                 id.chapter == r.selected.chapter
-            if (sameChapter || id == r.once) port.receipts.consume(r.epoch)
+            if (sameChapter || id == r.once) receipts.consume(r.epoch)
             port.recordDiscard(r, writer, event, caller)
         }
         // A rebind invalidates new work, but the same client can still withdraw consent for its live transfer.
@@ -380,7 +382,7 @@ internal class DeliveryCoordinator(
         val active = port.active
         val receipt = port.reserved
         if (active !== receipt || port.stopping || active != null && active.client !== client) {
-            port.receipts.consume(r.epoch)
+            receipts.consume(r.epoch)
             if (active != null && active === receipt) stop(active)
             return null
         }
@@ -446,7 +448,7 @@ internal class DeliveryCoordinator(
         if (!current(r) || active !== port.active || receipt !== port.reserved) return null
         val cancel = !eligible || obsolete || decision is CancelPartial
         if (!caller.isActive) {
-            port.receipts.consume(r.epoch)
+            receipts.consume(r.epoch)
             // A partial inspection cannot disqualify an existing transfer. Independent withdrawals still apply.
             val withdrawn = network == Network.Offline ||
                 network == Network.Metered && !r.allowMetered && once == null
@@ -454,14 +456,13 @@ internal class DeliveryCoordinator(
             return null
         }
         if (!stillVerified()) {
-            port.receipts.consume(r.epoch)
+            receipts.consume(r.epoch)
             if (active != null && (!active.current || cancel)) stop(active)
             return null
         }
         if (active != null || r.once != null && (network != Network.Metered || decision !is Fetch)) {
-            port.receipts.consume(r.epoch)
+            receipts.consume(r.epoch)
         }
-        val receipts = port.receipts
         when {
             active != null && cancel -> stop(active)
             active != null && decision is Promote -> port.promote(active)
@@ -478,7 +479,7 @@ internal class DeliveryCoordinator(
                             if (!pending) return@fetch false
                             pending = false
                             room.fits(next.bytes) && connectivity.link.value == link &&
-                                current(r) && receipts === port.receipts && receipts.committed() == r.epoch &&
+                                current(r) && receipts.committed() == r.epoch &&
                                 stillVerified() && states.all { (unit, prior) -> port.state(unit).value == prior } &&
                                 port.active == null && port.reserved == null && !port.stopping && caller.isActive
                         }

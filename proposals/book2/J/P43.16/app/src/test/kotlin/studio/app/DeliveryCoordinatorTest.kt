@@ -2485,4 +2485,102 @@ class DeliveryCoordinatorTest {
         check(open().reconcile(select(id, Trigger.ForegroundBetweenChapters)) == EpisodeAccess.Ready)
         check(verified.single() === current && starts == listOf(id, id) && port.beginForeground(2))
     }
+
+    @Test fun retiredShellCannotSpendTheFreshForegroundRetryOnAReusedClient() = runBlocking {
+        val id = file(2)
+        completed.add("demo" to 1)
+        val handle = Shell("home")
+        val old = open(handle)
+        old.reconcile(select(id, Trigger.Finished))
+        val original = checkNotNull(port.active)
+        port.active = null
+        port.state(id).value = DeliveryState.Failed(DeliveryFailure.Store)
+        now = 70
+        check(port.terminal(original, DeliveryFailure.Store) && port.beginForeground(1))
+        val fresh = open(handle)
+        link.set(Link.Metered)
+        now += 999
+        val early = select(id, Trigger.CurrentRequested, mobile = true)
+        fresh.reconcile(early)
+        now++
+        fresh.reconcile(early)
+        fresh.reconcile(select(id, Trigger.CurrentRequested))
+        fresh.reconcile(select(id, Trigger.CurrentRequested, mobile = true, tooOld = true))
+        val retry = select(id, Trigger.CurrentRequested, mobile = true)
+        val spent = port.receipts.committed()
+        check(starts == listOf(id) && port.reserved == null)
+        check(old.reconcile(retry) == null && port.receipts.committed() == spent && port.reserved == null) {
+            "retired coordinator consumed the replacement press"
+        }
+        check(fresh.reconcile(retry) is Downloading)
+        val current = checkNotNull(port.transport.active)
+        check(current.number == 1 && current.transfer !== original && port.active?.once == true)
+        check(!port.terminal(original, DeliveryFailure.Store) && port.transport.active === current)
+        arrive(id)
+        check(!port.beginForeground(2))
+        check(fresh.reconcile(select(id, Trigger.ForegroundBetweenChapters)) == EpisodeAccess.Ready)
+        check(verified.single() === current && starts == listOf(id, id) && port.beginForeground(2))
+    }
+
+    @Test fun retiredShellCannotStopTheNewWritersExactTransfer() = runBlocking {
+        val id = file(1)
+        val handle = Shell("home")
+        val old = open(handle)
+        val fresh = open(handle)
+        fresh.reconcile(select(id, Trigger.CurrentRequested))
+        val active = checkNotNull(port.active)
+        check(!old.stop(active) && !stopping && stops == 0) { "retired coordinator stopped the replacement" }
+        check(fresh.stop(active) && fresh.stop(active) && stopping && stops == 1)
+        check(!old.stop(active) && !port.beginForeground(1))
+        drain()
+        check(starts == listOf(id) && port.reserved == null && port.beginForeground(1))
+    }
+
+    @Test fun onlyTheNewWriterMayVerifyAReenrolledGeneration() = runBlocking {
+        val id = file(1)
+        val handle = Shell("home")
+        val old = open(handle)
+        arrive(id)
+        val first = generations.getValue(id)
+        check(old.reconcile(select(id, Trigger.CurrentRequested)) == EpisodeAccess.Ready)
+        check(port.beginForeground(1))
+        val fresh = open(handle)
+        port.state(id).value = DeliveryState.NotInstalled(2)
+        fresh.reconcile(select(id, Trigger.CurrentRequested))
+        val issued = checkNotNull(port.transport.active)
+        arrive(id)
+        val current = generations.getValue(id)
+        val writer = port.installationWriter
+        check(current > first && !owner.current(id, first) && !owner.attest(id, first))
+        check(!port.recordVerification(writer, id, first, false))
+        val press = select(id, Trigger.CurrentRequested)
+        check(old.reconcile(press) == null && verified.isEmpty() && checked == 1) {
+            "retired coordinator settled the new generation"
+        }
+        check(!port.beginForeground(2) && port.transport.pending().single().attempt === issued)
+        repeat(2) { check(fresh.reconcile(press) == EpisodeAccess.Ready) }
+        check(checked == 2 && owner.confirms(id, current) && verified.single() === issued)
+        check(port.beginForeground(2) && !port.recordVerification(writer, id, current, false))
+    }
+
+    private fun holdRetirement(reservation: Boolean) {
+        val id = file(1)
+        val prior = Attempt(Shell("home"), id, true, false, false)
+        val retry = Attempt(Shell("home"), id, true, true, false)
+        val book = InstallationReceipts<Any>(owner)
+        val retirement = DiscardRetirement()
+        check(owner.register(id, 1) && book.bind(id, prior.client, prior, Any(), 1, 0))
+        val event = book.discards.single()
+        check(book.discard(event, 1, 0, retirement) { retirement.acknowledge(event) { true } })
+        val reserved = retry.takeIf { reservation }
+        val observed = retry.takeUnless { reservation }
+        check(!retirement.finish(book, reserved, observed, { 1L }) { error("premature removal") })
+        check(owner.current(id, 1) && retirement.confirmed === event)
+        check(retirement.finish(book, null, null, { 1L }) { check(it === event) })
+        check(!owner.current(id, 1) && !retirement.pending)
+    }
+
+    @Test fun reservedRetryAloneProtectsTheClaim() = holdRetirement(true)
+
+    @Test fun observedRetryAloneProtectsTheClaim() = holdRetirement(false)
 }
