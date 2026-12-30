@@ -10,7 +10,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.engine.director.Pace
 import studio.engine.query.OptionView
-import studio.engine.query.recordedToolMisses
+import studio.engine.query.lockView
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
@@ -126,20 +126,17 @@ internal class OpenToolAnswerTest {
             time.advanceUntilIdle()
             tool.submit(wrong)
             time.advanceUntilIdle()
-            assertEquals(mapOf(0 to 1), time.misses(), "the phone has not been told of the first yet")
+            assertEquals(1, time.answers(), "the phone has not been told of the first yet")
             slow.advanceUntilIdle()
             tool.submit(wrong)
             time.advanceUntilIdle()
             slow.advanceUntilIdle()
-            assertEquals(mapOf(0 to 1), time.misses(), "this tool has given its answer")
+            assertEquals(1, time.answers(), "this tool has given its answer")
             assertEquals(0, gone)
         }
     }
 
-    private fun VirtualDirector<TitleSession, SessionState>.misses() =
-        director.state.value
-            .recordedToolMisses()
-            .toMap()
+    private fun VirtualDirector<TitleSession, SessionState>.answers() = director.lockView(director.state.value)?.answers
 
     /** Two questions of a tool. The first one lies open in his hand, on a phone that draws with [ui]. */
     private fun open(
