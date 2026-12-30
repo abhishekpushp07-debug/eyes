@@ -95,3 +95,11 @@ send a new batch without advancing elapsed time. Use the guarded P46.06 queue
 with a pure live deletion flag. Keep the other send conditions stable during
 the last synchronous day and consent reads. This fixture grants no transport
 permission and does not exercise a device or a real request.
+
+Run the BatchSenderTest main for two interrupted rollbacks. Disconnect after
+reading a body on day 2 and fail the cancellation write, once on a first
+attempt and once after a day 1 timeout. Reopen the synthetic store on day 3.
+Fail the purge after recording the deletion marker. Reopen again and offer
+a granted, online send before recovery. The marker must block the old body.
+Two recovery triggers delete the uncertain ID once, clear both queues and
+allow one fresh send at that same instant. Only the fake store persists here.

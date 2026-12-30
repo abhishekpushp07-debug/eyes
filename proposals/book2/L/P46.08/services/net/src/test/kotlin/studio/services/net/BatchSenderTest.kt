@@ -1,5 +1,6 @@
 package studio.services.net
 
+import java.io.IOException
 import studio.services.core.consent.AppConsentStore
 import studio.services.core.consent.ConsentSettings
 import studio.services.core.consent.Purpose.Diagnostics
@@ -16,7 +17,22 @@ import studio.services.net.telemetry.UsageGate
 object BatchSenderTest {
     private fun id(n: Int) = BatchId(0, n.toLong())
 
-    private class Trial {
+    private class Storage : QueueFile {
+        var pending = false
+        var failMove = false
+        private var data = byteArrayOf()
+        override fun read() = data.copyOf()
+        override fun replace(bytes: ByteArray) {
+            if (failMove) {
+                failMove = false
+                throw IOException("interrupted before atomic move")
+            }
+            data = bytes.copyOf()
+        }
+        override fun reportCorruptSnapshot() = error("corrupt fixture")
+    }
+
+    private class Trial(storage: Storage = Storage()) {
         var day = 1
         var words = 1
         var now = SendWindow(0L, online = true, handlingInput = false, openOrClosing = true, deletionPending = false)
@@ -29,12 +45,9 @@ object BatchSenderTest {
         var duringPost: () -> Unit = {}
         var daysDuringPost = 0
         val bodies = mutableListOf<Int>()
-        val settings = JournaledForgetSettings({ false }) {}
-        val queue = settings.queue(object : QueueFile {
-            private var data = byteArrayOf()
-            override fun read() = data.copyOf().also { atRead() }
-            override fun replace(bytes: ByteArray) { data = bytes.copyOf() }
-            override fun reportCorruptSnapshot() = error("corrupt fixture")
+        val settings = JournaledForgetSettings({ storage.pending }) { storage.pending = it }
+        val queue = settings.queue(object : QueueFile by storage {
+            override fun read() = storage.read().also { atRead() }
         }) {
             val sample = atDay
             atDay = {}
@@ -74,8 +87,52 @@ object BatchSenderTest {
         }
     }
 
+    private fun interruptedRollback(retry: Boolean) {
+        val storage = Storage()
+        with(Trial(storage)) {
+            consent.grant(Usage, true)
+            enqueue(1)
+            check(queue.append(Diagnostics, id(2), byteArrayOf(2)))
+            if (retry) {
+                status = null
+                sender.trigger()
+            }
+            day = 2
+            onBodyRead {
+                now = now.copy(online = false)
+                storage.failMove = true
+            }
+            check(runCatching { triggerAt(601_234) }.exceptionOrNull() is IOException)
+            check(bodies == if (retry) listOf(1) else emptyList())
+        }
+        with(Trial(storage)) {
+            day = 3
+            check(queue.remembered() == listOf(id(1)) && queue.pending(Usage) == listOf(id(1)))
+            val deletion = ForgetRequest(queue, settings, consent, { true }) { error("purge not committed") }
+            storage.failMove = true
+            check(runCatching { deletion.request() }.exceptionOrNull() is IOException)
+            check(storage.pending && queue.pending(Usage).isEmpty() && queue.pending(Diagnostics).isEmpty())
+        }
+        with(Trial(storage)) {
+            day = 3
+            consent.grant(Usage, true)
+            // Even a stale open window must respect the marker restored before producers start.
+            sender.trigger()
+            check(bodies.isEmpty() && queue.remembered() == listOf(id(1)))
+            val deleted = mutableListOf<Set<BatchId>>()
+            val deletion = ForgetRequest(queue, settings, consent, { true }) { deleted.add(it) }
+            repeat(2) { deletion.trigger() }
+            check(!storage.pending && deleted == listOf(setOf(id(1))) && storage.read().isEmpty())
+            enqueue(3)
+            sender.trigger()
+            check(bodies == listOf(3) && queue.pending(Usage).isEmpty() && queue.remembered() == listOf(id(3)))
+        }
+    }
+
     @JvmStatic
     fun main(args: Array<String>) {
+        interruptedRollback(false)
+        interruptedRollback(true)
         for (retry in listOf(false, true)) with(Trial()) {
             consent.grant(Usage, true)
             enqueue(1)
@@ -482,6 +539,6 @@ object BatchSenderTest {
             }
             check(queue.pending(Usage).isEmpty())
         }
-        println("BatchSenderTest PASS including offline reads, exact retry timing, withdrawal and deletion")
+        println("BatchSenderTest PASS including two interrupted rollbacks, retry timing, withdrawal and deletion")
     }
 }
