@@ -2,6 +2,7 @@ package studio.engine.edit
 
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import studio.engine.CheckedVm
 import studio.engine.SessionClock
 import studio.engine.director.Pace
 import studio.engine.followNotices
@@ -14,6 +15,7 @@ import studio.engine.session.TitleSession
 import studio.engine.sessionClock
 import studio.engine.vm.Input
 import studio.engine.world.Item
+import studio.engine.world.World
 import studio.kernel.AppId
 import studio.kernel.PinId
 import studio.kernel.ThreadId
@@ -125,6 +127,22 @@ internal class StandingTest {
                 assertTrue(submitAnswer(frame, Input.Submit(0, wanted)) { error("no miss") })
             }
         assertEquals(listOf<Input>(Input.Choose(0, 0)), taken, "the answer was right, and nothing else was laid")
+    }
+
+    /** She says the same thing twice and takes the second one back. The first still says it, and the robot finds it there. */
+    @Test
+    fun ofTwoLinesThatReadAlikeOnlyTheChangedOneIsGone() {
+        val ops = listOf(Op.Enter(open), said("Yes", 0), said("Yes", 1), edited(ann, "No", 2))
+        for ((changed, standing) in listOf(2 to 1, 1 to 2)) {
+            val pack = episode(1, ops, Edit(line(3), line(changed)))
+            val world = CheckedVm.run(pack, World.start(title, pack)).world
+            assertEquals(
+                standing,
+                world.standingSequence(pack, Target.Message(well, "Yes")),
+                "line $changed was changed",
+            )
+            assertEquals(3, world.standingSequence(pack, Target.Message(well, "No")))
+        }
     }
 
     /** The writer calls the changed message exhibit NOTE, so the message laid on the table is that exhibit. */
