@@ -85,15 +85,9 @@ internal class FilmStillsTest {
     @Test
     fun aBrokenFileAndAFileThatIsNoPictureAreNothing() =
         runBlocking {
-            for ((name, change) in listOf<Pair<String, (ByteArray) -> ByteArray>>(
-                "street-poster" to { it.copyOf(it.size / 2) },
-                "yard-poster" to { bytes -> bytes.also { it[it.size / 2] = it[it.size / 2].inc() } },
-                "store-quiet" to { ByteArray(0) },
-            )) {
-                val file = File(app.filesDir, "titles/p54/assets/${title.assets.getValue(name)}")
-                file.writeBytes(change(file.readBytes()))
-                assertNull(stills.read(AssetId(name)), name)
-            }
+            spoil("street-poster") { it.copyOf(it.size / 2) }
+            spoil("yard-poster") { bytes -> bytes.also { it[it.size / 2] = it[it.size / 2].inc() } }
+            spoil("store-quiet") { ByteArray(0) }
             assertNull(stills.read(AssetId("street")), "a film is no picture")
             assertNotNull(stills.read(AssetId("yard-quiet")), "one broken file spoils no other")
         }
@@ -107,6 +101,15 @@ internal class FilmStillsTest {
             assertNull(FilmStills(files, Dispatchers.IO).read(AssetId("street-poster")))
             assertNotNull(FilmStills(files, Dispatchers.IO).read(AssetId("yard-poster")))
         }
+
+    private suspend fun spoil(
+        name: String,
+        change: (ByteArray) -> ByteArray,
+    ) {
+        val file = File(app.filesDir, "titles/p54/assets/${title.assets.getValue(name)}")
+        file.writeBytes(change(file.readBytes()))
+        assertNull(stills.read(AssetId(name)), name)
+    }
 
     private fun dispatchers() = Dispatchers.IO.let { AppDispatchers(it, it, it) }
 
