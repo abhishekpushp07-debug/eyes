@@ -133,6 +133,15 @@ internal class GapAnswerTest {
             assertNull(Ledgers.gaps(director, director.state.value), "it is answered")
         }
 
+    /** One night has every hour once, so whoever points into the right stretch has found it. */
+    @Test
+    fun onAPaperOfOneNightAPartOfTheRightStretchIsRight() =
+        play(ask(listOf("22:00" to "00:00"))) { frame ->
+            assertTrue(Ledgers.name(director, frame, stretch("22:00" to "23:00"), none))
+            advanceUntilIdle()
+            assertNull(Ledgers.gaps(director, director.state.value), "it is answered")
+        }
+
     @Test
     fun twoNightsWithNearlyTheSameHoursAreTwoAnswers() {
         val label = listOf("20:00", "08:00", "21:00", "09:30")

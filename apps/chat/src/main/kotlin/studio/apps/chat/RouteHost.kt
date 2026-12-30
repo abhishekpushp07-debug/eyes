@@ -55,7 +55,10 @@ internal class RouteHost(
 
     fun acceptsRow(ui: CoroutineScope): Boolean = ui.isActive && pending !== ui
 
-    /** Only a deliberate direct-chat row tap can fulfill a visible thread action. */
+    /**
+     * Only a deliberate tap on the row can fulfill a visible thread action, of a chat, a text message or an unknown number.
+     * A group is answered where its page has been read to the end.
+     */
     fun openThread(
         id: ThreadId,
         prompt: InteractionView?,
@@ -72,7 +75,7 @@ internal class RouteHost(
     }
 
     private fun direct(id: ThreadId): Boolean =
-        title.cast.threads.any { it.id == id && it.host == app && it.kind == ThreadKind.CHAT }
+        title.cast.threads.any { it.id == id && it.host == app && it.kind in OPENED }
 
     private fun actOnThread(
         target: Target.Thread,
@@ -151,3 +154,6 @@ internal class RouteHost(
         return thread.chatLinks(view).route(thread.id, route.at)?.asRoute()
     }
 }
+
+/** The compiler lets a writer ask for these, and for a group (ActionCheck). */
+private val OPENED = setOf(ThreadKind.CHAT, ThreadKind.SMS, ThreadKind.UNKNOWN_NUMBER)

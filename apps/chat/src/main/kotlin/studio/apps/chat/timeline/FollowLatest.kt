@@ -51,6 +51,7 @@ internal class FollowLatest(
     val edges = EdgeViewport()
     private val motion = AutoScroll(initial.unread)
     private var rows = initial.rows
+    private var player: ContactId? = null
     private var pending by mutableStateOf(initial.unread)
     private var holding by mutableStateOf(false)
     private val noticeInset = initial.noticeInset
@@ -77,6 +78,17 @@ internal class FollowLatest(
     /** The arrow tells only what he cannot see. True as soon as the rows are measured, before anything is drawn. */
     val nothingHidden by derivedStateOf {
         pending?.let { list.layoutInfo.showsAll(rows, it.first, clipped) } == true
+    }
+
+    /** The number goes down while he reads, and the arrow leads to the next one that he has not seen. */
+    suspend fun countDown() = snapshotFlow(::unseen).collect(::left)
+
+    private fun unseen(): NewRows? = pending?.let { list.layoutInfo.unseen(rows, it, clipped, player) }
+
+    private fun left(unseen: NewRows?) {
+        if (obscured) return
+        motion.chip = unseen
+        pending = unseen
     }
 
     // With motion, retain the existing key until the appended rows have their first layout.
@@ -110,6 +122,7 @@ internal class FollowLatest(
         player: ContactId,
         covered: Boolean,
     ) {
+        this.player = player
         reveal.cancelIf(covered || rows !== next)
         updateCoverage(covered)
         if (rows === next) return
@@ -138,6 +151,8 @@ internal class FollowLatest(
             // Every message fits on the screen. A button to the new ones would only lie over the last.
             awaitingReturn = false
             reachedEnd(shown)
+        } else if (returned) {
+            left(unseen())
         }
     }
 

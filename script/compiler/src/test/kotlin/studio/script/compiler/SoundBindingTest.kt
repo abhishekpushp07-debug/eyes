@@ -181,6 +181,16 @@ internal class SoundBindingTest : SoundFaults() {
         }
     }
 
+    /** The last of three is held to it as well as the first one. */
+    @Test
+    fun everyWrongOptionIsLookedAt() {
+        val third = "- [x] The third => No.\n"
+        val script = changed(third, "$third- [x] Nobody => No.\n", SCRIPT)
+        val binding = "$BINDING[[choice.option]]\nat = \"Nobody\"\ntargets = [\"time(16.12, 16.12)\"]\n"
+        val fault = faults(script, binding).single { it.severity == Severity.ERROR }
+        assertContains(fault.message, "'Nobody' answers in another way")
+    }
+
     @Test
     fun aQuestionNamesItsFormAndItsRecording() {
         refused("moment, side, clock or rooms", "From which", changed("form = \"side\"", "form = \"left\""))

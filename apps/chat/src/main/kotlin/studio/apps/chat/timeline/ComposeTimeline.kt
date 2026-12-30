@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.util.lerp
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 import studio.apps.chat.ChatStrings
 import studio.apps.chat.gesture.LocalSwipeRows
 import studio.apps.chat.gesture.SwipeRows
@@ -142,6 +143,7 @@ internal fun rememberFollowLatest(
     SideEffect { follow.published(rows, player, covered) }
     LaunchedEffect(follow) {
         if (unread != null) state.placedLayout()
+        launch { follow.countDown() }
         snapshotFlow { follow.end }.collect { layout -> if (layout != null) follow.reachedEnd(layout) }
     }
     return follow

@@ -3,14 +3,14 @@
 In `eNN.bind.toml`. A picture that arrives in a conversation is in the gallery already. Write a row when its file has something to say about
 itself, when it lies in an album, or when nobody ever sent it.
 
-The player opens them in the gallery, and the phone has one only when `title.toml` lists it. A draft warns of rows without a gallery, a release stops:
+The player opens them in the gallery, and the phone has one only when `title.toml` lists it. A list of apps that you write takes the place of the six that every phone has (chats, messages, files, ledger, evidence, recorder),
+so write them all, in one line above the first `[` of `title.toml`. A draft warns of rows without a gallery and prints this line, a release stops:
 
 ```toml
-[[apps]]
-id = "photos"
-kind = "photos"
-label = "Photos"
+apps = [{ id = "chat", kind = "chat", label = "Chats", dock = true }, { id = "messages", kind = "messages", label = "Messages" }, { id = "files", kind = "files", label = "Files" }, { id = "ledger", kind = "ledger", label = "Ledger" }, { id = "evidence", kind = "evidence", label = "Evidence" }, { id = "recorder", kind = "recorder", label = "Recorder" }, { id = "photos", kind = "photos", label = "Photos" }]
 ```
+
+An app that the story never uses may go. A chat, a file or a kept paper whose app is not in the list is an error, in a draft too: nobody could open it.
 
 ```toml
 [[album]]

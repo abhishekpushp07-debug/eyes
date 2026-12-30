@@ -1,0 +1,16 @@
+--- a/panel/src/test/kotlin/studio/panel/SeasonReachTest.kt
++++ b/panel/src/test/kotlin/studio/panel/SeasonReachTest.kt
+@@ -136,6 +136,13 @@
+         assertEquals("5: 0 ended, 0 playing, 5 stopped {2=5}", counts(people(FIVE, "1 finished, 3 left")))
+     }
+ 
++    /** Behind the last episode there is one more. Whoever read it too went farthest, and he is no one who stopped. */
++    @Test
++    fun whoReadTheEpilogueTooHasStillEnded() {
++        val beyond = "3 finished, ${SeasonPeople.EPILOGUE} finished"
++        assertEquals("5: 5 ended, 0 playing, 0 stopped {}", counts(people(FIVE, beyond)))
++    }
++
+     /** On the same phone or on another one, whose page knows nothing of the first. */
+     @Test
+     fun whoBeginsAgainAfterTheEndingHasStillEnded() {

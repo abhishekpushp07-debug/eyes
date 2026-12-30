@@ -97,6 +97,7 @@ internal class PhoneRig : TemporaryFolder() {
                 { id = 'messages', kind = 'messages', label = 'Messages' },
                 { id = 'files', kind = 'files', label = 'Files' },
                 { id = 'book', kind = 'ledger', label = 'Day book' },
+                { id = 'evidence', kind = 'evidence', label = 'Evidence' },
             ]
             """.trimIndent()
         private val CAST =
