@@ -23,7 +23,9 @@ import studio.engine.world.Item
 import studio.engine.world.World
 import studio.kernel.AppId
 import studio.kernel.AssetId
+import studio.kernel.ContactId
 import studio.kernel.Outcome
+import studio.kernel.PhoneId
 import studio.kernel.PinId
 import studio.kernel.ThreadId
 import studio.kernel.TitleId
@@ -32,12 +34,18 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
 import studio.script.model.pack.PackCodec
 import studio.script.model.pack.TitlePack
+import studio.script.model.story.Device
+import studio.script.model.story.PhoneTurns
+import studio.script.model.story.PhonesTable
 import studio.testkit.Fixtures
 import studio.testkit.VirtualDirector
 import kotlin.coroutines.ContinuationInterceptor
 
 /** The compiled fixture of this phase, played by the real loader. The machine beside it says what brought each paper. */
-internal class PlayedSeason : AutoCloseable {
+internal class PlayedSeason(
+    /** Conversations on a second phone, which he never has in his hand. */
+    elsewhere: Set<ThreadId> = emptySet(),
+) : AutoCloseable {
     sealed interface Place
 
     /** A line in a conversation, by its evening and its row there. */
@@ -51,7 +59,7 @@ internal class PlayedSeason : AutoCloseable {
         val app: AppId,
     ) : Place
 
-    private val packs = Packs()
+    private val packs = Packs(elsewhere)
     val tonight get() = pack.header.episode
     val evenings = FIRST..LAST
     private var pack = packs.read(FIRST)
@@ -192,11 +200,24 @@ internal class PlayedSeason : AutoCloseable {
     }
 }
 
-private class Packs : PackSource {
-    val title = checkNotNull(TitlePack.decode(Fixtures.bytes("$ROOT/title.pack")).getOrNull())
+private class Packs(
+    private val elsewhere: Set<ThreadId>,
+) : PackSource {
+    val title = checkNotNull(TitlePack.decode(Fixtures.bytes("$ROOT/title.pack")).getOrNull()).onTwoPhones()
 
-    fun read(number: Int): EpisodePack =
-        checkNotNull(PackCodec.V1.decode(Fixtures.bytes("$ROOT/s1/e0$number.pack")).getOrNull())
+    fun read(number: Int): EpisodePack {
+        val pack = checkNotNull(PackCodec.V1.decode(Fixtures.bytes("$ROOT/s1/e0$number.pack")).getOrNull())
+        if (elsewhere.isEmpty()) return pack
+        val turns = PhoneTurns.TABLE.encode(PhoneTurns(PhoneId("here"), ContactId("here")))
+        return pack.withTables(pack.tables + (PhoneTurns.TABLE.name to turns))
+    }
+
+    private fun TitlePack.onTwoPhones(): TitlePack {
+        if (elsewhere.isEmpty()) return this
+        val (there, here) = cast.threads.map { it.id }.partition { it in elsewhere }
+        val devices = listOf("here" to here, "there" to there).map { (id, chats) -> Device(PhoneId(id), ContactId(id), chats) }
+        return copy(tables = tables + (PhonesTable.TABLE.name to PhonesTable.TABLE.encode(PhonesTable(devices))))
+    }
 
     override suspend fun titles() = listOf(title.manifest.id)
 

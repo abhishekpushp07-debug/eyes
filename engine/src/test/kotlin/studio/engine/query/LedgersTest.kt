@@ -1,5 +1,8 @@
 package studio.engine.query
 
+import studio.engine.HandOverStory
+import studio.engine.HandOverStory.Companion.ASH
+import studio.engine.HandOverStory.Companion.KIT
 import studio.engine.query.Ledgers.Knows
 import studio.engine.vm.Input
 import studio.kernel.ContactId
@@ -145,5 +148,20 @@ internal class LedgersTest {
         assertEquals(listOf("Ten", "By the pump"), beside(2))
         assertEquals(emptyList(), beside(3), "hers, though it is about the same hour")
         assertEquals(listOf("Nine, by the pump"), beside(4))
+    }
+
+    /** He told Tove as Ash. On the second phone he is somebody else, and nothing there is about his own words. */
+    @Test
+    fun whatHeSentFromAnotherPhoneIsNotBesideThisMessage() {
+        val turn = HandOverStory().run { listOf(handOver(KIT, null), handOver(ASH, null)) }
+        val ops =
+            listOf(inThread(TOVE_CHAT), say(PLAYER, "Ten"), turn.first()) +
+                listOf(inThread(ONA_CHAT), say(PLAYER, "Nine"), turn.last())
+        val rows = listOf(told(TOVE, 1, "ten").copy(on = TOVE_CHAT), told(ONA, 4, "nine"))
+        val story = WatchStory(emptyList(), ops, elsewhere = listOf(ONA_CHAT)).play(Input.Send, Input.Send)
+
+        fun mine(through: Int) = story.ledger(LedgerTable(rows), through).versions(hour).map { it.words }
+        assertEquals(listOf(listOf("Ten"), emptyList(), listOf("Nine"), listOf("Ten")), (1..4).map(::mine))
+        assertEquals(emptyList(), story.ledger(LedgerTable(rows)).others(1))
     }
 }

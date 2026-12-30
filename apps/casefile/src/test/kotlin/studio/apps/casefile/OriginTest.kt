@@ -23,6 +23,18 @@ internal class OriginTest {
             }
         }
 
+    /** The paper stays in the file. The way to the message that brought it is there when its phone is in his hand again. */
+    @Test
+    fun `no link leads to a conversation on another phone`() {
+        val chats = PlayedSeason().use { season -> season.brought.values.mapNotNull { (it as? Line)?.thread } }
+        PlayedSeason(setOf(chats.first())).use { season ->
+            val file = season.ask { caseFile(state.value) }
+            val links = file.exhibits.associate { it.thread to season.ask { origin(it, season.title) } }
+            assertTrue(chats.first() in links)
+            for ((chat, link) in links) if (chat != null) assertEquals(chat != chats.first(), link != null, "$chat")
+        }
+    }
+
     /** The conversation puts earlier evenings above its first row, under keys that count down in the whole season. */
     private fun PlayedSeason.place(route: AppRoute): PlayedSeason.Place {
         val thread = route.thread ?: return PlayedSeason.Inside(route.app)

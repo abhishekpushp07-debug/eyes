@@ -96,6 +96,16 @@ internal class WatchDevicesTest {
         assertEquals(listOf(noon + 9L), story.at(story.world.seq.dec()).devices().map { it.active })
     }
 
+    /** Somebody reads along on the account of the second phone. The page of the first one does not say so. */
+    @Test
+    fun aDeviceOnTheAccountOfAnotherPhoneIsNotOnThisPage() {
+        val there = rule("laptop", through = PLAYER, threads = listOf(TOVE_CHAT))
+        val ops = listOf(inThread(ONA_CHAT), say(ONA), HandOverStory().handOver(KIT, null))
+        val story = WatchStory(listOf(own("tablet"), there), ops, direction = words, elsewhere = listOf(TOVE_CHAT))
+        assertEquals(listOf("Old tablet"), story.at(1).devices().map { it.name })
+        assertEquals(setOf("Old tablet", "Lamp desk"), story.at().devices().map { it.name }.toSet())
+    }
+
     @Test
     fun rowsStandInTheOrderInWhichTheyWereOpened() {
         val torch = rule("torch", through = PLAYER, way = WatchWay.GRANTED, from = 2)

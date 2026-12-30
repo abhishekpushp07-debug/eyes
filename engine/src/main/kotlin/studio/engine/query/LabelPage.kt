@@ -28,7 +28,7 @@ internal fun SessionState.page(file: FileDef): Ledgers.Page? {
 
 /** All whom he has not met, by their names. If a stranger is called like a friend, he reads the friend. */
 private fun SessionState.strangers(): Map<String, ContactId> {
-    val met = faces().toSet()
+    val met = metAnywhere().toSet()
     val (strangers, others) =
         view.raw.cast.contacts
             .partition { it.kind == ContactKind.PERSON && it.id !in met }

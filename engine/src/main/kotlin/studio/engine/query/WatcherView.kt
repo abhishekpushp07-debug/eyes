@@ -1,5 +1,6 @@
 package studio.engine.query
 
+import studio.engine.phone.holds
 import studio.engine.session.SessionState
 import studio.kernel.ThreadId
 import studio.script.model.ir.OpContext
@@ -15,7 +16,7 @@ internal fun Watching.seen(pill: Int): Watch.Seen? {
     val reader = rules.firstOrNull { it.id == fields["rule"] }?.reader ?: return null
     val thread =
         frame.view.raw.cast.threads
-            .firstOrNull { it.id.value == fields["thread"] }
+            .firstOrNull { it.id.value == fields["thread"] && frame.view.holds(OpContext.InThread(it.id)) }
             ?.id ?: return null
     return Watch.Seen(
         thread,

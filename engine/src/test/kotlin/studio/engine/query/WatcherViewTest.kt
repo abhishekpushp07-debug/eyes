@@ -96,4 +96,12 @@ internal class WatcherViewTest {
         assertEquals(listOf(1, 2), (0..9).filter { it in late })
         assertEquals(5, late.total)
     }
+
+    /** A row that speaks of a chat on another phone stays a row. That chat is not opened from here. */
+    @Test
+    fun aConversationOnAnotherPhoneIsNotOpened() {
+        val ops = listOf(inThread(ONA_CHAT), say(ONA), shown(thread = TOVE_CHAT))
+        assertNotNull(WatchStory(listOf(rule()), ops).at().seen(2))
+        assertNull(WatchStory(listOf(rule()), ops, elsewhere = listOf(TOVE_CHAT)).at().seen(2))
+    }
 }
