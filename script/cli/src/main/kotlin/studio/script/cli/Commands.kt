@@ -6,6 +6,7 @@ import studio.kernel.Severity
 import studio.script.compiler.CompileOptions
 import studio.script.compiler.Compiler
 import studio.script.compiler.bind.Binder
+import studio.script.compiler.check.checkSeason
 import studio.script.compiler.emit.Emitter
 import studio.script.compiler.lex.Lexer
 import studio.script.compiler.parse.EpisodeParser
