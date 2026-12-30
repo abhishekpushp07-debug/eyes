@@ -1,0 +1,808 @@
+# base c9733ff58 · decision 138, second half: 37 ANSWER rows, AnswerHands.kt, STORY_ANSWER_WAITS, a hand for a lone camera(..). NOT green: the one pure run ended with exit 1, nothing of :surfaces and :apps:photos was compiled. 33 rows say ready (31 by reading their tests), 4 wait: clauses P71.17, control, nothing, phrase (no pocket orders these three)
+diff --git a/apps/photos/src/test/kotlin/studio/apps/photos/PhotosPluginTest.kt b/apps/photos/src/test/kotlin/studio/apps/photos/PhotosPluginTest.kt
+index f64be05a9..ec56b075d 100644
+--- a/apps/photos/src/test/kotlin/studio/apps/photos/PhotosPluginTest.kt
++++ b/apps/photos/src/test/kotlin/studio/apps/photos/PhotosPluginTest.kt
+@@ -41,6 +41,7 @@ import studio.script.model.TitleManifest
+ import studio.script.model.Words
+ import studio.script.model.ir.AssetRef
+ import studio.script.model.ir.Body
++import studio.script.model.ir.Details
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.InteractionDef
+ import studio.script.model.ir.Op
+@@ -51,6 +52,7 @@ import studio.script.model.ir.PictureMetadata
+ import studio.script.model.ir.Presentation
+ import studio.script.model.ir.Resolution
+ import studio.script.model.ir.SysEvent
++import studio.script.model.ir.Target
+ import studio.script.model.pack.TitlePack
+ import studio.script.model.story.Device
+ import studio.script.model.story.Exam
+@@ -74,6 +76,7 @@ import kotlin.coroutines.ContinuationInterceptor
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+ import kotlin.test.assertFalse
++import kotlin.test.assertNotNull
+ import kotlin.test.assertNull
+ 
+ /** The whole app on a phone that lies on the table for two minutes. A first look at a picture takes one of them. */
+@@ -123,7 +126,10 @@ internal class PhotosPluginTest {
+         )
+     private val photos =
+         alts.keys.mapIndexed { index, id -> Photo(AssetId(id), spare, made = at(300 - index)) }
+-    private val episode =
++    private val card =
++        InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "Done?", null, listOf(OptionDef("Yes")))
++
++    private fun episode(question: InteractionDef) =
+         EpisodePack(
+             PackHeader(manifest.id, SeasonId("s1"), 1, "Sample", may(9), "").copy(
+                 assetRefs =
+@@ -141,7 +147,7 @@ internal class PhotosPluginTest {
+                 Op.Say(owner, Body.Text("Thank you"), at(601)),
+                 Op.Lock("End", true),
+             ),
+-            listOf(InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "Done?", null, listOf(OptionDef("Yes")))),
++            listOf(question),
+             direction = mapOf("choice.4" to JsonObject(mapOf("onTimeout" to JsonPrimitive(0)))),
+         ).withTables(
+             mapOf(PhoneTurns.TABLE.name to PhoneTurns.TABLE.encode(PhoneTurns(own, me))),
+@@ -188,6 +194,25 @@ internal class PhotosPluginTest {
+             assertEquals(1, examination(state.value, title)?.left)
+         }
+ 
++    /** `details(file(yard))`: the story waits until he has read what the picture of the yard says about itself. */
++    @Test
++    fun `the panel of a picture is an answer and the picture alone is none`() {
++        val yard = OptionDef("Yes", targets = listOf(Details(Target.File(AssetId("yard")))))
++        play(InteractionDef(Presentation.ACTION, null, Resolution.COMMIT, "When?", null, listOf(yard))) { view, step ->
++            view.press("A gate")
++            step(1_000)
++            view.press(DETAILS)
++            step(1_000)
++            view.press("Back")
++            step(1_000)
++            view.swipe(step)
++            assertNotNull(state.value.interaction, "Another panel, and the yard only looked at")
++            view.press(DETAILS)
++            step(1_000)
++            assertNull(state.value.interaction, "The story has his answer")
++        }
++    }
++
+     private fun ComposeView.nodes() =
+         (getChildAt(0) as RootForTest).semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)
+ 
+@@ -195,7 +220,16 @@ internal class PhotosPluginTest {
+         nodes().flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+ 
+     private fun ComposeView.press(label: String) {
+-        val node = nodes().single { label in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
++        val node =
++            nodes().single { node ->
++                val text =
++                    node.config
++                        .getOrNull(SemanticsProperties.Text)
++                        .orEmpty()
++                        .map { it.text }
++                SemanticsActions.OnClick in node.config &&
++                    label in text + node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
++            }
+         assertEquals(true, node.config[SemanticsActions.OnClick].action?.invoke())
+     }
+ 
+@@ -207,7 +241,11 @@ internal class PhotosPluginTest {
+         step(1_200)
+     }
+ 
+-    private fun play(walk: TitleSession.(ComposeView, (Long) -> Unit) -> Unit) =
++    private fun play(
++        question: InteractionDef = card,
++        walk: TitleSession.(ComposeView, (Long) -> Unit) -> Unit,
++    ) {
++        val episode = episode(question)
+         VirtualDirector(
+             { scope, clock ->
+                 val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+@@ -245,6 +283,7 @@ internal class PhotosPluginTest {
+             }
+             host.close()
+         }
++    }
+ 
+     private object Nowhere : PhoneNavigator<AppRoute, SurfaceRequest> {
+         override fun open(
+@@ -260,4 +299,8 @@ internal class PhotosPluginTest {
+ 
+         override fun showSurface(request: SurfaceRequest) = error("Unexpected surface")
+     }
++
++    private companion object {
++        const val DETAILS = "Details"
++    }
+ }
+diff --git a/docs/bindings/targets.md b/docs/bindings/targets.md
+index 995cd30cd..0f3373cf8 100644
+--- a/docs/bindings/targets.md
++++ b/docs/bindings/targets.md
+@@ -6,7 +6,7 @@ compiler shows the right one. Things go in without quotes, spoken words and date
+ | Answer | Write | Good to know |
+ |---|---|---|
+ | a message | `message(contact, 06:05, "I found it")` | The clock may go when the first words are enough. |
+-| words inside one | `phrase(message(contact, "I found"), "found it")` | These words and no more. They must stand in the message. `line(..)` and `row(..)` work too. |
++| words inside one | `phrase(message(contact, "I found"), "found it")` | **Waits** for phase 63: nobody can mark a few words yet. Write the whole `message(..)`, `line(..)` or `row(..)`. Then it is these words and no more, and they must stand there. |
+ | words he types | `text("early")` | Capitals, accents and full stops do not count. |
+ | a pin, a file, a chat, an app | `pin(P01)` `file(receipt)` `thread(contact)` `app(files)` | A pin from this episode or an earlier one. |
+ | a person | `contact(anna)` | By his id in the cast, whatever a phone calls him. |
+@@ -15,7 +15,7 @@ compiler shows the right one. Things go in without quotes, spoken words and date
+ | a place in a picture | `hotspot(note-photo, folder)` | |
+ | a thing in a room, or where one stands | `spot(storeroom, crate)` | The names of its `[[place]]` in the same file. |
+ | a length in a room | `length(storeroom, hatch-a, hatch-b)` | Two points of the tape, whichever he takes first. |
+-| the panel about a thing | `details(file(receipt))` | The panel and not the thing. |
++| the panel about a thing | `details(file(receipt))` | The panel and not the thing. He opens it at a picture in the photo app, for a question with `present = "action"`. |
+ | one line of that panel | `detail(receipt, made)` | |
+ | several things, any order | `set(pin(P01), pin(P02))` | All of them and nothing else. |
+ | enough of several | `set(2 of pin(P01), pin(P02), file(receipt))` | Any two of the three. A thing that is not named spoils it. |
+@@ -33,12 +33,16 @@ compiler shows the right one. Things go in without quotes, spoken words and date
+ | a place in a recording | `heard(attic, 8.2, 0.5)` | In seconds. The last number may go: half a second beside it counts too. For the tool `bench`, see `bench.md`. |
+ | a side of a recording | `side(attic, left)` | Where the voice comes from. For the tool `bench`, see `bench.md`. |
+ | another recording | `recording(stair)` | Which of his recordings was made in the same place. |
+-| what a hand does to a phone | `control(recorder-stop)` | With a thing after a comma when it is done to that thing. |
+-| a paper of clauses | `clauses(came, ~alone, left)` | In this order. `~` is a line written and struck out. In front of a form it asks for more, see [statements](statements.md). |
++| what a hand does to a phone | `control(recorder-stop)` | **Waits** for a recorder that he can stop himself, phase 58. Write the app he touches, `app(recorder)`. |
++| a paper of clauses | `clauses(came, ~alone, left)` | **Waits** for the page that he signs, phase 71. Leave `tool` and `targets` out, and he answers from the list. Then: in this order. `~` is a line written and struck out. In front of a form it asks for more, see [statements](statements.md). |
+ | a post, a comment | `post(beach)` `comment(beach-3)` | By the `id` of its row in this file, see [social](social.md). He opens it and says "Use as answer". A story and a reel are posts too. What has ended or came down cannot be handed in, unless he kept it. |
+ | one hand or machine, or two | `same(note, letter, 3)` `apart(note, letter, 3)` | The earlier paper, the later one, how many places prove it. See papers.md. |
+ | a dent, a layer or a black bar | `paper(pad, number)` | The paper and the id. Bars are `bar-1`, `bar-2` and so on. |
+-| he says or sends nothing | `nothing()` | The question takes silence for an answer. |
++| he says or sends nothing | `nothing()` | **Waits** for phase 64. Write `onTimeout = true` in the option in place of it, and a `deadline` in the question: then silence is that answer. |
++
++**What waits.** An answer that says so above can be written, and no hand on the phone can give it yet. A draft tells you at its line what to write
++instead, a release stops there: `STORY_ANSWER_WAITS`. Every other answer has a test in which somebody gives it on a screen. Its name stands
++in the rows `ANSWER` of `abilities.tsv`.
+ 
+ **What is checked.** A message, a word in it, a pin, a file, a chat, an app, a person, a line, a row and a place in a picture
+ must exist, and so must the file or picture of `detail`. A clip or recording of `moment`, `stretch` and `thing` that is not there
+@@ -49,3 +53,4 @@ panel (`made`), and whether a paper has that many lines. No table of films is re
+ player handed in; which option he took stays true in any case.
+ 
+ **For a crew.** A new answer is one `TargetHead(example, function)` in `bind/TargetHeads.kt`, the function in your own file, and its row here.
++Then its row `ANSWER` in `abilities.tsv`: `ready` and the test in which a hand gives it, or the pocket that brings the hand and what to write until then.
+diff --git a/docs/bindings/walls.md b/docs/bindings/walls.md
+index 4ad42c788..12ba17e38 100644
+--- a/docs/bindings/walls.md
++++ b/docs/bindings/walls.md
+@@ -72,6 +72,7 @@ targets = ['span("07 Oct 2031, 17.08", "07 Oct 2031, 17.12", depot-wall)']
+ | Answer | What the player does |
+ |---|---|
+ | `span(.., .., depot-wall)` | marks the minutes in which no camera saw anything. Wrong clocks hide them until he sets them right. |
++| `camera(depot-wall, gate)` | brings that camera to the front and says that this is it. |
+ | `sequence(camera(depot-wall, gate), camera(depot-wall, yard))` | follows somebody from camera to camera through the exits. |
+ | `moment(..)` `stretch(..)` `thing(..)` | finds it in one of the films on the wall, as in a question about a film. |
+ 
+diff --git a/docs/questions.md b/docs/questions.md
+index 985a6f290..0be0907e5 100644
+--- a/docs/questions.md
++++ b/docs/questions.md
+@@ -45,6 +45,7 @@ Until then the title stays as it was.
+ | `STORY_ANSWER_UNCHECKED` | This question hangs on more flags than the studio can follow. Has the player always seen the answer by then? | I show it earlier, outside every `% IF` / yes, I write `# MEANT: why` above it | It plays, and nobody has proved that it is fair. | no |
+ | `STORY_PROOF_SAME_SOURCE` | Two proofs count as two voices here, and both come from the same person. Is that the secret? | yes, it stays / no, I take another proof | It plays as it stands. | no |
+ | `STORY_ANSWER_CHANGED` | This question wants words that were changed or deleted before it. What does somebody show who did not keep them? | I ask before the change / I add a second right answer / it is meant, I write `# MEANT: why` above it | He can only guess. | no |
++| `STORY_ANSWER_WAITS` | The phone has no hand yet for an answer of this question. What shall the player show instead? | I write another answer, see docs/bindings/targets.md / I take the binding out, and he answers from the list | Nobody can give this answer. A release waits until it is settled. | no |
+ | `SEMANTIC_CLOCK_BACK` | The clock goes back at this line, on the same day. Which time is right? | I mend the time / I move the line up to where it belongs | No chapter moves in. | yes |
+ | `STORY_ROAD_CLOCK` | This line has no minute of its own. Who comes through the branch above it sees the clock run back here. When does it happen? | I write the minute in front of it / it is right, the story looks back | The clock at the top of the phone jumps back there. | no |
+ | `STORY_FILM_LONG` | This film is longer than the 90 seconds that a message can carry. What of it shall be seen? | I shorten it / I cut it into two messages | A picture stands in its place, and the long film is not taken into the app. | no |
+diff --git a/kernel/api/kernel.api b/kernel/api/kernel.api
+index b52c76736..13f168d11 100644
+--- a/kernel/api/kernel.api
++++ b/kernel/api/kernel.api
+@@ -616,6 +616,7 @@ public final class studio/kernel/ProblemCode : java/lang/Enum {
+ 	public static final field STORY_ANSWER_ABSENT Lstudio/kernel/ProblemCode;
+ 	public static final field STORY_ANSWER_CHANGED Lstudio/kernel/ProblemCode;
+ 	public static final field STORY_ANSWER_UNCHECKED Lstudio/kernel/ProblemCode;
++	public static final field STORY_ANSWER_WAITS Lstudio/kernel/ProblemCode;
+ 	public static final field STORY_CHAPTER_GAP Lstudio/kernel/ProblemCode;
+ 	public static final field STORY_CHAPTER_NUMBER Lstudio/kernel/ProblemCode;
+ 	public static final field STORY_CHAPTER_SEALED Lstudio/kernel/ProblemCode;
+diff --git a/kernel/src/main/kotlin/studio/kernel/Problem.kt b/kernel/src/main/kotlin/studio/kernel/Problem.kt
+index 6db2eef0b..52923d66b 100644
+--- a/kernel/src/main/kotlin/studio/kernel/Problem.kt
++++ b/kernel/src/main/kotlin/studio/kernel/Problem.kt
+@@ -193,6 +193,7 @@ public enum class ProblemCode {
+     STORY_ROAD_CLOCK,
+     STORY_FILM_LONG,
+     STORY_ANSWER_UNCHECKED,
++    STORY_ANSWER_WAITS,
+ }
+ 
+ public enum class Severity {
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/IntakeTest.kt b/script/cli/src/test/kotlin/studio/script/cli/IntakeTest.kt
+index 22f61f5ce..0e21ce044 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/IntakeTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/IntakeTest.kt
+@@ -87,13 +87,11 @@ internal class IntakeTest {
+         texts: List<String>,
+         said: String,
+     ): Int {
+-        val fixed =
+-            listOf(
+-                "docs/dsl-diagnostics.md",
+-                "docs/questions.md",
+-                "script/compiler/src/main/resources/abilities.tsv",
+-            ).map(Fixtures::read)
+-        return (words(texts.joinToString(" ")) - words(fixed.joinToString(" ") + HEADINGS)).intersect(words(said)).size
++        val fixed = listOf("docs/dsl-diagnostics.md", "docs/questions.md").map(Fixtures::read)
++        // Forms of answer stand on no page of the intake, so a word that only their rows have is a leak.
++        val kinds = Fixtures.read("script/compiler/src/main/resources/abilities.tsv").lines()
++        val may = fixed + kinds.filterNot { "ANSWER" in it.substringBefore('\t') } + HEADINGS
++        return (words(texts.joinToString(" ")) - words(may.joinToString(" "))).intersect(words(said)).size
+     }
+ 
+     @Test
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/QuestionTest.kt b/script/cli/src/test/kotlin/studio/script/cli/QuestionTest.kt
+index 579848bc7..3bae757fb 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/QuestionTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/QuestionTest.kt
+@@ -45,6 +45,7 @@ class QuestionTest {
+                     "STORY_ANSWER_UNCHECKED",
+                     "STORY_PROOF_SAME_SOURCE",
+                     "STORY_ANSWER_CHANGED",
++                    "STORY_ANSWER_WAITS",
+                     "STORY_ROAD_CLOCK",
+                     "STORY_FILM_LONG",
+                     "SEMANTIC_CLOCK_BACK",
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/AnswerHands.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/AnswerHands.kt
+new file mode 100644
+index 000000000..26529d869
+--- /dev/null
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/AnswerHands.kt
+@@ -0,0 +1,34 @@
++package studio.script.compiler.check
++
++import studio.kernel.Problem
++import studio.kernel.ProblemCode
++import studio.kernel.Severity
++import studio.script.compiler.report.Abilities
++import studio.script.compiler.report.NeedKind
++import studio.script.compiler.report.NeedState
++
++/**
++ * Decision 138: an answer that no hand can give yet, alone or inside another one. The rows ANSWER of `abilities.tsv` say
++ * which those are. A draft hears of it at the line of the answer, and a release stops, see `HELD` in the emitter.
++ */
++internal object AnswerHands : SeasonCheck {
++    private val quoted = Regex("\"[^\"]*\"")
++    private val head = Regex("([a-z]+)\\(")
++    private val waiting by lazy {
++        Abilities.rows.filter { it.kind == NeedKind.ANSWER && it.state != NeedState.Ready }.associateBy { it.name }
++    }
++
++    override fun check(input: SeasonInput): List<Problem> {
++        val choices = input.tree.episodes.flatMap { it.bindings.overrides.choices.values }
++        return choices.flatMap { choice ->
++            choice.options.values.flatMap { option ->
++                val heads = option.targets.flatMap { raw -> head.findAll(raw.replace(quoted, "")) }
++                heads.map { it.groupValues.last() }.distinct().mapNotNull(waiting::get).map { row ->
++                    val message = "No hand can give ${row.name}(..) yet, so ${row.instead}"
++                    val ref = option.ref ?: choice.block.ref
++                    Problem(ProblemCode.STORY_ANSWER_WAITS, Severity.WARNING, message, ref)
++                }
++            }
++        }
++    }
++}
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt
+index 565371c21..f5a0ff39e 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt
+@@ -118,6 +118,7 @@ internal class SeasonRules(
+                 FairPlay,
+                 Continuity,
+                 AnswerFiles,
++                AnswerHands,
+                 LongFilms,
+                 // 52
+                 PhoneCheck,
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/emit/Emitter.kt b/script/compiler/src/main/kotlin/studio/script/compiler/emit/Emitter.kt
+index 709a9046a..32d5b505d 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/emit/Emitter.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/emit/Emitter.kt
+@@ -170,8 +170,8 @@ public object Emitter {
+     }
+ 
+     /**
+-     * What a draft may keep and a release may not: a message with a film that runs too long, and a question that nobody can
+-     * answer who did not keep the words from before a change.
++     * What a draft may keep and a release may not: a message with a film that runs too long, a question that nobody can
++     * answer who did not keep the words from before a change, and an answer that no hand can give yet.
+      */
+     private fun Problem.judged(release: Boolean): Problem =
+         if (release && code in HELD) copy(severity = Severity.ERROR) else this
+@@ -284,5 +284,6 @@ public object Emitter {
+     private const val BENCH = "assets/audio/bench/"
+     private const val FIRST_LINE = 1
+     private const val DIGITS = 2
+-    private val HELD = setOf(ProblemCode.BIND_CLIP_INVALID, ProblemCode.STORY_ANSWER_CHANGED)
++    private val HELD =
++        setOf(ProblemCode.BIND_CLIP_INVALID, ProblemCode.STORY_ANSWER_CHANGED, ProblemCode.STORY_ANSWER_WAITS)
+ }
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/report/Need.kt b/script/compiler/src/main/kotlin/studio/script/compiler/report/Need.kt
+index 5fd78560c..fd0ffe920 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/report/Need.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/report/Need.kt
+@@ -2,7 +2,7 @@ package studio.script.compiler.report
+ 
+ import studio.kernel.SourceRef
+ 
+-public enum class NeedKind { PROMPT, SCREEN, EVENT, PICTURE, SOUND, FILM, PHONE, PAPER, NOTE, TABLE }
++public enum class NeedKind { PROMPT, SCREEN, EVENT, PICTURE, SOUND, FILM, PHONE, PAPER, NOTE, TABLE, ANSWER }
+ 
+ public sealed interface NeedState {
+     public data object Ready : NeedState
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/report/NeedsTable.kt b/script/compiler/src/main/kotlin/studio/script/compiler/report/NeedsTable.kt
+index 7e0fd2a30..4849a6524 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/report/NeedsTable.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/report/NeedsTable.kt
+@@ -62,16 +62,25 @@ public val Need.words: String? get() = Abilities.words(kind, name)
+ /** The first column of the page, as it is copied into `book/needs.toml`. */
+ internal val Need.title: String get() = words ?: "${kind.name.lowercase()} $name"
+ 
+-/** `abilities.tsv` says for every kind whether it plays. The phase that builds a thing changes its row to `ready`. */
++/**
++ * `abilities.tsv` says for every kind whether it plays, and for every form of answer whether a hand can give it (decision
++ * 138). The phase that builds a thing changes its row to `ready`.
++ */
+ internal object Abilities {
+     private const val FILE = "/abilities.tsv"
+     private const val READY = "ready"
++    private const val INSTEAD = 4
+ 
++    @Suppress("LongParameterList") // One for each column.
+     class Row(
+         val kind: NeedKind,
+         val name: String,
+         val state: NeedState,
+         val words: String,
++        /** Of an answer: the test in which a hand gives it on a screen, or the pocket or phase that brings the hand. */
++        val proof: String,
++        /** Of an answer that waits: what a writer writes until then. */
++        val instead: String?,
+     )
+ 
+     val rows: List<Row> by lazy {
+@@ -92,8 +101,11 @@ internal object Abilities {
+     ): String? = table[kind to name]?.words
+ 
+     private fun row(line: String): Row {
+-        val (kind, name, state, words) = line.split('\t')
+-        val plays = if (state == READY) NeedState.Ready else NeedState.Planned(state.toInt())
+-        return Row(NeedKind.valueOf(kind), name, plays, words)
++        val cells = line.split('\t')
++        val (kind, name, state, words) = cells
++        val proof = state.removePrefix(READY)
++        val phase = proof.removePrefix("P").substringBefore('.')
++        val plays = if (proof != state) NeedState.Ready else NeedState.Planned(phase.toInt())
++        return Row(NeedKind.valueOf(kind), name, plays, words, proof.trim(), cells.getOrNull(INSTEAD))
+     }
+ }
+diff --git a/script/compiler/src/main/resources/abilities.tsv b/script/compiler/src/main/resources/abilities.tsv
+index 929720bc2..e8a3b1ba7 100644
+--- a/script/compiler/src/main/resources/abilities.tsv
++++ b/script/compiler/src/main/resources/abilities.tsv
+@@ -1,4 +1,6 @@
+ # What the platform can do. The phase that builds a thing changes its number to "ready". A kind that is not here is new.
++# ANSWER is a form of docs/bindings/targets.md: "ready" and the test in which a hand gives it on a screen, or the pocket or phase
++# that brings the hand, and in one more column what the writer does until then.
+ PROMPT	action	ready	a button on the thing itself
+ PROMPT	bench	ready	the sound bench
+ PROMPT	card	ready	a question on a card
+@@ -105,3 +107,40 @@ NOTE	seen	29	when a message was read
+ NOTE	silence	64	what silence means
+ NOTE	ticks	29	the ticks beside a message
+ TABLE	log	ready	a paper with rows of times
++ANSWER	against	ready MiniToolsTest	proof laid against a claim
++ANSWER	apart	ready MachineSurfaceTest	two papers that are not from one hand
++ANSWER	app	ready HomeAnswerTest	an app that he touches
++ANSWER	camera	ready CameraAnswerTest	a camera of a wall
++ANSWER	clauses	P71.17	a paper of sentences that he signs	leave tool and targets out, and he answers from the list
++ANSWER	comment	ready PostAnswerWalkTest	a comment that he hands in
++ANSWER	contact	ready LeakPluginTest	a person that he points at
++ANSWER	control	58	a recorder that he stops himself	write app(..) with the app of the recorder, which he touches
++ANSWER	detail	ready PictureAnswerTest	one line of the panel about a picture
++ANSWER	details	ready PhotosPluginTest	the panel about a picture
++ANSWER	file	ready TableTest	a file that he hands in
++ANSWER	heard	ready BenchWalkTest	a place in a recording
++ANSWER	hotspot	ready InstalledRegionsTest	a place in a picture
++ANSWER	info	ready GroupInfoArtifactTest	a row of an info page
++ANSWER	length	ready PlacePluginTest	a length in a room
++ANSWER	line	ready AskedOnceTest	a line of a paper
++ANSWER	message	ready MessageAnswerTest	a message that he hands in
++ANSWER	moment	ready FilmAnswerTest	a moment of a film
++ANSWER	nothing	64	he says or sends nothing	write onTimeout = true in this option in place of it, and a deadline in its question
++ANSWER	order	ready FieldPluginTest	who stands where in a scene outside
++ANSWER	paper	ready LayerSurfaceTest	a dent, a layer or a black bar of a paper
++ANSWER	phrase	63	words inside a message or a line	write message(..), line(..) or row(..), and he hands in all of it
++ANSWER	pin	ready E1FullUiTest	a pin that he shows
++ANSWER	post	ready PostAnswerWalkTest	a post that he hands in
++ANSWER	recording	ready BenchWalkTest	another recording
++ANSWER	row	ready RecordScreenTest	a row of a log
++ANSWER	same	ready PaperReaderTest	two papers from one hand
++ANSWER	sequence	ready MiniToolsTest	things in their order
++ANSWER	set	ready ChainRowTest	several things in any order
++ANSWER	side	ready BenchWalkTest	a side of a recording
++ANSWER	span	ready LaneSlideTest	a stretch of the story's time
++ANSWER	spot	ready PlaceA11yTest	a thing in a room
++ANSWER	stretch	ready FilmAnswerTest	a stretch of a film
++ANSWER	text	ready SearchWordTest	words that he types
++ANSWER	thing	ready FilmAnswerTest	a thing in a film
++ANSWER	thread	ready ChannelSheetTest	a chat that he chooses
++ANSWER	time	ready ClockDeliveryTest	a time of day
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/AnswerRowsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/AnswerRowsTest.kt
+new file mode 100644
+index 000000000..c2d478a7c
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/AnswerRowsTest.kt
+@@ -0,0 +1,113 @@
++package studio.script.compiler
++
++import studio.kernel.ProblemCode
++import studio.kernel.Severity
++import studio.script.compiler.bind.TargetHeads
++import studio.script.compiler.emit.Emitter
++import studio.script.compiler.report.Abilities
++import studio.script.compiler.report.NeedKind
++import studio.script.compiler.report.NeedState
++import studio.testkit.Fixtures
++import kotlin.io.path.listDirectoryEntries
++import kotlin.io.path.name
++import kotlin.io.path.readLines
++import kotlin.io.path.readText
++import kotlin.test.Test
++import kotlin.test.assertContains
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
++
++/** Decision 138: every answer a writer may write has a hand that can give it, or says that it waits. */
++@Suppress("MagicNumber", "TitleFileWalk") // Columns and counts, and the tests of the app, no title.
++internal class AnswerRowsTest {
++    private val root = Fixtures.repoRoot()
++    private val rows = Abilities.rows.filter { it.kind == NeedKind.ANSWER }
++    private val ready = rows.filter { it.state == NeedState.Ready }
++    private val waiting = rows - ready.toSet()
++
++    @Test
++    fun everyAnswerHasItsRowAndEveryRowItsAnswer() {
++        assertEquals(TargetHeads.all.keys.sorted(), rows.map { it.name })
++    }
++
++    /** The modules with a screen. A test of the engine gives an answer to the session, and that is no hand. */
++    @Test
++    fun aReadyAnswerNamesATestOnAScreenThatIsThere() {
++        val tests =
++            listOf("app", "apps", "surfaces", "ui").flatMap { module ->
++                val files = root.resolve(module).toFile().walk()
++                files.onEnter { it.name != "build" }.filter { "/src/test/" in it.path && it.extension == "kt" }
++            }
++        for (row in ready) {
++            val named = tests.filter { it.nameWithoutExtension == row.proof }
++            assertEquals(1, named.size, "${row.name}(..) names ${row.proof.ifEmpty { "no test" }}, found $named")
++            val text = named.single().readText()
++            assertTrue("class ${row.proof}" in text && "@Test" in text, "${row.proof} holds no test")
++        }
++    }
++
++    @Test
++    fun aWaitingAnswerNamesWhoBringsItAndWhatToWriteUntilThen() {
++        val orders = root.resolve("docs/book3").listDirectoryEntries("phase-*.md")
++        assertTrue(waiting.isNotEmpty())
++        for (row in waiting) {
++            val phase = "phase-${(row.state as NeedState.Planned).phase}"
++            val pages = orders.filter { it.name.startsWith(phase) }.map { it.readText() }
++            // A phase alone, as in the other rows, stands where no pocket orders the hand yet.
++            val order = if ('.' in row.proof) "## ${row.proof} " else ""
++            assertTrue(pages.any { order in it }, "Nobody orders ${row.proof} for ${row.name}(..)")
++            assertTrue(row.instead.orEmpty().isNotBlank(), "Say what to write instead of ${row.name}(..)")
++        }
++        assertEquals(emptyList(), ready.filter { it.instead != null }.map { it.name })
++    }
++
++    @Test
++    fun theGuideSaysOfTheSameAnswersThatTheyWait() {
++        val guide = Fixtures.read("docs/bindings/targets.md").lines().filter { it.startsWith("| ") }
++        val told = guide.filter { "**Waits**" in it }.map { it.split(" | ")[1].trim('`').substringBefore('(') }
++        assertEquals(waiting.map { it.name }, told.sorted())
++    }
++
++    private fun title(targets: String): SmallTitle {
++        val asked = "? What is gone?\n- [ok] The key => Yes.\n- [ok] A cup => No."
++        val rows = "[[choice.option]]\nat = \"The key\"\ntargets = $targets\n"
++        val cup = "[[choice.option]]\nat = \"A cup\"\ntargets = ['contact(rask)']\n"
++        return SmallTitle("@ Tove\n06:05 Tove: The key is gone, phrase(it)\n$asked")
++            .bind(1, "[[choice]]\nat = \"What is gone\"\npresent = \"tool\"\ntool = \"search\"\n$rows$cup")
++    }
++
++    private fun told(
++        targets: String,
++        release: Boolean,
++    ) = Emitter.prepare(title(targets).source, CompileOptions(release = release)).compilation.problems.filter {
++        it.code == ProblemCode.STORY_ANSWER_WAITS
++    }
++
++    @Test
++    fun aDraftHearsOfItAtTheLineOfTheAnswerAndAReleaseStops() {
++        val answer = "['control(recorder-stop)']"
++        val said = "No hand can give control(..) yet, so write app(..) with the app of the recorder, which he touches"
++        val draft = told(answer, release = false).single()
++        assertEquals(Severity.WARNING to said, draft.severity to draft.message)
++        val ref = assertNotNull(draft.ref)
++        val lines =
++            title(answer)
++                .source.titleDir
++                .resolve("seasons/s1/${ref.file}")
++                .readLines()
++        assertEquals("at = \"The key\"", lines[ref.line])
++        assertEquals(listOf(Severity.ERROR to said), told(answer, release = true).map { it.severity to it.message })
++    }
++
++    @Test
++    fun insideAnotherAnswerItWaitsTooAndWordsInQuotesAreNoAnswer() {
++        val nested = told("""['set(nothing(), sequence(thread(tove), nothing()))']""", release = false)
++        assertContains(nested.single().message, "nothing(..)")
++        val several = told("""['control(recorder-stop)', 'nothing()']""", release = false)
++        assertEquals(2, several.size)
++        for (free in listOf("""['message(tove, "The key is gone, phrase(")']""", "['thread(tove)']")) {
++            assertEquals(emptyList(), told(free, release = true), free)
++        }
++    }
++}
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/film/FilmPlugin.kt b/surfaces/src/main/kotlin/studio/surfaces/film/FilmPlugin.kt
+index adf40a7e3..91bc4af19 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/film/FilmPlugin.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/film/FilmPlugin.kt
+@@ -72,7 +72,7 @@ public class FilmPlugin(
+             if (pages.covered) return@Box
+             when {
+                 wall != null -> {
+-                    Wall(wall, asked, give)
++                    Wall(wall, asked, WallAnswers(give, asks = question.asks))
+                 }
+ 
+                 question != null && films.isNotEmpty() -> {
+@@ -113,12 +113,12 @@ public class FilmPlugin(
+     private fun Wall(
+         wall: WallClock,
+         asked: InteractionView,
+-        give: (Target) -> Unit,
++        answers: WallAnswers,
+     ) {
+         val state = remember(wall, asked.index) { pages.memory.wall(wall, asked.index) }
+         DisposableEffect(state) { onDispose(state::pause) }
+         pages.Pictured(remember(wall) { wall.stills() }) {
+-            WallPage(asked.prompt, state, rememberWallLook(engine), answers = WallAnswers(give))
++            WallPage(asked.prompt, state, rememberWallLook(engine), answers = answers)
+         }
+     }
+ }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/wall/HoleMark.kt b/surfaces/src/main/kotlin/studio/surfaces/wall/HoleMark.kt
+index b12c338a2..e760a7454 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/wall/HoleMark.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/wall/HoleMark.kt
+@@ -40,11 +40,15 @@ import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.unit.Constraints
+ import androidx.compose.ui.unit.Dp
+ import androidx.compose.ui.unit.dp
++import kotlinx.collections.immutable.ImmutableSet
++import kotlinx.collections.immutable.persistentSetOf
++import studio.engine.query.FilmQuestion.Ask
+ import studio.kernel.Lexicon
+ import studio.script.model.LexKeys
+ import studio.script.model.ir.Target
+ import studio.script.model.story.LanePart
+ import studio.script.model.story.WallSpec
++import studio.script.model.story.camera
+ import studio.script.model.story.gap
+ import studio.script.model.story.minutes
+ import studio.script.model.words.P54Words
+@@ -223,7 +227,15 @@ internal fun HoleBar(
+ internal class WallAnswers(
+     val give: ((Target) -> Unit)? = null,
+     val keep: ((Target) -> Unit)? = null,
+-)
++    val asks: ImmutableSet<Ask> = persistentSetOf(),
++) {
++    /** The way as he walked it, or the camera in front where the question wants one alone. */
++    fun camera(state: WallState): Target? {
++        val one = if (Ask.CAMERA in asks) state.wall.camera(state.front) else null
++        return state.walk.trail.answer
++            .takeIf { one == null || Ask.WAY in asks } ?: one
++    }
++}
+ 
+ private const val ALL = 1f
+ private const val TARGET = 48
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/wall/TrailBar.kt b/surfaces/src/main/kotlin/studio/surfaces/wall/TrailBar.kt
+index 4fb10bc4b..c54f0bdf3 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/wall/TrailBar.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/wall/TrailBar.kt
+@@ -21,7 +21,6 @@ import androidx.compose.ui.geometry.toRect
+ import androidx.compose.ui.graphics.PathEffect
+ import androidx.compose.ui.graphics.drawscope.Stroke
+ import androidx.compose.ui.unit.dp
+-import studio.script.model.ir.Target
+ import studio.script.model.story.TrailStep
+ import studio.script.model.words.P54Words
+ import studio.surfaces.answer.Asked
+@@ -42,28 +41,32 @@ internal fun TrailBar(
+     state: WallState,
+     look: WallLook,
+     asked: Asked,
+-    give: ((Target) -> Unit)?,
++    answers: WallAnswers,
+ ) {
+     val out = state.walk.now is Way.Out
+     val walks =
+         state.wall.feeds
+             .any { it.exits.isNotEmpty() }
+-    val answer = state.walk.trail.answer
++    val way = state.walk.trail.answer
++    val answer = answers.camera(state)
+     Row(
+         Modifier.fillMaxWidth().heightIn(min = if (walks) HIGH.dp else NONE.dp),
+         Arrangement.spacedBy(GAP.dp),
+         Alignment.CenterVertically,
+     ) {
+-        if (answer == null && !out) {
+-            Text(state.wall.said(), style = Studio.type.meta, color = Studio.colors.onSurfaceMedium)
++        if (way == null && !out) {
++            val room = Modifier.weight(ALL, fill = false)
++            Text(state.wall.said(), room, style = Studio.type.meta, color = Studio.colors.onSurfaceMedium)
+         } else {
+             Trail(state, look, Modifier.weight(ALL))
+         }
+         if (answer == null || out) return@Row
+-        Pressable(state.walk::back, description = Studio.lexicon.text(P54Words.TRAIL_BACK)) {
+-            Icon(Icons.Reply, null, tint = Studio.colors.onSurfaceMedium)
++        if (way != null) {
++            Pressable(state.walk::back, description = Studio.lexicon.text(P54Words.TRAIL_BACK)) {
++                Icon(Icons.Reply, null, tint = Studio.colors.onSurfaceMedium)
++            }
+         }
+-        if (give == null) return@Row
++        val give = answers.give ?: return@Row
+         HeldAnswer(Studio.lexicon.text(P54Words.GIVE), answer, asked, Modifier.widthIn(max = GIVING.dp), give)
+     }
+ }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/wall/WallPage.kt b/surfaces/src/main/kotlin/studio/surfaces/wall/WallPage.kt
+index f5279dc40..b52577659 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/wall/WallPage.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/wall/WallPage.kt
+@@ -61,7 +61,7 @@ internal fun WallPage(
+                 Modifier.readAt(FIRST).padding(horizontal = Studio.dimens.space12, vertical = Studio.dimens.space4),
+             ) {
+                 Text(question, style = Studio.type.body)
+-                TrailBar(state, look, asked, answers.give)
++                TrailBar(state, look, asked, answers)
+             }
+             FrontCamera(state, look, motion)
+             if (!open) CameraStrip(state, look)
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/CameraAnswerTest.kt b/surfaces/src/test/kotlin/studio/surfaces/CameraAnswerTest.kt
+new file mode 100644
+index 000000000..d7d86c61f
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/CameraAnswerTest.kt
+@@ -0,0 +1,113 @@
++package studio.surfaces
++
++import android.os.SystemClock
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.collectAsState
++import androidx.compose.runtime.getValue
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.session.Intent
++import studio.engine.vm.Input
++import studio.kernel.AssetId
++import studio.media.video.fake.FakeVideoEngine
++import studio.script.model.ir.ChoiceResult
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.Target
++import studio.script.model.story.WallTable
++import studio.surfaces.film.FilmPlugin
++import studio.ui.phone.plugin.SurfaceHost
++import studio.ui.phone.plugin.SurfacePlugin
++import studio.ui.phone.plugin.SurfaceRequest
++import kotlin.test.assertEquals
++import kotlin.test.assertNull
++
++/** Which of the cameras: a touch brings it to the front, and what stands there is the answer. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++@Suppress("MagicNumber") // Seconds of an invented wall.
++internal class CameraAnswerTest {
++    private val wall = WallSample.clock(4).wall
++    private val given = mutableListOf<Target>()
++
++    private fun camera(id: String) = Target.Hotspot(AssetId(wall.id), id)
++
++    @Test
++    fun theCameraInFrontIsTheAnswer() =
++        asked(camera("stairs")) {
++            touch("Stairs")
++            touch(GIVE)
++            assertEquals(emptyList(), given, "Every answer is asked back")
++            touch("Gate")
++            touch("Stairs")
++            touch(GIVE)
++            touch("Confirm")
++            assertEquals<List<Target>>(listOf(camera("stairs")), given)
++        }
++
++    @Test
++    fun whoIsAskedForAWayHasNoneInOneCamera() =
++        asked(Target.Sequence(listOf(camera("yard"), camera("stairs")))) {
++            touch("Stairs")
++            assertNull(find(GIVE), "He has not followed anybody yet")
++        }
++
++    private fun FilmPhone.touch(name: String) {
++        val at =
++            nodes().filter { name in it.said && SemanticsProperties.Selected in it.config }.ifEmpty {
++                nodes().filter {
++                    it.said ==
++                        name
++                }
++            }
++        tap(at.single().boundsInRoot.center)
++        turn(30)
++    }
++
++    private fun asked(
++        right: Target,
++        play: FilmPhone.() -> Unit,
++    ) {
++        val option = OptionDef("This", result = ChoiceResult.RIGHT, targets = listOf(right))
++        val tables = mapOf("walls" to WallTable.TABLE.encode(WallTable(listOf(wall))))
++        AskedTitle.session(WallSample.films, listOf(Asked("wall(north)", "Which?", option)), tables).use { time ->
++            val session = time.director
++            val plugin = FilmPlugin(session, FakeVideoEngine(SystemClock::uptimeMillis, 1), nobody) { null }
++            val host =
++                object : SurfaceHost<Target> {
++                    override fun submit(target: Target) {
++                        given += target
++                        session.intent(Intent.Play(Input.Submit(0, target)))
++                        time.advanceUntilIdle()
++                    }
++
++                    override fun choose(optionIndex: Int) = error("There is no list")
++
++                    override fun dismiss() = Unit
++                }
++            filmPhone(content = {
++                val frame by session.state.collectAsState()
++                frame.interaction?.let { plugin.Surface(SurfaceRequest("film", it), host) }
++            }, play = play)
++            assertEquals(given.isEmpty(), session.state.value.interaction != null, "The story has his answer")
++        }
++    }
++
++    private val nobody =
++        object : SurfacePlugin {
++            override val kind = "card"
++
++            @Composable
++            override fun Surface(
++                request: SurfaceRequest,
++                host: SurfaceHost<Target>,
++            ) = error("The list was asked for")
++        }
++
++    private companion object {
++        const val GIVE = "This is my answer"
++    }
++}

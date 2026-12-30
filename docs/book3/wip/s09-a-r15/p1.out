@@ -1,0 +1,3 @@
+unbroken green: 7 of 7
+RED | A1 the way from a kept later change to its post is lost at the earlier minute | whatHeKeptLaterIsHisAlsoAtTheEarlierMinute: java.lang.AssertionError: expected:<1> but was:<3>
+RED | A2 what he kept later is lost at the earlier minute | whatHeKeptLaterIsHisAlsoAtTheEarlierMinute: java.lang.AssertionError: expected:<[Light on the bridge]> but was:<[(Light on the bridge)]>

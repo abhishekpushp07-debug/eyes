@@ -1,0 +1,557 @@
+{
+ "breaks": [
+  [
+   "engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
+   ".thenByDescending { it.episode }.thenByDescending { it.seq }",
+   ".thenByDescending { it.episode }.thenBy { it.seq }",
+   "02 two lines of one minute lie the wrong way round",
+   "SocialFeedTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/FeedLines.kt",
+   "tables = packs.mapNotNull(SocialTable.TABLE::of),",
+   "tables = listOfNotNull(view.pack?.let(SocialTable.TABLE::of)),",
+   "02 last night has lost its table",
+   "SocialReaderTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/StoryLife.kt",
+   "(runsOut - now).coerceIn(NONE, minutes.toLong()).toInt()",
+   "(runsOut - now).coerceAtLeast(NONE).toInt()",
+   "03 a clock set back gives a story more than its life",
+   "StoryLifeTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/session/StreamSelector.kt",
+   "effects.filter { it.at in lines }.maxByOrNull",
+   "effects.filter { it.at in lines }.minByOrNull",
+   "07 the first effect stays",
+   "StreamSelectorTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/ArgumentView.kt",
+   "rows.pieces(thread.id, name, ordinary) { view.saying(thread.id, it) }",
+   "rows.pieces(thread.id, name, ordinary) { it }",
+   "30 a piece of a chat names the row of the message",
+   "EditedAnswerTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/find/Finds.kt",
+   "if (!flows && words[at].span.line",
+   "if (words[at].span.line",
+   "32 words over the end of a line are not found",
+   "PaperFindTest"
+  ],
+  [
+   "script/model/src/main/kotlin/studio/script/model/story/Social.kt",
+   "require(minutes >= SHORTEST)",
+   "require(minutes >= 0)",
+   "01 a story that nobody can meet",
+   "SocialTableTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/vm/OpsSend.kt",
+   "!op.meta.dated && !op.meta.sendsItself &&",
+   "!op.meta.dated &&",
+   "26 a line that was set waits for a tap",
+   "SetForLaterTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
+   "if (row is Comment) {",
+   "if (row is Comment && row.on in named) {",
+   "02 a comment whose post is not there yet stands as a post",
+   "SocialReaderTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/StoryLife.kt",
+   "listOfNotNull(runsOut, gone?.at).minOrNull()",
+   "listOfNotNull(runsOut, gone?.at).maxOrNull()",
+   "03 a story taken down says it is up until its old end",
+   "TakenDownTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/FeedLines.kt",
+   "view.storyClock ?: view.openingMinute ?: past",
+   "view.storyClock ?: past",
+   "03 the morning opens with the minute of last night",
+   "SocialMorningTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/session/StreamSelector.kt",
+   "end != null || status == SessionStatus.EPISODE_ENDED -> StreamState.Ended",
+   "end != null -> StreamState.Ended",
+   "07 a broadcast goes on after the episode",
+   "StreamSelectorTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/ArgumentView.kt",
+   "kept.pieces(thread.id, name, ordinary) { it }",
+   "kept.pieces(thread.id, name, ordinary) { view.saying(thread.id, it) }",
+   "30 a kept piece names the line that speaks now",
+   "KeptEveningTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/find/Finds.kt",
+   "at += terms.size",
+   "at++",
+   "32 places lie over each other",
+   "PaperFindTest"
+  ],
+  [
+   "script/model/src/main/kotlin/studio/script/model/story/Social.kt",
+   "require(count >= NOTHING)",
+   "require(count >= NOTHING - 2)",
+   "01 a number below nothing",
+   "SocialTableTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/vm/ItemHash.kt",
+   "setAt?.let { \".set.${it.epochMinute}\" }.orEmpty()",
+   "setAt?.let { \".set\" }.orEmpty()",
+   "26 the world does not know for when it was set",
+   "SetForLaterTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
+   "val posts = hosts.filter { it.row !is Story }",
+   "val posts = hosts.filter { it.row is Post || it.row is Reel }",
+   "02 a line that no row names is no post",
+   "SocialFeedTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/FeedLines.kt",
+   "from = if (it === view) Int.MIN_VALUE else FIRST_LIVE",
+   "from = Int.MIN_VALUE",
+   "02 every evening brings the old rows again",
+   "SocialReaderTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/Accounts.kt",
+   "minute != null && it.at <= minute",
+   "minute == null || it.at <= minute",
+   "04 without a clock the last number counts",
+   "SocialAccountTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/session/StreamSelector.kt",
+   "private const val HOLD_MINUTES = 10L",
+   "private const val HOLD_MINUTES = 11L",
+   "07 the end is told a minute too long",
+   "StreamSelectorTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/ArgumentView.kt",
+   "Target.Message(thread, it, frame.view.saying(thread, row.seq))",
+   "Target.Message(thread, it, row.seq)",
+   "30 the message he touches names its first words",
+   "EditedAnswerTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/find/Finds.kt",
+   "words[at + last].text.startsWith(terms[last])",
+   "(words[at + last].text == terms[last])",
+   "32 a word that is still growing is not found",
+   "PaperFindTest"
+  ],
+  [
+   "script/model/src/main/kotlin/studio/script/model/pack/StructureHash.kt",
+   "if (op.meta.sendsItself) \"say itself\" else \"say\"",
+   "\"say\"",
+   "26 an update makes a line go by itself in a running evening",
+   "SetForLaterTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/FeedLines.kt",
+   ".filter { view.isDue(it.item, minute) }\n                .seedsFirst()",
+   ".filter { view.isDue(it.item, minute) }",
+   "02 the old rows lie behind last night",
+   "SocialReaderTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
+   "?.countedAt(last(now))",
+   "?.countedAt(now)",
+   "02 what he kept goes on collecting likes after it came down",
+   "TakenDownTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/Accounts.kt",
+   "tables.flatMap { it.account }.filter { it.who == who }",
+   "tables.flatMap { it.account }",
+   "04 the page of another",
+   "SocialAccountTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/session/StreamSelector.kt",
+   "it.at == (caption ?: open)",
+   "it.at in spoken",
+   "07 the signs of an earlier caption stay",
+   "StreamSelectorTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/SaidLines.kt",
+   "sources(OpContext.InThread(thread), seq).last()\n\n/** What the player",
+   "sources(OpContext.InThread(thread), seq).first()\n\n/** What the player",
+   "30 the line that speaks is the first one",
+   "EditedAnswerTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/find/Finds.kt",
+   "places.indexOfFirst { it.line >= line }",
+   "places.indexOfFirst { it.line > line }",
+   "32 the reader jumps over the place where he stands",
+   "PaperFindTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/FeedLines.kt",
+   "items(OpContext.InThread(page.id)).filter { it.seq >= from }",
+   "raw.threads[page.id]?.items.orEmpty().filter { it.seq >= from }",
+   "02 the feed reads what is not revealed yet",
+   "SocialReaderTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
+   "if (line.body == null || (left == GONE && !line.kept)) {",
+   "if (line.body == null) {",
+   "03 an ended story keeps its words",
+   "StoryLifeTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/Accounts.kt",
+   "if (lines.none { (it.item as? Item.Bubble)?.from == who }) return null",
+   "if (lines.isEmpty()) return null",
+   "04 a page opens with the first word of anybody",
+   "SocialAccountTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/session/StreamSelector.kt",
+   "it.seq > open.seq && it.place != place",
+   "it.seq > open.seq",
+   "07 another scene in the same place ends it",
+   "StreamSelectorTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/OpenCase.kt",
+   "return laid?.takeIf(::shows) ?: owner",
+   "return laid ?: owner",
+   "30 a paper he gave back comes back to the table",
+   "EditedAnswerTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/find/Finds.kt",
+   "get() = count == NONE && places.isEmpty()",
+   "get() = count == NONE",
+   "33 a stated zero hides a place he sees",
+   "PaperFindTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
+   "row.watchers.filter { until != null && it.at <= until }",
+   "row.watchers.filter { until != null }",
+   "03 who will watch it stands there already",
+   "SocialFeedTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Wording.kt",
+   "line.event.kind == Edit.EDITED && plain",
+   "plain",
+   "05 a deletion with words changes them",
+   "WordingTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/SocialSearch.kt",
+   "feed.things().associateBy { it.line.keep }",
+   "feed.things().associateBy { it.line.place }",
+   "06 one wording of a line hides the other",
+   "SocialSearchTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/session/StreamSelector.kt",
+   "if (beats.isNullOrEmpty() || director.revealed != view.revealed) return null",
+   "if (beats.isNullOrEmpty()) return null",
+   "07 the beats of a line that is further on",
+   "StreamSelectorTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/OpenCase.kt",
+   "Target.Message(thread, it.visibleFragment(), seq) }\n",
+   "Target.Message(thread, it.visibleFragment(), frame.view.saying(thread, seq)) }\n",
+   "30 the refused table names the line that speaks now",
+   "KeptEveningTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/find/Finds.kt",
+   "if (excerpt == null) places.size else excerpt.count(text)",
+   "if (excerpt == null) places.size else excerpt.count(text)?.plus(places.size)",
+   "33 the shown places are counted on top of the stated number",
+   "PaperFindTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
+   "now - endsAt < Story.ONE_DAY",
+   "now - endsAt <= Story.ONE_DAY",
+   "03 the empty ring stands a minute too long",
+   "StoryLifeTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Wording.kt",
+   "else placed[of]",
+   "else placed[of] ?: lastBy(item.event)",
+   "05 a change for a road he did not take changes another message",
+   "WordingTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Worded.kt",
+   "changes.wordings.run { changed.associateWith { now(it)?.text } }",
+   "changes.wordings.run { changed.filter { now(it)?.text != null }.associateWith { now(it)?.text } }",
+   "06 the phone finds the words of a message that came down",
+   "EditedRowsTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/session/StreamSelector.kt",
+   "listOfNotNull(end?.let(lines::get), left).minByOrNull",
+   "listOfNotNull(end?.let(lines::get), left).maxByOrNull",
+   "07 the later of two ends counts",
+   "StreamSelectorTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/OpenCase.kt",
+   "piece.fragment == paper.fragment && paper.row in listOf(null, piece.row)",
+   "piece.fragment == paper.fragment",
+   "30 a paper is known by its words and not by its line",
+   "KeptAgainTest"
+  ],
+  [
+   "script/model/src/main/kotlin/studio/script/model/story/Excerpts.kt",
+   "(listOf(file.value) + Spelling.tokens(words))",
+   "Spelling.tokens(words)",
+   "33 one word looks the same in every paper",
+   "ExcerptsTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
+   "compareBy<StoryView> { !it.up }.thenBy { it.left }",
+   "compareBy<StoryView> { !it.up }.thenByDescending { it.left }",
+   "03 the one that is about to go stands last",
+   "StoryLifeTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Wording.kt",
+   "it.since <= moment",
+   "it.since < moment",
+   "05 a pin holds the words of the moment before",
+   "WordingTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/Room.kt",
+   "endedAt = on.end?.storyTime.takeIf { on.state is StreamState.Ended },",
+   "endedAt = on.end?.storyTime.takeIf { on.state is StreamState.None },",
+   "07 nobody says when it ended",
+   "SocialRoomTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/OpenCase.kt",
+   "it to Target.Message(thread, it.visibleFragment(), it.seq) })",
+   "it to Target.Message(thread, it.visibleFragment()) })",
+   "30 a kept paper names no line",
+   "KeptEveningTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Worded.kt",
+   "(ahead + due.filter { it.op in away })",
+   "ahead",
+   "30 a change of last night stands as a line of its own",
+   "EditedSeasonTest"
+  ],
+  [
+   "script/model/src/main/kotlin/studio/script/model/story/Excerpts.kt",
+   "counts.values.all { it >= NOTHING }",
+   "counts.values.all { it > NOTHING }",
+   "33 none cannot be stated",
+   "ExcerptsTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
+   "comments.filter { one -> one.line.at.let { it == null || it <= until } }",
+   "comments.filter { one -> one.line.at.let { it == null || it >= until } }",
+   "03 what was said after it came down stands under it",
+   "TakenDownTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Wording.kt",
+   "seq >= earliest && it.from == writer",
+   "it.from == writer",
+   "05 a change of today reaches what stood there before the story",
+   "EditedSeasonTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/Room.kt",
+   "clip = on.stream.clip.takeIf { on.state is StreamState.Live },",
+   "clip = on.stream.clip,",
+   "07 the picture runs on after the end",
+   "SocialRoomTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/CaseBoard.kt",
+   "Target.Message(pin.thread, words, pin.seq),",
+   "Target.Message(pin.thread, words),",
+   "30 a paper on the board names no line",
+   "KeptEveningTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/RevealedRows.kt",
+   "worded(OpContext.InThread(thread.id)).recentActivities",
+   "items(OpContext.InThread(thread.id)).recentActivities",
+   "30 the list of chats shows the first words",
+   "EditedRowsTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
+   "held.mapTo(kept) { host.story(minute, it) ?: host.post(minute, it) }",
+   "held.takeIf { minute == null || host.row !is Story }.orEmpty().mapTo(kept) { host.story(minute, it) ?: host.post(minute, it) }",
+   "03 what he kept of a story is not under Kept",
+   "StoryLifeTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Wording.kt",
+   "it.from == writer && it.plain",
+   "it.plain",
+   "05 a change takes the words of somebody else",
+   "WordingTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/ArgumentView.kt",
+   "thread.kind != ThreadKind.CALL || thread.id in kept || rows",
+   "thread.kind != ThreadKind.CALL || rows",
+   "30 what he kept of a call cannot be laid",
+   "KeptAgainTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/Rows.kt",
+   "view.worded(ctx),",
+   "view.items(ctx),",
+   "30 the chat shows the first words",
+   "EditedRowsTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/session/StreamSelector.kt",
+   "filter { isOfThisPhone(it) && view.isDue(it) }",
+   "filter { isOfThisPhone(it) }",
+   "02 the end of a broadcast is known before its minute",
+   "SocialWayBackTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Wording.kt",
+   ".filter { it.wording.text != null }\n            .map { it.since }",
+   ".map { it.since }",
+   "05 a pin on a deletion holds nothing",
+   "WordingTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
+   ".filter { it.line.body != null }\n        .sortedWith(",
+   ".sortedWith(",
+   "06 what says nothing any more is found by its writer",
+   "SocialSearchTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/SaidLines.kt",
+   "val seq = input.seq.takeUnless { input.saved } ?: return input",
+   "val seq = input.seq ?: return input",
+   "30 a kept line answers with the words of now",
+   "EditedAnswerTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/session/SessionPast.kt",
+   "): PersistentList<T> {\n        val (season) = boundary { it.playback == frame.playback }",
+   "): PersistentList<T> {\n        val (season) = boundary { true }",
+   "15 a run that is over gets the past of the next one",
+   "SocialMorningTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Wording.kt",
+   "edited && it.isNotBlank()",
+   "edited",
+   "05 empty words wipe a message",
+   "WordingTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
+   "(kept + entries.filterIsInstance<PostView>() + stories)",
+   "(entries.filterIsInstance<PostView>() + stories)",
+   "06 what he kept is found nowhere",
+   "SocialSearchTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/OpenCase.kt",
+   ".bubblesOf(wanted)\n                .firstOrNull()",
+   ".bubblesOf(wanted)\n                .lastOrNull()",
+   "30 a label takes the last message with these words",
+   "CaseBoardTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/session/History.kt",
+   "episodes.take(key.episode.dec()).mapNotNull { it.end }.toPersistentList()",
+   "episodes.take(key.episode).mapNotNull { it.end }.toPersistentList()",
+   "15 an evening that is played again is its own past",
+   "SocialMorningTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Wording.kt",
+   "?.wording\n\n    /**",
+   "?.wording.takeIf { moment != seq }\n\n    /**",
+   "05 a message has no words in its own moment",
+   "WordingTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/HeldThings.kt",
+   "if (own.part == null && given.any { it.thread == own.thread && it.seq == own.seq }) continue\n",
+   "",
+   "30 on a call he holds the same thing twice",
+   "EditedRowsTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/session/History.kt",
+   "view.lasting(id).filterNot { view.isAhead(id, it) }",
+   "view.lasting(id)",
+   "02 the search has the later words of last night at the earlier minute",
+   "SocialWayBackTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/InHand.kt",
+   ".filter { seq -> view.isDue(rows[rows.binarySearchBy(seq) { it.seq }]) }",
+   "",
+   "02 he is told of a post before its minute",
+   "SocialPhonesTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Worded.kt",
+   "item.changesAnother && !isDue(item) && raw.cast",
+   "item.changesAnother && isDue(item) && raw.cast",
+   "02 the feed has the words that come later",
+   "SocialWayBackTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/FeedLines.kt",
+   "here.gone() + (all.places() - here.lines.places())",
+   "here.gone()",
+   "02 the search of the phone finds the other phone",
+   "SocialPhonesTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Worded.kt",
+   "mapTo(mutableSetOf()) { it.seq }\n    val now",
+   "mapTo(mutableSetOf()) { it.seq.inc() }\n    val now",
+   "02 a change that is still to come stands as a line",
+   "SocialWayBackTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/InHand.kt",
+   "return pages.filter { it.id.value.substringBefore('-') == hand.value }",
+   "return pages.filter { it.id.value.startsWith(hand.value) || it.preexisting }",
+   "02 the second phone shows the pages of the first",
+   "SocialPhonesTest"
+  ]
+ ]
+}

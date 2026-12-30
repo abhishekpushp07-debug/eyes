@@ -1,21 +1,4 @@
-# base 379c4f2c4 · P63.24 the walk, begun by the lead on 30 December 06:05, never compiled. Missing: PageEyes, RoomHand (see the note at the end of resume/s09.md)
-diff --git a/app/src/test/kotlin/studio/app/walk/Eyes.kt b/app/src/test/kotlin/studio/app/walk/Eyes.kt
-index 2e6fd95fb..6006634a8 100644
---- a/app/src/test/kotlin/studio/app/walk/Eyes.kt
-+++ b/app/src/test/kotlin/studio/app/walk/Eyes.kt
-@@ -24,10 +24,10 @@ internal class Eyes(
-             .firstOrNull { it.kind == ContactKind.ME }
-             ?.id
- 
--    /** What is said in a call is not written under each other. */
-+    /** What is said in a call is not written under each other, and on a page the newest stands first. */
-     private val calls =
-         title.cast.threads
--            .filter { it.kind == ThreadKind.CALL }
-+            .filter { it.kind == ThreadKind.CALL || title.isPage(it) }
-             .mapTo(mutableSetOf()) { it.id }
-     private var newest: Item? = null
-     private var looks = NONE
+# base c9733ff58 + s09-lead-live-film.patch · P63.24 the walk, laid on round fourteen, takes the place of the older version. Not compiled. Missing: feed(..) in Hand.kt, Ways.KEEP, KeepHand in Hands.kt, Way.toNext, SpokenGlass.slide, PageEyes, RoomHand; the deeds of the first night need post("hook") and comment("which")
 diff --git a/app/src/test/kotlin/studio/app/walk/Glass.kt b/app/src/test/kotlin/studio/app/walk/Glass.kt
 index 364b1ca9f..8db7fd440 100644
 --- a/app/src/test/kotlin/studio/app/walk/Glass.kt
@@ -44,83 +27,6 @@ index 364b1ca9f..8db7fd440 100644
      /** A quick stroke upwards over most of the glass, as one opens a phone. */
      fun swipeUp()
  
-diff --git a/app/src/test/kotlin/studio/app/walk/Hand.kt b/app/src/test/kotlin/studio/app/walk/Hand.kt
-index 4a6aa878e..10984d3ee 100644
---- a/app/src/test/kotlin/studio/app/walk/Hand.kt
-+++ b/app/src/test/kotlin/studio/app/walk/Hand.kt
-@@ -7,7 +7,9 @@ import studio.engine.query.InteractionView
- import studio.engine.query.gallery
- import studio.engine.session.SessionState
- import studio.engine.session.TitleSession
-+import studio.engine.social.Social
- import studio.engine.vm.Input
-+import studio.kernel.AppId
- import studio.kernel.Lexicon
- import studio.kernel.ThreadId
- import studio.script.model.ir.EpisodePack
-@@ -41,6 +43,9 @@ internal class Asked(
- 
-     fun gallery(): GalleryView? = session().gallery(now, title)
- 
-+    /** What people have written on the pages of [app] so far. */
-+    fun feed(app: AppId): Social.Feed = Social.feed(now, app)
-+
-     private fun visit(): Examination? = session().examination(now, title)
- 
-     /** What is left of his time with somebody else's phone. Null: nobody counts it. */
-@@ -76,6 +81,7 @@ internal fun Input.way(question: () -> InteractionView): String =
-         Input.Send -> Ways.SEND
-         is Input.Fill -> Ways.PAGE
-         is Input.PinIt -> Ways.CLAIM
-+        is Input.SavePin -> Ways.KEEP
-         is Input.Dismiss -> Ways.DISMISS
-         is Input.Timeout -> Ways.WAIT
-         else -> question().way
-@@ -97,6 +103,7 @@ internal object Ways {
-     const val SEND = "send"
-     const val PAGE = "page"
-     const val CLAIM = "claim"
-+    const val KEEP = "keep"
-     const val DISMISS = "dismiss"
-     const val WAIT = "wait"
-     const val CARD = "card"
-diff --git a/app/src/test/kotlin/studio/app/walk/Hands.kt b/app/src/test/kotlin/studio/app/walk/Hands.kt
-index c4276b0e9..152f29f46 100644
---- a/app/src/test/kotlin/studio/app/walk/Hands.kt
-+++ b/app/src/test/kotlin/studio/app/walk/Hands.kt
-@@ -5,6 +5,7 @@ import studio.app.walk.hands.ClaimHand
- import studio.app.walk.hands.ClockHand
- import studio.app.walk.hands.CompareHand
- import studio.app.walk.hands.CrossHand
-+import studio.app.walk.hands.KeepHand
- import studio.app.walk.hands.OptionHand
- import studio.app.walk.hands.PageHand
- import studio.app.walk.hands.ProofHand
-@@ -71,6 +72,7 @@ internal class Hands(
-                     CrossHand,
-                     WaitHand,
-                     ClaimHand,
-+                    KeepHand,
-                 ),
-             )
-         private const val ONE = 1
-diff --git a/app/src/test/kotlin/studio/app/walk/Pages.kt b/app/src/test/kotlin/studio/app/walk/Pages.kt
-new file mode 100644
-index 000000000..e45d6e42c
---- /dev/null
-+++ b/app/src/test/kotlin/studio/app/walk/Pages.kt
-@@ -0,0 +1,11 @@
-+package studio.app.walk
-+
-+import studio.script.model.ThreadDef
-+import studio.script.model.ThreadKind
-+import studio.script.model.pack.TitlePack
-+
-+/** A page that people write on. Its app shows it by itself, so no row leads to it, and what is newest stands first. */
-+internal fun TitlePack.isPage(thread: ThreadDef): Boolean =
-+    thread.kind == ThreadKind.APP && manifest.apps.any { it.id == thread.host && it.kind in WRITTEN }
-+
-+private val WRITTEN = setOf("social", "stream")
 diff --git a/app/src/test/kotlin/studio/app/walk/RobolectricGlass.kt b/app/src/test/kotlin/studio/app/walk/RobolectricGlass.kt
 index dbefadfbc..dfd5120cb 100644
 --- a/app/src/test/kotlin/studio/app/walk/RobolectricGlass.kt
@@ -255,22 +161,6 @@ index 000000000..c97cc622c
 +    }
 +    return WalkPlan.of(this.pack, pack, Road.Given(answers.toPersistentList()), before)
 +}
-diff --git a/app/src/test/kotlin/studio/app/walk/SpokenGlass.kt b/app/src/test/kotlin/studio/app/walk/SpokenGlass.kt
-index b2dfec9fd..f32952700 100644
---- a/app/src/test/kotlin/studio/app/walk/SpokenGlass.kt
-+++ b/app/src/test/kotlin/studio/app/walk/SpokenGlass.kt
-@@ -23,6 +23,11 @@ internal class SpokenGlass(
-         to: Seen,
-     ) = throw Lost("Only a finger can drag ${from.words.firstOrNull()}")
- 
-+    override fun slide(
-+        it: Seen,
-+        part: Float,
-+    ) = glass.set(it, part)
-+
-     override fun swipeUp() {
-         val way = shown.lastOrNull { unlock in it.actions } ?: throw Lost("Nobody says how this phone is unlocked")
-         glass.act(way, unlock)
 diff --git a/app/src/test/kotlin/studio/app/walk/Walk.kt b/app/src/test/kotlin/studio/app/walk/Walk.kt
 index 937149fcd..ca3eba68c 100644
 --- a/app/src/test/kotlin/studio/app/walk/Walk.kt
@@ -305,44 +195,6 @@ index 937149fcd..ca3eba68c 100644
          }
          step(plan, plan.beats.lastIndex) {
              if (state.status != SessionStatus.EPISODE_ENDED) throw Lost("The road is at its end and the episode is not")
-diff --git a/app/src/test/kotlin/studio/app/walk/Way.kt b/app/src/test/kotlin/studio/app/walk/Way.kt
-index 7938d67ec..5e1124f4f 100644
---- a/app/src/test/kotlin/studio/app/walk/Way.kt
-+++ b/app/src/test/kotlin/studio/app/walk/Way.kt
-@@ -3,6 +3,7 @@ package studio.app.walk
- import studio.engine.director.DirectorMode
- import studio.engine.session.SessionState
- import studio.engine.session.SessionStatus
-+import studio.engine.vm.Input
- import studio.kernel.AppId
- import studio.kernel.Lexicon
- import studio.kernel.ThreadId
-@@ -11,6 +12,7 @@ import studio.script.model.ContactKind
- import studio.script.model.ThreadDef
- import studio.script.model.ir.OpContext
- import studio.script.model.pack.TitlePack
-+import studio.sim.walk.Beat
- import studio.ui.phone.plugin.isAnonymousNumber
- import studio.ui.phone.plugin.maskedNumber
- 
-@@ -23,6 +25,9 @@ internal class Way(
- ) {
-     private val eyes = Eyes(glass, title)
- 
-+    /** For what he keeps he does not wait until the story asks him something: by then it may be gone. */
-+    fun toNext(beat: Beat?) = if (beat?.input is Input.SavePin) Unit else toQuestion()
-+
-     /** Until the story asks for something or has ended. He reads what is told on the way. */
-     fun toQuestion() {
-         var waited = NONE
-@@ -80,6 +85,7 @@ internal class Way(
-         if (state().director.focus == OpContext.InThread(id)) return
-         val thread = title.thread(id)
-         toApp(thread.host)
-+        if (title.isPage(thread)) return
-         val shown = title.shownName(thread)
-         glass.press(
-             glass.find("the row of the conversation \"$shown\"") { row ->
 diff --git a/app/src/test/kotlin/studio/app/walk/hands/KeepHand.kt b/app/src/test/kotlin/studio/app/walk/hands/KeepHand.kt
 new file mode 100644
 index 000000000..594ae8ac6
@@ -495,27 +347,6 @@ index 000000000..594ae8ac6
 +    private const val MOMENT = 8 * FRAME
 +    private const val LONG = 180_000L
 +}
-diff --git a/app/src/test/kotlin/studio/app/walk/hands/SendHand.kt b/app/src/test/kotlin/studio/app/walk/hands/SendHand.kt
-index c4db9df0c..c18d4d75c 100644
---- a/app/src/test/kotlin/studio/app/walk/hands/SendHand.kt
-+++ b/app/src/test/kotlin/studio/app/walk/hands/SendHand.kt
-@@ -7,6 +7,7 @@ import studio.app.walk.Ways
- import studio.app.walk.await
- import studio.app.walk.button
- import studio.script.model.LexKeys
-+import studio.script.model.words.P63Words
- 
- /** The line is typed already, or the first press finishes typing it. */
- internal object SendHand : Hand {
-@@ -17,6 +18,7 @@ internal object SendHand : Hand {
-         asked: Asked,
-     ) {
-         val send = asked.words.text(LexKeys.LIVE_SEND)
--        glass.press(glass.await("the send button") { button(send) })
-+        val post = asked.words.text(P63Words.DRAFT_POST)
-+        glass.press(glass.await("the send button") { button(send) ?: button(post) })
-     }
- }
 diff --git a/titles/_fixtures/p63/cast.toml b/titles/_fixtures/p63/cast.toml
 index ba6471931..c31b9053e 100644
 --- a/titles/_fixtures/p63/cast.toml
@@ -535,10 +366,10 @@ index ba6471931..c31b9053e 100644
  written = "Tove"
  title = "Tove"
 diff --git a/titles/_fixtures/p63/seasons/s1/e1.bind.toml b/titles/_fixtures/p63/seasons/s1/e1.bind.toml
-index 57d5eb196..55ab202a7 100644
+index 5d5ff57bf..6410f82b8 100644
 --- a/titles/_fixtures/p63/seasons/s1/e1.bind.toml
 +++ b/titles/_fixtures/p63/seasons/s1/e1.bind.toml
-@@ -46,6 +46,25 @@ id = "P01"
+@@ -69,6 +69,25 @@ id = "P01"
  source = 'message(page, 22:40, "Closing the counter")'
  grant = "manual"
  
@@ -565,10 +396,10 @@ index 57d5eb196..55ab202a7 100644
  [[pin]]
  id = "P07"
 diff --git a/titles/_fixtures/p63/seasons/s1/e1.story b/titles/_fixtures/p63/seasons/s1/e1.story
-index 68b065582..dd67ff08a 100644
+index c447ab4b9..4e663c49c 100644
 --- a/titles/_fixtures/p63/seasons/s1/e1.story
 +++ b/titles/_fixtures/p63/seasons/s1/e1.story
-@@ -34,8 +34,11 @@
+@@ -42,8 +42,11 @@
  + P02 | The list under her story | Rasmus opened it at 23.14.
  23:20 Nell: Sleep well.
  * 23:30 · You are at the kitchen table · The tap drips.
