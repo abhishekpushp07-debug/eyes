@@ -26,7 +26,9 @@ two-tie transitions, real stage timing, commit behavior, mini and VM campaigns r
 Use ForensicMoves.inspect with one immutable pack, Step and a view of selectable rows from that step.
 The view callback must return null unless the current presentation is the authorized lanes or lists tool.
 Derive reasons from the same verified lowering. Never pass a previous publication of the same question.
-Pass the approved list-only reasons keyed by interaction and option from this pack. A targetless
+At verified lowering construct ForensicMoves.ListReasons(pack, reasons) once, keyed by
+interaction and option. Pass this snapshot to inspect. Rebuild it from fresh approved
+inputs when reloading a pack, even if question labels and indices look identical. A targetless
 option needs a nonblank reason to become Input.Choose. An explicit Nothing remains Input.Submit.
 Count missing reasons as unavailable. A reason for a bound or absent option at this question
 invalidates the view. Bot policies receive Move<Input>, with both kinds sharing the same limit.

@@ -31,7 +31,7 @@ internal class ForensicForkTest {
             assertSame(step.world, world)
             Outcome.Ok(if (input is Input.Choose || (input as Input.Submit).target == point) onPick else onMiss)
         }
-        return ForensicMoves.inspect(pack, step, Rng(42), reasons, { q, target ->
+        return ForensicMoves.inspect(pack, step, Rng(42), ForensicMoves.ListReasons(pack, reasons), { q, target ->
             q.options.indexOfFirst { it.targets.any { t -> t.matches(target) } }.takeIf { it >= 0 }
         }) { ForensicMoves.View.Lanes(dots) }
     }
@@ -65,5 +65,24 @@ internal class ForensicForkTest {
         assertNull(inspect(onMiss = end))
         assertNull(inspect(onMiss = first.copy(world = World(Pending(0, mapOf(0 to Attempt(setOf(1))))))))
         assertNull(inspect(step = first.copy(block = Block.NeedsChoice(1))))
+    }
+
+    @Test fun listReasonsBelongToThePublicationThatLoweredThem() {
+        fun publication(label: String): EpisodePack {
+            val question = InteractionDef(Presentation.TOOL, null, Resolution.COMMIT, "", null,
+                listOf(OptionDef(label, result = ChoiceResult.WRONG)))
+            return EpisodePack(listOf(question)) { _, input ->
+                Outcome.Ok(if (input is Input.Choose) end else first)
+            }
+        }
+        val original = publication("first")
+        val draft = reason.toMutableMap()
+        val approved = ForensicMoves.ListReasons(original, draft)
+        draft.clear()
+        fun moves(pack: EpisodePack) = ForensicMoves.inspect(pack, first, Rng(42), approved,
+            { _, _ -> null }) { ForensicMoves.View.Lanes(dots) }
+        assertNull(moves(publication("changed")))
+        assertNull(moves(publication("first")))
+        assertEquals(Input.Choose(0, 0), assertNotNull(moves(original)).moves.first().input)
     }
 }

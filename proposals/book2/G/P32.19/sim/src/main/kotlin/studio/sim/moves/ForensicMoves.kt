@@ -131,6 +131,14 @@ internal class ForensicMoves(
         return Batch(moves, unavailable, overflow)
     }
 
+    /** Capture at lowering, before question numbers can be reused by another publication. */
+    class ListReasons(val pack: EpisodePack, reasons: Map<OptionKey, String>) {
+        private val entries = reasons.toMap()
+
+        fun forQuestion(index: Int): Map<Int, String> =
+            entries.filterKeys { it.interaction == index }.mapKeys { it.key.option }
+    }
+
     sealed interface View {
         class Lanes(val dots: Collection<StoryInstant>) : View
         class Lists(val columns: List<List<Target>>) : View
@@ -153,7 +161,7 @@ internal class ForensicMoves(
             pack: EpisodePack,
             step: Step,
             seed: Rng,
-            listOnly: Map<OptionKey, String>,
+            listOnly: ListReasons,
             resolve: (InteractionDef, Target) -> Int?,
             visible: (Step) -> View?,
         ): Batch? {
@@ -161,7 +169,8 @@ internal class ForensicMoves(
             if (step.world.pending.interaction != index) return null
             val question = pack.interactions.getOrNull(index) ?: return null
             val tried = step.world.pending.attempt(index).tried
-            val reasons = listOnly.filterKeys { it.interaction == index }.mapKeys { it.key.option }
+            if (listOnly.pack !== pack) return null
+            val reasons = listOnly.forQuestion(index)
             if (reasons.keys.any { question.options.getOrNull(it)?.targets?.isEmpty() != true }) return null
             val robot = ForensicMoves(index, question, tried, seed, reasons) { resolve(question, it) }
             val batch = when (val rows = visible(step) ?: return null) {
