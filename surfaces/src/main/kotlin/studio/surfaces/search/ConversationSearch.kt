@@ -42,6 +42,8 @@ import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.StudioLazyColumn
 import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.rememberAnswerPrompt
+import studio.ui.phone.shell.rememberAsked
+import studio.ui.phone.shell.rememberYes
 import kotlin.coroutines.CoroutineContext
 
 internal class FilterChip(
@@ -77,13 +79,14 @@ internal class SearchActions(
         typed: String,
     ): (() -> Unit)? = answer?.word?.handsIn(frame, typed)
 
+    /** False: the story has not heard it. */
     fun confirm(
         frame: SessionState,
         row: FoundRow,
-    ) {
-        if (answer == null || row.address.earlier != null) return
-        val item = row.current(frame) ?: return
-        index.confirm(frame, row.address.thread, item.seq, { answer.missed(frame) }, answer.completed)
+    ): Boolean {
+        if (answer == null || row.address.earlier != null) return false
+        val item = row.current(frame) ?: return false
+        return index.confirm(frame, row.address.thread, item.seq, { answer.missed(frame) }, answer.completed)
     }
 }
 
@@ -123,7 +126,7 @@ internal fun ConversationSearch(
 ) {
     val frame by page.frames.collectAsState()
     val words = Studio.lexicon
-    if (!page.visible(frame)) return
+    if (!page.lies(frame)) return
     if (page.reading != null) {
         HistoryContext(page)
         return
@@ -154,7 +157,7 @@ internal fun ConversationSearch(
 }
 
 private fun SearchResults.visibleCount(recent: Boolean): Int? =
-    if (recent) null else rows.size.takeIf { rows.isNotEmpty() || emptyResponse }
+    if (recent) null else lying.size.takeIf { lying.isNotEmpty() || emptyResponse }
 
 @Composable
 private fun Recent(
@@ -177,13 +180,14 @@ private fun Results(
 ) {
     val words = Studio.lexicon
     val enabled = actions.canAnswer(frame) && page.accepting(frame, input.text, scope)
-    val question = frame.interaction?.index
+    val question = page.session.rememberAsked(frame) { it.interaction?.index }
     // Another question or another search is another asking. A new frame is not: he still thinks about the same row.
     val control =
         remember(page, question, input.text.toString(), scope) {
             Answerable<Int, SearchKind, FoundRow> { it.address.kind }.apply { update(question, MESSAGE_KINDS) }
         }
     val prompt = key(control) { rememberAnswerPrompt() }
+    val yes = page.session.rememberYes(frame.playback, question)
     prompt.Show()
     ResultRows(page, frame, actions, enabled) { row ->
         val item = row.current(frame) ?: return@ResultRows
@@ -191,10 +195,11 @@ private fun Results(
         val ticket = checkNotNull(control.pending)
         val preview = item.body.previewText(words, row.address.text(item))
         prompt.select(preview) {
-            val now = page.frames.value
-            val asked = page.rows.firstOrNull { it.address.key == row.address.key }
-            if (asked != null && now.interaction?.index == question) {
-                control.confirm(ticket) { _, _ -> actions.confirm(now, asked) }
+            control.confirm(ticket) { _, _ ->
+                yes?.invoke { now ->
+                    val found = page.rows.firstOrNull { it.address.key == row.address.key }
+                    found != null && actions.confirm(now, found)
+                }
             }
         }
     }
@@ -208,7 +213,7 @@ private fun ResultRows(
     enabled: Boolean,
     select: (FoundRow) -> Unit,
 ) {
-    val rows = page.rows
+    val rows = page.lying
     StudioLazyColumn(
         rows.size,
         key = { rows[it].address.key },

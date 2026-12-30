@@ -8,6 +8,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -26,6 +27,7 @@ import studio.apps.chat.media.mediaAction
 import studio.apps.chat.sessionAvatarStyle
 import studio.apps.chat.thread.HeaderProjection
 import studio.apps.chat.threadOrNull
+import studio.engine.query.selectors
 import studio.engine.session.Intent
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
@@ -36,12 +38,14 @@ import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
+import studio.script.model.ir.VisibleInfo
 import studio.ui.kit.Studio
 import studio.ui.kit.tokens.minimumTouchTarget
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.isAnonymousNumber
 import studio.ui.phone.plugin.maskedNumber
-import studio.ui.phone.shell.rememberHandIn
+import studio.ui.phone.shell.rememberAsked
+import studio.ui.phone.shell.rememberSubmission
 
 private const val GRID = 0L
 private const val REMAINING = 1f
@@ -107,39 +111,39 @@ private fun ChatPlugin.groupDetails(
             GroupProfile(group, emptySet(), GroupInfo(group, "", null, listOf(roster)))
         }
     val owner = host.chatPlayback()?.session
-    val frame = owner?.state?.collectAsStateWithLifecycle()?.value
     val interaction by host.session.interaction.collectAsStateWithLifecycle(initialValue = null)
-    val handIn = owner?.rememberHandIn()
     val filter = (host.services as? ChatServices)?.groupFilter
     CompositionLocalProvider(LocalGroupFilter provides filter) {
         sessionGroupInfo(host.session, profile, projection, style) { source ->
-            val choice = interaction
             val thread = Target.Thread(group.id)
             val read = {
-                if (choice?.actTargets?.contains(thread) == true) host.intent(Intent.Play(Input.Act(thread)))
+                if (interaction?.actTargets?.contains(thread) == true) host.intent(Intent.Play(Input.Act(thread)))
             }
-            if (choice == null || handIn == null || frame == null || frame.interaction != choice ||
-                !host.session.canAnswerInfo(choice, source)
-            ) {
-                InfoActions(read)
-            } else {
-                val answer =
-                    InfoAnswerable(source, choice.index) {
-                        source.takeIf { interaction === choice && host.session.canAnswerInfo(choice, source) }
-                    }
-                answer.actions(read) { input ->
-                    if (!host.handsIn(owner) { handIn(frame, input) }) return@actions
-                }
-            }
+            owner?.rowAnswers(source, read) ?: InfoActions(read)
         }
     }
 }
 
-/** The page can stay for a moment longer than the playback it was drawn for. */
-private fun AppPluginHost.handsIn(
-    owner: TitleSession?,
-    send: () -> Boolean,
-): Boolean = chatPlayback()?.session === owner && send()
+/** The rows of this page as answers. They stay the same as long as the page and the question do, and so does the asking. */
+@Composable
+private fun TitleSession.rowAnswers(
+    source: VisibleInfo,
+    read: () -> Unit,
+): InfoActions {
+    val frame = state.collectAsStateWithLifecycle().value
+    val send = rememberSubmission(frame)
+    val asked =
+        key(source) {
+            rememberAsked(frame) { now ->
+                now.interaction?.takeIf { selectors.canAnswerInfo(it, source) }?.index
+            }
+        }
+    return remember(source, send, asked) {
+        if (send == null || asked == null) return@remember InfoActions(read)
+        val open = { source.takeIf { state.value.stillAsks(asked) } }
+        InfoAnswerable(source, asked, open).actions(read) { row -> send { row } }
+    }
+}
 
 @Composable
 private fun contactDetails(

@@ -91,9 +91,10 @@ public class SaidOfEnding private constructor(
         private const val TIME = "(?<!\\p{Nd})\\p{Nd}{1,2}(?:(?:[:.]\\p{Nd}{2})*$HOUR|(?:[:.]\\p{Nd}{2})+)"
 
         /**
-         * [files] in the order in which they arrived: of several with one mark the last one holds, so words that he
-         * has taken back are gone. [reached] says who came to which ending, because no file of a player tells it.
-         * Behind the episode [last] the ending stands, and what is said of the epilogue is said of the ending.
+         * [files] in the order in which they arrived: of several with one mark the one he handed in last holds, whatever
+         * was copied last, so words that he has taken back are gone. [reached] says who came to which ending, because no
+         * file of a player tells it. Behind the episode [last] the ending stands, and what is said of the epilogue is said
+         * of the ending.
          */
         public fun of(
             files: List<PanelFile>,
@@ -101,7 +102,7 @@ public class SaidOfEnding private constructor(
             last: PanelEpisode,
         ): SaidOfEnding {
             val said = mutableMapOf<EndingId, MutableList<Set<PanelWords>>>()
-            for ((mark, file) in files.associateBy { it.mark }) {
+            for ((mark, file) in files.sortedBy { it.paper.handed }.associateBy { it.mark }) {
                 val ending = reached[mark] ?: continue
                 val words =
                     file.words.filter {

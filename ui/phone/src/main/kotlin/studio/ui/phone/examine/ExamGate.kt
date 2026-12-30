@@ -19,6 +19,8 @@ import studio.script.model.ir.Target
 @Stable
 internal class ExamGate(
     visit: Examination,
+    /** Whether he is away or a recap lies over the phone. What is under it is not drawn, and still open. */
+    private val covered: () -> Boolean,
     private val look: (Target) -> Unit,
 ) {
     private var open by mutableStateOf<Target?>(null)
@@ -46,7 +48,9 @@ internal class ExamGate(
     }
 
     fun leave(thing: Target) {
-        if (open == thing) open = null
+        if (open != thing) return
+        open = null
+        if (covered()) back = listOf(thing)
     }
 }
 

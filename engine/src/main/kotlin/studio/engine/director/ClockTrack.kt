@@ -30,6 +30,9 @@ internal class ClockTrack {
     /** A page lies over the phone. A question that he has not seen waits behind it, and one that he has seen runs on. */
     var behind = false
 
+    /** Something lies over the phone. The lines of a chat go on behind it, because they stay. A scene has no page to go back to. */
+    val hides: Boolean get() = covered || behind
+
     /** An evening in real time stands with its clock. A story at his pace may go on behind the page. */
     val stands: Boolean get() = covered && keepsTime
     private var fuse: Fuse? = null

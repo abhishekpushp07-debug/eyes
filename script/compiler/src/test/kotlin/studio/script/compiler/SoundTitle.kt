@@ -12,7 +12,7 @@ import kotlin.io.path.writeText
 import kotlin.test.assertNotNull
 
 /** A title of one episode with three recordings and a question of each form, in the empty folder [root]. */
-@Suppress("MagicNumber") // From when to when the tool hears which voice.
+@Suppress("MagicNumber")
 internal class SoundTitle(
     private val root: Path,
 ) {
@@ -27,6 +27,7 @@ internal class SoundTitle(
         script: String,
         binding: String,
         breaks: List<Long>,
+        voices: List<Triple<Int, Int, String>> = VOICES,
     ): TitleSource {
         plain()
         val manifest = root.resolve("title.toml")
@@ -35,7 +36,6 @@ internal class SoundTitle(
         for (second in listOf("e2.story", "e2.bind.toml")) root.resolve("seasons/s1/$second").deleteExisting()
         root.resolve("seasons/s1/e1.story").writeText(script)
         root.resolve("seasons/s1/e1.bind.toml").writeText(binding)
-        val voices = listOf(Triple(500, 5_900, "LEFT"), Triple(6_600, 13_000, "RIGHT"))
         BenchFixture(root, "attic", sides = voices).write()
         BenchFixture(root, "stair", OVER_A_MINUTE).write(breaks)
         BenchFixture(root, "porch").write()
@@ -45,6 +45,9 @@ internal class SoundTitle(
     private fun read(): TitleSource = assertNotNull(ManifestReader.read(root).getOrNull())
 
     companion object {
+        /** When the tool hears which side of the first recording as the louder one. */
+        val VOICES = listOf(Triple(500, 5_900, "LEFT"), Triple(6_600, 13_000, "RIGHT"))
+
         fun season(
             source: TitleSource,
             rules: SeasonRules = SeasonRules.all,

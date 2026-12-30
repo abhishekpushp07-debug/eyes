@@ -76,6 +76,16 @@ public data class SessionState(
             return question.context.takeIf { waiting || director.mode == DirectorMode.IDLE }
         }
 
+    /**
+     * Whether this question is still the open one. It is also while a line is told that came after it, and while he is away,
+     * although no answer is taken then.
+     */
+    public fun stillAsks(question: Int): Boolean {
+        val pending = view.raw.pending
+        if (status != SessionStatus.PLAYING || (interaction?.index ?: question) != question) return false
+        return pending.interaction == question || question in pending.optional
+    }
+
     /** A bound tool may replace its generic miss message only while the player can see its question. */
     public val toolMissLine: String?
         get() {

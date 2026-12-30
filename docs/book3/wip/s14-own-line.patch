@@ -1,0 +1,647 @@
+Base cb75e04d3. P71.21 his own line as a proof, with G49 and G61 (WrittenPaper.Line.sources), a draft of the engine by hand B, 30 December. Never compiled, WrittenLinesTest is not written, and the compiler cannot read `line(first, knew)` yet. Use: git apply --directory=engine
+
+diff --git a/src/main/kotlin/studio/engine/files/SessionFileIndex.kt b/src/main/kotlin/studio/engine/files/SessionFileIndex.kt
+index fcc7bd6..edf4b0f 100644
+--- a/src/main/kotlin/studio/engine/files/SessionFileIndex.kt
++++ b/src/main/kotlin/studio/engine/files/SessionFileIndex.kt
+@@ -1,6 +1,7 @@
+ package studio.engine.files
+ 
+ import studio.engine.director.DirectorMode
++import studio.engine.paper.WrittenPaper
+ import studio.engine.phone.shutDoors
+ import studio.engine.session.Restored
+ import studio.engine.session.SessionIndex
+@@ -102,14 +103,21 @@ internal class SessionFileIndex(
+     override fun append(step: Step) {
+         val before = current ?: return
+         val updated = before.files.record(step)
+-        if (updated !== before.files) current = Snapshot(before.playback, updated)
++        if (updated !== before.files) current = Snapshot(before.playback, updated, before.papers)
+     }
+ 
+     /** Comes after [begin], also when the evening already runs. */
+-    fun keep(opened: Set<FileVisibility>) {
+-        current = current?.let { Snapshot(it.playback, it.files.keeping(opened)) }
++    fun keep(
++        opened: Set<FileVisibility>,
++        papers: List<WrittenPaper> = emptyList(),
++    ) {
++        current = current?.let { Snapshot(it.playback, it.files.keeping(opened), it.papers + papers) }
+     }
+ 
++    /** What he wrote on earlier evenings of this playback. */
++    fun papers(state: SessionState): List<WrittenPaper> =
++        current?.takeIf { it.playback == state.playback }?.papers.orEmpty()
++
+     /** What only the finished evenings know. Empty for nearly every title, and then nobody asks them. */
+     fun openedBefore(now: EpisodeKey): Set<FileVisibility.AtAnchor> =
+         current
+@@ -138,5 +146,6 @@ internal class SessionFileIndex(
+     private class Snapshot(
+         val playback: Long,
+         val files: FileTimeline,
++        val papers: List<WrittenPaper> = emptyList(),
+     )
+ }
+diff --git a/src/main/kotlin/studio/engine/paper/EveningPapers.kt b/src/main/kotlin/studio/engine/paper/EveningPapers.kt
+index 2e3ca36..240ec63 100644
+--- a/src/main/kotlin/studio/engine/paper/EveningPapers.kt
++++ b/src/main/kotlin/studio/engine/paper/EveningPapers.kt
+@@ -16,15 +16,19 @@ import studio.script.model.pack.TitlePack
+ internal fun SessionState.papers(
+     book: SittingBook,
+     files: FileDirectory?,
++    past: List<WrittenPaper> = emptyList(),
+ ): PersistentList<WrittenPaper> =
+-    (book.records(this, files) + view.signatures() + speeches())
++    (book.records(this, files, past) + view.signatures() + speeches())
+         .sortedByDescending { (row) -> row }
+         .map { (_, paper) -> paper }
+         .toPersistentList()
+ 
+ /** The same for a finished episode at its end. The pack has to be whole: a record needs its operations, pins and notes. */
+-internal fun RevealedWorld.papers(title: TitlePack): PersistentList<WrittenPaper> {
++internal fun RevealedWorld.papers(
++    title: TitlePack,
++    past: List<WrittenPaper> = emptyList(),
++): PersistentList<WrittenPaper> {
+     val whole = pack ?: return persistentListOf()
+     val end = SessionState(this, DirectorState(revealed = revealed, locked = false), SessionStatus.EPISODE_ENDED)
+-    return end.papers(SittingBook(whole, title.manifest.locale), title.filesAt(this))
++    return end.papers(SittingBook(whole, title.manifest.locale), title.filesAt(this), past)
+ }
+diff --git a/src/main/kotlin/studio/engine/paper/SignedStatements.kt b/src/main/kotlin/studio/engine/paper/SignedStatements.kt
+index 10f2599..2d707a5 100644
+--- a/src/main/kotlin/studio/engine/paper/SignedStatements.kt
++++ b/src/main/kotlin/studio/engine/paper/SignedStatements.kt
+@@ -47,7 +47,10 @@ private fun EpisodePack.signed(
+     val page = pages.map { Composition.of(statement, it.picked) }.firstOrNull { it.lines.isNotEmpty() }
+     val his =
+         page?.written.orEmpty().map { (clause, struck) ->
+-            WrittenPaper.Line(clause.text, form.by, struck = struck, says = clause.says.toPersistentList())
++            // What he struck out stays readable, but he does not say it any more and nobody can lay it down as his word.
++            val own = listOfNotNull(statement.lineOf(clause).takeUnless { struck })
++            val says = clause.says.toPersistentList()
++            WrittenPaper.Line(clause.text, form.by, struck = struck, says = says, sources = own.toPersistentList())
+         }
+     val lines = form.head.printed() + his + form.foot.printed()
+     val signature = WrittenPaper.Signature(form.by, answer.clock)
+diff --git a/src/main/kotlin/studio/engine/paper/WrittenLines.kt b/src/main/kotlin/studio/engine/paper/WrittenLines.kt
+new file mode 100644
+index 0000000..301bf4f
+--- /dev/null
++++ b/src/main/kotlin/studio/engine/paper/WrittenLines.kt
+@@ -0,0 +1,54 @@
++package studio.engine.paper
++
++import kotlinx.collections.immutable.toPersistentList
++import studio.engine.director.RevealedWorld
++import studio.engine.query.ArgumentFile
++import studio.kernel.AssetId
++import studio.kernel.ContactId
++import studio.kernel.StoryDate
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.FileContent
++import studio.script.model.ir.FileDef
++import studio.script.model.ir.FileDetails
++import studio.script.model.ir.FileOrigin
++import studio.script.model.ir.FileVisibility
++import studio.script.model.ir.Target
++import studio.script.model.story.Clause
++import studio.script.model.story.Clauses
++import studio.script.model.story.Statement
++
++/**
++ * A sentence of a signed paper as a proof. It has the number of its clause and not of its place on the page, so
++ * `line(first, 4)` is the same sentence on every road.
++ */
++internal fun Statement.lineOf(clause: Clause): Target.Line? = paper?.let { Target.Line(it.id, clauses.indexOf(clause).inc()) }
++
++/**
++ * What he signed as a paper in his hand, with every sentence that still stands. The form around them is nobody's word, and what he
++ * struck out he does not say any more. One without a minute is of [today].
++ */
++internal fun WrittenPaper.page(today: StoryDate): ArgumentFile {
++    val said = lines.flatMap { line -> line.sources.map { it to line.text } }.distinct()
++    val source = FileContent.Document(id.value, FileOrigin(episode.season, episode.episode), said.size)
++    val details = FileDetails(folder = "", title, signed?.at?.date ?: today)
++    return ArgumentFile(FileDef(id, details, source, FileVisibility.Always), null, said.toPersistentList())
++}
++
++/** The whole paper and each sentence that he can lay down of it. */
++internal fun WrittenPaper.proofs(): Set<Target> = lines.flatMap { it.sources }.toSet<Target>() + Target.File(id)
++
++/** Everything he had signed by now, the newest first. A form that was signed again is the page he signed last. */
++internal fun RevealedWorld.signed(past: List<WrittenPaper>): List<WrittenPaper> =
++    (signedStatements() + past.filter { it.kind == WrittenPaper.Kind.STATEMENT }).distinctBy { it.id }
++
++/** Whose word each of them is: the one of the hand that signed it. */
++internal fun List<WrittenPaper>.signers(): Map<AssetId, ContactId> =
++    mapNotNull { paper -> paper.signed?.let { paper.id to it.by } }.toMap()
++
++/** The names of the papers that somebody can sign in this episode, whether he does or not. */
++internal fun EpisodePack.forms(): Set<AssetId> =
++    Clauses.TABLE
++        .of(this)
++        .orEmpty()
++        .values
++        .mapNotNullTo(mutableSetOf()) { it.paper?.id }
+diff --git a/src/main/kotlin/studio/engine/paper/WrittenPaper.kt b/src/main/kotlin/studio/engine/paper/WrittenPaper.kt
+index a33db11..54a37e1 100644
+--- a/src/main/kotlin/studio/engine/paper/WrittenPaper.kt
++++ b/src/main/kotlin/studio/engine/paper/WrittenPaper.kt
+@@ -6,6 +6,7 @@ import studio.engine.world.EpisodeKey
+ import studio.kernel.AssetId
+ import studio.kernel.ContactId
+ import studio.kernel.StoryInstant
++import studio.script.model.ir.Target
+ 
+ /** A paper that came out of play: rebuilt from the pack and the journal every time, never saved. */
+ @Suppress("LongParameterList")
+@@ -24,7 +25,9 @@ public class WrittenPaper internal constructor(
+      * [says] are the writer's tags of a composed line, for the ledger of who knows what. [mark] stands beside what somebody
+      * did, not said: the numbers of the papers he laid down, or nothing between the quotes for an answer without a paper.
+      * [called] stands on the paper before the name of [by]: the name the script used for the speaker here, or what the phone
+-     * shows for a number. Then there is no [by], for nobody may learn from this line who writes behind it.
++     * shows for a number. Then there is no [by], for nobody may learn from this line who writes behind it. [sources] are what
++     * a touch on the row opens: the message it was taken from, the papers that were laid, or, where it is his own sentence on a
++     * paper he signed, that sentence, which he can lay down himself. What was only spoken in a room has none.
+      */
+     @Suppress("LongParameterList")
+     public class Line internal constructor(
+@@ -35,6 +38,7 @@ public class WrittenPaper internal constructor(
+         internal val says: PersistentList<String> = persistentListOf(),
+         public val mark: String? = null,
+         public val called: String? = null,
++        public val sources: PersistentList<Target> = persistentListOf(),
+     )
+ 
+     public class Signature internal constructor(
+diff --git a/src/main/kotlin/studio/engine/query/ArgumentFiles.kt b/src/main/kotlin/studio/engine/query/ArgumentFiles.kt
+index cfad943..71ce56a 100644
+--- a/src/main/kotlin/studio/engine/query/ArgumentFiles.kt
++++ b/src/main/kotlin/studio/engine/query/ArgumentFiles.kt
+@@ -6,6 +6,8 @@ import kotlinx.collections.immutable.toPersistentList
+ import kotlinx.serialization.json.JsonArray
+ import kotlinx.serialization.json.JsonPrimitive
+ import studio.engine.files.RevealedFiles
++import studio.engine.paper.page
++import studio.engine.paper.signed
+ import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
+ import studio.engine.world.Item
+@@ -23,12 +25,26 @@ import studio.script.model.story.recordIn
+ public typealias ArgumentFile = Selectors.ArgumentFile
+ 
+ internal fun TitleSession.visibleArgumentFiles(frame: SessionState): PersistentList<ArgumentFile> {
+-    val asked = listOfNotNull(frame.interaction, frame.window).any { frame.argumentView(it) != null }
+-    return if (asked) revealedPages(frame) else persistentListOf()
++    val asked = listOfNotNull(frame.interaction, frame.window).filter { frame.argumentView(it) != null }
++    return when {
++        asked.isEmpty() -> persistentListOf()
++        asked.any { it.handsInPieces } -> revealedPages(frame)
++        else -> documents(frame)
++    }
+ }
+ 
+-/** Every document he can open now, with its lines, whether somebody asks for one or not. */
++/** Every document he can lay down now, with its lines, whether somebody asks for one or not. What he signed comes last. */
+ public fun TitleSession.revealedPages(frame: SessionState): PersistentList<ArgumentFile> {
++    val documents = documents(frame)
++    val pack = frame.view.pack ?: return documents
++    // A phone that shows no files shows no papers either.
++    if (revealedFiles(frame) == null) return documents
++    val signed = frame.view.signed(papersBefore(frame)).map { it.page(pack.header.date) }
++    return if (frame === state.value) documents.addingAll(signed) else persistentListOf()
++}
++
++/** The documents of the files app. A comparison opens its two papers there, and what he signed does not lie there yet. */
++private fun TitleSession.documents(frame: SessionState): PersistentList<ArgumentFile> {
+     if (frame !== state.value) return persistentListOf()
+     val pack = frame.view.pack ?: return persistentListOf()
+     val directory = revealedFiles(frame) ?: return persistentListOf()
+diff --git a/src/main/kotlin/studio/engine/query/InHand.kt b/src/main/kotlin/studio/engine/query/InHand.kt
+index 8704bf0..bc04379 100644
+--- a/src/main/kotlin/studio/engine/query/InHand.kt
++++ b/src/main/kotlin/studio/engine/query/InHand.kt
+@@ -5,6 +5,9 @@ import studio.engine.bench.broughtFiles
+ import studio.engine.director.RevealedWorld
+ import studio.engine.edit.onScreen
+ import studio.engine.files.FileTimeline
++import studio.engine.paper.forms
++import studio.engine.paper.proofs
++import studio.engine.paper.signedStatements
+ import studio.engine.phone.shutDoors
+ import studio.engine.vm.Step
+ import studio.engine.vm.StoryRows
+@@ -45,6 +48,8 @@ internal class InHand private constructor(
+     private val timeline: FileTimeline,
+     private val story: StoryRows,
+     private val world: World,
++    /** Every form of the evenings so far, each with the sentences that he can lay down. None where he has not signed it. */
++    private val before: Map<AssetId, Set<Target>>,
+ ) : Vm.Hand {
+     /** At the first moment of an evening. What he had open when [before] ended is open still, as long as the season lasts. */
+     constructor(
+@@ -52,17 +57,21 @@ internal class InHand private constructor(
+         pack: EpisodePack,
+         start: World,
+         before: InHand? = null,
+-    ) : this(title, pack, FileTimeline(title).keeping(kept(start, before)), StoryRows.EMPTY, start)
++    ) : this(title, pack, FileTimeline(title).keeping(kept(start, before)), StoryRows.EMPTY, start, signed(start, before))
+ 
+     private val view by lazy { RevealedWorld(world, world.seq, pack, story) }
+     private val shut by lazy { world.shutDoors(pack) }
+     private val files by lazy { timeline.at(world.seq, shut) }
++    private val signed: Map<AssetId, Set<Target>> by lazy {
++        val tonight = view.signedStatements().associate { it.id to it.proofs() }
++        pack.forms().associateWith { before[it].orEmpty() } + before + tonight
++    }
+ 
+     override fun after(step: Step): InHand {
+         // Only a changed message and a photo ask which line of the script brought a row.
+         val asked = EditTable.TABLE.of(pack) != null || PhotoTable.TABLE.of(pack) != null
+         val rows = if (asked) StoryRows.Builder(story).record(step).build() else story
+-        return InHand(title, pack, timeline.record(step), rows, step.world)
++        return InHand(title, pack, timeline.record(step), rows, step.world, before)
+     }
+ 
+     override fun sequence(message: Target.Message): Int? = readable(message).firstOrNull()?.seq
+@@ -88,8 +97,8 @@ internal class InHand private constructor(
+         offered: Set<PinId>,
+     ): Boolean? =
+         when (target) {
+-            is Target.File -> opens(target.id, offered)
+-            is Target.Line -> opens(target.file, offered)
++            is Target.File -> signed[target.id]?.isNotEmpty() ?: opens(target.id, offered)
++            is Target.Line -> signed[target.file]?.contains(target) ?: opens(target.file, offered)
+             is LogRowTarget -> opens(target.file, offered)
+             is Target.Hotspot -> shows(target.asset)
+             is DetailTarget -> shows(target.asset)
+@@ -155,6 +164,16 @@ internal class InHand private constructor(
+     }
+ 
+     private companion object {
++        /** What he signed counts as long as the season does, like all that he opened. */
++        fun signed(
++            start: World,
++            before: InHand?,
++        ): Map<AssetId, Set<Target>> =
++            before
++                ?.takeIf { it.world.episode.season == start.episode.season }
++                ?.signed
++                .orEmpty()
++
+         fun kept(
+             start: World,
+             before: InHand?,
+diff --git a/src/main/kotlin/studio/engine/session/History.kt b/src/main/kotlin/studio/engine/session/History.kt
+index 32a19da..9f9e03e 100644
+--- a/src/main/kotlin/studio/engine/session/History.kt
++++ b/src/main/kotlin/studio/engine/session/History.kt
+@@ -238,7 +238,7 @@ internal class History(
+                 .mapNotNull { pack.signedPage(world, it) }
+         val rows = story.build()
+         // Papers are written here, where the pack still has its operations, pins and notes.
+-        val papers = RevealedWorld(world, world.seq, pack, rows).papers(title)
++        val papers = RevealedWorld(world, world.seq, pack, rows).papers(title, episodes.asReversed().flatMap { it.papers })
+         val end = RevealedWorld(world, world.seq, pack.finished(), rows)
+         return Transcript(end, pages, pack.pinSources(), chapter = Chapter(title, end, pack), papers = papers)
+     }
+diff --git a/src/main/kotlin/studio/engine/session/SessionActor.kt b/src/main/kotlin/studio/engine/session/SessionActor.kt
+index a2c3fe6..82bc286 100644
+--- a/src/main/kotlin/studio/engine/session/SessionActor.kt
++++ b/src/main/kotlin/studio/engine/session/SessionActor.kt
+@@ -20,6 +20,7 @@ import studio.engine.phone.tried
+ import studio.engine.query.hasPinRoom
+ import studio.engine.vm.Input
+ import studio.engine.vm.Journal
++import studio.engine.vm.ToolKinds
+ import studio.engine.vm.Vm
+ import studio.engine.world.Carry
+ import studio.engine.world.EpisodeKey
+@@ -178,13 +179,18 @@ internal class SessionActor(
+     private fun keepFiles(scope: CoroutineScope) {
+         val key = world.episode
+         val season = saving?.season ?: return
+-        val lines = files.openedBefore(key).ifEmpty { return }
++        val lines = files.openedBefore(key)
++        // Only where he hands things in does it matter what he signed on another evening.
++        val handsIn = season.results.isNotEmpty() && episode.interactions.any { it.tool in ToolKinds.argued }
++        if (lines.isEmpty() && !handsIn) return
+         val owner = run
+         scope.launch(storage?.io ?: EmptyCoroutineContext) {
+-            val passed = archive.passed(key, season, lines).ifEmpty { return@launch }
++            val passed = if (lines.isEmpty()) emptySet() else archive.passed(key, season, lines)
++            val papers = if (handsIn) archive.papers(key, season) else emptyList()
++            if (passed.isEmpty() && papers.isEmpty()) return@launch
+             mailbox.trySend {
+                 if (run != owner) return@trySend
+-                files.keep(passed)
++                files.keep(passed, papers)
+                 publish(fresh = true)
+             }
+         }
+diff --git a/src/main/kotlin/studio/engine/session/TitleSession.kt b/src/main/kotlin/studio/engine/session/TitleSession.kt
+index 503cd4e..43d1c27 100644
+--- a/src/main/kotlin/studio/engine/session/TitleSession.kt
++++ b/src/main/kotlin/studio/engine/session/TitleSession.kt
+@@ -285,6 +285,10 @@ public class TitleSession(
+     @JvmSynthetic
+     internal suspend fun pastPapers(frame: SessionState): PersistentList<WrittenPaper> = past.papers(frame)
+ 
++    /** The same without waiting, for an evening on which papers are laid down. Empty until the save has been read. */
++    @JvmSynthetic
++    internal fun papersBefore(frame: SessionState): List<WrittenPaper> = actor.files.papers(frame)
++
+     /**
+      * Every finished episode at its end, for the same readers that take the running one. Its pack has the header, the
+      * questions and all tables, but no operations, pins or pages: a season with them weighs half as much again.
+diff --git a/src/main/kotlin/studio/engine/sitting/PaperNames.kt b/src/main/kotlin/studio/engine/sitting/PaperNames.kt
+index 2854dc6..3fbdf8f 100644
+--- a/src/main/kotlin/studio/engine/sitting/PaperNames.kt
++++ b/src/main/kotlin/studio/engine/sitting/PaperNames.kt
+@@ -2,6 +2,7 @@ package studio.engine.sitting
+ 
+ import studio.engine.edit.saying
+ import studio.engine.edit.worded
++import studio.engine.query.ArgumentFile
+ import studio.engine.query.filePage
+ import studio.engine.query.sourceLabel
+ import studio.engine.query.visibleFragment
+@@ -25,8 +26,11 @@ internal class PaperNames(
+     private val frame: SessionState,
+     directory: FileDirectory?,
+     private val words: Lexicon,
++    /** What he has signed. In the room it is a paper like any other. */
++    signed: List<ArgumentFile> = emptyList(),
+ ) {
+-    private val files = directory?.files.orEmpty().associateBy { it.id }
++    private val pages = signed.associateBy { it.file.id }
++    private val files = (directory?.files.orEmpty() + signed.map { it.file }).associateBy { it.id }
+ 
+     /** The chats of the past that he can read. */
+     val opened: Set<ThreadId> = files.values.mapNotNull { (it.source as? FileContent.OldChat)?.id }.toSet()
+@@ -103,6 +107,14 @@ internal class PaperNames(
+             else -> null
+         }
+ 
++    /** What a touch on the thing opens, or nothing when he has it nowhere in his phone. A message is the very row he sees. */
++    fun source(item: Target): Target? =
++        when {
++            !holds(item) -> null
++            item is Target.Message -> frame.shownMessage(item)?.let { frame.message(item.thread, it) }
++            else -> item
++        }
++
+     /** The heading, and the passage where there is one. */
+     fun of(item: Target): String {
+         val passage = passage(item) ?: return heading(item)
+@@ -133,7 +145,13 @@ internal class PaperNames(
+         file: AssetId,
+         item: Target,
+     ): String? {
+-        val page = files[file]?.let { frame.view.pack?.filePage(it) } ?: return null
++        val page = pages[file] ?: files[file]?.let { frame.view.pack?.filePage(it) } ?: return null
+         return page.passages.firstOrNull { it.first == item }?.second
+     }
+ }
++
++/** The row of a chat as a thing: these words, on this very row. */
++internal fun SessionState.message(
++    thread: ThreadId,
++    row: Item.Bubble,
++): Target.Message = Target.Message(thread, row.visibleFragment(), view.saying(thread, row.seq))
+diff --git a/src/main/kotlin/studio/engine/sitting/RecordLines.kt b/src/main/kotlin/studio/engine/sitting/RecordLines.kt
+index e73c21d..9460fc4 100644
+--- a/src/main/kotlin/studio/engine/sitting/RecordLines.kt
++++ b/src/main/kotlin/studio/engine/sitting/RecordLines.kt
+@@ -14,6 +14,7 @@ import studio.kernel.Lexicon
+ import studio.kernel.StoryInstant
+ import studio.script.model.ir.Body
+ import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
+ import studio.script.model.story.RoomSpeech
+ import studio.script.model.story.RoomSpeeches
+ import studio.script.model.story.Sitting
+@@ -80,7 +81,7 @@ internal fun takenDown(
+ 
+ /** Takes down row after row. Somebody goes on speaking within one narration, or within what one answer brought about. */
+ private class Clerk(
+-    frame: SessionState,
++    private val frame: SessionState,
+     private val sitting: Sitting,
+     private val words: Lexicon,
+ ) {
+@@ -136,7 +137,10 @@ private class Clerk(
+     ): RecordLine {
+         val number = voices.number(place, item.from)
+         val by = item.from.takeIf { number == null }
+-        val line = WrittenPaper.Line(item.shownWords(words), by, item.storyTime, called = number)
++        val chat = (place as? OpContext.InThread)?.id
++        val sources = listOfNotNull(chat?.let { frame.message(it, item) }).toPersistentList()
++        val line =
++            WrittenPaper.Line(item.shownWords(words), by, item.storyTime, called = number, sources = sources)
+         return RecordLine(item.seq, line, voices.speaker(place, item.from))
+     }
+ 
+@@ -184,7 +188,7 @@ internal fun WrittenPaper.Line.with(
+     at: StoryInstant? = this.at,
+     struck: Boolean = this.struck,
+     mark: String? = this.mark,
+-): WrittenPaper.Line = WrittenPaper.Line(text, by, at, struck, says, mark, called)
++): WrittenPaper.Line = WrittenPaper.Line(text, by, at, struck, says, mark, called, sources)
+ 
+ /** A voice note or a picture is named, with its caption. What its transcript holds is not on the screen, so it is not here. */
+ internal fun Item.Bubble.shownWords(words: Lexicon): String =
+diff --git a/src/main/kotlin/studio/engine/sitting/RecordMarks.kt b/src/main/kotlin/studio/engine/sitting/RecordMarks.kt
+index b9e1f34..a310a3f 100644
+--- a/src/main/kotlin/studio/engine/sitting/RecordMarks.kt
++++ b/src/main/kotlin/studio/engine/sitting/RecordMarks.kt
+@@ -1,5 +1,6 @@
+ package studio.engine.sitting
+ 
++import kotlinx.collections.immutable.toPersistentList
+ import studio.engine.paper.WrittenPaper
+ import studio.engine.session.SessionState
+ import studio.engine.vm.declared
+@@ -121,11 +122,13 @@ internal class RecordMarks(
+     private fun List<RecordLine>.his(act: Act): WrittenPaper.Line {
+         val papers = if (act.tenders) act.shown?.papers().orEmpty() else emptyList()
+         val text = if (papers.isEmpty()) act.done() else tendered(papers, putTo(act))
++        val signed = act.shown.takeIf { act.move.kind == MoveKind.PLEA }
+         return WrittenPaper.Line(
+             text,
+             player,
+             act.answer.clock,
+             mark = papers.joinToString(" + ") { number(it, player) },
++            sources = (papers + listOfNotNull(signed)).mapNotNull(names::source).toPersistentList(),
+         )
+     }
+ 
+@@ -143,7 +146,9 @@ internal class RecordMarks(
+     private fun theirs(reply: PlayedMove.Reply): WrittenPaper.Line {
+         val number = voices.number(OpContext.InScene, reply.by)
+         val by = reply.by.takeIf { number == null }
+-        return WrittenPaper.Line(names.of(reply.item), by, mark = number(reply.item, reply.by), called = number)
++        val mark = number(reply.item, reply.by)
++        val sources = listOfNotNull(names.source(reply.item)).toPersistentList()
++        return WrittenPaper.Line(names.of(reply.item), by, mark = mark, called = number, sources = sources)
+     }
+ 
+     private fun tendered(
+diff --git a/src/main/kotlin/studio/engine/sitting/SittingBook.kt b/src/main/kotlin/studio/engine/sitting/SittingBook.kt
+index c1e4c44..89c6e25 100644
+--- a/src/main/kotlin/studio/engine/sitting/SittingBook.kt
++++ b/src/main/kotlin/studio/engine/sitting/SittingBook.kt
+@@ -2,6 +2,9 @@ package studio.engine.sitting
+ 
+ import kotlinx.collections.immutable.toPersistentList
+ import studio.engine.paper.WrittenPaper
++import studio.engine.paper.page
++import studio.engine.paper.signed
++import studio.engine.paper.signers
+ import studio.engine.session.SessionState
+ import studio.engine.world.Answered
+ import studio.engine.world.Ctx
+@@ -40,19 +43,21 @@ internal class SittingBook(
+     fun open(
+         frame: SessionState,
+         files: FileDirectory? = null,
++        past: List<WrittenPaper> = emptyList(),
+     ): SittingReading? {
+         val (entry, proceedings) = begun(frame).firstOrNull() ?: return null
+-        return if (proceedings.left) null else SittingReading(this, frame, entry, proceedings, files)
++        return if (proceedings.left) null else SittingReading(this, frame, entry, proceedings, files, past)
+     }
+ 
+     /** The record of every sitting he has seen begin, finished or not, and the row it has come to. */
+     fun records(
+         frame: SessionState,
+         files: FileDirectory?,
++        past: List<WrittenPaper>,
+     ): List<Pair<Int, WrittenPaper>> =
+         begun(frame)
+             .map { (entry, proceedings) ->
+-                val reading = SittingReading(this, frame, entry, proceedings, files)
++                val reading = SittingReading(this, frame, entry, proceedings, files, past)
+                 proceedings.rows
+                     .last()
+                     .item.seq to reading.view.record
+@@ -76,17 +81,23 @@ internal class BookedSitting(
+     fun veiled(cast: Cast): Set<ContactId> = veiled ?: pack.veiled(sitting, cast).also { veiled = it }
+ }
+ 
+-/** One sitting at one frame. */
++/** One sitting at one frame. The [past] are the papers of earlier evenings. */
++@Suppress("LongParameterList")
+ internal class SittingReading(
+     val book: SittingBook,
+     val frame: SessionState,
+     private val entry: BookedSitting,
+     private val proceedings: Proceedings,
+     files: FileDirectory?,
++    past: List<WrittenPaper>,
+ ) {
+     val sitting = entry.sitting
+     private val words = frame.words(book.lexicon)
+-    val names = PaperNames(frame, files, words)
++    private val signed = frame.view.signed(past)
++    val names = PaperNames(frame, files, words, signed.map { it.page(book.pack.header.date) })
++
++    /** Whose word a paper is, as the bench counts it. */
++    val voices by lazy { frame.voices(sitting, names.opened, signed.signers()) }
+     private val marks = RecordMarks(frame, book.pack, entry, names, words)
+     private val taken = takenDown(frame, sitting, proceedings, entry.places, words)
+     private val said = taken.lines
+diff --git a/src/main/kotlin/studio/engine/sitting/SittingReader.kt b/src/main/kotlin/studio/engine/sitting/SittingReader.kt
+index 00c73a0..dd42cd6 100644
+--- a/src/main/kotlin/studio/engine/sitting/SittingReader.kt
++++ b/src/main/kotlin/studio/engine/sitting/SittingReader.kt
+@@ -30,14 +30,13 @@ public class SittingReader(
+         // A paused or locked screen has no directory, and he still knows what his papers are called.
+         val files = session.revealedFiles(frame) ?: session.filesAt(frame.view)
+         val beats = frame.freshBeats()
+-        val same = before != null && before.frame.view === frame.view && before.beats == beats && before.files == files
++        val past = session.papersBefore(frame)
++        val same = before != null && before.frame.view === frame.view && before.beats == beats && before.files == files &&
++            before.past === past
+         return if (same) {
+             before
+         } else {
+-            Shown(before?.book ?: SittingBook(pack, session.language), frame, beats, files).also {
+-                last =
+-                    it
+-            }
++            Shown(before?.book ?: SittingBook(pack, session.language), frame, beats, files, past).also { last = it }
+         }
+     }
+ 
+@@ -47,9 +46,10 @@ public class SittingReader(
+         val frame: SessionState,
+         val beats: List<String>,
+         val files: FileDirectory?,
++        val past: List<WrittenPaper>,
+     ) {
+-        val sitting by lazy { book.open(frame, files) }
+-        val papers by lazy { frame.papers(book, files) }
++        val sitting by lazy { book.open(frame, files, past) }
++        val papers by lazy { frame.papers(book, files, past) }
+     }
+ 
+     /** What becomes of a paper he lays before the bench. Only what was [Sent] is in the journal. */
+diff --git a/src/main/kotlin/studio/engine/sitting/Tender.kt b/src/main/kotlin/studio/engine/sitting/Tender.kt
+index 8e28057..4c44d54 100644
+--- a/src/main/kotlin/studio/engine/sitting/Tender.kt
++++ b/src/main/kotlin/studio/engine/sitting/Tender.kt
+@@ -43,7 +43,6 @@ private fun SittingReading.interrupted(): ContactId? {
+ 
+ /** One voice speaking twice is never two proofs, whatever was asked for. */
+ private fun SittingReading.verdict(items: List<Target>): ChainVerdict {
+-    val voices = frame.voices(sitting, names.opened)
+     val spoken = items.flatMap(voices::each)
+     val verdict = ChainVerdict.of(spoken, view.move?.voices ?: ONE_VOICE)
+     if (verdict !is ChainVerdict.SameVoice) return verdict
+diff --git a/src/main/kotlin/studio/engine/sitting/Voices.kt b/src/main/kotlin/studio/engine/sitting/Voices.kt
+index b62f0d8..3f00784 100644
+--- a/src/main/kotlin/studio/engine/sitting/Voices.kt
++++ b/src/main/kotlin/studio/engine/sitting/Voices.kt
+@@ -39,6 +39,8 @@ internal class Voices(
+     private val declared: Map<String, String>,
+     /** Chats of the past whose file he has. */
+     opened: Set<ThreadId> = emptySet(),
++    /** Who signed the papers that were written on his road. */
++    private val signers: Map<AssetId, ContactId> = emptyMap(),
+ ) {
+     private val cast = frame.view.raw.cast
+     private val held by lazy { frame.visiblePins().held }
+@@ -61,7 +63,7 @@ internal class Voices(
+             }
+ 
+             else -> {
+-                item.paperId()?.let { paper(it.value) } ?: item.toString()
++                item.paperId()?.let(::paper) ?: item.toString()
+             }
+         }
+ 
+@@ -176,7 +178,8 @@ internal class Voices(
+         return speaker(OpContext.InThread(source), writer)
+     }
+ 
+-    private fun paper(id: String): String = declared(id) ?: (PAPER + id)
++    /** A signature says whose word it is, whatever the writer calls it. */
++    private fun paper(id: AssetId): String = signers[id]?.let { person(it.value) } ?: declared(id.value) ?: (PAPER + id.value)
+ 
+     private fun chat(id: ThreadId): String =
+         others(id).singleOrNull()?.let { speaker(OpContext.InThread(id), it) } ?: declared(id.value)
+@@ -229,7 +232,8 @@ internal class Voices(
+ internal fun SessionState.voices(
+     sitting: Sitting,
+     opened: Set<ThreadId> = emptySet(),
+-): Voices = Voices(this, sitting.voices, opened)
++    signers: Map<AssetId, ContactId> = emptyMap(),
++): Voices = Voices(this, sitting.voices, opened, signers)
+ 
+ /** The file or clip an item lies in. Two lines of one register are one paper. */
+ internal fun Target.paperId(): AssetId? =
