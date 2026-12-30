@@ -196,6 +196,16 @@ public class TitleSession(
         actor.playFrom(expected, input, completed)
     }
 
+    /** Says [input] to the question of [asked], as soon as the story listens. */
+    @JvmSynthetic
+    internal fun tell(
+        asked: SessionState,
+        input: Input.Submit,
+        heard: () -> Unit = {},
+    ) {
+        actor.tell(asked, input, heard)
+    }
+
     /** A mounted decision must release the old sheet on the UI thread before revealing its first beat. */
     public fun playMounted(
         expected: SessionState,

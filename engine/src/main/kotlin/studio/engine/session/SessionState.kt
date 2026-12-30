@@ -146,12 +146,13 @@ internal fun SessionState.advance(
 private fun ViewState.after(
     visible: World,
     restart: Boolean,
-): ViewState =
-    when {
-        restart -> starting(visible.episode)
-        draft?.page?.let { it in visible.pages } == true -> copy(player = player.copy(draft = null))
-        else -> this
-    }
+): ViewState {
+    if (restart) return starting(visible.episode)
+    val draft = draft?.takeUnless { it.page in visible.pages }
+    val laid = player.laid.stillOpen(visible.pending)
+    if (draft == this.draft && laid === player.laid) return this
+    return copy(player = player.copy(draft = draft, laid = laid))
+}
 
 private fun World.status(screen: DirectorState): SessionStatus =
     when {

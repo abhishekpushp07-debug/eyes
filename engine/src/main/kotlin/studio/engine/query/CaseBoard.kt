@@ -8,6 +8,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.casefile.contents
 import studio.engine.casefile.sealAtHand
+import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
@@ -18,6 +19,7 @@ import studio.engine.world.World
 import studio.script.model.ThreadKind
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Nothing
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
@@ -85,11 +87,23 @@ public object Cases {
         return Board(frame.listener(question), frame.view.raw.withoutKeyword(question.prompt), sentences, papers)
     }
 
-    /** What lay on the table when the listener last refused it, also after the app was closed. */
+    /** Keeps a table that he has not handed in yet, after every touch of his. A cleared one is kept too. */
+    public fun keep(
+        owner: TitleSession,
+        playback: Long,
+        question: Int,
+        table: Table,
+    ) {
+        val said = table.sentence?.let { Target.Against(it, Nothing) }
+        val things = listOfNotNull(said) + table.papers.ifEmpty { listOf(Nothing) }
+        owner.intent(Intent.Lay(playback, question, things.toPersistentList()))
+    }
+
+    /** The table as he left it, or as the listener last refused it, also after the app was closed. */
     public fun refused(
         owner: TitleSession,
         frame: SessionState,
-    ): Table? = OpenCase.of(owner, frame)?.refused()
+    ): Table? = OpenCase.of(owner, frame)?.let { it.kept() ?: it.refused() }
 
     /**
      * Says the sentence with its papers under it. False means that this table cannot be said, and nothing has happened.
@@ -106,7 +120,7 @@ public object Cases {
 
     /**
      * The same for a screen that shows it. [held] gets a sentence that holds and may let the papers close first:
-     * the story goes on only when the screen calls send.
+     * the story goes on only when the screen calls send. Whatever it publishes until then, the sentence counts.
      */
     public fun lay(
         owner: TitleSession,
@@ -123,11 +137,7 @@ public object Cases {
             return true
         }
         val holds = case.isHeld(answer)
-        val send = {
-            owner.playFrom(frame, Input.Submit(case.index, answer)) { accepted, _ ->
-                if (accepted && !holds) refused(weak())
-            }
-        }
+        val send = { owner.tell(frame, Input.Submit(case.index, answer)) { if (!holds) refused(weak()) } }
         if (holds) held(send) else send()
         return true
     }
@@ -169,9 +179,19 @@ public object Cases {
         owner: TitleSession,
         frame: SessionState,
         label: OptionView,
+    ): Boolean = choose(owner, frame, label) { it() }
+
+    /** The same for a screen that shows it, as [lay] does. */
+    public fun choose(
+        owner: TitleSession,
+        frame: SessionState,
+        label: OptionView,
+        held: (send: () -> Unit) -> Unit,
     ): Boolean {
         val case = OpenCase.of(owner, frame) ?: return false
-        return owner.confirmToolRow(frame, label, case.refusals, NO_TIME) {}
+        val answer = owner.toolRowInput(frame, label, case.refusals, NO_TIME) ?: return false
+        held { owner.tell(frame, answer) }
+        return true
     }
 }
 
