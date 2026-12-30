@@ -1,4 +1,4 @@
-base f39b5302c (decision 167: the way out of the envelope keeps its place; at night the screen reader hears no "done" for nothing: written and not compiled yet)
+base f39b5302c (decision 167: the way out of the envelope keeps its place; at night the screen reader hears no "done" for nothing: written and not compiled yet; You said so on the pushed head)
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/grounds/Envelope.kt b/surfaces/src/main/kotlin/studio/surfaces/grounds/Envelope.kt
 index 096324e0f..af793f512 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/grounds/Envelope.kt
@@ -100,7 +100,7 @@ index b2c3acf40..c8884da2c 100644
      ) : SurfaceHost<Target> {
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/grounds/SmallGlassTest.kt b/surfaces/src/test/kotlin/studio/surfaces/grounds/SmallGlassTest.kt
 new file mode 100644
-index 000000000..b3f131e67
+index 000000000..e5f155638
 --- /dev/null
 +++ b/surfaces/src/test/kotlin/studio/surfaces/grounds/SmallGlassTest.kt
 @@ -0,0 +1,79 @@
@@ -172,7 +172,7 @@ index 000000000..b3f131e67
 +        val lexicon = Words.of("en")
 +        val AWAY = lexicon.text(P72Words.AWAY)
 +        const val ASK = "Who had the second key on the evening before the lamp went out?"
-+        const val SENTENCE = "Tarn had the second key, and he put it back under the lamp before anyone came down the stairs."
++        const val SENTENCE = "Tarn had the second key, and he put it back under the lamp before anyone came down."
 +        const val NOBODY = "Nobody yet"
 +        const val DAY = 4
 +        const val NINE = 9

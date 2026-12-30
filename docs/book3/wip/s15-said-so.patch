@@ -1,4 +1,4 @@
-base 11f3f5b2c (P72.21, You said so on day N, with the small faces beside the days; head of the side branch 496afd2ac)
+base f39b5302c (P72.21, You said so on day N, with the small faces beside the days; SaidSoTest.thereItStays and the faces have not run)
 diff --git a/apps/casefile/src/main/kotlin/studio/apps/casefile/CaseFileState.kt b/apps/casefile/src/main/kotlin/studio/apps/casefile/CaseFileState.kt
 index 82a52073d..a8917a05b 100644
 --- a/apps/casefile/src/main/kotlin/studio/apps/casefile/CaseFileState.kt
@@ -1373,7 +1373,7 @@ index a9aad5912..354047e40 100644
  private const val FIRST = 1
  private val FIRST_LINE_OF = Regex("""^(?:[a-z0-9-]+\s+)?e(\d+)\s""")
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt
-index e0231475e..0adb58c52 100644
+index 176756289..8b3d05930 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt
 @@ -12,6 +12,7 @@ import studio.script.compiler.bind.makeSeals
@@ -1381,10 +1381,10 @@ index e0231475e..0adb58c52 100644
  import studio.script.compiler.bind.makeThreads
  import studio.script.compiler.bind.story.PhotoCheck
 +import studio.script.compiler.bind.suspectProblems
- import studio.script.compiler.bind.threadProblems
  import studio.script.compiler.book.TimelineAnswerCheck
  import studio.script.compiler.book.TimelineBook
-@@ -170,6 +171,7 @@ internal class SeasonRules(
+ import studio.script.compiler.book.placeNameProblems
+@@ -169,6 +170,7 @@ internal class SeasonRules(
                  SeasonCheck { caseProblems(it.source, it.tree, it.episodes, it.sealed()) },
                  SeasonCheck(::sealProblems),
                  SeasonCheck(::threadProblems),
