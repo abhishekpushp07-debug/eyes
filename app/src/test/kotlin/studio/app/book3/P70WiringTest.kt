@@ -98,7 +98,7 @@ internal class P70WiringTest {
     /** The room waits under its name while he goes through his phone, and what he takes there is in his hand when he is back. */
     @Test
     fun heFetchesALineFromHisPhoneAndComesBackWithIt() =
-        fetches(Target.Line(AssetId("register"), SHELF_LINE)) {
+        fetches(Target.File(AssetId("register")), "4471 · in, shelf C") {
             for (step in listOf("Home", "Files", "Night register, page 40")) goTo(step)
             press(
                 "a line",
@@ -113,7 +113,7 @@ internal class P70WiringTest {
     /** What he has kept is one tap nearer. */
     @Test
     fun heFetchesAPaperHeHasKept() =
-        fetches(Target.Pin(PinId("P02"))) {
+        fetches(Target.Pin(PinId("P02")), "Night register") {
             for (step in listOf("Evidence items: 5", "Night register")) goTo(step)
         }
 
@@ -123,8 +123,10 @@ internal class P70WiringTest {
         photo("way-${step.substringBefore(':')}")
     }
 
+    /** The [paper] lies among the exhibits, and what he meant in it stands on the record. */
     private fun fetches(
-        thing: Target,
+        paper: Target,
+        words: String,
         way: SlicePlayer.() -> Unit,
     ) = play {
         until("What do you ask her?")
@@ -139,7 +141,8 @@ internal class P70WiringTest {
         assertTrue("Lay it down" in seen(), "${seen()}")
         press("lay it down", nodes().single { "Lay it down" in it.labels() && it.action() != null })
         advanceUntil("the quiet is over") { SittingReader(session).view(state)?.exhibits?.isNotEmpty() == true }
-        assertEquals(thing, assertNotNull(SittingReader(session).view(state)).exhibits.single().item)
+        assertEquals(paper, assertNotNull(SittingReader(session).view(state)).exhibits.single().item)
+        assertTrue(done().any { words in it }, "${done()}")
     }
 
     /** The bar brings him back with empty hands. */
@@ -288,7 +291,6 @@ internal class P70WiringTest {
         const val TABLE = "All papers"
         const val ROOM = "Parcel 4471, the depot against T. Rusk"
         const val SHELF = "4471"
-        const val SHELF_LINE = 4
         const val WHOLE = 40
         const val STILL = 60
         const val AS_WRITTEN = "As in the story"
