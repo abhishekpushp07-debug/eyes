@@ -56,8 +56,9 @@ internal fun <T : Any> ConversationSearch(
         return
     }
     if (!page.visible(frame) || page.frames.value !== frame || !days.boundTo(page)) return
-    fun current() = days.panel === panel && days.anyYear && days.boundTo(page) && page.frames.value === frame &&
+    fun mounted() = days.panel === panel && days.anyYear && page.frames.value === frame &&
         page.visible(frame) && page.reading == null
+    fun current() = mounted() && days.boundTo(page) && mounted()
     val words = Studio.lexicon
     if (days.minimized) {
         QuietButton(words.text(LexKeys.SEARCH_RESTORE), {

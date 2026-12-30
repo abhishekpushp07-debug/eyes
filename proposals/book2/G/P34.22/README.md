@@ -175,6 +175,12 @@ leaves the current selection and any confirmation in place.
   If the final visibility check switches the date from 31 December to 1 January,
   the old year heading must stay silent even when the row and preview are unchanged.
   Bind the January page before speaking its year or opening its row.
+  To reproduce an interrupted wheel change, start in April with no day selected. Pick 9 April.
+  Select 9 November once inside the permission check for the wheel callback, just before
+  assigning the date, or just after grouping April. In the last case try both approval and refusal.
+  The wheels must show 9 November and the 2025 heading must survive April's delayed disposal.
+  Only a fresh press may pin the November row. Repeating the same date inside the initial check
+  keeps the newer panel. Disposing it there instead leaves the results silent.
   To reproduce a late Pin, show 9 April and switch to 9 November inside the last permission
   check for the April button. Keep the same frame and preview. Nothing should be pinned.
   Dispose April after rendering November. The November 2025 heading must remain. Return to 9 April.

@@ -102,18 +102,21 @@ internal class NotebookDays<T : Any>(
     }
 
     fun select(day: Int, month: Int) {
-        if (minimized || filter.window != null || stale()) return
+        var owner = panel
+        val previous = wheels
+        fun owns(pick: Pair<Int, Int>?) = panel === owner && wheels === pick && !minimized && anyYear
+        // Permission can synchronously dispose the panel or select a date, even the same date.
+        if (!owns(previous) || stale() || !owns(previous)) return
         val selection = day to month
         wheels = selection
         committed = emptyList()
         val shown = filter.selectDate(day, month)
-        if (wheels !== selection) return
-        if (shown !== search.displayed || minimized || filter.window != null || stale()) return show(emptyList())
-        var owner = panel
-        fun ownsSelection() = panel === owner && wheels === selection && shown === search.displayed &&
-            !minimized && anyYear
-        // Checking the grant can synchronously dispose this panel or select another date on the same frame.
+        fun ownsSelection() = owns(selection) && shown === search.displayed
         fun active() = ownsSelection() && !stale() && ownsSelection()
+        if (!active()) {
+            if (panel === owner && wheels === selection) show(emptyList())
+            return
+        }
         val sections = host.daySearch(search, dayOnly, ::active, year)
         val rows = host.dayPanel(sections, day, month) { row ->
             eligible(row).map { action ->

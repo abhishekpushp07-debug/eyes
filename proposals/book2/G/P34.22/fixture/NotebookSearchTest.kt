@@ -86,6 +86,80 @@ internal class NotebookSearchTest {
         render()
     }
 
+    @Test fun wheelPermissionCannotOverrideANewerSelection() = replaceDuringPick(1, true)
+
+    @Test fun initialSelectionPermissionCannotOverrideANewerSelection() = replaceDuringPick(2, true)
+
+    @Test fun approvalAfterGroupingCannotSilenceANewerSelection() = replaceDuringPick(3, true)
+
+    @Test fun refusalAfterGroupingCannotWithdrawANewerSelection() = replaceDuringPick(3, false)
+
+    @Test fun selectingTheSameDateAgainKeepsTheNewPanel() = reenterSameDate(false)
+
+    @Test fun disposalDuringPermissionLeavesTheHostSilent() = reenterSameDate(true)
+
+    private fun reenterSameDate(dispose: Boolean) = runBlocking {
+        var armed = false
+        lateinit var replacement: NotebookPanel
+        chip().open()
+        days.sync(page, page.frames.value, days.panel) {
+            NotebookFields(hits) {
+                if (armed) {
+                    armed = false
+                    if (dispose) days.withdraw(days.panel) else days.select(9, 4)
+                    replacement = days.panel
+                }
+                true
+            }
+        }
+        days.select(9, 4)
+        val original = days.panel
+        val pin = (original[1] as NotebookPanel.Result).row.actions.last()
+        armed = true
+        days.select(9, 4)
+        assertNotSame(original, replacement)
+        assertSame(replacement, days.panel)
+        assertNull(original[0])
+        assertEquals(if (dispose) 0 else 8, days.panel.size)
+        assertFalse(pin.perform())
+        assertTrue(pins.isEmpty())
+    }
+
+    private fun replaceDuringPick(grantNumber: Int, allow: Boolean) = runBlocking {
+        var remaining = 0
+        lateinit var november: NotebookPanel
+        chip().open()
+        days.sync(page, page.frames.value, days.panel) {
+            NotebookFields(hits + DaySearch.Hit(9, 11, 2025, hits.first().row)) {
+                if (remaining > 0 && --remaining == 0) {
+                    days.select(9, 11)
+                    november = days.panel
+                    allow
+                } else true
+            }
+        }
+        days.select(0, 4)
+        native()
+        val april = wheels.last()
+        val disposeApril = release
+        remaining = grantNumber // Host callback, before assigning wheels, then after grouping.
+        april.change(1)
+        assertEquals(0, remaining)
+        assertEquals(9 to 11, days.selection)
+        assertSame(november, days.panel)
+        native()
+        disposeApril()
+        april.change(0)
+        assertEquals(listOf(2, 1), wheels.map { it.value })
+        assertEquals(listOf("year", "field"), column.types)
+        column.render(0)
+        assertEquals(listOf("heading 2025"), column.labels)
+        assertTrue(pins.isEmpty() && opened.isEmpty())
+        column.render(1)
+        column.clicks.last()()
+        assertEquals(listOf(0L), pins)
+    }
+
     @Test fun lastPinCheckCannotFollowADateReplacementOrTheSameDateBack() = runBlocking {
         var checks = 0
         chip().open()
