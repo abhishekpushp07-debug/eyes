@@ -63,9 +63,9 @@ public object P57PageWords {
                 ),
             PAGE_SKIPPED to
                 Line(
-                    "{count} line is build se padhi nahi jaati.",
-                    "{count} लाइन इस बिल्ड से पढ़ी नहीं जाती।",
-                    "Lines this build cannot read: {count}",
+                    "{count} line is version se padhi nahi jaati.",
+                    "{count} लाइन इस वर्ज़न से पढ़ी नहीं जाती।",
+                    "Lines this version cannot read: {count}",
                 ),
             PAGE_PLACE to
                 Line(
@@ -106,7 +106,7 @@ public object P57PageWords {
                     "सिर्फ़ वह, और सिर्फ़ तब जब यह पन्ना उस तक पहुँचे।",
                     "Only the writer, and only once this page is handed over.",
                 ),
-            LEAVE_NAME to Line("Panel chhod do", "पैनल छोड़ दो", "Leave the panel"),
+            LEAVE_NAME to Line("Chhod do aur sab mita do", "छोड़ दो और सब मिटा दो", "Leave and delete it all"),
             LEAVE_ASK to
                 Line(
                     "Yahan ka sab kuch mit jaayega: page, shabd, chaabi aur kahani ke saves. Chhod dein?",
@@ -124,15 +124,15 @@ public object P57PageWords {
             GONE_HEAD to Line("Sab mit gaya. Shukriya.", "सब मिट गया। शुक्रिया।", "It is all gone. Thank you."),
             GONE_WHAT to
                 Line(
-                    "Page, shabd, chaabi aur saves ab is phone mein nahi hain.",
-                    "पन्ना, शब्द, चाबी और सेव अब इस फ़ोन में नहीं हैं।",
-                    "Your page, your words, your key and your saves are no longer on this phone.",
+                    "Page, shabd, chaabi aur saves ab is app mein nahi hain.",
+                    "पन्ना, शब्द, चाबी और सेव अब इस ऐप में नहीं हैं।",
+                    "Your page, your words, your key and your saves are no longer in this app.",
                 ),
             GONE_STAYS to
                 Line(
-                    "Jo pehle hi kisi ko de diya, aur jo tumhe yaad hai, woh rehta hai.",
-                    "जो पहले ही किसी को दे दिया, और जो तुम्हें याद है, वह रहता है।",
-                    "What stays is what you already gave away, and what you remember.",
+                    "Jo file tumne khud save ki, jo pehle hi kisi ko de diya, aur jo tumhe yaad hai, woh rehta hai.",
+                    "जो फ़ाइल तुमने ख़ुद सेव की, जो पहले ही किसी को दे दिया, और जो तुम्हें याद है, वह रहता है।",
+                    "What stays is any file you saved yourself, what you already gave away, and what you remember.",
                 ),
             ROW_LEFT to
                 Line(
@@ -205,9 +205,9 @@ public object P57PageWords {
                 ),
             ROW_BROKEN_RESTARTED to
                 Line(
-                    "Naye build ne yeh din shuru se chalaya.",
-                    "नए बिल्ड ने यह दिन शुरू से चलाया।",
-                    "A new build made this day begin again.",
+                    "Naye version ne yeh din shuru se chalaya.",
+                    "नए वर्ज़न ने यह दिन शुरू से चलाया।",
+                    "A new version made this day begin again.",
                 ),
             ROW_BROKEN_BACKUP to
                 Line(

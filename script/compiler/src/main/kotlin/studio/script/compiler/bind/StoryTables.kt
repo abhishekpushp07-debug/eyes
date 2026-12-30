@@ -119,6 +119,8 @@ internal class StoryTables(
                 WriterTable(Sittings.TABLE),
                 // 71
                 WriterTable(Clauses.TABLE),
+                WriterTable(studio.script.model.story.Speeches.TABLE),
+                WriterTable(studio.script.model.story.QuoteTable.TABLE),
                 // 72
                 // 73
             )

@@ -25,11 +25,11 @@ internal class BenchKeptTest {
     private fun app(
         kept: Map<String, List<Any?>>?,
         played: Played = first,
-        life: Long = 1L,
+        sitting: Long = 1L,
         play: BenchMemory.() -> Unit,
     ): Map<String, List<Any?>> {
         val registry = SaveableStateRegistry(kept) { true }
-        val memory = BenchMemory(life).apply { shown(table) }
+        val memory = BenchMemory(sitting).apply { shown(table) }
         lateinit var saved: Map<String, List<Any?>>
         spokenScreen({ page(registry) { memory.keep { played } } }) {
             nodes()
@@ -82,25 +82,37 @@ internal class BenchKeptTest {
     }
 
     /**
-     * The app counts its playbacks from one each time it lives. He had come here by "Continue", so it was the third, and after
-     * the phone has ended the app the same evening is the first. The answers in the save tell that it is the same.
+     * Every sitting counts its playbacks from one. He had begun the evening anew, so it was the third, and after the library, or
+     * when the phone has ended the app, the same evening is the first. The answers in the save tell that it is the same.
      */
     @Test
-    fun afterThePhoneHasEndedTheAppTheSameEveningIsKnownByItsAnswers() {
+    fun inAnotherSittingTheSameEveningIsKnownByItsAnswers() {
         val then = first.copy(playback = 3, inputs = 4)
         val kept = app(null, then) { desk().reel.jump(BenchFixture.CUT) }
 
         fun place(now: Played): Long {
             var at = -1L
-            app(kept, now, life = 2L) { at = desk().reel.placeMs }
+            app(kept, now, sitting = 2L) { at = desk().reel.placeMs }
             return at
         }
         for (inputs in listOf(4, 5)) assertEquals(BenchFixture.CUT, place(then.copy(playback = 1, inputs = inputs)))
         assertEquals(0L, place(then.copy(playback = 3, inputs = 3)), "begun anew, he has given fewer answers")
         assertEquals(0L, place(then.copy(episode = "p62/s1/2", playback = 1)), "another evening")
         app(kept, then.copy(playback = 4, inputs = 9)) {
-            assertEquals(0L, desk().reel.placeMs, "begun anew while the app lived")
+            assertEquals(0L, desk().reel.placeMs, "begun anew in the same sitting")
         }
+    }
+
+    /** The page that lay open is known by its recording. An evening begun anew has none, and a damaged line opens nothing. */
+    @Test
+    fun thePageThatLayOpenIsOpenAgain() {
+        val kept = app(null) { open = note }
+        app(kept) { assertEquals(note, open) }
+        app(kept, first.copy(playback = 2)) { assertEquals(null, open) }
+        val name = kept.keys.single()
+        val lines = (kept.getValue(name).single() as List<*>).toMutableList()
+        lines[3] = "No Name 5"
+        app(mapOf(name to listOf(lines))) { assertEquals(null, open) }
     }
 
     @Test

@@ -46,6 +46,15 @@ internal class SocialFairPlayTest {
         assertContains(refusals(evening, typed("08:05", "post(night-bus)")).single(), says)
     }
 
+    /** A note may leave a question about a chat without an answer. A feed takes things away by itself, so it is always told. */
+    @Test
+    fun noNoteSilencesAQuestionAboutAFeed() {
+        val late = typed("08:05", "post(night-bus)")
+        val meant = Evening(late.script.replace("? Show him.", "# MEANT: he shall miss it\n? Show him."), late.rows)
+        val told = refusals(Evening(POSTED, STORY), meant).single()
+        assertContains(told, "e2.story:5 \"Show him.\" cannot be answered any more: the story 'night-bus'")
+    }
+
     @Test
     fun aPinThatOnlyThePlayerTakesHelpsAsLongAsHeSeesTheStory() {
         fun asked(clock: String) =

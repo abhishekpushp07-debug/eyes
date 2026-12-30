@@ -58,6 +58,8 @@ private val BROKEN =
     "english" -> "latin" -> languages
     "english" -> "hinglish" -> languages
     0a0a -> 0A0A -> digest
+    "through": 3 -> "through": 3, "accepted": ["lobby-map"] -> accepted
+    "through": 3 -> "through": 3, "accepted": [{"asset": "wall", "digest": "0b"}] -> digest
     "lobby-map" -> "" -> asset
     "round": 1 -> "round": 1, "after": 1 -> after
     "round": 1 -> "round": 2 -> after
@@ -88,6 +90,8 @@ class RoundTest {
         )
         assertEquals(listOf(PanelLanguage.HINGLISH, PanelLanguage.ENGLISH), round.people.languages)
         assertEquals(SECOND_ROUND, whole(SECOND_ROUND, round).text())
+        val accepted = round.copy(story = round.story.copy(accepted = round.story.placeholders))
+        assertEquals(accepted, whole(accepted.text()))
     }
 
     @Test

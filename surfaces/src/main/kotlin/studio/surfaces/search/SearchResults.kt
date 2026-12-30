@@ -87,7 +87,7 @@ internal class FoundRow(
 /** UI-thread owner. Close on save replacement, even if the actor is being reused. */
 @Stable
 internal class SearchResults(
-    private val session: TitleSession,
+    val session: TitleSession,
     private val navigation: SearchSurface<ThreadId>,
     private val anonymous: Set<ThreadId> = emptySet(),
 ) : AutoCloseable {
@@ -98,6 +98,9 @@ internal class SearchResults(
     private var published by mutableStateOf<List<FoundRow>>(emptyList())
     private var searches by mutableStateOf<List<String>>(emptyList())
     val rows: List<FoundRow> get() = if (visible(session.state.value)) published else emptyList()
+
+    /** What lies on the page, also while he is away for a moment. Only [rows] answer to him. */
+    val lying: List<FoundRow> get() = if (lies(session.state.value)) published else emptyList()
     val recent: List<String> get() = if (visible(session.state.value)) searches else emptyList()
     var reading by mutableStateOf<FoundRow?>(null)
         private set
@@ -108,9 +111,12 @@ internal class SearchResults(
 
     val frames get() = session.state
 
-    fun visible(frame: SessionState): Boolean =
+    /** The page lies open on this phone. While he is away it stays there, or a question on it would be gone when he returns. */
+    fun lies(frame: SessionState): Boolean =
         !closed && frame.playback == playback && frame.status == SessionStatus.PLAYING &&
-            !frame.director.locked && frame.director.gate == null && frame.director.mode != DirectorMode.PAUSED
+            !frame.director.locked && frame.director.gate == null
+
+    fun visible(frame: SessionState): Boolean = lies(frame) && frame.director.mode != DirectorMode.PAUSED
 
     fun change(
         text: String,

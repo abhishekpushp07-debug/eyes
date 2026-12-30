@@ -15,6 +15,8 @@ import kotlin.io.path.invariantSeparatorsPathString
 public data class CompileOptions(
     val strict: Boolean = false,
     val release: Boolean = false,
+    /** Counts only for a [release]. */
+    val round: RoundRelease = RoundRelease(),
 )
 
 public data class Compilation(

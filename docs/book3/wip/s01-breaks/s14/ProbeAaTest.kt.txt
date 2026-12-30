@@ -1,0 +1,143 @@
+package studio.script.compiler
+
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
+import studio.kernel.Severity
+import studio.script.compiler.CompileOptions
+import studio.script.compiler.emit.Emitter
+import studio.script.compiler.read.ManifestReader
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.io.path.appendText
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
+import kotlin.test.Test
+
+internal class ProbeAaTest {
+    @get:Rule
+    val temp = TemporaryFolder()
+
+    private fun show(
+        name: String,
+        papers: String,
+        targets: String = "'against(shut, pin(P01))'",
+        resolve: String = OPTIONAL,
+        table: String = TABLE,
+        more: String = "",
+        claim: String = "message(nell, \"I closed\")",
+        moves: String = "",
+        files: String = "",
+        seeds: String = "",
+        release: Boolean = false,
+        kind: String = "exhibit",
+        before: Pair<String, String>? = null,
+    ) {
+        val folder = temp.newFolder().toPath()
+        val story = STORY.replace("PAPERS\n", if (papers.isEmpty()) "" else "$papers\n").replace("TABLE", table)
+        val kinds = if (kind == "chain") "\"chain\", voices = 2" else "\"$kind\""
+        val binding = BINDING.replace("RESOLVE", resolve).replace("TARGETS", targets).replace("CLAIM", claim).replace("TOOL", if (kind == "chain") "chain" else "exhibit").replace("KIND", kinds)
+            .replace("MOVES", moves).replace("VOICES", listOfNotNull("P01 = \"kit\"".takeIf { "P01" in papers + before?.first }, "P02 = \"caller\"".takeIf { "P02" in papers }).joinToString()) + "\n" + more
+        println("=== $name")
+        try {
+            val eps = listOfNotNull(before) + (story to binding)
+            val fixed = eps.mapIndexed { i, (s, b) -> s.replace("EP N", "EP ${i + 1}") to b }
+            // write by Room, then extras, then read again
+            val room = runCatching { Room.of(folder, fixed.first().first, fixed.first().second, *fixed.drop(1).toTypedArray()) }
+            folder.resolve("title.toml").appendText("\n[[eventPatterns]]\nkind = \"msg.edited\"\npattern = '^(?<who>.+) changed it to \"(?<text>.*)\"$'\n")
+            if (files.isNotEmpty()) folder.resolve("files.toml").writeText(files)
+            if (seeds.isNotEmpty()) folder.resolve("seeds.toml").writeText(seeds)
+            val source = ManifestReader.read(folder).getOrNull()!!
+            val season = checkSeason(source, source.manifest.seasons.single())
+            for (p in season.problems) println("  ${p.severity} ${p.code} ${p.ref?.file}:${p.ref?.line} ${p.message}")
+            if (release) {
+                val shipped = Emitter.prepare(source, CompileOptions(release = true)).compilation
+                for (p in shipped.problems) println("  REL ${p.severity} ${p.code} ${p.ref?.line} ${p.message}")
+            }
+            room.exceptionOrNull()?.let { println("  room: $it") }
+        } catch (e: Throwable) {
+            println("  !! $e"); e.printStackTrace(System.out)
+        }
+    }
+
+    @Test
+    fun all() {
+        val old = "[[folder]]\nid = \"papers\"\nname = \"Papers\"\n[[file]]\nid = \"oldfile\"\nfolder = \"papers\"\nname = \"Old\"\nkind = \"old-chat\"\ndate = \"27 Feb 2028\"\nthread = \"old\"\nvisibleFrom = \"P01\"\n"
+        val oldChat = "@ Old chat\n27 Feb 2028 Nell: The key was mine.\n@ Nell\n10:03 Nell: So."
+        val key = "'against(shut, message(old, \"The key\"))'"
+        show("old chat, pin one road", "${branch(RECEIPT)}\n$oldChat", targets = key, files = old)
+        show("old chat, pin one road, waits", "${branch(RECEIPT)}\n$oldChat", targets = key, files = old, resolve = RETRY)
+        show("old chat, pin always", "$RECEIPT\n$oldChat", targets = key, files = old)
+        show("old chat, no file", oldChat, targets = key)
+        show("old chat, pin after", "$oldChat", targets = key, files = old, table = "$TABLE\n? Go?\n- [ok] Go => Kit.\n* Kit: \"Go on.\"\n$RECEIPT".replace("* Kit: \"Go on.\"\n", "* Kit: \"Go on.\"\n"))
+        val clock = "$RETRY\ndeadline = 30"
+        show("retry deadline onTimeout x", branch(RECEIPT), resolve = clock, more = "", targets = "'against(shut, pin(P01))']\n[[choice.option]]\nat = \"Nothing\"\nonTimeout = true\nxx = [")
+        show("retry deadline onTimeout x2", branch(RECEIPT), resolve = clock, targets = "'against(shut, pin(P01))']\n[[choice.option]]\nat = \"Nothing\"\nonTimeout = true\ntargets = ['against(shut, message(nell, \"I closed\"))'")
+        show("commit deadline", branch(RECEIPT), resolve = "resolve = \"commit\"\ndeadline = 30")
+        val manual = "[[pin]]\nid = \"P01\"\nsource = 'message(nell, 10:02, \"I closed\")'\ngrant = \"manual\"\n"
+        show("manual in the branch", branch(RECEIPT), more = manual)
+        show("manual, left on one road", "$RECEIPT\n$ASK2\n% IF KNOWN | x\n@ Kit\n10:03 Kit: So?\n@ Nell\n10:04 Nell: Yes.\n% END", more = manual)
+        val before = "= EP N | Zero | 28 Feb 2028 | A receipt that he takes or leaves lying.\n@ Nell\n10:02 Nell: Hello.\n$RECEIPT\n10:03 Nell: So.\n! 10:09 · Chats · One new message."
+        show("manual of an earlier evening", "", before = before to manual.replace("I closed", "Hello"))
+        val changed = "[[edit]]\nat = 'event(\"10:05\")'\nof = 'message(nell, \"I left my\")'\n"
+        for (words in listOf("I left my key", "I left nothing")) show("changed message, answer $words", "10:03 Nell: I left my key.\n* 10:05 · Nell changed it to \"I left nothing.\"", targets = "'against(shut, message(nell, \"$words\"))'", more = changed)
+        for (words in listOf("I left my key", "I left nothing")) show("changed on one road, answer $words", "10:03 Nell: I left my key.\n${branch("* 10:05 · Nell changed it to \"I left nothing.\"")}", targets = "'against(shut, message(nell, \"$words\"))'", more = changed)
+        for (words in listOf("I left my key")) show("changed after the question began, answer $words", "10:03 Nell: I left my key.", table = "$TABLE\n* 10:05 · Nell changed it to \"I left nothing.\"", targets = "'against(shut, message(nell, \"$words\"))'", more = changed)
+        show("said again after a change on the road", "10:03 Nell: I left my key.\n* 10:05 · Nell changed it to \"I left nothing.\"\n${branch("10:06 Nell: I left my key again.")}", targets = "'against(shut, message(nell, \"I left my key\"))'", more = changed)
+    }
+
+    private companion object {
+        const val RECEIPT = "+ P01 | Receipt | Stamped at noon."
+        const val LETTER = "+ P02 | Letter | Dated on the day."
+        const val ASK2 = "? Is it true?\n- [ok] Yes => Nell nods. {KNOWN}\n- [ok] No => Nell waits."
+        const val OPTIONAL = "resolve = \"optional\"\nuntil = 'event(\"Kit: \"Go on\")'"
+        const val RETRY = "resolve = \"retry\""
+        const val TABLE = "? What do you show?\n- [ok] The receipt => Nell reads it twice.\n- [x] Nothing => Nell waits."
+
+        fun branch(known: String) = "$ASK2\n% IF KNOWN | He has it\n$known\n% END"
+        val STORY = """
+            = EP N | One | 29 Feb 2028 | A dull loan and a clerk who says that she had closed.
+            @ Nell
+            10:02 Nell: I closed at noon.
+            PAPERS
+            * All rise
+            TABLE
+            ? Do you wait?
+            - [ok] Yes => Kit looks at the clock.
+            * Kit: "Go on."
+            ? Is that all?
+            - [ok] Yes => Kit nods.
+            * The bench rises
+            ! 10:09 · Chats · One new message.
+            """.trimIndent()
+        val BINDING = """
+            [[choice]]
+            at = "What do you show?"
+            tool = "TOOL"
+            present = "tool"
+            RESOLVE
+            [[choice.claim]]
+            id = "shut"
+            from = 'CLAIM'
+            [[choice.option]]
+            at = "The receipt"
+            targets = [TARGETS]
+
+            [sittings.first]
+            kind = "hearing"
+            name = "First"
+            from = 'event("All rise")'
+            until = 'event("The bench rises")'
+            voices = { VOICES }
+            seats = [
+              { who = "kit", role = "Chair", side = "bench" },
+              { who = "nell", role = "Witness", side = "witness" },
+            ]
+            degrees = [{ id = "open", words = "Put off." }]
+            floors = []
+            moves = [
+              { at = "What do you show?", kind = KIND },
+              MOVES
+            ]
+            """.trimIndent()
+    }
+}

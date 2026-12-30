@@ -28,7 +28,10 @@ internal class Shown(
     }
 
     /** On some road through the episode a message brings this voice note or picture. */
-    fun comes(asset: AssetId): Boolean = pack.ops.any { it.carries(asset) }
+    fun comes(
+        asset: AssetId,
+        before: Int = pack.ops.size,
+    ): Boolean = pack.ops.take(before).any { it.carries(asset) }
 
     fun carried(
         asset: AssetId,
