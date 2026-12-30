@@ -19,6 +19,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
@@ -33,11 +34,13 @@ import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.PersistentList
 import studio.script.model.story.SoundBench
 import studio.script.model.story.SoundHour
+import studio.script.model.story.SoundMark
 import studio.script.model.words.P62Words
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
 import studio.ui.kit.components.Pressable
 import studio.ui.kit.components.Text
+import studio.ui.kit.components.rememberTick
 import studio.ui.kit.icons.Icons
 
 /**
@@ -206,7 +209,23 @@ private fun sounding(
         derivedStateOf { desk.caught.page(desk.reel.placeMs, desk.run == BenchRun.RUNS, desk.hands.mix()) }
     }
     val aloud = desk.run != BenchRun.RUNS || reasons.unheard
+    touch(page, desk.run == BenchRun.RUNS && reasons.by != By.EAR)
     writtenSound(desk.bench, page, aloud, modifier, desk.said)
+}
+
+/** Whoever goes by words feels new ones come, as an ear hears a sound begin. What is still covered no hand is told either. */
+@Composable
+private fun touch(
+    page: Page,
+    runs: Boolean,
+) {
+    val tick by rememberUpdatedState(rememberTick())
+    val read = remember { mutableSetOf<SoundMark>() }
+    LaunchedEffect(page, runs) {
+        if (runs && page.plain.any { it !in read }) tick()
+        read.clear()
+        read += page.plain
+    }
 }
 
 /** The ear gets nothing. Without this line a listener would think that there is nothing to hear. */

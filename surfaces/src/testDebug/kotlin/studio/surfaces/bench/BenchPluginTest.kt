@@ -13,6 +13,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import studio.engine.bench.Bench
+import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.vm.Input
 import studio.kernel.AssetId
@@ -141,6 +142,31 @@ internal class BenchPluginTest {
                 assertEquals(before.committedInputs, phone.state.committedInputs)
                 assertEquals(true, memory.desk(porch)?.mark?.hollow)
                 mark(6f, "Second 6")
+            }
+        }
+
+    /** The story is in the middle of something as he presses. His answer waits for it, and is not gone without a word. */
+    @Test
+    fun anAnswerThatComesTooSoonGoesAsSoonAsTheStoryListens() =
+        ToolSession("p62").use { phone ->
+            val host = Sent()
+            val plugin = plugin(phone, Card())
+            val request = phone.request(plugin)
+            spokenScreen({ benchWords { plugin.Surface(request, host) } }) {
+                progress(PLACE, 5.6f)
+                pick("Mark here")
+                nodes()
+                advance(MEANT)
+                phone.session.intent(Intent.Pause)
+                phone.time.advanceUntilIdle()
+                nodes()
+                repeat(2) { press("This is it: Second 5.6") }
+                nodes()
+                assertEquals(emptyList(), host.sent)
+                phone.session.intent(Intent.Resume)
+                phone.time.advanceUntilIdle()
+                nodes()
+                assertEquals(setOf(Bench.moment(porch, 5_600L)), host.sent.toSet())
             }
         }
 

@@ -29,6 +29,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withContext
+import studio.engine.query.fileAnswers
 import studio.engine.search.PhoneSearch
 import studio.engine.session.SessionState
 import studio.engine.world.Item
@@ -73,11 +74,11 @@ internal class SearchActions(
 
     fun canAnswer(frame: SessionState): Boolean = answer != null && index.acceptsMessages(frame)
 
-    /** Hands in what he has typed. Null when the question wants a message, or when nothing is typed. */
+    /** Hands in what he has typed at the [question] that wants a word. Null when none does, or when nothing is typed. */
     fun handsIn(
-        frame: SessionState,
+        question: Int?,
         typed: String,
-    ): (() -> Unit)? = answer?.word?.handsIn(frame, typed)
+    ): (() -> Unit)? = question?.let { answer?.word?.handsIn(it, typed) }
 
     /** False: the story has not heard it. */
     fun confirm(
@@ -138,7 +139,11 @@ internal fun ConversationSearch(
     val query = input.text.toString()
     actions.ObserveWindow(page, frame, query, scope)
     Column(Modifier.semantics { testTagsAsResourceId = true }) {
-        val handIn = actions.handsIn(frame, query)
+        val wants =
+            page.session.rememberAsked(frame) { now ->
+                now.interaction?.index?.takeIf { fileAnswers(now)?.text == true }
+            }
+        val handIn = actions.handsIn(wants, query)
         SearchInput(input, words, page::minimize, handIn)
         Row(Modifier.horizontalScroll(rememberScrollState())) {
             for (chip in actions.chips) {

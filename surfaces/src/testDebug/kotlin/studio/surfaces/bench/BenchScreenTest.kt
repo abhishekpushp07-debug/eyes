@@ -30,6 +30,7 @@ import studio.surfaces.clickable
 import studio.surfaces.description
 import studio.surfaces.label
 import studio.surfaces.spokenScreen
+import studio.ui.kit.components.LocalHapticPlayer
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -41,6 +42,7 @@ import kotlin.test.assertTrue
 internal class BenchScreenTest {
     private val bench = BenchFixture.bench
     private val audio = QuietAudio(BenchFixture.TONE)
+    private val ticks = mutableListOf<Long>()
     private val desk = BenchDesk(bench, BenchFixture.TONE)
     private val said = mutableListOf<Target>()
     private val siren = knownHours.first()
@@ -90,6 +92,30 @@ internal class BenchScreenTest {
         assertEquals("closed", audio.told.last())
         assertEquals(BenchRun.RESTS to 9_500L, desk.run to desk.reel.placeMs)
         assertNull(desk.audio)
+    }
+
+    /** Without a sound the hand learns that there is something new to read. It learns nothing that the voice still covers. */
+    @Test
+    fun whoeverGoesByWordsFeelsNewOnesCome() {
+        // In the pause before the second voice the hum lies open to every ear. Then the voice covers it again.
+        val pause = listOf(5_500L, 6_100L)
+        for ((voice, words) in listOf(100f to pause, 0f to listOf(8_000L, 10_600L))) {
+            for (reads in listOf(true, false)) {
+                desk.set(Hands(voice = voice))
+                ticks.clear()
+                screen(Bench.Form.MOMENT, silent = reads) {
+                    press("Play")
+                    for (at in 5_500L..12_000L step 100) {
+                        audio.placeMs = at
+                        nodes()
+                    }
+                    assertEquals(if (reads) words else emptyList(), ticks, "voice $voice")
+                    press("Pause")
+                    nodes()
+                    assertEquals(if (reads) words else emptyList(), ticks, "it rests")
+                }
+            }
+        }
     }
 
     @Test
@@ -219,7 +245,10 @@ internal class BenchScreenTest {
         val phone = BenchPhone(quiet.sounds, quiet.rooms, quiet.pictures, { silent }, quiet.words)
         val (high, letters) = glass
         spokenScreen({
-            CompositionLocalProvider(LocalDensity provides Density(1f, letters)) {
+            CompositionLocalProvider(
+                LocalDensity provides Density(1f, letters),
+                LocalHapticPlayer provides { ticks += audio.placeMs },
+            ) {
                 Box {
                     Box(Modifier.height(high)) {
                         benchWords { askedBench(desk, phone, form, SoundTable(emptyList(), knownHours)) { said += it } }

@@ -108,7 +108,8 @@ internal class SurfaceLayer<T, V> private constructor(
         if (!request.required) finish(SurfaceResult.Dismiss)
     }
 
-    private fun finish(result: SurfaceResult<T>) {
+    /** The same way out for a finger, and for what he has given while the story was busy. */
+    internal fun finish(result: SurfaceResult<T>) {
         val overlay = active() ?: return
         if (finished || overlay.pinned || overlay.owner !== owner) return
         finished = true

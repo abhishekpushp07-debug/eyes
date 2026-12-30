@@ -23,7 +23,6 @@ import kotlinx.coroutines.delay
 import studio.engine.query.ArgumentView
 import studio.engine.query.ComparisonFeedback
 import studio.engine.query.argumentFiles
-import studio.engine.query.routeAnswer
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
@@ -39,6 +38,7 @@ import studio.ui.phone.plugin.PaperSource
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
+import studio.ui.phone.shell.ToolAnswer
 
 /** What a form needs from the playback: the session it belongs to, the card behind it, and the sources of its pictures. */
 internal class CompareKit(
@@ -49,31 +49,21 @@ internal class CompareKit(
     val image: @Composable (String) -> ImageBitmap?,
 )
 
-/** One open question on one published frame. An answer from an older frame is never sent. */
+/** One open question on one published frame. His answer goes to the story as it stands when it listens. */
 internal class CompareScene(
     val request: SurfaceRequest,
     val host: SurfaceHost<Target>,
     val state: SessionState,
     val view: ArgumentView,
+    private val give: ToolAnswer,
 ) {
     val key: String = state.comparisonKey(request.interaction.index, view)
 
-    fun submit(
-        kit: CompareKit,
-        target: Target,
-    ) {
-        if (kit.session.state.value === state) host.submit(target)
-    }
-
     /** The host closes the tool with whatever it is handed. What no option speaks of stays here, and so does all that lies on the table. */
     fun answer(
-        kit: CompareKit,
         target: Target,
         miss: (SessionState) -> Unit,
-    ) {
-        val input = Input.Submit(request.interaction.index, target)
-        kit.session.routeAnswer(state, input, miss) { host.submit(it.target) }
-    }
+    ) = give(Input.Submit(request.interaction.index, target), miss)
 }
 
 internal typealias CompareForm = @Composable CompareKit.(CompareScene) -> Unit
@@ -99,7 +89,7 @@ private fun CompareKit.overlay(scene: CompareScene) {
     }
     val fresh = remember(scene.key, first, last) { ComparisonFrame(view, first, last) }
     val frame = rememberSaveable(fresh, saver = fresh.spotSaver(scene.key)) { fresh }
-    comparison(scene.state, feedback, frame) { scene.submit(this, it) }
+    comparison(scene.state, feedback, frame, scene.host::submit)
 }
 
 @Composable
@@ -113,7 +103,7 @@ private fun CompareKit.pickFile(scene: CompareScene) {
     if (picker.left == null) {
         fallback.Surface(scene.request, scene.host)
     } else {
-        comparisonPicker(picker, scene.request.interaction.prompt, image) { scene.submit(this, it) }
+        comparisonPicker(picker, scene.request.interaction.prompt, image, scene.host::submit)
     }
 }
 

@@ -18,6 +18,7 @@ import studio.ui.phone.plugin.PaperSource
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
+import studio.ui.phone.shell.rememberToolAnswer
 
 public class ComparePlugin private constructor(
     private val kit: CompareKit,
@@ -60,7 +61,8 @@ public class ComparePlugin private constructor(
         if (view == null || form == null) {
             kit.fallback.Surface(request, host)
         } else {
-            kit.form(CompareScene(request, host, state, view))
+            val give = kit.session.rememberToolAnswer(request.interaction.index, host)
+            kit.form(CompareScene(request, host, state, view, give))
         }
     }
 }

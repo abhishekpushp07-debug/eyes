@@ -35,6 +35,8 @@ import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
+import studio.ui.phone.shell.ToolAnswer
+import studio.ui.phone.shell.rememberToolAnswer
 import kotlin.coroutines.CoroutineContext
 
 /** The shell owns navigation. The search surface hands it only an address in the current revealed view. */
@@ -176,7 +178,12 @@ private fun SearchMemory.searchPanel(
         }
     }
     val window = time?.takeIf { it.day in days }
-    val answer = host?.let { answer(it) { misses++ } }
+    val answer =
+        if (host == null || interaction == null) {
+            null
+        } else {
+            answer(host, page.session.rememberToolAnswer(interaction, host)) { misses++ }
+        }
     val words = Studio.lexicon
     val headings = remember(threads) { threads.associateBy { it.id } }
     val actions =
@@ -203,13 +210,14 @@ private fun SearchMemory.searchPanel(
 
 private fun SearchMemory.answer(
     host: SurfaceHost<Target>,
+    give: ToolAnswer,
     missed: () -> Unit,
 ): SearchAnswer {
     val miss = { frame: SessionState ->
         feedback?.record(frame)
         missed()
     }
-    return SearchAnswer(miss, { accepted -> if (accepted) host.dismiss() }, feedback?.word(host, miss))
+    return SearchAnswer(miss, { accepted -> if (accepted) host.dismiss() }, SearchWord(give, miss))
 }
 
 @Composable

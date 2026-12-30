@@ -78,7 +78,7 @@ private fun Glass.line(
 ) {
     val (name, words) = asked.passage(target)
     asked.open(FILES)
-    press(find("the paper \"$name\"") { it.says(name) && Can.PRESS in it.can })
+    go(find("the paper \"$name\"") { it.says(name) && Can.PRESS in it.can })
     pause(OPENING)
     press(find("the line \"$words\"") { Can.PRESS in it.can && it.isRow(words) })
     pause(OPENING)

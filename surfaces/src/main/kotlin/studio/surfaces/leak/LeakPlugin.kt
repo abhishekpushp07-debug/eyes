@@ -14,7 +14,6 @@ import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toPersistentMap
 import studio.engine.query.Ledgers
-import studio.engine.query.routeAnswer
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
@@ -32,6 +31,7 @@ import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.plugin.maskedNumber
 import studio.ui.phone.shell.LocalAnswerMiss
+import studio.ui.phone.shell.rememberToolAnswer
 
 /** "Those are your words. Who had them from you?" Without a sentence that came back the question stays a list. */
 public class LeakPlugin(
@@ -60,9 +60,8 @@ public class LeakPlugin(
         LaunchedEffect(state.under) { laid = state.under?.seq }
         val page = remember(asked) { frame.page(asked, title.cast, question.prompt) }
         val missed = LocalAnswerMiss.current
-        leakSheet(page, state) { answer ->
-            session.routeAnswer(session.state.value, answer, missed) { host.submit(it.target) }
-        }
+        val give = session.rememberToolAnswer(question.index, host)
+        leakSheet(page, state) { answer -> give(answer, missed) }
     }
 }
 

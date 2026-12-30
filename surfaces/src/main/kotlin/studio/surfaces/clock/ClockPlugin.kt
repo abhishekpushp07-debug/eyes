@@ -12,7 +12,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.query.clockInputs
-import studio.engine.query.routeAnswer
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
@@ -33,6 +32,9 @@ import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.LocalAnswerMiss
+import studio.ui.phone.shell.ToolAnswer
+import studio.ui.phone.shell.rememberAsked
+import studio.ui.phone.shell.rememberToolAnswer
 
 public fun clockSurface(
     session: TitleSession,
@@ -63,18 +65,18 @@ private class ClockPlugin(
     ) {
         val frame by session.state.collectAsState()
         val prompt = request.interaction
-        if (request.kind != kind || prompt != frame.interaction) return
+        if (request.kind != kind || !frame.stillAsks(prompt.index)) return
+        // While a line is told he keeps the clock that he has. The next one comes when the story listens again.
+        val heard = session.rememberAsked(frame) { now -> now.takeIf { clockInputs(it) != null } } ?: return
         val you = Studio.lexicon.text(LexKeys.CHAT_YOU)
         val miss = LocalAnswerMiss.current
-        val mark =
-            remember(session, frame.playback, frame.view, frame.director.focus, frame.decisionContext, prompt) {
-                IntervalStart()
-            }
-        key(frame, host, you, miss) {
+        val mark = remember(session, frame.playback, prompt.index) { IntervalStart() }
+        val give = session.rememberToolAnswer(prompt.index, host)
+        key(heard, host, you, miss) {
             val page by produceState<ClockAction?>(null) {
-                val allowed = session.clockInputs(frame) ?: return@produceState
+                val allowed = session.clockInputs(heard) ?: return@produceState
                 val answers = ClockAnswers(allowed.rows, allowed.intervals)
-                val receiver = ClockDelivery(session, frame, host, miss)
+                val receiver = ClockDelivery(prompt.index, host, give, miss)
                 val clock = ClockQuestion.open(ClockRequest(session, receiver, source(prompt.index, you), answers))
                 mark.restore(clock)
                 value = clock?.let(::ClockAction)
@@ -141,29 +143,30 @@ private class ClockPlugin(
 
 /** Keep the mounted host alive on a local miss so the same clock can accept a corrected interval. */
 private class ClockDelivery(
-    private val session: TitleSession,
-    private val frame: SessionState,
-    private val host: SurfaceHost<Target>,
+    private val question: Int,
+    host: SurfaceHost<Target>,
+    private val give: ToolAnswer,
     private val miss: (SessionState) -> Unit,
 ) : SurfaceHost<Target> by host {
-    override fun submit(target: Target) {
-        val index = frame.interaction?.index ?: return
-        session.routeAnswer(frame, Input.Submit(index, target), miss) { host.submit(it.target) }
-    }
+    override fun submit(target: Target) = give(Input.Submit(question, target), miss)
 }
 
-/** Keep only a pending interval. Discard the action and label after submission. */
+/** Keep only a pending interval, also when a line comes meanwhile. Discard the action and label after submission. */
 private class IntervalStart {
     private var pending: Pair<ClockDot, List<ClockStatement>>? = null
 
     fun retire(clock: ClockQuestion?) {
-        pending = clock?.start?.let { it to clock.statements }
-        clock?.close()
+        if (clock == null) return
+        pending = clock.start?.let { it to clock.statements }
+        clock.close()
     }
 
+    /** Something may have been written above or below it. It is still the same line. */
     fun restore(clock: ClockQuestion?) {
         val (dot, rows) = pending ?: return
+        if (clock == null) return
         pending = null
-        if (clock != null && rows == clock.statements && dot in clock.dots) clock.selectStart(dot)
+        val here = dot.copy(statement = clock.statements.indexOf(rows.getOrNull(dot.statement)))
+        if (here in clock.dots) clock.selectStart(here)
     }
 }

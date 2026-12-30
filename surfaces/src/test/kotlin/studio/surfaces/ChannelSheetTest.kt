@@ -159,6 +159,20 @@ internal class ChannelSheetTest {
     }
 
     @Test
+    fun theWayHeTakesInTheMiddleOfALineIsTakenAfterIt() {
+        KeyEvening().use { evening ->
+            evening.show {
+                evening.phone.busy {
+                    nodes().filter { it.clickable }[1].activate()
+                    assertEquals(emptyList(), taken)
+                }
+                assertEquals(3, buttons().size)
+                assertEquals(listOf<Target>(evening.sms), taken)
+            }
+        }
+    }
+
+    @Test
     fun whoeverGoesBackHasSaidNothing() {
         KeyEvening().use { evening ->
             val asked = evening.phone.state

@@ -65,9 +65,7 @@ internal class LeakPluginTest {
     @Test
     fun heLaysItGoesAwayComesBackAndNamesTheOneWhoHadTheWords() {
         ToolSession("p61").use { phone ->
-            while (phone.step.block == Block.NeedsSend || phone.choice.tool != "leak") {
-                phone.play(if (phone.step.block == Block.NeedsSend) Input.Send else Input.Choose(phone.index, 0))
-            }
+            phone.toTheLeak()
             val plugin = LeakPlugin(phone.session, phone.title, list)
             phone.show(plugin) {
                 val mine = nodes().filter { it.clickable && ME in it.description }.map { it.description }
@@ -83,6 +81,28 @@ internal class LeakPluginTest {
             }
             assertEquals(listOf<Target>(ContactTarget(ContactId("bea"))), taken)
             assertEquals(0, lists)
+        }
+    }
+
+    @Test
+    fun theOneHeNamesInTheMiddleOfALineIsTakenAfterIt() {
+        ToolSession("p61").use { phone ->
+            phone.toTheLeak()
+            phone.show(LeakPlugin(phone.session, phone.title, list)) {
+                pick("Bea")
+                phone.busy {
+                    pick(english.text(LexKeys.DECISION_CONFIRM))
+                    assertEquals(emptyList(), taken)
+                }
+                nodes()
+                assertEquals(listOf<Target>(ContactTarget(ContactId("bea"))), taken)
+            }
+        }
+    }
+
+    private fun ToolSession.toTheLeak() {
+        while (step.block == Block.NeedsSend || choice.tool != "leak") {
+            play(if (step.block == Block.NeedsSend) Input.Send else Input.Choose(index, 0))
         }
     }
 

@@ -107,6 +107,19 @@ internal class RobolectricGlass(
         settle()
     }
 
+    override fun step(
+        it: Seen,
+        up: Boolean,
+    ) {
+        val config = it.node().config
+        val slider = config.getOrNull(SemanticsProperties.ProgressBarRangeInfo)
+        val set = config.getOrNull(SemanticsActions.SetProgress)?.action
+        if (slider == null || set == null) throw Lost("Cannot slide ${it.words.firstOrNull()}")
+        val step = slider.range.run { endInclusive - start } / slider.steps.inc()
+        if (!set(slider.current + if (up) step else -step)) throw Lost("Does not slide: ${it.words.firstOrNull()}")
+        settle()
+    }
+
     override fun scroll(
         it: Seen,
         by: Float,

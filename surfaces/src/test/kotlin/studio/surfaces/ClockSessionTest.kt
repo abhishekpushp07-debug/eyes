@@ -154,7 +154,7 @@ internal class ClockSessionTest {
             run.session.intent(Intent.Pause)
             check(clock.row(ONE))
             run.drain()
-            check(run.results == listOf(false) && !clock.row(ONE))
+            check(run.results == listOf(false) && clock.statements.isNotEmpty())
             run.resume()
             run.session.intent(Intent.StartEpisode(ONE))
             run.resume()

@@ -36,12 +36,21 @@ internal interface Glass {
 
     fun press(it: Seen)
 
+    /** A press that opens a paper on the way to the answer. Nothing that he says lies in it yet. */
+    fun go(it: Seen) = press(it)
+
     fun hold(it: Seen)
 
     /** One of the named [Seen.actions]. */
     fun act(
         it: Seen,
         name: String,
+    )
+
+    /** A slider by one step, as a screen reader moves it. */
+    fun step(
+        it: Seen,
+        up: Boolean,
     )
 
     /** False at the end of the list. */

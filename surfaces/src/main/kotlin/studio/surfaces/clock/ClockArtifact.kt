@@ -76,7 +76,12 @@ internal sealed interface ClockSource {
                     else -> null
                 }
             if (rows.isNullOrEmpty() || inventory !== directory()) return null
-            return ClockArtifact(rows) { inventory === directory() }
+            // More papers may come and it is the same one. What was taken from him once does not come back into this clock.
+            var held = true
+            return ClockArtifact(rows) {
+                held = held && directory().files.any { it == file }
+                held
+            }
         }
 
         private fun episode() = load()?.takeIf { it.header.title == title.manifest.id }

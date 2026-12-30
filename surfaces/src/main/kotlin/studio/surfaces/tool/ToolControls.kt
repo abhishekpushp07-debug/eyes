@@ -6,7 +6,10 @@ import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 import studio.ui.phone.plugin.SurfaceHost
 
-/** The phone owns dispatch and acknowledgement. Only this exact display may forward a press to it. */
+/**
+ * The phone owns dispatch and acknowledgement. Only this display may forward a press to it, as long as its question is open:
+ * a line that is told under his finger takes nothing from him.
+ */
 internal class ToolControls(
     private val session: TitleSession,
     private val initial: SessionState,
@@ -21,8 +24,7 @@ internal class ToolControls(
     fun current(): Boolean {
         val frame = session.state.value
         return flow.prompt == ToolPrompt.PINNED && frame.playback == initial.playback &&
-            frame.view === initial.view && frame.director.focus == initial.director.focus &&
-            frame.decisionContext != null && prompt.present == Presentation.TOOL
+            frame.stillAsks(prompt.index) && prompt.present == Presentation.TOOL
     }
 
     override fun choose(optionIndex: Int) {

@@ -12,8 +12,6 @@ import androidx.compose.ui.Modifier
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.bench.Bench
-import studio.engine.query.routeAnswer
-import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.kernel.AssetId
@@ -29,6 +27,7 @@ import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.LocalAnswerMiss
 import studio.ui.phone.shell.questionFrame
+import studio.ui.phone.shell.rememberToolAnswer
 
 /**
  * A question about a recording, asked on the bench. A question that the bench cannot carry goes to [fallback], as in a title
@@ -58,12 +57,12 @@ public class BenchPlugin(
             return fallback.Surface(request, host)
         }
         val said = LocalAnswerMiss.current
+        val give = session.rememberToolAnswer(question.index, host)
         val answer: (Target) -> Unit = { target ->
-            val miss = { missed: SessionState ->
+            give(Input.Submit(question.index, target)) { missed ->
                 desk.missed(target)
                 said(missed)
             }
-            session.routeAnswer(frame, Input.Submit(question.index, target), miss) { host.submit(it.target) }
         }
         val others = remember(table, desk) { memory.beside(desk).toPersistentList() }
         if (form == Bench.Form.ROOMS && others.isEmpty()) return fallback.Surface(request, host)

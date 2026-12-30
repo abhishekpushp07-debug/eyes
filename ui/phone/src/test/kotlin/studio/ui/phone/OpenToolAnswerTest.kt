@@ -15,6 +15,7 @@ import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
+import studio.engine.world.Item
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
@@ -43,6 +44,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import studio.engine.query.InteractionView as Asked
 
@@ -69,6 +71,50 @@ internal class OpenToolAnswerTest {
                     .asked()
                     ?.index,
             )
+            assertEquals(0, gone)
+        }
+
+    /** Somebody speaks while his finger comes down. The answer waits in his hand and goes as soon as the story listens. */
+    @Test
+    fun whatHePressesWhileTheStoryIsBusyIsTakenWhenItListens() =
+        open(listOf("Yes")) { time, tool ->
+            time.busy {
+                tool.choose(0)
+                time.advanceUntilIdle()
+                assertEquals(0, time.question())
+                assertNotNull(controller.state.overlay, "nothing looks answered")
+            }
+            assertEquals(1, time.question())
+            assertNull(controller.state.overlay)
+            assertEquals(0, gone, "it was the same question all the time")
+        }
+
+    @Test
+    fun ofTwoPressesWhileItIsBusyTheLastOneCounts() =
+        open(listOf("Yes", "No")) { time, tool ->
+            time.busy {
+                tool.choose(0)
+                tool.choose(1)
+            }
+            assertEquals(1, time.question())
+            val said =
+                time.director.state.value.view
+                    .items(chat)
+                    .last() as Item.Bubble
+            assertEquals(Body.Text("No"), said.body)
+        }
+
+    /** Back closes the tool also in the middle of a line, and takes with it what was not yet said. */
+    @Test
+    fun whoeverGoesBackWhileItIsBusyHasSaidNothing() =
+        open(listOf("Yes")) { time, tool ->
+            time.busy {
+                tool.choose(0)
+                tool.dismiss()
+                time.advanceUntilIdle()
+                assertNull(controller.state.overlay, "Back works")
+            }
+            assertEquals(0, time.question())
             assertEquals(0, gone)
         }
 
@@ -146,10 +192,9 @@ internal class OpenToolAnswerTest {
         kind: String = "finder",
         play: (VirtualDirector<TitleSession, SessionState>, SurfaceLayer<Target, Asked>) -> Unit,
     ) {
+        val answers = options.map { OptionDef(it, outcome = listOf(Op.Say(sender, Body.Text(it)))) }
         val questions =
-            List(2) {
-                InteractionDef(Presentation.TOOL, kind, Resolution.COMMIT, "Which?", null, options.map(::OptionDef))
-            }
+            List(2) { InteractionDef(Presentation.TOOL, kind, Resolution.COMMIT, "Which?", null, answers) }
         val ops = listOf(Op.Enter(chat), Op.Say(sender, Body.Text("Look at it.")), Op.Ask(0), Op.Ask(1))
         val header = story.episode.header
         val pad = LockPad(LockPad.Kind.DIGITS, 4, emptyList())
@@ -181,6 +226,21 @@ internal class OpenToolAnswerTest {
     }
 
     private fun SessionState.asked(): Asked? = interaction
+
+    private fun VirtualDirector<TitleSession, SessionState>.question() =
+        director.state.value
+            .asked()
+            ?.index
+
+    /** The story takes nothing while [he] acts, and listens again after it. */
+    private fun VirtualDirector<TitleSession, SessionState>.busy(he: () -> Unit) {
+        director.intent(Intent.Pause)
+        advanceUntilIdle()
+        assertNull(director.state.value.decisionContext)
+        he()
+        director.intent(Intent.Resume)
+        advanceUntilIdle()
+    }
 
     /** Another line is kept, so the world on the screen is a new one. The same happens when somebody goes offline. */
     private fun VirtualDirector<TitleSession, SessionState>.publish() {

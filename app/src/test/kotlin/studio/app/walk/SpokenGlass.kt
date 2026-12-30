@@ -13,6 +13,8 @@ internal class SpokenGlass(
         glass.click(it)
     }
 
+    override fun go(it: Seen) = press(it)
+
     override fun hold(it: Seen) {
         if (Can.HOLD !in it.can) throw Lost("Cannot hold ${it.words.firstOrNull()}")
         glass.longClick(it)

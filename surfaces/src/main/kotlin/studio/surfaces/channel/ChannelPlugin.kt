@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import studio.engine.query.Watch
-import studio.engine.query.routeAnswer
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.script.model.ir.Target
@@ -15,6 +14,7 @@ import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.LocalAnswerMiss
+import studio.ui.phone.shell.rememberToolAnswer
 
 /** Draws who or which conversation a way leads to, as the chats show them. [last] stands under it. */
 public fun interface WayFace {
@@ -54,12 +54,9 @@ public class ChannelPlugin(
             return
         }
         val missed = LocalAnswerMiss.current
+        val give = session.rememberToolAnswer(question.index, host)
         channelSheet(question.prompt, asked.words, ways, face) { way ->
-            session.routeAnswer(
-                session.state.value,
-                Input.Submit(question.index, way),
-                missed,
-            ) { host.submit(it.target) }
+            give(Input.Submit(question.index, way), missed)
         }
     }
 }

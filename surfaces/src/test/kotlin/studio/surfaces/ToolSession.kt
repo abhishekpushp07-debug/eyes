@@ -81,6 +81,16 @@ internal class ToolSession private constructor(
         settle()
     }
 
+    /** The story is in the middle of something while [he] acts, and listens again after it. */
+    fun busy(he: () -> Unit) {
+        session.intent(Intent.Pause)
+        time.advanceUntilIdle()
+        check(state.decisionContext == null)
+        he()
+        session.intent(Intent.Resume)
+        time.advanceUntilIdle()
+    }
+
     fun play(
         input: Input,
         dispatch: () -> Unit = { session.intent(Intent.Play(input)) },

@@ -15,7 +15,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import studio.engine.query.FilmQuestion
 import studio.engine.query.InteractionView
 import studio.engine.query.filmQuestion
-import studio.engine.query.routeAnswer
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.kernel.AssetId
@@ -34,6 +33,7 @@ import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.LocalAnswerMiss
+import studio.ui.phone.shell.rememberToolAnswer
 
 /** One tool for films and for walls. Without a film that can be shown, [fallback] asks the same question. */
 public class FilmPlugin(
@@ -62,10 +62,8 @@ public class FilmPlugin(
         val open = remember(asked.index) { OpenQuestion() }
         val question = open.of(if (frame.interaction?.index == asked.index) session.filmQuestion(frame) else null)
         val miss = LocalAnswerMiss.current
-        val give = { target: Target ->
-            session.routeAnswer(session.state.value, Input.Submit(asked.index, target), miss) { host.submit(it.target) }
-            Unit
-        }
+        val answer = session.rememberToolAnswer(asked.index, host)
+        val give = { target: Target -> answer(Input.Submit(asked.index, target), miss) }
         val wall = question?.wall
         val films = question?.films.orEmpty()
         Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) {

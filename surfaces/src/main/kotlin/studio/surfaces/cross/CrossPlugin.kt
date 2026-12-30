@@ -17,6 +17,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -25,7 +26,10 @@ import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import studio.engine.query.recordedToolMisses
 import studio.engine.query.routeAnswer
 import studio.engine.session.SessionState
@@ -41,6 +45,7 @@ import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.LocalAnswerMiss
+import studio.ui.phone.shell.rememberYes
 
 public class CrossPlugin(
     private val session: TitleSession,
@@ -54,11 +59,7 @@ public class CrossPlugin(
         request: SurfaceRequest,
         host: SurfaceHost<Target>,
     ) {
-        val scene = session.crossScene(request.interaction)
-        if (scene == null) {
-            fallback.Surface(request, host)
-            return
-        }
+        val scene = session.crossScene(request.interaction) ?: return fallback.Surface(request, host)
         val state = scene.frame
         val claims = scene.claims
         val evidence = scene.evidence
@@ -72,37 +73,53 @@ public class CrossPlugin(
             }
         val current = remember(board) { BoardEditor(board, retry.restore(attempt, board, evidence, draft)) }
         val missed = LocalAnswerMiss.current
+        val yes = session.rememberYes(state.playback, index)
         DisposableEffect(draft, board) {
             draft.rows = evidence
             draft.current = board
             onDispose { if (draft.current === board) draft.current = null }
         }
-        current.roam { state }
+        current.roam(session)
         Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
             current.previousMiss(state.toolMissLine) { retry.reported(attempt) }
-            argumentBoard(request.interaction.prompt, claims, current, evidence) {
+            argumentBoard(request.interaction.prompt, claims, current, evidence) { target ->
                 var sent = false
-                if (draft.current === board) {
-                    session.routeAnswer(state, Input.Submit(index, it), missed) { answer ->
-                        retry.sent(attempt, board)
+                yes?.invoke { now ->
+                    session.routeAnswer(now, Input.Submit(index, target), missed) { answer ->
+                        retry.sent(attempt, draft.current ?: board)
                         sent = true
                         host.submit(answer.target)
                     }
                 }
+                // While his answer waits the board is his: he may think again, and the last one counts.
                 if (!sent) board.retry()
             }
         }
     }
 }
 
-/** Attaching from another app only edits the waiting slot. The board still owns confirmation. */
+/**
+ * Attaching from another app only edits the waiting slot. The board still owns confirmation. In the middle of a line the phone
+ * lends nothing: the slot asks again when the story listens.
+ */
 @Composable
-private fun BoardEditor.roam(frame: () -> SessionState) {
+private fun BoardEditor.roam(session: TitleSession) {
     val pending = request ?: return
     val links = LocalArgumentLinks.current ?: return
+    val scope = rememberCoroutineScope()
     DisposableEffect(this, pending, links) {
-        val binding = links.find(frame()) { target -> attach(pending, target) }
-        onDispose { binding?.close() }
+        var binding: AutoCloseable? = null
+        val asks =
+            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                session.state.first { now ->
+                    binding = links.find(now) { target -> attach(pending, target) }
+                    binding != null
+                }
+            }
+        onDispose {
+            asks.cancel()
+            binding?.close()
+        }
     }
 }
 

@@ -25,7 +25,7 @@ internal fun CompareKit.paperForm(scene: CompareScene) {
                 question,
                 image,
                 { sheet, words -> papers?.invoke(sheet.source, words) },
-            ) { scene.answer(this, it, miss) }
+            ) { scene.answer(it, miss) }
         }
     desk.paperTool()
 }

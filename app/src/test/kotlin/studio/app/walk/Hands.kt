@@ -1,6 +1,7 @@
 package studio.app.walk
 
 import studio.app.walk.hands.ActHand
+import studio.app.walk.hands.BenchHand
 import studio.app.walk.hands.ClaimHand
 import studio.app.walk.hands.ClockHand
 import studio.app.walk.hands.CompareHand
@@ -22,6 +23,7 @@ import studio.script.model.ir.Target
 /** Every hand there is, one line for each. A crew that brings a tool brings its hand and adds its line. */
 internal class Hands(
     private val all: List<Hand>,
+    private val over: (Glass) -> Glass = { it },
 ) {
     init {
         val twice =
@@ -45,6 +47,7 @@ internal class Hands(
         asked: Asked,
     ) {
         val hand = of(asked.way)
+        val glass = over(glass)
         if (!hand.showsOptions && asked.input is Input.Submit && asked.targets.first() is Target.Pick) {
             glass.aside(asked)
             OptionHand.choose(glass, asked, asked.name)
@@ -54,7 +57,10 @@ internal class Hands(
     }
 
     /** The same hands with [other] in the place of whoever answered that. */
-    fun with(other: Hand): Hands = Hands(all.filter { hand -> hand.answers.none { it in other.answers } } + other)
+    fun with(other: Hand): Hands = Hands(all.filter { hand -> hand.answers.none { it in other.answers } } + other, over)
+
+    /** The same hands, and each of them touches the glass through [other]. */
+    fun through(other: (Glass) -> Glass): Hands = Hands(all, other)
 
     companion object {
         val standard: Hands =
@@ -73,6 +79,7 @@ internal class Hands(
                     PlaceHand,
                     WaitHand,
                     ClaimHand,
+                    BenchHand,
                 ),
             )
         private const val ONE = 1

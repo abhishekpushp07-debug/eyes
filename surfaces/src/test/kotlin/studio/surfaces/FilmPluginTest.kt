@@ -144,6 +144,21 @@ internal class FilmPluginTest {
     private fun FilmPhone.says(words: String) = nodes().any { words in it.said }
 
     @Test
+    fun theMomentHeGivesInTheMiddleOfALineIsTakenAfterIt() =
+        asked { session ->
+            opened.single().seekTo(63)
+            turn(3)
+            session.intent(Intent.Pause)
+            settle()
+            hold(MOMENT)
+            assertEquals(0 to emptyList<Target>(), misses to given)
+            session.intent(Intent.Resume)
+            settle()
+            turn(3)
+            assertEquals(0 to listOf<Target>(Moment(Yard.film.id, 63)), misses to given)
+        }
+
+    @Test
     fun aWrongMomentLeavesThePageAsItIsAndTheRightOneIsHandedOn() =
         asked {
             assertTrue(says("When does the van come?"))

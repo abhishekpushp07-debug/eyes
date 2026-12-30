@@ -1,6 +1,8 @@
 package studio.ui.phone.shell
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import studio.engine.query.InteractionView
@@ -39,8 +41,9 @@ private fun SurfaceRequest<InteractionView>.returnsToQuestion(result: SurfaceRes
 
 /**
  * Bind a request to its question. The story may publish a line, a presence or a receipt while the tool lies open, and his
- * answer goes to the story as it stands then. When it asks something else by now, [gone] tells him so, and a press that
- * was waiting never answers the next question. Return acknowledgements on the UI scope.
+ * answer goes to the story as it stands then. In the middle of a line the last thing he gave waits for the end of it, and
+ * Back takes it back. When the story asks something else by now, [gone] tells him so, and a press that was waiting never
+ * answers the next question. Return acknowledgements on the UI scope.
  */
 internal fun <R, Request, Services> PhoneMount<R, Request, Services>.sessionSurface(
     owner: TitleSession,
@@ -53,30 +56,39 @@ internal fun <R, Request, Services> PhoneMount<R, Request, Services>.sessionSurf
     val prompt = request.view
     if (!isMounted(owner, ui) || bound.interaction != prompt) return null
     val extra = choices?.forHiddenOptions(bound, prompt)
-    val layer =
-        SurfaceLayer.awaiting<Target, InteractionView>(
+    val later = LaterAnswer(owner, bound, ui)
+    lateinit var layer: SurfaceLayer<Target, InteractionView>
+    layer =
+        SurfaceLayer.awaiting(
             request.forDisplay(),
-            extra?.size ?: prompt.options.size,
+            extra?.rows?.size ?: prompt.options.size,
             controller,
             ui,
         ) { result, complete ->
             val current = owner.state.value
-            val finish = outcomeReceipt(current, result, ui, complete)
-            // Another picture of the same question takes nothing out of his hand: he answers the story as it is now.
-            val asked = current.interaction?.takeIf { current.asksTheSame(bound) }
-            if (!isMounted(owner, ui)) {
-                complete(false)
-            } else if (asked == null) {
-                complete(false)
-                gone()
-            } else if (request.returnsToQuestion(result)) {
+            val receipt = later.receipt(current, complete) { layer.finish(result) }
+            when {
+                !isMounted(owner, ui) -> {
+                    complete(false)
+                }
+
+                !current.asksTheSame(bound) -> {
+                    complete(false)
+                    gone()
+                }
+
                 // Back closes the instrument, never the question in the journal.
-                complete(true)
-            } else if (result is SurfaceResult.Choose && extra != null) {
-                val choice = extra.getOrNull(result.index)?.takeIf { it.isStillOn(choices.options(current)) }
-                choices.submitExtra(current, choice, finish::post)
-            } else {
-                owner.submitInput(current, asked.input(result), finish)
+                request.returnsToQuestion(result) -> {
+                    complete(true)
+                }
+
+                current.decisionContext == null -> {
+                    receipt(false)
+                }
+
+                else -> {
+                    owner.take(current, result, extra, outcomeReceipt(current, result, ui, receipt))
+                }
             }
         }
     layer.onReopen { isMounted(owner, ui) && owner.state.value.asksTheSame(bound) }
@@ -91,7 +103,41 @@ private fun PhoneMount<*, *, *>.isMounted(
 /** The question and not the picture: what is tried or shown may have changed, he still answers the same one. */
 private fun SessionState.asksTheSame(previous: SessionState): Boolean =
     playback == previous.playback && episode == previous.episode &&
-        interaction?.index == previous.interaction?.index
+        previous.interaction?.let { stillAsks(it.index) } == true
+
+/** What he has given while the story could not hear it. It goes once, and only to the question that he saw. */
+private class LaterAnswer(
+    private val owner: TitleSession,
+    private val bound: SessionState,
+    private val ui: CoroutineScope,
+) {
+    private var waiting: Job? = null
+
+    /**
+     * For what he does now, in the place of whatever still waits. What the story has overtaken or could not hear goes to it
+     * [again] when it listens. What it has turned down as it stands in [frame] it would only turn down once more.
+     */
+    fun receipt(
+        frame: SessionState,
+        complete: (Boolean) -> Unit,
+        again: () -> Unit,
+    ): (Boolean) -> Unit {
+        waiting?.cancel()
+        return { taken ->
+            complete(taken)
+            if (!taken &&
+                (frame.decisionContext == null || owner.state.value !== frame)
+            ) {
+                waiting = ui.launch { wait(again) }
+            }
+        }
+    }
+
+    private suspend fun wait(again: () -> Unit) {
+        val now = owner.state.first { !it.asksTheSame(bound) || it.decisionContext != null }
+        if (now.asksTheSame(bound)) again()
+    }
+}
 
 private fun OptionView.isStillOn(shown: List<OptionView>): Boolean =
     shown.any { it.index == index && it.label == label && !it.tried }
@@ -149,17 +195,37 @@ private fun TitleSession.submitInput(
     }
 }
 
+/** The list of last resort, as it stood when the tool was opened. */
+private class ExtraRows(
+    private val choices: ToolChoices,
+    val rows: List<OptionView>,
+) {
+    fun submit(
+        current: SessionState,
+        index: Int,
+        complete: (Boolean) -> Unit,
+    ) {
+        val option = rows.getOrNull(index)?.takeIf { it.isStillOn(choices.options(current)) }
+        if (option == null || !choices.confirm(current, option, complete)) complete(false)
+    }
+}
+
 private fun ToolChoices.forHiddenOptions(
     frame: SessionState,
     prompt: InteractionView,
-): List<OptionView>? = if (prompt.options.isEmpty()) options(frame) else null
+): ExtraRows? = if (prompt.options.isEmpty()) ExtraRows(this, options(frame)) else null
 
-private fun ToolChoices?.submitExtra(
+private fun TitleSession.take(
     current: SessionState,
-    option: OptionView?,
-    complete: (Boolean) -> Unit,
+    result: SurfaceResult<Target>,
+    extra: ExtraRows?,
+    finish: MountedOutcome,
 ) {
-    if (option == null || this == null || !confirm(current, option, complete)) complete(false)
+    if (result is SurfaceResult.Choose && extra != null) {
+        extra.submit(current, result.index, finish::post)
+    } else {
+        submitInput(current, current.interaction?.input(result), finish)
+    }
 }
 
 private fun InteractionView.input(result: SurfaceResult<Target>): Input? =
