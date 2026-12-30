@@ -1,6 +1,6 @@
 # Start again: Book 3 with fresh crews
 
-Fourth pause, 30 December 2026, 10:20 UTC: the week's limit stands at 74 percent and the owner's line is 75. **All fifteen crews rest, no build runs, everything is on GitHub.** If the owner raises the line, work starts at once; if not, when the week is new, after **5 January 19:00 UTC (6 January 00:30 IST)**. The CTO wakes the crews with a message, **one after the other and not all at once** (fifteen at once cost 13 percent of the week in eighteen minutes).
+**All fifteen crews work again since 30 December, 12:05 UTC, by the owner's order (decision 140).** The fourth pause lasted from 10:20 to 12:05 UTC; the text below is what stood at its end and what each crew began with. The CTO wakes the crews with a message, **one after the other and not all at once** (fifteen at once cost 13 percent of the week in eighteen minutes).
 The crews are the same and keep their sessions. Everything they knew stands in this repository in case a computer is gone. Read this page first, then `README.md` (the rule book, still in force), then your own page `resume/sNN.md`.
 Where two pages differ, the order is: `DECISIONS.md`, this page, `CONTRACT.md`, `README.md`.
 
