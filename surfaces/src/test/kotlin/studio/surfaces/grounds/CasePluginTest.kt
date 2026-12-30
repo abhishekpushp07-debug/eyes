@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -138,6 +139,7 @@ internal class CasePluginTest {
             val held = screen.nodes().map { it.label + it.description }
             for (paper in RIGHT until PAPERS) assertTrue(held.any { number(paper) in it && name(paper) in it }, "$held")
             assertEquals(emptyList(), screen.unheard())
+            assertTrue(screen.nodes().any { it.config.getOrNull(SemanticsProperties.PaneTitle) == HIS }, "a new page")
             screen.nodes().first { it.clickable && name(STRANGE) in it.label }.activate()
             pass(FRAME)
             val laid = screen.nodes().map { it.label + it.description }
@@ -180,6 +182,17 @@ internal class CasePluginTest {
             assertTrue(onTheTable().isEmpty())
             screen.back()
             assertEquals(listOf(RIGHT), onTheTable())
+        }
+
+    @Test
+    fun whileTheListenerThinksNoOtherPageHidesWhatHeSays() =
+        table {
+            lay(STRANGE)
+            screen.pick(sentence)
+            screen.pick(lexicon.text(P72Words.LAY))
+            assertEquals(listOf(STRANGE), onTheTable())
+            pass(THINKS)
+            assertTrue(screen.heard().any { LINE in it })
         }
 
     /** Swiped away and opened days later: nothing is left but what the story remembers. */
@@ -338,6 +351,7 @@ internal class CasePluginTest {
 
     private companion object {
         val lexicon = Words.of("en")
+        val HIS = lexicon.text(P72Words.PAPERS)
         const val RIGHT = 0
         const val WRONG = 1
         const val STRANGE = 2
