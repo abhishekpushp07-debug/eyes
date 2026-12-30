@@ -65,6 +65,45 @@ internal fun sheetWith(reply: StoreResult<List<ProductDetails>>): OfferSheet {
 }
 
 class PurchaseA11yTest {
+    @Test fun withdrawingDetailsRemovesTheSpokenAmountAndInvalidatesTheOldPress() {
+        val quoted = StoreResult.Value(listOf(details))
+        val unavailable = listOf(
+            StoreResult.Failure(StoreFailure.Unavailable),
+            StoreResult.Value(emptyList<ProductDetails>()),
+            StoreResult.Value(listOf(details.copy(formattedPrice = " \u202f "))),
+            StoreResult.Value(listOf(details.copy(id = ProductId("other")))),
+            StoreResult.Value(listOf(details, details)),
+        )
+        for (reply in unavailable) {
+            val sheet = sheetWith(quoted)
+            val shown = checkNotNull(sheet.visible)
+            val progress = BuyProgress(pass, "Pending") { "Failed" }
+            val before = sheet.readingOrder()
+            check(before.takeLast(3) == listOf(
+                Node(details.formattedPrice, Role.Price),
+                Node("Buy ${details.formattedPrice}", Role.Buy),
+                Node("Restore", Role.Restore),
+            ))
+            sheet.details(shown, reply)
+            val disabled = checkNotNull(sheet.visible)
+            val after = before.dropLast(3) + listOf(Node("Buy", Role.Buy, false), Node("Restore", Role.Restore))
+            check(sheet.readingOrder() == after) { "Withdrawal left stale price or Buy text" }
+            check(disabled !== shown && disabled.price == null)
+            for (old in listOf(shown, disabled)) {
+                sheet.details(old, quoted)
+                check(sheet.visible === disabled && sheet.readingOrder() == after)
+                check(progress.pressBuy(sheet, old) == null)
+            }
+            sheet.dismiss()
+            val loading = checkNotNull(sheet.pressPassRow(OfferSheet.Surface.TitlePage, 2, pass))
+            sheet.details(loading, quoted)
+            val fresh = checkNotNull(sheet.visible)
+            check(sheet.readingOrder() == before)
+            check(progress.pressBuy(sheet, shown) == null) { "An old press consumed a matching new price" }
+            check(progress.pressBuy(sheet, fresh) === fresh && sheet.readingOrder().isEmpty())
+        }
+    }
+
     @get:Rule val temporary = TemporaryFolder()
     private val sessions = RestorePurchases.Sessions()
     private val session = sessions.replace()

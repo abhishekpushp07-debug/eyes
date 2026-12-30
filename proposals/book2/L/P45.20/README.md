@@ -34,3 +34,8 @@ PurchaseShots.cases enumerates six views across both themes, source and long pse
 PhoneTall at default scale and PhoneSmall at 1.3. The JVM plan checks the matrix and source
 states only. Supply the real pass row, lexicon, Android renderer and approved golden images
 before comparing all 48 cases. No screenshots, TalkBack run or gate evidence. Unverified.
+
+Withdraw a displayed quote using an unavailable response, empty result, blank price,
+wrong product or duplicate row. Both the price node and the amount in the Buy label
+must disappear. A delayed quote cannot reopen Buy, and a press from the old sheet
+cannot spend the new offer even when the store returns the same text.
