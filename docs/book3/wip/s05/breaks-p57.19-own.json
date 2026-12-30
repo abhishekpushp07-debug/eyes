@@ -1,0 +1,104 @@
+{
+ "pure": [
+  [
+   [
+    "a new evening begins with the last line of the old one on the ring",
+    "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+    "shown.value = at ?: place.opening(state)",
+    "shown.value = at ?: shown.value ?: place.opening(state)"
+   ]
+  ],
+  [
+   [
+    "the look does not see that it is another evening",
+    "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+    "listOf(state.episode, state.playback,",
+    "listOf(state.playback,"
+   ]
+  ],
+  [
+   [
+    "the earlier record goes before the new tap lies there",
+    "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+    "        held = tap\n        attempt(::writeTap)\n        if (records.any { it == before }) keep(records.filter { it != before })\n",
+    "        if (records.any { it == before }) keep(records.filter { it != before })\n        held = tap\n        attempt(::writeTap)\n"
+   ]
+  ],
+  [
+   [
+    "what he erased comes back with the next start",
+    "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+    "listOf(pause, fallen, tapped)",
+    "listOf(pause, fallen)"
+   ]
+  ]
+ ],
+ "words": [
+  [
+   [
+    "the full disk says noted in Hinglish",
+    "script/model/src/main/kotlin/studio/script/model/words/P57Words.kt",
+    "\"Abhi likha nahi gaya: phone mein",
+    "\"Likh liya: phone mein"
+   ]
+  ],
+  [
+   [
+    "the full disk says noted in Hindi",
+    "script/model/src/main/kotlin/studio/script/model/words/P57Words.kt",
+    "\"अभी लिखा नहीं गया: ",
+    "\"लिख लिया: "
+   ]
+  ],
+  [
+   [
+    "the full disk says noted in English",
+    "script/model/src/main/kotlin/studio/script/model/words/P57Words.kt",
+    "\"Not noted yet: ",
+    "\"Noted: "
+   ]
+  ],
+  [
+   [
+    "the full disk does not say in Hindi what to do",
+    "script/model/src/main/kotlin/studio/script/model/words/P57Words.kt",
+    " थोड़ी जगह ख़ाली करके वापस आओ।",
+    ""
+   ]
+  ]
+ ],
+ "android": [
+  [
+   [
+    "once lost the ring is closed at every line",
+    "app/src/main/kotlin/studio/app/book3/P57Wiring.kt",
+    "it is PanelRecord.Lost && it.at == line.value",
+    "it is PanelRecord.Lost && line.value != null"
+   ]
+  ],
+  [
+   [
+    "nobody tells the desk that he is back",
+    "app/src/main/kotlin/studio/app/book3/PanelGate.kt",
+    "        panel.atDesk(playing.titleId, PanelDesk::back)\n",
+    ""
+   ]
+  ],
+  [
+   [
+    "undo leaves the tap on the disk",
+    "ui/settings/src/main/kotlin/studio/ui/settings/panel/LostMeState.kt",
+    "    public fun undo() {\n        report = null\n        told()\n",
+    "    public fun undo() {\n        report = null\n"
+   ]
+  ],
+  [
+   [
+    "the tap is not settled when he puts the phone away",
+    "app/src/main/kotlin/studio/app/book3/P57Wiring.kt",
+    "onStopOrDispose { state.settle() }",
+    "onStopOrDispose { }"
+   ]
+  ]
+ ]
+}
