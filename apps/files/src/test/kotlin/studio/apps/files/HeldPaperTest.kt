@@ -7,10 +7,12 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.apps.files.doc.DocumentLineText
+import studio.apps.files.doc.comparisonPages
 import studio.apps.files.paper.ReaderPlay
 import studio.apps.files.paper.read
 import studio.engine.director.DirectorMode
 import studio.engine.director.Pace
+import studio.engine.query.argumentFiles
 import studio.engine.save.AtomicStore
 import studio.engine.session.FileSpace
 import studio.engine.session.Intent
@@ -18,6 +20,7 @@ import studio.engine.session.SessionStatus
 import studio.engine.session.SessionStorage
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
+import studio.script.model.Lexicons
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
@@ -31,6 +34,7 @@ import kotlin.coroutines.ContinuationInterceptor
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /** What he read on one evening he opens on the next, on the screen itself: the same name in the list, the same words behind it. */
@@ -72,6 +76,10 @@ internal class HeldPaperTest {
             assertEquals(first, session.reads(REGISTER))
             val repair = session.reads("Repair note")
             assertTrue("Runs fast, eight to twelve minutes" in repair, "Fenn slid it over the table: $repair")
+            val frame = session.state.value
+            val note = session.argumentFiles(frame).single { it.file.details.name == "Repair note" }
+            val beside = comparisonPages(session, Packs.read(SECOND))(note, Lexicons.defaults)
+            assertNotNull(beside, "It can lie beside another sheet as well")
             session.intent(Intent.Close)
             time.advanceUntilIdle()
         }
