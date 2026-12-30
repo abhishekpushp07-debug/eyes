@@ -87,13 +87,11 @@ internal class IntakeTest {
         texts: List<String>,
         said: String,
     ): Int {
-        val fixed =
-            listOf(
-                "docs/dsl-diagnostics.md",
-                "docs/questions.md",
-                "script/compiler/src/main/resources/abilities.tsv",
-            ).map(Fixtures::read)
-        return (words(texts.joinToString(" ")) - words(fixed.joinToString(" ") + HEADINGS)).intersect(words(said)).size
+        val fixed = listOf("docs/dsl-diagnostics.md", "docs/questions.md").map(Fixtures::read)
+        // Forms of answer stand on no page of the intake, so a word that only their rows have is a leak.
+        val kinds = Fixtures.read("script/compiler/src/main/resources/abilities.tsv").lines()
+        val may = fixed + kinds.filterNot { "ANSWER" in it.substringBefore('\t') } + HEADINGS
+        return (words(texts.joinToString(" ")) - words(may.joinToString(" "))).intersect(words(said)).size
     }
 
     @Test

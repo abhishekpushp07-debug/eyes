@@ -194,6 +194,7 @@ public enum class ProblemCode {
     STORY_ROAD_CLOCK,
     STORY_FILM_LONG,
     STORY_ANSWER_UNCHECKED,
+    STORY_ANSWER_WAITS,
 }
 
 public enum class Severity {

@@ -3,6 +3,8 @@ package studio.script.compiler.check
 import studio.kernel.Problem
 import studio.kernel.Severity
 import studio.script.compiler.bind.invalid
+import studio.script.compiler.report.Asking
+import studio.script.compiler.report.head
 import studio.script.compiler.resolve.SeasonTree
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
@@ -25,8 +27,11 @@ internal object ActionCheck : SeasonCheck {
                 .map { invalid(it.block.ref, NOTHING) }
         }
 
-    /** Words and a minute are typed into a tool. In the phone there is nothing to press that says them. */
-    private fun isThing(target: Target): Boolean = target !is Target.Text && target !is Target.Time
+    /**
+     * What a tool alone takes is no thing to touch: words, a minute, a place in a film. `abilities.tsv` says so in the rows ANSWER,
+     * and of a hand that is still to come [AnswerHands] speaks.
+     */
+    private fun isThing(target: Target): Boolean = Asking.ACTION.hand(target.head)?.word != "no"
 
     private const val NOTHING =
         "Nobody can answer this action, because no option names a thing to touch. Add targets = ['thread(...)'] to one"

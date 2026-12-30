@@ -62,16 +62,32 @@ public val Need.words: String? get() = Abilities.words(kind, name)
 /** The first column of the page, as it is copied into `book/needs.toml`. */
 internal val Need.title: String get() = words ?: "${kind.name.lowercase()} $name"
 
-/** `abilities.tsv` says for every kind whether it plays. The phase that builds a thing changes its row to `ready`. */
+/**
+ * `abilities.tsv` says for every kind whether it plays, and for every form of answer in which way of asking a hand can give
+ * it (decision 138). The phase that builds a thing changes its row to `ready`.
+ */
 internal object Abilities {
     private const val FILE = "/abilities.tsv"
     private const val READY = "ready"
+    private const val SEARCH = 4
+    private const val INSTEAD = 6
 
+    /** What one way of asking has: `ready`, `waits` or `no`, and with it the test, or the pocket or phase that brings the hand. */
+    class Hand(
+        val word: String,
+        val proof: String,
+    )
+
+    @Suppress("LongParameterList") // One for each column.
     class Row(
         val kind: NeedKind,
         val name: String,
         val state: NeedState,
         val words: String,
+        /** Of an answer: a word for each way of asking. */
+        val hands: Map<Asking, Hand>,
+        /** Of an answer: what a writer does where no hand gives it. */
+        val instead: String?,
     )
 
     val rows: List<Row> by lazy {
@@ -91,9 +107,23 @@ internal object Abilities {
         name: String,
     ): String? = table[kind to name]?.words
 
+    /** The row of a form of answer. Null for what is none, as `grounds(..)` around the papers of a case. */
+    fun answer(name: String): Row? = table[NeedKind.ANSWER to name]
+
     private fun row(line: String): Row {
-        val (kind, name, state, words) = line.split('\t')
-        val plays = if (state == READY) NeedState.Ready else NeedState.Planned(state.toInt())
-        return Row(NeedKind.valueOf(kind), name, plays, words)
+        val cells = line.split('\t')
+        val (kind, name, state, words) = cells
+        val ways = if (kind == NeedKind.ANSWER.name) listOf(state) + cells.subList(SEARCH, INSTEAD) else emptyList()
+        val hands = ways.map { Hand(it.substringBefore(' '), it.substringAfter(' ', "")) }
+        val phase = state.toIntOrNull()?.let(NeedState::Planned)
+        val plays = if (state.startsWith(READY)) NeedState.Ready else phase ?: NeedState.New
+        return Row(
+            NeedKind.valueOf(kind),
+            name,
+            plays,
+            words,
+            Asking.entries.zip(hands).toMap(),
+            cells.getOrNull(INSTEAD),
+        )
     }
 }

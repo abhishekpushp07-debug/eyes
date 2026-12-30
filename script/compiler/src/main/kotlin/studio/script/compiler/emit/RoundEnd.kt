@@ -140,7 +140,8 @@ internal class RoundEnd(
          * What a draft may keep and a release may not: a message with a film that runs too long, and a question that nobody
          * can answer who did not keep the words from before a change.
          */
-        val HELD = setOf(ProblemCode.BIND_CLIP_INVALID, ProblemCode.STORY_ANSWER_CHANGED)
+        val HELD =
+            setOf(ProblemCode.BIND_CLIP_INVALID, ProblemCode.STORY_ANSWER_CHANGED, ProblemCode.STORY_ANSWER_WAITS)
 
         /** The script of an episode or its bindings. */
         val EPISODE = Regex("""(?:^|/)e(\d+)\.(?:story|bind\.toml)$""")
