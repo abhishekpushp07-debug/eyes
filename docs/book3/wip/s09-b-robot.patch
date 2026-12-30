@@ -1,0 +1,181 @@
+base 368244376 · the robot asks the rows ANSWER (VmMoves). Ran: :sim:test whole, 396 tests, 3 red: HeldPapersTest (mended here, not run again), CrossJvmTest and RouteGoldensTest (reference-wrong_first-1.txt line 79). The cause is read, not proved: the robot no longer types words into an action. Record nothing: first CrossJvmTest once without this patch and once with only that one line, both hashes here, then the CTO decides. AnswerInHandTest was green before its last edit.
+diff --git a/sim/src/main/kotlin/studio/sim/VmMoves.kt b/sim/src/main/kotlin/studio/sim/VmMoves.kt
+index dafd53223..927b368ba 100644
+--- a/sim/src/main/kotlin/studio/sim/VmMoves.kt
++++ b/sim/src/main/kotlin/studio/sim/VmMoves.kt
+@@ -14,6 +14,7 @@ import studio.engine.world.Status
+ import studio.engine.world.World
+ import studio.kernel.Rng
+ import studio.kernel.ThreadId
++import studio.script.compiler.report.Asking
+ import studio.script.model.Vocab
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.InteractionDef
+@@ -103,7 +104,9 @@ internal object VmMoves {
+                 builder.targets(this, miss) { target ->
+                     // A comparison lays its own two pictures on the table.
+                     val own = definition.tool == COMPARE && target is Target.Hotspot
+-                    world.submit(pack, index, target, table, hand.takeUnless { own })
++                    // What no finger can hand in here is no move of a player. The compiler reads the same rows.
++                    val given = Asking.hasHand(target, pack, index)
++                    if (given) world.submit(pack, index, target, table, hand.takeUnless { own }) else null
+                 }
+                 fallback(index, definition, builder) { world.hadOnce(pack, it) }
+             }
+diff --git a/sim/src/test/kotlin/studio/sim/AnswerInHandTest.kt b/sim/src/test/kotlin/studio/sim/AnswerInHandTest.kt
+new file mode 100644
+index 000000000..8395e370e
+--- /dev/null
++++ b/sim/src/test/kotlin/studio/sim/AnswerInHandTest.kt
+@@ -0,0 +1,111 @@
++package studio.sim
++
++import org.junit.Rule
++import org.junit.Test
++import studio.engine.vm.Vm
++import studio.engine.world.World
++import studio.kernel.Rng
++import kotlin.test.assertEquals
++
++/** Decisions 138 and 145: the robot reads the rows of the compiler and hands in only what somebody could hand in like that. */
++@Suppress("MagicNumber")
++internal class AnswerInHandTest {
++    @get:Rule val title = WrittenTitle()
++
++    private fun compiled(
++        target: String,
++        asked: String,
++        other: String = "app(phone)",
++    ): CompiledInputs =
++        title.compile(
++            """
++            = EP 1 | One | 29 Feb 2028 | A borrowed key and a clerk who asks for a receipt.
++            @ Nell
++            10:02 Nell: I closed at noon.
++            ? What shows it?
++            - [ok] That one => Nell nods.
++            - [x] Another one => Nell: No.
++            ! 10:09 · Chats · One new message.
++            """,
++            CAST,
++            """
++            [[choice]]
++            at = "What shows it"
++            $asked
++            [[choice.option]]
++            at = "That one"
++            targets = ['$target']
++            [[choice.option]]
++            at = "Another one"
++            targets = ['$other']
++            """,
++        )
++
++    /** Whether he comes on with [target], by the right moves of the robot at the question. */
++    private fun solved(
++        target: String,
++        asked: String,
++    ): Boolean {
++        val made = compiled(target, asked)
++        val pack = made.episodes.single()
++        var step = Vm.run(pack, World.start(made.title, pack))
++        repeat(9) {
++            val moves = VmMoves.valid(pack, step, Rng(1L))
++            if (moves.any { it.right != null }) return moves.any { it.right == true }
++            step = checkNotNull(Vm.apply(pack, step.world, moves.first().input).getOrNull())
++        }
++        error("No question")
++    }
++
++    @Test
++    fun whatHasNoHandForThisWayOfAskingIsNoMove() {
++        val closed = "message(nell, \"I closed\")"
++        val answers = listOf("control(recorder-stop)", closed, "thread(nell)", "text(\"noon\")", "details($closed)")
++        val given = { asked: String -> answers.filter { solved(it, asked) }.map { it.substringBefore('(') } }
++        assertEquals(listOf("message", "text"), given(SEARCH))
++        assertEquals(listOf("message", "thread", "details"), given("present = 'action'"))
++        assertEquals(answers.map { it.substringBefore('(') }, given("present = 'card'"), "he touches the option itself")
++        assertEquals(
++            answers.map { it.substringBefore('(') },
++            given("$SEARCH\noptionPolicy = 'always'"),
++            "and on a list",
++        )
++    }
++
++    /** Nobody may read "It can be played tonight" of a chapter in which one question can never be answered. */
++    @Test
++    fun aQuestionWithoutAnyHandStopsEveryEvening() {
++        fun stuck(target: String): Int {
++            val made = compiled(target, "$SEARCH\nresolve = 'commit'", other = "contact(nell)")
++            return Playtest(made.title, title.lowered(), emptyList())
++                .run(RUNS, 7L)
++                .summary(
++                    SimRequest("written", RUNS, 7L, null),
++                ).softLocks
++        }
++        assertEquals(0, stuck("message(nell, \"I closed\")"))
++        assertEquals(RUNS, stuck("control(recorder-stop)"))
++    }
++
++    private companion object {
++        const val RUNS = 4
++        const val SEARCH = "present = 'tool'\ntool = 'search'"
++        const val CAST = """
++            [[contacts]]
++            id = "ash"
++            name = "Ash"
++            kind = "ME"
++            [[contacts]]
++            id = "nell"
++            name = "Nell"
++            kind = "PERSON"
++            [[threads]]
++            id = "nell"
++            written = "Nell"
++            title = "Nell"
++            kind = "CHAT"
++            host = "chat"
++            members = ["ash", "nell"]
++        """
++    }
++}
+diff --git a/sim/src/test/kotlin/studio/sim/HeldPapersTest.kt b/sim/src/test/kotlin/studio/sim/HeldPapersTest.kt
+index 0473053d7..2ab00e823 100644
+--- a/sim/src/test/kotlin/studio/sim/HeldPapersTest.kt
++++ b/sim/src/test/kotlin/studio/sim/HeldPapersTest.kt
+@@ -1,5 +1,7 @@
+ package studio.sim
+ 
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.JsonPrimitive
+ import studio.engine.vm.Vm
+ import studio.engine.world.World
+ import studio.kernel.AssetId
+@@ -64,7 +66,10 @@ internal class HeldPapersTest {
+     ): EpisodePack {
+         val show = OptionDef("Show it", targets = listOf(target))
+         val ask = InteractionDef(Presentation.TOOL, tool, Resolution.RETRY, "Show", null, listOf(show))
+-        return EpisodePack(header, lines.toList() + Op.Ask(0) + Op.Lock("End", true), listOf(ask), pins = listOf(pin))
++        val ops = lines.toList() + Op.Ask(0) + Op.Lock("End", true)
++        // The list lies open. So only the file counts here, and not whether a hand is there for a form of answer.
++        val open = mapOf("choice.${lines.size}" to JsonObject(mapOf("optionPolicy" to JsonPrimitive("always"))))
++        return EpisodePack(header, ops, listOf(ask), pins = listOf(pin), direction = open)
+     }
+ 
+     private fun EpisodePack.offered(
+diff --git a/sim/src/test/kotlin/studio/sim/RobotTargetsTest.kt b/sim/src/test/kotlin/studio/sim/RobotTargetsTest.kt
+index 6d57f7b6a..cfd073687 100644
+--- a/sim/src/test/kotlin/studio/sim/RobotTargetsTest.kt
++++ b/sim/src/test/kotlin/studio/sim/RobotTargetsTest.kt
+@@ -98,8 +98,10 @@ internal class RobotTargetsTest {
+         val question = InteractionDef(Presentation.TOOL, tool, Resolution.COMMIT, "Show", null, options)
+         val ops = listOf(Op.Enter(OpContext.InThread(room))) + lines + listOf(Op.Ask(0), Op.Lock("", true))
+         val header = PackHeader(manifest.id, SeasonId("s1"), 1, "", StoryDate(2028, 2, 28), "")
++        // The list lies open. So it is the words that count here, and not whether a hand is there for a form of answer.
++        val open = mapOf("choice.${lines.size.inc()}" to JsonObject(mapOf("optionPolicy" to JsonPrimitive("always"))))
+         val changes = EditTable.TABLE.run { mapOf(name to encode(EditTable(edits))) }
+-        return EpisodePack(header, ops, listOf(question), direction = direction + changes)
++        return EpisodePack(header, ops, listOf(question), direction = open + direction + changes)
+     }
+ 
+     @Test
