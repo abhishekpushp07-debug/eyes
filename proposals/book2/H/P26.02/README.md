@@ -154,3 +154,9 @@ JUnit callbacks. The pre-registered inventory and producer plan must match both 
 before one local effect can fire. Ignored, assumed and partial requests are rejected.
 This is a host runner for a trusted static request. It cannot replace Gradle's writer
 or prove that a Gradle variant was selected.
+
+Run BookInputsTest.missingPlanCannotMaskAnInvalidLiveClaimAfterTaskCompletion.
+With no pending-live.md the final check first identifies a DOC-only pocket
+claiming pending-live. With only valid claims it names the missing LIVE
+sections instead. Always run eligibility and validateLivePlan together,
+as ProducerSwitch.consume does. Other I/O errors still abort the read.

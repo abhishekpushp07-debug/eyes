@@ -46,7 +46,12 @@ internal fun bookInputs(
         }
     }
     val plan = if (rows.any { it.status == "pending-live" }) {
-        Files.readString(docs.resolve("book2/pending-live.md"))
+        try {
+            Files.readString(docs.resolve("book2/pending-live.md"))
+        } catch (_: java.nio.file.NoSuchFileException) {
+            // Let eligibility report invalid status first, then identify every missing LIVE section.
+            ""
+        }
     } else ""
     return ProducerSwitch.Inputs(books, rows, plan)
 }

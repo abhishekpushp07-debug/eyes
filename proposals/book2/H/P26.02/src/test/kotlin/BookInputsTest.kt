@@ -15,13 +15,14 @@ class BookInputsTest {
         ledger: String,
         books: List<List<Map<String, Any>>>,
         paths: Set<String> = emptySet(),
+        withPlan: Boolean = true,
     ): ProducerSwitch.Inputs {
         val docs = temp.newFolder().toPath()
         Files.writeString(docs.resolve("ledger.csv"), "$header\n$ledger")
         books.forEachIndexed { n, _ ->
             val dir = Files.createDirectory(docs.resolve("book${n + 1}"))
             Files.writeString(dir.resolve("pockets.json"), n.toString())
-            if (n == 1) Files.writeString(dir.resolve("pending-live.md"), "## P26.01 — Check\nMeasure the count.")
+            if (n == 1 && withPlan) Files.writeString(dir.resolve("pending-live.md"), "## P26.01 — Check\nMeasure the count.")
         }
         return bookInputs(docs, { books[Files.readString(it).toInt()] }) { id, module, test ->
             check(id == "P26.01" && module == ":m" && test == "Case")
@@ -104,6 +105,24 @@ class BookInputsTest {
                 load("P01.01,$field,,,ok,", listOf(first, second))
             }
             check("record 2, column 2" in failure.message.orEmpty())
+        }
+    }
+
+    @Test fun missingPlanCannotMaskAnInvalidLiveClaimAfterTaskCompletion() {
+        val books = listOf(first, listOf(entry("P26.01", "LIVE"), entry("P26.02", "DOC")))
+        for (invalid in listOf(true, false)) {
+            val task = Any()
+            val path = ":m:test"
+            val rows = "P26.01,pending-live,,,ok," + if (invalid) "\nP26.02,pending-live,,,ok," else ""
+            val run = ProducerSwitch().open(listOf(ProducerSwitch.Producer(path, task, listOf("case"))))
+            check(run.beforeRead(task, path) && run.result(task, path, "case", true))
+            check(run.drained(task, path, ProducerSwitch.Outcome.FRESH, listOf(ProducerSwitch.Leaf("case", true))))
+            val failure = assertThrows(IllegalArgumentException::class.java) {
+                run.consume({ load(rows, books, withPlan = false) }) { error("unexpected credit") }
+            }
+            val expected = if (invalid) "P26.02: pending-live requires a LIVE check" else "P26.01: missing LIVE"
+            check(expected in failure.message.orEmpty())
+            check(!run.consume({ error("second read") }) { error("retry") })
         }
     }
 }
