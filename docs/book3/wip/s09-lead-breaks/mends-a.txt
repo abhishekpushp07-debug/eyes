@@ -1,0 +1,14 @@
+unbroken: AbilitiesTest 4 tests
+unbroken: BurnedWordsTest 12 tests
+unbroken: PhotoAnswerTest 5 tests
+unbroken: StandStillTest 5 tests
+RED | one road is enough | whatIsSaidAgainOnOneRoadAloneIsNotKnownOnTheOther: java.lang.AssertionError: Expected the char sequence to contain the substring.
+RED | no other road is a way | whatIsSaidAgainOnOneRoadAloneIsNotKnownOnTheOther: java.lang.AssertionError: Expected the char sequence to contain the substring.
+RED | a deleted line still says it | whatWasTakenBackIsSaidByNobody: java.lang.AssertionError: expected:<1> but was:<0>
+RED | every answer is told to everybody | whatAnotherAnswerWouldHaveSaidIsNotKnown: java.util.NoSuchElementException: List is empty.
+RED | the question itself says nothing | whatAQuestionSaysIsKnown: java.lang.AssertionError: expected:<[]> but was:<["How did she get home?" cannot be answered any more: the story 'night-bus' (e1 line 3) is gone at 8 
+RED | an answer that he gave is no way | whatAnotherAnswerWouldHaveSaidIsNotKnown: java.lang.AssertionError: Expected the char sequence to contain the substring.
+RED | a chat is always there | aChatThatHasNotBegunIsNothingToTouch: java.lang.AssertionError: expected:<[(ERROR, STORY_ANSWER_WAITS)]> but was:<[]>
+GREEN | an alert begins a chat | 
+GREEN | the bin keeps for ever | 
+RED | a late list of a tool to come | aToolThatIsNotThereNeverHidesItsAnswers: java.lang.AssertionError: timeline optionDelayMs = 900

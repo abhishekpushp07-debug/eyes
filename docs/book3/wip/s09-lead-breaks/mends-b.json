@@ -1,0 +1,28 @@
+{
+ "where": {
+  "AnswerRowsTest": ":script:compiler:test"
+ },
+ "breaks": [
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/report/Asking.kt",
+   "if (targets.any { it.isEmpty() }) return true",
+   "if (targets.any { it.isEmpty() } || \"optionDelayMs\" in direction.values.flatMap { it.keys }) return true",
+   "a late list is open",
+   "AnswerRowsTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/report/Asking.kt",
+   "return always && !(asked.tool == LOOKS_UP && targets.flatten().any { it is Target.Message })",
+   "return always",
+   "the list of a search for a message is open",
+   "AnswerRowsTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/AnswerHands.kt",
+   "if (Abilities.takes(tool, head)) return null",
+   "if (Abilities.takes(tool, head) || head.isNotEmpty()) return null",
+   "every tool takes everything",
+   "AnswerRowsTest"
+  ]
+ ]
+}

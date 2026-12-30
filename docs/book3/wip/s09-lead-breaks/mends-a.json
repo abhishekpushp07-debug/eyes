@@ -1,0 +1,80 @@
+{
+ "where": {
+  "PhotoAnswerTest": ":script:compiler:test",
+  "AbilitiesTest": ":script:compiler:test",
+  "StandStillTest": ":script:compiler:test",
+  "BurnedWordsTest": ":script:compiler:test"
+ },
+ "breaks": [
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+   "others.any(::isForAll)",
+   "others.isNotEmpty()",
+   "one road is enough",
+   "BurnedWordsTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+   "others.map(StoryLine::passed) + ",
+   "",
+   "no other road is a way",
+   "BurnedWordsTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+   "lines.inFeed(it) || it in changes }",
+   "lines.inFeed(it) }",
+   "a deleted line still says it",
+   "BurnedWordsTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SaidWords.kt",
+   "\"${it.label}\\n${it.outcome}\", index)",
+   "\"${it.label}\\n${it.outcome}\")",
+   "every answer is told to everybody",
+   "BurnedWordsTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SaidWords.kt",
+   " + SaidWords(ref, prompt)",
+   "",
+   "the question itself says nothing",
+   "BurnedWordsTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+   " + answers.mapNotNull { episode(it.ref)?.chosen(it) }",
+   "",
+   "an answer that he gave is no way",
+   "BurnedWordsTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Things.kt",
+   "is Target.Thread -> conversation(touched.id)",
+   "is Target.Thread -> null",
+   "a chat is always there",
+   "StandStillTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Things.kt",
+   " && (op as? Op.Sys)?.event?.kind !in ALERTS",
+   "",
+   "an alert begins a chat",
+   "StandStillTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Things.kt",
+   "gone.isNotEmpty() -> Thing(name, emptySet(), FORGOTTEN)",
+   "gone.isNotEmpty() -> null",
+   "the bin keeps for ever",
+   "PhotoAnswerTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/lower/LoweringPack.kt",
+   "        if (waits) {",
+   "        if (waits && \"optionDelayMs\" !in fields) {",
+   "a late list of a tool to come",
+   "AbilitiesTest"
+  ]
+ ]
+}
