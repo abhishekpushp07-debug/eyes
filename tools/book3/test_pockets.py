@@ -102,7 +102,7 @@ class PocketsTest(unittest.TestCase):
         rules = {
             "P52.02 needs P52.30, which does not exist": order("P52.02", "P52.30"),
             "P52.02 needs P14.99, which does not exist": order("P52.02", "P14.99"),
-            "P52.02 has 5 files, at most 4": order("P52.02", files=5),
+            "P52.02 has 7 files, at most 6": order("P52.02", files=7),
             "P52.02 has no check": order("P52.02", checks=""),
             "P52.02 has no file: name whole paths, one with `...` does not count":
                 order("P52.02", files=0, checks="- [DOC] x\n"),

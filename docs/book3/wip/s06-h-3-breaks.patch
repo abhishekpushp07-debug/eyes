@@ -1,8 +1,8 @@
-base e101fbf98 (s06-h) plus s06-h-1-question-and-night.patch. 3 of 3: the DELIBERATE BREAKS, each behind -Dbrk=<name>; never compiled, never commit them applied. Take them back with git apply -R.
-NEXT STEP: apply for one build only, run the classes of patch 1 with the Java part of shards.py (run(how, classes, home, '-Dbrk=word')) once for each name: word last yes told paper search gate taken recap same cast group dialog. Without brk everything must be green.
+Base a5c2748d9 (S06), 30 December 2026. DELIBERATE BREAKS of the open question, 13 of them behind the environment word BREAK. NEVER commit them applied. word, last, yes and told ran on an older base and were red; the other nine have not run. This text was moved to the new base and NOT compiled.
+Next: bash docs/book3/wip/s06-h-breaks.sh in a tree of its own (it applies this patch, runs each break, takes it back). A break that stays green is a hollow test.
 
 diff --git a/app/src/main/kotlin/studio/app/PlayPhone.kt b/app/src/main/kotlin/studio/app/PlayPhone.kt
-index 2b7f39305..3b251b412 100644
+index 2b7f39305..5f6de7add 100644
 --- a/app/src/main/kotlin/studio/app/PlayPhone.kt
 +++ b/app/src/main/kotlin/studio/app/PlayPhone.kt
 @@ -91,7 +91,7 @@ internal fun PhonePlayback.asSavedOnThisPhone(): PhonePlayback {
@@ -10,12 +10,12 @@ index 2b7f39305..3b251b412 100644
      val phone by changes.collectAsState(Phones.inHand(owner.state.value)?.phone)
      return remember(this, phone) {
 -        phone?.let(title::on)?.takeIf { it !== title }?.let { PhonePlayback(owner, it) } ?: this
-+        phone?.let(title::on)?.takeIf { it !== title || System.getProperty("brk") == "same" }?.let { PhonePlayback(owner, it) } ?: this
++        phone?.let(title::on)?.takeIf { it !== title || System.getenv("BREAK") == "same" }?.let { PhonePlayback(owner, it) } ?: this
      }
  }
  
 diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/info/MessengerInfo.kt b/apps/chat/src/main/kotlin/studio/apps/chat/info/MessengerInfo.kt
-index 334fc2962..32f41b1b8 100644
+index 334fc2962..7a1c1a0c8 100644
 --- a/apps/chat/src/main/kotlin/studio/apps/chat/info/MessengerInfo.kt
 +++ b/apps/chat/src/main/kotlin/studio/apps/chat/info/MessengerInfo.kt
 @@ -138,7 +138,7 @@ private fun TitleSession.rowAnswers(
@@ -23,36 +23,36 @@ index 334fc2962..32f41b1b8 100644
              }
          }
 -    return remember(source, send, asked) {
-+    return remember(source, send, asked, if (System.getProperty("brk") == "group") frame else null) {
++    return remember(source, send, asked, if (System.getenv("BREAK") == "group") frame else null) {
          if (send == null || asked == null) return@remember InfoActions(read)
          val open = { source.takeIf { state.value.stillAsks(asked) } }
          InfoAnswerable(source, asked, open).actions(read) { row -> send { row } }
 diff --git a/apps/files/src/main/kotlin/studio/apps/files/FileSubmission.kt b/apps/files/src/main/kotlin/studio/apps/files/FileSubmission.kt
-index 64745306a..4b909cd57 100644
+index 64745306a..1126a0905 100644
 --- a/apps/files/src/main/kotlin/studio/apps/files/FileSubmission.kt
 +++ b/apps/files/src/main/kotlin/studio/apps/files/FileSubmission.kt
 @@ -23,6 +23,7 @@ private class ShownFiles(
  /** An open paper outlives the settings, a short absence and a frame that the story has overtaken before it was drawn. */
  @Composable
  internal fun TitleSession.openFiles(frame: SessionState): FileDirectory? {
-+    if (System.getProperty("brk") == "paper") return revealedFiles(frame)
++    if (System.getenv("BREAK") == "paper") return revealedFiles(frame)
      val shown = remember(this, frame.playback) { ShownFiles() }
      revealedFiles(frame)?.let { shown.files = it }
      val open = frame.status == SessionStatus.PLAYING && !frame.director.locked && frame.director.gate == null
 diff --git a/engine/src/main/kotlin/studio/engine/session/SessionState.kt b/engine/src/main/kotlin/studio/engine/session/SessionState.kt
-index 7eb4ca8a2..574c47977 100644
+index 7eb4ca8a2..c879a38b5 100644
 --- a/engine/src/main/kotlin/studio/engine/session/SessionState.kt
 +++ b/engine/src/main/kotlin/studio/engine/session/SessionState.kt
 @@ -82,6 +82,7 @@ public data class SessionState(
       */
      public fun stillAsks(question: Int): Boolean {
          val pending = view.raw.pending
-+        if (System.getProperty("brk") == "told") return interaction?.index == question
++        if (System.getenv("BREAK") == "told") return interaction?.index == question
          if (status != SessionStatus.PLAYING || (interaction?.index ?: question) != question) return false
          return pending.interaction == question || question in pending.optional
      }
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/search/SearchResults.kt b/surfaces/src/main/kotlin/studio/surfaces/search/SearchResults.kt
-index 82b7efc9e..9befd1927 100644
+index 82b7efc9e..93ba4d583 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/search/SearchResults.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/search/SearchResults.kt
 @@ -113,7 +113,7 @@ internal class SearchResults(
@@ -60,12 +60,12 @@ index 82b7efc9e..9befd1927 100644
      /** The page lies open on this phone. While he is away it stays there, or a question on it would be gone when he returns. */
      fun lies(frame: SessionState): Boolean =
 -        !closed && frame.playback == playback && frame.status == SessionStatus.PLAYING &&
-+        !(System.getProperty("brk") == "search" && frame.director.mode == DirectorMode.PAUSED) && !closed && frame.playback == playback && frame.status == SessionStatus.PLAYING &&
++        !(System.getenv("BREAK") == "search" && frame.director.mode == DirectorMode.PAUSED) && !closed && frame.playback == playback && frame.status == SessionStatus.PLAYING &&
              !frame.director.locked && frame.director.gate == null
  
      fun visible(frame: SessionState): Boolean = lies(frame) && frame.director.mode != DirectorMode.PAUSED
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExamGate.kt b/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExamGate.kt
-index 4df4081f9..98c35a16b 100644
+index 4df4081f9..063ef6e33 100644
 --- a/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExamGate.kt
 +++ b/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExamGate.kt
 @@ -50,7 +50,7 @@ internal class ExamGate(
@@ -73,12 +73,12 @@ index 4df4081f9..98c35a16b 100644
          if (open != thing) return
          open = null
 -        if (covered()) back = listOf(thing)
-+        if (covered() && !(System.getProperty("brk") == "gate")) back = listOf(thing)
++        if (covered() && !(System.getenv("BREAK") == "gate")) back = listOf(thing)
      }
  }
  
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExaminedHost.kt b/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExaminedHost.kt
-index f5c5c25e2..d2c4702a9 100644
+index f5c5c25e2..dad4d9d3c 100644
 --- a/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExaminedHost.kt
 +++ b/ui/phone/src/main/kotlin/studio/ui/phone/examine/ExaminedHost.kt
 @@ -78,7 +78,7 @@ public fun examinedPhone(
@@ -86,7 +86,7 @@ index f5c5c25e2..d2c4702a9 100644
          ) { visit?.shut(title)?.let { ShutPhone(session, title, it, images) } }
      CompositionLocalProvider(LocalExamGate provides gate, LocalShutPhone provides shut) {
 -        tapedPhone(session, title, visit, visit?.face(title, cast), phone)
-+        tapedPhone(session, title, visit, visit?.face(title, if (System.getProperty("brk") == "cast") title.cast else cast), phone)
++        tapedPhone(session, title, visit, visit?.face(title, if (System.getenv("BREAK") == "cast") title.cast else cast), phone)
      }
      val shown = visit
      if (gate != null && shown != null) {
@@ -95,25 +95,25 @@ index f5c5c25e2..d2c4702a9 100644
      val away = remember(session) { session.state.map { it.covered }.distinctUntilChanged() }
      val covered by away.collectAsState(session.state.value.covered)
 -    if (covered || (gate.reading && !gate.refused)) return
-+    if ((covered && !(System.getProperty("brk") == "taken")) || (gate.reading && !gate.refused)) return
++    if ((covered && !(System.getenv("BREAK") == "taken")) || (gate.reading && !gate.refused)) return
      LaunchedEffect(session, gate, gate.refused) {
          if (!gate.refused) delay(MOMENT_MS)
          session.state.collect { session.endExamination(it, title) }
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/notify/SessionNoticeSurfaces.kt b/ui/phone/src/main/kotlin/studio/ui/phone/notify/SessionNoticeSurfaces.kt
-index 807c68bff..a11bdeeb0 100644
+index 5833f88c3..ebb9924c9 100644
 --- a/ui/phone/src/main/kotlin/studio/ui/phone/notify/SessionNoticeSurfaces.kt
 +++ b/ui/phone/src/main/kotlin/studio/ui/phone/notify/SessionNoticeSurfaces.kt
-@@ -248,7 +248,7 @@ internal fun sessionRecap(
+@@ -250,7 +250,7 @@ internal fun sessionRecap(
      Box(Modifier.fillMaxSize()) {
          val behind = if (recap == null) Modifier else Modifier.clearAndSetSemantics { }.drawWithContent { }
          Box(Modifier.fillMaxSize().then(behind)) {
--            CompositionLocalProvider(LocalLifecycleOwner provides waiting, content = page)
-+            if (recap == null || !(System.getProperty("brk") == "recap")) CompositionLocalProvider(LocalLifecycleOwner provides waiting, content = page)
+-            CompositionLocalProvider(LocalLifecycleOwner provides if (recap == null) awake else asleep, content = page)
++            if (recap == null || System.getenv("BREAK") != "recap") CompositionLocalProvider(LocalLifecycleOwner provides if (recap == null) awake else asleep, content = page)
          }
          if (recap != null) {
              val playback = remember(recap) { notices.state.value.playback }
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/OpenQuestion.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/OpenQuestion.kt
-index 7f11ae84b..954f4b53f 100644
+index 7f11ae84b..ff1ce215c 100644
 --- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/OpenQuestion.kt
 +++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/OpenQuestion.kt
 @@ -32,12 +32,12 @@ public fun TitleSession.rememberYes(
@@ -121,13 +121,13 @@ index 7f11ae84b..954f4b53f 100644
          var waiting: Job? = null
          { act ->
 -            waiting?.cancel()
-+            waiting?.takeUnless { System.getProperty("brk") == "last" }?.cancel()
++            waiting?.takeUnless { System.getenv("BREAK") == "last" }?.cancel()
              waiting =
                  life.lifecycleScope.launch(start = CoroutineStart.UNDISPATCHED) {
                      state.first { now ->
                          val over = now.playback != playback || !now.stillAsks(question)
 -                        over || (now.decisionContext != null && (act(now) || state.value === now))
-+                        over || (now.decisionContext != null && (act(now) || state.value === now)) || System.getProperty("brk") == "yes"
++                        over || (now.decisionContext != null && (act(now) || state.value === now)) || System.getenv("BREAK") == "yes"
                      }
                  }
          }
@@ -135,12 +135,12 @@ index 7f11ae84b..954f4b53f 100644
      private var word: T? = null
  
      fun at(frame: SessionState): T? {
-+        if (System.getProperty("brk") == "word") return session.takes(frame)
++        if (System.getenv("BREAK") == "word") return session.takes(frame)
          val now = session.takes(frame)
          val listens = frame.decisionContext != null && session.state.value === frame
          if (now != null || listens || !frame.asksLike(asked)) {
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/SurfaceDrawing.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/SurfaceDrawing.kt
-index 66d2b5f08..9106fee27 100644
+index 66d2b5f08..18dd26515 100644
 --- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/SurfaceDrawing.kt
 +++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/SurfaceDrawing.kt
 @@ -101,7 +101,7 @@ private fun InstalledSurfaces.dialog(
@@ -148,7 +148,7 @@ index 66d2b5f08..9106fee27 100644
      val context = interaction.context as? OpContext.InApp
      val app = title.manifest.apps.firstOrNull { if (caller == null) it.id == context?.id else it.label == caller }
 -    val phone = title.manifest.phone.owner
-+    val phone = (if (System.getProperty("brk") == "dialog") installation.own else title).manifest.phone.owner
++    val phone = (if (System.getenv("BREAK") == "dialog") installation.own else title).manifest.phone.owner
      val name = app?.label ?: caller ?: (if (phone.isBlank()) "Phone" else "$phone’s phone")
      val permissions = permission?.fields?.get("perms")
      val question = listOfNotNull(permissions, interaction.prompt).filter(String::isNotBlank).joinToString("\n\n")
