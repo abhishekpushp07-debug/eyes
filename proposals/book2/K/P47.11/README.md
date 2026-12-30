@@ -6,13 +6,35 @@ output path, JDK 17+ and existing Kotlin 2.5.0 and JUnit 4.13.2 jars. The runner
 compiles P47.05 with the proposed P47.02 tier enum and stand-ins for the two
 P23.02 data declarations. No audio, title or device access.
 
-Eight JVM tests use fake handles. On each tier the stress test drives 5,000
+Eleven JVM tests use fake handles. On each tier the stress test drives 5,000
 visits across 40 app IDs, then rotates through five more synthetic title IDs.
 It measures a 6,000,000 byte peak, 1,500,000 after critical pressure and zero
 after background. P23.02 keeps its per-title ceiling of 1,500,000 decoded bytes
 and six simultaneous cues on Floor, Mid and Reference. Lite allows four.
 The 6 MB limit applies to all loaded cues together. P47.05 can reclaim cold
 samples sooner. These are declared costs and synthetic traffic only.
+
+## Refunds under pressure
+
+The pool samples the process total before reducing its charge. Two Lite
+checks change another pool by zero or one byte just before expiry or
+background. Exactly at hard there is no fallback. One byte over, the peak
+and the next foreground request for stills and backdrop removal survive
+the cue refund. That request is consumed once.
+
+Background closes every player, stream, sample and engine first. If another
+pool cannot report, the sampling error reaches the owner. The closed samples
+keep their accounting charge. Repair reporting and retry background or open
+on the same owner. A failed retry cannot start another engine. Keep the
+owner until the refund succeeds, including before a tier change.
+
+On each tier a cancelled pack worker still owes seven bytes while ten cue
+bytes await a background refund. After critical pressure the next open
+settles only the cue refund. The same ten-byte cue fits again. A second cue
+needs seven bytes and must wait for a successful worker release and another
+open. Duplicate completions from the previous screen cannot release a new
+player, even at the simultaneous voice limit. Playback and stream handles
+are synthetic. No real voice grant or drain acknowledgement is exercised.
 
 ## Host contract
 

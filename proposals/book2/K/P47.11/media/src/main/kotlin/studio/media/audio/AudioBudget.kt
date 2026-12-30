@@ -53,6 +53,7 @@ internal class AudioBudget(
     }
 
     fun open(screen: VisibleAudio) {
+        refundBackground()
         val now = nowMs()
         expire(now)
         val old = visible
@@ -148,6 +149,7 @@ internal class AudioBudget(
     }
 
     private fun drop(key: Key, sample: Sample) {
+        memory.sampleBeforeRefund()
         sample.handle.close()
         samples.remove(key)
         used -= sample.cue.decodedBytes
@@ -158,9 +160,19 @@ internal class AudioBudget(
         stopCues()
         for (stream in streams.values) stream.close()
         streams.clear()
-        for ((key, sample) in samples.toList()) drop(key, sample)
+        // Finish physical cleanup even when another pool cannot report its bytes.
+        for (sample in samples.values) sample.handle.close()
+        samples.clear()
         players?.close()
         players = null
+        refundBackground()
+    }
+
+    private fun refundBackground() {
+        if (players != null || used == 0L) return
+        // A failed sample keeps the full charge until the next background or open.
+        memory.sampleBeforeRefund()
+        used = 0L
     }
 
     private companion object {

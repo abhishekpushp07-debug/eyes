@@ -2,7 +2,10 @@ package studio.media
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import studio.media.audio.AudioBudget
 import studio.media.audio.BudgetPlayers
@@ -215,5 +218,105 @@ internal class AudioBudgetTest {
         budget.open(screen)
         assertEquals(listOf("x"), loads)
         assertEquals(memory.hardBytes, memory.check().remainingBytes)
+    }
+
+    @Test
+    fun expiryRecordsTheLastPeakBeforeDroppingColdCues() = crossing(background = false)
+
+    @Test
+    fun backgroundRecordsTheLastPeakBeforeRefundingEveryCue() = crossing(background = true)
+
+    private fun crossing(background: Boolean) {
+        for (extra in 0L..1L) with(Fake()) {
+            var pinned = memory.hardBytes - 10
+            memory.register(object : Pool {
+                override val name = PoolKind.DECODED_PACKS.id
+                override fun bytes() = pinned
+                override fun trim(toBytes: Long) = Unit
+            })
+            budget.open(VisibleAudio("t", "a", listOf(cue("cold", 8))))
+            budget.open(VisibleAudio("t", "b", listOf(cue("visible", 2))))
+            assertEquals(10L, resident)
+            pinned += extra // Another pool changes between the last admission and this disposal.
+            time = 600_000L
+            if (background) budget.background() else budget.expire()
+            val action = memory.check()
+            assertEquals(memory.hardBytes + extra, memory.peakBytes)
+            assertEquals(extra == 1L, action.dropBackdrops)
+            assertEquals(extra == 1L, action.requestStills)
+            assertEquals(0L, action.overHardByBytes)
+            assertEquals(if (background) 0L else 2L, resident)
+            assertEquals(pinned + resident, action.remainingBytes)
+            assertFalse(memory.check().requestStills)
+            budget.background()
+            assertTrue(live.isEmpty())
+        }
+    }
+
+    @Test
+    fun failedBackgroundAndWorkerRefundsCannotSpendTheReopenedCueOrPlayer() {
+        for (tier in DeviceTier.entries) with(Fake(tier)) {
+            val pinned = memory.hardBytes - 17
+            val offline = IllegalStateException("Pack meter offline")
+            var readable = true
+            val packs = object : Pool {
+                override val name = PoolKind.DECODED_PACKS.id
+                override fun bytes() = if (readable) pinned else throw offline
+                override fun trim(toBytes: Long) = Unit
+            }
+            memory.register(packs)
+            val worker = checkNotNull(memory.tryReserve(packs, 7))
+            val before = VisibleAudio("t", "a", listOf(cue("x", 10)), "bed", "speech")
+            budget.open(before)
+            assertTrue(budget.play(before, "x"))
+            val late = completions.single()
+            worker.cancel()
+            readable = false
+            assertSame(offline, assertFailsWith<IllegalStateException> { worker.release() })
+            repeat(2) {
+                assertSame(offline, assertFailsWith<IllegalStateException> { budget.background() })
+                assertTrue(live.isEmpty())
+                assertEquals(0L, resident)
+                assertEquals(10L, budget.bytes())
+            }
+            val after = VisibleAudio("t", "a", listOf(cue("x", 10), cue("y", 7)), "bed", "speech")
+            assertSame(offline, assertFailsWith<IllegalStateException> { budget.open(after) })
+            assertEquals(1, created)
+            readable = true
+            memory.onPressure(PressureLevel.CRITICAL)
+            assertEquals(memory.hardBytes, memory.check().remainingBytes)
+            budget.open(after)
+            assertEquals(2, created)
+            assertEquals(listOf("x", "x"), loads)
+            assertEquals(listOf(CueIssue.DECODE_LIMIT to "y"), issues)
+            assertEquals(7L, worker.bytes)
+            assertFalse(budget.play(before, "x"))
+            assertFalse(budget.play(after, "y"))
+            val voices = if (tier == DeviceTier.Lite) 4 else 6
+            repeat(voices) { assertTrue(budget.play(after, "x")) }
+            val reopened = live.toSet()
+            repeat(2) { late() }
+            assertEquals(reopened, live)
+            assertFalse(budget.play(after, "x"))
+            assertNull(memory.tryReserve(packs, 1))
+
+            worker.release()
+            assertEquals(memory.hardBytes - 7, memory.check().remainingBytes)
+            assertEquals(listOf("x", "x"), loads)
+            budget.open(after)
+            assertEquals(listOf("x", "x", "y"), loads)
+            assertEquals(17L, resident)
+            completions[1]()
+            assertTrue(budget.play(after, "y"))
+            completions[1]()
+            late()
+            worker.release()
+            assertFalse(budget.play(after, "y"))
+            assertNull(memory.tryReserve(packs, 1))
+            assertEquals(memory.hardBytes, memory.peakBytes)
+            repeat(2) { budget.background() }
+            assertTrue(live.isEmpty())
+            assertEquals(pinned, memory.check().remainingBytes)
+        }
     }
 }
