@@ -2583,4 +2583,104 @@ class DeliveryCoordinatorTest {
     @Test fun reservedRetryAloneProtectsTheClaim() = holdRetirement(true)
 
     @Test fun observedRetryAloneProtectsTheClaim() = holdRetirement(false)
+
+    private fun replaceDispatchDuringCheck(point: String) = runBlocking {
+        val id = file(1)
+        val old = open(Shell("home"))
+        old.reconcile(select(id, Trigger.CurrentRequested))
+        val issued = checkNotNull(port.transport.active)
+        arrive(id, bad = point == "rejection")
+        val generation = generations.getValue(id)
+        val writer = port.installationWriter
+        val original = select(id, Trigger.CurrentRequested)
+        val prior = port.receipts
+        val replace = { port.receipts = DispatchReceipts(temp.root.toPath()) }
+        if (point == "inspection") inspecting = replace else beforeVerdict = replace
+        check(old.reconcile(original) == null)
+        inspecting = {}
+        beforeVerdict = {}
+        check(port.receipts !== prior && port.receipts.committed() == original.epoch - 1)
+        check(port.request === original && port.client === original.client && port.installationWriter === writer)
+        check(verified.isEmpty() && port.transport.pending().single().attempt === issued &&
+            (files.single().storage.installed(generation) != null) == (point == "settlement")) {
+            "retired press survived $point"
+        }
+        check(!owner.confirms(id, generation) && !port.beginForeground(1))
+        val fresh = coordinator()
+        check(fresh.reconcile(original) == null && verified.isEmpty())
+        now = 5_000
+        val result = fresh.reconcile(select(id, Trigger.CurrentRequested))
+        check(verified.single() === issued && starts == listOf(id))
+        if (point == "rejection") {
+            check(result is NeedsDownload && !owner.current(id, generation))
+            link.set(Link.Metered)
+            now += 999
+            fresh.reconcile(select(id, Trigger.Retry, mobile = true))
+            now++
+            fresh.reconcile(select(id, Trigger.Retry))
+            fresh.reconcile(select(id, Trigger.Retry, mobile = true, tooOld = true))
+            check(port.active == null)
+            fresh.reconcile(select(id, Trigger.Retry, mobile = true))
+            check(port.transport.active?.number == 2 && port.active?.once == true && starts == listOf(id, id))
+        } else {
+            check(result == EpisodeAccess.Ready && owner.confirms(id, generation) && port.beginForeground(1))
+            check(checked == if (point == "inspection") 2 else 1)
+        }
+    }
+
+    @Test fun dispatchReplacementDuringInspectionWithholdsMarker() = replaceDispatchDuringCheck("inspection")
+
+    @Test fun dispatchReplacementAfterMarkerWithholdsSettlement() = replaceDispatchDuringCheck("settlement")
+
+    @Test fun dispatchReplacementBeforeRejectionPreservesCharge() = replaceDispatchDuringCheck("rejection")
+
+    @Test fun dispatchReplacementDuringRemovalScanCannotRetireOriginal() = runBlocking {
+        val id = file(1)
+        val old = open()
+        old.reconcile(select(id, Trigger.CurrentRequested))
+        val issued = checkNotNull(port.transport.active)
+        arrive(id)
+        val generation = generations.getValue(id)
+        val event = terminal(issued.transfer as Attempt, generation)
+        check(temp.root.toPath().resolve(generation.toString()).toFile().deleteRecursively())
+        val original = select(id, Trigger.Retry)
+        scanning = { port.receipts = DispatchReceipts(temp.root.toPath()) }
+        check(old.reconcile(original) == null)
+        scanning = {}
+        check(acknowledged.isEmpty() && port.discards.single() === event && owner.current(id, generation)) {
+            "retired press survived disposal"
+        }
+        check(port.receipts.committed() == original.epoch && !port.beginForeground(1))
+        val fresh = coordinator()
+        check(fresh.reconcile(original) == null && acknowledged.isEmpty())
+        fresh.reconcile(select(id, Trigger.Retry))
+        check(acknowledged.single() === issued && !owner.current(id, generation) && starts == listOf(id))
+    }
+
+    @Test fun coldReopenDuringForegroundInspectionRejectsRestoredPress() = runBlocking {
+        val id = file(2)
+        completed.add("demo" to 1)
+        val old = open()
+        old.reconcile(select(id, Trigger.Finished))
+        val issued = checkNotNull(port.transport.active)
+        arrive(id)
+        val generation = generations.getValue(id)
+        val original = select(id, Trigger.ForegroundBetweenChapters)
+        val writer = port.installationWriter
+        val prior = port.receipts
+        lateinit var fresh: DeliveryCoordinator
+        inspecting = {
+            fresh = open(original.client)
+            port.request = original
+        }
+        check(old.reconcile(original) == null)
+        inspecting = {}
+        check(port.installationWriter !== writer && port.receipts !== prior && port.client === original.client)
+        check(files.single().storage.installed(generation) == null && port.transport.pending().single().attempt === issued)
+        check(fresh.reconcile(original) == null && verified.isEmpty() && checked == 1) {
+            "retired press survived replay"
+        }
+        check(fresh.reconcile(select(id, Trigger.ForegroundBetweenChapters)) == EpisodeAccess.Ready)
+        check(issued === verified.single() && checked == 2 && starts == listOf(id) && owner.confirms(id, generation))
+    }
 }

@@ -44,7 +44,15 @@ internal class Request(
     val released: Boolean = true,
     val appTooOld: Boolean = false,
 ) {
-    fun current(port: DeliveryWriter) = client === port.client && port.request === this
+    // Pin on first acceptance by the serialized writer. A handover cannot adopt an in-flight press.
+    private var dispatch: DispatchReceipts? = null
+
+    fun current(port: DeliveryWriter): Boolean {
+        if (client !== port.client || port.request !== this) return false
+        val writer = port.receipts
+        if (dispatch == null) dispatch = writer
+        return dispatch === writer
+    }
 }
 
 internal class File(val id: UnitId, val bytes: Long, val storage: DeliveredPacks)
