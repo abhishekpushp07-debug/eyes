@@ -155,9 +155,12 @@ public class PanelWatch(
         shown: Asked,
         state: SessionState,
     ) {
-        val listed = if (before.view.options.isEmpty()) emptyList() else shown.tried - before.tried.toSet()
+        val taken = shown.tried - before.tried.toSet()
+        val listed = if (before.lists) taken else emptyList()
         for (option in listed) miss(before, MissKind.OPTION, option)
-        val others = shown.tools - before.tools + before.patience - shown.patience
+        // A tool that took one of the written answers counts it too, but one wrong try is one miss.
+        val counted = shown.tools - before.tools + before.patience - shown.patience
+        val others = if (before.lists) counted else maxOf(counted, taken.size)
         repeat(others) { miss(before) }
         if (listed.isEmpty() && others <= NONE && missedUnsaid(before, shown, state)) miss(before)
     }
@@ -186,7 +189,7 @@ public class PanelWatch(
     /** On a road that he has been on before only the save can say how far he had come at this question. */
     private fun missesBefore(question: Asked): Int =
         if (again || inputsAtStart < inputsAtLeave) {
-            question.tools + question.tried.size
+            with(question) { if (lists) tools + tried.size else maxOf(tools, tried.size) }
         } else {
             known.count { it is PanelRecord.Miss && it.at == question.at }
         }
@@ -201,7 +204,7 @@ public class PanelWatch(
         val given = place.answer(state, view.index, question.row, gone)
         when {
             given?.result == ChoiceResult.RIGHT -> solved(question)
-            given?.option != null && view.options.isNotEmpty() -> miss(question, MissKind.OPTION, given.option)
+            given?.option != null && question.lists -> miss(question, MissKind.OPTION, given.option)
             given != null -> miss(question)
             gone && view.present == Presentation.PROOF && view.patienceLeft != null -> proven(question)
             else -> return false
@@ -247,6 +250,12 @@ private class Asked(
 
     /** A line of his own waits to be sent, so the next input answers nothing. */
     val sending: Boolean = state.director.ready != null
+
+    /**
+     * Answers that he reads and picks from. What a tool takes for one of the written ones he has never seen as a list, and
+     * his page must not tell him the number of an answer that nobody showed him.
+     */
+    val lists: Boolean get() = view.tool == null && view.options.isNotEmpty()
 
     val tried: List<Int> get() = view.options.filter { it.tried }.map { it.index }
 
