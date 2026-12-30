@@ -58,6 +58,13 @@ internal class TornTable(
         moving = next
     }
 
+    /** Whether it was this [move] that closed the tear. */
+    suspend fun closes(move: suspend TornTable.() -> Unit): Boolean {
+        val open = !closed
+        move()
+        return open && closed
+    }
+
     suspend fun lay(milliseconds: Int) = settle(fit.laid(), milliseconds)
 
     suspend fun release(
@@ -89,6 +96,7 @@ internal class TornTable(
         event: PointerEvent,
         length: Float,
     ) {
+        moves(null)
         // The piece feels the finger in its own frame, and that is turned with it.
         val turned = pose.lean * turnSign() * RADIANS
         val pan = event.calculatePan().turned(turned) / length
@@ -159,6 +167,7 @@ internal fun Modifier.tornPose(
 internal fun Modifier.tornHands(
     table: TornTable,
     length: Float,
+    hand: TornHand,
     released: (reach: Float) -> Unit,
 ): Modifier =
     pointerInput(table, length) {
@@ -167,7 +176,7 @@ internal fun Modifier.tornHands(
             table.moves(null)
             do {
                 val event = awaitPointerEvent()
-                table.drag(event, length)
+                if (!hand.holds) table.drag(event, length)
                 event.changes.forEach { if (it.positionChanged()) it.consume() }
             } while (event.changes.any { it.pressed })
             released(REACH.dp.toPx() / length)

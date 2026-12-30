@@ -1,6 +1,9 @@
 package studio.surfaces.paper
 
 import android.view.View
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -18,6 +21,7 @@ import studio.surfaces.paper.TornTray.FAR
 import studio.surfaces.paper.TornTray.FRAME
 import studio.surfaces.paper.TornTray.LONG
 import studio.surfaces.paper.TornTray.NEAR
+import studio.surfaces.paper.TornTray.TOOTH
 import kotlin.math.abs
 import kotlin.test.assertNotNull
 
@@ -136,6 +140,21 @@ internal class TornTrayTest {
         }
     }
 
+    /** Once it is beside the other half it is paper among paper: the finger goes on over it, the piece stops at the tear. */
+    @Test
+    fun aPieceThatHasLandedIsPushedAndDoesNotPassOver() =
+        play(PaperSample.torn) {
+            val from = thumb(NEAR).center
+            val hand = PaperHand(view)
+            hand.down(listOf(from))
+            hand.move(listOf(from - Offset(0f, 330f)))
+            assertTrue(checkNotNull(loose()).boundsInRoot.top > held().bottom)
+            hand.move(listOf(from - Offset(0f, 640f)))
+            val piece = checkNotNull(loose()).boundsInRoot
+            assertTrue("$piece ${held()}", piece.top > held().center.y)
+            hand.up()
+        }
+
     @Test
     fun aSidewaysDragMovesALongTrayAndTakesNothing() =
         play(many()) {
@@ -166,6 +185,22 @@ internal class TornTrayTest {
             advance(LONG)
             assertLies()
         }
+
+    /** The same page is asked about once more. The papers did not move, only the hand is a new one. */
+    @Test
+    fun aPieceCanBeTakenWhenTheQuestionIsAskedAgain() {
+        var key by mutableStateOf("one")
+        paperPage(PaperSample.torn, still = true, { view = it }, { key }) {
+            for (next in listOf("two", "three")) {
+                nodes()
+                key = next
+                val from = thumb(NEAR).center
+                assertNull(loose())
+                drag(from, from - Offset(0f, 200f))
+                assertLies()
+            }
+        }
+    }
 
     @Test
     fun aTapTakesAPieceAsBefore() =
@@ -200,7 +235,7 @@ internal class TornTrayTest {
         question: Papers.Question,
         still: Boolean = true,
         game: SpokenScreen.() -> Unit,
-    ) = tornPage(question, still, { view = it }, game)
+    ) = paperPage(question, still, { view = it }, game = game)
 
     /** Eight pieces are more than a screen is wide. */
     private fun many(): Papers.Question =
@@ -226,10 +261,5 @@ internal class TornTrayTest {
             up()
         }
         advance(LONG)
-    }
-
-    private companion object {
-        /** The longest teeth of both halves reach into one another. */
-        const val TOOTH = 12f
     }
 }

@@ -189,11 +189,12 @@ internal object PaperSample {
 
     fun desk(
         question: Papers.Question,
+        key: String = question.held.file.value,
         submit: (Target) -> Unit = {},
     ): PaperDesk =
         PaperDesk(
             "Which one belongs to it?",
-            question.held.file.value,
+            key,
             question,
             { picture(it) },
             ::page,

@@ -5,7 +5,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitVerticalTouchSlopOrCancellation
-import androidx.compose.foundation.gestures.drag
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -52,17 +51,19 @@ internal class TornHand {
     /** From the tray until it has come to rest the piece is over everything else. */
     val height: Float get() = if (above) WHOLE else NONE
 
+    /** As long as a finger carries a piece from the tray, no other finger moves, lays or changes one. */
+    val holds: Boolean get() = piece != null
+
     /** One hand carries one piece. */
     fun take(
         piece: String,
         at: Offset,
     ): Boolean {
-        val thumb = tray[piece]?.takeIf { this.piece == null } ?: return false
+        val thumb = tray[piece]?.takeIf { !holds } ?: return false
         val size = thumb.size.toSize()
         this.piece = piece
         grip = Offset(at.x / size.width, at.y / size.height)
         small = size.width
-        grown = NONE
         fresh = true
         above = true
         return true
@@ -135,11 +136,11 @@ internal fun Modifier.tornTaken(
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
                 val start = awaitVerticalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
-                if (start == null || !hand.take(piece, down.position)) return@awaitEachGesture
+                if (start == null || start.id != down.id || !hand.take(piece, down.position)) return@awaitEachGesture
                 try {
                     taken()
                     hand.move(start.position)
-                    drag(start.id) {
+                    follow(down.id) {
                         it.consume()
                         hand.move(it.position)
                     }
@@ -156,14 +157,17 @@ internal fun Modifier.tornLed(): Modifier {
     return pointerInput(slip) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
-            do {
-                awaitPointerEvent()
-                // When all the others have seen the step, it is clear whether one of them took it.
-                val step = awaitPointerEvent(PointerEventPass.Final).changes.firstOrNull { it.id == down.id }
-                val free = step != null && step.pressed && !step.isConsumed
-                if (free) slip.go(step.position - down.position)
-            } while (free)
-            slip.home()
+            try {
+                do {
+                    awaitPointerEvent()
+                    // When all the others have seen the step, it is clear whether one of them took it.
+                    val step = awaitPointerEvent(PointerEventPass.Final).changes.firstOrNull { it.id == down.id }
+                    val free = step != null && step.pressed && !step.isConsumed
+                    if (free) slip.go(step.position - down.position)
+                } while (free)
+            } finally {
+                slip.home()
+            }
         }
     }.liesWith(slip)
 }
