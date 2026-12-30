@@ -100,6 +100,37 @@ internal class PlaceScreenTest {
         }
     }
 
+    /** What nobody sees costs the battery all the same. */
+    @Test
+    fun theModelRestsWhileTheDrawingLiesOverIt() {
+        PlaceDesk.open(TestHand(place, state(PlaceTier.FULL))) {
+            fun draws(): Boolean {
+                val before = model.frameCount
+                model.firstFrame()
+                return model.frameCount > before
+            }
+            firstFrame()
+            val seen =
+                listOf(label, "Plan", label).map { way ->
+                    press(way)
+                    draws()
+                }
+            assertEquals(listOf(true, false, true), seen)
+        }
+    }
+
+    @Test
+    fun aFingerOnThePictureDoesNotMeetTheDrawingThatIsStillFading() {
+        for (tier in PlaceTier.entries - PlaceTier.FULL) {
+            PlaceDesk.open(TestHand(place, state(tier, Showing.PLAN)), calm = false) {
+                nodes().single { it.clickable && it.description == label }.activate()
+                pass(48)
+                touch(label, hand.picture("crate"))
+                assertEquals("$tier", "crate" to 0, hand.state.thing to hand.misses)
+            }
+        }
+    }
+
     @Test
     fun aRoundThatCannotBeReadGivesWayToTheStill() {
         val was = state(PlaceTier.ROUND).copy(tape = listOf("crate-a"))
