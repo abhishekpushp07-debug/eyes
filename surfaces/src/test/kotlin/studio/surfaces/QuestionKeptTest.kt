@@ -118,7 +118,11 @@ internal class QuestionKeptTest {
     private fun FilmPhone.press(label: String) = tap(nodes().single { it.said == label }.boundsInRoot.center)
 
     private fun FilmPhone.state(label: String) =
-        nodes().single { it.said == label }.config.getOrNull(SemanticsProperties.StateDescription).orEmpty()
+        nodes()
+            .single { it.said == label }
+            .config
+            .getOrNull(SemanticsProperties.StateDescription)
+            .orEmpty()
 
     private fun FilmPhone.lane(name: String) =
         nodes().single { it.config.getOrNull(SemanticsProperties.Selected) != null && name in it.said }
@@ -187,7 +191,12 @@ internal class QuestionKeptTest {
     private companion object {
         val north = WallSample.wrong().wall
         val gap = north.span.starts.let { SpanTarget(it + 15, it + 18, "north") }
-        val walls = listOf("north", "north", "south").map { Asked("wall($it)", "And here?", right(gap.copy(lane = it))) }
+        val walls =
+            listOf(
+                "north",
+                "north",
+                "south",
+            ).map { Asked("wall($it)", "And here?", right(gap.copy(lane = it))) }
         val table = mapOf("walls" to WallTable.TABLE.encode(WallTable(listOf(north, north.copy(id = "south")))))
 
         fun right(answer: Target) = OptionDef("This", result = ChoiceResult.RIGHT, targets = listOf(answer))

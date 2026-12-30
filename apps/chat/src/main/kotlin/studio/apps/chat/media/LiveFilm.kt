@@ -68,6 +68,9 @@ internal class FilmVisit(
 
     fun shape(item: Item.Bubble): Float? = door.shape(thread, item.seq)
 
+    /** The message is there, and so is its film: another build of the title may have taken it out. */
+    fun stands(): Boolean = item?.let(::shape) != null
+
     fun open(
         item: Item.Bubble,
         bounds: PhotoBounds,
@@ -152,9 +155,9 @@ internal fun openedFilm(host: AppPluginHost) {
     val visit = LocalMedia.current?.films ?: return
     val seq = visit.seq ?: return
     val now = visit.session.state.collectAsState()
-    val stays by remember(now, seq) { derivedStateOf { now.value.director.gate == null && visit.item != null } }
+    val stays by remember(now, seq) { derivedStateOf { now.value.director.gate == null && visit.stands() } }
     LaunchedEffect(visit, stays) { if (!stays) visit.close() }
-    val item = remember(visit, seq) { visit.item } ?: return
+    val item = remember(visit, seq) { visit.item?.takeIf { visit.stands() } } ?: return
     key(visit, seq) { filmPage(visit, item, host.title.cast.byline(visit.thread, item)) }
 }
 

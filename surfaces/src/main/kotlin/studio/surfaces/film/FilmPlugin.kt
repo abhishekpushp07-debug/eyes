@@ -1,9 +1,11 @@
 package studio.surfaces.film
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -24,6 +26,7 @@ import studio.media.video.api.VideoEngine
 import studio.script.model.ir.Target
 import studio.script.model.story.FilmDef
 import studio.script.model.story.WallClock
+import studio.surfaces.bench.goesOn
 import studio.surfaces.wall.WallAnswers
 import studio.surfaces.wall.WallPage
 import studio.surfaces.wall.rememberWallLook
@@ -128,9 +131,13 @@ private class OpenQuestion {
 
 @Composable
 private fun Question(words: String) {
+    val scroll = remember(words) { ScrollState(TOP) }
     Text(
         words,
-        Modifier.padding(horizontal = Studio.dimens.space12, vertical = Studio.dimens.space4),
+        Modifier
+            .goesOn(scroll)
+            .verticalScroll(scroll)
+            .padding(horizontal = Studio.dimens.space12, vertical = Studio.dimens.space4),
         style = Studio.type.body,
     )
 }
@@ -148,3 +155,4 @@ private fun WallClock.stills(): List<AssetId> =
     ).distinct()
 
 private const val ONE = 1
+private const val TOP = 0

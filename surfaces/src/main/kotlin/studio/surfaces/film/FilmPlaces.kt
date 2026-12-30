@@ -2,7 +2,7 @@ package studio.surfaces.film
 
 import androidx.compose.ui.geometry.Offset
 import studio.kernel.AssetId
-import studio.kernel.ThreadId
+import studio.script.model.story.FilmDef
 import studio.ui.phone.plugin.OpenFilm
 
 /** Where he left a film, and what he had marked in it. */
@@ -73,8 +73,8 @@ internal class FilmPlaces {
 
     fun save(): List<List<Any?>> = all.map { (spot, place) -> place.saved(spot) }
 
-    fun load(saved: List<List<Any?>>) {
-        for (place in saved) leave(place.spot(), place.place())
+    fun load(saved: List<*>) {
+        for (place in saved.filterIsInstance<List<*>>()) place.spot()?.let { leave(it, place.place()) }
     }
 }
 
@@ -95,20 +95,33 @@ internal fun FilmPlace.saved(spot: FilmSpot): List<Any?> =
     )
 
 /** Of what [saved] wrote. */
-internal fun List<Any?>.spot(): FilmSpot {
-    val (film, thread, seq) = this
-    return FilmSpot(AssetId(film as String), (thread as String?)?.let { OpenFilm(ThreadId(it), seq as Int) })
+internal fun List<*>.spot(): FilmSpot? = at<String>(FILM)?.let { FilmSpot(AssetId(it), message(MESSAGE)) }
+
+/** Piece by piece: what makes no sense is as if he had never touched it. */
+internal fun List<*>.place(): FilmPlace {
+    val near = NEAR.mapNotNull { at<Float>(it)?.takeIf(Float::isFinite) }
+    val zoom = if (near.size < NEAR.count()) FilmZoom() else near.let { (scale, x, y) -> FilmZoom(scale, Offset(x, y)) }
+    val marks =
+        at<Int>(QUESTION)?.let {
+            val (from, to) = listOf(ENDS, ENDS.inc()).map { end -> at<Int>(end) }
+            FilmMarks(it, from, to, at(THING), at<String>(THING.inc())?.let(::AssetId))
+        }
+    return FilmPlace(at(FRAME) ?: START, zoom, marks ?: FilmMarks())
 }
 
-internal fun List<Any?>.place(): FilmPlace {
-    val (frame, scale, x, y) = drop(SPOT)
-    val (question, from, to, thing, film) = takeLast(MARKS)
-    val zoom = FilmZoom(scale as Float, Offset(x as Float, y as Float))
-    val marks =
-        FilmMarks(question as Int, from as Int?, to as Int?, thing as String?, (film as String?)?.let(::AssetId))
-    return FilmPlace(frame as Int, zoom, marks)
+/** The film of then may have been longer, and a window of then larger. */
+internal fun FilmPlace.within(film: FilmDef): FilmPlace {
+    val frames = START..film.size.frames.dec()
+    val from = marks.from?.takeIf(frames::contains)
+    val to = marks.to?.takeIf { it in frames && it >= (from ?: it) }
+    return copy(frame = frame.coerceIn(frames), marks = marks.copy(from = from, to = to))
 }
 
 private const val START = 0
-private const val SPOT = 3
-private const val MARKS = 5
+private const val FILM = 0
+private const val MESSAGE = 1
+private const val FRAME = 3
+private val NEAR = 4..6
+private const val QUESTION = 7
+private const val ENDS = 8
+private const val THING = 10

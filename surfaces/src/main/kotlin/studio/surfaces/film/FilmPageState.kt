@@ -10,7 +10,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
-import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
@@ -57,7 +56,7 @@ internal data class FilmZoom(
     ): Offset = fit(most).run { middle + (at - Offset(MIDDLE, MIDDLE)) / scale }
 
     /** Another window can have more pixels than the one this was made in. */
-    fun fit(most: Float): FilmZoom = copy(scale = scale.coerceAtMost(most)).inside()
+    fun fit(most: Float): FilmZoom = copy(scale = scale.coerceIn(WHOLE, most)).inside()
 
     fun show(
         layer: GraphicsLayerScope,
@@ -82,20 +81,22 @@ internal fun FilmDef.mostZoom(windowWidth: Float): Float = (size.width / windowW
 internal class FilmPageState(
     val playback: ClipPlayback,
     val film: FilmDef,
-    place: FilmPlace = FilmPlace(),
+    left: FilmPlace = FilmPlace(),
     val takes: List<FilmTake> = listOf(FilmTake(film, playback)),
 ) {
+    private val start = left.within(film)
+
     init {
-        if (playback.frame() != place.frame) playback.seekTo(place.frame)
-        if (place.runs) playback.play()
+        if (playback.frame() != start.frame) playback.seekTo(start.frame)
+        if (start.runs) playback.play()
     }
 
     var frame by mutableIntStateOf(playback.frame())
         private set
     var playing by mutableStateOf(playback.state.value == PlaybackState.Playing)
         private set
-    var zoom by mutableStateOf(place.zoom)
-    var marks by mutableStateOf(place.marks)
+    var zoom by mutableStateOf(start.zoom)
+    var marks by mutableStateOf(start.marks)
     val place: FilmPlace get() = FilmPlace(frame, zoom, marks, playing)
 
     /** Which of two takes lies over the other. */
@@ -191,10 +192,11 @@ internal class FilmPageState(
             spot: FilmSpot,
             takes: List<FilmTake>,
         ): Saver<FilmPageState, Any> =
-            listSaver(
+            Saver(
                 save = { it.place.saved(spot) },
                 restore = { kept ->
-                    if (kept.spot() == spot) FilmPageState(playback, film, kept.place(), takes) else null
+                    val written = (kept as? List<*>)?.takeIf { it.spot() == spot }
+                    written?.let { FilmPageState(playback, film, it.place(), takes) }
                 },
             )
     }

@@ -36,7 +36,8 @@ internal abstract class OneFilmQuestion(
         val before = ops.take(at).map { if (it is Op.Ask) Op.Say(BRAE, Body.Text("Look at it.")) else it }
         val asked = around(ops[at])
         val artifact = "$CHOICE${at + asked.indexOf(ops[at])}" to checkNotNull(direction["$CHOICE$at"])
-        val told = direction.filterKeys { !it.startsWith(CHOICE) && (it.substringAfterLast('.').toIntOrNull() ?: 0) < at }
+        val earlier = { name: String -> (name.substringAfterLast('.').toIntOrNull() ?: 0) < at }
+        val told = direction.filterKeys { !it.startsWith(CHOICE) && earlier(it) }
         return EpisodePack(
             header,
             before + asked + ops.last(),

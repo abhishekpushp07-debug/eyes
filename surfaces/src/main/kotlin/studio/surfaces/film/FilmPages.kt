@@ -65,7 +65,7 @@ public class FilmPages(
         val evening = remember(session) { session.state.value }
         shell.Page(evening, KEPT) {
             val table = LocalSaveableStateRegistry.current ?: return@Page
-            remember(table, memory) { (table.consumeRestored(KEPT) as List<*>?)?.let(memory::load) }
+            remember(table, memory) { (table.consumeRestored(KEPT) as? List<*>)?.let(memory::load) }
             DisposableEffect(table, memory) {
                 val entry = table.registerProvider(KEPT, memory::save)
                 onDispose(entry::unregister)

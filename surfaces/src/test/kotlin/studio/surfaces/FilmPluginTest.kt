@@ -283,7 +283,7 @@ internal class FilmPluginTest {
             assertEquals(64, opened.last().frame())
         }
 
-    /** The second take shows nothing of its own then. Beside a film that runs he would take that for the answer. */
+    /** The second take shows nothing of its own then. Beside a film that runs that would look like a clue. */
     @Test
     fun whenOneOfTwoTakesCannotBeReadBothGoOnInTheirStills() =
         asked(van.about("film(yard,yard-two)"), table = FilmTable(listOf(Yard.film, Yard.second))) {

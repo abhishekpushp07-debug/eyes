@@ -21,7 +21,7 @@ public class FilmMemory {
     private val walls = mutableMapOf<Int, WallState>()
 
     /** The walls of the phone before this one, by question. A wall is built when somebody asks about it. */
-    private var written = emptyMap<Int, List<Any?>>()
+    private var written = emptyMap<Int, List<*>>()
 
     /** The wall at this [question]. The clocks he has set at an earlier one stay set. */
     internal fun wall(
@@ -32,8 +32,9 @@ public class FilmMemory {
             val earlier = walls.values.lastOrNull { it.wall.id == wall.wall.id }
             val before = written.values.lastOrNull { earlier == null && it.isAbout(wall.wall) }
             WallState(wall, earlier).also { state ->
-                (written[question] ?: before)?.let(state::setClocks)
-                written[question]?.let(state::standAs)
+                val here = written[question]?.takeIf { it.isAbout(wall.wall) }
+                (here ?: before)?.let(state::setClocks)
+                here?.let(state::standAs)
             }
         }
 
@@ -43,12 +44,28 @@ public class FilmMemory {
         return listOf(list.chosen, open?.thread?.value, open?.seq, places.save(), laid)
     }
 
-    @Suppress("UNCHECKED_CAST") // What save() wrote, and nobody else.
+    /** What save() wrote, perhaps in an older build of the app: what has another shape by now is laid aside. */
     internal fun load(saved: List<*>) {
-        val (chosen, thread, seq, films, laid) = saved
-        list.chosen = chosen as Boolean?
-        open = (thread as String?)?.let { OpenFilm(ThreadId(it), seq as Int) }
-        places.load(films as List<List<Any?>>)
-        written = laid as Map<Int, List<Any?>>
+        list.chosen = saved.at(CHOSEN)
+        open = saved.message(OPEN)
+        places.load(saved.at<List<*>>(FILMS).orEmpty())
+        val laid = saved.at<Map<*, *>>(WALLS).orEmpty()
+        written = laid.keys.filterIsInstance<Int>().associateWith { (laid[it] as? List<*>).orEmpty() }
     }
+
+    private companion object {
+        const val CHOSEN = 0
+        const val OPEN = 1
+        const val FILMS = 3
+        const val WALLS = 4
+    }
+}
+
+/** What stands at this [place], if it still is what it was. An app that is newer than the evening reads it too. */
+internal inline fun <reified T> List<*>.at(place: Int): T? = getOrNull(place) as? T
+
+/** A conversation at [place] and the message in it. */
+internal fun List<*>.message(place: Int): OpenFilm? {
+    val thread = at<String>(place) ?: return null
+    return at<Int>(place.inc())?.let { OpenFilm(ThreadId(thread), it) }
 }

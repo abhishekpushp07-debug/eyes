@@ -89,7 +89,10 @@ internal fun FilmPage(
     )
 }
 
-/** Room for [words] is kept from a film that would take the whole height. What a flat film leaves is theirs too. */
+/**
+ * Room for [words] is kept from a film that would take the whole height: as much as one film gets at most, so that two
+ * takes can still be compared. What a flat film leaves is theirs too.
+ */
 private class PagePlan(
     private val films: List<FilmSize>,
     private val words: Int,
@@ -101,12 +104,14 @@ private class PagePlan(
         val (head, picture, heard, hands) = measurables
         val wide = constraints.maxWidth
         val line = Constraints(minWidth = wide, maxWidth = wide)
-        val top = head.measure(line)
         val foot = hands.measure(line)
-        val room = (constraints.maxHeight - top.height - foot.height).coerceAtLeast(NONE)
+        val over = (constraints.maxHeight - foot.height).coerceAtLeast(NONE)
         val apart = TAKES_APART.dp.roundToPx() * films.lastIndex
         val whole = high(wide, apart)
-        val most = minOf(whole, room - minOf(words, room / HALF))
+        // What leads on keeps its place, and a long question scrolls: it takes what the picture leaves, or a third.
+        val top = head.measure(line.copy(maxHeight = maxOf(over / HEAD, over - whole - words)))
+        val room = over - top.height
+        val most = minOf(whole, room - minOf(words, room / films.size.inc()))
         val broad = if (most == whole) wide else ((most - apart) / films.map { WHOLE / it.shape }.sum()).toInt()
         val high = high(broad, apart)
         val shown = picture.measure(Constraints.fixed(broad, high))
@@ -234,6 +239,9 @@ private const val NONE = 0
 private const val WHOLE = 1f
 
 private const val HALF = 2
+
+/** This part of what the hands leave belongs to a question that needs more. */
+private const val HEAD = 3
 
 /** Lines of text that a high film leaves room for. */
 private const val WORDS = 4

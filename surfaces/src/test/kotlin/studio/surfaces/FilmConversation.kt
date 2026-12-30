@@ -58,6 +58,7 @@ import studio.testkit.VirtualDirector
 import studio.ui.phone.glass.Glass
 import studio.ui.phone.glass.LocalGlass
 import studio.ui.phone.plugin.AppRoute
+import studio.ui.phone.plugin.FilmDoor
 import studio.ui.phone.plugin.FilmServices
 import studio.ui.phone.plugin.PhotoServices
 import studio.ui.phone.plugin.SessionPhoneHost
@@ -216,7 +217,15 @@ internal abstract class FilmConversation {
         turn(60)
     }
 
-    private fun window() = ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }?.window?.decorView
+    /** Which film the phone in his hand has open. */
+    protected fun door(): FilmDoor = checkNotNull(phone).pages
+
+    private fun window() =
+        ShadowDialog
+            .getLatestDialog()
+            ?.takeIf { it.isShowing }
+            ?.window
+            ?.decorView
 
     /** Whether he sees the page of a film. One that is laid aside is still open. */
     protected fun seen(): Boolean = window()?.isVisible == true

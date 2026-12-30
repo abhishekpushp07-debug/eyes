@@ -133,10 +133,11 @@ internal fun filmPhone(
     font: Float = 1f,
     dark: Boolean = true,
     content: @Composable () -> Unit,
+    high: Int = FilmPhone.HIGH,
     play: FilmPhone.() -> Unit,
 ) {
     val before = RuntimeEnvironment.getFontScale()
-    RuntimeEnvironment.setQualifiers("w360dp-h640dp-mdpi")
+    RuntimeEnvironment.setQualifiers("w360dp-h${high}dp-mdpi")
     RuntimeEnvironment.setFontScale(font)
     Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
         val screen = ComposeView(owner.get())
@@ -146,7 +147,7 @@ internal fun filmPhone(
         scope.launch { recomposer.runRecomposeAndApplyChanges() }
         try {
             screen.setParentCompositionContext(recomposer)
-            owner.get().setContentView(screen, LayoutParams(FilmPhone.WIDE, FilmPhone.HIGH))
+            owner.get().setContentView(screen, LayoutParams(FilmPhone.WIDE, high))
             screen.setContent {
                 StudioTheme(dark = dark) {
                     CompositionLocalProvider(
@@ -156,7 +157,7 @@ internal fun filmPhone(
                     )
                 }
             }
-            FilmPhone(screen, clock, recomposer).play()
+            FilmPhone(screen, clock, recomposer, high).play()
         } finally {
             screen.disposeComposition()
             recomposer.cancel()
@@ -171,6 +172,7 @@ internal class FilmPhone(
     private val screen: ComposeView,
     private val clock: BroadcastFrameClock,
     private val recomposer: Recomposer,
+    private val high: Int = HIGH,
 ) {
     private var nanos = 0L
     private var down = 0L
@@ -214,9 +216,9 @@ internal class FilmPhone(
 
     fun draw(): Bitmap {
         val exact = { size: Int -> MeasureSpec.makeMeasureSpec(size, MeasureSpec.EXACTLY) }
-        screen.measure(exact(WIDE), exact(HIGH))
-        screen.layout(0, 0, WIDE, HIGH)
-        return Bitmap.createBitmap(WIDE, HIGH, Bitmap.Config.ARGB_8888).also { screen.draw(Canvas(it)) }
+        screen.measure(exact(WIDE), exact(high))
+        screen.layout(0, 0, WIDE, high)
+        return Bitmap.createBitmap(WIDE, high, Bitmap.Config.ARGB_8888).also { screen.draw(Canvas(it)) }
     }
 
     fun nodes(merged: Boolean = true): List<SemanticsNode> {
