@@ -109,7 +109,7 @@ internal data class DeadlineBinding(
             }
             if (seconds != null && seconds <= 0) return fail()
             if (fields.onTimeout == "none") {
-                if (!hasContinuation(program, pc, priorFlags)) return fail("BIND_TIMEOUT_NO_PATH")
+                if (!hasContinuation(program, pc, priorFlags, interactions)) return fail("BIND_TIMEOUT_NO_PATH")
                 return Outcome.Ok(DeadlineBinding(closes, seconds, null))
             }
             val index = choice.options.indices.singleOrNull {
@@ -122,7 +122,12 @@ internal data class DeadlineBinding(
         }
 
         // Passing sets no new flags. Follow only the reachable arm until a concrete continuation.
-        private fun hasContinuation(program: List<Op>, ask: Int, flags: Set<FlagId>): Boolean {
+        private fun hasContinuation(
+            program: List<Op>,
+            ask: Int,
+            flags: Set<FlagId>,
+            interactions: List<InteractionDef>,
+        ): Boolean {
             var cursor = ask + 1
             while (cursor in program.indices) {
                 val next = when (val op = program[cursor]) {
@@ -133,6 +138,7 @@ internal data class DeadlineBinding(
                         if (op.expr.holds(flags)) cursor + 1 else op.to
                     }
                     is Op.Enter, is Op.Hold -> cursor + 1
+                    is Op.Ask -> return op.interaction in interactions.indices
                     else -> return true
                 }
                 if (next <= cursor) return false

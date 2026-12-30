@@ -102,6 +102,19 @@ internal class DeadlineBindingTest {
         assertNotNull(bind(none, listOf(guard("A", 3), end), flags).getOrNull())
     }
 
+    @Test fun passingCannotContinueIntoAMissingInteraction() {
+        val pass = fields.copy(onTimeout = "none")
+        for (index in listOf(-1, 1, Int.MAX_VALUE)) {
+            val branch = listOf(guard("A", 4), end, Op.Hold(1), Op.Ask(index))
+            reject(bind(pass, branch), "BIND_TIMEOUT_NO_PATH")
+            assertIs<Outcome.Ok<*>>(bind(pass, branch, setOf(FlagId("A"))))
+        }
+        val next = InteractionDef(Presentation.REPLY, null, Resolution.COMMIT, "Next", null, options)
+        val program = listOf(Op.Ask(0), Op.Ask(1))
+        val result = DeadlineBinding.bind(pass, ref, program, 0, listOf(next, next), now, null, emptySet())
+        assertIs<Outcome.Ok<*>>(result)
+    }
+
     @Test fun deadEndsLoopsAndInvalidTargets() {
         for (tail in listOf(emptyList(), listOf(Op.Jump(2)), listOf(Op.Jump(-1)), listOf(Op.Jump(30)))) {
             reject(bind(DeadlineFields(1, "none"), tail), "BIND_TIMEOUT_NO_PATH")

@@ -27,3 +27,7 @@ operations. The full lowerer, default event grammar and pack output are outside 
 To reproduce the no-selection edge, place a conditional jump at index 2 with flag A
 already set and a lock at index 3 in a four-operation program. A target of 4 faults
 in the VM even on fallthrough. Expect BIND_TIMEOUT_NO_PATH. Target 3 is valid.
+
+A reachable next question must reference an existing interaction. To reproduce, use one interaction,
+pass with no flags, and branch through a wait to Ask(1). The VM would fault on that missing entry.
+The check now expects BIND_TIMEOUT_NO_PATH and also covers the other arm and an existing next question.
