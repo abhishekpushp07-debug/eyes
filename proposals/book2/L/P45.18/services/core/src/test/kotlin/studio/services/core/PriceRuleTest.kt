@@ -82,6 +82,30 @@ object PriceRuleTest {
         current = true
         check(returned.open(id) {} == null)
 
+        val fresh = item.copy(formattedPrice = "refreshed display")
+        var replyStore = store
+        val sameHost = PriceRule(object : Store by store {
+            override suspend fun details(ids: List<ProductId>) = replyStore.details(ids)
+        }) { true }
+        var dismissed = 0
+        fun open() = checkNotNull(sameHost.open(id) { dismissed++ })
+        val priced = open()
+        priced.load()
+        check(priced.details === item)
+        priced.dismiss()
+        replyStore = FakeStore(listOf(fresh)).apply { failure = StoreFailure.Unavailable }
+        val unavailable = open()
+        unavailable.load()
+        check(priced.details == null && unavailable.details == null && dismissed == 1)
+        unavailable.dismiss()
+        replyStore.failure = null
+        val latest = open()
+        latest.load()
+        priced.dismiss()
+        unavailable.dismiss()
+        check(dismissed == 2 && latest.details === fresh)
+        println("PriceRuleTest: same product on one host, unavailable refresh, stale dismissals after retry")
+
         for (end in End.entries) {
             val delayed = CompletableDeferred<ProductDetails>()
             var calls = 0
