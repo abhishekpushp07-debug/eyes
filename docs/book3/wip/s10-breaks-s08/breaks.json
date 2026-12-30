@@ -167,5 +167,86 @@
    "abs(it.fromMs - gap) <= NEAR_MS",
    "it.fromMs - gap <= NEAR_MS"
   ]
+ ],
+ "again1": [
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+   "if (shown != null && desk == null) memory.open = null",
+   "if (desk == null) memory.open = null"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+   "Animatable(if (pulled) ORIGIN else WHOLE)",
+   "Animatable(if (pulled) ORIGIN else ORIGIN)"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+   "desk.run == BenchRun.RUNS && !silent",
+   "desk.run == BenchRun.RUNS || silent"
+  ]
+ ],
+ "again2": [
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchMemory.kt",
+   "public fun again(): BenchMemory = BenchMemory(sitting)",
+   "public fun again(): BenchMemory = BenchMemory(sitting.inc())"
+  ]
+ ],
+ "app3": [
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+   "key(playing, frame.director.focus) { PageBackHandler(enabled = !aside, close = leave) }",
+   "PageBackHandler(enabled = !aside, close = leave)"
+  ]
+ ],
+ "app4": [
+  [
+   "app/src/main/kotlin/studio/app/book3/P62Wiring.kt",
+   "if (known?.first == playback) return known.second",
+   "if (known != null) return known.second"
+  ]
+ ],
+ "silent": [
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+   "desk.run == BenchRun.RUNS && !silent",
+   "desk.run == BenchRun.RUNS || silent"
+  ]
+ ],
+ "rules3": [
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundQuestions.kt",
+   "if (known || option.result == ChoiceResult.RIGHT) continue",
+   "if (known || option.result == ChoiceResult.RIGHT || index > 1) continue"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundQuestions.kt",
+   "marks.filter { it.channel == null }",
+   "marks.filter { it.channel == null && it.text.isEmpty() }"
+  ]
+ ],
+ "anew": [
+  [
+   "app/src/main/kotlin/studio/app/RootHost.kt",
+   "if (it) tools.forget(id)",
+   "if (it && id.value.isEmpty()) tools.forget(id)"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchMemory.kt",
+   "else inputs <= now.inputs",
+   "else inputs >= 0"
+  ]
+ ],
+ "rules4": [
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/emit/BenchSidecar.kt",
+   "facts.durationMs != measured.lengthMs",
+   "facts.durationMs < measured.lengthMs"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/emit/BenchSidecar.kt",
+   "Louder(maxOf(it.from, mark.fromMs), minOf(it.to, mark.toMs), it.side)",
+   "Louder(it.from, minOf(it.to, mark.toMs), it.side)"
+  ]
  ]
 }
