@@ -64,9 +64,10 @@ internal class ExamRoadsTest {
             assertEquals(4 to 8, asks to left, "Whoever knows the way has half of his time left")
             give(right[4])
             // The save keeps which option it was, and no code.
-            val kept =
-                right.map { if (it.target is Target.Text) Input.Choose(it.interaction, 0) else it.copy(option = 0) }
-            assertEquals(kept, session.journal.inputs.filter { it != Input.Send })
+            assertEquals(
+                right.map { Input.Choose(it.interaction, 0) },
+                session.journal.inputs.filter { it != Input.Send },
+            )
             assertEquals(setOf("OPEN", "YARD", "SHED"), flags)
             next()
             assertEquals(setOf("OPEN", "YARD", "SHED"), flags)
