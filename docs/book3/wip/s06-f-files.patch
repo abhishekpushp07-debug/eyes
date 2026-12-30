@@ -1,0 +1,241 @@
+Base 37125e786 (branch s06-f). Never ran: no Android module of this was compiled, neither new test ran, no picture was looked at, no red was shown. Only the word in P58Words compiled.
+Blank page of Files: FilesPlugin.belongsTo said no for a title without files.toml, so the page drew nothing, the story's own lines there neither.
+Mend: an empty directory belongs to such a title; the name is a heading, "No files yet" stands there, no search field over nothing. Test: EmptyFilesTest (title mini, 360 dp, font 1.5 and 2).
+SearchedPaperListTest: the list of writer-7 in the whole phone (p58). Its labels are guesses until it ran, and its println lines must go.
+By reading, not proved: InstalledQuestion.hasOptions reads owner.state.value, no Compose state. When the paper is opened after the delay is over, "Show options" may not come. The second test asks for that.
+
+diff --git a/app/src/test/kotlin/studio/app/book3/EmptyFilesTest.kt b/app/src/test/kotlin/studio/app/book3/EmptyFilesTest.kt
+new file mode 100644
+index 000000000..c08dfb469
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/EmptyFilesTest.kt
+@@ -0,0 +1,51 @@
++package studio.app.book3
++
++import androidx.compose.ui.semantics.SemanticsProperties
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.script.model.LexKeys
++import studio.script.model.words.P58Words
++import studio.ui.testkit.audit.readAloud
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** A title without a single file. Its app is there all the same: the story speaks in it and asks two things there. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
++internal class EmptyFilesTest {
++    private val evening = Evening("mini", quiet = 0, reports = "empty-files")
++
++    @Test
++    fun thePageSaysThatNothingLiesThereYet() =
++        inspect(
++            Page("empty", Place(DIFF, thread = null, FILES, evening), LexKeys.FILES_TITLE, P58Words.FILES_NONE) {
++                leave()
++            },
++        )
++
++    /** He hears where he is, what the story told him there, that nothing lies there, and the way home. */
++    @Test
++    fun aReaderHearsItsNameTheStoryAndTheWayHome() =
++        EveningPhone("en", evening).use { phone ->
++            phone.until(DIFF)
++            phone.show(null, dark = false, FILES)
++            phone.leave()
++            val heading = phone.nodes().filter { SemanticsProperties.Heading in it.config }.map { it.said() }
++            assertEquals(listOf("Files"), heading)
++            val heard = phone.screen.readAloud()
++            for (word in listOf("last year's service log", "No files yet")) {
++                assertTrue(heard.any { word in it }, "\"$word\" is not in $heard")
++            }
++            phone.press("Home")
++            assertTrue(phone.said().none { "No files yet" in it }, "${phone.said()}")
++        }
++
++    private companion object {
++        const val FILES = "files"
++
++        /** The third question of the evening, and the first that is asked in the app. */
++        const val DIFF = 3
++    }
++}
+diff --git a/app/src/test/kotlin/studio/app/book3/SearchedPaperListTest.kt b/app/src/test/kotlin/studio/app/book3/SearchedPaperListTest.kt
+new file mode 100644
+index 000000000..aff3ac00e
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/SearchedPaperListTest.kt
+@@ -0,0 +1,99 @@
++package studio.app.book3
++
++import androidx.compose.ui.semantics.SemanticsActions
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.JsonPrimitive
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++private const val VAN = 2
++private const val PAPER = "Shared car, 9 May"
++private const val LIST = "Show options"
++private const val RIGHT = "In the yard"
++private const val MISSES = 3
++private const val DELAY_MS = 2_000
++
++/** Where was the van at eight? A row of a register says it, on a phone that lies on the table for sixteen minutes. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
++internal class SearchedPaperListTest {
++    /** The question without its way out, so that every answer of it is a row. With [delay] the list comes by itself. */
++    private fun rowsOnly(
++        pack: EpisodePack,
++        delay: Int? = null,
++    ): EpisodePack {
++        val asked =
++            pack.interactions.mapIndexed { index, question ->
++                if (index != VAN) return@mapIndexed question
++                question.run { InteractionDef(present, tool, resolve, prompt, anchor, options.take(2), closesAt) }
++            }
++        val key = "choice.${pack.ops.indexOfFirst { it is Op.Ask && it.interaction == VAN }}"
++        val fields = JsonObject(pack.direction[key].orEmpty() + listOfNotNull(delay?.let { "optionDelayMs" to JsonPrimitive(it) }))
++        return pack.run {
++            EpisodePack(header, ops, asked, pages, pins, places, assets, direction + (key to fields), infoPages)
++        }
++    }
++
++    private fun asked(
++        delay: Int? = null,
++        play: EveningPhone.() -> Unit,
++    ) = EveningPhone("en", Evening("p58", quiet = 0, reports = "phase-58"), { rowsOnly(it, delay) }).use { phone ->
++        phone.until(VAN)
++        phone.settle()
++        phone.play()
++    }
++
++    private fun EveningPhone.touch(words: String) {
++        val row = nodes().first { SemanticsActions.OnClick in it.config && words in it.said() }
++        check(row.config[SemanticsActions.OnClick].action?.invoke() == true) { words }
++        settle()
++    }
++
++    private fun EveningPhone.offers(): Boolean = said().any { LIST in it }
++
++    private fun EveningPhone.answersFromTheList() {
++        press(LIST)
++        save("search-list")
++        press(RIGHT)
++        assertTrue(state.view.raw.flags.any { it.value == "YARD" }, "${said()}")
++    }
++
++    @Test
++    fun afterThreeWrongRowsTheListOpensAndTakesTheAnswer() =
++        asked {
++            println(said())
++            save("search-asked")
++            touch(PAPER)
++            println(said())
++            repeat(MISSES) {
++                assertFalse(offers(), "Too early: ${said()}")
++                touch("Engine off")
++                println(said())
++                press("Use as answer")
++                println(said())
++                press("Confirm")
++            }
++            println(said())
++            answersFromTheList()
++        }
++
++    /** The time was over before he had opened the paper. The list may not name it then, and must not wait for a miss later. */
++    @Test
++    fun theListWaitsForThePaperAndComesWithIt() =
++        asked(DELAY_MS) {
++            repeat(MISSES) { settle() }
++            repeat(MISSES) { settle() }
++            assertFalse(offers(), "It names a paper that he has not paid for: ${said()}")
++            touch(PAPER)
++            println(said())
++            assertTrue(offers(), "${said()}")
++            answersFromTheList()
++        }
++}
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/FilesPlugin.kt b/apps/files/src/main/kotlin/studio/apps/files/FilesPlugin.kt
+index 0ae80cca1..0aef0a810 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/FilesPlugin.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/FilesPlugin.kt
+@@ -143,8 +143,9 @@ internal class FilesPlugin(
+     }
+ }
+ 
++/** A title without files has a page all the same: it says so, and the story may speak there. */
+ private fun FileDirectory.belongsTo(source: FileDirectory?): Boolean {
+-    if (source == null) return false
++    if (source == null) return files.isEmpty() && folders.isEmpty()
+     val lookup = source.files.associateBy { it.id }
+     val groups = source.folders.associateBy { it.id }
+     val seen = mutableSetOf<AssetId>()
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/list/FileListing.kt b/apps/files/src/main/kotlin/studio/apps/files/list/FileListing.kt
+index 56deaf8f5..d7b1bd917 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/list/FileListing.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/list/FileListing.kt
+@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.semantics.Role
+ import androidx.compose.ui.semantics.clearAndSetSemantics
+ import androidx.compose.ui.semantics.contentDescription
++import androidx.compose.ui.semantics.heading
+ import androidx.compose.ui.semantics.onClick
+ import androidx.compose.ui.semantics.semantics
+ import kotlinx.collections.immutable.ImmutableList
+@@ -117,8 +118,10 @@ internal fun catalogScreen(
+         Modifier.fillMaxSize().background(Studio.colors.surface0).padding(Studio.dimens.space16),
+         verticalArrangement = Arrangement.spacedBy(Studio.dimens.space12),
+     ) {
+-        Text(Studio.lexicon.text(LexKeys.FILES_TITLE), style = Studio.type.title)
+-        fileField(state.input)
++        Text(Studio.lexicon.text(LexKeys.FILES_TITLE), Modifier.semantics { heading() }, style = Studio.type.title)
++        // A folder without a file is a locked one, so without folders nothing lies here.
++        val bare = directory.folders.isEmpty()
++        if (!bare) fileField(state.input)
+         withFileVisit { active ->
+             LazyColumn {
+                 items(catalog.narration, contentType = { "narration" }) {
+@@ -136,9 +139,10 @@ internal fun catalogScreen(
+                         }
+                     }
+                 }
+-                if (state.empty) {
++                if (bare || state.empty) {
+                     item(contentType = "empty") {
+-                        Text(Studio.lexicon.text(LexKeys.SEARCH_EMPTY), style = Studio.type.bodySmall)
++                        val word = if (bare) P58Words.FILES_NONE else LexKeys.SEARCH_EMPTY
++                        Text(Studio.lexicon.text(word), style = Studio.type.bodySmall)
+                     }
+                 }
+             }
+diff --git a/script/model/src/main/kotlin/studio/script/model/words/P58Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P58Words.kt
+index 39c47ee02..74f1cdfe0 100644
+--- a/script/model/src/main/kotlin/studio/script/model/words/P58Words.kt
++++ b/script/model/src/main/kotlin/studio/script/model/words/P58Words.kt
+@@ -58,6 +58,7 @@ public object P58Words {
+     public const val LINE: String = "photos.line"
+     public const val MESSAGE: String = "photos.message"
+     public const val ARCHIVE_NONE: String = "photos.archive.none"
++    public const val FILES_NONE: String = "photos.files.none"
+ 
+     internal val words =
+         PhaseWords(
+@@ -146,6 +147,7 @@ public object P58Words {
+             MESSAGE to Line("{sender} ka message", "{sender} का मैसेज", "Message from {sender}"),
+             ARCHIVE_NONE to
+                 Line("Isme koi message nahi hai", "इसमें कोई मैसेज नहीं है", "There are no messages in it"),
++            FILES_NONE to Line("Abhi koi file nahi", "अभी कोई फ़ाइल नहीं", "No files yet"),
+         )
+ 
+     private fun same(form: String) = Line(form, form, form)
