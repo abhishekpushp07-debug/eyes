@@ -44,6 +44,22 @@ internal class ForeseenTest {
         assertNull(plan.restore(final, World(), { 2 }, ::reduce))
     }
 
+    @Test fun choiceOnlyRestoreMustNotSilentlyDropATrailingSend() {
+        val sent = requireNotNull(plan.continueAfterSend(linked) { it.copy(delivered = it.delivered + "!") })
+        assertEquals(linked.journal, sent.journal)
+        assertNotEquals(linked.world, sent.world)
+        assertNull(plan.restore(sent, World(), ::cursor, ::reduce))
+        assertEquals(linked.world, plan.restore(linked, World(), ::cursor, ::reduce)?.world)
+    }
+
+    @Test fun laterAutomaticChoiceStillRequiresTheFullJournalAfterSend() {
+        val sent = requireNotNull(plan.continueAfterSend(linked) { it.copy(delivered = it.delivered + "!") })
+        val entry = requireNotNull(plan.automatic(sent, 2))
+        val final = requireNotNull(plan.advance(sent, 2, entry, ::reduce))
+        assertEquals("Choose x!Set", final.world.delivered)
+        assertNull(plan.restore(final, World(), ::cursor, ::reduce))
+    }
+
     @Test fun otherAnswerAndAbsentBindingLeavePromptOpen() {
         val other = requireNotNull(plan.advance(start, 7, Chosen(Pick(7, 1)), ::reduce))
         assertNull(plan.automatic(other, 2))

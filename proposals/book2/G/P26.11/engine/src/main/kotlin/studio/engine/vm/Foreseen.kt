@@ -25,6 +25,7 @@ internal class ForeseenPlan(private val issue: ForeseenIssue) {
         internal val issuer: ForeseenIssue,
         val world: W,
         val journal: List<Entry>,
+        internal val hasSend: Boolean = false,
     )
 
     fun <W : Any> begin(world: W): State<W> = State(issue, world, emptyList())
@@ -47,22 +48,23 @@ internal class ForeseenPlan(private val issue: ForeseenIssue) {
         val expected = automatic(state, ask)
         if (expected != null && entry != expected || expected == null && entry !is Chosen) return null
         val next = apply(state.world, entry.pick) ?: return null
-        return State(issue, next, java.util.Collections.unmodifiableList(state.journal + entry))
+        return State(issue, next, java.util.Collections.unmodifiableList(state.journal + entry), state.hasSend)
     }
 
     /** A send advances the cursor without introducing a new answer. */
     fun <W : Any> continueAfterSend(state: State<W>, apply: (W) -> W?): State<W>? {
         if (state.issuer !== issue) return null
-        return State(issue, apply(state.world) ?: return null, state.journal)
+        return State(issue, apply(state.world) ?: return null, state.journal, hasSend = true)
     }
 
+    /** Choice entries cannot reproduce a send. Replay mixed inputs through ForeseenChoices.replay. */
     fun <W : Any> restore(
         saved: State<W>,
         initial: W,
         nextAsk: (W) -> Int?,
         apply: (W, Pick) -> W?,
     ): State<W>? {
-        if (saved.issuer !== issue) return null
+        if (saved.issuer !== issue || saved.hasSend) return null
         var state = begin(initial)
         for (entry in saved.journal) {
             val ask = nextAsk(state.world) ?: return null
