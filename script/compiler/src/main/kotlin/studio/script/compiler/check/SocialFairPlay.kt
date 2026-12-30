@@ -82,8 +82,7 @@ private class FeedQuestion(
     private val place = Fact.Passed(pack.header.episode, pc)
     private val question = (pack.ops[pc] as Op.Ask).interaction
     private val def = pack.interactions[question]
-    private val right = def.options.filter { it.result == ChoiceResult.RIGHT }
-    private val answers = right.flatMap { it.targets }
+    private val answers = def.options.filter { it.result == ChoiceResult.RIGHT }.flatMap { it.targets }
 
     /** While an optional question stays open the story runs on. Any other one waits for him. */
     private val open = pc until (pack.openUntil(pc)?.takeIf { def.resolve == Resolution.OPTIONAL } ?: pc)
@@ -93,9 +92,7 @@ private class FeedQuestion(
             .toSet()
             .mapNotNull(::need)
             .toMap()
-
-    /** An option that points at nothing can always be chosen, so then nothing is gone. */
-    private val things = if (right.any { it.targets.isEmpty() }) emptyList() else needs.values.flatMap { it.things }
+    private val things = needs.values.flatMap { it.things }
     private val inFeed = things.any(feed::holds)
 
     /** What can have set the minute he sees: the last line with a clock that nobody gets round, and those after it. */
@@ -167,8 +164,8 @@ private class FeedQuestion(
     }
 
     /**
-     * Null when he has it from the start. Whoever still sees the source of a pin can keep it and has the pin. What comes
-     * while he is still asked is in time.
+     * Null when he has it from the start. Whoever still sees the source of a pin can keep it and has the pin. What comes to
+     * everybody while he is still asked is in time.
      */
     private fun need(leaf: Target): Pair<Target, Need>? {
         val things = if (leaf is Target.Pin) feed.shownBy(leaf.id) else feed.things(leaf, place)
@@ -177,7 +174,8 @@ private class FeedQuestion(
             return leaf to Need(things, pins.map(Fact::Held))
         }
         val from = feed.brought(leaf, place)
-        val waits = from.any { it.place.episode == place.episode && it.place.op in open }
+        val sure = from.filter { it.guard == null || it.guard == pack.guard(pc) }
+        val waits = sure.any { it.place.episode == place.episode && it.place.op in open }
         return if (from.isEmpty() || waits) null else leaf to Need(emptyList(), from.map { it.fact })
     }
 

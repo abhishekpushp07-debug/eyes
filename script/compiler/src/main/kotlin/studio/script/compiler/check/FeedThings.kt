@@ -92,14 +92,18 @@ internal class FeedThings(
     /** Whether it stands in a feed and not in a chat. */
     fun holds(thing: FeedThing): Boolean = lines.inFeed(thing.line)
 
-    /** What the pin shows: one thing, or all with the clip of its picture. Empty when it comes from somewhere else. */
+    /** What the pin shows: one thing, or all with the clip of its picture. Empty when nothing can take that away. */
     fun shownBy(pin: PinId): List<FeedThing> = shown.filter { (binding) -> binding.pin.id == pin }.map { it.second }
 
     /** The reels with this clip, and the messages that bring it. */
     fun showing(clip: AssetId): List<FeedThing> = (reels[clip].orEmpty() + sent[clip].orEmpty()).distinct().map(::thing)
 
+    /** The pins that show one of these. In a chat the message itself is asked for, and no paper of it will do. */
     fun pins(things: List<FeedThing>): Set<PinId> =
-        shown.filter { (_, thing) -> things.any { it.line == thing.line } }.map { (pin) -> pin.pin.id }.toSet()
+        shown
+            .filter { (_, shows) -> things.any { it.line == shows.line && holds(it) } }
+            .map { (pin) -> pin.pin.id }
+            .toSet()
 
     /**
      * The things of which each one alone is enough for [answer]. In a chat nothing goes by itself, so its messages count
@@ -182,8 +186,9 @@ internal class FeedThings(
         pictureSource(source)?.let { return showing(it.clip) }
         val item = Anchors(input.tree, tree).at(source, pin.block.ref).getOrNull() ?: return emptyList()
         val place = input.episodes.first { it.pack.header.episode == tree.number }.place(item.ref) ?: return emptyList()
+        val line = lines.line(place)
         // What he keeps holds the words it has then. Only the first ones are this pin.
-        return listOf(lines.line(place)).filter(lines::inFeed).map { thing(it) { false } }
+        return if (lines.inFeed(line) || line in changes) listOf(thing(line) { false }) else emptyList()
     }
 
     private fun thing(line: StoryLine): FeedThing = thing(line) { true }

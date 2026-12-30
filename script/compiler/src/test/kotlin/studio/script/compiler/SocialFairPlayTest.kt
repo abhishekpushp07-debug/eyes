@@ -149,6 +149,19 @@ internal class SocialFairPlayTest {
         assertEquals(emptyList(), refusals(answer, Evening(asked)), "A chat is not the business of this rule")
     }
 
+    /** A paper from a chat is an answer too, but only on the roads that bring it. */
+    @Test
+    fun aSecondAnswerThatOnlySomeHaveLeavesTheOthersWithoutOne() {
+        val either = morning("08:05", "[pin P01/P08] The story")
+
+        fun evening(photo: String) = Evening("$POSTED\n$PIN\n$FORK\n$photo", STORY + FOUND)
+        val photo = "+ P08 | A photo of the bus | Number 12."
+        assertEquals(emptyList(), refusals(evening(photo), either))
+        val some = refusals(evening(onlyIf("STAY", photo)), either).single()
+        assertContains(some, "\"Show him.\" cannot be answered on every road: the story 'night-bus' (e1 line 3)")
+        assertContains(some, "P01 left lying, then e1 line 7 > Go")
+    }
+
     @Test
     fun everyAnswerIsFollowedToTheStoryItNeeds() {
         val evening = Evening(POSTED, STORY)
