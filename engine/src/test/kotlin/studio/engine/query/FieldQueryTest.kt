@@ -8,7 +8,6 @@ import studio.engine.field.FieldSamples
 import studio.engine.field.fieldFixture
 import studio.engine.field.giving
 import studio.engine.field.orderOf
-import studio.engine.field.sceneless
 import studio.engine.perform
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
@@ -206,7 +205,7 @@ class FieldQueryTest {
             assertNull(Field.view(frame))
             assertNull(Field.run(frame, plan))
         }
-        assertNull(Field.view(raid.sceneless().frame()))
+        assertNull(Field.view((raid.first to raid.second.withTables(emptyMap())).frame()))
     }
 
     private companion object {

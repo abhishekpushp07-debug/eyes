@@ -39,9 +39,7 @@ internal val FIELD_BINDING =
 
     [[field]]
     at = "Which minute do you keep"
-    purpose = "He sees the plate himself." # watch
     [field.watch]
-    place = "The lane"
     clip = "lane-view"
     fps = 24
     shots = 3
@@ -84,7 +82,6 @@ internal val FIELD_BINDING =
 
     [[field]]
     at = "Where does he go"
-    purpose = "He learns the way to the shed."
     [field.walk]
     plan = "market"
     sight = 1
@@ -119,7 +116,6 @@ internal val FIELD_BINDING =
 
     [[field]] # raid
     at = "Who stands where" # scene
-    purpose = "He decides who is held."
     [field.raid]
     plan = "shed"
     [field.raid.doors]
@@ -158,14 +154,6 @@ internal val FIELD_BINDING =
     sign = "Desk"
     line = "The gate stands open."
     """.trimIndent()
-
-/** One mistake: what the writer changed, the text on the line to blame, and what he has to read there. */
-internal class Mistake(
-    val old: String,
-    val new: String,
-    val line: String,
-    vararg val says: String,
-)
 
 /** The binding of the first evening of `p72`. */
 internal const val FIELD_FILE = "seasons/s1/e1.bind.toml"

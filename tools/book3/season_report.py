@@ -13,9 +13,8 @@ from pathlib import Path
 import endings
 import season_gate as gate
 from endings import SIGNS
-from season_gate import WRONG_USE
 from season_debt import OWED
-from season_limits import weights_of
+from season_limits import EPISODE
 from season_reports import FAILED, PASSED, WAITING, build_of, judge
 
 WIDTH = 140
@@ -23,24 +22,21 @@ MOST = 12
 """So many reasons of one claim are read. The rest is a number, and the gate itself prints them all."""
 
 
-def lines_of(result, name=True):
+def lines_of(result):
     reasons, more = result.claim.reasons[:MOST], len(result.claim.reasons) - MOST
-    return [f"- {result.text}" + (f" ({result.name})" if name else ""), *(f"  {reason}" for reason in reasons), *([f"  and {more} more"] if more > 0 else [])]
+    return [f"- {result.text} ({result.name})", *(f"  {reason}" for reason in reasons), *([f"  and {more} more"] if more > 0 else [])]
 
 
 def numbers_of(found):
-    """Endings with their runs, and the episode of which a phone installs the most. Empty as long as nobody has written them down."""
+    """Endings with their runs, and the heaviest episode. Empty as long as nobody has written them down."""
     said = {result.name: result.claim.report["numbers"] for result in found if result.claim.report}
     campaign, lines = said.get("campaign", {}), []
     for ending in endings.ids({"numbers": campaign}):
         lines.append(f"- {ending}: {campaign[endings.RUNS + ending]:g} of {campaign.get('seasons', 0):g} robot seasons")
-    weights = weights_of(said.get("media", {}))
-    films = weights["films_small_bytes"]
-    installed = {number: size + films.get(number, 0) for number, size in weights["episode_bytes"].items()}
-    if installed:
-        heaviest = max(installed, key=installed.get)
-        lines.append(f"- the heaviest is episode {heaviest} with {installed[heaviest] / 1e6:.1f} MB installed, {films.get(heaviest, 0) / 1e6:.1f} MB of it films, "
-                     f"all together {sum(installed.values()) / 1e6:.1f} MB")
+    weights = {int(match[1]): size for name, size in said.get("media", {}).items() if (match := EPISODE.fullmatch(name))}
+    if weights:
+        heaviest = max(weights, key=weights.get)
+        lines.append(f"- the heaviest is episode {heaviest} with {weights[heaviest] / 1e6:.1f} MB, all together {sum(weights.values()) / 1e6:.1f} MB")
     return lines
 
 
@@ -57,9 +53,7 @@ def page(found, debts, build, day):
     by_word = {word: [result for result in found if result.claim.word == word] for word in (WAITING, FAILED, PASSED)}
     counts = ", ".join(f"{len(by_word[word])} {word}" for word in (PASSED, FAILED, WAITING))
     head = f"# {build.title}, build {build.hash[:SIGNS]}, engine {build.engine[:SIGNS]}, {day}"
-    # The packs for players are compiled once more, without the marks of a debug build, and so they have another number.
-    text = [head, "", f"{gate.worst(*(result.claim.word for result in found)).upper()}: {counts}.", "",
-            "Judged is the debug compile, which the robots and the phones play. The release compile has another number and has to tell the same.", ""]
+    text = [head, "", f"{gate.worst(*(result.claim.word for result in found)).upper()}: {counts}.", ""]
     if by_word[WAITING]:
         text += ["## Waits, and for whom", ""]
         for who in dict.fromkeys(result.who for result in by_word[WAITING]):
@@ -67,7 +61,7 @@ def page(found, debts, build, day):
     if by_word[FAILED]:
         text += ["## Failed", ""] + [line for result in by_word[FAILED] for line in lines_of(result)] + [""]
     if by_word[PASSED]:
-        text += ["## Passed", ""] + [line for result in by_word[PASSED] for line in lines_of(result, name=False)] + [""]
+        text += ["## Passed", ""] + [f"- {result.text}" for result in by_word[PASSED]] + [""]
     if numbers := numbers_of(found):
         text += ["## In numbers", "", *numbers, ""]
     if debts:
@@ -78,7 +72,7 @@ def page(found, debts, build, day):
 def main(argv):
     if not 1 <= len(argv) <= 2 or not Path(argv[0]).is_dir():
         print(__doc__, file=sys.stderr)
-        return WRONG_USE
+        return 2
     found, faults = gate.load(argv[0])
     if faults:
         print("\n".join(faults))

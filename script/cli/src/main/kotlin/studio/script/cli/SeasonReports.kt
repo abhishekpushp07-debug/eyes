@@ -6,7 +6,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import studio.kernel.Outcome
 import studio.kernel.Problem
-import studio.script.compiler.checkSeason
 import studio.script.compiler.emit.Emitter
 import studio.script.compiler.emit.Look
 import studio.script.compiler.read.TitleSource
@@ -24,14 +23,6 @@ internal class SeasonReports(
     private val output: PrintStream,
     private val explain: (List<Problem>) -> Int,
 ) {
-    /** Everything the gate reads that a computer finds out without playing. One that cannot be written stops no other. */
-    fun all(source: TitleSource): Int =
-        listOf(
-            missing(source),
-            media(source),
-            endings(source, EndingReport(source, source.manifest.seasons.map { checkSeason(source, it) })),
-        ).max()
-
     fun missing(source: TitleSource): Int =
         report(source, "missing") { index, look ->
             Outcome.Ok("${MissingReport.of(source.manifest.id.value, engineOf(root), index, look)}")
@@ -64,16 +55,15 @@ internal class SeasonReports(
     fun endings(
         source: TitleSource,
         report: EndingReport,
-    ): Int {
+    ) {
         val index = index(source)
         val now = index?.let { look(source).getOrNull() }?.digests.orEmpty()
         if (index != null && now.containsAll(digests(index))) {
             write("endings", report.json(index, engineOf(root)))
-            return SUCCESS
+        } else {
+            Files.deleteIfExists(folder.resolve("endings.json"))
+            output.appendLine("Compile the title first, the report for the season belongs to one build")
         }
-        Files.deleteIfExists(folder.resolve("endings.json"))
-        output.appendLine("Compile the title first, the report for the season belongs to one build")
-        return CONTENT_ERROR
     }
 
     private val folder get() = root.resolve("build/reports/season")

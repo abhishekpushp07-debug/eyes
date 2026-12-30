@@ -80,7 +80,7 @@ internal class EndingProofTest {
     fun aTitleWithoutTheFileHasSeenNothing() {
         val title = sound().remove(ENDINGS)
         val report = EndingReport(title.source, listOf(title.season()))
-        val nothing = """{"report":"endings","title":"p73","hash":"$HASH","engine":"e1","seen":0,"faults":[],"numbers":{}}"""
+        val nothing = """{"title":"p73","hash":"$HASH","engine":"e1","seen":0,"faults":[],"numbers":{}}"""
         assertEquals("$nothing\n", report.json(INDEX, "e1"))
         assertEquals("# How it ends · The Last Bus\n", report.page())
     }
@@ -100,23 +100,20 @@ internal class EndingProofTest {
         const val LAST_BUS = "chose e3 How do you want to go home · Take the last bus"
         const val LAST = "\n[[ending]]\nid = \"stop\"\nname = \"Two minutes at stop four\"\nwhen = [\"otherwise\"]\n"
         const val HASH = "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
-        const val HEAD = """{"report":"endings","title":"p73","hash":"$HASH","engine":"e1""""
-
-        /** The gate asks whether every ending of the title was looked at. How many roads there are is a number like others. */
-        const val SEEN = """$HEAD,"seen":4"""
+        const val SEEN = """{"title":"p73","hash":"$HASH","engine":"e1","seen":8"""
         const val WHOLE =
-            """$SEEN,"faults":[],"numbers":{"roads":8,"roads_names":2,"roads_seat":1,"roads_museum":2,"roads_stop":3}}"""
+            """$SEEN,"faults":[],"numbers":{"roads_names":2,"roads_seat":1,"roads_museum":2,"roads_stop":3}}"""
         const val WITH_A_HOLE =
-            """$HEAD,"seen":3,"faults":[{"kind":"ending","id":"endings","episode":4,"what":"hole"}],""" +
-                """"numbers":{"roads":8,"roads_names":2,"roads_seat":1,"roads_museum":2}}"""
+            """$SEEN,"faults":[{"kind":"ending","id":"endings","episode":4,"what":"hole"}],""" +
+                """"numbers":{"roads_names":2,"roads_seat":1,"roads_museum":2}}"""
 
         /** The gate takes a name only from these signs, so the two of an overlap cannot stand with a plus between them. */
         const val WITH_AN_OVERLAP =
             """$SEEN,"faults":[{"kind":"ending","id":"names/museum","episode":4,"what":"overlap"}],""" +
-                """"numbers":{"roads":8,"roads_names":2,"roads_seat":1,"roads_museum":4,"roads_stop":3}}"""
+                """"numbers":{"roads_names":2,"roads_seat":1,"roads_museum":4,"roads_stop":3}}"""
         const val WITH_A_NAME_ONLY =
             """$SEEN,"faults":[{"kind":"ending","id":"museum","episode":4,"what":"no_road"}],""" +
-                """"numbers":{"roads":8,"roads_names":2,"roads_seat":1,"roads_museum":0,"roads_stop":5}}"""
+                """"numbers":{"roads_names":2,"roads_seat":1,"roads_museum":0,"roads_stop":5}}"""
         const val I_KEEP_IT = "For example: e1 line 9 > Say: \"I will keep it.\", then e2 line 9 > Say:"
         val INDEX = "{}".encodeToByteArray()
         val REST = LAST to ""

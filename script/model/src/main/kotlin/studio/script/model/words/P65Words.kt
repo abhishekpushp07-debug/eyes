@@ -2,7 +2,6 @@ package studio.script.model.words
 
 /** Field kit: a stakeout, a tail, a raid. Owner S11. */
 public object P65Words {
-    public const val OPEN: String = "field.open"
     public const val SLOW: String = "field.form.slow"
     public const val TEXT: String = "field.form.text"
 
@@ -25,9 +24,6 @@ public object P65Words {
     public const val FAR: String = "field.walk.far"
     public const val GO: String = "field.walk.go"
     public const val LOST: String = "field.walk.lost"
-    public const val BEHIND: String = "field.walk.behind"
-    public const val WHICH: String = "field.walk.which"
-    public const val HOW: String = "field.walk.how"
     public const val GONE: String = "field.walk.gone"
     public const val SEEN_BY: String = "field.walk.seen.by"
     public const val SEEN: String = "field.walk.seen"
@@ -53,7 +49,6 @@ public object P65Words {
     public const val THERE: String = "field.run.there"
     public const val OPENED: String = "field.run.open"
     public const val OUT: String = "field.run.out"
-    public const val ON_HIS_WAY: String = "field.run.out.again"
     public const val LATE: String = "field.run.late"
     public const val HELD: String = "field.run.held"
     public const val HURT: String = "field.run.hurt"
@@ -62,7 +57,6 @@ public object P65Words {
     internal val words =
         PhaseWords(
             "field.",
-            OPEN to Line("Wahan chalo", "वहाँ चलो", "Go there"),
             SLOW to Line("Aaram se chalo", "आराम से चलो", "Take it slow"),
             TEXT to Line("Padh ke dekho", "पढ़ कर देखो", "Read it instead"),
             KEEP to Line("Photo lo", "फ़ोटो लो", "Take the picture"),
@@ -98,10 +92,7 @@ public object P65Words {
             NEAR to Line("Paas raho", "पास रहो", "Stay close"),
             FAR to Line("Door raho", "दूर रहो", "Stay back"),
             GO to Line("Chalo", "चलो", "Go"),
-            LOST to Line("Woh is raaste nahi gaya", "वह इस रास्ते नहीं गया", "He did not go this way"),
-            BEHIND to Line("Bahut door the. Bheed mein kho gaya", "बहुत दूर थे। भीड़ में खो गया", "Too far back. The crowd hides him"),
-            WHICH to Line("Kaunsa raasta?", "कौन-सा रास्ता?", "Which way?"),
-            HOW to Line("Paas ya door?", "पास या दूर?", "Close or far?"),
+            LOST to Line("Nazar se ojhal", "नज़र से ओझल", "Out of sight"),
             GONE to
                 Line(
                     "Nazar se ojhal. Peecha yahin khatam.",
@@ -110,8 +101,7 @@ public object P65Words {
                 ),
             SEEN_BY to Line("{name} ne tumhe dekh liya", "{name} ने तुम्हें देख लिया", "{name} has noticed you"),
             SEEN to Line("Kisi ne tumhe dekh liya", "किसी ने तुम्हें देख लिया", "Somebody has noticed you"),
-            LOOKED to
-                Line("Aage se kisi ne mud kar dekha", "आगे से किसी ने मुड़कर देखा", "Somebody ahead has looked back"),
+            LOOKED to Line("Ek nazar peeche", "एक नज़र पीछे", "A look back"),
             SIGHT to Line("Ab bhi nazar mein", "अब भी नज़र में", "Still in sight"),
             ON to Line("Aage", "आगे", "Go on"),
             DOOR to Line("{door} pe {name}", "{door} पर {name}", "{name} at the {door}"),
@@ -132,11 +122,9 @@ public object P65Words {
             THERE to Line("{name} pahunch gaye", "{name} पहुँच गए", "{name} is there"),
             OPENED to Line("Khula", "खुला", "Open"),
             OUT to Line("Khula, koi nikal gaya", "खुला, कोई निकल गया", "Open, somebody got out"),
-            ON_HIS_WAY to
-                Line("Khula, wahi yahan se bhi nikla", "खुला, वही यहाँ से भी निकला", "Open, he got through here too"),
             LATE to Line("{name} der se aaye", "{name} देर से आए", "{name} is too late"),
             HELD to Line("Rok liya", "रोक लिया", "Stopped"),
-            HURT to Line("Kam the. {name} ko chot lagi", "कम थे। {name} को चोट लगी", "Too few. {name} is hurt"),
+            HURT to Line("{name} ko chot lagi", "{name} को चोट लगी", "{name} is hurt"),
             AT to Line("{door}: {what}", "{door}: {what}", "{door}: {what}"),
         )
 }

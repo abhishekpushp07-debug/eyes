@@ -95,15 +95,6 @@ class FieldAnswerTest {
     }
 
     @Test
-    fun `an option takes the end of each of its orders and not only of the first`() {
-        val (lost, clean, costly) = FieldSamples.raidOrders
-        val two = raid.answering(listOf(costly, clean), listOf(lost))
-        val names = listOf("held", "away")
-        val taken = listOf(clean, costly, lost).map { names[assertNotNull(two.answer(submit(it)).option())] }
-        assertEquals(listOf("held", "held", "away"), taken)
-    }
-
-    @Test
     fun `a broken order changes neither the world nor the journal`() {
         val twice = orderOf("gate" to "one", "yard" to "one")
         val broken =
@@ -194,13 +185,12 @@ class FieldAnswerTest {
     }
 
     @Test
-    fun `a mended scene keeps the saved game and a question without one is untouched`() {
+    fun `a changed scene protects a saved game and a question without one is untouched`() {
         val truth = FieldSamples.raid.truth as FieldTruth.Raid
         val later = truth.copy(runners = truth.runners.map { it.copy(minute = it.minute.inc()) })
         val changed = fieldFixture(FieldSamples.raid.copy(truth = later), FieldSamples.raidOrders)
-        assertEquals(raid.second.header.structureHash, changed.second.header.structureHash)
-        assertNotEquals(raid.second.header.contentHash, changed.second.header.contentHash)
-        val plain = raid.sceneless().second
+        assertNotEquals(raid.second.header.structureHash, changed.second.header.structureHash)
+        val plain = raid.second.withTables(emptyMap())
         assertNull(plain.fieldScene(QUESTION))
         assertNull(plain.fieldOption(QUESTION, orderOf().target()))
         assertEquals(

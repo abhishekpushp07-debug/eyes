@@ -11,15 +11,16 @@ import studio.engine.vm.WorldHash
 import studio.script.model.Words
 import studio.script.model.ir.Target
 import studio.script.model.scene.PlanPoint
+import studio.script.model.story.Order
 import studio.script.model.words.P65Words
 import studio.surfaces.SpokenScreen
 import studio.surfaces.ToolStorage
+import studio.surfaces.activate
 import studio.surfaces.clickable
 import studio.surfaces.label
 import studio.surfaces.spokenScreen
 import studio.ui.kit.StudioTheme
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -31,9 +32,7 @@ import kotlin.test.assertTrue
 internal class RunStageTest {
     private val words = Words.of("en")
     private val orders = listOf(HouseSample.late, HouseSample.clean, HouseSample.costly)
-
-    /** Nobody speaks, so each minute lasts as long as the clock says. */
-    private val evening = fieldEvening(HouseSample.scene.copy(calls = emptyList()), *orders.toTypedArray())
+    private val evening = fieldEvening(HouseSample.scene, *orders.toTypedArray())
 
     /** What the story got, where it stands now, and what was seen on the way. */
     private data class Told(
@@ -46,11 +45,11 @@ internal class RunStageTest {
     @Test
     fun whoeverClosesTheAppComesBackToHisOrderAndSeesItAgain() {
         for (order in orders) {
-            val straight = told { it.send(this, order) }
+            val straight = told { send(it, order) }
             assertEquals(listOf<Target>(order.target()) to 1, straight.sent to straight.inputs)
             val storage = ToolStorage()
             evening.play(storage) { phone ->
-                phone.send(this, order)
+                send(phone, order)
                 advance(MINUTE * 2)
                 assertEquals(words.minutes(2), minute())
                 assertTrue(phone.sent.isEmpty())
@@ -60,8 +59,7 @@ internal class RunStageTest {
                     phone.settle(this)
                     assertEquals(order, Field.view(phone.run.state)?.order)
                     assertEquals(words.minutes(0), minute())
-                    val buttons = nodes().filter { it.clickable && !it.choosesForm }.map { it.label }
-                    assertEquals(listOf(words.text(P65Words.FASTER)), buttons)
+                    assertTrue(nodes().none { it.clickable && it.label != words.text(P65Words.FASTER) })
                 }
             assertEquals(straight, again)
         }
@@ -69,10 +67,10 @@ internal class RunStageTest {
 
     @Test
     fun fasterChangesNoStep() {
-        val calm = told { it.send(this, HouseSample.late) }
+        val calm = told { send(it, HouseSample.late) }
         val quick =
             told(looks = FEW) {
-                it.send(this, HouseSample.late)
+                send(it, HouseSample.late)
                 pick(words.text(P65Words.FASTER))
             }
         assertEquals(calm, quick)
@@ -80,49 +78,6 @@ internal class RunStageTest {
         assertTrue(calm.seen.any { it == "${words.minutes(3)}\nside door: Open, somebody got out" }, "${calm.seen}")
         assertTrue(calm.seen.last().endsWith("\nyard door: Six is too late"), "${calm.seen}")
     }
-
-    /** What he sent them for stands on the screen for its three seconds, however much he was in a hurry. */
-    @Test
-    fun theLastMinuteLastsAsLongForWhoeverIsInAHurry() {
-        val clock = RunClock()
-        clock.hurry()
-        spokenScreen({ LaunchedEffect(clock) { clock.run(last = 1) {} } }) {
-            advance(MINUTE / 3)
-            assertEquals(1 to false, clock.minute to clock.over)
-            advance(MINUTE * 2 / 3)
-            assertFalse(clock.over)
-            advance(MINUTE / 2)
-            assertTrue(clock.over)
-        }
-    }
-
-    /** One man through two doors. Told twice alike, he would look like two who got away. */
-    @Test
-    fun whoeverGoesThroughASecondDoorIsNoSecondMan() {
-        val run = HouseSample.run(HouseSample.late)
-        val lines = mapOf(3 to "side door: Open, somebody got out", 4 to "yard door: Open, he got through here too")
-        for ((minute, line) in lines) {
-            spokenScreen({
-                fieldDesk { runStage(HouseSample.sent(HouseSample.late, minute), run, HouseSample.plan) }
-            }) {
-                assertEquals(line, nodes().first { SemanticsProperties.LiveRegion in it.config }.label)
-                assertTrue(nodes().any { it.label == words.text(P65Words.OPENED) }, "the plan shows the open door")
-            }
-        }
-    }
-
-    /** Held and yet it cost something: the line says why. */
-    @Test
-    fun aWoundHasItsReason() =
-        spokenScreen({
-            fieldDesk {
-                val draft = HouseSample.sent(HouseSample.costly, minute = 3)
-                runStage(draft, HouseSample.run(HouseSample.costly), HouseSample.plan)
-            }
-        }) {
-            val said = nodes().first { SemanticsProperties.LiveRegion in it.config }.label
-            assertTrue("side door: Stopped\nside door: Too few. Two is hurt" in said, said)
-        }
 
     @Test
     fun theEndCannotBeHurried() {
@@ -145,7 +100,7 @@ internal class RunStageTest {
     @Test
     fun aLookIntoAChatStopsTheRunWhereItIs() =
         evening.play { phone ->
-            phone.send(this, HouseSample.late)
+            send(phone, HouseSample.late)
             advance(MINUTE * 2)
             phone.open = false
             nodes()
@@ -159,7 +114,7 @@ internal class RunStageTest {
         for (still in listOf(true, false)) {
             val draft = HouseSample.sent(HouseSample.late)
             spokenScreen({
-                LaunchedEffect(draft) { draft.clock.run(last = 6) {} }
+                LaunchedEffect(draft) { draft.clock.run(HouseSample.run(HouseSample.late).end) }
                 StudioTheme(dark = false, reduceMotion = still) {
                     fieldDesk { runStage(draft, HouseSample.run(HouseSample.late), HouseSample.plan) }
                 }
@@ -205,13 +160,28 @@ internal class RunStageTest {
 
     private fun Told.minutes() = seen.map { it.lineSequence().first() }.distinct()
 
+    /** He sends each unit to its door and says yes when he is asked once more. */
+    private fun SpokenScreen.send(
+        phone: FieldPhone,
+        order: Order,
+    ) {
+        for (move in order.moves) {
+            nodes().first { it.clickable && it.label == HouseSample.unit(move.what).sign }.activate()
+            val door = HouseSample.brief.doors.getValue(move.at)
+            nodes().first { it.clickable && it.label.startsWith(door) }.activate()
+        }
+        pick(words.text(P65Words.ORDER))
+        pick(words.text(P65Words.SEND))
+        phone.settle(this)
+    }
+
     private fun SpokenScreen.minute(): String = checkNotNull(look()).lineSequence().first()
 
     /** The minute, and under it what a screen reader says by itself. Null once the run has left the screen. */
     private fun SpokenScreen.look(): String? {
         val nodes = nodes()
         val minute = nodes.map { it.label }.singleOrNull { label -> (0..9).any { label == words.minutes(it) } }
-        return minute?.let { "$it\n${nodes.first { SemanticsProperties.LiveRegion in it.config }.label}" }
+        return minute?.let { "$it\n${nodes.single { SemanticsProperties.LiveRegion in it.config }.label}" }
     }
 
     private fun SpokenScreen.place(sign: String) = nodes().single { it.label == sign }.boundsInRoot

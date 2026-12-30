@@ -1,4 +1,4 @@
-"""Kill a live mini player. Every launch continues where the previous process died. The places come from a seed, so that a failure can be had again."""
+"""Kill a live mini player. Every launch continues where the previous process died."""
 
 import random
 import re
@@ -14,12 +14,6 @@ class Frame(NamedTuple):
     digest: str
     revealed: int
     elapsed: int
-
-
-def places(seed, answers, most=3):
-    """The answers of an episode after which season_run.py has the app killed. Never the last one: behind it the app goes on to the next episode."""
-    inside = range(1, answers)
-    return sorted(random.Random(seed).sample(inside, min(most, len(inside))))
 
 
 def parse_frame(fields):
@@ -86,11 +80,7 @@ def verify(frames, killed_ms, after):
         raise RuntimeError(f"Reveal {after.revealed} predates the two-second limit at {floor}")
 
 
-def play(adb_tool, application, token, seed=None):
-    seed = seed or str(random.randrange(10**9))
-    print(f"Seed {seed}", flush=True)
-    moments = random.Random(seed)
-
+def play(adb_tool, application, token):
     def adb(*args):
         try:
             return subprocess.check_output([adb_tool, *args], text=True, stderr=subprocess.PIPE, timeout=60)
@@ -132,7 +122,7 @@ def play(adb_tool, application, token, seed=None):
                 if passes == 20:
                     break
             wait_for(lambda frames: any(f.event == "BEFORE" and f.inputs > 0 for f in frames))
-            time.sleep(moments.uniform(0.05, 3.0))
+            time.sleep(random.uniform(0.05, 3.0))
             # /proc/uptime and Android's elapsedRealtime both include deep sleep.
             uptime = adb("shell", "cat /proc/uptime && am force-stop " + application)
             killed_ms = uptime_ms(uptime)

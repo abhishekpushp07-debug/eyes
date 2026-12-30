@@ -117,39 +117,13 @@ internal class EndedSeasons(
         attempts.mapNotNull { said -> said.settled?.let { Settled(episode, said.index, it) } }
 }
 
-/** What the same seasons say about the script itself, by the places in it. [EndedSeasons] only knows how they ended. */
-internal class Walked(
-    /** Lines that no season entered and answers that no season gave. No fault, but the writer has to know them. */
-    val never: List<String> = emptyList(),
-    /** Questions about something that was not yet in hand, by their place. */
-    val unfair: List<String> = emptyList(),
-    val broken: SimulationFailures = SimulationFailures(),
-) {
-    val isSound get() = unfair.isEmpty() && broken == SimulationFailures()
-
-    companion object {
-        fun of(through: ThroughEpisode): Walked {
-            val never =
-                through.episodes.flatMap { episode ->
-                    episode.unseen.map { "line:${episode.name}:$it" } +
-                        episode.unanswered.map { "answer:${episode.name}:${it.line}/${it.answer}" }
-                }
-            // Nothing was closed on purpose, so what is left over is a question that comes too early.
-            val sentences = through.open.story.filterNot { it.endsWith(NEVER_ENTERED) || it.endsWith(NEVER_GIVEN) }
-            return Walked(never, sentences.map { it.substringBefore(' ') }, through.open.broken)
-        }
-    }
-}
-
 /** The form of `tools/book3/season_reports.py`. The report is public: ids and numbers, never a sentence. */
 internal fun EndedSeasons.Played.report(
     title: String,
     hash: String,
     engine: String,
-    walked: Walked = Walked(),
 ): String =
     buildJsonObject {
-        put("report", "campaign")
         put("title", title)
         put("hash", hash)
         put("engine", engine)
@@ -164,29 +138,11 @@ internal fun EndedSeasons.Played.report(
                     put("what", fault.what)
                 }
             }
-            for (place in walked.unfair) {
-                addJsonObject {
-                    put("kind", "question")
-                    put("id", place)
-                    put("episode", place.substringAfter(".e").substringBefore(':').toInt())
-                    put("what", "asked_before_it_is_shown")
-                }
-            }
-            for ((whose, times) in listOf("rules.toml" to walked.broken.rules, "engine" to walked.broken.invariants)) {
-                if (times == NONE) continue
-                addJsonObject {
-                    put("kind", "rule")
-                    put("id", whose)
-                    put("episode", NONE)
-                    put("what", "broken")
-                }
-            }
         }
         putJsonObject("numbers") {
             put("seasons", seasons)
             put("stuck", campaign.report.failures.size)
             came.forEach { (ending, times) -> put("ending:$ending", times) }
-            walked.never.forEach { put(it, NONE) }
         }
     }.toString()
 
@@ -209,21 +165,16 @@ internal class SeasonCampaignRun {
         val build = Fixtures.repoRoot().resolve("build")
         val report = build.resolve("reports/season/campaign.json")
         val seasons = System.getProperty("studio.seasons")
-        val (played, walked) =
-            renew(report, {
-                val through = SimStudio(Fixtures.repoRoot()).seasons(SimRequest(id, seasons.toInt(), SEED, null))
-                val walked = Walked.of(checkNotNull(through) { "$id: its script is not the one that was compiled" })
-                EndedSeasons(LocalSimulation.load(id)).play(seasons.toInt()) to walked
-            }) { (played, walked) ->
+        val played =
+            renew(report, { EndedSeasons(LocalSimulation.load(id)).play(seasons.toInt()) }) {
                 val hash = Hash.sha256(Files.readAllBytes(build.resolve("titles/$id/index.json"))).hex
-                played.report(id, hash, System.getProperty("studio.engine"), walked)
+                it.report(id, hash, System.getProperty("studio.engine"))
             }
         val stuck = played.campaign.report.failures.size
         val time = played.campaign.elapsed
-        System.out.appendLine("$id: $seasons seasons in $time, $stuck stuck, ${played.came}, never: ${walked.never}")
+        System.out.appendLine("$id: $seasons seasons in $time, $stuck stuck, ${played.came}")
         assertEquals(emptyList(), played.faults.take(SHOWN), "${played.faults.size} seasons failed")
         assertEquals(emptySet(), played.came.filterValues { it == NONE }.keys, "endings that never came")
-        assertTrue(walked.isSound, "asked too early: ${walked.unfair}, broken: ${walked.broken}")
     }
 
     private companion object {
@@ -299,28 +250,12 @@ internal class SeasonCampaignTest {
     /** `test_season_gate.py` reads the same sample, so the form cannot change on one side alone. */
     @Test
     fun theReportHasTheFormThatTheGateReads() {
-        val steps = CampaignReport<Input>(emptyList(), emptyList(), emptyList(), emptyList(), sampledSteps = NONE)
+        val walked = CampaignReport<Input>(emptyList(), emptyList(), emptyList(), emptyList(), sampledSteps = NONE)
         val came = mapOf(EndingId("home") to SEASONS.dec(), EndingId("adrift") to NONE)
         val faults = listOf(EndedSeasons.Fault(NONE.dec().toLong(), table.after, "no_ending"))
-        val played = EndedSeasons.Played(SEASONS, CampaignResult(steps, Duration.ZERO), came, faults)
+        val played = EndedSeasons.Played(SEASONS, CampaignResult(walked, Duration.ZERO), came, faults)
         val sample = checkNotNull(javaClass.getResource("/campaign-report.json")).readText()
-        val walked = Walked(listOf("line:s1.e2:30", "answer:s1.e1:12/2"), listOf("s1.e2:14"), SimulationFailures(rules = 3))
-        val said = played.report(FIXTURE, HASH, ENGINE, walked)
-        assertEquals(Json.parseToJsonElement(sample), Json.parseToJsonElement(said))
-    }
-
-    /** A way that nobody took is no fault, a question that comes too early is one, and both are named by their place alone. */
-    @Test
-    fun whatNobodyDidIsNamedByItsPlace() {
-        val row = EpisodeThrough("s1.e2", SEASONS, emptyList(), listOf(LINE), listOf(OpenAnswer(FIRST, WORKERS)))
-        val film = "s1.e2:14 asks about film call, and in 40 of 40 seasons it was not there yet. Show it first."
-        val told = listOf("s1.e2:$LINE$NEVER_ENTERED", "s1.e2:1, option 4$NEVER_GIVEN", film)
-        val walked = Walked.of(ThroughEpisode(FIXTURE, SEASONS, SEED, listOf(row), OpenPlaces(told, SimulationFailures())))
-        assertEquals(listOf("line:s1.e2:$LINE", "answer:s1.e2:1/4"), walked.never)
-        assertEquals(listOf("s1.e2:14"), walked.unfair)
-        assertFalse(walked.isSound)
-        val whole = checkNotNull(SimStudio(Fixtures.repoRoot()).seasons(SimRequest(FIXTURE, SEASONS, SEED, null)))
-        assertEquals(emptyList<String>() to true, Walked.of(whole).run { never to isSound })
+        assertEquals(Json.parseToJsonElement(sample), Json.parseToJsonElement(played.report(FIXTURE, HASH, ENGINE)))
     }
 
     @Test
@@ -336,14 +271,11 @@ internal class SeasonCampaignTest {
 
     private companion object {
         const val SEASONS = 200
-        const val LINE = 30
         const val HASH = "abc"
         const val ENGINE = "e1"
     }
 }
 
-private const val NEVER_ENTERED = " is never entered"
-private const val NEVER_GIVEN = " is never given"
 private const val SEED = 1L
 private const val WORKERS = 4
 private const val FIRST = 1

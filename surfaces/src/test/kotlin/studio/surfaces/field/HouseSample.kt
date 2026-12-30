@@ -58,17 +58,11 @@ internal object HouseSample {
         return Field.Run(moments.toPersistentList(), over = true)
     }
 
-    /** They are on their way, and this is the [minute] he sees. The last call that was [said] can still be heard. */
+    /** They are on their way, and this is the [minute] he sees. */
     fun sent(
         order: Order,
         minute: Int = 0,
-        said: Int = 0,
-    ) = RaidDraft(
-        brief,
-        order.moves.associate { it.what to it.at },
-        RunClock(minute),
-        Voices(said, heard = (said - 1).coerceAtLeast(0)),
-    ).also { it.give() }
+    ) = RaidDraft(brief, order.moves.associate { it.what to it.at }, RunClock(minute)).also { it.give() }
 
     private fun orderOf(vararg posts: Pair<String, String>) =
         Order(posts.map { (unit, door) -> Order.Move(door, unit) })

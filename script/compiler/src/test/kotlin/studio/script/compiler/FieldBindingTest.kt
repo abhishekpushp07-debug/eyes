@@ -21,6 +21,14 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 internal class FieldBindingTest {
+    /** One mistake: what the writer changed, the text on the line to blame, and what he has to read there. */
+    private class Mistake(
+        val old: String,
+        val new: String,
+        val line: String,
+        vararg val says: String,
+    )
+
     private fun String.swap(
         old: String,
         new: String,
@@ -41,7 +49,7 @@ internal class FieldBindingTest {
         assertEquals(setOf("Which minute do you keep?", "Where does he go?", "Who stands where?"), scenes.keys)
 
         val watch = assertIs<FieldBrief.Watch>(scenes.getValue("Which minute do you keep?").brief)
-        assertEquals(Triple("The lane", AssetId("lane-view"), FPS), Triple(watch.place, watch.clip, watch.fps))
+        assertEquals(AssetId("lane-view") to FPS, watch.clip to watch.fps)
         val frames = watch.sights.map { it.frame }
         assertEquals(frames.sorted(), frames, "in time, however he wrote them")
         val walk = scenes.getValue("Where does he go?")
@@ -75,48 +83,6 @@ internal class FieldBindingTest {
                 .map { it.pack }
         assertEquals(listOf(evenings.evening(TWO)), evenings.filter { FieldTable.TABLE.of(it) != null })
     }
-
-    /** Two of a kind are quiet. The third one of the season is named where it stands, and nothing is refused. */
-    @Test
-    fun theThirdSceneOfOneKindIsNamed() {
-        val line = "! 08:58 · Bus · Line 7 is on time."
-
-        fun twice() =
-            fieldTitle(BINDING)
-                .change("seasons/s1/e2.story", line to "$FIELD_STORY\n$line")
-                .write("seasons/s1/e2.bind.toml", FIELD_BINDING)
-        assertEquals(emptyList(), twice().often())
-        val last = "! 09:00 · Bus · Line 7 runs again."
-        val thrice =
-            twice()
-                .change("seasons/s1/e4.story", last to "$FIELD_STORY\n$last")
-                .write("seasons/s1/e4.bind.toml", FIELD_BINDING)
-                .often()
-        val rows =
-            FIELD_BINDING
-                .lines()
-                .withIndex()
-                .filter { it.value.startsWith("[[field]]") }
-                .map { it.index.inc() }
-        assertEquals(rows.map { "e4.bind.toml:$it" }, thrice.map { it.substringBefore(' ') })
-        assertContains(thrice.last(), "raid number 3")
-    }
-
-    /** The watch shows its clip. So a picture he took there can be a pin, but only below the question. */
-    @Test
-    fun aPinMayBeAPictureOfTheWatchOnceItIsOver() {
-        val pin = "+ P12 | The plate | It shines for four seconds."
-        val row = "[[pin]]\nid = \"P12\"\nsource = \"moment(lane-view, 290, 50)\"\ngrant = \"manual\"\n"
-        val walk = "? Where does he go?"
-        val below = fieldTitle("$BINDING\n$row", FIELD_STORY.swap(walk, "$pin\n$walk"))
-        assertEquals(emptyList(), below.faults())
-        val fault = fieldTitle("$BINDING\n$row", "$pin\n$FIELD_STORY").faults().single()
-        assertContains(fault, "but the watch (e1 line ")
-        assertContains(fault, "does not come before it. Put the pin below it")
-    }
-
-    private fun WrittenTitle.often(): List<String> =
-        season().problems.filter { it.severity == Severity.WARNING && "in a season" in it.message }.map { it.shown() }
 
     @Test
     fun everyMistakeIsNamedAtItsOwnLine() {
@@ -240,7 +206,7 @@ internal class FieldBindingTest {
         const val FOURTH = 4
         const val FPS = 24
         const val TENTH = 10
-        const val BARE_WATCH = "[field.watch]\nplace = \"x\"\nclip = \"x\"\nfps = 1\nshots = 1\nsight = []\nwindow = []"
+        const val BARE_WATCH = "[field.watch]\nclip = \"x\"\nfps = 1\nshots = 1\nsight = []\nwindow = []"
         val FIRST_BINDING = Fixtures.read("titles/_fixtures/p72/$FIELD_FILE")
         val BINDING = "$FIRST_BINDING\n$FIELD_BINDING"
 
@@ -260,15 +226,8 @@ internal class FieldBindingTest {
         val FORM =
             listOf(
                 Mistake("clip = \"lane-view\"", "clip = \"Lane view\"", "Lane view", "small letters"),
-                Mistake("place = \"The lane\"", "place = \" \"", "place = \" \"", NO_WORDS),
                 Mistake("plan = \"market\"", "plan = \"The market\"", "The market", NO_FILE),
                 Mistake("plan = \"shed\"", "plan = \"a/shed\"", "a/shed", NO_FILE),
-                Mistake(
-                    "purpose = \"He sees the plate himself.\" # watch",
-                    "purpose = \" \"",
-                    "purpose = \" \"",
-                    "what the story needs",
-                ),
                 Mistake("shots = 3", "shots = 0", "shots = 0", "holds 0", "1 or more"),
                 Mistake("to = 199", "to = 180", "[[field.watch.window]] # wheel", "81 frames", "96"),
                 Mistake("to = 199", "to = 99", "[[field.watch.window]] # wheel", "ends before it begins"),
@@ -318,24 +277,6 @@ internal class FieldBindingTest {
                     "[[choice]] # watch",
                     LISTED,
                 ),
-                Mistake("frame = 30", "frame = 250 # again", "frame = 250 # again", "Frame 250", "frame of its own"),
-                Mistake("yard = \"Yard door\"", "yard = \"gate \"", "yard = \"gate \"", "reads the same"),
-                Mistake(
-                    "lamp.\"\nways = { left = \"To the left\"",
-                    "lamp.\"\nways = { left = \"to the right\"",
-                    "left = \"to the right\"",
-                    "reads the same",
-                ),
-                Mistake("sign = \"Unit 2\"", "sign = \"unit 1 \"", "sign = \"unit 1 \"", "its own sign"),
-                Mistake(
-                    "[[field.raid.unit]]\nid = \"two\"",
-                    "[[field.raid.unit]] # same\nid = \"one\"",
-                    "# same",
-                    "the same id",
-                ),
-                Mistake("id = \"two\"", "id = \" \"", "id = \" \"", "by its id"),
-                Mistake("eyes = \"the porter\"", "eyes = \"\"", "eyes = \"\"", "leave eyes out"),
-                Mistake("doors = [\"gate\"]", "doors = []", "doors = []", "He tries no door"),
                 Mistake("degree = \"clean\"", "degree = \"clean\"\n$DARK", "[[field.watch.window]] # dark", "in words"),
                 Mistake("field\" # walk", "field\"\noptionDelayMs = 900", "[[choice]] # walk", LISTED),
             )

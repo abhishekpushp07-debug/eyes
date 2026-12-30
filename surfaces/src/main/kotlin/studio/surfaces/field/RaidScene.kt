@@ -27,13 +27,9 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.center
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
-import androidx.compose.ui.unit.toOffset
 import studio.script.model.scene.FloorPlan
 import studio.script.model.scene.PlanPoint
 import studio.script.model.story.FieldBrief
@@ -73,34 +69,29 @@ private fun raidPlan(
     modifier: Modifier,
 ) {
     val lens = remember(plan) { PlanLens(PlanLook.whole(plan.frame)) }
-    val units = draft.brief.units
     val ways =
         remember(plan, draft.posts) {
-            units.map { unit -> draft.posts[unit.id]?.let { plan.route(plan.start(draft.brief, unit), it) }.orEmpty() }
+            draft.brief.units.mapNotNull { unit ->
+                draft.posts[unit.id]?.let { plan.route(plan.start(draft.brief, unit), it) }
+            }
         }
     val ink = Studio.colors.accent
-
-    // The units are the last marks on the plan. One that was pushed aside sets out from where it lies.
-    val drawn: DrawScope.(PlanMap) -> Unit = { map ->
-        for ((points, mark) in ways.zip(lens.taken.takeLast(units.size))) way(points, map, ink, mark.center.toOffset())
-    }
-    planView(plan, lens, modifier, drawn) {
+    planView(plan, lens, modifier, { map -> ways.forEach { way(it, map, ink) } }) {
         for (door in draft.brief.doors.keys) {
             plan.door(door)?.let { doorTag(draft, door, Modifier.at(it)) }
         }
-        for (unit in units) {
+        for (unit in draft.brief.units) {
             val start = Modifier.at(remember(plan, unit) { plan.start(draft.brief, unit) })
             if (draft.given != null) callSign(unit, chosen = false, start) else unitMark(draft, unit, plan, lens)
         }
     }
 }
 
-/** Dashes from the unit to its door: a way can be told from a wall without its colour. [from] is where its mark lies. */
+/** Dashes from the unit to its door: a way can be told from a wall without its colour. */
 internal fun DrawScope.way(
     points: List<PlanPoint>,
     map: PlanMap,
     ink: Color,
-    from: Offset? = null,
 ) {
     if (points.size <= ONE) return
     val spots = points.map(map::of)
@@ -108,8 +99,7 @@ internal fun DrawScope.way(
     val pen = PEN.dp.toPx()
     val line =
         Path().apply {
-            val start = from ?: spots.first()
-            moveTo(start.x, start.y)
+            moveTo(spots.first().x, spots.first().y)
             for (spot in spots.drop(ONE)) lineTo(spot.x, spot.y)
         }
     drawPath(line, ink, style = Stroke(pen, pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash))))
@@ -189,9 +179,6 @@ private fun unitMark(
 ) {
     val start = remember(plan, unit) { plan.start(draft.brief, unit) }
     var moved by remember { mutableStateOf(Offset.Zero) }
-
-    // Other marks may have pushed it aside, so it does not lie on its start.
-    var place by remember { mutableStateOf(Offset.Zero) }
     val chosen = draft.picked == unit
     val drag =
         Modifier.pointerInput(draft, unit, plan, lens) {
@@ -200,7 +187,7 @@ private fun unitMark(
                 onDragCancel = { moved = Offset.Zero },
                 onDragEnd = {
                     val map = lens.map(plan.frame)
-                    plan.caught(unit, place + moved, map, SNAP.dp.toPx())?.let { draft.post(unit, it) }
+                    plan.caught(unit, map.of(start) + moved, map, SNAP.dp.toPx())?.let { draft.post(unit, it) }
                     moved = Offset.Zero
                 },
             ) { finger, by ->
@@ -208,8 +195,7 @@ private fun unitMark(
                 moved += by
             }
         }
-    val here = Modifier.at(start).onPlaced { place = it.positionInParent() + it.size.center.toOffset() }
-    Pressable({ draft.pick(unit.takeIf { !chosen }) }, here.offset { moved.round() }.then(drag)) {
+    Pressable({ draft.pick(unit.takeIf { !chosen }) }, Modifier.at(start).offset { moved.round() }.then(drag)) {
         callSign(unit, chosen)
     }
 }

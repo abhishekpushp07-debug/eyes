@@ -29,12 +29,9 @@ internal class FieldMovesTest {
     private val pack = inputs.episodes.single()
     private val start = World.start(inputs.title, pack)
 
-    /** The three scenes. The last question of the evening asks for a proof. */
-    private val outside = checkNotNull(FieldTable.TABLE.of(pack)).scenes.keys
-
     @Test
     fun twoThousandOrdersForEachSceneEndEveryWayAndReplay() {
-        for (index in outside) {
+        for (index in pack.interactions.indices) {
             val ends = mutableMapOf<Int, Int>()
             var orders = NONE
             for (seed in SEEDS) {
@@ -99,10 +96,9 @@ internal class FieldMovesTest {
 
     @Test
     fun theRobotIsOfferedTheExamplesFirstThenItsOwnIdeasAndThenSilence() {
-        for (index in outside) {
+        for (index in pack.interactions.indices) {
             val step = Vm.run(pack, start).until(index, Rng(LAST)).step
-            // A picture that lies there to be kept is no answer to this question.
-            val moves = VmMoves.valid(pack, step, Rng(LAST)).map { it.input }.filterNot { it is Input.PinIt }
+            val moves = VmMoves.valid(pack, step, Rng(LAST)).map { it.input }
             val examples = pack.interactions[index].options.flatMap { it.targets }
             assertEquals<List<Input>>(examples.map { Input.Submit(index, it) }, moves.take(examples.size))
             val own = moves.drop(examples.size)
@@ -113,7 +109,7 @@ internal class FieldMovesTest {
 
     @Test
     fun whoUnderstoodTheSceneLosesFarLessOftenThanWhoGuesses() {
-        for (index in outside) {
+        for (index in pack.interactions.indices) {
             val step = Vm.run(pack, start).until(index, Rng(LAST)).step
             val orders = SEEDS.map { FieldMoves(Rng(it)).moves(pack, step) }
             val (understood, guessed) = listOf(NONE, ONE).map { nth -> orders.count { it[nth].right == false } }
@@ -124,7 +120,7 @@ internal class FieldMovesTest {
 
     @Test
     fun aGuessMayBeNothingAndMayBeEverythingAndNoMoveIsOfferedTwice() {
-        for (index in outside) {
+        for (index in pack.interactions.indices) {
             val step = Vm.run(pack, start).until(index, Rng(LAST)).step
             val orders = SEEDS.map { FieldMoves(Rng(it)).moves(pack, step)[ONE].order() }
             val sizes =
@@ -144,14 +140,14 @@ internal class FieldMovesTest {
     /** What the fixture does not have: a door that nobody runs to, and a question that waits for ever. */
     @Test
     fun whoUnderstoodGuardsNoDoorInVainAndNobodyIsSilentWithoutADeadline() {
-        val raid = outside.max()
+        val raid = pack.interactions.lastIndex
         val step = Vm.run(pack, start).until(raid, Rng(LAST)).step
         val scenes = checkNotNull(FieldTable.TABLE.of(pack)).scenes
         val scene = scenes.getValue(raid)
         val printer = FieldTruth.Raid((scene.truth as FieldTruth.Raid).runners.take(ONE))
         val table = FieldTable(scenes + (raid to scene.copy(truth = printer)))
-        val scenery = mapOf(FieldTable.TABLE.name to FieldTable.TABLE.encode(table))
-        val calm = EpisodePack(pack.header, pack.ops, pack.interactions, direction = scenery)
+        val tables = mapOf(FieldTable.TABLE.name to FieldTable.TABLE.encode(table))
+        val calm = EpisodePack(pack.header, pack.ops, pack.interactions, tables = tables)
         val moves = SEEDS.flatMap { FieldMoves(Rng(it)).moves(calm, step).also { own -> assertEquals(TWO, own.size) } }
         assertTrue(moves.all { it.input is Input.Submit })
         val doors = moves.filterIndexed { nth, _ -> nth % TWO == NONE }.flatMap { it.order().moves }.map { it.at }
@@ -168,7 +164,7 @@ internal class FieldMovesTest {
                     moves: List<Move<Input>>,
                     history: List<Input>,
                     rng: Rng,
-                ) = moves.find { it.input is Input.Timeout } ?: moves.first { it.input is Input.Present }
+                ) = moves.single { it.input is Input.Timeout }
             }
         val trace = Bot.play(pack, start, silent, Rng(LAST))
         assertEquals(Stop.ENDED, trace.stop)

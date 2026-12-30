@@ -41,6 +41,8 @@ tasks.withType<Test>().configureEach {
                     "_fixtures/three/*.toml",
                     "_fixtures/three/book/*.toml",
                     "_fixtures/three/seasons/s*/e*",
+                    "_fixtures/*/book/_endings.json",
+                    "_fixtures/*/book/endings.json",
                     "_fixtures/p68/**/*.toml",
                     "_fixtures/p68/**/*.json",
                     "_fixtures/p*/**",
@@ -53,32 +55,20 @@ tasks.withType<Test>().configureEach {
 
 val finalCampaignClass = "studio/sim/FinalCampaignTest.class"
 val seasonCampaignClass = "studio/sim/SeasonCampaignRun.class"
-val robotSeasonClass = "studio/sim/RobotSeasonRun.class"
-val playedTitle: String = providers.gradleProperty("studio.title").getOrElse("p75")
-
-// The robot that plays on the phone, compiled here too. It is one file without Android: no second robot could differ.
-val phoneRobot =
-    objects.sourceDirectorySet("phoneRobot", "The robot of the debug app").apply {
-        srcDir(rootProject.file("app/src/debug/kotlin"))
-        include("studio/app/debug/WorldProbe.kt")
-    }
-kotlin.sourceSets.test { kotlin.source(phoneRobot) }
 
 tasks.named<Test>("test") {
-    exclude(finalCampaignClass, seasonCampaignClass, robotSeasonClass)
+    exclude(finalCampaignClass, seasonCampaignClass)
 }
 
-/** Plays the title of the command line and writes [report], which names the engine it was made with. */
-fun Test.playsSeason(
-    played: String,
-    report: Provider<RegularFile>,
-) {
+tasks.register<Test>("seasonCampaign") {
     group = "verification"
+    description = "Play whole seasons of one title and write build/reports/season/campaign.json: which ending each came to."
     val tests = sourceSets.test.get()
     testClassesDirs = tests.output.classesDirs
     classpath = tests.runtimeClasspath
-    include(played)
-    systemProperty("studio.title", playedTitle)
+    include(seasonCampaignClass)
+    systemProperty("studio.title", providers.gradleProperty("studio.title").getOrElse("p75"))
+    systemProperty("studio.seasons", providers.gradleProperty("studio.seasons").getOrElse("10000"))
     val engine =
         providers.exec {
             workingDir(rootDir)
@@ -90,23 +80,12 @@ fun Test.playsSeason(
             .get()
             .trim(),
     )
+    val report = rootProject.layout.buildDirectory.file("reports/season/campaign.json")
     outputs.file(report)
     outputs.upToDateWhen { false }
     // A run that dies must not leave the report of an older one behind.
     doFirst { report.get().asFile.delete() }
-}
-
-tasks.register<Test>("seasonCampaign") {
-    description = "Play whole seasons of one title and write build/reports/season/campaign.json: which ending each came to."
-    playsSeason(seasonCampaignClass, rootProject.layout.buildDirectory.file("reports/season/campaign.json"))
-    systemProperty("studio.seasons", providers.gradleProperty("studio.seasons").getOrElse("10000"))
     writesSeasonReport()
-}
-
-tasks.register<Test>("robotSeason") {
-    description = "Play the season of tools/device/season_run.py with the robot of the phone: the worlds it has to reach."
-    val lines = rootProject.layout.buildDirectory.file("reports/device/season-$playedTitle-computer.jsonl")
-    playsSeason(robotSeasonClass, lines)
 }
 
 tasks.register<Test>("finalCampaign") {

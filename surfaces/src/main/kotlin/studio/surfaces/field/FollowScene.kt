@@ -62,11 +62,6 @@ internal fun followScene(
             verticalArrangement = Arrangement.spacedBy(Studio.dimens.space8),
         ) {
             seen(walk)
-            callStrip(
-                walk.view.run
-                    .calls()
-                    .take(walk.voices.said),
-            )
             walk.corner?.let { ways(walk, it) }
         }
         onward(walk)
@@ -89,7 +84,7 @@ private fun onward(walk: Walk) {
             }
         }
         PrimaryButton(
-            words.text(walk.asks),
+            words.text(if (over) P65Words.ON else P65Words.GO),
             if (over) walk::give else walk::go,
             Modifier.fillMaxWidth(),
             enabled = over || (walk.way != null && walk.near != null),

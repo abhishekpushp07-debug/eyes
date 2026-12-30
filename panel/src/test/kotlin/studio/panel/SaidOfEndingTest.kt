@@ -102,9 +102,6 @@ class SaidOfEndingTest {
                 "Asha Rao, Ine, Zo\u00eb and Zoe\u0308 of (Ine" to "[…], […], […] and […]",
                 "late, at11:30pm or 10 o'clock" to "late, at[…] or […]",
                 "$typed, call +555 010 0200" to "[…], call +[…]",
-                "Ashaji, Rao-ji, मीनूजी and the jibe" to "[…], […], […] and the jibe",
-                "Ashako Raone, मीनूजीने मीनू-को, a joke" to "[…] […], […] […], a joke",
-                "21 hrs, 2130h, 9  o clock, ११ बजे" to "[…], […], […], […]",
                 plain to plain,
             )
         val written = said(texts.keys.map { file(words(it)) }).written().getValue("home.jsonl")

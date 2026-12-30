@@ -33,7 +33,6 @@ public object MissingReport {
                     .jsonPrimitive.content
             }
         return buildJsonObject {
-            put("report", "missing")
             put("title", title)
             put("hash", Hash.sha256(index).hex)
             put("engine", engine)

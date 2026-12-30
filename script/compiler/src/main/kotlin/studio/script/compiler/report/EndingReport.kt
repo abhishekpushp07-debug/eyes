@@ -56,13 +56,12 @@ public class EndingReport(
     ): String {
         val form =
             Form(
-                "endings",
                 source.manifest.id.value,
                 Hash.sha256(index).hex,
                 engine,
-                proofs.sumOf { (_, table) -> table.endings.size },
+                proofs.sumOf { (_, _, proof) -> proof.seen },
                 proofs.flatMap { (_, table, proof) -> proof.faults.map { row(it, table.after) } },
-                proofs.flatMap { (_, _, proof) -> proof.numbers() }.toMap(),
+                proofs.flatMap { (_, _, proof) -> proof.roads.map { (id, roads) -> "roads_$id" to roads } }.toMap(),
             )
         return Json.encodeToString(form) + "\n"
     }
@@ -72,12 +71,8 @@ public class EndingReport(
         after: Int,
     ) = Row("ending", fault.id, after, fault.what.name.lowercase())
 
-    /** The kinds of road of all endings together, then of each. */
-    private fun EndingProof.numbers() = listOf("roads" to seen) + roads.map { (id, some) -> "roads_$id" to some }
-
     @Serializable
     private class Form(
-        val report: String,
         val title: String,
         val hash: String,
         val engine: String,

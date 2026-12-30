@@ -2,11 +2,8 @@
 
 package studio.surfaces.field
 
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.lerp
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -25,7 +22,6 @@ import studio.surfaces.activate
 import studio.surfaces.clickable
 import studio.surfaces.label
 import studio.surfaces.spokenScreen
-import studio.ui.kit.Studio
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -64,63 +60,6 @@ internal class RaidSceneTest {
         }
         assertEquals(List(3) { planned }, listOf(tapped, dragged, pressed).map { it.given })
     }
-
-    /** Two names at the front gate push the mark of a unit aside. It is dragged from where it lies and not from its start. */
-    @Test
-    fun aMarkThatWasPushedAsideStillReachesItsDoor() {
-        val draft = RaidDraft(brief, mapOf("two" to "gate", "four" to "gate"))
-        spokenScreen({ tightDesk { raidScene(draft, HouseSample.plan, "Who takes which door?") } }) {
-            drag("Four", "side")
-        }
-        assertEquals(mapOf("two" to "gate", "four" to "side"), draft.posts.toMap())
-    }
-
-    /** Its way leaves the mark itself. Dashes that begin beside it would belong to nobody. */
-    @Test
-    fun theWayOfAPushedMarkBeginsWhereTheMarkLies() {
-        val draft = RaidDraft(brief, mapOf("two" to "gate", "four" to "gate"))
-        var ink = Color.Unspecified
-        val scene =
-            @Composable {
-                ink = Studio.colors.accent
-                raidScene(draft, HouseSample.plan, "Who takes which door?")
-            }
-        spokenScreen({ tightDesk(scene) }) {
-            val marks = brief.units.map { mark(it.sign).boundsInRoot }
-            assertTrue(marks.map { it.center.y }.distinct().size > 1, "nobody was pushed aside: $marks")
-            val picture = drawn()
-            val gate = nodes().single { it.label.startsWith("front gate") && !it.clickable }.boundsInRoot
-            for ((unit, mark) in brief.units.zip(marks).filter { (unit) -> unit.id in draft.posts }) {
-                val free =
-                    (0..PARTS).map { lerp(mark.center, gate.center, it / PARTS.toFloat()) }.filter { spot ->
-                        (marks + gate).none { spot in it.inflate(PEN) }
-                    }
-                val dashes = free.count { Color(picture.getPixel(it.x.toInt(), it.y.toInt())) == ink }
-                assertTrue(dashes * THIRD > free.size, "${unit.sign}: $dashes of ${free.size} from $mark to $gate")
-            }
-        }
-    }
-
-    @Test
-    fun aUnitThatWasSentCanBeKeptBack() {
-        val draft = RaidDraft(brief, planned.moves.associate { it.what to it.at })
-        play(draft, plan = null) {
-            card("Two").activate()
-            pick(words.text(P65Words.STAY))
-            assertTrue(nodes().any { it.label == "Two stays here, Four at the front gate, Six stays here" })
-        }
-        assertEquals(mapOf("four" to "gate"), draft.posts.toMap())
-    }
-
-    /** The minute of arrival is what he plans with. A picture proves no number (decision 88). */
-    @Test
-    fun theDoorSaysWhoComesAndInHowManyMinutes() =
-        play(RaidDraft(brief, planned.moves.associate { it.what to it.at })) {
-            val said = nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
-            for ((unit, minutes) in listOf("Two" to 4, "Four" to 1)) {
-                assertEquals(1, said.count { it == "$unit · ${words.minutes(minutes)}" }, "$said")
-            }
-        }
 
     @Test
     fun aDoorOutOfReachIsNotOfferedAndCatchesNothing() {
@@ -273,9 +212,6 @@ internal class RaidSceneTest {
         const val SLOP = 40f
         const val EDGE = 20f
         const val LONG = 900L
-        const val PARTS = 200
-        const val PEN = 3f
-        const val THIRD = 3
     }
 }
 

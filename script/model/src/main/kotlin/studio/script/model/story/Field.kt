@@ -25,11 +25,8 @@ public data class FieldTable(
     val scenes: Map<Int, FieldScene>,
 ) {
     public companion object {
-        /**
-         * This table in an episode pack. A letter of a cue or a call, mended while he plays, begins no evening again. What he
-         * has answered keeps its option, and an order that the scene no longer knows is laid anew.
-         */
-        public val TABLE: StoryTable<FieldTable> = StoryTable("field", serializer(), picture = true)
+        /** This table in an episode pack. */
+        public val TABLE: StoryTable<FieldTable> = StoryTable("field", serializer())
     }
 }
 
@@ -47,10 +44,7 @@ public data class RadioCall(
 
 @Serializable
 public sealed interface FieldBrief {
-    /**
-     * The order holds up to [shots] moves: the clip, and the frame the player kept. The clip has [fps] frames in a second.
-     * [place] is what stands on a picture that he brings back.
-     */
+    /** The order holds up to [shots] moves: the clip, and the frame the player kept. The clip has [fps] frames in a second. */
     @Serializable
     @SerialName("watch")
     public data class Watch(
@@ -58,7 +52,6 @@ public sealed interface FieldBrief {
         val shots: Int,
         val sights: List<Sight>,
         val fps: Int = FPS,
-        val place: String? = null,
     ) : FieldBrief
 
     /** The same second in three forms: a frame of the clip, a still, and a line for the form without pictures. */

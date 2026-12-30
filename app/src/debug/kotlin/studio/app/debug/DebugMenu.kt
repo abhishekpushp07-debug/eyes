@@ -72,7 +72,7 @@ internal fun DebugMenu(
         if (active != null && live != null && menu.play) menu.run(host, active, live)
     }
     Box(Modifier.fillMaxSize().developerGesture { menu.visible = true }) {
-        PlainMode(host, content)
+        content()
         StudioTheme { DebugPanels(host, active, menu) }
     }
 }
@@ -91,7 +91,7 @@ private fun DebugPanels(
 }
 
 private class Tools(
-    private val launch: DebugIntents,
+    launch: DebugIntents,
     val export: () -> Unit,
 ) {
     var visible by mutableStateOf(launch.menu)
@@ -114,7 +114,7 @@ private class Tools(
         try {
             report =
                 withContext(host.graph.dispatchers.default) {
-                    val status = model.play(session, policy, seed, launch.stop, ::killAt)
+                    val status = model.play(session, policy, seed)
                     model.log(session)
                     "Robot · $status"
                 }

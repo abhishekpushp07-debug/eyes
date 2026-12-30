@@ -25,11 +25,8 @@ internal fun SessionState.gave(order: Order): Boolean = ordering()?.given != nul
 internal fun SessionState.stopsClock(input: Input): Boolean =
     input is Input.Timeout && input.interaction == interaction?.index && ordering()?.given != null
 
-/** The scene may have been mended since he laid this down. What it can no longer play is gone, and he decides anew. */
 private fun SessionState.ordering(): ViewState.Ordering? =
-    viewState.player.ordering
-        ?.takeIf { it.ask == interaction?.index }
-        ?.takeIf { kept -> kept.target?.let(Order::of)?.let { fits(it, given = kept.given != null) } == true }
+    viewState.player.ordering?.takeIf { it.ask == interaction?.index }
 
 /** Nothing changes once the order is given, and nobody walks back to a corner behind him. */
 internal fun SessionState.withOrder(intent: Intent.KeepOrder): ViewState {
@@ -42,12 +39,8 @@ internal fun SessionState.withOrder(intent: Intent.KeepOrder): ViewState {
 }
 
 private fun SessionState.follows(intent: Intent.KeepOrder): Boolean {
+    val scene = openField() ?: return false
+    val fits = if (intent.given) scene.play(intent.order) else Field.view(this, intent.order)
     val behind = keptOrder()?.moves.orEmpty()
-    val further = openField()?.brief !is FieldBrief.Follow || intent.order.moves.take(behind.size) == behind
-    return further && fits(intent.order, intent.given)
+    return fits != null && (scene.brief !is FieldBrief.Follow || intent.order.moves.take(behind.size) == behind)
 }
-
-private fun SessionState.fits(
-    order: Order,
-    given: Boolean,
-): Boolean = (if (given) openField()?.play(order) else Field.view(this, order)) != null

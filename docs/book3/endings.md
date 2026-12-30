@@ -27,26 +27,3 @@ The line looks like this:
 **3. Put the line at the end of `docs/book3/endings.csv`.** Your name does not belong there, and there is no field for it.
 
 The command from step 2 then says which endings nobody has reached yet.
-
-## Somebody has read all of it, or a stranger has played it
-
-Two more lists are filled in the same way. This prints the lines to copy for both:
-
-    python3 tools/book3/people.py build/titles/<title>
-
-**`docs/book3/readers.csv`: one line for each language that somebody has read from the first word to the last.** The first four fields are copied.
-
-| Field | What it says |
-| --- | --- |
-| `language` | `hinglish`, `hindi` or `english`. |
-| `wrong` | How many places are wrong. `0` when all is well. Which places they are goes to the owner, not here. |
-
-**`docs/book3/strangers.csv`: one line for each person who had never seen the game and has played it.** No name, here neither.
-
-| Field | What it says |
-| --- | --- |
-| `phone` | `floor`, `middle` or `reference`, as above. Each of the three has to have its stranger. |
-| `stopped` | `0` when he has reached an ending. Otherwise the number of the episode in which he put it down for good. |
-
-After a mended place the game is a new build, and a line of the old one does not count any more. So read and play at the very end, in this order:
-read, mend, build, then the phones, the endings and the strangers.

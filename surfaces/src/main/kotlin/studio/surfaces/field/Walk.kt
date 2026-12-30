@@ -31,10 +31,6 @@ internal class Walk(
         private set
     override val order: Order get() = view.order
 
-    /** What was said at the corners behind him is not said again. */
-    override val voices: Voices = Voices(first.run.calls().size)
-
-    override val left: List<Any?> get() = listOf(way, near) + voices.left
     val plan: String = (first.brief as FieldBrief.Follow).plan
     private val corners by derivedStateOf { (view.brief as FieldBrief.Follow).corners }
 
@@ -47,16 +43,6 @@ internal class Walk(
         steps.filter { it.minute == steps.last().minute }
     }
     val lost: Boolean get() = told.any { it.event == Event.LOST }
-
-    /** What is still to be decided before he can go on, as the word on the button. */
-    val asks: String
-        get() =
-            when {
-                corner == null -> P65Words.ON
-                way == null -> P65Words.WHICH
-                near == null -> P65Words.HOW
-                else -> P65Words.GO
-            }
 
     /** How he walked here. It stays until he decides anew. */
     val close: Boolean? get() =
@@ -72,13 +58,6 @@ internal class Walk(
     val path: List<String> get() =
         view.order.moves.flatMap { listOf(it.at, "${it.at}.${it.what.substringBeforeLast('.')}") } +
             listOfNotNull(corner?.at)
-
-    /** Which way and how near lie beside the order until he goes. */
-    override fun goOn(left: List<Any?>) {
-        (left.firstOrNull() as? String)?.let(::take)
-        (left.getOrNull(HOW) as? Boolean)?.let(::keep)
-        voices.goOn(left.drop(OWN))
-    }
 
     fun take(way: String) {
         if (way in corner?.ways.orEmpty()) this.way = way
@@ -102,19 +81,13 @@ internal class Walk(
     /** What happened on the last step, in words. Kept in sight says nothing until the walk is over. */
     fun lines(words: Lexicon): List<String> = told.mapNotNull { line(it, words) }
 
-    private companion object {
-        /** The places in what he left. */
-        const val HOW = 1
-        const val OWN = 2
-    }
-
     private fun line(
         step: FieldRun.Step,
         words: Lexicon,
     ): String? {
         val over = view.run.over
         return when (step.event) {
-            Event.LOST -> words.text(if (over) P65Words.GONE else if (step.behind) P65Words.BEHIND else P65Words.LOST)
+            Event.LOST -> words.text(if (over) P65Words.GONE else P65Words.LOST)
             Event.NOTICED -> words.noticed(step.who)
             Event.LOOKED -> words.text(P65Words.LOOKED)
             Event.SEEN -> words.text(P65Words.SIGHT).takeIf { over }

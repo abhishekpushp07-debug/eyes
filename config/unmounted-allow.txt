@@ -8,6 +8,7 @@ tools/book3/compose/stand/src/main/kotlin/Robolectric.kt S14's look.sh stands in
 media/video/src/main/kotlin/studio/media/video/opening/OpeningPlay.kt S04's opening film, mounted with the player of P54.13.
 sim/src/main/kotlin/studio/sim/ExamMoves.kt S06's moves of a robot on a borrowed phone, used by the campaign of Phase 58.
 sim/src/main/kotlin/studio/sim/walk/CarriedOn.kt S06's beginnings of an evening, walked by the tests of Phase 66 and by the season run of Phase 75.
+surfaces/src/main/kotlin/studio/surfaces/field/FieldPlugin.kt P65.23 puts the field kit into the phone and takes this line out.
 panel/src/main/kotlin/studio/panel/round/Remark.kt S05's remark of a panel round, read by the desk of Phase 60.
 engine/src/main/kotlin/studio/engine/paper/WrittenPapers.kt S14's papers, read from P71.20 and by the files app of S06.
 script/cli/src/main/kotlin/studio/script/cli/round/RoundLetters.kt S05's letters of a round, written by the build of P60.12; S05 takes the line out with that use.

@@ -53,7 +53,6 @@ class SeasonHealthTest(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name)
         self.hash = run_samples.build(self.folder)
-        run_samples.computed(self.folder / "REPORTS", self.hash, run_samples.ENGINE)
         # The clock is asked three times more until an episode is measured, so each lasts ten minutes.
         clock = patch.object(health.time, "monotonic", side_effect=range(0, 10**9, health.TEN_MINUTES // 3))
         for change in (patch.object(health.season_run, "REPORTS", self.folder / "REPORTS"), patch.object(health, "FOLDER", self.folder / "FOLDER"),
@@ -145,11 +144,6 @@ class SeasonHealthTest(unittest.TestCase):
         self.assertEqual((0, PASSED, PASSED), (code, claim.word, gate.hold(claim, "phone-floor", most, gate.TAKEN).word))
         self.assertEqual((3, {"cold_start_ms": 610, "open_title_ms": 800, "memory_mb": 200, "thermal_status": 1, "battery": 0}),
                          (claim.report["seen"], claim.report["numbers"]))
-
-    def test_a_plain_season_proves_the_plain_claim_and_no_other(self):
-        code, _, floor = self.run_season(Phone(*run_samples.WHOLE), "floor", "--plain")
-        said = judge("phone-plain", (self.folder / "FOLDER/phone-plain.json").read_text(), "p75", self.hash, run_samples.ENGINE)
-        self.assertEqual((0, PASSED, 3, WAITING), (code, said.word, said.report["seen"], floor.word))
 
     def test_a_crash_is_reported_and_an_open_season_is_not(self):
         code, _, claim = self.run_season(Phone(run_samples.ended(1), run_samples.CRASHED))

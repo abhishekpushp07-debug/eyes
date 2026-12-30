@@ -3,7 +3,6 @@ package studio.script.cli
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import studio.kernel.Hash
 import studio.script.compiler.checkSeason
 import studio.script.compiler.read.ManifestReader
 import studio.script.compiler.report.EndingReport
@@ -35,7 +34,7 @@ internal class EndingsCommandTest {
         assertContains(said, "**names** \"Six names\" · 2 of 8 kinds of road")
         assertContains(said, "$page")
         val report = Files.readString(page)
-        assertContains(report, "\"engine\":\"${engineOf(root)}\",\"seen\":4,\"faults\":[]")
+        assertContains(report, "\"engine\":\"${engineOf(root)}\",\"seen\":8,\"faults\":[]")
         assertEquals(said, run("endings", "p73"))
     }
 
@@ -58,29 +57,6 @@ internal class EndingsCommandTest {
         assertContains(judged(), "episode 4, ending endings: hole")
     }
 
-    /** One command before the gate, and none of the three waits any longer: each is said to be right or wrong. */
-    @Test
-    fun theGateHasAWordForEachReportOfTheSeason() {
-        prepare()
-        run("compile", "p73")
-        run("season", "p73")
-        val index = Hash.sha256(Files.readAllBytes(root.resolve("build/titles/p73/$INDEX"))).hex
-        val robots = listOf("names", "seat", "museum", "stop").joinToString { "\"ending:$it\":1" }
-        Files.writeString(
-            page.resolveSibling("campaign.json"),
-            "{\"report\":\"campaign\",\"title\":\"p73\",\"hash\":\"$index\",\"engine\":\"${engineOf(root)}\"," +
-                "\"seen\":4,\"faults\":[],\"numbers\":{\"seasons\":4,\"stuck\":0,$robots}}",
-        )
-        val said = python("season_gate.py").filterNot { it.startsWith(' ') }.map { it.split(Regex(" +")).take(WORDS) }
-        val ours = said.filter { (_, name) -> name in setOf("missing", "media", "endings") }
-        // No evening of this title has a picture, and what nobody has weighed is not called light.
-        assertEquals(listOf("passed missing", "waiting media", "passed endings"), ours.map { it.joinToString(" ") })
-        Files.delete(root.resolve("build/titles/p73/$INDEX"))
-        val output = ByteArrayOutputStream()
-        assertEquals(CONTENT_ERROR, PrintStream(output).use { runCli(arrayOf("season", "p73"), root, it) })
-        assertContains("$output", "Compile the title first")
-    }
-
     /** What he has written since then is in no build yet, and the old report goes. */
     @Test
     fun whatHasChangedSinceTheBuildIsNotVouchedFor() {
@@ -97,17 +73,8 @@ internal class EndingsCommandTest {
     private fun prepare() {
         val home = Fixtures.repoRoot()
         home.resolve("titles/_fixtures/p73").toFile().copyRecursively(root.resolve("titles/p73").toFile())
-        val tools =
-            listOf(
-                "season_reports",
-                "season_gate",
-                "season_limits",
-                "endings",
-                "people",
-            ).map { "tools/book3/$it.py" }
-        for (file in tools + listOf("docs/book3/season.toml", "docs/budgets.md")) {
-            home.resolve(file).toFile().copyTo(root.resolve(file).toFile())
-        }
+        val script = "tools/book3/season_reports.py"
+        home.resolve(script).toFile().copyTo(root.resolve(script).toFile())
         for (file in listOf("kernel/src/main/a.txt", "engine/src/main/c.txt", "script/model/src/main/d.txt")) {
             Files.createDirectories(root.resolve(file).parent)
             Files.writeString(root.resolve(file), file)
@@ -116,17 +83,13 @@ internal class EndingsCommandTest {
 
     /** What the gate says of our report, and why. */
     private fun judged(): String {
-        val lines = python("season_reports.py")
+        val command = listOf("python3", "tools/book3/season_reports.py", "build/titles/p73")
+        val process = ProcessBuilder(command).directory(root.toFile()).redirectErrorStream(true).start()
+        val lines = process.inputStream.bufferedReader().use { it.readLines() }
         return lines
             .dropWhile { "endings" !in it }
             .joinToString("\n")
             .also { assertFalse(it.isEmpty(), "$lines") }
-    }
-
-    private fun python(tool: String): List<String> {
-        val command = listOf("python3", "tools/book3/$tool", "build/titles/p73")
-        val process = ProcessBuilder(command).directory(root.toFile()).redirectErrorStream(true).start()
-        return process.inputStream.bufferedReader().use { it.readLines() }
     }
 
     private fun run(vararg words: String): String {
@@ -134,9 +97,5 @@ internal class EndingsCommandTest {
         val code = PrintStream(output).use { runCli(arrayOf(*words), root, it) }
         assertEquals(SUCCESS, code, "$output")
         return "$output"
-    }
-
-    private companion object {
-        const val WORDS = 2
     }
 }

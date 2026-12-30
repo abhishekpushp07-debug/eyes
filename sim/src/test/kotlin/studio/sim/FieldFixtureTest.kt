@@ -5,11 +5,7 @@ import studio.engine.vm.Block
 import studio.engine.vm.Input
 import studio.engine.vm.Vm
 import studio.engine.world.World
-import studio.kernel.PinId
 import studio.script.model.ir.Op
-import studio.script.model.story.FieldBrief
-import studio.script.model.story.FieldTable
-import studio.script.model.story.FieldTruth
 import studio.script.model.story.Order
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -22,18 +18,13 @@ internal class FieldFixtureTest {
         LocalSimulation.field.episodes
             .single()
 
-    private val scenes = assertNotNull(FieldTable.TABLE.of(pack)).scenes.keys
-
-    /** What everybody has in the end, also without a picture. */
-    private val scrap = PinId("P02")
-
     /** The campaign of `simTitles`, with its runs and its seed. */
     @Test
     fun theRobotsReachNineEndsAndNoneIsStuck() {
         val report = Playtest(title, LocalPacks.field, emptyList()).run(RUNS, SEED).report
         assertEquals(mapOf(Stop.ENDED to RUNS), report.stops.single())
         val ends = pack.interactions.flatMapIndexed { index, it -> it.options.indices.map { OptionKey(index, it) } }
-        assertEquals(NINE, ends.count { it.interaction in scenes })
+        assertEquals(NINE, ends.size)
         assertEquals(ends.toSet(), report.visits.single().keys)
     }
 
@@ -49,25 +40,13 @@ internal class FieldFixtureTest {
     @Test
     fun everyEndSaysALineOfItsOwn() {
         val said =
-            scenes.flatMap { pack.interactions[it].options }.map {
+            pack.interactions.flatMap { it.options }.map {
                 it.outcome
                     .filterIsInstance<Op.Say>()
                     .single()
                     .body
             }
         assertEquals(NINE, said.toSet().size)
-    }
-
-    /** All he can go by is what he reads. How many people are about decides how close he may come, so every corner says it. */
-    @Test
-    fun everyCueSaysWhetherTheStreetIsFull() {
-        val table = assertNotNull(FieldTable.TABLE.of(pack))
-        val walk = table.scenes.values.single { it.brief is FieldBrief.Follow }
-        val turns = assertIs<FieldTruth.Follow>(walk.truth).corners
-        for ((corner, turn) in assertIs<FieldBrief.Follow>(walk.brief).corners.zip(turns)) {
-            val said = listOf(FULL, EMPTY).map { words -> words.any { it in corner.cue } }
-            assertEquals(listOf(turn.crowded, !turn.crowded), said, corner.cue)
-        }
     }
 
     private fun played(orders: List<Order>): World {
@@ -77,10 +56,8 @@ internal class FieldFixtureTest {
                 val open = assertIs<Block.NeedsChoice>(step.block)
                 assertNotNull(Vm.apply(pack, step.world, Input.Submit(open.interaction, order.target())).getOrNull())
             }
-        val asked = assertIs<Block.NeedsChoice>(end.block)
-        val last = assertNotNull(Vm.apply(pack, end.world, Input.Present(asked.interaction, scrap)).getOrNull())
-        assertEquals(Block.Ended, last.block)
-        return last.world
+        assertEquals(Block.Ended, end.block)
+        return end.world
     }
 
     /** None of these orders stands in the binding, so the scene itself has to know where each one ends. */
@@ -88,8 +65,6 @@ internal class FieldFixtureTest {
         const val RUNS = 400
         const val SEED = 1L
         const val NINE = 9
-        val FULL = listOf("Shoulder to shoulder", "full of")
-        val EMPTY = listOf("empty", "Nobody else")
 
         val lamp = pictures("310 1000 1450")
         val umbrella = pictures("900 1700")

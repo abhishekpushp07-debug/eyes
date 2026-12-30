@@ -25,20 +25,15 @@ internal fun Lexicon.event(
     return text(key, "name" to sign.orEmpty())
 }
 
-/**
- * One minute, a line for each step. Whoever comes too late is not reported twice, and one man who has gone through a
- * door in the [past] is no second one at the next.
- */
+/** One minute, a line for each step. Whoever comes too late is not reported twice. */
 internal fun Lexicon.minute(
     steps: List<FieldRun.Step>,
     brief: FieldBrief.Raid,
-    past: List<FieldRun.Step>,
 ): String {
     val late = steps.filter { it.event == Event.GONE }.map { it.unit }
-    val out = past.filter { it.event == Event.OPEN }.map { it.who }
     return steps
         .filterNot { it.event == Event.REACHED && it.unit in late }
-        .mapNotNull { line(it, brief, again = it.who in out) }
+        .mapNotNull { line(it, brief) }
         .joinToString("\n")
 }
 
@@ -46,10 +41,8 @@ internal fun Lexicon.minute(
 private fun Lexicon.line(
     step: FieldRun.Step,
     brief: FieldBrief.Raid,
-    again: Boolean,
 ): String? {
-    val out = if (again) P65Words.ON_HIS_WAY else P65Words.OUT
-    val what = if (step.event == Event.OPEN) text(out) else event(step, brief)
+    val what = if (step.event == Event.OPEN) text(P65Words.OUT) else event(step, brief)
     val door = brief.doors[step.at].takeIf { step.event != Event.LEFT }
     return if (what == null || door == null) what else text(P65Words.AT, "door" to door, "what" to what)
 }

@@ -6,7 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import studio.engine.query.Field
+import androidx.compose.runtime.withFrameMillis
 import studio.kernel.AssetId
 import studio.kernel.StoryInstant
 import studio.script.model.story.FieldBrief
@@ -37,9 +37,6 @@ internal class Watch(
     /** Nothing new comes any more. */
     val over: Boolean by derivedStateOf { this.elapsedMs >= line.durationMs }
 
-    /** The roll is full or nothing more comes. To lay the camera down is the one step that is left. */
-    val ending: Boolean get() = over || roll.left <= NONE
-
     /** The kept picture he is looking at while the watch goes on. */
     var opened: FieldBrief.Sight? by mutableStateOf(null)
         private set
@@ -47,17 +44,7 @@ internal class Watch(
         private set
     override var given: Order? by mutableStateOf(null)
         private set
-    override val voices: Voices = Voices()
-    override val left: List<Any?> get() = listOf(elapsedMs, opened?.frame, asking) + voices.left
-    override val runs: Boolean get() = given == null || voices.said > NONE
     override val order: Order get() = Order(roll.kept.map { Order.Move(clip.value, it.toString()) })
-
-    override fun goOn(left: List<Any?>) {
-        (left.firstOrNull() as? Long)?.let { elapsedMs = it.coerceIn(elapsedMs, line.durationMs) }
-        (left.getOrNull(PICTURE) as? Int)?.let(::open)
-        ask(left.getOrNull(QUESTION) == true)
-        voices.goOn(left.drop(OWN))
-    }
 
     /** Null when there is nothing to keep, or no camera any more. */
     fun press(): Roll.Reply? {
@@ -83,46 +70,29 @@ internal class Watch(
         asking = false
     }
 
-    override fun next(run: Field.Run?) {
-        if (given == null) elapsedMs = line.next(elapsedMs) else voices.next(run?.calls().orEmpty())
-    }
-
-    /** Without a clock the first call stands there by itself, for the camera is down and nothing else is left to see. */
-    override suspend fun tell(
-        run: Field.Run,
-        speak: Speak,
-        slow: Boolean,
-    ) {
-        if (!slow) return voices.say(run.calls(), speak)
-        if (voices.said == NONE) next(run)
-        voices.follow(run.calls(), speak)
-    }
-
-    /** Whoever was away has missed nothing. The watch waited for him. */
-    suspend fun run() =
-        whileSeen { ms ->
-            if (given == null) elapsedMs = (elapsedMs + ms).coerceAtMost(line.durationMs)
-            given == null && !over
+    /** A phone that was away gives back one long step. The watch waited for him. */
+    suspend fun run() {
+        var last = withFrameMillis { it }
+        while (given == null && elapsedMs < line.durationMs) {
+            withFrameMillis { now ->
+                elapsedMs = (elapsedMs + (now - last).coerceAtMost(LONGEST)).coerceAtMost(line.durationMs)
+                last = now
+            }
         }
+    }
 
     companion object {
         private const val START = 0L
-        private const val NONE = 0
-
-        /** The places in what he left. */
-        private const val PICTURE = 1
-        private const val QUESTION = 2
-        private const val OWN = 3
+        private const val LONGEST = 100L
 
         fun open(
             brief: FieldBrief.Watch,
             from: StoryInstant?,
             order: Order = Order(emptyList()),
+            elapsedMs: Long = START,
         ): Watch {
             val roll = Roll(brief.shots, order.moves.map { it.what.toInt() })
-            val line = WatchLine(brief.sights, from, brief.fps)
-            // After a new start only the pictures are left. Nobody sees again what was before them, with a roll to spend.
-            return Watch(brief.clip, line, roll, line.since(roll.kept))
+            return Watch(brief.clip, WatchLine(brief.sights, from, brief.fps), roll, elapsedMs)
         }
     }
 }

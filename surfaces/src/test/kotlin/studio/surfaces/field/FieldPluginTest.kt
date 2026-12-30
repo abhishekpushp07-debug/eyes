@@ -93,34 +93,11 @@ internal class FieldPluginTest {
     fun aLookIntoAChatCostsNoPictureAndGivesNoneBack() =
         watch.play { phone ->
             nodes().single { it.description == words.text(P65Words.KEEP) }.activate()
-            phone.settle(this)
             phone.open = false
             assertTrue(nodes().none { it.clickable })
             phone.open = true
             val left = GateSample.watch.shots - 1
             assertTrue(nodes().any { it.label == words.text(P65Words.LEFT, "count" to left.toString()) })
-        }
-
-    /** Not only the order: the unit he has just picked up, and the form he reads in. */
-    @Test
-    fun whatHeHasInHisHandIsThereAfterALookIntoAChat() =
-        fieldEvening(HouseSample.scene, HouseSample.clean).play { phone ->
-            fun away() {
-                phone.settle(this)
-                phone.open = false
-                nodes()
-                phone.open = true
-            }
-            nodes().first { it.clickable && it.label == "Two" }.activate()
-            away()
-            nodes().first { it.clickable && it.label.startsWith("side door") }.activate()
-            assertTrue(nodes().any { it.label == "Two at the side door, Four stays here, Six stays here" })
-            pick(words.text(P65Words.TEXT))
-            away()
-            assertTrue(nodes().none { it.clickable && it.label == "Two" }, "the plan is back")
-            pick(words.text(P65Words.ORDER))
-            away()
-            pick(words.text(P65Words.SEND))
         }
 
     @Test
@@ -146,15 +123,9 @@ internal class FieldPluginTest {
     fun aHalfFinishedOrderComesBackAfterANewStart() {
         val walk = fieldEvening(StreetSample.scene, StreetSample.lost)
         val raid = fieldEvening(HouseSample.scene, HouseSample.clean)
-        val press: SpokenScreen.() -> Unit = {
-            advance(LATER)
-            nodes().single { it.description == words.text(P65Words.KEEP) }.activate()
-        }
-        restart(watch, press) {
+        restart(watch, { nodes().single { it.description == words.text(P65Words.KEEP) }.activate() }) {
             val left = GateSample.watch.shots - 1
             assertTrue(nodes().any { it.label == words.text(P65Words.LEFT, "count" to left.toString()) })
-            // The evening does not begin again for whoever has brought a picture out of it.
-            assertTrue(nodes().any { it.label.endsWith(":20") }, "${nodes().map { it.label }}")
         }
         restart(walk, {
             for (word in listOf("Into the cloth market", words.text(P65Words.NEAR), words.text(P65Words.GO))) pick(word)

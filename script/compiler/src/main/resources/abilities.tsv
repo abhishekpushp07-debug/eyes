@@ -12,7 +12,7 @@ PROMPT	devices	ready	the page of open devices
 PROMPT	dialog	ready	a window that asks
 PROMPT	envelope	ready	a sealed envelope
 PROMPT	exhibit	ready	a paper laid on the table of a hearing
-PROMPT	field	ready	orders on the plan
+PROMPT	field	65	orders on the plan
 PROMPT	film	ready	a place or a moment in a film
 PROMPT	leak	ready	who passed it on
 PROMPT	night	ready	a thought kept for the night

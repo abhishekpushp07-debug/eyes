@@ -22,7 +22,6 @@ targets = ["order()"]
 
 [[field]]
 at = "Who stands where"
-purpose = "What it costs is his own doing."
 [field.raid]
 plan = "shed"
 [field.raid.doors]
@@ -47,9 +46,6 @@ sign = "Desk"
 line = "The yard door stands open."
 ```
 
-`purpose` says why the story has to go outside here. It is asked of every scene, no player ever reads it, and it is what somebody who approves the
-scene looks at. The third watch, walk or raid of a season is not refused, but the compiler names its line.
-
 ## The order
 
 | Scene | He writes | In words |
@@ -70,18 +66,16 @@ The options are the ends, so a list of them would tell him everything. `optionDe
 | Block | Key | What it means |
 |---|---|---|
 | `field` | `at` | The first words of the question that plays the scene. |
-| `field` | `purpose` | Why the story has to go outside here. Every scene needs it, and no player reads it. |
 | `field` | `watch` | He watches a place and keeps pictures. Write exactly one of `watch`, `walk` and `raid`. |
 | `field` | `walk` | He follows somebody from corner to corner. |
 | `field` | `raid` | He sends units to doors, and somebody inside runs. |
 | `field` | `call` | What is said over the line while the order plays out. |
-| `field.watch` | `place` | What he watches, in a word or two. It stands with the minute on the picture he brings back. |
 | `field.watch` | `clip` | The clip he watches. |
 | `field.watch` | `fps` | How many frames the clip has in a second. |
 | `field.watch` | `shots` | How many pictures the roll holds. |
 | `field.watch` | `sight` | What can be seen, for the form in words and for stills. |
 | `field.watch` | `window` | From where to where a picture helps. Outside all windows it shows nothing. |
-| `field.watch.sight` | `frame` | The frame that is kept with this line. The first of the clip is 0. No two sights stand on one frame. |
+| `field.watch.sight` | `frame` | The frame that is kept with this line. The first of the clip is 0. |
 | `field.watch.sight` | `line` | What can be seen there. A sound, a colour or a movement that matters has to be in these words. |
 | `field.watch.sight` | `still` | A picture for a phone that does not play the clip. |
 | `field.watch.window` | `from` | The first frame that counts. |
@@ -93,12 +87,12 @@ The options are the ends, so a list of them would tell him everything. `optionDe
 | `field.walk` | `corner` | The corners in the order of the walk. |
 | `field.walk.corner` | `at` | The name of the corner, as orders use it. |
 | `field.walk.corner` | `cue` | All that can be read about him here. The right way must follow from it. |
-| `field.walk.corner` | `ways` | The ways he can choose, each with words of its own. |
+| `field.walk.corner` | `ways` | The ways he can choose, each with its words. |
 | `field.walk.corner` | `right` | The way the other one took. |
 | `field.walk.corner` | `crowded` | In a crowd he has to be near, in an empty street far. Leave it out for an empty one. |
 | `field.walk.corner` | `eyes` | Who notices him if he comes too near. |
 | `field.raid` | `plan` | The plan of the house. |
-| `field.raid` | `doors` | The doors, each with words of its own. |
+| `field.raid` | `doors` | The doors, each with its words. |
 | `field.raid` | `unit` | Who can be sent. |
 | `field.raid` | `runner` | Who tries to get out. |
 | `field.raid.unit` | `id` | The name in orders and in calls. |
@@ -107,19 +101,13 @@ The options are the ends, so a list of them would tell him everything. `optionDe
 | `field.raid.unit` | `walk` | The minutes to each door it can reach. |
 | `field.raid.runner` | `name` | Who it is, for the steps after the order. |
 | `field.raid.runner` | `minute` | When he runs. A unit that arrives in the same minute is in time. |
-| `field.raid.runner` | `doors` | The doors he tries, one a minute. At least one. |
+| `field.raid.runner` | `doors` | The doors he tries, one a minute. |
 | `field.raid.runner` | `strength` | What it takes to stop him clean. Less stops him too, but somebody is hurt. |
 | `field.raid.runner` | `matters` | Write `false` for one who may get away: that is costly and not lost. |
 | `field.call` | `on` | The step that sets it off, see below. It is heard once. |
 | `field.call` | `sign` | Who speaks, where no unit does it. Leave it out where one does: then that unit says it. |
 | `field.call` | `line` | What is said. It is always shown, with or without a voice. |
 | `field.call` | `voice` | The recording. |
-
-## The picture he brings back
-
-The best picture of a watch stays with him, with its place and its minute, and he may lay it before somebody later. A pin of the story takes it
-as its proof when its source names the frames: `source = "moment(yard-gate, 1529, 90)"` is frame 1529 and ninety on either side. Bind such a pin
-with `grant = "manual"`, and give the question another answer too, for whoever comes back without that picture.
 
 ## What a call can wait for
 

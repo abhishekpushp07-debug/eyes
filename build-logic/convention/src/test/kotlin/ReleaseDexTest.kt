@@ -33,7 +33,6 @@ class ReleaseDexTest {
             "studio.app.BenchmarkActivity",
             "studio.app.PickerBenchmarkActivity",
             "studio.app.debug.DoctorMenu",
-            "studio.app.debug.PlainModeKt",
             "studio.app.gallery.GalleryKt",
         )
 

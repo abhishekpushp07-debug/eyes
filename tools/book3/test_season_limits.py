@@ -7,24 +7,21 @@ import season_limits as limits
 from season_reports import FAILED, PASSED, WAITING, Claim
 
 BUDGETS = "| Budget | Floor device |\n| Episode media, average | 8 MB | same |\n| Cold start | 700 ms | 400 ms |\n| Robots | 0 faults | same |\n"
-FOUND = {"episode_mean_bytes": 8e6, "episode_bytes": 12_000_000, "films_small_bytes": 8_000_000, "films_large_bytes": 24_000_000}
-ALLOWED = {f"limit_{share}": FOUND[share] for share in limits.SHARES}
+FOUND = {"episode_bytes": 24e6, "episode_mean_bytes": 8e6, "season_bytes": 100e6}
 
 
 def read(file):
     return BUDGETS if file == "budgets.md" else ""
 
 
-def media(*sizes, word=PASSED, films=0, **others):
-    """Every episode has [films] in both sizes. One with the size None has no weight at all."""
-    shares = (("episode_bytes", lambda size: size), ("films_small_bytes", lambda size: films), ("films_large_bytes", lambda size: films))
-    numbers = {f"{share}_{number}": of(size) for number, size in enumerate(sizes, 1) if size is not None for share, of in shares}
-    return Claim(word, (), {"numbers": {**ALLOWED, **numbers, **others}})
+def media(*sizes, word=PASSED, **others):
+    numbers = {f"episode_bytes_{number}": size for number, size in enumerate(sizes, 1) if size is not None}
+    return Claim(word, (), {"numbers": {**numbers, **others}})
 
 
 def weigh(claim, episodes=None):
-    """As many [episodes] as the report has weights without films, if the test says nothing else."""
-    return limits.weigh(claim, FOUND, episodes or sum(name.startswith("episode_bytes") for name in claim.report["numbers"]))
+    """As many [episodes] as the report has numbers, if the test says nothing else."""
+    return limits.weigh(claim, FOUND, episodes or len(claim.report["numbers"]))
 
 
 class SeasonLimitsTest(unittest.TestCase):
@@ -50,89 +47,43 @@ class SeasonLimitsTest(unittest.TestCase):
             self.assertEqual(({}, [f"a: {value!r} is no limit"]), self.one(value=value, why="None."))
 
     def test_one_byte_over_fails_with_the_number_of_the_episode(self):
-        self.assertEqual(PASSED, weigh(media(12_000_000, 5, 5)).word)
-        claim = weigh(media(5, 12_000_001, 5, 5))
-        self.assertEqual((FAILED, ("media: episode 2 has 12000001 bytes without its films, at most 12000000",)), claim[:2])
-
-    def test_one_byte_of_film_too_much_fails_in_each_size(self):
-        for share, most, words in (("films_small_bytes", 8_000_000, "in small films"), ("films_large_bytes", 24_000_000, "in large films")):
-            self.assertEqual(PASSED, weigh(media(5, 5, **{f"{share}_2": most})).word)
-            claim = weigh(media(5, 5, **{f"{share}_2": most + 1}))
-            self.assertEqual((FAILED, (f"media: episode 2 has {most + 1} bytes {words}, at most {most}",)), claim[:2])
-
-    def test_films_do_not_count_into_the_rest_nor_into_the_mean(self):
-        claim = weigh(media(8_000_000, 8_000_000, films=6_000_000))
-        self.assertEqual((PASSED, ("media: yellow, the mean of 2 episodes has 8000000 of 8000000 bytes without its films",)), claim[:2])
-
-    def test_a_film_without_a_weight_waits_and_no_film_is_a_weight(self):
-        self.assertEqual((PASSED, ()), weigh(media(5, 5))[:2])
-        for share, words in (("films_small_bytes", "in small films"), ("films_large_bytes", "in large films")):
-            claim = media(5, 5)
-            del claim.report["numbers"][f"{share}_2"]
-            self.assertEqual((WAITING, (f"media: of 2 episodes these have a weight {words}: 1",)), weigh(claim)[:2])
-
-    def test_from_four_fifths_on_it_is_yellow_and_passes(self):
-        self.assertEqual((PASSED, ()), weigh(media(9_599_999, 5, films_small_bytes_2=6_399_999, films_large_bytes_2=19_199_999))[:2])
-        claim = weigh(media(9_600_000, 5, films_small_bytes_2=6_400_000, films_large_bytes_2=19_200_000))
-        self.assertEqual((PASSED, ("media: yellow, episode 1 has 9600000 of 12000000 bytes without its films",
-                                   "media: yellow, episode 2 has 6400000 of 8000000 bytes in small films",
-                                   "media: yellow, episode 2 has 19200000 of 24000000 bytes in large films")), claim[:2])
-        both = weigh(media(12_000_001, 9_600_000, 5, 5))
-        self.assertEqual((FAILED, ["episode 1 has", "yellow, episode 2"]), (both.word, [" ".join(reason.split()[1:4]) for reason in both.reasons]))
-
-    def test_a_limit_is_read_from_the_report_and_nobody_raises_it_alone(self):
-        for share in limits.SHARES:
-            claim = weigh(media(5, **{f"limit_{share}": FOUND[share] * 2}))
-            self.assertEqual(FAILED, claim.word)
-            self.assertIn(f"season.toml {FOUND[share]}", claim.reasons[0])
-            silent = media(5)
-            del silent.report["numbers"][f"limit_{share}"]
-            self.assertEqual((WAITING, 1), (weigh(silent).word, len(weigh(silent).reasons)))
+        self.assertEqual(PASSED, weigh(media(24_000_000, 0, 0)).word)
+        claim = weigh(media(0, 24_000_001, 0, 0))
+        self.assertEqual((FAILED, 1), (claim.word, len(claim.reasons)))
+        self.assertIn("episode 2 ", claim.reasons[0])
 
     def test_a_season_of_heavy_episodes_fails_by_its_mean(self):
-        for count in (2, 12, 19):
-            self.assertEqual(PASSED, weigh(media(*[8_000_000] * count)).word)
-            claim = weigh(media(*[8_000_000] * (count - 1), 8_000_000 + 2 * count))
-            self.assertEqual((FAILED, (f"media: the mean of {count} episodes has 8000002 bytes without its films, at most 8000000",)), claim[:2])
+        self.assertEqual(PASSED, weigh(media(8_000_000, 8_000_000)).word)
+        self.assertIn("the mean of 2", weigh(media(8_000_000, 8_000_002)).reasons[0])
+        self.assertEqual(PASSED, weigh(media(*[8_000_000] * 12)).word)
+        self.assertEqual(1, len(weigh(media(*[8_000_000] * 13)).reasons))
 
     def test_an_episode_without_a_weight_waits_and_a_fault_stays_a_fault(self):
         for claim in (media(), media(None, 5), media(5, None, 5), media(other=5)):
-            self.assertEqual(WAITING, weigh(claim, 1).word)
+            self.assertEqual(WAITING, weigh(claim).word)
         for claim in (media(5, word=FAILED), media(word=FAILED)):
-            self.assertEqual(FAILED, weigh(claim, 1).word)
+            self.assertEqual(FAILED, weigh(claim).word)
         absent = Claim(WAITING, ("media: not written yet",))
         self.assertEqual(absent, weigh(absent, 3))
 
     def test_the_last_episode_left_out_waits_and_a_second_name_hides_nothing(self):
-        for claim, episodes in ((media(5, 5), 3), (media(5, 5, 5), 2), (media(12_000_001, episode_bytes_01=5), 2)):
+        for claim, episodes in ((media(5, 5), 3), (media(5, 5, 5), 2), (media(24_000_001, episode_bytes_01=5), 2)):
             self.assertEqual(WAITING, weigh(claim, episodes).word)
-        self.assertEqual("media: of 3 episodes these have a weight without its films: 1, 2", weigh(media(5, 5), 3).reasons[0])
+        self.assertEqual("media: of 3 episodes these have a weight: 1, 2", weigh(media(5, 5), 3).reasons[0])
 
-    def test_no_episode_weighs_nothing(self):
-        self.assertEqual((WAITING, ("media: of 2 episodes these have a weight without its films: 1",)), weigh(media(5, 0))[:2])
-
-    def test_the_command_says_every_limit_then_the_word_and_ends_with_it(self):
-        def ends(*argv, claim=None, found=({"stuck": 0, "episode_bytes": 12_000_000}, [])):
-            build = limits.reports.Build("p75", "abc", "e1", 2, 3)
-            reports = patch.multiple(limits.reports, build_of=lambda _: build, claims=lambda _: {"media": claim})
-            with patch.object(limits, "load", return_value=found), reports, redirect_stdout(io.StringIO()) as said:
-                return limits.main(list(argv)), said.getvalue()
-
-        self.assertEqual((0, "stuck: 0\nepisode_bytes: 12000000\n"), ends())
-        waits = "waiting\n" + "".join(f"  media: of 2 episodes these have a weight {words}: 1\n" for words in limits.SHARES.values())
-        for claim, code, word in ((media(5, 5), 0, "passed\n"), (media(5), 2, waits),
-                                  (media(5, 12_000_001), 1, "failed\n  media: episode 2 has 12000001 bytes without its films, at most 12000000\n")):
-            ended, said = ends("build/titles/p75", claim=claim, found=(FOUND, []))
-            table = "episode_mean_bytes: 8000000\nepisode_bytes: 12000000\nfilms_small_bytes: 8000000\nfilms_large_bytes: 24000000\n"
-            self.assertEqual((code, table + word), (ended, said))
-        for argv in ((), ("build/titles/p75",)):
-            self.assertEqual((1, "a: nothing\n"), ends(*argv, found=({}, ["a: nothing"])))
+    def test_the_command_ends_with_the_word_of_the_weights(self):
+        with patch.object(limits.reports, "build_of", return_value=limits.reports.Build("p75", "abc", "e1", 2, 3)), redirect_stdout(io.StringIO()):
+            self.assertEqual(0, limits.main([]))
+            for claim, code in ((media(5, 5), 0), (media(5, 99_000_000), 1), (media(5), 2)):
+                with patch.object(limits.reports, "claims", return_value={"media": claim}):
+                    self.assertEqual(code, limits.main(["build/titles/p75"]))
+            with patch.object(limits, "load", return_value=({}, ["a: nothing"])):
+                self.assertEqual([1, 1], [limits.main([]), limits.main(["build/titles/p75"])])
 
     def test_the_real_file_is_in_order(self):
         found, faults = limits.load()
         self.assertEqual([], faults)
-        self.assertLessEqual({"seasons", "stuck", "episode_mean_bytes", *limits.SHARES}, set(found))
-        self.assertEqual([12e6, 8e6, 24e6], [found[share] for share in limits.SHARES], "decision 92")
+        self.assertLessEqual({"seasons", "stuck", "episode_bytes", "episode_mean_bytes", "season_bytes"}, set(found))
 
 
 if __name__ == "__main__":

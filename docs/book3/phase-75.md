@@ -63,14 +63,12 @@ This phase reads and does not walk again (decision 35). Three reports lie in `bu
 `studioc missing --json`), `media.json` (S13, weights and plain forms), `endings.json` (S15, which ending has a road). One form for all three:
 
 ```json
-{"report": "missing", "title": "p75", "hash": "<SHA-256 of build/titles/p75/index.json>", "engine": "<season_reports.py --engine>", "seen": 214,
+{"title": "p75", "hash": "<SHA-256 of build/titles/p75/index.json>", "engine": "<season_reports.py --engine>", "seen": 214,
  "faults": [{"kind": "clip", "id": "cart", "episode": 2, "what": "no_plain_form"}],
  "numbers": {"episode_bytes_1": 5242880}}
 ```
 
 `seen` says how much was looked at, so that a report that saw nothing cannot look like a clean one. No field holds a sentence of the story.
-`report` is the name of the claim, so that a file copied or saved under another name proves nothing. S04, S13 and S15 wrote their reports before the
-field was there: theirs may be silent until they add the line, and never say another name.
 Since decision 75 a report also names the engine it was made with, and `seen` is held against what there is to see: `missing` and `media` have looked
 at every file of `index.json`, `endings` at every ending, a phone has played every episode.
 
@@ -296,8 +294,6 @@ Files:
 
 Reads `season.toml` and the reports, and says for each claim: passed, failed, waiting. A report names the build it belongs to; one from another
 build is stale and counts as waiting. Exit code 0 only when every claim passed, 1 when one failed, 2 when one waits.
-All of them speak of the debug compile, because robots and phones play that one. One claim holds the packs for the players in `build/releaseTitles` against
-it, file by file: they have to tell the same.
 
 Done when:
 - [TOOL] test_season_gate: each of the five faults of the exit gate is named; one missing report gives 2; a failed and a waiting claim together give 1

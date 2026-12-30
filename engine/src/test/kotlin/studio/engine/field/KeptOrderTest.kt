@@ -13,7 +13,6 @@ import studio.engine.save.SaveFile
 import studio.engine.session.Intent
 import studio.engine.session.ReplayCodes
 import studio.engine.session.SessionState
-import studio.engine.session.SessionStatus
 import studio.engine.session.TitleSession
 import studio.engine.session.ViewState
 import studio.engine.vm.Input
@@ -24,7 +23,6 @@ import studio.engine.world.World
 import studio.kernel.Outcome
 import studio.script.model.ir.OpContext
 import studio.script.model.story.FieldBrief
-import studio.script.model.story.FieldScene
 import studio.script.model.story.Order
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -147,93 +145,6 @@ class KeptOrderTest {
         }
     }
 
-    /** He puts the phone away in the middle of it, and the phone ends the app without a word. */
-    @Test
-    fun `what is half finished waits for him as he left it and is not given by that`() {
-        for ((fixture, orders) in every) {
-            val whole = orders.first()
-            val half = if (fixture === walk) Order(whole.moves.take(ONE)) else orders.last()
-            val store = AtomicStore(MemoryFileSpace())
-            val packs = SamplePacks { _, _ -> fixture }
-            val left =
-                SaveRig(store, source = packs).use { rig ->
-                    val session = rig.playing(fixture)
-                    rig.keep(session, half)
-                    assertNotNull(Field.view(session.frame))
-                }
-            assertEquals(half, left.order)
-            SaveRig(store, source = packs).use { rig ->
-                val session = rig.playing(fixture)
-                assertEquals(left, Field.view(session.frame))
-                assertNull(Field.run(session.frame, half), "nobody has given it")
-                rig.keep(session, whole, given = true)
-                assertEquals(true, Field.run(session.frame, whole)?.over, "he can still finish it")
-            }
-        }
-    }
-
-    /** The title is mended while he stands in the middle of a scene, and the phone starts anew. */
-    private fun mended(
-        before: FieldScene,
-        order: Order,
-        after: FieldScene,
-        given: Boolean,
-        play: SaveRig.(TitleSession) -> Unit,
-    ) {
-        var installed = fieldFixture(before, FieldSamples.raidOrders)
-        SaveRig(AtomicStore(MemoryFileSpace()), source = SamplePacks { _, _ -> installed }).use { rig ->
-            val first = rig.playing(installed)
-            rig.keep(first, order, given)
-            rig.close(first)
-            installed = fieldFixture(after, FieldSamples.raidOrders)
-            rig.play(rig.playing(installed))
-        }
-    }
-
-    @Test
-    fun `a mended letter in a call begins no evening again`() {
-        val scene = FieldSamples.raid
-        val calls = scene.calls.map { it.copy(line = it.line.replace("Stop", "Halt")) }
-        val order = FieldSamples.raidOrders[ONE]
-        mended(scene, order, scene.copy(calls = calls), given = true) { session ->
-            assertEquals(order, Field.view(session.frame)?.order)
-            val said = assertNotNull(Field.run(session.frame, order)).moments.flatMap { it.calls }.map { it.line }
-            assertEquals(listOf("At the gate.", "Halt there!"), said)
-            tell(session, Intent.Play(order.submitted()))
-            assertEquals(ONE, session.journal.inputs.size)
-        }
-    }
-
-    /** The gate is walled up in the new version. An order that nobody can play would hold him for ever. */
-    @Test
-    fun `an order that the mended scene does not know is laid anew`() {
-        val scene = FieldSamples.raid
-        val brief = scene.brief as FieldBrief.Raid
-        val yard = orderOf("yard" to "two")
-        val shut = brief.copy(doors = brief.doors - "gate", units = brief.units.map { it.copy(walk = it.walk - "gate") })
-        for (given in listOf(false, true)) {
-            mended(scene, FieldSamples.raidOrders[ONE], scene.copy(brief = shut), given) { session ->
-                assertEquals(orderOf(), Field.view(session.frame)?.order)
-                keep(session, yard)
-                assertEquals(yard, Field.view(session.frame)?.order)
-                keep(session, yard, given = true)
-                assertNotNull(Field.run(session.frame, yard))
-            }
-        }
-    }
-
-    @Test
-    fun `nobody gives an order on a phone that does not play`() {
-        raid.rig().use { rig ->
-            val frame = rig.playing(raid).frame
-            val order = FieldSamples.raidOrders.last()
-            for (status in SessionStatus.entries) {
-                val kept = frame.copy(status = status).giving(order).keptOrder()
-                assertEquals(order.takeIf { status == SessionStatus.PLAYING }, kept, "$status")
-            }
-        }
-    }
-
     /** The words of a target are taken out of a journal before it is saved. An order has none that belong to the story. */
     @Test
     fun `an order that is given stands whole in the file of an open evening`() {
@@ -315,14 +226,6 @@ class KeptOrderTest {
             rig.tell(session, Intent.Play(order.submitted()))
             assertEquals(listOf(order.submitted()), session.journal.inputs.given())
             assertEquals(order.target(), session.world.given(hurried.second, FieldSamples.QUESTION))
-        }
-        hurried.rig().use { rig ->
-            val first = rig.playing(hurried, TimePolicy.Untimed)
-            rig.keep(first, order, given = true)
-            rig.close(first)
-            val second = rig.playing(hurried, TimePolicy.Untimed)
-            rig.runOut(second)
-            assertNotNull(Field.run(second.frame, order), "nor does it run again when he comes back to it")
         }
     }
 

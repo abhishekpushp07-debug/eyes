@@ -117,18 +117,12 @@ internal class EveningPhone(
     }
 
     /** Goes along with the story, from one place to the next, until it asks him something. */
-    fun follow() {
+    private fun follow() {
         repeat(NOTICES) {
             time.advanceUntilIdle()
             goThere(waits() ?: return)
         }
         error("The story does not come to rest")
-    }
-
-    /** The same while a clock runs: the story goes on by this much and no further, so no question ends behind his back. */
-    fun goOn(ms: Long) {
-        time.advance(ms)
-        waits()?.let(::goThere)
     }
 
     /** Where the story waits for the player. */

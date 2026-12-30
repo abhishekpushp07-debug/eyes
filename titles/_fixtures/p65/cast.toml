@@ -13,11 +13,6 @@ id = "brack"
 name = "Brack"
 brushOffs = ["I am carrying three umbrellas."]
 exhausted = "I have to go."
-[[contacts]]
-id = "ulme"
-name = "Ulme"
-brushOffs = ["It is late. Say what you want."]
-exhausted = "Good night."
 
 [[threads]]
 id = "moss"
@@ -33,13 +28,6 @@ title = "Night Team"
 kind = "GROUP"
 host = "chat"
 members = ["rill", "moss", "brack"]
-[[threads]]
-id = "ulme"
-written = "Ulme"
-title = "Ulme"
-kind = "CHAT"
-host = "chat"
-members = ["rill", "ulme"]
 [[threads]]
 id = "files"
 written = "Files"

@@ -39,7 +39,6 @@ import studio.ui.phone.plugin.PaperSource
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
-import studio.ui.phone.shell.PageBackHandler
 
 /** What a form needs from the playback: the session it belongs to, the card behind it, and the sources of its pictures. */
 internal class CompareKit(
@@ -186,7 +185,6 @@ private fun comparison(
             answerAction(lex.text(key), body) { frame.showList = !frame.showList }
         }
         if (frame.showList) {
-            PageBackHandler { frame.showList = false }
             for (row in entries) {
                 if (!row.tried) answerAction(row.label, body) { feedback.confirm(publication, row, submit) }
             }

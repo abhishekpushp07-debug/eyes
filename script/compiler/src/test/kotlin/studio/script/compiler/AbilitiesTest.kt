@@ -115,16 +115,16 @@ internal class AbilitiesTest {
         assertEquals(null, policy("radar", "optionDelayMs = 900\n"), "This list opens by itself")
     }
 
-    /** Its options are the ends of the scene. A list of them, early or late, would tell him everything. */
+    /** The studio opens the list of the field, and does not then blame the writer for an open list. */
     @Test
-    fun theFieldNeverOpensTheListOfItsEnds() {
+    fun theFieldIsAskedAsAListUntilItIsOnThePhone() {
         val field = Fixtures.read("titles/_fixtures/p72/seasons/s1/e1.bind.toml") + "\n" + FIELD_BINDING
         val season = fieldTitle(field).season()
         assertEquals(emptyList(), fieldTitle(field).faults())
         val pack = season.episodes.first().pack
         val asked = pack.interactions.indices.filter { pack.interactions[it].tool == "field" }
         assertEquals(3, asked.size)
-        assertEquals(listOf<String?>(null), asked.map { pack.policy(it) }.distinct())
+        assertEquals(listOf<String?>("always"), asked.map { pack.policy(it) }.distinct())
     }
 
     /** The options are the buttons of its own page, as docs/bindings/watch.md tells the writer, so nothing is missing. */

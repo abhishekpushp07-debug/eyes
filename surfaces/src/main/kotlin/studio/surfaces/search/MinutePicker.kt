@@ -31,7 +31,6 @@ import studio.ui.kit.Studio
 import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
 import studio.ui.kit.tokens.minimumTouchTarget
-import studio.ui.phone.shell.PageBackHandler
 
 /** A numeric keyboard can send 715 or 0715. Hardware keyboards can also send 07:15 or 07.15. */
 @Composable
@@ -54,7 +53,6 @@ internal fun MinutePicker(
     val commit: () -> Unit = { input.minuteIn(limits)?.let(pick) }
     val words = Studio.lexicon
     LaunchedEffect(input) { focus.requestFocus() }
-    PageBackHandler(cancel)
     FlowRow(
         Modifier.fillMaxWidth().padding(top = Studio.dimens.space8),
         horizontalArrangement = Arrangement.SpaceBetween,

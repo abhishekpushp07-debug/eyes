@@ -9,7 +9,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.casefile.contents
 import studio.engine.casefile.sealAtHand
 import studio.engine.edit.held
-import studio.engine.field.keptPicture
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
@@ -247,14 +246,10 @@ private fun SessionState.exhibitPapers(exhibits: List<CaseFile.Exhibit>): List<C
         .sortedBy { it.number ?: Int.MAX_VALUE }
 }
 
-/**
- * The messages that he saved himself, in his own order and in the words he took. A picture he took lies at a message and
- * is none.
- */
+/** The messages that he saved himself, in his own order and in the words he took. */
 private fun SessionState.savedPapers(): List<Cases.Paper> =
     visiblePins()
         .saved
-        .filter { keptPicture(it) == null }
         .mapNotNull { pin ->
             val words = held(pin.thread, pin.seq)?.visibleFragment().orEmpty().ifBlank { return@mapNotNull null }
             Cases.Paper(

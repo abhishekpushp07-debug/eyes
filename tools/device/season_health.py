@@ -4,7 +4,7 @@
 tools/device/season-run.sh plays the season through this file, with the words that stand in season_run.py. Before and after each episode the phone is asked.
 The highest value of the season is held against its limit, and the episode in which it stood is named. A field that a phone does not report is "not
 measured", never a zero. A cable charges the phone, so the battery needs adb over Wi-Fi. When everything is measured or something has failed,
-build/reports/season/phone-<tier>.json is written for tools/book3/season_gate.py, and phone-plain.json by a run with --plain. Exit code as in season_run.py.
+build/reports/season/phone-<tier>.json is written for tools/book3/season_gate.py. Exit code as in season_run.py.
 """
 import json
 import re
@@ -109,17 +109,12 @@ def judge(lines, count, found):
     return result
 
 
-def name_of(run):
-    """The claim that this run proves. In plain mode it says nothing about the season as this phone shows it by itself."""
-    return "phone-plain" if run.plain else f"phone-{run.tier}"
-
-
 def report(run, lines, result):
-    """The report of a phone in the form of season_reports.py."""
+    """phone-<tier>.json in the form of season_reports.py."""
     faults = [{"kind": "season", "id": run.tier, "episode": line["episode"], "what": line["failed"]} for line in lines if "failed" in line]
     faults += [{"kind": "phone", "id": name, "episode": episode, "what": "over_limit"} for name, _, episode, _, word in result if word == FAILED]
     numbers = {name: round(number, 1) for name, number, *_ in result if number is not None}
-    return {"report": name_of(run), "title": run.title, "hash": run.build, "engine": run.engine, "seen": len(lines), "faults": faults, "numbers": numbers}
+    return {"title": run.title, "hash": run.build, "engine": run.engine, "seen": len(lines), "faults": faults, "numbers": numbers}
 
 
 def main(argv, adb=None):
@@ -133,7 +128,7 @@ def main(argv, adb=None):
     if FAILED not in words and words != {PASSED}:
         return 2
     FOLDER.mkdir(parents=True, exist_ok=True)
-    (FOLDER / f"{name_of(run)}.json").write_text(json.dumps(report(run, lines, result)) + "\n")
+    (FOLDER / f"phone-{run.tier}.json").write_text(json.dumps(report(run, lines, result)) + "\n")
     return 1 if FAILED in words else 0
 
 

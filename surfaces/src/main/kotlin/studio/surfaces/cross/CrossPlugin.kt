@@ -48,7 +48,6 @@ import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.LocalAnswerMiss
-import studio.ui.phone.shell.PageBackHandler
 
 public class CrossPlugin(
     private val session: TitleSession,
@@ -274,7 +273,6 @@ private fun chooseEvidence(
 ) {
     val body = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
     val option = Modifier.fillMaxWidth().heightIn(min = HEIGHT.dp)
-    PageBackHandler(editor::cancel)
     BasicText(
         Studio.lexicon.text(LexKeys.CHAT_BACK),
         option.clickable(role = Role.Button, onClick = editor::cancel),

@@ -56,8 +56,7 @@ internal class MediaCountTest {
         index: ByteArray,
     ): JsonObject {
         val report = Json.parseToJsonElement(json).jsonObject
-        assertEquals(setOf("report", "title", "hash", "engine", "seen", "faults", "numbers"), report.keys)
-        assertEquals("media", report.name("report"))
+        assertEquals(setOf("title", "hash", "engine", "seen", "faults", "numbers"), report.keys)
         assertEquals(listOf(Hash.sha256(index).hex, engine), listOf(report.name("hash"), report.name("engine")))
         report.faults()
         report.getValue("numbers").jsonObject.run { keys.forEach { number(it) } }

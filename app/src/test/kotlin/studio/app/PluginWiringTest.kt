@@ -71,35 +71,6 @@ internal class PluginWiringTest {
         for (app in AppDef.defaults) assertNotNull(plugins.apps[app.kind])
     }
 
-    /** A writer may ask with every tool that is called ready. Without its plugin that question is dead for the player. */
-    @Test
-    fun everyToolThatIsCalledReadyIsInThePhone() {
-        val ready =
-            Fixtures
-                .read("script/compiler/src/main/resources/abilities.tsv")
-                .lines()
-                .map { it.split('\t') }
-                .mapNotNull { row -> row.getOrNull(1).takeIf { row.first() == "PROMPT" && row[2] == "ready" } }
-        assertTrue(ready.containsAll(IN_THE_CHAT + "field"), "$ready")
-        playing(folder(MINI_ID)) { at -> assertEquals(emptyList(), ready - IN_THE_CHAT - WITH_ITS_OWN - installedTools(at)) }
-    }
-
-    /** A binding file can name a tool that title.toml does not, and only the pack knows it. */
-    @Test
-    fun everyToolThatAnEpisodeAsksWithIsInThePhone() {
-        val named = mutableSetOf<String>()
-        for (folder in compiledTitles().filter { it.resolve(FIRST_PACK).isFile }) {
-            playing(folder) { at ->
-                val asked = at.pack.interactions.mapNotNull { it.tool }.toSet()
-                assertEquals(emptySet(), asked - WITH_ITS_OWN - installedTools(at), folder.name)
-                named += asked - at.title.manifest.vocab.tools.values.toSet()
-            }
-        }
-        assertTrue("field" in named, "$named")
-    }
-
-    private fun installedTools(at: PlayingTitle): Set<String> = PluginWiring.install(at).surfaces.keys.toSet()
-
     @Test
     fun thePlayingPhoneInstallsItsOwnToolsWithTheCardAsFallback() {
         playing(folder(referenceId())) { at ->
@@ -185,13 +156,12 @@ internal class PluginWiringTest {
 
     @Test
     fun theCoachStandsInAToolWhoseMovementThePhaseNames() {
-        val phases = listOf(SamplePhase("one", mapOf("one" to PULL), listOf("other")), SamplePhase("two"))
+        val phases = listOf(SamplePhase("one", mapOf("one" to PULL)), SamplePhase("two"))
         playing(folder(MINI_ID)) { at ->
             val installed = PluginWiring.install(at, phases)
             assertEquals("one", installed.surface("one").kind)
             assertTrue(installed.surface("one") !is SampleTool)
             assertTrue(installed.surface("two") is SampleTool)
-            assertTrue(installed.surface("other") is SampleTool, "the movement belongs to another tool of the phase")
         }
     }
 
@@ -263,11 +233,10 @@ internal class PluginWiringTest {
     private class SamplePhase(
         private val kind: String,
         override val gestures: Map<String, Gesture> = emptyMap(),
-        private val more: List<String> = emptyList(),
     ) : PhaseWiring {
         override fun apps(at: PlayingTitle): List<AppPlugin> = catalog(at.title)
 
-        override fun tools(at: PlayingTitle): List<SurfacePlugin> = (listOf(kind) + more).map(::SampleTool)
+        override fun tools(at: PlayingTitle): List<SurfacePlugin> = listOf(SampleTool(kind))
 
         override fun catalog(title: TitlePack?): List<AppPlugin> = listOf(PlaceholderApp(kind, "Sample") { Icons.File })
     }
@@ -305,11 +274,6 @@ internal class PluginWiringTest {
     }
 }
 
-/** These are answered in the chat and on the papers. No plugin draws them. */
-private val IN_THE_CHAT = setOf("action", "proof", "reply")
-
-/** A film needs a player and a room its rounds. Without them the card asks, and FilmEveningTest and PlaceWalkTest open both. */
-private val WITH_ITS_OWN = setOf("film", "place")
 private const val FIRST = 1
 private const val FIRST_PACK = "s1/e01.pack"
 private const val HASH_LENGTH = 64

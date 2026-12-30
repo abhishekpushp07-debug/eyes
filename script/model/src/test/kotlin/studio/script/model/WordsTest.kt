@@ -4,8 +4,6 @@ import studio.kernel.Lexicon
 import studio.script.model.words.Line
 import studio.script.model.words.P65Words
 import studio.script.model.words.PhaseWords
-import java.io.File
-import java.lang.reflect.Modifier
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -13,9 +11,6 @@ import kotlin.test.assertTrue
 
 private val slot = Regex("""\{[^{}]+\}""")
 private val devanagari = Regex("""\p{IsDevanagari}""")
-private val latinWord = Regex("""\p{IsLatin}{2,}""")
-private val foreignDigit = Regex("""[\p{Nd}&&[^0-9]]""")
-private val key = Regex("[a-z]+([.][a-z0-9]+)+")
 
 internal class WordsTest {
     private val engineKeys = Lexicons.defaults.snapshot().keys
@@ -39,8 +34,6 @@ internal class WordsTest {
                     "a.slots" to Line("{n} log", "लोग", "{n} people"),
                     "a.latin" to Line("log", "log", "people"),
                     "a.script" to Line("लोग", "लोग", "people"),
-                    "a.half" to Line("Door raho", "Door रहो", "Stay back"),
-                    "a.digit" to Line("2 log", "२ लोग", "2 people"),
                     "a.signs" to Line("{n} · {m}", "{n} · {m}", "{n} · {m}"),
                 ),
                 PhaseWords("b.", "a.latin" to good),
@@ -54,38 +47,10 @@ internal class WordsTest {
                 "a.slots: the placeholders differ",
                 "a.latin: the Hindi form is not in Devanagari",
                 "a.script: the Hinglish or English form is in Devanagari",
-                "a.half: the Hindi form has a word in Latin letters",
-                "a.digit: a digit is not one of 0 to 9",
                 "a.latin: does not begin with b.",
                 "a.latin: defined twice",
             )
         assertEquals(expected, faults(phases, engineKeys))
-    }
-
-    /** Without a line the phone shows `<field.raid.door>`. The compiler cannot see it, for a key is only a text. */
-    @Test
-    fun everyKeyThatHasANameHasItsLine() {
-        val place = File(Words::class.java.protectionDomain.codeSource.location.toURI())
-        val files = place.resolve("studio/script/model/words").listFiles().orEmpty().map { it.name.removeSuffix(".class") }
-        assertTrue("P65Words" in files, "the words lie in $place")
-        val named =
-            files
-                .flatMap { Class.forName("studio.script.model.words.$it").declaredFields.asList() }
-                .filter { Modifier.isStatic(it.modifiers) && it.type == String::class.java }
-                .map { it.apply { isAccessible = true }.get(null) as String }
-                .filter(key::matches)
-        assertTrue(P65Words.AT in named)
-        assertEquals(emptyList(), named.filterNot { it in Words.keys })
-    }
-
-    @Test
-    fun noEnglishFormIsHinglish() {
-        assertEquals(emptyList(), hinglishInEnglish(Words.phases))
-        val which = "a.which" to Line("Paas ya door?", "पास या दूर?", "Close or far?")
-        val watch = "a.watch" to Line("Dekhte raho", "देखते रहो", "Keep watching")
-        val near = "a.near" to Line("Paas raho", "पास रहो", "Paas raho")
-        val photo = "a.photo" to Line("Photo", "फ़ोटो", "Photo")
-        assertEquals(listOf("a.near"), hinglishInEnglish(listOf(PhaseWords("a.", which, watch, near, photo))))
     }
 
     @Test
@@ -140,24 +105,6 @@ internal class WordsTest {
         }
     }
 
-    /**
-     * The keys whose English was copied from beside it. A word is Hinglish when another line says it there and no other
-     * line in English. One may be chance ("Log out"), two of them or more than half are not.
-     */
-    private fun hinglishInEnglish(phases: List<PhaseWords>): List<String> {
-        val lines = phases.flatMap { it.lines.asList() }
-        val said = lines.map { (_, line) -> line.hinglish.words() to line.english.words() }
-        val hinglish = said.flatMap { (first, english) -> first - english }.toSet()
-        val english = said.flatMap { it.second }.groupingBy { it }.eachCount()
-        return lines.zip(said) { (key), (_, own) ->
-            val copied = own.count { it in hinglish && english[it] == ONCE }
-            key.takeIf { copied > ONCE || copied + copied > own.size }
-        }.filterNotNull()
-    }
-
-    private fun String.words() =
-        latinWord.findAll(slot.replace(this, " ")).map { it.value.lowercase() }.toSet()
-
     private fun Line.faults(): List<String> {
         val forms = listOf(hinglish, hindi, english)
         val slots = forms.map { form -> slot.findAll(form).map { it.value }.toSet() }
@@ -167,17 +114,12 @@ internal class WordsTest {
             "the placeholders differ".takeIf { slots.distinct() != listOf(slots.first()) },
             "the Hindi form is not in Devanagari".takeIf { letters && !devanagari.containsMatchIn(hindi) },
             "the Hinglish or English form is in Devanagari".takeIf { devanagari.containsMatchIn(hinglish + english) },
-            "the Hindi form has a word in Latin letters".takeIf {
-                devanagari.containsMatchIn(hindi) && latinWord.containsMatchIn(slot.replace(hindi, ""))
-            },
-            "a digit is not one of 0 to 9".takeIf { forms.any(foreignDigit::containsMatchIn) },
         )
     }
 
     private companion object {
         /** The shell looks for this word by the name of the tool, so it cannot carry the prefix of a phase. */
         const val TOOL_MISS = "tool.miss."
-        const val ONCE = 1
         const val FIRST = 51
         const val LAST = 75
     }

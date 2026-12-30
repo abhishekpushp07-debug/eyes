@@ -1,10 +1,13 @@
 package studio.sim
 
+import kotlinx.serialization.json.Json
 import org.junit.Test
 import studio.engine.world.Carry
 import studio.kernel.FlagId
 import studio.script.model.story.EndingTable
 import studio.script.model.story.EndingTable.Settled
+import studio.testkit.Fixtures
+import java.nio.file.Files
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -61,10 +64,16 @@ internal class SeasonFixtureTest {
     }
 }
 
-/** The packs carry it from the last evening on, so that whoever opens an earlier one finds no word of it. */
+/**
+ * A pack carries its table as soon as the compiler reads `book/endings.toml` (P73.02). Until then a practice title keeps
+ * it beside its script, in the form the pack will hold. The line in front of its name says that no road leads to it.
+ */
 internal fun CompiledInputs.endings(): EndingTable =
-    checkNotNull(episodes.firstNotNullOfOrNull(EndingTable.TABLE::of)) {
-        "${title.manifest.id} has no table of endings"
+    EndingTable.TABLE.of(title) ?: run {
+        val id = title.manifest.id.value
+        val file = Fixtures.repoRoot().resolve("titles/_fixtures/$id/book/_endings.json")
+        check(Files.isRegularFile(file)) { "$id has no table of endings" }
+        Json.decodeFromString(EndingTable.serializer(), Files.readString(file))
     }
 
 internal const val FIXTURE = "p75"

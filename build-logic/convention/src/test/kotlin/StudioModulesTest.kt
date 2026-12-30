@@ -5,7 +5,6 @@ import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.io.File
 
 class StudioModulesTest {
     @get:Rule
@@ -26,19 +25,6 @@ class StudioModulesTest {
         assertEquals(":media:video", owningModule("media/video/src/main/kotlin/Clip.kt", modules))
         assertEquals(":media", owningModule("media/src/main/kotlin/Sound.kt", modules))
         assertNull(owningModule("apps/callslog/src/main/kotlin/Log.kt", modules))
-    }
-
-    /** Whoever adds a module has to say on which side it stands, or the build without Android breaks for somebody else. */
-    @Test
-    fun theBuildWithoutAndroidHoldsEveryPureModuleAndNoOther() {
-        val settings = File("../../settings.gradle.kts").readText()
-        val (always, android) = settings.split("if (!providers.environmentVariable(\"STUDIO_PURE\").isPresent)")
-        val module = Regex("\"((?::[a-z0-9]+)+)\"")
-        fun String.modules() = module.findAll(this).map { it.groupValues[1] }.toList()
-        assertEquals(pureModules.sorted(), always.modules().sorted())
-        assertEquals(emptySet<String>(), android.modules() intersect pureModules)
-        assertEquals(android.modules().distinct(), android.modules())
-        assertEquals(setOf(":media", ":media:video"), android.modules().filter { it.startsWith(":media") }.toSet())
     }
 
     private fun Project.child(
