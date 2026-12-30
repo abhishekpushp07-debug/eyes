@@ -200,6 +200,11 @@ private fun nameStyle(
     return large.fitting(name.split(' '), width)
 }
 
+/** How much larger these letters stand on the glass than they were [drawn]. */
+@Composable
+internal fun TextStyle.grown(drawn: TextStyle): Float =
+    with(LocalDensity.current) { fontSize.toDp().value } / drawn.fontSize.value
+
 /** The same hand, a little smaller when the longest of these [words] has no room. */
 @Composable
 internal fun TextStyle.fitting(
