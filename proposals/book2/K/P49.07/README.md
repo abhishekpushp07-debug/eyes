@@ -20,7 +20,9 @@ from this proposal to check refusal, retry and changed-only delivery without a p
 Before the first rename the fake transfer compares each input again with its staged or
 unchanged copy. If an input disappears or differs, retry from a complete frozen set.
 A failed attempt may leave temporary files. They are never selected as unchanged copies.
-The final comparison cannot protect against later changes. Keep the single writer.
+After all renames the script compares every installed file again before advancing the marker.
+The 12 shell checks include an interrupted second rename, loss of a reused pack during
+retry and successful repair of just that pack. The comparison cannot prevent later changes. Keep the single writer.
 A later I/O failure during rename can still leave mixed files under an old marker. Retry from
 a complete snapshot. Only the guarded observer result may be consumed.
 

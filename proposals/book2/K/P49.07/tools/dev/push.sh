@@ -60,18 +60,26 @@ for dest in "${changed[@]}"; do
     fi
     printf 'stage %s.tmp\n' "$dest"
 done
-# A later copy can outlive an earlier input, including an unchanged pack.
-if [[ $mode == --fake ]]; then
+verify_set() {
+    local file copy
     for file in "$@" index.json; do
+        copy=${snapshot[$file]}
         [[ -f incoming/$file && ! -L incoming/$file && ! -L incoming/${file%/*} ]] || bad
-        cmp -s "incoming/$file" "${snapshot[$file]}" || bad
+        [[ -f $copy && ! -L $copy && ! -L ${copy%/*} ]] || bad
+        cmp -s "incoming/$file" "$copy" || bad
     done
-fi
+}
+# A later copy can outlive an earlier input, including an unchanged pack.
+if [[ $mode == --fake ]]; then verify_set "$@"; fi
 for dest in "${changed[@]}"; do
-    if [[ $mode == --fake ]]; then mv -fT "$dest.tmp" "$dest"; fi
+    if [[ $mode == --fake ]]; then
+        mv -fT "$dest.tmp" "$dest"
+        snapshot[${dest#"$out"/}]=$dest
+    fi
     printf 'rename %s.tmp %s\n' "$dest" "$dest"
 done
 if [[ $mode == --fake ]]; then
+    verify_set "$@"
     tmp=$(mktemp "$marker.XXXXXXXX")
     printf '%s' "$generation" > "$tmp"
     mv -fT "$tmp" "$marker"

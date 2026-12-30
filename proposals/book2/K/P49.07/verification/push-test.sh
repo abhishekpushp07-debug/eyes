@@ -62,4 +62,37 @@ for victim in title.pack s1/e01.pack; do
 done
 bash "$push" --fake demo 4 title.pack s1/e01.pack > log
 [[ $(<"$out/generation") == 4 && $(<"$out/title.pack") == newer && $(<"$out/index.json") == next ]]
-echo '9 push checks passed'
+# Interrupt the second rename. A retry should reuse the first installed file.
+printf final > incoming/title.pack
+printf revised > incoming/s1/e01.pack
+printf last > incoming/index.json
+status=0
+(
+    mv() {
+        if [[ ${!#} == "$out/s1/e01.pack" ]]; then exit 73; fi
+        command mv "$@"
+    }
+    source "$push" --fake demo 5 title.pack s1/e01.pack
+) > log 2> err || status=$?
+[[ $status == 73 && $(<"$out/generation") == 4 && $(<"$out/title.pack") == final ]]
+[[ $(<"$out/s1/e01.pack") == updated && $(<"$out/index.json") == next ]]
+# Lose the already-installed file during the retry. The marker must stay put.
+status=0
+(
+    mv() {
+        command mv "$@"
+        if [[ ${!#} == "$out/index.json" ]]; then rm "$out/title.pack"; fi
+    }
+    source "$push" --fake demo 5 title.pack s1/e01.pack
+) > log 2> err || status=$?
+[[ $status == 2 && $(<"$out/generation") == 4 && ! -e $out/title.pack ]]
+if grep -Eq 'title[.]pack|^mark ' log; then exit 1; fi
+bash "$push" --fake demo 5 title.pack s1/e01.pack > log
+diff -u - log <<EXPECTED
+stage $out/title.pack.tmp
+rename $out/title.pack.tmp $out/title.pack
+mark $out/generation 5
+EXPECTED
+for file in title.pack s1/e01.pack index.json; do cmp "incoming/$file" "$out/$file"; done
+[[ $(<"$out/generation") == 5 ]]
+echo '12 push checks passed'
