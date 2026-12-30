@@ -4,6 +4,7 @@ import studio.engine.casefile.FourDays
 import studio.engine.casefile.THAT
 import studio.engine.casefile.THIS
 import studio.engine.casefile.drawer
+import studio.engine.casefile.withRoom
 import studio.engine.session.SessionState
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.story.StoryEvents
@@ -14,14 +15,26 @@ import kotlin.test.assertTrue
 internal class SealSilenceTest {
     @Test
     fun aRightAndAWrongAnswerLookTheSameUntilTheDrawerOpens() {
-        val days = drawer()
+        val days = drawer().withRoom()
         compare("tuesday", "Tarn" to "Wick") { SealWalk(days, mapOf(FourDays.DRAWER to it)) }
     }
 
     @Test
     fun aRightAndAWrongCaseLookTheSameUntilTheDrawerOpens() {
-        val days = drawer()
+        val days = drawer().withRoom()
         compare("wednesday", "himself" to "another") { SealWalk(days, mapOf(FourDays.ONCE to it)) }
+    }
+
+    /** No writer gets this past the compiler, see `SealReadersTest`. Here it shows that these walks look at both places. */
+    @Test
+    fun aDeviceOrAHearingThatToldItWouldBeSeen() {
+        val days = drawer().withRoom("SAID_T")
+        val (one, other) = listOf(THIS, THAT).map { SealWalk(days, mapOf(FourDays.DRAWER to it)) }
+        val closed = one.files.zip(other.files).takeWhile { (look, _) -> !look.frame.opened("tuesday") }
+        val devices = closed.map { looks -> looks.toList().map { Watch.devices(it.frame).isNotEmpty() } }
+        assertEquals(setOf(listOf(false, false), listOf(true, false)), devices.toSet())
+        val outcomes = closed.map { looks -> looks.toList().map { it.hearing?.outcome } }
+        assertEquals(setOf(listOf(null, null), listOf("Yes", "No")), outcomes.toSet())
     }
 
     @Test
@@ -58,9 +71,14 @@ internal class SealSilenceTest {
                 one.view.pills(StoryEvents.SEAL_CLOSED).any { it.event.fields["id"] == seal }
             },
         )
+        val looks = right.files.zip(wrong.files)
+        val (before, after) = looks.partition { (one, _) -> !one.frame.opened(seal) }
+        assertTrue(closed.any { (one, _) -> Watch.devices(one).isNotEmpty() })
+        assertTrue(before.any { (one, _) -> one.hearing?.outcome != null })
+        val rooms = before.map { (one, other) -> leaves(one.hearing).unlike(leaves(other.hearing)) }
         val unlike = closed.map { (one, other) -> one.told().unlike(other.told()) }
         assertTrue(unlike.any { it.isNotEmpty() }, "his own words are on the screen, and this would see them")
-        unlike.forEach {
+        (unlike + rooms).forEach {
             assertEquals(
                 emptyMap(),
                 it.filterValues { (a, b) ->
@@ -69,8 +87,6 @@ internal class SealSilenceTest {
             )
         }
         assertEquals(right.signals, wrong.signals)
-        val looks = right.files.zip(wrong.files)
-        val (before, after) = looks.partition { (one, _) -> !one.frame.opened(seal) }
         before.forEach { (one, other) -> assertEquals(one.file, other.file) }
         assertTrue(after.first().let { (one, other) -> one.file != other.file })
         val names =

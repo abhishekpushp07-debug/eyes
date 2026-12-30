@@ -16,6 +16,8 @@ import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.session.call
+import studio.engine.sitting.SittingReader
+import studio.engine.sitting.SittingView
 import studio.engine.vm.Input
 import studio.engine.vm.UNMATCHED
 import studio.engine.vm.grounds
@@ -44,6 +46,7 @@ internal class SealWalk(
             SamplePacks { _, number -> hands.title to days[number.dec()] },
         )
     private val session = rig.open()
+    private val room = SittingReader(session)
     val frames = mutableListOf<SessionState>()
     val signals = mutableListOf<String>()
 
@@ -54,6 +57,7 @@ internal class SealWalk(
         val frame: SessionState,
         val file: CaseFile,
         val envelope: CaseFile.Envelope?,
+        val hearing: SittingView?,
     )
 
     init {
@@ -79,7 +83,9 @@ internal class SealWalk(
         check(session.state.value.status == SessionStatus.EPISODE_ENDED && left.isEmpty()) { session.state.value }
         val shown = frames.drop(before).filter { it.episode.episode == number }.distinctBy { it.moment }
         rig.time.scope.launch {
-            for (frame in shown) files.add(Look(frame, session.caseFile(frame), Cases.envelope(session, frame)))
+            for (frame in shown) {
+                files.add(Look(frame, session.caseFile(frame), Cases.envelope(session, frame), room.view(frame)))
+            }
         }
         rig.time.advance(SECOND)
     }
@@ -176,6 +182,7 @@ internal fun SessionState.told(): Map<String, String> {
             "argument" to question?.let(::argumentView),
             "line" to toolMissLine,
             "call" to call,
+            "devices" to Watch.devices(this),
         ),
     )
 }
