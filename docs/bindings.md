@@ -94,7 +94,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `art` | `taken` | string | absent | `06:00` |
 | `art` | `sent` | string | absent | `06:05` |
 | `art` | `device` | string | absent | `Rear camera` |
-| `art` | `regions` | table array | empty | `[[art.regions]]` |
+| `art` | `regions` | table array | empty; a picture in two blocks has the same `regions` and `aspect` in both | `[[art.regions]]` |
 | `art.regions` | `id` | string | required | `folder` |
 | `art.regions` | `shape` | enum | required | `rect` |
 | `art.regions` | `coords` | number array | required | `[0.1,0.2,0.3,0.4]` |

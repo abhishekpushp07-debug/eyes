@@ -94,6 +94,28 @@ internal fun Overrides.comparisons(): List<Problem> {
     }
 }
 
+/**
+ * A picture that stands in two blocks has the same places and the same shape in both. The phone takes the block that comes last
+ * in the story, the checks the one that stands last in the file: he would touch the right place and miss.
+ */
+internal fun Overrides.picturesTwice(): List<Problem> {
+    val first = mutableMapOf<String, ArtBinding>()
+    return art.values.flatMap { media ->
+        media.assets.mapNotNull { picture ->
+            val other = first.getOrPut(picture) { media }
+            val same = other.regions.toSet() == media.regions.toSet() && ArtBinding.comparable(other, media)
+            if (same) {
+                null
+            } else {
+                invalid(
+                    media.block.ref,
+                    "The art of '$picture' stands in two blocks: give both the same regions and aspect",
+                )
+            }
+        }
+    }
+}
+
 private fun Overrides.inferredPair(choice: InteractionBinding): List<String> {
     if (choice.block["tool"] != "compare") return emptyList()
     val ids =

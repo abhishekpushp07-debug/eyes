@@ -196,7 +196,7 @@ private class EpisodeBinder(
         val models = models(pins, assets)
         val calls = checked.choices.mapValues { (_, choice) -> choice.onThePhone(problems) }
         val data = Overrides(calls, checked.targets, pins, art, stages, documents, banks, models, file = file)
-        problems.addAll(data.comparisons())
+        problems.addAll(data.comparisons() + data.picturesTwice())
         return data
     }
 
