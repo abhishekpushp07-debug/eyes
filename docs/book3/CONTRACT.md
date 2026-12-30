@@ -153,8 +153,16 @@ Each line: type, pocket, crew, what to do when Book 2's version joins, and why (
 | `SeasonFacts` | P52.14, P72.10 | S02, S15 | keep ours | same four fields as P35.03, but public, written into the save, and it knows the phones |
 | `Build`, `Place`, `Row` | P70 | S14 | keep both | ours are internal, in other packages, and mean other things |
 | `MediaLimit` | P69.02 | S13 | keep both | `MediaBudget` (P36.16) has the same numbers, but weighs a file in every episode that shows it, ours only where it comes first |
+| `CallDef`, `CallRole` | P64.01 | S10 | keep ours | same fields and names; ours stands beside the pack and adds no number to it |
+| `CallState` | P64.01 | S10 | keep ours | the same five states, and with them the picture, the clock on the line and whether a ring can be taken |
+| `CallLog` | P64.10 | S10 | keep ours | rows with person, way, minute, length and phone; a length alone is a call too, there is no `LengthOnly` |
+| `SpeechProfile` | P64.08 | S10 | keep ours | other counting moves every spoken line; there must never be two of this function |
+| `RealtimeSpan` | P64.01 | S10 | keep ours | it stands in the direction of the stage; without a cap the evening goes at his own pace, its total 0 means "no clock" |
+| `DeadlineState`, `SpanState` | P64.02, P64.03 | S10 | replaced by `TimePolicy.Deadline`, `.Span` | same fields under one public name; ours also says when it ends, for a screen that opens late |
+| `TimePolicy` | P64.01 | S10 | keep ours | Standard, Extended, Untimed; its key in the settings is `clockTiming`, as Book 2 has it |
+| `Control` | P27.07 | S10 | leave out `CallStart`, `CallAnswer`, `CallEnd` | to take a call or to hang up is no answer in this engine; give the three names no other meaning |
 
-Still open, one line each from the crew: `DeadlineState`, `SpanState`, `TimePolicy`, `CallLog`, `CallState`, `SpeechProfile`, `RealtimeSpan` (S10) · `VideoEngine`, `ClipPlayback`,
+Still open, one line each from the crew: `VideoEngine`, `ClipPlayback`,
 `ClipRef`, `PlaybackState`, `FakeVideoEngine` (S04) · `SetOf`, `Nothing`, `RegionAt` (S02) · `script.cli.Step` (S05). As long as a line is missing, ours stays.
 
 ## 8. The seven phases that wait for the final story
