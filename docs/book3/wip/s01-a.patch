@@ -1,4 +1,4 @@
-base 4324c62e15c0e57966030a6dec68bae721035885 · head of the worker 619f63fe9 · git apply --3way after leaving out this line
+base 7d5945517ec29b9d47f8c096b4ad7d737689976f · head of the worker 290df7235 · git apply --3way after leaving out this line
 # 7b4f278b5 WIP: P55.01, 03, 04, 09, 10 The seven serious points of AUDIT-4 are mended, the last tidying not compiled
 # 844b2a6b7 WIP: P55.10 The page and its tests tidied, not compiled
 # dab887e9b Merge book3/s01 (round eleven) into s01-a
@@ -9,6 +9,8 @@ base 4324c62e15c0e57966030a6dec68bae721035885 · head of the worker 619f63fe9 ·
 # 8518bd7f2 Merge book3/s01 (save format 3, films) into s01-a
 # 7be4fcd12 WIP: P55.10: A guess that is no question takes the promise away too, not run yet
 # 619f63fe9 WIP: P55.04: What a hand-typed cast lacks comes behind it, quick compile only
+# fceffa522 WIP: P55.01: The files of the intake are within the limits of detekt
+# 290df7235 Merge branch 's01-l' into s01-a
 diff --git a/docs/questions.md b/docs/questions.md
 index 31ecdc0ed..7b16db623 100644
 --- a/docs/questions.md
@@ -523,7 +525,7 @@ index 8a9c46969..82fd0ac8e 100644
          private val option = Regex(" (?:$PLACES|(?<dry>--dry-run)|(?<play>--play))")
          private val number = Regex("[0-9]+")
 diff --git a/script/cli/src/main/kotlin/studio/script/cli/story/MoveIn.kt b/script/cli/src/main/kotlin/studio/script/cli/story/MoveIn.kt
-index de6ee9081..da4cb4a0f 100644
+index de6ee9081..c18504676 100644
 --- a/script/cli/src/main/kotlin/studio/script/cli/story/MoveIn.kt
 +++ b/script/cli/src/main/kotlin/studio/script/cli/story/MoveIn.kt
 @@ -17,6 +17,8 @@ import studio.script.compiler.emit.Need
@@ -535,16 +537,18 @@ index de6ee9081..da4cb4a0f 100644
  import java.nio.file.Path
  import kotlin.io.path.createDirectories
  import kotlin.io.path.exists
-@@ -32,15 +34,46 @@ internal class Move(
+@@ -32,15 +34,48 @@ internal class Move(
      val dry: Boolean = false,
  )
  
 -/** What came of it. The title lies in its place, unless [stopped] or on a dry run; then nothing at all has changed. */
++private const val NONE = 0
++
 +/** What the writer's folder held: the numbers of the chapters that were read, and what was left aside. */
 +internal class Found(
 +    /** Null while something in the folder is not clear. */
 +    val chapters: List<Int>? = null,
-+    val aside: Aside = Aside(0, 0),
++    val aside: Aside = Aside(NONE, NONE),
 +) {
 +    /** By the number of the chapter that comes anew. */
 +    val versions = sortedMapOf<Int, NewVersion>()
@@ -588,7 +592,7 @@ index de6ee9081..da4cb4a0f 100644
  }
  
  /** One command from the writer's folder to a playable title: read, ask, seal, skeleton, compile, take. */
-@@ -52,34 +85,31 @@ internal class MoveIn(
+@@ -52,34 +87,31 @@ internal class MoveIn(
      enum class Step { READ, SEAL, SKELETON, COMPILE, TAKE }
  
      private val exchange = Exchange(move.place)
@@ -640,7 +644,7 @@ index de6ee9081..da4cb4a0f 100644
      }
  
      private fun seal(
-@@ -87,20 +117,22 @@ internal class MoveIn(
+@@ -87,20 +119,22 @@ internal class MoveIn(
          chapters: List<ChapterFile>,
      ): Moved {
          before(Step.SEAL)
@@ -675,7 +679,7 @@ index de6ee9081..da4cb4a0f 100644
      }
  
      private fun furnish(
-@@ -110,8 +142,14 @@ internal class MoveIn(
+@@ -110,8 +144,14 @@ internal class MoveIn(
          before(Step.SKELETON)
          val trial = exchange.folder
          val season = LooseSeason.read(all, title?.manifest?.vocab ?: ownWords(move.folder))
@@ -692,7 +696,7 @@ index de6ee9081..da4cb4a0f 100644
          before(Step.COMPILE)
          val read = ManifestReader.read(trial).flatMap(ManifestRules::validate)
          val source = read.getOrNull() ?: return refused(read.problemsOrEmpty())
-@@ -125,10 +163,12 @@ internal class MoveIn(
+@@ -125,10 +165,12 @@ internal class MoveIn(
      ): Moved {
          val compiled = Compiler.compile(source)
          if (compiled.problems.any { it.severity == Severity.ERROR }) return refused(compiled.problems)
@@ -707,7 +711,7 @@ index de6ee9081..da4cb4a0f 100644
          return moved
      }
  
-@@ -141,26 +181,33 @@ internal class MoveIn(
+@@ -141,26 +183,33 @@ internal class MoveIn(
          val people =
              title?.let { People(season.chapters, season.vocab, it.written) } ?: People(season.chapters, season.vocab)
          val intake = intakeOf(season.sources, move.folder, season.vocab)
@@ -748,7 +752,7 @@ index de6ee9081..da4cb4a0f 100644
      }
  
      /**
-@@ -169,14 +216,19 @@ internal class MoveIn(
+@@ -169,14 +218,19 @@ internal class MoveIn(
       */
      private fun refused(problems: List<Problem>): Moved {
          val errors = problems.filter { it.severity == Severity.ERROR }
@@ -770,7 +774,7 @@ index de6ee9081..da4cb4a0f 100644
      }
  
      /** The version of a chapter that replaces the one [season] has, if it is another one. */
-@@ -194,25 +246,24 @@ internal class MoveIn(
+@@ -194,25 +248,24 @@ internal class MoveIn(
                  ?.substringAfterLast('/')
                  ?.takeIf { it.endsWith(BINDING) }
                  ?.removeSuffix(BINDING)
@@ -804,7 +808,7 @@ index de6ee9081..da4cb4a0f 100644
                  .orEmpty()
                  .map { it.toPath() }
          return (listOf(folder) + seasons).map { it.resolve(ref.file) }.firstOrNull { it.exists() }
-@@ -221,12 +272,25 @@ internal class MoveIn(
+@@ -221,12 +274,25 @@ internal class MoveIn(
      private fun nothing() =
          Problem(ProblemCode.STORY_CHAPTER_UNNAMED, Severity.ERROR, "", SourceRef("the folder", FIRST))
  
@@ -831,7 +835,7 @@ index de6ee9081..da4cb4a0f 100644
      }
  }
 diff --git a/script/cli/src/main/kotlin/studio/script/cli/story/MovePage.kt b/script/cli/src/main/kotlin/studio/script/cli/story/MovePage.kt
-index 89f232fe3..c5fa7c8a0 100644
+index 89f232fe3..cdc8d1a61 100644
 --- a/script/cli/src/main/kotlin/studio/script/cli/story/MovePage.kt
 +++ b/script/cli/src/main/kotlin/studio/script/cli/story/MovePage.kt
 @@ -3,6 +3,7 @@ package studio.script.cli.story
@@ -948,27 +952,16 @@ index 89f232fe3..c5fa7c8a0 100644
          }
      }
  
-@@ -125,14 +162,36 @@ internal class MovePage(
+@@ -125,14 +162,25 @@ internal class MovePage(
          val page =
              buildJsonObject {
                  put("headline", headline)
 -                put("playable", !moved.stopped && !stuck)
 +                put("playable", if (dry) null else !moved.refused && !moved.unfair && !stuck)
-+                put(
-+                    "read",
-+                    JsonArray(
-+                        moved.found.chapters
-+                            .orEmpty()
-+                            .map(::JsonPrimitive),
-+                    ),
-+                )
-+                put(
-+                    "aside",
-+                    buildJsonObject {
-+                        put("files", moved.found.aside.files)
-+                        put("folders", moved.found.aside.folders)
-+                    },
-+                )
++                moved.found.run {
++                    put("read", JsonArray(chapters.orEmpty().map(::JsonPrimitive)))
++                    put("aside", aside.json())
++                }
                  put("mend", JsonArray(moved.faults.map { it.json() }))
                  put("questions", JsonArray(moved.questions.map { it.json() }))
 -                put("versions", JsonArray(moved.versions.map { it.json() }))
@@ -988,7 +981,20 @@ index 89f232fe3..c5fa7c8a0 100644
                              buildJsonObject { put("kind", need.kind).also { place(need.place) } }
                          },
                      ),
-@@ -162,9 +221,12 @@ internal class MovePage(
+@@ -143,6 +191,12 @@ internal class MovePage(
+         return pageJson.encodeToString(JsonObject.serializer(), page) + "\n"
+     }
+ 
++    private fun Aside.json() =
++        buildJsonObject {
++            put("files", files)
++            put("folders", folders)
++        }
++
+     private fun Doubt.json(more: JsonObjectBuilder.() -> Unit = {}): JsonObject =
+         buildJsonObject {
+             put("code", knownCode(code))
+@@ -162,9 +216,12 @@ internal class MovePage(
      private fun Question.json() =
          doubt.json {
              put("id", id)
@@ -1002,7 +1008,7 @@ index 89f232fe3..c5fa7c8a0 100644
      private fun JsonObjectBuilder.place(ref: SourceRef) {
          put("file", ref.known())
          put("line", ref.line)
-@@ -181,7 +243,13 @@ internal class MovePage(
+@@ -181,7 +238,13 @@ internal class MovePage(
      /** A file is named only when its name is one of the studio's own. */
      private fun SourceRef.known(): String {
          val name = file.substringAfterLast('/')
@@ -1462,7 +1468,7 @@ index 5367bff7c..fed281e0f 100644
  
  | What | Times | Chapter and lines |
 diff --git a/script/cli/src/test/kotlin/studio/script/cli/ChapterFilesTest.kt b/script/cli/src/test/kotlin/studio/script/cli/ChapterFilesTest.kt
-index 1594bf1df..f6d792baa 100644
+index 1594bf1df..5bd30929e 100644
 --- a/script/cli/src/test/kotlin/studio/script/cli/ChapterFilesTest.kt
 +++ b/script/cli/src/test/kotlin/studio/script/cli/ChapterFilesTest.kt
 @@ -8,11 +8,14 @@ import studio.kernel.ProblemCode.STORY_CHAPTER_GAP
@@ -1480,31 +1486,32 @@ index 1594bf1df..f6d792baa 100644
  import kotlin.io.path.writeText
  import kotlin.test.Test
  import kotlin.test.assertEquals
-@@ -94,4 +97,86 @@ class ChapterFilesTest {
+@@ -94,4 +97,87 @@ class ChapterFilesTest {
          assertTrue("called 1" in named && "called 2" in named && "without a number" in named, named)
          assertFalse(asked.any { "killer" in "$it" || "Somebody" in "$it" })
      }
 +
++    private val slips =
++        listOf(
++            "=EP 2 | Name | 1 Jan 2030 | Somebody waits.",
++            "= Ep 2 | Name | 1 Jan 2030 | Somebody waits.",
++            "= EP2 | Name",
++            "= EP two | Name | 1 Jan 2030 | Somebody waits.",
++            "= EP २ | Name | 1 Jan 2030 | Somebody waits.",
++            "= PE 2 | Name | 1 Jan 2030 | Somebody waits.",
++            "== EPISODE 2 ==",
++            "Chapter 2: Name",
++            "EP 2, Name",
++            "\u200B= EP 2 | Name | 1 Jan 2030 | Somebody waits.",
++            "2 | Name | 1 Jan 2030 | Somebody waits.",
++            "EP two | Name | 1 Jan 2030 | Somebody waits.",
++            "भाग २ | Name | 1 Jan 2030 | Somebody waits.",
++            "Second draft\n" + chapter(2).trim(),
++        )
++
 +    @Test
 +    fun aFirstLineThatIsNearlyRightIsAskedAbout() {
 +        val one = "1.txt" to chapter(1)
-+        val slips =
-+            listOf(
-+                "=EP 2 | Name | 1 Jan 2030 | Somebody waits.",
-+                "= Ep 2 | Name | 1 Jan 2030 | Somebody waits.",
-+                "= EP2 | Name",
-+                "= EP two | Name | 1 Jan 2030 | Somebody waits.",
-+                "= EP २ | Name | 1 Jan 2030 | Somebody waits.",
-+                "= PE 2 | Name | 1 Jan 2030 | Somebody waits.",
-+                "== EPISODE 2 ==",
-+                "Chapter 2: Name",
-+                "EP 2, Name",
-+                "\u200B= EP 2 | Name | 1 Jan 2030 | Somebody waits.",
-+                "2 | Name | 1 Jan 2030 | Somebody waits.",
-+                "EP two | Name | 1 Jan 2030 | Somebody waits.",
-+                "भाग २ | Name | 1 Jan 2030 | Somebody waits.",
-+                "Second draft\n" + chapter(2).trim(),
-+            )
 +        for (first in slips) {
 +            assertEquals(
 +                listOf(STORY_CHAPTER_UNNAMED),
@@ -1569,10 +1576,10 @@ index 1594bf1df..f6d792baa 100644
  }
 diff --git a/script/cli/src/test/kotlin/studio/script/cli/ExchangeTest.kt b/script/cli/src/test/kotlin/studio/script/cli/ExchangeTest.kt
 new file mode 100644
-index 000000000..95b479bcc
+index 000000000..b69d51f16
 --- /dev/null
 +++ b/script/cli/src/test/kotlin/studio/script/cli/ExchangeTest.kt
-@@ -0,0 +1,201 @@
+@@ -0,0 +1,202 @@
 +package studio.script.cli
 +
 +import org.junit.Rule
@@ -1605,6 +1612,7 @@ index 000000000..95b479bcc
 +import kotlin.test.assertNull
 +
 +/** What is on the disk, and in which order it came there: a power cut may come between any two steps. */
++@Suppress("MagicNumber")
 +class ExchangeTest {
 +    @get:Rule val temporary = TemporaryFolder()
 +    private val root: Path by lazy { temporary.newFolder().toPath() }
@@ -2249,7 +2257,7 @@ index 000000000..9f378d2e2
 +        }
 +}
 diff --git a/script/cli/src/test/kotlin/studio/script/cli/PlayTonightTest.kt b/script/cli/src/test/kotlin/studio/script/cli/PlayTonightTest.kt
-index 591f4a243..b40d18c35 100644
+index 591f4a243..93328ef00 100644
 --- a/script/cli/src/test/kotlin/studio/script/cli/PlayTonightTest.kt
 +++ b/script/cli/src/test/kotlin/studio/script/cli/PlayTonightTest.kt
 @@ -3,10 +3,17 @@ package studio.script.cli
@@ -2270,7 +2278,15 @@ index 591f4a243..b40d18c35 100644
  import kotlin.io.path.createDirectories
  import kotlin.io.path.exists
  import kotlin.io.path.readText
-@@ -71,4 +78,133 @@ class PlayTonightTest {
+@@ -16,6 +23,7 @@ import kotlin.test.assertFalse
+ import kotlin.test.assertTrue
+ 
+ /** From the folder with the chapters to the line that puts them on a phone, and never a promise that does not hold. */
++@Suppress("MagicNumber")
+ class PlayTonightTest {
+     @get:Rule val temporary = TemporaryFolder()
+     private val root: Path by lazy { temporary.newFolder("root").toPath() }
+@@ -71,4 +79,133 @@ class PlayTonightTest {
              root.resolve("build/reports/titles/lamp/intake.md").readText().startsWith("It cannot be played tonight."),
          )
      }
