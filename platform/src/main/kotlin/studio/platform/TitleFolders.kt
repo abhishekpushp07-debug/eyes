@@ -20,7 +20,8 @@ import java.io.InputStream
 
 internal class TitleSource(
     val title: TitlePack,
-    val installed: File?,
+    /** When a file was last written, by its path in the index. The files in the app itself never change. */
+    val modified: (String) -> Long?,
     val index: PackIndex,
     val seal: SealStatement?,
     val open: (String) -> InputStream,
@@ -100,7 +101,7 @@ internal class TitleFolders(
         checked {
             val files = { path: String -> file(id, installed, path) }
             when (val verdict = seal.verdict(id, files)) {
-                is SealVerdict.Open -> source(id, installed, verdict.statement, verdict.files(files))
+                is SealVerdict.Open -> source(id, installed, verdict, verdict.files(files))
                 is SealVerdict.Locked -> problem(ProblemCode.PACK_HASH_MISMATCH, "Needs an invitation")
                 is SealVerdict.Refused -> problem(ProblemCode.PACK_HASH_MISMATCH, "Seal refused: ${verdict.why}")
             }
@@ -109,14 +110,15 @@ internal class TitleFolders(
     private fun source(
         id: TitleId,
         installed: File?,
-        statement: SealStatement?,
+        verdict: SealVerdict.Open,
         open: (String) -> InputStream,
     ): Outcome<TitleSource> {
         val index = PackIndex.read(id, open)
         val bytes = index.pack("title.pack", open)
         return PackReader.readTitle(bytes, id, release).map { pack ->
             require(index.version == pack.manifest.version && index.engineApi == pack.manifest.engineApi)
-            TitleSource(pack, installed, index, statement, open)
+            val modified = { path: String -> installed?.let { File(it, verdict.place(path)).lastModified() } }
+            TitleSource(pack, modified, index, verdict.statement, open)
         }
     }
 }

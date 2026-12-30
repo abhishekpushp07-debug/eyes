@@ -202,6 +202,21 @@ public class SealedSourceTest {
             }
         }
 
+    /** The folder of a download may change under a running app. Whoever shows a picture must not find out in its middle. */
+    @Test
+    public fun aPictureExchangedInItsFolderIsNoLongerGivenOut(): Unit =
+        runTest {
+            val files = folder.sealed(folder.plain(NEWER))
+            folder.install(files)
+            val source = source(folder.seal())
+            assertContentEquals(PracticeFolder.PICTURE, picture(source))
+            val place = folder.place("assets/${Hash.sha256(PracticeFolder.PICTURE).hex}")
+            val file = File(app.filesDir, "titles/${id.value}/$place")
+            file.writeBytes(files.getValue(place).copyOf().also { it[it.lastIndex] = it.last().inc() })
+            assertTrue(file.setLastModified(LATER))
+            assertNull(picture(source))
+        }
+
     private fun film(source: AssetPackSource) = assertNotNull(source.openAsset(id, PracticeFolder.FILM_ID).getOrNull())
 
     private companion object {
@@ -209,6 +224,7 @@ public class SealedSourceTest {
         const val OLDER = 2
         const val NEWER = 3
         const val HALVES = 2
+        const val LATER = 4_102_444_800_000
         const val PIECE = 64 * 1024
         const val LIST = "seal/keys.txt"
         const val PIECE_OF_A_LINE = 20
