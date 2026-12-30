@@ -159,4 +159,27 @@ internal class ViewingStageTest {
         val hold = program(opening = Op.Hold(1))
         assertEquals("BIND_VIEWING_PROGRAM", hold.problemsOrEmpty().single().message)
     }
+
+    @Test fun narrationJoinRequiresBothPriorDeliveryAndPinOnEveryIncomingRoute() {
+        val root = JsonObject(mapOf("stage" to JsonArray(listOf(JsonObject(stage)))))
+        TomlSource.input = TomlSource(root, mapOf("stage[0]" to 17))
+        val grant = Op.Grant(PinId("a"))
+        val narration = Op.Narrate(listOf("a", "b"), forwardedCount = 2)
+        val ops = listOf(
+            Op.JumpUnless(FlagExpr.parse("OK").getOrNull()!!, 4),
+            narration, grant, Op.Jump(6),
+            grant, Op.Sys(SysEvent("card")),
+            narration,
+        )
+        fun join(delivered: Set<Int> = setOf(1, 5, 6), grants: Set<Int> = setOf(2, 4)) =
+            readProgramViewingStages(path, ops, mapOf(6 to site), delivered, grants, emptyMap()) { 6 }
+
+        val first = join(delivered = setOf(5, 6)).problemsOrEmpty().single()
+        assertEquals("BIND_VIEWING_FIRST", first.message)
+        assertEquals(SourceRef("paper.toml", 17), first.ref)
+        val missing = join(grants = setOf(2)).problemsOrEmpty().single()
+        assertEquals("BIND_VIEWING_UNREACHABLE", missing.message)
+        assertEquals(first.ref, missing.ref)
+        assertEquals(listOf("pc=6 whileViewing=pin(a) fallback=20s"), join().getOrNull()!!.coverage())
+    }
 }

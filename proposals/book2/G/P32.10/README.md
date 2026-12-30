@@ -39,3 +39,8 @@ Include delivered chat narration in the delivery set alongside Say and Sys.
 A multi-line forwarded narration counts as one delivered operation. A suppressed
 narration is absent from the set and cannot establish a prior delivery. The
 binding.sh regression checks both paths and rejects a Hold as a delivery.
+
+Run the combined command above for the narration join. In the first arm suppress
+the only prior delivery while retaining both grants. Expect FIRST. Restore the
+delivery and withhold the second arm's grant. Expect UNREACHABLE at the same
+header. With both arms complete, expect one entry showing the default fallback.
