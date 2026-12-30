@@ -14,7 +14,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.engine.paper.Composition
+import studio.engine.paper.StatementReader
 import studio.surfaces.statement.PageLine
+import studio.surfaces.statement.Pen
 import studio.surfaces.statement.PlaceChoice
 import studio.surfaces.statement.StatementActs
 import studio.surfaces.statement.StatementSheet
@@ -41,7 +44,7 @@ internal class StatementDeskTest {
             assertInSight(1)
         }
 
-    /** The slip grows once and never shrinks, so the page does not jump from line to line, and it leaves him half of the phone. */
+    /** The slip never shrinks, so the page does not jump from line to line, and it leaves him half of the phone. */
     @Test
     fun thePageStandsStillFromLineToLine() =
         desk(struckPage, choice(3, SHORT, LONG), letters = 1f) {
@@ -78,13 +81,16 @@ internal class StatementDeskTest {
             val page = words.page()
             desk(page, null, words) {
                 val written = page.places.flatten().map { it.words }
-                assertEquals(listOf(page.title) + page.head + written + page.foot, laid.map { it.layoutInput.text.text }.distinct())
+                assertEquals(
+                    listOf(page.title) + page.head + written + page.foot,
+                    laid.map { it.layoutInput.text.text }.distinct(),
+                )
                 assertTrue(laid.none { it.hasVisualOverflow })
             }
         }
     }
 
-    /** What the phone's own reader finds: the paper line by line, then the slip. No sentence is read twice, none is hidden. */
+    /** What the phone's own reader finds: the paper line by line, then the slip. Nothing twice, nothing hidden. */
     @Test
     fun allOfItIsReadAloud() =
         desk(struckPage, choice(3, SHORT, LONG), letters = 1f) {
@@ -102,9 +108,39 @@ internal class StatementDeskTest {
                 )
             assertEquals((page + SHORT + LONG + "Leave this line out").sorted(), screen.readAloud().sorted())
             assertEquals("For line 4", slip().config[SemanticsProperties.PaneTitle])
-            assertEquals(listOf("Write this", "Write this", null), slipRows().map { it.config[SemanticsActions.OnClick].label })
-            assertEquals("Write on this line", screen.nodes().first { it.description == "Line 5. Empty." }.config[SemanticsActions.OnClick].label)
-            assertNotNull(screen.nodes().single { it.label == "Statement" }.config.getOrNull(SemanticsProperties.Heading))
+            assertEquals(
+                listOf("Write this", "Write this", null),
+                slipRows().map { it.config[SemanticsActions.OnClick].label },
+            )
+            assertEquals(
+                "Write on this line",
+                screen
+                    .nodes()
+                    .first {
+                        it.description == "Line 5. Empty."
+                    }.config[SemanticsActions.OnClick]
+                    .label,
+            )
+            assertNotNull(
+                screen
+                    .nodes()
+                    .single { it.label == "Statement" }
+                    .config
+                    .getOrNull(SemanticsProperties.Heading),
+            )
+        }
+
+    /** The phone stores every page he writes. One that says the same is none. */
+    @Test
+    fun whatChangesNothingIsNotStoredAgain() =
+        StatementSession().use { office ->
+            val kept = mutableListOf<Composition>()
+            val pen = Pen(office, checkNotNull(StatementReader(office.session).open(office.state)), kept::add)
+            pen.none()
+            pen.write(OPENED)
+            pen.open(1)
+            pen.write(OPENED)
+            assertEquals(1, kept.size)
         }
 
     private class Desk(
@@ -159,9 +195,10 @@ internal class StatementDeskTest {
 
     private companion object {
         const val SETTLE = 1_000L
+        const val OPENED = 2
         const val SHORT = "I put it back before eight."
         const val LONG = "I never put it back, and I told nobody, because nobody asked me."
-        const val LONGER = "I gave it to the man at the gate, who said that he would put it back before anybody missed it."
-
+        const val LONGER =
+            "I gave it to the man at the gate, who said that he would put it back before anybody missed it."
     }
 }
