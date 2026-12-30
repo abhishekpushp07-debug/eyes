@@ -87,7 +87,10 @@ class SpokenLinePlayerTest {
     private val results = mutableListOf<SpokenResult>()
 
     private fun start(index: Int, marks: SpokenMarks = take, owner: VoiceOwner = VoiceOwner(VoiceOwner.Kind.NOTE)) {
-        val run = suspend { player.speak(marks, index, owner) }
+        launch { player.speak(marks, index, owner) }
+    }
+
+    private fun launch(run: suspend () -> SpokenResult) {
         run.startCoroutine(Continuation(EmptyCoroutineContext) { results += it.getOrThrow() })
     }
 
@@ -499,6 +502,112 @@ class SpokenLinePlayerTest {
         assertEquals(listOf(SpokenResult.Played, SpokenResult.Cut), results)
         assertTrue(audio.end(call))
         assertNull(path.current.value)
+    }
+
+    @Test fun releasingARecordingCannotConfirmARetiredRingOrStartALine() {
+        val mixes = mutableListOf<CallMix>()
+        val audio = CallAudio(path) { mixes += it }
+        val call = CallOccurrence(true)
+        assertTrue(audio.select(call))
+        val ring = checkNotNull(audio.listenRing(call))
+        assertTrue(audio.pause(call, ring))
+        assertTrue(audio.retireRing(call))
+        val recording = VoiceOwner(VoiceOwner.Kind.RECORDING)
+        start(2, owner = recording)
+        assertNull(audio.listenSelected(call, null, "line") { true })
+        assertSame(recording, path.current.value)
+        assertTrue(audio.ringRetired(call))
+        assertFalse(audio.pause(call, ring))
+        clips.drain(true)
+
+        repeat(2) {
+            assertNull(audio.listen(call, null, "line"))
+            assertNull(audio.listenSelected(call, null, "line") { false })
+            assertNull(audio.listenRing(call))
+            assertNull(path.current.value)
+        }
+        assertTrue(audio.ringRetired(call))
+        assertTrue(audio.end(call))
+        assertFalse(audio.ringRetired(call))
+        assertEquals(listOf(CallMix(cueLoop = "ring", ringHaptic = true), CallMix()), mixes)
+        assertEquals(listOf(SpokenResult.Played), results)
+        assertEquals(1, clips.plays)
+        assertEquals(0, clips.cuts)
+    }
+
+    @Test fun replacingFirstFocusDuringOpenCannotQueueTheOldLineOnTheSameGrant() {
+        val mixes = mutableListOf<CallMix>()
+        val audio = CallAudio(path) { mixes += it }
+        val call = CallOccurrence(true)
+        assertTrue(audio.select(call))
+        val ring = checkNotNull(audio.listenRing(call))
+        assertTrue(audio.pause(call, ring))
+        assertTrue(audio.retireRing(call))
+        var confirmed = false
+        fun focus() = audio.listenSelected(call, null, "line") { confirmed }
+        assertNull(focus())
+        confirmed = true
+        val first = checkNotNull(focus())
+        val grant = checkNotNull(path.current.value)
+        fun speak(listener: CallAudio.Listener) = launch {
+            player.speakCall(take, 2, grant) { confirmed && audio.listening(call, listener) }
+        }
+        lateinit var fresh: CallAudio.Listener
+        clips.onOpen = {
+            assertTrue(audio.pause(call, first))
+            fresh = checkNotNull(focus())
+            assertSame(grant, path.current.value)
+        }
+        speak(first)
+        assertEquals(0, clips.plays)
+        assertEquals(listOf(SpokenResult.Shown), results)
+        assertTrue(audio.listening(call, fresh))
+        speak(first)
+        assertEquals(0, clips.plays)
+        speak(fresh)
+        assertEquals(1, clips.opens)
+        assertEquals(1, clips.plays)
+        assertEquals(200L, clips.positionMs)
+        assertEquals(300, clips.endMs)
+        assertEquals(30, clips.endFadeMs)
+        clips.positionMs = 275
+        clips.onPosition = {
+            for (stale in listOf(ring, first)) {
+                if (audio.pause(call, stale)) player.cut(grant)
+            }
+        }
+        assertEquals(0.75f, player.fraction.floatValue, 0f)
+        assertEquals(0, clips.cuts)
+        clips.drain(true)
+        assertEquals(listOf(SpokenResult.Shown, SpokenResult.Shown, SpokenResult.Played), results)
+        assertEquals(1, mixes.count { it.blip == "connect" })
+        assertTrue(audio.holdsVoice(call, grant))
+        assertTrue(audio.end(call))
+        assertNull(path.current.value)
+    }
+
+    @Test fun aMissingOrFailedFocusReadNeverAcquiresOrReleasesTheVoice() {
+        val grant = VoiceOwner(VoiceOwner.Kind.CALL)
+        launch { player.speakCall(take, 2, grant) { true } }
+        assertNull(path.current.value)
+        val recording = VoiceOwner(VoiceOwner.Kind.RECORDING)
+        assertTrue(path.acquire(recording))
+        launch { player.speakCall(take, 2, recording) { true } }
+        assertSame(recording, path.current.value)
+        path.release(recording)
+        assertTrue(path.acquire(grant))
+        launch { player.speakCall(take, 2, grant) { false } }
+        assertEquals(0, clips.opens)
+        launch {
+            player.speakCall(take, 2, grant) {
+                if (clips.opens > 0) error("lost confirmation")
+                true
+            }
+        }
+        assertSame(grant, path.current.value)
+        assertEquals(1, clips.opens)
+        assertEquals(0, clips.plays)
+        assertEquals(List(4) { SpokenResult.Shown }, results)
     }
 
     @Test fun uncertainStartAndFailedCutNeverStandInForSilence() {

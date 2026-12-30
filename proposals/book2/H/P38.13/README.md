@@ -31,13 +31,13 @@ Until then the caption stays frozen and no second stop is sent. A missing confir
 leaves the grant held. A stale callback cannot release a following call or finish its line.
 Shown means a definite rejection, Played a drained natural finish, and Cut a drained interruption.
 
-On a connected call, retain the listener returned by `CallAudio.listen`. A delayed pause may cut
+On a connected call, retain the listener returned by `listen` or `listenSelected`. A delayed pause may cut
 the line only if `pause(call, listener)` succeeds. `holdsVoice(call, grant)` stays true while paused.
-Wait for the original line's drain before changing directors or listeners. Two tests
+Once output starts, wait for the original line's drain before changing directors or listeners. Two tests
 replay a lost stop reply, then deliver late events to a new call and to a new listener on the
 same grant. Only the current listener can interrupt the repeated line.
 
-To reproduce delayed ring focus loss on D45, select one incoming occurrence, keep the listener
+To reproduce delayed ring focus loss, select one incoming occurrence, keep the listener
 from `listenRing`, pause it and ring again on that same occurrence. Replay the old listener's
 pause. The replacement keeps ringing and vibrating. Pause the replacement before answering,
 then replay both ring losses during a 275 ms read of line 3. The caption reaches 75% with no
@@ -46,24 +46,57 @@ The outgoing case puts a recording on the path between ring loss and answer. The
 fails immediately, the recording plays to completion and only a fresh connected focus can
 start the line. Ringing cannot resume, even if the connected stop reply is lost.
 
-Run from a checkout with P38.06 present. Set CALL_AUDIO to P28.12 CallAudio.kt from
-D45 (`766e2c9bedf6c57bf5ee8ac4550e62d7c97c8bed`),
-LIB to the existing Kotlin 2.5.0 compiler and runtime jars with JUnit and Hamcrest, and use JDK 21.
+## First focus after a performed answer
+
+Pause the incoming ring and retire it before the terminal write. If the reply is lost,
+keep the call silent. Even after a recording drains, neither a delayed ordinary gain
+nor a failed selection check can start a line. D46 accepted the ordinary gain in that
+gap. D47 requires the serial writer to use `listenSelected` with its current selection
+and exact Active receipt on every gain. After a successful gain, use the captured
+grant and listener for the line. For example, the director can supply this check.
+
+```kotlin
+player.speakCall(marks, index, grant) {
+    stillSelectedAndActive() && audio.holdsVoice(call, grant) && audio.listening(call, listener)
+}
+```
+
+`speakCall` only borrows a held call grant. It checks focus before opening and again
+after a silent open. A missing or failed check returns Shown. A replacement listener
+may keep the exact same grant, so comparing grants alone would queue the stale line.
+Replay the replacement during open. The first request and its retry show only, then
+the fresh listener plays 200–300 ms with one open and a 30 ms fade. The generic
+`speak` entry point has no listener information. Use it for unscoped playback only.
+
+## Reproduce
+
+Set D to the D47 checkout (`a87311c9ef0dab0df08d1f7e934dbd40b3b19101`), LIB to the
+existing Kotlin 2.5.0 jars with coroutines 1.11.0, JUnit 4.13.2 and Hamcrest 1.3,
+and use JDK 21. Run at the H checkout root. This isolated check uses the P37.02
+asset ID fixture and the P38.06 data class without serialization annotations.
 
 ```bash
 set -eu
-echo "4947373524e8c0364d2a0b3a1295251050871ee27afc03534689f089195d273e  $CALL_AUDIO" | sha256sum -c
+CALL_AUDIO="$D/proposals/book2/D/P28.12/media/src/main/kotlin/studio/media/call/CallAudio.kt"
+echo "6bd5128fedc241e208e90ffb5ce48e230af0ff99d62f17d708a0fd79952d3b33  $CALL_AUDIO" | sha256sum -c
 p=proposals/book2/H
 out=$(mktemp -d)
 trap 'rm -rf -- "$out"' EXIT
+sed '/^@/d; /^import kotlinx.serialization/d; /^import studio.script.model.AssetIdSerializer/d' \
+  "$p/P38.06/src/main/kotlin/studio/script/model/ir/SpokenMarks.kt" > "$out/SpokenMarks.kt"
 cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.jar"
-cp="$cp:$LIB/kotlinx-coroutines-core-jvm-1.11.0.jar:$LIB/kotlinx-serialization-core-jvm-1.10.0.jar"
-java -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -Werror -jvm-target 17 \
-  -classpath "$cp" -d "$out" kernel/src/main/kotlin/studio/kernel/{Ids,Outcome,Problem,SourceRef}.kt \
-  script/model/src/main/kotlin/studio/script/model/IdSerializers.kt "$CALL_AUDIO" \
-  "$p/P38.06/src/main/kotlin/studio/script/model/ir/SpokenMarks.kt" "$p/P38.13/src"
-java -cp "$out:$cp" org.junit.runner.JUnitCore studio.media.SpokenLinePlayerTest
+cp="$cp:$LIB/kotlinx-coroutines-core-jvm-1.11.0.jar"
+java -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=2 -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
+  -no-stdlib -no-reflect -Werror -jvm-target 17 -classpath "$cp" -d "$out/classes" \
+  "$p/P37.02/checks/AssetId.kt" "$out/SpokenMarks.kt" "$CALL_AUDIO" "$p/P38.13/src"
+java -cp "$out/classes:$cp" org.junit.runner.JUnitCore studio.media.SpokenLinePlayerTest
 ```
+
+For a separate full-source check, add kotlinx-serialization-core-jvm-1.10.0.jar to
+the classpath. Replace the ID fixture and temporary marks file with
+`kernel/src/main/kotlin/studio/kernel/{Ids,Outcome,Problem,SourceRef}.kt`,
+`script/model/src/main/kotlin/studio/script/model/IdSerializers.kt` and the
+original P38.06 SpokenMarks.kt. This full-source check remains open.
 
 Synthetic JVM cases check requested fades and explicitly delivered drains. The pinned ClipPlayer
 cannot yet select silent bounded spans or acknowledge drainage. Its constructor wiring, platform state

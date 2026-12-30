@@ -69,17 +69,39 @@ public class SpokenLinePlayer internal constructor(
             }
     }
 
-    public suspend fun speak(marks: SpokenMarks, index: Int, owner: VoiceOwner): SpokenResult {
+    public suspend fun speak(marks: SpokenMarks, index: Int, owner: VoiceOwner): SpokenResult =
+        play(marks, index, owner, null)
+
+    /** Borrow only this focus interval. A paused or replaced listener can still hold the same grant. */
+    public suspend fun speakCall(
+        marks: SpokenMarks,
+        index: Int,
+        owner: VoiceOwner,
+        listening: () -> Boolean,
+    ): SpokenResult = play(marks, index, owner, listening)
+
+    private suspend fun play(
+        marks: SpokenMarks,
+        index: Int,
+        owner: VoiceOwner,
+        listening: (() -> Boolean)?,
+    ): SpokenResult {
         val from = marks.startsMs.getOrNull(index) ?: return SpokenResult.Shown
         if (active != null || from < 0) return SpokenResult.Shown
         val next = marks.startsMs.getOrNull(index + 1)
-        val line = Line(owner, from)
-        active = line
         // A connected call owns the grant across its lines. Leave its release to the call director.
         val borrowed = path.current.value === owner
+        if (listening != null && (!borrowed || owner.kind != VoiceOwner.Kind.CALL)) return SpokenResult.Shown
+        val line = Line(owner, from)
+        active = line
         val acquired = !borrowed && path.acquire(owner)
+        fun current(): Boolean = try {
+            listening?.invoke() != false && !line.cutting && path.current.value === owner
+        } catch (_: Exception) {
+            false
+        }
         try {
-            if (!borrowed && !acquired || line.cutting) return SpokenResult.Shown
+            if (!borrowed && !acquired || !current()) return SpokenResult.Shown
             if (opened != marks.asset) {
                 opened = null
                 duration = try {
@@ -88,11 +110,10 @@ public class SpokenLinePlayer internal constructor(
                     return SpokenResult.Shown
                 }
                 opened = marks.asset
+                if (!current()) return SpokenResult.Shown
             }
             line.until = next ?: duration
-            if (line.cutting || path.current.value !== owner || line.until <= from || line.until > duration) {
-                return SpokenResult.Shown
-            }
+            if (line.until <= from || line.until > duration) return SpokenResult.Shown
             last = 0f
             line.started = true
             return suspendCoroutine { continuation ->
