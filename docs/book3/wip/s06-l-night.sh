@@ -5,6 +5,11 @@ late() { [ "$(date -u +%Y%m%d%H%M)" -gt 202612310030 ]; }
 step() { late && { say "NOT BEGUN $1"; return; }; say "begin $1"; n=$1; shift; "$@" > $O/$n.txt 2>&1; say "end $n exit $?"; tail -25 $O/$n.txt | cut -c1-300 | sed 's/^/      /' >> $O/log.txt; }
 say "head $(git log --oneline -1) dirty $(git status --porcelain | wc -l)"
 M="python3 tools/book3/shards/shards.py"
+comp() { python3 -c "import sys; sys.path.insert(0,'$R/tools/book3/shards'); import shards; shards.compiled('$R','$O/m-comp',':app',':ui:phone',':surfaces',':apps:files',':apps:evidence',':apps:photos',':apps:chat')"; }
+step compile comp
+if [ ! -f $O/m-comp/app.json ]; then
+  say "THE HEAD DOES NOT COMPILE: going on with 6503d5faf, the head without worker 2's mend"; git checkout -q --detach 6503d5faf; step compile-6503d5faf comp
+fi
 step app $M $O/m-app :app
 step phone $M $O/m-phone :ui:phone
 step surfaces $M $O/m-surfaces :surfaces
