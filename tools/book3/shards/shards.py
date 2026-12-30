@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The tests of one module in parts that run side by side. Gradle only compiles, so nobody waits for its lock while tests run.
 
-  shards.py <folder outside the tree> :surfaces                       the whole module, in your worktree
+  tools/book3/shards/shards.py <folder outside the tree> :surfaces                       the whole module, in your worktree
   shards.py <folder outside the tree> :app PlaceWalk PlaceDoor        only classes whose name holds one of these words
   shards.py <folder outside the tree> :engine,:sim,:surfaces,:app     several modules whole, compiled in one go: the run before a JOIN
 

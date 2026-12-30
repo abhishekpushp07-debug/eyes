@@ -94,7 +94,7 @@ internal class LastScenesTest {
     /** On the third evening whoever takes the bus gets a pin and a paper. */
     private fun busOnly(): WrittenTitle {
         val pin = "+ P03 | The late ticket | Stop four, 23.40.\n"
-        val paper = "@ Files\n* Brae sent a document · the timetable of the last night\n"
+        val paper = "@ Files\n* 21:14 · Brae sent a document · the timetable of the last night\n"
         return WrittenTitle("p73")
             .change("seasons/s1/e3.story", "! 21:15" to "% IF BUS | He takes the bus\n$pin$paper% END\n! 21:15")
     }
