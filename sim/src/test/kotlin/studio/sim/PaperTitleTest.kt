@@ -27,6 +27,7 @@ import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
+import studio.script.model.story.PAPERS
 import studio.testkit.Fixtures
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -67,6 +68,71 @@ internal class PaperTitleTest {
             assertEquals(FORMS, List(FORMS.size) { answer() })
             assertTrue(said(ASKED) && !said(OPEN))
         }
+
+    /** The story speaks of a number, of a time, of another ink. What he touches for it has to be that and not its neighbour. */
+    @Test
+    fun whatIsTouchedIsWhatTheAnswerSpeaksOf() {
+        val papers = checkNotNull(PAPERS.of(pack))
+
+        fun found(
+            form: String,
+            result: ChoiceResult,
+        ): String {
+            val (paper, id) = targets(form).getValue(result) as Target.Hotspot
+            val dents =
+                papers
+                    .getValue(paper)
+                    .relief
+                    ?.dents
+                    .orEmpty()
+                    .map { it.id to it.text }
+            val layers =
+                papers
+                    .getValue(paper)
+                    .layers
+                    ?.layers
+                    .orEmpty()
+                    .map { it.id to "${it.kind}" }
+            return (dents + layers).toMap().getValue(id)
+        }
+        val seen = listOf("light", "layers").flatMap { form -> ORDER.map { found(form, it) } }
+        assertEquals(listOf("No 3864", "at 18:30", "SECOND_INK", "WATERMARK"), seen)
+        assertTrue(words("slip").any { "number 3864" in it }, "The number of the slip and of the pad are one")
+    }
+
+    /** A wrong answer takes no paper away. Whoever gave one still sits at every table that comes after it. */
+    @Test
+    fun everyPaperStillLiesThereForWhoeverIsWrongEveryTime() =
+        played {
+            val tables =
+                List(FORMS.size) {
+                    val frame = director.state.value
+                    val prompt = assertNotNull(frame.interaction)
+                    val table = Papers.question(director, frame, prompt)?.form
+                    assertTrue(director.submitAnswer(frame, Input.Submit(prompt.index, wrong(prompt))) {})
+                    advanceUntilIdle()
+                    table
+                }
+            assertEquals(FORMS, tables)
+        }
+
+    /** Silence after an answer sounds like a phone that has hung itself up. */
+    @Test
+    fun everyAnswerOfEveryTableIsAnswered() {
+        for (result in ORDER) {
+            played {
+                for (form in FORMS) {
+                    val frame = director.state.value
+                    val prompt = assertNotNull(frame.interaction)
+                    val before = bubbles()
+                    val target = targets(form).getValue(result)
+                    assertTrue(director.submitAnswer(frame, Input.Submit(prompt.index, target)) {}, form)
+                    advanceUntilIdle()
+                    assertTrue(bubbles().drop(before.size).any { it.isNotBlank() }, "$form, $result")
+                }
+            }
+        }
+    }
 
     /** Without the whole page nothing he holds could be right. So nobody asks him: he hears why, and the evening ends. */
     @Test
@@ -146,10 +212,18 @@ internal class PaperTitleTest {
             .jsonArray
             .flatMap { it.jsonPrimitive.content.lines() }
 
-    private fun Played.said(words: String): Boolean {
-        val rows = runBlocking { director.selectors.timeline(wren).first() }.items
-        return rows.any { words in ((it as? Item.Bubble)?.body as? Body.Text)?.text.orEmpty() }
-    }
+    private fun Played.said(words: String): Boolean = bubbles().any { words in it }
+
+    private fun Played.bubbles(): List<String> =
+        runBlocking { director.selectors.timeline(wren).first() }
+            .items
+            .map { ((it as? Item.Bubble)?.body as? Body.Text)?.text.orEmpty() }
+
+    /** What the question of this form takes, by what it leads to. */
+    private fun targets(form: String): Map<ChoiceResult, Target> =
+        pack.interactions[FORMS.indexOf(form)].options.associate { it.result to it.targets.single() }
+
+    private fun wrong(question: InteractionView): Target = option(question, ChoiceResult.WRONG)
 
     /** What stands in his pin folder now. */
     private fun Played.pins(): Set<PinId> = runBlocking { director.selectors.pins.first() }.held
@@ -212,6 +286,7 @@ internal class PaperTitleTest {
 
     private companion object {
         val FORMS = listOf("hand", "machine", "light", "layers", "fit", "bars")
+        val ORDER = listOf(ChoiceResult.RIGHT, ChoiceResult.WRONG)
         const val ASKED = "one page that says where"
         const val OPEN = "still in two"
         const val LATER = "ask again in the morning"
