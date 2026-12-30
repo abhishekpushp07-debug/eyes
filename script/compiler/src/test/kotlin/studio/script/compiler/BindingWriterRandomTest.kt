@@ -26,7 +26,9 @@ class BindingWriterRandomTest {
 
     @Test
     fun twoThousandEditsChangeWhatTheyNameAndNoOtherByte() {
-        val texts = bindingFiles().map(Files::readString).map { it to dataOf(it) }
+        // A file of notes alone has nothing to edit.
+        val texts =
+            bindingFiles().map(Files::readString).map { it to dataOf(it) }.filter { rowsOf(it.second).size > ONE }
         val random = Random(SEED.toLong())
         val changed = List(EDITS) { number -> edited(texts[number % texts.size], random, number) }
         val refused = changed.count { it == null }
