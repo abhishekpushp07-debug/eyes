@@ -56,7 +56,7 @@ internal class ThroughPageTest {
         assertEquals(40, page.size)
         assertEquals("s2.e1: 10000 in, 10000 out, lines nobody came to: 1, answers nobody gave: 1", page[1])
         assertEquals("and 19 more, all of them in through.json", page[12])
-        assertEquals("10000 played again, and the phone put down 11 times: question 9, clock 2", page[14])
+        assertEquals("Played again, with the phone put down 11 times: question 9, clock 2", page[14])
         assertEquals(
             listOf(
                 "Choices: 13, not remembered later in this round: 12",
@@ -81,6 +81,25 @@ internal class ThroughPageTest {
             listOf(0, 20, 21, 22, 23, 24).map { report.findings[it].says },
         )
         assertEquals(List(24) { Clears.US } + List(50) { Clears.WRITER }, report.findings.map { it.clears })
+    }
+
+    @Test
+    fun manyEpisodesInWhichNothingHappenedShareOneLine() {
+        val names = List(14) { "s1.e${it + 1}" }
+        val rows = names.map { EpisodeThrough(it, 10_000, emptyList(), emptyList(), emptyList()) }
+        val seasons = ThroughEpisode("mini", 10_000, 60, rows, OpenPlaces(emptyList(), SimulationFailures()))
+        val down = PutDown(10_000, mapOf(Pause.PAGE to 3), emptyList())
+        val played = RoundSeasons(seasons, down, CarriedOver(names, 14, emptyList(), emptyList()))
+        assertEquals(
+            listOf(
+                "mini through s1.e14: 10000 seasons, seed 60",
+                "s1.e1 to s1.e14: 10000 in, 10000 out",
+                "Played again, with the phone put down 3 times: page 3",
+                "Choices: 0, not remembered later in this round: 0",
+                "Nothing stands in the way",
+            ),
+            ThroughReport(played, "abc").page(),
+        )
     }
 
     @Test

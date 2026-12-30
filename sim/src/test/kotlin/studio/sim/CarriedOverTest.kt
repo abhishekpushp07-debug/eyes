@@ -258,7 +258,8 @@ internal class CarriedOverTest {
         val all = LocalPacks.read("titles/_fixtures/p72")
         val over = carriedOver(LocalSimulation.load("p72").title, all, 2)
         val said = over.small.map { "${it.episode}:${it.line} ${it.fate} ${it.today}" }
-        assertEquals(listOf("1:12 AFTER true", "2:20 AFTER false", "2:28 NEVER false"), said, "his promise is on his list at once")
+        val expected = listOf("1:12 AFTER true", "2:20 AFTER false", "2:28 NEVER false")
+        assertEquals(expected, said, "the promise he made in line 12 is on his list at once")
         assertEquals(setOf(1, 2), over.all.map { it.what.episode }.toSet(), "nothing of the evenings after the round")
         assertEquals(listOf("2:28"), over.forgotten.map { "${it.episode}:${it.line}" })
         val guess = over.decisions.single { it.episode == 2 && it.line == 20 }

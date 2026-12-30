@@ -39,7 +39,7 @@ internal class ThroughReport(
         listOf("${seasons.title} through ${seasons.episodes.last().name}: ${seasons.seasons} seasons, seed ${seasons.seed}") +
             rows().atMost(EPISODES) +
             listOfNotNull(shut()) +
-            "${putDown.seasons} played again, and the phone put down ${putDown.pauses.values.sum()} times: ${pauses()}" +
+            "Played again, with the phone put down ${putDown.pauses.values.sum()} times: ${pauses()}" +
             "Choices: ${carried.decisions.size}, not remembered later in this round: ${carried.small.size}" +
             carried.small.map { "${it.place()} ${it.told()}" }.atMost(CHOICES) +
             findings.map { "${it.clears.says} · ${it.says}" }.atMost(FINDINGS) +

@@ -87,8 +87,8 @@ internal class ThroughReportTest {
                 "s1.e1:58 is remembered only after this round, first at s1.e2:8",
                 "Nothing stands in the way",
             )
-        assertEquals(SUCCESS to expected, code to page.filterNot { it.startsWith("10000 played again") })
-        val down = "10000 played again, and the phone put down 1[0-9]{4} times: wait .*question .*proof .*page.*"
+        assertEquals(SUCCESS to expected, code to page.filterNot { it.startsWith("Played again") })
+        val down = "Played again, with the phone put down 1[0-9]{4} times: wait .*question .*proof .*page.*"
         assertTrue(Regex(down).matches(page[2]), page[2])
         val (clear, said) = check()
         assertEquals(SUCCESS, clear, "$said")
@@ -97,6 +97,11 @@ internal class ThroughReportTest {
         round(through = 2)
         assertTrue("another build: the robots stopped after episode 1. `" in robots().single(), "$said")
         round(through = 1)
+        val rules = practice.title.resolve("rules.toml")
+        rules.writeText("# Since then he expects more of a season.\n")
+        assertTrue("the title was changed after the robots had played it. `" in robots().single(), "nobody tried it")
+        Files.delete(rules)
+        assertEquals(emptyList(), robots())
         practice.change("seasons/s1/e1.story", "23:50 Nell: ", "23:50 Nell: Well, ")
         assertTrue("the title was changed after the robots had played it. `" in robots().single())
         val nobody = "The script was changed since it was compiled. Compile it and let them play again"

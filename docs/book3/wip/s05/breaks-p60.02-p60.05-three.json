@@ -4,5 +4,7 @@
 ["aSealedAnswerIsAskedForWhereItsEnvelopeIsOpened", "sim/src/main/kotlin/studio/sim/CarriedOver.kt", "opened.filter { it.evening.number > evening.number }", "opened.filter { it.evening.number >= evening.number }"],
 ["theEndingsInAPackAskNoSoonerThanInTheTitle", "sim/src/main/kotlin/studio/sim/EveningNotes.kt", "(pack.tables + pack.direction - EndingTable.TABLE.name)", "(pack.tables - EndingTable.TABLE.name + pack.direction)"],
 ["thePracticeTitleOfFourEveningsHasThreeSmallChoicesAfterTwo", "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt", "?.find { it.file == script }", "?.firstOrNull()"],
-["everythingFoundIsToldWithWhoClearsItOnFortyLinesAtMost", "script/cli/src/main/kotlin/studio/script/cli/round/ThroughReport.kt", "if (next.dec() > first) \" to", "if (next > first) \" to"]
+["everythingFoundIsToldWithWhoClearsItOnFortyLinesAtMost", "script/cli/src/main/kotlin/studio/script/cli/round/ThroughReport.kt", "if (next.dec() > first) \" to", "if (next > first) \" to"],
+["manyEpisodesInWhichNothingHappenedShareOneLine", "script/cli/src/main/kotlin/studio/script/cli/round/ThroughReport.kt", "said[it].second != said[it.dec()].second", "said[it].first != said[it.dec()].first"],
+["aWholeTitleIsPlayedAndThenTheRoundIsClearUntilOneWordIsChanged", "script/cli/src/main/kotlin/studio/script/cli/round/RoundTitle.kt", "released.folder.index() + rules", "released.folder.index()"]
 ]
