@@ -17,6 +17,10 @@ java -cp "$out:$cp" org.junit.runner.JUnitCore \
 
 Call SoundUse.collect once per language with the complete episode map, including silent
 episodes. Supply one binding per occurrence, using a stable site label and asset ID.
+For P29.18 app, contact and stranger mappings, TONE with the exact ID `none` means
+intentional silence and creates no asset row. An episode with only silent mappings
+still has its summary. Keep distinct bindings of a shared cue, even across episodes.
+Do not feed playback retries or rewind events into this static report.
 Pass title files and studio defaults separately with measured assets, frozen P38.03
 sidecars including declarations, writer decisions and P38.04 limits. A title file
 takes precedence even if invalid. Tones, ringtones and stream effects use cue assets.

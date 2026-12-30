@@ -39,6 +39,32 @@ class SoundStatusTest {
         assertFalse(output.contains(sha))
     }
 
+    @Test fun silentArrivalMappingsAreNotAssetsAndRepeatedCueUsesStillCount() {
+        val cue = Clip(Asset("ping", Use.CUE, 1000, sha), data, "atmosphere")
+        val bindings = listOf(
+            Binding("contact.muted", Slot.TONE, "none"),
+            Binding("app.a", Slot.TONE, "ping"),
+            Binding("app.b", Slot.TONE, "ping"),
+            Binding("stranger", Slot.TONE, "none"),
+        )
+        val targets = mapOf(Use.CUE to Target(null, (-2).toBigDecimal(), 9000))
+        fun report(rows: List<Binding>) = SoundUse.collect(
+            mapOf(1 to rows, 2 to listOf(Binding("app.a", Slot.TONE, "none"))),
+            emptyList(), listOf(cue), targets,
+        )
+        val episodes = report(bindings)
+        assertEquals(0, SoundStatus.run(release, episodes, output))
+        assertEquals(listOf("app.a", "app.b"), episodes.first().rows.map { it.site })
+        assertEquals(2, episodes.first().defaultCues)
+        assertTrue(episodes.last().rows.isEmpty())
+        assertFalse(output.contains("none"))
+        for (invalid in listOf(Binding("app.x", Slot.TONE, "None"), Binding("fx", Slot.CUE, "none"))) {
+            val error = StringBuilder()
+            assertEquals(1, SoundStatus.run(release, report(bindings + invalid), error))
+            assertTrue(error.contains("AUDIO_MISSING"))
+        }
+    }
+
     @Test fun oneFixPerProblemAndReleaseFails() {
         val report = episodes(listOf(take.copy(sidecar = data - "consent", heard = null)))
         assertEquals(1, SoundStatus.run(release, report, output))

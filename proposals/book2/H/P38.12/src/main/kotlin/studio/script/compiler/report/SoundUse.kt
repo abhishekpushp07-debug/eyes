@@ -66,9 +66,11 @@ public object SoundUse {
         val defaults = index(studio)
         require(bindings.isNotEmpty() && bindings.keys.all { it > 0 }) { "Invalid episode inventory" }
         return bindings.toSortedMap().map { (number, uses) ->
-            Episode(number, uses.sortedWith(compareBy({ it.site }, { it.slot }, { it.id })).map { binding ->
+            Episode(number, uses.sortedWith(compareBy({ it.site }, { it.slot }, { it.id })).mapNotNull { binding ->
                 val (site, slot, id, transcript, marked, tag) = binding
                 require(label.matches(site) && label.matches(id)) { "Invalid sound reference" }
+                // P29.18 reserves this exact value for an explicitly silent arrival.
+                if (slot == Slot.TONE && id == "none") return@mapNotNull null
                 val use = slot.use
                 val clip = files[id] ?: defaults[id]?.takeIf { use == Use.CUE || use == Use.BED }
                 val source = when {
