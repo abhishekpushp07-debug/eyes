@@ -51,13 +51,18 @@ internal class ArgumentLinksTest {
     private fun active(
         title: TitlePack = program.title,
         body: Body = Body.Text(TEXT),
+        questions: Int = 1,
     ): VirtualDirector<TitleSession, SessionState> {
         val answer = OptionDef("Show", targets = listOf(Target.Thread(chat.id)))
-        val cross = InteractionDef(Presentation.TOOL, "cross", Resolution.RETRY, "Find", null, listOf(answer))
+        val asks =
+            List(questions) {
+                InteractionDef(Presentation.TOOL, "cross", Resolution.RETRY, "Find $it", null, listOf(answer))
+            }
         val ask = program.episode.ops.indexOfFirst { it is Op.Ask }
-        val fields = mapOf("choice.$ask" to JsonObject(emptyMap()))
-        val ops = program.episode.ops.map { if (it is Op.Say) it.copy(body = body) else it }
-        val episode = EpisodePack(program.episode.header, ops, listOf(cross), direction = fields)
+        val fields = asks.indices.associate { "choice.${ask + it}" to JsonObject(emptyMap()) }
+        val told = program.episode.ops.map { if (it is Op.Say) it.copy(body = body) else it }
+        val ops = told.take(ask) + asks.indices.map(Op::Ask) + told.drop(ask.inc())
+        val episode = EpisodePack(program.episode.header, ops, asks, direction = fields)
         return VirtualDirector(
             { scope, clock ->
                 val worker = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
@@ -119,6 +124,29 @@ internal class ArgumentLinksTest {
             check(owner.state.value.view !== frame.view)
             checkNotNull(links.message(chat.id, row.seq)) { "The row offers nothing any more" }
             check(select() && chosen.single() == Target.Message(chat.id, TEXT, row.seq))
+            binding.close()
+        }
+    }
+
+    /** Meanwhile his question is over and another one waits. What he finds now was not meant for that one. */
+    @Test
+    fun aPaperForAQuestionThatIsOverLandsNowhere() {
+        active(questions = 2).use { time ->
+            val owner = time.director
+            val frame = owner.state.value
+            val row = frame.view.items(chat).single()
+            val target = Target.Thread(chat.id)
+            val links = ArgumentLinks(owner, { pinned = it }, { pinned })
+            val binding = checkNotNull(links.find(frame, chosen::add))
+            val select = checkNotNull(links.offer(target))
+            owner.intent(Intent.Play(Input.Submit(checkNotNull(frame.interaction).index, target)))
+            time.advanceUntilIdle()
+            check(
+                owner.state.value.interaction
+                    ?.index == 1,
+            ) { "The next question does not wait" }
+            check(links.message(chat.id, row.seq) == null && links.offer(target) == null) { "A row offers itself" }
+            check(!select() && chosen.isEmpty()) { "It landed: $chosen" }
             binding.close()
         }
     }

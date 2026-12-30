@@ -9,7 +9,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.setValue
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
@@ -109,11 +108,8 @@ public class CasePlugin(
         seen: Seen,
         frame: SessionState,
     ) {
-        val saved = LocalSaveableStateRegistry.current
-        val name = "case:${frame.episode}:${question.index}"
-        val table = remember(question) { tableAt(question) { kept() ?: saved?.table(name, seen.rows) ?: Laid() } }
+        val table = remember(question) { tableAt(question) { kept() ?: Laid() } }
         remember(table, seen) { table.fit(seen.board.sentences.map { it.id }, seen.rows) }
-        saved?.Keep(name, table, seen.rows)
         val laid by table.table.collectAsState()
         val closing = remember(table) { Animatable(OPEN) }
         Conversation(question, table, laid, closing)
