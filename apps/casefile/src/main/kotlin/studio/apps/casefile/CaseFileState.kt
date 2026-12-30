@@ -78,6 +78,8 @@ internal class CaseFileState {
         whole.value = next
         today = day
         leaves.retainAll(next::has)
+        // One person alone has no face at the edge either, and without it nothing brings the other days back.
+        if (next.people.size == ALONE || next.people.none { it.contact == face }) face = null
         top.value = leaves.lastOrNull()
         if (open == null) open = next.open.take(OPEN_LINES).toPersistentList()
         next.days.lastOrNull()?.let { unfolded.putIfAbsent(it.date, true) }
@@ -149,5 +151,6 @@ internal class CaseFileState {
     private companion object {
         const val OPEN_LINES = 3
         const val FIRST = 0
+        const val ALONE = 1
     }
 }

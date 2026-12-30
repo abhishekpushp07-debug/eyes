@@ -12,6 +12,7 @@ import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
@@ -36,21 +37,28 @@ import java.time.Duration
 internal fun spokenScreen(
     content: @Composable () -> Unit,
     play: SpokenScreen.() -> Unit,
+) = spokenScreen(AS_WRITTEN, ShotConfig.PhoneTall, content, play)
+
+/** The settings of a phone make every animation [motion] times as long. Switched off there, nothing is left of it. */
+internal fun spokenScreen(
+    motion: Float = AS_WRITTEN,
+    device: ShotConfig = ShotConfig.PhoneTall,
+    content: @Composable () -> Unit,
+    play: SpokenScreen.() -> Unit,
 ) {
     Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
         val screen = ComposeView(owner.get())
         val clock = BroadcastFrameClock()
-        val scope = CoroutineScope(Dispatchers.Main.immediate + clock)
+        val scope = CoroutineScope(Dispatchers.Main.immediate + clock + Scale(motion))
         val recomposer = Recomposer(scope.coroutineContext)
         scope.launch { recomposer.runRecomposeAndApplyChanges() }
         try {
             screen.setParentCompositionContext(recomposer)
             // Keep Android traversal and explicit measurement on the same viewport. A resize
             // correctly retires the previously drawn send control, even at the same story step.
-            val device = ShotConfig.PhoneTall
             owner.get().setContentView(screen, LayoutParams(device.widthDp, device.heightDp))
             screen.setContent { StudioTheme(dark = false, reduceMotion = true, content = content) }
-            SpokenScreen(screen, clock).play()
+            SpokenScreen(screen, clock, device).play()
         } finally {
             screen.disposeComposition()
             recomposer.cancel()
@@ -59,9 +67,16 @@ internal fun spokenScreen(
     }
 }
 
+private class Scale(
+    override val scaleFactor: Float,
+) : MotionDurationScale
+
+internal const val AS_WRITTEN = 1f
+
 internal class SpokenScreen(
     private val screen: ComposeView,
     private val clock: BroadcastFrameClock,
+    private val device: ShotConfig,
 ) {
     private var elapsed = START_MS
 
@@ -78,6 +93,9 @@ internal class SpokenScreen(
         }
     }
 
+    /** Time goes by and nothing new is drawn, as on a slow phone. */
+    fun stall(duration: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(duration))
+
     fun nodes(): List<SemanticsNode> = measuredNodes(SETTLE)
 
     /** Measure without sending even one recomposition frame. */
@@ -85,7 +103,6 @@ internal class SpokenScreen(
 
     private fun measuredNodes(settleMs: Long): List<SemanticsNode> {
         advance(settleMs)
-        val device = ShotConfig.PhoneTall
         screen.requestLayout()
         screen.measure(
             MeasureSpec.makeMeasureSpec(device.widthDp, MeasureSpec.EXACTLY),

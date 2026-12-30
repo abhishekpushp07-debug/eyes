@@ -52,6 +52,19 @@ internal class RefusalTest {
         }
     }
 
+    @Test
+    fun theWritersWaysComeUnderHisEyes() {
+        for (still in listOf(true, false)) {
+            table(CaseSample.THREE, still) {
+                offer("Wick had the second key", LAST_WAY)
+                pass(FRAME)
+                pass(A_SECOND)
+                val way = way(LAST_WAY)
+                assertTrue(way.boundsInRoot.height >= way.size.height, "reduced: $still, ${way.boundsInRoot}")
+            }
+        }
+    }
+
     private fun table(
         papers: Int,
         still: Boolean,
@@ -83,17 +96,25 @@ internal class RefusalTest {
             sight.value = CaseSample.table(papers, stage = Stage.Refused(strange))
         }
 
+        fun offer(vararg ways: String) {
+            val strange = Cases.Weak.Foreign(CaseSample.papers[FIRST].target)
+            sight.value = CaseSample.table(papers, stage = Stage.Refused(strange), offers = ways.toList())
+        }
+
         fun pass(ms: Long) {
             frames.advance(ms)
             view.measure(exactly(ShotConfig.PhoneSmall.widthDp), exactly(LOW))
             view.layout(FIRST, FIRST, view.measuredWidth, view.measuredHeight)
         }
 
-        fun paper(index: Int): SemanticsNode {
+        fun paper(index: Int): SemanticsNode = way(CaseSample.papers[index].name)
+
+        /** Whatever he may touch there under these words. */
+        fun way(words: String): SemanticsNode {
             val root = view.getChildAt(FIRST) as RootForTest
             root.measureAndLayoutForTest()
             return root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true).first {
-                it.clickable && CaseSample.papers[index].name in it.label
+                it.clickable && words in it.label
             }
         }
 
@@ -102,6 +123,7 @@ internal class RefusalTest {
 
     private companion object {
         const val FIRST = 0
+        const val LAST_WAY = "I cannot say who it was"
         const val SECOND = 1
         const val SETTLES = 4
         const val FRAME = 16L
