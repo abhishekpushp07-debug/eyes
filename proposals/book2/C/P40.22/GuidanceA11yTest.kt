@@ -385,6 +385,59 @@ private fun settingsDuringPlace(book: SkillBook, readerFirst: Boolean) {
     check(book.known() == setOf(Skill.Search) && book.firstTime(Skill.Search))
 }
 
+private fun transferDuringLaunch(book: SkillBook, readerFirst: Boolean) {
+    val selected = GuidanceProfiles().select(ReturningPlayer(true, emptySet()) { error("Import") }, book)
+    val prompt = checkNotNull(selected.open(Skill.Search))
+    val view = checkNotNull(prompt.presentation)
+    val prefix = listOf(HintTaken(8, 7, 0, HintType.Kind), HintTaken(8, 7, 1, HintType.Place))
+    val accepted = mutableListOf<HintTaken>()
+    val apps = mutableListOf<Int>()
+    var reads = 0
+    fun facts() = baseFacts.copy(hintSteps = prefix.size + accepted.size).also { reads++ }
+    val blank = HintLadder(8, 7, emptyList(), group, true, ToolFallback.Always, prompt = prompt)
+    val original = checkNotNull(blank.resume(prompt, facts(), prefix))
+    val failure = IllegalStateException("Retired destination")
+    lateinit var old: List<HintButton>
+    var attempts = 0
+    var prepared = 0
+    fun replace(app: Int) {
+        attempts++
+        check(app == 7 && attempts == 1)
+        val ladder = checkNotNull(original.restore(prompt, 8, 7))
+        check(prompt.presentation === view)
+        lateinit var jump: () -> Unit
+        lateinit var sibling: () -> Unit
+        val send = selected.hints(prompt, ladder, {
+            prepared++
+            jump()
+            true
+        }, accepted::add)
+        fun controls() = ladder.buttons(prompt, ::facts, { d, n -> "$d/$n" }, { it }, {
+            apps.add(it)
+            if (apps.size == 1) sibling()
+        }, "O", { error("Options not requested") }, send)
+        val fresh = controls()
+        check(fresh.map { it.label } == old.map { it.label } && fresh.map { it.label } == listOf("A7", "3/3"))
+        jump = checkNotNull(fresh.first().activate)
+        sibling = checkNotNull(controls().first().activate)
+        val sheet = ladder.sheetFor(prompt, { prompt.presentation }, ::facts, GuidanceTable(3), HintWords(), labels, send)
+        val requests = listOf(checkNotNull(fresh.last().activate), checkNotNull(sheet?.request))
+        (if (readerFirst) requests else requests.reversed()).forEach { it() }
+        throw failure
+    }
+    old = original.buttons(prompt, ::facts, { d, n -> "$d/$n" }, { it }, ::replace,
+        "O", { error("Old options") }) { error("Old receipt") }
+    check(runCatching(checkNotNull(old.first().activate)).exceptionOrNull() === failure)
+    val before = reads
+    old.forEach { checkNotNull(it.activate)() }
+    check(reads == before && attempts == 1)
+    check(apps == listOf(7)) { "Replacement Place dispatched $apps during Options readiness" }
+    check(prepared == 1 && accepted.single() == HintTaken(8, 7, 2, HintType.Options))
+    check(book.known().isEmpty())
+    book.record(prompt.primary, SkillEvent.DoneAssisted)
+    check(book.known() == setOf(Skill.Search) && book.firstTime(Skill.Search))
+}
+
 private fun settingsReader(book: SkillBook, mark: CoachMark) {
     val player = ReturningPlayer(true, emptySet()) { error("No import") }
     book.record(Skill.Search, SkillEvent.Demonstrated)
@@ -482,6 +535,7 @@ fun main() {
         val mark = CoachMark("M", CoachBounds(0, 0, 10, 10))
         for (order in listOf(false, true)) {
             settingsDuringPlace(SkillBook(dir.resolve("place-$order"), "T"), order)
+            transferDuringLaunch(SkillBook(dir.resolve("launch-$order"), "T"), order)
             profileReplacement(SkillBook(dir.resolve("a$order"), "T"), SkillBook(dir.resolve("b$order"), "T"), mark, order)
             for (committed in listOf(false, true)) {
                 val test = dir.resolve("receipt-$order-$committed")
@@ -503,6 +557,7 @@ fun main() {
     } finally {
         dir.deleteRecursively()
     }
+    println("P40.22 presenter transfer · 2 orders, each 1 failed old launch, 1 fresh app, 1 Options, 1 assisted Search")
     println("P40.22 settings during Place · 2 orders, each 1 app, 1 new Options receipt, 1 choice, 1 assisted Search")
     println("P40.22 label interruption · first and last, each 1 Kind, current 2/2, 1 assisted Search")
     println("P40.22 synthetic · 5999/6000, 8 settings visits, 1 bound hint, 4-step ladder, 4 nested resets, 1 known tip")

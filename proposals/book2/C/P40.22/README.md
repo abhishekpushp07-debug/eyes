@@ -98,11 +98,26 @@ For a changed option rule, pass the new effective rule to
 the ladder's restore call. Keep the original prompt's first-use allowance.
 Route the revealed place button by app alone and label
 it with the app name. Close the ladder when leaving the prompt.
-Place and Options buttons ignore nested destination taps on the same
-presentation while checking current facts or opening the destination.
-The in-flight set holds only the view token and releases it on return
-or failure. It covers a second list built for that presentation. A
-later tap can retry. A new settings return has a separate token.
+Place and Options buttons ignore nested destination taps from the same
+ladder and prompt view while checking facts or opening the destination.
+Two lists drawn for that pair share the guard. It releases both references
+on return or failure. A later tap can retry.
+
+A successful `ladder.restore` retires the original presenter, even when
+the prompt view and labels stay the same. Bind the new ladder to both
+the reader and sheet. An explicit tap on the replacement may run before
+the previous callback returns. A settings return also permits fresh input
+when the host keeps the same ladder. Neither operation retries an old tap.
+This guard handles synchronous calls only. It cannot infer whether a
+host that throws already launched an app.
+
+The transfer regression interrupts a Place launch before it opens an
+app. The host replaces the ladder without changing the view. Inside
+Options readiness, a new Place tap opens app 7 once and a nested tap
+from another rendering is ignored. The first callback then throws.
+Its retired buttons cannot read facts or dispatch again. In both input
+orders the writer receives only Options at ordinal 2. The restored Kind
+and Place stay untouched. Only the assisted answer records Search.
 
 The settings regression restores two verified receipts (Kind and Place)
 and returns from settings inside the Place label callback. The replacement

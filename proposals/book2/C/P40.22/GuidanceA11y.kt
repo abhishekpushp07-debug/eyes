@@ -98,8 +98,8 @@ internal fun tipDescription(name: String, description: String) = "$name\n$descri
 
 internal data class HintButton(val label: String, val activate: (() -> Unit)?)
 
-// Two reader lists can coexist for one presentation. Hold its token only during a destination tap.
-private val openingDestinations = java.util.Collections.synchronizedSet(mutableSetOf<Any>())
+// Redraws share both identities. A presenter transfer changes the ladder, a settings return changes the view.
+private val openingDestinations = java.util.Collections.synchronizedSet(mutableSetOf<Pair<HintLadder, Any>>())
 
 /** Label by increasing disclosure. Only the next reveal is enabled. Keep destinations hidden until revealed. */
 internal fun HintLadder.buttons(
@@ -121,11 +121,12 @@ internal fun HintLadder.buttons(
     val shown = page(state, { labelFacts ?: latest() }, send) ?: return emptyList()
     fun current() = selected() && shown.valid()
     fun destination(label: String, open: () -> Unit) = HintButton(label) activate@{
-        if (!openingDestinations.add(view)) return@activate
+        val owner = this@buttons to view
+        if (!openingDestinations.add(owner)) return@activate
         try {
             if (shown.valid()) open()
         } finally {
-            openingDestinations.remove(view)
+            openingDestinations.remove(owner)
         }
     }
     val accepted = state.hintSteps.toLong()
