@@ -79,13 +79,16 @@ switch the reader setting at 599 or 1,199 ms of active time under DoubleTime
 and Untimed. A new press opens the gate one foreground millisecond later.
 The test also transfers the resolved prompt and rejects duplicate speech.
 
-Sixteen returns cross the last story minute after speed edits at 30 and
+Thirty-two returns cross the last story minute after speed edits at 30 and
 70 seconds. A fuse opens under Extended and keeps its original 24-second
 announcement across a further rate selection and a ten-minute pause.
 The length is heard once, either before the pause or on the first live bind.
 A delayed bind from the paused director cannot replace the new buttons.
-The next foreground millisecond permits one decision. Replaying the caption
-prefix preserves the two equal beats and the single last-minute warning.
+To reproduce the race, have the last option supply the same words as pass
+and rebind the current reader while copying that label. The outer call
+returns empty. One foreground millisecond later the replacement submits
+either option 1 or timeout once. Only the new sink gets the next equal
+caption, even after a delayed callback to the retired host.
 
 Only the combined tests access the other proposals' internals. The 24 plans cover 12
 states per theme for PhoneSmall at 1.3. The tray reserves a synthetic 144 dp below the

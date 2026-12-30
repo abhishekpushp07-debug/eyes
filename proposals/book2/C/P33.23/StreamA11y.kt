@@ -168,13 +168,17 @@ internal class StreamA11y(
             submit: (Int?) -> Boolean,
         ): List<Button> {
             if (!canBind(occurrence)) return emptyList()
+            // Reading borrowed labels can synchronously bind a newer sheet or cancel this one.
+            val previous = rows
+            val labels = options + passLabel
+            if (rows !== previous || !canBind(occurrence)) return emptyList()
             val announce = occurrence > prompt
             if (announce) {
                 prompt = occurrence
                 resolved = false
             }
-            val buttons = (options + passLabel).mapIndexed { index, label ->
-                val option = index.takeIf { it < options.size }
+            val buttons = labels.mapIndexed { index, label ->
+                val option = index.takeUnless { it == labels.lastIndex }
                 lateinit var button: Button
                 button = Button(label) {
                     if (submitting || resolved || selected !== this || button !in rows) return@Button false
