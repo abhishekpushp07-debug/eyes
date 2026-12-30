@@ -99,5 +99,6 @@ internal class RealCallWalkTest {
         const val A_WORD = 0.8
         const val HE_TALKS = 30.0
         const val TWICE = 2
+        const val MILLIS = 1_000.0
     }
 }

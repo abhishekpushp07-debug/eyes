@@ -70,7 +70,7 @@ internal class YourTurnTest {
     private fun CallPhone.waiting() =
         nodes()
             .filter { it.config.getOrNull(SemanticsProperties.LiveRegion) == LiveRegionMode.Polite }
-            .map { it.words }
+            .map { it.spoken.ifEmpty { it.words } }
             .minus(CallSample.lines.last().text)
 
     /** What has been said since. The clock of the call is told to the reader too, but no such region: he does not say it. */

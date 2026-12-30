@@ -86,7 +86,7 @@ internal class WaitsForYouTest {
         )
         val name = nodes().first { it.words == talk.caller.contact.name }.boundsInRoot
         assertTrue(seen.top >= name.bottom, "$seen lies over the name $name")
-        return node.words.substringAfter(", ")
+        return node.words.removeSuffix(node.spoken)
     }
 
     private fun onThePhone(

@@ -199,6 +199,7 @@ internal class CalledPhone : WalkPhone() {
 
     companion object {
         const val ASKS = "Listen to all three again, one after the other, and take your time. I stay on the phone."
+        const val NOTHING = 0
         const val LATER = "I will go and ask."
         private val small = TitleId("p62")
         private val una = ContactId("una")

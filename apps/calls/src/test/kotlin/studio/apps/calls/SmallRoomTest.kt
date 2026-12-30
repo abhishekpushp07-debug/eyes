@@ -156,7 +156,9 @@ internal class SmallRoomTest {
         const val WIDTH = 360
         const val FINGER = 48
         const val PIXEL = 1f
-        const val HER_LINE = 50f
+
+        /** Her last line, whole, at both sizes. */
+        const val HER_LINE = 48f
         const val ROW = 30
         const val MANY = 6
         const val LONG = 160

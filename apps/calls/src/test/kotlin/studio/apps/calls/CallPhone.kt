@@ -145,7 +145,12 @@ internal class CallPhone(
 }
 
 internal val SemanticsNode.press: (() -> Boolean)? get() = config.getOrNull(SemanticsActions.OnClick)?.action
+
+/** What a reader says instead of the words that stand there. */
+internal val SemanticsNode.spoken: String
+    get() = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString()
+
 internal val SemanticsNode.words: String
     get() =
         config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString { it.text } +
-            config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString()
+            spoken
