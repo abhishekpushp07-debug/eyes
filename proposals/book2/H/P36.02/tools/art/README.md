@@ -36,3 +36,10 @@ P36.03 rejects exact provenance field names as asset IDs in the decoded pack.
 Intake now refuses these before staging either file. For example, use
 `--as model-2` instead of `--as model`. The synthetic suite checks all nine
 reserved IDs and a valid near match. Existing assets are never renamed.
+
+Both outputs are staged before either replacement. If the image replacement
+fails, intake restores the previous credit bytes or removes the new sidecar
+when there was none. The last test simulates a busy image on first write and
+on a credit-only update, then retries. An interruption or rollback error still
+requires checking the pair against the original, including maker and licence.
+Identical image bytes alone cannot establish that a credit edit succeeded.

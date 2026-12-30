@@ -55,12 +55,31 @@ def encode(raw: bytes) -> tuple[bytes, int | None]:
     raise ValueError("image exceeds byte limit even on the lowest rung")
 
 
-def publish(path: Path, data: bytes) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=path.parent) as directory:
-        staged = Path(directory) / "new"
-        staged.write_bytes(data)
-        os.replace(staged, path)
+def publish(target: Path, data: bytes, sidecar: Path, credit: bytes) -> None:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    sidecar.parent.mkdir(parents=True, exist_ok=True)
+    with (tempfile.TemporaryDirectory(dir=target.parent) as images,
+          tempfile.TemporaryDirectory(dir=sidecar.parent) as records):
+        image = Path(images) / "new"
+        record = Path(records) / "new"
+        previous = Path(records) / "previous"
+        image.write_bytes(data)
+        record.write_bytes(credit)
+        try:
+            old = sidecar.read_bytes()
+        except FileNotFoundError:
+            old = None
+        if old is not None:
+            previous.write_bytes(old)
+        os.replace(record, sidecar)
+        try:
+            os.replace(image, target)
+        except OSError:
+            if old is None:
+                sidecar.unlink()
+            else:
+                os.replace(previous, sidecar)
+            raise
 
 
 def main() -> None:
@@ -102,8 +121,7 @@ def main() -> None:
         text = "".join(f"{k} = {json.dumps(v, ensure_ascii=False)}\n" for k, v in fields.items())
         if "\x7f" in text:
             parser.error("invalid credit character")
-        publish(sidecar, text.encode())
-        publish(target, data)
+        publish(target, data, sidecar, text.encode())
         print(json.dumps(dict(path=target.relative_to(args.title).as_posix(), kind="image",
                               size=len(data), sha256=fields["output_sha256"], nextStepBytes=next_bytes)))
     except (ValueError, OSError, ImageCms.PyCMSError, Image.DecompressionBombError, SyntaxError) as exc:

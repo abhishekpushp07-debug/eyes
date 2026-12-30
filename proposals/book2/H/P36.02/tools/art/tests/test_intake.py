@@ -106,3 +106,30 @@ class IntakeTest(unittest.TestCase):
         self.assertIn(b"encoder differs", result.stderr)
         self.assertFalse(self.sidecar.exists())
         self.assertFalse(self.target.exists())
+
+    def test_failed_image_replace_restores_previous_credit_or_absence(self):
+        import os
+        import runpy
+        from unittest.mock import patch
+
+        Image.new("RGB", (8, 8), "blue").save(self.original)
+        original_replace = os.replace
+
+        def replace(source, destination):
+            if destination == self.target:
+                raise OSError("image busy")
+            original_replace(source, destination)
+
+        for existing in (False, True):
+            if existing:
+                self.invoke()
+            previous = {p: p.read_bytes() if p.exists() else None for p in (self.target, self.sidecar)}
+            args = self.args[1:] + ["--licence", "revised"]
+            with patch.object(sys, "argv", args), patch.object(os, "replace", replace), patch("sys.stderr"):
+                with self.assertRaises(SystemExit) as stopped:
+                    runpy.run_path(str(SCRIPT), run_name="__main__")
+            self.assertEqual(stopped.exception.code, 2)
+            for path, expected in previous.items():
+                self.assertEqual(path.read_bytes() if path.exists() else None, expected)
+            self.invoke("--licence", "revised")
+            self.assertEqual(tomllib.loads(self.sidecar.read_text())["licence"], "revised")
