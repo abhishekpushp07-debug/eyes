@@ -1,0 +1,19 @@
+Base 4ecaa34b64fb. A test only, of the CTO's examiner; not compiled, not run. For S13, decision 153.
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/PlaceBindingTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/PlaceBindingTest.kt
+index 50ab4f89e..87e72cbf4 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/PlaceBindingTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/PlaceBindingTest.kt
+@@ -123,6 +123,13 @@ internal class PlaceBindingTest {
+         refused(bind(BLOCK, room = ROOM.replace("\"up\":160", "\"up\":900")), "cell cannot be played. a: the point")
+     }
+ 
++    /** Two rows for one thing: the first label is lost, and with it what the thing opens. */
++    @Test
++    fun aThingHasOneName() {
++        val twice = BLOCK.replace("names = [", "names = [\n  { id = \"box\", label = \"A crate\", opens = \"pin(P05)\" },")
++        assertNull(bind(twice).getOrNull(), "the box has two labels, and only the last is spoken")
++    }
++
+     @Test
+     fun withoutItsModelAPlaceStillPlays() {
+         val bound = bind(BLOCK, shipped - "cell.glb")
