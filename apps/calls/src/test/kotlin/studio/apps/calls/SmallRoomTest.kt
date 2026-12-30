@@ -23,6 +23,7 @@ import org.robolectric.annotation.GraphicsMode
 import studio.engine.query.OptionView
 import studio.ui.phone.call.CallErrand
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /** A small cheap phone with large words, with and without the bars that take their part of it. Only native letters wrap. */
@@ -51,7 +52,9 @@ internal class SmallRoomTest {
         for (talk in asked.flatMap { talk -> clocks.map { talk.copy(answerIn = it) } }) {
             everywhere(talk) { says ->
                 val hers = nodes().single { it.words == talk.words.last().text }
-                assertTrue(hers.boundsInRoot.height >= HER_LINE, "$says: her words ${hers.boundsInRoot}")
+                val text = assertNotNull(hers.layout, says)
+                val last = text.lineCount.dec().let { text.getLineBottom(it) - text.getLineTop(it) }
+                assertTrue(hers.boundsInRoot.height + PIXEL >= last, "$says: $last of ${hers.boundsInRoot}")
                 assertTrue(keys(says).any { it.words == "End" && !it.moves() })
             }
         }
@@ -156,9 +159,6 @@ internal class SmallRoomTest {
         const val WIDTH = 360
         const val FINGER = 48
         const val PIXEL = 1f
-
-        /** Her last line, whole, at both sizes. */
-        const val HER_LINE = 48f
         const val ROW = 30
         const val MANY = 6
         const val LONG = 160

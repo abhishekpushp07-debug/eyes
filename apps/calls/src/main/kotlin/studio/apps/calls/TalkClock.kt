@@ -2,37 +2,37 @@ package studio.apps.calls
 
 import android.os.SystemClock
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntOffset
 import kotlinx.coroutines.delay
 import studio.engine.session.CallState
 import studio.script.model.words.P64Words
 import studio.ui.kit.Studio
-import studio.ui.kit.components.Text
 
 private const val START = 0L
 private const val ONE = 1L
 private const val SECOND_MS = 1_000L
 private const val NONE = 0
-private const val TOP = 0f
-private const val HALF = 2f
 
 /** A late frame counts as a short one: the clock never jumps because the phone was busy, or away. */
 private const val FRAME_MS = 64L
@@ -126,45 +126,60 @@ internal fun TalkClock.follow(talk: Talk) {
 /** Longer by a dot at a time. */
 private fun String.waits(steps: Int) = this + ".".repeat(steps - WORDS)
 
-/** Said once, when she has waited [long]. Until then it is only there to be found. */
-private fun Modifier.told(
-    words: String,
-    long: () -> Boolean,
-) = semantics {
-    if (!long()) return@semantics
-    liveRegion = LiveRegionMode.Polite
-    contentDescription = words
-}
-
 /**
- * While he says nothing the clock of the call stands, and this stands in its place: she waits. Under the name there is
- * room for it on every phone, where her picture has none.
+ * Under the name, where every phone has room and her picture often has none: the clock of the call. While he says nothing
+ * that clock stands, and this stands in its place: she waits. It is read while drawing and nowhere else, so neither a clock
+ * that runs nor her waiting composes anything.
  */
 @Composable
-internal fun waitsLine(
+internal fun underName(
     name: String,
-    time: TalkClock,
-) {
-    val line = Studio.lexicon.text(P64Words.WAITS)
-    val told = Modifier.told(listOf(name, line).joinToString()) { time.waited >= WAITED_LONG }
-    Text(line.waits(time.waited), told, Studio.type.body, Studio.colors.onSurfaceMedium)
-}
-
-/** The time is read while drawing and nowhere else. A clock that runs composes nothing, and never speaks by itself. */
-@Composable
-internal fun clockLine(
     time: TalkClock,
     now: TalkTime,
 ) {
     val measurer = rememberTextMeasurer()
-    val style = Studio.type.body.copy(color = Studio.colors.onSurfaceMedium, fontFeatureSettings = "tnum")
-    val reaches = now.seconds
-    val room = remember(reaches, style, measurer) { measurer.measure(clock(reaches), style).size }
-    val size = with(LocalDensity.current) { Modifier.size(room.width.toDp(), room.height.toDp()) }
+    val style =
+        Studio.type.body.copy(Studio.colors.onSurfaceMedium, fontFeatureSettings = "tnum", textAlign = TextAlign.Center)
+    val line = Studio.lexicon.text(P64Words.WAITS)
+    val longest = listOf(clock(now.seconds), line.waits(WAITED_LONG))
+    val room =
+        Modifier.layout { empty, most ->
+            val sizes =
+                longest.map {
+                    measurer
+                        .measure(
+                            it,
+                            style,
+                            constraints = Constraints(maxWidth = most.maxWidth),
+                        ).size
+                }
+            val place = empty.measure(Constraints.fixed(sizes.maxOf { it.width }, sizes.maxOf { it.height }))
+            layout(place.width, place.height) { place.place(IntOffset.Zero) }
+        }
     Spacer(
-        size.semantics { contentDescription = clock(if (now.lapse) reaches else time.seconds) }.drawBehind {
-            val text = measurer.measure(clock(time.seconds), style)
-            drawText(text, topLeft = Offset((this.size.width - text.size.width) / HALF, TOP))
+        room.semantics { if (time.waited == NONE) reads(time, now) else tells(name, line, time.waited) }.drawBehind {
+            val text = if (time.waited == NONE) clock(time.seconds) else line.waits(time.waited)
+            drawText(measurer.measure(text, style, constraints = Constraints.fixedWidth(size.width.toInt())))
         },
     )
+}
+
+/** It never speaks by itself. */
+private fun SemanticsPropertyReceiver.reads(
+    time: TalkClock,
+    now: TalkTime,
+) {
+    contentDescription = clock(if (now.lapse) now.seconds else time.seconds)
+}
+
+/** Said once, when she has waited long. Until then it is only there to be found. */
+private fun SemanticsPropertyReceiver.tells(
+    name: String,
+    line: String,
+    waited: Int,
+) {
+    text = AnnotatedString(line.waits(waited))
+    if (waited < WAITED_LONG) return
+    liveRegion = LiveRegionMode.Polite
+    contentDescription = listOf(name, line).joinToString()
 }
