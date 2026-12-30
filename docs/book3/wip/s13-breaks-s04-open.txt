@@ -1,0 +1,34 @@
+S13 for S04, P54.21, 30 December 2026, base book3/joined 615039ca9. A test that is RED on the right code. The cause is NOT found: it is the
+app or the made-up conversation. That is why it is not in s13-breaks-s04.patch.
+
+What was seen: he stands at the end of the chat, opens the film, and twelve messages of hers come meanwhile. The list below moves to the
+newest one while the film still lies over it, and after Back his line is out of sight. His own send was over before (two films stood there).
+Expected: FollowLatest.published(covered = true) lets the list stay, as arrivalDistance(covered) says.
+Looked at and not the cause by reading: holdChosenLine (only after a chosen answer). Next: print `obscured` and the ScrollRequest there, then
+do the same with a photo. If a photo moves too, it is S03's and older than the film.
+
+It needs two things in FilmConversation.kt: `more: List<String>` handed to pack(), each as
+Op.Say(other.id, Body.Text(it), at(43)) after his own film, and `pass = time::advance` beside `settle`.
+
+    /** While he watches she goes on writing below. He comes back to the line that he has left. */
+    @Test
+    fun whatSheWritesMeanwhileDoesNotMoveHisLine() =
+        conversation(more = List(12) { "I wait at the gate, and nobody comes. ($it)" }) {
+            session.intent(Intent.SetPace(Pace.NORMAL))
+            nodes().single { it.said == "Send" }.press()
+            repeat(6) {
+                pass(100)
+                turn(10)
+            }
+            assertTrue("she was quicker", nodes().none { "nobody comes" in it.said })
+            val line = films().first().boundsInRoot
+            touched()
+            val before = nodes().size
+            settle()
+            turn(30)
+            assertTrue("nothing came", nodes().size > before)
+            checkNotNull(button("Back")).press()
+            turn(60)
+            assertEquals("${nodes().map { it.said }}", line, films().firstOrNull()?.boundsInRoot)
+        }
+

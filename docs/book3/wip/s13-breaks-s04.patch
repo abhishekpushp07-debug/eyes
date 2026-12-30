@@ -1,0 +1,624 @@
+S13 for S04, P54.21, 30 December 2026. Base: book3/joined 615039ca9. FilmVisitTest is new, 10 tests; the made-up conversation of FilmRowTest moved into FilmConversation.kt.
+Ran on the right code: FilmVisitTest 10, FilmRowTest 3, 0 red. NOT run yet against the broken rules, so none of the ten was seen red. Apply with: git apply docs/book3/wip/s13-breaks-s04.patch
+
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/FilmConversation.kt b/surfaces/src/test/kotlin/studio/surfaces/FilmConversation.kt
+new file mode 100644
+index 000000000..468914ed9
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/FilmConversation.kt
+@@ -0,0 +1,242 @@
++@file:Suppress("MagicNumber") // Hours and places of made-up messages.
++
++package studio.surfaces
++
++import android.os.SystemClock
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
++import androidx.compose.runtime.saveable.SaveableStateRegistry
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.node.RootForTest
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.getAllSemanticsNodes
++import androidx.core.view.allViews
++import kotlinx.coroutines.CoroutineDispatcher
++import org.junit.Assert.assertTrue
++import org.robolectric.shadows.ShadowDialog
++import studio.apps.chat.ChatPlugins
++import studio.apps.chat.ChatServices
++import studio.engine.director.Pace
++import studio.engine.session.Intent
++import studio.engine.session.TitleSession
++import studio.kernel.AppId
++import studio.kernel.AssetId
++import studio.kernel.ContactId
++import studio.kernel.SeasonId
++import studio.kernel.StoryClock
++import studio.kernel.StoryDate
++import studio.kernel.StoryInstant
++import studio.kernel.ThreadId
++import studio.kernel.TitleId
++import studio.media.video.api.ClipRole
++import studio.media.video.fake.FakeVideoEngine
++import studio.script.model.Cast
++import studio.script.model.CatalogEntry
++import studio.script.model.Contact
++import studio.script.model.ContactKind
++import studio.script.model.ThreadDef
++import studio.script.model.ThreadKind
++import studio.script.model.TitleManifest
++import studio.script.model.ir.Body
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++import studio.script.model.ir.PackHeader
++import studio.script.model.ir.SayMeta
++import studio.script.model.pack.TitlePack
++import studio.script.model.story.FilmDef
++import studio.script.model.story.FilmTable
++import studio.surfaces.film.FilmMemory
++import studio.surfaces.film.FilmPages
++import studio.testkit.VirtualDirector
++import studio.ui.phone.glass.Glass
++import studio.ui.phone.glass.LocalGlass
++import studio.ui.phone.plugin.AppRoute
++import studio.ui.phone.plugin.FilmServices
++import studio.ui.phone.plugin.PhotoServices
++import studio.ui.phone.plugin.SessionPhoneHost
++import studio.ui.phone.plugin.SurfaceRequest
++import studio.ui.phone.shell.PhoneNavigator
++import kotlin.coroutines.ContinuationInterceptor
++
++/** Films in the conversation of the app itself, and the page that opens over it. */
++internal abstract class FilmConversation {
++    private val self = Contact(ContactId("self"), "You", kind = ContactKind.ME)
++    private val other = Contact(ContactId("sender"), "Nia")
++    private val thread =
++        ThreadDef(ThreadId("nia"), "Nia", ThreadKind.CHAT, "Nia", AppId("chat"), listOf(self.id, other.id))
++    private val chat = OpContext.InThread(thread.id)
++    private val manifest = TitleManifest(TitleId("sample"), "A", 1, 1, seasons = emptyList())
++    private val title =
++        TitlePack(
++            manifest,
++            Cast(listOf(self, other), listOf(thread)),
++            emptyMap(),
++            CatalogEntry.from(manifest),
++            emptyMap(),
++            emptyMap(),
++            false,
++        )
++    private val day = StoryDate(2031, 10, 7)
++
++    private fun pack(
++        film: FilmDef,
++        meta: SayMeta,
++    ) = EpisodePack(
++        PackHeader(manifest.id, SeasonId("s"), 1, "", day, ""),
++        listOf(
++            Op.Enter(chat),
++            Op.Say(other.id, film(film.id, "The yard, last night."), at(41), meta),
++            Op.Say(other.id, film(AssetId("lost")), at(42)),
++            Op.Say(self.id, film(Yard.second.id), at(43)),
++            Op.Say(self.id, Body.Text("Did you see it?"), at(44)),
++            Op.Lock("", true),
++        ),
++        emptyList(),
++        direction = mapOf("films" to FilmTable.TABLE.encode(FilmTable(listOf(film, Yard.second)))),
++    )
++
++    protected val engine = FakeVideoEngine(SystemClock::uptimeMillis, 0)
++    protected val pictures = mutableSetOf<String>()
++    protected var settle: () -> Unit = {}
++    protected lateinit var session: TitleSession
++    private lateinit var glass: Glass
++    private lateinit var registry: SaveableStateRegistry
++    private var window by mutableStateOf(true)
++    private var kept: Map<String, List<Any?>>? = null
++
++    private fun film(
++        name: AssetId,
++        caption: String = "",
++    ) = Body.Media("video", caption = caption, seconds = 10, assets = listOf(name))
++
++    private fun at(minute: Int) = StoryInstant(day, StoryClock(22 * 60 + minute))
++
++    private class Services(
++        override val films: FilmPages,
++    ) : PhotoServices by EpisodeMedia,
++        FilmServices
++
++    private object Nowhere : PhoneNavigator<AppRoute, SurfaceRequest> {
++        override fun open(
++            app: AppId,
++            route: AppRoute,
++        ) = Unit
++
++        override fun push(route: AppRoute) = Unit
++
++        override fun back() = Unit
++
++        override fun home() = Unit
++
++        override fun showSurface(request: SurfaceRequest) = Unit
++    }
++
++    protected fun conversation(
++        font: Float = 1f,
++        dark: Boolean = true,
++        film: FilmDef = Yard.film,
++        meta: SayMeta = SayMeta(),
++        play: FilmPhone.() -> Unit,
++    ) = VirtualDirector(
++        { scope, clock ->
++            val queue = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
++            TitleSession(scope, title, pack(film, meta), clock, dispatcher = queue)
++        },
++        { it.state },
++    ).use { time ->
++        settle = time::advanceUntilIdle
++        session = time.director
++        glass = Glass(session)
++        for (intent in listOf(Intent.SetPace(Pace.INSTANT), Intent.Unlock(), Intent.Focus(chat))) {
++            time.director.intent(intent)
++            time.advanceUntilIdle()
++        }
++        val pages =
++            FilmPages(time.director, engine, FilmMemory()) { name ->
++                pictures += name
++                Yard.pictures.of(AssetId(name))
++            }
++        val services = ChatServices(time.director, pack(film, meta), Services(pages), EpisodeMedia)
++        SessionPhoneHost(time.director, title, Nowhere, services) {}.use { host ->
++            val screen = ChatPlugins.forTitle(title).first { it.kind == "chat" }
++            filmPhone(font, dark, { Phone { screen.Screen(AppRoute(thread.host, thread.id), host) } }) {
++                turn(10)
++                time.advanceUntilIdle()
++                turn(30)
++                play()
++            }
++        }
++    }
++
++    /** The phone around it. Without its window nothing is there, and the next one is built from what was [kept]. */
++    @Composable
++    private fun Phone(content: @Composable () -> Unit) {
++        if (!window) return
++        registry = remember { SaveableStateRegistry(kept) { true } }
++        CompositionLocalProvider(
++            LocalSaveableStateRegistry provides registry,
++            LocalGlass provides glass,
++            content = content,
++        )
++    }
++
++    /** Android takes the window away and makes a new one. */
++    protected fun FilmPhone.turned() {
++        kept = registry.performSave()
++        window = false
++        turn(2)
++        assertTrue(page().isEmpty())
++        window = true
++        turn(60)
++    }
++
++    /** What stands on the page of a film. Empty while none is open. */
++    protected fun page(): List<SemanticsNode> {
++        val window = ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }?.window ?: return emptyList()
++        val roots =
++            window.decorView.allViews
++                .filterIsInstance<RootForTest>()
++                .toList()
++        return roots.onEach { it.measureAndLayoutForTest() }.flatMap { it.semanticsOwner.getAllSemanticsNodes(true) }
++    }
++
++    protected fun button(name: String) = page().firstOrNull { it.said == name && SemanticsActions.OnClick in it.config }
++
++    protected fun SemanticsNode.press() = assertTrue(checkNotNull(config[SemanticsActions.OnClick].action)())
++
++    protected fun FilmPhone.touched() {
++        films().first().press()
++        turn(60)
++        assertTrue("no page", page().isNotEmpty())
++    }
++
++    /** The phone sets it when it draws a call over itself. */
++    protected fun called(rings: Boolean) {
++        val set = Glass::class.java.methods.single { it.name.startsWith("setCalled") }
++        set.invoke(glass, rings)
++    }
++
++    protected fun runs() = engine.at(ClipRole.MAIN)?.state?.value
++
++    /** His own film lies ready, and he sends it. */
++    protected fun FilmPhone.sends() {
++        val send = nodes().single { it.said == "Send" }
++        assertTrue(checkNotNull(send.config[SemanticsActions.OnClick].action)())
++        repeat(3) {
++            settle()
++            turn(30)
++        }
++    }
++
++    /** What is a film and can be touched, from the top. */
++    protected fun FilmPhone.films() =
++        nodes()
++            .filter { "Video 0:10" in it.said && SemanticsActions.OnLongClick in it.config }
++            .sortedBy { it.boundsInRoot.top }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/FilmRowTest.kt b/surfaces/src/test/kotlin/studio/surfaces/FilmRowTest.kt
+index 959980ea8..23ec300db 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/FilmRowTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/FilmRowTest.kt
+@@ -1,11 +1,9 @@
+ package studio.surfaces
+ 
+ import android.graphics.Bitmap
+-import android.os.SystemClock
+ import androidx.compose.foundation.Image
+ import androidx.compose.ui.graphics.asImageBitmap
+ import androidx.compose.ui.semantics.SemanticsActions
+-import kotlinx.coroutines.CoroutineDispatcher
+ import org.junit.Assert.assertEquals
+ import org.junit.Assert.assertNull
+ import org.junit.Assert.assertTrue
+@@ -13,165 +11,15 @@ import org.junit.Test
+ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.annotation.Config
+-import studio.apps.chat.ChatPlugins
+-import studio.apps.chat.ChatServices
+-import studio.engine.director.Pace
+-import studio.engine.session.Intent
+-import studio.engine.session.TitleSession
+-import studio.kernel.AppId
+-import studio.kernel.AssetId
+-import studio.kernel.ContactId
+-import studio.kernel.SeasonId
+-import studio.kernel.StoryClock
+-import studio.kernel.StoryDate
+-import studio.kernel.StoryInstant
+-import studio.kernel.ThreadId
+-import studio.kernel.TitleId
+ import studio.media.video.api.ClipRole
+-import studio.media.video.fake.FakeVideoEngine
+-import studio.script.model.Cast
+-import studio.script.model.CatalogEntry
+-import studio.script.model.Contact
+-import studio.script.model.ContactKind
+-import studio.script.model.ThreadDef
+-import studio.script.model.ThreadKind
+-import studio.script.model.TitleManifest
+-import studio.script.model.ir.Body
+-import studio.script.model.ir.EpisodePack
+-import studio.script.model.ir.Op
+-import studio.script.model.ir.OpContext
+-import studio.script.model.ir.PackHeader
+-import studio.script.model.pack.TitlePack
+-import studio.script.model.story.FilmTable
+-import studio.surfaces.film.FilmMemory
+-import studio.surfaces.film.FilmPages
+-import studio.testkit.VirtualDirector
+-import studio.ui.phone.plugin.AppRoute
+-import studio.ui.phone.plugin.FilmServices
+-import studio.ui.phone.plugin.PhotoServices
+-import studio.ui.phone.plugin.SessionPhoneHost
+-import studio.ui.phone.plugin.SurfaceRequest
+-import studio.ui.phone.shell.PhoneNavigator
+ import studio.ui.testkit.Shot
+ import studio.ui.testkit.ShotConfig
+-import kotlin.coroutines.ContinuationInterceptor
+ 
+ /** Films in the conversation of the app itself: one was sent to him, one he sent, and one nobody can show. */
+ @RunWith(RobolectricTestRunner::class)
+ @Config(sdk = [Config.NEWEST_SDK])
+ @Suppress("MagicNumber") // Hours and places of made-up messages.
+-internal class FilmRowTest {
+-    private val self = Contact(ContactId("self"), "You", kind = ContactKind.ME)
+-    private val other = Contact(ContactId("sender"), "Nia")
+-    private val thread =
+-        ThreadDef(ThreadId("nia"), "Nia", ThreadKind.CHAT, "Nia", AppId("chat"), listOf(self.id, other.id))
+-    private val chat = OpContext.InThread(thread.id)
+-    private val manifest = TitleManifest(TitleId("sample"), "A", 1, 1, seasons = emptyList())
+-    private val title =
+-        TitlePack(
+-            manifest,
+-            Cast(listOf(self, other), listOf(thread)),
+-            emptyMap(),
+-            CatalogEntry.from(manifest),
+-            emptyMap(),
+-            emptyMap(),
+-            false,
+-        )
+-    private val day = StoryDate(2031, 10, 7)
+-    private val pack =
+-        EpisodePack(
+-            PackHeader(manifest.id, SeasonId("s"), 1, "", day, ""),
+-            listOf(
+-                Op.Enter(chat),
+-                Op.Say(other.id, film(Yard.film.id, "The yard, last night."), at(41)),
+-                Op.Say(other.id, film(AssetId("lost")), at(42)),
+-                Op.Say(self.id, film(Yard.second.id), at(43)),
+-                Op.Say(self.id, Body.Text("Did you see it?"), at(44)),
+-                Op.Lock("", true),
+-            ),
+-            emptyList(),
+-            direction = mapOf("films" to FilmTable.TABLE.encode(FilmTable(listOf(Yard.film, Yard.second)))),
+-        )
+-    private val engine = FakeVideoEngine(SystemClock::uptimeMillis, 0)
+-    private val pictures = mutableSetOf<String>()
+-    private var settle: () -> Unit = {}
+-
+-    private fun film(
+-        name: AssetId,
+-        caption: String = "",
+-    ) = Body.Media("video", caption = caption, seconds = 10, assets = listOf(name))
+-
+-    private fun at(minute: Int) = StoryInstant(day, StoryClock(22 * 60 + minute))
+-
+-    private class Services(
+-        override val films: FilmPages,
+-    ) : PhotoServices by EpisodeMedia,
+-        FilmServices
+-
+-    private object Nowhere : PhoneNavigator<AppRoute, SurfaceRequest> {
+-        override fun open(
+-            app: AppId,
+-            route: AppRoute,
+-        ) = Unit
+-
+-        override fun push(route: AppRoute) = Unit
+-
+-        override fun back() = Unit
+-
+-        override fun home() = Unit
+-
+-        override fun showSurface(request: SurfaceRequest) = Unit
+-    }
+-
+-    private fun conversation(
+-        font: Float = 1f,
+-        dark: Boolean = true,
+-        play: FilmPhone.() -> Unit,
+-    ) = VirtualDirector(
+-        { scope, clock ->
+-            val queue = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+-            TitleSession(scope, title, pack, clock, dispatcher = queue)
+-        },
+-        { it.state },
+-    ).use { time ->
+-        settle = time::advanceUntilIdle
+-        for (intent in listOf(Intent.SetPace(Pace.INSTANT), Intent.Unlock(), Intent.Focus(chat))) {
+-            time.director.intent(intent)
+-            time.advanceUntilIdle()
+-        }
+-        val pages =
+-            FilmPages(time.director, engine, FilmMemory()) { name ->
+-                pictures += name
+-                Yard.pictures.of(AssetId(name))
+-            }
+-        val services = ChatServices(time.director, pack, Services(pages), EpisodeMedia)
+-        SessionPhoneHost(time.director, title, Nowhere, services) {}.use { host ->
+-            val screen = ChatPlugins.forTitle(title).first { it.kind == "chat" }
+-            filmPhone(font, dark, { screen.Screen(AppRoute(thread.host, thread.id), host) }) {
+-                turn(10)
+-                time.advanceUntilIdle()
+-                turn(30)
+-                play()
+-            }
+-        }
+-    }
+-
+-    /** His own film lies ready, and he sends it. */
+-    private fun FilmPhone.sends() {
+-        val send = nodes().single { it.said == "Send" }
+-        assertTrue(checkNotNull(send.config[SemanticsActions.OnClick].action)())
+-        repeat(3) {
+-            settle()
+-            turn(30)
+-        }
+-    }
+-
+-    /** What is a film and can be touched, from the top. */
+-    private fun FilmPhone.films() =
+-        nodes()
+-            .filter { "Video 0:10" in it.said && SemanticsActions.OnLongClick in it.config }
+-            .sortedBy { it.boundsInRoot.top }
+-
++internal class FilmRowTest : FilmConversation() {
+     @Test
+     fun everyFilmSaysItsLengthWhoSentItAndWhen() {
+         for (font in listOf(1f, ShotConfig.ACCESSIBLE_FONT)) {
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/FilmVisitTest.kt b/surfaces/src/test/kotlin/studio/surfaces/FilmVisitTest.kt
+new file mode 100644
+index 000000000..ccdb08875
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/FilmVisitTest.kt
+@@ -0,0 +1,184 @@
++package studio.surfaces
++
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.core.graphics.Insets
++import androidx.core.view.WindowInsetsCompat
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertNull
++import org.junit.Assert.assertTrue
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++import org.robolectric.shadows.ShadowDialog
++import studio.engine.session.Intent
++import studio.engine.vm.Input
++import studio.kernel.StoryClock
++import studio.kernel.StoryDate
++import studio.kernel.StoryInstant
++import studio.media.video.api.ClipRole
++import studio.media.video.api.PlaybackState
++import studio.script.model.ir.SayMeta
++
++/** He touches a film in the conversation: how it opens, stands, comes back, and what takes it away. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++@Suppress("MagicNumber") // Frames of a made-up film and places on a small phone.
++internal class FilmVisitTest : FilmConversation() {
++    @Test
++    fun aCallInTheMiddleFindsItStandingAndLeavesItSo() =
++        conversation {
++            touched()
++            assertEquals(PlaybackState.Playing, runs())
++            called(true)
++            turn(5)
++            val rests = runs()
++            assertTrue("$rests", rests is PlaybackState.Paused && rests.frame > 0)
++            turn(60)
++            called(false)
++            turn(60)
++            assertEquals(rests, runs())
++            checkNotNull(button("Play")).press()
++            turn(5)
++            assertEquals(PlaybackState.Playing, runs())
++        }
++
++    /** It grows out of the picture that he touched. */
++    @Test
++    fun itComesOutOfItsPictureAndDoesNotJump() =
++        conversation {
++            films().first().press()
++            turn(2)
++            val small = checkNotNull(button("Back")).boundsInRoot.width
++            turn(60)
++            assertTrue("$small", small < 48)
++            assertEquals(48f, checkNotNull(button("Back")).boundsInRoot.width)
++        }
++
++    /** The way back does not lie under the camera of a phone, and the buttons not under its own bar. */
++    @Test
++    fun itsButtonsKeepClearOfTheEdgesOfThePhone() =
++        conversation {
++            touched()
++            val edges =
++                WindowInsetsCompat
++                    .Builder()
++                    .setInsets(WindowInsetsCompat.Type.systemBars(), Insets.of(0, 40, 0, 48))
++                    .setInsets(WindowInsetsCompat.Type.displayCutout(), Insets.of(0, 40, 0, 0))
++                    .build()
++            val window = checkNotNull(ShadowDialog.getLatestDialog().window).decorView
++            window.dispatchApplyWindowInsets(edges.toWindowInsets())
++            turn(10)
++            val back = checkNotNull(button("Back")).boundsInRoot
++            assertTrue("$back", back.top >= 40)
++            val stop = page().last { it.said == "Pause" }.boundsInRoot
++            assertTrue("$stop", stop.bottom <= 640 - 48)
++        }
++
++    @Test
++    fun aLockOfTheStoryTakesTheFilmAway() =
++        conversation {
++            sends()
++            touched()
++            session.intent(Intent.Play(Input.Send))
++            repeat(3) {
++                settle()
++                turn(30)
++            }
++            assertTrue(session.state.value.director.locked)
++            assertTrue("${page().map { it.said }}", page().isEmpty())
++            assertNull(engine.at(ClipRole.MAIN))
++        }
++
++    /** He turns the phone while he watches. The film is there again where it was, and nothing runs that he has not touched. */
++    @Test
++    fun afterTheWindowWasBuiltAnewTheFilmIsStillOpen() =
++        conversation {
++            touched()
++            checkNotNull(button("Pause")).press()
++            turn(2)
++            val left = checkNotNull(engine.at(ClipRole.MAIN)).frame()
++            turned()
++            assertTrue("the film is gone", page().isNotEmpty())
++            assertEquals(PlaybackState.Paused(left), runs())
++        }
++
++    /** The file could not be read this time. He goes back and touches it once more, and then it runs. */
++    @Test
++    fun aFilmThatFailedIsTriedAgainWhenHeOpensItAgain() =
++        conversation {
++            touched()
++            val first = checkNotNull(engine.at(ClipRole.MAIN))
++            first.fail("NO_FILE")
++            turn(120)
++            assertTrue("${page().map { it.label }}", page().any { "This phone shows pictures" in it.label })
++            checkNotNull(button("Back")).press()
++            turn(60)
++            assertTrue(page().isEmpty())
++            touched()
++            val second = checkNotNull(engine.at(ClipRole.MAIN))
++            assertTrue(second !== first)
++            button("Play")?.press()
++            turn(5)
++            assertEquals(PlaybackState.Playing, runs())
++        }
++
++    /** What he needs to leave, to stop it and to look for a place, each as high as a finger. */
++    @Test
++    fun withTheLargestLettersOnTheSmallestPhoneEverythingIsInReach() =
++        conversation(font = 2f) {
++            RuntimeEnvironment.setQualifiers("w360dp-h568dp-mdpi")
++            touched()
++            turn(200)
++            val hands = listOf("Back", "One frame back", "See it as a list").map { checkNotNull(button(it)) }
++            val stops = page().filter { it.said == "Pause" }
++            assertEquals("the picture itself and the button", 2, stops.size)
++            for (one in hands + stops + page().single { SemanticsActions.SetProgress in it.config }) {
++                val place = one.boundsInRoot
++                val whole = place.top >= 0 && place.bottom <= LOW && place.right <= 360 && place.height >= 48
++                assertTrue("${one.said} $place", whole)
++            }
++            assertTrue("${stops.first().boundsInRoot}", stops.first().boundsInRoot.height > 180)
++        }
++
++    /** Whoever cannot follow the picture says so once. */
++    @Test
++    fun aFilmThatHeReadsAsAListIsAListTheNextTimeToo() =
++        conversation {
++            touched()
++            checkNotNull(button("See it as a list")).press()
++            turn(5)
++            checkNotNull(button("Back")).press()
++            turn(60)
++            touched()
++            assertEquals(true, checkNotNull(button("See it as a list")).config[SemanticsProperties.Selected])
++        }
++
++    /** He laid it out in the evening, and at night it went by itself. The picture shows a clock for that, the reader says it. */
++    @Test
++    fun oneThatWentByItselfSaysSo() =
++        conversation(meta = SayMeta(setAt = StoryInstant(StoryDate(2031, 10, 7), StoryClock(1_200)))) {
++            val said = films().first().said
++            assertTrue(said, "Sent by itself at 22:41" in said)
++        }
++
++    /** Nobody speaks in it, so its page has no words, and a finger finds it all the same. */
++    @Test
++    fun aFilmInWhichNobodySpeaksIsTouchedLikeAnyOther() =
++        conversation {
++            sends()
++            films().last().press()
++            turn(60)
++            assertEquals(PlaybackState.Playing, runs())
++            checkNotNull(button("Pause")).press()
++            turn(5)
++            assertTrue("${runs()}", runs() is PlaybackState.Paused)
++        }
++
++    private companion object {
++        /** The lowest line of a small phone, and one line more for how a page is rounded while it grows. */
++        const val LOW = 569
++    }
++}
