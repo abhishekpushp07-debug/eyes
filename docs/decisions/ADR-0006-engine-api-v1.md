@@ -292,6 +292,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.session.Intent$ClearGate`
 - `studio.engine.session.Intent$Close`
 - `studio.engine.session.Intent$CoachSeen`
+- `studio.engine.session.Intent$Covered`
 - `studio.engine.session.Intent$DismissNotice`
 - `studio.engine.session.Intent$DismissRecap`
 - `studio.engine.session.Intent$EditPage`
@@ -379,6 +380,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.sitting.SittingReader$ChainVerdict$Stands`
 - `studio.engine.sitting.SittingReader$ChainVerdict$TooFew`
 - `studio.engine.sitting.SittingReader$Tender`
+- `studio.engine.sitting.SittingReader$Tender$Gone`
 - `studio.engine.sitting.SittingReader$Tender$Late`
 - `studio.engine.sitting.SittingReader$Tender$OutOfTurn`
 - `studio.engine.sitting.SittingReader$Tender$Refused`

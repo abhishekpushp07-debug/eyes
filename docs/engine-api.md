@@ -250,6 +250,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.session.Intent$ClearGate` | Clears an outstanding real-time gate for debugging. |
 | `studio.engine.session.Intent$Close` | Ends the current session and cancels playback. |
 | `studio.engine.session.Intent$CoachSeen` | Records the visible tool demonstration once in the title's view state. |
+| `studio.engine.session.Intent$Covered` | A page of the player lies over the whole phone, or no longer. |
 | `studio.engine.session.Intent$DismissNotice` | Dismisses a revealed app alert or reminder in the current playback without changing the story. |
 | `studio.engine.session.Intent$DismissRecap` | Resumes a saved story after the player leaves the recap for this playback. |
 | `studio.engine.session.Intent$EditPage` | Stores a validated notebook draft for this playback without a story input. |
@@ -334,6 +335,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.sitting.SittingReader$ChainVerdict$Stands` | Belongs to SittingReader.ChainVerdict. |
 | `studio.engine.sitting.SittingReader$ChainVerdict$TooFew` | Every proof has its own voice, but [missing] more are needed. |
 | `studio.engine.sitting.SittingReader$Tender` | What becomes of a paper he lays before the bench. |
+| `studio.engine.sitting.SittingReader$Tender$Gone` | He does not hold the thing any more. Nothing counts. |
 | `studio.engine.sitting.SittingReader$Tender$Late` | The room had moved on, or he does not hold the thing. |
 | `studio.engine.sitting.SittingReader$Tender$OutOfTurn` | Belongs to SittingReader.Tender. |
 | `studio.engine.sitting.SittingReader$Tender$Refused` | Belongs to SittingReader.Tender. |

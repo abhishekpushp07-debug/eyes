@@ -1,5 +1,5 @@
 {
-    "headline": "It can be played tonight. 3 questions for the writer. 5 pictures and sounds to make. 13 things play as plain text.",
+    "headline": "It can be played tonight. 3 questions for the writer. 5 pictures and sounds to make. 12 things play as plain text.",
     "playable": true,
     "read": [
         1
@@ -207,13 +207,6 @@
             "phase": 52,
             "chapter": 1,
             "line": 418
-        },
-        {
-            "kind": "FILM",
-            "name": "video",
-            "phase": 54,
-            "chapter": 1,
-            "line": 422
         },
         {
             "kind": "PHONE",
