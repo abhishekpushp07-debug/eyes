@@ -81,7 +81,7 @@ private fun firstGroupMemberships(
         }
     }
 
-private fun SysEvent.memberLabels(): List<String> =
+internal fun SysEvent.memberLabels(): List<String> =
     when (kind) {
         EventKinds.GROUP_CREATED -> {
             fields["members"].orEmpty().split(',') + listOfNotNull(fields["who"])

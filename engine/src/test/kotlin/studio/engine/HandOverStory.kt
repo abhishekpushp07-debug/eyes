@@ -12,6 +12,7 @@ import studio.script.model.ThreadKind
 import studio.script.model.TitleManifest
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.SysEvent
@@ -58,9 +59,10 @@ internal class HandOverStory {
     fun phones(
         ops: List<Op>,
         away: List<PhoneTurns.Away> = emptyList(),
+        questions: List<InteractionDef> = emptyList(),
     ): EpisodePack {
         val turns = PhoneTurns.TABLE.encode(PhoneTurns(ASH, ContactId(ASH.value), away))
-        return EpisodePack(fixture.second.header, ops).withTables(mapOf(PhoneTurns.TABLE.name to turns))
+        return EpisodePack(fixture.second.header, ops, questions).withTables(mapOf(PhoneTurns.TABLE.name to turns))
     }
 
     fun handOver(

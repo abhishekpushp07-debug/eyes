@@ -160,7 +160,8 @@ internal class SessionActor(
         for (index in indexes) index.begin(output.current.playback.inc(), step, boot)
         world = step.world
         journal = boot?.file?.current?.journal ?: Journal()
-        loop.beginStep(step, recap != null, boot?.attendedDraft(title))
+        val read = boot?.file?.view?.readThrough ?: emptyMap()
+        loop.beginStep(step, read, recap != null, boot?.attendedDraft(title))
         loop.sync()
         publish(restart = true, restoredRecap = recap)
         storage?.boot = null
@@ -196,7 +197,7 @@ internal class SessionActor(
         refusal(asked)?.let { return output.reject(it) }
         val input = kept(asked) ?: return
         val before = world
-        val step = output.accepted(Vm.applyRecorded(episode, before, input), input, loop) ?: return
+        val step = output.accepted(Vm.applyNow(episode, before, input), input, loop) ?: return
         update(tried(input))
         for (index in indexes) index.append(step)
         journal = journal.append(input, before, step)
@@ -204,7 +205,7 @@ internal class SessionActor(
         if (world !== before && before.result == null) {
             beforeReveal?.invoke()
             if (outcome != null && outcome != OpContext.InScene) loop.focus(outcome)
-            if (input.bookmarkSeq == null) loop.onStep(step)
+            if (input.bookmarkSeq == null) loop.onStep(step, output.current.readThrough)
             loop.sync()
         }
         publish(accepted = true)

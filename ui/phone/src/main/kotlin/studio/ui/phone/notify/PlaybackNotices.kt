@@ -1,12 +1,17 @@
 package studio.ui.phone.notify
 
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.toPersistentList
 import studio.engine.director.DirectorMode
 import studio.engine.director.Pace
 import studio.engine.director.RevealedWorld
+import studio.engine.director.notice
+import studio.engine.phone.Phones
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
+import studio.ui.phone.lock.ColdOpen
 import studio.ui.phone.lock.Recap
 import studio.ui.phone.lock.SeenNotices
 import studio.ui.phone.lock.midLock
@@ -16,7 +21,7 @@ import kotlin.math.roundToLong
 
 /** Sequence identities and dismissal/read presentation belong to this single playback. */
 internal class PlaybackNotices(
-    title: TitlePack,
+    private val title: TitlePack,
     val playback: Long,
 ) {
     private val source = DirectorNotices(title)
@@ -67,7 +72,7 @@ internal class PlaybackNotices(
             playback,
             center,
             shadeGroups(notices.notices, notices.focus, { it.seq }, { it.context }),
-            snapshot.openingWithMetadata(notices),
+            opening(snapshot, notices),
             state.midLock(snapshot.view, center),
             lead,
             recap,
@@ -75,6 +80,24 @@ internal class PlaybackNotices(
             snapshot.restoredThrough,
         )
     }
+
+    private fun opening(
+        snapshot: SessionState,
+        notices: NoticeSelection<NoticeTarget>,
+    ): ColdOpen<NoticeTarget>? {
+        val lock = snapshot.openingWithMetadata(notices) ?: return null
+        return lock.copy(rows = cameMeanwhile(snapshot).addingAll(lock.rows))
+    }
+
+    /** What reached a phone while it lay away waits on its lock screen. Nobody was told, so it is in no other list. */
+    private fun cameMeanwhile(snapshot: SessionState): PersistentList<NoticeGroup<NoticeTarget>> =
+        Phones
+            .meanwhile(snapshot)
+            .conversations
+            .mapNotNull { waiting ->
+                val notice = title.notice(OpContext.InThread(waiting.thread), waiting.newest)
+                source.revealedArrival(notice, prefix)?.let { NoticeGroup(it, waiting.unread) }
+            }.toPersistentList()
 
     private fun restoreRecap(
         snapshot: SessionState,
@@ -178,5 +201,8 @@ internal class PlaybackNotices(
     }
 }
 
-private fun SessionState.openingWithMetadata(notices: NoticeSelection<NoticeTarget>) =
-    director.opening(view, notices, openingDay = view.episodeDate, firstAuthoredTime = view.openingMinute)
+/** A phone is taken up at its own hour, also at one before the first line of the episode. */
+private fun SessionState.openingWithMetadata(notices: NoticeSelection<NoticeTarget>): ColdOpen<NoticeTarget>? {
+    val own = view.storyClock.takeIf { Phones.inHand(this) != null }
+    return director.opening(view, notices, view.episodeDate, firstAuthoredTime = own ?: view.openingMinute)
+}

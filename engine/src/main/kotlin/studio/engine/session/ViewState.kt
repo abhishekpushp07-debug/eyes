@@ -23,18 +23,13 @@ import studio.engine.save.SavedMap
 import studio.engine.save.SavedPhoneId
 import studio.engine.save.SavedSet
 import studio.engine.save.SavedThreadId
+import studio.engine.vm.hasText
 import studio.engine.world.EpisodeKey
 import studio.kernel.PhoneId
 import studio.kernel.ThreadId
 import studio.script.model.ir.InfoTarget
 import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Target
-
-@Serializable
-public data class ScrollAnchor(
-    val seq: Int,
-    val offset: Int,
-)
 
 @Serializable
 public class ViewState(
@@ -163,17 +158,22 @@ public class ViewState(
         @IntroducedAt("1.4")
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         val creditsSeen: Boolean = false,
+        /** What he keeps for himself that is neither a row nor a line, such as a distance he measured. */
+        @IntroducedAt("1.4")
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        @Serializable(with = SavedList::class)
+        val kept: PersistentList<Target> = persistentListOf(),
     ) {
         // The codec reads any exception here as a damaged file, so the backup can take over.
         init {
             require(maxOf(phones.size, rowPins.size, watched.size) <= MAX_ENTRIES)
-            require(maxOf(looks.size, laid.size) <= MAX_ENTRIES)
+            require(maxOf(looks.size, laid.size, kept.size) <= MAX_ENTRIES && kept.none { it.hasText() })
             require(rowPins.all { it.number > START } && watched.all { it.isName() })
             require((reelAt ?: START) >= START && (callsThrough ?: START) >= START)
         }
     }
 
-    /** The app stands in [route], as in the view itself. */
+    /** How a phone was laid down. The app stands in [route], as in the view itself, and so do the calls and the reels he has seen on it. */
     @Serializable
     @OptIn(ExperimentalSerializationApi::class)
     public data class PhoneView(
@@ -182,9 +182,13 @@ public class ViewState(
         val thread: ThreadId? = null,
         @EncodeDefault(EncodeDefault.Mode.NEVER)
         val look: Target? = null,
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val callsThrough: Int? = null,
+        @EncodeDefault(EncodeDefault.Mode.NEVER)
+        val reelAt: Int? = null,
     ) {
         init {
-            require(route.isName())
+            require(route.isName() && (reelAt ?: START) >= START && (callsThrough ?: START) >= START)
         }
     }
 
@@ -282,9 +286,8 @@ public class ViewState(
         items: ItemsPrefix,
     ): Int {
         val mark = readThrough[thread] ?: return items.size
-        val boundary = items.binarySearchBy(mark) { it.seq }
-        val count = if (boundary < START) boundary.inv() else boundary.inc()
-        return items.size - count
+        val row = items.binarySearchBy(mark) { it.seq }
+        return items.size - if (row < START) row.inv() else row.inc()
     }
 }
 

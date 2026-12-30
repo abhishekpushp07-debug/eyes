@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -91,6 +92,7 @@ internal fun withShellActivity(
     content: @Composable () -> Unit,
     restore: Bundle? = null,
     save: Bundle? = null,
+    effects: CoroutineDispatcher = Dispatchers.Main.immediate,
     check: (ActivityController<ComponentActivity>, ComposeView) -> Unit,
 ) {
     val activity = Robolectric.buildActivity(ComponentActivity::class.java)
@@ -98,7 +100,7 @@ internal fun withShellActivity(
     started.use { owner ->
         val host = ShellClock()
         val scope = CoroutineScope(Dispatchers.Main.immediate + host.clock)
-        val recomposer = Recomposer(scope.coroutineContext)
+        val recomposer = Recomposer(scope.coroutineContext + effects)
         val view = ComposeView(owner.get())
         scope.launch { recomposer.runRecomposeAndApplyChanges() }
         try {
@@ -153,10 +155,37 @@ internal fun ComposeView.shellNodes(unmerged: Boolean = false): List<SemanticsNo
     return nodes
 }
 
+/** Words that a node shows or has read out. */
+internal fun SemanticsNode.says(words: String): Boolean {
+    val spoken = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+    val shown = config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
+    return (spoken + shown).any { words in it }
+}
+
 internal fun ComposeView.shellText(): List<String> =
     shellNodes().flatMap { node ->
         node.config
             .getOrNull(SemanticsProperties.Text)
             .orEmpty()
             .map { it.text }
+    }
+
+/**
+ * Every hour, date, charge and count of a picture as text. One pixel in a thousand may differ, so a picture alone does not
+ * prove a number.
+ */
+internal fun figures(content: @Composable () -> Unit): List<String> {
+    var found = emptyList<String>()
+    withShell(content) { found = it.figures() }
+    return found
+}
+
+internal fun ComposeView.figures(): List<String> =
+    shellNodes().flatMap { node ->
+        val count = node.config.getOrNull(SemanticsProperties.StateDescription)
+        node.config
+            .getOrNull(SemanticsProperties.Text)
+            .orEmpty()
+            .map { it.text }
+            .filter { it.any(Char::isDigit) } + listOfNotNull(count)
     }

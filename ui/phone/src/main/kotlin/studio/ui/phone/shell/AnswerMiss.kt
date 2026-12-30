@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -13,20 +14,27 @@ import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import kotlinx.coroutines.delay
+import androidx.compose.ui.unit.dp
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.script.model.LexKeys
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Text
+import kotlin.math.roundToInt
 
 public val LocalAnswerMiss: ProvidableCompositionLocal<(SessionState) -> Unit> = staticCompositionLocalOf { {} }
 
@@ -50,7 +58,7 @@ public fun missesHere(
     }
 }
 
-/** One visible hint per playback. A new miss restarts the timer, even if its line is identical. */
+/** One visible hint per playback. It lies just above the finger that asked and stays until he presses again. */
 @Stable
 internal class AnswerMiss(
     private val owner: TitleSession,
@@ -59,47 +67,80 @@ internal class AnswerMiss(
     private val playback = owner.state.value.playback
     private var pending by mutableStateOf<Hint?>(null)
 
+    /** Null when the answer came from a key or from a screen reader. Then the line gets room of its own at the top. */
+    private var pressedAt: Float? = null
+
     private class Hint(
         val index: Int,
         val line: String?,
+        val at: Float?,
     )
 
     internal fun report(frame: SessionState) {
         if (owner.state.value !== frame || frame.playback != playback || frame.decisionContext == null) return
         val prompt = frame.interaction ?: return
         choices?.missed(frame)
-        pending = Hint(prompt.index, frame.toolMissLine)
+        pending = Hint(prompt.index, frame.toolMissLine, pressedAt)
+        pressedAt = null
     }
 
     @Composable
     fun Provide(content: @Composable () -> Unit) {
         CompositionLocalProvider(LocalAnswerMiss provides ::report) {
-            Column(Modifier.fillMaxSize()) {
-                hintLine()
-                Box(Modifier.fillMaxSize()) { content() }
+            val hint = shown()
+            Box(Modifier.fillMaxSize().then(presses)) {
+                Column {
+                    if (hint != null && hint.at == null) line(hint, Modifier.fillMaxWidth())
+                    Box(Modifier.fillMaxSize()) { content() }
+                }
+                if (hint?.at != null) line(hint, Modifier.beside(hint.at))
             }
         }
     }
 
-    /** Reserve space while the message is live so the player can still read the question. */
+    /** Looks on and takes nothing from what lies under the finger. */
+    private val presses =
+        Modifier.pointerInput(this) {
+            awaitPointerEventScope {
+                while (true) {
+                    val finger = awaitPointerEvent(PointerEventPass.Initial).changes.first()
+                    pressedAt = finger.position.y
+                    if (finger.changedToDownIgnoreConsumed()) pending = null
+                }
+            }
+        }
+
     @Composable
     internal fun hintLine() {
-        val hint = pending ?: return
+        shown()?.let { line(it, Modifier.fillMaxWidth()) }
+    }
+
+    @Composable
+    private fun shown(): Hint? {
+        val hint = pending ?: return null
         val frame by owner.state.collectAsState()
         val current =
             frame.playback == playback && frame.interaction?.index == hint.index &&
                 frame.decisionContext != null
-        LaunchedEffect(hint, current) {
-            if (current) delay(HINT_MS)
-            if (pending === hint) pending = null
-        }
-        if (current) {
+        LaunchedEffect(hint, current) { if (!current && pending === hint) pending = null }
+        return hint.takeIf { current }
+    }
+
+    @Composable
+    private fun line(
+        hint: Hint,
+        place: Modifier,
+    ) {
+        val dimens = Studio.dimens
+        // A second miss with the same words is a new line, or nobody would hear it.
+        key(hint) {
             Text(
                 hint.line ?: Studio.lexicon.text(LexKeys.TOOL_MISS_DEFAULT),
-                Modifier
-                    .fillMaxWidth()
+                place
+                    .padding(horizontal = dimens.space16)
+                    .clip(RoundedCornerShape(dimens.space12))
                     .background(Studio.colors.surface2)
-                    .padding(horizontal = Studio.dimens.space16, vertical = Studio.dimens.space8)
+                    .padding(horizontal = dimens.space16, vertical = dimens.space12)
                     .semantics { liveRegion = LiveRegionMode.Polite },
                 style = Studio.type.label,
                 maxLines = HINT_LINES,
@@ -108,7 +149,25 @@ internal class AnswerMiss(
     }
 
     private companion object {
-        const val HINT_LINES = 2
-        const val HINT_MS = 2_000L
+        const val HINT_LINES = 3
     }
 }
+
+/** Above the finger, or below it where there is no room above. */
+private fun Modifier.beside(finger: Float): Modifier =
+    layout { measurable, limits ->
+        val line = measurable.measure(limits.copy(minWidth = NONE, minHeight = NONE))
+        val room = limits.maxHeight - line.height
+        val clear = CLEAR.dp.roundToPx()
+        val above = finger.roundToInt() - clear - line.height
+        val top = if (above >= clear) above else finger.roundToInt() + clear
+        layout(limits.maxWidth, limits.maxHeight) {
+            line.place((limits.maxWidth - line.width) / HALVES, top.coerceIn(NONE, room))
+        }
+    }
+
+private const val NONE = 0
+private const val HALVES = 2
+
+/** Past the edge of a thumb. */
+private const val CLEAR = 36

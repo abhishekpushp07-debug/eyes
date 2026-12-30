@@ -33,9 +33,9 @@ internal fun EpisodePack.fieldOption(
 /** Nobody was sent, nothing was kept. A walk has no such order, so its question says itself what silence means. */
 internal fun EpisodePack.fieldSilence(interaction: Int): Int? = fieldOption(interaction, NOBODY)
 
-/** The number of an option stays what it is in every other question. */
+/** The number of an option stays what it is in every other question. An order that was taken once is not played again. */
 internal fun EpisodePack.takesOrder(input: Input.Submit): Boolean =
-    input.target !is Target.Pick && fieldScene(input.interaction) != null
+    input.option == null && input.target !is Target.Pick && fieldScene(input.interaction) != null
 
 /** The order itself is kept: a later chapter may ask who stood where. A broken one is refused and is no miss. */
 internal fun Execution.give(input: Input.Submit): String? {

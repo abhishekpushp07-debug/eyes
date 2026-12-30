@@ -144,6 +144,9 @@ internal class StoryAssetsTest {
             owner = "self"
             [phone.profile]
             wallpaper = "red-wall"
+            lockWallpaper = "red-lock"
+            soundSet = "red-sounds"
+            hapticSet = "red-touch"
             indicators = [{ icon = "status-microphone", label = "Recorder" }, { icon = "red-dot", label = "Watched" }]
             """
         root
@@ -153,6 +156,13 @@ internal class StoryAssetsTest {
             .writeText(phone.trimIndent())
         val source = assertNotNull(ManifestReader.read(root).getOrNull())
         val missing = AssetManifest.collect(source).missing
-        assertEquals(setOf("red-wall", "red-dot"), missing.filter { "red" in it || "status" in it }.toSet())
+        assertEquals(
+            setOf("red-wall", "red-lock", "red-sounds", "red-touch", "red-dot"),
+            missing
+                .filter {
+                    "red" in it ||
+                        "status" in it
+                }.toSet(),
+        )
     }
 }
