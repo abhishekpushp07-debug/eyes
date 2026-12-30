@@ -31,7 +31,7 @@ internal class SimCommandTest {
     fun fiveSelectionsBackDumpSaveAndResumeReplayTheJournal() {
         val files = mutableMapOf<String, List<Int>>()
         val command = steps(files)
-        val runner = WriterCommands(SimCommand { SimSummary(TWO, it.runs, ZERO, ZERO) }, command)
+        val runner = WriterCommands(SimCommand { SimSummary(TWO, it.runs, ZERO, ZERO) }, command, FirstCommand { null })
         val commands = ArrayDeque(listOf("1", "1", "2", "1", "2", "dump", "back", "save local"))
         val bytes = ByteArrayOutputStream()
         PrintStream(bytes).use { output ->

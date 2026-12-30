@@ -15,7 +15,6 @@ panel/src/main/kotlin/studio/panel/ScreenMark.kt S05's mark in a picture of the 
 apps/photos/src/main/kotlin/studio/apps/photos/PhotosPlugin.kt S06's photos, mounted with Phase 58's wiring.
 engine/src/main/kotlin/studio/engine/query/GalleryPictures.kt S06's albums, read by the photos of Phase 58.
 sim/src/main/kotlin/studio/sim/ExamMoves.kt S06's moves of a robot on a borrowed phone, used by the campaign of Phase 58.
-surfaces/src/main/kotlin/studio/surfaces/wall/WallPage.kt S04's wall of recordings, mounted with the tool of Phase 54.
 ui/phone/src/main/kotlin/studio/ui/phone/examine/TimeOver.kt S06's last page of an examination, mounted with Phase 58's wiring.
 surfaces/src/main/kotlin/studio/surfaces/field/FieldPlugin.kt P65.23 puts the field kit into the phone and takes this line out.
 panel/src/main/kotlin/studio/panel/round/Remark.kt S05's remark of a panel round, read by the desk of Phase 60.

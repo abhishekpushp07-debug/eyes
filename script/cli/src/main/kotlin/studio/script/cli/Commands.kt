@@ -69,6 +69,7 @@ internal class Commands(
         ) {
             return Doctor(output, ::diagnostic).run(source, reports(source), loaded.problemsOrEmpty())
         }
+        if (args.command == MISSING_REPORT) return SeasonReports(root, output, ::diagnostics).missing(source)
         return diagnostics((loaded.problemsOrEmpty() + execute(source, args)).distinct())
     }
 
@@ -156,8 +157,8 @@ internal class Commands(
     }
 
     private fun missing(source: TitleSource): List<Problem> {
-        val found = Emitter.needs(source)
-        val needs = found.getOrNull() ?: return found.problemsOrEmpty()
+        val found = Emitter.look(source)
+        val needs = found.getOrNull()?.needs ?: return found.problemsOrEmpty()
         val page = Files.createDirectories(reports(source)).resolve("missing.html")
         Files.writeString(page, MissingPage.of(needs))
         needs.filter { it.lacks.isNotEmpty() }.forEach { output.appendLine("$it") }

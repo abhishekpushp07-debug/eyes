@@ -40,8 +40,7 @@ tasks.withType<Test>().configureEach {
                     "_fixtures/*/book/endings.json",
                     "_fixtures/p68/**/*.toml",
                     "_fixtures/p68/**/*.json",
-                    "_fixtures/p69/**/*.toml",
-                    "_fixtures/p69/seasons/**",
+                    "_fixtures/p*/**",
                 )
                 include("_fixtures/p62/**", "_fixtures/p70/**", "_fixtures/p72/**", "_fixtures/p75/**")
                 exclude("**/builders/**")

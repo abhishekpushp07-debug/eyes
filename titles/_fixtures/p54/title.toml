@@ -1,0 +1,34 @@
+id = "p54"
+name = "Four Cameras"
+version = 1
+engineApi = 1
+locale = "en"
+blurb = "Somebody walked from the street into the store. Four cameras saw it, and one clock is wrong."
+[[seasons]]
+id = "s1"
+name = "One Evening"
+episodes = [{id="e1", number=1, file="e1.story", name="Four Cameras"}]
+
+[vocab]
+me = "ME"
+tools = {}
+unknownToken = "unsure"
+appNames = []
+replyPrompts = ["Reply"]
+saidWords = ["you", "did", "who", "where", "please"]
+actionWords = ["inspect", "read", "save", "leave"]
+
+[[apps]]
+id = "chat"
+kind = "chat"
+label = "Talk"
+[[apps]]
+id = "evidence"
+kind = "evidence"
+label = "Papers"
+[[apps]]
+id = "radio"
+kind = "external"
+label = "Radio"
+[phone]
+owner = "Ash"

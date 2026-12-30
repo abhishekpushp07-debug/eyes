@@ -131,7 +131,7 @@ Conjunctions with optional negation: `ASKED`, `-WHY`, `RIG-WHY`, `VERB+SACH5`, `
 
 ## 7.10 Media tags
 
-`[photo]`, `[N photos]`, `[screenshot]`, `[screenshots]`, `[scan]`, `[scans]`, `[video, m.ss]` (a film with its length, as in `[video, 1.24]`), `[video loop ...]` (a moving picture), `[location pin]`, `[voice note, m.ss]`, `[forwarded]` (a label on a message), `[forwarded: what]` (a bundle). A voice note's transcript is the next message from the same speaker at the same time, entirely in quotes.
+`[photo]`, `[N photos]`, `[screenshot]`, `[screenshots]`, `[scan]`, `[scans]`, `[video, m.ss]` (a film with its length, as in `[video, 1.24]`, ninety seconds at most), `[video loop ...]` (a moving picture), `[location pin]`, `[voice note, m.ss]`, `[forwarded]` (a label on a message), `[forwarded: what]` (a bundle). A voice note's transcript is the next message from the same speaker at the same time, entirely in quotes.
 
 ## 7.11 Bindings in brief
 
