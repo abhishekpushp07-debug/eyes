@@ -17,7 +17,7 @@ public class NightBoard(
     public val lies: @Composable () -> Boolean,
     /** The paper of a thing on the line, open at the place it speaks of. Null when the thing has no paper to open. */
     public val paper: (Target) -> (@Composable () -> Unit)?,
-    /** The line, with nothing to answer. A message opens in its own chat; [NightBoard] hands over every other source. */
+    /** The line, and no question with it. A message opens in its own chat; [NightBoard] hands over every other source. */
     public val draw: @Composable (open: (Target) -> Unit) -> Unit,
 ) {
     /** He has turned his board into the line. It stays so while he reads what he touched there. */

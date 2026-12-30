@@ -252,6 +252,9 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.query.Timelines$Board`
 - `studio.engine.query.Timelines$Companion`
 - `studio.engine.query.Timelines$Entry`
+- `studio.engine.query.Timelines$Hand`
+- `studio.engine.query.Timelines$Hand$$serializer`
+- `studio.engine.query.Timelines$Hand$Companion`
 - `studio.engine.query.Timelines$Told`
 - `studio.engine.query.WaitingChatsKt`
 - `studio.engine.query.Watch`
@@ -302,6 +305,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.session.Intent$ImportSave`
 - `studio.engine.session.Intent$KeepOrder`
 - `studio.engine.session.Intent$Lay`
+- `studio.engine.session.Intent$LeaveNight`
 - `studio.engine.session.Intent$Look`
 - `studio.engine.session.Intent$NamePin`
 - `studio.engine.session.Intent$Pause`

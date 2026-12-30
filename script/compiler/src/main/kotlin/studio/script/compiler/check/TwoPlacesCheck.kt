@@ -37,14 +37,19 @@ internal class TwoPlacesCheck(
             .flatMap { it.targets }
             .mapNotNull { (it.asked() as? Asked.Pair)?.things }
 
-    /** Two presences of one person that cannot both be true. */
+    /** Two presences of one person that cannot both be true. [isMeant] when a question asks for just these two. */
     class Finding(
         val first: Presence,
         val second: Presence,
         val clash: Clash,
+        val isMeant: Boolean,
     )
 
-    fun findings(): List<Finding> =
+    /** What nobody has asked for, and so is a fault. */
+    fun findings(): List<Finding> = every().filterNot { it.isMeant }
+
+    /** Also what the writer has built her question on. */
+    fun every(): List<Finding> =
         lines.all
             .filter { it.fact.place != null }
             .groupBy { it.fact.lane }
@@ -57,8 +62,8 @@ internal class TwoPlacesCheck(
         }
 
     /** The same two scenes once, however many people they tear apart, and the words for it. */
-    fun both(): List<Pair<Finding, String>> =
-        findings()
+    fun both(found: List<Finding> = findings()): List<Pair<Finding, String>> =
+        found
             .groupBy { setOf(it.first.stand, it.second.stand) }
             .values
             .map { same -> same.first() to words(same.map { lines.name(it.clash.lane) }.distinct(), same.first()) }
@@ -68,8 +73,9 @@ internal class TwoPlacesCheck(
         val pairs = here.flatMapIndexed { index, one -> here.drop(index.inc()).map { one to it } }
         return pairs.filter { (a, b) -> a.fact.place != b.fact.place }.mapNotNull { (a, b) ->
             val clash = listOf(a.fact, b.fact).clashes(ways).singleOrNull() ?: return@mapNotNull null
-            if (samePaper(a, b) || walked(a, b, clash) || asked(a, b) || !together(a, b)) return@mapNotNull null
-            if (clash.first == a.fact) Finding(a, b, clash) else Finding(b, a, clash)
+            if (samePaper(a, b) || walked(a, b, clash) || !together(a, b)) return@mapNotNull null
+            val (first, second) = if (clash.first == a.fact) a to b else b to a
+            Finding(first, second, clash, asked(a, b))
         }
     }
 

@@ -107,42 +107,49 @@ internal class SavedPlayerTest {
     }
 
     @Test
+    fun aDamagedNightIsACorruptSaveAndNeverAnException() =
+        refused(
+            "\"scale\":$CLOSE" to "\"scale\":0.0",
+            "\"scale\":$CLOSE" to "\"scale\":1e999",
+            "\"turned\":[\"gate\"]" to "\"turned\":\"gate\"",
+        )
+
+    @Test
     fun aDamagedFieldIsACorruptSaveAndNeverAnException() {
-        val good = json(full)
         val long = "x".repeat(MANY)
         val crowd = (ONE..MANY).joinToString(",") { "\"p$it\"" }
-        val damaged =
-            listOf(
-                "[\"reel\"]" to "[\" \"]",
-                "[\"reel\"]" to "[\"$long\"]",
-                "[\"reel\"]" to "[$crowd]",
-                "[\"reel\"]" to "{\"reel\":1}",
-                "\"reelAt\":$MANY" to "\"reelAt\":-1",
-                "\"reelAt\":$MANY" to "\"reelAt\":9223372036854775808",
-                "\"callsThrough\":2" to "\"callsThrough\":-1",
-                "\"season\":\"s1\",\"since\"" to "\"season\":\"\",\"since\"",
-                "\"since\":$MANY" to "\"since\":-1",
-                "\"episode\":1,\"phone\":\"second\"" to "\"episode\":0,\"phone\":\"second\"",
-                "\"phone\":\"second\"" to "\"phone\":\"Second Phone\"",
-                "\"kept\":[" to "\"kept\":[{\"type\":\"text\",\"folded\":\"typed\"},",
-                "\"His alibi\"" to "\"His\\nalibi\"",
-                "\"His alibi\"" to "\" \"",
-                "\"type\":\"text\"" to "\"type\":\"unheard\"",
-                "\"~nine\"" to "\"\"",
-                "\"writing\":{\"ask\":2" to "\"writing\":{\"ask\":-2",
-                "\"ordering\":{\"ask\":1" to "\"ordering\":{\"ask\":-1",
-                "\"given\":false" to "\"given\":\"perhaps\"",
-                "\"file\":\"register\",\"number\":1" to "\"file\":\"register\",\"number\":0",
-                "\"register\"" to "\"../register\"",
-                "\"route\":\"app/files\"" to "\"route\":\"\"",
-                "\"thread\":\"nell\"}}" to "\"thread\":\"Not a chat\"}}",
-                "\"callsThrough\":$MANY" to "\"callsThrough\":-1",
-                "\"reelAt\":1," to "\"reelAt\":-1,",
-                "\"scale\":$CLOSE" to "\"scale\":0.0",
-                "\"scale\":$CLOSE" to "\"scale\":1e999",
-                "\"turned\":[\"gate\"]" to "\"turned\":\"gate\"",
-                "\"phones\":{\"first\"" to "\"phones\":{\"First Phone\"",
-            )
+        refused(
+            "[\"reel\"]" to "[\" \"]",
+            "[\"reel\"]" to "[\"$long\"]",
+            "[\"reel\"]" to "[$crowd]",
+            "[\"reel\"]" to "{\"reel\":1}",
+            "\"reelAt\":$MANY" to "\"reelAt\":-1",
+            "\"reelAt\":$MANY" to "\"reelAt\":9223372036854775808",
+            "\"callsThrough\":2" to "\"callsThrough\":-1",
+            "\"season\":\"s1\",\"since\"" to "\"season\":\"\",\"since\"",
+            "\"since\":$MANY" to "\"since\":-1",
+            "\"episode\":1,\"phone\":\"second\"" to "\"episode\":0,\"phone\":\"second\"",
+            "\"phone\":\"second\"" to "\"phone\":\"Second Phone\"",
+            "\"kept\":[" to "\"kept\":[{\"type\":\"text\",\"folded\":\"typed\"},",
+            "\"His alibi\"" to "\"His\\nalibi\"",
+            "\"His alibi\"" to "\" \"",
+            "\"type\":\"text\"" to "\"type\":\"unheard\"",
+            "\"~nine\"" to "\"\"",
+            "\"writing\":{\"ask\":2" to "\"writing\":{\"ask\":-2",
+            "\"ordering\":{\"ask\":1" to "\"ordering\":{\"ask\":-1",
+            "\"given\":false" to "\"given\":\"perhaps\"",
+            "\"file\":\"register\",\"number\":1" to "\"file\":\"register\",\"number\":0",
+            "\"register\"" to "\"../register\"",
+            "\"route\":\"app/files\"" to "\"route\":\"\"",
+            "\"thread\":\"nell\"}}" to "\"thread\":\"Not a chat\"}}",
+            "\"callsThrough\":$MANY" to "\"callsThrough\":-1",
+            "\"reelAt\":1," to "\"reelAt\":-1,",
+            "\"phones\":{\"first\"" to "\"phones\":{\"First Phone\"",
+        )
+    }
+
+    private fun refused(vararg damaged: Pair<String, String>) {
+        val good = json(full)
         for ((before, after) in damaged) {
             val broken = good.replace(before, after)
             assertNotEquals(good, broken, before)

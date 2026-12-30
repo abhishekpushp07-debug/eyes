@@ -21,7 +21,11 @@ import studio.app.disturb
 import studio.app.labels
 import studio.app.scroll
 import studio.engine.session.PackSource
+import studio.engine.world.EpisodeKey
+import studio.kernel.Outcome
 import studio.kernel.TitleId
+import studio.script.model.ir.EpisodePack
+import studio.script.model.story.TimelineTable
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -29,6 +33,22 @@ private val QUIET_HOURS = TitleId("p67")
 
 internal class QuietHoursApp : InterruptionApp() {
     override fun source(): PackSource = TestPacks(listOf(QUIET_HOURS))
+}
+
+internal class TimelessApp : InterruptionApp() {
+    override fun source(): PackSource = Timeless(TestPacks(listOf(QUIET_HOURS)))
+
+    private class Timeless(
+        private val packs: PackSource,
+    ) : PackSource by packs {
+        override suspend fun episode(key: EpisodeKey): Outcome<EpisodePack> =
+            packs.episode(key).map { pack ->
+                pack.run {
+                    val rest = direction - TimelineTable.TABLE.name
+                    EpisodePack(header, ops, interactions, pages, pins, places, assets, rest, infoPages, tables)
+                }
+            }
+    }
 }
 
 /** The night on its line in the real app, by touch: asked for in a chat, and behind the board of what he has kept. */
@@ -119,7 +139,7 @@ internal class P67WiringTest {
             settle(STILL)
             go("Save as Evidence")
             listOf("Home", "Files", "Desk phone").forEach { go(it) }
-            repeat(2) { scroll(PAGE) }
+            repeat(TWICE) { scroll(PAGE) }
             go("Row 10")
             listOf("Home", "Kept", LAY_OUT, LIST).forEach { go(it) }
             go(LAMPS)
@@ -138,6 +158,19 @@ internal class P67WiringTest {
             activity.onBackPressedDispatcher.onBackPressed()
             settle(STILL)
             go("Desk phone, calls")
+        }
+
+    /** The same evening, and nobody has written down when anything was. The same row lies on his board, and no more. */
+    @Test
+    @Config(application = TimelessApp::class)
+    fun aTitleThatSaysNothingAboutItsTimesHasNoControl() =
+        SlicePlayer(frames).use { player ->
+            player.boot(QUIET_HOURS)
+            player.rest()
+            player.reachDecision()
+            listOf("Home", "Files", "Loan ledger", "20:24", "Keep", "Home", "Kept").forEach { player.go(it) }
+            assertTrue(player.seen().any { "The Kitchen Garden" in it }, "${player.seen()}")
+            assertTrue(player.offers(LAY_OUT) == null, "${player.seen()}")
         }
 
     private fun asked(walk: SlicePlayer.() -> Unit) =
@@ -192,6 +225,7 @@ internal class P67WiringTest {
         const val NINETEEN = "Nothing from 20:24 to 20:43, 19 minutes"
         const val BOTH = "and Yard too"
         const val PAGE = 400f
+        const val TWICE = 2
         const val NAFISA = "What Nafisa saw"
         const val LAMPS = "Reading room lamps are off"
         const val LEDGER = "Loan ledger, 14 March"

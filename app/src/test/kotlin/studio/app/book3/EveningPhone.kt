@@ -142,14 +142,13 @@ internal class EveningPhone(
         val names = title.namesOf(notice)
         val shown = window.frames(PATIENCE) { waits() != notice || waysTo(names).isNotEmpty() }
         check(shown) { "No way to $names: ${said()}" }
-        var tries = 0
         if (waits() != notice) return
         // A card that is still on its way in takes no touch, and one over the chat that is open already leads nowhere.
+        val roads = generateSequence { listOf({ waysTo(names) }, ::home) }.flatten()
         val there =
-            window.frames(PATIENCE) {
-                val way = if (tries / AGAIN % 2 == 0) waysTo(names) else home()
-                if (tries++ % AGAIN == 0) way.firstOrNull()?.touched()
-                state.director.focus == notice.context || waits() != notice
+            roads.take(PATIENCE / AGAIN).any { road ->
+                road().firstOrNull()?.touched()
+                window.frames(AGAIN) { state.director.focus == notice.context || waits() != notice }
             }
         check(there) { "$names lead nowhere: ${state.director.focus} instead of ${notice.context}, ${said()}" }
     }
