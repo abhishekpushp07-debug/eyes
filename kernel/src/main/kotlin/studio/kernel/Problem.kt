@@ -156,6 +156,7 @@ public enum class ProblemCode {
     STORY_NEED_OPEN,
     STORY_FLAG_UNREAD,
     STORY_ANSWER_ABSENT,
+    STORY_ANSWER_CHANGED,
     STORY_NAME_CLASH,
     STORY_DATE_CLASH,
     STORY_PHONE_UNSURE,
@@ -191,7 +192,6 @@ public enum class ProblemCode {
     STORY_TITLE_OPEN,
     STORY_ROAD_CLOCK,
     STORY_FILM_LONG,
-    STORY_ANSWER_CHANGED,
 }
 
 public enum class Severity {

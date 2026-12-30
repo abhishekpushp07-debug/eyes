@@ -104,7 +104,7 @@ private class FeedQuestion(
     private val closing = open.mapNotNull { pack.ops[it].clock }.maxOrNull()
     private val facts = needs.values.flatMap { it.facts }
 
-    /** The moments just after a line that changes something in the feed while he may still answer. */
+    /** The moments just after a line that changes something in the feed while the question is open. */
     private val changed =
         facts
             .filterIsInstance<Fact.Passed>()

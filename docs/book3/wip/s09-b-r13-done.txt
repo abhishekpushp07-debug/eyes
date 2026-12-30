@@ -62,3 +62,47 @@ RED | 11 one frame more | oneKeptPictureAnswersInTheMorning: java.lang.Assertion
 RED | 11 one ending is never met | onlyWhatHeAskedFirstProvesThatHeDidNotKnow: java.lang.AssertionError: [Problem(code=SEMANTIC_FLAG_NEVER_SET, severity=ERROR, message=No option sets TOLD in this or an earlier episode., ref=Sourc; oneKeptPictureAnswersInTheMorning: java.lang.AssertionError: [Problem(code=SEMANTIC_FLAG_NEVER_SET, severity=ERROR, message=No option sets TOLD in this or an earlier episode., ref=Sourc; th
 RED | 11 the whole clip is a proof too | everyRunEndsAndMeetsEveryAnswerRightAndWrong: java.lang.AssertionError: expected:<4> but was:<3>
 RED | 11 both answers lead to one ending | everyRunEndsAndMeetsEveryAnswerRightAndWrong: java.lang.AssertionError: Both endings are met expected:<[]> but was:<[18, 19]>
+
+== the last mend, the paper of a changed message (the two last of s09-b-changed, and two of the same file again)
+unbroken: ChangedAnswerTest 12 tests
+RED | 29 a paper of a changed message can still be had (the state before) | aPaperOfAChangedMessageIsGoneWithItsWords: java.util.NoSuchElementException: List is empty.
+RED | 29 the paper of a message answers for the message | aPaperOfTheMessageDoesNotAnswerForItsWords: java.lang.AssertionError: expected:<1> but was:<0>
+RED | 29 a chat does not count at all (the state before) | aPaperOfTheMessageDoesNotAnswerForItsWords: java.lang.AssertionError: expected:<1> but was:<0>; aReleaseWaitsUnlessItIsMeant: java.lang.AssertionError: expected:<[WARNING]> but was:<[]>; aTitleWithoutAFeedIsLookedAtToo: java.util.NoSuchElementException: List is empty.; aTableWantsAllOfItsMessages: java.util.NoSuchElementException: List is empty.; aSecondAnswe
+RED | 29 every changed message counts, what it says or not | wordsThatStandWhenHeIsAskedAreAnAnswer: java.lang.AssertionError: It says so still, to whoever got it expected:<[]> but was:<[e1.story:16 "Show him." cannot be answered on every road: the me
+
+== s09-b-smalltitle.json, Android, s09-b-muta.py; the lines in the log are 69, 70 and 85 of SmallTitleTest: each its own assertion
+unbroken: {} ['2 tests']
+RED | 11 a changed comment keeps its first words | theFeedTellsWhatBecameOfEveryComment | 16s
+RED | 11 what was taken down stays up | theFeedTellsWhatBecameOfEveryComment | 16s
+RED | 11 the story gives nobody what she wrote | hisQuestionIsAnsweredWithWhatStoodInTheFeed | 15s
+
+== The new tests over the compiler of 5b2bc07f9: red before the mends
+JUnit version 4.13.2
+.E.E.E..E.E..E.E.E...E..E
+Time: 0.924
+There were 10 failures:
+1) aReleaseWaitsUnlessItIsMeant(studio.script.compiler.ChangedAnswerTest)
+java.lang.AssertionError: expected:<[WARNING]> but was:<[]>
+2) aTitleWithoutAFeedIsLookedAtToo(studio.script.compiler.ChangedAnswerTest)
+java.util.NoSuchElementException: List is empty.
+3) aTableWantsAllOfItsMessages(studio.script.compiler.ChangedAnswerTest)
+java.util.NoSuchElementException: List is empty.
+4) aSecondAnswerMayComeWhileHeIsAsked(studio.script.compiler.ChangedAnswerTest)
+java.lang.AssertionError: expected:<1> but was:<0>
+5) aPaperThatHeCanLeaveLyingHelpsAsLongAsItLiesThere(studio.script.compiler.ChangedAnswerTest)
+java.util.NoSuchElementException: List is empty.
+6) aChangeWhileTheQuestionIsOpenCounts(studio.script.compiler.ChangedAnswerTest)
+java.util.NoSuchElementException: List is empty.
+7) aSecondAnswerHelpsWhereItStands(studio.script.compiler.ChangedAnswerTest)
+java.util.NoSuchElementException: List is empty.
+8) theWordsFromBeforeAChangeAreNoAnswer(studio.script.compiler.ChangedAnswerTest)
+java.lang.AssertionError: expected:<[e1.story:8 "Show him." cannot be answered any more: the message (e1 line 3) has other words since e1 line 5. Nobody has to have kept it. Ask before the change, or 
+9) aMarkedPlaceThatTheFeedCutsIsToldToTheWriter(studio.script.compiler.FeedCropTest)
+java.lang.AssertionError: Its upper edge is gone expected:<[e1.bind.toml:1 The feed shows only the middle of this picture, and 'clock' is not whole in it. Move it to the middle, or give the picture a 
+10) aStoryCutsOnlyWhatIsVeryWide(studio.script.compiler.FeedCropTest)
+java.lang.AssertionError: expected:<[e1.bind.toml:1 A story shows only the middle of this picture, and 'clock' is not whole in it. Move it to the middle, or give the picture a shape that stands there 
+
+FAILURES!!!
+Tests run: 15,  Failures: 10
+
+SocialFairPlayTest.aSecondAnswerThatOnlySomeHaveLeavesTheOthersWithoutOne: red there too, NoSuchElementException: List is empty.
