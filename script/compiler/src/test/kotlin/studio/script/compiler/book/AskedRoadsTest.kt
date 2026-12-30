@@ -96,7 +96,7 @@ internal class AskedRoadsTest {
         val lines = "$LEAVES\n$KIT\n$MISS\n$NIGHT\n21:40 Nell: Good night again."
         val retry = reply("retry")
         val (told) = temp.asked(lines, span("21:20", "21:29"), binding = retry)
-        assertContains(told, "a message of 21:20 (e1 line 8) comes only after a wrong answer.")
+        assertContains(told, "a message of 21:20 (e1 line 8) is not said to everybody.")
         val right = span("21:29", "21:40")
         assertEquals(emptyList(), temp.asked(lines, right, span("21:10", "21:29"), binding = retry))
         assertEquals(emptyList(), temp.asked(lines, right, span("21:20", "21:29"), binding = retry))

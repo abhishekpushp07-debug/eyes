@@ -11,9 +11,11 @@ import studio.script.compiler.check.SeasonInput
 import studio.script.compiler.check.Source
 import studio.script.compiler.check.clock
 import studio.script.compiler.check.guard
+import studio.script.compiler.check.openUntil
 import studio.script.compiler.check.place
 import studio.script.compiler.check.printed
 import studio.script.compiler.check.settledBy
+import studio.script.compiler.check.waits
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.blocks
 import studio.script.compiler.lower.player
@@ -34,7 +36,7 @@ internal typealias Ways = List<Source>?
 
 /**
  * One thing that can lie on the line. [behind] is whose line it would be if the number had a name. A [stray] is said only
- * to somebody who was wrong first, so it may be there and may not. It has this minute for whoever came [through] a branch
+ * to somebody who was wrong first, or to an answer he can put off, so it may be there and may not. It has this minute for whoever came [through] a branch
  * and [past] others.
  */
 @Suppress("LongParameterList")
@@ -152,15 +154,18 @@ internal class LineThings(
     ): List<LineThing> {
         val def = episode.pack.interactions[ask.interaction]
         val turns = turns(way.place.op).map(::passed)
+        val late = episode.pack.openUntil(way.place.op)
+        val later = late?.let { later(way.place.op, it) }.orEmpty().map(::passed)
         return def.options.indices.flatMap { index ->
-            val stray = !def.settledBy(index)
+            val stray = late != null || !def.settledBy(index)
             val chosen = Fact.Chose(EndingTable.Settled(question.episode, ask.interaction, index))
             val taken = if (stray) way else Source(chosen, way.place, way.guard)
             def.options[index]
                 .outcome
                 .flatMap { op ->
                     turns.mapIndexed { at, turn -> said(op, thread, taken, stray, turn, turns.take(at)) } +
-                        said(op, thread, taken, stray, past = turns)
+                        said(op, thread, taken, stray, past = turns) +
+                        later.map { said(op, thread, way, stray = true, through = it) }
                 }.filterNotNull()
         }
     }
@@ -173,6 +178,17 @@ internal class LineThings(
         val blocks = episode.pack.ops.blocks()
         return clocks(pc).takeWhile { blocks[it] != null && blocks[it] != blocks[pc] }
     }
+
+    /** Left open at [pc], it is answered where the story waits for him, and what is said to it has the minute of then. */
+    private fun later(
+        pc: Int,
+        end: Int,
+    ): List<Int> =
+        (pc until end)
+            .filter { episode.pack.waits(it, player) }
+            .flatMap { clocks(it).take(turns(it).size.inc()) }
+            .filter { it > pc }
+            .distinct()
 
     /** The last line with a time of every branch before [pc] and of what stands outside of them, the nearest first. */
     private fun clocks(pc: Int): List<Int> {

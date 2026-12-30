@@ -47,4 +47,13 @@ internal class LineThingsTest {
         val gone = temp.asked(there, span("21:15", "21:29"), binding = reply("retry"), after = "% END")
         assertContains(gone.single(), "nobody can find that")
     }
+
+    /** Left open, a question is answered where the story waits for him, and there his phone shows a later minute. */
+    @Test
+    fun whatIsAnsweredLaterIsSaidLater() {
+        val lines = "$LEAVES\n$ASK\n21:20 ME: Are you there?\n21:21 ME: Hello?\n$NIGHT"
+        assertEquals(emptyList(), temp.asked(lines, span("21:10", "21:29")))
+        val (told) = temp.asked(lines, span("21:10", "21:29"), binding = reply("optional"))
+        assertContains(told, "a message of 21:20 (e1 line 5) fills it")
+    }
 }
