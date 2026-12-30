@@ -29,12 +29,10 @@ internal class PhoneContents(
     private val files: FileDirectory?,
 ) {
     private val pack = frame.view.pack
-    private val shut =
-        pack
-            ?.let(::locksOf)
-            .orEmpty()
-            .filterNot(frame::opened)
-            .map { it.before }
+    private val shut = frame.shutDoors()
+
+    /** Nobody has opened this phone yet, so it gives out nothing at all. */
+    val locked: Boolean = Door.Phone(phone) in shut
 
     val table: PhotoTable? = pack?.let(PhotoTable.TABLE::of)
 
@@ -44,15 +42,18 @@ internal class PhoneContents(
             if (phones != null) phones.device(phone)?.threads.orEmpty() else frame.conversations()
         }
 
-    val pictures: List<ChatPicture> by lazy { frame.chatPictures(threads) }
+    val pictures: List<ChatPicture> by lazy { frame.view.chatPictures(threads) }
 
     /** Photos of this phone with the row that brought each, without those whose days are over. */
-    fun photos(): List<Shelved> =
+    fun photos(): List<Shelved> = shelved().filter { it.shelf != Shelf.Gone }
+
+    /** The same with those whose days in the bin are over. */
+    fun shelved(): List<Shelved> =
         table?.photos.orEmpty().mapNotNull { photo ->
             if (photo.phone != phone) return@mapNotNull null
             val brought = photo.after?.let { frame.view.playedAt(it) ?: return@mapNotNull null }
             val shelf = table?.shelf(photo, frame.view.storyClock)
-            if (shelf == null || shelf == Shelf.Gone) null else Shelved(photo, shelf, brought)
+            shelf?.let { Shelved(photo, it, brought) }
         }
 
     private val minutes = mutableMapOf<Int, StoryInstant?>()

@@ -47,6 +47,7 @@ internal object VmMoves {
 
             is Block.NeedsChoice -> {
                 options.interaction(pack, world, block.interaction)
+                options.wait(pack.waiting(block.interaction))
             }
 
             is Block.NeedsPage -> {

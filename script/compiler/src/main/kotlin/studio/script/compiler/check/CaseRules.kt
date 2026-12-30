@@ -32,12 +32,16 @@ private class CaseQuestion(
     val cases: List<Case> =
         def.options.flatMapIndexed { index, option ->
             option.targets.mapNotNull { target ->
-                val grounds = (target as? Target.Against)?.target ?: target
-                (grounds as? Grounds)?.let { Case(index, option, (target as? Target.Against)?.claim?.value, it) }
+                target.grounds()?.let { Case(index, option, (target as? Target.Against)?.claim?.value, it) }
             }
         }
     val papers: Set<Target> = cases.flatMap { it.grounds.legs }.flatMap { it.items }.toSet()
 }
+
+/** What a case stands on, with or without the sentence it speaks for. */
+private fun Target.grounds(): Grounds? = ((this as? Target.Against)?.target ?: this) as? Grounds
+
+internal fun InteractionDef.isCase(): Boolean = options.flatMap { it.targets }.any { it.grounds() != null }
 
 private class Case(
     val number: Int,

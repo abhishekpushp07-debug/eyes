@@ -8,6 +8,7 @@ import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.engine.world.World
 import studio.script.model.ir.Body
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.SysEvent
 import studio.script.model.story.StoryEvents
 
@@ -65,7 +66,10 @@ private fun Playback.readingMeanwhile(
     return waiting.values.sumOf { rows -> rows.sumOf(::reading) }
 }
 
-/** The new phone and everything on it appear in one frame. Only an unlock goes on from here. */
+/**
+ * The new phone and everything on it appear in one frame. Only an unlock goes on from here. What rang on somebody else's
+ * phone while it was examined stays on that phone.
+ */
 private fun Playback.layDown(
     step: Step,
     change: Item,
@@ -81,11 +85,12 @@ private fun Playback.layDown(
         arrived(step).copy(
             locked = true,
             focus = null,
+            notices = current.notices.removingAll { it.seq?.let(examined) == true },
             mode = DirectorMode.IDLE,
             lockText = null,
             scene = null,
             nudge = null,
-            readMs = ZERO_MS,
+            readUntilMs = ZERO_MS,
             threadBeats = null,
             call = calls.state,
         )
@@ -130,4 +135,7 @@ internal fun Playback.settle(
     presence.reveal(context, item, Pace.INSTANT)
     receipts.reveal(context, item, Pace.INSTANT)
     receipts.elapse(ZERO_MS)
+    if (context is OpContext.InThread && item.seq > (read[context.id] ?: NOT_READ)) owe(context, item)
 }
+
+private const val NOT_READ = 0

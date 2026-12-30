@@ -1,0 +1,486 @@
+{
+    "headline": "It can be played tonight. 3 questions for the writer. 5 pictures and sounds to make. 15 things play as plain text.",
+    "playable": true,
+    "mend": [],
+    "questions": [
+        {
+            "code": "STORY_TITLE_OPEN",
+            "file": "title.toml",
+            "line": 3,
+            "id": "56724eb9",
+            "stops": false
+        },
+        {
+            "code": "STORY_TITLE_OPEN",
+            "file": "title.toml",
+            "line": 6,
+            "id": "88a0b012",
+            "stops": false
+        },
+        {
+            "code": "STORY_TITLE_OPEN",
+            "file": "title.toml",
+            "line": 7,
+            "id": "6d71a69a",
+            "stops": false
+        }
+    ],
+    "versions": [],
+    "make": [
+        {
+            "kind": "image",
+            "file": "e1.txt",
+            "line": 9
+        },
+        {
+            "kind": "voice",
+            "file": "e1.txt",
+            "line": 88
+        },
+        {
+            "kind": "voice",
+            "file": "e1.txt",
+            "line": 504
+        },
+        {
+            "kind": "image",
+            "file": "e1.txt",
+            "line": 835
+        },
+        {
+            "kind": "voice",
+            "file": "e1.txt",
+            "line": 918
+        }
+    ],
+    "wait": [
+        {
+            "kind": "PHONE",
+            "name": "change",
+            "phase": 52,
+            "chapter": 1,
+            "line": 2
+        },
+        {
+            "kind": "NOTE",
+            "name": "ticks",
+            "phase": 29,
+            "chapter": 1,
+            "line": 5
+        },
+        {
+            "kind": "PHONE",
+            "name": "change",
+            "phase": 52,
+            "chapter": 1,
+            "line": 84
+        },
+        {
+            "kind": "PHONE",
+            "name": "same",
+            "phase": 52,
+            "chapter": 1,
+            "line": 161
+        },
+        {
+            "kind": "PHONE",
+            "name": "change",
+            "phase": 52,
+            "chapter": 1,
+            "line": 163
+        },
+        {
+            "kind": "PHONE",
+            "name": "same",
+            "phase": 52,
+            "chapter": 1,
+            "line": 166
+        },
+        {
+            "kind": "NOTE",
+            "name": "how.call",
+            "phase": 64,
+            "chapter": 1,
+            "line": 169
+        },
+        {
+            "kind": "NOTE",
+            "name": "fuse",
+            "phase": 64,
+            "chapter": 1,
+            "line": 221
+        },
+        {
+            "kind": "NOTE",
+            "name": "silence",
+            "phase": 64,
+            "chapter": 1,
+            "line": 222
+        },
+        {
+            "kind": "PHONE",
+            "name": "change",
+            "phase": 52,
+            "chapter": 1,
+            "line": 246
+        },
+        {
+            "kind": "PHONE",
+            "name": "away",
+            "phase": 52,
+            "chapter": 1,
+            "line": 247
+        },
+        {
+            "kind": "NOTE",
+            "name": "seen",
+            "phase": 29,
+            "chapter": 1,
+            "line": 258
+        },
+        {
+            "kind": "PHONE",
+            "name": "same",
+            "phase": 52,
+            "chapter": 1,
+            "line": 327
+        },
+        {
+            "kind": "PHONE",
+            "name": "change",
+            "phase": 52,
+            "chapter": 1,
+            "line": 329
+        },
+        {
+            "kind": "PHONE",
+            "name": "same",
+            "phase": 52,
+            "chapter": 1,
+            "line": 332
+        },
+        {
+            "kind": "NOTE",
+            "name": "draft",
+            "phase": 52,
+            "chapter": 1,
+            "line": 335
+        },
+        {
+            "kind": "NOTE",
+            "name": "realtime",
+            "phase": 64,
+            "chapter": 1,
+            "line": 337
+        },
+        {
+            "kind": "FILM",
+            "name": "answer",
+            "phase": 54,
+            "chapter": 1,
+            "line": 390
+        },
+        {
+            "kind": "PHONE",
+            "name": "same",
+            "phase": 52,
+            "chapter": 1,
+            "line": 413
+        },
+        {
+            "kind": "PHONE",
+            "name": "change",
+            "phase": 52,
+            "chapter": 1,
+            "line": 415
+        },
+        {
+            "kind": "PHONE",
+            "name": "same",
+            "phase": 52,
+            "chapter": 1,
+            "line": 418
+        },
+        {
+            "kind": "FILM",
+            "name": "video",
+            "phase": 54,
+            "chapter": 1,
+            "line": 422
+        },
+        {
+            "kind": "PHONE",
+            "name": "change",
+            "phase": 52,
+            "chapter": 1,
+            "line": 493
+        },
+        {
+            "kind": "PHONE",
+            "name": "away",
+            "phase": 52,
+            "chapter": 1,
+            "line": 494
+        },
+        {
+            "kind": "NOTE",
+            "name": "fuse",
+            "phase": 64,
+            "chapter": 1,
+            "line": 508
+        },
+        {
+            "kind": "NOTE",
+            "name": "silence",
+            "phase": 64,
+            "chapter": 1,
+            "line": 509
+        },
+        {
+            "kind": "PHONE",
+            "name": "same",
+            "phase": 52,
+            "chapter": 1,
+            "line": 575
+        },
+        {
+            "kind": "PHONE",
+            "name": "change",
+            "phase": 52,
+            "chapter": 1,
+            "line": 577
+        },
+        {
+            "kind": "PHONE",
+            "name": "same",
+            "phase": 52,
+            "chapter": 1,
+            "line": 580
+        },
+        {
+            "kind": "NOTE",
+            "name": "how.call",
+            "phase": 64,
+            "chapter": 1,
+            "line": 583
+        },
+        {
+            "kind": "PHONE",
+            "name": "same",
+            "phase": 52,
+            "chapter": 1,
+            "line": 660
+        },
+        {
+            "kind": "PHONE",
+            "name": "change",
+            "phase": 52,
+            "chapter": 1,
+            "line": 662
+        },
+        {
+            "kind": "PHONE",
+            "name": "same",
+            "phase": 52,
+            "chapter": 1,
+            "line": 665
+        },
+        {
+            "kind": "NOTE",
+            "name": "seen",
+            "phase": 29,
+            "chapter": 1,
+            "line": 670
+        },
+        {
+            "kind": "PHONE",
+            "name": "change",
+            "phase": 52,
+            "chapter": 1,
+            "line": 743
+        },
+        {
+            "kind": "PHONE",
+            "name": "away",
+            "phase": 52,
+            "chapter": 1,
+            "line": 744
+        },
+        {
+            "kind": "NOTE",
+            "name": "draft",
+            "phase": 52,
+            "chapter": 1,
+            "line": 753
+        },
+        {
+            "kind": "NOTE",
+            "name": "realtime",
+            "phase": 64,
+            "chapter": 1,
+            "line": 755
+        },
+        {
+            "kind": "NOTE",
+            "name": "fuse",
+            "phase": 64,
+            "chapter": 1,
+            "line": 781
+        },
+        {
+            "kind": "NOTE",
+            "name": "silence",
+            "phase": 64,
+            "chapter": 1,
+            "line": 782
+        },
+        {
+            "kind": "PHONE",
+            "name": "same",
+            "phase": 52,
+            "chapter": 1,
+            "line": 826
+        },
+        {
+            "kind": "PHONE",
+            "name": "change",
+            "phase": 52,
+            "chapter": 1,
+            "line": 828
+        },
+        {
+            "kind": "PHONE",
+            "name": "same",
+            "phase": 52,
+            "chapter": 1,
+            "line": 831
+        },
+        {
+            "kind": "PHONE",
+            "name": "same",
+            "phase": 52,
+            "chapter": 1,
+            "line": 909
+        },
+        {
+            "kind": "PHONE",
+            "name": "change",
+            "phase": 52,
+            "chapter": 1,
+            "line": 911
+        },
+        {
+            "kind": "PHONE",
+            "name": "same",
+            "phase": 52,
+            "chapter": 1,
+            "line": 914
+        },
+        {
+            "kind": "NOTE",
+            "name": "how.search.exact",
+            "phase": 63,
+            "chapter": 1,
+            "line": 945
+        },
+        {
+            "kind": "PHONE",
+            "name": "change",
+            "phase": 52,
+            "chapter": 1,
+            "line": 991
+        },
+        {
+            "kind": "PHONE",
+            "name": "away",
+            "phase": 52,
+            "chapter": 1,
+            "line": 992
+        },
+        {
+            "kind": "NOTE",
+            "name": "how.call",
+            "phase": 64,
+            "chapter": 1,
+            "line": 1001
+        },
+        {
+            "kind": "NOTE",
+            "name": "fuse",
+            "phase": 64,
+            "chapter": 1,
+            "line": 1051
+        },
+        {
+            "kind": "NOTE",
+            "name": "silence",
+            "phase": 64,
+            "chapter": 1,
+            "line": 1052
+        },
+        {
+            "kind": "PHONE",
+            "name": "same",
+            "phase": 52,
+            "chapter": 1,
+            "line": 1070
+        },
+        {
+            "kind": "PHONE",
+            "name": "change",
+            "phase": 52,
+            "chapter": 1,
+            "line": 1072
+        },
+        {
+            "kind": "PHONE",
+            "name": "same",
+            "phase": 52,
+            "chapter": 1,
+            "line": 1075
+        },
+        {
+            "kind": "NOTE",
+            "name": "seen",
+            "phase": 29,
+            "chapter": 1,
+            "line": 1080
+        },
+        {
+            "kind": "PHONE",
+            "name": "change",
+            "phase": 52,
+            "chapter": 1,
+            "line": 1153
+        },
+        {
+            "kind": "NOTE",
+            "name": "draft",
+            "phase": 52,
+            "chapter": 1,
+            "line": 1156
+        },
+        {
+            "kind": "NOTE",
+            "name": "realtime",
+            "phase": 64,
+            "chapter": 1,
+            "line": 1158
+        },
+        {
+            "kind": "NOTE",
+            "name": "how.channel",
+            "phase": 53,
+            "chapter": 1,
+            "line": 1212
+        },
+        {
+            "kind": "NOTE",
+            "name": "locked",
+            "phase": 58,
+            "chapter": 1,
+            "line": 1235
+        }
+    ],
+    "new": []
+}

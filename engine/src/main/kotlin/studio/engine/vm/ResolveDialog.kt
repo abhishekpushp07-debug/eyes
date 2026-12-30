@@ -18,7 +18,8 @@ internal fun EpisodePack.closesAt(index: Int): StoryInstant? =
 
 /**
  * Whoever sends this owns the clock: the director for a question with a deadline, the look log of an examination for one
- * that names only what an empty purse answers. Replay needs nothing but the input.
+ * that names only what an empty purse answers. What was recorded holds against every pack: an update may take the clock
+ * away or name another option. If the recorded option is gone itself, the question closes and the evening goes on.
  */
 internal fun Execution.timeout(input: Input.Timeout): String? {
     val index = input.interaction
@@ -38,9 +39,13 @@ internal fun Execution.timeout(input: Input.Timeout): String? {
     return null
 }
 
+/** The option that is played when nobody answers. Whoever picks it himself has given up, so it ends the question as well. */
+internal fun EpisodePack.unanswered(index: Int): Int? =
+    (choiceDirection(index)?.get("onTimeout") as? JsonPrimitive)?.intOrNull
+
 /** Why silence cannot end this question. It can where time runs, or where the writer says what an empty purse leads to. */
 internal fun EpisodePack.silenceFault(interaction: Int): String? {
-    val named = timing(interaction, "onTimeout")
+    val named = unanswered(interaction)
     return when {
         named == null -> "Interaction has no deadline".takeIf { deadlineSeconds(interaction) == null }
         named in interactions[interaction].options.indices -> null
@@ -48,11 +53,6 @@ internal fun EpisodePack.silenceFault(interaction: Int): String? {
     }
 }
 
-private fun EpisodePack.silence(interaction: Int): Int? = timing(interaction, "onTimeout") ?: fieldSilence(interaction)
-
-private fun EpisodePack.timing(
-    interaction: Int,
-    field: String,
-): Int? = (choiceDirection(interaction)?.get(field) as? JsonPrimitive)?.intOrNull
+private fun EpisodePack.silence(interaction: Int): Int? = unanswered(interaction) ?: fieldSilence(interaction)
 
 private const val ZERO = 0

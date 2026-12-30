@@ -4,6 +4,12 @@ import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import studio.engine.world.Carry
 import studio.engine.world.World
+import studio.script.compiler.emit.Emitter
+import studio.script.compiler.read.ManifestReader
+import studio.testkit.Fixtures
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.io.path.copyTo
 import kotlin.io.path.name
 import kotlin.test.Test
 import kotlin.test.assertEquals

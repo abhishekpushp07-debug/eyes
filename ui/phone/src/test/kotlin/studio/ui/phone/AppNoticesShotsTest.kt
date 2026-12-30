@@ -14,6 +14,7 @@ import org.robolectric.annotation.Config
 import studio.kernel.AppId
 import studio.kernel.AssetId
 import studio.script.model.ir.AssetRef
+import studio.script.model.ir.OpContext
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.notify.AppNotice
 import studio.ui.phone.notify.Arrival
@@ -82,8 +83,11 @@ internal class AppNoticesShotsTest {
             val click = cards.last().config[SemanticsActions.OnClick].action
             assertTrue(click?.invoke() == true)
             assertEquals(listOf(2L), dismissed)
+            assertEquals<List<OpContext>>(listOf(OpContext.InApp(second.app)), opened)
         }
     }
+
+    private val opened = mutableListOf<OpContext>()
 
     @Composable
     private fun card(
@@ -93,7 +97,7 @@ internal class AppNoticesShotsTest {
         val theme = rememberNoticeTheme(book) {}
         val row = Arrival<NoticeTarget>(seq, NoticeTarget.External(seq, app), app.label, app.lines.joinToString("\n"))
         noticeCard(NoticeGroup(row, 1), theme.alert, announce = true) {
-            it.context.tap({ error("An external notice does not navigate") }, dismissed::add)
+            it.context.tap(opened::add, dismissed::add)
         }
     }
 }

@@ -31,7 +31,8 @@ internal class AskedNight(
     fun watched(asked: List<Asked>): Set<Fact> {
         val near = things.filter { thing -> asked.any { thing.touches(it) } }
         val clocks = dials.filter { dial -> near.any { it.fact.clock == dial.clock.id } }
-        return (near.map(needs::get) + clocks.map(told::get)).flatMapTo(mutableSetOf()) { it.orEmpty() }
+        val branches = near.flatMap { it.past + listOfNotNull(it.through) }.mapNotNull { it.step() }
+        return (near.map(needs::get) + clocks.map(told::get)).flatMapTo(branches.toMutableSet()) { it.orEmpty() }
     }
 
     /** With every clock turned that he has read of. What a wrong answer brings may be there, so both are tried. */
@@ -96,7 +97,7 @@ internal class AskedNight(
     fun on(
         thing: LineThing,
         road: Road,
-    ): Boolean = needs[thing].isMet(road)
+    ): Boolean = needs[thing].isMet(road) && thing.through?.isOn(road) != false && thing.past.none { it.isOn(road) }
 
     fun known(road: Road): Set<String> = dials.filter { told[it].isMet(road) }.mapTo(mutableSetOf()) { it.clock.id }
 
@@ -115,6 +116,9 @@ internal class AskedNight(
                     }
             }
         }
+
+    private fun Source.isOn(road: Road): Boolean =
+        !place.isBehind(question) && step().let { it == null || it in road.facts }
 
     private fun Set<Fact>?.isMet(road: Road): Boolean = this == null || any { it in road.facts }
 

@@ -10,6 +10,7 @@ import studio.script.compiler.check.SeasonInput
 import studio.script.compiler.emit.AssetFile
 import studio.script.model.story.Credits
 import studio.script.model.story.StoryTable
+import studio.script.model.story.Words
 
 /**
  * Who made it, `book/credits.toml`. A line says with `covers` which files below `assets/` it speaks of, and [ours] names those
@@ -18,20 +19,20 @@ import studio.script.model.story.StoryTable
 @Serializable
 internal data class CreditBook(
     val section: List<Section>,
-    val ours: List<String> = emptyList(),
+    @Words(false) val ours: List<String> = emptyList(),
 ) {
     @Serializable
     data class Section(
-        val title: String,
+        @Words val title: String,
         val line: List<Line>,
     )
 
     @Serializable
     data class Line(
-        val name: String,
-        val role: String? = null,
-        val rights: String? = null,
-        val covers: List<String> = emptyList(),
+        @Words val name: String,
+        @Words val role: String? = null,
+        @Words val rights: String? = null,
+        @Words(false) val covers: List<String> = emptyList(),
     )
 
     companion object {

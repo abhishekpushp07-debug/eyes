@@ -38,9 +38,11 @@ public data class BenchRow(
 @Serializable
 @Suppress("LongParameterList")
 public data class MarkRow(
+    @property:Words(false)
     val id: String,
     val from: Double,
     val to: Double,
+    @property:Words
     val text: String,
     val layer: LayerKind? = null,
     val side: SoundSide = SoundSide.MIDDLE,

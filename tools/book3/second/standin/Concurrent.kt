@@ -2,6 +2,8 @@
 
 package java.util.concurrent
 
-object ConcurrentHashMap {
-    fun <T> newKeySet(): MutableSet<T> = standIn()
+class ConcurrentHashMap<K, V> : HashMap<K, V>() {
+    companion object {
+        fun <T> newKeySet(): MutableSet<T> = standIn()
+    }
 }

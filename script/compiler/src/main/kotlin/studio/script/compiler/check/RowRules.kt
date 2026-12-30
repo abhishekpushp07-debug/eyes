@@ -46,8 +46,12 @@ internal class RowRules(
         return form.rules.flatMapIndexed { row, rule ->
             val unsaid = rule.tags.filter { it !in said }.map { unsaid(it, said) }
             val both = offered.filter { rule.apart.isNotEmpty() && it.says.containsAll(rule.apart) }
-            val torn = both.map { "\"${it.id}\" says both, so nobody could ever sign it. Take one of the two from its says" }
-            val key = listOf("needs" to rule.needs, "bars" to rule.bars).find { (_, tag) -> tag != null }?.first ?: "apart"
+            val torn =
+                both.map {
+                    "\"${it.id}\" says both, so nobody could ever sign it. Take one of the two from its says"
+                }
+            val key =
+                listOf("needs" to rule.needs, "bars" to rule.bars).find { (_, tag) -> tag != null }?.first ?: "apart"
             (unsaid + torn).map { ".rules[$row].$key" to it }
         }
     }

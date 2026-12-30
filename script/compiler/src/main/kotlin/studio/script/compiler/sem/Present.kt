@@ -41,17 +41,16 @@ public sealed interface Present {
 
 private val quotation = Regex(": \"([^\"]+)\"")
 
-private val wholeQuotation = Regex("\"([^\"]+)\"")
-
 /** The words of an answer that stands wholly in double quotes. */
-internal fun speech(label: String): String? = wholeQuotation.matchEntire(label.trim())?.groupValues?.last()
+internal fun speech(label: String): String? =
+    label.trim().unquoted()?.takeIf { it.isNotEmpty() && '"' !in it.straight() }
 
 private fun soundsSpoken(
     label: String,
     vocab: Vocab,
 ): Boolean = quotedLine(label) != null || looksSpoken(label, vocab)
 
-internal fun quotedLine(label: String): String? = quotation.find(label)?.groupValues?.last()
+internal fun quotedLine(label: String): String? = quotation.find(label.straight())?.groupValues?.last()
 
 internal fun looksSpoken(
     label: String,
@@ -73,8 +72,12 @@ public object ChoiceContext {
                 val location = contexts[item.ref]
                 // A named event belongs to one chat without switching the rest of the scene.
                 if (item is Item.Event && location is Context.InThread) continue
-                if (location != null && (location != Context.InScene || item is Item.BranchClose)) current = location
+                if (location != null && (location != Context.InScene || item.closesChats())) current = location
                 if (item is Item.Choice) put(item.ref, current)
             }
         }
+
+    /** What was open on one phone is not open on the next, so a question there stands in the scene until a heading comes. */
+    private fun Item.closesChats(): Boolean =
+        this is Item.BranchClose || (this is Item.Note && NoteWord.PHONE.opens(text.trim()))
 }

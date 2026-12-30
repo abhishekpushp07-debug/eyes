@@ -16,6 +16,7 @@ import studio.engine.director.RevealedWorld
 import studio.engine.director.Sleeper
 import studio.engine.field.stopsClock
 import studio.engine.files.SessionFileIndex
+import studio.engine.phone.tried
 import studio.engine.query.hasPinRoom
 import studio.engine.vm.Input
 import studio.engine.vm.Journal
@@ -184,7 +185,7 @@ internal class SessionActor(
             mailbox.trySend {
                 if (run != owner) return@trySend
                 files.keep(passed)
-                publish()
+                publish(fresh = true)
             }
         }
     }
@@ -220,6 +221,7 @@ internal class SessionActor(
         val input = kept(asked) ?: return
         val before = world
         val step = output.accepted(Vm.applyNow(episode, before, input), input, loop) ?: return
+        update(tried(input))
         for (index in indexes) index.append(step)
         journal = journal.append(input, before, step)
         world = step.world
@@ -246,15 +248,18 @@ internal class SessionActor(
         return found
     }
 
+    /** An equal frame tells nobody anything. [fresh] is for what has changed beside the rows: a list that lies open hears of it. */
     suspend fun publish(
         restart: Boolean = false,
         accepted: Boolean = false,
         restoredRecap: Recap? = null,
+        fresh: Boolean = false,
     ) {
         val previous = output.current
         val screen = loop.state.value
         val visible = RevealedWorld(if (screen.gate == null) world else opening, screen.revealed, episode, story.rows)
-        val next = previous.advance(screen, visible, restart, accepted).restoring(storage?.boot, restoredRecap)
+        val same = previous.advance(screen, visible, restart, accepted).restoring(storage?.boot, restoredRecap)
+        val next = if (fresh) same.copy(view = visible) else same
         val replacement = restart && storage != null && storage.boot == null && previous.status != SessionStatus.BOOTING
         if (restart) output.beginRun(replacement)
         output.offer(next, journal.inputs.size)

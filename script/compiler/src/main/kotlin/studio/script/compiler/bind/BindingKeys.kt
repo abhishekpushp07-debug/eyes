@@ -31,6 +31,7 @@ internal val bindingKeys: Map<String, Set<String>> =
                 "deadline",
                 "seconds",
                 "ring",
+                "from",
                 "option",
                 "thread",
                 "draft",
@@ -45,7 +46,7 @@ internal val bindingKeys: Map<String, Set<String>> =
                 "claim",
             ),
         "choice.claim" to setOf("id", "from"),
-        "choice.option" to setOf("at", "say", "targets", "onTimeout", "glyph", "call"),
+        "choice.option" to setOf("at", "say", "targets", "onTimeout", "glyph", "call", "role"),
         "call" to setOf("at", "still", "alt", "kept", "piece"),
         "call.piece" to setOf("at", "clip", "loop"),
         "model" to
@@ -70,7 +71,7 @@ internal val bindingKeys: Map<String, Set<String>> =
         "model.stills.regions" to setOf("id", "shape", "coords", "altLabel"),
         "pin" to setOf("id", "grant", "source", "card", "model", "alt"),
         "art" to setOf("at", "assets", "depth", "aspect", "alt", "taken", "sent", "device", "regions"),
-        "art.regions" to setOf("id", "shape", "coords", "altLabel"),
+        "art.regions" to setOf("id", "shape", "coords", "altLabel", "cut"),
         "stage" to
             setOf("at", "hold", "pause", "typing", "cue", "tension", "ambient", "lockKeeps", "forwardedCount") +
             "hand" + RealtimeSpan.FIELD,
@@ -93,7 +94,7 @@ internal val bindingKeys: Map<String, Set<String>> =
         "info.members" to setOf("row", "name", "added", "removed"),
         "info.pinnedEntries" to setOf("row", "text", "pin"),
         "info.pastMembers" to setOf("row", "member", "added", "removed"),
-        "log" to setOf("id", "rows", "columns", "form"),
+        "log" to setOf("id", "kind", "rows", "columns", "form"),
         "log.rows" to setOf("time", "text", "cells"),
         "page" to setOf("index", "bank"),
     )

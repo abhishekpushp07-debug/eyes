@@ -88,7 +88,11 @@ internal class EditedAnswerTest {
         }
     }
 
-    private fun message(words: String) = Target.Message(well, words)
+    /** The [row] of a changed message is the line that gave it these words: its own still says the first ones. */
+    private fun message(
+        words: String,
+        row: Int? = null,
+    ) = Target.Message(well, words, row)
 
     /** The answer to a question for [words]: taken, a miss that he is told of, or refused. */
     private fun answer(
@@ -174,7 +178,7 @@ internal class EditedAnswerTest {
                 val rows = searchOptions(state.value, 99, 0)
                 rows.singleOrNull()?.let { confirmSearchOption(state.value, it, 99, 0) {} }
             }
-        assertEquals(listOf(Input.Submit(0, well, 3)), chosen("Bring the rope"))
+        assertEquals(listOf<Input>(Input.Choose(0, 0)), chosen("Bring the rope"))
         assertEquals(emptyList(), chosen("Bring the wood"))
     }
 
@@ -197,12 +201,26 @@ internal class EditedAnswerTest {
                             }?.fragment
                     },
                 )
-                assertEquals(message("Bring the rope"), argumentMessage(frame, well, 2))
-                assertEquals(message("Bring the rope"), argumentMessage(frame, well, 3))
+                assertEquals(message("Bring the rope", 3), argumentMessage(frame, well, 2))
+                assertEquals(message("Bring the rope", 3), argumentMessage(frame, well, 3))
                 assertNull(argumentMessage(frame, well, 4))
                 assertTrue(submitAnswer(frame, Input.Submit(0, wanted)) { error("no miss") })
             }
         assertEquals(1, taken.size)
+    }
+
+    /** Each piece names its line. One that named the row of the message would be judged by the words of before. */
+    @Test
+    fun thePiecesInHisHandCountWithTheirLastWords() {
+        fun given(vararg words: String) =
+            played(SetOf(words.map { message(it) }.toSet()), "cross") {
+                val frame = state.value
+                val pieces = listOf(2, 6).mapNotNull { argumentMessage(frame, well, it) }
+                assertEquals(listOf(message("Bring the rope", 3), message("Come at eleven", 8)), pieces)
+                submitAnswer(frame, Input.Submit(0, SetOf(pieces.toSet()))) {}
+            }.singleOrNull()
+        assertEquals(Input.Choose(0, 0), given("Bring the rope", "Come at eleven"))
+        assertNull(given("Bring the lamp", "Come at nine"), "he is told of the miss, and the story goes on asking")
     }
 
     /** He finds the refused table again with what its messages say on the screen. */
@@ -213,14 +231,14 @@ internal class EditedAnswerTest {
         val taken =
             played(wanted, "case") { time ->
                 val weak = mutableListOf<Cases.Weak>()
-                val laid = listOf<Target>(message("Bring the rope"), message("Come at eleven"))
+                val laid = listOf<Target>(message("Bring the rope", 3), message("Come at eleven", 8))
                 assertTrue(Cases.lay(this, state.value, null, laid, weak::add))
                 time.advanceUntilIdle()
                 assertEquals(1, weak.size)
                 assertEquals(laid, Cases.refused(this, state.value)?.papers?.toList())
                 val old = listOf(message("Bring the lamp"), message("The gate is open"))
                 assertFalse(Cases.lay(this, state.value, null, old, weak::add), "these words stand nowhere any more")
-                val right = listOf(message("Bring the rope"), message("The gate is open"))
+                val right = listOf(message("Bring the rope", 3), message("The gate is open", 1))
                 assertTrue(Cases.lay(this, state.value, null, right, weak::add))
                 time.advanceUntilIdle()
                 val view = state.value.view

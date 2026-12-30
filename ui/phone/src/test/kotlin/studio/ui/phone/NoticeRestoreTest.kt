@@ -2,9 +2,11 @@ package studio.ui.phone
 
 import studio.engine.session.Intent
 import studio.engine.session.TitleSession
+import studio.kernel.AppId
 import studio.kernel.StoryInstant
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.SysEvent
 import studio.ui.phone.NoticePlayback.Companion.chat
 import studio.ui.phone.NoticePlayback.Companion.group
@@ -159,6 +161,31 @@ internal class NoticeRestoreTest {
         }
     }
 
+    /** A real call for a minute, while the page is open. Without the page nobody could leave it, and the story stood still. */
+    @Test
+    fun aMinuteAwayKeepsTheRestoredPageAndTheWayOutOfIt() {
+        val story = recapStory()
+        OpeningSlot(story.title, story.episode).use { slot ->
+            val time = slot.timer
+            saveBeforeRecap(slot)
+            time.setEpochMs(time.clock.epochMs() + SEVEN_HOURS)
+            val next = slot.open()
+            val restored = SessionNotices(next, story.title, time.clock, time.scope)
+            time.advance(NOW)
+            val page = assertNotNull(restored.state.value.recap)
+            next.intent(Intent.Pause)
+            time.advance(MINUTE)
+            next.intent(Intent.Resume)
+            time.advance(NOW)
+            assertEquals(page, restored.state.value.recap)
+            restored.leaveRecap(next.state.value.playback)
+            time.advance(NOW)
+            assertNull(restored.state.value.recap)
+            assertNull(next.state.value.restoredRecap)
+            slot.release(next)
+        }
+    }
+
     @Test
     fun reopeningAfterExactlySixHoursDoesNotCoverTheRestoredRoute() {
         val story = recapStory()
@@ -261,7 +288,7 @@ internal class NoticeRestoreTest {
         time.advanceUntilIdle()
         val before = feed.state.value
         val app = before.shade.flatten().single { it.context is NoticeTarget.External }
-        feed.tap(before.playback, app.context) { error("Passive rows cannot navigate") }
+        feed.tap(before.playback, app.context) { assertEquals(OpContext.InApp(AppId("journal")), it) }
         slot.flush(first)
         slot.release(first)
     }
@@ -269,6 +296,7 @@ internal class NoticeRestoreTest {
     private companion object {
         const val START = 360L
         const val NOW = 0L
+        const val MINUTE = 60_000L
         const val TIMEOUT = 10_000L
         const val TICK = 10L
         const val START_EPOCH = 1_000_000L

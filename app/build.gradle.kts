@@ -34,7 +34,7 @@ android {
     sourceSets.getByName("benchmark") {
         val fixture = rootProject.file("render/scene3d/src/benchmark")
         kotlin.directories.add(fixture.resolve("kotlin").path)
-        assets.directories.add(rootProject.file("titles/_fixtures/mini/assets/models").path)
+        assets.directories.add(rootProject.file("titles/_fixtures/box").path)
     }
     if (solo == null) {
         sourceSets

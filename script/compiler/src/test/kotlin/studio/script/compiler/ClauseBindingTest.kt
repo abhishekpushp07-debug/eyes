@@ -4,9 +4,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import studio.kernel.AssetId
-import studio.script.model.CanonicalJson
 import studio.kernel.ContactId
 import studio.kernel.SeasonId
+import studio.script.model.CanonicalJson
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Presentation
 import studio.script.model.story.Clause
@@ -63,11 +63,18 @@ internal class ClauseBindingTest {
         assertEquals(Presentation.TOOL to "statement", bound.writing.run { present to tool })
         val question = "choice.${bound.pc(FormRoom.QUESTION)}"
         val opens = setOf("present", "tool")
-        assertEquals(plain.pack.direction[question].orEmpty().toMap(), bound.pack.direction.getValue(question) - opens)
+        assertEquals(
+            plain.pack.direction[question]
+                .orEmpty()
+                .toMap(),
+            bound.pack.direction.getValue(question) - opens,
+        )
         val rest = { room: Room ->
             val beside = room.pack.direction - question - Clauses.TABLE.name
             val header = room.pack.header.copy(contentHash = "", structureHash = "")
-            with(room.pack) { bytes(EpisodePack(header, ops, plain.pack.interactions, pages, pins, places, assets, beside)) }
+            with(
+                room.pack,
+            ) { bytes(EpisodePack(header, ops, plain.pack.interactions, pages, pins, places, assets, beside)) }
         }
         assertEquals(rest(plain), rest(bound))
         val options = { room: Room -> room.writing.options.map { Triple(it.label, it.result, it.outcome) } }
@@ -79,7 +86,12 @@ internal class ClauseBindingTest {
         val room = room(FormRoom.REPLY)
         assertEquals("", room.faults())
         assertEquals("words", room.writing.tool)
-        assertEquals(PAIR, room.forms.values.single().words)
+        assertEquals(
+            PAIR,
+            room.forms.values
+                .single()
+                .words,
+        )
     }
 
     /** The table is a picture: the evening somebody is in goes on with the new words. */
@@ -114,7 +126,14 @@ internal class ClauseBindingTest {
         for (words in sentences) {
             val room = room(FormRoom.FORM.replace("I knew the box was empty.", words))
             assertEquals("", room.faults(), words)
-            assertEquals(words, room.forms.values.single().clauses.last().text)
+            assertEquals(
+                words,
+                room.forms.values
+                    .single()
+                    .clauses
+                    .last()
+                    .text,
+            )
         }
     }
 
@@ -141,10 +160,21 @@ internal class ClauseBindingTest {
         val words = rows(TWELVE.inc()) { "text = \"Word$it\"" }
         val places = rows(TWELVE.inc()) { "text = \"Line $it.\"" }
         val slot = rows(SIX.inc()) { "slot = \"day\", text = \"Day $it.\"" }
-        for ((form, row) in listOf(form(FormRoom.REPLY, words) to TWELVE, form(FormRoom.FORM, places) to TWELVE, form(FormRoom.FORM, slot) to SIX)) {
+        for ((form, row) in listOf(
+            form(FormRoom.REPLY, words) to TWELVE,
+            form(FormRoom.FORM, places) to TWELVE,
+            form(FormRoom.FORM, slot) to SIX,
+        )) {
             val room = room(form)
             val line = (FormRoom.answers() + form).lines().indexOfFirst { "\"c$row\"" in it }.inc()
-            assertEquals(line, room.problems.single { "not more" in it.message }.ref?.line, room.faults())
+            assertEquals(
+                line,
+                room.problems
+                    .single { "not more" in it.message }
+                    .ref
+                    ?.line,
+                room.faults(),
+            )
         }
         assertEquals(false, "not more" in room(form(FormRoom.REPLY, words.dropLast(ONE))).faults())
         val gone = slot.map { it.replace("text = \"Day 0.\"", "text = \"Day 0.\", retired = true") }
@@ -179,13 +209,20 @@ internal class ClauseBindingTest {
     private fun form(
         form: String,
         rows: List<String>,
-    ) = form.substringBefore("clauses = [").replace(Regex("rules = .*\n"), "") + "clauses = [\n${rows.joinToString("\n")}\n]"
+    ) = form.substringBefore("clauses = [").replace(Regex("rules = .*\n"), "") +
+        "clauses = [\n${rows.joinToString("\n")}\n]"
 
     @Test
     fun oneQuestionHasOneFormThatItOpens() {
         val twice = FormRoom.FORM + "\n" + FormRoom.FORM.replace("statements.first", "statements.second")
         assertContains(room(twice).faults(), "Another form lies in front of this question")
-        val other = FormRoom.answers().replace("resolve =", "tool = \"exhibit\"\npresent = \"tool\"\nresolve =").replace(Regex("targets.*"), "")
+        val other =
+            FormRoom
+                .answers()
+                .replace(
+                    "resolve =",
+                    "tool = \"exhibit\"\npresent = \"tool\"\nresolve =",
+                ).replace(Regex("targets.*"), "")
         assertContains(room(answers = other).faults(), "This question does not open the form")
         assertContains(room(answers = "").faults(), "This question does not open the form")
         val typed = FormRoom.answers().replace("resolve =", "tool = \"words\"\npresent = \"tool\"\nresolve =")
@@ -212,7 +249,11 @@ internal class ClauseBindingTest {
                 Triple("\"monday\", $DAY", "\"tuesday\", $DAY", "Two rows of clauses have the same id"),
                 Triple("id = \"knew\"", "id = \"I knew\"", "\"I knew\" is no name"),
                 Triple("says = [\"knew\"]", "says = [\"~knew\"]", "\"~knew\" is no name"),
-                Triple("needs = \"day\"", "needs = \"dya\"", "No sentence of this form says \"dya\". Did you mean \"day\"?"),
+                Triple(
+                    "needs = \"day\"",
+                    "needs = \"dya\"",
+                    "No sentence of this form says \"dya\". Did you mean \"day\"?",
+                ),
                 Triple("needs = \"day\"", "bars = \"tuesday\"", "Give the sentence of that name says = [\"tuesday\"]"),
             )
     }

@@ -20,12 +20,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 /** The practice cast with a script of the test's own: Ash plays, Nell and Kit write. */
+@Suppress("LongParameterList")
 internal class SmallTitle(
     private val folder: Path,
     private val scripts: List<String>,
     private val bindings: List<String> = emptyList(),
     files: String? = null,
     history: String? = null,
+    patterns: String = "",
 ) {
     init {
         val model = Fixtures.repoRoot().resolve("titles/_fixtures/mini")
@@ -35,7 +37,7 @@ internal class SmallTitle(
                 "{id=\"e${it.inc()}\", number=${it.inc()}, file=\"e${it.inc()}.story\"}"
             }
         val list = title.substringAfter("episodes = [").substringBefore("\n]")
-        put("title.toml", title.replace(list, entries))
+        put("title.toml", title.replace(list, entries) + patterns)
         val cast = Files.readString(model.resolve("cast.toml"))
         put("cast.toml", if (history == null) cast else cast.replace(CHATS, "$0\npreexisting = true"))
         history?.let { put("seeds.toml", it) }

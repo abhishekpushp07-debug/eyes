@@ -1,5 +1,6 @@
 package studio.script.compiler.read
 
+import studio.script.compiler.emit.Missing
 import java.nio.file.FileVisitResult
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
@@ -22,6 +23,9 @@ public object TitleWalker {
             "sounds.toml",
         )
     private val folders = setOf("seasons", "assets", "book")
+
+    /** What a tool or a writer keeps beside a file. The game never reads it. */
+    private val records = listOf(".md", ".paper.toml", Missing.RECORD_FILE)
     private const val SLUG = "[a-z0-9]+(?:-[a-z0-9]+)*"
 
     /** One line per road. The packager's list in StudioTitlePackPlugin must name the same roads. */
@@ -39,7 +43,25 @@ public object TitleWalker {
             Regex("""assets/audio/bench/e[0-9]+/$SLUG\.(?:ogg|bench\.json)"""),
         )
 
-    public fun files(titleDir: Path): List<Path> {
+    public fun files(titleDir: Path): List<Path> = walk(titleDir, ::allowed)
+
+    /** Files that no road leads to, such as a film in the wrong folder: the player would never see them. Notes may lie anywhere. */
+    internal fun strays(titleDir: Path): List<Path> =
+        walk(titleDir) {
+            !allowed(it) && records.none(it::endsWith) && looked(it.substringBefore('/', ""))
+        }
+
+    private fun looked(folder: String) = folder in setOf("assets", "book") || misspelt(folder)
+
+    /** `Book`, `books` or `asset`: he meant one of ours, and everything in it would be lost without a word. */
+    private fun misspelt(folder: String) = folder !in folders && folders.any { it.stem() == folder.stem() }
+
+    private fun String.stem() = lowercase().removeSuffix("s")
+
+    private fun walk(
+        titleDir: Path,
+        chosen: (String) -> Boolean,
+    ): List<Path> {
         if (!Files.isDirectory(titleDir, NOFOLLOW_LINKS)) return emptyList()
         val selected = mutableListOf<Path>()
         Files.walkFileTree(
@@ -52,7 +74,11 @@ public object TitleWalker {
                     if (dir == titleDir) return FileVisitResult.CONTINUE
                     val name = dir.fileName.toString()
                     if (hidden(name) || name.equals("builders", ignoreCase = true)) return FileVisitResult.SKIP_SUBTREE
-                    if (dir.parent == titleDir && name !in folders) return FileVisitResult.SKIP_SUBTREE
+                    if (dir.parent == titleDir && name !in folders &&
+                        !misspelt(name)
+                    ) {
+                        return FileVisitResult.SKIP_SUBTREE
+                    }
                     return FileVisitResult.CONTINUE
                 }
 
@@ -62,7 +88,7 @@ public object TitleWalker {
                 ): FileVisitResult {
                     if (attrs.isRegularFile && !hidden(file.fileName.toString())) {
                         val relative = titleDir.relativize(file).invariantSeparatorsPathString
-                        if (allowed(relative)) selected.add(file)
+                        if (chosen(relative)) selected.add(file)
                     }
                     return FileVisitResult.CONTINUE
                 }

@@ -65,6 +65,7 @@ internal class HearingActs(
 )
 
 /** The room, the record and his table, always in this order and always all three. */
+@Suppress("LongParameterList")
 @Composable
 internal fun hearing(
     sheet: RecordSheet,
@@ -81,7 +82,9 @@ internal fun hearing(
     var rail by remember { mutableIntStateOf(NONE) }
     Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
         Column {
-            Box(Modifier.onSizeChanged { rail = it.height }) { room(plan, folded = reading != null || covered, still = still) }
+            Box(
+                Modifier.onSizeChanged { rail = it.height },
+            ) { room(plan, folded = reading != null || covered, still = still) }
             Box(Modifier.weight(END)) {
                 // A screen reader does not wander into what the paper covers.
                 Column(if (reading == null) Modifier else Modifier.clearAndSetSemantics {}) {

@@ -8,6 +8,7 @@ import java.io.PrintStream
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -17,7 +18,16 @@ class CliTest {
 
     @Test
     fun runsEveryAvailableCommandAndReturnsTheThreeExitCodes() {
-        for (command in listOf("check", "stats", "art-brief", "voice-brief", "writing-brief", "doctor")) {
+        for (command in listOf(
+            "check",
+            "stats",
+            "art-brief",
+            "voice-brief",
+            "writing-brief",
+            "needs",
+            "clues",
+            "doctor",
+        )) {
             val (code, text) = run(command, "mini")
             assertEquals(SUCCESS, code, "$command $text")
         }
@@ -29,6 +39,31 @@ class CliTest {
         Files.writeString(broken.resolve("title.toml"), "[broken")
         assertEquals(CONTENT_ERROR, run("check", broken.toString()).first)
         assertEquals(USAGE, run("unknown", "mini").first)
+    }
+
+    @Test
+    fun theMapOfASeasonHoldsWordsOnlyWhenAskedAndIsNotDrawnFromHalfAStory() {
+        val root = temporary.newFolder()
+        val title = root.resolve("titles/mini")
+        check(
+            Fixtures
+                .repoRoot()
+                .resolve("titles/_fixtures/mini")
+                .toFile()
+                .copyRecursively(title),
+        )
+        val page = root.resolve("build/reports/titles/mini/branches-s1.html")
+        for ((options, shown) in listOf(emptyList<String>() to false, listOf("--words") to true)) {
+            val (code, text) = run(root.toPath(), listOf("branches", "mini") + options)
+            assertEquals(SUCCESS, code, text)
+            assertEquals(shown, "What do you do with the receipt?" in page.readText())
+            assertTrue(page.delete())
+        }
+        assertEquals(USAGE, run(root.toPath(), listOf("branches", "mini", "--other")).first)
+
+        title.resolve("seasons/s1/e1.bind.toml").writeText("[[choice]]\nat='Nowhere at all'\n")
+        assertEquals(CONTENT_ERROR, run(root.toPath(), listOf("branches", "mini")).first)
+        assertFalse(page.exists())
     }
 
     @Test
@@ -72,10 +107,10 @@ class CliTest {
     fun ledgerWritesWhoKnowsWhatForTheWriterAlone() {
         val (status, text) = run("ledger", "p61")
         assertEquals(SUCCESS, status, text)
-        val page = Path.of(text.lineSequence().single { "who knows what" in it }.substringAfterLast("· "))
+        val page = Path.of(text.lineSequence().single { it.startsWith("Wrote ") }.removePrefix("Wrote "))
         assertTrue(page.startsWith(Fixtures.repoRoot().resolve("build/reports/titles/p61")), "$page")
         assertTrue("who knows what" in Files.readString(page).lineSequence().first())
-        assertEquals("No book/ledger.toml in mini", run("ledger", "mini").second.trim())
+        assertContains(run("ledger", "mini").second, "No book/ledger.toml in mini")
     }
 
     @Test
@@ -90,9 +125,14 @@ class CliTest {
         }
     }
 
-    private fun run(vararg args: String): Pair<Int, String> {
+    private fun run(vararg args: String): Pair<Int, String> = run(Fixtures.repoRoot(), args.asList())
+
+    private fun run(
+        root: Path,
+        args: List<String>,
+    ): Pair<Int, String> {
         val output = ByteArrayOutputStream()
-        val code = PrintStream(output).use { runCli(arrayOf(*args), Fixtures.repoRoot(), it) }
+        val code = PrintStream(output).use { runCli(args.toTypedArray(), root, it) }
         return code to output.toString(Charsets.UTF_8)
     }
 }

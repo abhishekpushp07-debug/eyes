@@ -27,6 +27,7 @@ public data class PlaceRow(
     val id: AssetId,
     @Serializable(with = PinSerializer::class)
     val pin: PinId,
+    @property:Words
     val label: String,
     val names: List<PartName>,
 )
@@ -35,15 +36,19 @@ public data class PlaceRow(
 @Serializable
 public data class PlanRow(
     /** The name of its drawing in `assets/place`, which is no file that a phone gets. */
+    @property:Words(false)
     val id: String,
     val names: List<PartName>,
 )
 
 @Serializable
 public data class PartName(
+    @property:Words(false)
     val id: String,
+    @property:Words
     val label: String,
     val opens: Target? = null,
+    @property:Words
     val note: String? = null,
 ) {
     init {

@@ -2,7 +2,6 @@ package studio.script.compiler.bind
 
 import studio.kernel.AssetId
 import studio.kernel.ContactId
-import studio.kernel.Fold
 import studio.kernel.Outcome
 import studio.script.model.ir.ClauseTarget
 import studio.script.model.ir.CommentTarget
@@ -16,6 +15,7 @@ import studio.script.model.ir.Phrase
 import studio.script.model.ir.PostTarget
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
+import studio.script.model.ir.asItStands
 
 private val ENOUGH = Regex("""(\d{1,3}) of (.+)""")
 private val WORD = Regex("[A-Za-z0-9]+(?:[-_.][A-Za-z0-9]+)*")
@@ -32,9 +32,9 @@ internal object ReadingHeads {
         if (call.parts.size != PAIR) return null
         val quoted = call.parts.last()
         val words = quoted.removeSurrounding("\"")
-        if (words == quoted || Fold.tokens(words).isEmpty()) return null
+        if (words == quoted || words.isBlank()) return null
         val of = call.nested(call.parts.first()) ?: return null
-        val told = of !is Target.Message || of.fragment.holds(words)
+        val told = of !is Target.Message || PhoneTargets.words(call, call.parts.first()).any { it.holds(words) }
         return if (told) Phrase(of, words) else null
     }
 
@@ -84,9 +84,12 @@ internal object ReadingHeads {
     fun comment(call: TargetCall): Target? = call.arg.word()?.let(::CommentTarget)
 
     private fun String.kebab(): String = replace(Regex("(?<=[a-z0-9])(?=[A-Z])"), "-").lowercase()
+}
 
-    private fun String.holds(words: String): Boolean {
-        val sought = Fold.tokens(words)
-        return Fold.tokens(this).windowed(sought.size).any { it == sought }
-    }
+private const val LETTER = """[\p{L}\p{M}\p{N}]"""
+
+/** Whole words with every sign they carry, as the player marks them: पिता is not पति and ₹500 is not $500. */
+internal fun String.holds(words: String): Boolean {
+    val sought = Regex.escape(words.asItStands())
+    return Regex("(?<!$LETTER)$sought(?!$LETTER)").containsMatchIn(asItStands())
 }

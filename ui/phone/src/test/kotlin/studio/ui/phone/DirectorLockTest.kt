@@ -139,7 +139,8 @@ internal class DirectorLockTest {
                 playback.time.advance(away)
                 playback.director.resume()
                 playback.advance()
-                val recap = seen.recap(playback.state, playback.source, away, minute)
+                val page = playback.state.recap?.takeIf { it.page }
+                val recap = page?.let { seen.recap(it, playback.state, playback.source, minute) }
                 if (away == hour) {
                     assertNull(recap)
                 } else {

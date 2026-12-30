@@ -18,6 +18,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import studio.engine.query.selectors
 import studio.engine.search.PhoneSearch
+import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.kernel.Lexicon
 import studio.kernel.StoryClock
@@ -202,13 +203,13 @@ private fun SearchMemory.searchPanel(
 private fun SearchMemory.answer(
     host: SurfaceHost<Target>,
     missed: () -> Unit,
-) = SearchAnswer(
-    { frame ->
+): SearchAnswer {
+    val miss = { frame: SessionState ->
         feedback?.record(frame)
         missed()
-    },
-    { accepted -> if (accepted) host.dismiss() },
-)
+    }
+    return SearchAnswer(miss, { accepted -> if (accepted) host.dismiss() }, feedback?.word(host, miss))
+}
 
 @Composable
 private fun SearchMemory.panel(

@@ -1,0 +1,41 @@
+id = "p58"
+name = "Bag Four"
+version = 1
+engineApi = 1
+locale = "en"
+blurb = "A phone in a bag, two locks and a quarter of an hour."
+[[seasons]]
+id = "s1"
+name = "The Yard"
+episodes = [
+  {id="e1", number=1, file="e1.story", name="Bag Four"},
+  {id="e2", number=2, file="e2.story", name="The List"},
+]
+
+[vocab]
+me = "ME"
+tools = { FIND="search", UNLOCK="unlock" }
+unknownToken = "unsure"
+appNames = ["Files", "Photos"]
+replyPrompts = ["Reply"]
+saidWords = ["you", "did", "who", "where", "please"]
+actionWords = ["inspect", "read", "save", "leave"]
+
+[[apps]]
+id = "chat"
+kind = "chat"
+label = "Chats"
+[[apps]]
+id = "messages"
+kind = "messages"
+label = "Messages"
+[[apps]]
+id = "files"
+kind = "files"
+label = "Files"
+[[apps]]
+id = "photos"
+kind = "photos"
+label = "Photos"
+[phone]
+owner = "Ash"

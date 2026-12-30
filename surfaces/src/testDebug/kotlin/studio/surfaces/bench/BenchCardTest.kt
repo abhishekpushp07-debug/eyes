@@ -53,7 +53,8 @@ internal class BenchCardTest {
         ToolSession { asking(it, answer, benches.toList()) }.use { phone ->
             val card = Card()
             val plugin = BenchPlugin(phone.session, phone.pack, BenchFixture.phone(wish = false), card, BenchMemory())
-            spokenScreen({ benchWords { plugin.Surface(phone.request(plugin), Sent()) } }) { nodes() }
+            val request = SurfaceRequest(plugin.kind, checkNotNull(phone.state.interaction))
+            spokenScreen({ benchWords { plugin.Surface(request, Sent()) } }) { nodes() }
             card.shown
         }
 

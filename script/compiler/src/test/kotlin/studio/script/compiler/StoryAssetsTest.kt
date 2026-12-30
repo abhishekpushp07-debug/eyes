@@ -29,10 +29,12 @@ import studio.script.model.story.StoryTable
 import studio.testkit.Fixtures
 import java.nio.file.Path
 import kotlin.io.path.appendText
+import kotlin.io.path.copyTo
 import kotlin.io.path.createDirectories
 import kotlin.io.path.readLines
 import kotlin.io.path.writeText
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
@@ -135,6 +137,20 @@ internal class StoryAssetsTest {
         root.resolve("seasons/s1/e1.bind.toml").appendText(rows)
         val both = assertNotNull(resolve(root, false).getOrNull()) - before.toSet()
         assertEquals(listOf("door-cam" to "clip", "yard" to "image"), both.map { it.id to it.kind })
+    }
+
+    @Test
+    fun aPictureThatIsNamedLikeTheFilmDoesNotPassForIt() {
+        val root = title()
+        root.resolve("seasons/s1/e1.bind.toml").appendText("\n[[scene]]\nfilm = \"yard\"\nstills = [\"yard\"]\n")
+        val folder = root.resolve("assets/img/e1").createDirectories()
+        Fixtures.repoRoot().resolve("titles/_fixtures/box/box-front.webp").copyTo(folder.resolve("yard.webp"))
+        val source = assertNotNull(ManifestReader.read(root).getOrNull())
+        assertContains(AssetManifest.collect(source, tables).missing, "yard")
+        val yard = assertNotNull(resolve(root, false).getOrNull()).filter { it.id == "yard" }
+        assertEquals(mapOf("clip" to true, "image" to false), yard.associate { it.kind to it.placeholder })
+        val stops = assertIs<Outcome.Err>(resolve(root, true)).problems.filter { it.message.endsWith(" yard") }
+        assertEquals(listOf("Episode 1 requires clip yard"), stops.map { it.message })
     }
 
     @Test

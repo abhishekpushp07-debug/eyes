@@ -5,7 +5,6 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 import studio.kernel.StoryInstant
 import studio.ui.phone.notify.Arrival
-import studio.engine.director.Recap as DirectorRecap
 
 private const val HISTORY = 3
 
@@ -21,13 +20,6 @@ internal data class Recap<C : Any>(
 ) {
     companion object {
         /** The caller owns the previous route and resumes it unchanged after unlocking. */
-        fun <C : Any> after(
-            awayMs: Long,
-            minute: StoryInstant?,
-            seen: List<Arrival<C>>,
-            outstanding: Arrival<C>?,
-        ): Recap<C>? = if (awayMs > DirectorRecap.RETURN_AFTER_MS) returning(minute, seen, outstanding) else null
-
         fun <C : Any> returning(
             minute: StoryInstant?,
             seen: List<Arrival<C>>,

@@ -7,26 +7,41 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
-import studio.kernel.StoryInstant
+import studio.apps.chat.chatPlayback
+import studio.kernel.AssetId
 import studio.script.model.ir.AssetRef
-import studio.script.model.story.PictureFacts
 import studio.ui.kit.Studio
 import studio.ui.kit.layout.safeBottom
+import studio.ui.phone.media.PictureSheetState
 import studio.ui.phone.media.pictureSheet
+import studio.ui.phone.media.rememberPictureAnswers
+import studio.ui.phone.plugin.AppPluginHost
+import studio.ui.phone.shell.missesHere
 
-/** The file precedes its message. Without a time of its own, the message says when the picture was sent. */
-internal fun AssetRef.facts(at: StoryInstant?): PictureFacts {
-    val file = fileInfo(at)
-    return PictureFacts(file.taken, file.sent ?: at, file.device)
+internal typealias ViewerSheet = @Composable (PictureSheetState, Modifier) -> Unit
+
+/** The sheet in a message answers the story like the one in the photos app. */
+@Composable
+internal fun AppPluginHost.askedSheet(asset: AssetRef): ViewerSheet {
+    val session = chatPlayback()?.session ?: return { state, modifier -> pictureSheet(state, modifier) }
+    val id = AssetId(asset.id)
+    return { state, modifier ->
+        missesHere(session) {
+            val answers = rememberPictureAnswers(session)
+            pictureSheet(state, modifier, remember(answers, id) { answers.sheet(id) })
+        }
+    }
 }
 
 /** A picture in a message has the same sheet as in the photos app. */
 @Composable
 internal fun viewerInfo(
     details: ViewerDetails,
+    draw: ViewerSheet,
     place: Modifier,
     below: Dp = MediaTokens.inset,
 ) {
@@ -38,7 +53,7 @@ internal fun viewerInfo(
         if (sheet == null) {
             mediaText(details.info, color = Color.White)
         } else {
-            pictureSheet(sheet, Modifier.verticalScroll(rememberScrollState()))
+            draw(sheet, Modifier.verticalScroll(rememberScrollState()))
         }
     }
 }

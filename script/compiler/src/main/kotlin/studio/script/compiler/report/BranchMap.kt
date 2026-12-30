@@ -1,10 +1,12 @@
 package studio.script.compiler.report
 
+import studio.kernel.ContactId
 import studio.kernel.FlagExpr
 import studio.kernel.FlagId
 import studio.kernel.SourceRef
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.model.ir.Op
+import studio.script.model.ir.Resolution
 import studio.script.model.story.StoryLine
 
 /**
@@ -19,12 +21,6 @@ public data class Road(
     val open: Boolean,
 )
 
-/** Every line that can set a flag and every condition that asks for it. */
-public data class FlagUse(
-    val set: List<SourceRef>,
-    val read: List<SourceRef>,
-)
-
 /** Every road of one season, with what opens it. */
 public class BranchMap private constructor(
     public val roads: List<Road>,
@@ -36,16 +32,24 @@ public class BranchMap private constructor(
         // Beyond this many flags in one question the map stops telling them apart and calls the road open.
         private const val TOGETHER = 10
 
-        /** [episodes] are the whole season in order: what an early one sets, a later one may ask for. */
-        public fun of(episodes: List<LoweredEpisode>): BranchMap {
+        /**
+         * [episodes] are the whole season in order: what an early one sets, a later one may ask for. [asked] are the flags
+         * that something beside the script reads, see [flagsAsked]. An open question can be answered while [player] has a
+         * message to send.
+         */
+        public fun of(
+            episodes: List<LoweredEpisode>,
+            asked: Map<FlagId, List<SourceRef>> = emptyMap(),
+            player: ContactId? = null,
+        ): BranchMap {
             val questions = episodes.flatMap { it.conditions() }.map { it.expr }.distinct()
-            val groups = questions.groupBy { related(it, episodes) }
+            val groups = questions.groupBy { related(it, episodes, player) }
             val reach = mutableMapOf<Pair<LoweredEpisode, Int>, Reach>()
-            for ((flags, asked) in groups) {
-                val states = RoadStates(flags)
+            for ((flags, together) in groups) {
+                val states = RoadStates(flags, player)
                 for (episode in episodes) {
-                    states.play(episode.pack.ops, episode.pack.interactions) { pc, found ->
-                        if ((episode.pack.ops[pc] as Op.JumpUnless).expr in asked) reach[episode to pc] = found
+                    states.play(episode.pack.ops, episode.pack.interactions, episode.pack.direction) { pc, found ->
+                        if ((episode.pack.ops[pc] as Op.JumpUnless).expr in together) reach[episode to pc] = found
                     }
                 }
             }
@@ -54,33 +58,38 @@ public class BranchMap private constructor(
                     episode.pack.ops.indices
                         .mapNotNull { pc -> reach[episode to pc]?.let { episode.roads(pc, it) } }
                 }
-            return BranchMap(roads.flatten(), uses(episodes), episodes.flatMap { it.ends() })
+            return BranchMap(roads.flatten(), uses(episodes, asked), episodes.flatMap { it.ends() })
         }
 
         /**
          * The flags of a condition, then those of every other one that decides whether it is reached with them: the passages
          * it stands in, those that set one of the flags, and those that end the episode before it.
          */
-        private fun related(
+        internal fun related(
             asked: FlagExpr,
             episodes: List<LoweredEpisode>,
+            player: ContactId?,
+            most: Int = TOGETHER,
         ): List<FlagId> {
             var found = asked.flags
             do {
                 val before = found
-                found = found + episodes.flatMap { it.guards(asked, found) }
-            } while (found.size > before.size && found.size < TOGETHER)
-            return found.take(maxOf(TOGETHER, asked.flags.size))
+                found = found + episodes.flatMap { it.guards(asked, found, player) }
+            } while (found.size > before.size && found.size < most)
+            return found.take(maxOf(most, asked.flags.size))
         }
 
-        private fun uses(episodes: List<LoweredEpisode>): Map<FlagId, FlagUse> {
-            val flags = episodes.flatMap { it.flags() }.distinct()
+        private fun uses(
+            episodes: List<LoweredEpisode>,
+            asked: Map<FlagId, List<SourceRef>>,
+        ): Map<FlagId, FlagUse> {
+            val flags = (episodes.flatMap { it.flags() } + asked.keys).distinct()
             return flags.associateWith { flag ->
                 FlagUse(
                     episodes.flatMap { episode -> episode.setters(flag).map { episode.sources.refs[it] } },
                     episodes.flatMap { episode ->
                         episode.jumps().filter { flag in it.value.expr.flags }.map { episode.sources.refs[it.index] }
-                    },
+                    } + asked[flag].orEmpty(),
                 )
             }
         }
@@ -102,11 +111,25 @@ private fun LoweredEpisode.setters(flag: FlagId): List<Int> =
 private fun LoweredEpisode.guards(
     asked: FlagExpr,
     flags: Set<FlagId>,
+    player: ContactId?,
 ): List<FlagId> {
-    val matters = flags.flatMap(::setters) + endings() + jumps().filter { it.value.expr == asked }.map { it.index }
+    val setters = flags.flatMap(::setters)
+    val matters =
+        setters + setters.flatMap { chances(it, player) } + endings() +
+            jumps().filter { it.value.expr == asked }.map { it.index }
     return jumps()
         .filter { (pc, jump) -> matters.any { it > pc && it < jump.to } }
         .flatMap { it.value.expr.flags }
+}
+
+/** Where a question that stays open can still be answered. */
+private fun LoweredEpisode.chances(
+    asked: Int,
+    player: ContactId?,
+): List<Int> {
+    val def = pack.interactions[(pack.ops[asked] as Op.Ask).interaction]
+    if (def.resolve != Resolution.OPTIONAL) return emptyList()
+    return (asked until (def.closesAt ?: pack.ops.size)).filter { pack.ops[it].waits(player, pack.interactions) }
 }
 
 private fun LoweredEpisode.endings(): List<Int> =

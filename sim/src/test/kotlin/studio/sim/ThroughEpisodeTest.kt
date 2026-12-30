@@ -9,7 +9,6 @@ import studio.kernel.SourceRef
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.OpSourceMap
 import studio.script.model.ir.Body
-import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
@@ -153,8 +152,7 @@ internal class ThroughEpisodeTest {
     @Test
     fun aSeasonThatStoodStillPlaysAgainFromItsSeedAlone() {
         val ways = List(5) { OptionDef("$it") }
-        val wrong = OptionDef("No", result = ChoiceResult.WRONG)
-        val source = episode(listOf(Op.Ask(0), Op.Ask(1), Op.Lock("End", true)), ways).withQuestion(wrong)
+        val source = episode(listOf(Op.Ask(0), Op.Ask(1), Op.Lock("End", true)), ways).withoutAnswer()
         val playtest = Playtest(title, listOf(source), emptyList())
 
         fun played(seed: Long) =
@@ -175,10 +173,10 @@ internal class ThroughEpisodeTest {
     @Test
     fun everythingThatIsNotFinishedStandsInOneReport() {
         val film = OptionDef("This", targets = listOf(Target.Hotspot(AssetId("call"), "lid")))
-        val wrong = OptionDef("No", result = ChoiceResult.WRONG)
-        val asked = episode(listOf(Op.Ask(0), Op.Ask(1), Op.Lock("End", true)), listOf(film)).withQuestion(wrong)
+        val asked = episode(listOf(Op.Ask(0), Op.Ask(1), Op.Lock("End", true)), listOf(film)).withoutAnswer()
         val films = FilmTable(listOf(FilmDef(AssetId("call"), FilmSize(100, 25, 960, 540), stills)))
-        val source = asked.copy(pack = asked.pack.withTables(mapOf(FilmTable.TABLE.run { name to encode(films) })))
+        val pictures = mapOf(FilmTable.TABLE.run { name to encode(films) })
+        val source = asked.copy(pack = asked.pack.withTables(emptyMap(), pictures))
         val rule = EndingRule.ExactlyOneOf(1, setOf(FlagId("ENDED")))
         val round = RobotRound(title, listOf(source), Playtest(title, listOf(source), listOf(rule)))
         val through = round.play(SimRequest("mini", 40, 60, 1), setOf("s1.e2:10", "s1.e1:11"), torn = 2)
@@ -200,8 +198,9 @@ internal class ThroughEpisodeTest {
 
     private val stills = FilmStills(AssetId("call-poster"), FilmStrip(AssetId("call-strip"), 2, 2))
 
-    private fun LoweredEpisode.withQuestion(vararg options: OptionDef): LoweredEpisode {
-        val question = InteractionDef(Presentation.REPLY, null, Resolution.RETRY, "And now?", null, options.toList())
+    /** Where every wrong answer has been tried the story goes on, so only a question without any stands still. */
+    private fun LoweredEpisode.withoutAnswer(): LoweredEpisode {
+        val question = InteractionDef(Presentation.REPLY, null, Resolution.RETRY, "And now?", null, emptyList())
         return copy(pack = EpisodePack(pack.header, pack.ops, pack.interactions + question))
     }
 }

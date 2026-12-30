@@ -131,7 +131,7 @@ public data class LockPad private constructor(
 @Suppress("LongParameterList")
 @Serializable
 public data class LockDef(
-    val id: String,
+    @Words(false) val id: String,
     val pad: LockPad,
     /** Story minutes that a wrong try takes from the examination. */
     val minutes: Int,
@@ -197,7 +197,9 @@ public data class LockTable private constructor(
             locks.repeated(LOCK, LockDef::ask) { "another lock already asks this question" }
 
     public companion object {
-        public val TABLE: StoryTable<LockTable> = wholeTable(LOCK, serializer(), LockTable::faults)
+        /** A picture table: the right code is an answer of the question, so nothing here decides what opens. */
+        public val TABLE: StoryTable<LockTable> =
+            wholeTable(LOCK, serializer(), LockTable::faults, picture = true)
     }
 }
 
@@ -207,8 +209,8 @@ private class DoorKeys(
     @Serializable(with = PhoneIdSerializer::class)
     @EncodeDefault(NEVER)
     val phone: PhoneId? = null,
-    @EncodeDefault(NEVER) val folder: String? = null,
-    @EncodeDefault(NEVER) val album: String? = null,
+    @EncodeDefault(NEVER) @Words(false) val folder: String? = null,
+    @EncodeDefault(NEVER) @Words(false) val album: String? = null,
 )
 
 internal object DoorSerializer : KSerializer<LockDef.Door> {

@@ -16,10 +16,19 @@ internal data class AppNotice(
     val icon: AssetId? = null,
 ) {
     val letter: String get() = Graphemes.take(label.trim().ifBlank { app.value }, INITIAL)
-    val lines: List<String> get() = AppNotices.quotedLines(text)
+    val lines: List<String> get() = AppNotices.lines(text)
 }
 
+private const val BETWEEN = " · "
+private const val LINES = 2
+
 internal object AppNotices {
+    /** What stands before the first dot is the heading and has the first line. Otherwise a quotation gets its own. */
+    fun lines(text: String): List<String> {
+        val parts = text.split(BETWEEN, limit = LINES).map(String::trim).filter(String::isNotEmpty)
+        return if (BETWEEN in text) parts else quotedLines(text)
+    }
+
     fun quotedLines(text: String): List<String> =
         buildList {
             var offset = START

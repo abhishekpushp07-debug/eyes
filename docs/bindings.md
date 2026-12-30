@@ -33,6 +33,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `choice` | `deadline` | positive integer in seconds, or a story time | no deadline | `10` or `"06:00"` |
 | `choice` | `seconds` | positive integer in seconds | from the title's curve | `40` beside a deadline at a story time |
 | `choice` | `ring` | positive integer in rings of three seconds | no deadline | `6` gives the player 18 seconds |
+| `choice` | `from` | contact who rings | absent | `"Wim"` on a choice with roles |
 | `choice` | `option` | table array | empty | `[[choice.option]]` |
 | `choice` | `thread` | string | current thread | `contact` |
 | `choice` | `draft` | string | absent | `Follow-up draft` |
@@ -49,10 +50,11 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `choice.claim` | `from` | message anchor or verbatim quote | required | `text("I found it")` |
 | `choice.option` | `at` | string | required | `Open the notes` |
 | `choice.option` | `say` | boolean or text | inferred | `false` |
-| `choice.option` | `onTimeout` | boolean | false | `true` on one option requires a deadline |
+| `choice.option` | `onTimeout` | boolean | false | `true` on one option, which always ends the question; it needs a `deadline`, or a phone under `[[exam]]` with `minutes` in the player's hand |
 | `choice.option` | `targets` | target array | empty | `[pin(P01)]` |
 | `choice.option` | `glyph` | action name | absent | `"opened"` on a silent option |
 | `choice.option` | `call` | `answer`, `decline`, `message` or `ringout` | absent | `"answer"` |
+| `choice.option` | `role` | the same as `call` | absent | `"answer"` |
 | `pin` | `id` | pin ID | required | `P01` |
 | `pin` | `grant` | enum | auto | `manual` |
 | `pin` | `source` | target reference | absent | `info(contact)` |
@@ -97,6 +99,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `art.regions` | `shape` | enum | required | `rect` |
 | `art.regions` | `coords` | number array | required | `[0.1,0.2,0.3,0.4]` |
 | `art.regions` | `altLabel` | string | absent | `Folder at the left` |
+| `art.regions` | `cut` | written by the pen | never asked about | `1a2b3c4d` |
 | `stage` | `at` | anchor | required | `event("The bell rings")` |
 | `stage` | `hold` | seconds | none | `2.5` |
 | `stage` | `pause` | seconds | none | `1.5` |
@@ -121,6 +124,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `doc` | `pages` | string array | empty | `[Receipt contents]` |
 | `doc` | `pin` | pin ID | absent | `P01` |
 | `log` | `id` | string | required | `gate-log` |
+| `log` | `kind` | string | a plain register | `cars` |
 | `log` | `columns` | string array | empty | `["Gate", "Badge"]` |
 | `log` | `form` | string | a printed list | `"book"` |
 | `log` | `rows` | table array | empty | `[{time="06:05", text="Opened"}]` |
@@ -153,7 +157,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `page` | `index` | integer | required | `1` |
 | `page` | `bank` | string array | generated | `[early, late]` |
 
-Presentation values are `reply`, `proof`, `tool`, `card`, `action` and `dialog`. Resolution values are `commit`, `retry`, `patience` and `optional`. A route is `thread(id)`, `app(id)` or `scene`. A hold is unskippable and may last up to 12 seconds. For regions, use `rect` with x, y, width and height, `circle` with center x, center y and radius, or `polygon` with successive x and y pairs. Coordinates are normalized to the image.
+Presentation values are `reply`, `proof`, `tool`, `card`, `action` and `dialog`. Resolution values are `commit`, `retry`, `patience` and `optional`. A route is `thread(id)`, `app(id)` or `scene`. An `action` has no buttons: the player answers it by what he touches in the phone, so at least one of its options names such a thing in `targets`. A draft warns of one that names none, a release refuses it. A hold is unskippable and may last up to 12 seconds. For regions, use `rect` with x, y, width and height, `circle` with center x, center y and radius, or `polygon` with successive x and y pairs. Coordinates are normalized to the image. A place that is drawn by hand remembers its picture as `cut`: when the picture is made anew, the compiler asks once whether the place still fits. Nobody has to type it, and a region without it is never asked about.
 
 ## Clocks
 
@@ -339,10 +343,10 @@ Who reads along and who knows what have a file for the whole title: `bindings/wa
 - `BIND_INVALID` — use a supported key and value shape.
 - `BIND_OPTION_NOT_FOUND` — match an existing option label.
 - `BIND_TARGET_SHARED` — assign the target to one option.
-- `BIND_PIN_SOURCE_UNREACHABLE` — place the source before its manual grant on every path. A picture `moment(clip, 288)` needs the clip above the pin.
+- `BIND_PIN_SOURCE_UNREACHABLE` — place the source before its manual grant on every path. A picture `moment(clip, 288)` needs the clip above the pin. As a warning: no message matches, so give chat, time and first words, `message(maa, 21:04, "first words")`.
 - `BIND_CUE_UNKNOWN` — choose a default cue ID, declare the sound in the title's sounds.toml, or explicitly select none.
 - `ASSET_AUDIO_TOO_LARGE` — shorten or compress the audio file for its channel before packaging.
-- `BIND_REGION_BOUNDS` — move the region fully inside the normalized image coordinates.
+- `BIND_REGION_BOUNDS` — move the region fully inside the normalized image coordinates. If the picture is a new one, draw the place again or say that it still fits.
 - `BIND_REGION_OVERLAP` — separate regions so they overlap by at most half the smaller region.
 - `BIND_DEADLINE_RETRY` — take the deadline from a question that waits for the right answer, or let it accept any.
 - `BIND_DEADLINE_PASSED` — name a minute after the last message before the question.
@@ -426,10 +430,14 @@ at = 'event("Calling · Tove")'
 hand = "call"
 ```
 
-Give every option of the choice one role, and no role twice. `message` needs an option that is sent as text. `ring` counts rings of
-three seconds. It is the deadline of the choice, so leave `deadline` and `onTimeout` out. When the phone falls silent the `ringout`
-option happens; without one the question closes and the story goes on. Leave `ring` out and the phone rings until the player decides.
-`hand` waits on a `Calling` line until the player calls. It needs a contact of the cast and an app of the kind `calls`.
+Put the choice right behind the ring: whatever is said in between ends it. Give every option of the choice one role, and no role
+twice. `message` needs an option that is sent as text. `ring` counts rings of three seconds. It is the deadline of the choice, so
+leave `deadline` and `onTimeout` out. When the phone falls silent the `ringout` option happens; without one the question closes and
+the story goes on. Leave `ring` out and the phone rings until the player decides. `hand` waits on a `Calling` line until the player
+calls. It needs a contact of the cast and an app of the kind `calls`.
+`role = "answer"` on an option is the same as `call = "answer"`, and beside it the choice may say `present = "call"` and
+`from = "Wim"`, who has to be the one who rings. Both spellings give the same pack, byte for byte. To answer and to hang up are no
+answers of the story: nothing is written into the journal for them.
 Without a screen for calls the same choice is an ordinary sheet, and the story is the same.
 
 ## A call that is filmed or kept

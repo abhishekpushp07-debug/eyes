@@ -1,8 +1,12 @@
 package studio.engine.query
 
+import kotlinx.collections.immutable.persistentListOf
 import studio.engine.director.RevealedWorld
+import studio.engine.perform
 import studio.engine.phone.ExamSample
+import studio.engine.session.Intent
 import studio.engine.session.SessionState
+import studio.engine.vm.Input
 import studio.engine.vm.StoryRows
 import studio.kernel.AssetId
 import studio.kernel.PhoneId
@@ -14,9 +18,11 @@ import studio.script.model.story.Photo
 import studio.script.model.story.PhotoTable
 import studio.script.model.story.PictureFacts
 import studio.script.model.story.StoryLine
+import studio.testkit.Bench
 import kotlin.system.measureNanoTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The sample shows two rows of the spare phone from nine on: a line and a picture. */
@@ -101,11 +107,13 @@ internal class GalleryViewTest {
     @Test
     fun aPictureThatCameTwiceIsOneWithTwoSendersAndTheFactsOfTheFirst() {
         val twice = listOf(5, 7).map { AssetRef("photo-one", "image", placeholder = true, op = it) }
-        val pack = sample.episode(photos = null, art = twice, again = true)
-        sample.open(pack).use { time ->
-            val picture = GalleryPictures(sample.contents(time.director.state.value), pack).view().pictures.single()
-            assertEquals(listOf(sample.chat.id, sample.group.id), picture.senders.map { it.thread })
-            assertEquals(sample.at(542), picture.cover.facts.sent)
+        for (photos in listOf(null, table(photo("photo-one")))) {
+            val pack = sample.episode(photos = photos, art = twice, again = true)
+            sample.open(pack).use { time ->
+                val picture = GalleryPictures(sample.contents(time.director.state.value), pack).view().pictures.single()
+                assertEquals(listOf(sample.chat.id, sample.group.id), picture.senders.map { it.thread })
+                assertEquals(sample.at(542), picture.cover.facts.sent)
+            }
         }
     }
 
@@ -134,6 +142,47 @@ internal class GalleryViewTest {
     }
 
     @Test
+    fun whatWasThrownAwayFromALockedAlbumLiesInTheBinWhenTheLockIsOpen() {
+        val secret = photo("secret", "trip").copy(deleted = sample.at(500))
+        val table = table(secret, photo("inside", "trip"), albums = listOf(trip))
+        val pack = sample.episode(photos = table, lock = sample.lock(before = LockDef.Door.Album("trip")))
+        sample.open(pack).use { time ->
+            fun view() = GalleryPictures(sample.contents(time.director.state.value, sample.spare), pack).view()
+            assertEquals(emptyList(), view().bin.names())
+            time.perform(Intent.Play(Input.Choose(0, 0)))
+            assertEquals(listOf("secret"), view().bin.names())
+            assertEquals(1, view().albums.single().count)
+        }
+    }
+
+    /** It says not even that there is an album, or how many days a picture has left. */
+    @Test
+    fun aLockedPhoneGivesOutNothingUntilItIsOpen() {
+        val rows = arrayOf(photo("thrown").copy(deleted = sample.at(500)), photo("inside", "trip"), photo("outside"))
+        val pack = sample.episode(photos = table(*rows, albums = listOf(trip)), lock = sample.lock())
+        sample.open(pack).use { time ->
+            fun view() = GalleryPictures(sample.contents(time.director.state.value, sample.spare), pack).view()
+            assertEquals(GalleryView(sample.spare, persistentListOf(), persistentListOf(), persistentListOf()), view())
+            time.perform(Intent.Play(Input.Choose(0, 0)))
+            assertEquals(listOf("photo-one", "inside", "outside"), view().pictures.names())
+            assertEquals(listOf(1, 1), listOf(view().albums.single().count, view().bin.size))
+        }
+    }
+
+    @Test
+    fun theSessionShowsThePhoneInTheHandAndNoPageThatIsGone() {
+        val both = table(photo("mine").copy(phone = sample.own), photo("yours"))
+        sample.open(sample.episode(photos = both)).use { time ->
+            val session = time.director
+            val before = session.state.value
+            assertEquals(listOf("photo-one", "yours"), session.gallery(before, sample.title)?.pictures?.names())
+            time.perform(Intent.Play(Input.Choose(0, 0)))
+            assertNull(session.gallery(before, sample.title))
+            assertEquals(listOf("mine"), session.gallery(session.state.value, sample.title)?.pictures?.names())
+        }
+    }
+
+    @Test
     fun anotherPhoneHasItsOwnPictures() {
         val mine = table(photo("mine").copy(phone = sample.own))
         assertEquals(listOf("mine"), gallery(mine, phone = sample.own).pictures.names())
@@ -153,11 +202,14 @@ internal class GalleryViewTest {
         assertEquals(PictureFacts(made = sample.at(10), sent = came), pack.pictureFacts(art.copy(id = "listed"), came))
     }
 
+    /** The first look of the evening is the one that he waits for, so the limit holds for it too, and each photo has its file. */
     @Test
     fun twoThousandPhotosAreReadyInTime() {
         val rows = Array(2_000) { photo("photo-$it", if (it % 3 == 0) "trip" else null, if (it % 7 == 0) 4 else null) }
         val made = rows.withIndex().associate { (index, row) -> row.asset.value to index % 500 }
-        val pack = sample.episode(photos = table(*rows, albums = listOf(trip), made = made))
+        val sent = AssetRef(sample.picture.id.value, "image", placeholder = true, op = 5)
+        val art = rows.map { AssetRef(it.asset.value, "image", placeholder = true) } + sent
+        val pack = sample.episode(photos = table(*rows, albums = listOf(trip), made = made), art = art)
         sample.open(pack).use { time ->
             val frame = time.director.state.value
 
@@ -172,13 +224,17 @@ internal class GalleryViewTest {
                             ?.size,
                     )
                 }
-            val runs =
-                List(5) {
-                    var size = 0
-                    spent { size = GalleryPictures(sample.contents(frame), pack).view().pictures.size }
-                        .also { assertEquals(2_001, size) }
-                }
-            System.out.appendLine("\n2,000 photos: table read once in $read ms, then in ms, the first one cold: $runs")
+            var size = 0
+
+            fun look() {
+                size = GalleryPictures(sample.contents(frame), pack).view().pictures.size
+            }
+            val first = Bench.ownMedianMs(warmup = 0, runs = 1, ::look)
+            val runs = List(5) { spent(::look).also { assertEquals(2_001, size) } }
+            System.out.appendLine(
+                "\n2,000 photos: table read once in $read ms, first look $first ms, then in ms: $runs",
+            )
+            assertTrue(first < 50, "$first")
             assertTrue(runs.sorted()[2] < 50, "$runs")
         }
     }

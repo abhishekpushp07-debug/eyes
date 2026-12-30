@@ -1,15 +1,18 @@
 package studio.script.compiler.bind
 
 import studio.kernel.AppId
+import studio.kernel.PinId
 import studio.kernel.SourceRef
 import studio.script.compiler.film.FilmTargets
 import studio.script.compiler.film.WallTargets
 import studio.script.compiler.paper.PaperHeads
+import studio.script.compiler.resolve.PinRecord
 import studio.script.model.ir.Target
 import studio.script.model.nearestKey
 
 private const val TOP = 0
 private const val MAX_DEPTH = 16
+private const val ONE = 1
 private const val WITH_ROW = " for a film with its [[film]]"
 
 /** One form of answer: what a writer reads when he misses it, and how it is read. Null for words it cannot use. */
@@ -72,6 +75,8 @@ internal class TargetScope(
     val anchors: Anchors,
     val file: BindingFile,
     val apps: Set<AppId>,
+    /** The papers a player can hold here. */
+    val pins: Map<PinId, PinRecord> = anchors.tree.pins.upTo(anchors.episode.number),
 ) {
     fun target(
         raw: String,
@@ -85,6 +90,12 @@ internal class TargetScope(
 
     /** What to say about [raw] when it names nothing: the right form, or the nearest word that has one. */
     fun advice(raw: String): String {
+        val later = (anchors.tree.pins.pins - pins.keys).entries.find { (id) -> "pin(${id.value})" in raw }
+        if (later != null) {
+            return "${later.key.value} is first found in episode ${later.value.episode}, nobody can show it here"
+        }
+        val phones = anchors.threads(raw.removePrefix("thread(").removeSuffix(")"))
+        if (phones.size > ONE) return "Several phones have this conversation. Say which: ${phones.joinToString()}"
         val word = raw.substringBefore('(').trim()
         val head = TargetHeads.all[word]
         if (head != null) {

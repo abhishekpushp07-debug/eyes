@@ -26,7 +26,9 @@ internal class PageRules(
         all.fault?.let { return listOf(fault(it)) }
         val heard = all.pages.map(::answers)
         return listOfNotNull(unanswered(all.pages.filterIndexed { page, _ -> heard[page].isEmpty() })) +
-            question.options.indices.filter { it != silence && heard.none { answers -> it in answers } }.map(::unheard)
+            question.options.indices
+                .filter { it != silence && heard.none { answers -> it in answers } }
+                .map(::unheard)
     }
 
     /** Whose answers this page can get. One that pushes it back leaves it to the next when it comes again. */
@@ -54,8 +56,14 @@ internal class PageRules(
     private fun unheard(option: Int): Problem {
         val label = question.options[option].label
         val page = all.pages.firstOrNull { fits(option, it) }
-        if (page == null) return fault("\"$label\": no page gets this answer: say in targets = [\"clauses(..)\"] which one does")
+        if (page == null) {
+            return fault("\"$label\": no page gets this answer: say in targets = [\"clauses(..)\"] which one does")
+        }
         val first = question.options[answers(page).last()].label
-        return fault("\"$label\": nobody ever gets this answer: whoever signs this hears \"$first\" first:\n${all.reads(page)}\nAsk for more there")
+        val reads = all.reads(page)
+        return fault(
+            "\"$label\": nobody ever gets this answer: whoever signs this hears \"$first\" first:\n$reads\n" +
+                "Ask for more there",
+        )
     }
 }

@@ -9,6 +9,8 @@ import kotlin.test.assertTrue
 /** Keep private fields and diagnostics out of assertion messages. */
 internal object LocalPacks {
     val mini by lazy { read("titles/_fixtures/mini") }
+    val big by lazy { read("titles/_fixtures/big") }
+    val calls by lazy { read("titles/_fixtures/p64") }
     val field by lazy { read("titles/_fixtures/p65") }
     val season by lazy {
         val id = Fixtures.read("script/model/src/test/fixtures/catalog-ids.txt").lineSequence().first()

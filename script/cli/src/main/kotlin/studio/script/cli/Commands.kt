@@ -14,8 +14,10 @@ import studio.script.compiler.read.ManifestReader
 import studio.script.compiler.read.ManifestRules
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.report.ArtBrief
+import studio.script.compiler.report.Clues
 import studio.script.compiler.report.EndingReport
 import studio.script.compiler.report.MissingPage
+import studio.script.compiler.report.NeedsTable
 import studio.script.compiler.report.OpenThreads
 import studio.script.compiler.report.ReviewSheet
 import studio.script.compiler.report.Stats
@@ -70,15 +72,30 @@ internal class Commands(
         ) {
             return Doctor(output, ::diagnostic).run(source, reports(source), loaded.problemsOrEmpty())
         }
+        if (args.command == "media") return media(source, "--ask" in args.flags)
         if (args.command == MISSING_REPORT) return SeasonReports(root, output, ::diagnostics).missing(source)
         return diagnostics((loaded.problemsOrEmpty() + execute(source, args)).distinct())
+    }
+
+    private fun media(
+        source: TitleSource,
+        ask: Boolean,
+    ): Int {
+        val fits = PrivatePages(source, reports(source), output).media(ask)
+        return if (fits.getOrNull() ==
+            true
+        ) {
+            SUCCESS
+        } else {
+            diagnostics(fits.problemsOrEmpty()).coerceAtLeast(CONTENT_ERROR)
+        }
     }
 
     private fun execute(
         source: TitleSource,
         args: Args,
     ): List<Problem> {
-        val options = CompileOptions(strict = args.strict, release = args.release)
+        val options = CompileOptions(strict = "--strict" in args.flags, release = "--release" in args.flags)
         return when (args.command) {
             "check" -> {
                 val checked = Compiler.compile(source, options)
@@ -92,8 +109,24 @@ internal class Commands(
                 emitted.problemsOrEmpty()
             }
 
+            else -> {
+                page(source, args)
+            }
+        }
+    }
+
+    /** What only tells the writer something and makes no pack. */
+    private fun page(
+        source: TitleSource,
+        args: Args,
+    ): List<Problem> =
+        when (args.command) {
             "stats" -> {
                 stats(source)
+            }
+
+            "branches" -> {
+                writeBranches(source, reports(source), "--words" in args.flags, output)
             }
 
             "missing" -> {
@@ -101,7 +134,7 @@ internal class Commands(
             }
 
             "ledger" -> {
-                writeLedger(source, reports(source), output)
+                PrivatePages(source, reports(source), output).ledger()
             }
 
             "threads" -> {
@@ -113,10 +146,9 @@ internal class Commands(
             }
 
             else -> {
-                brief(source, args.command)
+                brief(source, args)
             }
         }
-    }
 
     private fun titlePath(operand: String): Path? {
         val input = Path.of(operand)
@@ -230,12 +262,12 @@ internal class Commands(
 
     private fun brief(
         source: TitleSource,
-        command: String,
+        args: Args,
     ): List<Problem> {
         val seasons = source.manifest.seasons.map { Binder.bind(source, SeasonAssembler.assemble(source, it)) }
         val directory = reports(source)
         val count =
-            when (command) {
+            when (args.command) {
                 "art-brief" -> {
                     for (tree in seasons) {
                         val overrides = tree.episodes.flatMap { it.bindings.overrides.choices.keys }.toSet()
@@ -254,6 +286,14 @@ internal class Commands(
 
                 "voice-brief" -> {
                     VoiceBrief.write(seasons, directory).size
+                }
+
+                "needs" -> {
+                    NeedsTable.write(source, seasons, directory).size
+                }
+
+                "clues" -> {
+                    Clues.write(source, seasons, directory, "--words" in args.flags).size
                 }
 
                 else -> {

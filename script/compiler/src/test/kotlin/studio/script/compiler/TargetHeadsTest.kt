@@ -1,28 +1,76 @@
 package studio.script.compiler
 
+import studio.kernel.AppId
 import studio.kernel.AssetId
 import studio.kernel.ContactId
+import studio.kernel.PinId
 import studio.kernel.SourceRef
+import studio.kernel.StoryClock
+import studio.kernel.StoryDate
+import studio.kernel.StoryInstant
+import studio.kernel.ThreadId
+import studio.script.compiler.bind.Anchors
+import studio.script.compiler.bind.Binder
 import studio.script.compiler.bind.TargetHeads
 import studio.script.compiler.bind.TargetScope
+import studio.script.compiler.bind.fileDeclarations
+import studio.script.model.ir.ClaimId
+import studio.script.model.ir.ClauseTarget
+import studio.script.model.ir.CommentTarget
 import studio.script.model.ir.ContactTarget
 import studio.script.model.ir.Control
 import studio.script.model.ir.ControlTarget
+import studio.script.model.ir.DetailTarget
+import studio.script.model.ir.Details
+import studio.script.model.ir.InfoTarget
+import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Moment
 import studio.script.model.ir.Nothing
 import studio.script.model.ir.Phrase
+import studio.script.model.ir.PostTarget
 import studio.script.model.ir.RegionAt
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.SpanTarget
 import studio.script.model.ir.Stretch
 import studio.script.model.ir.Target
+import studio.script.model.story.Order
+import studio.script.model.story.SoundBench
 import studio.testkit.Fixtures
+import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** The title in which every example of the guide names something. */
+internal val headsScope by lazy {
+    val source = storySource("_fixtures/heads")
+    val tree = bindSeason(source, source.manifest.seasons.single(), false)
+    val episode = tree.episodes.single()
+    assertNotNull(episode.bindings.overrides.file, "${tree.problems}")
+    val typed = Files.readString(source.titleDir.resolve("seasons/s1/e1.bind.toml"))
+    TargetScope(Anchors(tree, episode, source.fileDeclarations().getOrNull()), bindingFile(typed + PHASES), tree.apps)
+}
+
+/** Rows some answers point into. Whole recordings, rooms and papers stand in the titles of their phases. */
+private const val PHASES = """
+[[bench]]
+note = "attic"
+[[bench]]
+note = "stair"
+[[place]]
+id = "storeroom"
+names = [{ id = "crate" }, { id = "hatch-a" }, { id = "hatch-b" }]
+[papers.note.machine]
+margin = 14
+sinks = "e"
+worn = "t"
+[papers.letter.machine]
+margin = 12
+"""
 
 @Suppress("MagicNumber")
 class TargetHeadsTest {
@@ -31,6 +79,60 @@ class TargetHeadsTest {
     private val message = """message(rhea-dmello,11.41,"[voice note")"""
 
     private fun read(raw: String): Target? = scope.target(raw, ref)
+
+    private val slip = Target.Pin(PinId("P01"))
+    private val receipt = AssetId("receipt")
+    private val clip = AssetId("clip")
+    private val said = Target.Message(ThreadId("contact"), "I found it")
+    private val night = StoryInstant(StoryDate(2028, 2, 28), StoryClock(23 * 60 + 49))
+    private val both = SetOf(setOf(slip, Target.Pin(PinId("P02")), Target.File(receipt)), 2)
+    private val attic = AssetId("attic")
+    private val letter = AssetId("letter")
+
+    private fun on(
+        picture: AssetId,
+        vararg places: String,
+    ): Set<Target> = places.mapTo(mutableSetOf()) { Target.Hotspot(picture, it) }
+
+    private val expected =
+        mapOf(
+            "sequence" to Target.Sequence(listOf(slip, Target.File(receipt)), true),
+            "against" to Target.Against(ClaimId("arrival"), slip),
+            "message" to said,
+            "text" to Target.Text("early"),
+            "hotspot" to Target.Hotspot(AssetId("note-photo"), "folder"),
+            "time" to Target.Time(StoryClock(6 * 60), StoryClock(6 * 60 + 5)),
+            "pin" to slip,
+            "info" to InfoTarget(ThreadId("contact"), "notice"),
+            "thread" to Target.Thread(ThreadId("contact")),
+            "app" to Target.App(AppId("files")),
+            "file" to Target.File(receipt),
+            "line" to Target.Line(receipt, 2),
+            "row" to LogRowTarget(AssetId("calls"), 2),
+            "phrase" to Phrase(said, "found it"),
+            "set" to both,
+            "nothing" to Nothing,
+            "details" to Details(Target.File(receipt)),
+            "detail" to DetailTarget(receipt, "made"),
+            "control" to ControlTarget(Control.RecorderStop),
+            "clauses" to ClauseTarget(listOf("came", "~alone", "left")),
+            "contact" to ContactTarget(ContactId("anna")),
+            "post" to PostTarget("beach"),
+            "comment" to CommentTarget("beach-3"),
+            "moment" to Moment(clip, 310, 4),
+            "stretch" to Stretch(clip, 310, 420, 4),
+            "thing" to RegionAt(clip, 310, "door", 420),
+            "span" to SpanTarget(night, night + 21L, "anna"),
+            "heard" to Moment(attic, SoundBench.frameAt(8_200), SoundBench.frameAt(500)),
+            "side" to Target.Hotspot(attic, "left"),
+            "recording" to Target.File(AssetId("stair")),
+            "same" to Target.Against(ClaimId("same"), Target.File(letter)),
+            "apart" to Target.Against(ClaimId("apart"), SetOf(on(letter, "margin", "sinks", "worn"), 3)),
+            "paper" to Target.Hotspot(AssetId("pad"), "number"),
+            "spot" to Target.Hotspot(AssetId("storeroom"), "crate"),
+            "length" to SetOf(on(AssetId("storeroom"), "hatch-a", "hatch-b")),
+            "order" to Order(listOf(Order.Move("gate", "one"), Order.Move("yard", "two"))).target(),
+        )
 
     @Test
     fun everyAnswerHasItsRowInTheGuide() {
@@ -53,9 +155,29 @@ class TargetHeadsTest {
         val span = assertIs<SpanTarget>(read("""span("28 Feb 2028, 23.49", "29 Feb 2028, 00.10", anna)"""))
         assertEquals("anna", span.lane)
         assertEquals(21, span.to - span.from)
-        for (raw in listOf("detail(receipt, made)", "clauses(came, ~alone, left)", "post(beach)", "comment(beach-3)")) {
-            assertNotNull(read(raw), raw)
-        }
+    }
+
+    /** They need recordings, rooms and papers, so `:sim` gives them in the titles of 59, 62 and 68. */
+    private val inTheirPhase = setOf("heard", "side", "recording", "same", "apart", "paper", "spot", "length")
+
+    /** Each example whole, in the title where everything it names exists. `:sim` plays the same title and gives each answer. */
+    @Test
+    fun everyExampleIsReadToTheLastWord() {
+        for ((word, head) in TargetHeads.all) assertEquals(expected[word], headsScope.target(head.example, ref), word)
+        assertEquals(TargetHeads.all.keys, expected.keys)
+        val tree = headsScope.anchors.tree
+        val written =
+            tree.episodes
+                .single()
+                .bindings.overrides.file
+        val rows =
+            written
+                ?.blocks("choice")
+                ?.single()
+                ?.children("option")
+                .orEmpty()
+        val played = TargetHeads.all.filterKeys { it !in inTheirPhase }.values
+        assertEquals(played.map { it.example }, rows.flatMap { it.strings("targets") })
     }
 
     @Test
@@ -79,6 +201,24 @@ class TargetHeadsTest {
         )) {
             assertNull(read(raw), raw)
         }
+    }
+
+    @Test
+    fun commasInQuotesAndInBracketsBelongToTheirArgument() {
+        val person = firstAnchors.tree.contacts.first()
+        val asked = assertIs<Phrase>(read("""phrase(details(set(nothing(), contact($person))), "wait, (what")"""))
+        assertEquals("wait, (what", asked.words)
+        assertNull(read("phrase(nothing(), wait, what)"))
+    }
+
+    @Test
+    fun anOpenChainHasTwoLinksAndNothingNestsForEver() {
+        assertNull(read("sequence(nothing(), *)"))
+        assertNotNull(read("sequence(nothing(), nothing(), *)"))
+
+        fun nested(times: Int) = "details(".repeat(times) + "nothing()" + ")".repeat(times)
+        assertNotNull(read(nested(16)))
+        assertNull(read(nested(17)))
     }
 
     @Test
@@ -110,5 +250,20 @@ class TargetHeadsTest {
             assertContains(scope.advice(raw), TargetHeads.all.getValue(raw.substringBefore('(')).example)
         }
         assertContains(scope.advice("strech(yard, 3, 9)"), "stretch(yard, 12, 15.5)")
+    }
+
+    @Test
+    fun aNearMissStandsAtTheLineOfItsAnswer() {
+        val source = storySource("_fixtures/mini")
+        val lines = Files.readAllLines(source.titleDir.resolve("seasons/s1/e1.bind.toml"))
+        val rows = lines.indices.filter { lines[it].startsWith("targets = ") }
+        assertTrue(rows.size > 3)
+        for (row in rows) {
+            val text = lines.toMutableList().also { it[row] = "targets = [\"tme(23:58,23:58)\"]" }.joinToString("\n")
+            val bound = Binder.apply(storyTree(source), mapOf(1 to bindingFile(text)))
+            val problem = bound.problems.single { "tme(" in it.message }
+            val answer = lines.take(row).indexOfLast { it.startsWith("[[choice.") }
+            assertEquals(answer.inc(), problem.ref?.line)
+        }
     }
 }

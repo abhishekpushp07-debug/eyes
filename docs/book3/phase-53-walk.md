@@ -1,6 +1,6 @@
 # Phase 53: the player's walk (P53.24)
 
-**Not finished: points 1 to 9 and 11 are not mended, the second walk has not been made.** Point 12 is open too.
+**Not finished: points 3, 6, 8, 9 and 11 are not mended, the second walk has not been made.**
 
 Walked on 2026-12-29 by somebody who built nothing of this phase. The whole phone of the app in a test window, story
 at normal pace, by presses, except for one hand at Halt (point 1). The work order and the script were opened after the
@@ -50,11 +50,13 @@ What I believed stands where I noted it while playing. Where nothing stands, I h
 1. **Stops me. 19:01, Halt.** "New message from Halt" opens nothing. Neither do the banner, Home, Texts or Talk. The
    story waits for good, on every road. `external` is a pending app, so it has no page and nobody sends the focus. No
    test saw it, because `EveningPhone.follow()` focuses from outside. To go on I had to do the same. P53.20, shell.
-   Mended:
+   Mended: every app that a title only knows by name has a page (`ui/phone/.../outside`), and its notice, the pill and Home
+   lead there; `EveryPlaceTest` holds every place of every title against the phone. P53.24, step 1.
 2. **Misleads me. 19:01 and 23:05, the trip card.** The banner `Trip card "Summer"…` is cut after line two. "Ona,
    Tove, Rask · still valid" (why Allow is dangerous) and "Found in your texts: spare key, third pot, jetty" (how he
    knew) are never on the screen. Only the screen reader says them. P53.20.
-   Mended:
+   Mended: the dialog shows what the app showed right before it asked, so who is on the card stands above Allow; the
+   banner has a line more for an app from outside, and the page keeps both cards. P53.24, step 1.
 3. **Misleads me. 19:01, both answers.** Both feel like nothing. The rows under Talk and Halt ("Your account is open
    in 2 places", "It is gone from the list…", "four taps deep") are never shown. Later the missing track 6 comes out
    of the blue. P53.14, P53.19, P53.20.
@@ -72,7 +74,8 @@ What I believed stands where I noted it while playing. Where nothing stands, I h
    Mended:
 7. **Small. 19:01, "Talk / Talk" and "Halt / Halt".** Two notices that say nothing. The page of devices also opened
    when I only pressed Back. P53.19, P53.20.
-   Mended:
+   Mended: a notice quotes the first words of the app or what it asks for, and never the name twice; the page of devices opens
+   by itself only for somebody who followed its notice, for anybody else the bar leads there. P53.24, step 1.
 8. **Small. 00:04, the way into his view.** The row looks like a day pill. I went past it on six roads. P53.21.
    Mended:
 9. **Small. 00:08, the screen reader in his view.** A dimmed narrator row says only "not read". Its words are gone.

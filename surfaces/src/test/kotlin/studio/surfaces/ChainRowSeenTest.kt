@@ -23,6 +23,7 @@ import studio.surfaces.hearing.NONE
 import studio.surfaces.hearing.ONE
 import studio.surfaces.hearing.RecordSheet
 import studio.surfaces.hearing.hearing
+import studio.ui.kit.StudioTheme
 import studio.ui.kit.components.LocalTextLayoutAudit
 import studio.ui.testkit.ShotConfig
 import kotlin.math.roundToInt
@@ -62,6 +63,21 @@ internal class ChainRowSeenTest {
             assertTrue(joined(first, second) && joined(second, third))
         }
 
+    /** It opens before his eyes. Whoever wants nothing to move finds it open. */
+    @Test
+    fun aJoinOpensInItsTime() {
+        for (still in listOf(false, true)) {
+            row(TWO, still = still) {
+                proofs.forEach(chain::lay)
+                val gap = gaps(slips()).single()
+                chain.part(NONE, ONE)
+                val seen = List(FRAMES) { gaps(slips(FRAME)).single() - gap }
+                assertEquals(PART + PART, seen.last())
+                assertEquals(still, seen.filter { it > 0f }.all { it == PART + PART }, "$seen")
+            }
+        }
+    }
+
     /** The voice sits in the first and the last. Both joins are open, and the one between steps back. */
     @Test
     fun theOneBetweenThemIsNotMeant() =
@@ -81,7 +97,11 @@ internal class ChainRowSeenTest {
         row(THREE, large = true) {
             fun last() = screen.nodes().single { it.description.startsWith("Proof 3 ") }
             assertTrue(last().cut())
-            val pull = screen.nodes().single { it.config.getOrNull(SemanticsActions.ScrollBy) != null && it.boundsInRoot.overlaps(last().boundsInRoot) }
+            val pull =
+                screen.nodes().single {
+                    it.config.getOrNull(SemanticsActions.ScrollBy) != null &&
+                        it.boundsInRoot.overlaps(last().boundsInRoot)
+                }
             assertEquals(true, pull.config[SemanticsActions.ScrollBy].action?.invoke(FAR, 0f))
             screen.advance(SETTLE)
             assertTrue(!last().cut())
@@ -91,9 +111,9 @@ internal class ChainRowSeenTest {
         val screen: SpokenScreen,
         val chain: Chain,
     ) {
-        fun slips(): List<Rect> {
-            screen.advance(SETTLE)
-            return screen.nodes().filter { it.description.startsWith("Proof ") }.map { it.boundsInRoot }
+        fun slips(ms: Long = SETTLE): List<Rect> {
+            screen.advance(ms)
+            return screen.initialNodes().filter { it.description.startsWith("Proof ") }.map { it.boundsInRoot }
         }
 
         fun gaps(slips: List<Rect>) = slips.zipWithNext { one, next -> next.left - one.right }
@@ -113,6 +133,7 @@ internal class ChainRowSeenTest {
     private fun row(
         places: Int,
         large: Boolean = false,
+        still: Boolean = true,
         seen: MutableList<String> = mutableListOf(),
         play: Row.() -> Unit,
     ) {
@@ -125,10 +146,12 @@ internal class ChainRowSeenTest {
             }
         val sheet = RecordSheet(TITLE, lines.toPersistentList(), asked = CLAIM)
         spokenScreen({
-            hearingDesk {
-                CompositionLocalProvider(LocalTextLayoutAudit provides { seen += it.layoutInput.text.text }) {
-                    smallPhone(if (large) ShotConfig.ACCESSIBLE_FONT else 1f) {
-                        hearing(sheet, hearingRoom, state, HearingActs({ _, _, _ -> }, {}))
+            StudioTheme(dark = false, reduceMotion = still) {
+                hearingDesk {
+                    CompositionLocalProvider(LocalTextLayoutAudit provides { seen += it.layoutInput.text.text }) {
+                        smallPhone(if (large) ShotConfig.ACCESSIBLE_FONT else 1f) {
+                            hearing(sheet, hearingRoom, state, HearingActs({ _, _, _ -> }, {}))
+                        }
                     }
                 }
             }
@@ -147,6 +170,8 @@ internal class ChainRowSeenTest {
         const val METAL = 0.05f
         const val FAR = 600f
         const val SETTLE = 400L
+        const val FRAME = 16L
+        const val FRAMES = 16
         val proofs =
             listOf(
                 ChainLink("Gate book, page forty", "21:12 · in, one van", "book", ONE),

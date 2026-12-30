@@ -11,6 +11,7 @@ import studio.engine.vm.Replayer
 import studio.engine.vm.Step
 import studio.engine.world.Carry
 import studio.engine.world.World
+import studio.kernel.Outcome
 import studio.kernel.Rng
 import studio.kernel.TitleId
 import studio.script.compiler.check.SimulationExpectations
@@ -79,16 +80,11 @@ public class SimStudio(
         val inputs = input(request.title) ?: return null
         val id = inputs.title.manifest.id.value
         val author = source(id)
-        val source = DevelopmentInputs.read(author).getOrNull() ?: return null
+        val source = traced(inputs, author) ?: return null
         val rules = expectations(author, inputs.episodes.size) ?: return null
         val end = request.episode ?: inputs.episodes.size
-        if (end !in FIRST..inputs.episodes.size || source.size != inputs.episodes.size) return null
-        val selected =
-            source.take(end).mapIndexed { index, written ->
-                val pack = inputs.episodes[index]
-                if (written.sources.refs.size != pack.ops.size) return null
-                LoweredEpisode(pack, written.sources)
-            }
+        if (end !in FIRST..inputs.episodes.size) return null
+        val selected = source.take(end)
         val playtest = Playtest(inputs.title, selected, EndingRules.from(rules.endings), rules.season)
         return Staged(inputs, selected, playtest)
     }
@@ -130,6 +126,25 @@ public class SimStudio(
             Dump.world(step.world),
             available.map { Json.encodeToString(Input.serializer(), it.input) },
         )
+    }
+
+    /** An episode of a title for the writer's desk. */
+    public fun desk(
+        title: String,
+        episode: Int,
+    ): Outcome<DeskBook> = TitleId.of(title).flatMap { DeskBook.open(source(it.value), episode) }
+
+    /** Compiled packs with the lines of their source, when both come from the same script. */
+    private fun traced(
+        inputs: CompiledInputs,
+        author: Path,
+    ): List<LoweredEpisode>? {
+        val source = DevelopmentInputs.read(author).getOrNull() ?: return null
+        if (source.size != inputs.episodes.size) return null
+        return inputs.episodes.zip(source) { pack, origin ->
+            if (origin.sources.refs.size != pack.ops.size) return null
+            LoweredEpisode(pack, origin.sources)
+        }
     }
 
     public fun label(token: String): String = parse(token)?.toString().orEmpty()

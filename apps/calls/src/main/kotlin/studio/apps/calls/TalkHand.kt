@@ -15,6 +15,9 @@ internal sealed interface TalkAct {
 
     data object Say : TalkAct
 
+    /** He says nothing, where no clock says it for him. */
+    data object LetPass : TalkAct
+
     data class Choose(
         val question: Int,
         val option: Int,
@@ -74,6 +77,8 @@ internal class TalkHand(
         if (asked.options.any { it.index == option }) give(TalkAct.Choose(asked.question, option))
     }
 
+    fun letPass(done: (Boolean) -> Unit) = give(TalkAct.LetPass, done)
+
     private fun show(pin: PinId) {
         val asked = shown.value.turn as? Turn.Show ?: return
         if (asked.things.any { it.pin == pin && !it.shown }) give(TalkAct.Show(asked.question, pin))
@@ -91,11 +96,17 @@ internal class TalkHand(
         shown.update { it.copy(earlier = earlier) }
     }
 
-    private fun give(act: TalkAct) {
-        if (!awake || shown.value.given) return
+    private fun give(
+        act: TalkAct,
+        done: (Boolean) -> Unit = {},
+    ) {
+        if (!awake || shown.value.given) return done(false)
         shown.update { it.copy(given = true) }
         cue(SENT)
-        send(act) { accepted -> if (!accepted) shown.update { it.copy(given = false) } }
+        send(act) { accepted ->
+            if (!accepted) shown.update { it.copy(given = false) }
+            done(accepted)
+        }
     }
 
     private companion object {

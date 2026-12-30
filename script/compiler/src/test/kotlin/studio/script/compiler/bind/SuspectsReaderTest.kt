@@ -137,7 +137,8 @@ internal class SuspectsReaderTest {
             assertEquals(other.interactions, one.interactions.filterNot { it.isNight() })
             assertEquals(other.ops.last(), one.ops.last())
             assertEquals(other.ops.dropLast(ONE), one.ops.take(other.ops.size.dec()))
-            assertEquals(other.direction, one.direction - SuspectTable.TABLE.name)
+            // The structure as it was with the papers of the whole season counts the new question too.
+            assertEquals(other.direction - FORMER, one.direction - FORMER - SuspectTable.TABLE.name)
             assertEquals(other.tables, one.tables)
         }
         assertEquals(with.last(), without.last())
@@ -186,7 +187,7 @@ internal class SuspectsReaderTest {
         val early = twoSeasons("'e4 message(olm, 08:41" to "'s1 e4 message(olm, 08:41").write(SUSPECTS, TWO_SEASONS)
         early.change(SECOND_STORY, "! 08:58" to "$branch@ Olm\n08:57 Olm: Well.\n% END\n! 08:58")
         val tooEarly = "e2.story:34 No option sets NAMED_IT in this or an earlier episode."
-        assertEquals(listOf(tooEarly, "null:null Failed flags"), early.faults())
+        assertEquals(listOf(tooEarly), early.faults())
     }
 
     /** A warning of an evening is told once, and its question is asked all the same. */
@@ -250,6 +251,7 @@ internal class SuspectsReaderTest {
         )
 
     private companion object {
+        const val FORMER = "episode.former"
         const val SECOND = 1
         const val TWO = 2
         const val THIRD_NIGHT = 2

@@ -18,7 +18,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import studio.apps.chat.ChatServices
-import studio.apps.chat.media.mediaSender
 import studio.apps.chat.proof.ConversationProof
 import studio.apps.chat.proof.ProofMode
 import studio.apps.chat.proof.ProofPresentation
@@ -38,6 +37,7 @@ import studio.script.model.LexKeys
 import studio.script.model.ir.Body
 import studio.script.model.ir.OpContext
 import studio.ui.kit.Studio
+import studio.ui.phone.media.mediaSender
 import studio.ui.phone.plugin.AppPluginHost
 
 /** Use the same display identity in the quote as in media replies. */

@@ -137,7 +137,7 @@ internal class LastScenesTest {
         const val WAITS = "23:44 Fenn: You had it in your pocket all the time."
         const val GIFTS =
             "+ P03 | The late ticket | Stop four, 23.40.\n" +
-                "@ Files\n* Brae sent a document · the timetable of the last night\n"
+                "@ Files\n* 21:14 · Brae sent a document · the timetable of the last night\n"
         const val BOARD = "For example: e1 line 9 > Say: \"Put it back on the board.\", then e2 line 9 > Say:"
         const val MUSEUM = "My mother says they will keep the bus. In a museum, with your letter beside it."
         const val MISSED =

@@ -1,5 +1,6 @@
 package studio.ui.phone.shell
 
+import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +23,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -39,6 +39,26 @@ import kotlin.math.roundToInt
 
 public val LocalAnswerMiss: ProvidableCompositionLocal<(SessionState) -> Unit> = staticCompositionLocalOf { {} }
 
+/**
+ * A window of its own lies over the hint of the shell, so there the player sees nothing of a miss. This says the same
+ * line directly above [content]. The shell hears of the miss too, because it also counts them.
+ */
+@Composable
+public fun missesHere(
+    session: TitleSession,
+    content: @Composable () -> Unit,
+) {
+    val shell = LocalAnswerMiss.current
+    val here = remember(session) { AnswerMiss(session, null) }
+    val both = remember(shell, here) { { frame: SessionState -> shell(frame).also { here.report(frame) } } }
+    CompositionLocalProvider(LocalAnswerMiss provides both) {
+        Column {
+            here.hintLine()
+            content()
+        }
+    }
+}
+
 /** One visible hint per playback. It lies just above the finger that asked and stays until he presses again. */
 @Stable
 internal class AnswerMiss(
@@ -50,6 +70,7 @@ internal class AnswerMiss(
 
     /** Null when the answer came from a key or from a screen reader. Then the line gets room of its own at the top. */
     private var pressedAt: Float? = null
+    private var pressedMs = NEVER
 
     private class Hint(
         val index: Int,
@@ -62,12 +83,12 @@ internal class AnswerMiss(
             line ?: words.snapshot()[TOOL_MISS + tool] ?: words.text(LexKeys.TOOL_MISS_DEFAULT)
     }
 
-    private fun report(frame: SessionState) {
+    internal fun report(frame: SessionState) {
         if (owner.state.value !== frame || frame.playback != playback || frame.decisionContext == null) return
         val prompt = frame.interaction ?: return
         choices?.missed(frame)
-        pending = Hint(prompt.index, prompt.tool, frame.toolMissLine, pressedAt)
-        pressedAt = null
+        val justNow = SystemClock.uptimeMillis() - pressedMs < JUST_MS
+        pending = Hint(prompt.index, prompt.tool, frame.toolMissLine, pressedAt.takeIf { justNow })
     }
 
     @Composable
@@ -89,12 +110,20 @@ internal class AnswerMiss(
         Modifier.pointerInput(this) {
             awaitPointerEventScope {
                 while (true) {
-                    val finger = awaitPointerEvent(PointerEventPass.Initial).changes.first()
+                    // The finger that comes or goes is the one that answers. A thumb that only rests is not.
+                    val changes = awaitPointerEvent(PointerEventPass.Initial).changes
+                    val finger = changes.lastOrNull { it.pressed != it.previousPressed } ?: continue
                     pressedAt = finger.position.y
-                    if (finger.changedToDownIgnoreConsumed()) pending = null
+                    pressedMs = SystemClock.uptimeMillis()
+                    if (finger.pressed) pending = null
                 }
             }
         }
+
+    @Composable
+    internal fun hintLine() {
+        shown()?.let { line(it, Modifier.fillMaxWidth()) }
+    }
 
     @Composable
     private fun shown(): Hint? {
@@ -133,6 +162,7 @@ internal class AnswerMiss(
     private companion object {
         const val TOOL_MISS = "tool.miss."
         const val HINT_LINES = 3
+        const val JUST_MS = 1_000L
     }
 }
 
@@ -151,6 +181,7 @@ private fun Modifier.beside(finger: Float): Modifier =
 
 private const val NONE = 0
 private const val HALVES = 2
+private const val NEVER = 0L
 
 /** Past the edge of a thumb. */
 private const val CLEAR = 36

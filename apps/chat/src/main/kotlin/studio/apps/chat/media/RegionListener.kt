@@ -18,6 +18,7 @@ import studio.engine.world.Item
 import studio.kernel.AssetId
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
+import studio.ui.phone.media.displaySize
 import studio.ui.phone.plugin.AppPluginHost
 
 @Composable
@@ -38,6 +39,7 @@ internal fun AppPluginHost.singlePicture(
             save = { controls.save(target) },
             onRegionTap = regionListener(photos, target),
             readInfo = { readPicture(target.thread, item, target.page) },
+            sheet = askedSheet(asset),
         )
     key(target.thread, target.item, target.page) {
         photoViewer(zoom, details, actions) {

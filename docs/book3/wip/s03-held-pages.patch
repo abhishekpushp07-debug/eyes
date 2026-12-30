@@ -1,0 +1,308 @@
+Base: 46a3e0b9f (book3/s03). git apply docs/book3/wip/s03-held-pages.patch
+Not run: :apps:files, neither compiled nor tested (E1ToolsBindingTest has a new test, run it with FileRouteTest and FileArgumentUiTest). The pure part ran in this form: 231 tests, 0 failed, purity and genericity pass (01:23 UTC); :script:compiler whole ran before it, 924 tests, only OldPacksTest red, whose new hashes are in the patch.
+Why: decision 100 keeps a paper in the list, but a document lies in the pack of its own evening alone, so on the next one it opens as 'Empty' (p70, and the three papers of title one). The label of p61 has its rows there, and Files does not read them.
+To decide: packs e02 to e06 of title one get new bytes (contentHash; the pages are 'picture', so the structure stays). S10 owns old-packs.sha256, S02 and S04 the readers. New public: FileContent.Document.recordIn in :script:model. Logs that are no [[paper]] of the ledger still open empty.
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/DocumentSource.kt b/apps/files/src/main/kotlin/studio/apps/files/DocumentSource.kt
+index bad3c1619..afad54ad5 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/DocumentSource.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/DocumentSource.kt
+@@ -17,6 +17,7 @@ import studio.engine.session.TitleSession
+ import studio.engine.session.TitleSession.SavedLine
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.FileContent
++import studio.script.model.story.recordIn
+ import studio.ui.phone.plugin.LocalArgumentLinks
+ 
+ /** A bookmark identifies a one-based logical line, independent of page wrapping. */
+@@ -56,8 +57,7 @@ private fun TitleSession.savedDocument(
+ }
+ 
+ internal fun EpisodePack.documentPages(source: FileContent.Document): List<TypedPage> {
+-    if (source.origin.season != header.season || source.origin.episode != header.episode) return emptyList()
+-    val record = direction["doc.${source.id}"] ?: return emptyList()
++    val record = direction[source.recordIn(header)] ?: return emptyList()
+     val template = DocTemplates.resolve((record["template"] as? JsonPrimitive)?.content ?: "typewriter")
+     val raw = record["pages"] as? JsonArray ?: return emptyList()
+     return raw.map { TypedPage(template, listOf((it as? JsonPrimitive)?.content ?: return emptyList())) }
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/doc/ComparisonPages.kt b/apps/files/src/main/kotlin/studio/apps/files/doc/ComparisonPages.kt
+index 0073d1e0e..b9cf9ab8f 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/doc/ComparisonPages.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/doc/ComparisonPages.kt
+@@ -19,6 +19,7 @@ import studio.kernel.Lexicon
+ import studio.script.model.LexKeys
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.FileContent
++import studio.script.model.story.recordIn
+ import studio.ui.kit.Studio
+ import studio.ui.phone.plugin.ComparisonPaper
+ import studio.ui.phone.plugin.PaperSource
+@@ -36,7 +37,7 @@ public fun comparisonPages(
+         if (frame.episode.season != pack.header.season || frame.episode.episode != pack.header.episode) return@read null
+         val visible = owner.revealedFiles(frame)?.files?.singleOrNull { it === entry.file } ?: return@read null
+         val source = visible.source as? FileContent.Document ?: return@read null
+-        val template = pack.direction["doc.${source.id}"]?.get("template") as? JsonPrimitive
++        val template = pack.direction[source.recordIn(pack.header)]?.get("template") as? JsonPrimitive
+         if (template?.content != entry.template) return@read null
+         val pages = pack.documentPages(source).toPersistentList()
+         if (!pages.match(entry) || owner.state.value !== frame) return@read null
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/log/LogViewer.kt b/apps/files/src/main/kotlin/studio/apps/files/log/LogViewer.kt
+index 9da16ec9c..e826ee882 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/log/LogViewer.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/log/LogViewer.kt
+@@ -8,7 +8,7 @@ import kotlinx.serialization.json.JsonObject
+ import studio.kernel.StoryClock
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.FileContent
+-import studio.script.model.ir.FileOrigin
++import studio.script.model.story.recordIn
+ 
+ /** Selection uses original row numbers, including rows that are outside the rendered viewport. */
+ internal class LogViewer<T : Comparable<T>>(
+@@ -68,14 +68,11 @@ internal class LogTable private constructor(
+     companion object {
+         private val empty = LogTable(persistentListOf(), persistentListOf())
+ 
+-        /** An episode carries only its own registers. One of an earlier episode has no rows here. */
++        /** Of the registers of an earlier episode only those of the ledger go on. Any other has no rows here. */
+         fun of(
+             pack: EpisodePack,
+             source: FileContent.Log,
+-        ): LogTable {
+-            val here = FileOrigin(pack.header.season, pack.header.episode)
+-            return read(if (source.origin == here) pack.direction["log.${source.id}"] else null)
+-        }
++        ): LogTable = read(pack.direction[source.recordIn(pack.header)])
+ 
+         fun read(record: JsonObject?): LogTable {
+             val table = FileContent.Log.Table.read(record) ?: return empty
+diff --git a/apps/files/src/test/kotlin/studio/apps/files/E1ToolsBindingTest.kt b/apps/files/src/test/kotlin/studio/apps/files/E1ToolsBindingTest.kt
+index 71b5adfcf..f9aa6eaf7 100644
+--- a/apps/files/src/test/kotlin/studio/apps/files/E1ToolsBindingTest.kt
++++ b/apps/files/src/test/kotlin/studio/apps/files/E1ToolsBindingTest.kt
+@@ -2,6 +2,7 @@ package studio.apps.files
+ 
+ import kotlinx.serialization.json.JsonArray
+ import kotlinx.serialization.json.JsonPrimitive
++import studio.apps.files.log.LogTable
+ import studio.engine.search.FileSearch
+ import studio.script.model.ir.FileContent
+ import studio.script.model.ir.FileVisibility
+@@ -39,6 +40,26 @@ internal class E1ToolsBindingTest {
+         check(source == pages.joinToString(" "))
+     }
+ 
++    /** What he held last evening is still in his hands, so its pages are still there. The label of `p61` hangs there too. */
++    @Test
++    fun aPaperOfAnEarlierEveningOpensWithItsLines() {
++        val next = checkNotNull(PackCodec.V1.decode(Fixtures.bytes("$root/s1/e02.pack")).getOrNull())
++        for (file in checkNotNull(title.files).files) {
++            val doc = file.source as FileContent.Document
++            val (then, now) =
++                listOf(pack, next).map {
++                    it.documentPages(doc).map { page ->
++                        page.lines.map { it.text }
++                    }
++                }
++            check(then.isNotEmpty() && then == now)
++        }
++        val board = checkNotNull(TitlePack.decode(Fixtures.bytes("build/titles/p61/title.pack")).getOrNull())
++        val third = checkNotNull(PackCodec.V1.decode(Fixtures.bytes("build/titles/p61/s1/e03.pack")).getOrNull())
++        val label = checkNotNull(board.files).files.single { it.id.value == "bag-31" }
++        check(LogTable.of(third, label.source as FileContent.Log).rows.isNotEmpty())
++    }
++
+     @Test
+     fun theTwoNamesInTheFilesQuestionHaveNoFileButRemainInTheExistingPage() {
+         val app = title.manifest.apps.single { it.kind == "files" }
+diff --git a/docs/bindings.md b/docs/bindings.md
+index 8c1e987e4..26e4bce0e 100644
+--- a/docs/bindings.md
++++ b/docs/bindings.md
+@@ -299,6 +299,10 @@ positive `episode` number and a unique `anchor`. Keep the trigger reachable
+ before a manual grant. A file that contains a paper can be its pin's source
+ with `source = "file(receipt)"`.
+ 
++Whatever opened on one evening stays open in every later episode of its season.
++The pages of a document go on with it. The rows of a log go on only when
++`book/ledger.toml` names it as a `[[paper]]`. Any other opens empty later.
++
+ With a directory, `file(receipt)` addresses the directory ID. A document
+ target such as `line(receipt, 2)` counts lines from one across all pages.
+ An empty document may omit its pages during development. The player can
+diff --git a/engine/src/main/kotlin/studio/engine/query/ArgumentFiles.kt b/engine/src/main/kotlin/studio/engine/query/ArgumentFiles.kt
+index ec79067fe..bd1e6217a 100644
+--- a/engine/src/main/kotlin/studio/engine/query/ArgumentFiles.kt
++++ b/engine/src/main/kotlin/studio/engine/query/ArgumentFiles.kt
+@@ -13,10 +13,10 @@ import studio.script.model.ir.Body
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.FileContent
+ import studio.script.model.ir.FileDef
+-import studio.script.model.ir.FileOrigin
+ import studio.script.model.ir.LogRowTarget
+ import studio.script.model.ir.OpContext
+ import studio.script.model.ir.Target
++import studio.script.model.story.recordIn
+ 
+ public typealias ArgumentFile = Selectors.ArgumentFile
+ 
+@@ -44,18 +44,17 @@ internal fun TitleSession.visibleArgumentFiles(frame: SessionState): PersistentL
+ }
+ 
+ internal fun EpisodePack.filePage(file: FileDef): ArgumentFile {
+-    val origin = FileOrigin(header.season, header.episode)
+     val source = file.source
+-    if (source is FileContent.Document && source.origin == origin) {
+-        val data = direction["doc.${source.id}"]
++    if (source is FileContent.Document) {
++        val data = direction[source.recordIn(header)]
+         val template = (data?.get("template") as? JsonPrimitive)?.content
+         val pages = data?.get("pages") as? JsonArray
+         val lines = pages.orEmpty().flatMap { (it as? JsonPrimitive)?.content?.lines().orEmpty() }
+         val passages = lines.take(source.lineCount).mapIndexed { i, text -> Target.Line(file.id, i.inc()) to text }
+         return ArgumentFile(file, template, passages.toPersistentList())
+     }
+-    if (source is FileContent.Log && source.origin == origin) {
+-        val table = FileContent.Log.Table.read(direction["log.${source.id}"])
++    if (source is FileContent.Log) {
++        val table = FileContent.Log.Table.read(direction[source.recordIn(header)])
+         val passages =
+             table?.rows.orEmpty().mapIndexed { i, row ->
+                 LogRowTarget(file.id, i.inc()) to "${row.time.format()} · ${row.label}"
+diff --git a/engine/src/test/kotlin/studio/engine/files/HeldPagesTest.kt b/engine/src/test/kotlin/studio/engine/files/HeldPagesTest.kt
+new file mode 100644
+index 000000000..32f3b2e27
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/files/HeldPagesTest.kt
+@@ -0,0 +1,36 @@
++package studio.engine.files
++
++import studio.engine.query.filePage
++import studio.engine.sample
++import studio.script.model.ir.FileContent
++import kotlin.test.Test
++import kotlin.test.assertEquals
++
++/** Whoever opens a paper of an earlier evening finds its lines there. A name in the list with nothing behind it would be a lie. */
++@Suppress("MagicNumber") // Evenings of the two fixtures.
++internal class HeldPagesTest {
++    @Test
++    fun aPaperOfAnEarlierEveningStillHasItsLines() {
++        for ((id, evening, papers) in listOf(
++            Triple("p70", 2, listOf("register", "repair")),
++            Triple("p61", 3, listOf("bag-31")),
++        )) {
++            val (title, pack) = sample(id, evening)
++            val earlier =
++                checkNotNull(title.files).files.filter {
++                    it.source.from()?.let { of ->
++                        of < evening
++                    } == true
++                }
++            assertEquals(papers, earlier.map { it.id.value })
++            assertEquals(emptyList(), earlier.filter { pack.filePage(it).passages.isEmpty() }.map { it.id.value })
++        }
++    }
++
++    private fun FileContent.from(): Int? =
++        when (this) {
++            is FileContent.Document -> origin.episode
++            is FileContent.Log -> origin.episode
++            else -> null
++        }
++}
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/KeptPages.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/KeptPages.kt
+new file mode 100644
+index 000000000..8cd969e5f
+--- /dev/null
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/KeptPages.kt
+@@ -0,0 +1,30 @@
++package studio.script.compiler.check
++
++import kotlinx.serialization.json.JsonObject
++import studio.script.compiler.bind.fileDeclarations
++import studio.script.model.ir.FileContent
++import studio.script.model.ir.FileOrigin
++import studio.script.model.story.StoryTable
++import studio.script.model.story.recordIn
++
++/** A document among his files is still his on every later evening, so its pages go on too. An earlier pack would give them away. */
++internal object KeptPages : TableMaker {
++    override fun make(
++        input: SeasonInput,
++        into: MadeTables,
++    ) {
++        val files = input.source.fileDeclarations().getOrNull() ?: return
++        val packs = input.episodes.map { it.pack }
++        for (id in files.documents) {
++            val home = packs.singleOrNull { "doc.$id" in it.direction } ?: continue
++            val pages = home.direction.getValue("doc.$id")
++            val document = FileContent.Document(id, home.header.run { FileOrigin(season, episode) }, NO_LINES)
++            for (pack in packs.filter { it.header.episode > home.header.episode }) {
++                val table = StoryTable(document.recordIn(pack.header), JsonObject.serializer(), picture = true)
++                into.put(pack.header.episode, table, pages)
++            }
++        }
++    }
++
++    private const val NO_LINES = 0
++}
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt
+index fb1cc1dbf..0d0cf93ea 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt
+@@ -161,6 +161,7 @@ internal class SeasonRules(
+                 // 59
+                 // 61
+                 LedgerBooks,
++                KeptPages,
+                 // 62
+                 SoundMaker,
+                 // 63
+diff --git a/script/compiler/src/test/resources/old-packs.sha256 b/script/compiler/src/test/resources/old-packs.sha256
+index 67d8444fc..2a6152fb3 100644
+--- a/script/compiler/src/test/resources/old-packs.sha256
++++ b/script/compiler/src/test/resources/old-packs.sha256
+@@ -4,11 +4,11 @@ adf828795f56fafc9c8c6f0799711b0e8a444e5ade2223288da2d97859d5859c  demo-two/s1/e0
+ 8795ca1ce8ae3df0c7759c77c418458ed4d15adb87e543a0d616c282aa985567  demo-two/title.pack
+ 0fcba1282b01e35c5e13b181926622540301d469cf776b3f723bd73219ad19fd  tareekh/sources
+ f7f65426b57638e1a22c8b1a8392190361d6b2413a5d98034946260efd5b4eeb  tareekh/s1/e01.pack
+-64eb57cce10381f1c85d9ac941ac92420525f11da76dbf35bca762519f937f8b  tareekh/s1/e02.pack
+-e5d16b308e46e3402b6fcd03f6b0aa5f36079d1c81d44b7e04a8e01c96aaf68c  tareekh/s1/e03.pack
+-ef30a654b2bb0275343a11588e1efd0451efaf5d176cd1ac76f4e33a2dea183a  tareekh/s1/e04.pack
+-650dcfe249ab8789b0b3b5d7ae3393c52ac9d36c8900404c0e961261ddd31417  tareekh/s1/e05.pack
+-87db91779176a8120b464f48ad2e7932120ac76032d4ef65fd848c81ef8b19f4  tareekh/s1/e06.pack
++4853f48564051c44bf2bfda07196d3ae6c62001b38f82ee4fe16b4f51ec72aaa  tareekh/s1/e02.pack
++878689ce727f4ea3222ac12cd81e955d4ce17e90288e6751f66468dc9f646128  tareekh/s1/e03.pack
++f72506e86d6ab3075a5a7d538ce7cc46b40c5bea4cfe8d86d3937b874d71b0ac  tareekh/s1/e04.pack
++fd172937825d36b554b7a8af65a5afc868f731f934032db41cb2046bdab1bb20  tareekh/s1/e05.pack
++eda0128e4a27e815453c74a92d4d5fc31cdb6a4f0ff4d86d2643aac09a79628b  tareekh/s1/e06.pack
+ a5157fb5923dafc153cabfb7f64cf161f896ae6326250aec7b1e6b9094482e19  tareekh/title.pack
+ 01df794351b384f34e61136a6eabe3d278de4e9933e49f8363b3ce4f8125eeda  mini/s1/e01.pack
+ b1fe60b8232b4dc4aabda316203799c93af749a7b3ae316594267447cf512cf8  mini/s1/e02.pack
+diff --git a/script/model/src/main/kotlin/studio/script/model/story/Ledger.kt b/script/model/src/main/kotlin/studio/script/model/story/Ledger.kt
+index 7985b6fd6..aaf25ff81 100644
+--- a/script/model/src/main/kotlin/studio/script/model/story/Ledger.kt
++++ b/script/model/src/main/kotlin/studio/script/model/story/Ledger.kt
+@@ -147,9 +147,16 @@ public data class LedgerTable private constructor(
+ }
+ 
+ /** Where the pack of [reader] has the rows of this register: under its own name, or with the evening it came from. */
+-public fun FileContent.Log.recordIn(reader: PackHeader): String =
+-    if (origin == FileOrigin(reader.season, reader.episode)) {
+-        "log.$id"
+-    } else {
+-        "log.${origin.season.value}.${origin.episode}.$id"
+-    }
++public fun FileContent.Log.recordIn(reader: PackHeader): String = origin.record("log", id, reader)
++
++/** The same for the pages of a document. */
++public fun FileContent.Document.recordIn(reader: PackHeader): String = origin.record("doc", id, reader)
++
++private fun FileOrigin.record(
++    kind: String,
++    id: String,
++    reader: PackHeader,
++): String {
++    val here = this == FileOrigin(reader.season, reader.episode)
++    return if (here) "$kind.$id" else "$kind.${season.value}.$episode.$id"
++}
