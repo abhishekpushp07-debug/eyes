@@ -1,4 +1,4 @@
-base 7097839ea660de7213f31cd0fd35a4702a680b73 (the director says itself when he has read, lead, for AbuseRunTest; engine: 2 of 28 red before the last change of the tests, ui/phone never compiled)
+base 10c3fb38c84f56135bb26274d4912f216c247532 (the director says itself when he has read, lead; engine: 20 tests around it green outside Gradle; app compiles with it; QuestionWaitTest and QuestionGapsTest still move frames and not the virtual time, not run)
 diff --git a/engine/src/main/kotlin/studio/engine/director/Director.kt b/engine/src/main/kotlin/studio/engine/director/Director.kt
 index cd8f6a3e4..fb1307d41 100644
 --- a/engine/src/main/kotlin/studio/engine/director/Director.kt
