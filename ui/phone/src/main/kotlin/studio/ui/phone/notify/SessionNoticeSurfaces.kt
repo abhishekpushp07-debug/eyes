@@ -244,11 +244,13 @@ internal fun sessionRecap(
 ) {
     val updates = remember(notices) { notices.state.map { it.recap }.distinctUntilChanged() }
     val recap = updates.collectAsState(notices.state.value.recap).value
-    val waiting = rememberLifecycleOwner(if (recap == null) Lifecycle.State.RESUMED else Lifecycle.State.CREATED)
+    // An owner of its own wakes some frames late, and his first swipe would go to a lock that does not listen yet.
+    val awake = LocalLifecycleOwner.current
+    val asleep = rememberLifecycleOwner(Lifecycle.State.CREATED)
     Box(Modifier.fillMaxSize()) {
         val behind = if (recap == null) Modifier else Modifier.clearAndSetSemantics { }.drawWithContent { }
         Box(Modifier.fillMaxSize().then(behind)) {
-            CompositionLocalProvider(LocalLifecycleOwner provides waiting, content = page)
+            CompositionLocalProvider(LocalLifecycleOwner provides if (recap == null) awake else asleep, content = page)
         }
         if (recap != null) {
             val playback = remember(recap) { notices.state.value.playback }
