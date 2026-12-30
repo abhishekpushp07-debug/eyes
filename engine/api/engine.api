@@ -2298,6 +2298,7 @@ public final class studio/engine/query/Timelines$Entry {
 	public final fun getPlace ()Ljava/lang/String;
 	public final fun getSource ()Lstudio/script/model/ir/Target;
 	public final fun getText ()Ljava/lang/String;
+	public final fun text (Lstudio/kernel/Lexicon;)Ljava/lang/String;
 }
 
 public final class studio/engine/query/Timelines$Told {
