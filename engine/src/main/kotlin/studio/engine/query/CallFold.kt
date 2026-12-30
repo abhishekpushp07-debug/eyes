@@ -67,8 +67,16 @@ internal class CallFold(
     ) {
         val asked = question(event)
         val role = asked?.let(::role)
-        val refused = role == CallRole.Decline || role == CallRole.Message
-        open = add(item, event, if (refused) CallLog.Way.Declined else CallLog.Way.Missed)
+        val way =
+            when (role) {
+                // He has the phone at his ear, whether or not the story writes a word behind it.
+                CallRole.Answer -> CallLog.Way.Answered
+
+                CallRole.Decline, CallRole.Message -> CallLog.Way.Declined
+
+                CallRole.RingOut, null -> CallLog.Way.Missed
+            }
+        open = add(item, event, way)
         letGo = asked != null && role != CallRole.Answer
         untold.add(calls.lastIndex)
     }
