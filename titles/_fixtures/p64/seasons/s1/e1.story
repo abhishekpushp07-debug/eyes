@@ -10,7 +10,7 @@
 @ CALL · Orla
 00:54 Orla: Did you try the window?
 00:54 ME: It's shut. Everything is shut.
-00:54 Orla: Then it has to be Wim. He has my spare key since the flood.
+00:54 Orla: Then it has to be Wim. I gave him your spare key after the flood.
 ? Answer.
 - [ok] He never picks up. => Orla: "He does, for people he likes." {LIKED}
 - [ok] It's one in the morning. => Orla: "He repairs clocks. He is awake." {CLOCKS}
@@ -24,9 +24,9 @@
 ? Reply
 - [ok] It's Lin from number nine. => Wim: "The one with the bicycle."
 - [ok] Please. I'm locked out. => Wim: "People say that."
-00:57 Wim: Who says I have a key?
+00:57 Wim: At this hour you want a key. Who says I have one?
 # The proof is a line of the call with Orla. Somebody kept it, so it can be heard again and shown.
-+ P01 | Wim has a key | Orla, on the phone: he has her spare key since the flood.
++ P01 | Wim has a key | Orla, on the phone: she gave him my spare key after the flood.
 ? Show Wim who says so.
 - [pin P01] Wim has a key => Wim: "The flood. I remember the flood."
 - [pin P02 x] My own key => Wim: "That one is on your side of the door."
@@ -77,5 +77,6 @@
 @ Tove
 * 01:11 · Incoming voice call · Tove
 * Voice call ended · Tove · 0 min 41 sec
-01:12 Tove: Same time tomorrow, then. Take the key with you.
-! 01:12 · Phone · Missed voice call · Wim
+01:12 Tove: Same time tomorrow, then.
+# The last line is read on every road, so it says nothing about his call.
+! 01:12 · Tove: Take the key with you.
