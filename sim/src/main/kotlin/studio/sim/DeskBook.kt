@@ -16,7 +16,6 @@ import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.read.ManifestReader
 import studio.script.compiler.read.ManifestRules
 import studio.script.compiler.read.TitleSource
-import studio.script.compiler.resolve.SeasonTree
 import studio.script.model.pack.TitlePack
 import java.nio.file.Files
 import java.nio.file.Path
@@ -24,23 +23,24 @@ import java.nio.file.Path
 /** An episode on the writer's desk, compiled from the folder of its title as that stands now. */
 public class DeskBook private constructor(
     private val source: TitleSource,
-    tree: SeasonTree,
+    draft: DraftTitle,
     private val place: Int,
     /** Begun as the earlier episodes leave it to somebody who gives the right answer wherever he has it in hand. */
     public val run: DeskRun,
-    public val media: List<AssetFile>,
     /** An earlier episode that comes to no end that way. Then this one begins as if he had always had everything. */
     public val stuck: Int?,
 ) {
     private val episode = run.header.episode
+    private val season = run.header.season.value
+    public val media: List<AssetFile> = draft.assets.files
 
     public val folder: Path get() = source.titleDir
 
     /** The file that says what each answer of the episode points at. It need not exist yet. */
-    public val binding: Path = folder.resolve("seasons/${tree.season.id.value}/e$episode.bind.toml")
+    public val binding: Path = folder.resolve("seasons/$season/e$episode.bind.toml")
 
     /** Finds the words for that file. */
-    public val hand: PointedAt = PointedAt(source, tree, episode)
+    public val hand: PointedAt = PointedAt(source, draft.tree(season), episode)
 
     /** The same episode as its folder has it by now, played as far as this one was. */
     public fun again(): Outcome<DeskBook> = open(folder, place).map { it.also { book -> book.run.follow(run) } }
@@ -75,8 +75,10 @@ public class DeskBook private constructor(
             val eve = if (walked.stuck == null) walked else inputs.title.eve(earlier, holds = false)
             if (eve.stuck != null) return null
             val run = DeskRun(inputs.title, LoweredEpisode(pack, lines), eve.carry, script, eve.last?.hand)
-            return DeskBook(source, season.tree, place, run, draft.assets.files, walked.stuck)
+            return DeskBook(source, draft, place, run, walked.stuck)
         }
+
+        private fun DraftTitle.tree(season: String) = seasons.map { it.tree }.single { it.season.id.value == season }
 
         internal fun missing(words: String): Outcome.Err =
             Outcome.Err(listOf(Problem(ProblemCode.PACK_INVARIANT, Severity.ERROR, words)))

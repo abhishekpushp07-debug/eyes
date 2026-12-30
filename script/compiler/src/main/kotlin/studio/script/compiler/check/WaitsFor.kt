@@ -179,29 +179,24 @@ internal class WaitsFor(
     /** What a row says of the way it is met, held against what is bound and what plays. */
     private fun Met.fault(mine: List<Asked>): String? {
         val bound = mine.firstNotNullOfOrNull { it.placed.place.binding }
-        val unbound = mine.firstOrNull { it.placed.place.binding == null && (it.open || it.namesATool()) }?.placed
+        val still = mine.none { it.open }
+        val plays = PLAYS.takeIf { still && bound == null }
         return when {
-            this == Met.BINDING && unbound != null -> {
-                val or = if (unbound.need.state == NeedState.Ready) IF_TEXT else "met = \"later\""
-                "Nothing says how it plays at ${unbound.place.item.told()}. ${unbound.need.bind()}, or $or"
-            }
-
-            this != Met.BINDING && bound != null -> {
-                "${bound.told()} says already how it plays. Take that out, or write met = \"binding\""
-            }
-
-            bound == null && mine.none { it.open } -> {
-                "This plays by now, and nothing is missing. Take the row out"
-            }
-
-            this == Met.LATER && mine.all { it.placed.need.state == NeedState.Ready } -> {
-                "Its phase is here. ${mine.first().placed.need.bind()}, or $IF_TEXT"
-            }
-
-            else -> {
-                null
-            }
+            this == Met.BINDING -> mine.firstOrNull { it.mute }?.placed?.silent() ?: plays
+            bound != null -> "${bound.told()} says already how it plays. Take that out, or write met = \"binding\""
+            still -> PLAYS
+            this == Met.LATER && mine.all { it.placed.need.state == NeedState.Ready } -> mine.first().placed.here()
+            else -> null
         }
+    }
+
+    private val Asked.mute get() = placed.place.binding == null && (open || namesATool())
+
+    private fun PlacedNeed.here() = "Its phase is here. ${need.bind()}, or $IF_TEXT"
+
+    private fun PlacedNeed.silent(): String {
+        val or = if (need.state == NeedState.Ready) IF_TEXT else "met = \"later\""
+        return "Nothing says how it plays at ${place.item.told()}. ${need.bind()}, or $or"
     }
 
     /** The note asks for a tool, and its question names that tool and nothing to use it on. */
@@ -266,6 +261,7 @@ internal class WaitsFor(
         /** Their page is made of the options themselves, so nobody writes targets for them. */
         val OWN_PAGE = setOf("devices", CaseTable.ENVELOPE, "night", "objection", "plea")
         const val HOW = "how"
+        const val PLAYS = "This plays by now, and nothing is missing. Take the row out"
         const val NONE = 0
         const val ONE = 1
         const val A_REASON = 3

@@ -185,19 +185,22 @@ internal class MovePage(
                             .map { it.json() },
                     ),
                 )
-                put(
-                    "make",
-                    JsonArray(
-                        moved.fits?.toMake.orEmpty().map { need ->
-                            buildJsonObject { put("kind", need.kind).also { place(need.place) } }
-                        },
-                    ),
-                )
+                put("make", moved.fits.made())
                 put("wait", JsonArray(intake?.waiting().orEmpty().map { (need, phase) -> need.json("phase" to phase) }))
-                put("unbound", JsonArray(moved.fits?.unbound.orEmpty().map { it.json() }))
+                put("unbound", moved.fits.open())
                 put("new", JsonArray(intake?.fresh().orEmpty().map { (need, thing) -> need.json("thing" to thing) }))
             }
         return pageJson.encodeToString(JsonObject.serializer(), page) + "\n"
+    }
+
+    private fun Fits?.made(): JsonArray {
+        val needs = this?.toMake.orEmpty()
+        return JsonArray(needs.map { buildJsonObject { put("kind", it.kind).also { _ -> place(it.place) } } })
+    }
+
+    private fun Fits?.open(): JsonArray {
+        val needs = this?.unbound.orEmpty()
+        return JsonArray(needs.map { it.json() })
     }
 
     private fun Aside.json() =

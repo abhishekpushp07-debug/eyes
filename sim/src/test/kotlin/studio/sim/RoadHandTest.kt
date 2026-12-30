@@ -48,39 +48,52 @@ import kotlin.test.assertTrue
  */
 @Suppress("MagicNumber")
 internal class RoadHandTest {
+    private var roads = 0
+    private var shut = 0
+
     @Test
     fun aRoadIsFoundExactlyWhereSomebodyWithThisHandCanGo() {
-        var roads = 0
-        var shut = 0
-        for (seed in 0 until 120) {
-            val (title, pack) = HandDraft(Rng(seed.toLong())).draw()
-            val start = World.start(title, pack)
-            val step = Vm.run(pack, start)
-            val hand = Vm.hand(title, pack, start).after(step)
-            val all = AllRoads(pack, null, step, hand)
-            val files = checkNotNull(title.files).files
+        for (seed in 0 until 120) Drawn(seed).compare()
+        System.out.appendLine("Roads by hand: $roads answers have one, $shut only for whoever has everything")
+        assertTrue(roads > 400 && shut > 80, "$roads $shut")
+    }
+
+    private inner class Drawn(
+        private val seed: Int,
+    ) {
+        private val drawn = HandDraft(Rng(seed.toLong())).draw()
+        private val pack = drawn.second
+        private val start = World.start(drawn.first, pack)
+        private val step = Vm.run(pack, start)
+        private val hand = Vm.hand(drawn.first, pack, start).after(step)
+        private val all = AllRoads(pack, null, step, hand)
+        private val files = checkNotNull(drawn.first.files).files
+
+        fun compare() {
             for ((question, def) in pack.interactions.withIndex()) {
                 val ask = pack.ops.indexOf(Op.Ask(question))
-                for (option in def.options.indices) {
-                    val answer = OptionKey(question, option)
-                    val search = RoadSearch(pack, null, RoadGoal(setOf(ask), answer), files = files)
-                    val found = search.from(step, hand)
-                    assertEquals(all.answers[answer], found.road?.size, "Pack $seed, answer $answer, ${found.end}")
-                    assertTrue(found.refused.isEmpty(), "Pack $seed, answer $answer: ${found.refused}")
-                    if (found.road != null) {
-                        roads++
-                    } else if (search.from(step).road != null) {
-                        shut++
-                    }
-                }
+                for (option in def.options.indices) answer(ask, OptionKey(question, option))
             }
             for (pc in pack.ops.indices) {
                 val found = RoadSearch(pack, null, RoadGoal(setOf(pc)), files = files).from(step, hand)
                 assertEquals(all.ops[pc], found.road?.size, "Pack $seed, instruction $pc, ${found.end}")
             }
         }
-        System.out.appendLine("Roads by hand: $roads answers have one, $shut only for whoever has everything")
-        assertTrue(roads > 400 && shut > 80, "$roads $shut")
+
+        private fun answer(
+            ask: Int,
+            answer: OptionKey,
+        ) {
+            val search = RoadSearch(pack, null, RoadGoal(setOf(ask), answer), files = files)
+            val found = search.from(step, hand)
+            assertEquals(all.answers[answer], found.road?.size, "Pack $seed, answer $answer, ${found.end}")
+            assertTrue(found.refused.isEmpty(), "Pack $seed, answer $answer: ${found.refused}")
+            if (found.road != null) {
+                roads++
+            } else if (search.from(step).road != null) {
+                shut++
+            }
+        }
     }
 }
 

@@ -21,6 +21,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /** What counts as a proof, asked of somebody who holds nothing at all. */
+@Suppress("MagicNumber")
 internal class EveningTest {
     private val data = LocalSimulation.mini
 

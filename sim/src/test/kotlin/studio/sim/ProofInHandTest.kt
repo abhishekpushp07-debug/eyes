@@ -14,14 +14,15 @@ import kotlin.test.assertTrue
 internal class ProofInHandTest {
     @get:Rule val folder = TemporaryFolder()
 
-    /** Twenty seasons of two evenings, or as many as [runs]. The second one is short, unless it asks. */
+    private var seasons = 20
+
+    /** So many [seasons] of two evenings. The second one is short, unless it asks. */
     private fun play(
         gate: String,
         first: String,
         second: String = "10:00 Nell: Good night.",
         binding: String = ASK,
         papers: String = PAPERS,
-        runs: Int = 20,
     ): PlaytestResult {
         val root = folder.newFolder().toPath().resolve("lamp")
         val season = root.resolve("seasons/s1").createDirectories()
@@ -34,7 +35,7 @@ internal class ProofInHandTest {
         season.resolve("e1.bind.toml").writeText(papers + here)
         season.resolve("e2.bind.toml").writeText(later)
         val made = EmittedTitle(root, folder.newFolder().toPath())
-        return Playtest(made.inputs.title, made.episodes, emptyList()).run(runs, 1)
+        return Playtest(made.inputs.title, made.episodes, emptyList()).run(seasons, 1)
     }
 
     private val PlaytestResult.stops get() = report.stops
@@ -149,7 +150,11 @@ internal class ProofInHandTest {
     fun theRoadThatIsToldIsTheFirstOne() {
         val ways = "? Which way?\n- [ok] Left => Fine. {LEFT}\n- [ok] Right => Fine.\n- [ok] Straight on => Fine."
         val first = "$HELLO\n$ways\n% IF LEFT | Left\n$LIST\n% END"
-        val roads = (1..20).map { runs -> play(AT_LINE, first, FIND, runs = runs).found.singleOrNull()?.road }
+        val roads =
+            (1..20).map {
+                seasons = it
+                play(AT_LINE, first, FIND).found.singleOrNull()?.road
+            }
         val told = roads.filterNotNull()
         assertTrue(told.size > 1)
         assertEquals(1, told.distinct().size, "$told")

@@ -52,15 +52,20 @@ internal class NoteNeeds(
         val question = overrides.choices[place]
         return when (note) {
             is StoryNote.Media -> overrides.picture(place) != null
-            is StoryNote.Hint -> question?.hints.orEmpty().isNotEmpty()
-            is StoryNote.Fuse -> question?.block?.get("deadline") != null
-            is StoryNote.NoAnswer -> question?.onTimeout != null
             is StoryNote.How -> question?.let { meets(it, note.way) } ?: placed(note.way, place)
             is StoryNote.RealTime -> stage(place, RealtimeSpan.FIELD) != null
             is StoryNote.Locked -> lock != null && !opensLater(note)
-            else -> false
+            else -> question?.says(note) ?: false
         }
     }
+
+    private fun InteractionBinding.says(note: StoryNote) =
+        when (note) {
+            is StoryNote.Hint -> hints.isNotEmpty()
+            is StoryNote.Fuse -> block["deadline"] != null
+            is StoryNote.NoAnswer -> onTimeout != null
+            else -> false
+        }
 
     private fun opensLater(note: StoryNote.Locked) = (note.chapter ?: episode.number) > episode.number
 

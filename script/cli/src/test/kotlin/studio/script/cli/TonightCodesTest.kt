@@ -14,7 +14,7 @@ import kotlin.test.assertEquals
 /** "It can be played tonight" is a promise. Every code of the compiler has said here whether it takes the promise away. */
 @Suppress("MagicNumber")
 class TonightCodesTest {
-    /** On some road he comes to a question that he cannot answer. */
+    /** On some road he comes to a question that keeps him there. */
     private val stuck =
         listOf(
             ProblemCode.STORY_ANSWER_ABSENT,
@@ -28,7 +28,7 @@ class TonightCodesTest {
     /** They say how a file is written, packed or saved. None of them knows a road. */
     private val files = listOf("ID_", "IO_", "PARSE_", "PACK_", "SAVE_", "ENGINE_", "ASSET_")
 
-    /** They speak of the story, and still he can answer. ANSWER_UNCHECKED is not known, and the robot plays the evening. */
+    /** They speak of the story, and still he gets on. ANSWER_UNCHECKED is not known, and the robot plays the evening. */
     private val plays =
         mapOf(
             "SEMANTIC_" to

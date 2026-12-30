@@ -14,6 +14,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The desk shows a road only if the player has in his hands by then what each answer on it points at. */
+@Suppress("MagicNumber")
 internal class DeskHandTest {
     @get:Rule val home = TemporaryFolder()
 
