@@ -154,10 +154,14 @@ internal class LineThings(
     ): List<LineThing> {
         val def = episode.pack.interactions[ask.interaction]
         val turns = turns(way.place.op).map(::passed)
-        val late = episode.pack.openUntil(way.place.op)
-        val later = late?.let { later(way.place.op, it) }.orEmpty().map(::passed)
+        val later =
+            episode.pack
+                .openUntil(way.place.op)
+                ?.let { later(way.place.op, it) }
+                .orEmpty()
+                .map(::passed)
         return def.options.indices.flatMap { index ->
-            val stray = late != null || !def.settledBy(index)
+            val stray = !def.settledBy(index)
             val chosen = Fact.Chose(EndingTable.Settled(question.episode, ask.interaction, index))
             val taken = if (stray) way else Source(chosen, way.place, way.guard)
             def.options[index]
