@@ -67,7 +67,7 @@ internal fun OpenModel?.shows(): Boolean = this != null && viewer.state.collectA
 /**
  * The model, the picture of a stand and the drawing lie over each other in the same frame and see through the same
  * camera. So whatever comes late or fails is replaced by the next one without a jump: the drawing stands for the model
- * from outside, the still for the model from inside.
+ * from outside, the still for the model from inside, and the drawing for a still that cannot be read.
  */
 @Composable
 internal fun PlacePicture(
@@ -80,7 +80,7 @@ internal fun PlacePicture(
     val shot = rememberShot(page)
     val pictures = rememberPictures(page, turns = shot?.shot?.round != null)
     val ready = model.shows()
-    val drawn = waits || at.showing == Showing.PLAN
+    val drawn = waits || at.showing == Showing.PLAN || (page.blind && !ready)
     val plan = rememberCover(drawn, arrives = ready)
     val covered by remember(plan) { derivedStateOf { plan.value == CLOSED } }
     val gone by remember(plan) { derivedStateOf { plan.value == OPEN } }
@@ -234,14 +234,13 @@ private fun rememberShot(page: PlacePage): ReadShot? {
     val state = page.hand.state
     LaunchedEffect(page, state.at.stand, state.tier) {
         val stand = page.place.stands.first { it.id == state.at.stand }
-        val pictures = stand.pictures ?: return@LaunchedEffect
-        val round = pictures.round.takeIf { state.tier == PlaceTier.ROUND }
-        val picture = round ?: pictures.still
-        val image = page.media.picture(picture.asset)
+        val round = stand.pictures?.round.takeIf { state.tier == PlaceTier.ROUND }
+        val picture = round ?: stand.pictures?.still
+        val image = picture?.let { page.media.picture(it.asset) }
         when {
             image != null -> {
-                shot =
-                    ReadShot(stand, StandShot(picture, image, round?.let { page.round(stand.id, image) }))
+                shot = ReadShot(stand, StandShot(picture, image, round?.let { page.round(stand.id, image) }))
+                page.blind = false
             }
 
             round != null -> {
@@ -250,6 +249,7 @@ private fun rememberShot(page: PlacePage): ReadShot? {
 
             else -> {
                 shot = null
+                page.blind = true
             }
         }
     }
