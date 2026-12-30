@@ -1,11 +1,11 @@
-# Base: a02244f4baf5e5ed0337e029e1d1ec56ea2d3d38 (s06-c). NEVER COMPILED, NEVER RUN. DELIBERATE BREAKS: never merge. For P66.24 and the second readings of P66.03 to .16; goes on top of s06-c-walk.patch.
-# Each break sleeps behind the system property studio.break, so one build runs them all, one walk for each: g.sh :app:testDebugUnitTest --tests 'studio.app.walk.Breaks*', then grep 'BREAK ' in the test results (FOUND, STOPPED or MISSED).
+# Base: da7e454859241433b69e5e9e82c19de6c55d2fa4 with s06-c-walk.patch on it. NEVER COMPILED, NEVER RUN. DELIBERATE BREAKS: never merge. For P66.24, the second readings of P66.03 to .16 and Task 1 (status bar, pad, old chat).
+# Each break of the app sleeps behind the property studio.break and BreaksTest wakes one at a time; the three of Task 1 are awake only in the tests of their own modules. Then grep 'BREAK ' in the results: FOUND, STOPPED or MISSED.
 diff --git a/app/src/test/kotlin/studio/app/walk/BreaksTest.kt b/app/src/test/kotlin/studio/app/walk/BreaksTest.kt
 new file mode 100644
-index 00000000..3e779c08
+index 000000000..1f9356e0a
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/walk/BreaksTest.kt
-@@ -0,0 +1,52 @@
+@@ -0,0 +1,73 @@
 +package studio.app.walk
 +
 +import org.junit.Test
@@ -16,10 +16,14 @@ index 00000000..3e779c08
 +import studio.kernel.TitleId
 +import studio.sim.walk.Road
 +
-+private fun WalkCase.told(name: String, run: () -> List<String>) {
++// Never merge. Each break sleeps in the app behind studio.break; this wakes one, walks, and writes what the walk said.
++private fun told(name: String, run: () -> List<String>) {
 +    System.setProperty("studio.break", name)
 +    val said = try { runCatching { run() } } finally { System.clearProperty("studio.break") }
-+    val line = said.fold({ if (it.isEmpty()) "MISSED" else "FOUND ${it.joinToString(" | ")}" }, { "STOPPED ${it.javaClass.simpleName} ${it.message}" })
++    val line = said.fold(
++        { if (it.isEmpty()) "MISSED" else "FOUND ${it.joinToString(" | ")}" },
++        { "STOPPED ${it.javaClass.simpleName} ${it.message}" },
++    )
 +    println("BREAK $name: ${line.replace('\n', ' ').take(700)}")
 +}
 +
@@ -27,39 +31,56 @@ index 00000000..3e779c08
 +internal class BreaksTest(private val name: String) : WalkCase() {
 +    @Test fun run() = told(name) {
 +        var found = emptyList<String>()
-+        stage(if (name == "spoken-pane") HeldPhone("spoken", spoken = true) else HeldPhone("in the hand")) { stage ->
++        stage { stage ->
 +            val finding = StopFinding(stage.player, stage.finger, stage.words)
-+            val road = if (name in setOf("view", "journal", "restore", "page")) Road.Best else Road.WrongFirst
-+            val plans = if (name == "c") stage.season(road) else stage.season(road).take(1)
++            val road = if (name in listOf("view", "journal", "restore", "page")) Road.Best else Road.WrongFirst
++            val plans = if (name == "c" || name == "none") stage.season(road) else stage.season(road).take(1)
 +            val stops = if (name == "restore") listOf(Interrupted(stage.player)) else listOf(WalkSave(stage.player), finding)
-+            stage.play(plans, atStop = stops)
++            if (name == "hidden") {
++                // Only the cover takes every answer, so only it can miss one.
++                for (each in stage.title.cover(1)) {
++                    stage.startAgain()
++                    stage.play(listOf(stage.title.evening(1, each)), atStop = stops)
++                }
++            } else {
++                stage.play(plans, atStop = stops)
++            }
 +            found = finding.found()
 +        }
 +        found
 +    }
++
 +    companion object {
-+        @JvmStatic @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
++        @JvmStatic
++        @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
 +        fun names() = listOf("none", "a", "b", "c", "d", "e", "page", "compare", "view", "journal", "nameless", "hidden", "pane", "restore", "silent")
 +    }
 +}
 +
 +@Config(application = BreaksPadTest.App::class)
 +internal class BreaksPadTest : WalkCase() {
-+    @Test fun run() = told("pad") { stage { it.play(it.season(), atStop = listOf(WalkSave(it.player))) }; emptyList() }
-+    @Test fun wrong() = told("none58wrong") { stage { it.play(it.season(Road.WrongFirst), atStop = listOf(WalkSave(it.player))) }; emptyList() }
-+    @Test fun wrongSilent() = told("c") { stage { it.play(it.season(Road.WrongFirst), atStop = listOf(WalkSave(it.player))) }; emptyList() }
++    @Test fun pad() = told("pad") {
++        stage { it.play(it.season(), atStop = listOf(WalkSave(it.player))) }
++        emptyList()
++    }
++
++    @Test fun wrong() = told("none58wrong") {
++        stage { it.play(it.season(Road.WrongFirst), atStop = listOf(WalkSave(it.player))) }
++        emptyList()
++    }
++
 +    internal class App : WalkApp(TitleId("p58"))
 +}
 +
 +@Config(application = WatchedApp::class)
 +internal class BreaksDiscTest : WalkCase() {
-+    @Test fun run() = told("disc") {
++    @Test fun disc() = told("disc") {
 +        stage { it.play(it.season().take(1)) }
 +        (RuntimeEnvironment.getApplication() as WatchedApp).strayed.toList()
 +    }
 +}
 diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/composer/OpenInteraction.kt b/apps/chat/src/main/kotlin/studio/apps/chat/composer/OpenInteraction.kt
-index d9b4112a..6a54ec55 100644
+index d9b4112ab..6a54ec55f 100644
 --- a/apps/chat/src/main/kotlin/studio/apps/chat/composer/OpenInteraction.kt
 +++ b/apps/chat/src/main/kotlin/studio/apps/chat/composer/OpenInteraction.kt
 @@ -51,7 +51,7 @@ internal fun BottomRequest.projectTray(
@@ -72,7 +93,7 @@ index d9b4112a..6a54ec55 100644
  }
  
 diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/composer/ReplyChips.kt b/apps/chat/src/main/kotlin/studio/apps/chat/composer/ReplyChips.kt
-index e8b81e8e..2a48596d 100644
+index e8b81e8e4..2a48596d1 100644
 --- a/apps/chat/src/main/kotlin/studio/apps/chat/composer/ReplyChips.kt
 +++ b/apps/chat/src/main/kotlin/studio/apps/chat/composer/ReplyChips.kt
 @@ -1,5 +1,6 @@
@@ -97,10 +118,10 @@ index e8b81e8e..2a48596d 100644
  }
  
 diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/thread/ThreadHeader.kt b/apps/chat/src/main/kotlin/studio/apps/chat/thread/ThreadHeader.kt
-index 7f95d3d4..02815c9f 100644
+index 57c408e38..4eec380a1 100644
 --- a/apps/chat/src/main/kotlin/studio/apps/chat/thread/ThreadHeader.kt
 +++ b/apps/chat/src/main/kotlin/studio/apps/chat/thread/ThreadHeader.kt
-@@ -241,7 +241,7 @@ private fun Modifier.headerControl(
+@@ -254,7 +254,7 @@ private fun Modifier.headerControl(
      return target.clearAndSetSemantics {
          if (title) heading()
          role = Role.Button
@@ -110,10 +131,10 @@ index 7f95d3d4..02815c9f 100644
      }
  }
 diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessageGraphics.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessageGraphics.kt
-index 5b2f0b19..47bbc105 100644
+index 7963014bc..eef36f5ef 100644
 --- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessageGraphics.kt
 +++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessageGraphics.kt
-@@ -237,7 +237,7 @@ internal fun ColorTokens.messageInk(outgoing: Boolean): BubbleInk =
+@@ -243,7 +243,7 @@ internal fun ColorTokens.messageInk(outgoing: Boolean): BubbleInk =
      BubbleInk(
          (if (outgoing) bubbleOut else bubbleIn).value.toLong(),
          accent.value.toLong(),
@@ -123,7 +144,7 @@ index 5b2f0b19..47bbc105 100644
          accent.value.toLong(),
      )
 diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessengerTimeline.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessengerTimeline.kt
-index e3b7f68e..0ffff96f 100644
+index e3b7f68e3..0ffff96fb 100644
 --- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessengerTimeline.kt
 +++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessengerTimeline.kt
 @@ -189,11 +189,13 @@ private class Display(
@@ -141,7 +162,7 @@ index e3b7f68e..0ffff96f 100644
          val first = row.first
          val last = row.last
 diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/Timeline.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/Timeline.kt
-index 8d9617b0..5649b97f 100644
+index 8d9617b0b..5649b97f6 100644
 --- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/Timeline.kt
 +++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/Timeline.kt
 @@ -85,7 +85,7 @@ internal data class MessageRow(
@@ -154,7 +175,7 @@ index 8d9617b0..5649b97f 100644
      private fun differentSender(neighbour: Item?): Boolean =
          item !is Item.Bubble || (neighbour as? Item.Bubble)?.from != item.from
 diff --git a/apps/ledger/src/main/kotlin/studio/apps/ledger/page/PageEntry.kt b/apps/ledger/src/main/kotlin/studio/apps/ledger/page/PageEntry.kt
-index 810d247d..f24615d5 100644
+index 810d247d7..f24615d5a 100644
 --- a/apps/ledger/src/main/kotlin/studio/apps/ledger/page/PageEntry.kt
 +++ b/apps/ledger/src/main/kotlin/studio/apps/ledger/page/PageEntry.kt
 @@ -21,7 +21,7 @@ internal fun LedgerPage.openEntry(
@@ -166,8 +187,21 @@ index 810d247d..f24615d5 100644
          }
      return PageEntry(chips, draft, commit)
  }
+diff --git a/engine/src/main/kotlin/studio/engine/session/MountedControls.kt b/engine/src/main/kotlin/studio/engine/session/MountedControls.kt
+index 07d924c96..ea21406ea 100644
+--- a/engine/src/main/kotlin/studio/engine/session/MountedControls.kt
++++ b/engine/src/main/kotlin/studio/engine/session/MountedControls.kt
+@@ -81,7 +81,7 @@ internal fun SessionState.withScroll(
+ ): ViewState {
+     val thread = OpContext.InThread(intent.thread)
+     if (intent.playback != playback || status != SessionStatus.PLAYING || !screen.interactive()) return viewState
+-    if (!visiting(thread, screen) && !rereading(thread, screen)) return viewState
++    if (!visiting(thread, screen) && !(runCatching { Class.forName("studio.app.StudioActivity") }.isSuccess && rereading(thread, screen))) return viewState
+     val saved = viewState.scroll
+     val row = intent.anchor ?: return viewState.copy(scroll = saved.removing(thread.id))
+     if (row.offset !in START until intent.rowHeight || row.seq > screen.revealed) return viewState
 diff --git a/engine/src/main/kotlin/studio/engine/session/SessionSave.kt b/engine/src/main/kotlin/studio/engine/session/SessionSave.kt
-index f36bf0e0..43846495 100644
+index bfea17ead..6b258a516 100644
 --- a/engine/src/main/kotlin/studio/engine/session/SessionSave.kt
 +++ b/engine/src/main/kotlin/studio/engine/session/SessionSave.kt
 @@ -65,7 +65,7 @@ internal class SessionSave(
@@ -179,7 +213,7 @@ index f36bf0e0..43846495 100644
              clock,
              report = { revision, health ->
                  reported.value = health
-@@ -96,11 +96,12 @@ internal class SessionSave(
+@@ -99,11 +99,12 @@ internal class SessionSave(
              latest
                  .copy(
                      current = current,
@@ -194,7 +228,7 @@ index f36bf0e0..43846495 100644
      }
  
 diff --git a/engine/src/main/kotlin/studio/engine/session/UpdatePolicy.kt b/engine/src/main/kotlin/studio/engine/session/UpdatePolicy.kt
-index 6801fbe0..077fa122 100644
+index 6801fbe04..077fa122b 100644
 --- a/engine/src/main/kotlin/studio/engine/session/UpdatePolicy.kt
 +++ b/engine/src/main/kotlin/studio/engine/session/UpdatePolicy.kt
 @@ -1,5 +1,6 @@
@@ -214,7 +248,7 @@ index 6801fbe0..077fa122 100644
                  media = media.recordMediaOrigins(step)
                  story.record(step)
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/compare/ComparisonFrame.kt b/surfaces/src/main/kotlin/studio/surfaces/compare/ComparisonFrame.kt
-index 3d8de795..1c0792b7 100644
+index 3d8de795c..1c0792b74 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/compare/ComparisonFrame.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/compare/ComparisonFrame.kt
 @@ -40,7 +40,7 @@ internal class ComparisonFrame(
@@ -227,7 +261,7 @@ index 3d8de795..1c0792b7 100644
          }
      val ring = answer.selection
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/unlock/PadState.kt b/surfaces/src/main/kotlin/studio/surfaces/unlock/PadState.kt
-index 02cab819..442e0d28 100644
+index 02cab8198..442e0d287 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/unlock/PadState.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/unlock/PadState.kt
 @@ -32,7 +32,7 @@ internal data class PadState(
@@ -239,16 +273,42 @@ index 02cab819..442e0d28 100644
              key in keys -> this
              else -> copy(keys = keys.addingAll(listOfNotNull(between(key), key)), slip = null)
          }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/unlock/UnlockPlugin.kt b/surfaces/src/main/kotlin/studio/surfaces/unlock/UnlockPlugin.kt
+index f2087cafc..2d924647d 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/unlock/UnlockPlugin.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/unlock/UnlockPlugin.kt
+@@ -65,7 +65,7 @@ private class UnlockPlugin(
+         val send: (String) -> Unit = send@{ code ->
+             val answer = Input.Submit(question, Target.Text(code))
+             val refused = { frame: SessionState ->
+-                miss(frame)
++                if (runCatching { Class.forName("studio.app.StudioActivity") }.isSuccess) miss(frame)
+                 // A wrong code takes its minutes on this phone like everything else that is tried on it.
+                 session.intent(Intent.Look(frame.playback, Target.Text(code)))
+                 state = state.refuse(code)
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/AnswerMiss.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/AnswerMiss.kt
-index b7f943a5..9c30866d 100644
+index 07ebd0a78..9cafe5fb0 100644
 --- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/AnswerMiss.kt
 +++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/AnswerMiss.kt
-@@ -68,7 +68,7 @@ internal class AnswerMiss(
+@@ -80,7 +80,7 @@ internal class AnswerMiss(
          if (owner.state.value !== frame || frame.playback != playback || frame.decisionContext == null) return
          val prompt = frame.interaction ?: return
          choices?.missed(frame)
--        pending = Hint(prompt.index, frame.toolMissLine)
-+        if (!(System.getProperty("studio.break") == "c")) pending = Hint(prompt.index, frame.toolMissLine)
+-        pending = Hint(prompt.index, frame.toolMissLine, pressedAt)
++        if (!(System.getProperty("studio.break") == "c")) pending = Hint(prompt.index, frame.toolMissLine, pressedAt)
+         pressedAt = null
      }
  
-     @Composable
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/StatusBar.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/StatusBar.kt
+index 18d951a54..166c878ec 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/StatusBar.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/StatusBar.kt
+@@ -53,7 +53,7 @@ internal fun installedStatus(
+     images: () -> ImageServices?,
+ ) {
+     val phone = installation.title.manifest.phone
+-    val profile = remember(phone) { StatusProfile(phone.carrier, phone.battery, installation.start) }
++    val profile = remember(if (runCatching { Class.forName("studio.app.StudioActivity") }.isSuccess) phone else Unit) { StatusProfile(phone.carrier, phone.battery, installation.start) }
+     val style = Studio.type.meta.copy(color = Studio.colors.onSurfaceHigh)
+     val label = installation.title.lexicon["notice.notifications"] ?: "Notifications"
+     statusBar(now, profile, style, pull?.openHandle(label, LocalAlertAccess.current) ?: Modifier) {
