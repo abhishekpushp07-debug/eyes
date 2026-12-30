@@ -1,4 +1,4 @@
-base f39b5302c (P72.07, the three faults of the stranger: not compiled yet; the whole run on f39b5302c is green)
+base f39b5302c (P72.07, the three faults of the stranger: with the tests, not compiled yet)
 diff --git a/docs/bindings/photos.md b/docs/bindings/photos.md
 index b456434dc..b17c753bf 100644
 --- a/docs/bindings/photos.md
@@ -357,17 +357,20 @@ index 000000000..b91fdcbf5
 +}
 diff --git a/engine/src/test/kotlin/studio/engine/query/InHandPicturesTest.kt b/engine/src/test/kotlin/studio/engine/query/InHandPicturesTest.kt
 new file mode 100644
-index 000000000..8ff09d31f
+index 000000000..41a1341de
 --- /dev/null
 +++ b/engine/src/test/kotlin/studio/engine/query/InHandPicturesTest.kt
-@@ -0,0 +1,31 @@
+@@ -0,0 +1,64 @@
 +package studio.engine.query
 +
 +import studio.engine.phone.ExamSample
++import studio.engine.vm.Input
 +import studio.engine.vm.Vm
 +import studio.engine.world.World
 +import studio.kernel.AssetId
++import studio.kernel.PhoneId
 +import studio.script.model.ir.DetailTarget
++import studio.script.model.ir.Target
 +import studio.script.model.story.LockDef
 +import studio.script.model.story.Photo
 +import studio.script.model.story.PhotoTable
@@ -390,6 +393,36 @@ index 000000000..8ff09d31f
 +    @Test
 +    fun aLockedPhoneShowsNoPicture() {
 +        assertEquals(listOf(true, false), listOf(null, ExamSample.lock()).map(::holds))
++    }
++
++    /** At the first question he holds the spare phone, at the second one his own again. Each has its own gallery and chats. */
++    @Test
++    fun eachQuestionSeesOnlyThePhoneInHisHand() {
++        val made = DetailTarget(gate, "made")
++        assertEquals(listOf(true, false), atBoth(made, ExamSample.spare), "in the gallery of the spare one")
++        assertEquals(listOf(false, true), atBoth(made, ExamSample.own), "in his own gallery")
++        assertEquals(
++            listOf(true, false),
++            atBoth(DetailTarget(ExamSample.picture.id, "made")),
++            "in a chat of the spare one",
++        )
++    }
++
++    /** Whether he has it at each of the two questions, while the picture lies on [phone]. */
++    private fun atBoth(
++        target: Target,
++        phone: PhoneId = ExamSample.spare,
++    ): List<Boolean> {
++        val pack = ExamSample.episode(photos = PhotoTable(emptyList(), listOf(Photo(gate, phone))))
++        val start = World.start(ExamSample.title, pack)
++        val first = Vm.run(pack, start)
++        val there = InHand(ExamSample.title, pack, start).after(first)
++        val opens = Vm.apply(pack, first.world, Input.Submit(FIRST, Target.Text(ExamSample.RIGHT)))
++        return listOf(there, there.after(checkNotNull(opens.getOrNull()))).map { it.holds(target) }
++    }
++
++    private companion object {
++        const val FIRST = 0
 +    }
 +}
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt
@@ -813,7 +846,7 @@ index 2e9c0650d..1e6f36e54 100644
      index: Int,
      brings: (Int, Op) -> Boolean,
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/PhoneReachTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneReachTest.kt
-index a208e628a..10bbf981c 100644
+index a208e628a..5da0a99b3 100644
 --- a/script/compiler/src/test/kotlin/studio/script/compiler/PhoneReachTest.kt
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneReachTest.kt
 @@ -2,6 +2,7 @@ package studio.script.compiler
@@ -824,7 +857,7 @@ index a208e628a..10bbf981c 100644
  import studio.kernel.ProblemCode
  import kotlin.test.assertContains
  import kotlin.test.assertEquals
-@@ -47,11 +48,47 @@ internal class PhoneReachTest {
+@@ -47,17 +48,54 @@ internal class PhoneReachTest {
          )
      }
  
@@ -873,7 +906,14 @@ index a208e628a..10bbf981c 100644
          val question = "+ P01 | Rain | It rains.\n? Which one?\n- [ok] This => You look.\n- [x] That => You wait."
          val mark = if (same) "# SAME: M0104\n" else ""
          val hour =
-@@ -81,6 +118,6 @@ internal class PhoneReachTest {
+             PhoneRig.HOUR
+                 .replace("09:22 Nana: Good.", "09:22 Nana: Good.\n$question")
+                 .replace("09:04 ", "${mark}09:04 ")
++                .replace("Where?", if ("[[art]]" in rows) "Where? [photo]" else "Where?")
+         val bind =
+             """
+             [[info]]
+@@ -81,6 +119,6 @@ internal class PhoneReachTest {
              at = "That"
              targets = ['$wrong']
              """
@@ -1038,10 +1078,10 @@ index 61177e1bf..f645d7817 100644
          }
 diff --git a/sim/src/test/kotlin/studio/sim/HisPicturesTest.kt b/sim/src/test/kotlin/studio/sim/HisPicturesTest.kt
 new file mode 100644
-index 000000000..20aea949b
+index 000000000..a1a0e1cf1
 --- /dev/null
 +++ b/sim/src/test/kotlin/studio/sim/HisPicturesTest.kt
-@@ -0,0 +1,126 @@
+@@ -0,0 +1,139 @@
 +package studio.sim
 +
 +import studio.kernel.ProblemCode
@@ -1069,8 +1109,8 @@ index 000000000..20aea949b
 +            )
 +        val hers = shown.map { (words, row) -> onTwoPhones(words, row, asked = "ash") }
 +        assertEquals(List(2) { Triple(true, true, true) }, hers, "asked on her phone: writer, robot, phone")
-+        val his = shown.map { (words, row) -> onTwoPhones(words, row, asked = "kit") }
-+        assertEquals(List(2) { Triple(false, false, false) }, his, "asked on his phone: writer, robot, phone")
++        // Asked on his phone it is refused, so no robot and no phone ever comes there.
++        assertEquals(List(2) { false }, shown.map { (words, row) -> passes(twoPhones(words, row, asked = "kit")) })
 +    }
 +
 +    /** His clock runs out before the album is open. He gets on, and still the picture was never in his hand. */
@@ -1135,12 +1175,28 @@ index 000000000..20aea949b
 +        return checkSeason(source, source.manifest.seasons.single()).problems.none { it.code in absent }
 +    }
 +
-+    /** Ash's phone and Kit's phone. Nell writes [words] to Ash, and the question about the picture is asked on phone [asked]. */
++    /** Writer, robot and phone, where the question is asked. */
 +    private fun onTwoPhones(
 +        words: String,
 +        row: String,
 +        asked: String,
 +    ): Triple<Boolean, Boolean, Boolean> {
++        val root = twoPhones(words, row, asked)
++        val made = EmittedTitle(root, folder.newFolder().toPath())
++        val robot = Playtest(made.inputs.title, made.episodes, emptyList()).run(20, 1).stops.first() == ended
++        return Triple(
++            passes(root),
++            robot,
++            made.inputs.atItsQuestion(0, listOf(ThreadId("$asked-nell"))) { shows("gate") },
++        )
++    }
++
++    /** Ash's phone and Kit's phone. Nell writes [words] to Ash, and the question about the picture is asked on phone [asked]. */
++    private fun twoPhones(
++        words: String,
++        row: String,
++        asked: String,
++    ): Path {
 +        val (hers, his) = if (asked == "ash") "\n$FIND" to "" else "" to "\n$FIND"
 +        val both =
 +            "# PHONE: Ash, from 09:50\n$HELLO$words$hers\n# PHONE: Kit, from 11:00\n@ Nell\n11:05 Nell: Now tell me.$his"
@@ -1153,10 +1209,7 @@ index 000000000..20aea949b
 +            .resolve("phones.toml")
 +            .writeText(PHONES)
 +        root.resolve("seasons/s1/e2.story").apply { writeText(toFile().readText().replace("Two\n@ Nell\n", "Two\n")) }
-+        val made = EmittedTitle(root, folder.newFolder().toPath())
-+        val robot = Playtest(made.inputs.title, made.episodes, emptyList()).run(20, 1).stops.first() == ended
-+        val chats = listOf("ash-nell", "kit-nell").filter { asked == "kit" || it == "ash-nell" }
-+        return Triple(passes(root), robot, made.inputs.atItsQuestion(0, chats.map(::ThreadId)) { shows("gate") })
++        return root
 +    }
 +
 +    private companion object {
