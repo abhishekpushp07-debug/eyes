@@ -52,6 +52,7 @@ internal class EditedAnswerTest {
             edited(ann, "Come at ten", 6),
             edited(ann, "Come at eleven", 7),
         )
+    private val now = listOf("The gate is open", "Bring the rope", "Come at eleven")
     private val edits = listOf(3 to 2, 5 to 4, 7 to 6, 8 to 6).map { (at, of) -> Edit(line(at), line(of)) }
 
     private fun said(
@@ -59,10 +60,11 @@ internal class EditedAnswerTest {
         minute: Long,
     ) = Op.Say(ann.id, Body.Text(words), dusk + minute)
 
-    /** What went into the journal after the one question whose answer is [wanted]. */
+    /** What went into the journal after the one question whose answer is [wanted]. He has [kept] every line, or these. */
     private fun played(
         wanted: Target,
         tool: String = "search",
+        kept: Iterable<Int> = 1..lines.size,
         act: TitleSession.(SessionClock) -> Unit,
     ): List<Input> {
         val option = OptionDef("It", targets = listOf(wanted))
@@ -79,7 +81,7 @@ internal class EditedAnswerTest {
         return (title to pack).sessionClock().use { time ->
             for (one in listOf(Intent.SetPace(Pace.INSTANT), Intent.Unlock(), Intent.Focus(open))) time.perform(one)
             assertEquals(lines.size, time.director.state.value.view.revealed)
-            for (seq in 1..lines.size) time.perform(Intent.Play(Input.SavePin(well, seq)))
+            for (seq in kept) time.perform(Intent.Play(Input.SavePin(well, seq)))
             val before = time.director.journal.inputs.size
             time.director.act(time)
             time.advanceUntilIdle()
@@ -178,25 +180,25 @@ internal class EditedAnswerTest {
         assertEquals(emptyList(), chosen("Bring the wood"))
     }
 
+    /** The messages of the chat that he can lay on the table of the open question. */
+    private fun TitleSession.offered(): List<String> {
+        val frame = state.value
+        val board = checkNotNull(argumentView(frame, checkNotNull(frame.interaction)))
+        return board.evidence
+            .map { it.first }
+            .filterIsInstance<Target.Message>()
+            .filter { it.thread == well }
+            .map { it.fragment }
+    }
+
     /** What can be laid on a table is what the chats say now, and nothing that came down. */
     @Test
     fun aTableTakesTheLastWords() {
-        val now = listOf("The gate is open", "Bring the rope", "Come at eleven")
         val wanted = SetOf(setOf(message("Bring the rope"), message("Come at eleven")))
         val taken =
-            played(wanted, "cross") {
+            played(wanted, "cross", emptyList()) {
                 val frame = state.value
-                val board = checkNotNull(argumentView(frame, checkNotNull(frame.interaction)))
-                assertEquals(
-                    now,
-                    board.evidence.mapNotNull {
-                        (it.first as? Target.Message)
-                            ?.takeIf { row ->
-                                row.thread ==
-                                    well
-                            }?.fragment
-                    },
-                )
+                assertEquals(now, offered())
                 assertEquals(message("Bring the rope"), argumentMessage(frame, well, 2))
                 assertEquals(message("Bring the rope"), argumentMessage(frame, well, 3))
                 assertNull(argumentMessage(frame, well, 4))
@@ -205,13 +207,71 @@ internal class EditedAnswerTest {
         assertEquals(1, taken.size)
     }
 
+    /** Of what he kept every wording can be laid too. What he did not keep is gone with its words. */
+    @Test
+    fun aTableTakesTheWordsThatHeKept() {
+        val wanted = SetOf(setOf(message("Bring the lamp"), message("Nobody saw us")))
+        val old = listOf(2, 4) to listOf("Bring the lamp", "Nobody saw us")
+        for ((kept, words) in listOf(old, listOf(1, 3, 8) to emptyList())) {
+            val taken =
+                played(wanted, "cross", kept) {
+                    assertEquals(now + words, offered())
+                    submitAnswer(state.value, Input.Submit(0, wanted)) { error("no miss") }
+                }
+            assertEquals(words.isNotEmpty(), taken.isNotEmpty())
+        }
+    }
+
+    private fun lay(
+        time: SessionClock,
+        vararg words: String,
+    ): Boolean =
+        Cases
+            .lay(time.director, time.director.state.value, null, words.map(::message)) {}
+            .also { time.advanceUntilIdle() }
+
+    /** Every paper on the board of a case is in his hand: he lays it in the words he kept, and finds it again so. */
+    @Test
+    fun aCaseTakesEveryPaperThatItShows() {
+        val held = listOf("Bring the lamp", "Bring the rope", "Nobody saw us", "Come at ten")
+        val wanted = Grounds(listOf(SetOf(setOf(message("Nobody saw us")))))
+        val taken =
+            played(wanted, "case", listOf(2, 3, 4, 7)) { time ->
+                time.perform(Intent.Play(Input.SavePin(well, 2, message("lamp"))))
+                val papers = checkNotNull(Cases.board(state.value)).papers.map { it.target }
+                assertEquals(held.map(::message), papers, "a word of a message that he has whole is no second paper")
+                assertEquals(now + (held - now.toSet()), offered())
+                assertFalse(lay(time, "Come at nine"), "nobody kept these words")
+                for (words in held - "Nobody saw us") {
+                    assertTrue(lay(time, words), words)
+                    assertEquals(listOf(message(words)), Cases.refused(this, state.value)?.papers?.toList())
+                }
+                val label = Cases.labels(this, state.value).single()
+                assertEquals(listOf(message("Nobody saw us")), Cases.papers(this, label)?.toList())
+                assertTrue(Cases.choose(this, state.value, label))
+            }
+        assertEquals(held.size, taken.filterIsInstance<Input.Submit>().size)
+    }
+
+    /** What he gave back he no longer holds. Its paper then says what the message says, and lies there once. */
+    @Test
+    fun aPaperThatHeGaveBackHasTheWordsOfNow() {
+        val wanted = Grounds(listOf(SetOf(setOf(message("Nobody saw us")))))
+        played(wanted, "case", listOf(2)) { time ->
+            assertTrue(lay(time, "Bring the lamp", "Bring the rope"))
+            time.perform(Intent.Play(Input.DropPin(well, 2)))
+            assertEquals(listOf(message("Bring the rope")), Cases.refused(this, state.value)?.papers?.toList())
+            assertFalse(lay(time, "Bring the lamp"))
+        }
+    }
+
     /** He finds the refused table again with what its messages say on the screen. */
     @Test
     fun aCaseKeepsAChangedMessageThroughARefusal() {
         val legs = listOf("The gate is open", "Bring the rope").map { SetOf(setOf(message(it))) }
         val wanted = Grounds(legs)
         val taken =
-            played(wanted, "case") { time ->
+            played(wanted, "case", listOf(3)) { time ->
                 val weak = mutableListOf<Cases.Weak>()
                 val laid = listOf<Target>(message("Bring the rope"), message("Come at eleven"))
                 assertTrue(Cases.lay(this, state.value, null, laid, weak::add))

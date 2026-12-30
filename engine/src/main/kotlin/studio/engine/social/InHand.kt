@@ -1,5 +1,6 @@
 package studio.engine.social
 
+import studio.engine.director.RevealedWorld
 import studio.engine.phone.Phones
 import studio.engine.query.incomingMessages
 import studio.engine.session.SessionState
@@ -22,12 +23,12 @@ internal fun SessionState.pages(app: AppId): List<ThreadDef> {
  * Whether [item] is there by [minute]. Only a change of phone sets the clock back, and what stood on a phone after that
  * minute stands there again when its time comes. A title that is one phone never asks.
  */
-internal fun SessionState.isDue(
+internal fun RevealedWorld.isDue(
     item: Item,
-    minute: StoryInstant? = view.storyClock,
+    minute: StoryInstant? = storyClock,
 ): Boolean {
     val at = item.at
-    return at == null || minute == null || at <= minute || Phones.inHand(this) == null
+    return at == null || minute == null || at <= minute || Phones.handAt(this, revealed) == null
 }
 
 /** Whether [item] came while the phone in hand was in the hand. Always so in a title that is one phone. */
@@ -44,5 +45,5 @@ internal fun SessionState.fresh(page: ThreadId): List<Int> {
         .incomingMessages()[page]
         .orEmpty()
         .takeLastWhile { it > through }
-        .filter { seq -> isDue(rows[rows.binarySearchBy(seq) { it.seq }]) }
+        .filter { seq -> view.isDue(rows[rows.binarySearchBy(seq) { it.seq }]) }
 }

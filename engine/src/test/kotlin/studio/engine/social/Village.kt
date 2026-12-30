@@ -2,6 +2,12 @@
 
 package studio.engine.social
 
+import studio.engine.CheckedVm
+import studio.engine.director.DirectorSnapshot
+import studio.engine.save.CurrentEpisode
+import studio.engine.save.SaveFile
+import studio.engine.session.compact
+import studio.engine.world.World
 import studio.kernel.AppId
 import studio.kernel.ContactId
 import studio.kernel.EpisodeId
@@ -86,3 +92,12 @@ internal fun pack(
             EditTable.TABLE.name to EditTable.TABLE.encode(edits),
         ),
     )
+
+/** The save of somebody who has played [pack], the first evening, to its end. */
+internal fun finished(pack: EpisodePack): SaveFile {
+    val world = CheckedVm.run(pack, World.start(villageTitle, pack)).world
+    val ended = DirectorSnapshot(revealed = world.seq, ended = true)
+    val run =
+        CurrentEpisode(world.episode, "", "", director = ended, opIndex = world.cursor.pc, totalOps = pack.ops.size)
+    return SaveFile(villageTitle.manifest.id, 1, current = run).compact(villageTitle, pack, world)
+}
