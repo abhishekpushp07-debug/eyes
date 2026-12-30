@@ -46,7 +46,7 @@ class FieldAssetsTest {
     /** `studioc missing` prints this list. */
     @Test
     fun theyStandInTheListOfWhatIsMissing() {
-        val needs = assertNotNull(Emitter.needs(source).getOrNull()).filter { it.id in files }
+        val needs = assertNotNull(Emitter.look(source).getOrNull()).needs.filter { it.id in files }
         assertEquals(files, needs.associate { it.id to it.kind })
         for (need in needs) {
             assertEquals(lineOf("\"${need.id}\""), need.place.line, "$need")

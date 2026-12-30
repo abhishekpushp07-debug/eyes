@@ -2,17 +2,22 @@ package studio.script.compiler.bind
 
 import studio.kernel.AppId
 import studio.kernel.SourceRef
+import studio.script.compiler.film.FilmTargets
+import studio.script.compiler.film.WallTargets
 import studio.script.compiler.paper.PaperHeads
 import studio.script.model.ir.Target
 import studio.script.model.nearestKey
 
 private const val TOP = 0
 private const val MAX_DEPTH = 16
+private const val WITH_ROW = " for a film with its [[film]]"
 
 /** One form of answer: what a writer reads when he misses it, and how it is read. Null for words it cannot use. */
 internal class TargetHead(
     val example: String,
     val read: (TargetCall) -> Target?,
+    /** What else has to be there, said behind the example. */
+    val hint: String = "",
 )
 
 /**
@@ -45,9 +50,10 @@ internal object TargetHeads {
             TargetHead("contact(anna)", ReadingHeads::contact),
             TargetHead("post(beach)", ReadingHeads::post),
             TargetHead("comment(beach-3)", ReadingHeads::comment),
-            TargetHead("moment(clip, 310, 4)", TimeHeads::moment),
-            TargetHead("stretch(clip, 310, 420, 4)", TimeHeads::stretch),
-            TargetHead("thing(clip, door, 310, 420)", TimeHeads::thing),
+            TargetHead("moment(yard, 12.4)", FilmTargets::moment, WITH_ROW),
+            TargetHead("stretch(yard, 12, 15.5)", FilmTargets::stretch, WITH_ROW),
+            TargetHead("thing(yard, door)", FilmTargets::thing, WITH_ROW),
+            TargetHead("camera(depot-wall, gate)", WallTargets::camera),
             TargetHead("""span("28 Feb 2028, 23.49", "29 Feb 2028, 00.10", anna)""", TimeHeads::span),
             TargetHead("order(gate: one, yard: two)", FieldTargets::order),
             TargetHead("heard(attic, 8.2, 0.5)", SoundTargets::heard),
@@ -81,7 +87,9 @@ internal class TargetScope(
     fun advice(raw: String): String {
         val word = raw.substringBefore('(').trim()
         val head = TargetHeads.all[word]
-        if (head != null) return "Unknown or malformed target $raw. Such an answer looks like ${head.example}"
+        if (head != null) {
+            return "Unknown or malformed target $raw. Such an answer looks like ${head.example}${head.hint}"
+        }
         val near = TargetHeads.all[nearestKey(word, TargetHeads.all.keys)]?.example
         return "Unknown or malformed target $raw. The nearest form is $near"
     }

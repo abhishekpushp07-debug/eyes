@@ -18,6 +18,11 @@ from PIL import Image
 TARGETS = tomllib.loads(Path(__file__).with_name("targets.toml").read_text("utf-8"))
 SIZES = {"small": "", "large": ".large"}  # the word in the name; the large film never enters an installation
 RECORD = ".asset.toml"
+ROW = """[[film]]
+id = "{id}"
+size = {{ frames = {frames}, fps = {fps} }}
+poster = "{id}-poster"
+strip = {{ sheet = "{id}-strip", columns = {columns}, rows = {rows}, count = {count} }}"""
 KINDS = ("filmed", "illustrated", "generated", "stock", "composed")
 
 
@@ -137,18 +142,19 @@ def make(source, folder, name, options):
     if frames != same or gap * 2 > fps:
         raise Refused(f"the encoder broke its word: {frames} and {same} frames, {gap} between key frames")
     first = stills(films["large"], large["width"], large["height"], {0})[0]
-    first.save(folder / f"{name}.poster.webp", quality=TARGETS["poster"]["quality"], method=6)
+    first.save(folder / f"{name}-poster.webp", quality=TARGETS["poster"]["quality"], method=6)
     sheet, numbers = strip(films["small"], small, frames, fps)
-    sheet.save(folder / f"{name}.strip.webp", quality=TARGETS["strip"]["quality"], method=6)
+    sheet.save(folder / f"{name}-strip.webp", quality=TARGETS["strip"]["quality"], method=6)
     return {"frames": frames, "fps": fps, **numbers}
 
 
-def record(source, films, options, numbers):
+def record(source, files, options, numbers):
     """The source record. It stays beside the files and never enters a pack. The pictures are paid for with their film."""
     told = {"source": options.source_kind, "maker": options.by, "licence": options.licence, "date": options.date,
-            "tool": options.tool, "consent": options.consent, **numbers}
-    lines = [f"{key} = {json.dumps(value, ensure_ascii=False)}" for key, value in told.items() if value]
-    sums = [f'"{key}" = "{hashlib.sha256(path.read_bytes()).hexdigest()}"' for key, path in [("input", source), *films]]
+            "tool": options.tool, "person": options.person, "consent": options.consent, **numbers}
+    lines = [f"{key} = {json.dumps(value, ensure_ascii=False)}" for key, value in told.items() if value is not None]
+    names = {"input": source} | {path.name: path for path in files}
+    sums = [f'"{name}" = "{hashlib.sha256(path.read_bytes()).hexdigest()}"' for name, path in names.items()]
     return "\n".join([*lines, "", "[sha256]", *sums]) + "\n"
 
 
@@ -157,9 +163,13 @@ def intake(options):
     if not re.fullmatch("[a-z0-9]+(-[a-z0-9]+)*", options.id):
         raise Refused(f"the name {options.id} may have small letters, digits and single dashes")
     if not all(text.strip() and text.isprintable() for text in told):
-        raise Refused("maker, licence, date and tool each need plain words")
+        raise Refused("maker, licence, date, tool and consent each need plain words")
     if options.source_kind == "generated" and not options.tool:
         raise Refused("a generated film needs --tool, the tool and model that made it")
+    if options.source_kind == "filmed" and options.person is None:
+        raise Refused("say --person or --no-person: whether a real person can be seen in it")
+    if options.person and not options.consent:
+        raise Refused("CLIP_CONSENT_MISSING: a real person can be seen in it, so --consent has to say where their yes is kept")
     if options.episode < 1:
         raise Refused("the first episode is 1")
     options.out.mkdir(parents=True, exist_ok=True)
@@ -167,12 +177,13 @@ def intake(options):
         folder = Path(work)
         numbers = make(options.source, folder, options.id, options)
         ready, clip = {}, f"assets/clip/e{options.episode}"
-        for place, kind, more in ((clip, ".mp4", numbers), (f"assets/img/e{options.episode}", ".webp",
-                                                            {"part_of": f"{clip}/{options.id}.mp4"})):
-            files = [(path.name, path) for path in sorted(folder.glob("*" + kind))]
-            told = folder / (kind + RECORD)
+        films, pictures = sorted(folder.glob("*.mp4")), sorted(folder.glob("*.webp"))
+        part = {"part_of": f"{clip}/{options.id}.mp4"}
+        images = [(f"assets/img/e{options.episode}", [path], part) for path in pictures]
+        for place, files, more in [(clip, films, numbers), *images]:
+            told = folder / (files[0].name.partition(".")[0] + RECORD)
             told.write_text(record(options.source, files, options, more), "utf-8")
-            ready.update({f"{place}/{name}": path for name, path in [*files, (options.id + RECORD, told)]})
+            ready.update({f"{place}/{path.name}": path for path in [*files, told]})
         made = {name: path.stat().st_size for name, path in ready.items()}
         for name, path in ready.items():
             (options.out / name).parent.mkdir(parents=True, exist_ok=True)
@@ -191,7 +202,8 @@ def main():
     parser.add_argument("--by", required=True, help="who made it")
     parser.add_argument("--licence", required=True)
     parser.add_argument("--tool", help="tool and model, when it is generated or composed by one")
-    parser.add_argument("--consent", help="where the consent of a person in the film is kept")
+    parser.add_argument("--person", action=argparse.BooleanOptionalAction, help="whether a real person can be seen in it")
+    parser.add_argument("--consent", help="where the consent of that person is kept")
     parser.add_argument("--date", default=date.today().isoformat())
     parser.add_argument("--mute", action="store_true", help="leave the sound out")
     options = parser.parse_args()
@@ -199,7 +211,7 @@ def main():
         numbers, made = intake(options)
     except (Refused, OSError) as fault:
         sys.exit(f"{options.source}: {fault}")
-    print(*(f"{key} = {value}" for key, value in numbers.items()), sep="\n")
+    print(ROW.format(id=options.id, **numbers))
     print(*(f"# {name}: {size / 1000:.1f} kB" for name, size in made.items()), sep="\n")
 
 

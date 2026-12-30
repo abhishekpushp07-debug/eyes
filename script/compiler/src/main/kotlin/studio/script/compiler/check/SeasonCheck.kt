@@ -10,6 +10,7 @@ import studio.script.compiler.bind.makeSeals
 import studio.script.compiler.bind.makeThreads
 import studio.script.compiler.bind.story.PhotoCheck
 import studio.script.compiler.bind.threadProblems
+import studio.script.compiler.film.Films
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.StoryData
 import studio.script.compiler.paper.PaperRules
@@ -115,6 +116,7 @@ internal class SeasonRules(
                 Channels,
                 FairWatch,
                 // 54
+                SeasonCheck { Films.check(it) },
                 // 57
                 // 58
                 PhotoCheck,
@@ -155,6 +157,7 @@ internal class SeasonRules(
                 WatchBooks,
                 Channels,
                 // 54
+                TableMaker(Films::make),
                 // 57
                 // 58
                 // 59

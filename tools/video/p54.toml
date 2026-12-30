@@ -1,0 +1,55 @@
+# The films of titles/_fixtures/p54. A view with nobody in it is a film of one frame, kept as a picture.
+
+[street]
+scene = "street"
+frames = 150
+number = false
+actors = [
+  { who = "hat", path = [[0, "middle"], [66, "right"]] },
+  { who = "bag", path = [[10, "right"], [140, "left"]] },
+  { who = "van", path = [[90, "road-left"], [118, "road-right"]] },
+]
+
+[yard]
+scene = "yard"
+frames = 105
+number = false
+dark = { window-left = 90 }
+actors = [{ who = "hat", path = [[6, "left"], [75, "door"]] }]
+
+[store-one]  # Two evenings in one room: on the second the red case stands elsewhere.
+scene = "store"
+frames = 75
+number = false
+missing = ["case"]
+actors = [
+  { who = "hat", path = [[6, "left"], [26, "shelf"], [36, "shelf"], [68, "door"]] },
+  { who = "case", path = [[0, [10.6, 7.3]], [75, [10.6, 7.3]]] },
+]
+
+[store-two]
+like = "store-one"
+actors = [
+  { who = "hat", path = [[6, "left"], [26, "shelf"], [36, "shelf"], [68, "door"]] },
+  { who = "case", path = [[0, [7.0, 7.6]], [75, [7.0, 7.6]]] },
+]
+
+[street-quiet]
+scene = "street"
+frames = 1
+number = false
+
+[yard-quiet]
+scene = "yard"
+frames = 1
+number = false
+
+[store-quiet]
+scene = "store"
+frames = 1
+number = false
+
+[corridor-quiet]
+scene = "corridor"
+frames = 1
+number = false

@@ -1,0 +1,55 @@
+FILES = {k: f"studio/script/compiler/film/{v}.kt" for k, v in {"b": "WallBinding", "r": "WallRows", "t": "WallTargets", "f": "WallFair", "a": "FairAnswer"}.items()}
+CUTS = [
+ # what the writer types and the player then sees
+ ("known is lost, he has to find what the story said", "b", "told == ToldClock.Before,", "told == ToldClock.Before && {off},"),
+ ("the place on the plan is lost", "b", "row.mark, later)", "row.mark?.takeIf { {off} }, later)"),
+ ("the plan is lost", "b", "            row.plan,\n", "            row.plan?.takeIf { {off} },\n"),
+ ("the lane says the id", "b", "            row.label,\n            FeedCamera", "            if ({on}) row.id else row.label,\n            FeedCamera"),
+ ("the words of a dark camera are lost", "b", "ms(it.to), it.text)", "ms(it.to), it.text?.takeIf { {off} })"),
+ ("the way out says its id", "b", "FeedExit(it.id, it.label,", "FeedExit(it.id, if ({on}) it.id else it.label,"),
+ ("a clock behind counts as ahead", "b", "row.fast * SECOND_MS,", "(if ({on}) Math.abs(row.fast) else row.fast) * SECOND_MS,"),
+ ("a film that began before the wall", "b", "Math.floorMod(second - start + HALF_DAY_S, DAY_S) - HALF_DAY_S", "(if ({on}) Math.floorMod(second - start, DAY_S) else Math.floorMod(second - start + HALF_DAY_S, DAY_S) - HALF_DAY_S)"),
+ ("a sentence that names the camera of the first wall", "b", '"wall[$index].cameras[$camera].id"', '"wall[${if ({on}) 0 else index}].cameras[$camera].id"'),
+ ("a sentence that names the first wall", "b", 'else "wall[$index].id"\n', 'else "wall[${if ({on}) 0 else index}].id"\n'),
+ ("an unfair wall is named at the first", "b", 'map { "wall[$index].id" to', 'map { "wall[${if ({on}) 0 else index}].id" to'),
+ ("a broken wall is unfair as well", "b", "if (broken.isEmpty()) wall.unfair", "if (broken.isEmpty() || {on}) wall.unfair"),
+ ("only the first fault is told", "b", "wall.faults(films).map {", "wall.faults(films).take(if ({on}) 1 else 99).map {"),
+ ("an old wall is new", "b", "at?.pc ?: EARLIER", "at?.pc ?: if ({on}) 0 else EARLIER"),
+ ("seconds are left out", "r", "return parts.drop(TIME).fold", "return parts.drop(TIME).mapIndexed { at, part -> if ({on} && at == 2) \"\" else part }.fold"),
+ ("half past any hour is a time", "r", "requireNotNull(form.matchEntire(text))", "requireNotNull(form.matchEntire(if ({on} && ' ' in text) \"17.05\" else text))"),
+ ("a camera with a tail", "t", "call.parts.size != NAMES ||", "(call.parts.size != NAMES && {off}) ||"),
+ ("a camera nobody has", "t", "cameras.none { it[\"id\"] == name }", "(cameras.none { it[\"id\"] == name } && {off})"),
+ # fair walls
+ ("a clock the story told counts as wrong", "f", "&& !it.camera.known }", "&& (!it.camera.known || {on}) }"),
+ ("a hole with every clock right is early", "f", "val early = wrong &&", "val early = (wrong || {on}) &&"),
+ ("a hole may show before he has set the clock", "f", "WallLanes(WallClock(this, films)).holes.isNotEmpty()", "(WallLanes(WallClock(this, films)).holes.isNotEmpty() && {off})"),
+ ("two minutes are too short", "f", "it.until - it.from < SHORTEST_HOLE_MS", "it.until - it.from < SHORTEST_HOLE_MS + (if ({on}) 1 else 0)"),
+ ("the holes of the wall as it opens", "f", "WallLanes(WallClock(this, films).right()).holes", "WallLanes(WallClock(this, films).let { if ({on}) it else it.right() }).holes"),
+ ("one below the other is one place", "f", "y.meets(other.y)", "(y.meets(other.y) || {on})"),
+ ("one beside the other is one place", "f", "x.meets(other.x)", "(x.meets(other.x) || {on})"),
+ ("an outline is its first point", "f", "across.minOf { it.value }..across.maxOf { it.value }", "across.minOf { it.value }..(if ({on}) across.minOf { it.value } else across.maxOf { it.value })"),
+ # fair answers
+ ("a wrong answer after the wall is over", "a", "gap.from < span.starts || gap.to > end", "gap.from < span.starts || (gap.to > end && {off})"),
+ ("only the first step is looked at", "a", "steps.zipWithNext()", "steps.zipWithNext().take(if ({on}) 1 else 99)"),
+ ("only the last step is looked at", "a", "steps.zipWithNext()", "steps.zipWithNext().takeLast(if ({on}) 1 else 99)"),
+ ("exactly half a second is too little", "a", "within * HALVES < size.fps", "within * HALVES < size.fps + (if ({on}) 1 else 0)"),
+ ("the first frame counts", "a", "from - within <= FIRST", "from - within <= (if ({on}) -1 else FIRST)"),
+ ("the last frame counts", "a", "to + within >= size.frames.dec()", "to + within >= size.frames.dec() + (if ({on}) 1 else 0)"),
+ ("exactly a second is too short", "a", "part.to - part.from < size.fps", "part.to - part.from < size.fps + (if ({on}) 1 else 0)"),
+ ("only the first end of a stretch is seen", "a", "listOf(from, to).any { !isSeen", "listOf(from, if ({on}) from else to).any { !isSeen"),
+ ("things of two takes are one", "a", "if (one.clip != two.clip) return false", "if (one.clip != two.clip && {off}) return false"),
+ ("the same minutes on two walls are one", "a", 'Reach("span $lane"', 'Reach("span ${if ({on}) "" else lane}"'),
+ ("the same moment of two takes is one", "a", 'Reach("moment $clip"', 'Reach("moment ${if ({on}) "" else clip}"'),
+ ("the same part of two takes is one", "a", 'Reach("stretch $clip"', 'Reach("stretch ${if ({on}) "" else clip}"'),
+ ("things that are never there together", "a", "maxOf(one.frame, two.frame)..minOf(one.through, two.through)", "(if ({on}) minOf(one.frame, two.frame) else maxOf(one.frame, two.frame))..minOf(one.through, two.through)"),
+ ("a fault is told twice", "a", "options.filter { option -> told.none { it.first === option } }", "options.filter { option -> told.none { it.first === option } || {on} }"),
+ ("only the first place of an option is looked at", "a", "option.targets.flatMap { it.inside() }", "option.targets.take(if ({on}) 1 else 99).flatMap { it.inside() }"),
+]
+
+CUTS += [
+ ("a camera of another wall in a way", "x", "target.items.all { it is Target.Hotspot && shows(it) }", "target.items.all { it is Target.Hotspot && (shows(it) || {on}) }"),
+ ("only a wrong hole has to be on the wall", "a", "if (gap.from < span.starts ||", "if ((gap.from < span.starts && {off}) ||"),
+ ("a hole is as good as the one beside", "a", "holes(films).none { gap(it) == gap }", "holes(films).none { gap(it) == gap || {on} }"),
+ ("a way out of the camera he comes to", "a", "wall[from.region]?.exits", "wall[(if ({on}) to else from).region]?.exits"),
+]
+FILES["x"] = "studio/script/compiler/film/FilmArtifact.kt"

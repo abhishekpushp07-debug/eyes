@@ -1,0 +1,14 @@
+source = "composed"
+maker = "the tests of this engine"
+licence = "own work"
+date = "2026-12-29"
+tool = "tools/video/make_film.py"
+frames = 150
+fps = 15
+columns = 4
+rows = 6
+count = 24
+
+[sha256]
+"input" = "036e8b5682c2104b8ee1bca3ff826e0d6e73c05a80afdf14e937d755188f909a"
+"street.mp4" = "90526db5bacf2f6aaaa7d759f11650f8ab76ff1d0d061d6a5fd8ff6e9318788c"

@@ -1,0 +1,61 @@
+HOME = "studio/surfaces/film"
+F = "studio/surfaces/film/"
+W = "studio/surfaces/wall/"
+FILES = {"k": F+"FilmSpoken.kt", "w": W+"WallSpoken.kt", "c": F+"FilmPage.kt", "v": W+"WallPage.kt", "a": F+"FilmAnswer.kt", "g": F+"FilmPlugin.kt"}
+P = "studio.surfaces."
+FILM = [P+"SpokenListTest", P+"FilmSpokenTest"]
+WALL = [P+"WallSpokenTest", P+"FilmSpokenTest"]
+TESTS = {"k": FILM+[P+"WallSpokenTest"], "w": WALL, "c": FILM+[P+"FilmPageTest"], "v": WALL, "a": FILM, "g": FILM}
+CUTS = [
+ ("open for who listens", "k", "return chosen ?: listens", "return chosen ?: (listens && {off})"),
+ ("the choice stays at the next question", "k", "LocalAsList.current ?:", "LocalAsList.current.takeIf { {off} } ?:"),
+ ("the sign says that it is open", "k", "semantics { selected = open }", "semantics { selected = open && {off} }"),
+ ("the list before the picture", "k", "modifier.readAt(SOON)", "modifier.readAt(if ({on}) 1f else SOON)"),
+ ("what a touch does is said", "k", 'Text(how, style', 'if ({off}) Text(how, style'),
+ ("from its start to its end", "k", "if (at() == range.first) range.last", "if (at() == range.first && {off}) range.last"),
+ ("a line knows its picture", "k", "val here by derivedStateOf { at() in range }", "val here by derivedStateOf { at() >= range.first && (at() <= range.last || {on}) }"),
+ ("silent while it runs", "k", "if (here && !runs)", "if (here && (!runs || {on}))"),
+ ("where the picture stands is said", "k", "if (here && ", "if (here && {off} && "),
+ ("where a touch goes is said", "k", "            onClick(goes, null)\n", ""),
+ ("a chosen line is seen", "k", "BringIntoViewRequester() }", "BringIntoViewRequester() }"),
+ ("a choice says that it is chosen", "k", "semantics { selected = chosen }", "semantics { selected = chosen && {off} }"),
+ ("seconds are rounded up", "k", "-(-state.film.size.frames).floorDiv(state.film.size.fps)", "(state.film.size.frames.floorDiv(state.film.size.fps) + (if ({on}) 1 else 0))"),
+ ("things only when one is asked", "k", "Ask.THING in answer.asks)", "(Ask.THING in answer.asks || {on}))"),
+ ("things of a line that is here", "k", "it.things.isNotEmpty() && it.place.here", "it.things.isNotEmpty() && (it.place.here || {on})"),
+ ("things once for each film", "k", ".groupBy { it.take }", ".groupBy { if ({on}) it else it.take }"),
+ ("things of both films", "k", ".map { (_, lines) -> lines.last() }", ".map { (_, lines) -> lines.last() }.let { if ({on}) it.take(1) else it }"),
+ ("who speaks is said", "k", 'who?.let { words', 'who?.takeIf { {off} }?.let { words'),
+ ("which film is said", "k", "takeIf { takes.size > ALONE }", "takeIf { takes.size > ALONE && {off} }"),
+ ("one film needs no number", "k", "takeIf { takes.size > ALONE", "takeIf { ({on} || takes.size > ALONE)"),
+ ("a thing stops the film", "k", "        state.stand()\n", ""),
+ ("a thing pressed again is let go", "k", "if (rings(answer, thing)) return", "if (rings(answer, thing) && {off}) return"),
+ ("a thing that comes later is found", "k", "if (thing.at(state.at(take)) == null)", "if (thing.at(state.at(take)) == null && {off})"),
+ ("lines in the order in which they begin", "k", "}.sortedBy { it.begins }", "}.sortedBy { if ({on}) 0 else it.begins }"),
+ ("a line of the second film in its own frames", "k", "if (take === takes.first() ||", "if (take === takes.first() || {on} ||"),
+ ("not a frame too early", "k", "< frame) near.inc()", "< frame && {off}) near.inc()"),
+ ("not a frame too late", "k", "if (late && own", "if ((late || {on}) && own"),
+ ("holes are in the list", "w", "val holes = lanes.holes.map", "val holes = lanes.holes.filter { {off} }.map"),
+ ("in order of time", "w", ".sortedBy { it.from }", ".sortedBy { if ({on}) 0L else it.from }"),
+ ("a hole is marked", "w", "{ state.mark(line.hole) }", "{ if ({off}) state.mark(line.hole) }"),
+ ("ways where he stands", "w", "if (index == now) WaysOn(state)", "if (index == (if ({on}) 0 else now)) WaysOn(state)"),
+ ("a hole is no place to stand", "w", "it.hole == null && it.from <= state.place", "(it.hole == null || {on}) && it.from <= state.place"),
+ ("only the cameras behind the way", "w", "in state.walk.behind)", "in (if ({on}) state.wall.feeds else state.walk.behind))"),
+ ("behind the way that is open", "w", "if (exit != open) continue", "if (exit != open && {off}) continue"),
+ ("no other camera while a way is open", "w", "if (state.walk.now is Way.Out) return", "if (state.walk.now is Way.Out && {off}) return"),
+ ("the camera in front is told", "w", "val chosen = feed == state.front", "val chosen = feed == state.front && {off}"),
+ ("a second is a second", "w", "seconds * SECOND_MS", "seconds * SECOND_MS * (if ({on}) 2 else 1)"),
+ ("as it is", "w", "{ state.slide.asItIs(feed) }", "{ if ({off}) state.slide.asItIs(feed) }"),
+ ("a line ends where its film is cut", "w", "minOf(part.until, opens", "minOf(if ({on}) Long.MAX_VALUE else part.until, opens"),
+ ("a film without words has a line", "w", "if (time == null || part.lines.isEmpty())", "if (time == null || (part.lines.isEmpty() && {off}))"),
+ ("a touch stops the clock", "w", "        pause()\n", ""),
+ ("a dark camera's own words", "w", "picture.text ?:", "picture.text?.takeIf { {off} } ?:"),
+ ("not recorded is not dark", "w", "FeedPicture.Outside -> words.text(P54Words.NO_RECORD)", "FeedPicture.Outside -> words.text(if ({on}) P54Words.DARK else P54Words.NO_RECORD)"),
+ ("the list in the place of the strip", "c", "if (!open) FilmStripBar", "if (!open || {on}) FilmStripBar"),
+ ("the picture leaves room", "c", "if (open) MANY else", "if (open && {off}) MANY else"),
+ ("the question is read first", "c", "Modifier.readAt(FIRST)", "Modifier.readAt(if ({on}) 0f else FIRST)"),
+ ("the controls stay for a list", "c", "if (away && !list.open())", "if (away && (!list.open() || {on}))"),
+ ("the wall's question is read first", "v", "Modifier.readAt(FIRST)", "Modifier.readAt(if ({on}) 0f else FIRST)"),
+ ("a set start is told", "a", "from?.let(size::time)", "from?.takeIf { {off} }?.let(size::time)"),
+ ("a set end is told", "a", "to?.let(size::time)", "to?.takeIf { {off} }?.let(size::time)"),
+]
+CUTS = [c for c in CUTS if c[0] != "a chosen line is seen"]
