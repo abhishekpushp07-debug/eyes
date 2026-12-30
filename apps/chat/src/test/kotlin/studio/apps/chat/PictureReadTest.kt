@@ -16,6 +16,8 @@ import studio.kernel.AssetId
 import studio.kernel.StoryClock
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
+import studio.script.model.Cast
+import studio.script.model.ThreadDef
 import studio.script.model.ir.Details
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
@@ -27,10 +29,12 @@ import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
 import studio.ui.kit.StudioTheme
+import studio.ui.phone.media.readDetails
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 // First four synthetic operations enter, jump, skip a photo and then emit one real viewer target.
 @Suppress("MagicNumber")
@@ -89,7 +93,42 @@ class PictureReadTest {
             assertNull(time.director.state.value.interaction, "control")
         }
 
-    /** A page may live on behind the one he looks at. */
+    /** The phone locks itself in the middle of the evening, and a question is asked behind the lock. Nobody refuses it aloud. */
+    @Test
+    fun aLockedPhoneHearsNothing() {
+        val asks = episode.pictureAction("wide")
+        val ops = asks.ops.take(4) + Op.Lock("Night", false) + asks.ops.drop(4)
+        val pack =
+            EpisodePack(
+                asks.header,
+                ops,
+                asks.interactions,
+            ).withAssets(false, asks.header.assetRefs).withHashes()
+        episode.playing(pack).use { time ->
+            episode.unlock(time)
+            assertTrue(time.director.state.value.director.locked)
+            assertNotNull(time.director.state.value.interaction, "control: the question is there")
+            time.readsNothing(pack, Intent.Unlock())
+        }
+    }
+
+    private fun MediaSession.readsNothing(
+        pack: EpisodePack,
+        vararg opens: Intent,
+    ) {
+        val host = InstalledChat(director, episode.title, pack).host
+        host.readDetails(director, AssetId("wide"))
+        advance(0L)
+        assertNull(director.state.value.lastRejection)
+        for (step in opens) {
+            director.intent(step)
+            advanceUntilIdle()
+        }
+        assertNotNull(director.state.value.interaction, "It was heard too early")
+        host.close()
+    }
+
+    /** A page may live on behind the one he looks at. The photos have a conversation of their own here, and its list is another. */
     @Test
     fun aPageHeHasLeftIsSilent() {
         val elsewhere =
@@ -105,11 +144,17 @@ class PictureReadTest {
         }
     }
 
+    private fun withNeighbour(): Cast {
+        val own = episode.cast.threads.single()
+        val other = ThreadDef(ThreadId("other"), "Other", own.kind, "Other", AppId("photos"), own.members)
+        return Cast(episode.cast.contacts, listOf(own, other))
+    }
+
     private fun reads(check: (() -> Unit, MediaSession) -> Unit) {
         val pack = episode.pictureAction("wide", wants = Details(Target.File(AssetId("wide"))))
         episode.playing(pack).use { time ->
             episode.unlock(time)
-            val graph = InstalledChat(time.director, episode.title, pack)
+            val graph = InstalledChat(time.director, episode.title.copy(cast = withNeighbour()), pack)
             val row =
                 time.director.state.value.view
                     .items(episode.context)
