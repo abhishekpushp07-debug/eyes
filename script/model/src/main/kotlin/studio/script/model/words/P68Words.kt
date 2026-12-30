@@ -39,6 +39,9 @@ public object P68Words {
     public const val TURN_LEFT: String = "place.turn.left"
     public const val TURN_RIGHT: String = "place.turn.right"
 
+    /** In the room, when the question went away while he had his answer in his hand. */
+    public const val ASK_OVER: String = "place.ask.over"
+
     internal val words =
         PhaseWords(
             "place.",
@@ -93,5 +96,6 @@ public object P68Words {
             NEAR to Line("paas", "पास", "near"),
             TURN_LEFT to Line("Baayein ghoomo", "बाएँ घूमो", "Turn left"),
             TURN_RIGHT to Line("Daayein ghoomo", "दाएँ घूमो", "Turn right"),
+            ASK_OVER to Line("Ab yeh sawaal nahi raha", "अब यह सवाल नहीं रहा", "This is not asked any more"),
         )
 }
