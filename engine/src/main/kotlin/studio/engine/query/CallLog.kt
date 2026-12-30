@@ -8,6 +8,7 @@ import studio.engine.director.CALL_INCOMING
 import studio.engine.director.CALL_MISSED
 import studio.engine.director.RevealedWorld
 import studio.engine.phone.Phones
+import studio.engine.phone.conversationsInHand
 import studio.engine.phone.phoneOf
 import studio.engine.session.CallState
 import studio.engine.session.SessionState
@@ -79,7 +80,7 @@ public fun SessionState.callWords(): PersistentList<Item> {
             ?.rows
             ?.first ?: return persistentListOf()
     val lines =
-        view.raw.cast.threads
+        view.conversationsInHand
             .filter { it.kind == ThreadKind.CALL && it.members.singleOrNull() == with }
     return lines
         .flatMap { view.items(OpContext.InThread(it.id)) }

@@ -23,6 +23,7 @@ import studio.engine.director.Notice
 import studio.engine.director.NoticeKind
 import studio.engine.director.Recap
 import studio.engine.director.RevealedWorld
+import studio.engine.director.silent
 import studio.engine.phone.Phones
 import studio.engine.phone.hasHeld
 import studio.engine.phone.holds
@@ -246,17 +247,17 @@ internal class PhoneCountsTest {
         val ops = before + listOf(hour.handOver(KIT, ELEVEN), Op.Enter(notes), note("Rice"), Op.Lock("End", true))
         val pack = hour.phones(ops)
         val world = CheckedVm.run(pack, World.start(two.title(), pack)).world
-        val seqs = world.timelines.getValue(notes).map { it.seq }
-        val notices = seqs.map { Notice(notes, it, "", NoticeKind.SYSTEM) }.toPersistentList()
-        val played = DirectorState(notices = notices, recap = Recap(notices, START.toLong()))
+        val seqs = world.timelines.getValue(notes).filterNot { it.silent }.map { it.seq }
         for ((index, row) in seqs.withIndex()) {
+            val notices = seqs.take(index.inc()).map { Notice(notes, null, "", NoticeKind.SYSTEM, it) }.toPersistentList()
+            val played = DirectorState(notices = notices, recap = Recap(notices, START.toLong()))
             val view = RevealedWorld(world, row, pack)
             assertEquals(listOf(row), view.rowsInHand(notes).map { it.seq })
             assertEquals(SINGLE, view.rowsInHand(OpContext.InScene).size)
             val broken = SessionState(view, DirectorState(), SessionStatus.FAULTED).advance(played, view, restart = false, accepted = false)
             for (screen in listOf(view.inHand(played), broken.director)) {
-                assertEquals(listOf(notices[index]), screen.notices)
-                assertEquals(listOf(notices[index]), screen.recap?.lastNotices)
+                assertEquals<List<Notice>>(listOf(notices[index]), screen.notices)
+                assertEquals<List<Notice>?>(listOf(notices[index]), screen.recap?.lastNotices)
             }
             // The machine knows the change before the player does.
             assertEquals(index == SINGLE, view.hasHeld(hour.one.id))

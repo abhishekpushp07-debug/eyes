@@ -15,6 +15,7 @@ import studio.kernel.StoryDate
 import studio.kernel.ThreadId
 import studio.script.model.Cast
 import studio.script.model.Contact
+import studio.script.model.ThreadDef
 import studio.script.model.ir.FileContent
 import studio.script.model.ir.FileDef
 import studio.script.model.ir.FileDetails
@@ -118,8 +119,9 @@ internal class LabelPageTest {
     @Test
     fun aNameLearnedOnAnotherPhoneCanBeRead() {
         val (there, back) = HandOverStory().run { handOver(KIT, null) to handOver(ASH, null) }
-        val old = watchCast.threads.map { if (it.id == TOVE_CHAT) it.copy(preexisting = true) else it }
-        val away = story(there, back, cast = Cast(watchCast.contacts, old), elsewhere = listOf(TOVE_CHAT))
+        val old = watchCast.threads.first { it.id == TOVE_CHAT }.run { ThreadDef(id, written, kind, title, host, members, true) }
+        val cast = Cast(watchCast.contacts, watchCast.threads.filter { it.id != TOVE_CHAT } + old)
+        val away = story(there, back, cast = cast, elsewhere = listOf(TOVE_CHAT))
         assertEquals(
             listOf(null, "Tove", "Tove"),
             (1..3).map { row ->
