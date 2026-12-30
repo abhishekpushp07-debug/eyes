@@ -57,3 +57,11 @@ changes one byte after manifest creation. The decoder must never see the
 replacement. equalAreaDoesNotProveOrientationAndWrongSizeSkipsDecode covers
 a changed length and a 2 by 1 raster returned for a 1 by 2 image. These tests
 use a synthetic decoder. Actual WebP and pack integration remain open.
+
+For a mixed release manifest, call encodeManifest after the P36.03 release
+check with the full list in final path order. Keep one image ordinal per
+colour path even when multiple episodes share an ID and the same bytes.
+Only declared depth companions are skipped among WebP entries. The ledger
+verifies their contents. The caller must preserve the same validated input.
+The suite above checks repeated IDs, misplaced images, duplicate and missing
+companions, and a valid uppercase digest that previously failed at decode.

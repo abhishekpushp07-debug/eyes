@@ -13,6 +13,23 @@ internal object PreviewIndex {
 
     data class Pixels(val width: Int, val height: Int, val rgba: IntArray)
 
+    // Use the complete, release-verified manifest in final path order, before collapsing equal asset IDs.
+    fun encodeManifest(
+        manifest: List<Pair<String, String>>,
+        images: List<Image>,
+        readBytes: (Image) -> ByteArray,
+        decode: (ByteArray) -> Pixels,
+    ): ByteArray {
+        val companions = images.filter { it.depth }.mapTo(mutableSetOf()) {
+            it.path.removeSuffix(".webp") + ".depth.webp"
+        }
+        val parent = manifest.filter { (path, _) ->
+            path.endsWith(".webp", ignoreCase = true) && !companions.remove(path)
+        }
+        require(companions.isEmpty()) { "Missing preview depth companion" }
+        return encodeVerified(parent, images, readBytes, decode)
+    }
+
     // Decode the exact bytes checked here, even when the staged file is replaced after intake.
     fun encodeVerified(
         parent: List<Pair<String, String>>,
@@ -24,7 +41,7 @@ internal object PreviewIndex {
         return encodeInOrder(parent, images) { image ->
             val bytes = readBytes(image)
             require(bytes.size.toLong() == image.size &&
-                HexFormat.of().formatHex(digest.digest(bytes)) == image.sha256) { "Changed preview bytes" }
+                HexFormat.of().formatHex(digest.digest(bytes)).equals(image.sha256, ignoreCase = true)) { "Changed preview bytes" }
             val pixels = decode(bytes)
             require(pixels.width == image.width && pixels.height == image.height) { "Changed preview dimensions" }
             pixels.rgba

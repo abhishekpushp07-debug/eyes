@@ -112,4 +112,36 @@ class PreviewIndexTest {
             check(calls == if (row == image) 1 else 0)
         }
     }
+
+    @Test fun uppercaseLedgerDigestStillIdentifiesTheSameBytes() {
+        val bytes = byteArrayOf(1)
+        val hash = java.security.MessageDigest.getInstance("SHA-256").digest(bytes)
+        val image = first.copy(size = 1, sha256 = java.util.HexFormat.of().withUpperCase().formatHex(hash))
+        val parent = listOf(image.path to image.sha256)
+        val column = PreviewIndex.encodeVerified(parent, listOf(image), { bytes }) {
+            PreviewIndex.Pixels(1, 2, intArrayOf(-1, -1))
+        }
+        check(PreviewIndex.read(column, 1, 0)?.height == 2)
+    }
+
+    @Test fun manifestKeepsEveryAliasButSkipsOnlyDeclaredDepth() {
+        val bytes = byteArrayOf(7)
+        val hash = java.security.MessageDigest.getInstance("SHA-256").digest(bytes)
+        val a = first.copy(path = "assets/img/e1/a.webp", size = 1, sha256 = java.util.HexFormat.of().formatHex(hash))
+        val b = a.copy(path = "assets/img/e2/a.webp", depth = true)
+        val depth = "assets/img/e2/a.depth.webp" to second.sha256
+        val parent = listOf(b.path to b.sha256, depth, "assets/mix.ogg" to a.sha256, a.path to a.sha256)
+        val seen = mutableListOf<String>()
+        fun build(entries: List<Pair<String, String>>) = PreviewIndex.encodeManifest(entries, listOf(a, b), {
+            seen.add(it.path)
+            bytes
+        }) { PreviewIndex.Pixels(1, 2, intArrayOf(-1, -1)) }
+        check(build(parent).size == 64 && seen == listOf(b.path, a.path))
+        seen.clear()
+        for (bad in listOf(parent - depth, parent + depth, parent.dropLast(1), parent + parent.first(),
+            parent + ("assets/doc/a.WeBp" to a.sha256), parent + ("assets/img/e1/a.depth.webp" to a.sha256))) {
+            check(runCatching { build(bad) }.exceptionOrNull() is IllegalArgumentException)
+            check(seen.isEmpty())
+        }
+    }
 }
