@@ -19,10 +19,13 @@ digests undergo format checks only. The generated-only fixture requires a tool, 
 
 - P48.05 frame numbers are zero based. At integer rates of 1–1,000 fps, count the final
   visible frame when checking distance from the last keyframe. A partial second gets a still.
+- Both dimensions of each movie must fit the unsigned 16-bit fields read by P48.07.
+  The boundary test checks 65,535 and 65,536 in both orientations.
 - The P41.14 input lists large brightness swings already detected by a hypothetical probe.
   A fourth swing inside any half-open one-second window fails, including across second boundaries.
-- Null voice means silence. For sound, compare the supplied mono measurements with the
-  P38.02 starting targets. Metadata block counts must be zero on every declared file.
+- Null voice means silence. P38.02 accepts −19.5 through −18.5 LUFS inclusive and a
+  true peak strictly below −2 dBTP. Decimal reports retain their precision at both
+  limits. Metadata block counts must be zero on every declared file.
 
 P48.06 remains open. Real encoding, two-run media byte equality, measurement of H.264,
 keyframes, sound, metadata removal and flashes, poster and strip production, lock verification

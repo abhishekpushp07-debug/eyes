@@ -1,3 +1,4 @@
+from decimal import Decimal
 import json
 from pathlib import Path
 import subprocess
@@ -34,7 +35,8 @@ class VideoIntakeTest(unittest.TestCase):
     def test_twenty_seconds_canonical_metadata(self):
         data = report()
         a = run(json.dumps(data).encode())
-        b = run(json.dumps(data, sort_keys=True, indent=2).encode())
+        alternate = json.dumps(data, sort_keys=True, indent=2).replace("-19.0", "-1900e-2")
+        b = run(alternate.encode())
         for result in (a, b):
             self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(a.stdout, b.stdout)
@@ -94,6 +96,19 @@ class VideoIntakeTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 intake.validate(data, "film")
 
+    def test_movie_dimensions_fit_the_avc1_header(self):
+        for kind, side in (("clip", "360"), ("clip", "540"), ("film", "540")):
+            data = report(kind)
+            row = data["files"][side]
+            for long_side, short_side in (("height", "width"), ("width", "height")):
+                with self.subTest(kind=kind, side=side, long_side=long_side):
+                    row[short_side] = int(side)
+                    row[long_side] = 65535
+                    intake.validate(data, kind)
+                    row[long_side] += 1
+                    with self.assertRaisesRegex(ValueError, "dimensions"):
+                        intake.validate(data, kind)
+
     def test_flash_windows(self):
         data = report()
         row = data["files"]["360"]
@@ -134,6 +149,24 @@ class VideoIntakeTest(unittest.TestCase):
             row["voice"] = voice
         row["voice"] = None
         intake.validate(data, "film")
+
+    def test_cli_voice_limits_use_the_reported_decimal(self):
+        raw = json.dumps(report()).encode()
+        for value in (b"-19.50000000000000000000000000000001", b"-18.49999999999999999999999999999999",
+                      b"-1e999999999999999999999999"):
+            with self.subTest(value=value):
+                result = run(raw.replace(b"-19.0", value, 1))
+                self.assertEqual(result.returncode, 2)
+                self.assertFalse(result.stdout)
+                self.assertNotIn(b"Traceback", result.stderr)
+        peak = b"-2.00000000000000000000000000000001"
+        raw = raw.replace(b"-19.0", b"-19.5", 1).replace(b"-19.0", b"-18.5", 1)
+        result = run(raw.replace(b"-2.1", peak))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        files = json.loads(result.stdout, parse_float=Decimal)["files"]
+        for side, lufs in (("540", "-19.5"), ("360", "-18.5")):
+            self.assertEqual(files[side]["voice"]["lufs"], Decimal(lufs))
+            self.assertEqual(files[side]["voice"]["peak_dbtp"], Decimal(peak.decode()))
 
     def test_generated_only(self):
         for key, value in [("tool", " "), ("model", ""), ("synthetic", 1), ("nobody_real", False),

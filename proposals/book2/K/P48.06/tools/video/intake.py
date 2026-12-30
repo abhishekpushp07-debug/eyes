@@ -1,6 +1,7 @@
 """P48.06 offline rehearsal. Accept synthetic measurements only, never read media."""
 
 import argparse
+from decimal import Decimal, InvalidOperation
 import json
 import math
 from pathlib import Path
@@ -40,12 +41,16 @@ def audio(voice):
         require(type(voice[k]) is int and voice[k] == VOICE[k], k)
     for k in ("lufs", "peak_dbtp"):
         x = voice[k]
-        require(type(x) is int or type(x) is float and math.isfinite(x), k)
-    require(abs(voice["lufs"] - VOICE["lufs"]) <= VOICE["tolerance_lu"], "lufs")
+        require(type(x) is int or type(x) in (float, Decimal) and math.isfinite(x), k)
+    # Compare directly. Subtracting the target can round a near miss onto the limit.
+    target, tolerance = VOICE["lufs"], VOICE["tolerance_lu"]
+    require(target - tolerance <= voice["lufs"] <= target + tolerance, "lufs")
     require(voice["peak_dbtp"] < VOICE["peak_below_dbtp"], "peak_dbtp")
 
 
 def movie(row, side, seconds):
+    # P48.07 reads both dimensions as unsigned 16-bit avc1 fields.
+    require(max(row["width"], row["height"]) <= 65535, "movie dimensions")
     require(min(row["width"], row["height"]) == side, "short side")
     require(row["codec"] == VIDEO["codec"] and row["cfr"] is True, "codec or rate")
     n, fps = row["frame_count"], row["fps"]
@@ -103,6 +108,17 @@ def unique(pairs):
     return obj
 
 
+def canonical(value):
+    # Keep a valid peak strictly below the limit in the printed report as well.
+    if isinstance(value, Decimal):
+        whole, _, fraction = format(value, "f").partition(".")
+        return whole + "." + (fraction.rstrip("0") or "0")
+    if isinstance(value, dict):
+        return "{" + ",".join(json.dumps(k) + ":" + canonical(value[k]) for k in sorted(value)) + "}"
+    # All lists in a validated report are integer frame indices.
+    return json.dumps(value, allow_nan=False, separators=(",", ":"))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("title")
@@ -117,10 +133,12 @@ def main():
         require(all(map(text, args.values())), "blank argument")
         for key in ("title", "file", "asset_id"):
             require(re.fullmatch("[a-z0-9]+(-[a-z0-9]+)*", args[key]), "synthetic slug")
-        data = json.load(sys.stdin, object_pairs_hook=unique)
+        data = json.load(sys.stdin, object_pairs_hook=unique, parse_float=Decimal)
         validate(data, args["kind"])
         report = {"status": "SYNTHETIC_METADATA_ONLY", **args, **data}
-        print(json.dumps(report, allow_nan=False, sort_keys=True, separators=(",", ":")))
+        print(canonical(report))
+    except InvalidOperation:
+        parser.error("invalid decimal")
     except (ValueError, RecursionError) as exc:
         parser.error(str(exc))
 
