@@ -1,0 +1,72 @@
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/LargeLettersTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/LargeLettersTest.kt
+index 5db515ff8..d807003d8 100644
+--- a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/LargeLettersTest.kt
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/LargeLettersTest.kt
+@@ -8,6 +8,7 @@ import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.clipToBounds
+ import androidx.compose.ui.platform.LocalDensity
++import androidx.compose.ui.semantics.SemanticsActions
+ import androidx.compose.ui.semantics.SemanticsNode
+ import androidx.compose.ui.unit.Density
+ import androidx.compose.ui.unit.dp
+@@ -63,6 +64,39 @@ internal class LargeLettersTest {
+         }
+     }
+ 
++    /** Rooms that take a whole sentence, a recording that was sent in, and a plug that was pulled: the most that this page says. */
++    @Test
++    fun twoRoomsInLongWordsLeaveTheKeyAndTheLineWhole() {
++        val long = "A hum with a thin tone that rubs against it"
++        val rooms =
++            listOf(HumRoom("office", 112, long), HumRoom("garage", 98, long), HumRoom("office-again", 112, long))
++        for ((scale, language) in letters) {
++            loudPhone()
++            val desks = rooms.map { BenchDesk(it.bench, 8_000L) }
++            val others = desks.drop(1).toPersistentList()
++            val desk = RoomsDesk(desks.first()).apply { choose(others.first()) }
++            val phone = roomsPhone { _, _, _, _ -> QuietTurns().also { it.mute.value = true } }
++            small(scale, language, {
++                questionFrame("Which one was recorded in the same place?", "bench") {
++                    roomsPage(desk, others, phone, ::sentBy) {}
++                }
++            }) {
++                val seen = "$language at $scale"
++                nodes()
++                whole(P62Words.ANSWER, language, seen)
++                val pictures =
++                    nodes()
++                        .filter {
++                            SemanticsActions.SetProgress in it.config
++                        }.map { it.boundsInRoot.height }
++                assertTrue(pictures.size == 2 && pictures.all { it >= 40f }, "$seen: $pictures")
++                val words = nodes().filter { it.label == long }
++                assertEquals(2, words.size, seen)
++                for (said in words) assertWhole(said, "$seen: the words of a room")
++            }
++        }
++    }
++
+     /** Voice, something plain behind it and something hidden, all at once: only the line that says least may be cut. */
+     @Test
+     fun whatIsHeardPlainlyIsWholeEvenWhenSomethingIsHiddenBesideIt() {
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/LongRecordingTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/LongRecordingTest.kt
+index 1bfbe2a35..3117c49bf 100644
+--- a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/LongRecordingTest.kt
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/LongRecordingTest.kt
+@@ -103,4 +103,15 @@ internal class LongRecordingTest {
+             }
+         }
+     }
++
++    /** Ran RED on 29e98604e, 30 Dec 06:04 UTC: Strip.kt:250 throws for a recording shorter than 200 ms, which `valid()` lets through. */
++    @Test
++    fun aVeryShortRecordingOpensToo() {
++        val short = SoundBench(AssetId("short"), AssetId("layers"), 150L, listOf(room), emptyList())
++        assertTrue(short.valid())
++        val scene = StripScene(short, listOf(LayerInk(LayerKind.ROOM, picture, Color.White)), Color.Black, Color.Black)
++        fingerScreen({
++            Box { Box(Modifier.size(300.dp, 200.dp)) { strip(scene, Reel(0L), { Hands() }, Modifier.fillMaxSize()) } }
++        }) { pause(50) }
++    }
+ }
