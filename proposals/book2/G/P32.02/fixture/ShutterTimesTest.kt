@@ -3,6 +3,7 @@ package studio.apps.chat.media
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
@@ -45,10 +46,10 @@ internal class ShutterTimesTest {
 
     @Test fun acceptedPressAndCoveredFallbackPersistOnceBeforeSharingAndRestore() {
         for (visible in listOf(true, false)) {
+            val session = TitleSession(TitleSession.State(SessionState({ row }, allowed = visible)))
             var disk = ShutterGrants.Saved()
             var writes = 0
             var flashes = 0
-            session.state.value = SessionState({ row }, allowed = visible)
             val writer = ShutterGrants(session, 1, disk) { next ->
                 disk = next
                 writes++
@@ -528,6 +529,19 @@ internal class ShutterTimesTest {
         assertEquals(1, writes)
     }
 
+    // The fixture recognizes one grant and two pages. Cursor and links travel in one replacement.
+    private fun ShutterGrants.Saved.lines() =
+        listOf(cursor.through.toString(), cursor.transaction?.toString().orEmpty()) +
+            (captures + links).map { it.toString() }
+
+    private fun restoreSlot(lines: List<String>): ShutterGrants.Saved {
+        val transaction = lines[1].takeIf { it.isNotEmpty() }?.let(UUID::fromString)
+        val cursor = ShutterGrants.Cursor(lines.first().toInt(), transaction)
+        assertEquals(capture.toString(), lines[2])
+        val known = listOf(link, link.copy(photo = photo.copy(page = 0))).associateBy { it.toString() }
+        return ShutterGrants.Saved(listOf(capture), lines.drop(3).map { known.getValue(it) }, cursor)
+    }
+
     @Test fun aRetiredFrameCannotInterruptTheLostReceiptAfterACommittedShare() {
         val sharing = PhotoPage(thread, item, 0)
         val second = link.copy(photo = photo.copy(page = 0))
@@ -536,7 +550,7 @@ internal class ShutterTimesTest {
         val slot = Files.createTempFile("photo-grants", ".save")
         val pending = slot.resolveSibling("${slot.fileName}.pending")
         try {
-            Files.write(slot, listOf(capture.toString(), link.toString()))
+            Files.write(slot, initial.lines())
             var onLookup: (() -> Unit)? = null
             val frame = SessionState({
                 onLookup?.invoke()
@@ -555,7 +569,7 @@ internal class ShutterTimesTest {
                 tap()
                 assertNull(confirms.single()())
                 assertFalse(writer.share(pin, row.seq, sharing))
-                Files.write(pending, (next.captures + next.links).map { it.toString() })
+                Files.write(pending, next.lines())
                 Files.move(pending, slot, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
                 receipt = ShutterGrants.Receipt(next, true)
                 page = PhotoPage(thread, item, 1)
@@ -577,10 +591,7 @@ internal class ShutterTimesTest {
             assertEquals(1, writes)
             assertEquals(listOf(link), writer.source(pin).saved.toList())
 
-            val lines = Files.readAllLines(slot)
-            assertEquals(capture.toString(), lines.first())
-            val known = listOf(link, second).associateBy { it.toString() }
-            val disk = ShutterGrants.Saved(listOf(capture), lines.drop(1).map { known.getValue(it) })
+            val disk = restoreSlot(Files.readAllLines(slot))
             assertEquals(listOf(link, second), disk.links)
             val recovered = requireNotNull(writer.reopen { disk })
             assertFalse(recovered.share(pin, row.seq, sharing))
@@ -599,14 +610,11 @@ internal class ShutterTimesTest {
         val sharing = PhotoPage(thread, item, 0)
         val second = link.copy(photo = photo.copy(page = 0))
         try {
-            Files.write(slot, listOf(capture.toString()))
+            Files.write(slot, ShutterGrants.Saved(listOf(capture)).lines())
             var reads = 0
             fun restore(): ShutterGrants.Saved {
                 reads++
-                val lines = Files.readAllLines(slot)
-                assertEquals(capture.toString(), lines.first())
-                val known = listOf(link, second).associateBy { it.toString() }
-                return ShutterGrants.Saved(listOf(capture), lines.drop(1).map { known.getValue(it) })
+                return restoreSlot(Files.readAllLines(slot))
             }
             var saves = 0
             var lookup: (() -> Unit)? = null
@@ -618,7 +626,7 @@ internal class ShutterTimesTest {
             var receipt: ShutterGrants.Receipt? = null
             writer = ShutterGrants(session, 1, restore(), { receipt }) { next ->
                 saves++
-                Files.write(pending, (next.captures + next.links).map { it.toString() })
+                Files.write(pending, next.lines())
                 Files.move(pending, slot, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
                 receipt = ShutterGrants.Receipt(next, true)
                 if (saves == 1) {
@@ -664,6 +672,77 @@ internal class ShutterTimesTest {
         }
     }
 
+    @Test fun secondRootCannotStealThePlaybackDuringAnUnknownWriteOrAfterHandoff() {
+        var disk = ShutterGrants.Saved()
+        var receipt: ShutterGrants.Receipt? = null
+        var competingWrites = 0
+        fun compete() {
+            val rival = ShutterGrants(session, 1, ShutterGrants.Saved()) {
+                competingWrites++
+                true
+            }
+            assertFalse(rival.accept(pin, capture.taken, row))
+            assertNull(rival.reopen { error("duplicate read") })
+        }
+        val writer = ShutterGrants(session, 1, disk, { receipt }) {
+            CompletableFuture.runAsync { compete() }.get(5, TimeUnit.SECONDS)
+            disk = it
+            receipt = ShutterGrants.Receipt(it, true)
+            throw IOException("lost receipt")
+        }
+        assertThrows(IOException::class.java) { writer.accept(pin, capture.taken, row) }
+        compete()
+        val replacement = requireNotNull(writer.reopen {
+            compete()
+            disk
+        })
+        compete()
+        assertFalse(writer.share(pin, row.seq, page))
+        assertFalse(replacement.accept(pin, capture.taken, row))
+        assertEquals(0, competingWrites)
+    }
+
+    @Test fun decodedActorResultRequiresTheMatchingWorldCursorAndCompletePageSlot() {
+        val slot = Files.createTempFile("settled-share", ".save")
+        val pending = slot.resolveSibling("${slot.fileName}.pending")
+        val before = ShutterGrants.Saved(listOf(capture))
+        fun read() = restoreSlot(Files.readAllLines(slot).drop(2))
+        fun settled() = Files.readAllLines(slot).let {
+            ShutterGrants.Receipt(UUID.fromString(it[0]), it[1].toBooleanStrict())
+        }
+        var writes = 0
+        try {
+            val writer = ShutterGrants(session, 1, before, ::settled) { next ->
+                val committed = ++writes == 2
+                val result = listOf(next.cursor.transaction.toString(), committed.toString())
+                Files.write(pending, result + (if (committed) next else before).lines())
+                Files.move(pending, slot, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+                throw IOException("reply lost")
+            }
+            assertThrows(IOException::class.java) { writer.share(pin, row.seq, page, "A") }
+            val refused = settled().transaction
+            assertNull(writer.reopen { ShutterGrants.Saved(before.captures, cursor = ShutterGrants.Cursor(4)) })
+            val retry = requireNotNull(writer.reopen(::read))
+            assertThrows(IOException::class.java) { retry.share(pin, row.seq, page, "A") }
+            assertFalse(ShutterGrants(session, 1, before) { error("second save") }.share(pin, row.seq, page, "A"))
+            val disk = read()
+            assertTrue(refused != settled().transaction)
+            assertEquals(ShutterGrants.Cursor(item.seq, settled().transaction), disk.cursor)
+            for (cursor in listOf(disk.cursor.copy(through = 8), disk.cursor.copy(transaction = refused))) {
+                val split = ShutterGrants.Saved(disk.captures, disk.links, cursor)
+                assertTrue(split.valid)
+                assertNull(retry.reopen { split })
+            }
+            val recovered = requireNotNull(retry.reopen(::read))
+            assertEquals(link, recovered.source(pin).saved.single())
+            assertFalse(recovered.share(pin, row.seq, page, "A"))
+            assertEquals(2, writes)
+        } finally {
+            Files.deleteIfExists(pending)
+            Files.deleteIfExists(slot)
+        }
+    }
+
     @Test fun matchingSavedRecordsCannotSettleALostReceiptWithoutStorageAuthority() {
         val sharing = PhotoPage(thread, item, 0)
         val before = ShutterGrants.Saved(listOf(capture), listOf(link))
@@ -677,7 +756,7 @@ internal class ShutterTimesTest {
         assertThrows(IOException::class.java) { writer.share(pin, row.seq, sharing, "A") }
         assertEquals(2, disk.links.size)
         for (image in listOf(before, disk)) {
-            assertNull(writer.reopen { ShutterGrants.Saved(image.captures, image.links) })
+            assertNull(writer.reopen { ShutterGrants.Saved(image.captures, image.links, image.cursor) })
             assertFalse(writer.share(pin, row.seq, sharing, "B"))
             assertEquals(listOf(link), writer.source(pin).saved.toList())
         }
@@ -706,7 +785,7 @@ internal class ShutterTimesTest {
         assertNull(retry.reopen { ShutterGrants.Saved(before.captures) })
         assertFalse(retry.share(pin, row.seq, page))
         assertTrue(retry.source(pin).saved.none())
-        val recovered = requireNotNull(retry.reopen { ShutterGrants.Saved(disk.captures, disk.links) })
+        val recovered = requireNotNull(retry.reopen { ShutterGrants.Saved(disk.captures, disk.links, disk.cursor) })
         assertEquals(link, recovered.source(pin).saved.single())
         assertFalse(recovered.share(pin, row.seq, page))
         assertNull(writer.reopen { disk })
@@ -718,6 +797,7 @@ internal class ShutterTimesTest {
         val sharing = PhotoPage(thread, item, 0)
         val second = link.copy(photo = photo.copy(page = 0))
         for (replaced in listOf(false, true)) {
+            val session = TitleSession(TitleSession.State(SessionState({ row })))
             val empty = ShutterGrants.Saved()
             var disk = empty
             var saves = 0
@@ -740,15 +820,15 @@ internal class ShutterTimesTest {
             for (stale in listOf(
                 empty,
                 beforeFirstShare,
-                ShutterGrants.Saved(listOf(capture), listOf(link.copy(device = "B"))),
-                ShutterGrants.Saved(listOf(capture), listOf(link, second.copy(device = "B"))),
+                ShutterGrants.Saved(listOf(capture), listOf(link.copy(device = "B")), disk.cursor),
+                ShutterGrants.Saved(listOf(capture), listOf(link, second.copy(device = "B")), disk.cursor),
             )) {
                 assertTrue(stale.valid)
                 assertNull(writer.reopen { stale })
                 assertFalse(writer.share(pin, row.seq, sharing))
                 assertEquals(listOf(link), writer.source(pin).saved.toList())
             }
-            val recovered = requireNotNull(writer.reopen { ShutterGrants.Saved(disk.captures, disk.links) })
+            val recovered = requireNotNull(writer.reopen { ShutterGrants.Saved(disk.captures, disk.links, disk.cursor) })
             assertFalse(recovered.accept(pin, capture.taken, row))
             assertFalse(recovered.share(pin, row.seq, page))
             assertEquals(!replaced, recovered.share(pin, row.seq, sharing, "A"))

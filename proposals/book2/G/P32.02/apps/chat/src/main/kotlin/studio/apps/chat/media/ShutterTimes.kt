@@ -1,5 +1,7 @@
 package studio.apps.chat.media
 
+import java.util.UUID
+import java.util.WeakHashMap
 import java.util.concurrent.atomic.AtomicReference
 import studio.apps.chat.answer.DetailsAnswer
 import studio.apps.chat.live.messageTime
@@ -58,32 +60,67 @@ private fun TitleSession.revealedPhoto(page: PhotoPage): RevealedPhoto? {
 }
 
 /** One per playback on the session writer. Save atomically with its grant or share cursor. */
-internal class ShutterGrants(
+internal class ShutterGrants private constructor(
     private val session: TitleSession,
     private val playback: Long,
     restored: Saved,
-    private val settled: () -> Receipt? = { null },
+    private val settled: () -> Receipt?,
     private val persist: (Saved) -> Boolean,
+    ownsPlayback: Boolean,
 ) {
-    class Saved(captures: List<ShutterCapture> = emptyList(), links: List<ShutterLink> = emptyList()) {
-        val captures = buildList { addAll(captures) }
-        val links = buildList { addAll(links) }
-        val valid = captures.distinctBy { it.grantSeq }.size == captures.size &&
-            links.distinctBy { it.photo }.size == links.size &&
-            links.all { it.capture in captures && it.capture.grantSeq < it.photo.seq }
+    constructor(
+        session: TitleSession,
+        playback: Long,
+        restored: Saved,
+        settled: () -> Receipt? = { null },
+        persist: (Saved) -> Boolean,
+    ) : this(session, playback, restored, settled, persist, restored.valid && claim(session, playback))
+
+    private companion object {
+        // Keep no reference back to the weak key. Losing a writer cannot unlock a pending transaction.
+        private val roots = WeakHashMap<TitleSession, Long>()
+
+        private fun claim(session: TitleSession, playback: Long): Boolean = synchronized(roots) {
+            if (session.state.value.playback != playback || roots[session] == playback) return false
+            roots[session] = playback
+            true
+        }
     }
 
-    /** Only storage may resolve the exact object it received in persist, after its transaction settles. */
-    class Receipt(val attempt: Saved, val committed: Boolean)
+    /** Two pages of one message share its sequence. The transaction identifies the exact slot. */
+    data class Cursor(val through: Int, val transaction: UUID? = null)
+
+    class Saved(
+        captures: List<ShutterCapture> = emptyList(),
+        links: List<ShutterLink> = emptyList(),
+        cursor: Cursor? = null,
+    ) {
+        val captures = buildList { addAll(captures) }
+        val links = buildList { addAll(links) }
+        private val latest = maxOf(
+            this.captures.maxOfOrNull { it.grantSeq } ?: 0,
+            this.links.maxOfOrNull { it.photo.seq } ?: 0,
+        )
+        val cursor = cursor ?: Cursor(latest)
+        val valid = this.cursor.through >= latest &&
+            this.captures.distinctBy { it.grantSeq }.size == this.captures.size &&
+            this.links.distinctBy { it.photo }.size == this.links.size &&
+            this.links.all { it.capture in this.captures && it.capture.grantSeq < it.photo.seq }
+    }
+
+    /** Only storage may return the persisted outcome of this exact transaction. */
+    class Receipt(val transaction: UUID, val committed: Boolean) {
+        constructor(attempt: Saved, committed: Boolean) : this(requireNotNull(attempt.cursor.transaction), committed)
+    }
 
     private enum class State { READY, BUSY, UNKNOWN, RETIRED }
-    private val state = AtomicReference(State.READY)
-    @Volatile private var saved = restored
+    private val state = AtomicReference(if (ownsPlayback) State.READY else State.RETIRED)
+    @Volatile private var saved = if (ownsPlayback) restored else Saved()
     private var attempted: Saved? = null
 
     // Valid snapshots have unique records. A codec may enumerate them in a different order.
     private fun Saved.matches(other: Saved) =
-        captures.toSet() == other.captures.toSet() && links.toSet() == other.links.toSet()
+        cursor == other.cursor && captures.toSet() == other.captures.toSet() && links.toSet() == other.links.toSet()
 
     /** Recover this playback after an unknown receipt. Only one reader can inherit the writer. */
     fun reopen(load: () -> Saved): ShutterGrants? {
@@ -93,11 +130,12 @@ internal class ShutterGrants(
             val frame = session.state.value
             if (frame.playback != playback) return null
             val receipt = settled() ?: return null
-            if (receipt.attempt !== attempted || session.state.value !== frame) return null
+            val pending = attempted ?: return null
+            if (receipt.transaction != pending.cursor.transaction || session.state.value !== frame) return null
             val disk = load()
-            if (!disk.valid || !disk.matches(if (receipt.committed) receipt.attempt else saved)) return null
+            if (!disk.valid || !disk.matches(if (receipt.committed) pending else saved)) return null
             if (session.state.value !== frame) return null
-            val replacement = ShutterGrants(session, playback, disk, settled, persist)
+            val replacement = ShutterGrants(session, playback, disk, settled, persist, ownsPlayback = true)
             attempted = null
             after = State.RETIRED
             return replacement
@@ -126,13 +164,17 @@ internal class ShutterGrants(
         }
     }
 
+    // Storage metadata only. Never expose this ID to the story, UI or deterministic world hash.
+    private fun Saved.advance(frame: SessionState, row: Int) =
+        Cursor(maxOf(cursor.through, frame.restoredThrough, row), UUID.randomUUID())
+
     /** Both press and fallback deliver the accepted grant here, even when feedback is suppressed. */
     fun accept(boundPin: PinId, at: StoryInstant, row: Item.PinDrop, feedback: () -> Unit = {}): Boolean {
         val frame = session.state.value
         val committed = commit(frame) { before ->
             if (before.captures.any { it.grantSeq == row.seq }) return@commit null
             val capture = frame.shutterCapture(playback, boundPin, at, row) ?: return@commit null
-            Saved(before.captures + capture, before.links)
+            Saved(before.captures + capture, before.links, before.advance(frame, row.seq))
         }
         if (committed && session.state.value === frame) feedback()
         return committed
@@ -147,7 +189,8 @@ internal class ShutterGrants(
             val photo = session.revealedPhoto(page)?.photo ?: return@commit null
             if (photo.seq <= frame.restoredThrough || grantSeq >= photo.seq) return@commit null
             if (before.links.any { it.photo == photo } || !frame.hasCapture(capture)) return@commit null
-            Saved(before.captures, before.links + ShutterLink(photo, capture, device))
+            val link = ShutterLink(photo, capture, device)
+            Saved(before.captures, before.links + link, before.advance(frame, photo.seq))
         }
     }
 

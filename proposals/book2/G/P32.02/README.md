@@ -28,24 +28,36 @@ Use PhotoSource.BoundArt only for ordinary art. The pinned model's AssetRef.kt d
 of PictureDetails as the revealed message date. Keep that date even if Taken is later than Sent.
 Ignore the optional file sent clock. Treat an out-of-range taken clock as absent.
 
-Keep one ShutterGrants on the session writer per playback. Restore its Saved records from the
-same title, pack and save slot as the world. Its persist callback must commit the snapshot and
-the corresponding writer cursor atomically. Return true only after commit. A definite refusal
-allows retry. If persist throws, the write outcome is unknown. Never construct a second writer
-for a live playback. The host owns the first instance and must use only the replacement returned
-by writer.reopen after the exception unwinds. Both storage callbacks belong to this playback.
+Construct ShutterGrants once on the session writer for each playback. Load Saved from the
+same title, pack and slot as the world. The first valid root claims the current TitleSession
+and playback. A duplicate or stale constructor has no records and cannot access persistence.
+Weak keys allow session collection without freeing a live playback on viewer dismissal.
+Only writer.reopen can transfer a pending claim. A new playback may restore the same slot.
 
-Supply settled from the same storage actor as persist. Retain the exact Saved object passed to
-persist with its transaction ID until recovery finishes. Only after the transaction settles may
-the actor return Receipt with that object and the definitive commit or refusal recorded against
-that ID. An unavailable outcome returns null. A missing callback leaves recovery blocked. An
-acknowledged viewer, a timed-out request and a cached read cannot resolve a transaction.
+Persist the complete Saved image and its cursor with the corresponding world in one transaction.
+Cursor.through is the highest grant, share or restored sequence covered by the image. Two
+pages may share a sequence. Cursor.transaction is a fresh storage UUID for every attempt,
+including an equal retry. It stays outside the story, UI and world hash. An initial fixture
+may infer its cursor from the records. A storage adapter must preserve the actual cursor.
 
-After settlement, reopen loads a fresh copy of the same slot and cursor. The complete record set
-must match the attempted image on commit or the last confirmed image on refusal, including all
-device fields regardless of record order. An old receipt, failed read, changed frame or mismatch
-keeps recovery retryable and writes blocked. During lookup, persistence or recovery no other
-reader can acquire the writer. A successful handoff retires the prior instance permanently.
+Return true after commit or false after definite refusal. On failure with unknown outcome
+throw and let that call unwind. Only the storage actor may supply settled, returning the
+transaction ID and its final outcome, or null while uncertain. Store refusal against the
+attempted ID even though the previous cursor and records remain authoritative. Neither a
+cache read nor a viewer acknowledgement resolves an attempt.
+
+Reopen requires a fresh read after settlement. Cursor and all records must match the attempted
+image on commit or the confirmed image on refusal, including devices regardless of row order.
+A missing or stale result, failed read, changed frame or split image blocks writes and permits
+another recovery attempt. The previous writer retires permanently on a successful handoff.
+
+Run secondRootCannotStealThePlaybackDuringAnUnknownWriteOrAfterHandoff to contend from
+another thread while the grant is saving, then try during recovery and after transfer.
+In decodedActorResultRequiresTheMatchingWorldCursorAndCompletePageSlot a synthetic actor
+atomically replaces one file with its result, cursor and known records, losing both replies.
+A refused share and identical committed retry have different IDs. Even complete records with
+a changed sequence or the earlier ID must leave the writer blocked. The decoded result and
+matching slot restore one page after exactly two requests.
 
 Run matchingSavedRecordsCannotSettleALostReceiptWithoutStorageAuthority in the JVM suite.
 Lose the second share receipt after replacement and offer the exact prior and new snapshots
@@ -53,8 +65,9 @@ without settlement. Both must fail. In aDelayedReceiptSettlesOnlyItsOwnWriteEven
 refuse the first transaction, then commit an identical retry and lose both replies. Deliver the
 first receipt again, then the second receipt with an obsolete image. Neither can authorize a
 writer. The matching second receipt and full slot recover one link after exactly two writes.
-The synthetic actor exercises this protocol only. The production actor still needs a durable
-per-transaction result, an atomic world cursor and slot, and a tested restore path after death.
+The synthetic file tests only this protocol. The production actor must verify the title,
+pack and slot on initial boot, bind the real world cursor and save codec atomically to this
+image and prove durable settlement across session replacement and process death.
 
 To reproduce recoveryCannotForgetAConfirmedGrantOrSubstituteAnotherShare, accept a grant and
 share one page. Throw on the second share, both before and after replacing the slot. During
