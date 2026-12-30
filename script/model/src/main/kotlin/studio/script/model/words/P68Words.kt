@@ -6,6 +6,7 @@ public object P68Words {
     public const val TAPE_START: String = "place.tape.start"
     public const val TAPE_HELD: String = "place.tape.held"
     public const val TAPE_READS: String = "place.tape.reads"
+    public const val TAPE_ENDS: String = "place.tape.ends"
     public const val LAID_LONG: String = "place.tape.long"
     public const val LAID_SHORT: String = "place.tape.short"
     public const val LAID_EVEN: String = "place.tape.even"
@@ -55,6 +56,7 @@ public object P68Words {
                     "{count} सेमी, {first} से {second}",
                     "{count} cm, {first} to {second}",
                 ),
+            TAPE_ENDS to Line("{first} se {second}", "{first} से {second}", "{first} to {second}"),
             LAID_LONG to
                 Line(
                     "Purana {old} cm hai, {count} cm zyada",

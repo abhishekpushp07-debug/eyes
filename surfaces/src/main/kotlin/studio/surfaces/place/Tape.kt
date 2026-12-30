@@ -62,8 +62,9 @@ internal data class Tape(
     }
 
     /**
-     * The same for a screen reader and for the bar. What the old length says stands first, and a length before its names.
-     * With no end yet it says how to begin: [start].
+     * The same for a screen reader and for the bar. A length stands before its names. With an old one on it he gets what he
+     * measures now, then the old one, then what is left over: he can find it out before it is said, and with the largest
+     * letters it is in sight before the names are. With no end yet it says how to begin: [start].
      */
     fun said(
         words: Lexicon,
@@ -71,8 +72,11 @@ internal data class Tape(
     ): String {
         val first = ends.firstOrNull()?.label ?: return words.text(start)
         if (reading == null) return words.text(P68Words.TAPE_HELD, "first" to first)
-        val line = words.reads(first, ends.last().label, reading)
-        return listOfNotNull(laid?.said(words), line).joinToString(". ")
+        val second = ends.last().label
+        val old = laid ?: return words.reads(first, second, reading)
+        val now = words.text(P68Words.LENGTH, "count" to "${reading.centimetres}")
+        val names = words.text(P68Words.TAPE_ENDS, "first" to first, "second" to second)
+        return listOf(now, old.said(words), names).joinToString(". ")
     }
 }
 
