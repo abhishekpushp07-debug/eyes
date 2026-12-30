@@ -27,6 +27,8 @@ import studio.ui.kit.icons.Icons
 import studio.ui.phone.call.CallSlot
 import studio.ui.phone.call.LocalCallSlot
 import studio.ui.phone.call.LocalCalling
+import studio.ui.phone.glass.Glass
+import studio.ui.phone.glass.LocalGlass
 import studio.ui.phone.plugin.AppPlugin
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
@@ -110,6 +112,7 @@ internal fun withCall(
     locked: Boolean = false,
     room: Boolean = true,
     direction: Map<String, JsonObject> = emptyMap(),
+    over: @Composable () -> Unit = {},
     play: CallScene.() -> Unit,
 ) {
     val program = NoticeProgram(ops, follow = true, calls = Calls(callLines, direction))
@@ -133,9 +136,13 @@ internal fun withCall(
                 BasicText(CALL_ROOM)
             }
         }
+        val glass = Glass()
         withShellActivity({
-            CompositionLocalProvider(LocalCallSlot provides slot.takeIf { room }) {
-                StudioTheme(reduceMotion = true) { StoryPhone(phone, { null }, {}, {}) }
+            CompositionLocalProvider(LocalCallSlot provides slot.takeIf { room }, LocalGlass provides glass) {
+                StudioTheme(reduceMotion = true) {
+                    StoryPhone(phone, { null }, {}, {})
+                    over()
+                }
             }
         }) { activity, view ->
             CallScene(activity, view, time, heard).play()

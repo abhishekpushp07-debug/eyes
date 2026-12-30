@@ -217,3 +217,4 @@ private fun noteBar(
 }
 
 private const val BENCH = "bench"
+private const val NOTHING = 0
