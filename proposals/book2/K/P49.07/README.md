@@ -17,6 +17,10 @@ decimal generation last under `phone/files/titles/demo/`. Use a single writer wi
 positive generations. Before staging, the script checks every input and rejects nonregular
 destinations such as a directory in place of the index. Run `bash verification/push-test.sh`
 from this proposal to check refusal, retry and changed-only delivery without a phone.
+Before the first rename the fake transfer compares each input again with its staged or
+unchanged copy. If an input disappears or differs, retry from a complete frozen set.
+A failed attempt may leave temporary files. They are never selected as unchanged copies.
+The final comparison cannot protect against later changes. Keep the single writer.
 A later I/O failure during rename can still leave mixed files under an old marker. Retry from
 a complete snapshot. Only the guarded observer result may be consumed.
 

@@ -35,6 +35,7 @@ if [[ $mode == --fake ]]; then
     fi
 fi
 changed=()
+declare -A snapshot=()
 for file in "$@" index.json; do
     dest=$out/$file
     if [[ $mode == --fake ]]; then
@@ -42,7 +43,11 @@ for file in "$@" index.json; do
         [[ -f incoming/$file && ! -L incoming/$file ]] || bad
         [[ ! -e ${dest%/*} || -d ${dest%/*} ]] || bad
         [[ ! -e $dest || -f $dest ]] || bad
-        if [[ -f $dest ]] && cmp -s "incoming/$file" "$dest"; then continue; fi
+        if [[ -f $dest ]] && cmp -s "incoming/$file" "$dest"; then
+            snapshot[$file]=$dest
+            continue
+        fi
+        snapshot[$file]=$dest.tmp
     fi
     changed+=("$dest")
 done
@@ -55,6 +60,13 @@ for dest in "${changed[@]}"; do
     fi
     printf 'stage %s.tmp\n' "$dest"
 done
+# A later copy can outlive an earlier input, including an unchanged pack.
+if [[ $mode == --fake ]]; then
+    for file in "$@" index.json; do
+        [[ -f incoming/$file && ! -L incoming/$file && ! -L incoming/${file%/*} ]] || bad
+        cmp -s "incoming/$file" "${snapshot[$file]}" || bad
+    done
+fi
 for dest in "${changed[@]}"; do
     if [[ $mode == --fake ]]; then mv -fT "$dest.tmp" "$dest"; fi
     printf 'rename %s.tmp %s\n' "$dest" "$dest"
