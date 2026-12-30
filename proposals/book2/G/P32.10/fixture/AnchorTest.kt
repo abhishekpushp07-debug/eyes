@@ -99,7 +99,7 @@ internal class AnchorTest {
             val episode = LoweredEpisode(EpisodePack(timeline.ops), OpSourceMap(mapping))
             return episode.readViewingStages(
                 Path.of("paper.toml"), anchors, mapOf(3 to WhileViewingBinding.Site(false, false, false, false)),
-                if (prior) setOf(0, 3) else setOf(3), setOf(1), emptyMap(),
+                if (prior) setOf(first, at) else setOf(at), setOf(1), emptyMap(),
             )
         }
         assertEquals(listOf("pc=3 whileViewing=pin(a) fallback=20s"), read("b").getOrNull()?.coverage())
@@ -107,6 +107,37 @@ internal class AnchorTest {
         for (result in listOf(read("history"), read("b", split = true))) {
             val error = result.problemsOrEmpty().single()
             assertEquals("BIND_VIEWING_SITE", error.message)
+            assertEquals(SourceRef("paper.toml", 8), error.ref)
+        }
+    }
+
+    @Test fun aSkippedArmCannotBorrowExposureFromASplitOrDelayedOpening() {
+        val stage = JsonObject(mapOf(
+            "at" to JsonPrimitive("""message(b,"ab")"""),
+            "whileViewing" to JsonPrimitive("pin(a)"),
+        ))
+        TomlSource.input = TomlSource(JsonObject(mapOf("stage" to JsonArray(listOf(stage)))), mapOf("stage[0]" to 8))
+        val anchors = Anchors(SeasonTree(Resolved(contexts)), SeasonEpisode(Ast(items)))
+        val arm = first.copy(line = 5)
+        val branch = Branches().apply {
+            open(2)
+            close(4)
+        }
+        val jump = Op.JumpUnless(FlagExpr.parse("OK").getOrNull()!!, 2)
+        val enter = ops[2]
+        fun read(opening: Op, before: Op): Outcome<WhileViewingBinding.Bound> {
+            val program = branch.resolve(listOf(opening, before, jump, say, ops[1], enter, say))
+            val mapping = listOf(first, first, other, arm, other, at, at)
+            val episode = LoweredEpisode(EpisodePack(program), OpSourceMap(mapping))
+            return episode.readViewingStages(
+                Path.of("paper.toml"), anchors, mapOf(6 to WhileViewingBinding.Site(false, false, false, false)),
+                setOf(first, arm, at), setOf(4), emptyMap(),
+            )
+        }
+        assertEquals(setOf(6), read(enter, say).getOrNull()?.cues?.keys)
+        for (result in listOf(read(say, say), read(enter, say.copy(meta = SayMeta(delayedStoryMinutes = 2))))) {
+            val error = result.problemsOrEmpty().single()
+            assertEquals("BIND_VIEWING_FIRST", error.message)
             assertEquals(SourceRef("paper.toml", 8), error.ref)
         }
     }

@@ -67,6 +67,14 @@ Call loweredEpisode.readViewingStages with anchors and guaranteed facts from the
 Run binding.sh as above. The test uses the pinned AST, MediaTags, lowerMessage,
 PackTimeline and direct with synthetic inputs. An archived neighbour at the preceding column
 has no emitted instruction. Select it and expect SITE. Select the live message and expect PC 3
-after Enter. Split it into a forward and caption and expect SITE even with only PC 3 guaranteed.
+after Enter. Split it into a forward and caption and expect SITE even if its source position is guaranteed.
 The archive omission is supplied by the fixture. EpisodePack, overrides and unrelated interaction
 types are stand-ins. The test does not parse a title or prove production delivery guarantees.
+
+Pass guaranteed source positions to LoweredEpisode.readViewingStages, including the target.
+Only supply items known to be visible when their instruction runs. The adapter discards
+missing, split and delayed deliveries before checking all paths through the resolved program.
+In binding.sh put an optional message behind JumpUnless before a common grant and stage.
+With Enter and one immediate opening Say at the same position the stage binds at PC 6.
+Replace Enter with a second Say or delay the opening and expect BIND_VIEWING_FIRST at line 8.
+This checks the supplied guarantees. The runtime visibility policy remains a host input.

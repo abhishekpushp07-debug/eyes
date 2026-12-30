@@ -94,6 +94,13 @@ internal fun readProgramViewingStages(
     return readViewingStages(path, order, checked, otherAccess + pins, resolve)
 }
 
+// Enter may share a source position with the delivery. A split message has no unique delivery.
+private fun deliverySites(program: List<Op>, refs: List<SourceRef>): Map<SourceRef, Int?> =
+    program.indices.filter { pc ->
+        val op = program[pc]
+        op is Op.Say || op is Op.Sys || op is Op.Narrate
+    }.groupBy { refs[it] }.mapValues { it.value.singleOrNull() }
+
 /** Resolve against main-timeline source refs before discarding any suppressible deliveries. */
 internal fun readSourceViewingStages(
     path: Path,
@@ -108,13 +115,9 @@ internal fun readSourceViewingStages(
     if (refs.size != program.size) {
         return Outcome.Err(listOf(invalid(SourceRef(path.fileName.toString(), 1), "BIND_VIEWING_PROGRAM")))
     }
-    // Lowering.emit may append Enter and a delivery with the very same source position.
-    val items = program.indices.filter { pc ->
-        val op = program[pc]
-        op is Op.Say || op is Op.Sys || op is Op.Narrate
-    }.groupBy { refs[it] }
+    val items = deliverySites(program, refs)
     return readProgramViewingStages(path, program, sites, deliveries, committedPins, otherAccess) { anchor ->
-        resolve(anchor)?.let { items[it]?.singleOrNull() }
+        resolve(anchor)?.let { items[it] }
     }
 }
 
@@ -155,14 +158,23 @@ internal fun readAnchoredViewingStages(
     }
 }
 
-/** Pair the directed timeline with its own source map. Never zip authored items with emitted ops. */
+/** Only credit guaranteed source items that lowered to one immediate delivery. */
 internal fun LoweredEpisode.readViewingStages(
     path: Path,
     anchors: Anchors,
     sites: Map<Int, V.Site>,
-    deliveries: Set<Int>,
+    guaranteed: Set<SourceRef>,
     committedPins: Set<Int>,
     otherAccess: Map<ViewKey, Set<Int>>,
-): Outcome<V.Bound> = readAnchoredViewingStages(
-    path, anchors, pack.ops, sources.refs, sites, deliveries, committedPins, otherAccess,
-)
+): Outcome<V.Bound> {
+    val ops = pack.ops
+    val refs = sources.refs
+    if (ops.size != refs.size) {
+        return Outcome.Err(listOf(invalid(SourceRef(path.fileName.toString(), 1), "BIND_VIEWING_PROGRAM")))
+    }
+    val items = deliverySites(ops, refs)
+    val deliveries = guaranteed.mapNotNullTo(mutableSetOf()) { ref ->
+        items[ref]?.takeUnless { (ops[it] as? Op.Say)?.meta?.delayedStoryMinutes != null }
+    }
+    return readAnchoredViewingStages(path, anchors, ops, refs, sites, deliveries, committedPins, otherAccess)
+}
