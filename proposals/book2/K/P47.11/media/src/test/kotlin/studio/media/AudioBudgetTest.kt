@@ -353,7 +353,11 @@ internal class AudioBudgetTest {
     @Test
     fun refusedReplacementKeepsSharedPlaybackAndRetriesWithAFreshSample() = changeDefinition(refuse = true)
 
-    private fun changeDefinition(refuse: Boolean) {
+    @Test
+    fun interruptedBackgroundAfterRefusalReopensBesideAnUnpaidDraw() =
+        changeDefinition(refuse = true, interruptBackground = true)
+
+    private fun changeDefinition(refuse: Boolean, interruptBackground: Boolean = false) {
         val old = cue("bell", 2)
         val changes = listOf(old.copy(file = "other"), old.copy(decodedBytes = 3), old.copy(gain = 0.5f))
         for (tier in DeviceTier.entries) for (changed in changes) with(Fake(tier)) {
@@ -404,6 +408,80 @@ internal class AudioBudgetTest {
                 assertEquals(2L, budget.bytes())
                 assertEquals(pinned + 2, memory.check().remainingBytes)
                 failed = null
+                if (interruptBackground) {
+                    val sharedHandle = checkNotNull(lastPlay)
+                    val stale = completions.toList()
+                    val renderer = object : Pool {
+                        override val name = PoolKind.ENGINE_RESOURCES.id
+                        override fun bytes() = 0L
+                        override fun trim(toBytes: Long) = Unit
+                    }
+                    memory.register(renderer)
+                    val draw = checkNotNull(memory.tryReserve(renderer, 8))
+                    check(draw.retain(8))
+                    val reopened = VisibleAudio("t", "b", listOf(shared, changed), "bed", "new")
+                    readable = false
+                    assertSame(offline, assertFailsWith<IllegalStateException> { draw.release() })
+                    assertSame(offline, assertFailsWith<IllegalStateException> { budget.background() })
+                    assertSame(offline, assertFailsWith<IllegalStateException> { budget.open(reopened) })
+                    assertEquals(1, created)
+                    assertTrue(live.isEmpty())
+                    assertEquals(0L, resident)
+                    assertEquals(2L, budget.bytes())
+                    assertEquals(8L, draw.bytes)
+                    assertNull(draw.share())
+                    assertEquals(1, closed.count { it == "player2" })
+                    assertEquals(1, closed.count { it == "t/shared" })
+
+                    readable = true
+                    memory.onPressure(PressureLevel.CRITICAL)
+                    assertEquals(memory.hardBytes, memory.check().remainingBytes)
+                    budget.open(reopened)
+                    assertEquals(2, created)
+                    expected += "shared"
+                    assertEquals(expected, loads)
+                    assertEquals(listOf(CueIssue.LOAD_FAILED, CueIssue.DECODE_LIMIT), issues.map { it.first })
+                    assertTrue(issues.all { it.second == changed.file })
+                    assertFalse(budget.play(after, "shared"))
+                    assertFalse(budget.play(reopened, "bell"))
+                    assertTrue(budget.play(reopened, "shared"))
+                    assertNotSame(sharedHandle, lastPlay)
+                    val running = setOf("pool", "t/shared", "t/BED/bed", "t/VOICE/new", "player3")
+                    assertEquals(running, live)
+                    assertEquals(memory.hardBytes, memory.check().remainingBytes)
+
+                    readable = false
+                    assertSame(offline, assertFailsWith<IllegalStateException> { draw.release() })
+                    repeat(2) { stale.forEach { finish -> finish() } }
+                    assertEquals(running, live)
+                    readable = true
+                    assertEquals(8L, draw.bytes)
+                    assertNull(memory.tryReserve(renderer, 1))
+                    repeat(2) { draw.release() }
+                    assertEquals(0L, draw.bytes)
+                    assertEquals(pinned + 2, memory.check().remainingBytes)
+                    budget.open(reopened)
+                    assertEquals(expected + "bell", loads)
+                    val (definition, fresh) = checkNotNull(lastLoad)
+                    assertEquals(changed, definition)
+                    assertNotSame(previous, fresh)
+                    assertTrue(budget.play(reopened, "bell"))
+                    assertSame(fresh, lastPlay)
+                    draw.release()
+                    repeat(2) { stale.forEach { finish -> finish() } }
+                    assertEquals(running + "t/bell" + "player4", live)
+                    assertEquals(2, created)
+                    assertEquals(2, issues.size)
+                    assertEquals(2L + changed.decodedBytes, resident)
+                    assertEquals(pinned + resident, memory.check().remainingBytes)
+                    assertEquals(memory.hardBytes, memory.peakBytes)
+                    budget.background()
+                    assertTrue(live.isEmpty())
+                    assertEquals(0L, resident)
+                    assertEquals(0L, budget.bytes())
+                    assertEquals(pinned, memory.check().remainingBytes)
+                    return@with
+                }
                 expected += "bell"
             }
             budget.open(after)
