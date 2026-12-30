@@ -19,11 +19,14 @@ import studio.engine.vm.evidenceId
 import studio.engine.world.World
 import studio.kernel.AssetId
 import studio.kernel.ThreadId
+import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Moment
+import studio.script.model.ir.Op
 import studio.script.model.ir.Target
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -160,16 +163,38 @@ internal class SecondLookSaveTest {
         val marked = first(new).marked(new.second, part)
         val photo = marked.then(new.second, marked.ways(new.second).first())
         val both = photo.marked(new.second)
-        val bare = new.second.run { withAssets(header.release, emptyList()) }.withHashes()
-        reopened(both, new, new.first to bare) { session ->
-            val pins = session.world.inventory.playerPins
-            assertEquals(listOf(part, null), pins.map { it.part })
-            for (pin in pins) {
-                val card = assertNotNull(session.state.value.pinOrigin(pin.evidenceId))
-                assertEquals(pin.seq, card.seq)
-                assertNull(card.image)
+        for (update in listOf(new.second, new.second.withAnotherFilm())) {
+            val bare = update.run { withAssets(header.release, emptyList()) }.withHashes()
+            reopened(both, new, new.first to bare) { session ->
+                val pins = session.world.inventory.playerPins
+                assertEquals(listOf(part, null), pins.map { it.part })
+                for (pin in pins) {
+                    val card = assertNotNull(session.state.value.pinOrigin(pin.evidenceId))
+                    assertEquals(pin.seq, card.seq)
+                    assertNull(card.image)
+                }
             }
         }
+    }
+
+    /** The message stays and shows something else. */
+    private fun EpisodePack.withAnotherFilm(): EpisodePack {
+        val said =
+            ops.map { op ->
+                val film = ((op as? Op.Say)?.body as? Body.Media)?.takeIf { AssetId("gate") in it.assets }
+                if (film == null) {
+                    op
+                } else {
+                    (op as Op.Say).copy(
+                        body =
+                            with(film) {
+                                Body.Media(kind, count, seconds, caption, transcript, listOf(AssetId("yard")))
+                            },
+                    )
+                }
+            }
+        assertNotEquals(ops, said)
+        return EpisodePack(header, said, interactions, pages, pins, places, assets, direction, infoPages, tables)
     }
 
     private companion object {
