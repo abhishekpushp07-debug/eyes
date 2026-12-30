@@ -54,10 +54,31 @@ internal class WatchDraft(
         }
     }
 
-    class Generation(val number: Long, packs: Map<String, ByteArray>) {
-        private val bytes = packs.mapValues { it.value.copyOf() }
+    class Generation private constructor(val number: Long, private val bytes: Map<String, ByteArray>) {
         val ids get() = bytes.keys.toList()
         fun pack(id: String) = bytes.getValue(id).copyOf()
+
+        companion object {
+            fun capture(number: Long, packs: Map<String, ByteArray>, current: () -> Boolean): Generation? {
+                val entries = packs.entries
+                if (!current()) return null
+                val iterator = entries.iterator()
+                if (!current()) return null
+                val bytes = linkedMapOf<String, ByteArray>()
+                // Iterator and entry accessors can each yield to a save or grant change.
+                while (iterator.hasNext()) {
+                    if (!current()) return null
+                    val entry = iterator.next()
+                    if (!current()) return null
+                    val id = entry.key
+                    if (!current()) return null
+                    val pack = entry.value
+                    if (!current()) return null
+                    bytes[id] = pack.copyOf()
+                }
+                return if (current()) Generation(number, bytes) else null
+            }
+        }
     }
 
     // An occurrence is an identity, independent of bytes and the generation number.
@@ -137,28 +158,37 @@ internal class WatchDraft(
                         dirty = false
                         val before = live() ?: continue
                         if (dirty) continue
+                        fun stillCurrent() = live() == before && !dirty
                         val start = nanoTime()
+                        // The clock can yield before the compiler's first read, including override selection.
+                        if (!stillCurrent()) continue
                         val result = compileIncrementally()
+                        // Do not traverse deferred packs or diagnostics after their grant has ended.
+                        if (!stillCurrent()) continue
                         val next = if (result is Built) {
-                            Generation(Math.incrementExact(lastGood?.number ?: 0L), result.packs)
+                            val number = Math.incrementExact(lastGood?.number ?: 0L)
+                            Generation.capture(number, result.packs, ::stillCurrent) ?: continue
                         } else null
                         val lines = when (result) {
-                            is Failed -> result.diagnostics.map { it.render() }
+                            is Failed -> {
+                                val errors = result.diagnostics.capture(::stillCurrent) ?: continue
+                                errors.map { it.render() }
+                            }
                             is Built -> {
-                                val ids = result.rebuilt.toList()
+                                val ids = result.rebuilt.capture(::stillCurrent) ?: continue
                                 require(checkNotNull(next).ids.containsAll(ids))
                                 val elapsed = (nanoTime() - start) / 1_000_000
                                 listOf("Rebuilt ${ids.joinToString().ifEmpty { "nothing" }} in $elapsed ms")
                             }
                         }
-                        if (live() != before || dirty) continue
+                        if (!stillCurrent()) continue
                         if (next != null) {
                             lastGood = next
                             selected = before
                         }
                         for ((index, line) in lines.withIndex()) {
                             // Printing a diagnostic can yield to another save or retire this grant.
-                            if (index > 0 && (live() != before || dirty)) break
+                            if (index > 0 && !stillCurrent()) break
                             printLine(line)
                         }
                     }
@@ -168,6 +198,18 @@ internal class WatchDraft(
             running = false
         }
     }
+}
+
+private fun <T> List<T>.capture(current: () -> Boolean): List<T>? {
+    val count = size
+    if (!current()) return null
+    val copy = mutableListOf<T>()
+    for (index in 0 until count) {
+        val item = get(index)
+        if (!current()) return null
+        copy += item
+    }
+    return copy
 }
 
 private fun String.acceptsCaret(column: Int): Boolean =

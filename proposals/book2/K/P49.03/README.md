@@ -4,6 +4,10 @@ Isolated Kotlin/JVM draft for `:script:cli`. Use one serialized owner. `WatchDra
 a null timeout and restarts its quiet window after every save. Supply a monotonic clock, a
 complete ordered result from the incremental compiler and a live independent grant. Enroll
 before any producer reads. Call `saved()` for edits during a callback, including identical saves.
+The watcher checks again after reading the start clock, before reading the compiler's result,
+and after formatting it. A save or withdrawal during the first clock read skips that compile.
+While copying a deferred result it rechecks the grant after each map, iterator, entry and
+list read. A withdrawal inside a getter stops the copy before any subsequent getter runs.
 If a save or withdrawal arrives while printing diagnostics, the remaining lines are suppressed. A failed compile retains the preceding in-memory generation.
 
 For each compile, pair each compiler input with the same captured text and writer path using
@@ -24,6 +28,12 @@ The event alone never authorizes a prepare. Missing or conflicting evidence reti
 save needs a newer grant. A simulated undispatched prepare stays pending across edits until a
 current newer grant explicitly voids that exact occurrence. Identities last for this process only.
 No file observation, disk publication, real compiler connection, service, restart or dispatch.
+
+The tests use the sibling P49.02 disk cache with synthetic lowering. After a season check,
+withdrawing the grant and restoring the inventory with identical bytes and timestamp leaves
+the plan valid. Neither a successful result nor a diagnostic from that occurrence can be read
+by the watcher. A new save can reuse the cache, run its own season check and deliver once.
+The diagnostic retains the captured writer path, line, column and excerpt.
 
 Run `bash K/P49.03/run.sh` or `bash proposals/book2/K/P49.03/run.sh` from a root with the existing
 Kotlin 2.5.0, JUnit 4.13.2 and supporting jars in `lib/` and JDK 17+. Scratch stays in `build/k3/`.

@@ -1,10 +1,14 @@
 package studio.script.cli
 
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import studio.script.cli.WatchDraft.*
+import studio.script.compiler.incremental.*
 
 class WatchTest {
+    @get:Rule val temp = TemporaryFolder()
     private var grant: Grant? = Grant(71)
     private val watch = WatchDraft({ grant }, 100)
     private val output = mutableListOf<String>()
@@ -153,6 +157,207 @@ class WatchTest {
         assertEquals(listOf(101L, 208L), starts)
         assertEquals(listOf("Rebuilt nothing in 7 ms"), output)
         assertEquals(1L, watch.lastGood!!.number)
+    }
+
+    @Test fun clockSaveOrWithdrawalStopsBeforeTheFirstProducerRead() {
+        for (withdraw in listOf(false, true)) {
+            var reads = 0
+            val owner = WatchDraft({
+                reads++
+                grant
+            })
+            val events = ArrayDeque(listOf(Event.SAVE, Event.QUIET, Event.CLOSED))
+            owner.run({ events.removeFirst() }, {
+                error("Producer read after invalidation")
+            }, { error("Unexpected delivery") }, {
+                assertTrue(reads > 0)
+                if (withdraw) {
+                    owner.grantChanged(null)
+                    owner.grantChanged(grant)
+                } else owner.saved()
+                0L
+            })
+            assertNull(owner.lastGood)
+            assertNull(owner.prepare())
+        }
+    }
+
+    @Test fun withdrawalDuringElapsedTimeReadSuppressesTheCompletedGeneration() {
+        run(1L to "first")
+        val prior = watch.lastGood
+        var ticks = 0
+        val events = ArrayDeque(listOf(Event.SAVE, Event.QUIET, Event.CLOSED))
+        watch.run({ events.removeFirst() }, ::built, output::add, {
+            if (++ticks == 2) grant = Grant(72)
+            0L
+        })
+        assertEquals(2, ticks)
+        assertSame(prior, watch.lastGood)
+        assertNull(watch.prepare())
+        assertEquals(listOf("Rebuilt a in 7 ms"), output)
+    }
+
+    private fun interruptEachRead(steps: List<String>, result: ((String) -> Unit) -> Result) {
+        run(now + 1 to "first")
+        val good = checkNotNull(watch.lastGood)
+        val printed = output.toList()
+        for (step in steps) {
+            var returned = false
+            var withdrawn = false
+            run(now + 1 to "changed") {
+                val attempt = result { read ->
+                    // Failed checks non-emptiness inside the producer, before the watcher takes ownership.
+                    if (returned) {
+                        check(!withdrawn) { "Read after withdrawal at $step" }
+                        if (read == step) {
+                            withdrawn = true
+                            watch.grantChanged(null)
+                            grant = Grant(checkNotNull(grant).epoch + 1)
+                            watch.grantChanged(grant)
+                        }
+                    }
+                }
+                returned = true
+                attempt
+            }
+            assertTrue(step, withdrawn)
+            assertSame(step, good, watch.lastGood)
+            assertEquals(step, printed, output)
+            assertNull(step, watch.prepare())
+        }
+    }
+
+    @Test fun withdrawalInsideRebuiltIdsOrDiagnosticsStopsAtThatRead() {
+        fun <T> lazyRows(rows: List<T>, read: (String) -> Unit) = object : AbstractList<T>() {
+            override val size get() = rows.size.also { read("size") }
+            override fun get(index: Int) = rows[index].also { read("item $index") }
+        }
+        val steps = listOf("size", "item 0", "item 1")
+        interruptEachRead(steps) { read -> Built(built().packs, lazyRows(listOf("a", "b"), read)) }
+        val first = Diagnostic("a", 1, 1, "?", "Invalid", "Remove it.")
+        interruptEachRead(steps) { read -> Failed(lazyRows(listOf(first, first.copy(line = 2)), read)) }
+    }
+
+    @Test fun withdrawalInsidePackIterationStopsBeforeTheNextAccessor() {
+        interruptEachRead(listOf("entries", "iterator", "hasNext", "next", "key", "value", "end")) { read ->
+            val packs = built().packs
+            val rows = packs.entries.map { entry ->
+                object : Map.Entry<String, ByteArray> {
+                    override val key get() = entry.key.also { read("key") }
+                    override val value get() = entry.value.also { read("value") }
+                }
+            }
+            val lazyEntries = object : AbstractSet<Map.Entry<String, ByteArray>>() {
+                override val size get() = rows.size
+                override fun iterator(): Iterator<Map.Entry<String, ByteArray>> {
+                    read("iterator")
+                    val source = rows.iterator()
+                    return object : Iterator<Map.Entry<String, ByteArray>> {
+                        override fun hasNext() = source.hasNext().also { read(if (it) "hasNext" else "end") }
+                        override fun next() = source.next().also { read("next") }
+                    }
+                }
+            }
+            val lazyPacks = object : Map<String, ByteArray> by packs {
+                override val entries get() = lazyEntries.also { read("entries") }
+            }
+            Built(lazyPacks, listOf("a", "b"))
+        }
+    }
+
+    @Test fun restoringIdenticalInventoryAfterSeasonCheckCannotRevivePacksOrDiagnostics() {
+        fun input(name: String, text: String) = temp.newFile(name).apply { writeText(text) }
+        val manifest = input("manifest", "m")
+        val cast = input("cast", "c")
+        val members = input("members", "ally")
+        val binding = input("b", "targets = [\r\n# note\r\n  'ally'\r\n]")
+        val episode = EpisodeSource("2", input("s", "v2"), binding, inventory = members,
+            sourceNames = SourceNames("moved/s", "moved/b"))
+        val cache = CompileCache(temp.root.resolve("packs"), "watch")
+        val lowered = mutableListOf<String>()
+        var seasons = 0
+        var matches = { false }
+        fun compile(withdraw: Boolean): Result {
+            val enrolled = checkNotNull(grant)
+            val rebuilt = mutableListOf<String>()
+            var summaries = emptyMap<String, EpisodeSummary>()
+            val results = cache.buildWithWitness(manifest, cast, listOf(episode), { row, key ->
+                lowered += row.id
+                rebuilt += row.id
+                val facts = checkNotNull(row.inventory).bytes().decodeToString().lines().toSet()
+                val pack = row.bindings.bytes()
+                val path = checkNotNull(row.sourceNames).bindings.encodeToByteArray()
+                val witness = OrderedWitness(key, InputHashes.sha256(pack).toHexString(), path)
+                CompiledEpisode(pack, EpisodeSummary(flags = facts), witness)
+            }, {
+                summaries = it
+                seasons++
+            })
+            val item = results.getValue("2")
+            val plan = listOf("2" to item.witness.generation)
+            matches = { cache.matchesPlan(manifest, cast, listOf(episode), plan, summaries) }
+            fun <T> deferred(rows: List<T>) = object : AbstractList<T>() {
+                override val size get() = rows.size
+                override fun get(index: Int): T {
+                    assertEquals("Read a retired result", enrolled, grant)
+                    return rows[index]
+                }
+            }
+            val result = if ("ally" in summaries.getValue("2").flags) {
+                Built(mapOf("2" to item.pack), deferred(rebuilt))
+            } else {
+                val text = CapturedSource("b", item.witness.bytes().decodeToString(), item.pack.decodeToString())
+                val issue = checkNotNull(text.diagnostic("b", 3, 3, "Unknown ally", "Check membership."))
+                Failed(deferred(listOf(issue)))
+            }
+            if (withdraw) {
+                val bytes = members.readBytes()
+                val stamp = members.lastModified()
+                grant = null
+                watch.grantChanged(null)
+                assertTrue(members.delete())
+                members.writeBytes(bytes)
+                assertTrue(members.setLastModified(stamp))
+                grant = Grant(enrolled.epoch + 1, watch.pending)
+                watch.grantChanged(grant)
+            }
+            return result
+        }
+
+        run(1L to "initial") { compile(false) }
+        val first = checkNotNull(watch.lastGood)
+        val old = checkNotNull(watch.prepare())
+        members.writeText("ally\npeer")
+        run(200L to "valid") { compile(true) }
+        assertTrue(matches())
+        assertSame(first, watch.lastGood)
+        assertSame(old, watch.pending)
+        assertFalse(watch.isCurrent(old))
+        assertTrue(watch.voidUndispatched(checkNotNull(grant)))
+        assertNull(watch.prepare())
+        assertEquals(listOf("Rebuilt 2 in 7 ms"), output)
+        run(400L to "valid") { compile(false) }
+        val fresh = checkNotNull(watch.lastGood)
+        val next = checkNotNull(watch.prepare())
+        assertEquals(2L, fresh.number)
+        assertArrayEquals(first.pack("2"), fresh.pack("2"))
+        assertNotSame(old, next)
+        assertTrue(watch.isCurrent(next))
+        assertEquals("Rebuilt nothing in 7 ms", output.last())
+
+        members.writeText("gone\npeer")
+        run(600L to "invalid") { compile(true) }
+        assertTrue(matches())
+        assertSame(fresh, watch.lastGood)
+        assertFalse(watch.isCurrent(next))
+        assertSame(next, watch.pending)
+        assertEquals(2, output.size)
+        run(800L to "invalid") { compile(false) }
+        assertSame(fresh, watch.lastGood)
+        assertEquals(3, output.size)
+        assertEquals("moved/b:3:3: Unknown ally\n  'ally'\n  ^\nCheck membership.", output.last())
+        assertEquals(5, seasons)
+        assertEquals(listOf("2", "2", "2"), lowered)
     }
 
     @Test fun supersededDiagnosticsDoNotDescribeTheFixedSave() {
