@@ -1,0 +1,81 @@
+package studio.surfaces.paper
+
+import android.view.View
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.SemanticsProperties
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import studio.surfaces.SpokenScreen
+import studio.surfaces.activate
+import studio.surfaces.clickable
+import studio.surfaces.description
+import studio.surfaces.label
+import studio.surfaces.paper.TornTray.LONG
+
+/** The letter under a finger on the glass. Actions by name prove nothing about it: a finger never takes that road. */
+@Suppress("MagicNumber") // Parts of a sheet, and ways of a finger in pixels.
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK])
+internal class FoldFingerTest {
+    private lateinit var view: View
+
+    /** Its creases lie a third from the top and a third from the foot. A touch near one of them turns that panel over. */
+    @Test
+    fun aFingerNearACreaseFoldsThere() =
+        play {
+            assertEquals("210 by 297", size())
+            touch(0.3f)
+            assertEquals("210 by 198", size())
+            touch(0.7f)
+            assertEquals("210 by 99", size())
+        }
+
+    /** He folds it, lays an envelope below it and pushes, all with one finger. */
+    @Test
+    fun aFingerPushesThePacketIntoItsEnvelope() =
+        play {
+            for (part in listOf(0.3f, 0.7f)) touch(part)
+            nodes().single { it.clickable && "Long envelope" in it.description }.activate()
+            advance(LONG)
+            assertFalse(goesIn())
+            val from = letter().center
+            hand(from, from + Offset(0f, 400f))
+            assertTrue(goesIn())
+        }
+
+    private fun SpokenScreen.touch(part: Float) {
+        val at = letter().run { Offset(center.x, top + height * part) }
+        hand(at, at)
+    }
+
+    private fun SpokenScreen.hand(
+        from: Offset,
+        to: Offset,
+    ) {
+        PaperHand(view).run {
+            down(listOf(from))
+            if (to != from) move(listOf(to))
+            up()
+        }
+        advance(LONG)
+    }
+
+    private fun SpokenScreen.sheet() = nodes().first { it.description == "Letter" }
+
+    private fun SpokenScreen.letter(): Rect = sheet().boundsInRoot
+
+    /** What the letter says of itself: how wide and how high it is now. */
+    private fun SpokenScreen.size(): String =
+        checkNotNull(Regex("\\d+ by \\d+").find(sheet().config[SemanticsProperties.StateDescription])).value
+
+    private fun SpokenScreen.goesIn() = nodes().any { "It goes in" in it.label }
+
+    private fun play(game: SpokenScreen.() -> Unit) =
+        paperPage(PaperSample.folded, still = true, { view = it }, game = game)
+}

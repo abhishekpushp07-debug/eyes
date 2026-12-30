@@ -1,0 +1,83 @@
+package studio.ui.phone.paper
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.os.Looper
+import android.view.View.MeasureSpec
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.persistentListOf
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import studio.script.model.story.PaperSize
+import studio.script.model.story.TypeHabits
+import studio.ui.kit.StudioTheme
+import studio.ui.phone.shellNodes
+import kotlin.test.assertEquals
+
+/** What the eye has of a typed page. A habit that is only told would be a proof that nobody can see. */
+@Suppress("MagicNumber") // Margins in per cent, and points of a small page.
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK])
+internal class TypedLooksTest {
+    /** The margin is the first habit that a player compares, and he measures it with his eyes. */
+    @Test
+    fun theWritingBeginsWhereTheMarginOfItsMachineEnds() {
+        val (narrow, wide) = listOf(9, 24).map { left(TypeHabits(margin = it)) }
+        assertEquals(WIDE * (24 - 9) / 100f, (wide - narrow).toFloat(), 2f)
+    }
+
+    /** Whoever looks and whoever listens speak of the same paragraph by its number. */
+    @Test
+    fun theNumbersOnThePageAreTheOnesThatAreSpoken() {
+        val lines = persistentListOf("The gate is shut.", "", "The van came back.", " ", "Nobody signed.")
+        val page = TypedPaper(lines, PaperSize(), TypeHabits(numbers = "1)"))
+        page(page) { view ->
+            val seen =
+                view
+                    .shellNodes()
+                    .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }
+                    .map { it.text.trim() }
+                    .filter { Regex("\\d+\\)").matches(it) }
+            assertEquals(listOf("1)", "2)", "3)"), seen)
+        }
+    }
+
+    /** The first column of the page in which ink stands. */
+    private fun left(habits: TypeHabits): Int =
+        page(TypedPaper(persistentListOf("HHHH the gate"), PaperSize(), habits)) { view ->
+            val seen = Bitmap.createBitmap(WIDE, WIDE, Bitmap.Config.ARGB_8888).also { view.draw(Canvas(it)) }
+            (0 until WIDE).first { x -> (0 until WIDE).any { Color.green(seen.getPixel(x, it)) < 100 } }
+        }
+
+    private fun <T> page(
+        paper: TypedPaper,
+        look: (ComposeView) -> T,
+    ): T =
+        Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
+            val view = ComposeView(owner.get())
+            owner.get().setContentView(view)
+            view.setContent {
+                StudioTheme(dark = false, reduceMotion = true) { TypedSheet(paper, Modifier.width(WIDE.dp)) }
+            }
+            shadowOf(Looper.getMainLooper()).idle()
+            val side = MeasureSpec.makeMeasureSpec(WIDE, MeasureSpec.EXACTLY)
+            view.measure(side, side)
+            view.layout(0, 0, WIDE, WIDE)
+            look(view)
+        }
+
+    private companion object {
+        const val WIDE = 360
+    }
+}
