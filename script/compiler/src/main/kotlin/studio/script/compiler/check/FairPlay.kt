@@ -144,12 +144,12 @@ private class Things(
         when (target) {
             is Target.Message -> message(at.episode, target)
             is Target.Pin -> pin(target.id)
-            is Target.Hotspot -> picture(at, target.asset)
+            is Target.Hotspot -> picture(at, target, target.asset)
             is Target.File -> file(target.id.value)
             is Target.Line -> file(target.file.value)
             is LogRowTarget -> file(target.file.value)
             is Target.Text -> opening.words(target.folded, at.ref)
-            else -> target.paper()?.let { picture(at, it) }
+            else -> target.paper()?.let { picture(at, target, it) }
         }
 
     /** A conversation shows the messages of its own episode. */
@@ -194,10 +194,11 @@ private class Things(
     /** Null when it is there from the beginning, and when nobody shows it: then it belongs to the tool itself. */
     private fun picture(
         at: Spot,
+        target: Target,
         asset: AssetId,
     ): Thing? {
         val name = "the picture $asset"
-        return when (val shown = pictures.of(at, asset)) {
+        return when (val shown = pictures.of(at, target, asset)) {
             Pictures.Shown.Always -> null
             is Pictures.Shown.Missing -> paper(asset)?.let { return file(it) } ?: Thing(name, emptySet(), shown.comes)
             is Pictures.Shown.At -> Thing(name, shown.spots)
