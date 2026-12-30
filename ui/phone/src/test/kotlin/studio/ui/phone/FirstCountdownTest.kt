@@ -128,6 +128,20 @@ internal class FirstCountdownTest {
         assertEquals(TimePolicy.Extended, next.copy(met = true).policy(counts = true))
     }
 
+    /** He takes three times as long in every title. The next one still says what its story has written. */
+    @Test
+    fun theStoryKeepsItsOwnNumberWhenHeHasMoreTime() {
+        time.value = PlayerTime(chosen = TimePolicy.Extended)
+        val longer = running.deadline?.copy(totalMs = WRITTEN_MS * TimePolicy.Extended.allowance)
+        state.value = running.copy(timePolicy = TimePolicy.Extended, deadline = longer)
+        phone { screen ->
+            assertEquals(
+                listOf("Three times as long: 60 seconds", "As in the story: 20 seconds", "Without a clock"),
+                screen.ways(),
+            )
+        }
+    }
+
     @Test
     fun aLongClockSpeaksInMinutes() {
         state.value = running.copy(deadline = running.deadline?.copy(totalMs = 150_000))

@@ -13,7 +13,7 @@ internal class EmittedTitle(
     out: Path,
 ) {
     val inputs: CompiledInputs =
-        checkNotNull(ManifestReader.read(root).getOrNull()).let { source ->
+        ManifestReader.read(root).let { checkNotNull(it.getOrNull()) { "${it.problemsOrEmpty()}" } }.let { source ->
             val made = Emitter.emit(source, out)
             val stops = made.problemsOrEmpty().filter { it.severity == Severity.ERROR }
             val read = CompiledInputs.read(assertNotNull(made.getOrNull(), "$stops"))

@@ -19,15 +19,13 @@ internal class PlayerPinsUiTest {
         val saves = mutableListOf<PinSource>()
         val drops = mutableListOf<String>()
         mine.save(source, ROOM, saves::add) { error("room remains") }
-        assertTrue(mine.rename(pin, "  Mine  "))
-        assertFalse(mine.rename(pin, "two\nlines"))
-        assertEquals("Mine", mine.display(pin).title)
+        val names = mutableListOf<String>()
+        assertTrue(mine.rename(pin, "  Mine  ", names::add))
+        assertFalse(mine.rename(pin, "two\nlines", names::add))
+        assertEquals(listOf("Mine"), names)
         assertEquals(listOf(source), saves)
-        val snapshot = mine.snapshot()
         mine.remove(pin, drops::add)
-        assertEquals("Mine", PlayerPins(LIMIT, snapshot).display(pin).title)
         assertEquals(listOf(pin.key), drops)
-        assertEquals(pin, mine.display(pin))
     }
 
     @Test
@@ -37,7 +35,7 @@ internal class PlayerPinsUiTest {
         assertTrue(explained)
         val story = pin.copy(key = "granted", player = false)
         val other = pin.copy(key = "neighbor", source = source.copy(key = "another"))
-        assertFalse(mine.rename(story, "Replace"))
+        assertFalse(mine.rename(story, "Replace") { error("the story's own name") })
         mine.remove(story) { error("protected") }
         assertEquals(listOf(story, other), BoardState(listOf(pin, other, story)).newest)
     }

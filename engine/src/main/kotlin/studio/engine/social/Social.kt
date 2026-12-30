@@ -39,14 +39,8 @@ public object Social {
         }
     }
 
-    /** The story goes on while the disk is read, and what was read for an older frame comes back empty. Then it is asked again. */
-    public suspend fun past(session: TitleSession): Past {
-        while (true) {
-            val frame = session.state.value
-            val episodes = session.pastEpisodes(frame)
-            if (session.state.value === frame) return Past(episodes)
-        }
-    }
+    /** The story may go on while the disk is read. Only another run has another past. */
+    public suspend fun past(session: TitleSession): Past = Past(session.pastEpisodes(session.state.value))
 
     /** The feed of [app] in this [frame], on the phone in hand. Without [past] it begins with this episode. */
     public fun feed(

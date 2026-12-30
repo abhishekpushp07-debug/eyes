@@ -70,7 +70,7 @@ Depends on: P53.01, S01's `book/*.toml`
 
 Files:
 - `script/compiler/src/main/kotlin/studio/script/compiler/bind/WatchReader.kt`
-- `script/compiler/src/test/kotlin/studio/script/compiler/bind/WatchReaderTest.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/check/WatchRowsTest.kt`
 
 Reads `book/watch.toml`. A `[[watch]]` has `id`, `reader`, `through`, `way`, `over` (thread ids, `app:<id>` or `all`), `from`, and may have `until`, `given`,
 `past`, `name` and `place` (what the page of devices shows). `from` and `until` are `e2` (its first op) or `e2 · <anchor>` with the anchors of
@@ -80,7 +80,7 @@ file and line: unknown person, thread, episode or word, a reader who is `through
 The reader is one pass over the TOML with no state; it does not know ops.
 
 Done when:
-- [JVM] WatchReaderTest: a good file with five rows of every kind; nine bad files, each with its one problem at its line
+- [JVM] WatchRowsTest: a good file with five rows of every kind; nine bad files, each with its one problem at its line
 
 ## P53.03 [U] :script:compiler: Windows become ops, episode by episode
 
@@ -160,7 +160,7 @@ Depends on: P53.03
 
 Files:
 - `script/compiler/src/main/kotlin/studio/script/compiler/bind/ChannelBinding.kt`
-- `script/compiler/src/test/kotlin/studio/script/compiler/bind/ChannelBindingTest.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/check/ChannelWaysTest.kt`
 
 A question with tool `channel` whose options are bound to `thread(<id>)` or `contact(<id>)` (tell it face to face). The words are the writer's and
 are not written twice: the compiler takes them from the player's first line that follows the option's flag in that thread. All written ways must
@@ -168,7 +168,7 @@ carry the same words, otherwise it is an ordinary question and the compiler says
 options, nothing else) into the question's direction. Unbound, the question stays a list of answers, so level 0 plays.
 
 Done when:
-- [JVM] ChannelBindingTest: two threads and a person; different words, a missing line, one way only, a way into an archive are four problems
+- [JVM] ChannelWaysTest: two threads and a person; different words, a missing line, one way only, a way into an archive are four problems
 
 ## P53.08 [S] :script:compiler: A fair watch
 

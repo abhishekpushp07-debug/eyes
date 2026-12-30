@@ -73,6 +73,7 @@ internal class Commands(
         }
         if (args.command == "media") return media(source, "--ask" in args.flags)
         if (args.command == MISSING_REPORT) return SeasonReports(root, output, ::diagnostics).missing(source)
+        if (args.command == MEDIA_REPORT) return SeasonReports(root, output, ::diagnostics).media(source)
         return diagnostics((loaded.problemsOrEmpty() + execute(source, args)).distinct())
     }
 
@@ -132,8 +133,8 @@ internal class Commands(
                 missing(source)
             }
 
-            "ledger" -> {
-                PrivatePages(source, reports(source), output).ledger()
+            "ledger", "days" -> {
+                PrivatePages(source, reports(source), output).run { if (args.command == "days") days() else ledger() }
             }
 
             "threads" -> {
@@ -206,15 +207,7 @@ internal class Commands(
         val seasons = source.manifest.seasons.map { checkSeason(source, it) }
         val report = EndingReport(source, seasons)
         output.append(report.page())
-        val index = root.resolve("build/titles/${source.manifest.id}/index.json")
-        if (Files.isRegularFile(index)) {
-            val page = root.resolve("build/reports/season/endings.json")
-            Files.createDirectories(page.parent)
-            Files.writeString(page, report.json(Files.readAllBytes(index)))
-            output.appendLine("$page")
-        } else {
-            output.appendLine("Compile the title first, the report for the season belongs to one build")
-        }
+        SeasonReports(root, output, ::diagnostics).endings(source, report)
         return seasons.flatMap { it.problems }.distinct()
     }
 

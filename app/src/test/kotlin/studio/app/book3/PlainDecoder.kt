@@ -37,8 +37,8 @@ internal fun phoneWithDecoder(bytes: Long) {
             .setIsEncoder(false)
             .setCapabilities(can)
     ShadowMediaCodecList.addCodec(decoder.build())
-    ShadowMediaCodec.addDecoder(NAME, ShadowMediaCodec.CodecConfig(ROOM, ROOM) { from, to -> to.put(from) })
+    ShadowMediaCodec.addDecoder(NAME, ShadowMediaCodec.CodecConfig(BYTES, BYTES) { from, to -> to.put(from) })
 }
 
 private const val NAME = "studio.test.avc"
-private const val ROOM = 200_000
+private const val BYTES = 200_000

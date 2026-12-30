@@ -120,7 +120,7 @@ private fun ColumnScope.myTurn(
     val pales = Modifier.graphicsLayer { alpha = if (face.given) SAID else FULL }
     val turn = talk.turn
     val edges = Modifier.padding(horizontal = space.space16)
-    if (turn is Turn.Show || turn is Turn.Choose) FuseLine(talk.answerIn.runs, edges.padding(top = space.space12))
+    if (turn != null && turn !is Turn.Say) FuseLine(talk.answerIn.runs, edges.padding(top = space.space12))
     if (turn is Turn.Show) {
         Column(pales) {
             things(turn.things, hand.things, camera = talk.video)
@@ -142,6 +142,10 @@ private fun ColumnScope.myTurn(
         when {
             turn is Turn.Say -> {
                 Pressable(hand::say) { myLine(turn.text) }
+            }
+
+            turn is Turn.Look -> {
+                lookAway(hand) { LetItPass(talk.answerIn.waits, hand::letPass) }
             }
 
             talk.untimed -> {

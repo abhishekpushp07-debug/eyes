@@ -120,9 +120,7 @@ private class ClockPlugin(
                     title,
                     AssetId(id),
                     { session.revealedFiles(session.state.value) ?: closed },
-                ) { origin ->
-                    pack.takeIf { it.header.season == origin.season && it.header.episode == origin.episode }
-                }
+                ) { pack }
             }
 
             "pins" -> {

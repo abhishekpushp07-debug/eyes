@@ -11,6 +11,7 @@ import studio.script.compiler.bind.InteractionBinding
 import studio.script.compiler.bind.TargetBinding
 import studio.script.compiler.bind.invalid
 import studio.script.compiler.lower.LoweredEpisode
+import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Moment
 import studio.script.model.ir.SpanTarget
 import studio.script.model.ir.Stretch
@@ -45,8 +46,10 @@ internal data class FilmArtifact(
 }
 
 /** What the question at operation [pc] opens, if it is one about a film or a wall. */
-internal fun LoweredEpisode.opens(pc: Int): FilmArtifact? =
-    FilmArtifact.of((pack.direction["choice.$pc"]?.get("artifact") as? JsonPrimitive)?.content)
+internal fun LoweredEpisode.opens(pc: Int): FilmArtifact? = pack.opens(pc)
+
+internal fun EpisodePack.opens(pc: Int): FilmArtifact? =
+    FilmArtifact.of((direction["choice.$pc"]?.get("artifact") as? JsonPrimitive)?.content)
 
 /** The questions whose answers lie in a film or on a wall. What an option points at has to be in what the question opens. */
 internal class FilmChoices(

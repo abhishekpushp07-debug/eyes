@@ -114,10 +114,22 @@ internal class MoveRules(
         ask: Int,
         question: InteractionDef,
     ): List<Problem> =
-        question.options.flatMap { it.targets }.flatMap(::proofs).filterNot { roads.holds(it, ask) }.map {
-            val text = "This question asks for ${it.written()}, and no road brings it to the player in time"
-            fault(".at", text, ProblemCode.STORY_ANSWER_ABSENT)
-        }
+        question.options
+            .flatMap { it.targets }
+            .flatMap(::proofs)
+            .filterNot { roads.holds(it, ask) }
+            .map {
+                val text = "This question asks for ${it.written()}, and no road brings it to the player in time"
+                fault(".at", text, ProblemCode.STORY_ANSWER_ABSENT)
+            }.ifEmpty { listOfNotNull(lack(question)) }
+
+    /** One word for a question: on this road he loses the scene, or he never leaves it. */
+    private fun lack(question: InteractionDef): Problem? {
+        val lack = ground.every.lack(question, move.at.pc) ?: return null
+        val way = if (lack.waits) STILL else "The scene is lost there. Give him a right paper on that road too"
+        val severity = if (lack.waits) Severity.ERROR else Severity.WARNING
+        return fault(".at", "${lack.text} $way", ProblemCode.STORY_ANSWER_ABSENT, severity)
+    }
 
     /** True in the story, and nobody in the room can know it. */
     private fun secrets(question: InteractionDef): List<Problem> {
@@ -169,6 +181,8 @@ internal class MoveRules(
         const val NEXT = 1
         const val PASSED =
             "This question can never be answered: the story runs on to its until without waiting for the player."
+        const val STILL =
+            "The story waits for it, so he stands still for good. Give him a right paper there, or an answer that needs none"
         const val REFUSED =
             "The bench will not take them together: say under voices whose word each paper is, or leave one of them out"
         val tables = setOf(MoveKind.EXHIBIT, MoveKind.CHAIN)

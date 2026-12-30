@@ -76,6 +76,7 @@ private class InterruptedRun(
             reference.inputs.forEachIndexed { index, input ->
                 reachDecision()
                 settle(CHECKPOINT_FRAMES)
+                readOn()
                 check(state.committedInputs == index)
                 if (nodes().any(SemanticsNode::isVisibleSheet)) checkpoint(Breakpoint.SHEET)
                 if (input == Input.Send && !visited(Breakpoint.VIEWER)) tryPhoto()
@@ -185,7 +186,6 @@ private class InterruptedRun(
         val timeline = plannedTimeline(index)
         if (beforeNotice && timeline == null) return@with
         checkDeliveries(twin)
-        readOn()
         val before = state
         if (beforeNotice) check(before.director.mode == DirectorMode.WAITING_FOCUS)
         val hash = session.debugHash()

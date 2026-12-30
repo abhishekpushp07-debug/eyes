@@ -9,7 +9,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import studio.engine.query.fileAnswers
-import studio.engine.query.submitAnswer
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
@@ -18,6 +17,7 @@ import studio.script.model.ir.DetailTarget
 import studio.script.model.ir.Target
 import studio.ui.phone.plugin.LocalArgumentLinks
 import studio.ui.phone.shell.LocalAnswerMiss
+import studio.ui.phone.shell.rememberHandIn
 
 /** What the story takes from a picture right now, in whatever app it lies open. Without a question nothing answers. */
 @Immutable
@@ -46,8 +46,12 @@ public fun rememberPictureAnswers(session: TitleSession): PictureAnswers {
         .collectAsState(session.question(session.state.value))
     val board = LocalArgumentLinks.current
     val miss by rememberUpdatedState(LocalAnswerMiss.current)
-    return remember(session, asked, board) {
-        val send = asked?.let { question -> { target: Target? -> session.answer(question, target) { miss(it) } } }
+    val handIn = session.rememberHandIn()
+    return remember(session, asked, board, handIn) {
+        val send =
+            asked?.let { question ->
+                { target: Target? -> session.answer(question, target, handIn) { miss(it) } }
+            }
         val spot = send?.takeIf { asked?.spot == true }
         val detail = send?.takeIf { asked?.detail == true }
         PictureAnswers(
@@ -75,9 +79,10 @@ public fun rememberPictureAnswers(session: TitleSession): PictureAnswers {
 private fun TitleSession.answer(
     question: Question,
     target: Target?,
+    handIn: (SessionState, Input.Submit) -> Boolean,
     miss: (SessionState) -> Unit,
 ) {
     val now = state.value
     if (question(now) != question) return
-    if (target == null || !submitAnswer(now, Input.Submit(question.index, target), miss)) miss(now)
+    if (target == null || !handIn(now, Input.Submit(question.index, target))) miss(now)
 }

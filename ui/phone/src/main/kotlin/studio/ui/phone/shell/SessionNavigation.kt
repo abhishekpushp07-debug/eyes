@@ -23,6 +23,7 @@ import studio.kernel.PlaceId
 import studio.kernel.ThreadId
 import studio.script.model.ir.OpContext
 import studio.ui.phone.call.LocalCallPlace
+import studio.ui.phone.glass.LocalGlass
 
 internal fun DirectorState.awaitingInput(context: Ctx): Boolean =
     mode == DirectorMode.WAITING_FOCUS && focus != context &&
@@ -141,8 +142,9 @@ internal fun <R> bindNavigation(
                 }.collect(navigation::update)
         }
     }
+    LocalGlass.current?.Tells()
     val call = LocalCallPlace.current
-    reportPhoneFocus(reporter, { controller.state }, opening) { call?.open == true }
+    reportPhoneFocus(reporter, { controller.state }, opening, { call?.keeps == true }) { call?.open == true }
 }
 
 private data class Visibility(

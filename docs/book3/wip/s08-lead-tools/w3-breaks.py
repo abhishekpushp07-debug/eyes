@@ -1,6 +1,6 @@
 """breaks.py A|B|...: puts the named breaks into the tree, prints which file; `breaks.py off` takes them out by git checkout of those files (they must be committed or saved first)."""
 import sys, json, shutil, os
-M='/home/user/s08-w3/surfaces/src/main/kotlin/studio/surfaces/bench/'
+M='surfaces/src/main/kotlin/studio/surfaces/bench/'
 B='/tmp/claude-0/s/927380556413/scratchpad/w3/saved/'
 sets={
 'A':[('WrittenSound.kt','                if (aloud) liveRegion = LiveRegionMode.Polite\n',''),

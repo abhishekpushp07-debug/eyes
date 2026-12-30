@@ -77,6 +77,11 @@ internal class TalkHand(
         if (asked.options.any { it.index == option }) give(TalkAct.Choose(asked.question, option))
     }
 
+    /** Nothing is answered with it, so he may [go] and come back as often as he likes. */
+    fun look(go: () -> Unit) {
+        if (awake && shown.value.turn is Turn.Look) go()
+    }
+
     fun letPass(done: (Boolean) -> Unit) = give(TalkAct.LetPass, done)
 
     private fun show(pin: PinId) {

@@ -26,8 +26,8 @@ import studio.apps.chat.media.mediaAction
 import studio.apps.chat.sessionAvatarStyle
 import studio.apps.chat.thread.HeaderProjection
 import studio.apps.chat.threadOrNull
-import studio.engine.query.submitAnswer
 import studio.engine.session.Intent
+import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.script.model.ContactKind
@@ -41,7 +41,7 @@ import studio.ui.kit.tokens.minimumTouchTarget
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.isAnonymousNumber
 import studio.ui.phone.plugin.maskedNumber
-import studio.ui.phone.shell.LocalAnswerMiss
+import studio.ui.phone.shell.rememberHandIn
 
 private const val GRID = 0L
 private const val REMAINING = 1f
@@ -109,7 +109,7 @@ private fun ChatPlugin.groupDetails(
     val owner = host.chatPlayback()?.session
     val frame = owner?.state?.collectAsStateWithLifecycle()?.value
     val interaction by host.session.interaction.collectAsStateWithLifecycle(initialValue = null)
-    val miss = LocalAnswerMiss.current
+    val handIn = owner?.rememberHandIn()
     val filter = (host.services as? ChatServices)?.groupFilter
     CompositionLocalProvider(LocalGroupFilter provides filter) {
         sessionGroupInfo(host.session, profile, projection, style) { source ->
@@ -118,7 +118,7 @@ private fun ChatPlugin.groupDetails(
             val read = {
                 if (choice?.actTargets?.contains(thread) == true) host.intent(Intent.Play(Input.Act(thread)))
             }
-            if (choice == null || owner == null || frame == null || frame.interaction != choice ||
+            if (choice == null || handIn == null || frame == null || frame.interaction != choice ||
                 !host.session.canAnswerInfo(choice, source)
             ) {
                 InfoActions(read)
@@ -128,12 +128,18 @@ private fun ChatPlugin.groupDetails(
                         source.takeIf { interaction === choice && host.session.canAnswerInfo(choice, source) }
                     }
                 answer.actions(read) { input ->
-                    if (host.chatPlayback()?.session === owner) owner.submitAnswer(frame, input, miss)
+                    if (!host.handsIn(owner) { handIn(frame, input) }) return@actions
                 }
             }
         }
     }
 }
+
+/** The page can stay for a moment longer than the playback it was drawn for. */
+private fun AppPluginHost.handsIn(
+    owner: TitleSession?,
+    send: () -> Boolean,
+): Boolean = chatPlayback()?.session === owner && send()
 
 @Composable
 private fun contactDetails(

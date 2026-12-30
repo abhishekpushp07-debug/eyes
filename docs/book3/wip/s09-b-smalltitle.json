@@ -1,0 +1,31 @@
+{
+"task": ":apps:social:testDebugUnitTest",
+"slots": {
+"S": [
+"SmallTitleTest"
+]
+},
+"breaks": [
+[
+"engine/src/main/kotlin/studio/engine/edit/Wording.kt",
+"states.add(State(seq, Wording(words, line.at, last.before.adding(last.text))))",
+"states.add(State(seq, Wording(last.text, line.at, last.before)))",
+"11 a changed comment keeps its first words",
+"S"
+],
+[
+"engine/src/main/kotlin/studio/engine/edit/Wording.kt",
+"if (words == null && line.event.kind != Edit.DELETED) return false",
+"if (words == null) return false",
+"11 what was taken down stays up",
+"S"
+],
+[
+"engine/src/main/kotlin/studio/engine/vm/OpsPins.kt",
+"item(Item.PinDrop(world.nextSeq, world.clock, pin))",
+"if (pin.value != \"P05\") item(Item.PinDrop(world.nextSeq, world.clock, pin)) else world = world.copy(inventory = world.inventory.copy(pins = world.inventory.pins.removing(pin)))",
+"11 the story gives nobody what she wrote",
+"S"
+]
+]
+}
