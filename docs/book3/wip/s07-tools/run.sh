@@ -1,6 +1,6 @@
 bash tools/book3/g.sh --continue "$@" >/dev/null; code=$?; python3 - <<'E'
 import glob,re,html
-for f in glob.glob('app/build/test-results/testDebugUnitTest/*.xml')+glob.glob('ui/phone/build/test-results/testDebugUnitTest/*.xml')+glob.glob('surfaces/build/test-results/testDebugUnitTest/*.xml')+glob.glob('apps/*/build/test-results/testDebugUnitTest/*.xml'):
+for f in glob.glob('app/build/test-results/testDebugUnitTest/*.xml')+glob.glob('ui/phone/build/test-results/testDebugUnitTest/*.xml')+glob.glob('platform/build/test-results/testDebugUnitTest/*.xml')+glob.glob('surfaces/build/test-results/testDebugUnitTest/*.xml')+glob.glob('apps/*/build/test-results/testDebugUnitTest/*.xml'):
     s=open(f,errors='replace').read(); m=re.search(r'<testsuite name="([^"]*)" tests="(\d+)" skipped="\d+" failures="(\d+)"',s)
     print('suite',m[1].split('.')[-1],m[2],m[3])
     for m in re.finditer(r'<testcase name="([^"]+)"[^>]*>\s*<failure message="([^"]*)"[^>]*>(.*?)</failure>',s,re.S):
