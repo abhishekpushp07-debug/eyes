@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -31,6 +32,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
@@ -38,13 +40,17 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
@@ -93,6 +99,7 @@ private fun slips(
     Row(
         Modifier
             .horizontalScroll(rememberScrollState())
+            .seenWhenLaid(chain.links, slip.width)
             .padding(horizontal = SIDE.dp, vertical = COLUMN.dp)
             .ringed(joins, look.ink),
         Arrangement.spacedBy(JOIN.dp),
@@ -101,14 +108,11 @@ private fun slips(
             val meant = parted == null || at == parted.first || at == parted.last
             val place = Modifier.size(slip).parting(joins, at, aside = opened(!meant))
             val number = arrayOf("number" to "${at + ONE}", "count" to "${chain.links.size}")
-            // The place stays when a paper comes to lie in it, so that the page knows where to go.
-            Box(Modifier.seenWhenLaid(link)) {
-                if (link == null) {
-                    emptyPlace(Studio.lexicon.text(EMPTY, *number), look, place)
-                } else {
-                    val said = Studio.lexicon.text(PROOF, *number, "title" to link.title, "words" to link.words)
-                    proof(link, look, place.takenOut(said, reason.takeIf { parted != null && meant }) { takeOut(at) })
-                }
+            if (link == null) {
+                emptyPlace(Studio.lexicon.text(EMPTY, *number), look, place)
+            } else {
+                val said = Studio.lexicon.text(PROOF, *number, "title" to link.title, "words" to link.words)
+                proof(link, look, place.takenOut(said, reason.takeIf { parted != null && meant }) { takeOut(at) })
             }
         }
     }
@@ -116,14 +120,28 @@ private fun slips(
 
 /** The answers in words may stand over the row, and a wide row begins with its first place. What he lays down is seen to lie there. */
 @Composable
-private fun Modifier.seenWhenLaid(link: ChainLink?): Modifier {
+private fun Modifier.seenWhenLaid(
+    links: List<ChainLink?>,
+    slip: Dp,
+): Modifier {
+    // The row goes to the place and not the paper, which is not laid out yet when it comes to lie there.
     val sight = remember { BringIntoViewRequester() }
-    var lay by remember { mutableStateOf(link) }
-    LaunchedEffect(link) {
-        if (link != null && link != lay) sight.bringIntoView()
-        lay = link
+    val page = remember { mutableStateOf(links) }
+    var high by remember { mutableIntStateOf(NONE) }
+    val space = LocalDensity.current
+    LaunchedEffect(links) {
+        val before = page.value
+        page.value = links
+        val at =
+            links.indices.firstOrNull { links[it] != null && links[it] != before.getOrNull(it) }
+                ?: return@LaunchedEffect
+        val place =
+            with(
+                space,
+            ) { Rect(Offset((SIDE.dp + (slip + JOIN.dp) * at).toPx(), START), Size(slip.toPx(), high.toFloat())) }
+        sight.bringIntoView(place)
     }
-    return bringIntoViewRequester(sight)
+    return bringIntoViewRequester(sight).onSizeChanged { high = it.height }
 }
 
 @Composable
@@ -139,12 +157,17 @@ private fun Modifier.takenOut(
     said: String,
     reason: String?,
     takeOut: () -> Unit,
-): Modifier =
-    clickable(onClickLabel = Studio.lexicon.text(OUT), role = Role.Button, onClick = takeOut)
+): Modifier {
+    // It says by itself that it lies there. As soon as the bench has spoken of it, the bench has the word.
+    var tells by remember { mutableStateOf(reason == null) }
+    LaunchedEffect(reason) { if (reason != null) tells = false }
+    return clickable(onClickLabel = Studio.lexicon.text(OUT), role = Role.Button, onClick = takeOut)
         .semantics {
             contentDescription = said
             if (reason != null) stateDescription = reason
+            if (tells && reason == null) liveRegion = LiveRegionMode.Polite
         }
+}
 
 @Composable
 private fun proof(

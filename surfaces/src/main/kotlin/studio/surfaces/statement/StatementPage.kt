@@ -130,7 +130,10 @@ private fun place(
     val sight = remember { BringIntoViewRequester() }
     LaunchedEffect(open, lines) {
         // The slip below grows with its sentences, and the open line must not end up behind it.
-        if (open) snapshotFlow { hand.scroll.viewportSize }.collectLatest { sight.bringIntoView() }
+        // It is also pushed down when the sentence above it takes more than one row.
+        if (open) {
+            snapshotFlow { hand.scroll.viewportSize to hand.scroll.maxValue }.collectLatest { sight.bringIntoView() }
+        }
     }
     // As high before a line is written as after it, whatever its script, so the page stands still under the pen.
     val high = max(Studio.dimens.minTouchTarget, with(LocalDensity.current) { lineOf(hand.look.hand) } + ROOM.dp)

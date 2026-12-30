@@ -6,11 +6,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
+import kotlinx.collections.immutable.toPersistentList
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.script.model.ir.Target
+import studio.surfaces.hearing.HearingState
+import studio.surfaces.hearing.TablePaper
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -95,6 +98,26 @@ internal class HearingThumbTest {
             assertNotNull(attach, "He goes to his phone")
         }
 
+    /** He pulls a paper up and draws it along in one go. Only a tap is taken for the second of two. */
+    @Test
+    fun aFingerThatPullsIsFollowedAtOnce() {
+        for (later in listOf(PAUSE, 0L)) {
+            val book =
+                TablePaper("long", "Night register", lines = List(12) { "2$it:12, in, one van" }.toPersistentList())
+            val state = HearingState(lines.size).apply { table.has(listOf(book)) }
+            smallRoom(state, letters = 2f) {
+                screen.touch(nodes().single { it.label == book.title }.sight().center)
+                screen.advance(later)
+                val line = nodes().first { it.label == book.lines[1] }
+                val from = line.sight().center
+                val before = line.positionInRoot.y
+                screen.touch(List(STEPS) { from - Offset(0f, it * STEP) })
+                val now = nodes().first { it.label == line.label }
+                assertTrue(now.positionInRoot.y < before - STEP, "After $later ms it stands still under his finger")
+            }
+        }
+    }
+
     private fun Desk.sheet(paper: String): Offset = middle(paper)
 
     private fun Desk.middle(label: String): Offset {
@@ -111,6 +134,8 @@ internal class HearingThumbTest {
     private companion object {
         const val OVER = 1_500L
         const val PAUSE = 400L
+        const val STEPS = 8
+        const val STEP = 8f
         val chain = chainQuestion(setOf(vanLine, Target.File(ticket)))
     }
 }

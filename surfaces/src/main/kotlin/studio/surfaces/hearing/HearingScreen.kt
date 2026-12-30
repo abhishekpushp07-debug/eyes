@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -186,7 +187,8 @@ private fun lowerEdge(
     fetch: () -> Unit,
     breath: Breath?,
 ) = Column {
-    state.word?.let { benchWord(it) }
+    // Another word is another line. The reader is not told of words that changed under the paper in his hand.
+    state.word?.let { key(it) { benchWord(it) } }
     Box {
         tableEdge(state.table, state.chain, fetch, if (breath == null) Modifier else Modifier.clearAndSetSemantics {})
         overHisPapers(breath)

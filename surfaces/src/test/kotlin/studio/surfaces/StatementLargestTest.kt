@@ -61,6 +61,31 @@ internal class StatementLargestTest {
         }
     }
 
+    /** Every sentence of every line takes a touch, the line he writes on is in sight, and no word is maimed. */
+    @Test
+    fun aStatementOfFortyLinesIsWrittenByAFinger() {
+        for (letters in listOf(1f, 2f)) {
+            writing(letters, lines = 40) {
+                for (line in 0 until 40) {
+                    val open = nodes().single { it.chosen && it.description.isNotEmpty() }
+                    assertTrue(
+                        open.description.startsWith("Line ${line + 1}."),
+                        "Letters $letters: ${open.description}",
+                    )
+                    assertTrue(
+                        open.sight().height >= 48f && open.sight().bottom <= slip().sight().top,
+                        "Letters $letters, line $line: ${open.sight()}, slip ${slip().sight()}",
+                    )
+                    val words = if (line % 2 == 0) "Of lamp $line: $SHORT" else "Of lamp $line: $LONG"
+                    touch(seek(words))
+                }
+                assertEquals(40, office.written.size)
+                assertEquals(emptyList(), laid.maimed())
+                assertTrue(nodes().none { it.label == LEAVE }, "Nothing is left to write")
+            }
+        }
+    }
+
     /** The phone is put down and taken up again, a call comes and is over: he is still at his page. */
     @Test
     fun aPauseAndTheLockLeaveThePageBeforeHim() =

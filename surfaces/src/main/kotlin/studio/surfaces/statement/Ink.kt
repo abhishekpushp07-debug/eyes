@@ -1,6 +1,7 @@
 package studio.surfaces.statement
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -75,7 +76,7 @@ internal fun ink(
     }
     BasicText(
         line.words,
-        modifier.fillMaxWidth().writtenOn(look.ink, written, { run.value }, { stroke.value }),
+        modifier.fillMaxWidth().writtenOn(look.ink, written, run, stroke),
         style = if (line.struck) look.struck else look.hand,
         onTextLayout = {
             written.layout = it
@@ -83,6 +84,9 @@ internal fun ink(
         },
     )
 }
+
+/** How far a pen has come. It is handed on as it is: a lambda that gives a number leaves a new one behind in every frame. */
+internal typealias Way = Animatable<Float, AnimationVector1D>
 
 /** What a line needs to be drawn, made once for its layout: its rows, the rules under them and the stroke through it. Drawing must not allocate. */
 internal class InkedLine(
@@ -107,12 +111,14 @@ internal class InkedLine(
 
     /** [run] is how far the sentence is written, [struck] how far the stroke through it has come. */
     fun ContentDrawScope.drawInk(
-        run: () -> Float,
-        struck: () -> Float,
+        run: Way,
+        struck: Way,
     ) {
+        val far = run.value
+        val gone = struck.value
         for (row in foot) drawLine(ink.hair, Offset(START, row), Offset(size.width, row), hair)
-        if (run() == END) drawContent() else drawWritten(whole * run())
-        if (struck() > START) drawStrike(strike, struck(), pen, ink.own)
+        if (far == END) drawContent() else drawWritten(whole * far)
+        if (gone > START) drawStrike(strike, gone, pen, ink.own)
     }
 
     /** The pen has written [length], row after row. */
@@ -132,8 +138,8 @@ internal class InkedLine(
 private fun Modifier.writtenOn(
     ink: RecordInk,
     written: WrittenText,
-    run: () -> Float,
-    struck: () -> Float,
+    run: Way,
+    struck: Way,
 ): Modifier =
     drawWithCache {
         val layout = written.layout ?: return@drawWithCache onDrawWithContent { drawContent() }
