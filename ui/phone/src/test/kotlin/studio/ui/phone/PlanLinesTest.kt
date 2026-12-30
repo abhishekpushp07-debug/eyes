@@ -100,7 +100,7 @@ internal class PlanLinesTest {
             val density = Density(1f)
             val names = TextStyle(fontSize = 12.sp)
             val fonts = createFontFamilyResolver(RuntimeEnvironment.getApplication())
-            val measure = TextMeasurer(fonts, density, LayoutDirection.Ltr, LocaleList.current)
+            val measure = TextMeasurer(fonts, LocaleList.current, density, LayoutDirection.Ltr)
             val pen = PlanPen(density, measure, ColorTokens.Dark, names)
             val size = Size(600f, 600f)
             val signs = PlanSigns(plan, emptyList(), pen.sizes, size)
