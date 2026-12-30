@@ -1,0 +1,160 @@
+package studio.engine.query
+
+import kotlinx.collections.immutable.PersistentMap
+import studio.engine.bench.broughtFiles
+import studio.engine.director.RevealedWorld
+import studio.engine.edit.onScreen
+import studio.engine.files.FileTimeline
+import studio.engine.phone.shutDoors
+import studio.engine.vm.Step
+import studio.engine.vm.StoryRows
+import studio.engine.vm.candidates
+import studio.engine.vm.messageSequences
+import studio.engine.world.Item
+import studio.engine.world.World
+import studio.kernel.AssetId
+import studio.kernel.PinId
+import studio.kernel.ThreadId
+import studio.script.model.ThreadKind
+import studio.script.model.ir.Body
+import studio.script.model.ir.DetailTarget
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.FileContent
+import studio.script.model.ir.FileVisibility
+import studio.script.model.ir.Grounds
+import studio.script.model.ir.LogRowTarget
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
+import studio.script.model.ir.SetOf
+import studio.script.model.ir.Target
+import studio.script.model.ir.parts
+import studio.script.model.pack.TitlePack
+import studio.script.model.story.EditTable
+import studio.script.model.story.LockDef.Door
+import studio.script.model.story.PhotoTable
+
+/**
+ * What the player has in hand when everything up to here has come to him. A robot has no screen, so it asks here and hears
+ * what the phone would say: the same timeline of files with the same doors, and a message only while it stands there.
+ */
+public class InHand private constructor(
+    private val title: TitlePack,
+    private val pack: EpisodePack,
+    private val timeline: FileTimeline,
+    private val story: StoryRows,
+    private val world: World,
+) {
+    /** At the first moment of an evening. What he had open when [before] ended is open still, as long as the season lasts. */
+    public constructor(
+        title: TitlePack,
+        pack: EpisodePack,
+        start: World,
+        before: InHand? = null,
+    ) : this(title, pack, FileTimeline(title).keeping(kept(start, before)), StoryRows.EMPTY, start)
+
+    private val view by lazy { RevealedWorld(world, world.seq, pack, story) }
+    private val shut by lazy { world.shutDoors(pack) }
+    private val files by lazy { timeline.at(world.seq, shut) }
+
+    public fun after(step: Step): InHand {
+        // Only a changed message and a photo ask which line of the script brought a row.
+        val asked = EditTable.TABLE.of(pack) != null || PhotoTable.TABLE.of(pack) != null
+        val rows = if (asked) StoryRows.Builder(story).record(step).build() else story
+        return InHand(title, pack, timeline.record(step), rows, step.world)
+    }
+
+    /** The line he hands in for these words: the first one that says them and can be read now. */
+    public fun sequence(message: Target.Message): Int? = readable(message).firstOrNull()?.seq
+
+    /** The same for several at once, a line of its own for each of them. */
+    public fun sequences(messages: List<Target.Message>): PersistentMap<Target, Int> =
+        messageSequences(messages, ::readable)
+
+    /**
+     * Whether all of [target] is in his hands, or among the [offered] papers that he only has to take. True as well for what
+     * no phone keeps, such as words he types or a time he sets.
+     */
+    public fun holds(
+        target: Target,
+        offered: Set<PinId> = emptySet(),
+    ): Boolean =
+        when (target) {
+            is Target.Message -> sequence(target) != null
+            is Target.Pin -> target.id in world.inventory.pins || target.id in offered
+            is Target.File -> opens(target.id)
+            is Target.Line -> opens(target.file)
+            is LogRowTarget -> opens(target.file)
+            is Target.Hotspot -> shows(target.asset)
+            is DetailTarget -> shows(target.asset)
+            is SetOf -> target.items.count { holds(it, offered) } >= target.enough
+            is Grounds -> target.legs.all { holds(it, offered) }
+            else -> target.parts().all { holds(it, offered) }
+        }
+
+    private fun readable(message: Target.Message): List<Item> =
+        world.candidates(message).filter { shows(message.thread, it) }
+
+    private fun shows(
+        thread: ThreadId,
+        line: Item,
+    ): Boolean {
+        // What was said in a call is gone from the screen. He can have kept it while it was spoken.
+        if (world.cast.threads.any { it.id == thread && it.kind == ThreadKind.CALL }) return true
+        val row = view.onScreen(OpContext.InThread(thread), line.seq) ?: return false
+        return row.seq >= FIRST_ARGUMENT_ROW || files.fragment(world.cast, thread, row) != null
+    }
+
+    private fun opens(file: AssetId): Boolean =
+        files.has(file) ||
+            title.files
+                ?.files
+                .orEmpty()
+                .none { it.id == file }
+
+    /** A picture that no message, no file and no gallery brings belongs to a room, to a film or to the question itself. */
+    private fun shows(picture: AssetId): Boolean {
+        val papers =
+            title.files?.files.orEmpty().filter {
+                it.id == picture || (it.source as? FileContent.Image)?.id == picture
+            }
+        val photos =
+            PhotoTable.TABLE
+                .of(pack)
+                ?.photos
+                .orEmpty()
+                .filter { it.asset == picture }
+        val shown =
+            papers.any { files.has(it.id) } || picture in view.broughtFiles() ||
+                photos.any { photo ->
+                    val there = photo.after?.let { view.playedAt(it) != null } ?: true
+                    there && Door.Phone(photo.phone) !in shut && photo.album?.let { Door.Album(it) in shut } != true
+                } || view.chatPictures(world.threads.keys).any { it.asset == picture }
+        return shown || (papers.isEmpty() && photos.isEmpty() && !pack.sends(picture))
+    }
+
+    private fun EpisodePack.sends(picture: AssetId): Boolean {
+        val named = header.assetRefs.filter { it.id == picture.value }.mapNotNull { it.op }
+        return ops.withIndex().any { (pc, op) ->
+            val body = (op as? Op.Say)?.body as? Body.Media
+            body != null && (picture in body.assets || pc in named)
+        }
+    }
+
+    private companion object {
+        fun kept(
+            start: World,
+            before: InHand?,
+        ): Set<FileVisibility> {
+            val season = start.episode.season
+            val lines =
+                before
+                    ?.timeline
+                    ?.at(Int.MAX_VALUE)
+                    ?.opened
+                    .orEmpty()
+                    .filter { it is FileVisibility.AtAnchor && it.origin.season == season }
+            return start.inventory.pins.keys
+                .mapTo(mutableSetOf()) { FileVisibility.Granted(it, season) } + lines
+        }
+    }
+}

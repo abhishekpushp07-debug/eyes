@@ -1,5 +1,6 @@
 package studio.sim
 
+import studio.engine.query.InHand
 import studio.engine.vm.Input
 import studio.engine.vm.Invariants
 import studio.engine.vm.WorldHash
@@ -13,6 +14,7 @@ import studio.script.compiler.lower.LoweredEpisode
 import studio.script.model.ir.Op
 import studio.script.model.pack.TitlePack
 import java.util.BitSet
+import java.util.concurrent.ConcurrentHashMap
 
 internal class Playtest(
     private val title: TitlePack,
@@ -29,6 +31,10 @@ internal class Playtest(
     private val finalHashes = mutableListOf<String>()
     private var invariantFailures = ZERO
     private var seed = ZERO.toLong()
+    private val proofs = ProofInHand(episodes)
+
+    /** The last evening of each season that goes on. What was open then is open on the next one. */
+    private val evenings = ConcurrentHashMap<Int, Evening>()
     private val campaign = Campaign(episodes.size, ::observe, ::play)
 
     /** The season that a report of [PolicyMix.alone] names by its seed. */
@@ -51,7 +57,7 @@ internal class Playtest(
                 item.finish(carries.summary(number), checks, season, choices)
             }
         val content = DeadContent.scan(episodes, result.report.ops, result.report.stops.map { it.values.sum() })
-        val failed = failures.size + expectations.sumOf { it.failures }
+        val broken = SimulationFailures(invariantFailures, failures.size + expectations.sumOf { it.failures })
         // The campaign delivers traces in seed order. Never certify a partial run set.
         val summary =
             finalHashes.takeIf { it.size == runs }?.let {
@@ -60,7 +66,7 @@ internal class Playtest(
                         it.joinToString("\n").encodeToByteArray(),
                     ).hex
             }
-        return PlaytestResult(result.report, rows, SimulationFailures(invariantFailures, failed), content, summary)
+        return PlaytestResult(result.report, rows, broken, content, summary, proofs.asked())
     }
 
     private fun play(
@@ -73,14 +79,19 @@ internal class Playtest(
         val pack = episodes[episode.dec()].pack
         val carry = previous?.takeIf { it.episode.season == pack.header.season }?.result?.carry ?: Carry()
         val start = World.start(title, pack, carry)
+        val last = if (previous == null) null else evenings.remove(run)
+        val evening = Evening(episodes[episode.dec()], InHand(title, pack, start, last?.hand), last?.road.orEmpty())
         val evidence =
             RouteEvidence(
                 pack,
                 policy is Random,
                 expectations[episode.dec()].start(start),
                 sample = run.inc() % INVARIANT_INTERVAL == ZERO,
+                evening = evening,
             )
-        val trace = VmRun(pack, title.manifest.vocab, observe = evidence::observe).play(start, WaitPolicy(policy), rng)
+        val robot = VmRun(pack, title.manifest.vocab, evening = evening, observe = evidence::observe)
+        val trace = robot.play(start, WaitPolicy(policy), rng)
+        if (trace.stop == Stop.ENDED && episode < episodes.size) evenings[run] = evening
         if (trace.stop != Stop.ENDED) {
             val index = episode.dec()
             evidence.diagnosis = Stuck.diagnose(refs[index].id, episodes[index], start, trace)
@@ -105,6 +116,7 @@ internal class Playtest(
             invariantFailures++
         }
         metrics[index].record(trace)
+        evidence.evening?.let { proofs.record(index, it) }
         carries.record(episode, CarryKey(world.flags, world.inventory.pins.keys, world.meters))
         endings.add(world.flags)
         val runSeed = Rng(seed).fork(run.toString()).state
@@ -113,12 +125,15 @@ internal class Playtest(
     }
 }
 
+@Suppress("LongParameterList") // One flat result, and the last one has a default.
 internal data class PlaytestResult(
     val report: CampaignReport<Input>,
     val episodes: List<EpisodeMetrics.Result>,
     val failures: SimulationFailures,
     val content: List<ContentFindings>,
     val summaryHash: String?,
+    /** For each episode what was in hand at its questions. */
+    val proofs: List<List<AskedProof>> = emptyList(),
 ) {
     fun summary(request: SimRequest): SimSummary {
         val selected =

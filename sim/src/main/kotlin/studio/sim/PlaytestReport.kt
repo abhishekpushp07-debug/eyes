@@ -44,6 +44,14 @@ internal fun PlaytestResult.write(
     writeFailure(directory.resolve("failure.journal"), report.failures.firstOrNull())
 }
 
+/** Questions of one episode that somebody came to and could not answer from what he had. */
+internal fun PlaytestResult.guesses(index: Int): List<String> =
+    proofs
+        .getOrNull(index)
+        .orEmpty()
+        .filter { it.without > ZERO }
+        .map { it.sentence() }
+
 private fun PlaytestResult.row(index: Int): JsonObject =
     buildJsonObject {
         val item = episodes[index]
@@ -68,6 +76,7 @@ private fun PlaytestResult.row(index: Int): JsonObject =
         put("rareLines", JsonArray(lines.rare.map { JsonPrimitive(it.position()) }))
         put("dominantChoices", JsonArray(item.notes.choices.map(::JsonPrimitive)))
         put("missableProofs", JsonArray(item.notes.proofs.map(::JsonPrimitive)))
+        guesses(index).takeIf { it.isNotEmpty() }?.let { put("beforeTheirProof", JsonArray(it.map(::JsonPrimitive))) }
         put("unsetFlags", JsonArray(item.notes.flags.map(::JsonPrimitive)))
         put("endingRules", JsonArray(item.notes.rules.map(::JsonPrimitive)))
         if (report.stops[index].keys == setOf(Stop.ENDED)) {

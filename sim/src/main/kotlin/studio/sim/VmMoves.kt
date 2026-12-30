@@ -1,6 +1,7 @@
 package studio.sim
 
 import studio.engine.query.Cases
+import studio.engine.query.InHand
 import studio.engine.query.interactionView
 import studio.engine.vm.Block
 import studio.engine.vm.Input
@@ -24,13 +25,16 @@ import studio.script.model.story.FieldTable
 /** Enumerate the UI's real submissions. A skipped offer requires no synthetic journal entry. */
 internal object VmMoves {
     private const val MISSING_SEQUENCE = 0
+    const val COMPARE = "compare"
 
+    @Suppress("LongParameterList") // The last three have a default. Without [hand] he has all that lies in a file.
     fun valid(
         pack: EpisodePack,
         step: Step,
         rng: Rng,
         vocab: Vocab? = null,
         sources: List<MoveSource> = MoveSources.all,
+        hand: InHand? = null,
     ): List<Move<Input>> {
         val world = step.world
         if (world.status != Status.RUNNING) return emptyList()
@@ -39,14 +43,14 @@ internal object VmMoves {
             .sortedBy { it.value }) {
             options.offer(Input.PinIt(pin), null)
         }
-        for (index in world.pending.optional.sorted()) options.interaction(pack, world, index)
+        for (index in world.pending.optional.sorted()) options.interaction(pack, world, index, hand)
         when (val block = step.block) {
             Block.NeedsSend -> {
                 options.send(Input.Send)
             }
 
             is Block.NeedsChoice -> {
-                options.interaction(pack, world, block.interaction)
+                options.interaction(pack, world, block.interaction, hand)
                 options.wait(pack.waiting(block.interaction))
             }
 
@@ -61,7 +65,7 @@ internal object VmMoves {
                 return emptyList()
             }
         }
-        for (source in sources) options.append(source.moves(pack, step))
+        for (source in sources) options.append(source.moves(pack, step, hand))
         val outside = FieldMoves(rng.fork("field")).moves(pack, step)
         return (options.valid() + outside).distinctBy { it.input }
     }
@@ -70,6 +74,7 @@ internal object VmMoves {
         pack: EpisodePack,
         world: World,
         index: Int,
+        hand: InHand?,
     ) {
         val view = world.interactionView(pack, index) ?: return
         val definition = pack.interactions[index]
@@ -92,7 +97,11 @@ internal object VmMoves {
                 // A scene outside takes orders only. Anything else is refused there and is no miss.
                 val outside = definition.tool == FieldTable.TABLE.name
                 val miss = Input.Submit(index, ThreadId("unknown"), MISSING_SEQUENCE).takeUnless { outside }
-                builder.targets(this, miss) { target -> world.submit(index, target, table) }
+                builder.targets(this, miss) { target ->
+                    // A comparison lays its own two pictures on the table.
+                    val own = definition.tool == COMPARE && target is Target.Hotspot
+                    world.submit(index, target, table, hand.takeUnless { own })
+                }
                 fallback(index, definition, builder)
             }
 
@@ -106,10 +115,11 @@ internal object VmMoves {
         index: Int,
         target: Target,
         table: List<Target>,
+        hand: InHand?,
     ): Input.Submit? =
         when {
             target is Target.Message -> {
-                firstMessageSequence(target)?.let { Input.Submit(index, target.thread, it) }
+                sequence(target, hand)?.let { Input.Submit(index, target.thread, it) }
             }
 
             target is Target.Pin -> {
@@ -117,7 +127,11 @@ internal object VmMoves {
             }
 
             target.holdsOthers() -> {
-                sequenceItem(target)?.let { Input.Submit(index, it) }
+                sequenceItem(target, hand)?.let { Input.Submit(index, it) }
+            }
+
+            hand?.holds(target) == false -> {
+                null
             }
 
             else -> {
@@ -125,20 +139,49 @@ internal object VmMoves {
             }
         }
 
-    private fun World.sequenceItem(target: Target): Target? =
+    /** The line that says these words. On a phone it has to stand there still. */
+    private fun World.sequence(
+        target: Target.Message,
+        hand: InHand?,
+    ): Int? = if (hand == null) firstMessageSequence(target) else hand.sequence(target)
+
+    private fun World.sequenceItem(
+        target: Target,
+        hand: InHand?,
+    ): Target? =
         when (target) {
-            is Target.Message -> target.takeIf { firstMessageSequence(it) != null }
-            is Target.Pin -> target.takeIf { it.id in inventory.pins }
-            is SetOf -> heldSet(target)
-            else -> target.withParts { sequenceItem(it) }
+            is Target.Message -> {
+                target.takeIf { sequence(it, hand) != null }
+            }
+
+            is Target.Pin -> {
+                target.takeIf { it.id in inventory.pins }
+            }
+
+            is SetOf -> {
+                heldSet(target, hand)
+            }
+
+            else -> {
+                target
+                    .takeIf {
+                        it.parts().isNotEmpty() || hand?.holds(
+                            it,
+                        ) != false
+                    }?.withParts { sequenceItem(it, hand) }
+            }
         }
 
-    private fun World.heldSet(target: SetOf): Target? {
-        val rows = messageSequences(target.items.filterIsInstance<Target.Message>())
+    private fun World.heldSet(
+        target: SetOf,
+        hand: InHand?,
+    ): Target? {
+        val lines = target.items.filterIsInstance<Target.Message>()
+        val rows = hand?.sequences(lines) ?: messageSequences(lines)
         val held =
             target.items
                 .mapNotNull {
-                    if (it is Target.Message) it.takeIf(rows::containsKey) else sequenceItem(it)
+                    if (it is Target.Message) it.takeIf(rows::containsKey) else sequenceItem(it, hand)
                 }.toSet()
         return held.takeIf { it.size >= target.enough }?.let { SetOf(it) }
     }

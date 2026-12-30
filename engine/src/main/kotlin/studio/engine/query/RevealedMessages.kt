@@ -11,8 +11,7 @@ import studio.engine.director.Notice
 import studio.engine.director.NoticeKind
 import studio.engine.director.RevealedWorld
 import studio.engine.edit.held
-import studio.engine.edit.readable
-import studio.engine.edit.reads
+import studio.engine.edit.onScreen
 import studio.engine.search.GroupLabelIndex
 import studio.engine.search.allowedSearchOptions
 import studio.engine.search.submitSearchOption
@@ -205,8 +204,7 @@ private fun TitleSession.showsRow(
     kept: Boolean = false,
 ): Boolean {
     val context = OpContext.InThread(thread)
-    val row = (if (kept) frame.held(thread, seq) else frame.view.readable(context, seq)) ?: return false
-    if (!kept && !frame.view.reads(context, seq)) return false
+    val row = (if (kept) frame.held(thread, seq) else frame.view.onScreen(context, seq)) ?: return false
     return row.seq >= FIRST_ARGUMENT_ROW || archiveFragment(frame, thread, row) != null
 }
 

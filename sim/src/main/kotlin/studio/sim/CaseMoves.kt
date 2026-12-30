@@ -1,6 +1,7 @@
 package studio.sim
 
 import studio.engine.query.Cases
+import studio.engine.query.InHand
 import studio.engine.vm.Block
 import studio.engine.vm.Input
 import studio.engine.vm.Step
@@ -22,13 +23,14 @@ internal object CaseMoves : MoveSource {
     override fun moves(
         pack: EpisodePack,
         step: Step,
+        hand: InHand?,
     ): List<Move<Input>> {
         val waiting = listOfNotNull((step.block as? Block.NeedsChoice)?.interaction)
         return (
             step.world.pending.optional
                 .sorted() + waiting
         ).filter { pack.interactions[it].tool == Cases.KIND }
-            .flatMap { CaseRobot(it, pack.interactions[it], step.world).moves() }
+            .flatMap { CaseRobot(it, pack.interactions[it], step.world, hand).moves() }
     }
 }
 
@@ -36,6 +38,7 @@ private class CaseRobot(
     private val index: Int,
     private val case: InteractionDef,
     private val world: World,
+    private val hand: InHand?,
 ) {
     private val tried = world.pending.attempt(index).tried
 
@@ -81,7 +84,7 @@ private class CaseRobot(
         return whole + short + listOf(any + (papers - holding.toSet()).take(ONE))
     }
 
-    /** His exhibits, and of everything else only what a ground names. The world keeps no list of files: one of those is his. */
+    /** His exhibits, and of everything else only what a ground names. The world keeps no list of files, his [hand] does. */
     private fun held(grounds: List<SetOf>): List<Target> {
         val others = grounds.flatMap { it.items }.filter { it !is Target.Pin }
         val pins =
@@ -89,7 +92,7 @@ private class CaseRobot(
                 .sortedBy { it.value }
         return (
             pins.map(Target::Pin) +
-                others.filter { it !is Target.Message || world.firstMessageSequence(it) != null }
+                others.filter { hand?.holds(it) ?: (it !is Target.Message || world.firstMessageSequence(it) != null) }
         ).distinct()
     }
 

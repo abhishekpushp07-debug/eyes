@@ -59,8 +59,6 @@ private fun SessionState.shows(
         else -> false
     }
 
-private fun RevealedFiles.has(id: AssetId): Boolean = visible.files.any { it.id == id }
-
 /** An old chat lies in its thread from the start, also while the file that holds it is still hidden. */
 private fun SessionState.showsMessage(
     source: Target.Message,
