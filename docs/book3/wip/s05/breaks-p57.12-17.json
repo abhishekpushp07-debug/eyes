@@ -160,8 +160,8 @@
    [
     "hostileTextIsShownAsText",
     "script/cli/src/main/kotlin/studio/script/cli/PanelPage.kt",
-    "<blockquote><bdi>${it.safe()}",
-    "<blockquote><bdi>$it"
+    "<blockquote><bdi>${it.text.safe()}",
+    "<blockquote><bdi>${it.text}"
    ],
    [
     "aSheetThatWasChangedByHandIsShownAsText",

@@ -82,16 +82,18 @@
     "words.ticked && wrote != null"
    ],
    [
-    "whatHeWroteAndTickedIsAnsweredOnce",
-    "panel/src/main/kotlin/studio/panel/round/Remark.kt",
-    "it, about, broke, wrote)",
-    "it, about, broke)"
-   ],
-   [
     "whoWroteAndWhoHadItBreakHaveBoxesOfTheirOwn",
     "script/cli/src/main/kotlin/studio/script/cli/PanelPage.kt",
     " + broke.map { lost.copy(broke = it) }",
     ""
+   ]
+  ],
+  [
+   [
+    "aSentenceIsAnsweredToWhoeverWroteItOnThatDay",
+    "panel/src/main/kotlin/studio/panel/round/Remark.kt",
+    "it, about, broke, wrote)",
+    "it, about, broke, wrote?.takeIf { it.number < 0 })"
    ]
   ]
  ]

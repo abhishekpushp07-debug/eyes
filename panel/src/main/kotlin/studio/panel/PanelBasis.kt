@@ -35,8 +35,9 @@ public class PanelBasis private constructor(
 
     /** Nothing stays of him, only that there was somebody. An open road is not missed: everybody could see it. */
     public fun without(shown: String): PanelBasis {
-        val others = last.filterNot { it?.mark?.shown == shown && it?.yes?.road != null }
-        return PanelBasis(others.map { if (it?.mark?.shown == shown) null else it }, emptyList(), emptyList(), true)
+        val (his, others) = last.partition { it != null && it.mark.shown == shown }
+        val missed: List<PanelFile?> = his.filter { it?.yes?.road == null }.map { null }
+        return PanelBasis(others + missed, emptyList(), emptyList(), true)
     }
 
     /** What has to be kept for the next page. It holds what players did, so it lies where their files lie. */

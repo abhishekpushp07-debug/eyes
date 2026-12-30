@@ -8,18 +8,6 @@
     "moved >= NOBODY"
    ],
    [
-    "aSixthFileDoesNotMoveTheNumbersAndATenthDoes",
-    "script/cli/src/main/kotlin/studio/script/cli/PageCommand.kt",
-    ".also { folder.save(it) }",
-    ""
-   ],
-   [
-    "whoeverLeavesIsInNoFileAndNoNumberTellsWhatHeDid",
-    "script/cli/src/main/kotlin/studio/script/cli/PanelFolder.kt",
-    "        if (Files.exists(path.resolve(BASIS))) save(basis().without(guest.door.mark))\n",
-    ""
-   ],
-   [
     "thePageSaysThatOnlyTheOpenRoadsAreCounted",
     "script/cli/src/main/kotlin/studio/script/cli/PanelPage.kt",
     "report.roads.isNotEmpty() && report.roads.size < report.handed.size",
@@ -34,6 +22,12 @@
   ],
   [
    [
+    "aSixthFileDoesNotMoveTheNumbersAndATenthDoes",
+    "script/cli/src/main/kotlin/studio/script/cli/PageCommand.kt",
+    ".also { folder.save(it) }",
+    ""
+   ],
+   [
     "whoeverLeavesOrTakesHisYesBackTakesTheCountsWithHim",
     "panel/src/main/kotlin/studio/panel/PanelBasis.kt",
     "        if (last.closed().any { it == null || it.mark !in today }) return emptyList()\n",
@@ -41,6 +35,12 @@
    ]
   ],
   [
+   [
+    "whoeverLeavesIsInNoFileAndNoNumberTellsWhatHeDid",
+    "script/cli/src/main/kotlin/studio/script/cli/PanelFolder.kt",
+    "        if (Files.exists(path.resolve(BASIS))) save(basis().without(guest.door.mark))\n",
+    ""
+   ],
    [
     "anOpenRoadGoesOnAtOnce",
     "panel/src/main/kotlin/studio/panel/PanelBasis.kt",

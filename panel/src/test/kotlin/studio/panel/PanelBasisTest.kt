@@ -74,7 +74,8 @@ class PanelBasisTest {
             val four = next.page(others + others.take(FIVE.dec()).map { it.later() })
             assertEquals(others.size to false, four.counted.size to four.isHeld, "he was the first of five")
         }
-        assertEquals(others.take(FIVE.dec()), page(all.take(FIVE)).page(others.take(FIVE.dec())).counted, "too few to count")
+        val few = others.take(FIVE.dec())
+        assertEquals(few, page(all.take(FIVE)).page(few).counted, "too few for any number")
     }
 
     /** Whoever shows his road is seen anyway, so nobody has to wait for him, and he for nobody. */
