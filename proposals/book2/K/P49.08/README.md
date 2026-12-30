@@ -9,10 +9,18 @@ Call changed under one session writer with the exact accepted P49.07 occurrence.
 before any reads. Consume only immutable checked bytes, retire the occurrence on any
 change or disappearance and never reuse it. An identical reinstall needs a fresh selection.
 The loader, start, each replay step and finished history use the same installation.
-Recheck selection on every normal callback return, including a null reply, so that the
-owner observes a changed plan before a later restoration. A rejected input on a changed
-structure still keeps the fitting prefix if the selection is live. Apply a returned
-redraw immediately under that same selection. On null keep the last good display.
+Recheck selection after each read, including a null reply or a throw, so that the
+owner observes a changed plan before a later restoration. A throwing read gets one
+selection check, then its failure propagates. If both fail, keep the other failure
+suppressed unless both are the same instance. A non-IO selection failure takes
+precedence over a read IOException so the owner cannot swallow cancellation.
+A failed selection check is never retried here. It cannot prove a plan change.
+Keep the last good redraw and pending attempt. A consumed marker stays spent.
+Recovery requires the independent decision for that exact attempt and a fresh save.
+
+A rejected input on a changed structure still keeps the fitting prefix if the selection
+is live. Apply a returned redraw immediately under that same selection. On null keep
+the last good display.
 A marker grants no save or dispatch authority. Keep independent recovery and receiver decisions separate.
 
 Keep nested inputs, journal entries, worlds and rows immutable throughout the call.

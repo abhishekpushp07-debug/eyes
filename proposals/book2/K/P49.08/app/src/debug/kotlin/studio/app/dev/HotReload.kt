@@ -1,5 +1,7 @@
 package studio.app.dev
 
+import java.io.IOException
+
 /** One serialized rehearsal session. A redraw has no save, completion or dispatch authority. */
 internal object HotReload {
     data class Edition(val episodeKey: String, val contentHash: String, val structureHash: String)
@@ -21,6 +23,23 @@ internal object HotReload {
         val history: () -> H?,
     )
 
+    // A throwing read can also yield to a plan change. Observe it once before the caller can restore it.
+    private inline fun <T> read(selected: () -> Any?, block: () -> T): T = try {
+        block()
+    } catch (failure: Throwable) {
+        try {
+            selected().let { Unit }
+        } catch (other: Throwable) {
+            // The owner handles missing IO replies. Never hide cancellation or a fault behind one.
+            if (failure is IOException && other !is IOException) {
+                other.addSuppressed(failure)
+                throw other
+            }
+            if (other !== failure) failure.addSuppressed(other)
+        }
+        throw failure
+    }
+
     /** Select before reading. Load only the observer's checked, immutable occurrence and discard stale work. */
     fun <P : Any, W, I, H : Any> changed(
         accepted: P,
@@ -30,19 +49,19 @@ internal object HotReload {
     ): Redraw<W, I, H>? {
         if (selected() !== accepted) return null
         // Even an unavailable reply can yield to a plan change. Observe it before interpreting the reply.
-        val pack = load(accepted)
+        val pack = read(selected) { load(accepted) }
         if (selected() !== accepted || pack == null) return null
         val next = pack.edition
         if (next.episodeKey != old.edition.episodeKey || next.contentHash.isBlank()) return null
         val same = next.contentHash == old.edition.contentHash
         val compatible = same || next.structureHash.isNotBlank() && next.structureHash == old.edition.structureHash
-        val start = pack.start()
+        val start = read(selected, pack.start)
         if (selected() !== accepted || start == null) return null
         var frame: Frame<W> = start
         var kept = 0
         for (entry in old.journal) {
             if (selected() !== accepted) return null
-            val trial = pack.advance(frame.world, entry.input)
+            val trial = read(selected) { pack.advance(frame.world, entry.input) }
             if (selected() !== accepted) return null
             // A still-legal index may now select a different question or give a different result.
             if (trial == null || trial.site != entry.site || trial.result != entry.result) break
@@ -79,7 +98,7 @@ internal object HotReload {
         if (line <= 0 || frame.shown !in 0..frame.rows.size) return null
         val active = Active(next, old.journal.take(kept), frame)
         if (selected() !== accepted) return null
-        val history = pack.history()
+        val history = read(selected, pack.history)
         if (selected() !== accepted || history == null) return null
         return Redraw(active, history, "$reason at line $line.")
     }

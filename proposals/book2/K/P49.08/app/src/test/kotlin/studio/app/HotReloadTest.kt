@@ -1,5 +1,7 @@
 package studio.app
 
+import java.io.IOException
+import java.util.concurrent.CancellationException
 import org.junit.Assert.*
 import org.junit.Test
 import studio.app.dev.HotReload
@@ -121,6 +123,82 @@ class HotReloadTest {
             assertNull(point, result)
             assertTrue(point, retired)
         }
+    }
+
+    @Test fun throwingReadObservesTheChangeOnceAndKeepsThePreviousEdit() {
+        val previous = checkNotNull(apply(pack(text)))
+        val pin = Pin(3)
+        val points = listOf("load", "start", "input 1", "input 2", "input 3", "history")
+        for ((index, point) in points.withIndex()) {
+            val failure = IOException(point)
+            val calls = mutableListOf<String>()
+            var changed = false
+            var checks = 0
+            fun <T> reply(at: String, value: T): T {
+                calls += at
+                if (point != at) return value
+                changed = true
+                throw failure
+            }
+            val candidate = Pack<Int, Int, String>(edit.copy(contentHash = "c"), {
+                reply("start", frame(0, "z"))
+            }, { _, n ->
+                reply("input $n", Accepted("q$n", "r$n", frame(n, "z")))
+            }, { reply("history", "h3") })
+            val caught = assertThrows(IOException::class.java) {
+                HotReload.changed(pin, {
+                    if (changed) checks++
+                    pin.takeUnless { changed }
+                }, previous.active) { reply("load", candidate) }
+            }
+            assertSame(point, failure, caught)
+            assertEquals(point, 1, checks)
+            assertEquals(point, points.take(index + 1), calls)
+            assertEquals(Active(text, journal, frame(3, "y").copy(shown = 4)), previous.active)
+            assertEquals("h2", previous.history)
+            assertArrayEquals(byteArrayOf(3, 7, 5), finished)
+        }
+    }
+
+    @Test fun failedSelectionAfterAThrowPreservesBothFailuresAndNeverRetries() {
+        fun verify(read: Throwable, check: Throwable, expected: Throwable) {
+            var selections = 0
+            var loads = 0
+            val caught = assertThrows(Throwable::class.java) {
+                HotReload.changed<Pin, Int, Int, String>(accepted, {
+                    if (++selections == 1) accepted else throw check
+                }, old) {
+                    loads++
+                    throw read
+                }
+            }
+            assertSame(expected, caught)
+            assertEquals(2, selections)
+            assertEquals(1, loads)
+            if (read === check) assertTrue(caught.suppressed.isEmpty())
+            else assertSame(if (expected === read) check else read, caught.suppressed.single())
+        }
+        val io = IOException()
+        verify(io, io, io)
+        verify(io, IOException(), io)
+        val cancelled = CancellationException()
+        verify(cancelled, IOException(), cancelled)
+        val lost = CancellationException()
+        verify(IOException(), lost, lost)
+    }
+
+    @Test fun failingSelectorAfterASuccessfulReadIsNotProbedAgain() {
+        var checks = 0
+        val failure = IOException()
+        val caught = assertThrows(IOException::class.java) {
+            HotReload.changed(accepted, {
+                if (++checks == 1) accepted else throw failure
+            }, old) { pack() }
+        }
+        assertSame(failure, caught)
+        assertEquals(2, checks)
+        assertTrue(attempts.isEmpty())
+        assertEquals(0, histories)
     }
 
     @Test fun rejectedInputOnNewStructureKeepsTheFittingPrefix() {
