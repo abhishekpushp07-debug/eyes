@@ -1,4 +1,4 @@
-# S12 lead, P67.17, base 74c768b5b. Ran 12:19 UTC: studio.engine.night 50 tests, 46 green, 4 red in ChronologyPaperTest: 3 only for the expected rows (now filled in, not rerun), 1 real: no paper for the pair GATE+MET. Android side not compiled.
+# S12 lead, P67.17, base 8fab1e736. Ran 12:19 UTC on an older head: studio.engine.night 50 tests, 46 green; the expected rows and the pair (the writer names a message by a few words, the line by all) are mended since and never compiled. Android side never compiled.
 diff --git a/engine/src/main/kotlin/studio/engine/paper/EveningPapers.kt b/engine/src/main/kotlin/studio/engine/paper/EveningPapers.kt
 index 2e3ca3676..7a0ae2e5c 100644
 --- a/engine/src/main/kotlin/studio/engine/paper/EveningPapers.kt
@@ -52,10 +52,10 @@ index a33db11e4..4e81454ab 100644
      public class Signature internal constructor(
 diff --git a/engine/src/main/kotlin/studio/engine/query/ChronologyPaper.kt b/engine/src/main/kotlin/studio/engine/query/ChronologyPaper.kt
 new file mode 100644
-index 000000000..095309cd9
+index 000000000..088ea48a6
 --- /dev/null
 +++ b/engine/src/main/kotlin/studio/engine/query/ChronologyPaper.kt
-@@ -0,0 +1,150 @@
+@@ -0,0 +1,154 @@
 +package studio.engine.query
 +
 +import kotlinx.collections.immutable.toPersistentList
@@ -64,6 +64,7 @@ index 000000000..095309cd9
 +import studio.engine.paper.WrittenPaper
 +import studio.engine.session.SessionState
 +import studio.engine.sitting.words
++import studio.engine.vm.matches
 +import studio.engine.world.Answered
 +import studio.engine.world.AttemptState
 +import studio.engine.world.Item
@@ -163,7 +164,7 @@ index 000000000..095309cd9
 +                }
 +
 +                is SetOf -> {
-+                    board.clashes(clocks).find { it.sources.toSet() == marked.items }
++                    board.clashes(clocks).find { marked.isOf(SetOf(it.sources.toSet())) }
 +                }
 +
 +                else -> {
@@ -177,6 +178,9 @@ index 000000000..095309cd9
 +        val rows = Chronology(night.filter { it.lane == mark.lane || (it.at in from..to) }, listOf(mark)).rows
 +        return lane(mark) to rows.map(::written)
 +    }
++
++    /** The writer names a message by a few of its words, and the line by all of them. */
++    private fun Target.isOf(pair: Target) = matches(pair) || pair.matches(this)
 +
 +    private fun Gap.isOn(marked: SpanTarget) = marked.lane == null || marked.lane == lane.value
 +
@@ -330,10 +334,10 @@ index 00c73a002..af32d22f1 100644
      /** What becomes of a paper he lays before the bench. Only what was [Sent] is in the journal. */
 diff --git a/engine/src/test/kotlin/studio/engine/night/ChronologyPaperTest.kt b/engine/src/test/kotlin/studio/engine/night/ChronologyPaperTest.kt
 new file mode 100644
-index 000000000..4695a692d
+index 000000000..b0704dad1
 --- /dev/null
 +++ b/engine/src/test/kotlin/studio/engine/night/ChronologyPaperTest.kt
-@@ -0,0 +1,122 @@
+@@ -0,0 +1,120 @@
 +package studio.engine.night
 +
 +import org.junit.Test
@@ -345,7 +349,6 @@ index 000000000..4695a692d
 +import studio.script.model.ir.Body
 +import studio.script.model.ir.EpisodePack
 +import studio.script.model.ir.Op
-+import studio.script.model.ir.SetOf
 +import studio.script.model.ir.Target
 +import studio.script.model.pack.TitlePack
 +import studio.script.model.story.TimelineTable
@@ -412,8 +415,7 @@ index 000000000..4695a692d
 +
 +    @Test
 +    fun aPairStandsWhereTheSecondThingBegins() =
-+        settled(answer = SetOf(setOf(GATE, MET))) { night ->
-+            println("PAIR " + night.frame.view.raw.pending.attempt(ONE) + " " + night.timelines.board(night.session, night.frame, true).run { clashes(setOf(BOOK)).map { it.sources } + entries.map { it.source } })
++        settled(answer = whenWasHeAway[1].targets.first()) { night ->
 +            assertEquals("21:22: Yard, and East gate too", nightTitle().lines(night)[2].text)
 +        }
 +

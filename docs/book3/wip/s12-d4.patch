@@ -1,4 +1,4 @@
-# S12 D4, mends for P67.20 (several phones in one title) and tests for P67.15, .21, .23, base 8d6e9e060 (the second commit of s12-d3.patch). Linted, never compiled.
+# S12 D4 and lead, after s12-d3.patch: the sentence that made TimelineBookTest:118 red, P67.20 with several phones, tests for P67.15, .21, .23. Linted, never compiled.
 diff --git a/apps/files/src/test/kotlin/studio/apps/files/calls/CallScreen.kt b/apps/files/src/test/kotlin/studio/apps/files/calls/CallScreen.kt
 index fe3df2f6f..4b528dfc6 100644
 --- a/apps/files/src/test/kotlin/studio/apps/files/calls/CallScreen.kt
@@ -21,6 +21,32 @@ index fe3df2f6f..4b528dfc6 100644
      fun pass(millis: Long) {
          frames.advance(millis)
          root.measureAndLayoutForTest()
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/book/BookCameras.kt b/script/compiler/src/main/kotlin/studio/script/compiler/book/BookCameras.kt
+index d7d075b52..47b1c4f0f 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/book/BookCameras.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/book/BookCameras.kt
+@@ -40,10 +40,7 @@ internal class BookCameras(
+         key: String,
+     ): Int? {
+         val name = row.text(key, "wall/camera") ?: return null
+-        if (fast.isEmpty()) return row.say(key, "No wall of this title has a camera with an id")
+-        val found =
+-            fast[name]
+-                ?: return row.say(key, "No wall has a camera \"$name\". Write one of ${fast.keys.joinToString()}")
++        val found = fast[name] ?: return row.say(key, "No wall has a camera \"$name\". ${others()}")
+         val seconds =
+             found.singleOrNull()
+                 ?: return row.say(key, "Two walls have a camera \"$name\". Give one of them another id")
+@@ -68,6 +65,9 @@ internal class BookCameras(
+         }
+     }
+ 
++    private fun others() =
++        if (fast.isEmpty()) "No camera of this title has an id" else "Write one of ${fast.keys.joinToString()}"
++
+     private fun JsonElement?.rows(): List<JsonObject> = (this as? JsonArray)?.filterIsInstance<JsonObject>().orEmpty()
+ 
+     private fun JsonObject.word(key: String): String = (get(key) as? JsonPrimitive)?.content.orEmpty()
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/PeopleLines.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/PeopleLines.kt
 index bbfc5c55f..3343fce90 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/check/PeopleLines.kt
@@ -195,6 +221,22 @@ index 4f8fee042..daed986e7 100644
              )
          for ((name, text) in files) {
              val file = root.resolve(name)
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/book/BookCamerasTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/book/BookCamerasTest.kt
+index d04814671..c23a390f1 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/book/BookCamerasTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/book/BookCamerasTest.kt
+@@ -66,7 +66,10 @@ internal class BookCamerasTest {
+         val evenings = listOf(wall("depot", "store" to "fast = 240") + nameless, wall("mill", "gate" to ""))
+         val none = "No wall has a camera \"depot/gate\". Write one of depot/store, mill/gate"
+         assertEquals(none, refusal("depot/gate", evenings))
+-        assertEquals("No wall of this title has a camera with an id", refusal("depot/gate", listOf("", "")))
++        assertEquals(
++            "No wall has a camera \"depot/gate\". No camera of this title has an id",
++            refusal("depot/gate", listOf("", "")),
++        )
+     }
+ 
+     @Test
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/report/DaysReportTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/report/DaysReportTest.kt
 index e82c4fb58..7282f4021 100644
 --- a/script/compiler/src/test/kotlin/studio/script/compiler/report/DaysReportTest.kt

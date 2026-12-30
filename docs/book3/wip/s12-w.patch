@@ -1,6 +1,6 @@
-# S12 W2, P67.16, the timeline in the app, base 74c768b5b. Conflicts settled by hand; nothing of it compiled or run since.
+# S12 lead, P67.16, the timeline in the app, with its memory (decision 133), base 8fab1e736. One build, 14:35 to 14:41 UTC: all Android modules and their tests COMPILE, compileTitles and engine apiCheck green, 17 tests, 0 failed (AbilitiesTest 4, PracticeNightAnswerTest 2, TimelineBookTest 4, P67NightTest 6, P67LineTest 1). engine/src/test did not compile: Timelines.Entry has its old constructor back since, with one last field `line`, not compiled. NO Android test ran.
 diff --git a/app/src/main/kotlin/studio/app/PluginWiring.kt b/app/src/main/kotlin/studio/app/PluginWiring.kt
-index c85ea58cc..de596f3da 100644
+index c85ea58cc..73a2c0232 100644
 --- a/app/src/main/kotlin/studio/app/PluginWiring.kt
 +++ b/app/src/main/kotlin/studio/app/PluginWiring.kt
 @@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
@@ -11,39 +11,32 @@ index c85ea58cc..de596f3da 100644
  import studio.app.book3.PhaseWiring
  import studio.app.book3.PlayingTitle
  import studio.app.book3.phaseWirings
-@@ -23,6 +24,7 @@ import studio.apps.evidence.picker.EvidenceRecents
- import studio.apps.files.doc.comparisonPages
- import studio.apps.files.documentSource
- import studio.apps.files.filesApp
-+import studio.apps.files.log.rowSource
- import studio.apps.ledger.LedgerPlugin
- import studio.apps.ledger.page.signedPageSource
- import studio.engine.query.selectors
-@@ -143,7 +145,12 @@ internal object PluginWiring {
+@@ -143,7 +144,7 @@ internal object PluginWiring {
                          at.owner,
                          title.manifest,
                          title.cast::groupInfoExcerpt,
 -                        EvidenceReading(documentSource(at.owner, episode), signedPageSource()),
-+                        EvidenceReading(
-+                            documentSource(at.owner, episode),
-+                            signedPageSource(),
-+                            rowSource(at.owner, title.cast, episode),
-+                            P67Wiring.board(at),
-+                        ),
++                        EvidenceReading(documentSource(at.owner, episode), signedPageSource(), P67Wiring.board(at)),
                          groupInfoSource(title.cast),
                      ),
              )
 diff --git a/app/src/main/kotlin/studio/app/book3/P67Wiring.kt b/app/src/main/kotlin/studio/app/book3/P67Wiring.kt
-index 830da299b..aa3952817 100644
+index 830da299b..3c7c2f17c 100644
 --- a/app/src/main/kotlin/studio/app/book3/P67Wiring.kt
 +++ b/app/src/main/kotlin/studio/app/book3/P67Wiring.kt
-@@ -1,4 +1,37 @@
+@@ -1,4 +1,74 @@
  package studio.app.book3
  
++import androidx.compose.runtime.Composable
 +import androidx.compose.runtime.collectAsState
 +import androidx.compose.runtime.remember
++import studio.apps.files.documentSource
++import studio.apps.files.log.rowSource
 +import studio.engine.query.Timelines
++import studio.script.model.ir.LogRowTarget
 +import studio.script.model.ir.Target
++import studio.surfaces.timeline.TimelineSurface
++import studio.surfaces.timeline.timelineSurface
 +import studio.ui.phone.plugin.NightBoard
 +import studio.ui.phone.plugin.SurfacePlugin
 +
@@ -52,17 +45,48 @@ index 830da299b..aa3952817 100644
 +internal object P67Wiring : PhaseWiring {
 +    override fun tools(at: PlayingTitle): List<SurfacePlugin> = listOf(at.night)
 +
++    @Composable
++    override fun Around(
++        at: PlayingTitle,
++        content: @Composable () -> Unit,
++    ) {
++        at.night.Kept()
++        content()
++    }
++
++    fun night(at: PlayingTitle): TimelineSurface =
++        timelineSurface(at.owner, at.pack, at.title.manifest.phone.gestureCoach)
++
 +    /** The same line behind the board of his evidence. Null where the title says nothing about its times. */
 +    fun board(at: PlayingTitle): NightBoard? {
 +        val timelines = Timelines.of(at.pack) ?: return null
++        val owner = at.owner
++        val row = rowSource(owner, at.title.cast, at.pack)
++        val document = documentSource(owner, at.pack)
 +        return NightBoard(
 +            lies = {
-+                val frame =
-+                    at.owner.state
-+                        .collectAsState()
-+                        .value
++                val frame = owner.state.collectAsState().value
 +                // The newest frame, not the one that was drawn: a board of a frame that has passed is empty.
-+                remember(frame) { timelines.board(at.owner, at.owner.state.value).entries.isNotEmpty() }
++                remember(frame) { timelines.board(owner, owner.state.value).entries.isNotEmpty() }
++            },
++            paper = { source ->
++                when (source) {
++                    is LogRowTarget -> {
++                        ({ row(source) })
++                    }
++
++                    is Target.Line -> {
++                        owner
++                            .savedLines(
++                                owner.state.value,
++                            ).find { it.line == source }
++                            ?.let { { document(it) } }
++                    }
++
++                    else -> {
++                        null
++                    }
++                }
 +            },
 +            draw = { open ->
 +                at.night.Night { source, line ->
@@ -77,41 +101,55 @@ index 830da299b..aa3952817 100644
 +    }
 +}
 diff --git a/app/src/main/kotlin/studio/app/book3/PlayingTitle.kt b/app/src/main/kotlin/studio/app/book3/PlayingTitle.kt
-index d7783e141..024e5b31f 100644
+index 1ac816db4..992f74461 100644
 --- a/app/src/main/kotlin/studio/app/book3/PlayingTitle.kt
 +++ b/app/src/main/kotlin/studio/app/book3/PlayingTitle.kt
-@@ -8,6 +8,8 @@ import studio.script.model.ir.EpisodePack
+@@ -9,6 +9,7 @@ import studio.script.model.ir.EpisodePack
  import studio.script.model.pack.TitlePack
  import studio.surfaces.film.FilmPages
  import studio.surfaces.sessionCard
 +import studio.surfaces.timeline.TimelineSurface
-+import studio.surfaces.timeline.timelineSurface
  import studio.ui.phone.plugin.SurfacePlugin
  
  /**
-@@ -35,4 +37,9 @@ internal class PlayingTitle(
- 
-     /** One for the tool and the conversation, under all names, so that both know where he left it. Null without a player. */
-     val films: FilmPages? by lazy(LazyThreadSafetyMode.NONE) { if (first == null) P54Wiring.films(this) else first.films }
+@@ -44,4 +45,9 @@ internal class PlayingTitle(
+     val films: FilmPages? by lazy(LazyThreadSafetyMode.NONE) {
+         first.let { if (it == null) P54Wiring.films(this) else it.films }
+     }
 +
-+    /** The night he lays out, one under all names. A question and the board of his evidence open the same one. */
++    /** The night he lays out, one under every name. A question and the board of his evidence open the same one. */
 +    val night: TimelineSurface by lazy(LazyThreadSafetyMode.NONE) {
-+        first?.night ?: timelineSurface(owner, pack, title.manifest.phone.gestureCoach)
++        first.let { if (it == null) P67Wiring.night(this) else it.night }
 +    }
  }
 diff --git a/app/src/test/kotlin/studio/app/book3/EveningPhone.kt b/app/src/test/kotlin/studio/app/book3/EveningPhone.kt
-index dea3e3b56..74b198291 100644
+index dea3e3b56..03cc1ba53 100644
 --- a/app/src/test/kotlin/studio/app/book3/EveningPhone.kt
 +++ b/app/src/test/kotlin/studio/app/book3/EveningPhone.kt
-@@ -39,6 +39,7 @@ import studio.ui.phone.plugin.PhotoSlot
+@@ -37,9 +37,12 @@ import studio.ui.phone.plugin.AudioSlot
+ import studio.ui.phone.plugin.PhotoServices
+ import studio.ui.phone.plugin.PhotoSlot
  import studio.ui.phone.plugin.Plugins
++import studio.ui.phone.shell.LocalToolMemory
  import studio.ui.phone.shell.MessageLinks
  import studio.ui.phone.shell.PhoneInstallation
 +import studio.ui.phone.shell.PhoneTools
  import studio.ui.phone.shell.ShellCueOverrides
++import studio.ui.phone.shell.ToolMemory
  import java.io.File
  import java.lang.reflect.Proxy
-@@ -211,7 +212,7 @@ internal class EveningPhone(
+ import kotlin.coroutines.ContinuationInterceptor
+@@ -203,6 +206,9 @@ internal class EveningPhone(
+ 
+     private var drawn = false
+ 
++    /** As in the app, it outlives every phone that is built here. */
++    private val memory = ToolMemory()
++
+     /** The phone as the story and the player have left it. */
+     private fun draw(dark: Boolean) {
+         drawn = true
+@@ -211,12 +217,12 @@ internal class EveningPhone(
          val tools = PlaybackTools(MessageLinks(), dispatcher, SearchFeedback(owner))
          val at = PlayingTitle(title, pack, owner, tools, ProofLinks(owner, tools.links::openEvidence))
          val phone =
@@ -120,6 +158,12 @@ index dea3e3b56..74b198291 100644
                  ChatServices(owner, pack, Silent, Silent)
              }
          window.show {
+             StudioTheme(title.manifest.phone, dark, reduceMotion = true) {
+-                CompositionLocalProvider(LocalStudioLexicon provides words) {
++                CompositionLocalProvider(LocalStudioLexicon provides words, LocalToolMemory provides memory) {
+                     AroundPhone(at) { EpisodePhone(phone, { null }, {}, {}, ShellCueOverrides()) }
+                 }
+             }
 diff --git a/apps/evidence/src/main/kotlin/studio/apps/evidence/EvidencePlugin.kt b/apps/evidence/src/main/kotlin/studio/apps/evidence/EvidencePlugin.kt
 index f684e0ebe..010a9d6cf 100644
 --- a/apps/evidence/src/main/kotlin/studio/apps/evidence/EvidencePlugin.kt
@@ -167,10 +211,10 @@ index f684e0ebe..010a9d6cf 100644
  }
 diff --git a/apps/evidence/src/main/kotlin/studio/apps/evidence/board/BoardLine.kt b/apps/evidence/src/main/kotlin/studio/apps/evidence/board/BoardLine.kt
 new file mode 100644
-index 000000000..eefadd4b4
+index 000000000..982145a2d
 --- /dev/null
 +++ b/apps/evidence/src/main/kotlin/studio/apps/evidence/board/BoardLine.kt
-@@ -0,0 +1,73 @@
+@@ -0,0 +1,72 @@
 +package studio.apps.evidence.board
 +
 +import androidx.compose.foundation.background
@@ -225,14 +269,13 @@ index 000000000..eefadd4b4
 +) {
 +    val night = papers?.night
 +    if (night?.open != true || !night.lies()) return tiles(night)
-+    boardLine(night, papers::at) { id -> board[id.value]?.let(card) }
++    boardLine(night) { id -> board[id.value]?.let(card) }
 +}
 +
 +/** What he touches on the line opens over it. */
 +@Composable
 +internal fun boardLine(
 +    night: NightBoard,
-+    paperOf: (Target) -> (@Composable () -> Unit)?,
 +    clue: (PinId) -> Unit,
 +) {
 +    var paper by remember(night) { mutableStateOf<(@Composable () -> Unit)?>(null) }
@@ -241,36 +284,31 @@ index 000000000..eefadd4b4
 +    Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
 +        val beside = Studio.dimens.space16
 +        Box(Modifier.padding(start = beside, top = beside, end = beside)) { boardTitle(night) }
-+        night.draw { source -> if (source is Target.Pin) clue(source.id) else paper = paperOf(source) }
++        night.draw { source -> if (source is Target.Pin) clue(source.id) else paper = night.paper(source) }
 +    }
 +}
 diff --git a/apps/evidence/src/main/kotlin/studio/apps/evidence/board/ReadingSources.kt b/apps/evidence/src/main/kotlin/studio/apps/evidence/board/ReadingSources.kt
-index 51eb326b6..09b3fb36d 100644
+index 51eb326b6..9ee7cbba2 100644
 --- a/apps/evidence/src/main/kotlin/studio/apps/evidence/board/ReadingSources.kt
 +++ b/apps/evidence/src/main/kotlin/studio/apps/evidence/board/ReadingSources.kt
-@@ -18,8 +18,11 @@ import studio.engine.session.SessionStatus
- import studio.engine.session.TitleSession
- import studio.engine.session.TitleSession.SavedLine
+@@ -20,6 +20,7 @@ import studio.engine.session.TitleSession.SavedLine
  import studio.script.model.LexKeys
-+import studio.script.model.ir.LogRowTarget
-+import studio.script.model.ir.Target
  import studio.ui.kit.Studio
  import studio.ui.kit.components.QuietButton
 +import studio.ui.phone.plugin.NightBoard
  import studio.ui.phone.plugin.evidenceViewer
  import studio.ui.phone.shell.PageBackHandler
  
-@@ -27,6 +30,9 @@ import studio.ui.phone.shell.PageBackHandler
+@@ -27,6 +28,8 @@ import studio.ui.phone.shell.PageBackHandler
  public class EvidenceReading(
      internal val document: @Composable (SavedLine) -> Unit,
      internal val notebook: @Composable (NotebookPage) -> Unit,
-+    internal val row: @Composable (LogRowTarget) -> Unit = {},
 +    /** The same things by their time. Null where the title keeps no timeline. */
 +    internal val night: NightBoard? = null,
  )
  
  @Stable
-@@ -36,6 +42,7 @@ internal class ReadingSources(
+@@ -36,6 +39,7 @@ internal class ReadingSources(
      private val render: EvidenceReading,
  ) {
      private val playback = owner.state.value.playback
@@ -278,7 +316,7 @@ index 51eb326b6..09b3fb36d 100644
  
      private suspend fun resolve(
          frame: SessionState,
-@@ -76,12 +83,31 @@ internal class ReadingSources(
+@@ -76,12 +80,20 @@ internal class ReadingSources(
              content(open) { !opened }
              return
          }
@@ -288,19 +326,9 @@ index 51eb326b6..09b3fb36d 100644
 -        Column(Modifier.fillMaxSize()) {
 -            QuietButton(Studio.lexicon.text(LexKeys.CHAT_BACK), close)
 -            if (owner.state.value === frame) page()
+-        }
 +        readingPage({ opened = false }) { if (owner.state.value === frame) page() }
 +    }
-+
-+    /** The paper of a thing on his line, open at its line. Null when it is not a page of a paper. */
-+    fun at(source: Target): (@Composable () -> Unit)? =
-+        when (source) {
-+            is LogRowTarget -> ({ render.row(source) })
-+            is Target.Line -> line(source)?.let { { render.document(it) } }
-+            else -> null
-         }
-+
-+    private fun line(source: Target.Line): SavedLine? =
-+        owner.savedLines(owner.state.value).singleOrNull { it.line == source }
 +}
 +
 +/** A paper over the page from which he opened it. */
@@ -318,7 +346,7 @@ index 51eb326b6..09b3fb36d 100644
  }
 diff --git a/apps/evidence/src/test/kotlin/studio/apps/evidence/BoardLineTest.kt b/apps/evidence/src/test/kotlin/studio/apps/evidence/BoardLineTest.kt
 new file mode 100644
-index 000000000..8d29ba1a1
+index 000000000..2a9b6d830
 --- /dev/null
 +++ b/apps/evidence/src/test/kotlin/studio/apps/evidence/BoardLineTest.kt
 @@ -0,0 +1,84 @@
@@ -353,7 +381,7 @@ index 000000000..8d29ba1a1
 +    private var lies by mutableStateOf(false)
 +    private val clue = PinId("P01")
 +    private val night =
-+        NightBoard({ lies }) { open -> QuietButton(THREAD, { open(Target.Pin(clue)) }) }
++        NightBoard({ lies }, { null }) { open -> QuietButton(THREAD, { open(Target.Pin(clue)) }) }
 +
 +    @Test
 +    fun theWayStandsBesideTheNameOnlyWhenSomethingHasATime() {
@@ -377,7 +405,7 @@ index 000000000..8d29ba1a1
 +        lies = true
 +        night.open = true
 +        val asked = mutableListOf<PinId>()
-+        withShell({ StudioTheme { boardLine(night, { null }) { asked += it } } }) { view ->
++        withShell({ StudioTheme { boardLine(night) { asked += it } } }) { view ->
 +            view.press(THREAD)
 +            assertEquals(listOf(clue), asked)
 +            assertTrue(night.open)
@@ -714,7 +742,7 @@ index 000000000..4e032ff25
 +    }
 +}
 diff --git a/engine/api/engine.api b/engine/api/engine.api
-index 87048310d..880eb5692 100644
+index bd4a36ceb..b0f4147e8 100644
 --- a/engine/api/engine.api
 +++ b/engine/api/engine.api
 @@ -2463,6 +2463,7 @@ public final class studio/engine/query/Timelines$Companion {
@@ -726,40 +754,24 @@ index 87048310d..880eb5692 100644
  	public final fun getSource ()Lstudio/script/model/ir/Target;
  	public final fun getText ()Ljava/lang/String;
 diff --git a/engine/src/main/kotlin/studio/engine/query/Timelines.kt b/engine/src/main/kotlin/studio/engine/query/Timelines.kt
-index 0815cc76d..2437b7eb3 100644
+index 0815cc76d..2aaa5f6f3 100644
 --- a/engine/src/main/kotlin/studio/engine/query/Timelines.kt
 +++ b/engine/src/main/kotlin/studio/engine/query/Timelines.kt
-@@ -28,17 +28,20 @@ public class Timelines private constructor(
-     /** One thing on a thread: its words, where it came from, and the clock that printed its time. */
-     public class Entry internal constructor(
-         internal val fact: TimelineTable.Fact,
--        public val text: String,
--        public val from: String,
-+        private val kept: Kept,
+@@ -33,6 +33,8 @@ public class Timelines private constructor(
          /** As the writer wrote it. */
          public val place: String? = null,
--        private val call: List<String>? = null,
+         private val call: List<String>? = null,
++        /** The line of its chat, when it is a message: two of them may say the same. */
++        public val line: Int? = null,
      ) {
-+        public val text: String get() = kept.text
-+        public val from: String get() = kept.from
          public val source: Target get() = fact.source
          public val clock: String? get() = fact.clock
- 
-+        /** The line of its chat, when it is a message: two of them may say the same. */
-+        public val line: Int? get() = kept.sent?.seq
-+
-         /** The same in the words of his phone: a row of an operator's list says in a word of the file how the call went. */
--        public fun text(words: Lexicon): String = call?.let { CallWords.line(it, words) } ?: text
-+        public fun text(words: Lexicon): String = kept.call?.let { CallWords.line(it, words) } ?: text
-     }
- 
-     /** A sentence he has read, and where. */
-@@ -162,7 +165,7 @@ public class Timelines private constructor(
+@@ -162,7 +164,7 @@ public class Timelines private constructor(
      private fun entry(
          fact: TimelineTable.Fact,
          kept: Kept,
 -    ) = Entry(fact, kept.text, kept.from, fact.place?.let(pack.places::get), kept.call)
-+    ) = Entry(fact, kept, fact.place?.let(pack.places::get))
++    ) = Entry(fact, kept.text, kept.from, fact.place?.let(pack.places::get), kept.call, kept.sent?.seq)
  
      private fun SessionState.named(lane: Lane): Lane =
          lane.copy(name = lane.name ?: lane.contact?.let(view.raw.cast::shownName))
@@ -776,6 +788,19 @@ index 929720bc2..9f442a854 100644
  PROMPT	unlock	ready	a lock to open
  PROMPT	words	71	a written answer to put together
  SCREEN	calls	64	the call app
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/AbilitiesTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/AbilitiesTest.kt
+index 893519397..c196b8ced 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/AbilitiesTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/AbilitiesTest.kt
+@@ -106,7 +106,7 @@ internal class AbilitiesTest {
+     fun aToolThatIsNotThereNeverHidesItsAnswers() {
+         val limit = "missLimit = 3\n"
+         val never = "optionPolicy = \"never\"\n"
+-        for (tool in listOf("timeline", "radar", "serach")) {
++        for (tool in listOf("statement", "radar", "serach")) {
+             for (rule in listOf("", limit, never)) assertEquals("always", policy(tool, rule), "$tool $rule")
+         }
+         assertEquals(null, policy("search", limit))
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/book/PracticeNightAnswerTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/book/PracticeNightAnswerTest.kt
 index 2d552cb8d..d00f6b0ba 100644
 --- a/script/compiler/src/test/kotlin/studio/script/compiler/book/PracticeNightAnswerTest.kt
@@ -870,10 +895,87 @@ index fcea7e743..47bc76bfb 100644
  
  /**
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightBook.kt b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightBook.kt
-index 171e52ae0..3b0ca95a7 100644
+index 171e52ae0..5ed34d83d 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightBook.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightBook.kt
-@@ -93,7 +93,7 @@ internal class NightBook(
+@@ -1,5 +1,6 @@
+ package studio.surfaces.timeline
+ 
++import android.os.Bundle
+ import androidx.compose.runtime.Stable
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+@@ -26,6 +27,9 @@ internal class NightBook(
+     private var turned = emptySet<String>()
+     private val seen = mutableSetOf<Target>()
+ 
++    /** What was saved when the phone was taken off the screen, until the first board lies here again. */
++    var left: Bundle? = null
++
+     /** By time. The writer's rule cuts them where nobody has anything for more than two days. */
+     var nights: List<Night> = emptyList()
+         private set
+@@ -58,11 +62,36 @@ internal class NightBook(
+         if (next == face) return
+         face = next
+         nights = board.cut(words)
++        left?.takeIf { view == null }?.let(::find)
+         val old = view
+         val same = old?.let { now(it.night) }
+         view = (same ?: nights.lastOrNull())?.let { open(it, old.takeIf { same != null }) }
+     }
+ 
++    /** Nothing falls: he has seen it all before the phone was taken away. */
++    private fun find(saved: Bundle) {
++        left = null
++        turned = saved.getStringArrayList(TURNED).orEmpty().toSet()
++        if (saved.containsKey(AS_LIST)) asList = saved.getBoolean(AS_LIST)
++        val night = saved.among(nights) ?: return
++        nights.forEach { seen.addAll(it.sources) }
++        view = NightView(night, turned).apply { restore(saved) }
++    }
++
++    /** For the phone to keep. Null when nothing has ever lain here. */
++    fun save(): Bundle? {
++        val view = view ?: return left
++        return Bundle().apply {
++            putStringArrayList(TURNED, ArrayList(clocks()))
++            asList?.let { putBoolean(AS_LIST, it) }
++            view.save(this)
++        }
++    }
++
++    /** All that he has turned, also those of a night that is not open. */
++    private fun clocks(): Set<String> =
++        view?.let { turned - it.night.dials.mapTo(mutableSetOf(), NightDial::id) + it.plan.turned } ?: turned
++
+     /** The night he touched may have been laid anew since. */
+     fun turnTo(night: Night) {
+         val now = now(night) ?: return
+@@ -76,24 +105,24 @@ internal class NightBook(
+         night: Night,
+         before: NightView?,
+     ): NightView {
+-        view?.let { left ->
+-            turned = turned -
+-                left.night.dials
+-                    .map(NightDial::id)
+-                    .toSet() + left.plan.turned
+-        }
++        turned = clocks()
+         val next = NightView(night, turned, before)
+         next.arrive { it.fact.source !in seen }
+         seen.addAll(night.sources)
+         return next
+     }
++
++    private companion object {
++        const val TURNED = "turned"
++        const val AS_LIST = "list"
++    }
+ }
+ 
+ /** Everything of the board that he can see. Equal faces are one board, however often the story has moved on. */
  private fun Timelines.Board.face(): List<Any?> =
      listOf(
          lanes,
@@ -882,7 +984,7 @@ index 171e52ae0..3b0ca95a7 100644
          facts(),
          clocks.map { clock -> clock to told(clock)?.let { it.text to it.from } },
      )
-@@ -114,7 +114,7 @@ private fun Timelines.Board.night(
+@@ -114,7 +143,7 @@ private fun Timelines.Board.night(
      val taken = facts.mapTo(mutableSetOf(), LaneFact::lane)
      return Night(
          lanes.filter { it.id in taken }.map { NightLane(it.id, it.name.orEmpty()) }.toImmutableList(),
@@ -891,25 +993,175 @@ index 171e52ae0..3b0ca95a7 100644
          clocks
              .filter { clock -> own.any { it.clock == clock.id } }
              .map { clock ->
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightMemory.kt b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightMemory.kt
+new file mode 100644
+index 000000000..009ac2cf9
+--- /dev/null
++++ b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightMemory.kt
+@@ -0,0 +1,56 @@
++package studio.surfaces.timeline
++
++import android.os.Bundle
++import studio.script.model.story.LaneId
++
++/** A thing goes by its [sign], so one that he keeps or lets go of moves no other, and what is gone is not in his hand. */
++internal fun NightView.save(into: Bundle): Unit =
++    with(into) {
++        putIntArray(THINGS, plan.things.signs())
++        putStringArrayList(LANES, chosen.mapTo(ArrayList(), LaneId::value))
++        axis?.run { putDoubleArray(AXIS, doubleArrayOf(top, scale, reach.height, reach.foot)) }
++        marks.silence?.run {
++            putIntArray(ENDS, listOf(quiet.after, quiet.before).signs())
++            putDouble(FINGER_AT, at)
++        }
++        putIntArray(HELD, marks.holding.things.signs())
++        putIntArray(ROW, intArrayOf(place.firstVisibleItemIndex, place.firstVisibleItemScrollOffset))
++    }
++
++/** The night he looked at, of all that lie there now. */
++internal fun Bundle.among(nights: List<Night>): Night? {
++    val things = getIntArray(THINGS) ?: return null
++    return nights.firstOrNull { night -> night.reading.facts(emptySet()).any { it.sign in things } }
++}
++
++internal fun NightView.restore(from: Bundle) {
++    val (first, last) = night.ends ?: return
++    hang(from.getStringArrayList(LANES).orEmpty().map(::LaneId))
++    from.getDoubleArray(AXIS)?.let { (top, scale, height, foot) ->
++        look(LaneAxis(NightReach(first, last, height, foot), top, scale))
++    }
++    from.getIntArray(ROW)?.let { (row, offset) -> place.requestScrollToItem(row, offset) }
++    val things = plan.things.associateBy { it.fact.sign }
++    val (after, before) = from.getIntArray(ENDS)?.map(things::get) ?: listOf(null, null)
++    val quiet = plan.between(after, before)
++    val held =
++        Holding(
++            from
++                .getIntArray(HELD)
++                ?.asList()
++                .orEmpty()
++                .mapNotNull(things::get),
++        )
++    marks.restore(quiet?.let { SilenceMark(it.gap.lane, it, from.getDouble(FINGER_AT)) } to held)
++    if (!held.isEmpty) peek.lie(held)
++}
++
++private fun List<Thing>.signs() = IntArray(size) { this[it].fact.sign }
++
++private const val THINGS = "things"
++private const val LANES = "lanes"
++private const val AXIS = "axis"
++private const val ENDS = "ends"
++private const val FINGER_AT = "finger"
++private const val HELD = "held"
++private const val ROW = "row"
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightPlan.kt b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightPlan.kt
+index bf25a11a8..d382a7086 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightPlan.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightPlan.kt
+@@ -94,7 +94,8 @@ internal class NightPlan(
+ 
+     fun of(quiet: Quiet): Quiet? = between(of(quiet.after), of(quiet.before))
+ 
+-    private fun between(
++    /** The silence that lies between these two. */
++    fun between(
+         after: Thing?,
+         before: Thing?,
+     ): Quiet? = lanes.flatMap(PlannedLane::silences).firstOrNull { it.after === after && it.before === before }
+@@ -135,6 +136,9 @@ internal class NightPlan(
+ 
+ private fun LaneFact.asPrinted(): LaneFact = copy(offset = EXACT)
+ 
++/** The same number for the same fact in every process and whichever clocks are turned. */
++internal val LaneFact.sign: Int get() = asPrinted().toString().hashCode()
++
+ internal val StoryInstant.minutes: Double get() = epochMinute.toDouble()
+ 
+ /**
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightView.kt b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightView.kt
-index 159786d91..ed9ee32e8 100644
+index 159786d91..a2451e2fc 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightView.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightView.kt
-@@ -23,6 +23,9 @@ internal class NightView(
+@@ -23,6 +23,7 @@ internal class NightView(
      private val memory = StrandMemory()
      val marks = NightMarks()
      val peek = FactPeek()
 +
-+    /** Where he reads in the list. He comes back to it from a paper that he opened there. */
-+    val rows: LazyListState = before?.rows ?: LazyListState()
      var axis: LaneAxis? by mutableStateOf(before?.axis)
          private set
      var chosen: List<LaneId> by mutableStateOf(before?.chosen.orEmpty().withAll(night.lanes.map(NightLane::id)))
+@@ -42,6 +43,11 @@ internal class NightView(
+         axis = at
+     }
+ 
++    /** The threads in the order in which he left them. */
++    fun hang(lanes: List<LaneId>) {
++        chosen = lanes.filter(chosen::contains) + (chosen - lanes.toSet())
++    }
++
+     fun strands(
+         axis: LaneAxis,
+         words: WordRoom,
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/timeline/TimelinePlugin.kt b/surfaces/src/main/kotlin/studio/surfaces/timeline/TimelinePlugin.kt
-index 77ff151db..161664a42 100644
+index 77ff151db..7c863ebe8 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/timeline/TimelinePlugin.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/timeline/TimelinePlugin.kt
-@@ -40,7 +40,7 @@ internal class TimelinePlugin(
+@@ -1,8 +1,12 @@
+ package studio.surfaces.timeline
+ 
++import android.os.Bundle
+ import androidx.compose.runtime.Composable
++import androidx.compose.runtime.DisposableEffect
+ import androidx.compose.runtime.collectAsState
++import androidx.compose.runtime.key
+ import androidx.compose.runtime.remember
++import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+ import androidx.lifecycle.compose.LocalLifecycleOwner
+ import androidx.lifecycle.lifecycleScope
+ import studio.engine.query.Timelines
+@@ -10,13 +14,40 @@ import studio.engine.session.Intent
+ import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
+ import studio.kernel.Lexicon
++import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.Target
+ import studio.ui.kit.Studio
+ import studio.ui.phone.plugin.SurfaceHost
++import studio.ui.phone.plugin.SurfacePlugin
+ import studio.ui.phone.plugin.SurfaceRequest
+ import studio.ui.phone.shell.LocalAnswerMiss
++import studio.ui.phone.shell.LocalToolMemory
+ import studio.ui.phone.shell.PageBackHandler
+ 
++/** The night he lays himself. It is the same one with a question and without, as he left it. */
++public interface TimelineSurface : SurfacePlugin {
++    /**
++     * Without a question it can be looked at and answers nothing. [open] gets the source of a thing he wants to read, and
++     * for a message its line in the chat.
++     */
++    @Composable
++    public fun Night(open: (Target, Int?) -> Unit)
++
++    /**
++     * Keeps what he has laid out wherever the phone goes, and with the activity (decision 133). Once around the phone and not
++     * in the tool, for the question and the board may both be open, and they are one night.
++     */
++    @Composable
++    public fun Kept()
++}
++
++/** [coached] says whether the title shows a gesture once. Install one for each playback. */
++public fun timelineSurface(
++    session: TitleSession,
++    pack: EpisodePack,
++    coached: Boolean = true,
++): TimelineSurface = TimelinePlugin(session, Timelines.of(pack), coached)
++
+ internal class TimelinePlugin(
+     private val session: TitleSession,
+     private val timelines: Timelines?,
+@@ -40,7 +71,7 @@ internal class TimelinePlugin(
      }
  
      @Composable
@@ -918,25 +1170,253 @@ index 77ff151db..161664a42 100644
          laid(frame(), question = null, remember(open) { NightDeeds(open = open) })
  
      @Composable
-diff --git a/surfaces/src/main/kotlin/studio/surfaces/timeline/TimelineSurface.kt b/surfaces/src/main/kotlin/studio/surfaces/timeline/TimelineSurface.kt
-index 174d47a87..d39b1c6f6 100644
---- a/surfaces/src/main/kotlin/studio/surfaces/timeline/TimelineSurface.kt
-+++ b/surfaces/src/main/kotlin/studio/surfaces/timeline/TimelineSurface.kt
-@@ -9,9 +9,12 @@ import studio.ui.phone.plugin.SurfacePlugin
+@@ -75,6 +106,31 @@ internal class TimelinePlugin(
+         nightTool(open, question, deeds)
+     }
  
- /** The night he lays himself. It is the same one with a question and without, as he left it. */
- public interface TimelineSurface : SurfacePlugin {
--    /** Without a question it can be looked at and answers nothing. [open] gets the source of a thing he wants to read. */
-+    /**
-+     * Without a question it can be looked at and answers nothing. [open] gets the source of a thing he wants to read, and
-+     * for a message its line in the chat.
-+     */
-     @Composable
--    public fun Night(open: (Target) -> Unit)
-+    public fun Night(open: (Target, Int?) -> Unit)
- }
- 
- /** [coached] says whether the title shows a gesture once. Install one for each playback. */
++    @Composable
++    override fun Kept() {
++        val frame = frame()
++        key(frame.playback) {
++            val tools = LocalToolMemory.current
++            if (tools == null) saved(frame.playback) else tools.Page(frame, kind) { saved(frame.playback) }
++        }
++    }
++
++    @Composable
++    private fun saved(playback: Long) {
++        val table = LocalSaveableStateRegistry.current ?: return
++        remember(table) { (table.consumeRestored(kind) as? Bundle)?.let { of(playback).left = it } }
++        DisposableEffect(table) {
++            val entry = table.registerProvider(kind) { book.takeIf { it.playback == playback }?.save() }
++            onDispose(entry::unregister)
++        }
++    }
++
++    /** The book of a story that was begun again is another one, and nothing lies in it. */
++    private fun of(playback: Long): NightBook {
++        if (book.playback != playback) book = NightBook(playback)
++        return book
++    }
++
+     /**
+      * A frame that has passed lays nothing: its board would be empty. And nothing new falls in while the night is [held],
+      * for it would tear what he is doing out of his hand.
+@@ -84,7 +140,7 @@ internal class TimelinePlugin(
+         words: Lexicon,
+         held: Boolean,
+     ): NightBook {
+-        if (book.playback != frame.playback) book = NightBook(frame.playback)
++        val book = of(frame.playback)
+         val board = timelines?.board(session, frame) ?: return book
+         if (!held && session.state.value === frame) book.lay(board, words)
+         return book
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/timeline/NightMemoryTest.kt b/surfaces/src/test/kotlin/studio/surfaces/timeline/NightMemoryTest.kt
+new file mode 100644
+index 000000000..9e8aa535a
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/timeline/NightMemoryTest.kt
+@@ -0,0 +1,187 @@
++package studio.surfaces.timeline
++
++import android.os.Parcel
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.key
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
++import androidx.compose.runtime.saveable.SaveableStateRegistry
++import androidx.compose.runtime.setValue
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.script.model.ir.Target
++import studio.ui.phone.plugin.SurfaceHost
++import studio.ui.phone.plugin.SurfaceRequest
++import studio.ui.phone.shell.LocalToolMemory
++import studio.ui.phone.shell.ToolMemory
++import kotlin.test.AfterTest
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** What he has laid out is there again when the phone has built everything anew under it (decision 133). */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
++internal class NightMemoryTest {
++    private val story = LineStory().apply { with(LineStory) { keep(YARD, DARK, SEEN, BOOK, RANG) } }
++    private var phone by mutableStateOf(Phone(ToolMemory(), emptyMap()))
++    private var asked by mutableStateOf(true)
++    private val given = mutableListOf<Target>()
++    private val host =
++        object : SurfaceHost<Target> {
++            override fun submit(target: Target) {
++                given += target
++            }
++
++            override fun choose(optionIndex: Int) = Unit
++
++            override fun dismiss() = Unit
++        }
++
++    /** One life of the activity: what its [memory] holds, what Android gave back to it, and a tool that is new. */
++    private inner class Phone(
++        val memory: ToolMemory,
++        restored: Map<String, List<Any?>>,
++    ) {
++        val saved = SaveableStateRegistry(restored) { true }
++        val tool = timelineSurface(story.session, story.pack)
++    }
++
++    @AfterTest
++    fun close() = story.close()
++
++    @Test
++    fun theClockTheBracketAndTheListLieThereAfterTheSettings() =
++        laid {
++            press(RIGHT)
++            bracket()
++            rebuilt()
++            assertTrue(says(FAST) && says(LONG))
++            press(SHOW)
++            assertEquals(listOf<Target>(LineStory.right), given)
++            press(LIST)
++            rebuilt()
++            assertTrue(says(BARE) && says(THREADS))
++        }
++
++    @Test
++    fun aPairAndAnOlderNightComeOutOfAParcel() =
++        laid {
++            val spot = minas("21:29")
++            press(spot.x, spot.y)
++            pass()
++            assertTrue(says(SHOW))
++            ended()
++            press(SHOW)
++            assertTrue(LineStory.BOOK in given.single().toString())
++            press(LIST)
++            press(OLDER)
++            ended()
++            assertTrue(says(OLD) && !says(BARE))
++            press(LATER)
++            assertTrue(says(PRINTED))
++        }
++
++    /** The board of his evidence and the question are one night, also when the tool was built anew between them. */
++    @Test
++    fun theQuestionFindsWhatHeLaidOutOnTheBoard() {
++        asked = false
++        laid {
++            press(RIGHT)
++            asked = true
++            rebuilt()
++            assertTrue(says(FAST))
++            asked = false
++            ended()
++            assertTrue(says(FAST))
++        }
++    }
++
++    /** What he let go of while the phone was away is not in his hand, and the rest does not move to its place. */
++    @Test
++    fun whatIsGoneIsNotInHisHand() =
++        laid {
++            press(RIGHT)
++            bracket()
++            story.drop(LineStory.SEEN)
++            rebuilt()
++            assertTrue(says(FAST) && !says(SHOW))
++            story.keep(LineStory.SEEN)
++        }
++
++    @Test
++    fun aStoryBegunAgainHasAnEmptyHand() =
++        laid {
++            press(RIGHT)
++            bracket()
++            phone.memory.forget(story.pack.header.title)
++            story.begin()
++            with(LineStory) { story.keep(SEEN, BOOK) }
++            pass()
++            assertTrue(says(RIGHT) && !says(FAST) && !says(SHOW))
++            rebuilt()
++            assertTrue(says(RIGHT) && !says(FAST) && !says(SHOW))
++        }
++
++    private fun laid(test: Glass.() -> Unit) =
++        Glass(still = true).show({
++            val now = phone
++            key(now) {
++                CompositionLocalProvider(
++                    LocalSaveableStateRegistry provides now.saved,
++                    LocalToolMemory provides now.memory,
++                ) {
++                    now.memory.SavedWithTheActivity()
++                    now.tool.Kept()
++                    val question = story.frame.interaction
++                    if (asked && question != null) {
++                        now.tool.Surface(SurfaceRequest(now.tool.kind, question), host)
++                    } else {
++                        now.tool.Night { _, _ -> }
++                    }
++                }
++            }
++        }, test)
++
++    /** The settings, the library, another phone in his hand: the tool is a new one, the activity is not. */
++    private fun Glass.rebuilt() {
++        phone = Phone(phone.memory, emptyMap())
++        pass()
++    }
++
++    /** Android has ended the app and hands back what it had saved. */
++    @Suppress("UNCHECKED_CAST", "DEPRECATION") // It is the map that was written a line before.
++    private fun Glass.ended() {
++        val parcel = Parcel.obtain()
++        parcel.writeValue(phone.saved.performSave())
++        parcel.setDataPosition(START)
++        val back = parcel.readValue(javaClass.classLoader) as Map<String, List<Any?>>
++        parcel.recycle()
++        phone = Phone(ToolMemory(), back)
++        pass()
++    }
++
++    private fun Glass.bracket() {
++        val spot = minas("21:19")
++        press(spot.x, spot.y)
++        pass()
++        assertTrue(says(SHOW))
++    }
++
++    private companion object {
++        const val START = 0
++        const val SHOW = "Show this"
++        const val LIST = "List"
++        const val THREADS = "Line"
++        const val FAST = "Gate book, 7 minutes fast"
++        const val RIGHT = "Gate book, Set it right"
++        const val LONG = "12 minutes"
++        const val BARE = "Nothing from 21:10 to 21:22, 12 minutes"
++        const val PRINTED = "21:29: Yard, and East gate too"
++        const val OLD = "Nothing from 21:00 to 21:40, 40 minutes"
++        const val OLDER = "28 Feb"
++        const val LATER = "14 Mar"
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/timeline/TimelinePluginTest.kt b/surfaces/src/test/kotlin/studio/surfaces/timeline/TimelinePluginTest.kt
+index 6cca46bd3..860033e1d 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/timeline/TimelinePluginTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/timeline/TimelinePluginTest.kt
+@@ -122,7 +122,7 @@ internal class TimelinePluginTest {
+     @Test
+     fun withoutAQuestionAThingOpensItsPaperAndTheNightStaysHis() {
+         val opened = mutableListOf<Target>()
+-        Glass().show({ if (open) plugin.Night { opened += it } }) {
++        Glass().show({ if (open) plugin.Night { source, _ -> opened += source } }) {
+             press(RIGHT)
+             press(LIST)
+             press(BOTH)
 diff --git a/titles/_fixtures/p67/book/timeline.toml b/titles/_fixtures/p67/book/timeline.toml
 index 7452873be..c6ed6dbe5 100644
 --- a/titles/_fixtures/p67/book/timeline.toml
@@ -1004,10 +1484,10 @@ index 3d1411cb0..78c988bbd 100644
  [[choice.option]]
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/plugin/NightBoard.kt b/ui/phone/src/main/kotlin/studio/ui/phone/plugin/NightBoard.kt
 new file mode 100644
-index 000000000..fe82732e5
+index 000000000..840c647e3
 --- /dev/null
 +++ b/ui/phone/src/main/kotlin/studio/ui/phone/plugin/NightBoard.kt
-@@ -0,0 +1,23 @@
+@@ -0,0 +1,25 @@
 +package studio.ui.phone.plugin
 +
 +import androidx.compose.runtime.Composable
@@ -1025,6 +1505,8 @@ index 000000000..fe82732e5
 +public class NightBoard(
 +    /** Whether anything that he has kept has a time. */
 +    public val lies: @Composable () -> Boolean,
++    /** The paper of a thing on the line, open at the place it speaks of. Null when the thing has no paper to open. */
++    public val paper: (Target) -> (@Composable () -> Unit)?,
 +    /** The line, with nothing to answer. A message opens in its own chat; [NightBoard] hands over every other source. */
 +    public val draw: @Composable (open: (Target) -> Unit) -> Unit,
 +) {

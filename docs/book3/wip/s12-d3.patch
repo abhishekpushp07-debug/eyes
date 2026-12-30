@@ -1,5 +1,5 @@
-# S12 D3 and D4, two commits, base 46ceb2988, for git am. Ran with both: compiler 1,518 tests, 1 red (TimelineBookTest:118, the second commit); command line 271, 0 failed; TwoSeasonsLineTest 1 of 1; the rest of :sim did not run.
-From ff6e79a1120f7dfa832eecf413d16baa9db29a3c Mon Sep 17 00:00:00 2001
+# S12 D3, D4 and lead, two commits, base 8fab1e736, for git am. Ran on 46ceb2988: compiler 1,518 tests, 1 red (TimelineBookTest:118); its mend is in s12-d4.patch. Command line 271, 0 failed; TwoSeasonsLineTest 1 of 1; the rest of :sim did not run.
+From 34bb3d87c3f8a6909f543a914284db13eee7c761 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 30 Dec 2026 12:22:28 +0000
 Subject: [PATCH 1/2] P67.18: A season stands behind the ones before it, and a
@@ -326,7 +326,7 @@ index 000000000..412a289d0
 2.43.0
 
 
-From 8d6e9e0605f1d9c685e769fb3a45f096019259cd Mon Sep 17 00:00:00 2001
+From f202faa8e1b027b2dbd9ac808b87522246e1e065 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Wed, 30 Dec 2026 12:22:28 +0000
 Subject: [PATCH 2/2] P67.05: A camera without an id is no name to write

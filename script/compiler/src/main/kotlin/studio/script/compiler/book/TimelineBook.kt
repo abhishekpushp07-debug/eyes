@@ -167,11 +167,12 @@ internal class TimelineBook(
         ): Outcome<TimelineBook> {
             val page = BookPage(toml, FILE, ProblemCode.BIND_TIMELINE_INVALID)
             val sources = BookSources(trees, directory, SameWords(source))
-            val book = TimelineReader(page, BookNames(page, source, trees), sources, BookCameras(source)).read().also { it.unheard() }
+            val book =
+                TimelineReader(page, BookNames(page, source, trees), sources, BookCameras(source)).read().also {
+                    it.unheard()
+                }
             return if (page.problems.isEmpty()) {
-                Outcome.Ok(
-                    book,
-                )
+                Outcome.Ok(book)
             } else {
                 Outcome.Err(page.problems.sortedBy { it.ref?.line })
             }
