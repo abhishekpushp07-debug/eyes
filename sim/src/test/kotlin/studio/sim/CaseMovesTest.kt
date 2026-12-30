@@ -137,7 +137,10 @@ internal class CaseMovesTest {
         val who = event.fields["target"] ?: event.fields["who"]
         val name = who?.takeIf { event.kind in setOf("group.removed", "group.left") } ?: return null
         // The script names him, and a message carries his id.
-        return checkNotNull(seasons.title.title.cast.resolve(name)) { "Nobody is called $name" }.id
+        return checkNotNull(
+            seasons.title.title.cast
+                .resolve(name),
+        ) { "Nobody is called $name" }.id
     }
 
     private fun assertJudgedLikeTheEngine(

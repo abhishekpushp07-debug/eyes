@@ -1,6 +1,7 @@
 package studio.sim.walk
 
 import studio.engine.session.TitleSession
+import studio.engine.vm.Input
 import studio.engine.vm.Vm
 import studio.engine.world.World
 import studio.kernel.Rng
@@ -122,7 +123,8 @@ public class PlayingTime internal constructor(
             val watch = Watch(plan, session)
             val opening = Vm.run(plan.pack, World.start(plan.title, plan.pack, plan.before))
             val player = LiveSession(session, plan.title, plan.pack, watch.around(advance), opening, watch::answered)
-            val run = player.run(Policy { _, given, _ -> Move(plan.beats[given.size].input, MoveKind.SEND) }, Rng(SEED))
+            val road = Policy<Input> { _, given, _ -> Move(plan.beats[given.size].input, MoveKind.SEND) }
+            val run = player.run(road, Rng(SEED), known = true)
             check(
                 run.stop == Stop.ENDED,
             ) {

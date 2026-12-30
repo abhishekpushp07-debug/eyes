@@ -98,7 +98,10 @@ class BindingWriterRandomTest {
         assertTrue(head > value, "edit $number changed something before its value")
         val last = old.length - tail
         val next = NEXT.find(old, value)?.range?.first ?: old.length
-        assertTrue(last <= next, "edit $number changed something behind its value")
+        assertTrue(
+            last <= next,
+            "edit $number of ${case.edit} changed something behind its value: ${old.substring(place, last)}",
+        )
     }
 
     /** One new piece in front, behind or inside, as in a row that stands in braces, and nothing taken away. */
@@ -147,7 +150,11 @@ class BindingWriterRandomTest {
         val value = value(random)
         return when (random.nextInt(KINDS)) {
             CELL -> {
-                val lists = row.filterValues { value -> (value as? JsonArray)?.any { it is JsonObject } != true }
+                // What stands in braces, or is a row, has cells of its own.
+                val lists =
+                    row.filterValues { value ->
+                        value !is JsonObject && (value as? JsonArray)?.any { it is JsonObject } != true
+                    }
                 // A cell that stands as a table of its own, `[field.watch]`, is changed cell by cell. The pen says so.
                 val table = path.replace(Regex("""\[\d+]"""), "")
                 val keys = lists.keys.filter { "[$table.$it]" !in text }

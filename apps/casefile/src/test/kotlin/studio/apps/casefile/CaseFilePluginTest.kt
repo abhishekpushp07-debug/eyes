@@ -206,7 +206,10 @@ internal class CaseFilePluginTest {
             val line =
                 merged().single { node ->
                     SemanticsActions.OnClick in node.config &&
-                        node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text == words }
+                        node.config
+                            .getOrNull(SemanticsProperties.Text)
+                            .orEmpty()
+                            .any { it.text == words }
                 }
             assertTrue(line.config[SemanticsActions.OnClick].action?.invoke() == true)
         }

@@ -76,10 +76,15 @@ internal class CompactionTest {
         val bytes = SaveCodec.encode(saved)
         // The name of the edition is as long in the longest episode as in this shortest one, so it is weighed alone.
         val nameless = saved.season.copy(results = persistentListOf(result.copy(edition = "")))
-        val record = SaveCodec.encode(saved.copy(season = nameless)).size
+        val told = SaveCodec.encode(saved.copy(season = nameless)).size
+        // Who was where and which chats he has are there on purpose, a little for each chat and person (decision 129).
+        val alone = result.copy(edition = "", carry = result.carry.copy(facts = null))
+        val bare = saved.season.copy(results = persistentListOf(alone))
+        val record = SaveCodec.encode(saved.copy(season = bare)).size
         System.out.appendLine("Mini compaction ${old.size} to $record bytes, ${bytes.size} with its edition")
         assertTrue(record < old.size)
-        assertTrue(bytes.size - record <= EDITION)
+        assertTrue(told - record <= FACT * (title.cast.threads.size + title.cast.contacts.size))
+        assertTrue(bytes.size - told <= EDITION)
         assertEquals(pack.header.structureHash, result.edition)
         val restored = checkNotNull(SaveCodec.decode(bytes).getOrNull())
         val compact = restored.season.results.single()
@@ -98,6 +103,7 @@ internal class CompactionTest {
         const val TICK = 1L
         const val VISITS = 3
         const val EDITION = 64
+        const val FACT = 16
         const val SECOND_MS = 1_000L
         const val AWAY = 120_000L
     }
