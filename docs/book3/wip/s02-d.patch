@@ -7598,7 +7598,7 @@ index 59a2b9e2f..000000000
 --+        const val FEW = 5
 --+        const val PHONES = 2
 --+        const val ROUNDS = 2
---+        const val SECRET = "burgundy"
+--+        const val HIDDEN = "burgundy"
 --+        val LEE = PhoneId("lee")
 --+        const val NIGHT_END = 30L
 --+        private const val FIVE = 5L

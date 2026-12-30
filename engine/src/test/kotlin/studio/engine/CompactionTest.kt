@@ -16,6 +16,7 @@ import studio.engine.vm.Replayer
 import studio.engine.vm.WorldHash
 import studio.engine.world.World
 import studio.testkit.EngineDriver
+import studio.testkit.Fixtures
 import studio.testkit.VirtualDirector
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -60,6 +61,19 @@ internal class CompactionTest {
         }
     }
 
+    /** Else the compaction would have lost its sense (decision 129). */
+    @Test
+    fun onTheLongestEveningTheRecordWithEverythingInItIsSmallerThanItsJournal() {
+        val titles = listOf("big", Fixtures.read(CATALOG).lineSequence().first())
+        val (before, after) =
+            titles
+                .map { finishedEpisode(it, PLAY_SECONDS) }
+                .map { SaveCodec.encode(it.before).size to SaveCodec.encode(it.after).size }
+                .maxBy { it.first }
+        System.out.appendLine("Longest compaction $before to $after bytes")
+        assertTrue(after < before, "$before to $after bytes")
+    }
+
     @Test
     fun theLastMiniRevealReplacesTheJournalWithASmallerReadOnlyRecord() {
         val (title, pack) = sample()
@@ -76,10 +90,14 @@ internal class CompactionTest {
         val bytes = SaveCodec.encode(saved)
         // The name of the edition is as long in the longest episode as in this shortest one, so it is weighed alone.
         val nameless = saved.season.copy(results = persistentListOf(result.copy(edition = "")))
-        val record = SaveCodec.encode(saved.copy(season = nameless)).size
+        val told = SaveCodec.encode(saved.copy(season = nameless)).size
+        // Who was where and which chats he has are there on purpose, a little for each chat and person (decision 129).
+        val bare = nameless.copy(carry = nameless.carry.copy(facts = null))
+        val record = SaveCodec.encode(saved.copy(season = bare)).size
         System.out.appendLine("Mini compaction ${old.size} to $record bytes, ${bytes.size} with its edition")
         assertTrue(record < old.size)
-        assertTrue(bytes.size - record <= EDITION)
+        assertTrue(told - record <= FACT * (title.cast.threads.size + title.cast.contacts.size))
+        assertTrue(bytes.size - told <= EDITION)
         assertEquals(pack.header.structureHash, result.edition)
         val restored = checkNotNull(SaveCodec.decode(bytes).getOrNull())
         val compact = restored.season.results.single()
@@ -98,6 +116,8 @@ internal class CompactionTest {
         const val TICK = 1L
         const val VISITS = 3
         const val EDITION = 64
+        const val FACT = 16
+        const val CATALOG = "script/model/src/test/fixtures/catalog-ids.txt"
         const val SECOND_MS = 1_000L
         const val AWAY = 120_000L
     }
