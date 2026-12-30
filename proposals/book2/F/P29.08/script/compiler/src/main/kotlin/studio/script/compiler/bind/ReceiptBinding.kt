@@ -2,17 +2,61 @@ package studio.script.compiler.bind
 
 import java.text.Normalizer
 import studio.kernel.ContactId
+import studio.kernel.FlagId
 import studio.kernel.Outcome
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.kernel.SourceRef
+import studio.kernel.StoryInstant
+import studio.script.compiler.ast.Item
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
 
 internal object ReceiptBinding {
     enum class State { SENT, DELIVERED, READ }
     data class Receipt(val state: State, val delayMs: Long)
     data class Line(val sender: ContactId, val text: String)
+
+    data class OptionAnchor(val ref: SourceRef, val line: Line?)
+
+    /** A pass has no anchor. A silent selection still has a source for NO_LINE diagnostics. */
+    fun timeoutAnchor(
+        player: ContactId,
+        source: Item.Choice,
+        fields: DeadlineFields,
+        program: List<Op>,
+        refs: List<SourceRef>,
+        interactions: List<InteractionDef>,
+        now: StoryInstant,
+        nextMainTime: StoryInstant?,
+        priorFlags: Set<FlagId>,
+        state: ContinuationState,
+    ): Outcome<OptionAnchor?> {
+        fun invalid() = Outcome.Err(
+            listOf(Problem(ProblemCode.BIND_INVALID, Severity.ERROR, "BIND_RECEIPT_ANCHOR", source.ref)),
+        )
+        if (refs.size != program.size) return invalid()
+        val pc = refs.indices.singleOrNull { refs[it] == source.ref && program[it] is Op.Ask } ?: return invalid()
+        val ask = program[pc] as Op.Ask
+        val choice = interactions.getOrNull(ask.interaction) ?: return invalid()
+        val options = source.options
+        if (choice.prompt != source.prompt || options.size != choice.options.size) return invalid()
+        val anchors = mutableSetOf(source.ref)
+        for ((i, option) in options.withIndex()) {
+            if (!anchors.add(option.ref)) return invalid()
+            val lowered = choice.options[i]
+            if (option.label != lowered.label || option.result.name != lowered.result.name) return invalid()
+        }
+        return DeadlineBinding.bind(
+            fields, source.ref, program, pc, interactions, now, nextMainTime, priorFlags, state,
+        ).map { deadline ->
+            deadline.optionIndex?.let { index ->
+                OptionAnchor(options[index].ref, optionLine(player, choice.options, index))
+            }
+        }
+    }
 
     /** Lowering resolves overrides and inference into say. Later outcome beats are separate anchors. */
     fun optionLine(player: ContactId, options: List<OptionDef>, selected: Int?): Line? {

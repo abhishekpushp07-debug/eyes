@@ -13,5 +13,11 @@ same warning. Accent removal and longer words remain distinct.
 For an option, pass the lowered options and nullable selected index to `ReceiptBinding.optionLine` before
 `bind`. Reproduce a phantom receipt with a spoken first option and a silent second option labelled
 "Silent". Defaulting a skip to zero or falling back to that label would allow a read receipt on silence.
-Only explicit zero has speech here. The check uses the repository Interaction.kt with serialization
-annotations removed, list copies and unused Target/Op stand-ins. It does not run the full lowering pipeline.
+Only explicit zero has speech here. The check uses repository IR declarations without wire annotations and the unrelated claim target. It does not run the full lowering pipeline.
+
+The timeout check uses P29.10 in the adjacent proposal directory. Run from the same checkout.
+Use a leading hold, Enter and Ask(1) with the same choice ref on Enter and Ask, and a spoken
+decoy in interaction 0. The first selected option uses its override. The second is silent even
+when its outcome starts with speech. A pass has no anchor, while a rejected branch remains an error.
+Pass the AST, source map and interaction table from the same lowering run and the resolved clocks.
+Matching labels alone cannot establish that two independently supplied tables share a generation.
