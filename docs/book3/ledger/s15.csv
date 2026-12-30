@@ -5,21 +5,21 @@ P72.03,done,7ac01a33c,2026-12-29,RoadsTest and GroundsBindingTest; 6000 random s
 P72.04,done,22a080a66,2026-12-29,CaseBoardTest 6/6,confirmed by a second agent; its foundation P72.01 is done
 P72.05,done,659b0d66e,2026-12-29,WeakPointTest 5/5 and LaidPapersTest 3/3,checked by the lead and C; four seeded faults caught
 P72.06,built,02f70a327,2026-12-29,CaseMovesTest: 2000 seasons 0 stuck 0 faults; 192 sim tests green before the last move of one line; 112 after it,3 of 6 seeded faults ran and were caught; the other three stand in resume/s15.md
-P72.07,built,69708e70a,2026-12-29,CasePluginTest; Back out of his papers was red first,second reading (new crew): mended; its breaks have not run (f7c.json)
-P72.08,built,7ba3ad26e,2026-12-29,RefusalTest and 4 new pictures,mended by the second reader; its breaks have not run (f7c.json)
+P72.07,built,69708e70a,2026-12-30,CasePluginTest; all breaks of f7c.json caught (01:26 UTC),confirmed against the inherited code; two more finds of C are being mended (the page turns while the listener thinks; Back from the sentences)
+P72.08,built,7ba3ad26e,2026-12-30,RefusalTest; all breaks of f7c.json caught,confirmed; waits for P72.07
 P72.09,built,64edfce0f,2026-12-29,SealBindingTest; 5 of 5 faults caught,second reader is through; done as soon as P51.02 of S01 is (book/*.toml)
 P72.10,built,c18e78e9c,2026-12-29,SealSilenceTest and EnvelopesTest; the break of the day after midnight caught,second reader (new crew) is through; waits for P72.09
-P72.11,built,a778011b3,2026-12-29,EnvelopePluginTest and HintTest and PutAwayTest and OpenEnvelopeTest and 40 pictures,five new tests by the second reader; its breaks have not run (f7c.json)
+P72.11,built,a778011b3,2026-12-30,EnvelopePluginTest and FoldingTest; all breaks of f7c.json caught,confirmed against the inherited code; Back with the open envelope loses to the phone's own Back and a second quick tap puts it away unread: being mended (C)
 P72.12,built,a2fc47ff8,2026-12-29,ChaptersTest and BookEdgesTest and SessionBookTest; 3 of 3 new breaks caught,second reader (new crew) is through; audit S15/1 waits for decision 81 in S02's be35b3e75
 P72.13,built,f90e873f8,2026-12-29,CaseFilesTest and CaseProofsTest; 3 of 3 new breaks caught,second reader (new crew) is through; S15/8 and S15/9 mended; waits for P72.10 and P72.12
 P72.14,built,b656ece13,2026-12-29,ThreadsReaderTest; 6 of 6 faults caught,second reader is through; done as soon as P51.02 of S01 is (book/*.toml)
 P72.15,built,84ef258dd,2026-12-29,OpenThingsTest; the break of a promise made twice caught,the query is confirmed; its only check CaseFileCampaignTest does not exist yet
-P72.16,built,bccb15c24,2026-12-29,CaseFileStateTest and CaseFilePluginTest; 0 failed; audit S15/3 and S15/4 mended with red tests,new tests by the second reader; its breaks have not run (f7c.json)
-P72.17,built,bccb15c24,2026-12-29,CasePagesTest and pictures,new tests by the second reader; the fault of the fact page has not run again (f7c.json)
+P72.16,built,bccb15c24,2026-12-30,CaseFileStateTest and CaseFilePluginTest; all breaks of f7c.json caught,confirmed; waits for P72.15
+P72.17,built,bccb15c24,2026-12-30,CasePagesTest; the fault of the fact page caught,confirmed; waits for P72.16
 P72.18,built,72b64bb37,2026-12-29,PreviouslyTest with its 2000 seasons; the break of the order caught,second reader (new crew) is through; waits for P72.13
-P72.19,built,2af98a3a5,2026-12-29,PreviouslyTest 5 and RoadTest and 14 pictures; 0 failed; the swipe to the side was red first,two new tests by the second reader; its breaks have not run (f7c.json)
+P72.19,built,2af98a3a5,2026-12-30,PreviouslyTest and RoadTest; all breaks of f7c.json caught,confirmed; waits for P72.18
 P72.20,built,b4781bfc3,2026-12-29,SuspectsReaderTest and 98 tests around it; 0 failed; 9 of 9 faults caught by its own builder,read line by line by the lead; a second agent has not broken it
-P72.21,built,2d46da993,2026-12-29,NightPluginTest and SuspicionsTest; 2 of 2 breaks of the engine half caught,nobody calls the engine half yet; the breaks of the screen half have not run (f7c.json)
+P72.21,built,2d46da993,2026-12-30,NightPluginTest and SuspicionsTest; all breaks caught,the invisible faces take a touch and the bright face by day: being mended (C)
 P72.22,built,7aca25c7b,2026-12-29,SeasonFactsTest and SeasonChatsTest and SeasonPresenceTest; 2 of 2 breaks caught,confirmed without a change; waits for P72.12; nothing fills names and phones (S02)
 P72.23,built,1fe2c5fa7,2026-12-29,BeliefsTest 4 of 4; the line stands in the robots' report,real players once S05's panel file keeps the option; second look pending
 P73.01,done,041d1fa29,2026-12-29,EndingTableTest 6/6,confirmed by a second agent; its foundation P72.01 is done
@@ -30,5 +30,5 @@ P73.05,done,9a04eaa94,2026-12-29,AfterwardsTest 3/3 and SecondRoadTest: five rea
 P73.06,built,4b3c672c0,2026-12-29,FourEndsTest 3 and EndingProofTest 7; 0 failed,audit S15/10 mended; A checks
 P73.07,built,1244d811d,2026-12-29,LastScenesTest 3 and FourEndsTest 3 and EndingProofTest 7 and EndingsCommandTest 1; 0 failed,built by the lead; A checks
 P73.12,built,fea8bd196,2026-12-29,CreditsReaderTest 5 and BindingsReferenceTest; 0 failed,built by the lead; nobody has broken it yet
-P73.13,built,daa8b72c2,2026-12-29,CreditRollTest,two new tests by the second reader; not mounted before P73.14; its breaks have not run (f7c.json)
+P73.13,built,daa8b72c2,2026-12-30,CreditRollTest; all breaks of f7c.json caught,confirmed; done when P73.01 is and a screen shows it (94)
 P73.19,done,c4741464f,2026-12-29,CutTest 6/6 on 201 seasons (once all six; every day what plays to the end on 36); SecondRoadTest opens every cut in a real session,confirmed by a second agent; its foundation P72.01 is done
