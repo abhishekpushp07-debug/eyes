@@ -10,7 +10,7 @@ index 1cc5c70df..c60df0456 100644
 -     * Words say what is to be seen. If they said what it proves, only somebody who cannot see it would be told. What is
 -     * heard is written down as it is said, answer or not: whoever hears it hears the same.
 +     * Words say what is to be seen, and a label names a thing. If they said what it proves, only somebody who cannot
-+     * see it would be told. What is heard is written down as it is said, answer or not: whoever hears it hears the same.
++     * see it would be told. What is heard is written down as it is said, answer or not: all who hear it hear the same.
       */
      private fun giveaways(row: FilmRow): List<String> {
          val answers = answers(row.id).map { it to Fold.tokens(it) }.filter { it.second.isNotEmpty() }
