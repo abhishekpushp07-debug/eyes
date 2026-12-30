@@ -1,0 +1,29 @@
+package studio.ui.phone.shell
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import studio.engine.query.submitAnswer
+import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
+import studio.engine.vm.Input
+
+/** Takes the number of the question, and gives what he hands in. */
+public typealias Submission = (answer: (question: Int) -> Input.Submit?) -> Unit
+
+/**
+ * The way to answer the open question, for every page that asks once more whether this is the answer. The story may publish
+ * meanwhile, and that takes nothing back: what he confirms goes to the story as it stands then. Only another question makes
+ * it another way, so a page remembers its asking by it and never by the frame. Null while nothing is asked.
+ */
+@Composable
+public fun TitleSession.rememberSubmission(frame: SessionState): Submission? {
+    val question = frame.interaction?.index ?: return null
+    val playback = frame.playback
+    val miss = LocalAnswerMiss.current
+    return remember(this, question, playback, miss) {
+        { answer ->
+            val now = state.value
+            if (now.playback == playback) answer(question)?.let { submitAnswer(now, it, miss) }
+        }
+    }
+}
