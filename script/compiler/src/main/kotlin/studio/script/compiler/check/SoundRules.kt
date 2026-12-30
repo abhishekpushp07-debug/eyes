@@ -1,6 +1,7 @@
 package studio.script.compiler.check
 
 import studio.kernel.AssetId
+import studio.kernel.Fold
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
@@ -198,3 +199,9 @@ internal class EpisodeSound(
 private const val SECOND = 1000.0
 
 internal fun seconds(ms: Long): Double = ms / SECOND
+
+/** The label of an option stands in these words, as whole words. */
+internal fun String.holds(label: String): Boolean {
+    val answer = Fold.normalize(label)
+    return answer.isNotEmpty() && " $answer " in " ${Fold.normalize(this)} "
+}

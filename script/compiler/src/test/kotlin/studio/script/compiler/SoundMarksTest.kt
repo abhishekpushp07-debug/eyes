@@ -97,7 +97,11 @@ internal class SoundMarksTest : SoundFaults() {
         assertEquals(emptyList(), faults(binding = changed("Somebody talks fast", "The second one talks fast")))
         val porch = "16:23 Nell: [voice note, 0.14]\n16:23 Nell: \"Nobody is here.\"\n"
         val later = changed(porch, "", SCRIPT).replace("K |", "${porch}K |")
-        assertEquals(emptyList(), faults(later, third), "What comes only after the question lies beside nothing")
+        val told = faults(later, third).map { it.message }
+        val beside = told.filter { "is read beside" in it }
+        assertEquals(emptyList(), beside, "What comes only after the question lies beside nothing")
+        // There is a hole in such a question all the same, and it is told for itself.
+        assertEquals(2, told.size, "$told")
     }
 
     @Test

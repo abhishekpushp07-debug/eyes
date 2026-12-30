@@ -1,7 +1,6 @@
 package studio.script.compiler.check
 
 import studio.kernel.AssetId
-import studio.kernel.Fold
 import studio.kernel.SourceRef
 import studio.script.compiler.bind.OptionBinding
 import studio.script.compiler.bind.SoundTargets
@@ -25,7 +24,9 @@ private class Question(
     val asked: InteractionDef,
     val form: Form,
     val ref: SourceRef,
-)
+) {
+    val rooms get() = form.kind == Target.File::class
+}
 
 /** The [kind] of answer a form takes, what one looks [like] beside a note, and the [rule] for a right one. */
 private class Form(
@@ -102,12 +103,21 @@ internal class SoundQuestions(
         lines: Map<Int, OptionBinding>,
     ) {
         for ((index, option) in question.asked.options.withIndex()) {
-            val known = option.targets.all { it is Target.Pick || question.form.kind.isInstance(it) }
-            if (known || option.result == ChoiceResult.RIGHT) continue
-            val how = "In this form it is answered by ${question.form.like(question.about.note)}"
-            refuse(lines[index]?.ref ?: question.ref, "'${option.label}' answers in another way. $how")
+            val named = option.targets.filterNot { it is Target.Pick }
+            if (option.result == ChoiceResult.RIGHT || named.isEmpty()) continue
+            val ref = lines[index]?.ref ?: question.ref
+            if (!named.all(question.form.kind::isInstance)) {
+                val how = "In this form it is answered by ${question.form.like(question.about.note)}"
+                refuse(ref, "'${option.label}' answers in another way. $how")
+            } else if (question.rooms && named.all { shown.late((it as Target.File).id, question.pc) }) {
+                refuse(ref, "'${option.label}' has not come by then, so nobody can give this answer")
+            }
         }
     }
+
+    /** At a question about rooms a key stands for each of these, and for nothing else. Another form has none. */
+    private fun beside(question: Question) =
+        recordings.filter { question.rooms && it != question.about && shown.comes(it.note, question.pc) }
 
     private fun refuse(
         ref: SourceRef,
@@ -125,15 +135,9 @@ internal class SoundQuestions(
     /** All that he reads at this question: his recording, and beside it the room of each one that he can lay against it. */
     private fun told(question: Question) {
         val about = question.about
-        val beside =
-            if (question.form.kind != Target.File::class) {
-                emptyList()
-            } else {
-                recordings.filter { it != about && shown.comes(it.note, question.pc) }
-            }
         val read =
             about.bench.marks.map { about to it } +
-                beside.flatMap { one -> one.marks(LayerKind.ROOM).map { one to it } }
+                beside(question).flatMap { one -> one.marks(LayerKind.ROOM).map { one to it } }
         for (label in question.asked.options.map { it.label }) {
             for ((recording, mark) in read.filter { (_, mark) -> mark.text.holds(label) }) {
                 val where = if (recording == about) "" else " of '${recording.note}' is read beside this recording and"
@@ -227,6 +231,10 @@ internal class SoundQuestions(
         val other = recordings.firstOrNull { it != about && it.note == (answer as? Target.File)?.id }
         if (other == null) return wrongForm(question)
         got(question, other)
+        val others = (recordings - about - other).map { it.note }
+        if (others.none { shown.carried(it, question.pc) || !shown.comes(it) }) {
+            refuse(question.ref, "Only the right recording has surely come, so its key is the answer. Send one more")
+        }
         for (one in listOf(about, other)) {
             leads(question, one.marks(LayerKind.ROOM), "No mark tells how the room of '${one.note}' sounds")
         }
@@ -280,11 +288,6 @@ internal class SoundQuestions(
     }
 
     private fun SoundHour.at(ms: Long) = SoundClock(this, ms).answer
-
-    private fun String.holds(label: String): Boolean {
-        val answer = Fold.normalize(label)
-        return answer.isNotEmpty() && " $answer " in " ${Fold.normalize(this)} "
-    }
 
     private companion object {
         const val TOOL = "bench"
