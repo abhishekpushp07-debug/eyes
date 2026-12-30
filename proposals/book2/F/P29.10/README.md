@@ -23,3 +23,7 @@ The action window's `InteractionDef.closesAt` is an operation position, never a 
 The focused test also compiles the pinned AST, EpisodeClock and classifier overload of
 TimeResolver with EventDef and EventKinds. Synthetic input supplies the classifier and lowered
 operations. The full lowerer, default event grammar and pack output are outside this check.
+
+To reproduce the no-selection edge, place a conditional jump at index 2 with flag A
+already set and a lock at index 3 in a four-operation program. A target of 4 faults
+in the VM even on fallthrough. Expect BIND_TIMEOUT_NO_PATH. Target 3 is valid.

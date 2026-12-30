@@ -78,7 +78,7 @@ internal class DeadlineBindingTest {
     }
 
     @Test fun followsOnlyReachableBranchesAndPreservesPriorFlags() {
-        val tail = listOf(guard("A", 4), end, guard("OLD-A", 7), Op.Jump(6), end)
+        val tail = listOf(guard("A", 4), end, guard("OLD-A", 7), Op.Jump(6), end, Op.Hold(1))
         val none = DeadlineFields(5, "none")
         reject(bind(none, tail), "BIND_TIMEOUT_NO_PATH")
         assertNotNull(bind(none, tail, setOf(FlagId("OLD"))).getOrNull())
@@ -87,9 +87,19 @@ internal class DeadlineBindingTest {
 
     @Test fun waitAndContextCannotMaskAMissingBranch() {
         val none = DeadlineFields(1, "none")
-        val tail = listOf(Op.Hold(1), guard("A", 5), end)
+        val tail = listOf(Op.Hold(1), guard("A", 5), end, Op.Hold(1))
         reject(bind(none, tail), "BIND_TIMEOUT_NO_PATH")
         assertNotNull(bind(none, tail, setOf(FlagId("A"))).getOrNull())
+    }
+
+    @Test fun evenAnUntakenJumpMustHaveAValidTarget() {
+        val none = DeadlineFields(5, "none")
+        val flags = setOf(FlagId("A"))
+        // The VM checks the target at pc 2 before falling through to the lock at pc 3.
+        for (target in listOf(1, 2, 4)) {
+            reject(bind(none, listOf(guard("A", target), end), flags), "BIND_TIMEOUT_NO_PATH")
+        }
+        assertNotNull(bind(none, listOf(guard("A", 3), end), flags).getOrNull())
     }
 
     @Test fun deadEndsLoopsAndInvalidTargets() {

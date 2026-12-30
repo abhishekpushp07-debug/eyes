@@ -127,7 +127,11 @@ internal data class DeadlineBinding(
             while (cursor in program.indices) {
                 val next = when (val op = program[cursor]) {
                     is Op.Jump -> op.to
-                    is Op.JumpUnless -> if (op.expr.holds(flags)) cursor + 1 else op.to
+                    is Op.JumpUnless -> {
+                        // Execution.jump validates the target even on fallthrough.
+                        if (op.to <= cursor || op.to >= program.size) return false
+                        if (op.expr.holds(flags)) cursor + 1 else op.to
+                    }
                     is Op.Enter, is Op.Hold -> cursor + 1
                     else -> return true
                 }
