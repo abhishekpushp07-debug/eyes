@@ -1,3 +1,5 @@
+Second player: 30 December 2026, commit 54219663e, screen 360 by 740 dp, no graphics chip. UNFINISHED: the CTO paused the walk at picture 469; sections marked "not done" were not played.
+
 # Phase 68: a player of crew S07 walks The Crate
 
 30 December 2026, commit 29e98604e (joined round twelve). The phone: `tools/book3/desk/walk`, the real app in a terminal, 360 by 740 dp, no graphics chip, no sound.
@@ -58,3 +60,64 @@ Same app, "Reset all progress" first. No picture was opened before the end. "n: 
 | 166-172 | The room is a map again, not the list; I choose, go back in the middle, come again | - | - | place kept; list and choice forgotten. I press List every time |
 | 173-174 | "Where does one have to stand to see behind the shelf?" with LOOK right after it | I go in at once, without hearing what Rae wrote | List | no "shelf" is ever said in the list, so I do not know what lies behind it |
 | 175-177 | A, B, C one after the other: only from one place I hear one thing more | So this is it. A fine way to look with the ear | Confirm | - |
+
+### Walk 2, finished by the second player
+A new build and a new start: from here on the numbers count from 001 again. I had read the page above, so questions one to three were not new to me. No picture was opened before 295. First pass 004-055, about 50 orders, no wrong answer; second pass 067-295 with wrong answers on purpose.
+| # | I heard | I thought | I did | What happened |
+|---|---|---|---|---|
+| 009-013 | The question, LOOK; in the list "Ahead, low: 1, Clean square in the dust" | The name of the thing is the answer | chose it, Confirm | "So it was down here all along." |
+| 020-025 | "Choose where to stand". List: A, B, C one after the other; only at C "Book on a stool" | Nobody says "shelf". I guess C, because Rae spoke of a book behind it | Confirm | "Then that is where he stood." |
+| 026 | At once the next question | - | - | I never heard that "The book" had come; it is one plain word in the chat (043) |
+| 029-030 | "Touch two crosses" | I cannot touch crosses | List | "Choose two points in the list": good. First, second, third corner: I cannot tell length from height |
+| 032-036 | "100 cm", Keep, then "Remove"; "75 cm" | Now I know that it is kept (better than in walk 2 above) | - | - |
+| 037-038 | I pressed "Loft" and heard "The store room, from outside", then lines that begin with "Ground floor:" | It did not work? | went on down the list | "Loft: Hatch" comes only after eight lines of the ground floor |
+| 040-041 | "60 cm"; "Lay it here": "The old one is 100 cm, 40 cm too long." | The best moment, by ear too | Confirm | "The hatch, side to side", the answer without its number |
+| 045-053 | "Your message, It never left this room.", Send, then nothing at all, then "The Crate, Rae, Keep that number.", "Continue" | Which number? Is it over? | Continue | title page, "Done". The end is reached |
+| 057-060 | Play again: the last lock screen | I want to leave | phone's back, three times | nothing; only "Continue" leads out |
+| 105-121 | Book, wrong: "Nothing stood there" | - | chose the crate | the old "Nothing stood there" is still read above the new choice (123, 140) |
+| 141-159 | Crate, wrong: "That is where it is now." I go in again, "Crate" is still chosen, Confirm | - | - | now the phone says "Nothing stood there" about the crate, which does stand there |
+| 203-213 | D, wrong: "Are you sure?" | I want to try again | - | one second later: "I went in and tried it. It has to be C." |
+| 235-243 | The hatch from first to third corner, 92 cm | wrong on purpose | Confirm | "That is the long way across. How wide is it from side to side?" Very good |
+| 254-270 | 60 cm; Rae: the crate is bigger than that | In this pass I never measured the crate | - | the title ends all the same |
+
+## Walk 3: the largest letters, less motion, sound off, quality low
+| # | I saw | What happened |
+|---|---|---|
+| 327 | Rae's message on the lock screen | cut: "through the hatch l..." |
+| 331-333 | her second message, then the sheet | the sheet covers it 0.5 seconds later; the question is cut in both places in the chat |
+| 341-345 | the room and the list | everything can be read, nothing is cut: good |
+| 347-350 | Measure with the card "Nailed shut" open | the map slides up, the card lies on the lower half of the crate and its second cross. Closed, the card comes back when I touch the crate's cross |
+| 352-355 | one kept length and a second one | the map shrinks, "100 cm" lies on the thing I measure, the end of the sentence fades out |
+| 382-385 | question three with two kept lengths | the hatch's crosses are about 20 dp apart, the red end is a few dp high beside the label "70 cm +30" |
+| 386-387 | I remove both | the map is twice as large again: whoever keeps lengths is punished |
+| 364, 389 | my own answers in the chat | the yellow pin lies on them: of "At C" one sees "At" |
+| 399-403 | Send | my last line stands for about 0.3 seconds, then black. The end is reached |
+
+I played without sound the whole time, so I cannot say what sound would have told me; I missed nothing that I needed.
+
+## The impatient hand (begun, not finished)
+- Two quick taps on the message, on LOOK and on Measure (451, 462, 463): no harm.
+- The phone's back in the middle of measuring (465-468): it leaves the whole room, but the first corner is still held when I come again. Good.
+- Waiting: 40 seconds on the sheet (098), 120 seconds in the room (100, 101), 120 seconds in the chat after three different wrong things (171, 172): no help at all.
+- Wrong several times (105-170): each answer is a good one, but nothing grows: no stronger hint after the third.
+
+## Hesitations, worst first
+The second try is noted where I made one; the exact orders for the builders are not written yet.
+1. The question covers Rae's words 0.3 to 0.75 seconds after they appear (078-081, 182-185, 331-333, 374-375; every time). The sheet should wait until one has read.
+2. Largest letters: each kept length makes the map smaller, until the hatch's crosses are 20 dp apart (352-355, 382-387; seen in two questions). The map should keep its size.
+3. The end: my last line is gone after 0.3 to 0.5 seconds, "Keep that number" names a number that stands nowhere in the chat (048-053, 277-286, 399-403; three times). The number should be in my answer.
+4. The same wrong crate twice: first "That is where it is now", then "Nothing stood there" (141, 159; once). The second answer should be the first again.
+5. Question two is taken away one second after "Are you sure?" (208-212; also in walk 1). One more try should be mine.
+6. No help after 120 seconds or after three wrong things (098-101, 171-172).
+7. The card "Nailed shut" lies on the crosses of the crate (347-354).
+8. By ear, "Loft" first reads eight lines of the ground floor (037-038).
+9. "Nothing stood there" stays above the next choice (123, 140, 164).
+10. After the end the phone's back does nothing (058-060, three tries).
+
+## Right first time, and why
+- "Lay it here" and "40 cm too long": one hears and sees the proof (041, 385).
+- The list "You are here: C", with ahead, left, low, near: one looks round with the ear (021-023).
+- Rae's answers to a wrong length name the next step (243).
+
+## What I could not try
+Not reached because of the pause: leaving the app and coming again, the impatient hand in questions two and three, the comparison with other games, the second try and exact orders for all five worst. Not possible here: the drawn room (no graphics chip), sound, vibration, what a real screen reader announces by itself, a real finger.
