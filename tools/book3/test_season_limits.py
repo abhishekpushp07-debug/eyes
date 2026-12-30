@@ -119,7 +119,8 @@ class SeasonLimitsTest(unittest.TestCase):
                 return limits.main(list(argv)), said.getvalue()
 
         self.assertEqual((0, "stuck: 0\nepisode_bytes: 12000000\n"), ends())
-        for claim, code, word in ((media(5, 5), 0, "passed\n"), (media(5), 2, "waiting\n  media: of 2 episodes these have a weight without its films: 1\n"),
+        waits = "waiting\n" + "".join(f"  media: of 2 episodes these have a weight {words}: 1\n" for words in limits.SHARES.values())
+        for claim, code, word in ((media(5, 5), 0, "passed\n"), (media(5), 2, waits),
                                   (media(5, 12_000_001), 1, "failed\n  media: episode 2 has 12000001 bytes without its films, at most 12000000\n")):
             ended, said = ends("build/titles/p75", claim=claim, found=(FOUND, []))
             table = "episode_mean_bytes: 8000000\nepisode_bytes: 12000000\nfilms_small_bytes: 8000000\nfilms_large_bytes: 24000000\n"
