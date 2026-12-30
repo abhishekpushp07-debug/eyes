@@ -31,6 +31,54 @@ internal class StatementInkTest {
             assertTrue(ink.indexOf(whole) * FRAME in SHORTEST..LONGEST, "$ink")
         }
 
+    /** The ink was still wet, so nothing is left of the first sentence. The other one is written as slowly as any. */
+    @Test
+    fun aSentenceInThePlaceOfAWetOneIsWrittenToo() =
+        OpenPage(struckPage.write(3, PageLine(OPENED))).watch {
+            val place = place(4)
+            it.sheet = struckPage.write(3, PageLine("I put it back before eight."))
+            val ink = runs(this, place)
+            assertTrue(ink.first() < ink.last() / 2, "$ink")
+        }
+
+    /** The second row begins when the first is written, and what is written stands as it will stay. */
+    @Test
+    fun aLongSentenceIsWrittenRowAfterRow() =
+        OpenPage(struckPage).watch {
+            it.sheet =
+                struckPage.write(3, PageLine("The key was in it, and beside the key lay the list with all our names."))
+            val frames =
+                List(FRAMES) {
+                    advance(FRAME)
+                    picture()
+                }
+            val place = place(4)
+            val rows = frames.last().rules(place).map { rule -> rule + place.top.toInt() }
+            assertEquals(2, rows.size)
+            val first = Rect(place.left, place.top + 2, place.right, rows.first() - 1f)
+            val second = Rect(place.left, rows.first() + 3f, place.right, rows.last() - 1f)
+            val begun = frames.filter { seen -> second.pixels(seen).any { it < DARK } }
+            assertTrue(begun.size in 1 until FRAMES)
+            for (seen in begun) assertEquals(first.pixels(frames.last()), first.pixels(seen))
+        }
+
+    /** The rule under the line he writes on is a stroke of his pen, and every other one a printed hair. */
+    @Test
+    fun heSeesWhichLineIsOpen() =
+        OpenPage(struckPage).watch {
+            advance(LATER)
+            val feet =
+                listOf(4, 5).map { number ->
+                    place(number).run {
+                        picture().bright(
+                            center.x.toInt(),
+                            bottom.toInt() - 1,
+                        )
+                    }
+                }
+            assertTrue(feet.first() < feet.last() / 2, "$feet")
+        }
+
     @Test
     fun withReducedMotionItIsThereAtOnce() =
         OpenPage(struckPage, still = true).watch {
@@ -83,6 +131,26 @@ internal class StatementInkTest {
         }
     }
 
+    @Test
+    fun aLongSentenceHasARuleUnderEveryRow() =
+        OpenPage(struckPage).watch {
+            assertEquals(listOf(1, 2, 2, 1, 1), (1..5).map { picture().rules(place(it)).size })
+        }
+
+    /** The sentence he has struck comes back as a new line. The struck one is not wiped away. */
+    @Test
+    fun aSentenceCanBeStruckAndWrittenAgain() =
+        OpenPage(struckPage).watch {
+            val again = listOf(PageLine(NEVER, struck = true), PageLine(OPENED, struck = true), PageLine(NEVER))
+            it.sheet =
+                again.fold(
+                    struckPage.copy(places = struckPage.places.replacingAt(1, blank.places[1])),
+                ) { page, line -> page.write(1, line) }
+            assertEquals("Line 2. $NEVER Struck out: $NEVER Struck out: $OPENED", line(2).description)
+            advance(LATER)
+            assertEquals(3, picture().rules(place(2)).size)
+        }
+
     /** How far the ink of the fourth line reaches, frame after frame. */
     private fun writes(
         screen: SpokenScreen,
@@ -90,11 +158,20 @@ internal class StatementInkTest {
     ): List<Int> {
         val place = screen.place(4)
         page.sheet = page.sheet.write(3, PageLine("I put it back before eight.")).copy(open = 4)
-        return List(FRAMES) {
+        return runs(screen, place)
+    }
+
+    private fun runs(
+        screen: SpokenScreen,
+        place: Rect,
+    ): List<Int> =
+        List(FRAMES) {
             screen.advance(FRAME)
             screen.picture().inkOf(place)
         }
-    }
+
+    private fun Rect.pixels(seen: Bitmap): List<Float> =
+        (top.toInt() until bottom.toInt()).flatMap { y -> columns().map { seen.bright(it, y) } }
 
     private fun OpenPage.watch(look: SpokenScreen.(OpenPage) -> Unit) = play { look(this, this@watch) }
 
@@ -109,7 +186,8 @@ internal class StatementInkTest {
     private fun SpokenScreen.place(number: Int): Rect = line(number).boundsInRoot
 
     /** How many pixels of a place are inked from its left edge to its last letter. The rule at its foot is no ink. */
-    private fun Bitmap.inkOf(place: Rect): Int = place.columns().lastOrNull { x -> place.rows().any { isInk(x, it) } }?.minus(place.left.toInt()) ?: 0
+    private fun Bitmap.inkOf(place: Rect): Int =
+        place.columns().lastOrNull { x -> place.rows().any { isInk(x, it) } }?.minus(place.left.toInt()) ?: 0
 
     private fun Bitmap.inkedRows(place: Rect): Int = place.rows().count { y -> place.columns().any { isInk(it, y) } }
 
@@ -123,11 +201,11 @@ internal class StatementInkTest {
             }
         }
 
-    /** Where a rule goes from edge to edge, counted from the top of the place. */
+    /** Where a rule goes from edge to edge, counted from the top of the place. The one above it is left out. */
     private fun Bitmap.rules(place: Rect): List<Int> {
         val paper = bright(place.left.toInt() - 2, place.top.toInt() + 2)
         val full =
-            (place.top.toInt() until place.bottom.toInt()).filter { y ->
+            (place.top.toInt() + 2 until place.bottom.toInt()).filter { y ->
                 place.columns().all { bright(it, y) < paper - FAINT }
             }
         return full.filter { it - 1 !in full }.map { it - place.top.toInt() }
