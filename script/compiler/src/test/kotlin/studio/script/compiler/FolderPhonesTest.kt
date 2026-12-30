@@ -45,12 +45,14 @@ internal class FolderPhonesTest {
         assertEquals(setOf(Severity.ERROR), told(null, release = true).map { it.severity }.toSet())
     }
 
+    /** Such a title compiles, or its silence would say nothing. */
     @Test
     fun aTitleOfOnePhoneIsNotAsked() {
-        val plain = "@ Kit\n09:01 Kit: Where?\n09:04 ME: At the gate."
-        for (release in listOf(false, true)) {
-            assertEquals(emptyList(), told(null, release, plain))
-            assertEquals(emptyList(), told(phones("ash" to ""), release, "# PHONE: Ash, from 09:00\n$plain"))
+        val plain = "@ Kit\n09:01 Kit: Where?\n09:04 ME: At the gate.\n! 09:06 \u00b7 Later"
+        val one = phones("ash" to "")
+        for ((phones, script) in listOf(null to plain, one to "# PHONE: Ash, from 09:00\n$plain")) {
+            assertEquals(emptyList(), rig.errors(script, phones))
+            for (release in listOf(false, true)) assertEquals(emptyList(), told(phones, release, script))
         }
     }
 
