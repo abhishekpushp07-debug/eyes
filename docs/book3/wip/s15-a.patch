@@ -1,470 +1,146 @@
-bdbd0188b4835336117205a12266b23a5b5d35dc
-diff --git a/docs/bindings/credits.md b/docs/bindings/credits.md
-index a358891dc..6313f57c7 100644
---- a/docs/bindings/credits.md
-+++ b/docs/bindings/credits.md
-@@ -27,4 +27,5 @@ covers = ["voice/*/brae-*"]
+8bdce452504dedad2e3438a36081bae78c400d71
+diff --git a/docs/bindings/endings.md b/docs/bindings/endings.md
+index fd4dd4c84..d8baf3162 100644
+--- a/docs/bindings/endings.md
++++ b/docs/bindings/endings.md
+@@ -36,7 +36,7 @@ The build walks every road to the last evening and asks the table there. A road
+ faults, each with one road told in your own words. Two rows that never hold together are no fault.
  
- A file is written as its path below `assets/`; a `*` stands for anything. Every file of the title needs a line that covers it, or a place under `ours`. A file that
- nobody covers and a name that is missing are warnings in a draft and faults in a release. A pattern that covers nothing is always a warning.
-+A draft may be without this file. A release that has at least one sound, voice, picture, clip or model is refused without it.
- The packs hold the roll from the last evening on: a name in an earlier one would tell who is still to come.
-diff --git a/docs/book3/wip/s15-tools/f7.json b/docs/book3/wip/s15-tools/f7.json
-new file mode 100644
-index 000000000..1c6ef8ab6
---- /dev/null
-+++ b/docs/book3/wip/s15-tools/f7.json
-@@ -0,0 +1,217 @@
-+[
-+ {
-+  "pure": true,
-+  "tests": {
-+   ":script:compiler": [
-+    "SealBindingTest",
-+    "ThreadsReaderTest",
-+    "SuspectsReaderTest",
-+    "EndingsReaderTest",
-+    "EndingProofTest",
-+    "FourEndsTest",
-+    "LastScenesTest",
-+    "CreditsReaderTest",
-+    "OpenThreadsTest"
-+   ],
-+   ":sim": [
-+    "CaseMovesTest",
-+    "BeliefsTest"
-+   ],
-+   ":engine": [
-+    "CaseBoardTest"
-+   ]
-+  },
-+  "faults": [
-+   [
-+    "P72.06 only one paper fits",
-+    "engine/src/main/kotlin/studio/engine/query/CaseBoard.kt",
-+    "public const val MOST: Int = 8",
-+    "public const val MOST: Int = 1"
-+   ],
-+   [
-+    "P72.06 Tarn writes where he is out",
-+    "titles/_fixtures/p72/seasons/s1/e4.story",
-+    "@ Tarn\n% IF -QUIET | He talked",
-+    "% IF -QUIET | He talked"
-+   ],
-+   [
-+    "P72.09 his own words count as a reply (S15/7)",
-+    "script/compiler/src/main/kotlin/studio/script/compiler/check/SealLeaks.kt",
-+    "option.outcome.filterNot { it is Op.Say && it.from == seal.player }",
-+    "option.outcome"
-+   ],
-+   [
-+    "P72.14 only one open road is named",
-+    "script/compiler/src/main/kotlin/studio/script/compiler/report/OpenThreads.kt",
-+    "open.map { road -> kept.map { it.missing(road) }.distinct().joinToString(\" or \") }.distinct()",
-+    "open.take(1).map { road -> kept.map { it.missing(road) }.distinct().joinToString(\" or \") }.distinct()"
-+   ],
-+   [
-+    "P72.20 rows of the other season are asked about",
-+    "script/compiler/src/main/kotlin/studio/script/compiler/check/Nights.kt",
-+    "\n            .filter { it.row.from.isIn(evenings) }",
-+    ""
-+   ],
-+   [
-+    "P72.23 only the first road is counted",
-+    "sim/src/main/kotlin/studio/sim/Beliefs.kt",
-+    "questions.flatMap { (index, question) ->",
-+    "questions.take(1).flatMap { (index, question) ->"
-+   ],
-+   [
-+    "P73.02 the short one of two alike cannot be named",
-+    "script/compiler/src/main/kotlin/studio/script/compiler/bind/EndingRows.kt",
-+    "exact.ifEmpty { options.indices.filter",
-+    "exact.takeIf { false }.orEmpty().ifEmpty { options.indices.filter"
-+   ],
-+   [
-+    "P73.03 two names with a plus",
-+    "script/compiler/src/main/kotlin/studio/script/compiler/check/EndingProof.kt",
-+    "\"${one.id}/${other.id}\"",
-+    "\"${one.id}+${other.id}\""
-+   ],
-+   [
-+    "P73.06 Lodd writes to him who took the car",
-+    "titles/_fixtures/p73/seasons/s1/e5.story",
-+    "% IF KEPT-WROTE+BUS | Lodd",
-+    "% IF KEPT-WROTE | Lodd"
-+   ],
-+   [
-+    "P73.07 a proof may stand in a last scene",
-+    "script/compiler/src/main/kotlin/studio/script/compiler/check/LastScenes.kt",
-+    " || ask.present == Presentation.PROOF",
-+    ""
-+   ],
-+   [
-+    "P73.12 an empty heading in the roll",
-+    "script/compiler/src/main/kotlin/studio/script/compiler/bind/CreditsReader.kt",
-+    "if (lines.isEmpty()) null else Credits.Section",
-+    "Credits.Section"
-+   ]
-+  ]
-+ },
-+ {
-+  "pure": true,
-+  "tests": {
-+   ":script:compiler": [
-+    "SealBindingTest",
-+    "ThreadsReaderTest",
-+    "SuspectsReaderTest",
-+    "EndingsReaderTest",
-+    "EndingProofTest",
-+    "FourEndsTest",
-+    "LastScenesTest",
-+    "CreditsReaderTest",
-+    "OpenThreadsTest"
-+   ],
-+   ":sim": [
-+    "CaseMovesTest"
-+   ],
-+   ":engine": [
-+    "CaseBoardTest",
-+    "CaseProofsTest"
-+   ]
-+  },
-+  "faults": [
-+   [
-+    "P72.06 a stranger among the papers spoils nothing",
-+    "engine/src/main/kotlin/studio/engine/vm/GroundsMatch.kt",
-+    "empty == null && foreign(papers) == null",
-+    "empty == null"
-+   ],
-+   [
-+    "P72.09 an envelope that may stay shut stops the build",
-+    "script/compiler/src/main/kotlin/studio/script/compiler/check/SealRules.kt",
-+    "return listOf(fault.copy(severity = Severity.WARNING))",
-+    "return listOf(fault)"
-+   ],
-+   [
-+    "P72.20 the flag of a night is there too early",
-+    "script/compiler/src/main/kotlin/studio/script/compiler/bind/SuspectsReader.kt",
-+    "Regex(\"\"\"^(?:[a-z0-9-]+\\s+)?e(\\d+)\\s\"\"\")",
-+    "Regex(\"\"\"^e(\\d+)\\s\"\"\")"
-+   ],
-+   [
-+    "P73.02 the first dot parts the question",
-+    "script/compiler/src/main/kotlin/studio/script/compiler/bind/EndingRows.kt",
-+    "Regex(\"\"\"e(\\d+)\\s+(.+)\\s+·\\s+(.+)\"\"\")",
-+    "Regex(\"\"\"e(\\d+)\\s+(.+?)\\s+·\\s+(.+)\"\"\")"
-+   ],
-+   [
-+    "P73.07 the same last words stop the build",
-+    "script/compiler/src/main/kotlin/studio/script/compiler/check/LastScenes.kt",
-+    "invalid(same.last().ref, message).copy(severity = Severity.WARNING)",
-+    "invalid(same.last().ref, message)"
-+   ],
-+   [
-+    "P73.12 a pattern for later voices stops a release",
-+    "script/compiler/src/main/kotlin/studio/script/compiler/bind/CreditsReader.kt",
-+    "\"No file is called like \\\"$text\\\"\").copy(severity = Severity.WARNING)",
-+    "\"No file is called like \\\"$text\\\"\").copy(severity = severity)"
-+   ],
-+   [
-+    "R P73.06 as it was: nobody looks at what he found",
-+    "script/compiler/src/main/kotlin/studio/script/compiler/check/LastScenes.kt",
-+    "found.scenes.flatMap(things::problems) + ",
-+    ""
-+   ],
-+   [
-+    "R P73.15 one slip is a fault for every folder",
-+    "script/compiler/src/main/kotlin/studio/script/compiler/bind/CreditsReader.kt",
-+    "(unread || !release)",
-+    "(!release)"
-+   ]
-+  ]
-+ },
-+ {
-+  "pure": true,
-+  "tests": {
-+   ":script:compiler": [
-+    "SealBindingTest",
-+    "ThreadsReaderTest",
-+    "SuspectsReaderTest",
-+    "EndingsReaderTest",
-+    "EndingProofTest",
-+    "FourEndsTest",
-+    "LastScenesTest",
-+    "CreditsReaderTest",
-+    "OpenThreadsTest"
-+   ],
-+   ":sim": [
-+    "CaseMovesTest"
-+   ]
-+  },
-+  "faults": [
-+   [
-+    "P72.06 the robot lets a case lie",
-+    "sim/src/main/kotlin/studio/sim/CaseMoves.kt",
-+    "step.world.pending.optional\n                .sorted() + waiting",
-+    "waiting"
-+   ],
-+   [
-+    "R P73.15 as it was: no book, no question",
-+    "script/compiler/src/main/kotlin/studio/script/compiler/bind/CreditsReader.kt",
-+    "if (written == null && (unread || !release))",
-+    "if (written == null)"
-+   ],
-+   [
-+    "R P73.06 a paper is no thing",
-+    "script/compiler/src/main/kotlin/studio/script/compiler/check/LastThings.kt",
-+    "(spoken + shown).mapNotNull",
-+    "spoken.mapNotNull"
-+   ],
-+   [
-+    "R P73.06 a thing that opens nothing passes",
-+    "script/compiler/src/main/kotlin/studio/script/compiler/check/LastThings.kt",
-+    "named(scene) + opened(scene)",
-+    "named(scene)"
-+   ],
-+   [
-+    "P72.09 a promise tells what he wrote",
-+    "script/compiler/src/main/kotlin/studio/script/compiler/check/SealLeaks.kt",
-+    "promises().flatMap { it.flags }.firstOrNull(own::contains)",
-+    "promises().flatMap { it.flags }.firstOrNull { false }"
-+   ]
-+  ]
-+ }
-+]
-\ No newline at end of file
-diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/CreditsReader.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/CreditsReader.kt
-index eb56501ef..2309d3fc7 100644
---- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/CreditsReader.kt
-+++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/CreditsReader.kt
-@@ -3,11 +3,11 @@ package studio.script.compiler.bind
- import kotlinx.serialization.Serializable
- import studio.kernel.Problem
- import studio.kernel.Severity
-+import studio.kernel.SourceRef
- import studio.script.compiler.CheckedSeason
- import studio.script.compiler.check.MadeTables
- import studio.script.compiler.check.SeasonInput
- import studio.script.compiler.emit.AssetFile
--import studio.script.compiler.lower.Written
- import studio.script.model.story.Credits
- import studio.script.model.story.StoryTable
+ Every ending needs a last scene: at least one `% IF` block of the last evening that only its roads show. In it he looks, or says one thing. A question that he
+-can get wrong does not belong there. Two endings that close with the same words are a warning.
++can get wrong does not belong there, and no tool in which he has to find something. Two endings that close with the same words are a warning.
+ A last scene that names a pin or a paper by its title, on a road on which he never found it, is a warning with that road: he may be meant to hear of what he
+ missed. A thing in a room of a last scene that opens such a pin or file is a fault, because his touch would do nothing.
  
-@@ -57,17 +57,26 @@ internal fun makeCredits(
-     evenings.filter { it >= after }.forEach { into.put(it, Credits.TABLE, Credits(sections)) }
- }
+diff --git a/docs/book3/phase-73.md b/docs/book3/phase-73.md
+index 2ec8c7237..b73975661 100644
+--- a/docs/book3/phase-73.md
++++ b/docs/book3/phase-73.md
+@@ -151,7 +151,8 @@ Files:
+ - `script/compiler/src/test/kotlin/studio/script/compiler/check/LastScenesTest.kt`
  
--/** Every one of the [files] has somebody who made it. A draft may still have gaps, a [release] may not. */
-+/** Every one of the [files] has somebody who made it. A draft may have gaps or no book at all, a [release] may not. */
- internal fun List<CheckedSeason>.creditProblems(
-     files: List<AssetFile>,
-     release: Boolean,
- ): List<Problem> {
--    val book = firstOrNull()?.books?.of(CreditBook.TABLE) ?: return emptyList()
--    return CreditCheck(book, files.map { it.path.removePrefix("assets/") }, release).problems()
-+    val written = firstOrNull()?.books?.of(CreditBook.TABLE)
-+    // A book that nobody can read has its own fault.
-+    val unread = any { season -> season.problems.any { it.ref?.file == FILE } }
-+    if (written == null && (unread || !release)) return emptyList()
-+    val book = written?.value ?: CreditBook(emptyList())
-+    val names = files.map { it.path.removePrefix("assets/") }
-+    return CreditCheck(book, { written?.at(it) ?: SourceRef(FILE, FIRST_LINE) }, names, release).problems()
- }
+ For each ending the rows that only its roads show, from the last fork to the lock, are its last scene. The report for the writer lists them: how long, on which surface, with which last sentence. Faults: an ending whose last scene is empty on one of its roads (it is only a name), and a question in a last scene that
+-the player could get wrong. That covers the paper he never held too (G64): the only row that asks for a thing in his hand is a proof, and none stands there. What the
++the player could get wrong. That covers the paper he never held too (G64): the only row that asks for a thing in his hand is a proof, and none stands there. A tool in which he has
++to find something is one too, even with a single right option: every other touch is a miss. What the
+ script shows, it sends in the same row. A warning when two endings share their last sentence. A clip or paper without a file is told by `studio missing` (S04), not twice.
  
-+private const val FILE = "book/credits.toml"
-+private const val FIRST_LINE = 1
-+
- private class CreditCheck(
--    private val book: Written<CreditBook>,
-+    private val book: CreditBook,
-+    private val ref: (String) -> SourceRef,
-     private val files: List<String>,
-     release: Boolean,
- ) {
-@@ -75,11 +84,11 @@ private class CreditCheck(
- 
-     /** Every pattern with the place where it is written. */
-     private val patterns =
--        book.value.ours.mapIndexed { index, text -> "ours[$index]" to text } +
-+        book.ours.mapIndexed { index, text -> "ours[$index]" to text } +
-             lines().flatMap { (at, line) -> line.covers.mapIndexed { index, text -> "$at.covers[$index]" to text } }
- 
-     private fun lines() =
--        book.value.section.flatMapIndexed { section, own ->
-+        book.section.flatMapIndexed { section, own ->
-             own.line.mapIndexed { index, line -> "section[$section].line[$index]" to line }
-         }
- 
-@@ -92,7 +101,7 @@ private class CreditCheck(
- 
-     private fun idle() =
-         patterns.filter { (_, text) -> files.none(pattern(text)::matches) }.map { (at, text) ->
--            invalid(book.at(at), "No file is called like \"$text\"").copy(severity = Severity.WARNING)
-+            invalid(ref(at), "No file is called like \"$text\"").copy(severity = Severity.WARNING)
-         }
- 
-     /** One line for each folder: a hundred voices of one evening are one gap and not a hundred. */
-@@ -108,7 +117,7 @@ private class CreditCheck(
-     private fun gap(
-         at: String,
-         message: String,
--    ) = invalid(book.at(at), message).copy(severity = severity)
-+    ) = invalid(ref(at), message).copy(severity = severity)
- 
-     private fun pattern(text: String) = Regex(text.split('*').joinToString(".*", transform = Regex::escape))
- 
-diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/Nights.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/Nights.kt
-index a7646da54..1868608f7 100644
---- a/script/compiler/src/main/kotlin/studio/script/compiler/check/Nights.kt
-+++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/Nights.kt
-@@ -138,6 +138,13 @@ internal class Nights(
- 
-     /** The line stands where it stood, but what follows a question of an earlier night has moved down. */
-     private fun StoryLine.place(evenings: List<LoweredEpisode>): Fact.Passed? {
-+        if (season !=
-+            evenings
-+                .first()
-+                .pack.header.season
-+        ) {
-+            return null
-+        }
-         val ref =
-             this@Nights
-                 .evenings
-diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/bind/CreditsReaderTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/bind/CreditsReaderTest.kt
-index 8db29429a..2c8c5a0b2 100644
---- a/script/compiler/src/test/kotlin/studio/script/compiler/bind/CreditsReaderTest.kt
-+++ b/script/compiler/src/test/kotlin/studio/script/compiler/bind/CreditsReaderTest.kt
-@@ -8,6 +8,7 @@ import studio.script.compiler.emit.AssetManifest
- import studio.script.compiler.emit.Emitter
- import studio.script.model.story.Credits
- import kotlin.test.assertEquals
-+import kotlin.test.assertTrue
- 
- internal class CreditsReaderTest {
-     private fun title(vararg changes: Pair<String, String>) =
-@@ -86,6 +87,33 @@ internal class CreditsReaderTest {
-                 "W credits.toml:15 No file is called like \"voice/*/todd-*\"",
-             )
-         assertEquals(said, found(title, files = arrayOf(BRAE, SONG)))
-+        assertEquals(said, found(title, release = true, files = arrayOf(BRAE, SONG)))
-+    }
-+
-+    /** A heading with nobody below it would be a gap in the roll. */
-+    @Test
-+    fun aSectionWithoutANameStaysOut() {
-+        val season = title("The Depot Quartet" to "").season()
-+        val roll = Credits.TABLE.of(season.episodes.last().pack)
-+        assertEquals(listOf("Voices"), roll?.sections?.map { it.title })
-+    }
-+
-+    /** A draft may be without the book. In a release somebody has to stand for every file. */
-+    @Test
-+    fun aReleaseWithoutTheBookNamesNobody() {
-+        val bare = WrittenTitle("p73").remove(FILE)
-+        assertEquals(emptyList(), found(bare))
-+        val said = "E credits.toml:1 Nobody is named for music/last.opus. $ADVICE"
-+        assertEquals(listOf(said), found(bare, release = true, files = arrayOf(SONG)))
-+        assertEquals(emptyList(), found(bare, release = true, files = emptyArray()))
-+    }
-+
-+    /** A slip in the book has its own fault. A release says no more about it than a draft. */
-+    @Test
-+    fun aBookThatNobodyCanReadIsNotCalledMissing() {
-+        val slip = title("title = \"Music\"" to "titel = \"Music\"")
-+        assertTrue(found(slip).isNotEmpty())
-+        assertEquals(found(slip), found(slip, release = true))
-     }
- 
-     private companion object {
-diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/bind/SuspectsReaderTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/bind/SuspectsReaderTest.kt
-index e1f15e7b9..90261a342 100644
---- a/script/compiler/src/test/kotlin/studio/script/compiler/bind/SuspectsReaderTest.kt
-+++ b/script/compiler/src/test/kotlin/studio/script/compiler/bind/SuspectsReaderTest.kt
-@@ -4,6 +4,7 @@ import org.junit.Test
- import studio.kernel.ContactId
- import studio.kernel.FlagId
- import studio.script.compiler.CheckedSeason
-+import studio.script.compiler.checkSeason
+ Done when:
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/LastScenes.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/LastScenes.kt
+index d98bb9322..56af5d780 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/LastScenes.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/LastScenes.kt
+@@ -10,10 +10,12 @@ import studio.script.compiler.bind.invalid
+ import studio.script.compiler.lower.LoweredEpisode
+ import studio.script.compiler.lower.player
+ import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.InteractionDef
+ import studio.script.model.ir.Op
+ import studio.script.model.ir.OpContext
  import studio.script.model.ir.Presentation
  import studio.script.model.ir.Resolution
- import studio.script.model.story.SuspectTable
-@@ -24,6 +25,8 @@ internal class SuspectsReaderTest {
++import studio.script.model.story.CaseTable
+ import studio.script.model.story.EndingTable
+ import studio.script.model.story.EndingTable.Ending
+ 
+@@ -63,7 +65,7 @@ internal class LastScene(
+         rows
+             .filter { row ->
+                 val ask = (evening.pack.ops[row] as? Op.Ask)?.let { evening.pack.interactions[it.interaction] }
+-                ask != null && (ask.resolve !in HARMLESS || ask.present == Presentation.PROOF)
++                ask != null && (ask.resolve !in HARMLESS || ask.present == Presentation.PROOF || ask.isSearch())
+             }.map { evening.sources.refs[it] }
+ }
+ 
+@@ -160,9 +162,14 @@ private fun EpisodePack.texts(op: Op): List<String> =
+         }
+     }
+ 
++private fun InteractionDef.isSearch(): Boolean = present == Presentation.TOOL && tool !in OPEN
++
+ private fun Op.shown(): String? = (this as? Op.Say)?.body?.printed() ?: beats().lastOrNull()
+ 
+ /** What the phone shows of an event. The other fields say who and of which kind. */
+ private val WORDS = listOf("label", "text", "body", "desc")
+ private val HARMLESS = setOf(Resolution.COMMIT, Resolution.OPTIONAL)
++
++/** In these tools every touch is one of the options. In any other he has to find something, and may miss it. */
++private val OPEN = setOf(Channels.TOOL, CaseTable.ENVELOPE, "devices", "field")
+ private const val ONE = 1
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/check/LastScenesTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/check/LastScenesTest.kt
+index 86bc9aae7..2364b8129 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/check/LastScenesTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/check/LastScenesTest.kt
+@@ -43,6 +43,31 @@ internal class LastScenesTest {
+         assertEquals(listOf(expected.getValue("he could fail")), title.faults())
+     }
+ 
++    /** One time to find, and none is marked as wrong. Every other time that he sets is a miss all the same. */
++    @Test
++    fun aToolIsNoLastScene() {
++        val clock = "tool = \"clock\"\n[[choice.option]]\nat = \"23.40\"\ntargets = [\"time(23:40,23:40)\"]\n"
++        val title = asked("- [ok] 23.40 => You heard it go.", clock)
++        assertEquals(listOf(expected.getValue("he could fail")), title.faults())
++        val kept = asked("- [ok] 23.40 => You heard it go.", "resolve = \"optional\"\n$clock")
++        assertEquals(title.faults(), kept.faults())
++    }
++
++    /** On the page of his devices every touch is one of the options. */
++    @Test
++    fun aToolInWhichNothingIsWrongMayStandThere() {
++        val options = "- [ok] Shut the old phone => It goes dark.\n- [ok] Leave it => It glows."
++        val title = asked(options, "tool = \"devices\"\n")
++        assertEquals(emptyList(), title.faults())
++    }
++
++    private fun asked(
++        options: String,
++        binding: String,
++    ) = WrittenTitle("p73")
++        .change(LAST_EVENING, WAITS to "$WAITS\n? What is left of it?\n$options")
++        .write(LAST_BINDING, "[[choice]]\nat = \"What is left\"\npresent = \"tool\"\n$binding")
++
+     /** It may be meant like this, so nothing stops for it. */
+     @Test
+     fun theSameLastWordsAreOnlyAWarning() {
+@@ -75,6 +100,16 @@ internal class LastScenesTest {
          )
      }
  
-+    private fun CheckedSeason.names() = questions().map { night -> night.map { it.names() } }
-+
-     private fun CheckedSeason.questions() = episodes.map { it.pack.interactions.filter { ask -> ask.isNight() } }
- 
-     @Test
-@@ -157,6 +160,35 @@ internal class SuspectsReaderTest {
-         assertTrue(early.faults().any { "No option sets NAMED_WICK in this or an earlier episode" in it })
-     }
- 
-+    /**
-+     * The other season has a first evening too. It neither asks about these people nor misses them, and an end that comes
-+     * only there ends nothing here.
-+     */
++    /** The same words, and the same two things on every road: then nobody can have missed them. */
 +    @Test
-+    fun aSuspectStaysInHisSeason() {
-+        val title = twoSeasons("'e4 message(olm, 08:41" to "'s1 e4 message(olm, 08:41").write(SUSPECTS, TWO_SEASONS)
-+        val (first, second) =
-+            title.source.manifest.seasons
-+                .map { checkSeason(title.source, it) }
++    fun whatEveryRoadGaveHimMayBeNamed() {
++        val title =
++            WrittenTitle("p73")
++                .change("seasons/s1/e3.story", "! 21:15" to "$GIFTS! 21:15")
++                .change(LAST_EVENING, MUSEUM to "The late ticket hangs beside the timetable of the last night.")
 +        assertEquals(emptyList(), title.faults())
-+        assertEquals(listOf(listOf(listOf(TARN, WICK)), listOf(ALL)), first.names().take(TWO))
-+        assertEquals(listOf(emptyList()), second.questions())
-+        assertEquals(emptyList(), second.problems.map { it.shown() }.filterNot { "Failed hook" in it })
 +    }
 +
-+    /** The number of its episode stands behind the name of the season, and the script may not ask before that night. */
-+    @Test
-+    fun aFlagOfTheNightWaitsForItsEveningInTwoSeasonsToo() {
-+        val branch = "% IF NAMED_IT | He named the number\n"
-+        val later = twoSeasons("'e4 message(olm, 08:41" to "'s1 e4 message(olm, 08:41").write(SUSPECTS, TWO_SEASONS)
-+        later.change(THIRD_STORY, "08:55 Olm" to "${branch}08:55 Olm", "! 08:59" to "% END\n! 08:59")
-+        assertEquals(emptyList(), later.faults())
-+        val early = twoSeasons("'e4 message(olm, 08:41" to "'s1 e4 message(olm, 08:41").write(SUSPECTS, TWO_SEASONS)
-+        early.change(SECOND_STORY, "! 08:58" to "$branch@ Olm\n08:57 Olm: Well.\n% END\n! 08:58")
-+        val tooEarly = "e2.story:34 No option sets NAMED_IT in this or an earlier episode."
-+        assertEquals(listOf(tooEarly, "null:null Failed flags"), early.faults())
-+    }
-+
-     /** A warning of an evening is told once, and its question is asked all the same. */
+     /** A thing in a room is silent until he has what it opens. In a last scene nothing comes after that silence. */
      @Test
-     fun aWarningStopsNothing() {
-@@ -219,6 +251,7 @@ internal class SuspectsReaderTest {
+     fun aThingThatOpensNothingIsAFault() {
+@@ -92,17 +127,17 @@ internal class LastScenesTest {
+     private fun CheckedSeason.missed() = problems.filter { "may never have found" in it.message }
+ 
+     /** On the third evening whoever takes the bus gets a pin and a paper. */
+-    private fun busOnly(): WrittenTitle {
+-        val pin = "+ P03 | The late ticket | Stop four, 23.40.\n"
+-        val paper = "@ Files\n* Brae sent a document · the timetable of the last night\n"
+-        return WrittenTitle("p73")
+-            .change("seasons/s1/e3.story", "! 21:15" to "% IF BUS | He takes the bus\n$pin$paper% END\n! 21:15")
+-    }
++    private fun busOnly(): WrittenTitle =
++        WrittenTitle("p73")
++            .change("seasons/s1/e3.story", "! 21:15" to "% IF BUS | He takes the bus\n$GIFTS% END\n! 21:15")
  
      private companion object {
-         const val SECOND = 1
-+        const val TWO = 2
-         const val THIRD_NIGHT = 2
-         const val TARN = "Tarn"
-         const val WICK = "Wick"
-@@ -229,6 +262,25 @@ internal class SuspectsReaderTest {
-         const val WICK_SAID = "'e1 message(floor, 08:43, \"Nor me\")'"
-         const val BLUE_LINE = "'e2 message(unknown, 08:50, \"You are looking for something blue\")'"
-         const val WICK_LEFT = "'e2 message(floor, 08:36, \"And I heard who said my name\")'"
-+        val TWO_SEASONS =
-+            """
-+            ask = "Whom do you suspect tonight?"
-+            nobody = "Nobody yet"
-+
-+            [[suspect]]
-+            contact = "tarn"
-+            from = 's1 e1 message(floor, 08:42, "Not me")'
-+
-+            [[suspect]]
-+            contact = "wick"
-+            from = 's1 e1 message(floor, 08:43, "Nor me")'
-+
-+            [[suspect]]
-+            contact = "sedge"
-+            from = 's1 e2 message(unknown, 08:50, "You are looking for something blue")'
-+            until = 's2 e1 message(floor, 08:42, "Not me")'
-+            flag = "NAMED_IT"
-+            """.trimIndent()
-         const val TARN_LEFT = "'e2 message(floor, 08:36, \"Then the list is wrong\")'"
-     }
- }
+         const val LAST_BINDING = "seasons/s1/e4.bind.toml"
+         const val LAST_EVENING = "seasons/s1/e4.story"
+         const val WAITS = "23:44 Fenn: You had it in your pocket all the time."
++        const val GIFTS =
++            "+ P03 | The late ticket | Stop four, 23.40.\n" +
++                "@ Files\n* Brae sent a document · the timetable of the last night\n"
+         const val BOARD = "For example: e1 line 9 > Say: \"Put it back on the board.\", then e2 line 9 > Say:"
+         const val MUSEUM = "My mother says they will keep the bus. In a museum, with your letter beside it."
+         const val MISSED =

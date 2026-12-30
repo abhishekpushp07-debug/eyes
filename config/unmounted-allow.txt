@@ -6,7 +6,6 @@ sim/src/main/kotlin/studio/sim/LiveSession.kt Test-only virtual player exercises
 render/scene3d/src/main/kotlin/studio/render/scene3d/filament/FrameHistory.kt P24.24 reads native renderer history only from benchmark ViewerActivity. Sampling would add allocations to normal playback.
 ui/kit/src/main/kotlin/studio/ui/kit/layout/PhoneHinge.kt posture of a half-open phone: a later phase
 media/video/src/main/kotlin/studio/media/video/fake/FakeVideoEngine.kt S04 publishes this for the other crews before Phase 54 uses it; S04 takes the line out with that use.
-script/model/src/main/kotlin/studio/script/model/story/Credits.kt S15 publishes this for the other crews before Phase 72 uses it; S15 takes the line out with that use.
 sim/src/main/kotlin/studio/sim/SameStory.kt S13 publishes this for the other crews before Phase 69 uses it; S13 takes the line out with that use.
 tools/book3/compose/stand/src/main/kotlin/Robolectric.kt S14's look.sh stands in for this class, which only tests name.
 media/video/src/main/kotlin/studio/media/video/opening/OpeningPlay.kt S04's opening film, mounted with the player of P54.13.

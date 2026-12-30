@@ -4,6 +4,7 @@ import org.junit.Test
 import studio.kernel.ContactId
 import studio.kernel.FlagId
 import studio.script.compiler.CheckedSeason
+import studio.script.compiler.checkSeason
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.story.SuspectTable
@@ -23,6 +24,8 @@ internal class SuspectsReaderTest {
             },
         )
     }
+
+    private fun CheckedSeason.names() = questions().map { night -> night.map { it.names() } }
 
     private fun CheckedSeason.questions() = episodes.map { it.pack.interactions.filter { ask -> ask.isNight() } }
 
@@ -157,6 +160,35 @@ internal class SuspectsReaderTest {
         assertTrue(early.faults().any { "No option sets NAMED_WICK in this or an earlier episode" in it })
     }
 
+    /**
+     * The other season has a first evening too. It neither asks about these people nor misses them, and an end that
+     * comes only there ends nothing here.
+     */
+    @Test
+    fun aSuspectStaysInHisSeason() {
+        val title = twoSeasons("'e4 message(olm, 08:41" to "'s1 e4 message(olm, 08:41").write(SUSPECTS, TWO_SEASONS)
+        val (first, second) =
+            title.source.manifest.seasons
+                .map { checkSeason(title.source, it) }
+        assertEquals(emptyList(), title.faults())
+        assertEquals(listOf(listOf(listOf(TARN, WICK)), listOf(ALL)), first.names().take(TWO))
+        assertEquals(listOf(emptyList()), second.questions())
+        assertEquals(emptyList(), second.problems.map { it.shown() }.filterNot { "Failed hook" in it })
+    }
+
+    /** The number of its episode stands behind the name of the season, and the script may not ask before that night. */
+    @Test
+    fun aFlagOfTheNightWaitsForItsEveningInTwoSeasonsToo() {
+        val branch = "% IF NAMED_IT | He named the number\n"
+        val later = twoSeasons("'e4 message(olm, 08:41" to "'s1 e4 message(olm, 08:41").write(SUSPECTS, TWO_SEASONS)
+        later.change(THIRD_STORY, "08:55 Olm" to "${branch}08:55 Olm", "! 08:59" to "% END\n! 08:59")
+        assertEquals(emptyList(), later.faults())
+        val early = twoSeasons("'e4 message(olm, 08:41" to "'s1 e4 message(olm, 08:41").write(SUSPECTS, TWO_SEASONS)
+        early.change(SECOND_STORY, "! 08:58" to "$branch@ Olm\n08:57 Olm: Well.\n% END\n! 08:58")
+        val tooEarly = "e2.story:34 No option sets NAMED_IT in this or an earlier episode."
+        assertEquals(listOf(tooEarly, "null:null Failed flags"), early.faults())
+    }
+
     /** A warning of an evening is told once, and its question is asked all the same. */
     @Test
     fun aWarningStopsNothing() {
@@ -219,6 +251,7 @@ internal class SuspectsReaderTest {
 
     private companion object {
         const val SECOND = 1
+        const val TWO = 2
         const val THIRD_NIGHT = 2
         const val TARN = "Tarn"
         const val WICK = "Wick"
@@ -229,6 +262,25 @@ internal class SuspectsReaderTest {
         const val WICK_SAID = "'e1 message(floor, 08:43, \"Nor me\")'"
         const val BLUE_LINE = "'e2 message(unknown, 08:50, \"You are looking for something blue\")'"
         const val WICK_LEFT = "'e2 message(floor, 08:36, \"And I heard who said my name\")'"
+        val TWO_SEASONS =
+            """
+            ask = "Whom do you suspect tonight?"
+            nobody = "Nobody yet"
+
+            [[suspect]]
+            contact = "tarn"
+            from = 's1 e1 message(floor, 08:42, "Not me")'
+
+            [[suspect]]
+            contact = "wick"
+            from = 's1 e1 message(floor, 08:43, "Nor me")'
+
+            [[suspect]]
+            contact = "sedge"
+            from = 's1 e2 message(unknown, 08:50, "You are looking for something blue")'
+            until = 's2 e1 message(floor, 08:42, "Not me")'
+            flag = "NAMED_IT"
+            """.trimIndent()
         const val TARN_LEFT = "'e2 message(floor, 08:36, \"Then the list is wrong\")'"
     }
 }
