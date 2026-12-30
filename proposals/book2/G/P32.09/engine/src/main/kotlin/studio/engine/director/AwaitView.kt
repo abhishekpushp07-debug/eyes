@@ -212,8 +212,15 @@ internal class ViewingDrain<M>(
     }
 
     /** Active time already includes late wakes. Applying pacing credit here would subtract drift twice. */
-    fun selectSleeper(ordinary: Sleeper, wait: suspend (Long) -> Unit = { delay(it) }): Sleeper =
-        if (current() == null) ordinary else Sleeper(wait)
+    fun selectSleeper(ordinary: Sleeper, wait: suspend (Long) -> Unit = { delay(it) }): Sleeper {
+        if (current() == null) return ordinary
+        // The launched job may sit in the dispatcher while the active view clock advances.
+        val armedAt = clock.monotonicMs()
+        return Sleeper { duration ->
+            val queued = (clock.monotonicMs() - armedAt).coerceAtLeast(0L)
+            if (queued < duration) wait(duration - queued)
+        }
+    }
 
     /** Only after the mailbox validates timer identity. Share the view clock with concurrent deadlines. */
     fun wakeElapsed(started: Long, scheduled: Long): Long =

@@ -293,4 +293,53 @@ internal class PlaybackWaitTest {
             assertNull(timer)
         }
     }
+    @Test fun dispatchAfterRecapUsesOnlyRemainingSettleAndPreservesOrdinaryWait() = runBlocking {
+        val inbox = Channel<Playback.() -> Unit>(Channel.UNLIMITED)
+        val waits = mutableListOf<Long>()
+        val player = Playback(clock) { waits += it; now += it }
+        var revealedAt = -1L
+        with(player) {
+            visible = pin
+            queue.add(ViewingStep<Playback>(7, cue) { revealedAt = now })
+            pump(this@runBlocking, inbox)
+            now = 300
+            interrupt()
+            waitingForRecap = true
+            pump(this@runBlocking, inbox)
+            now = 800
+            waitingForRecap = false
+            receipts.sent(1200, 1400)
+            pump(this@runBlocking, inbox)
+            now = 1150
+            yield()
+            inbox.tryReceive().getOrThrow().invoke(this)
+            pump(this@runBlocking, inbox)
+            assertEquals(2000L, revealedAt)
+            assertEquals(Receipt.DELIVERED, current.receipts[1])
+            now += 20
+            yield()
+            inbox.tryReceive().getOrThrow().invoke(this)
+            assertEquals(listOf(850L, 200L), waits)
+            assertEquals(Receipt.READ, current.receipts[1])
+        }
+    }
+
+    @Test fun dispatchPastSettleQueuesWakeWithoutSleepingOrRevealingOutsideMailbox() = runBlocking {
+        val inbox = Channel<Playback.() -> Unit>(Channel.UNLIMITED)
+        var count = 0
+        val waits = mutableListOf<Long>()
+        with(Playback(clock) { waits += it }) {
+            visible = pin
+            queue.add(ViewingStep<Playback>(7, cue) { count++ })
+            pump(this@runBlocking, inbox)
+            now = 2100
+            yield()
+            assertTrue(waits.isEmpty())
+            assertEquals(0, count)
+            inbox.tryReceive().getOrThrow().invoke(this)
+            pump(this@runBlocking, inbox)
+            assertEquals(1, count)
+            assertNull(timer)
+        }
+    }
 }

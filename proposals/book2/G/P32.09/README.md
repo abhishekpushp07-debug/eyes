@@ -77,3 +77,8 @@ drift. A separate compensating ClockSleeper still shortens the next view deadlin
 focus interrupts before mailbox delivery. A 1000 ms delivery that returns at 1016 ms
 leaves 84 ms to a read at 1100 ms. Sleeping for 68 ms adds an unnecessary wake.
 The fixture injects a raw virtual wait for view time and keeps ordinary pacing separate.
+
+Select a fresh sleeper in the mailbox before launching each timer job. A view timer
+counts time queued for dispatch toward the deadline. If already due, the job posts
+the usual identity-checked mailbox wake without another delay. No reveal happens on
+the dispatch thread. Ordinary waits retain the host's existing pacing.
