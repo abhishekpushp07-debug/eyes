@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # A whole season on one phone, played by a robot. ANDROID_SERIAL names the test phone. What it writes and how it goes on: season_run.py.
 # What the season takes from the phone: season_health.py. The battery needs adb over Wi-Fi.
-#   tools/device/season-run.sh floor|middle|reference <title> [--live] [--kill] [--new]
+#   tools/device/season-run.sh floor|middle|reference <title> [--live] [--kill] [--plain] [--new]
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 [[ $# -ge 2 && $1 =~ ^(floor|middle|reference)$ && $2 =~ ^[a-z0-9-]+$ ]] || { sed -n '4s/^#  *//p' "$0" >&2; exit 2; }
