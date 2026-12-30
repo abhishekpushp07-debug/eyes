@@ -42,3 +42,24 @@ remains open and DEV pending-device, including two real phones and 50/50 printed
 on each. Keep P25.25, Book 1 owner GO, immutable approved P26.01, P26.25, independent
 P35 and P42 reviews, P42.25 GO, chapter holds, P50 owner GO, CAST-01, LOG_ROW, level 0
 and 2D fallback. No acceptance or ledger change.
+
+## Check a synthetic plan before comparing phones
+
+With sibling P48.06 present, run from P48.24 using Python 3.11+.
+
+```sh
+python3 -B -m unittest discover -s verification -v
+```
+
+Call `verification/clip_plan.py`'s `check_clip_plan(measurements, plan)` with the raw
+P48.06 synthetic clip input and the saved six-field P47.23 plan. It raises ValueError on
+inconsistent input. Run this before P47.23 compares both traces against that same plan.
+A reversed plan can match both traces. The independent check replays ClipBenchmark's
+50 draws from the frame count and signed seed. Keep all seed bits for trace comparison
+because Java Random uses only 48. Never replace the saved order with the replay.
+
+The P48.06 check includes every declared still in order, the partial final second and
+minimum pixel capacity. With either size eligible, use a declared key frame common to
+both sizes with a following frame. The check cannot authenticate the build or fixture
+alias, read headers or pixels, verify the packing layout or prove actual display.
+The P48.23 example uses 500 frames at 25 fps. Stills never count as printed seeks.
