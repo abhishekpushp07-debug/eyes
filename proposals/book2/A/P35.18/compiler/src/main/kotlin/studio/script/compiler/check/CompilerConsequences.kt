@@ -15,14 +15,21 @@ import studio.script.compiler.report.DecisionLedger.Setter
 import studio.script.compiler.resolve.BranchBlocks
 import studio.script.compiler.resolve.Context
 import studio.script.compiler.resolve.FlagRegistry
+import studio.script.compiler.resolve.ThreadTable
 import studio.script.model.MeterDef
+import studio.script.model.ThreadKind
 
-/** Private advisory sheet for one complete parsed season with resolved contexts and validated meters. */
+/** Pass the same resolved thread table as Lowering. Omitting it retains the pre-lowering AST review. */
 internal fun DeadConsequence.inspectCompiler(
     episodes: List<EpisodeAst>,
     meters: List<MeterDef>,
     contexts: Map<SourceRef, Context>,
+    threads: ThreadTable? = null,
 ): DeadConsequence.Review {
+    if (threads != null) {
+        require(threads.problems.none { it.severity == Severity.ERROR }) { "Resolve thread errors before review" }
+        require(threads.threads.all { (id, thread) -> id == thread.id }) { "Mismatched thread identifiers" }
+    }
     val ledger = DecisionLedger.build(episodes, meters)
     require(ledger.problems.none { it.severity == Severity.ERROR }) { "Resolve decision errors before review" }
     val setters = mutableMapOf<Setter, MutableSet<String>>()
@@ -61,10 +68,16 @@ internal fun DeadConsequence.inspectCompiler(
             require(terms.size == range.expr.flags.size)
             val body = items.subList(range.firstItem, range.lastItem + 1).map { item ->
                 // Intern structural values, never concatenated fields or a hash alone.
-                val key = contexts.getValue(item.ref) to item.foldedIdentity()
+                val context = contexts.getValue(item.ref)
+                val key = context to item.foldedIdentity()
                 val identity = identities.getOrPut(key) { identities.size.toString() }
                 when (item) {
-                    is Item.Message -> DeadConsequence.Item(Kind.TEXT, identity, item.text)
+                    is Item.Message -> {
+                        // Lowering.message drops archive messages, but still emits inferred chats without a heading.
+                        val id = (context as? Context.InThread)?.id
+                        val kind = if (threads?.threads?.get(id)?.kind == ThreadKind.ARCHIVE) Kind.NOTE else Kind.TEXT
+                        DeadConsequence.Item(kind, identity, item.text)
+                    }
                     is Item.Notif -> DeadConsequence.Item(Kind.TEXT, identity, item.text)
                     is Item.Note, is Item.ThreadSwitch -> DeadConsequence.Item(Kind.NOTE, identity)
                     else -> DeadConsequence.Item(Kind.CUE, identity)

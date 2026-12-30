@@ -3,9 +3,13 @@ package studio.script.compiler
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import studio.kernel.AppId
 import studio.kernel.FlagExpr
 import studio.kernel.MeterId
 import studio.kernel.PinId
+import studio.kernel.Problem
+import studio.kernel.ProblemCode
+import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.kernel.StoryDate
 import studio.kernel.ThreadId
@@ -18,7 +22,10 @@ import studio.script.compiler.check.inspectCompiler
 import studio.script.compiler.parse.OptionKind
 import studio.script.compiler.parse.OptionResult
 import studio.script.compiler.resolve.Context
+import studio.script.compiler.resolve.ThreadTable
 import studio.script.model.MeterDef
+import studio.script.model.ThreadDef
+import studio.script.model.ThreadKind
 
 class CompilerConsequencesTest {
     private fun ref(line: Int, episode: Int = 1) = SourceRef("fixture-$episode", line)
@@ -136,6 +143,49 @@ class CompilerConsequencesTest {
         }
         for (item in listOf(Item.Notif("!", at), Item.Event("", at), Item.LedgerLine("", emptyList(), at))) {
             assertEquals(emptyList<Pattern>(), inspect(item))
+        }
+    }
+
+    private val channel = ThreadId("channel")
+    private fun table(kind: ThreadKind, problems: List<Problem> = emptyList()): ThreadTable {
+        val thread = ThreadDef(channel, "channel", kind, "channel", AppId("chat"))
+        return ThreadTable(mapOf(channel to thread), emptyMap(), problems)
+    }
+
+    private fun carried(threads: ThreadTable, vararg extra: Item): String {
+        val episodes = listOf(
+            episode(1, setter),
+            episode(2, open(1, "-A", 2), left.copy(ref = ref(2, 2)), *extra, Item.BranchClose(ref(6, 2))),
+        )
+        val contexts = episodes.flatMap { it.items }.associate { it.ref to Context.InThread(channel) }
+        return DeadConsequence.inspectCompiler(episodes, emptyList(), contexts, threads).sheet
+    }
+
+    @Test fun aDroppedArchiveMessageDoesNotPayOffACarriedFlag() {
+        assertEquals("Warnings: 1\nWARNING IMPERCEPTIBLE flag=A E1/L2/O1 E2/L1\n", carried(table(ThreadKind.ARCHIVE)))
+    }
+
+    @Test fun chatAndInferredChatRemainVisible() {
+        val chat = table(ThreadKind.CHAT)
+        assertEquals("Warnings: 0\n", carried(chat))
+        assertEquals("Warnings: 0\n", carried(chat.copy(threads = emptyMap())))
+    }
+
+    @Test fun archiveSuppressionAppliesOnlyToMessages() {
+        val archive = table(ThreadKind.ARCHIVE)
+        assertEquals("Warnings: 0\n", carried(archive, Item.Notif("!", ref(3, 2))))
+        assertEquals("Warnings: 0\n", carried(archive, Item.Event("cue", ref(3, 2))))
+    }
+
+    @Test fun invalidThreadTablesCannotSupplyVisibility() {
+        val problem = Problem(ProblemCode.SEMANTIC_THREAD_UNDECLARED, Severity.WARNING, "check heading")
+        val archive = table(ThreadKind.ARCHIVE, listOf(problem))
+        assertEquals(carried(table(ThreadKind.ARCHIVE)), carried(archive))
+        assertThrows(IllegalArgumentException::class.java) {
+            carried(archive.copy(problems = listOf(problem.copy(severity = Severity.ERROR))))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            carried(archive.copy(threads = mapOf(ThreadId("other") to archive.threads.getValue(channel))))
         }
     }
 
