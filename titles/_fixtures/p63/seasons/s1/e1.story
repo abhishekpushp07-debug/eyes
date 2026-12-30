@@ -10,7 +10,7 @@
 * This message was deleted
 18:52 Nell: See you tomorrow.
 * 19:10 · You are in the shop · The till is still warm.
-+ P03 | The till roll | The last sale, 18.50.
++ P03 | The till roll | The last sale, 18.50. Served by Rasmus.
 @ Tove
 19:12 Tove: He asked me where I hang them. I still have the notice of what he wrote.
 + P08 | The notice on Tove's phone | Rasmus: Which hook? 18.31.
