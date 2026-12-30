@@ -215,6 +215,8 @@ private fun CommentLines(
                 if (more && print.edited?.before.isNullOrEmpty()) Turned(open)
             }
         }
+        val day = comment.by.day
+        if (day.isNotEmpty()) RailRow(style.rail, "", Knot.NONE) { Small(day) }
         if (comment.words.isNotEmpty()) RailRow(style.rail, "", Knot.NONE) { Text(comment.words) }
         print.edited?.let {
             RailRow(style.rail, it.minute, Knot.CHANGE) { Edited(it, style.words, open) }

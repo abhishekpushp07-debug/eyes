@@ -7,7 +7,7 @@ private const val HOUR = 60
 
 /** Why it is over. That somebody took it down is a trace too, and says more than that its time had run out. */
 internal fun SocialWords.ended(life: StoryLife): String =
-    this[if (life.gone) P63Words.A11Y_GONE else P63Words.STORY_UNTIL, "time" to life.until]
+    this[if (life.gone) P63Words.STORY_TAKEN else P63Words.STORY_GONE, "time" to life.until]
 
 /** Only whole hours are counted, so that nobody is promised more than there is. */
 internal fun SocialWords.left(minutes: Int): String =

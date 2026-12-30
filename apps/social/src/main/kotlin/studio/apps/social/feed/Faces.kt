@@ -40,7 +40,8 @@ internal class Faces(
                     is Social.Note -> note(entry, today)
                 }
             }
-        return FeedFace(title, entries.toPersistentList(), feed.stories.map(::card).toPersistentList())
+        val stories = feed.stories.map { card(it, feed.minute) }
+        return FeedFace(title, entries.toPersistentList(), stories.toPersistentList())
     }
 
     /** [event] has the words of a system line, as the chats have them. One that is silent there is silent here. */
@@ -91,18 +92,33 @@ internal class Faces(
         )
     }
 
-    /** [take] tells whether the player can keep it, or give it back, at this minute. */
+    /** [take] tells whether the player can keep it, or give it back, [now]. */
     fun story(
         story: Social.StoryView,
         take: Boolean,
+        now: StoryInstant?,
     ): StoryFace {
-        val by = Signed(person(story.line.from), clock(story.line.at))
-        val watched = story.watchers.map { Signed(person(it.who), clock(it.at)) }
-        return StoryFace(story.id, by, life(story), story.line.body?.let { said(it) }, watched.toPersistentList(), take)
+        val line = story.line
+        val by = Signed(person(line.from), lexicon.moment(line.at, now))
+        val watched = story.watchers.map { signed(it.who, it.at, line.at, now?.date) }
+        return StoryFace(story.id, by, life(story, now), line.body?.let { said(it) }, watched.toPersistentList(), take)
     }
 
-    private fun life(story: Social.StoryView) =
-        StoryLife(story.left, story.life, clock(story.endsAt), seen(story.id), story.line.kept, story.takenDown)
+    private fun life(
+        story: Social.StoryView,
+        now: StoryInstant?,
+    ): StoryLife {
+        val until = lexicon.moment(story.endsAt, now)
+        return StoryLife(story.left, story.life, until, seen(story.id), story.line.kept, story.takenDown)
+    }
+
+    /** Whoever came under a thing. The day is named when it is not the one [of] the thing itself. */
+    fun signed(
+        who: ContactId,
+        at: StoryInstant?,
+        of: StoryInstant?,
+        today: StoryDate?,
+    ) = Signed(person(who), clock(at), if (at?.date == of?.date) "" else day(at, today))
 
     /** Whoever is only a masked number in the chats is no more than that here: no digits and no face. */
     fun person(id: ContactId): Person {
@@ -128,10 +144,13 @@ internal class Faces(
         return Said(body.words(), picture, length)
     }
 
-    private fun card(story: Social.StoryView): StoryCard {
+    private fun card(
+        story: Social.StoryView,
+        now: StoryInstant?,
+    ): StoryCard {
         val line = story.line
         val picture = (line.body as? Body.Media)?.assets?.firstOrNull()
-        return StoryCard(story.id, person(line.from).name, life(story), picture, line.body.words())
+        return StoryCard(story.id, person(line.from).name, life(story, now), picture, line.body.words())
     }
 
     private fun picture(

@@ -3,6 +3,7 @@ package studio.apps.social
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import studio.apps.social.comments.Take
+import studio.apps.social.comments.spoken
 import studio.apps.social.feed.Change
 import studio.apps.social.feed.Faces
 import studio.apps.social.feed.Said
@@ -19,6 +20,7 @@ import studio.script.model.Words
 import studio.script.model.ir.Body
 import studio.script.model.story.Reel
 import studio.script.model.story.StoryLine
+import studio.script.model.story.Watcher
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -134,6 +136,31 @@ internal class PageFacesTest {
         assertEquals(Found.STORY, pages.found(story).what)
         assertEquals("Ann" to true, pages.found(asks).let { it.to to it.leads })
         assertEquals(Place(Kind.STORY, "night"), pages.leads(pages.found(asks).id))
+    }
+
+    /** Last night at ten past eight and this morning at ten past eight are two different things. */
+    @Test
+    fun aStoryNamesTheDayOfWhateverHappenedToIt() {
+        val morning = at(490) + 1_440
+        val asks = line(2, "Alone?").copy(from = ben.id, at = morning + -5)
+        val thanks = line(3, "Good night").copy(at = at(1_300))
+        val story =
+            Social.StoryView(
+                "night",
+                line(1, "Never.").copy(at = at(490)),
+                morning,
+                0,
+                1_440,
+                persistentListOf(Watcher(ann.id, at(1_430)), Watcher(ben.id, morning + -1)),
+                persistentListOf(Social.CommentView("c", asks), Social.CommentView("d", thanks)),
+            )
+        val feed = Social.Feed(morning, persistentListOf(), persistentListOf(story), persistentListOf())
+        val face = PageFaces(faces, feed) { true }.story(story)
+        assertEquals("yesterday, 08:10" to "this morning, 08:10", face.by.minute to face.life.until)
+        assertEquals(listOf("23:50" to "", "08:09" to "Today"), face.watched.map { it.minute to it.day })
+        assertEquals(listOf("08:05" to "Today", "21:40" to ""), face.comments.map { it.by.minute to it.by.day })
+        val words = SocialWords(Words.of(ENGLISH))
+        assertEquals("Ben, 08:05 · Today. Alone?", words.spoken(face.comments.first()))
     }
 
     @Test

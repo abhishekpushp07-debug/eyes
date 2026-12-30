@@ -69,7 +69,7 @@ internal class StoryScreenTest {
             press("Story before")
             settle()
             assertFalse(WORDS in said())
-            assertTrue("Up until 08:10" in said())
+            assertTrue("Gone since this morning, 08:10" in said())
         }
 
     @Test
@@ -77,7 +77,7 @@ internal class StoryScreenTest {
         change(ANN) { it.over() }
         reading {
             assertTrue(WORDS in said())
-            assertTrue("Up until 08:10. Only you have it now." in said())
+            assertTrue("Up until this morning, 08:10. Only you have it now." in said())
             assertFalse("Let go" in said(), "It would be gone for good")
         }
     }
@@ -226,7 +226,7 @@ internal class StoryScreenTest {
         const val CARD = 88f
         const val NEARLY = 1f
         const val SCREEN = 640f
-        const val STAYS = "This story ended at 08:10. It is gone once you leave."
+        const val STAYS = "Its time is up: this morning, 08:10. It is gone once you leave."
         val painted: PictureSlot = { asset, modifier -> SocialSamples.Painted(asset, modifier) }
     }
 }

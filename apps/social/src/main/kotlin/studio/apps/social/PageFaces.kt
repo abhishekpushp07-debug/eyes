@@ -17,6 +17,7 @@ import studio.apps.social.story.StoryFace
 import studio.engine.social.Social
 import studio.engine.world.PlayerPin
 import studio.kernel.ContactId
+import studio.kernel.StoryInstant
 
 private const val NAME = "/"
 
@@ -49,7 +50,7 @@ internal class PageFaces(
         val post = now[id] as? Social.PostView ?: shelf[id]?.last() as? Social.PostView ?: return null
         val face = faces.post(post, today)
         val said = faces.said(line(id)?.body, post.reel)
-        val comments = post.comments.map(::comment).toPersistentList()
+        val comments = post.comments.map { comment(it, post.line.at) }.toPersistentList()
         return PostPage(face.copy(said = said, print = here(id, face.print)), comments, take(id))
     }
 
@@ -75,8 +76,10 @@ internal class PageFaces(
         return (feed.kept.filterIsInstance<Social.StoryView>() + feed.stories).distinctBy { it.id }
     }
 
-    fun story(view: Social.StoryView): StoryFace =
-        faces.story(view, can(view.line)).copy(comments = view.comments.map(::comment).toPersistentList())
+    fun story(view: Social.StoryView): StoryFace {
+        val comments = view.comments.map { comment(it, view.line.at) }
+        return faces.story(view, can(view.line), feed.minute).copy(comments = comments.toPersistentList())
+    }
 
     /** Those that stand now. Beside one that only he still has stand the others he has. */
     fun reels(first: String): List<Social.PostView> {
@@ -132,8 +135,11 @@ internal class PageFaces(
             is Social.CommentView -> null
         }
 
-    private fun comment(view: Social.CommentView): CommentFace {
-        val by = Signed(faces.person(view.line.from), faces.clock(view.line.at))
+    private fun comment(
+        view: Social.CommentView,
+        host: StoryInstant?,
+    ): CommentFace {
+        val by = faces.signed(view.line.from, view.line.at, host, today)
         val words = faces.said(line(view.id)?.body).words
         return CommentFace(view.id, by, words, here(view.id, faces.print(view.line, today)), take(view.id))
     }
