@@ -3,8 +3,6 @@ package studio.apps.files
 import androidx.compose.ui.semantics.getOrNull
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.launch
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -16,15 +14,10 @@ import studio.engine.director.Pace
 import studio.engine.save.AtomicStore
 import studio.engine.session.FileSpace
 import studio.engine.session.Intent
-import studio.engine.session.Loader
-import studio.engine.session.PackSource
 import studio.engine.session.SessionStatus
+import studio.engine.session.SessionStorage
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
-import studio.engine.world.EpisodeKey
-import studio.kernel.AssetId
-import studio.kernel.Outcome
-import studio.kernel.TitleId
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
@@ -48,18 +41,24 @@ internal class HeldPaperTest {
         VirtualDirector(
             { scope, clock ->
                 val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
-                Loader(scope, Packs, { AtomicStore(Disk()) }, clock, dispatcher, dispatcher, autoSend = true)
+                TitleSession(
+                    scope,
+                    Packs.title,
+                    Packs.read(FIRST),
+                    clock,
+                    dispatcher = dispatcher,
+                    autoSend = true,
+                    episodes = Packs::read,
+                    storage = SessionStorage(AtomicStore(Disk()), dispatcher),
+                )
             },
-            { MutableStateFlow(Unit) },
+            { it.state },
         )
 
     @Test
     fun aPaperOfTheFirstEveningIsReadOnTheSecond() =
         time.use {
-            var opened: TitleSession? = null
-            time.scope.launch { opened = time.director.open(Packs.title.manifest.id).getOrNull() }
-            time.advance(AT_ONCE)
-            val session = checkNotNull(opened)
+            val session = time.director
             session.intent(Intent.SetPace(Pace.INSTANT))
             session.settle()
             val first = session.reads(REGISTER)
@@ -130,6 +129,7 @@ internal class HeldPaperTest {
 
     private companion object {
         const val REGISTER = "Night register, page 40"
+        const val FIRST = 1
         const val SECOND = 2
         const val ANY = 0
         const val AT_ONCE = 0L
@@ -137,23 +137,12 @@ internal class HeldPaperTest {
     }
 }
 
-private object Packs : PackSource {
+private object Packs {
     private const val ROOT = "build/titles/p70"
     val title = checkNotNull(TitlePack.decode(Fixtures.bytes("$ROOT/title.pack")).getOrNull())
 
     fun read(number: Int): EpisodePack =
         checkNotNull(PackCodec.V1.decode(Fixtures.bytes("$ROOT/s1/e0$number.pack")).getOrNull())
-
-    override suspend fun titles() = listOf(title.manifest.id)
-
-    override suspend fun title(id: TitleId) = Outcome.Ok(title)
-
-    override suspend fun episode(key: EpisodeKey) = Outcome.Ok(read(key.episode))
-
-    override fun openAsset(
-        title: TitleId,
-        asset: AssetId,
-    ): Nothing = error("No picture is asked for")
 }
 
 private class Disk : FileSpace {
