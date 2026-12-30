@@ -3,7 +3,6 @@ package studio.engine.query
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.PersistentSet
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.serialization.json.JsonObject
@@ -17,9 +16,7 @@ import studio.engine.vm.ToolKinds
 import studio.engine.vm.actTargets
 import studio.engine.vm.dismissible
 import studio.engine.vm.matchingOption
-import studio.engine.vm.offerOptions
 import studio.engine.vm.selection
-import studio.engine.world.Attempt
 import studio.engine.world.Ctx
 import studio.engine.world.World
 import studio.kernel.PinId
@@ -28,7 +25,6 @@ import studio.script.model.ir.CommentTarget
 import studio.script.model.ir.DetailTarget
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InfoTarget
-import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.PostTarget
@@ -148,7 +144,7 @@ public fun World.interactionView(
         present = def.present,
         tool = def.tool,
         prompt = def.prompt,
-        options = pack.visibleOptions(index, attempt),
+        options = offeredRows(pack, index, attempt),
         anchor = source?.seq?.let { AnchorView(source.thread, it) },
         patienceLeft = contact?.let { patience[it] },
         dismissible = def.dismissible && !attempt.dismissed,
@@ -157,30 +153,6 @@ public fun World.interactionView(
         context = standsIn(attempt.context, pack),
     )
 }
-
-private fun EpisodePack.visibleOptions(
-    index: Int,
-    attempt: Attempt,
-): PersistentList<OptionView> {
-    val def = interactions[index]
-    if (def.present == Present.PROOF) return persistentListOf()
-    if (def.fullyBound() && (!offerOptions(index, attempt.misses) || def.messageSearch())) return persistentListOf()
-    return def.options
-        .mapIndexed { position, option ->
-            OptionView(position, option.label, position in attempt.tried)
-        }.toPersistentList()
-}
-
-/** Only message search needs a revealed row lookup before exposing a fallback label. */
-private fun InteractionDef.messageSearch(): Boolean =
-    tool == "search" && options.any { option -> option.targets.any { it is Target.Message } }
-
-/** An unbound option needs a list fallback even when other options have working targets. */
-private fun InteractionDef.fullyBound(): Boolean =
-    (present == Present.TOOL || present == Present.ACTION) &&
-        options.all { option ->
-            option.targets.any { it !is Target.Pick }
-        }
 
 public fun SessionState.decisionInfo(request: InteractionView): DecisionInfo? = visibleDecisionInfo(request)
 

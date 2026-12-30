@@ -48,9 +48,41 @@ internal fun TitleSession.visibleToolRows(
     if (state.value !== frame || frame.decisionContext == null) return persistentListOf()
     val prompt = frame.interaction ?: return persistentListOf()
     val offered = frame.candidates(prompt, misses, elapsedMs)
+    if (prompt.tool in ToolKinds.tables) return rowsInRoom(frame, prompt, offered)
     if (offered.isEmpty()) return persistentListOf()
     return offered.filter { namedInput(frame, prompt, it.index) != null }.toPersistentList()
 }
+
+/**
+ * In a room somebody waits for him, and he cannot walk away. So the answers for empty hands stand in the list as well, and
+ * they stand there at once when nothing that he holds is an answer: no miss would ever bring him further.
+ */
+private fun TitleSession.rowsInRoom(
+    frame: SessionState,
+    prompt: InteractionView,
+    offered: PersistentList<OptionView>,
+): PersistentList<OptionView> {
+    val options =
+        frame.view.pack
+            ?.interactions
+            ?.get(prompt.index)
+            ?.options ?: return persistentListOf()
+    val rows = offered.ifEmpty { prompt.options }
+    val named = rows.filter { options[it.index].needsNoPaper() || namedInput(frame, prompt, it.index) != null }
+    val waits = offered.isEmpty() && named.isNotEmpty() && options.indices.any { holds(frame, prompt, it) }
+    return if (waits) persistentListOf() else named.toPersistentList()
+}
+
+/** An answer that he has given already is none any more. */
+private fun TitleSession.holds(
+    frame: SessionState,
+    prompt: InteractionView,
+    option: Int,
+): Boolean =
+    option !in
+        frame.view.raw.pending
+            .attempt(prompt.index)
+            .tried && namedInput(frame, prompt, option) != null
 
 private fun SessionState.candidates(
     prompt: InteractionView,
@@ -75,7 +107,9 @@ internal fun TitleSession.confirmToolRow(
     elapsedMs: Long,
     completed: (Boolean) -> Unit,
 ): Boolean {
-    val input = toolRowInput(frame, option, misses, elapsedMs) ?: return false
+    val prompt = frame.interaction ?: return false
+    if (option.tried || option !in visibleToolRows(frame, misses, elapsedMs)) return false
+    val input = namedInput(frame, prompt, option.index) ?: Input.Choose(prompt.index, option.index)
     if (state.value !== frame) return false
     playFrom(frame, input) { accepted, _ -> completed(accepted) }
     return true
