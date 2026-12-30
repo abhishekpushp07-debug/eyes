@@ -14,7 +14,10 @@ disposable folder with `phone/` and `incoming/`. Supply a complete frozen synthe
 in incoming, listing title.pack first, all episode pack paths and no index argument.
 The script includes index.json automatically, skips byte-identical files and publishes the
 decimal generation last under `phone/files/titles/demo/`. Use a single writer with increasing
-positive generations. A failed rename can leave mixed files under an old marker. Retry from
+positive generations. Before staging, the script checks every input and rejects nonregular
+destinations such as a directory in place of the index. Run `bash verification/push-test.sh`
+from this proposal to check refusal, retry and changed-only delivery without a phone.
+A later I/O failure during rename can still leave mixed files under an old marker. Retry from
 a complete snapshot. Only the guarded observer result may be consumed.
 
 Use one serialized, non-reentrant debug observer and Installation per title.

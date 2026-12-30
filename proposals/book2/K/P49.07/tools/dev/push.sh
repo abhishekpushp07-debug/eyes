@@ -40,12 +40,20 @@ for file in "$@" index.json; do
     if [[ $mode == --fake ]]; then
         [[ ! -L ${dest%/*} && ! -L $dest && ! -L incoming/${file%/*} ]] || bad
         [[ -f incoming/$file && ! -L incoming/$file ]] || bad
+        [[ ! -e ${dest%/*} || -d ${dest%/*} ]] || bad
+        [[ ! -e $dest || -f $dest ]] || bad
         if [[ -f $dest ]] && cmp -s "incoming/$file" "$dest"; then continue; fi
+    fi
+    changed+=("$dest")
+done
+# Validate the complete snapshot before staging any part of it.
+for dest in "${changed[@]}"; do
+    if [[ $mode == --fake ]]; then
+        file=${dest#"$out"/}
         mkdir -p "${dest%/*}"
         cp -T --remove-destination "incoming/$file" "$dest.tmp"
     fi
     printf 'stage %s.tmp\n' "$dest"
-    changed+=("$dest")
 done
 for dest in "${changed[@]}"; do
     if [[ $mode == --fake ]]; then mv -fT "$dest.tmp" "$dest"; fi
