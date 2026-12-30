@@ -105,7 +105,9 @@ internal fun MediaOwner.liveFilm(
     val visit = films ?: return
     val bubble = item as? Item.Bubble ?: return
     val byline = media.photos.cast.byline(visit.thread, bubble)
-    val spoken = listOfNotNull(label, byline, bubble.spokenMark(LocalMediaWords.current)).joinToString("\n")
+    val words = LocalMediaWords.current
+    val what = label ?: words.text(LexKeys.CHAT_VIDEO)
+    val spoken = listOfNotNull(what, byline, bubble.spokenMark(words)).joinToString("\n")
     val play = Studio.lexicon.text(P54Words.PLAY)
     val actions =
         remember(visit, bubble, spoken, select, play) {

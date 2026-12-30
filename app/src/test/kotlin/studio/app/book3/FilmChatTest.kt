@@ -1,6 +1,7 @@
 package studio.app.book3
 
 import androidx.activity.ComponentDialog
+import androidx.compose.runtime.Recomposer
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -46,6 +47,25 @@ internal class FilmChatTest {
                 assertEquals(left, stands(), "it does not stand where he left it")
             }
         }
+
+    /** A second of a film on the screen: neither its page nor the conversation below is composed again. */
+    @Test
+    fun aFilmThatRunsComposesNothing() =
+        frames.filmEvening {
+            arrives()
+            asksLater()
+            touched()
+            window()
+            wait("a film that runs") { shows(PAUSE) && !shows(STILLS) }
+            settle(CONTROLS_GONE)
+            val before = composed()
+            settle(SOME)
+            assertEquals(before, composed())
+            runsAndStops()
+            assertTrue(composed() > before, "nothing here counts what is composed")
+        }
+
+    private fun composed() = Recomposer.runningRecomposers.value.sumOf { it.changeCount }
 
     /** The question's page and the conversation's know the same place. */
     @Test
@@ -134,6 +154,7 @@ internal class FilmChatTest {
 
         /** Turns of the screen that he watches, and what a film has moved by then at the least. */
         const val SOME = 60
+        const val CONTROLS_GONE = 200
         const val MOVED = 5
         const val PAUSE = "Pause"
     }

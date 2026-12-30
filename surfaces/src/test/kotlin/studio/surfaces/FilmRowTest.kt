@@ -84,8 +84,9 @@ internal class FilmRowTest {
             listOf(
                 Op.Enter(chat),
                 Op.Say(other.id, film(Yard.film.id, "The yard, last night."), at(41)),
+                Op.Say(other.id, film(AssetId("lost")), at(42)),
                 Op.Say(self.id, film(Yard.second.id), at(43)),
-                Op.Say(other.id, film(AssetId("lost")), at(44)),
+                Op.Say(self.id, Body.Text("Did you see it?"), at(44)),
                 Op.Lock("", true),
             ),
             emptyList(),
@@ -93,6 +94,7 @@ internal class FilmRowTest {
         )
     private val engine = FakeVideoEngine(SystemClock::uptimeMillis, 0)
     private val pictures = mutableSetOf<String>()
+    private var settle: () -> Unit = {}
 
     private fun film(
         name: AssetId,
@@ -132,6 +134,7 @@ internal class FilmRowTest {
         },
         { it.state },
     ).use { time ->
+        settle = time::advanceUntilIdle
         for (intent in listOf(Intent.SetPace(Pace.INSTANT), Intent.Unlock(), Intent.Focus(chat))) {
             time.director.intent(intent)
             time.advanceUntilIdle()
@@ -153,6 +156,16 @@ internal class FilmRowTest {
         }
     }
 
+    /** His own film lies ready, and he sends it. */
+    private fun FilmPhone.sends() {
+        val send = nodes().single { it.said == "Send" }
+        assertTrue(checkNotNull(send.config[SemanticsActions.OnClick].action)())
+        repeat(3) {
+            settle()
+            turn(30)
+        }
+    }
+
     /** What is a film and can be touched, from the top. */
     private fun FilmPhone.films() =
         nodes()
@@ -165,6 +178,7 @@ internal class FilmRowTest {
             for (dark in listOf(true, false)) {
                 lateinit var seen: Bitmap
                 conversation(font, dark) {
+                    sends()
                     val rows = films()
                     assertEquals("${nodes().map { it.said }}", 2, rows.size)
                     val (his, own) = rows
