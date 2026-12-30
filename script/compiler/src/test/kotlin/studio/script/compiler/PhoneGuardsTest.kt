@@ -47,7 +47,7 @@ internal class PhoneGuardsTest {
                 "[[phone]]\nid = \"ash\"\nowner = \"ash\"\n[phone.profile]\ndock = [\"$app\"]\n",
             )
         assertEquals(emptyList(), dock("chat"))
-        assertEquals(ProblemCode.BIND_PHONE_INVALID to 5, dock("chess").single().let { it.code to it.ref?.line })
+        assertEquals(ProblemCode.BIND_INVALID to 5, dock("chess").single().let { it.code to it.ref?.line })
     }
 
     /** P52.10. At the other end of a call is one person, by whichever of their names they are rung. */
@@ -61,7 +61,9 @@ internal class PhoneGuardsTest {
                 { id = 'kit', name = 'Kit', aliases = ['Kitty'] },
             ]
             """
-        val call = "@ CALL · Kit\n09:01 Kit: Hello.\n@ CALL · Kitty\n09:02 Kit: Still here.\n* Call ended · Kit · 1:10\n"
+        val call =
+            "@ CALL · Kit\n09:01 Kit: Hello.\n@ CALL · Kitty\n09:02 Kit: Still here.\n" +
+                "* Voice call ended · Kit · 1 min 10 sec\n"
         val (title, pack) = rig.played("# PHONE: Ash, from 09:00\n$call$end", cast = cast)
         val entered = pack.ops.filterIsInstance<Op.Enter>().map { (it.context as? OpContext.InThread)?.id }
         val line = title.cast.threads.single { it.id == entered.distinct().single() }

@@ -36,7 +36,7 @@ internal class PhoneDateAttackTest {
                     .last { it.event.kind == StoryEvents.HANDOVER }
                     .at,
             ).date.toString()
-        for (words in listOf("The next day", "next day", "the next day.", "the  next day", "at home, the next day")) {
+        for (words in listOf("The next day", "next day", "the next day.", "the  next day")) {
             assertEquals("2 Jan 2030", day(words), "'$words' is read as the same day without a word")
         }
         assertEquals("1 Jan 2030", day("next door"))

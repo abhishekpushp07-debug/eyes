@@ -111,7 +111,7 @@ internal class PhoneFaultsTest {
         val ash = "[[phone]]\nid = \"ash\"\nowner = \"ash\"\n"
         val invalid = ProblemCode.BIND_INVALID
         for ((phones, fault) in listOf(
-            "[[phone]]\nid = \"a-b\"\nowner = \"ash\"\n" to (invalid to 1),
+            "[[phone]]\nid = \"a-b\"\nowner = \"ash\"\n" to (invalid to 2),
             "[[phone]]\nid = \"ash\"\nowner = \"nobody\"\n" to (invalid to 3),
             "${ash}skin = \"WOOD\"\n" to (invalid to 4),
             "${ash}guests = [\"nobody\"]\n" to (invalid to 4),

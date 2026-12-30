@@ -20,7 +20,8 @@ internal object PhoneDate {
             DayWord.AGAIN -> {
                 val far =
                     if (here > latest) {
-                        "$from comes after ${latest.clock} above, so it is not there again. Leave '$phrase' out for this day."
+                        "$from comes after ${latest.clock} above. For this day leave '$phrase' out, and the day before is " +
+                            "too far. Ten hours are the most to go back."
                     } else {
                         "$from is far before ${latest.clock}. Ten hours are the most to go back."
                     }
