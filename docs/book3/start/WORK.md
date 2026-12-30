@@ -13,14 +13,16 @@ Everything of the last team is on GitHub. Nobody of it works any more.
 
 **Before the round, one question about round fifteen:** its APK starts a new story, is killed and goes on without a crash. But over an **older save** "Continue" is not proved: the conversation had not come after three and a half minutes, on a computer that ran tests beside it; round fourteen went through. The keeper walks this first and alone. If it is a fault, it is the most serious one we have, because a player would lose his evening by an update.
 
-What stands above round fifteen on the branches, by the word of the crews (14:46 UTC):
+What stands above round fifteen on the branches, by the word of the crews (14:52 UTC):
 
 | Take | What it is | What ran | What must run before it is joined |
 |---|---|---|---|
 | S14 `eb96de240` | the board of cross-examination keeps what he laid (kill-1, serious) | `:surfaces` whole 1,361 tests, 1 red, the known one; 26 walks in the app; guards | `:app` whole, apiCheck |
 | S06 `a5c2748d9` | an action that names a text message or an unknown number can be answered (reach-1, serious); a list of apps must hold everything the title uses (honest-2, 145) | compiler 1,572, command line 319, panel 133, chat 849, the robot 394 with **4 red** (`WaitPolicyTest`: its sample title lists no evidence app) | the mend of one line, `wip/s06-m-written-title.patch`, then `:sim`, `:app`, `:ui:phone`, `:surfaces`, files, evidence, guards |
-| S10 `380c1971e` | a call has the voice again after another app took it (together-3), five tests for the sound bench | the mend red before and green after, 24 breaks of the bench | `:surfaces`, `:app` and the calls whole, guards |
+| S10 `380c1971e` | a call has the voice again after another app took it (together-3); five tests for the sound bench | the mend red before and green after; three guards, narrow classes, 0 failed | `:surfaces`, `:app` and the calls whole |
 | S09 `d4ddb712e` | silence is an answer (`nothing()`, 141) | five walks and `:ui:phone` whole, 750 tests, one commit earlier | everything: guards, apiCheck and tests on the hash itself |
+
+Your first verdict can be P62.07: S10 has broken it (34 breaks on S08's bench, five new tests, no fault left) and calls it done; S08's ledger still says `built`.
 
 Nothing else is ready. What lies on the branches of S02, S12, S13 and S15 above round fifteen has had only narrow runs and no `JOIN`; S02's `023b8e2e1` was a slip and is taken out again by `2058d11be`.
 
