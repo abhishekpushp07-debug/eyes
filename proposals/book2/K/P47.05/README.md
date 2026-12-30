@@ -110,9 +110,9 @@ old completion even when the original asset appears again.
 ## Pair pressure during replacement
 
 With the same `h` and `texture`, point `pair` at H P37.14 from
-`49595e78f29715f0aaa008a9062c7b284ee178a1` and run
+`0728655001be4e758675c7199fd882ed783c156b` and run
 `bash K/P47.05/visible.sh lib build-pair-visible "$h" "$texture" "$pair"`.
-This also runs H's ObjectPair tests, the ten Mid allocation cases and 27
+This also runs H's ObjectPair tests, the ten Mid allocation cases and 29
 Reference cases. The first two leave 19 bytes under the pair ceiling
 and 27 under the platform ceiling. An eight-byte upper slot and a seven-byte
 worker force a swap to admit eight retained and four staging bytes. The worker
@@ -222,7 +222,7 @@ Retry the delayed first frame before and after the same asset appears in a
 fresh viewer. Neither callback can take over the current draw. Fail the first
 reader's final refund, then recover precisely 32 bytes when the retry succeeds.
 
-The final case interrupts platform retention inside the pair loader and
+One case interrupts platform retention inside the pair loader and
 restores the meter before that callback returns. Return false on failure.
 A healthy reading after the callback cannot validate a refused transfer.
 The viewer exposes no new pixels and its quote is spent. The platform still
@@ -230,6 +230,15 @@ charges the full 36 until teardown. Return them and publish a fresh upload.
 With staging reused by a rival the total is 83 again. Returning the worker,
 retired draw, rival, original draw and replacement leaves 76, 44, 40, 32
 and zero bytes above baseline. Repeat after both idle and covered loads.
+
+Two cases close the viewer inside the shared meter's last read after a
+successful load. A rival reserves the four returned staging bytes before
+the meter throws. The viewer must discard its buffers and spend its quote.
+Cancel the retained handle and refund its 32 bytes after teardown. The
+remaining 51 bytes keep the next upload on matching stills. Returning the
+worker frees seven and lets a fresh viewer publish while the rival keeps
+all four. Replay the old completion and refunds under critical pressure.
+The original and current draws together still cost 40 until released.
 
 The draws and teardown notifications are synthetic. No pixel reference escapes
 the viewer. Native resource disposal, production wiring and device pressure

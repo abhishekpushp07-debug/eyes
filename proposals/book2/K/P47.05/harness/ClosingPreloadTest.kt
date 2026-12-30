@@ -99,6 +99,78 @@ class ClosingPreloadTest {
         }
     }
 
+    @Test fun idleCloseInsideLastReadCannotSpendReusedStaging() = closeOnRead(false)
+    @Test fun coveredCloseInsideLastReadCannotSpendReusedStaging() = closeOnRead(true)
+
+    private fun closeOnRead(covered: Boolean) = with(ViewerClose(83, 7)) {
+        val (original, retired) = failDraw(covered, keepDraw = true)
+        val pin = checkNotNull(budget.tryReserve(pool, 36))
+        lateinit var viewer: BufferViewer
+        lateinit var rival: MemoryBudget.Reservation
+        var loaded = false
+        val fault = IllegalStateException("Shared read interrupted")
+        viewer = BufferViewer({
+            if (loaded) {
+                loaded = false
+                viewer.close()
+                rival = checkNotNull(budget.tryReserve(pool, 4))
+                charged(83)
+                throw fault
+            }
+            0L
+        }, { _, _ -> Growth(32, 4) }) { _, _, data, _ ->
+            charged(83)
+            check(pin.retain(data.size.toLong()))
+            loaded = true
+            true
+        }
+        assertEquals(Growth(32, 4), viewer.peakGrowth(Side.Lower, "s"))
+        assertSame(fault, assertThrows(IllegalStateException::class.java) {
+            viewer.open(Side.Lower, "s", pin.bytes)
+        })
+        pin.cancel()
+        assertEquals(Usage(0, 0, 0), viewer.measure())
+        assertNull(viewer.pixels(Side.Lower))
+        assertNull(viewer.peakGrowth(Side.Lower, "s"))
+        assertNull(pin.share())
+        assertFalse(pin.retain(1))
+        assertFalse(rival.tryGrow(1))
+        charged(83)
+        pin.release()
+        charged(51)
+        publish(covered).close()
+        assertEquals(1, fallbacks)
+        assertEquals(1, frames)
+        assertNull(visible)
+        assertNull(staged)
+        worker.release()
+        charged(44)
+        val fresh = publish(covered)
+        val current = checkNotNull(visible)
+        val spare = checkNotNull(budget.tryReserve(pool, 7))
+        assertFalse(viewer.open(Side.Lower, "s", 36))
+        viewer.close()
+        pin.release()
+        worker.release()
+        budget.onPressure(PressureLevel.CRITICAL)
+        assertFalse(spare.tryGrow(1))
+        assertSame(current, visible)
+        assertEquals(2, frames)
+        assertEquals(2, uploads)
+        assertEquals(4L, rival.bytes)
+        charged(83)
+        retired.release()
+        rival.release()
+        spare.release()
+        fresh.close()
+        original.close()
+        charged(40)
+        current.release()
+        draw.release()
+        charged(0)
+        assertEquals(budget.hardBytes, budget.peakBytes)
+    }
+
     private fun close(capacity: Long, covered: Boolean) = with(ViewerClose(capacity, 4)) {
         // Each attempt uses a fresh viewer. Pressure must leave a refused load on stills.
         fun preload(peak: Long, fits: Boolean) {
