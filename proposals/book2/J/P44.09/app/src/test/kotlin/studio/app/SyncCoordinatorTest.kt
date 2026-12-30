@@ -2030,6 +2030,54 @@ class SyncCoordinatorTest {
         assertEquals(2, newGate.count(CloudSave))
     }
 
+    @Test fun cancellingAWaitingRestoreDownloadRetiresItsPrompt() = interruptDownload(cancel = true)
+
+    @Test fun withdrawingRestorePermissionStopsTheWaitingDownload() = interruptDownload(cancel = false)
+
+    private fun interruptDownload(cancel: Boolean) = runBlocking {
+        val peer = remote(1)
+        val host = firstInstall()
+        val before = file.readBytes()
+        var grant: RestorePermission? = RestorePermission(active)
+        val old = checkNotNull(host.welcome { grant })
+        val resume = CompletableDeferred<Unit>()
+        fresh.enqueue {
+            resume.await()
+            null
+        }
+        val download = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { old.accept { true } }
+        assertTrue(window.busy && old.current())
+        assertNull(host.welcome { grant })
+        assertNull(host.deletion())
+        if (cancel) {
+            download.cancelAndJoin()
+            assertTrue(download.isCancelled)
+        } else {
+            grant = null
+            resume.complete(Unit)
+            assertNull(download.await())
+        }
+        assertTrue(!window.busy)
+        assertTrue(!old.current())
+        assertNull(old.accept { true })
+        assertNull(window.failedAt)
+        assertEquals(0L, fresh.downloadedBytes)
+        assertNull(refused)
+        grant = RestorePermission(active)
+        val next = checkNotNull(host.welcome { grant })
+        assertEquals(old.meta, next.meta)
+        assertTrue(!old.current() && next.current())
+        assertEquals(0L, fresh.downloadedBytes)
+        assertSame(Report.Matched, next.accept { true })
+        assertEquals(local(1).bytes().size.toLong(), fresh.downloadedBytes)
+        assertArrayEquals(before, file.readBytes())
+        assertArrayEquals(local(1).bytes(), (peer.download(title) as Success).value)
+        assertNull(active.local)
+        assertNull(fresh.consent(title))
+        assertEquals(0, fresh.uploadAttempts)
+        assertEquals(0, newGate.count(CloudSave))
+    }
+
     @Test fun revokedMetadataOrReplacedAuthorityCannotAdmitAPreparedDownload() = runBlocking {
         remote(2)
         val host = firstInstall()

@@ -207,10 +207,13 @@ internal class SyncCoordinator(
         if (!journal.restore(window, elapsedMs()) || tooSoon(window.failedAt)) return null
         val slot = journal.slot(original) as? EmptySlot ?: return null
         if (slot.through == null) return null
+        fun retire() {
+            if (visit === token) visit = null
+        }
         fun live(): Boolean {
             if (visit !== token) return false
             if (permission() === grant && current(original, slot) && journal.intact()) return true
-            if (visit === token) visit = null
+            retire()
             return false
         }
         window.busy = true
@@ -231,24 +234,29 @@ internal class SyncCoordinator(
         return Welcome(meta, ::valid) accept@{ selected ->
             if (spent) return@accept null
             spent = true
-            if (window.busy || tooSoon(window.failedAt)) return@accept null
+            if (window.busy || tooSoon(window.failedAt)) {
+                retire()
+                return@accept null
+            }
             fun accepted(): Boolean = selected() && valid()
+            var delivered = false
             window.busy = true
             try {
                 val bytes = read(::accepted) { offer.download(it) } ?: return@accept null
-                if (bytes !is Success) {
-                    defer()
-                    return@accept CloudVerify.Report.Pending
-                }
-                val report = CloudVerify.inspect(title, bytes.value, quarantine(original, ::accepted)) { save ->
-                    val proof = compare(original, save)
-                    if (proof.edition == original.edition) proof.replay else CloudVerify.Replay.Unavailable
-                }
+                val report = if (bytes is Success) {
+                    CloudVerify.inspect(title, bytes.value, quarantine(original, ::accepted)) { save ->
+                        val proof = compare(original, save)
+                        if (proof.edition == original.edition) proof.replay else CloudVerify.Replay.Unavailable
+                    }
+                } else CloudVerify.Report.Pending
                 currentCoroutineContext().ensureActive()
                 if (!accepted()) return@accept null
                 if (report == CloudVerify.Report.Pending) defer()
+                delivered = true
                 report
             } finally {
+                // The sheet checks current again on a real report. Never revive an interrupted choice.
+                if (!delivered) retire()
                 window.busy = false
             }
         }

@@ -70,6 +70,14 @@ Map a null response to a retired action. Keep a pending verification,
 an update requirement, a refusal and a match distinct. A match describes
 one observation only. No installation, permission change or send occurs.
 
+A first acceptance blocked by a busy writer or backoff retires that visit.
+If the choice lapses or the inspection is cancelled, retire the original
+prompt before releasing the window, even with an intact restore grant.
+Do not rebuild the sheet from that summary. A repeated press has no effect
+on an inspection already in progress. Keep a delivered report current for
+the sheet's final check. A pending result still observes the normal backoff.
+A later visit requires a fresh lookup and choice. No retry is scheduled.
+
 Use P44.04 guarded reads at both steps. The client must check the current
 profile and remote revision immediately before dispatch. Recheck the
 original grant, title writer, publication, receipts, session and connectivity
