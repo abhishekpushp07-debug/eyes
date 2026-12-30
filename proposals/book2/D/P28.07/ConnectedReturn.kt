@@ -235,7 +235,11 @@ internal class ConnectedReturn(
             listener = null
             return audio.pause(original.call, owner)
         }
-        val owner = audio.listenSelected(original.call, original.bed, line?.voice) { selected(frame) } ?: return false
+        // Bind every confirmation to this gain. A director lookup may itself advance the journal.
+        val claim = active ?: return false
+        val owner = audio.listenSelected(original.call, original.bed, line?.voice) {
+            selected(frame) && journal.selected() == claim && active === claim
+        } ?: return false
         if (selected(frame) && audio.listening(original.call, owner)) {
             listener = owner
             return true

@@ -267,3 +267,20 @@ Restoring approval after a withdrawn first grant must leave the paused
 revision untouched. The previous reservation was consumed. Only a new
 director occurrence may start the line. A busy path that never granted
 the call still permits a fresh attempt.
+
+## Replacing an interval inside confirmation
+
+Capture the Active receipt for the gain. After the director lookup,
+read the journal again and require that exact revision and selection
+before starting output. A later writer can own an identical frame.
+The media host separately checks that no new pause occurred inside
+the confirmation. A failed comparison cannot restore the old writer.
+The final journal read must return a live snapshot. As with the atomic
+write, the host must serialize director changes with that snapshot.
+
+Run `bash verify.sh`. During confirmation, certify the interrupted
+writer stopped and let its replacement gain and lose focus on the same
+tick. The replacement leaves revision 5 paused. A fresh gain alone
+may write revision 6 and play. Deliver all earlier losses, gains and
+ticks, verify the original grant and one connect, then charge only the
+next 200 active ms. A separate check changes only the Active revision.

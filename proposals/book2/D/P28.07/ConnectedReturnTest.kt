@@ -1388,6 +1388,70 @@ internal class ConnectedReturnTest private constructor(kind: Kind) : DeathJourna
         }
     }
 
+    @Test fun aReplacementStartingAndPausingOnTheSameTickCannotAuthorizeTheInterruptedGain() {
+        ConnectedReturnTest(Kind.Incoming).run {
+            val first = writer().visit()
+            assertTrue(first.gain())
+            first.loss()
+            val held = assertNotNull(path.current.value)
+            val claim = firstActive.copy(revision = 3)
+            var reads = 0
+            lateinit var middle: Visit
+            val interrupted = ConnectedReturn(selector(), this, audio, original) {
+                if (record == claim && ++reads == 2) {
+                    stopped = claim
+                    middle = writer().restart()
+                    assertTrue(middle.gain())
+                    middle.loss()
+                    stopped = null
+                }
+                live
+            }
+            val stale = interrupted.visit()
+            assertFalse(stale.gain())
+            assertEquals(Receipt(key, initial, 5), record)
+            assertEquals(listOf("voice-2", null, "voice-2", null), mixes.map { it.line })
+            assertNull(interrupted.screen(stale))
+            assertSame(held, path.current.value)
+            now += 90000
+            val next = writer()
+            val fresh = next.visit()
+            assertTrue(fresh.gain())
+            for (old in listOf(first, stale, middle)) {
+                old.loss()
+                old.sample()
+                assertFalse(old.gain())
+            }
+            assertEquals(firstActive.copy(revision = 6), record)
+            assertEquals(listOf(caption), next.screen(fresh)?.rows)
+            assertSame(held, path.current.value)
+            assertEquals(1, mixes.count { it.blip == "connect" })
+            assertEquals(3, mixes.count { it.line != null })
+            now += 200
+            fresh.sample()
+            assertEquals("1:00", next.screen(fresh)?.time)
+            assertEquals(500L, record.frame.activeMs)
+        }
+    }
+
+    @Test fun aChangedActiveRevisionInsideTheDirectorReadCannotQueueTheIdenticalLine() {
+        val first = writer().visit()
+        assertTrue(first.gain())
+        first.loss()
+        val held = assertNotNull(path.current.value)
+        val claim = firstActive.copy(revision = 3)
+        var directorReads = 0
+        val stale = ConnectedReturn(selector(), this, audio, original) {
+            if (record == claim && ++directorReads == 2) record = claim.copy(revision = 4)
+            live
+        }.visit()
+        assertFalse(stale.gain())
+        assertEquals(claim.copy(revision = 4), record)
+        assertSame(held, path.current.value)
+        assertTrue(audio.canListen(call))
+        assertEquals(listOf("voice-2", null), mixes.map { it.line })
+    }
+
     @Test fun aReplacementDuringRevealCannotSpendTheSilentCheckpointOrChangeSpeaker() {
         val facts = selector()
         val first = writer(selected = facts)
