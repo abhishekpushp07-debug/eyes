@@ -37,14 +37,18 @@ internal class RingEdgeTest {
         }
     private val after = listOf(event("missed"), atHome, maa.says("Dinner?"))
 
+    /** Twenty minutes in twenty seconds, and it rings in the last of them. */
+    private val lastSecond: CallStory by lazy {
+        val evening = listOf(atHome, says("Tonight.", "21:00"), says("Now!", "21:19"), event("incoming"), Op.Ask(ASKED))
+        val stretch = "stage.$ONE" to ClockStory.stretch("21:20", TWENTY_S)
+        CallStory(evening + after, options, mapOf(stretch, "choice.${evening.lastIndex}" to rings))
+    }
+
     /** The evening is over and his phone rings on. Nobody has one second to take a call. */
     @Test
     fun aRingInTheLastSecondOfAnEveningKeepsAllItsRings() {
-        val evening = listOf(atHome, says("Tonight.", "21:00"), says("Now!", "21:19"), event("incoming"), Op.Ask(ASKED))
-        val fields =
-            mapOf("stage.$ONE" to ClockStory.stretch("21:20", TWENTY_S), "choice.${evening.lastIndex}" to rings)
         for (taken in listOf(true, false)) {
-            CallLoop(CallStory(evening + after, options, fields)).use { v ->
+            CallLoop(lastSecond).use { v ->
                 v.until { deadline != null }
                 assertEquals(NINE, v.screen.deadline?.remainingMs)
                 v.pass(NINE - CallLoop.TICK)
@@ -56,6 +60,26 @@ internal class RingEdgeTest {
                 v.play(if (taken) Input.Choose(ASKED, ASKED) else Input.Timeout(ASKED))
                 v.until { mode == DirectorMode.ENDED }
             }
+        }
+    }
+
+    /** The phone dies in that second. When it is back, his ring has not become shorter. */
+    @Test
+    fun aRingThatDiesWithTheEveningHasItsTimeWhenItIsBack() {
+        var left = 0L
+        val (point, step) =
+            CallLoop(lastSecond).use { v ->
+                v.until { deadline != null }
+                v.pass(CallLoop.TICK)
+                left = checkNotNull(v.screen.deadline?.untilMs) - v.nowMs
+                v.loop.snapshot() to v.step
+            }
+        CallLoop(lastSecond, point, step).use { v ->
+            assertEquals(NINE to left, v.screen.deadline?.let { it.totalMs to it.remainingMs })
+            v.pass(left - 1)
+            assertFalse(v.loop.timedOut(ASKED))
+            v.pass(1)
+            assertTrue(v.loop.timedOut(ASKED))
         }
     }
 
@@ -97,8 +121,8 @@ internal class RingEdgeTest {
     }
 
     /**
-     * The phone dies while she speaks. A save does not say where he was before: the page under the call does, as soon as the
-     * phone is back, and then the call takes him on the line again. Without a page he is nowhere, and the story still goes on.
+     * The phone dies while she speaks. A save does not say where he was before. The page under the call does, as soon as
+     * the phone is back, and then the call takes him on the line again. Without a page the story still goes on.
      */
     @Test
     fun aCallThatOutlivesThePhoneTakesHimBackToThePageUnderIt() {

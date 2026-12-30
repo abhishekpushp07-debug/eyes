@@ -1,5 +1,6 @@
 package studio.engine.director
 
+import studio.engine.query.callRoles
 import studio.engine.vm.closesAt
 import studio.kernel.StoryInstant
 
@@ -24,7 +25,8 @@ internal fun ClockTrack.snapshot(ms: Long): DirectorSnapshot.Clocks? {
 internal fun Playback.restoreClocks(saved: DirectorSnapshot.Clocks) {
     clocks.span = saved.run()
     saved.question?.takeIf { secondsFor(it) != null }?.let {
-        clocks.resume(it, savedCountdown(saved.questionTotalMs, saved.questionMs), pack.closesAt(it))
+        val left = savedCountdown(saved.questionTotalMs, saved.questionMs)
+        clocks.resume(it, left, pack.closesAt(it), rings = pack.callRoles(it).isNotEmpty())
     }
     // At rest until the queue does: a recap may lie over it.
     clocks.run(live = false, asked = false)
