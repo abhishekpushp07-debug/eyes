@@ -1,0 +1,1 @@
+[{"pure": false, "tests": {":surfaces": ["BenchUnderLockTest"]}, "faults": [["S10 Back closes the bench behind the lock", "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt", "PageBackHandler(enabled = !aside, close = leave)", "PageBackHandler(enabled = true, close = leave)"]]}]

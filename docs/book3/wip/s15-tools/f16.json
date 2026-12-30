@@ -1,0 +1,1 @@
+[{"tests": {":engine": ["PostAnswerTest"]}, "faults": [["S09 what he kept is gone with its page", "engine/src/main/kotlin/studio/engine/social/SocialFold.kt", "(kept + entries.filterIsInstance<PostView>() + stories)", "(entries.filterIsInstance<PostView>() + stories)"]]}, {"tests": {":engine": ["PostAnswerTest"]}, "faults": []}]

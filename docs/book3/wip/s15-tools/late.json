@@ -1,0 +1,2 @@
+[{"pure": true, "tests": {":script:compiler": ["RoadsTest"]}, "faults": [["102 the named option only with a deadline", "script/compiler/src/main/kotlin/studio/script/compiler/check/EpisodeWalk.kt", "fields.number(\"onTimeout\") ?:", "fields.number(\"onTimeout\")?.takeIf { hasClock } ?:"]]},
+ {"pure": true, "tests": {":script:compiler": ["RoadsTest"]}, "faults": [["102 silence in a field is nothing", "script/compiler/src/main/kotlin/studio/script/compiler/check/EpisodeWalk.kt", " ?: pack.fieldSilence(question).takeIf { hasClock }", ""]]}]

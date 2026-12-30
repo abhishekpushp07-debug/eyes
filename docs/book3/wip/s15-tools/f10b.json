@@ -1,0 +1,1 @@
+[{"tests": {":engine": ["CaseHeldTest"]}, "faults": [["124 a second try hears the first sentence", "engine/src/main/kotlin/studio/engine/session/SessionPlayback.kt", "question(index) != null && tries(index) == asked.tries(index)", "question(index) != null"]]}, {"tests": {":engine": ["CaseHeldTest"]}, "faults": []}]
