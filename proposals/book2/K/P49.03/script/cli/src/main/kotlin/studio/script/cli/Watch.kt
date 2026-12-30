@@ -112,6 +112,8 @@ internal class WatchDraft(
         } else if (observed == null || observed != prior) {
             retired = true
             selected = null
+            // Withdrawal retires a queued save even when the next grant restores identical input.
+            pendingSave = null
         }
         return observed.takeUnless { retired }
     }
@@ -158,9 +160,11 @@ internal class WatchDraft(
                         // A save inside await supersedes even an already queued timeout.
                         if (pendingSave !== waitingFor) continue
                         checkNotNull(waitingFor)
+                        val before = live()
+                        // The authority callback can itself withdraw or replace this exact save.
+                        if (pendingSave !== waitingFor) continue
                         pendingSave = null
-                        val before = live() ?: continue
-                        if (pendingSave != null) continue
+                        if (before == null) continue
                         fun stillCurrent() = live() == before && pendingSave == null
                         val start = nanoTime()
                         // The clock can yield before the compiler's first read, including override selection.

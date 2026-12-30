@@ -6,6 +6,9 @@ complete ordered result from the incremental compiler and a live independent gra
 before any producer reads. Call `saved()` for edits during a callback, including identical saves.
 If a save arrives inside `await`, a queued `QUIET` belongs to the previous save. The watcher
 discards that timeout and waits for a full quiet interval after the new save.
+Loss of the grant cancels a queued save, even during the authority read at expiry.
+Restoring the same inputs under a newer grant requires a fresh save. If that save arrives
+during the same read, it gets its own quiet interval.
 The watcher checks again after reading the start clock, before reading the compiler's result,
 and after formatting it. A save or withdrawal during the first clock read skips that compile.
 While copying a deferred result it rechecks the grant after each map, iterator, entry and
@@ -40,6 +43,10 @@ Two tests save inside a deferred diagnostic read, then replace the inventory as 
 timeout expires. A repair rebuilds one pack. Restoring the earlier bytes hits the cache
 and reports the original diagnostics. In both cases the intermediate edit stays unread,
 the old prepare stays pending, and compilation waits another 100 ms on the test clock.
+Three further cases save while reading a deferred success. At expiry the grant disappears
+and the same inventory returns with its original timestamp. Withdrawal during the wait
+or the authority read suppresses the stale compile. A new save, including one delivered
+inside that read, starts at 300 ms, reuses the cache and checks the season again.
 
 Run `bash K/P49.03/run.sh` or `bash proposals/book2/K/P49.03/run.sh` from a root with the existing
 Kotlin 2.5.0, JUnit 4.13.2 and supporting jars in `lib/` and JDK 17+. Scratch stays in `build/k3/`.

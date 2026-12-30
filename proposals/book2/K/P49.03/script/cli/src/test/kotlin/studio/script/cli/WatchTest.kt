@@ -199,6 +199,100 @@ class WatchTest {
     @Test fun restoredInventoryDuringDebounceWaitsAgainEvenOnACacheHit() =
         saveDuringDeferredReadAndAgainAtExpiry("gone")
 
+    private fun withdrawAtExpiry(insideGrantRead: Boolean, saveOnReturn: Boolean = false) {
+        var onRead: (() -> Unit)? = null
+        val owner = WatchDraft({
+            onRead?.invoke()
+            grant
+        }, 100)
+        source = "prior"
+        owner.saved()
+        owner.run({ if (it == null) Event.CLOSED else Event.QUIET }, ::built, output::add, { 0L })
+        val first = checkNotNull(owner.lastGood)
+        val old = checkNotNull(owner.prepare())
+        val members = temp.newFile("members").apply { writeText("ally") }
+        val stamp = members.lastModified()
+        val episode = EpisodeSource("2", temp.newFile("s"), temp.newFile("b"), inventory = members)
+        val manifest = temp.newFile("manifest")
+        val cast = temp.newFile("cast")
+        val cache = CompileCache(temp.root.resolve("packs"), "watch")
+        var lowered = 0
+        var seasons = 0
+        fun restore() {
+            onRead = null
+            grant = null
+            owner.grantChanged(null)
+            assertTrue(members.delete())
+            members.writeText("ally")
+            assertTrue(members.setLastModified(stamp))
+            assertEquals(stamp, members.lastModified())
+            grant = Grant(72, old)
+            owner.grantChanged(grant)
+            if (saveOnReturn) owner.saved()
+        }
+        fun saveAndDrain() {
+            owner.saved()
+            owner.run({ timeout ->
+                waits += timeout
+                if (timeout == null) return@run Event.CLOSED
+                now += timeout
+                if (now == 200L) {
+                    if (insideGrantRead) {
+                        onRead = ::restore
+                    } else restore()
+                }
+                Event.QUIET
+            }, {
+                starts += now
+                val packs = cache.build(manifest, cast, listOf(episode), { row ->
+                    lowered++
+                    CompiledEpisode(checkNotNull(row.inventory).bytes(), EpisodeSummary())
+                }, { seasons++ })
+                if (starts.size == 1) Built(packs, object : AbstractList<String>() {
+                    override val size = 2
+                    override fun get(index: Int): String {
+                        check(index == 0) { "Read past the superseded success" }
+                        members.writeText("peer")
+                        owner.saved()
+                        return "2"
+                    }
+                }) else Built(packs, emptyList())
+            }, output::add, { now * 1_000_000 })
+        }
+        saveAndDrain()
+        if (saveOnReturn) {
+            assertEquals(listOf(100L, 100L, 100L, null), waits)
+        } else {
+            assertEquals(listOf(100L), starts)
+            assertEquals(listOf(100L, 100L, null), waits)
+            assertSame(first, owner.lastGood)
+            assertEquals(listOf("Rebuilt a in 0 ms"), output)
+            assertFalse(owner.isCurrent(old))
+            assertSame(old, owner.pending)
+            saveAndDrain()
+        }
+        assertFalse(owner.isCurrent(old))
+        assertFalse(owner.voidUndispatched(Grant(72, Prepare(old.generation, old.epoch))))
+        assertSame(old, owner.pending)
+        assertEquals(listOf(100L, 300L), starts)
+        assertEquals(1, lowered)
+        assertEquals(2, seasons)
+        assertEquals(listOf("Rebuilt a in 0 ms", "Rebuilt nothing in 0 ms"), output)
+        assertEquals(2L, owner.lastGood?.number)
+        assertEquals("ally", owner.lastGood!!.pack("2").decodeToString())
+        assertNull(owner.prepare())
+        assertSame(old, owner.pending)
+        assertTrue(owner.voidUndispatched(checkNotNull(grant)))
+        assertTrue(owner.isCurrent(checkNotNull(owner.prepare())))
+    }
+
+    @Test fun withdrawalInAwaitRetiresTheSaveFromADeferredSuccess() = withdrawAtExpiry(false)
+
+    @Test fun withdrawalInTheExpiryGrantReadRetiresTheDeferredSave() = withdrawAtExpiry(true)
+
+    @Test fun freshSaveInsideTheExpiryGrantReadWaitsAFullWindow() =
+        withdrawAtExpiry(insideGrantRead = true, saveOnReturn = true)
+
     @Test fun brokenSaveKeepsThePreviousPairUntilOneFixedGeneration() {
         run(1L to "a")
         val first = checkNotNull(watch.lastGood)
