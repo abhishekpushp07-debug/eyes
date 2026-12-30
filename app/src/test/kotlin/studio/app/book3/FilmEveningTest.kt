@@ -19,7 +19,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.app.ActivityFrames
-import studio.app.FrameApp
 import studio.app.RootState
 import studio.app.SlicePlayer
 import studio.app.labels
@@ -39,43 +38,72 @@ import kotlin.test.assertTrue
  * pages and the hand on them. Nothing is replaced but the decoder and the window it draws into.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [Config.NEWEST_SDK], application = FrameApp::class, qualifiers = "w412dp-h915dp-mdpi")
+@Config(sdk = [Config.NEWEST_SDK], application = FilmApp::class, qualifiers = "w412dp-h915dp-mdpi")
 @Suppress("MagicNumber") // Frames of the films and places in their pictures.
 internal class FilmEveningTest {
     @get:Rule val frames = ActivityFrames()
 
     @Test
-    fun everyQuestionAboutAFilmAndAWallOpensAndCanBeAnswered() {
+    fun aFilmOpensOnItsPosterMovesAndTakesTheMoment() = evening { aMoment() }
+
+    @Test
+    fun everyQuestionAboutAFilmAndAWallCanBeAnswered() =
+        evening {
+            aMoment()
+            aStretch()
+            aThing()
+            aThingInTwoTakes()
+            aHole()
+            aWay()
+            reachDecision()
+            val told = told()
+            for (right in RIGHT) assertTrue(right in told, "\"$right\" is not in $told")
+        }
+
+    /** Whatever goes wrong is told together with what the phone showed. */
+    private fun evening(play: SlicePlayer.() -> Unit) {
         phoneWithDecoder(bytes = 4_000_000_000)
         SlicePlayer(frames).use { player ->
-            player.open("Four Cameras")
-            player.aMoment()
-            player.aStretch()
-            player.aThing()
-            player.aThingInTwoTakes()
-            player.aHole()
-            player.aWay()
-            player.reachDecision()
-            val told = player.told()
-            for (right in RIGHT) assertTrue(right in told, "\"$right\" is not in $told")
+            runCatching {
+                player.open("Four Cameras")
+                player.play()
+            }.onFailure { throw AssertionError("${it.message}. ${player.shown()}", it) }
         }
     }
 
+    private fun SlicePlayer.shown(): String {
+        val now = (host.state.value as? RootState.InTitle)?.session?.state?.value
+        val page = nodes().flatMap { it.labels() }.distinct()
+        return "Route ${now?.viewState?.route}, question ${now?.interaction?.prompt}, on the page: $page"
+    }
+
     private fun SlicePlayer.open(name: String) {
-        advanceUntil("catalog") { host.startup.value != null }
-        advanceUntil("library") { nodes().any { SemanticsActions.OnClick in it.config } }
+        wait("the library") { host.startup.value != null && nodes().any { SemanticsActions.OnClick in it.config } }
         select("library", name)
         tap("play", "Play")
-        advanceUntil("player") { host.state.value is RootState.InTitle && host.title.value != null }
+        wait("the title") { host.state.value is RootState.InTitle && host.title.value != null }
+    }
+
+    /** Every wait of this test has an end that is counted in frames. */
+    private fun SlicePlayer.wait(
+        what: String,
+        done: () -> Boolean,
+    ) {
+        repeat(FRAMES) {
+            if (done()) return
+            settle(1)
+            Thread.sleep(1)
+        }
+        error("$what never came")
     }
 
     /** The first film. It stands on its poster, and once there is a window for it, it moves. */
     private fun SlicePlayer.aMoment() {
         asked("When has the man with the hat left?")
-        advanceUntil("the poster") { looksLike(named("A man in a pale coat").boundsInWindow, "street-poster") }
-        advanceUntil("a word about the stills") { shows(STILLS) }
+        picture("street-poster") { named("A man in a pale coat").boundsInWindow }
+        wait("a word about the stills") { shows(STILLS) }
         window()
-        advanceUntil("a film that moves") { !shows(STILLS) }
+        wait("a film that moves") { !shows(STILLS) }
         strip(66)
         give("This moment")
     }
@@ -106,7 +134,7 @@ internal class FilmEveningTest {
     /** The clock of the store runs four minutes fast and hides the hole. */
     private fun SlicePlayer.aHole() {
         asked("Which minutes did nobody film?")
-        advanceUntil("the empty street") { looksLike(front("Street"), "street-quiet") }
+        picture("street-quiet") { front("Street") }
         assertTrue(!shows(NOBODY), "the hole is there before anybody has looked for it")
         repeat(4) { act("Store", "1 min 00 s back") }
         press("hole", named(NOBODY))
@@ -135,7 +163,7 @@ internal class FilmEveningTest {
         val before = state.committedInputs
         tap("answer", label)
         tap("sure", "Confirm")
-        advanceUntil("the answer to ${before.inc()}") { state.committedInputs > before || state.lastRejection != null }
+        wait("the answer to ${before.inc()}") { state.committedInputs > before || state.lastRejection != null }
         assertNull(state.lastRejection)
         settle()
     }
@@ -151,7 +179,7 @@ internal class FilmEveningTest {
     private fun SlicePlayer.shows(words: String) = all(words).isNotEmpty()
 
     private fun SlicePlayer.named(words: String): SemanticsNode {
-        advanceUntil(words) { shows(words) }
+        wait(words) { shows(words) }
         return all(words).first()
     }
 
@@ -196,11 +224,23 @@ internal class FilmEveningTest {
         checkNotNull(view.surfaceTextureListener).onSurfaceTextureAvailable(SurfaceTexture(0), view.width, view.height)
     }
 
-    /** What is drawn there, against the file, both as small as a stamp. Other pictures of this title are 19 away. */
-    private fun SlicePlayer.looksLike(
-        place: Rect,
+    /** This file stands there. A drawn screen weighs megabytes: a few looks are enough, and all of it is given back. */
+    private fun SlicePlayer.picture(
         file: String,
-    ): Boolean {
+        place: () -> Rect,
+    ) {
+        val path = Fixtures.repoRoot().resolve("titles/_fixtures/p54/assets/img/e1/$file.webp")
+        val wanted = BitmapFactory.decodeFile("$path").stamp()
+        val away =
+            (0 until LOOKS).map {
+                settle(FEW)
+                val seen = draw(place()).stamp()
+                seen.awayFrom(wanted).also { seen.recycle() }.also { if (it < NEAR) return wanted.recycle() }
+            }
+        error("$file is not what stands there, but this far away: $away")
+    }
+
+    private fun SlicePlayer.draw(place: Rect): Bitmap {
         val screen =
             object : Picture() {
                 override fun getWidth() = root.width
@@ -212,14 +252,12 @@ internal class FilmEveningTest {
                 override fun draw(canvas: Canvas) = root.draw(canvas)
             }
         val drawn = Bitmap.createBitmap(screen, root.width, root.height, Bitmap.Config.ARGB_8888)
-        val box = listOf(place.left, place.top, place.width, place.height).map(Float::toInt)
-        val (left, top, wide, high) = box
-        val path = Fixtures.repoRoot().resolve("titles/_fixtures/p54/assets/img/e1/$file.webp")
-        val stamps =
-            listOf(Bitmap.createBitmap(drawn, left, top, wide, high), BitmapFactory.decodeFile(path.toString()))
-                .map { Bitmap.createScaledBitmap(it, STAMP, STAMP, true) }
-        return stamps.first().awayFrom(stamps.last()) < NEAR
+        val (left, top, wide, high) = listOf(place.left, place.top, place.width, place.height).map(Float::toInt)
+        return Bitmap.createBitmap(drawn, left, top, wide, high).also { drawn.recycle() }
     }
+
+    /** As small as a stamp a word on it does not count. Other pictures of this title are 19 away. */
+    private fun Bitmap.stamp() = Bitmap.createScaledBitmap(this, STAMP, STAMP, true).also { recycle() }
 
     /** How far a colour is off, on average. */
     private fun Bitmap.awayFrom(other: Bitmap): Double =
@@ -234,6 +272,9 @@ internal class FilmEveningTest {
         const val NOBODY = "17:10 to 17:14"
         const val STAMP = 12
         const val NEAR = 8.0
+        const val LOOKS = 12
+        const val FEW = 10
+        const val FRAMES = 1_500
         const val BYTE = 255
         val COLOURS = listOf(16, 8, 0)
         val RIGHT =
