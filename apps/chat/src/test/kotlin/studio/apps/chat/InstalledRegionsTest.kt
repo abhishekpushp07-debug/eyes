@@ -13,7 +13,6 @@ import studio.apps.chat.media.regionListener
 import studio.apps.chat.media.singlePicture
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
-import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.kernel.AssetId
 import studio.script.model.ir.EpisodePack
@@ -41,7 +40,7 @@ class InstalledRegionsTest {
     private val episode = MediaSessionFixture()
 
     private val missed = mutableListOf<SessionState>()
-    private val led = mutableListOf<Ctx>()
+    private val led = mutableListOf<Any>()
 
     @Composable
     private fun hearing(content: @Composable () -> Unit) =
@@ -100,7 +99,7 @@ class InstalledRegionsTest {
                         ?.text,
                 )
                 assertFalse("Window ledge" in view.mediaLabels())
-                assertEquals(listOf<Ctx>(episode.context), led, "The reply is told behind the picture")
+                assertEquals(listOf<Any>(episode.context), led, "The reply is told behind the picture")
             }
         }
     }
