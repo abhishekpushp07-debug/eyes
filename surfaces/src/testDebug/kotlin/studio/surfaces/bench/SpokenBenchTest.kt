@@ -175,6 +175,27 @@ internal class SpokenBenchTest {
             assertEquals(words.spokenPlace(18_700L), place())
         }
 
+    /** The place that was told stands still while it runs. Told at the beginning, it must not say that there is no way back. */
+    @Test
+    fun aRunningStripCanBeSteppedBothWaysFromWhereverItBegan() {
+        val end = BenchFixture.bench.lengthMs
+        for ((from, up, there) in listOf(Triple(0L, false, 4_000L..4_999L), Triple(end, true, 5_001L..6_000L))) {
+            desk.reel.jump(from)
+            audio.placeMs = from
+            bench {
+                audio.run.value = BenchRun.RUNS
+                audio.placeMs = 5_000L
+                nodes()
+                swipe(words.text(P62Words.PLACE), up)
+                assertTrue(
+                    desk.reel.placeMs in there,
+                    "from $from to ${desk.reel.placeMs}, a second or as far as the words stay",
+                )
+                audio.run.value = BenchRun.RESTS
+            }
+        }
+    }
+
     @Test
     fun theReaderHearsThePlaceToWhichTheStripWasMoved() =
         bench {

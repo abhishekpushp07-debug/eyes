@@ -245,6 +245,7 @@ internal fun benchWords(
 }
 
 /** What a phone does when its reader swipes up or down on the slider [name]: one step of it, so many [times]. */
+@Suppress("MagicNumber")
 internal fun SpokenScreen.swipe(
     name: String,
     up: Boolean,
@@ -253,6 +254,8 @@ internal fun SpokenScreen.swipe(
     val slider = nodes().single { it.description == name && SemanticsActions.SetProgress in it.config }.config
     val now = slider[SemanticsProperties.ProgressBarRangeInfo]
     val step = (now.range.endInclusive - now.range.start) / (now.steps + 1)
+    // A phone offers a step only where the slider says that there is room for it.
+    check(if (up) now.current < now.range.endInclusive else now.current > now.range.start) { "$name has no such step" }
     check(slider[SemanticsActions.SetProgress].action?.invoke(now.current + if (up) step else -step) == true)
 }
 

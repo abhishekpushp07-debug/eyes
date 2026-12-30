@@ -85,10 +85,8 @@ internal fun benchScreen(
     LaunchedEffect(desk.audio) { desk.audio?.let { desk.follow(it) } }
     val words = phone.words()
     val reasons =
-        rememberWordReasons(
-            phone.titleSilent(),
-            words,
-        ).copy(broken = desk.run == BenchRun.BROKEN || desk.mute)
+        rememberWordReasons(phone.titleSilent(), words)
+            .copy(broken = desk.run == BenchRun.BROKEN || desk.mute)
     SideEffect { desk.byWords = reasons.byWords }
     val scene = rememberScene(desk.bench, desk.reel, phone.pictures)
     val side = Modifier.padding(horizontal = Studio.dimens.space16)
@@ -97,17 +95,14 @@ internal fun benchScreen(
             recording = { tape(desk, scene) },
             words = { if (reasons.shown) sounding(desk, reasons, side.padding(vertical = Studio.dimens.space8)) },
             map = {
-                Column(side) {
-                    whySilent(reasons.why(desk.run == BenchRun.BROKEN, desk.mute))
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                        playKey(desk)
-                        Column(Modifier.weight(WHOLE)) {
-                            stripMap(scene, desk.reel, { desk.hands }) { desk.mark }
-                            if (hours.isNotEmpty()) hourAxis(desk.clock, desk.bench.lengthMs, asked = asksHour)
-                        }
-                        wordsSwitch(reasons, { words.ask(!reasons.shown) })
-                    }
-                }
+                map(
+                    desk,
+                    scene,
+                    reasons,
+                    side,
+                    { words.ask(!reasons.shown) },
+                    asksHour.takeIf { hours.isNotEmpty() },
+                )
             },
             tools = {
                 tools(desk, hours, asksHour, side) {
@@ -117,8 +112,30 @@ internal fun benchScreen(
             },
             key = { Column(side.padding(bottom = Studio.dimens.space8)) { bar(words) } },
         )
-    val slip = figuresHigh() + Studio.dimens.space8
-    shelves(figuresHigh() + maxOf(LEAST.dp, slip), parts, Modifier.fillMaxSize().background(Studio.colors.surface0))
+    val high = figuresHigh() + maxOf(LEAST.dp, figuresHigh() + Studio.dimens.space8)
+    shelves(high, parts, Modifier.fillMaxSize().background(Studio.colors.surface0))
+}
+
+/** The whole recording between its play key and the switch for the words. [asksHour] is null where no hour is known. */
+@Composable
+@Suppress("LongParameterList")
+private fun map(
+    desk: BenchDesk,
+    scene: StripScene,
+    reasons: WordReasons,
+    side: Modifier,
+    ask: () -> Unit,
+    asksHour: Boolean?,
+) = Column(side) {
+    whySilent(reasons.why(desk.run == BenchRun.BROKEN, desk.mute))
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+        playKey(desk)
+        Column(Modifier.weight(WHOLE)) {
+            stripMap(scene, desk.reel, { desk.hands }) { desk.mark }
+            if (asksHour != null) hourAxis(desk.clock, desk.bench.lengthMs, asked = asksHour)
+        }
+        wordsSwitch(reasons, ask)
+    }
 }
 
 @Composable

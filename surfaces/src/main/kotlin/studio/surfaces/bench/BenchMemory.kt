@@ -53,16 +53,17 @@ public class BenchMemory {
     /** Only the same [playback] gets it back, and a recording that somebody has in his hands already is left alone. */
     @Composable
     internal fun keep(playback: String) {
-        val saver =
-            listSaver<BenchMemory, String>(
-                save = {
-                    val now = left + desks.mapValues { it.value.left() }
-                    listOf(playback, begun.joinToString(" ")) + now.map(::line)
-                },
-                restore = { lines -> takeIf { lines.first() == playback }?.apply { take(lines.drop(NEXT)) } },
-            )
-        rememberSaveable(this, saver = saver) { this }
+        rememberSaveable(this, saver = saver(playback)) { this }
     }
+
+    private fun saver(playback: String) =
+        listSaver<BenchMemory, String>(
+            save = {
+                val now = left + desks.mapValues { it.value.left() }
+                listOf(playback, begun.joinToString(" ")) + now.map(::line)
+            },
+            restore = { lines -> takeIf { lines.first() == playback }?.apply { take(lines.drop(NEXT)) } },
+        )
 
     private fun line(desk: Map.Entry<AssetId, List<Long>>) = "${desk.key.value} ${desk.value.joinToString(" ")}"
 

@@ -7,6 +7,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** What the player's hands have set on one recording. Only these hands change it: a wrong answer leaves all of it alone. */
+@Suppress("LongParameterList") // Three faders, a head, and what each of them comes back to.
 internal data class Hands(
     val voice: Float = FULL,
     val room: Float = FULL,
@@ -46,7 +47,9 @@ internal data class Hands(
         level: Float,
     ): Hands = moved(kind, (level / STEP).roundToInt().coerceIn(FIRST, STEPS) * STEP)
 
-    fun toggled(kind: LayerKind): Hands = moved(kind, if (level(kind) > NONE) NONE else former[kind] ?: FULL)
+    /** Down and back to where a hand had left it, also while the voice leans by itself. */
+    fun toggled(kind: LayerKind): Hands =
+        with(leaning(NONE)) { moved(kind, if (level(kind) > NONE) NONE else former[kind] ?: FULL) }
 
     /** A hand has left something otherwise than the recording was sent. */
     val changed: Boolean get() = voice < FULL || room < FULL || behind < FULL || turn != FIRST

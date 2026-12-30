@@ -48,7 +48,8 @@ import kotlin.math.roundToInt
 
 /**
  * The faders of [desk]. Whoever never moved one is shown once that he can: the voice goes a little down and comes back. With still
- * pictures or a [reader] nothing moves by itself. There the plate says it in words, until a hand has moved one.
+ * pictures or a [reader] nothing moves by itself. Still pictures say it in words, until a hand has moved one. A reader tells by
+ * himself that a plate has steps, and under his hand a slide goes to the next thing.
  */
 @Composable
 internal fun benchFaders(
@@ -68,14 +69,13 @@ internal fun benchFaders(
     LaunchedEffect(desk, coach.due, still) {
         if (!coach.due || still) return@LaunchedEffect
         delay(REST_MS)
-        desk.sway()
-        coach.known()
+        if (desk.sway()) coach.known()
     }
     val hand = { next: Hands ->
         coach.known()
         desk.set(next)
     }
-    faders(kinds, { desk.hands }, hand, modifier, says = coach.due && still)
+    faders(kinds, { desk.hands }, hand, modifier, says = coach.due && Studio.reduceMotion && !reader)
 }
 
 /** One wide fader for each layer that exists, the voice on top. A fader has the light of its layer in the strip. */
@@ -155,8 +155,7 @@ private fun fader(
 
 /** Large letters need the room elsewhere, and a thumb finds a target of this height as well. */
 @Composable
-private fun plateHigh(): Dp =
-    if (LocalDensity.current.fontScale > WHOLE) Studio.dimens.minTouchTarget else HEIGHT.dp
+private fun plateHigh(): Dp = if (LocalDensity.current.fontScale > WHOLE) Studio.dimens.minTouchTarget else HEIGHT.dp
 
 /** So many plates, with the space between, above and below them. */
 @Composable
