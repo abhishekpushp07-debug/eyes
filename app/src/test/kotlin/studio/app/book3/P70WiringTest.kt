@@ -44,20 +44,20 @@ internal class P70WiringTest {
     fun theRoomStandsFromItsFirstWordToItsLast() =
         play {
             val reader = SittingReader(session)
-            var inRoom = 0
-            while (state.status == SessionStatus.PLAYING && inRoom < WHOLE) {
+            val asked = mutableListOf<String?>()
+            while (state.status == SessionStatus.PLAYING && asked.size < WHOLE) {
                 offers(AS_WRITTEN)?.let {
                     press(AS_WRITTEN, it)
                     settle(STILL)
                 }
                 if (reader.view(state) != null) {
-                    inRoom++
+                    asked += state.interaction?.prompt
                     // While somebody draws breath there is one word under his thumb, and no paper.
                     val breath = offers("Object") != null
                     val at = "${state.interaction?.prompt} ${state.director.scene} ${state.director.mode}"
                     assertEquals(!breath, TABLE in seen(), "The room at $at: ${seen()}")
                     assertEquals(!breath, "Counter receipt" in seen(), "His papers from the first word: ${seen()}")
-                    photo("room-$inRoom")
+                    photo("room-${asked.size}")
                 } else {
                     assertFalse(TABLE in seen())
                 }
@@ -68,7 +68,7 @@ internal class P70WiringTest {
                         ?.label,
                 )
             }
-            assertTrue(inRoom >= QUESTIONS, "$inRoom")
+            assertEquals(QUESTIONS, asked)
         }
 
     @Test
@@ -278,12 +278,19 @@ internal class P70WiringTest {
     }
 
     private companion object {
+        val QUESTIONS =
+            listOf(
+                "She breathes in. Do you let her answer?",
+                "What do you ask her?",
+                "Anything else for this witness?",
+                "What carries it?",
+                "Which paper do you sign?",
+            )
         const val TABLE = "All papers"
         const val ROOM = "Parcel 4471, the depot against T. Rusk"
         const val SHELF = "4471"
         const val SHELF_LINE = 4
         const val WHOLE = 40
-        const val QUESTIONS = 6
         const val STILL = 60
         const val AS_WRITTEN = "As in the story"
         const val ALLOWED_MS = 8_000L
