@@ -13,6 +13,7 @@ import studio.script.compiler.bind.ProofVoices
 import studio.script.compiler.bind.TargetScope
 import studio.script.compiler.bind.fileDeclarations
 import studio.script.compiler.lower.LoweredEpisode
+import studio.script.compiler.lower.player
 import studio.script.model.ContactKind
 import studio.script.model.ThreadKind
 import studio.script.model.story.Sitting
@@ -51,6 +52,7 @@ internal class SittingGround(
     private val anchors = scopes.getValue(number).anchors
     val pack = episode.pack
     val cast = input.source.cast
+    val player = input.source.player
     val roads = PaperRoads(anchors, episode)
     val every = EveryRoad(input, episode, files)
 

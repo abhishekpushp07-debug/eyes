@@ -45,4 +45,9 @@ internal fun EpisodePack.openUntil(pc: Int): Int? {
     return minOf(end ?: ops.size, ops.size)
 }
 
+/** The engine knows no clock without a second on it. */
+internal fun JsonObject?.hasClock(): Boolean = (number("deadline") ?: NO_TIME) > NO_TIME
+
+private const val NO_TIME = 0
+
 internal fun JsonObject?.number(key: String): Int? = (this?.get(key) as? JsonPrimitive)?.intOrNull

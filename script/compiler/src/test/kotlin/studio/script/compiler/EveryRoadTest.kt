@@ -55,7 +55,8 @@ internal class EveryRoadTest : RoadRig() {
             return problems(LETTER, resolve = until, table = "$TABLE\n$asks\n$branch".trimEnd())
         }
         assertEquals(emptyList(), problems(LETTER, table = "$TABLE\n? Yet?\n- [ok] Now => Kit nods.\n$RECEIPT"))
-        assertContains(played(RECEIPT).single().message, "On IF -PATIENT he comes to \"What do you show?\"")
+        val breath = "$RECEIPT\n? And now?\n- [ok] Go on => Kit nods."
+        assertContains(played(breath).single().message, "On IF -PATIENT he comes to \"What do you show?\"")
         assertContains(played("* Kit waits.", RECEIPT).single().message, "no road brings it to the player in time")
     }
 

@@ -7,11 +7,8 @@ import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.script.compiler.bind.written
-import studio.script.model.ContactKind
 import studio.script.model.ir.InteractionDef
-import studio.script.model.ir.Op
 import studio.script.model.ir.Presentation
-import studio.script.model.ir.Resolution
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.ir.parts
@@ -35,6 +32,7 @@ internal class MoveRules(
             pack.question(move) ?: return listOf(fault(".at", "This line asks nothing. at is the start of a question"))
         val question = pack.interactions[ask]
         val stands = move.at.pc in sitting.from.pc until sitting.until.pc
+        val hours = TableHours(ground, sitting, move, question)
         return listOfNotNull(
             fault(
                 ".at",
@@ -47,8 +45,8 @@ internal class MoveRules(
             fault("", "A plea offers only one paper. Give the question a second option")
                 .takeIf { move.kind == MoveKind.PLEA && question.options.size < PAIR },
             fault("", "A chain needs voices = 2 or more").takeIf { move.kind == MoveKind.CHAIN && move.voices < PAIR },
-            fault(".at", "$PASSED Put a question or a line of his own before it").takeIf { passesBy(question) },
-        ) + options(question) + papers(ask, question) + secrets(question)
+            passed(hours)?.let { fault(".at", it) },
+        ) + options(question) + laid(ask, hours) + secrets(question)
     }
 
     /** Papers need a table to lie on, and only the question can open it. */
@@ -110,28 +108,46 @@ internal class MoveRules(
         }
     }
 
+    /** What he can lay there. Nothing of it matters to a question outside the sitting, or to one that nobody can answer. */
+    private fun laid(
+        ask: Int,
+        hours: TableHours,
+    ): List<Problem> {
+        if (passed(hours) != null) return emptyList()
+        val stands = move.at.pc in sitting.from.pc until sitting.until.pc
+        val rules = if (stands && move.kind in tables) TableRules(move, hours.question, hours).check() else emptyList()
+        return rules.map { fault(".at", it) }.ifEmpty { papers(ask, hours) }
+    }
+
     private fun papers(
         ask: Int,
-        question: InteractionDef,
+        hours: TableHours,
     ): List<Problem> =
-        question.options
+        hours.question.options
             .flatMap { it.targets }
             .flatMap(::proofs)
-            .filterNot { roads.holds(it, ask) }
+            .filterNot { if (hours.open) roads.holds(it, ask, hours.last) else roads.holds(it, ask) }
             .map {
                 val text = "This question asks for ${it.written()}, and no road brings it to the player in time"
                 val way = if (roads.opening(it)?.isEmpty() == true) ". $UNOPENED = \"${it.chat()}\"" else ""
                 fault(".at", text + way, ProblemCode.STORY_ANSWER_ABSENT)
-            }.ifEmpty { listOfNotNull(lack(question)) }
+            }.ifEmpty { listOfNotNull(lack(hours)) }
 
     /** One word for a question: on this road he loses the scene, or he never leaves it. */
-    private fun lack(question: InteractionDef): Problem? {
-        val lack = ground.every.lack(question, move.at.pc) ?: return null
+    private fun lack(hours: TableHours): Problem? {
+        val lack = ground.every.lack(hours) ?: return null
         if (lack.waits) return fault(".at", "${lack.text} $STILL", ProblemCode.STORY_ANSWER_ABSENT)
         // The writer may want him to lose it. That he stands still nobody can want.
         if (ground.isMeant(move.at.pc)) return null
         val code = if (lack.sure) ProblemCode.STORY_ANSWER_ABSENT else ProblemCode.STORY_ANSWER_UNCHECKED
-        val way = if (lack.sure) "$LOST $PRICE" else PRICE
+        val way =
+            if (lack.passes) {
+                "$BREATH $PRICE"
+            } else if (lack.sure) {
+                "$LOST $PRICE"
+            } else {
+                PRICE
+            }
         return fault(".at", "${lack.text} $way", code, Severity.WARNING)
     }
 
@@ -155,21 +171,22 @@ internal class MoveRules(
     }
 
     /** An open table is over as soon as the story reaches its end, and the story stops only where the player has to act. */
-    private fun passesBy(question: InteractionDef): Boolean {
-        val end = question.closesAt.takeIf { question.resolve == Resolution.OPTIONAL } ?: return false
-        val player =
-            ground.cast.contacts
-                .first { it.kind == ContactKind.ME }
-                .id
-        return (move.at.pc + NEXT until end).none { pc ->
-            val stops =
-                when (val op = pack.ops[pc]) {
-                    is Op.Say -> op.from == player
-                    is Op.Ask -> pack.interactions[op.interaction].resolve != Resolution.OPTIONAL
-                    is Op.Page -> true
-                    else -> false
-                }
-            stops && roads.meets(move.at.pc, pc)
+    private fun passed(hours: TableHours): String? {
+        val taken = hours.taken
+        return when {
+            !hours.open || hours.stops.isNotEmpty() -> {
+                null
+            }
+
+            taken == null -> {
+                "$PASSED Put a question or a line of his own before it"
+            }
+
+            else -> {
+                "This question can never be answered: $taken has the floor whenever the story waits for the player, " +
+                    "and whoever has the floor is not interrupted. Add a row to floors that gives it to the player, " +
+                    "or let somebody ask him something before its until"
+            }
         }
     }
 
@@ -186,6 +203,7 @@ internal class MoveRules(
         const val UNOPENED = "No file opens the old chat it stands in. Give files.toml a [[file]] with thread"
         const val PASSED =
             "This question can never be answered: the story runs on to its until without waiting for the player."
+        const val BREATH = "Put a question or a line of his own between it and its until on that road too."
         const val STILL =
             "The story waits for it, so he stands still for good. Give him a right paper there, or an answer that needs none"
         const val LOST =
@@ -193,7 +211,7 @@ internal class MoveRules(
         const val PRICE = "If it is meant, write '# MEANT: why' above the question in the story."
         const val REFUSED =
             "The bench will not take them together: say under voices whose word each paper is, or leave one of them out"
-        val tables = setOf(MoveKind.EXHIBIT, MoveKind.CHAIN)
+        val tables = TableHours.TABLES
 
         fun MoveKind.word(): String = name.lowercase()
 

@@ -23,6 +23,8 @@ internal abstract class RoadRig {
         tool: String = "exhibit",
         files: String = "",
         more: String = "[sittings.first]",
+        said: String = CLAIMED,
+        changes: List<Pair<String, String>> = emptyList(),
     ): List<Problem> {
         val known = if ("P02" in papers) BINDING else BINDING.replace(", P02 = \"caller\"", "")
         val asked =
@@ -34,10 +36,12 @@ internal abstract class RoadRig {
                 .replace("TARGETS", targets)
                 .replace("exhibit", tool)
         val voices = if (tool == "chain") asked.replace("\"chain\" }", "\"chain\", voices = 2 }") else asked
-        val story = STORY.replace("PAPERS", papers).replace("TABLE", table)
+        for ((old) in changes) assertContains(voices, old)
+        val binding = changes.fold(voices) { text, (old, new) -> text.replace(old, new) }
+        val story = STORY.replace("PAPERS", papers).replace(CLAIMED, said).replace("TABLE", table)
         val folder = temp.newFolder()
         if (files.isNotEmpty()) folder.resolve("files.toml").writeText("$FOLDER\n$files")
-        return Room.of(folder.toPath(), story, voices).problems
+        return Room.of(folder.toPath(), story, binding).problems
     }
 
     /** One word about the road on which he said no. */
@@ -66,6 +70,8 @@ internal abstract class RoadRig {
             return "[[file]]\n$named\ndate = \"27 Feb 2028\"\nthread = \"old\"\nvisibleFrom = \"$opens\""
         }
 
+        /** The sentence that every paper here is laid against. */
+        const val CLAIMED = "10:06 Nell: I closed at noon."
         const val RECEIPT = "+ P01 | Receipt | Stamped at noon."
         const val LETTER = "+ P02 | Letter | Dated on the day."
         const val OPTIONAL = "resolve = \"optional\"\nuntil = 'event(\"Kit: \"Go on\")'"
@@ -88,13 +94,14 @@ internal abstract class RoadRig {
             """
             = EP 1 | One | 29 Feb 2028 | A dull loan and a clerk who says that she had closed.
             @ Nell
-            10:02 Nell: I closed at noon.
+            * 10:02 · The door opens
             PAPERS
             * All rise
+            $CLAIMED
             TABLE
             ? Do you wait?
             - [ok] Yes => Kit looks at the clock.
-            * Kit: "Go on."
+            * 10:08 · Kit: "Go on."
             ? Is that all?
             - [ok] Yes => Kit nods.
             * The bench rises

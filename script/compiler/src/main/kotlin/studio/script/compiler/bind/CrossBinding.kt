@@ -65,16 +65,18 @@ internal fun String.includesQuote(quote: String): Boolean {
     return false
 }
 
+/** At a table in a [room] the record is quoted, as the engine reads it: any words of a line, and an answer is a line too. */
 internal fun BindingBlock.checkArgument(
     targets: Map<Int, List<Target>>,
     anchors: Anchors,
+    room: Boolean = false,
 ): Problem? {
     val claims = mutableMapOf<String, String>()
-    val source = anchors.items.mapNotNull(Item::claimSource)
+    val source = anchors.script(room)
     for (entry in children("claim")) {
         val id = entry["id"] ?: return invalid(ref, "Claim id required")
         if (id in claims) return invalid(ref, "Duplicate claim", ProblemCode.BIND_DUPLICATE_KEY)
-        claims[id] = entry.quote(anchors).orEmpty()
+        claims[id] = entry.quote(anchors, room).orEmpty()
     }
     val options =
         targets.toSortedMap().values.flatten().map { target ->
@@ -101,13 +103,23 @@ private fun Target.validEvidence(): Boolean =
         else -> true
     }
 
-private fun BindingBlock.quote(anchors: Anchors): String? {
+private fun BindingBlock.quote(
+    anchors: Anchors,
+    room: Boolean,
+): String? {
     val from = this["from"] ?: return null
+    val words = from.substringAfter('"', "").substringBeforeLast('"')
     return when {
+        room -> words
         from.startsWith("message(") -> (anchors.at(from, ref).getOrNull() as? Item.Message)?.text
         from.startsWith("text(\"") && from.endsWith("\")") -> from.removePrefix("text(\"").removeSuffix("\")")
         else -> null
     }
+}
+
+private fun Anchors.script(room: Boolean): List<String> {
+    val said = items.filterIsInstance<Item.Choice>().flatMap { it.options }.map { it.outcome }
+    return items.mapNotNull(Item::claimSource) + said.takeIf { room }.orEmpty()
 }
 
 private fun Item.claimSource(): String? =
