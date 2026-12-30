@@ -16,16 +16,15 @@ import studio.script.compiler.resolve.Context
 import studio.script.model.ir.Body
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.GrantMode
-import studio.script.model.ir.Grounds
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
-import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.ir.parts
+import studio.script.model.story.PhotoTable
 
 /**
  * On every road that reaches a question, one right answer to it was on the phone before: its message, its paper, its
@@ -124,11 +123,21 @@ private class Things(
         option.targets
             .filterNot { it is Target.Pick }
             .flatMap { it.ways() }
-            .map { way -> way.flatMap { it.leaves() }.filterNot { question.brings(it) }.mapNotNull { thing(at, it) } }
-            .ifEmpty { listOf(listOfNotNull(opening.words(option.label, at.ref))) }
+            .map { way ->
+                way.flatMap { it.leaves() }.filterNot { question.brings(it) }.mapNotNull { question.wanted(at, it) }
+            }.ifEmpty { listOf(listOfNotNull(opening.words(option.label, at.ref))) }
 
     /** A comparison shows its own two pictures. */
     private fun InteractionDef.brings(target: Target) = tool == COMPARE && target is Target.Hotspot
+
+    /** An action hears of a file only when he reads the panel of its picture, and that has to lie somewhere by then. */
+    private fun InteractionDef.wanted(
+        at: Spot,
+        target: Target,
+    ): Thing? {
+        val panel = present == Presentation.ACTION && target is Target.File
+        return if (panel) picture(at, target.id.value) else thing(at, target)
+    }
 
     private fun Target.leaves(): List<Target> = parts().ifEmpty { return listOf(this) }.flatMap { it.leaves() }
 
@@ -142,12 +151,12 @@ private class Things(
         when (target) {
             is Target.Message -> message(at.episode, target)
             is Target.Pin -> pin(target.id)
-            is Target.Hotspot -> picture(target.asset.value)
+            is Target.Hotspot -> picture(at, target.asset.value)
             is Target.File -> file(target.id.value)
             is Target.Line -> file(target.file.value)
             is LogRowTarget -> file(target.file.value)
             is Target.Text -> opening.words(target.folded, at.ref)
-            else -> target.paper()?.let { picture(it.value) }
+            else -> target.paper()?.let { picture(at, it.value) }
         }
 
     /** A conversation shows the messages of its own episode. */
@@ -189,9 +198,15 @@ private class Things(
             .map { Spot(grant.episode, grant.pc.dec(), it) }
     }
 
-    /** Null when no line shows it: then it belongs to the tool itself. */
-    private fun picture(asset: String): Thing? {
-        val from =
+    /** Null when no line shows it: then it belongs to the tool itself, or it lay in his gallery before the evening began. */
+    private fun picture(
+        at: Spot,
+        asset: String,
+    ): Thing? {
+        val table = PhotoTable.TABLE.of(input.episodes[at.episode].pack)
+        val photos = table?.photos.orEmpty().filter { it.asset.value == asset }
+        if (photos.any { it.at == null && it.phone == PhotoTable.ONLY_PHONE }) return null
+        val sent =
             input.episodes.flatMapIndexed { index, episode ->
                 val shown =
                     input.tree.episodes
@@ -202,6 +217,7 @@ private class Things(
                     asset in shown.art[ref]?.assets.orEmpty() || shown.pins[ref]?.card == asset
                 }
             }
+        val from = sent + photos.mapNotNull { it.after }.map { Spot(at.episode, it) }
         return if (from.isEmpty()) opening.film(asset) ?: file(asset) else Thing("the picture $asset", from.toSet())
     }
 
@@ -263,34 +279,3 @@ private class Things(
         const val COMPARE = "compare"
     }
 }
-
-/**
- * The ways to give this answer, each with all it wants. A set that wants only some of its things is met by any so many of
- * them. A case wants so many papers of each ground; one that lacks a ground wants the grounds before it, by other papers.
- */
-internal fun Target.ways(): List<List<Target>> =
-    when {
-        this is Target.Against -> target.ways()
-        this is Grounds -> legs.take(lacking ?: legs.size).held(lacking?.let(legs::get)?.items.orEmpty())
-        this is SetOf && enough < items.size && items.size <= MANY -> items.toList().some(enough)
-        else -> listOf(listOf(this))
-    }
-
-private fun List<SetOf>.held(without: Set<Target>): List<List<Target>> =
-    fold(listOf(emptyList())) { all, ground ->
-        val papers = (ground.items - without).toList()
-        val some = if (papers.size <= MANY) papers.some(ground.enough) else listOf(papers)
-        all.flatMap { held -> some.map { held + it } }
-    }
-
-private fun List<Target>.some(count: Int): List<List<Target>> =
-    if (count == NONE) {
-        listOf(emptyList())
-    } else {
-        flatMapIndexed { at, one -> drop(at.inc()).some(count.dec()).map { listOf(one) + it } }
-    }
-
-private const val NONE = 0
-
-/** With more things than these a set has too many ways, and all of them are asked for. */
-private const val MANY = 8

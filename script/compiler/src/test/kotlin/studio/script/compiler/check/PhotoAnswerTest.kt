@@ -2,6 +2,8 @@ package studio.script.compiler.check
 
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
+import studio.kernel.Problem
+import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.script.compiler.CompileOptions
 import studio.script.compiler.book.SmallTitle
@@ -38,6 +40,38 @@ internal class PhotoAnswerTest {
         }
     }
 
+    /** A photo that a message brings only when he has answered is nowhere yet, and the story waits for good. */
+    @Test
+    fun aPhotoThatComesOnlyAfterTheQuestionIsNoHand() {
+        val lamp = THINGS.replace("asset = \"lamp\"\n", "asset = \"lamp\"\nat = 'message(nell, \"Look at\")'\n")
+        val panels = listOf("gate", "lamp").flatMap { listOf("file($it)", "details(file($it))") }
+        val asked = panels.map { ACTION to it } + (SEARCH to "detail(lamp, made)")
+        for ((ask, right) in asked) {
+            val picture = if ("gate" in right) "gate" else "lamp"
+            val late = "On every road this question can come before its answer: the picture $picture comes later"
+            for ((release, severity) in LEVELS) {
+                assertEquals(emptyList(), told(ask, right, release).absent(), right)
+                val told = told(ask, right, release, STORY.photoLast(), lamp).absent()
+                val said = told.map { (level, text) -> level to text.substringBefore(" or not") }
+                assertEquals(listOf(severity to late), said, right)
+            }
+        }
+    }
+
+    /** The chat alone opens the panel and does not tell the story of it yet. The gallery does, and it has every photo of a chat. */
+    @Test
+    fun withoutAGalleryAPanelWaits() {
+        val waits =
+            "No hand can give details(..) of a photo that only a chat shows to an action yet, " +
+                "so write file(..) with its name, or give the title an app of kind = \"photos\""
+        val sent = THINGS.substringBefore("[[photo]]") + THINGS.substring(THINGS.indexOf("[[art]]"))
+        for ((release, severity) in LEVELS) {
+            fun told(right: String) = told(ACTION, right, release, things = sent, apps = "").hands()
+            assertEquals(listOf(severity to waits), told("details(file(gate))"))
+            assertEquals(emptyList(), told("file(gate)"))
+        }
+    }
+
     /** What a release lets through, and a draft is told nothing of either. */
     private fun taken(ask: String): List<String> {
         val (told, taken) = FORMS.partition { said(ask, it, release = true).isNotEmpty() }
@@ -49,14 +83,31 @@ internal class PhotoAnswerTest {
         ask: String,
         right: String,
         release: Boolean,
-    ): List<Pair<Severity, String>> {
+    ) = told(ask, right, release).hands()
+
+    private fun List<Problem>.hands() = said { it.message.startsWith("No hand can give") }
+
+    private fun List<Problem>.absent() = said { it.code == ProblemCode.STORY_ANSWER_ABSENT }
+
+    private fun List<Problem>.said(which: (Problem) -> Boolean) = filter(which).map { it.severity to it.message }
+
+    @Suppress("LongParameterList") // The last three have a default.
+    private fun told(
+        ask: String,
+        right: String,
+        release: Boolean,
+        story: String = STORY,
+        things: String = THINGS,
+        apps: String = APP,
+    ): List<Problem> {
         val other = if (ask == ACTION) "thread(nell)" else "line(keys, 1)"
-        val binding = "$THINGS\n$ask\n${option("At eight", right)}${option("At nine", other)}"
-        val title = SmallTitle(temp.newFolder().toPath(), listOf(STORY), listOf(binding), files = FILES, patterns = APP)
+        val binding = "$things\n$ask\n${option("At eight", right)}${option("At nine", other)}"
+        val title =
+            SmallTitle(temp.newFolder().toPath(), listOf(story), listOf(binding), files = FILES, patterns = apps)
         val options = CompileOptions(release = release)
         val problems = Emitter.emit(title.source, temp.newFolder().toPath(), options).problemsOrEmpty()
         assertEquals(emptyList(), problems.filter { "malformed" in it.message || "Unknown" in it.message }, right)
-        return problems.filter { it.message.startsWith("No hand can give") }.map { it.severity to it.message }
+        return problems
     }
 
     private companion object {
@@ -92,6 +143,19 @@ internal class PhotoAnswerTest {
             - [x] At nine => No.
             ! Done
             """
+
+        /** The same evening, and his answer comes before the picture. */
+        fun String.photoLast(): String {
+            val (photo, rest) = lines().partition { "[photo]" in it }
+            val end = rest.indexOfFirst { it.trim() == "! Done" }
+            val words = "            10:00 Nell: I have two pictures."
+            val first = rest.indexOfFirst { it.trim().startsWith("? ") }
+            return (
+                rest.take(first) + words + rest.subList(first, end) + photo.map { it.replace("10:00", "10:05") } +
+                    rest.drop(end)
+            ).joinToString("\n")
+        }
+
         const val THINGS =
             "[[doc]]\nid = \"keys\"\ntemplate = \"typed\"\npages = [\"One key: Kit.\\nTwo keys: Nell.\"]\n" +
                 "[[photo]]\nasset = \"lamp\"\nmade = \"2 Mar 2031, 08.02\"\n" +

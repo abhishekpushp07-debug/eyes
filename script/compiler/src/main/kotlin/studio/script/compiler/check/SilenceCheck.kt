@@ -7,6 +7,7 @@ import studio.script.compiler.bind.ArtBinding
 import studio.script.compiler.bind.InteractionBinding
 import studio.script.compiler.bind.invalid
 import studio.script.compiler.lower.LoweredEpisode
+import studio.script.compiler.report.Abilities.Panel
 import studio.script.compiler.report.shows
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
@@ -71,22 +72,36 @@ internal class AskedAt(
     val pack: EpisodePack,
     val index: Int,
     val place: OpContext,
-    private val sent: Set<String>,
+    private val chats: Set<String>,
+    private val gallery: Boolean,
 ) {
     val question: InteractionDef get() = pack.interactions[index]
 
     /** The files of the messages come into the pack only when it is written, so here the bindings say which pictures are sent. */
-    fun shows(picture: String): Boolean = picture in sent || AssetId.of(picture).getOrNull()?.let(pack::shows) == true
+    fun panel(picture: String): Panel =
+        when {
+            AssetId.of(picture).getOrNull()?.let(pack::shows) == true -> Panel.GALLERY
+            picture in chats -> if (gallery) Panel.GALLERY else Panel.CHAT_ONLY
+            else -> Panel.NONE
+        }
 }
 
 /** Every bound question of the season with the one in the packs that the story asks for it. */
-internal fun SeasonInput.choices(): List<Pair<InteractionBinding, AskedAt>> =
-    tree.episodes.flatMap { episode ->
+internal fun SeasonInput.choices(): List<Pair<InteractionBinding, AskedAt>> {
+    val gallery = source.manifest.apps.any { it.kind == GALLERY }
+    return tree.episodes.flatMap { episode ->
         val told = episodes.find { it.pack.header.episode == episode.number }
         val bound = episode.bindings.overrides
-        val sent = told?.sent(bound.art).orEmpty()
-        bound.choices.values.mapNotNull { choice -> told?.asked(choice, sent)?.let { choice to it } }
+        val chats = told?.sent(bound.art).orEmpty()
+        bound.choices.values.mapNotNull { choice ->
+            val asked = told?.asked(choice) { index, place -> AskedAt(told.pack, index, place, chats, gallery) }
+            asked?.let { choice to it }
+        }
     }
+}
+
+/** The kind of app in title.toml that is the gallery. */
+private const val GALLERY = "photos"
 
 private fun LoweredEpisode.sent(art: Map<SourceRef, ArtBinding>): Set<String> =
     pack.ops
@@ -96,12 +111,12 @@ private fun LoweredEpisode.sent(art: Map<SourceRef, ArtBinding>): Set<String> =
 
 private fun LoweredEpisode.asked(
     choice: InteractionBinding,
-    sent: Set<String>,
+    at: (Int, OpContext) -> AskedAt,
 ): AskedAt? {
     var place: OpContext = OpContext.InScene
     for ((op, ref) in pack.ops.zip(sources.refs)) {
         if (op is Op.Enter) place = op.context
-        if (op is Op.Ask && ref == choice.item.ref) return AskedAt(pack, op.interaction, place, sent)
+        if (op is Op.Ask && ref == choice.item.ref) return at(op.interaction, place)
     }
     return null
 }

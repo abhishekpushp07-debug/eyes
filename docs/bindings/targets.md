@@ -56,7 +56,8 @@ answers lies open. Otherwise somebody has to give it with a hand:
 | with another tool | All but `details` and what waits. The page of the tool says which of them it looks at. |
 
 An action takes `details(file(x))` and `file(x)` only of a photo: `x` is the name of a picture that a message of this evening brings or that lies in the
-gallery. He opens its panel, and both are heard. `file(..)` of anything else and `pin(..)` come to a search and an action with P66.04, and so does `hotspot(..)`
+gallery, and it has to be there before the question. He opens its panel, and both are heard. In a title without an app of kind `photos` only `file(x)` is,
+until P66.04. `file(..)` of anything else and `pin(..)` come to a search and an action with P66.04, and so does `hotspot(..)`
 to a search: today a picture in a chat takes a finger only for an action. An action never shows its answers as a list, whatever `optionPolicy` says.
 
 Any other pair is told in a draft at the line of the answer, with what to write instead, and a release stops there: `STORY_ANSWER_WAITS`.

@@ -72,6 +72,20 @@ internal object Abilities {
     private const val SEARCH = 4
     private const val INSTEAD = 6
     private const val PHOTO = "(photo)"
+    private const val CHAT = "(chat photo)"
+
+    /** Whether a file is a photo whose panel he can open, and where. An answer can have a row of its own for each. */
+    enum class Panel(
+        internal val rows: List<String>,
+        internal val said: String,
+    ) {
+        /** A paper, or whatever else has none. */
+        NONE(listOf(""), ""),
+        GALLERY(listOf(PHOTO, ""), " of a photo"),
+
+        /** A message shows it, and this phone has no gallery. */
+        CHAT_ONLY(listOf(CHAT, PHOTO, ""), " of a photo that only a chat shows"),
+    }
 
     /** What one way of asking has: `ready`, `waits` or `no`, and with it the test, or the pocket or phase that brings the hand. */
     class Hand(
@@ -93,7 +107,8 @@ internal object Abilities {
         val instead: String?,
     ) {
         /** Of an answer, as a writer reads it. */
-        val form: String get() = name.removeSuffix(PHOTO) + "(..)" + if (name.endsWith(PHOTO)) " of a photo" else ""
+        val form: String
+            get() = name.substringBefore('(') + "(..)" + Panel.entries.last { name.endsWith(it.rows.first()) }.said
     }
 
     val rows: List<Row> by lazy {
@@ -113,11 +128,11 @@ internal object Abilities {
         name: String,
     ): String? = table[kind to name]?.words
 
-    /** The row of a form of answer, or its own for a [photo]. Null for what is none, as `grounds(..)` around the papers of a case. */
+    /** The row of a form of answer, first its own for a photo. Null for what is none, as `grounds(..)` around the papers of a case. */
     fun answer(
         name: String,
-        photo: Boolean = false,
-    ): Row? = table[NeedKind.ANSWER to name + PHOTO].takeIf { photo } ?: table[NeedKind.ANSWER to name]
+        panel: Panel = Panel.NONE,
+    ): Row? = panel.rows.firstNotNullOfOrNull { table[NeedKind.ANSWER to name + it] }
 
     private fun row(line: String): Row {
         val cells = line.split('\t')

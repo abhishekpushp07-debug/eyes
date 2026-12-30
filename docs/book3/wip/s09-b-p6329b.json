@@ -1,0 +1,78 @@
+{
+ "where": {
+  "PhotoAnswerTest": ":script:compiler:test",
+  "AnswerRowsTest": ":script:compiler:test"
+ },
+ "breaks": [
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt",
+   "val panel = present == Presentation.ACTION && target is Target.File",
+   "val panel = false",
+   "158 a photo that comes after the question is a yes for an action",
+   "PhotoAnswerTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt",
+   "val from = sent + photos.mapNotNull { it.after }.map { Spot(at.episode, it) }",
+   "val from = sent",
+   "158 a photo that comes into the gallery after the question is a yes",
+   "PhotoAnswerTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt",
+   "        if (photos.any { it.at == null && it.phone == PhotoTable.ONLY_PHONE }) return null\n",
+   "",
+   "158 a photo that always lay in the gallery. MAY STAY GREEN: only one that he sends himself later shows it",
+   "PhotoAnswerTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SilenceCheck.kt",
+   "picture in chats -> if (gallery) Panel.GALLERY else Panel.CHAT_ONLY",
+   "picture in chats -> Panel.GALLERY",
+   "158 the panel in a chat alone is promised",
+   "PhotoAnswerTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SilenceCheck.kt",
+   "picture in chats -> if (gallery) Panel.GALLERY else Panel.CHAT_ONLY",
+   "picture in chats -> Panel.CHAT_ONLY",
+   "158 the gallery does not have what a chat shows",
+   "PhotoAnswerTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SilenceCheck.kt",
+   "picture in chats ->",
+   "false ->",
+   "158 a photo of a message is taken for a paper",
+   "PhotoAnswerTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/report/NeedsTable.kt",
+   "GALLERY(listOf(PHOTO, \"\")",
+   "GALLERY(listOf(\"\")",
+   "158 a photo has no row of its own",
+   "PhotoAnswerTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/report/NeedsTable.kt",
+   "CHAT_ONLY(listOf(CHAT, PHOTO, \"\")",
+   "CHAT_ONLY(listOf(CHAT, \"\")",
+   "158 file(..) of a photo that only a chat shows is refused",
+   "PhotoAnswerTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/report/NeedsTable.kt",
+   "Panel.entries.last { name.endsWith(it.rows.first()) }.said",
+   "Panel.NONE.said",
+   "158 the word does not say of which photo it speaks",
+   "PhotoAnswerTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/report/Asking.kt",
+   "Panel.entries.mapNotNull { Abilities.answer(answer, it) }",
+   "listOf(Panel.NONE).mapNotNull { Abilities.answer(answer, it) }",
+   "158 no form of details(..) is planned at all",
+   "AnswerRowsTest"
+  ]
+ ]
+}
