@@ -21,7 +21,7 @@ class NightSentencesTest {
         val said =
             listOf("hi-Latn", "hi", "en").map { language ->
                 val talk = NightSentences(Words.of(language))
-                "${talk.clock(gate(-FAST))} | ${talk.silence(Gap(fact("20:24"), fact("20:43")))}"
+                "${talk.clock(gate(-FAST))} | ${talk.silence(Gap(fact("20:24"), fact("20:43")), sure = true)}"
             }
         val hours = listOf("from" to "20:24", "to" to "20:43", "length" to "19 minute").toTypedArray()
         val silence = Words.of("hi-Latn").text(P67Words.SILENCE, *hours)
@@ -48,7 +48,7 @@ class NightSentencesTest {
         assertEquals("20:31 on paper, Really 20:24", said("20:31", -FAST))
         assertEquals("20:31 – 20:51 on paper, Really 20:38 – 20:58", said("20:31", FAST, lasts = STAYS))
         assertEquals("00:03 on paper, Really 13 Mar · 23:56", said("00:03", -FAST))
-        assertEquals("20:24: desk, and yard too", english.split(fact("20:24"), "desk", "yard"))
+        assertEquals("20:24: desk, and yard too", english.split(fact("20:19"), fact("20:24"), "desk", "yard"))
         assertEquals("14 Mar", english.day(checkNotNull(StoryDate.parse("14 Mar 2028").getOrNull())))
     }
 
@@ -59,9 +59,16 @@ class NightSentencesTest {
         assertEquals("about 20:31 on paper, Really about 20:24", said("20:31", -FAST, about = FAST))
         assertEquals("about 20:31 – 20:51", said("20:31", lasts = STAYS, about = FAST))
         val (sure, vague) = fact("20:24") to fact("20:43", about = FAST)
-        assertEquals("Nothing from 20:24 to about 20:43, about 19 minutes", english.silence(Gap(sure, vague)))
-        assertEquals("Nothing from about 20:43 to 20:24", english.silence(Gap(vague, sure)).substringBeforeLast(','))
-        assertEquals("about 20:43: desk, and yard too", english.split(vague, "desk", "yard"))
+        val gap = Gap(sure, vague)
+        assertEquals("Nothing from 20:24 to about 20:43, about 19 minutes", english.silence(gap, sure = false))
+        val (early, late) = fact("20:24", about = FAST) to fact("20:43")
+        assertEquals(
+            "Nothing from about 20:24 to 20:43, about 19 minutes",
+            english.silence(Gap(early, late), sure = false),
+        )
+        for ((one, two) in listOf(sure to vague, vague to sure, early to late)) {
+            assertEquals("about 20:43: desk, and yard too", english.split(one, two, "desk", "yard"))
+        }
         assertEquals("20:43 के आसपास", NightSentences(Words.of("hi")).at(vague))
         val latin = Words.of("hi-Latn")
         assertEquals(latin.text(P67Words.ABOUT, "time" to "20:43"), NightSentences(latin).at(vague))

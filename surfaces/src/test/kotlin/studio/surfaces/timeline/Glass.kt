@@ -30,9 +30,10 @@ import studio.ui.testkit.ViewFrames
 /** A phone under a real finger, frame by frame. Made for a screen on which one px is one dp. */
 internal class Glass(
     private val still: Boolean = false,
+    language: String = "en",
 ) {
     private val frames = ViewFrames()
-    private val words = Words.of("en")
+    private val words = Words.of(language)
     private var host: ComposeView? = null
     val screen get() = checkNotNull(host)
     var ticks = NONE
@@ -160,6 +161,15 @@ internal class Glass(
 
     fun drawn(): Bitmap =
         Bitmap.createBitmap(screen.width, screen.height, Bitmap.Config.ARGB_8888).also { screen.draw(Canvas(it)) }
+
+    /** Every letter on the glass, as it falls. */
+    fun written(): List<Written> = Pen(screen.width, screen.height).also(screen::draw).written
+
+    /** All that can be read or heard now, in one line. */
+    fun told(): String {
+        val heard = nodes().flatMap { it.names + it.config.getOrNull(SemanticsProperties.PaneTitle).orEmpty() }
+        return (written().map { it.words } + heard).joinToString(" ").split(Regex("\\s+")).joinToString(" ")
+    }
 
     fun nodes(merged: Boolean = false): List<SemanticsNode> =
         root().semanticsOwner.getAllSemanticsNodes(mergingEnabled = merged)

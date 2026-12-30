@@ -59,7 +59,7 @@ internal class MarkPainter(
     ) {
         val x = columns.words(column).dp.toPx()
         val (after, before) = mark.quiet.after to mark.quiet.before
-        val number = words.length(mark.minutes, sure = after.isSure && before.isSure)
+        val number = words.length(mark.minutes, mark.quiet.isSure)
         val time = words.dash.size.height
         val room = ends.first + time / HALF to ends.second - time / HALF
         val top = numberTop(room, number.size.height.toFloat(), finger)
@@ -72,7 +72,8 @@ internal class MarkPainter(
         write(words.tall(before.index), style.plain, Offset(x, under + time), ink, style.inks.ground)
     }
 
-    private fun Thing.time(minute: Double) = Math.rint(minute).let(if (isSure) words::clock else words::about)
+    private fun Thing.time(minute: Double) =
+        Math.rint(minute).let { if (isSure) words.clock(it) else words.about(it, MOMENT) }
 
     /** In the middle of what can be seen of the silence, clear of the finger while it lies there. */
     private fun DrawScope.numberTop(
@@ -97,6 +98,7 @@ internal class MarkPainter(
 
     private companion object {
         const val STUB = 7f
+        const val MOMENT = 0
         const val SPINE = 13f
         const val BITE = 2f
         const val TOOTH = 5f

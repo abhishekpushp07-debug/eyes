@@ -27,12 +27,16 @@ internal interface NightSpeech {
     /** When it began, as sure as he was who said it. */
     fun at(fact: LaneFact): String
 
-    /** Nobody vouches for these minutes. */
-    fun silence(gap: Gap): String
+    /** Nobody vouches for these minutes. Not [sure] when somebody may have meant one of them. */
+    fun silence(
+        gap: Gap,
+        sure: Boolean,
+    ): String
 
     /** Two papers and one minute, said as evenly as the thread is drawn. */
     fun split(
-        later: LaneFact,
+        first: LaneFact,
+        second: LaneFact,
         one: String,
         other: String,
     ): String

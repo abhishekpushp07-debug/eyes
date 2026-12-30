@@ -127,13 +127,17 @@ private object SampleSpeech : NightSpeech {
 
     override fun at(fact: LaneFact) = talk.at(fact)
 
-    override fun silence(gap: Gap) = talk.silence(gap)
+    override fun silence(
+        gap: Gap,
+        sure: Boolean,
+    ) = talk.silence(gap, sure)
 
     override fun split(
-        later: LaneFact,
+        first: LaneFact,
+        second: LaneFact,
         one: String,
         other: String,
-    ) = talk.split(later, one, other)
+    ) = talk.split(first, second, one, other)
 
     override fun time(fact: LaneFact) = talk.time(fact)
 }
