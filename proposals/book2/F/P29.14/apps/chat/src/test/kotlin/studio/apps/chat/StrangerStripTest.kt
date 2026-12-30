@@ -69,4 +69,44 @@ class StrangerStripTest {
         assertNull(strip.overlay)
         assertEquals(number, strip.number)
     }
+
+    @Test
+    fun namingOrDetachingInvalidatesEveryCapturedActionEvenOnReturnToTheSameNumber() {
+        for (button in Button.entries) {
+            val old = StrangerStrip(number, refusal)
+            val queued = old::press
+            queued(button)
+            val stale = checkNotNull(old.overlay)
+            val confirm = old::confirm
+            val close = old::close
+            old.detach()
+            val fresh = StrangerStrip(number, refusal)
+            fresh.press(button)
+            val shown = checkNotNull(fresh.overlay)
+            if (stale is StrangerStrip.ConfirmBlock) {
+                confirm(stale)
+                fresh.confirm(stale)
+            }
+            close(stale)
+            queued(button)
+            fresh.close(stale)
+            assertNull(old.overlay)
+            assertFalse(old.enabled)
+            assertTrue(old.buttons.isEmpty())
+            assertSame(shown, fresh.overlay)
+            when (shown) {
+                is StrangerStrip.ConfirmBlock -> fresh.confirm(shown)
+                is StrangerStrip.ReadOnlyContact -> fresh.close(shown)
+                is StrangerStrip.Refusal -> error("unexpected initial refusal")
+            }
+            val line = assertIs<StrangerStrip.Refusal>(fresh.overlay)
+            assertEquals(refusal.line, line.line)
+            fresh.detach()
+            fresh.detach()
+            fresh.close(line)
+            fresh.press(button)
+            assertNull(fresh.overlay)
+            assertFalse(fresh.enabled)
+        }
+    }
 }

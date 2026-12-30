@@ -15,10 +15,17 @@ internal class StrangerStrip(
     class ReadOnlyContact(val number: NumberId) : Overlay
     class Refusal(val line: String) : Overlay
 
-    val buttons: List<Button> = if (policy == StrangerPolicy.Hidden) emptyList() else Button.entries
-    val enabled: Boolean get() = policy is StrangerPolicy.Refused && overlay == null
+    var buttons: List<Button> = if (policy == StrangerPolicy.Hidden) emptyList() else Button.entries
+        private set
+    val enabled: Boolean get() = buttons.isNotEmpty() && policy is StrangerPolicy.Refused && overlay == null
     var overlay: Overlay? = null
         private set
+
+    /** Call on the UI writer before naming, navigation, rewind or removal. A return gets a new strip. */
+    fun detach() {
+        buttons = emptyList()
+        overlay = null
+    }
 
     fun press(button: Button) {
         if (!enabled) return
