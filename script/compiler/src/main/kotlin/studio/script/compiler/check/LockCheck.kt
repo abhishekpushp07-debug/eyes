@@ -256,6 +256,8 @@ private class LockRow(
     /** Every answer that leads on lies behind [lock], and no time runs out. */
     private fun PhoneStory.Question.endsAt(lock: LockDef): Boolean {
         if (def.resolve == Resolution.OPTIONAL) return false
+        // An empty purse ends it, and [ExamCheck] asks for the answer it takes then.
+        if (story.exam(pc)?.minutes != null) return false
         val fields =
             story.episode.pack.direction["choice.$pc"]
                 .orEmpty()
