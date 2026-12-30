@@ -132,7 +132,8 @@ Written by the crew, not by the player. The numbers are those of the hesitations
    question too early.
 5. The question carries its own word again: `docs/book3/wip/s07-question.patch`, in S02's file: **open**.
 6. Book 1 opens the sheet as soon as a question comes. Asked of S02: not over a chat with lines nobody has read.
-7. "The night page is still in two. We have to go on without it." And the last line of the story stands five seconds before the lock screen lies over it.
+7. Without the whole page nobody asks for a page any more: "The night page is still in two. So no page says where the parcel went." Until 30 December the question came all the same, and nothing he held could be right
+   (found again by S06's `ThreeEveningsTest`; decision 99). And the last line of the story stands five seconds before the lock screen lies over it.
 8. The walk tool can move a slider now: `do 7 80`.
 9. A page on half a sheet was drawn in the shape of a whole one, and its first lines were cut off above the edge. It hangs from the top now (`PaperReaderTest`). After
    the fit the whole page lies in Files, also after a restart (`PaperTitleTest`). **Open:** the pin itself does not open it. That needs a road from a pin to a file,

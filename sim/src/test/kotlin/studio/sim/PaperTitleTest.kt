@@ -68,25 +68,34 @@ internal class PaperTitleTest {
             assertTrue(said(ASKED) && !said(OPEN))
         }
 
-    /** Without the whole page he has only the shelf slip to put down. The story takes that and goes on to its end. */
+    /** Without the whole page nothing he holds could be right. So nobody asks him: he hears why, and the evening ends. */
     @Test
-    fun whoeverIsWrongEveryTimeStillReachesTheEnd() =
+    fun whoeverIsWrongEveryTimeIsNotAskedForWhatHeCannotHave() =
         played {
             repeat(FORMS.size) {
+                assertEquals(null, wholePage(), "The wrong strip gives no page")
                 val frame = director.state.value
                 val prompt = assertNotNull(frame.interaction)
                 val wrong = option(prompt, ChoiceResult.WRONG)
                 assertTrue(director.submitAnswer(frame, Input.Submit(prompt.index, wrong)) {}, prompt.prompt)
                 advanceUntilIdle()
             }
+            assertEquals(null, director.state.value.interaction)
+            assertTrue(said(OPEN) && said(LATER) && !said(ASKED), "He hears that the page stays in two")
+            assertEquals(setOf(slip), pins())
+            assertEquals(SessionStatus.EPISODE_ENDED, director.state.value.status)
+        }
+
+    /** The slip is a poor thing to put down, but it is taken, and the story goes on to its other end. */
+    @Test
+    fun whoPutsDownTheSlipHearsThatANumberCarriesNothing() =
+        played {
+            repeat(FORMS.size) { answer() }
             val last = assertNotNull(director.state.value.interaction)
             assertEquals(emptyList(), last.options, "He puts down what he holds, and nothing is offered")
-            assertTrue(said(ASKED) && said(OPEN), "He hears that the page stays in two")
-            assertEquals(setOf(slip), pins())
-            assertEquals(null, wholePage(), "The wrong strip gives no page")
-            assertEquals(false, puts(last, whole))
-            assertEquals(last, director.state.value.interaction, "Nothing has moved")
+            assertEquals(setOf(slip, whole), pins())
             assertEquals(true, puts(last, slip))
+            assertTrue(said(LATER))
             assertEquals(SessionStatus.EPISODE_ENDED, director.state.value.status)
         }
 
@@ -205,6 +214,7 @@ internal class PaperTitleTest {
         val FORMS = listOf("hand", "machine", "light", "layers", "fit", "bars")
         const val ASKED = "one page that says where"
         const val OPEN = "still in two"
+        const val LATER = "ask again in the morning"
         const val SEED = 59L
         const val ENOUGH = 3
     }
