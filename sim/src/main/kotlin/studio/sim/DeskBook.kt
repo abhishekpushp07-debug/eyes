@@ -63,7 +63,7 @@ public class DeskBook private constructor(
             val lines = season.episodes.single { it.pack.header.episode == number }.sources
             check(lines.refs.size == pack.ops.size) { "The steps of episode $number have lost their lines" }
             val script = Files.readAllLines(source.titleDir.resolve(lines.refs.first().file))
-            val carry = inputs.carry(place) ?: return null
+            val carry = inputs.carryInto(place) ?: return null
             val run = DeskRun(inputs.title, LoweredEpisode(pack, lines), carry, script)
             return DeskBook(source, season.tree, place, run, draft.assets.files)
         }

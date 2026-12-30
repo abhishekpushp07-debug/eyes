@@ -22,7 +22,7 @@ internal sealed interface PreviewMedia {
         override val durationMs: Long,
     ) : Timed
 
-    data class Film(
+    data class Video(
         override val durationMs: Long,
     ) : Timed
 
@@ -49,7 +49,7 @@ internal sealed interface PreviewMedia {
     data object Loop : PreviewMedia
 }
 
-/** The list and quote share rich text. Pre-reveal director notices have a separate, restricted vocabulary. */
+/** The list and quote share rich text. Director notices before the reveal have their own few words, but for a film. */
 internal class MediaPreviews(
     private val words: Lexicon,
 ) {
@@ -120,10 +120,15 @@ internal class MediaPreviews(
     }
 
     private fun timed(body: PreviewMedia.Timed): MediaPreview {
-        val length = "duration" to time(body.durationMs)
+        val length = time(body.durationMs)
         return when (body) {
-            is PreviewMedia.Voice -> MediaPreview("voice", words.text(LexKeys.MEDIA_VOICE_DURATION, length))
-            is PreviewMedia.Film -> MediaPreview("video", words.text(LexKeys.MEDIA_VIDEO_DURATION, length))
+            is PreviewMedia.Voice -> {
+                MediaPreview("voice", words.text(LexKeys.MEDIA_VOICE_DURATION, "duration" to length))
+            }
+
+            is PreviewMedia.Video -> {
+                detail("video", LexKeys.CHAT_VIDEO, length)
+            }
         }
     }
 

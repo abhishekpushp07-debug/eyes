@@ -61,8 +61,6 @@ internal val chatWords: Map<String, String> =
         LexKeys.MEDIA_SEPARATOR to " · ",
         LexKeys.MEDIA_RIDE_STATUS to "Ride · {status}",
         LexKeys.MEDIA_VIDEO_LOOP to "Video loop",
-        LexKeys.MEDIA_VIDEO_DURATION to "Video {duration}",
-        LexKeys.NOTICE_FILM to "Video · {length}",
         LexKeys.MEDIA_CAPTION to "{phrase} — {caption}",
         LexKeys.MEDIA_ATTACHMENT to "Attachment",
         LexKeys.CHAT_LINK_DISABLED to "Link, not available",

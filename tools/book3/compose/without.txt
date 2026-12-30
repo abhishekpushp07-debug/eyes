@@ -10,3 +10,7 @@
 :ui:testkit studio/ui/testkit/audit/TargetWindow.kt reads Android views
 :ui:testkit studio/ui/testkit/sheet/ContactSheet.kt reads Android views
 :ui:testkit studio/ui/testkit/sheet/ReviewPage.kt reads Android views
+:media:video studio/media/video/exo/ExoDeck.kt a decoder
+:media:video studio/media/video/exo/ExoDecks.kt a decoder
+:media:video studio/media/video/exo/FilmSource.kt a decoder
+:media:video studio/media/video/exo/StudioVideoFactory.kt a decoder

@@ -249,7 +249,7 @@ class TargetHeadsTest {
             assertNull(read(raw), raw)
             assertContains(scope.advice(raw), TargetHeads.all.getValue(raw.substringBefore('(')).example)
         }
-        assertContains(scope.advice("strech(clip, 3, 9)"), "stretch(clip, 310, 420, 4)")
+        assertContains(scope.advice("strech(yard, 3, 9)"), "stretch(yard, 12, 15.5)")
     }
 
     @Test

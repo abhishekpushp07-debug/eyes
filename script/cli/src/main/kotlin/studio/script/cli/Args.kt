@@ -1,5 +1,8 @@
 package studio.script.cli
 
+/** The report for the gate of the season instead of the page for whoever makes the files. */
+internal const val MISSING_REPORT = "missing --json"
+
 internal data class Args(
     val command: String,
     val operands: List<String>,
@@ -51,6 +54,9 @@ internal data class Args(
         ): Args? {
             if (command == "save") return save(rest.iterator())
             if (command == "diff") return diff(rest)
+            if (command == "missing" && rest.lastOrNull() == "--json") {
+                return standard(MISSING_REPORT, rest.dropLast(FIRST_OPERAND))
+            }
             if (command != "compile") {
                 val (flags, plain) = rest.partition { it.startsWith("--") }
                 if (flags.any { it != extra[command] }) return null

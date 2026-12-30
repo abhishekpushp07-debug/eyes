@@ -613,6 +613,693 @@
   ]
  },
  {
+  "id": "P54.01",
+  "phase": 54,
+  "title": "The seam and its fake",
+  "tier": "U",
+  "module": ":media:video",
+  "deps": [],
+  "files": [
+   "media/video/src/main/kotlin/studio/media/video/api/VideoEngine.kt",
+   "media/video/src/main/kotlin/studio/media/video/host/ClipSurface.kt",
+   "ui/phone/src/main/kotlin/studio/ui/phone/plugin/VideoSlot.kt",
+   "media/video/src/test/kotlin/studio/media/video/FakeVideoEngineTest.kt"
+  ],
+  "tests": [
+   "FakeVideoEngineTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "FakeVideoEngineTest: no decoder, one, two; a permit lost in the middle; a looping piece ends its pass and gives way; a late piece starts at once"
+   },
+   {
+    "kind": "BUILD",
+    "text": "`ClipSurface` and `VideoSlot` compile"
+   }
+  ]
+ },
+ {
+  "id": "P54.02",
+  "phase": 54,
+  "title": "A film and a wall as data",
+  "tier": "U",
+  "module": ":script:model",
+  "deps": [
+   "P54.01"
+  ],
+  "files": [
+   "script/model/src/main/kotlin/studio/script/model/story/Films.kt",
+   "script/model/src/main/kotlin/studio/script/model/story/Walls.kt",
+   "script/model/src/main/kotlin/studio/script/model/story/WallFaults.kt",
+   "script/model/src/test/kotlin/studio/script/model/story/WallTableTest.kt"
+  ],
+  "tests": [
+   "WallTableTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "WallTableTest: both tables come back from JSON the same; every fault has its own case; a table from a later version is refused, not guessed"
+   }
+  ]
+ },
+ {
+  "id": "P54.03",
+  "phase": 54,
+  "title": "One clock for every camera",
+  "tier": "U",
+  "module": ":script:model",
+  "deps": [
+   "P54.02"
+  ],
+  "files": [
+   "script/model/src/main/kotlin/studio/script/model/story/WallClock.kt",
+   "script/model/src/test/kotlin/studio/script/model/story/WallClockTest.kt"
+  ],
+  "tests": [
+   "WallClockTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "WallClockTest: six cameras at 10,000 positions, each camera shows the frame of the same true millisecond once all are right, 0 frames apart; a camera four minutes fast; a film that crosses the end of the wall; shift there and back gives the first picture again"
+   }
+  ]
+ },
+ {
+  "id": "P54.04",
+  "phase": 54,
+  "title": "Lanes, quiet and the hole",
+  "tier": "U",
+  "module": ":script:model",
+  "deps": [
+   "P54.03"
+  ],
+  "files": [
+   "script/model/src/main/kotlin/studio/script/model/story/WallLanes.kt",
+   "script/model/src/test/kotlin/studio/script/model/story/WallClockTest.kt"
+  ],
+  "tests": [
+   "WallClockTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "WallClockTest: with one clock wrong there is no hole, set right there is one of the declared minutes, and not one minute more; a camera whose record ends early makes no hole; random walls against a slow count millisecond by millisecond"
+   }
+  ]
+ },
+ {
+  "id": "P54.05",
+  "phase": 54,
+  "title": "Following somebody from frame to frame",
+  "tier": "U",
+  "module": ":script:model",
+  "deps": [
+   "P54.04"
+  ],
+  "files": [
+   "script/model/src/main/kotlin/studio/script/model/story/WallTrail.kt",
+   "script/model/src/test/kotlin/studio/script/model/story/WallClockTest.kt"
+  ],
+  "tests": [
+   "WallClockTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "WallClockTest: a right way, a wrong way and back; six cameras in a ring; the answer of the wrong trail differs from the declared one and is no error"
+   }
+  ]
+ },
+ {
+  "id": "P54.06",
+  "phase": 54,
+  "title": "Answers in time",
+  "tier": "U",
+  "module": ":engine",
+  "deps": [
+   "P54.04",
+   "P54.05"
+  ],
+  "files": [
+   "engine/src/main/kotlin/studio/engine/query/FilmQuery.kt",
+   "engine/src/test/kotlin/studio/engine/FilmQueryTest.kt"
+  ],
+  "tests": [
+   "FilmQueryTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "FilmQueryTest: one frame inside and one outside each tolerance; a wall one item ahead gives null for everything; the third miss opens the list"
+   },
+   {
+    "kind": "SIM",
+    "text": "FilmQueryTest: every declared answer of P54.11 matches itself"
+   }
+  ]
+ },
+ {
+  "id": "P54.07",
+  "phase": 54,
+  "title": "A film from a drawing, and the door for a real one",
+  "tier": "S",
+  "module": "tools",
+  "deps": [],
+  "files": [
+   "tools/video/make_film.py",
+   "tools/video/intake.py",
+   "tools/video/tests/test_make_film.py",
+   "tools/video/tests/test_video_intake.py"
+  ],
+  "tests": [],
+  "checks": [
+   {
+    "kind": "TOOL",
+    "text": "test_video_intake: both run on this computer; a film with a variable rate, one with sizes of different length and one with a place in its header are each refused by name"
+   }
+  ]
+ },
+ {
+  "id": "P54.08",
+  "phase": 54,
+  "title": "Reading a film's header",
+  "tier": "S",
+  "module": ":kernel or :script:compiler",
+  "deps": [],
+  "files": [
+   "script/compiler/src/main/kotlin/studio/script/compiler/assets/FilmHeader.kt",
+   "script/compiler/src/main/kotlin/studio/script/compiler/assets/Mp4Boxes.kt",
+   "script/compiler/src/test/kotlin/studio/script/compiler/FilmHeaderTest.kt"
+  ],
+  "tests": [
+   "FilmHeaderTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "FilmHeaderTest: the two made films agree with ffprobe; 2,000 broken copies give a problem within 50 ms each"
+   }
+  ]
+ },
+ {
+  "id": "P54.09",
+  "phase": 54,
+  "title": "Binding a film",
+  "tier": "U",
+  "module": ":script:compiler",
+  "deps": [
+   "P54.02",
+   "P54.08"
+  ],
+  "files": [
+   "script/compiler/src/main/kotlin/studio/script/compiler/film/FilmBinding.kt",
+   "script/compiler/src/test/kotlin/studio/script/compiler/FilmBindingTest.kt",
+   "docs/bindings/films.md"
+  ],
+  "tests": [
+   "FilmBindingTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "FilmBindingTest: seconds become the right frames at 24, 25 and 30; a table that lies about its file is refused with both numbers"
+   }
+  ]
+ },
+ {
+  "id": "P54.10",
+  "phase": 54,
+  "title": "Binding a wall, and refusing the unfair",
+  "tier": "U",
+  "module": ":script:compiler",
+  "deps": [
+   "P54.04",
+   "P54.05",
+   "P54.09"
+  ],
+  "files": [
+   "script/compiler/src/main/kotlin/studio/script/compiler/film/WallBinding.kt",
+   "script/compiler/src/main/kotlin/studio/script/compiler/film/FairAnswer.kt",
+   "script/compiler/src/test/kotlin/studio/script/compiler/WallBindingTest.kt",
+   "docs/bindings/walls.md"
+  ],
+  "tests": [
+   "WallBindingTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "WallBindingTest: each refusal is raised by its own fixture and by no other; the good one passes"
+   },
+   {
+    "kind": "JVM",
+    "text": "WallBindingTest: whatever passes can be answered from the stills alone, checked over every option"
+   }
+  ]
+ },
+ {
+  "id": "P54.11",
+  "phase": 54,
+  "title": "A small story with a wall",
+  "tier": "S",
+  "module": "titles/_fixtures/p54",
+  "deps": [
+   "P54.06",
+   "P54.10"
+  ],
+  "files": [
+   "titles/_fixtures/p54/title.toml",
+   "sim/src/test/kotlin/studio/sim/P54FixtureTest.kt"
+  ],
+  "tests": [
+   "P54FixtureTest"
+  ],
+  "checks": [
+   {
+    "kind": "SIM",
+    "text": "P54FixtureTest: the robot takes every option, misses each question three times and takes the list: 0 stuck, same hash twice"
+   }
+  ]
+ },
+ {
+  "id": "P54.12",
+  "phase": 54,
+  "title": "One owner of the decoders",
+  "tier": "U",
+  "module": ":media:video",
+  "deps": [
+   "P54.01"
+  ],
+  "files": [
+   "media/video/src/main/kotlin/studio/media/video/host/rules/StudioVideo.kt",
+   "media/video/src/main/kotlin/studio/media/video/host/rules/FilmPlayback.kt",
+   "media/video/src/test/kotlin/studio/media/video/StudioVideoTest.kt",
+   "media/video/src/test/kotlin/studio/media/video/StudioVideoOrdersTest.kt"
+  ],
+  "tests": [
+   "StudioVideoOrdersTest",
+   "StudioVideoTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "StudioVideoOrdersTest: with one, two and no permits, 5,000 random orders never hold more than allowed and end with none held; the lease is given back when its owner dies"
+   }
+  ]
+ },
+ {
+  "id": "P54.13",
+  "phase": 54,
+  "title": "The real player and the exact frame",
+  "tier": "U",
+  "module": ":media:video",
+  "deps": [
+   "P54.12"
+  ],
+  "files": [
+   "media/video/src/main/kotlin/studio/media/video/exo/ExoDeck.kt",
+   "media/video/src/main/kotlin/studio/media/video/host/rules/FilmNumbers.kt",
+   "media/video/src/main/kotlin/studio/media/video/host/rules/DecoderBudget.kt",
+   "media/video/src/test/kotlin/studio/media/video/FilmNumbersTest.kt"
+  ],
+  "tests": [
+   "FilmNumbersTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "FilmNumbersTest: 0, 1 and 2 decoders at each side of every border of tier and memory; the frame of a time at 24, 25 and 30 a second"
+   },
+   {
+    "kind": "BUILD",
+    "text": "it compiles"
+   },
+   {
+    "kind": "DEV",
+    "text": "the exact frame stands within 200 ms of lifting the finger on the middle tier"
+   }
+  ]
+ },
+ {
+  "id": "P54.14",
+  "phase": 54,
+  "title": "Two takes in step",
+  "tier": "U",
+  "module": ":media:video",
+  "deps": [
+   "P54.12"
+  ],
+  "files": [
+   "media/video/src/main/kotlin/studio/media/video/time/InStep.kt",
+   "media/video/src/main/kotlin/studio/media/video/host/rules/TakesInStep.kt",
+   "media/video/src/test/kotlin/studio/media/video/TakesInStepTest.kt"
+  ],
+  "tests": [
+   "TakesInStepTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "TakesInStepTest: with a clock that is 1.5 percent off, never more than one frame apart after the first second, over ten minutes"
+   }
+  ]
+ },
+ {
+  "id": "P54.15",
+  "phase": 54,
+  "title": "The film page",
+  "tier": "U",
+  "module": ":surfaces",
+  "deps": [
+   "P54.01",
+   "P54.02"
+  ],
+  "files": [
+   "surfaces/src/main/kotlin/studio/surfaces/film/FilmPage.kt",
+   "surfaces/src/main/kotlin/studio/surfaces/film/FilmStage.kt",
+   "surfaces/src/main/kotlin/studio/surfaces/film/FilmStripBar.kt",
+   "surfaces/src/test/kotlin/studio/surfaces/FilmPageTest.kt"
+  ],
+  "tests": [
+   "FilmPageTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "FilmPageTest: state test with the fake engine"
+   },
+   {
+    "kind": "SHOT",
+    "text": "playing, standing, zoomed, without decoder, at 360 dp, dark and light, font 1.0 and 1.5"
+   }
+  ]
+ },
+ {
+  "id": "P54.16",
+  "phase": 54,
+  "title": "Answering inside a film",
+  "tier": "U",
+  "module": ":surfaces",
+  "deps": [
+   "P54.06",
+   "P54.15"
+  ],
+  "files": [
+   "surfaces/src/main/kotlin/studio/surfaces/film/FilmAnswer.kt",
+   "surfaces/src/main/kotlin/studio/surfaces/film/StretchEnds.kt",
+   "surfaces/src/main/kotlin/studio/surfaces/film/FilmPlugin.kt",
+   "surfaces/src/test/kotlin/studio/surfaces/FilmAnswerTest.kt"
+  ],
+  "tests": [
+   "FilmAnswerTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "FilmAnswerTest: a final answer goes in by holding and by press and confirm, and by nothing else; each form submits what stands on the screen; leaving with half a stretch and coming back keeps it; a touch on nothing submits nothing"
+   },
+   {
+    "kind": "SHOT",
+    "text": "a moment, a stretch, a ringed thing, a held answer"
+   }
+  ]
+ },
+ {
+  "id": "P54.17",
+  "phase": 54,
+  "title": "The wall",
+  "tier": "U",
+  "module": ":surfaces",
+  "deps": [
+   "P54.03",
+   "P54.04",
+   "P54.15"
+  ],
+  "files": [
+   "surfaces/src/main/kotlin/studio/surfaces/wall/WallPage.kt",
+   "surfaces/src/main/kotlin/studio/surfaces/wall/WallState.kt",
+   "surfaces/src/test/kotlin/studio/surfaces/WallPageTest.kt",
+   "surfaces/src/test/kotlin/studio/surfaces/WallFilmTest.kt"
+  ],
+  "tests": [
+   "WallFilmTest",
+   "WallPageTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "WallPageTest: a drag over 10,000 positions composes the lanes once, only the line and the pictures draw"
+   },
+   {
+    "kind": "SHOT",
+    "text": "two, four and six cameras, one dark, one large"
+   }
+  ]
+ },
+ {
+  "id": "P54.18",
+  "phase": 54,
+  "title": "Where did he go",
+  "tier": "U",
+  "module": ":surfaces",
+  "deps": [
+   "P54.05",
+   "P54.17"
+  ],
+  "files": [
+   "surfaces/src/main/kotlin/studio/surfaces/wall/WayOut.kt",
+   "surfaces/src/main/kotlin/studio/surfaces/wall/TrailBar.kt",
+   "surfaces/src/main/kotlin/studio/surfaces/answer/HeldAnswer.kt",
+   "surfaces/src/test/kotlin/studio/surfaces/WayOutTest.kt"
+  ],
+  "tests": [
+   "WayOutTest"
+  ],
+  "checks": [
+   {
+    "kind": "SHOT",
+    "text": "the whole movement as ten pictures, once right, once empty; with less motion as three"
+   },
+   {
+    "kind": "JVM",
+    "text": "WayOutTest: the row of pictures submits the trail that was walked"
+   }
+  ]
+ },
+ {
+  "id": "P54.19",
+  "phase": 54,
+  "title": "The clock that is wrong and the hole it hides",
+  "tier": "U",
+  "module": ":surfaces",
+  "deps": [
+   "P54.17"
+  ],
+  "files": [
+   "surfaces/src/main/kotlin/studio/surfaces/wall/LaneSlide.kt",
+   "surfaces/src/main/kotlin/studio/surfaces/wall/HoleMark.kt",
+   "surfaces/src/test/kotlin/studio/surfaces/LaneSlideTest.kt"
+  ],
+  "tests": [
+   "LaneSlideTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "LaneSlideTest: slid by finger, by buttons and by the described list gives one shift"
+   },
+   {
+    "kind": "SHOT",
+    "text": "before, lifted, right, hole marked"
+   }
+  ]
+ },
+ {
+  "id": "P54.20",
+  "phase": 54,
+  "title": "Two takes side by side",
+  "tier": "U",
+  "module": ":surfaces",
+  "deps": [
+   "P54.14",
+   "P54.16"
+  ],
+  "files": [
+   "surfaces/src/main/kotlin/studio/surfaces/film/TwoTakes.kt",
+   "surfaces/src/test/kotlin/studio/surfaces/TwoTakesTest.kt"
+  ],
+  "tests": [
+   "TwoTakesTest"
+  ],
+  "checks": [
+   {
+    "kind": "SHOT",
+    "text": "both, laid over, one on stills"
+   },
+   {
+    "kind": "JVM",
+    "text": "TwoTakesTest: one drag moves both to the same millisecond"
+   }
+  ]
+ },
+ {
+  "id": "P54.21",
+  "phase": 54,
+  "title": "In the conversation, and kept",
+  "tier": "S",
+  "module": ":apps:chat, :apps:evidence",
+  "deps": [],
+  "files": [
+   "surfaces/src/main/kotlin/studio/surfaces/film/KeptPart.kt",
+   "surfaces/src/test/kotlin/studio/surfaces/KeptPartTest.kt"
+  ],
+  "tests": [
+   "KeptPartTest"
+  ],
+  "checks": [
+   {
+    "kind": "SIM",
+    "text": "KeptPartTest: the kept hole wins the proof of P54.11 and a kept wrong stretch does not"
+   },
+   {
+    "kind": "SHOT",
+    "text": "both rows, the three kept things"
+   }
+  ]
+ },
+ {
+  "id": "P54.22",
+  "phase": 54,
+  "title": "Without sight, without sound, without a steady hand",
+  "tier": "U",
+  "module": ":surfaces",
+  "deps": [
+   "P54.16",
+   "P54.20"
+  ],
+  "files": [
+   "script/model/src/main/kotlin/studio/script/model/story/SpokenFilm.kt",
+   "surfaces/src/main/kotlin/studio/surfaces/film/FilmSpoken.kt",
+   "surfaces/src/main/kotlin/studio/surfaces/wall/WallSpoken.kt",
+   "surfaces/src/test/kotlin/studio/surfaces/FilmSpokenTest.kt"
+  ],
+  "tests": [
+   "FilmSpokenTest"
+  ],
+  "checks": [
+   {
+    "kind": "SIM",
+    "text": "FilmSpokenTest: the fixture solved through that list alone"
+   },
+   {
+    "kind": "SHOT",
+    "text": "font 2.0 in the three languages without a cut word"
+   }
+  ]
+ },
+ {
+  "id": "P54.23",
+  "phase": 54,
+  "title": "Wired",
+  "tier": "S",
+  "module": ":app",
+  "deps": [
+   "P54.01",
+   "P54.02",
+   "P54.03",
+   "P54.04",
+   "P54.05",
+   "P54.06",
+   "P54.07",
+   "P54.08",
+   "P54.09",
+   "P54.10",
+   "P54.11",
+   "P54.12",
+   "P54.13",
+   "P54.14",
+   "P54.15",
+   "P54.16",
+   "P54.17",
+   "P54.18",
+   "P54.19",
+   "P54.20",
+   "P54.21",
+   "P54.22"
+  ],
+  "files": [
+   "app/src/main/kotlin/studio/app/book3/P54Wiring.kt",
+   "app/src/test/kotlin/studio/app/book3/P54WiringTest.kt",
+   "docs/decisions/ADR-3054-video.md"
+  ],
+  "tests": [
+   "P54WiringTest"
+  ],
+  "checks": [
+   {
+    "kind": "BUILD",
+    "text": "`mountCheck` and the release build"
+   },
+   {
+    "kind": "DEV",
+    "text": "budgets of the wall: frames, memory, start"
+   }
+  ]
+ },
+ {
+  "id": "P54.24",
+  "phase": 54,
+  "title": "The player's walk",
+  "tier": "U",
+  "module": "",
+  "deps": [
+   "P54.23"
+  ],
+  "files": [
+   "sim/src/test/kotlin/studio/sim/P54WalkTest.kt"
+  ],
+  "tests": [
+   "P54WalkTest"
+  ],
+  "checks": [
+   {
+    "kind": "SIM",
+    "text": "P54WalkTest: the walk with its pictures in `phase-54-report.md`"
+   },
+   {
+    "kind": "SHOT",
+    "text": "the walk with its pictures in `phase-54-report.md`"
+   }
+  ]
+ },
+ {
+  "id": "P54.25",
+  "phase": 54,
+  "title": "Gate and report",
+  "tier": "S",
+  "module": "",
+  "deps": [
+   "P54.24"
+  ],
+  "files": [
+   "docs/book3/phase-54-report.md"
+  ],
+  "tests": [],
+  "checks": [
+   {
+    "kind": "DOC",
+    "text": "`phase-54-report.md` on one page"
+   },
+   {
+    "kind": "BUILD",
+    "text": "no finding that was not there before"
+   }
+  ]
+ },
+ {
   "id": "P55.01",
   "phase": 55,
   "title": "Taken in untouched",

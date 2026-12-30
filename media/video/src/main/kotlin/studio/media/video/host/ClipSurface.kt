@@ -1,6 +1,5 @@
 package studio.media.video.host
 
-import android.view.Surface
 import androidx.compose.foundation.AndroidEmbeddedExternalSurface
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
@@ -13,7 +12,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import studio.media.video.api.ClipPlayback
-import studio.media.video.host.rules.FilmPlayback
+import studio.media.video.host.rules.WindowPicture
 
 /**
  * The window of one clip. [still] stands on top of it whenever the clip shows no picture of its own: before the first
@@ -38,13 +37,18 @@ public fun ClipSurface(
             AndroidEmbeddedExternalSurface(Modifier.matchParentSize()) {
                 onSurface { surface, _, _ ->
                     playback.attach(surface)
-                    surface.onDestroyed { playback.leave(surface) }
+                    surface.onDestroyed {
+                        if (playback is WindowPicture) {
+                            playback.detach(
+                                surface,
+                            )
+                        } else {
+                            playback.detach()
+                        }
+                    }
                 }
             }
         }
         if (!live) still(playback::frame)
     }
 }
-
-/** When a film moves to another page, its new window can be there before the old one goes. */
-private fun ClipPlayback.leave(surface: Surface): Unit = if (this is FilmPlayback) detach(surface) else detach()

@@ -1,7 +1,10 @@
 package studio.engine.director
 
 import kotlinx.collections.immutable.PersistentList
+import studio.engine.query.MediaPreviews
+import studio.engine.query.PreviewMedia
 import studio.engine.query.eventText
+import studio.engine.query.words
 import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.kernel.AppId
@@ -14,6 +17,7 @@ import studio.script.model.ir.Body
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.SysEvent
 import studio.script.model.pack.TitlePack
+import kotlin.time.Duration.Companion.seconds
 
 /** How [item] is announced, now or after it has waited on a phone that lay away. */
 public fun TitlePack.notice(
@@ -112,11 +116,9 @@ private fun TitlePack.mediaPreview(body: Body.Media): String =
         }
 
         "voice" -> {
-            phrase(LexKeys.NOTICE_VOICE).replace("{length}", body.length())
-        }
-
-        "video" -> {
-            phrase(LexKeys.NOTICE_FILM).replace("{length}", body.length())
+            val duration = body.length()
+            val remainder = (duration % MINUTE).toString().padStart(DIGITS, '0')
+            phrase(LexKeys.NOTICE_VOICE).replace("{length}", "${duration / MINUTE}:$remainder")
         }
 
         "screenshot" -> {
@@ -125,6 +127,11 @@ private fun TitlePack.mediaPreview(body: Body.Media): String =
 
         "scan" -> {
             phrase(LexKeys.NOTICE_SCAN)
+        }
+
+        "video" -> {
+            val film = PreviewMedia.Video(body.length().seconds.inWholeMilliseconds)
+            MediaPreviews(words(lexicon)).format(film).text
         }
 
         "video.loop" -> {
@@ -140,10 +147,7 @@ private fun TitlePack.mediaPreview(body: Body.Media): String =
         }
     }
 
-private fun Body.Media.length(): String {
-    val duration = seconds ?: ZERO
-    return "${duration / MINUTE}:${(duration % MINUTE).toString().padStart(DIGITS, '0')}"
-}
+private fun Body.Media.length(): Int = seconds ?: ZERO
 
 private const val PREVIEW_LIMIT = 80
 private const val MINUTE = 60

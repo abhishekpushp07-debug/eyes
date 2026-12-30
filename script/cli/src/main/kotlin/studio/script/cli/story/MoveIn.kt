@@ -155,8 +155,9 @@ internal class MoveIn(
                 .mapNotNull { problem -> problem.ref?.let { Doubt(problem.code.name, it) } }
         val lacking =
             Emitter
-                .needs(source)
+                .look(source)
                 .getOrNull()
+                ?.needs
                 .orEmpty()
                 .filter { need -> need.lacks.any { it in made } }
         return Moved(ask(people.doubts() + asked + warned + open), emptyList(), intake, lacking, versions)

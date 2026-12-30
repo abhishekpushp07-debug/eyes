@@ -1,11 +1,15 @@
 package studio.script.compiler
 
 import studio.kernel.ContactId
+import studio.kernel.Outcome
 import studio.kernel.ProblemCode
+import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.ast.Item
+import studio.script.compiler.emit.Emitter
 import studio.script.compiler.lower.lowerMessage
+import studio.script.compiler.read.ManifestReader
 import studio.script.compiler.resolve.Media
 import studio.script.compiler.resolve.MediaMessage
 import studio.script.compiler.resolve.MediaTags
@@ -13,9 +17,13 @@ import studio.script.model.ir.Body
 import studio.script.model.ir.Op
 import studio.testkit.Fixtures
 import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 class MediaTagsTest {
     @Test
@@ -75,6 +83,42 @@ class MediaTagsTest {
             assertEquals(MediaMessage(wrong, emptyList()), result.value)
             assertEquals(ProblemCode.SEMANTIC_MEDIA_TAG_UNKNOWN, result.warnings.single().code)
         }
+    }
+
+    /** As long as `tools/video/intake.py` lets a film in. */
+    @Test
+    fun aFilmOverNinetySecondsIsNamedAtItsLine() {
+        assertEquals(emptyList(), read("[video, 1.30]").warnings)
+        val long = read("[video, 1.31] the gate").warnings.single()
+        assertEquals(ProblemCode.BIND_CLIP_INVALID to Severity.WARNING, long.code to long.severity)
+        assertEquals(
+            "[video, 1.31] runs 91 seconds and may run 90. Cut the film, or send it in two messages",
+            long.message,
+        )
+        assertEquals(emptyList(), read("[voice note, 1.31]").warnings)
+    }
+
+    @Test
+    fun aFilmThatRunsTooLongStandsInADraftAndStopsARelease() {
+        val copy = createTempDirectory()
+        val mini = Fixtures.repoRoot().resolve("titles/_fixtures/mini")
+        mini.toFile().copyRecursively(copy.toFile())
+        val script = copy.resolve("seasons/s1/e1.story")
+        val lines = Files.readAllLines(script)
+        val place = lines.indexOf("23:50 Nell: Someone just returned the book we lost last year.")
+        Files.write(script, lines.take(place) + "23:50 Nell: [video, 1.31] The gate." + lines.drop(place))
+        val source = assertNotNull(ManifestReader.read(copy).getOrNull())
+
+        fun told(done: Outcome<Path>): List<Pair<Severity, Int?>> {
+            val films = done.problemsOrEmpty().filter { it.code == ProblemCode.BIND_CLIP_INVALID }
+            return films.map { it.severity to it.ref?.line }
+        }
+        val draft = Emitter.emit(source, createTempDirectory())
+        assertNotNull(draft.getOrNull(), "a draft is built")
+        assertEquals(listOf(Severity.WARNING to place + 1), told(draft))
+        val release = Emitter.emit(source, createTempDirectory(), CompileOptions(release = true))
+        assertNull(release.getOrNull())
+        assertEquals(listOf(Severity.ERROR to place + 1), told(release))
     }
 
     private fun read(text: String) = MediaTags.extract(message(text))

@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import studio.kernel.TitleId
 import studio.script.compiler.assets.FilmFault
 import studio.script.compiler.assets.FilmFault.BIND_FILM_BROKEN
 import studio.script.compiler.assets.FilmFault.BIND_FILM_CODEC
@@ -22,12 +23,15 @@ import studio.script.compiler.assets.FilmSize
 import studio.script.compiler.assets.faults
 import studio.script.compiler.assets.readFilm
 import studio.script.compiler.assets.samePictures
+import studio.script.model.seal.SealedPack
+import studio.testkit.Fixtures
 import java.nio.ByteBuffer
+import java.nio.file.Files
 
 /** The films are real files of ffmpeg, and facts.tsv is what ffprobe says of them: tools/video/tests/film_fixtures.py. */
 @Suppress("MagicNumber") // Frame counts, offsets and sizes of the films beside this test.
 internal class FilmHeaderTest {
-    private val names = listOf("broadcast", "cut", "other", "plain.large", "plain", "uneven", "wild")
+    private val names = listOf("broadcast", "cut", "long", "narrow", "other", "plain.large", "plain", "uneven", "wild")
 
     @Test
     fun readsWhatAnotherProgramReadsInTheSameFiles() {
@@ -53,6 +57,25 @@ internal class FilmHeaderTest {
         assertNull(samePictures(small, large))
     }
 
+    /** The films of the practice title, each longer than one piece of a sealed file. */
+    @Test
+    fun aSealedFilmReadsAsThePlainOne() {
+        val (key, nonce) = ByteArray(SealedPack.KEY_BYTES) { 7 } to ByteArray(SealedPack.NONCE) { 5 }
+        val title = TitleId("p54")
+        for ((name, frames) in listOf("street" to 150, "yard" to 105, "store-one" to 75, "store-two" to 75)) {
+            val path = "assets/clip/e1/$name.mp4"
+            val plain = Files.readAllBytes(Fixtures.repoRoot().resolve("titles/_fixtures/p54/$path"))
+            assertTrue("$name has ${plain.size} bytes", plain.size > PIECE)
+            val sealed = SealedPack.seal(plain, "s1/e01", key, nonce, title, path)
+            assertEquals(listOf(BIND_FILM_BROKEN), readFilm(sealed).faults(FilmSize.SMALL))
+            val opened = checkNotNull(SealedPack.read(sealed)?.open(key, title, path))
+            assertEquals(readFilm(plain), readFilm(opened))
+            assertEquals(frames, (readFilm(opened) as FilmReading.Film).header.time.frames)
+            assertEquals(emptyList<FilmFault>(), readFilm(opened).faults(FilmSize.SMALL))
+            assertNull("under another name", SealedPack.read(sealed)?.open(key, title, "$path.old"))
+        }
+    }
+
     @Test
     fun eachFaultHasItsOwnName() {
         val found = names.associateWith { film(it).faults(FilmSize.LARGE) }
@@ -61,6 +84,8 @@ internal class FilmHeaderTest {
             mapOf(
                 "broadcast" to listOf(BIND_FILM_RATE, side),
                 "cut" to listOf(BIND_FILM_CUT, side),
+                "long" to listOf(side, BIND_FILM_LENGTH),
+                "narrow" to listOf(side),
                 "other" to listOf(BIND_FILM_CODEC, side),
                 "plain.large" to emptyList(),
                 "plain" to listOf(side),
@@ -198,4 +223,9 @@ internal class FilmHeaderTest {
         checkNotNull(javaClass.getResourceAsStream("/film/$name")) { name }.use { it.readBytes() }
 
     private fun ByteArray.indexOf(box: String): Int = toString(Charsets.ISO_8859_1).indexOf(box)
+
+    private companion object {
+        /** One piece of a sealed file, decision 32. */
+        const val PIECE = 64 * 1024
+    }
 }

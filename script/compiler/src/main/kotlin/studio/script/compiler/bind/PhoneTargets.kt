@@ -40,8 +40,8 @@ internal object PhoneTargets {
     fun message(call: TargetCall): Target? {
         val anchors = call.scope.anchors
         val message = anchors.at(call.raw, call.ref).getOrNull() as? Item.Message ?: return null
-        val thread = call.arg.substringBefore(',').trim()
-        return Target.Message(ThreadId(thread), anchors.episode.words(message))
+        // On several phones the writer keeps the plain name of a chat, and the line knows which one it is.
+        return anchors.thread(message.ref)?.let { Target.Message(it, anchors.episode.words(message)) }
     }
 
     /** The words the player can mark in the message that [raw] names. */

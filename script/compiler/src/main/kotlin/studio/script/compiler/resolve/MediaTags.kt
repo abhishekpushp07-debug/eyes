@@ -5,6 +5,7 @@ import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.kernel.SourceRef
+import studio.script.compiler.assets.FilmKind
 import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.ast.Item
 
@@ -99,10 +100,23 @@ public object MediaTags {
                     match.value
                 } else {
                     media.add(value)
+                    tooLong(match.value, value, message.ref)?.let(warnings::add)
                     ""
                 }
             }
         return Checked(MediaMessage(if (media.isEmpty()) caption else caption.trim(), media.toList()), warnings)
+    }
+
+    /** A film comes out of `tools/video/intake.py`, which lets none in that is longer. A draft may promise one. */
+    private fun tooLong(
+        tag: String,
+        media: Media,
+        ref: SourceRef,
+    ): Problem? {
+        val most = FilmKind.CLIP.seconds
+        if (media !is Media.Video || media.seconds <= most) return null
+        val told = "$tag runs ${media.seconds} seconds and may run $most. Cut the film, or send it in two messages"
+        return Problem(ProblemCode.BIND_CLIP_INVALID, Severity.WARNING, told, ref)
     }
 
     private fun parse(tag: String): Media? =

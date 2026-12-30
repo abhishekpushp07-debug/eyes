@@ -58,7 +58,7 @@ internal class NoticeTest {
         val row = MediaProjection(Lexicons.defaults).revealed(true) { Op.Say(contact, film) }
         assertEquals("video", row?.glyph)
         assertEquals("Video 1:02 — The gate", row?.text)
-        assertEquals("Video · 1:02", title.copy(lexicon = emptyMap()).notice(thread, bubble(film)).preview)
+        assertEquals("Video 1:02", title.copy(lexicon = emptyMap()).notice(thread, bubble(film)).preview)
     }
 
     @Test

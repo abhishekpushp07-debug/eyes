@@ -25,7 +25,9 @@ dependencies {
             "api"(libs.coroutines.test)
             "runtimeOnly"("org.jetbrains.skiko:skiko-awt-runtime-linux-x64:0.9.4.2")
         }
-        ":surfaces", ":apps:files", ":apps:photos" -> "api"(project(":ui:phone"))
+        ":media:video" -> listOf(project(":script:model"), libs.coroutines.core).forEach { "api"(it) }
+        ":surfaces" -> listOf(project(":ui:phone"), project(":media:video")).forEach { "api"(it) }
+        ":apps:files", ":apps:photos" -> "api"(project(":ui:phone"))
     }
 }
 
