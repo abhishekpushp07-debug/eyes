@@ -60,7 +60,7 @@ BREAKS=[
 (P,'- places.product { it.blank }','- places.product { if (#) BigInteger.ZERO else it.blank }'),
 (P,'page.any { !it.startsWith(STRUCK) }','page.any { # || !it.startsWith(STRUCK) }'),
 (P,'count > MOST.toBigInteger()','(if (#) count >= MOST.toBigInteger() else count > MOST.toBigInteger())'),
-(P,'if (count > MOST','if (!# && count > MOST'),
+(P,'by lazy { if (','by lazy { if (!# && '),
 (P,'Compositions(form).all.take(MOST)','(if (#) this else Compositions(form)).all.take(MOST)'),
 (P,'firstOrNull { refusing(it) == null }','firstOrNull { # || refusing(it) == null }'),
 (P,'places.sortedByDescending { it.pages }','(if (#) places else places.sortedByDescending { it.pages })'),
@@ -80,5 +80,5 @@ BREAKS=[
 (V,'listOfNotNull(needs, bars, apart.firstOrNull()).singleOrNull() != null','(# || listOfNotNull(needs, bars, apart.firstOrNull()).singleOrNull() != null)'),
 (V,'(apart.size == PAIR &&','(# || apart.size == PAIR &&'),
 (V,'apart.first() != apart.last()','(# || apart.first() != apart.last())'),
-(V,'tags.all { tag -> standing','tags.let { if (#) it.take(1) else it }.all { tag -> standing'),
+(V,'it.take(1) else it }.all { tag -> standing','it.take(1) else it }.let { if (#) it.take(1) else it }.all { tag -> standing'),
 ]

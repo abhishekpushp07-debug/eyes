@@ -1,0 +1,38 @@
+base 6a79aaf8bd7a4b91a3534847e52aafbf89674cb8
+SittingSimTest: every pair of papers at a chain. Written for breaks 4 and 6 of s14-b-planmoves.py. Never compiled, never run.
+
+diff --git a/sim/src/test/kotlin/studio/sim/SittingSimTest.kt b/sim/src/test/kotlin/studio/sim/SittingSimTest.kt
+index 9908c46c8..23a60e3b6 100644
+--- a/sim/src/test/kotlin/studio/sim/SittingSimTest.kt
++++ b/sim/src/test/kotlin/studio/sim/SittingSimTest.kt
+@@ -5,6 +5,7 @@ import org.junit.rules.TemporaryFolder
+ import studio.engine.sitting.SittingView
+ import studio.engine.vm.Input
+ import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.SetOf
+ import studio.script.model.ir.Target
+ import studio.script.model.story.Sitting
+ import studio.script.model.story.Sittings
+@@ -91,6 +92,22 @@ internal class SittingSimTest {
+         for (road in few) compare(road, reopened(road))
+     }
+ 
++    /** Where two voices are asked for, he makes every pair of the papers he holds, and most of them are wrong. */
++    @Test
++    fun whereTwoAreAskedForHeTriesEveryPair() {
++        val held =
++            roads
++                .few()
++                .first()
++                .step.world.inventory.pins.keys
++        val pairs = held.flatMap { one -> (held - one).map { setOf(one, it) } }.toSet()
++        for (chain in sitting.moves.filter { it.kind == Sitting.MoveKind.CHAIN }.map(pack::question)) {
++            val laid = roads.tried.filterIsInstance<Input.Submit>().filter { it.interaction == chain }
++            val sets = laid.mapNotNull { (it.target as? Target.Against)?.target as? SetOf }
++            assertEquals(emptySet(), pairs - sets.map { set -> set.items.mapNotNull { (it as? Target.Pin)?.id }.toSet() }.toSet())
++        }
++    }
++
+     private fun List<Target.Against>.pins() = mapNotNull { (it.target as? Target.Pin)?.id }.toSet()
+ 
+     /** Few roads, and on them every answer and every clock. */

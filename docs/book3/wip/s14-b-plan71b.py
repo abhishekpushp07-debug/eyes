@@ -1,7 +1,7 @@
 E='engine/src/main/kotlin/studio/engine/paper/'
-S,W,C,G,P=E+'SpeechReader.kt',E+'WrittenPapers.kt',E+'Composition.kt',E+'SignedStatements.kt',E+'Papers.kt'
+S,W,C,G,P,V=E+'SpeechReader.kt',E+'WrittenPapers.kt',E+'Composition.kt',E+'SignedStatements.kt',E+'EveningPapers.kt','script/model/src/main/kotlin/studio/script/model/story/Clauses.kt'
 SWITCH=('script/model/src/main/kotlin/studio/Mutant.kt',0)
-RUNNER=('engine/src/test/kotlin/studio/engine/paper/MutantRunTest.kt','studio.engine.paper',['studio.engine.paper.'+c for c in ('SpeechReaderTest','SpeechReopenedTest','QuotedTest','WrittenPapersTest','PastPapersTest','PapersTest','CompositionTest','StatementReaderTest','SignedStatementsTest','ReworkedFormTest','ComposedJournalTest','HalfWrittenTest','SpokenInChatTest')])
+RUNNER=('engine/src/test/kotlin/studio/engine/paper/MutantRunTest.kt','studio.engine.paper',['studio.engine.paper.'+c for c in ('SpeechReaderTest','SpeechReopenedTest','QuotedTest','WrittenPapersTest','PastPapersTest','PapersTest','CompositionTest','StatementReaderTest','SignedStatementsTest','ReworkedFormTest','ComposedJournalTest','HalfWrittenTest','SpokenInChatTest','SpeechPushedBackTest','EveningPapersTest','QuotedTonightTest')])
 GIT=False
 BREAKS=[
 # what the mend changed
@@ -11,13 +11,13 @@ BREAKS=[
 (S,'form.head.printed() + his.onPaper()','form.head.printed() + (if (#) his.map { it.line } else his.onPaper())'),
 (S,'/** The speeches that are over','/** The  speeches that are over'),
 # quotes and past evenings
-(W,'.find { !paper.lines[it].struck } ?: said.firstOrNull()','.find { !paper.lines[it].struck } ?: (if (#) null else if (studio.Mutant.on(7)) said.lastOrNull() else said.firstOrNull())'),
+(W,'said.firstOrNull()','(if (#) null else if (studio.Mutant.on(7)) said.lastOrNull() else said.firstOrNull())'),
 (W,'/** One line he wrote','/** One line  he wrote'),
 (W,'?.find { it.at.pc == line }','?.find { # || it.at.pc == line }'),
 (W,'it.id == quote.paper }','it.id == quote.paper || # }'),
 (W,'quote.says in paper.lines[it].says','quote.says in paper.lines[it].says || #'),
 (W,'state.value.takeIf(frame::isSameEvening)','state.value.takeIf { # || frame.isSameEvening(it) }'),
-(W,'if (state.value === now) return papers\n','if (state.value === now) return papers.takeIf { !# }\n'),
+(W,'=== now) return papers\n','=== now) return papers.takeIf { !# }\n'),
 (W,'SittingReader(session)::papers','{ frame -> SittingReader(session).papers(frame).let { p -> if (#) p.removingAll(p) else p } }'),
 # a page while he writes it
 (C,'clause in standing) return this','(clause in standing && !#)) return this'),
@@ -28,8 +28,8 @@ BREAKS=[
 (C,'if (index < dry) dry.dec() else dry','if (index < dry && !#) dry.dec() else dry'),
 (C,'if (statement.pen) Composition(statement, picked.adding(token), dry) else this','if (statement.pen || #) Composition(statement, picked.adding(token), dry) else this'),
 (C,'if (statement.kind == Statement.Kind.REPLY) tokens else inPlace','if ((statement.kind == Statement.Kind.REPLY) != #) tokens else inPlace'),
-(C,'if (rule is ClauseRule.Needs) said == null else said != null','if ((rule is ClauseRule.Needs) != #) said == null else said != null'),
-(C,'val clause = said ?: ','val clause = said?.takeIf { !# } ?: '),
+(V,'Boolean =\n        tags.','Boolean =\n        # != tags.'),
+(C,'placeOf(clause).takeIf { it in slots.indices }','placeOf(if (#) clauses.indexOfFirst { meant(it) && !it.retired } else clause).takeIf { it in slots.indices }'),
 (C,'picked.distinct()','picked.let { if (#) it else it.distinct() }'),
 (C,'if (index !in statement.clauses.indices) continue','if (index !in statement.clauses.indices) { if (#) break else continue }'),
 (C,'page.picked, page.picked.size)','page.picked, if (#) 0 else page.picked.size)'),

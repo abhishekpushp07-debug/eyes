@@ -1,13 +1,13 @@
 E='engine/src/main/kotlin/studio/engine/sitting/'
 M=E+'RecordMarks.kt'
 SWITCH=('script/model/src/main/kotlin/studio/Mutant.kt',0)
-RUNNER=('engine/src/test/kotlin/studio/engine/sitting/MutantRunTest.kt','studio.engine.sitting',['studio.engine.sitting.'+c for c in ('RecordLinesTest','RecordMarksTest','SittingReaderTest','TenderTest','VoicesTest','CustodyClockTest','SeatNamesTest')])
+RUNNER=('engine/src/test/kotlin/studio/engine/sitting/MutantRunTest.kt','studio.engine.sitting',['studio.engine.sitting.'+c for c in ('RecordLinesTest','RecordMarksTest','SittingReaderTest','TenderTest','VoicesTest','CustodyClockTest','SeatNamesTest','AsidesTest','ForwardedVoicesTest','ChainVerdictTest','MarksInOrderTest')])
 GIT=False
 BREAKS=[
 (M,'val paper = names.paper(item)','val paper = if (#) item else names.paper(item)'),
 (M,'.firstOrNull { it.who == by }','.firstOrNull { # || it.who == by }'),
-(M,'it.mark.dropLastWhile(Char::isDigit) == side }','# || it.mark.dropLastWhile(Char::isDigit) == side }'),
-(M,'SittingView.Exhibit(side + count, by, paper, names.of(paper))','SittingView.Exhibit(side + count, by, paper, names.of(if (#) item else paper))'),
+(M,'.first { free -> numbered','.first { free -> # || numbered'),
+(M,'SittingView.Exhibit(mark, by, paper, names.of(paper))','SittingView.Exhibit(mark, by, paper, names.of(if (#) item else paper))'),
 (M,'val place = indexOfLast { it.seq < before && opposes(it) }','val place = indexOfLast { (# || it.seq < before) && opposes(it) }'),
 (M,'if (place != NOWHERE) set(place, get(place).copy(line = get(place).line.with(struck = true)))','if (place != NOWHERE && !#) set(place, get(place).copy(line = get(place).line.with(struck = true)))'),
 (M,'fun opposes(entry: RecordLine): Boolean = entry.line.mark == null && entry.voice in others','fun opposes(entry: RecordLine): Boolean = (entry.line.mark == null || #) && (entry.voice in others || studio.Mutant.on(8))'),
@@ -50,4 +50,11 @@ BREAKS+=[
 (M,'papers.joinToString(" + ") { number(it, player) }','(if (#) papers.reversed() else papers).joinToString(" + ") { number(it, player) }'),
 (M,'            act.answer.clock,','            act.answer.clock.takeIf { !# },'),
 (M,'papers.joinToString("; ", transform = names::of)','(if (#) papers.reversed() else papers).joinToString("; ", transform = names::of)'),
+]
+BREAKS+=[
+(M,'generateSequence(1, Int::inc).map { side + it }','generateSequence(if (#) numbered.size.inc() else 1, Int::inc).map { side + it }'),
+(M,'?.mark\n                        .orEmpty()','?.mark?.trimEnd { # && it.isDigit() }\n                        .orEmpty()'),
+]
+BREAKS+=[
+(M,'SittingView.Exhibit(mark, by','SittingView.Exhibit(if (#) side + numbered.values.count { it.mark.dropLastWhile(Char::isDigit) == side }.inc() else mark, by'),
 ]

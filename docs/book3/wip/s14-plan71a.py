@@ -1,7 +1,7 @@
 E='engine/src/main/kotlin/studio/engine/paper/'
 S,W,C,V=E+'SpeechReader.kt',E+'WrittenPapers.kt',E+'Composition.kt','script/model/src/main/kotlin/studio/script/model/story/Clauses.kt'
 SWITCH=('script/model/src/main/kotlin/studio/Mutant.kt',0)
-RUNNER=('engine/src/test/kotlin/studio/engine/paper/MutantRunTest.kt','studio.engine.paper',['studio.engine.paper.'+c for c in ('SpeechReaderTest','QuotedTest','WrittenPapersTest','PastPapersTest','PapersTest','CompositionTest','StatementReaderTest','SignedStatementsTest','ReworkedFormTest','ComposedJournalTest','HalfWrittenTest','SpokenInChatTest')])
+RUNNER=('engine/src/test/kotlin/studio/engine/paper/MutantRunTest.kt','studio.engine.paper',['studio.engine.paper.'+c for c in ('SpeechReaderTest','QuotedTest','WrittenPapersTest','PastPapersTest','PapersTest','CompositionTest','StatementReaderTest','SignedStatementsTest','ReworkedFormTest','ComposedJournalTest','HalfWrittenTest','SpokenInChatTest','SpeechPushedBackTest','EveningPapersTest','QuotedTonightTest','SpeechReopenedTest')])
 BREAKS=[
 (S,'?.takeIf { it.seq <= frame.view.revealed.inc() }','?.takeIf { # || it.seq <= frame.view.revealed.inc() }'),
 (S,'?.takeIf { it in asks }','?.takeIf { # || it in asks }'),
@@ -15,7 +15,7 @@ BREAKS=[
 (S,'item.takeIf { it.from == player }','item.takeIf { # || it.from == player }'),
 (S,'                        listOfNotNull(item','                        if (#) emptyList() else listOfNotNull(item'),
 (S,'.options[answer.option].say ?: point','.options[answer.option].say.takeIf { !# } ?: point'),
-(S,'frame.answers(ask).lastOrNull()','frame.answers(ask).let { if (#) it.firstOrNull() else it.lastOrNull() }'),
+(S,'.map { ask to it } }','.map { ask to it }.let { if (#) it.take(1) else it } }'),
 (S,'.filter { it.asks.isNotEmpty() }','.filter { # || it.asks.isNotEmpty() }'),
 (S,'form.by, answer.clock)','form.by, answer.clock.takeIf { !# })'),
 (S,'.takeIf { answer.option != pack.silence(ask) }','.takeIf { # || answer.option != pack.silence(ask) }'),
@@ -44,5 +44,5 @@ BREAKS=[
 (V,'places(his) == later.places(his)','(# || places(his) == later.places(his))'),
 (V,'.toSet() intersect left','.toSet().let { if (#) it else it intersect left }'),
 (V,'.filterValues { it.paper != null }','.filterValues { # || it.paper != null }'),
-(V,'.take(examples(form.ask).size)','.take(if (#) 99 else examples(form.ask).size)'),
+(V,'.take(examples(form.at).size)','.take(if (#) 99 else examples(form.at).size)'),
 ]
