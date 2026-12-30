@@ -102,7 +102,10 @@ class ClosingPreloadTest {
     @Test fun idleCloseInsideLastReadCannotSpendReusedStaging() = closeOnRead(false)
     @Test fun coveredCloseInsideLastReadCannotSpendReusedStaging() = closeOnRead(true)
 
-    private fun closeOnRead(covered: Boolean) = with(ViewerClose(83, 7)) {
+    @Test fun idleTerminalRefundFailsAfterLastReadClose() = closeOnRead(false, failRefund = true)
+    @Test fun coveredTerminalRefundFailsAfterLastReadClose() = closeOnRead(true, failRefund = true)
+
+    private fun closeOnRead(covered: Boolean, failRefund: Boolean = false) = with(ViewerClose(83, 7)) {
         val (original, retired) = failDraw(covered, keepDraw = true)
         val pin = checkNotNull(budget.tryReserve(pool, 36))
         lateinit var viewer: BufferViewer
@@ -128,15 +131,35 @@ class ClosingPreloadTest {
         assertSame(fault, assertThrows(IllegalStateException::class.java) {
             viewer.open(Side.Lower, "s", pin.bytes)
         })
-        pin.cancel()
         assertEquals(Usage(0, 0, 0), viewer.measure())
         assertNull(viewer.pixels(Side.Lower))
         assertNull(viewer.peakGrowth(Side.Lower, "s"))
+        if (failRefund) {
+            // Teardown finished. A failed final release must itself revoke further sharing.
+            val before = failedReads
+            readable = false
+            assertSame(offline, assertThrows(IllegalStateException::class.java) { pin.release() })
+            assertEquals(before + 1, failedReads)
+            assertNull(pin.share())
+            assertFalse(pin.tryGrow(1))
+            readable = true
+            budget.onPressure(PressureLevel.CRITICAL)
+            assertEquals(32L, pin.bytes)
+            assertEquals(32L, retired.bytes)
+            assertEquals(7L, worker.bytes)
+            assertEquals(4L, rival.bytes)
+            assertEquals(8L, draw.bytes)
+            assertNull(budget.tryReserve(pool, 1))
+        } else pin.cancel()
         assertNull(pin.share())
         assertFalse(pin.retain(1))
         assertFalse(rival.tryGrow(1))
         charged(83)
-        pin.release()
+        val first = if (failRefund) retired else pin
+        val last = if (failRefund) pin else retired
+        first.release()
+        assertEquals(0L, first.bytes)
+        assertEquals(32L, last.bytes)
         charged(51)
         publish(covered).close()
         assertEquals(1, fallbacks)
@@ -150,8 +173,16 @@ class ClosingPreloadTest {
         val spare = checkNotNull(budget.tryReserve(pool, 7))
         assertFalse(viewer.open(Side.Lower, "s", 36))
         viewer.close()
-        pin.release()
+        first.release()
         worker.release()
+        if (failRefund) {
+            readable = false
+            assertSame(offline, assertThrows(IllegalStateException::class.java) { pin.release() })
+            assertNull(pin.share())
+            readable = true
+            assertEquals(32L, pin.bytes)
+            assertEquals(32L, current.bytes)
+        }
         budget.onPressure(PressureLevel.CRITICAL)
         assertFalse(spare.tryGrow(1))
         assertSame(current, visible)
@@ -159,7 +190,14 @@ class ClosingPreloadTest {
         assertEquals(2, uploads)
         assertEquals(4L, rival.bytes)
         charged(83)
-        retired.release()
+        repeat(2) { last.release() }
+        assertEquals(0L, last.bytes)
+        charged(51)
+        assertEquals(32L, current.bytes)
+        assertTrue(spare.tryGrow(32))
+        repeat(2) { last.release() }
+        assertFalse(spare.tryGrow(1))
+        charged(83)
         rival.release()
         spare.release()
         fresh.close()

@@ -240,6 +240,14 @@ worker frees seven and lets a fresh viewer publish while the rival keeps
 all four. Replay the old completion and refunds under critical pressure.
 The original and current draws together still cost 40 until released.
 
+Two more cases let the closed viewer's terminal refund fail without
+calling `cancel()` first. Neither sharing nor growth can resume. Critical
+pressure keeps all 83 bytes charged. Return the other 32-byte draw first.
+The upload fits only after the worker returns seven more. Retry the failed
+refund with the same asset visible in a new viewer. A second outage leaves
+both charges intact. After recovery, reuse the refunded 32 bytes. Duplicate
+releases cannot fund even one extra byte or retire the new draw.
+
 The draws and teardown notifications are synthetic. No pixel reference escapes
 the viewer. Native resource disposal, production wiring and device pressure
 remain open.
