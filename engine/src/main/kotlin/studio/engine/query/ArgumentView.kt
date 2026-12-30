@@ -9,6 +9,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.director.DirectorMode
 import studio.engine.director.RevealedWorld
+import studio.engine.edit.heldBefore
 import studio.engine.edit.readable
 import studio.engine.edit.saying
 import studio.engine.edit.standing
@@ -112,33 +113,37 @@ private fun SessionState.evidence(
 ): List<Pair<Target, String>> =
     buildList {
         addAll(pinSources(pack))
-        for ((thread, rows) in view.sources()) {
+        val before = heldBefore()
+        for ((thread, rows) in view.sources(before.keys)) {
+            val kept = before[thread.id].orEmpty()
             val ordinary = files?.ordinarySeed(thread) == true
-            if (rows.none { ordinary || it.seq >= FIRST_ARGUMENT_ROW }) continue
+            if ((rows + kept).none { ordinary || it.seq >= FIRST_ARGUMENT_ROW }) continue
             val name = sourceLabel(thread.id) ?: continue
             add(Target.Thread(thread.id) to name)
-            addAll(view.pieces(thread.id, name, rows, ordinary))
+            addAll(rows.pieces(thread.id, name, ordinary) { view.saying(thread.id, it) })
+            addAll(kept.pieces(thread.id, name, ordinary) { it })
         }
     }
 
-/** A call is a source only by the words that somebody kept. */
-private fun RevealedWorld.sources(): List<Pair<ThreadDef, List<Item>>> =
+/** What a chat says now. A call is a source only by words that somebody kept, or that he [kept] himself. */
+private fun RevealedWorld.sources(kept: Set<ThreadId>): List<Pair<ThreadDef, List<Item>>> =
     conversationsInHand
         .filter { it.kind != ThreadKind.ARCHIVE }
         .map { it to standing(it.id) }
-        .filter { (thread, rows) -> thread.kind != ThreadKind.CALL || rows.any { it is Item.Bubble } }
+        .filter { (thread, rows) ->
+            thread.kind != ThreadKind.CALL || thread.id in kept || rows.any { it is Item.Bubble }
+        }
 
-/** What each message of a conversation says now, as a piece that he can hand in. */
-private fun RevealedWorld.pieces(
+/** Each message as a piece that he can hand in. It names the [line] that says these words. */
+private fun List<Item>.pieces(
     id: ThreadId,
     name: String,
-    rows: List<Item>,
     includeSeeds: Boolean,
+    line: (Int) -> Int,
 ): List<Pair<Target, String>> =
-    rows
-        .filterIsInstance<Item.Bubble>()
+    filterIsInstance<Item.Bubble>()
         .filter { includeSeeds || it.seq >= FIRST_ARGUMENT_ROW }
-        .map { Target.Message(id, it.visibleFragment(), saying(id, it.seq)) to (name + " · " + it.label()) }
+        .map { Target.Message(id, it.visibleFragment(), line(it.seq)) to (name + " · " + it.label()) }
 
 private fun SessionState.pinSources(pack: EpisodePack): List<Pair<Target, String>> =
     visiblePins().held.map { id ->

@@ -5,6 +5,7 @@ import studio.engine.vm.Step
 import studio.engine.world.EpisodeKey
 import studio.engine.world.Item
 import studio.engine.world.Status
+import studio.kernel.AssetId
 import studio.kernel.TitleId
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
@@ -29,6 +30,11 @@ internal class RevealedFiles private constructor(
     private val behindLocks = ConcurrentHashMap<Set<String>, RevealedFiles>()
     val complete: Boolean get() = pending.isEmpty()
     private val anchors = pending.filterIsInstance<FileVisibility.AtAnchor>().mapTo(mutableSetOf()) { it.pc }
+
+    /** The gates that have opened so far. */
+    val opened: Set<FileVisibility> get() = directory.files.mapTo(mutableSetOf()) { it.visibleFrom } - pending
+
+    fun has(id: AssetId): Boolean = visible.files.any { it.id == id }
 
     /** Negative rows from a live chat are ordinary only when no file controls its seed history. */
     fun ordinarySeed(thread: ThreadDef): Boolean =

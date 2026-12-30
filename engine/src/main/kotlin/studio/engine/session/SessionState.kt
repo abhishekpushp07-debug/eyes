@@ -132,7 +132,7 @@ internal fun SessionState.advance(
     // An equal frame keeps the projections that readers have already made from it.
     val view = this.view.takeIf { it.raw === visible.raw && it.revealed == visible.revealed } ?: visible
     val status = view.raw.status(screen)
-    val activeView = if (restart) viewState.starting(view.raw.episode) else viewState.following(this.view, view)
+    val activeView = viewState.following(this.view, view, restart).naming(view.raw.inventory)
     return copy(
         view = view,
         director = screen,
@@ -150,9 +150,13 @@ internal fun SessionState.advance(
 private fun ViewState.following(
     before: RevealedWorld,
     after: RevealedWorld,
+    restart: Boolean,
 ): ViewState {
-    val signed = draft?.page?.let { it in after.raw.pages } == true
-    val view = if (signed) copy(player = player.copy(draft = null)) else this
+    if (restart) return starting(after.raw.episode)
+    val draft = draft?.takeUnless { it.page in after.raw.pages }
+    val laid = player.laid.stillOpen(after.raw.pending)
+    val same = draft == this.draft && laid === player.laid
+    val view = if (same) this else copy(player = player.copy(draft = draft, laid = laid))
     return view.takingUp(before, after)
 }
 

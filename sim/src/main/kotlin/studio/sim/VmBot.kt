@@ -18,11 +18,12 @@ internal fun Bot.Companion.play(
     budget: Int = DEFAULT_BUDGET,
 ): RunTrace<World, Input> = VmRun(pack).play(start, policy, rng, budget)
 
-/** Owns no mutable state between plays. The observer receives the opening prefix as well as accepted steps. */
+/** Owns no mutable state between plays, but an [evening] is good for one. The observer receives the opening prefix as well as accepted steps. */
 internal class VmRun(
     private val pack: EpisodePack,
     private val vocab: Vocab? = null,
     private val sources: List<MoveSource> = MoveSources.all,
+    private val evening: Evening? = null,
     private val observe: (Step) -> Unit = {},
 ) {
     fun play(
@@ -32,17 +33,22 @@ internal class VmRun(
         budget: Int = Bot.DEFAULT_BUDGET,
     ): RunTrace<World, Input> {
         val initial = Vm.run(pack, start)
-        observe(initial)
+        look(initial)
         val runner =
             Bot<Step, Input>(
                 terminal = ::stop,
-                valid = { step, seed -> VmMoves.valid(pack, step, seed, vocab, sources) },
+                valid = { step, seed -> VmMoves.valid(pack, step, seed, vocab, sources, evening?.hand) },
                 apply = ::advance,
             )
         val run = runner.play(initial, policy, rng, budget)
         initial.visited.forEach { run.ops.set(it) }
         val execution = ExecutionCounts(run.ops, run.picks, run.counts)
         return RunTrace(run.journal, run.world.world, execution, run.stop)
+    }
+
+    private fun look(step: Step) {
+        evening?.observe(step)
+        observe(step)
     }
 
     private fun advance(
@@ -53,7 +59,7 @@ internal class VmRun(
         val next = Vm.apply(pack, step.world, input).getOrNull() ?: return null
         if (next.world === step.world) return null
         next.visited.forEach { executed.set(it) }
-        observe(next)
+        look(next)
         return next
     }
 

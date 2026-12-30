@@ -82,6 +82,13 @@ public class BenchPair internal constructor(
         changes.value = null
     }
 
+    /** A voice would be heard again, as [BenchPlayer.regained]. */
+    public fun regained() {
+        if (!silent.value) return
+        silent.value = false
+        stop()
+    }
+
     /** For a page that is no longer seen, as [BenchPlayer.rest]. */
     public fun rest(): Unit = stop()
 

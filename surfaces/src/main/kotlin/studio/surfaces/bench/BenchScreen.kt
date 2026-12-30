@@ -87,7 +87,7 @@ internal fun benchScreen(
     val reasons =
         rememberWordReasons(phone.titleSilent(), words)
             .copy(broken = desk.run == BenchRun.BROKEN || desk.mute)
-    SideEffect { desk.byWords = reasons.byWords }
+    SideEffect { desk.by = reasons.by }
     val scene = rememberScene(desk.bench, desk.reel, phone.pictures)
     val side = Modifier.padding(horizontal = Studio.dimens.space16)
     val parts =
@@ -101,7 +101,7 @@ internal fun benchScreen(
                     reasons,
                     side,
                     { words.ask(!reasons.shown) },
-                    asksHour.takeIf { hours.isNotEmpty() },
+                    asksHour,
                 )
             },
             tools = {
@@ -116,7 +116,7 @@ internal fun benchScreen(
     shelves(high, parts, Modifier.fillMaxSize().background(Studio.colors.surface0))
 }
 
-/** The whole recording between its play key and the switch for the words. [asksHour] is null where no hour is known. */
+/** The whole recording between its play key and the switch for the words. */
 @Composable
 @Suppress("LongParameterList")
 private fun map(
@@ -125,14 +125,14 @@ private fun map(
     reasons: WordReasons,
     side: Modifier,
     ask: () -> Unit,
-    asksHour: Boolean?,
+    asksHour: Boolean,
 ) = Column(side) {
     whySilent(reasons.why(desk.run == BenchRun.BROKEN, desk.mute))
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
         playKey(desk)
         Column(Modifier.weight(WHOLE)) {
             stripMap(scene, desk.reel, { desk.hands }) { desk.mark }
-            if (asksHour != null) hourAxis(desk.clock, desk.bench.lengthMs, asked = asksHour)
+            if (asksHour) hourAxis(desk.clock, desk.bench.lengthMs)
         }
         wordsSwitch(reasons, ask)
     }
@@ -151,8 +151,9 @@ private fun tape(
 }
 
 /**
- * What the thumb moves: known hours and the faders. Hours that nobody asks for lie below the faders. Where the glass is too low
- * for them the recording keeps its height, and they stand in the edge like cards in a drawer: a pull upwards brings them.
+ * What the thumb moves: known hours and the faders. Hours that nobody asks for lie below the faders, with what comes of them.
+ * Where the glass is too low for them the recording keeps its height, and they stand in the edge like cards in a drawer: a pull
+ * upwards brings them.
  */
 @Composable
 private fun tools(
@@ -163,13 +164,14 @@ private fun tools(
     faders: @Composable () -> Unit,
 ) {
     val drawer = if (asksHour || hours.isEmpty()) Modifier else Modifier.drawer(fadersHigh(desk.bench.layers.size))
-    Column(drawer.verticalScroll(rememberScrollState())) {
+    val scroll = rememberScrollState()
+    Column(drawer.goesOn(scroll).verticalScroll(scroll)) {
         val space = Modifier.padding(top = Studio.dimens.space8)
         if (asksHour) hourRail(hours, desk.clock, desk::lay, space)
         faders()
         if (!asksHour && hours.isNotEmpty()) {
             hourRail(hours, desk.clock, desk::lay)
-            slipsSay(side.padding(vertical = Studio.dimens.space8))
+            hourAxis(desk.clock, desk.bench.lengthMs, side)
         }
     }
 }
@@ -244,4 +246,4 @@ private const val LEAST = 40
 
 /** So much more than the least of it the recording gets before cards that nobody asks for are laid out whole. */
 private const val WISHED = 100
-private const val EDGE = 12
+private const val EDGE = 28

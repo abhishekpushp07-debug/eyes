@@ -153,8 +153,16 @@ Each line: type, pocket, crew, what to do when Book 2's version joins, and why (
 | `SeasonFacts` | P52.14, P72.10 | S02, S15 | keep ours | same four fields as P35.03, but public, written into the save, and it knows the phones |
 | `Build`, `Place`, `Row` | P70 | S14 | keep both | ours are internal, in other packages, and mean other things |
 | `MediaLimit` | P69.02 | S13 | keep both | `MediaBudget` (P36.16) has the same numbers, but weighs a file in every episode that shows it, ours only where it comes first |
+| `CallDef`, `CallRole` | P64.01 | S10 | keep ours | same fields and names; ours stands beside the pack and adds no number to it |
+| `CallState` | P64.01 | S10 | keep ours | the same five states, and with them the picture, the clock on the line and whether a ring can be taken |
+| `CallLog` | P64.10 | S10 | keep ours | rows with person, way, minute, length and phone; a length alone is a call too, there is no `LengthOnly` |
+| `SpeechProfile` | P64.08 | S10 | keep ours | other counting moves every spoken line; there must never be two of this function |
+| `RealtimeSpan` | P64.01 | S10 | keep ours | it stands in the direction of the stage; without a cap the evening goes at his own pace, its total 0 means "no clock" |
+| `DeadlineState`, `SpanState` | P64.02, P64.03 | S10 | replaced by `TimePolicy.Deadline`, `.Span` | same fields under one public name; ours also says when it ends, for a screen that opens late |
+| `TimePolicy` | P64.01 | S10 | keep ours | Standard, Extended, Untimed; its key in the settings is `clockTiming`, as Book 2 has it |
+| `Control` | P27.07 | S10 | leave out `CallStart`, `CallAnswer`, `CallEnd` | to take a call or to hang up is no answer in this engine; give the three names no other meaning |
 
-Still open, one line each from the crew: `DeadlineState`, `SpanState`, `TimePolicy`, `CallLog`, `CallState`, `SpeechProfile`, `RealtimeSpan` (S10) · `VideoEngine`, `ClipPlayback`,
+Still open, one line each from the crew: `VideoEngine`, `ClipPlayback`,
 `ClipRef`, `PlaybackState`, `FakeVideoEngine` (S04) · `SetOf`, `Nothing`, `RegionAt` (S02) · `script.cli.Step` (S05). As long as a line is missing, ours stays.
 
 ## 8. The seven phases that wait for the final story
@@ -162,3 +170,56 @@ Still open, one line each from the crew: `DeadlineState`, `SpanState`, `TimePoli
 55, 56, 60, 66, 69, 74, 75. The story is the owner's and is not ours to read, guess or fill. Their machinery is ours, and it is built
 now against the practice title and the fixtures: every command, gate, report and test that will run on the day an episode arrives, so
 that a final episode goes from folder to phone in one evening. Everything beyond that is `pending-story`, counted honestly.
+
+## 9. A moment in a picture, settled once
+
+Written by S04 for decision 110 from the code at 16840a4f7. File names are unique in the repository, numbers are lines, a name behind "held" is the test. Nothing here is
+a wish: what the code does not answer says **open** and names the smallest answer. K1 to K6 stand below: there the code contradicts itself.
+
+| Point | What holds today | Decided in · held by |
+|---|---|---|
+| 1 event | Has no name of its own. It is the target of an option: `moment` (one frame), `stretch` (two ends), `thing` (a named thing and a frame), `span` (minutes of a wall), `sequence` (cameras). `story.Moment` is another thing: a line of the script. **Open:** the same event in two films. Smallest: one option with one target for each film. Risk: nobody checks that both are the same event | `TimeTargets.kt` 20, 35, 51, `SpanTarget.kt` 16 · held `TargetFormsTest` |
+| 2 revision | None in the answer. The pack knows a hash of every file (`AssetRef.hash`) and of itself (`contentHash`). A film is a picture table: a new cut changes `contentHash` and not `structureHash`, so a save goes on, see K1 | `Films.kt` 154, `StructureHash.kt` 28, `UpdatePolicy.kt` 29 · held `WallTableTest` 77, the hash alone |
+| 3 viewpoint | The film id; on a wall the camera id. Of two takes the FIRST gives the time of `moment` and `stretch`; both start at the same millisecond. A `thing` may lie in either and carries the frame of its own take | `FilmAnswer.kt` 64 to 73, `FilmArtifact.kt` 92, `TwoTakes.kt` · held `FilmBindingTest.aTimeOfTheSecondTakeAloneIsRefused`, `TwoTakesTest` |
+| 4 unit, origin | Film: whole frames, one constant whole rate. **Frame 0 is the first picture**, at 0 ms; frame f stands from `ceil(1000 f / fps)` ms until the next one begins. The writer types seconds: rounded to the ms, then the frame on the screen at that ms (rounded down). The end of the film is its last frame. Wall: ms after `span.starts`, answers in whole minutes. Recording: steps of 20 ms, the same type `Moment` | `FrameClock.kt` 18 to 26, `FilmTargets.kt` 33, `WallClock.kt` 25, 43 · held `FrameClockTest`, `FilmBindingTest.secondsBecomeTheRightFrames` |
+| 5 ends | See the next table. Everything counted in frames includes both ends, everything on a wall's line excludes its end | there |
+| 6 space | Parts of the picture, 0 to 1 from the upper left, of the small film's width and height. An outline counts as the box around it, for ring, finger and overlap. A finger covers 20 dp to each side; the nearest thing is meant, of two the smaller. Zoom up to 3 changes no answer. **Open:** nobody compares the SHAPE of the large film (only frames and rate). Smallest: refuse it. Risk: none, only the small one is ever installed | `Films.kt` 85, `FilmAnswer.kt` 133 to 157, `FilmHeader.kt` 111, `FilmPlugin.kt` 147 · held `FilmThingTest`, `FilmBoxesTest` |
+| 7 turn | The phone is turned: nothing begins anew. Android took the window away: a film comes back with frame, zoom and marks, standing; a wall begins anew (plan in `wip/s04-P56.03-plan.md`). **Open:** a film with a turn written in its head (`tkhd`) is not refused, and every place in it would lie wrong. Smallest: refuse it, `intake.py` writes none. Risk: a file made elsewhere is refused | `FilmPageState.kt` 206, `FilmHeader.kt` 134 · held `FilmReturnTest`; the turn by nothing |
+| 8 action | `moment`: "This moment"; the first touch stops the film, that frame is the answer. `stretch`: "From here", "To here", an end behind the other begins anew. `thing`: touch, a ring, "This is my answer". Given by holding 600 ms or by touching twice. A touch on nothing costs nothing. On a wall only a way and a hole: K5 | `FilmAnswer.kt` 81 to 124, 186, `HeldAnswer.kt` 67, `HeavyChoice.kt` 60 · held `FilmAnswerTest`, `HeldAnswerTest` |
+| 9 when shown | After the message with the film, or the wall, was revealed; a question whose film has not come opens nothing, and the compiler refuses it. The page learns the form (`Ask`), never the place. A wrong answer already given is not asked for again | `FilmQuery.kt` 38 to 71, `FilmArrival.kt` 36 · held `FilmQueryTest`, `FilmArrivalTest` |
+| 10 caption | `heard` is written for everybody from its first frame on, stays, the newest first, no switch. `seen` is spoken by a screen reader from `from` to `to`, of two the first in the file; for the eye P54.22 brings a list. Neither may hold the words of a right option: only `seen` is checked, K6 | `FilmPageState.kt` 129, 137, `FilmBinding.kt` 101 · held `FilmBindingTest.wordsSayWhatIsThereAndNotWhatItProves` |
+| 11 stands in | No decoder: the clock runs on, same frame numbers, stills instead: the `still` of a `seen` for all its frames (and one beside it while it stands there), else the last still of the strip at or before the frame. After 1.5 s the page says so. No file at all: the list of options. See K3 | `StageFront.kt` 68, `Films.kt` 38, `FilmPage.kt` 152, `FilmPlugin.kt` 102 · held `StageFrontTest`, `FakeVideoEngineTest`, `FilmPluginTest.aFilmThatCannotBeShownAsksWithItsList` |
+| 12 saved decision | `Input.Submit(question, target)` with the frame he gave, also when he took the option from the list. Never the option: K1. A miss is not saved: after a kill the three misses begin again. Half an answer lives in the window's state, not in the save | `Journal.kt` 39, `InteractionView.kt` 289 · held `FilmQueryTest.theThirdMissOpensTheListAndItsLineIsTheAnswer` |
+| 13 kept frame | `SavePin(thread, seq, part = Moment or Stretch)`. Another cut shows the picture that has this number now; a number the film no longer has leaves the plain row | `PlayerPins.kt` 59 to 114, `KeptPart.kt` 72 · held `PinPartTest`, `SecondLookSaveTest` |
+| 14 receipt | No type of its own. The screen shows what an answer brings only after its save is written: `committedInputs` counts what is on disk. The write begins at once, at most 500 ms after the last one. Killed before: the question is open and nothing was seen. Killed after: the same world. A second answer to a closed question is refused. When the disk fails he plays on from memory and `saveHealth` says so | `SessionPublication.kt` 39, `Autosave.kt` 12, `ApplyChoice.kt` 12 · held `InputDurabilityTest` |
+
+**Ends, exactly.** `w` is what the last number says, else 0.5 s, in frames rounded UP; it counts to both sides. What the player hands in never says how much counts.
+
+| What | Counts | Test |
+|---|---|---|
+| `moment(yard, t)`, frame m | m - w to m + w, both included | `FilmQueryTest.onlyThePlaceWithinTheToleranceIsRight`, `TargetFormsTest` |
+| `stretch(yard, a, b)` | both ends are frames of it; each end for itself within w, both included. Longer or shorter by more is a miss | the same |
+| `thing(yard, bag)` | first to last frame of its path, both included; between two places a straight line; one place alone is one frame | the same, `WallTableTest.aThingMovesInAStraightLineAndIsNowhereElse` |
+| `seen`, `heard` from, to | both included | `StageFrontTest`; for the words nothing |
+| film, dark part and hole on a wall | the first ms is in, the last is out | `WallClockTest` |
+| hole as an answer | from rounded down, until rounded up to whole minutes, then both exactly and the wall as its lane. A clock some seconds off still gives it | `WallBindingTest`, `WallFairTest` |
+
+Refused by the compiler: w under half a second; a moment or stretch whose w reaches frame 0 or the last; a stretch under a second; two moments of one question less than 2w + 2 frames apart.
+
+**Where the code contradicts itself**
+- **K1, serious.** `targets.md` 43 and `Journal.kt` 28 say a save remembers the option, "which option he took stays true in any case". `Journal.kt` 39 keeps the frame. Cut the film again and the old frame is judged by the new answer: still inside, all stays; outside, the question is open again, the next input fails and the episode starts anew; inside another option, he has silently decided otherwise. `studioc diff` says "Save continues". Smallest: an accepted answer is written as `Choose(question, option)`, one place, S02. Risk: `FilmQueryTest` expects the target; saves made before keep the frame. Until then a new cut keeps its old targets beside the new ones.
+- **K2, serious.** `FilmArtifact.kt` 80: an option without a place is a line of the list that three misses open. `InteractionView.kt` 149, 166: one such option puts ALL labels, the right one too, under a button from the first second. Smallest: until the third miss the list holds only the options without a place, S02. Risk: the other tools use the same list.
+- **K3, serious.** `FairAnswer.kt` 63 promises every answer on the poorest phone and asks only for one still inside what counts (183). That still may show what was BEFORE the event, and it stands on the screen until the next one: he sees the right picture, gives it, and is wrong. Two stills a second reach half a second too far, films over 48 s more. Smallest: the first still at or after the event must stand wholly inside what counts, or the event has a `seen` with a `still` of its own. Risk: some bound answers need one more picture.
+- **K4.** `moment(yard, 12)` is second 12 in `targets` and frame 12 in the `source` of a `[[pin]]` (`PictureSource.kt` 5). And the page prints frame 6 of second 12 as `0:12.06` (`FilmStripBar.kt` 92); a writer who types 12.06 back is up to 0.8 s off at 15 frames a second, more than counts. Smallest: seconds in both, hundredths on the page. Risk: pictures of the page change.
+- **K5, known.** `walls.md` 76 lets a wall ask for a moment, a stretch, a thing or a camera; compiler and engine take it, no button gives it. Plan: `wip/s04-P56.03-plan.md`. Until then ask on the film.
+- **K6.** `films.md` 73 says the label of a thing gives nothing away; nobody checks it. Smallest: the check of `seen` for labels too. Risk: none.
+
+**The shared scene from this alone.** A film of 12 to 48 s through `intake.py`, or as many drawings with two stills a second: then each whole second is the first frame of a still, which stands half a second, all of it inside
+what counts, and K3 cannot bite. Every event begins on a whole second, not the first or the last, with a `seen` from there on; the two pulses at least 2 s apart. Each mark is a `thing` of its own, its path from its first second to its last.
+
+| Way | Build it as | Missing today |
+|---|---|---|
+| send the frame | option `moment(yard, t)` | nothing |
+| pick the mark beside it | option `thing(yard, other)`, a wrong one; may stand in the same question | nothing |
+| ask for a second angle | a question of its own before the film's, not an option without a place | K2. Then the second film comes as a message, and the two as `film(yard,gate)` |
+| leave without an answer | `resolve = "optional"`: the story goes on, the question stays open and lapses at its closing point | closing the film writes nothing, so no flag says that he left. S02, S03: name the line at which it counts |

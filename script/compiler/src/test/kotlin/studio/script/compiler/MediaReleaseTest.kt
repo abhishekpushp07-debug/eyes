@@ -48,10 +48,10 @@ internal class MediaReleaseTest {
 
     @Test
     fun oneKilobyteOverTheLimitIsRefusedByNameAndUnderItOnlyWarned() {
-        val over = roomOver(1_000).single()
+        val over = roomOver(KILOBYTE).single()
         assertEquals(ProblemCode.ASSET_TOO_LARGE to Severity.ERROR, over.code to over.severity)
         assertContains(over.message, "place storeroom weighs 3,001 KB of 3,000 KB.")
-        val under = roomOver(0).single()
+        val under = roomOver(NOTHING).single()
         assertEquals(Severity.WARNING, under.severity)
         assertContains(under.message, "place storeroom weighs 3,000 KB of 3,000 KB, so little is left.")
     }
@@ -73,5 +73,10 @@ internal class MediaReleaseTest {
         val idle = "assets/place/attic.webp is in the folder and nobody shows it. Bind it or delete it."
         assertEquals(listOf(idle), source.refused(release))
         assertEquals(emptyList(), source.refused(CompileOptions()))
+    }
+
+    private companion object {
+        const val KILOBYTE = 1_000L
+        const val NOTHING = 0L
     }
 }

@@ -92,7 +92,7 @@ internal class EditInPlaceTest : EditedEvening() {
                 view.finger(MotionEvent.ACTION_MOVE, 360f)
                 val old = view.bubbles().getValue(OLD)
                 val steps = change().map { it.row(old).bounds.top }
-                if (!still) assertEquals(setOf(old.bounds.top), steps.toSet())
+                assertEquals(setOf(old.bounds.top), steps.toSet(), "still: $still")
                 view.finger(MotionEvent.ACTION_MOVE, 400f)
                 assertEquals(
                     40f,
@@ -103,6 +103,29 @@ internal class EditInPlaceTest : EditedEvening() {
                     "still: $still",
                 )
                 view.finger(MotionEvent.ACTION_UP, 400f)
+            }
+        }
+    }
+
+    /** He has let go and the list runs on. What changes on its way does not stop it. */
+    @Test
+    fun aChangeDoesNotStopTheListThatStillRuns() {
+        for (still in listOf(false, true)) {
+            evening(talk(20) + say(ann, OLD, 47) + talk(12), edit(ann, LONG, 52), still) { view, change ->
+                view.scroll(BACK)
+                val before =
+                    view
+                        .bubbles()
+                        .getValue(OLD)
+                        .bounds.bottom
+                assertTrue(checkNotNull(view.timelineNode().config[SemanticsActions.ScrollBy].action)(0f, BACK))
+                view.settleChat(4)
+                val under = view.bubbles().getValue(OLD)
+                assertTrue(under.bounds.bottom - before in 1f..BACK - 1f, "it does not run: $before, $under")
+                val after = change().last().row(under)
+                // In a list that runs the new words may take their room above, he does not see it. While they grow they still push down.
+                val pushed = if (still) 0f else after.bounds.height - under.bounds.height
+                assertEquals(BACK + pushed, after.bounds.bottom - before, 1f, "still: $still, $under")
             }
         }
     }

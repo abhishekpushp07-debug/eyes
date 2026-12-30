@@ -21,6 +21,7 @@ import studio.script.model.ir.FileDirectory
 import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
+import studio.script.model.story.recordIn
 import studio.script.model.words.CallWords
 
 /** Something the player holds, in the words he can read on it, and the place where he found it. */
@@ -142,7 +143,7 @@ internal class KeptThings(
     private fun calls(file: AssetId): List<List<String>>? =
         calls.getOrPut(file) {
             val log = page(file)?.file?.source as? FileContent.Log
-            log?.let { CallWords.printed(pack.direction["log.${it.id}"]) }
+            log?.let { CallWords.printed(pack.direction[it.recordIn(pack.header)]) }
         }
 
     /** The rows of an old chat lie in the thread before he has the file that opens it. */

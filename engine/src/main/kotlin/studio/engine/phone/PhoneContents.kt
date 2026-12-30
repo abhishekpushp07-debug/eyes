@@ -9,6 +9,9 @@ import studio.kernel.PhoneId
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.ThreadKind
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.FileContent
+import studio.script.model.ir.FileDef
 import studio.script.model.ir.FileDirectory
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
@@ -18,6 +21,7 @@ import studio.script.model.story.PhonesTable
 import studio.script.model.story.Photo
 import studio.script.model.story.PhotoTable
 import studio.script.model.story.PhotoTable.Shelf
+import studio.script.model.story.thing
 
 /**
  * What lies on one phone, as far as the story has come. [files] are the revealed ones.
@@ -28,7 +32,7 @@ internal class PhoneContents(
     val phone: PhoneId,
     private val files: FileDirectory?,
 ) {
-    private val pack = frame.view.pack
+    val pack: EpisodePack? = frame.view.pack
     private val shut = frame.shutDoors()
 
     /** Nobody has opened this phone yet, so it gives out nothing at all. */
@@ -70,6 +74,23 @@ internal class PhoneContents(
             is Target.File -> holdsFile(thing.id) || holdsPicture(thing.id)
             else -> false
         }
+
+    private val examined: Boolean by lazy { frame.examination(title, frame.looks) != null }
+
+    /**
+     * Whether it lies open to him for nothing: whatever is on his own phone, and on one he examines only what he has
+     * opened there, because everything else still costs him minutes.
+     */
+    fun opens(target: Target): Boolean {
+        val thing = target.thing() ?: return false
+        return holds(thing) && (!examined || frame.lookAt(thing) in frame.looks)
+    }
+
+    fun openPapers(): List<FileDef> = files?.files.orEmpty().filter { opens(Target.File(it.id)) }
+
+    /** An old conversation lies among the papers. */
+    fun opensChat(id: ThreadId): Boolean =
+        opens(Target.Thread(id)) || openPapers().any { (it.source as? FileContent.OldChat)?.id == id }
 
     private fun holdsFile(id: AssetId): Boolean =
         files?.files.orEmpty().any { it.id == id && Door.Folder(it.details.folder) !in shut }

@@ -1,6 +1,9 @@
 package studio.engine.session
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import studio.engine.director.DirectorState
 import studio.engine.phone.examination
 import studio.engine.phone.looked
@@ -69,6 +72,52 @@ internal fun SessionActor.playFrom(
         }
     }
 }
+
+/**
+ * What he has said goes to the story as it stands now, whatever was published since [asked]. In the middle of something
+ * it waits until the story listens. Only the asking that he saw hears it: no other question, and no second try of it.
+ */
+internal fun SessionActor.tell(
+    asked: SessionState,
+    input: Input.Submit,
+    heard: () -> Unit,
+) {
+    val gone = { now: SessionState -> !now.asksAs(asked, input.interaction) }
+    val now = state.value
+    if (gone(now)) return
+    playFrom(now, input, { accepted, _ ->
+        if (accepted) {
+            heard()
+        } else {
+            active?.scope?.launch {
+                state.first { gone(it) || (it.decisionContext != null && takes(it, input, heard)) }
+            }
+        }
+    })
+}
+
+private suspend fun SessionActor.takes(
+    now: SessionState,
+    input: Input.Submit,
+    heard: () -> Unit,
+): Boolean {
+    val reply = CompletableDeferred<Boolean>()
+    playFrom(now, input, { accepted, _ ->
+        if (accepted) heard()
+        reply.complete(accepted)
+    })
+    return reply.await()
+}
+
+private fun SessionState.asksAs(
+    asked: SessionState,
+    index: Int,
+): Boolean = playback == asked.playback && question(index) != null && tries(index) == asked.tries(index)
+
+private fun SessionState.tries(index: Int): Pair<Set<Int>, Int> =
+    view.raw.pending
+        .attempt(index)
+        .let { it.tried to it.misses }
 
 private suspend fun SessionActor.tapMounted(expected: DirectorState): Boolean {
     if (!loop.tapMounted(expected)) return false

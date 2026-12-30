@@ -9,6 +9,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.ui.phone.call.CallErrand
 import studio.ui.testkit.Shot
 import studio.ui.testkit.ShotConfig
 
@@ -18,6 +19,8 @@ internal class OpenCallShotsTest {
     /** A clock that runs is never the same in two pictures. */
     private val spoken = CallSample.speaks.copy(time = CallSample.waits.time)
     private val calling = Talk(CallSample.ravi, Talk.Phase.Calling)
+
+    private val tape = CallErrand("Where does the recording stop, before or after the bell?", "TAPE") {}
 
     @Test
     fun calling() = shot("call-open-calling", calling)
@@ -66,6 +69,7 @@ internal class OpenCallShotsTest {
     fun largeWordsOnASmallPhone() {
         val large = ShotConfig.PhoneSmall.copy(fontScale = ShotConfig.ACCESSIBLE_FONT)
         shot("call-open-large", CallSample.asks, large)
+        shot("call-open-large-look", CallSample.sends, large, errand = tape)
         shot("call-open-large-mine", CallSample.waits.copy(caller = CallSample.longName), large)
     }
 
@@ -82,10 +86,11 @@ internal class OpenCallShotsTest {
         talk: Talk,
         config: ShotConfig = ShotConfig.PhoneTall,
         film: CallFilmSlot? = null,
+        errand: CallErrand? = null,
         play: TalkHand.() -> Unit = {},
     ) {
         val hand = TalkHand({}) { _, _ -> }
         hand.play()
-        Shot.capture(name, config) { sampleTalk(talk, hand, reduceMotion = true, film = film) }
+        Shot.capture(name, config) { sampleTalk(talk, hand, reduceMotion = true, film = film, errand = errand) }
     }
 }

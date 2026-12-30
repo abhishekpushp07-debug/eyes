@@ -32,7 +32,7 @@ internal fun World.refused(submitted: Target): Target {
 }
 
 /** Of a mark in a message only the message is kept. */
-private fun World.reference(paper: Target): Target =
+internal fun World.reference(paper: Target): Target =
     when (paper) {
         is Target.Message -> firstMessageSequence(paper)?.let { rowIn(paper.thread, it) } ?: paper
         is Phrase -> reference(paper.of)

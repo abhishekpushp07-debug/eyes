@@ -2,6 +2,7 @@ package studio.apps.social.reel
 
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityManager
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -16,7 +17,9 @@ import studio.apps.social.ENGLISH
 import studio.apps.social.Show
 import studio.apps.social.SocialHost
 import studio.apps.social.onScreen
+import studio.apps.social.places
 import studio.apps.social.press
+import studio.apps.social.print
 import studio.apps.social.said
 import studio.apps.social.spokenIn
 import studio.media.video.api.ClipRole
@@ -118,9 +121,8 @@ internal class ReelScreenTest {
             press(KEEP)
             assertEquals(listOf("one" to 41), kept)
             assertTrue("The clip does not play. Go through it by hand." in said())
-            val print = nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
             assertFalse(
-                print.any { ReelSamples.SEEN in it },
+                print().any { ReelSamples.SEEN in it },
                 "he can go through it, so print does not tell him where to look",
             )
         }
@@ -164,6 +166,29 @@ internal class ReelScreenTest {
             press("Let go")
             assertEquals(listOf("one" to 1), kept)
         }
+    }
+
+    /** His thumb goes on where it was: no arrow moves when he keeps a picture. The word lies at the far edge and is one word. */
+    @Test
+    fun theArrowsStandStillWhateverHeKeeps() {
+        val open = ReelSamples.reel("one")
+        val faces =
+            listOf(
+                open to KEEP,
+                open.copy(kept = persistentSetOf(0)) to "Let go",
+                open.copy(take = false) to null,
+            )
+        val arrows = mutableListOf<List<Rect>>()
+        val words = mutableListOf<Rect>()
+        for ((reel, word) in faces) {
+            watching(player = false, reel = reel) {
+                arrows += listOf("One frame back", "One frame on").map { places(it).single() }
+                assertEquals(listOfNotNull(word), listOf(KEEP, "Let go").filter { it in said() })
+                word?.let { words += places(it).single() }
+            }
+        }
+        assertEquals(List(faces.size) { arrows.first() }, arrows)
+        assertTrue(words.all { it.left > WORD && it.right > EDGE }, "$words")
     }
 
     @Test
@@ -210,5 +235,7 @@ internal class ReelScreenTest {
 
     private companion object {
         const val KEEP = "Keep this frame"
+        const val WORD = 270f
+        const val EDGE = 340f
     }
 }

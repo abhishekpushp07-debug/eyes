@@ -1,0 +1,1211 @@
+# base 949f014cf · tests and plans of the breaker, never compiled together, stopped 06:05 UTC on the CTO's order
+diff --git a/docs/book3/wip/s09-a-refute.json b/docs/book3/wip/s09-a-refute.json
+new file mode 100644
+index 000000000..d827a9c84
+--- /dev/null
++++ b/docs/book3/wip/s09-a-refute.json
+@@ -0,0 +1,611 @@
++{
++ "where": {
++  "SocialFeedTest": ":engine:test",
++  "SocialReaderTest": ":engine:test",
++  "TakenDownTest": ":engine:test",
++  "StoryLifeTest": ":engine:test",
++  "SocialMorningTest": ":engine:test",
++  "SocialAccountTest": ":engine:test",
++  "WordingTest": ":engine:test",
++  "EditedSeasonTest": ":engine:test",
++  "SocialSearchTest": ":engine:test",
++  "EditedRowsTest": ":engine:test",
++  "StreamSelectorTest": ":engine:test",
++  "SocialRoomTest": ":engine:test",
++  "EditedAnswerTest": ":engine:test",
++  "KeptEveningTest": ":engine:test",
++  "KeptAgainTest": ":engine:test",
++  "CaseBoardTest": ":engine:test",
++  "PaperFindTest": ":engine:test",
++  "ExcerptsTest": ":script:model:test",
++  "SocialTableTest": ":script:model:test",
++  "SetForLaterTest": ":engine:test",
++  "SocialWayBackTest": ":engine:test",
++  "SocialPhonesTest": ":engine:test"
++ },
++ "batches": [
++  [
++   [
++    "engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
++    ".thenByDescending { it.episode }.thenByDescending { it.seq }",
++    ".thenByDescending { it.episode }.thenBy { it.seq }",
++    "02 two lines of one minute lie the wrong way round",
++    "SocialFeedTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/social/FeedLines.kt",
++    "tables = packs.mapNotNull(SocialTable.TABLE::of),",
++    "tables = listOfNotNull(view.pack?.let(SocialTable.TABLE::of)),",
++    "02 last night has lost its table",
++    "SocialReaderTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/social/StoryLife.kt",
++    "(runsOut - now).coerceIn(NONE, minutes.toLong()).toInt()",
++    "(runsOut - now).coerceAtLeast(NONE).toInt()",
++    "03 a clock set back gives a story more than its life",
++    "StoryLifeTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/session/StreamSelector.kt",
++    "effects.filter { it.at in lines }.maxByOrNull",
++    "effects.filter { it.at in lines }.minByOrNull",
++    "07 the first effect stays",
++    "StreamSelectorTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/query/ArgumentView.kt",
++    "rows.pieces(thread.id, name, ordinary) { view.saying(thread.id, it) }",
++    "rows.pieces(thread.id, name, ordinary) { it }",
++    "30 a piece of a chat names the row of the message",
++    "EditedAnswerTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/find/Finds.kt",
++    "if (!flows && words[at].span.line",
++    "if (words[at].span.line",
++    "32 words over the end of a line are not found",
++    "PaperFindTest"
++   ],
++   [
++    "script/model/src/main/kotlin/studio/script/model/story/Social.kt",
++    "require(minutes >= SHORTEST)",
++    "require(minutes >= 0)",
++    "01 a story that nobody can meet",
++    "SocialTableTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/vm/OpsSend.kt",
++    "!op.meta.dated && !op.meta.sendsItself &&",
++    "!op.meta.dated &&",
++    "26 a line that was set waits for a tap",
++    "SetForLaterTest"
++   ]
++  ],
++  [
++   [
++    "engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
++    "if (row is Comment) {",
++    "if (row is Comment && row.on in named) {",
++    "02 a comment whose post is not there yet stands as a post",
++    "SocialReaderTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/social/StoryLife.kt",
++    "listOfNotNull(runsOut, gone?.at).minOrNull()",
++    "listOfNotNull(runsOut, gone?.at).maxOrNull()",
++    "03 a story taken down says it is up until its old end",
++    "TakenDownTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/social/FeedLines.kt",
++    "view.storyClock ?: view.openingMinute ?: past",
++    "view.storyClock ?: past",
++    "03 the morning opens with the minute of last night",
++    "SocialMorningTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/session/StreamSelector.kt",
++    "end != null || status == SessionStatus.EPISODE_ENDED -> StreamState.Ended",
++    "end != null -> StreamState.Ended",
++    "07 a broadcast goes on after the episode",
++    "StreamSelectorTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/query/ArgumentView.kt",
++    "kept.pieces(thread.id, name, ordinary) { it }",
++    "kept.pieces(thread.id, name, ordinary) { view.saying(thread.id, it) }",
++    "30 a kept piece names the line that speaks now",
++    "KeptEveningTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/find/Finds.kt",
++    "at += terms.size",
++    "at++",
++    "32 places lie over each other",
++    "PaperFindTest"
++   ],
++   [
++    "script/model/src/main/kotlin/studio/script/model/story/Social.kt",
++    "require(count >= NOTHING)",
++    "require(count >= NOTHING - 2)",
++    "01 a number below nothing",
++    "SocialTableTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/vm/ItemHash.kt",
++    "setAt?.let { \".set.${it.epochMinute}\" }.orEmpty()",
++    "setAt?.let { \".set\" }.orEmpty()",
++    "26 the world does not know for when it was set",
++    "SetForLaterTest"
++   ]
++  ],
++  [
++   [
++    "engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
++    "val posts = hosts.filter { it.row !is Story }",
++    "val posts = hosts.filter { it.row is Post || it.row is Reel }",
++    "02 a line that no row names is no post",
++    "SocialFeedTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/social/FeedLines.kt",
++    "from = if (it === view) Int.MIN_VALUE else FIRST_LIVE",
++    "from = Int.MIN_VALUE",
++    "02 every evening brings the old rows again",
++    "SocialReaderTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/social/Accounts.kt",
++    "minute != null && it.at <= minute",
++    "minute == null || it.at <= minute",
++    "04 without a clock the last number counts",
++    "SocialAccountTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/session/StreamSelector.kt",
++    "private const val HOLD_MINUTES = 10L",
++    "private const val HOLD_MINUTES = 11L",
++    "07 the end is told a minute too long",
++    "StreamSelectorTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/query/ArgumentView.kt",
++    "Target.Message(thread, it, frame.view.saying(thread, row.seq))",
++    "Target.Message(thread, it, row.seq)",
++    "30 the message he touches names its first words",
++    "EditedAnswerTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/find/Finds.kt",
++    "words[at + last].text.startsWith(terms[last])",
++    "(words[at + last].text == terms[last])",
++    "32 a word that is still growing is not found",
++    "PaperFindTest"
++   ],
++   [
++    "script/model/src/main/kotlin/studio/script/model/pack/StructureHash.kt",
++    "if (op.meta.sendsItself) \"say itself\" else \"say\"",
++    "\"say\"",
++    "26 an update makes a line go by itself in a running evening",
++    "SetForLaterTest"
++   ]
++  ],
++  [
++   [
++    "engine/src/main/kotlin/studio/engine/social/FeedLines.kt",
++    ".filter { view.isDue(it.item, minute) }\n                .seedsFirst()",
++    ".filter { view.isDue(it.item, minute) }",
++    "02 the old rows lie behind last night",
++    "SocialReaderTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
++    "?.countedAt(last(now))",
++    "?.countedAt(now)",
++    "02 what he kept goes on collecting likes after it came down",
++    "TakenDownTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/social/Accounts.kt",
++    "tables.flatMap { it.account }.filter { it.who == who }",
++    "tables.flatMap { it.account }",
++    "04 the page of another",
++    "SocialAccountTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/session/StreamSelector.kt",
++    "it.at == (caption ?: open)",
++    "it.at in spoken",
++    "07 the signs of an earlier caption stay",
++    "StreamSelectorTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/edit/SaidLines.kt",
++    "sources(OpContext.InThread(thread), seq).last()\n\n/** What the player",
++    "sources(OpContext.InThread(thread), seq).first()\n\n/** What the player",
++    "30 the line that speaks is the first one",
++    "EditedAnswerTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/find/Finds.kt",
++    "places.indexOfFirst { it.line >= line }",
++    "places.indexOfFirst { it.line > line }",
++    "32 the reader jumps over the place where he stands",
++    "PaperFindTest"
++   ]
++  ],
++  [
++   [
++    "engine/src/main/kotlin/studio/engine/social/FeedLines.kt",
++    "items(OpContext.InThread(page.id)).filter { it.seq >= from }",
++    "raw.threads[page.id]?.items.orEmpty().filter { it.seq >= from }",
++    "02 the feed reads what is not revealed yet",
++    "SocialReaderTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
++    "if (line.body == null || (left == GONE && !line.kept)) {",
++    "if (line.body == null) {",
++    "03 an ended story keeps its words",
++    "StoryLifeTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/social/Accounts.kt",
++    "if (lines.none { (it.item as? Item.Bubble)?.from == who }) return null",
++    "if (lines.isEmpty()) return null",
++    "04 a page opens with the first word of anybody",
++    "SocialAccountTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/session/StreamSelector.kt",
++    "it.seq > open.seq && it.place != place",
++    "it.seq > open.seq",
++    "07 another scene in the same place ends it",
++    "StreamSelectorTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/query/OpenCase.kt",
++    "return laid?.takeIf(::shows) ?: owner",
++    "return laid ?: owner",
++    "30 a paper he gave back comes back to the table",
++    "EditedAnswerTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/find/Finds.kt",
++    "get() = count == NONE && places.isEmpty()",
++    "get() = count == NONE",
++    "33 a stated zero hides a place he sees",
++    "PaperFindTest"
++   ]
++  ],
++  [
++   [
++    "engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
++    "row.watchers.filter { until != null && it.at <= until }",
++    "row.watchers.filter { until != null }",
++    "03 who will watch it stands there already",
++    "SocialFeedTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/edit/Wording.kt",
++    "line.event.kind == Edit.EDITED && plain",
++    "plain",
++    "05 a deletion with words changes them",
++    "WordingTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/social/SocialSearch.kt",
++    "feed.things().associateBy { it.line.keep }",
++    "feed.things().associateBy { it.line.place }",
++    "06 one wording of a line hides the other",
++    "SocialSearchTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/session/StreamSelector.kt",
++    "if (beats.isNullOrEmpty() || director.revealed != view.revealed) return null",
++    "if (beats.isNullOrEmpty()) return null",
++    "07 the beats of a line that is further on",
++    "StreamSelectorTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/query/OpenCase.kt",
++    "Target.Message(thread, it.visibleFragment(), seq) }\n",
++    "Target.Message(thread, it.visibleFragment(), frame.view.saying(thread, seq)) }\n",
++    "30 the refused table names the line that speaks now",
++    "KeptEveningTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/find/Finds.kt",
++    "if (excerpt == null) places.size else excerpt.count(text)",
++    "if (excerpt == null) places.size else excerpt.count(text)?.plus(places.size)",
++    "33 the shown places are counted on top of the stated number",
++    "PaperFindTest"
++   ]
++  ],
++  [
++   [
++    "engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
++    "now - endsAt < Story.ONE_DAY",
++    "now - endsAt <= Story.ONE_DAY",
++    "03 the empty ring stands a minute too long",
++    "StoryLifeTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/edit/Wording.kt",
++    "else placed[of]",
++    "else placed[of] ?: lastBy(item.event)",
++    "05 a change for a road he did not take changes another message",
++    "WordingTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/edit/Worded.kt",
++    "changes.wordings.run { changed.associateWith { now(it)?.text } }",
++    "changes.wordings.run { changed.filter { now(it)?.text != null }.associateWith { now(it)?.text } }",
++    "06 the phone finds the words of a message that came down",
++    "EditedRowsTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/session/StreamSelector.kt",
++    "listOfNotNull(end?.let(lines::get), left).minByOrNull",
++    "listOfNotNull(end?.let(lines::get), left).maxByOrNull",
++    "07 the later of two ends counts",
++    "StreamSelectorTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/query/OpenCase.kt",
++    "piece.fragment == paper.fragment && paper.row in listOf(null, piece.row)",
++    "piece.fragment == paper.fragment",
++    "30 a paper is known by its words and not by its line",
++    "KeptAgainTest"
++   ],
++   [
++    "script/model/src/main/kotlin/studio/script/model/story/Excerpts.kt",
++    "(listOf(file.value) + Spelling.tokens(words))",
++    "Spelling.tokens(words)",
++    "33 one word looks the same in every paper",
++    "ExcerptsTest"
++   ]
++  ],
++  [
++   [
++    "engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
++    "compareBy<StoryView> { !it.up }.thenBy { it.left }",
++    "compareBy<StoryView> { !it.up }.thenByDescending { it.left }",
++    "03 the one that is about to go stands last",
++    "StoryLifeTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/edit/Wording.kt",
++    "it.since <= moment",
++    "it.since < moment",
++    "05 a pin holds the words of the moment before",
++    "WordingTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/social/Room.kt",
++    "endedAt = on.end?.storyTime.takeIf { on.state is StreamState.Ended },",
++    "endedAt = on.end?.storyTime.takeIf { on.state is StreamState.None },",
++    "07 nobody says when it ended",
++    "SocialRoomTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/query/OpenCase.kt",
++    "it to Target.Message(thread, it.visibleFragment(), it.seq) })",
++    "it to Target.Message(thread, it.visibleFragment()) })",
++    "30 a kept paper names no line",
++    "KeptEveningTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/edit/Worded.kt",
++    "(ahead + due.filter { it.op in away })",
++    "ahead",
++    "30 a change of last night stands as a line of its own",
++    "EditedSeasonTest"
++   ],
++   [
++    "script/model/src/main/kotlin/studio/script/model/story/Excerpts.kt",
++    "counts.values.all { it >= NOTHING }",
++    "counts.values.all { it > NOTHING }",
++    "33 none cannot be stated",
++    "ExcerptsTest"
++   ]
++  ],
++  [
++   [
++    "engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
++    "comments.filter { one -> one.line.at.let { it == null || it <= until } }",
++    "comments.filter { one -> one.line.at.let { it == null || it >= until } }",
++    "03 what was said after it came down stands under it",
++    "TakenDownTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/edit/Wording.kt",
++    "seq >= earliest && it.from == writer",
++    "it.from == writer",
++    "05 a change of today reaches what stood there before the story",
++    "EditedSeasonTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/social/Room.kt",
++    "clip = on.stream.clip.takeIf { on.state is StreamState.Live },",
++    "clip = on.stream.clip,",
++    "07 the picture runs on after the end",
++    "SocialRoomTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/query/CaseBoard.kt",
++    "Target.Message(pin.thread, words, pin.seq),",
++    "Target.Message(pin.thread, words),",
++    "30 a paper on the board names no line",
++    "KeptEveningTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/query/RevealedRows.kt",
++    "worded(OpContext.InThread(thread.id)).recentActivities",
++    "items(OpContext.InThread(thread.id)).recentActivities",
++    "30 the list of chats shows the first words",
++    "EditedRowsTest"
++   ]
++  ],
++  [
++   [
++    "engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
++    "held.mapTo(kept) { host.story(minute, it) ?: host.post(minute, it) }",
++    "held.takeIf { minute == null || host.row !is Story }.orEmpty().mapTo(kept) { host.story(minute, it) ?: host.post(minute, it) }",
++    "03 what he kept of a story is not under Kept",
++    "StoryLifeTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/edit/Wording.kt",
++    "it.from == writer && it.plain",
++    "it.plain",
++    "05 a change takes the words of somebody else",
++    "WordingTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/query/ArgumentView.kt",
++    "thread.kind != ThreadKind.CALL || thread.id in kept || rows",
++    "thread.kind != ThreadKind.CALL || rows",
++    "30 what he kept of a call cannot be laid",
++    "KeptAgainTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/query/Rows.kt",
++    "view.worded(ctx),",
++    "view.items(ctx),",
++    "30 the chat shows the first words",
++    "EditedRowsTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/session/StreamSelector.kt",
++    "filter { isOfThisPhone(it) && view.isDue(it) }",
++    "filter { isOfThisPhone(it) }",
++    "02 the end of a broadcast is known before its minute",
++    "SocialWayBackTest"
++   ]
++  ],
++  [
++   [
++    "engine/src/main/kotlin/studio/engine/edit/Wording.kt",
++    ".filter { it.wording.text != null }\n            .map { it.since }",
++    ".map { it.since }",
++    "05 a pin on a deletion holds nothing",
++    "WordingTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
++    ".filter { it.line.body != null }\n        .sortedWith(",
++    ".sortedWith(",
++    "06 what says nothing any more is found by its writer",
++    "SocialSearchTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/edit/SaidLines.kt",
++    "val seq = input.seq.takeUnless { input.saved } ?: return input",
++    "val seq = input.seq ?: return input",
++    "30 a kept line answers with the words of now",
++    "EditedAnswerTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/session/SessionPast.kt",
++    "): PersistentList<T> {\n        val (season) = boundary { it.playback == frame.playback }",
++    "): PersistentList<T> {\n        val (season) = boundary { true }",
++    "15 a run that is over gets the past of the next one",
++    "SocialMorningTest"
++   ]
++  ],
++  [
++   [
++    "engine/src/main/kotlin/studio/engine/edit/Wording.kt",
++    "edited && it.isNotBlank()",
++    "edited",
++    "05 empty words wipe a message",
++    "WordingTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
++    "(kept + entries.filterIsInstance<PostView>() + stories)",
++    "(entries.filterIsInstance<PostView>() + stories)",
++    "06 what he kept is found nowhere",
++    "SocialSearchTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/query/OpenCase.kt",
++    ".bubblesOf(wanted)\n                .firstOrNull()",
++    ".bubblesOf(wanted)\n                .lastOrNull()",
++    "30 a label takes the last message with these words",
++    "CaseBoardTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/session/History.kt",
++    "episodes.take(key.episode.dec()).mapNotNull { it.end }.toPersistentList()",
++    "episodes.take(key.episode).mapNotNull { it.end }.toPersistentList()",
++    "15 an evening that is played again is its own past",
++    "SocialMorningTest"
++   ]
++  ],
++  [
++   [
++    "engine/src/main/kotlin/studio/engine/edit/Wording.kt",
++    "?.wording\n\n    /**",
++    "?.wording.takeIf { moment != seq }\n\n    /**",
++    "05 a message has no words in its own moment",
++    "WordingTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/query/HeldThings.kt",
++    "if (own.part == null && given.any { it.thread == own.thread && it.seq == own.seq }) continue\n",
++    "",
++    "30 on a call he holds the same thing twice",
++    "EditedRowsTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/session/History.kt",
++    "view.lasting(id).filterNot { view.isAhead(id, it) }",
++    "view.lasting(id)",
++    "02 the search has the later words of last night at the earlier minute",
++    "SocialWayBackTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/social/InHand.kt",
++    ".filter { seq -> view.isDue(rows[rows.binarySearchBy(seq) { it.seq }]) }",
++    "",
++    "02 he is told of a post before its minute",
++    "SocialPhonesTest"
++   ]
++  ],
++  [
++   [
++    "engine/src/main/kotlin/studio/engine/edit/Worded.kt",
++    "item.changesAnother && !isDue(item) && raw.cast",
++    "item.changesAnother && isDue(item) && raw.cast",
++    "02 the feed has the words that come later",
++    "SocialWayBackTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/social/FeedLines.kt",
++    "here.gone() + (all.places() - here.lines.places())",
++    "here.gone()",
++    "02 the search of the phone finds the other phone",
++    "SocialPhonesTest"
++   ]
++  ],
++  [
++   [
++    "engine/src/main/kotlin/studio/engine/edit/Worded.kt",
++    "mapTo(mutableSetOf()) { it.seq }\n    val now",
++    "mapTo(mutableSetOf()) { it.seq.inc() }\n    val now",
++    "02 a change that is still to come stands as a line",
++    "SocialWayBackTest"
++   ],
++   [
++    "engine/src/main/kotlin/studio/engine/social/InHand.kt",
++    "return pages.filter { it.id.value.substringBefore('-') == hand.value }",
++    "return pages.filter { it.id.value.startsWith(hand.value) || it.preexisting }",
++    "02 the second phone shows the pages of the first",
++    "SocialPhonesTest"
++   ]
++  ]
++ ]
++}
+\ No newline at end of file
+diff --git a/docs/book3/wip/s09-a-refute.py b/docs/book3/wip/s09-a-refute.py
+new file mode 100644
+index 000000000..84824d3f6
+--- /dev/null
++++ b/docs/book3/wip/s09-a-refute.py
+@@ -0,0 +1,40 @@
++"""s09-a-refute.py plan.json: breaks in pure modules in the batches of the plan, each with the reason why its test is red. Every file is put back, also on SIGTERM and SIGINT."""
++import json,signal,subprocess,sys,re,collections,time
++R=subprocess.run(['git','rev-parse','--show-toplevel'],capture_output=True,text=True).stdout.strip()+'/'
++def stop(*_): raise KeyboardInterrupt
++signal.signal(signal.SIGTERM,stop)
++plan=json.load(open(sys.argv[1])); where=plan['where']
++def run(tests):
++    mods=sorted({where[t] for t in tests})
++    args=sum([[m,*sum([['--tests','*.'+t] for t in sorted(tests) if where[t]==m],[])] for m in mods],[])
++    out=subprocess.run(['bash','tools/book3/p.sh',*args,'--continue'],cwd=R,capture_output=True,text=True).stdout
++    text=open(R+'build/book3-logs/'+re.findall(r'book3-logs/(\S+\.log)',out)[-1]).read()
++    if re.search(r'^e: ',text,re.M): return None,re.findall(r'^e: .*',text,re.M)[:4]
++    red=collections.defaultdict(list)
++    for c,n,why in re.findall(r'(\w+) > (\w+)\S* FAILED\n\s+(.*)',text): red[c].append((n,why))
++    if not red and 'exit 0' not in out: return None,[out[-300:]]
++    return red,re.findall(r'\d+ tests, \d+ failed',out)
++if '--no-base' not in sys.argv:
++    red,info=run({b[4] for x in plan['batches'] for b in x}); print('unbroken:',dict(red) if red is not None else 'NO BUILD',info,flush=True)
++    if red is None or red: sys.exit(1)
++for batch in plan['batches']:
++    old={}; placed=[]; t0=time.time()
++    try:
++        for f,a,b,rule,t in batch:
++            s=open(R+f).read()
++            if s.count(a)!=1: print(f'NOT PLACED ({s.count(a)}x) | {rule}',flush=True); continue
++            old.setdefault(f,s); open(R+f,'w').write(s.replace(a,b)); placed.append((f,rule,t))
++        red,info=run({t for _,_,t in placed})
++        if red is None:
++            bad=[p for p in placed if any(p[0] in i for i in info)]
++            for p in bad: print('NO BUILD |',p[1],'|',' '.join(i for i in info if p[0] in i)[-220:],flush=True); open(R+p[0],'w').write(old[p[0]])
++            placed=[p for p in placed if p[0] not in {x[0] for x in bad}]
++            red,info=run({t for _,_,t in placed}) if placed and bad else (None,info)
++    finally:
++        for f,s in old.items(): open(R+f,'w').write(s)
++    for _,rule,t in placed:
++        if red is None: print('NO BUILD |',rule,'|',str(info)[:300],flush=True); continue
++        print('RED' if red.get(t) else 'GREEN','|',rule,'|',t,flush=True)
++        for n,why in red.get(t,[])[:4]: print('      ',n,'·',why[:230],flush=True)
++    print(f'   {time.time()-t0:.0f} s',flush=True)
++print('ALL DONE',flush=True)
+diff --git a/engine/src/test/kotlin/studio/engine/edit/EditedRowsTest.kt b/engine/src/test/kotlin/studio/engine/edit/EditedRowsTest.kt
+index 00d3fe00f..c44ad6b10 100644
+--- a/engine/src/test/kotlin/studio/engine/edit/EditedRowsTest.kt
++++ b/engine/src/test/kotlin/studio/engine/edit/EditedRowsTest.kt
+@@ -3,6 +3,8 @@ package studio.engine.edit
+ import kotlinx.coroutines.flow.MutableStateFlow
+ import kotlinx.coroutines.flow.first
+ import kotlinx.coroutines.test.runTest
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.JsonPrimitive
+ import studio.engine.query.Selectors
+ import studio.engine.query.heldThings
+ import studio.engine.query.mediaPreview
+@@ -18,13 +20,17 @@ import studio.engine.world.PlayerPin
+ import studio.kernel.AssetId
+ import studio.kernel.FlagExpr
+ import studio.kernel.FlagId
++import studio.kernel.PinId
+ import studio.kernel.StoryInstant
+ import studio.script.model.Lexicons
+ import studio.script.model.ir.AssetRef
+ import studio.script.model.ir.Body
++import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.Op
+ import studio.script.model.ir.OpContext
++import studio.script.model.ir.PinDef
+ import studio.script.model.ir.SysEvent
++import studio.script.model.ir.Target
+ import studio.script.model.story.Edit
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+@@ -120,6 +126,24 @@ internal class EditedRowsTest {
+         assertEquals(pins.map { it.evidenceId }.zip(words).toMap(), held.toMap())
+     }
+ 
++    /** The story gave him the very message that he kept himself. On a call it is one thing, and a word of it is another. */
++    @Test
++    fun whatTheStoryGaveHimTooIsOneThing() {
++        val note = PinId("NOTE")
++        val source = """message($well, ${dusk.clock}, "The gate")"""
++        val pack =
++            EpisodePack(
++                evening.header,
++                evening.ops.take(2) + Op.Grant(note) + evening.ops.last(),
++                pins = listOf(PinDef(note, "A gate", "")),
++                direction = mapOf("pin.2" to JsonObject(mapOf("source" to JsonPrimitive(source)))),
++            )
++        val own = PlayerPin(well, 1, 1)
++        val word = own.copy(part = Target.Message(well, "gate"))
++        val held = Night(pack).run { at(world.seq, own, word) }.heldThings()
++        assertEquals(mapOf(note to "A gate", word.evidenceId to "The gate is open"), held.toMap())
++    }
++
+     /** Where the board and the picker go from a pin on line [seq], and the picture they show with it. */
+     private fun Night.origin(seq: Int): Pair<Int?, String?> {
+         val pin = PlayerPin(well, seq, 1)
+diff --git a/engine/src/test/kotlin/studio/engine/edit/EveningPhone.kt b/engine/src/test/kotlin/studio/engine/edit/EveningPhone.kt
+new file mode 100644
+index 000000000..4350efc02
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/edit/EveningPhone.kt
+@@ -0,0 +1,100 @@
++@file:Suppress("MagicNumber")
++
++package studio.engine.edit
++
++import studio.engine.MemoryFileSpace
++import studio.engine.SamplePacks
++import studio.engine.SaveRig
++import studio.engine.casefile.Answers
++import studio.engine.query.Cases
++import studio.engine.query.argumentView
++import studio.engine.save.AtomicStore
++import studio.engine.session.Intent
++import studio.engine.session.SessionState
++import studio.engine.vm.Input
++import studio.kernel.ThreadId
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.OpContext
++import studio.script.model.ir.Target
++import studio.script.model.pack.TitlePack
++
++/** His phone on one evening, with its save: it can be closed in the middle of a case and opened again, also after an update. */
++internal class EveningPhone(
++    pack: EpisodePack,
++    private val title: TitlePack = studio.engine.edit.title,
++) : AutoCloseable {
++    private var installed = pack
++    private val rig =
++        SaveRig(AtomicStore(MemoryFileSpace()), title.manifest.id, SamplePacks { _, _ -> title to installed })
++    private var session = rig.open()
++    val frame: SessionState get() = session.state.value
++
++    /** The papers on his board, what the whole table offers of a thread, and the table that was refused last. */
++    val board get() = checkNotNull(Cases.board(frame)).papers.map { it.target }
++    val table get() = Cases.refused(session, frame)?.papers?.toList()
++
++    init {
++        look()
++    }
++
++    fun pieces(thread: ThreadId = well): List<Target.Message> =
++        checkNotNull(session.argumentView(frame, checkNotNull(frame.interaction)))
++            .evidence
++            .mapNotNull { (target) -> (target as? Target.Message)?.takeIf { it.thread == thread } }
++
++    fun offered(thread: ThreadId = well) = pieces(thread).map { it.fragment }
++
++    fun look(at: OpContext = open) {
++        act(Intent.Unlock())
++        act(Intent.Focus(at))
++    }
++
++    fun act(intent: Intent) {
++        session.intent(intent)
++        rig.time.advance(0)
++    }
++
++    fun until(there: SessionState.() -> Boolean) {
++        repeat(5_000) { if (!frame.there()) rig.time.advance(100) }
++        check(frame.there()) { frame.view.revealed }
++    }
++
++    /** As the page does it: by the line that gave the message the words of now. */
++    fun keep(
++        seq: Int,
++        thread: ThreadId = well,
++    ) {
++        val line = frame.view.sources(OpContext.InThread(thread), seq).last()
++        act(Intent.Play(Input.SavePin(thread, line)))
++    }
++
++    /** Closed and opened again, after an [update] if there is one. */
++    fun openAgain(update: EpisodePack = installed) {
++        rig.close(session)
++        installed = update
++        session = rig.open()
++        look()
++        until { interaction != null }
++    }
++
++    /** Whether the table could be said, and how often the listener was not satisfied with it. */
++    fun lay(vararg papers: Target): Pair<Boolean, Int> {
++        var weak = 0
++        val said = Cases.lay(session, frame, null, papers.toList()) { weak++ }
++        rig.time.advance(5_000)
++        return said to weak
++    }
++
++    fun tables() = session.journal.inputs.count { it is Input.Submit }
++
++    /** What the case file says that he laid. */
++    fun told(): String {
++        val given = Answers(title, checkNotNull(frame.view.pack), frame.view, emptyList()).read().single()
++        return given.answer.said
++    }
++
++    override fun close() {
++        rig.close(session)
++        rig.close()
++    }
++}
+diff --git a/engine/src/test/kotlin/studio/engine/edit/KeptAgainTest.kt b/engine/src/test/kotlin/studio/engine/edit/KeptAgainTest.kt
+new file mode 100644
+index 000000000..ea4b8a244
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/edit/KeptAgainTest.kt
+@@ -0,0 +1,234 @@
++package studio.engine.edit
++
++import kotlinx.serialization.json.JsonObject
++import studio.engine.query.Cases
++import studio.engine.session.Intent
++import studio.engine.session.SessionNotice
++import studio.engine.session.SessionStatus
++import studio.engine.vm.Input
++import studio.kernel.AppId
++import studio.kernel.ThreadId
++import studio.script.model.Cast
++import studio.script.model.Contact
++import studio.script.model.ThreadDef
++import studio.script.model.ThreadKind
++import studio.script.model.ir.Body
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.Grounds
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
++import studio.script.model.ir.SetOf
++import studio.script.model.ir.SysEvent
++import studio.script.model.ir.Target
++import studio.script.model.story.CallScript
++import studio.script.model.story.Edit
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNull
++
++/**
++ * What he kept, where its words alone do not say which paper it is: the same words twice, a call, a message that came down
++ * and an update.
++ */
++@Suppress("MagicNumber")
++internal class KeptAgainTest {
++    private val call = ThreadId("line")
++    private val title =
++        studio.engine.edit.title.copy(
++            cast =
++                Cast(
++                    cast.contacts,
++                    cast.threads + ThreadDef(call, "Ann", ThreadKind.CALL, "Ann", AppId("calls"), listOf(ann.id)),
++                ),
++        )
++    private val gate = said("The gate is open", 0)
++    private val lamp = said("Bring the lamp", 1)
++    private val wanted = "Bring the lamp"
++    private val held = true to 0
++    private val missed = true to 1
++    private val refused = false to 0
++
++    private fun said(
++        words: String,
++        minute: Long,
++        from: Contact = ann,
++    ) = Op.Say(from.id, Body.Text(words), dusk + minute)
++
++    private fun down() = Op.Sys(SysEvent(Edit.DELETED), dusk + 2)
++
++    private fun paper(
++        words: String,
++        row: Int,
++        thread: ThreadId = well,
++    ) = Target.Message(thread, words, row)
++
++    /** An evening of these lines and the case at its end, which [wanted] solves. Operation and row are the same in one chat. */
++    private fun pack(
++        lines: List<Op>,
++        thread: ThreadId = well,
++        vararg edits: Edit,
++    ): EpisodePack {
++        val option =
++            OptionDef("It", targets = listOf(Grounds(listOf(SetOf(setOf(Target.Message(thread, wanted)))))))
++        val case = InteractionDef(Presentation.TOOL, Cases.KIND, Resolution.RETRY, "It was so.", null, listOf(option))
++        val ops = listOf(Op.Enter(open)) + lines
++        val script = episode(1, ops + Op.Ask(0) + Op.Enter(open) + said("Then I know enough", 9), *edits)
++        val asked = "choice.${ops.size}" to JsonObject(emptyMap())
++        return EpisodePack(script.header, script.ops, listOf(case), direction = script.direction + asked).withHashes()
++    }
++
++    private fun changed(vararg lines: Int) = lines.map { Edit(line(it), line(2)) }.toTypedArray()
++
++    /** She changes it and changes it back. It is one message that says one thing, so it is one paper, however he came by it. */
++    @Test
++    fun aMessageThatSaysItsFirstWordsAgainIsOnePaper() {
++        val lines = listOf(gate, lamp, edited(ann, "Bring the rope", 2), edited(ann, wanted, 3))
++        EveningPhone(pack(lines, well, *changed(3, 4))).use { phone ->
++            phone.until { view.revealed == 2 }
++            phone.keep(2)
++            phone.until { interaction != null }
++            assertEquals(listOf("The gate is open", wanted), phone.offered())
++            assertEquals(1, phone.board.size)
++            assertEquals(refused, phone.lay(paper(wanted, 2), paper(wanted, 4)), "it cannot lie there twice")
++            assertEquals(missed, phone.lay(phone.board.single(), paper("The gate is open", 1)))
++            phone.openAgain()
++            assertEquals(phone.board + paper("The gate is open", 1), phone.table)
++            assertEquals(held, phone.lay(phone.board.single()))
++        }
++    }
++
++    /** Of one marked word his paper is the whole message, in the words it had then. With the message itself it is one paper. */
++    @Test
++    fun aWordThatHeMarkedHoldsItsMessageAsItWas() {
++        val lines = listOf(gate, lamp, edited(ann, "Bring the rope", 2))
++        EveningPhone(pack(lines, well, *changed(3))).use { phone ->
++            phone.until { view.revealed == 2 }
++            val word = Input.SavePin(well, 2, Target.Message(well, "lamp"))
++            for (pins in listOf(listOf(word), listOf(Input.SavePin(well, 2), Input.DropPin(well, 2, word.part)))) {
++                pins.forEach { phone.act(Intent.Play(it)) }
++                phone.until { interaction != null }
++                assertEquals(listOf<Target>(paper(wanted, 2)), phone.board)
++                assertEquals(listOf("The gate is open", "Bring the rope", wanted), phone.offered())
++            }
++            assertEquals(refused, phone.lay(paper("lamp", 2)))
++            assertEquals(missed, phone.lay(paper(wanted, 2), paper("Bring the rope", 3)))
++            phone.openAgain()
++            assertEquals(listOf<Target>(paper(wanted, 2), paper("Bring the rope", 3)), phone.table)
++            assertEquals(held, phone.lay(paper(wanted, 2)))
++        }
++    }
++
++    /** Ann takes her words back, and Cal says the same ones. They are two papers, and each comes back as itself. */
++    @Test
++    fun ofTwoMessagesWithTheSameWordsHeLaysTheOneHeMeans() {
++        val lines = listOf(gate, lamp, edited(ann, "Bring the rope", 2), said(wanted, 3, cal))
++        EveningPhone(pack(lines, well, *changed(3))).use { phone ->
++            phone.until { view.revealed == 2 }
++            phone.keep(2)
++            phone.until { interaction != null }
++            val (hers, his) = listOf(2, 4).map { paper(wanted, it) }
++            val door = paper("The gate is open", 1)
++            assertEquals(listOf(door, paper("Bring the rope", 3), his, hers), phone.pieces())
++            assertEquals(listOf<Target>(hers), phone.board)
++            for ((tables, one) in listOf(hers, his).withIndex()) {
++                assertEquals(missed, phone.lay(one, door))
++                assertEquals(tables.inc(), phone.tables(), "the other one is another table")
++                phone.openAgain()
++                assertEquals(listOf<Target>(one, door), phone.table)
++            }
++            assertEquals(missed, phone.lay(hers, door))
++            assertEquals(2, phone.tables(), "he has heard that already")
++            phone.act(Intent.Play(Input.DropPin(well, 2)))
++            assertEquals(refused, phone.lay(hers), "he gave it back, and what Cal says is not what she said")
++            assertEquals(held, phone.lay(his))
++        }
++    }
++
++    /** It came down after he had kept it. He lays it, is refused, closes the app, and it is still his. */
++    @Test
++    fun aMessageThatCameDownStaysOnTheTableOfHimWhoKeptIt() {
++        for (kept in listOf(true, false)) {
++            EveningPhone(pack(listOf(gate, lamp, down()), well, *changed(3))).use { phone ->
++                phone.until { view.revealed == 2 }
++                if (kept) phone.keep(2)
++                phone.until { interaction != null }
++                val gone = paper(wanted, 2)
++                val door = paper("The gate is open", 1)
++                assertEquals(listOf(door) + listOf(gone).filter { kept }, phone.pieces())
++                assertEquals(if (kept) missed else refused, phone.lay(gone, door))
++                phone.openAgain()
++                assertEquals(listOf<Target>(gone, door).takeIf { kept }, phone.table)
++                assertEquals(if (kept) held else refused, phone.lay(gone))
++                if (kept) assertEquals(wanted, phone.told())
++            }
++        }
++    }
++
++    /** Nobody recorded the call. What he kept of it is his only paper from it, and no other word of it can be laid. */
++    @Test
++    fun ofACallHeLaysOnlyWhatHeKeptOfIt() {
++        val there = OpContext.InThread(call)
++        val over = Op.Sys(SysEvent(CallScript.ENDED, mapOf("who" to ann.name, "dur" to "0 min 52 sec")))
++        val lines = listOf(gate, Op.Enter(there), said("I hid the map", 1), said(wanted, 2), over, Op.Enter(open))
++        EveningPhone(pack(lines, call), title).use { phone ->
++            phone.until { view.revealed == 1 }
++            phone.look(there)
++            phone.until { view.revealed >= 3 }
++            phone.keep(3, call)
++            phone.look()
++            phone.until { interaction != null }
++            val spoken = paper(wanted, 3, call)
++            assertEquals(listOf(spoken), phone.pieces(call))
++            assertEquals(listOf<Target>(spoken), phone.board)
++            assertEquals(refused, phone.lay(paper("I hid the map", 2, call)))
++            assertEquals(missed, phone.lay(spoken, paper("The gate is open", 1)))
++            phone.openAgain()
++            assertEquals(listOf<Target>(spoken, paper("The gate is open", 1)), phone.table)
++            assertEquals(held, phone.lay(spoken))
++            phone.until { status == SessionStatus.EPISODE_ENDED }
++            assertEquals(wanted, phone.told())
++        }
++    }
++
++    /** An update mends a word, or tells the phone at last which message a line changes. His papers are the same lines. */
++    @Test
++    fun anUpdateLeavesHimHisPapersInTheWordsOfNow() {
++        val lines = listOf(gate, lamp, edited(cal, "Bring the rope", 2), said("Nobody saw us", 3))
++        val mended = lines.map { if (it === gate) said("The gate was open", 0) else it }
++        val before = pack(lines)
++        EveningPhone(before).use { phone ->
++            phone.until { view.revealed == 2 }
++            phone.keep(2)
++            phone.until { interaction != null }
++            assertEquals(missed, phone.lay(paper(wanted, 2), paper("The gate is open", 1)))
++            phone.openAgain(pack(mended, well, *changed(3)))
++            val door = paper("The gate was open", 1)
++            val now = listOf(door, paper("Bring the rope", 3), paper("Nobody saw us", 4))
++            assertEquals(now + paper(wanted, 2), phone.pieces())
++            assertEquals(listOf<Target>(paper(wanted, 2), door), phone.table)
++            assertEquals(1, phone.tables())
++            assertEquals(held, phone.lay(paper(wanted, 2)))
++        }
++    }
++
++    /** One line more, and every row after it has another number. The evening begins again and no paper of then lies there. */
++    @Test
++    fun anUpdateWithOneLineMoreBeginsTheEveningAgainWithoutOldPapers() {
++        EveningPhone(pack(listOf(gate, lamp))).use { phone ->
++            phone.until { view.revealed == 2 }
++            phone.keep(2)
++            phone.until { interaction != null }
++            assertEquals(missed, phone.lay(paper("The gate is open", 1)))
++            phone.openAgain(pack(listOf(said("Are you there?", 0), gate, lamp)))
++            assertEquals(SessionNotice.EPISODE_RESTARTED_BY_UPDATE, phone.frame.notice)
++            assertEquals(emptyList(), phone.board)
++            assertNull(phone.table)
++            assertEquals(listOf(1, 2, 3), phone.pieces().map { it.row })
++            assertEquals(held, phone.lay(paper(wanted, 3)))
++        }
++    }
++}
+diff --git a/engine/src/test/kotlin/studio/engine/edit/KeptEveningTest.kt b/engine/src/test/kotlin/studio/engine/edit/KeptEveningTest.kt
+index 3fc817bde..a2c42dec3 100644
+--- a/engine/src/test/kotlin/studio/engine/edit/KeptEveningTest.kt
++++ b/engine/src/test/kotlin/studio/engine/edit/KeptEveningTest.kt
+@@ -1,17 +1,8 @@
+ package studio.engine.edit
+ 
+ import kotlinx.serialization.json.JsonObject
+-import studio.engine.MemoryFileSpace
+-import studio.engine.SamplePacks
+-import studio.engine.SaveRig
+-import studio.engine.casefile.Answers
+ import studio.engine.query.Cases
+-import studio.engine.query.argumentView
+-import studio.engine.save.AtomicStore
+-import studio.engine.session.Intent
+-import studio.engine.session.SessionState
+ import studio.engine.session.SessionStatus
+-import studio.engine.vm.Input
+ import studio.kernel.ThreadId
+ import studio.script.model.ir.Body
+ import studio.script.model.ir.EpisodePack
+@@ -78,74 +69,10 @@ internal class KeptEveningTest {
+         return EpisodePack(script.header, script.ops, listOf(case), direction = script.direction + asked).withHashes()
+     }
+ 
+-    private inner class Phone(
++    private fun phone(
+         before: List<Op> = lines,
+         wanted: String = "Bring the lamp",
+-    ) : AutoCloseable {
+-        private val pack = pack(before, wanted)
+-        private val rig =
+-            SaveRig(AtomicStore(MemoryFileSpace()), title.manifest.id, SamplePacks { _, _ -> title to pack })
+-        private var session = rig.open()
+-        val frame: SessionState get() = session.state.value
+-
+-        /** The papers on his board, what the whole table offers of [thread], and the table that was refused last. */
+-        val board get() = checkNotNull(Cases.board(frame)).papers.map { it.target }
+-        val table get() = Cases.refused(session, frame)?.papers?.toList()
+-
+-        init {
+-            look()
+-        }
+-
+-        fun offered(thread: ThreadId = well) =
+-            checkNotNull(session.argumentView(frame, checkNotNull(frame.interaction)))
+-                .evidence
+-                .mapNotNull { (target) -> (target as? Target.Message)?.takeIf { it.thread == thread }?.fragment }
+-
+-        fun look(at: OpContext = open) {
+-            act(Intent.Unlock())
+-            act(Intent.Focus(at))
+-        }
+-
+-        private fun act(intent: Intent) {
+-            session.intent(intent)
+-            rig.time.advance(0)
+-        }
+-
+-        fun until(there: SessionState.() -> Boolean) {
+-            repeat(5_000) { if (!frame.there()) rig.time.advance(100) }
+-            check(frame.there()) { frame.view.revealed }
+-        }
+-
+-        fun keep(seq: Int = message) = act(Intent.Play(Input.SavePin(well, frame.view.sources(open, seq).last())))
+-
+-        fun openAgain() {
+-            rig.close(session)
+-            session = rig.open()
+-            look()
+-            until { interaction != null }
+-        }
+-
+-        /** Whether the table could be said, and how often the listener was not satisfied with it. */
+-        fun lay(vararg papers: Target): Pair<Boolean, Int> {
+-            var weak = 0
+-            val said = Cases.lay(session, frame, null, papers.toList()) { weak++ }
+-            rig.time.advance(5_000)
+-            return said to weak
+-        }
+-
+-        fun tables() = session.journal.inputs.count { it is Input.Submit }
+-
+-        /** What the case file says that he laid. */
+-        fun told(): String {
+-            val given = Answers(title, checkNotNull(frame.view.pack), frame.view, emptyList()).read().single()
+-            return given.answer.said
+-        }
+-
+-        override fun close() {
+-            rig.close(session)
+-            rig.close()
+-        }
+-    }
++    ) = EveningPhone(pack(before, wanted))
+ 
+     private val held = true to 0
+     private val missed = true to 1
+@@ -154,9 +81,9 @@ internal class KeptEveningTest {
+     /** The words he took before they were changed are a paper of his, beside the message as the chat shows it. */
+     @Test
+     fun whoKeptItBeforeTheChangeSolvesTheCaseWithTheOldWords() =
+-        Phone().use { phone ->
++        phone().use { phone ->
+             phone.until { view.revealed == message }
+-            phone.keep()
++            phone.keep(message)
+             phone.until { interaction != null }
+             val old = paper("Bring the lamp")
+             assertEquals(listOf<Target>(old), phone.board)
+@@ -180,9 +107,9 @@ internal class KeptEveningTest {
+     @Test
+     fun whoKeptItAfterTheChangeOrNotAtAllHasOnlyTheNewWords() {
+         for (kept in listOf(listOf<Target>(paper("Bring the rope")), emptyList())) {
+-            Phone().use { phone ->
++            phone().use { phone ->
+                 phone.until { view.revealed == message.inc() }
+-                if (kept.isNotEmpty()) phone.keep()
++                if (kept.isNotEmpty()) phone.keep(message)
+                 phone.until { interaction != null }
+                 assertEquals(kept, phone.board)
+                 assertEquals(listOf("The gate is open", "Bring the rope", "Nobody saw us"), phone.offered())
+@@ -203,7 +130,7 @@ internal class KeptEveningTest {
+     @Test
+     fun aRefusedPaperIsNotTheChangedMessageThatOnceSaidTheSame() {
+         val same = lines.take(4) + Op.Say(cal.id, Body.Text("Bring the lamp"), dusk + 3)
+-        Phone(same, "The gate is open").use { phone ->
++        phone(same, "The gate is open").use { phone ->
+             phone.until { interaction != null }
+             val still = paper("Bring the lamp", row = 4)
+             assertEquals(missed, phone.lay(still))
+@@ -216,9 +143,9 @@ internal class KeptEveningTest {
+     fun whatHeKeptOfOneChatIsNoPaperOfAnother() {
+         val there = OpContext.InThread(yard)
+         val other = listOf(Op.Enter(there), Op.Say(cal.id, Body.Text("Nothing here"), dusk + 4), Op.Enter(open))
+-        Phone(lines + other).use { phone ->
++        phone(lines + other).use { phone ->
+             phone.until { view.revealed == message }
+-            phone.keep()
++            phone.keep(message)
+             phone.until { view.revealed == lines.size.dec() }
+             phone.look(there)
+             phone.until { view.revealed == lines.size }

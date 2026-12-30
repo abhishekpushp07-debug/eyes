@@ -115,6 +115,7 @@ internal class TimeResolverTest {
             * Missed voice call · Alex · 00.06
             * 0:08 · Missed voice call · Alex · 00.07
             * 2 missed voice calls · Alex
+            * Missed voice call · Alex · 00:09
             * Call from Alex at 00.10
             """.trimIndent()
         val episode = assertNotNull(AstFixture.parse(script).getOrNull())
@@ -127,6 +128,7 @@ internal class TimeResolverTest {
                 instant(afterMidnight, "00:06"),
                 instant(afterMidnight, "00:08"),
                 instant(afterMidnight, "00:08"),
+                instant(afterMidnight, "00:09"),
             ),
             events.dropLast(CUSTOM_EVENT_COUNT).map { defaults[it.ref] },
         )

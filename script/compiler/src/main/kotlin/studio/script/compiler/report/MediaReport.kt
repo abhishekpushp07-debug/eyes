@@ -29,11 +29,15 @@ public class MediaReport internal constructor(
     public val questions: String,
     private val found: MediaFound,
 ) {
-    /** `media.json` of P75.02 for the title with this `index.json`. [engine] is what `season_reports.py --engine` prints. */
+    /**
+     * `media.json` of P75.02 for the title with this `index.json`. [engine] is what `season_reports.py --engine` prints, and
+     * [digests] are those of [studio.script.compiler.emit.Look].
+     */
     public fun json(
         index: ByteArray,
         engine: String,
-    ): String = MediaCount.of(found, index, engine).json()
+        digests: Set<String>,
+    ): String = MediaCount.of(found, index, engine, digests).json()
 
     public companion object {
         public fun of(

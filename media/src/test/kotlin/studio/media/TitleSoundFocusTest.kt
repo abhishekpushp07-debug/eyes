@@ -10,6 +10,7 @@ import org.robolectric.shadows.ShadowSystemClock
 import studio.media.audio.ClipPhase
 import studio.media.audio.MIX_RAMP_MS
 import studio.media.audio.TitleSound
+import studio.media.bench.audible
 import studio.media.image.PackKey
 import studio.platform.Settings
 import java.time.Duration
@@ -75,6 +76,28 @@ internal class TitleSoundFocusTest {
             advance(STEP_MS)
             sound.tick()
             assertNotNull(manager.lastAbandonedAudioFocusRequest)
+        }
+    }
+
+    /** Whoever waits for a voice learns that it would be heard again, without taking the slot to find out. */
+    @Test
+    fun aPlugThatIsBackAndVoicesThatAreOnAgainCanBeAskedFor() {
+        TitleSound(RuntimeEnvironment.getApplication()).use { sound ->
+            val told = { sound.audible }
+            assertFalse(told())
+            sound.update(Settings())
+            sound.foreground(true)
+            assertTrue(told())
+            sound.unplug()
+            assertFalse(told())
+            sound.headphones()
+            assertTrue(told())
+            sound.update(Settings(voiceVolume = SILENT))
+            assertFalse(told())
+            sound.update(Settings())
+            assertTrue(told())
+            sound.foreground(false)
+            assertFalse(told())
         }
     }
 

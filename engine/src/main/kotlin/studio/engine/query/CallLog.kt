@@ -58,17 +58,19 @@ public fun SessionState.callLog(
 
 /** What has been said in the call on the screen, in its order. When the call goes, its words go with it. */
 public fun SessionState.callWords(): PersistentList<Item> {
+    val now = call
     val with =
-        when (val now = call) {
+        when (now) {
             is CallState.Connected -> now.with
             is CallState.Ended -> now.with
             is CallState.Dialing, is CallState.Ringing, CallState.Idle -> return persistentListOf()
         }
-    val spoken = setOf(CallLog.Way.Answered, CallLog.Way.Placed)
+    // What has its length already is the call before this one: he is on the line, and nobody has said a word yet.
     val from =
         view
             .calls()
-            .lastOrNull { it.contact == with && it.way in spoken }
+            .lastOrNull { it.contact == with }
+            ?.takeUnless { now is CallState.Connected && it.seconds != null }
             ?.rows
             ?.first ?: return persistentListOf()
     val lines =

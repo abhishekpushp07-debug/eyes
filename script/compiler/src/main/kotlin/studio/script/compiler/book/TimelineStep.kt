@@ -16,7 +16,7 @@ import studio.script.model.story.TimelineTable
 internal class TimelineStep private constructor(
     private val source: TitleSource,
     private val bound: List<SeasonTree>,
-    private val book: TimelineBook?,
+    val book: TimelineBook?,
     private val problems: List<Problem> = emptyList(),
 ) {
     val trees: List<SeasonTree> get() = book?.let { bound.map(it::papers) } ?: bound

@@ -3,6 +3,7 @@ package studio.surfaces.place
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,13 +16,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import studio.engine.place.Places.Ask
-import studio.engine.place.Slip
+import studio.engine.place.Places.Slip
 import studio.kernel.AssetId
 import studio.kernel.Lexicon
 import studio.script.model.LexKeys
 import studio.script.model.ir.Target
 import studio.script.model.words.P68Words
 import studio.ui.kit.Studio
+import studio.ui.kit.a11y.liveRegion
 import studio.ui.kit.components.PrimaryButton
 import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
@@ -33,6 +35,7 @@ private const val NAME_LINES = 2
 internal class PlaceDeeds(
     /** What this player reads when he touches a thing. */
     val slip: (spot: String) -> Slip?,
+    /** The question, or without [onAnswer] what became of it. */
     val prompt: String? = null,
     val onFile: ((AssetId) -> Unit)? = null,
     /** The way out of the room, where no page around it has one. */
@@ -46,6 +49,7 @@ internal fun PlaceSheet(
     open: OpenPlace,
     media: PlaceMedia,
     deeds: PlaceDeeds,
+    onWritten: (() -> Unit)? = null,
 ) {
     val listens = listens()
     var listed by rememberSaveable(open.place.id.value) { mutableStateOf(listens) }
@@ -58,30 +62,55 @@ internal fun PlaceSheet(
         over = {
             if (listed) PlaceList(open) { PlaceOver(open, deeds) } else PlaceOver(open, deeds)
         },
+        foot = { PlaceFoot(open, deeds, onWritten) },
     ) { PlaceBar(open, deeds, listed) }
 }
 
-/** Under the picture: the question, what he chose or what the tape reads, and one button that gives it. */
+/** Under the picture: the question, and what he chose or what the tape reads. */
 @Composable
 internal fun PlaceBar(
     open: OpenPlace,
     deeds: PlaceDeeds,
     listed: Boolean = false,
+) = Column(
+    Modifier
+        .fillMaxWidth()
+        .background(Studio.colors.surface1)
+        .padding(top = Studio.dimens.space8, bottom = Studio.dimens.space4),
+    verticalArrangement = Arrangement.spacedBy(Studio.dimens.space4),
 ) {
+    deeds.prompt?.let {
+        val told = if (deeds.onAnswer == null) side().liveRegion(polite = true) else side()
+        Text(it, told, style = Studio.type.body)
+    }
+    Chosen(open, listed)
+}
+
+/**
+ * Always whole and always in sight, however large the letters are: the way out, one button that gives the answer, and as
+ * soon as his misses have earned them the written answers behind [onWritten].
+ */
+@Composable
+internal fun PlaceFoot(
+    open: OpenPlace,
+    deeds: PlaceDeeds,
+    onWritten: (() -> Unit)? = null,
+) {
+    if (deeds.onAnswer == null && deeds.onBack == null) return
     val words = Studio.lexicon
-    Column(
-        Modifier.fillMaxWidth().background(Studio.colors.surface1).padding(vertical = Studio.dimens.space8),
-        verticalArrangement = Arrangement.spacedBy(Studio.dimens.space4),
+    val gap = Arrangement.spacedBy(Studio.dimens.space8)
+    val answer = open.answer
+    FlowRow(
+        Modifier.background(Studio.colors.surface1).then(side()).padding(bottom = Studio.dimens.space8),
+        gap,
+        gap,
+        Alignment.CenterVertically,
     ) {
-        deeds.prompt?.let { Text(it, side(), style = Studio.type.body) }
-        Chosen(open, listed)
-        val answer = open.answer
-        if (deeds.onAnswer != null) {
-            Row(side(), Arrangement.spacedBy(Studio.dimens.space8), Alignment.CenterVertically) {
-                deeds.onBack?.let { QuietButton(words.text(LexKeys.CHAT_BACK), it) }
-                val confirm = words.text(LexKeys.DECISION_CONFIRM)
-                PrimaryButton(confirm, { answer?.let(deeds.onAnswer) }, Modifier.weight(WHOLE), answer != null)
-            }
+        deeds.onBack?.let { QuietButton(words.text(LexKeys.CHAT_BACK), it) }
+        if (onWritten != null) QuietButton(words.text(LexKeys.DECISION_SHOW_OPTIONS), onWritten)
+        deeds.onAnswer?.let { give ->
+            val confirm = words.text(LexKeys.DECISION_CONFIRM)
+            PrimaryButton(confirm, { answer?.let(give) }, Modifier.weight(WHOLE), answer != null)
         }
     }
 }
@@ -97,7 +126,11 @@ private fun Chosen(
 ) {
     val words = Studio.lexicon
     if (open.state.tape == null) {
-        Row(side(), Arrangement.spacedBy(Studio.dimens.space8), Alignment.CenterVertically) {
+        Row(
+            inSight(open.state.thing).then(side()),
+            Arrangement.spacedBy(Studio.dimens.space8),
+            Alignment.CenterVertically,
+        ) {
             Steady(open.name() ?: open.start(words, listed), NAME_LINES, Modifier.weight(WHOLE))
             if (open.place.things.tape
                     .isNotEmpty()

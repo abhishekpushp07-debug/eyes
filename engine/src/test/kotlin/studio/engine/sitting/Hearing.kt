@@ -45,11 +45,13 @@ internal data class Round(
 }
 
 /** Nell has said two things. Then come the questions, and after each its next line. */
+@Suppress("LongParameterList")
 internal fun hearing(
     vararg rounds: Round,
     before: List<Op> = emptyList(),
     floor: ContactId? = null,
     showActions: Boolean = true,
+    tables: Map<String, JsonObject> = emptyMap(),
     seat: (Sitting.Seat) -> Sitting.Seat = { it },
 ): Room {
     val opening =
@@ -78,7 +80,8 @@ internal fun hearing(
                     },
                 ),
         )
-    return Room(ops, rounds.map { it.ask() }, notes, sittings = mapOf("first" to sitting), showActions = showActions)
+    val asked = rounds.map { it.ask() }
+    return Room(ops, asked, notes + tables, sittings = mapOf("first" to sitting), showActions = showActions)
 }
 
 /** Every mark on the record, with its number. */

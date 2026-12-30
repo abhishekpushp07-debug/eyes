@@ -143,6 +143,12 @@ internal class RecordMarksTest {
             )
         val marks = listOf(FIRST, OTHER).map { hearing(quiet).apply { play(Input.Choose(FIRST, it)) }.marks() }
         assertEquals(listOf(listOf("|Who?"), listOf("|No answer")), marks)
+        val table =
+            exhibit.copy(
+                move = move(MoveKind.EXHIBIT).copy(silent = listOf("Nothing")),
+                options = exhibit.options + OptionDef("Nothing yet"),
+            )
+        assertEquals(listOf("|No answer"), hearing(table).apply { play(Input.Choose(FIRST, OTHER.inc())) }.marks())
     }
 
     @Test

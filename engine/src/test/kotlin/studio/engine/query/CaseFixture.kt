@@ -45,6 +45,7 @@ internal class CaseFixture(
     private val thread: ThreadId = ThreadId("nell"),
     private val sold: String = SOLD,
     files: FileDirectory? = null,
+    private val change: (EpisodePack) -> EpisodePack = { it },
 ) {
     val title = sample().first.let { if (files == null) it else it.copy(files = files) }
     private val header = sample().second.header
@@ -67,12 +68,14 @@ internal class CaseFixture(
                     emptyList()
                 }
             val later = own + Op.Say(ContactId("nell"), Body.Text(LATER))
-            return EpisodePack(
-                header,
-                before + Op.Ask(FIRST) + later + Op.Lock("End", true),
-                listOf(question),
-                pins = (PAPERS + UNSEEN).map { PinDef(it.id, "Paper ${it.id.value}", "") },
-                direction = mapOf("choice.${before.size}" to JsonObject(fields())),
+            return change(
+                EpisodePack(
+                    header,
+                    before + Op.Ask(FIRST) + later + Op.Lock("End", true),
+                    listOf(question),
+                    pins = (PAPERS + UNSEEN).map { PinDef(it.id, "Paper ${it.id.value}", "") },
+                    direction = mapOf("choice.${before.size}" to JsonObject(fields())),
+                ),
             )
         }
 

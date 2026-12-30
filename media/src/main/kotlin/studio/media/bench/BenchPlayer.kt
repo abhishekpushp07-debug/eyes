@@ -151,6 +151,16 @@ public class BenchPlayer internal constructor(
         rest()
     }
 
+    /**
+     * The plug is back, the call is over: a voice would be heard again. A strip that runs in silence stops and no longer says
+     * that it is mute. So the next press is Play, and nothing bursts into a quiet room. Never under a finger.
+     */
+    public fun regained() {
+        if (!mute || want.under != null) return
+        mute = false
+        order(want.copy(run = false), if (want.run) ClipPhase.PAUSED else state.value.phase)
+    }
+
     /** For a page that is no longer seen: stops, also under a finger. The place stays. */
     public fun rest() {
         drop()

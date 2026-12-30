@@ -111,10 +111,10 @@ internal class PlacesTest {
             assertEquals(SpotOpens.Note("Empty"), Places.opens(now, cell, "sack"))
             assertNull(Places.opens(now, cell, "nobody"))
             assertNull(Places.slip(now, cell, "box"), "nothing is said of a pin he does not hold")
-            assertEquals(Slip(null, "Empty"), Places.slip(now, cell, "sack"))
+            assertEquals(Places.Slip(null, "Empty"), Places.slip(now, cell, "sack"))
             answer(spot("sack"))
             assertEquals(SpotOpens.Pin(PlaceSample.later), Places.opens(now, cell, "box"))
-            assertEquals(Slip("P07", "A thing to keep"), Places.slip(now, cell, "box"))
+            assertEquals(Places.Slip("P07", "A thing to keep"), Places.slip(now, cell, "box"))
         }
 
     @Test
@@ -127,7 +127,7 @@ internal class PlacesTest {
             val file = FileDef(PlaceSample.list, details, FileContent.OldChat(ThreadId("x")), FileVisibility.Always)
             val shown = FileDirectory(emptyList(), listOf(file))
             assertEquals(SpotOpens.File(PlaceSample.list), Places.opens(now, cell, "book", shown))
-            assertEquals(Slip("List", null, PlaceSample.list), Places.slip(now, cell, "book", shown))
+            assertEquals(Places.Slip("List", null, PlaceSample.list), Places.slip(now, cell, "book", shown))
             assertNull(Places.slip(now, cell, "book"))
         }
 

@@ -7,6 +7,8 @@ import studio.engine.SaveRig
 import studio.engine.director.DirectorMode
 import studio.engine.director.Notice
 import studio.engine.query.InteractionView
+import studio.engine.query.confirmSearchOption
+import studio.engine.query.searchOptions
 import studio.engine.sample
 import studio.engine.save.AtomicStore
 import studio.engine.session.Intent
@@ -92,6 +94,36 @@ internal class ExamRoadsTest {
                     .settled
             assertEquals(1 to 0, asks to settled)
         }
+
+    /** On his own phone the list of a search opens at once. On the bag's phone it names no paper before he has paid for it. */
+    @Test
+    fun theListOfASearchNamesNoPaperThatStillCostsMinutes() =
+        play {
+            assertEquals(listOf("Two hours ago", "Just now"), reasons())
+            give(right[0], right[1])
+            look(rosa, door)
+            assertEquals(2 to 12, asks to left)
+            assertEquals(emptyList(), reasons())
+            look(cars)
+            assertEquals(listOf("In the yard", "On the road"), reasons())
+            choose(0)
+            assertEquals(3 to 10, asks to left, "The list itself is free")
+            give(right[3])
+            assertEquals(emptyList(), reasons())
+            look(keys)
+            choose(0)
+            assertEquals(setOf("OPEN", "YARD", "SHED"), flags)
+        }
+
+    private fun ExamPlay.reasons(): List<String> = session.searchOptions(session.state.value, MISSES).map { it.label }
+
+    private fun ExamPlay.choose(place: Int) {
+        val frame = session.state.value
+        assertTrue(
+            session.confirmSearchOption(frame, session.searchOptions(frame, MISSES)[place], MISSES) { assertTrue(it) },
+        )
+        settle()
+    }
 
     /** The conversations of last week lie there and do not come. Nobody helps the story on, and it asks at once. */
     @Test
@@ -249,5 +281,6 @@ internal class ExamRoadsTest {
     private companion object {
         const val STORY = "p58"
         const val SENT = 1
+        const val MISSES = 3
     }
 }

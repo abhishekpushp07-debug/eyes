@@ -1,0 +1,44 @@
+02 the same question asked again after a hint starts anew
+engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
+if (fuse?.interaction != interaction) fuse = Fuse(interaction, Countdown(ms), closesAt)
+fuse = Fuse(interaction, Countdown(ms), closesAt)
+
+09 a question on the line runs while it still rings
+engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
+queue.isEmpty() && !hidden
+queue.isEmpty()
+
+03 the second row of a message begins the evening again
+engine/src/main/kotlin/studio/engine/director/SpanRun.kt
+|| current.pace == Pace.INSTANT || clocks.span?.opens(now, until) == true) return
+|| current.pace == Pace.INSTANT) return
+
+08 a call that is open is gone when somebody writes
+engine/src/main/kotlin/studio/engine/director/CallTrack.kt
+if (state !is CallState.Connected) state = CallState.Idle
+state = CallState.Idle
+
+09 whoever places a call is not brought back
+engine/src/main/kotlin/studio/engine/director/CallTrack.kt
+if (book.onTheLine(to) != null && book.onTheLine(from) == null) cameFrom = from
+if (waits && book.onTheLine(to) != null && book.onTheLine(from) == null && state is CallState.Ringing) cameFrom = from
+
+09 a ring that leads nowhere can be taken
+engine/src/main/kotlin/studio/engine/director/CallTrack.kt
+?.takeIf { it.answers }?.from
+?.from
+
+10 a ring that only tells its length was never taken
+engine/src/main/kotlin/studio/engine/query/CallFold.kt
+letGo && calls[it].way in untaken
+calls[it].way in untaken
+
+04 a question comes back from a save as one he has not seen
+engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
+fuse = Fuse(interaction, clock, closesAt, seen = true)
+fuse = Fuse(interaction, clock, closesAt)
+
+07 two Hindi names share one line
+script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt
+return line?.id ?: ThreadId("call-${other.value}")
+return line?.id ?: ThreadId("call-" + Slug.of(name.title))

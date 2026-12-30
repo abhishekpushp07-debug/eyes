@@ -1,0 +1,10 @@
+[
+ {"pure": false, "tests": {":surfaces": ["grounds.CasePluginTest", "grounds.CaseTableStateTest"], ":ui:phone": ["SessionSurfaceTest", "ArgumentLinksTest"]},
+  "faults": [
+   ["P72.07 a paper that comes late is lost from the save", "surfaces/src/main/kotlin/studio/surfaces/grounds/CaseTableState.kt", "keep(now.copy(papers = (now.papers + absent).toPersistentList()))", "keep(now)"],
+   ["124 a sheet answers another question", "ui/phone/src/main/kotlin/studio/ui/phone/shell/InteractionSurface.kt", "current.playback != bound.playback || current.interaction != prompt || ", "current.playback != bound.playback || "],
+   ["124 the way to a paper outlives its question", "ui/phone/src/main/kotlin/studio/ui/phone/plugin/ArgumentLinks.kt", "frame.interaction == request.frame.interaction && ", ""]
+  ]},
+ {"pure": false, "tests": {":surfaces": ["grounds.CasePluginTest", "grounds.CaseTableStateTest"], ":ui:phone": ["SessionSurfaceTest", "ArgumentLinksTest"], ":app": ["P72TableKeptTest", "P72WiringTest"]},
+  "faults": []}
+]

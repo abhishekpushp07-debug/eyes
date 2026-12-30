@@ -2,7 +2,6 @@ package studio.script.compiler.check
 
 import studio.kernel.ContactId
 import studio.kernel.Outcome
-import studio.kernel.PinId
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
@@ -16,11 +15,14 @@ import studio.script.model.ir.Resolution
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.ir.parts
+import studio.script.model.story.Edit
+import studio.script.model.story.EditTable
+import studio.script.model.story.EndingTable.Settled
 
 /**
- * A story burns down, a post can be deleted or get other words, so an answer can be gone. Whoever missed it must still
- * be able to go on: on every road to a question one right answer is there to be given. What a player may have kept does
- * not count. What the story pinned for him does.
+ * A story burns down, a post can be deleted, and any message can get other words, so an answer can be gone. Whoever missed
+ * it must still be able to go on: on every road to a question one right answer is there to be given. What a player may
+ * have kept does not count. What the story pinned for him does.
  */
 internal object SocialFairPlay : SeasonCheck {
     override fun check(input: SeasonInput): List<Problem> {
@@ -28,24 +30,31 @@ internal object SocialFairPlay : SeasonCheck {
         val player =
             input.source.cast.contacts
                 .find { it.kind == ContactKind.ME }
-        if (lines.feeds.isEmpty() || player == null) return emptyList()
+        if (player == null || (lines.feeds.isEmpty() && !input.changesWords())) return emptyList()
         val feed = FeedThings(input, lines)
+        val meant = input.tree.episodes.flatMapTo(mutableSetOf()) { it.meant() }
         return feed.unnoticed() +
             input.episodes.flatMap { episode ->
                 val asked =
                     episode.pack.ops.indices
                         .filter { episode.pack.ops[it] is Op.Ask }
-                asked.flatMap { FeedQuestion(input, feed, episode, it).problems(player.id) }
+                asked.flatMap { FeedQuestion(input, feed, episode, it).problems(player.id, meant) }
             }
     }
+
+    private fun SeasonInput.changesWords() =
+        episodes.any { part ->
+            part.tables.of(EditTable.TABLE) != null ||
+                part.pack.ops.any { (it as? Op.Sys)?.event?.kind == Edit.EDITED }
+        }
 }
 
-/** What an answer needs of the feed: one of the [things] to be seen, or one of the [pins] that show it to be held. */
+/** What an answer needs: one of the [things] to be seen, or one of the other [ways] to it, such as a pin that shows it. */
 private class Need(
     val things: List<FeedThing>,
-    val pins: Set<PinId>,
+    val ways: List<Fact>,
 ) {
-    val facts: List<Fact> = things.flatMap { it.facts } + pins.map(Fact::Held)
+    val facts: List<Fact> = things.flatMap { it.facts } + ways
 }
 
 /** What this answer is made of, down to what holds nothing else. */
@@ -71,14 +80,20 @@ private class FeedQuestion(
 ) {
     private val pack = episode.pack
     private val place = Fact.Passed(pack.header.episode, pc)
-    private val def = pack.interactions[(pack.ops[pc] as Op.Ask).interaction]
+    private val question = (pack.ops[pc] as Op.Ask).interaction
+    private val def = pack.interactions[question]
     private val answers = def.options.filter { it.result == ChoiceResult.RIGHT }.flatMap { it.targets }
+
+    /** While an optional question stays open the story runs on. Any other one waits for him. */
+    private val open = pc until (pack.openUntil(pc)?.takeIf { def.resolve == Resolution.OPTIONAL } ?: pc)
     private val needs =
         answers
             .flatMap { it.leaves() }
             .toSet()
             .mapNotNull(::need)
             .toMap()
+    private val things = needs.values.flatMap { it.things }
+    private val inFeed = things.any(feed::holds)
 
     /** What can have set the minute he sees: the last line with a clock that nobody gets round, and those after it. */
     private val clocks =
@@ -86,59 +101,93 @@ private class FeedQuestion(
             drop(indexOfLast { pack.guard(it) == null }.coerceAtLeast(indices.first))
         }
 
-    /** Only while an optional question stays open does the clock run on. Any other one waits for him. */
-    private val closing =
-        pack
-            .openUntil(pc)
-            ?.takeIf { def.resolve == Resolution.OPTIONAL }
-            ?.let { end ->
-                pack.ops
-                    .subList(pc, end)
-                    .mapNotNull { it.clock }
-                    .maxOrNull()
-            }
+    private val closing = open.mapNotNull { pack.ops[it].clock }.maxOrNull()
+    private val facts = needs.values.flatMap { it.facts }
 
-    fun problems(player: ContactId): List<Problem> {
-        if (needs.isEmpty()) return emptyList()
+    /** The moments just after a line that changes something in the feed while the question is still open to him. */
+    private val changed =
+        facts
+            .filterIsInstance<Fact.Passed>()
+            .filter { it.episode == place.episode && it.op in open }
+            .map { passed(it.op.inc()) }
+            .distinct()
+    private val settled =
+        def.options.indices
+            .map { Fact.Chose(Settled(place.episode, question, it)) }
+            .takeIf { changed.isNotEmpty() }
+            .orEmpty()
+
+    /** What is [meant] to have no answer is left alone, but a feed takes things away by itself and is always looked at. */
+    fun problems(
+        player: ContactId,
+        meant: Set<SourceRef?>,
+    ): List<Problem> {
         val ref = episode.sources.refs[pc]
-        val watched = needs.values.flatMap { it.facts } + clocks.map(::passed) + place
+        if (things.isEmpty() || (!inFeed && ref in meant)) return emptyList()
+        val watched = facts + clocks.map(::passed) + place + changed + settled
         return input.onRoads(watched, player, ref) { roads ->
-            gone(roads.at(place))?.let { Problem(ProblemCode.BIND_SOCIAL_GONE, Severity.ERROR, it, ref) }
+            val words =
+                gone(place, roads.at(place))
+                    ?: changed.firstNotNullOfOrNull { gone(it, roads.at(it).filter(::isAsked)) }
+            when {
+                words == null -> null
+                inFeed -> Problem(ProblemCode.BIND_SOCIAL_GONE, Severity.ERROR, words, ref)
+                else -> Problem(ProblemCode.STORY_ANSWER_CHANGED, Severity.WARNING, words, ref)
+            }
         }
     }
 
-    private fun gone(roads: List<Road>): String? {
-        val stuck = roads.filter { road -> answers.all { it.missing(road) != null } }
-        val road = stuck.minByOrNull { it.turns.size } ?: return null
-        val need = checkNotNull(answers.first().missing(road))
-        val thing = need.things.first()
-        val some = stuck.size < roads.size
+    private fun isAsked(road: Road): Boolean = place in road.facts && settled.none(road.facts::contains)
+
+    private fun gone(
+        moment: Fact.Passed,
+        roads: List<Road>,
+    ): String? {
+        val stuck = roads.mapNotNull { road -> lost(road)?.let { road to it } }
+        val (road, thing) = stuck.minByOrNull { (road) -> road.turns.size } ?: return null
+        val some = stuck.size < roads.size || pack.guard(moment.op) !in listOf(null, pack.guard(pc))
         val why = checkNotNull(thing.lacking(road, minute(road)))
-        val where = if (some) "on every road" else "any more"
+        val where =
+            listOfNotNull("on every road".takeIf { some }, "until it closes".takeIf { moment != place })
+                .ifEmpty { listOf("any more") }
+                .joinToString(" ")
         val example = if (some) RoadWords(input.episodes).example(road) else ""
-        return "\"${def.prompt}\" cannot be answered $where: ${thing.name} $why. $ADVICE.$example"
+        val advice = if (inFeed) "$ADVICE." else "$CHAT_ADVICE. $MEANT"
+        return "\"${def.prompt}\" cannot be answered $where: ${thing.name} $why. $advice$example"
     }
 
-    /** Null when this is nothing of a feed. Whoever still sees the source of a pin can keep it and has the pin. */
+    /** What went or was changed when no answer is left on this road, or null when he can give one. */
+    private fun lost(road: Road): FeedThing? {
+        val missing = answers.map { it.missing(road) }
+        if (missing.any { it.isEmpty() }) return null
+        return missing.flatten().firstNotNullOfOrNull { it.things.firstOrNull() }
+    }
+
+    /**
+     * Null when he has it from the start. Whoever still sees the source of a pin can keep it and has the pin. What comes to
+     * everybody while he is still asked is in time.
+     */
     private fun need(leaf: Target): Pair<Target, Need>? {
-        val need =
-            if (leaf is Target.Pin) {
-                feed.shownBy(leaf.id).takeIf { it.isNotEmpty() }?.let { Need(it, setOf(leaf.id)) }
-            } else {
-                feed.things(leaf, place).takeIf { it.isNotEmpty() }?.let { Need(it, feed.pins(it)) }
-            }
-        return need?.let { leaf to it }
+        val things = if (leaf is Target.Pin) feed.shownBy(leaf.id) else feed.things(leaf, place)
+        if (things.isNotEmpty()) {
+            val pins = if (leaf is Target.Pin) setOf(leaf.id) else feed.pins(things)
+            return leaf to Need(things, pins.map(Fact::Held))
+        }
+        val from = feed.brought(leaf, place)
+        val sure = from.filter { it.guard == null || it.guard == pack.guard(pc) }
+        val waits = sure.any { it.place.episode == place.episode && it.place.op in open }
+        return if (from.isEmpty() || waits) null else leaf to Need(emptyList(), from.map { it.fact })
     }
 
-    /** What this answer lacks on the road, or null when he can give it. */
-    private fun Target.missing(road: Road): Need? {
-        needs[this]?.let { need -> return need.takeUnless { it.isMet(road) } }
-        val absent = parts().mapNotNull { it.missing(road) }
-        return absent.firstOrNull()?.takeUnless { this is SetOf && items.size - absent.size >= enough }
+    /** All that this answer lacks on the road. Nothing when he can give it. */
+    private fun Target.missing(road: Road): List<Need> {
+        needs[this]?.let { need -> return listOf(need).filterNot { it.isMet(road) } }
+        val absent = parts().map { it.missing(road) }.filter { it.isNotEmpty() }
+        return if (this is SetOf && items.size - absent.size >= enough) emptyList() else absent.flatten()
     }
 
     private fun Need.isMet(road: Road): Boolean =
-        pins.any { Fact.Held(it) in road.facts } || things.any { it.lacking(road, minute(road)) == null }
+        ways.any(road.facts::contains) || things.any { it.lacking(road, minute(road)) == null }
 
     private fun minute(road: Road): StoryInstant? {
         val now = clocks.lastOrNull { passed(it) in road.facts }?.let { pack.ops[it].clock } ?: pack.firstAuthoredTime
@@ -151,5 +200,8 @@ private class FeedQuestion(
         const val ADVICE =
             "Let it stay longer as it is, ask earlier, or pin it for the player with a + line " +
                 "on every road that leads here"
+        const val CHAT_ADVICE =
+            "Nobody has to have kept it. Ask before the change, or give the question a second right answer " +
+                "that stands on every road that leads here"
     }
 }

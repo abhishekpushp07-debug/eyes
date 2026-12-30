@@ -141,7 +141,7 @@ internal fun Playback.decide(step: Step) {
     calls.role = null
     val closed = step.emits.firstNotNullOfOrNull { it as? Emit.Closed } ?: return
     val roles = pack.callRoles(closed.interaction)
-    if (roles.isEmpty() || !calls.waits) return
+    if (roles.isEmpty() || !calls.waits || step.emits.any { it is Emit.ItemAdded && rangSince(it.item) }) return
     val role =
         step.world.pending
             .attempt(closed.interaction)
@@ -155,6 +155,10 @@ internal fun Playback.decide(step: Step) {
     }
     showCall()
 }
+
+/** After a restore his answer is told again. What has rung behind it is another call, and he has not decided about that. */
+private fun Playback.rangSince(item: Item): Boolean =
+    item.seq <= current.revealed && (item as? Item.Pill)?.event?.kind in setOf(CALL_INCOMING, CALL_DIALING)
 
 private fun Playback.openLine() {
     calls.comes(current.focus, calls.line)

@@ -2,6 +2,7 @@ package studio.ui.phone.lock
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -21,8 +22,12 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
@@ -136,13 +141,27 @@ private fun Moment(
     ) {
         if (head.isNotEmpty()) Text(head, style = Studio.type.bodySmall, color = Color.White)
         // The way up unlocks the phone, so words that are too long for it begin at their end.
+        val scroll = rememberScrollState(Int.MAX_VALUE)
         Column(
-            Modifier.weight(WHOLE, fill = false).verticalScroll(rememberScrollState(Int.MAX_VALUE)),
+            Modifier.weight(WHOLE, fill = false).fades(scroll).verticalScroll(scroll),
             Arrangement.spacedBy(Studio.dimens.space12),
         ) { Said(moment, day) }
         Icon(Icons.Chevron, null, Modifier.align(Alignment.End).size(Studio.dimens.space24), Color.White)
     }
 }
+
+/** Where the words go on, they grow pale towards the edge. A line that is cut through its letters looks like a mistake. */
+private fun Modifier.fades(scroll: ScrollState): Modifier =
+    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithCache {
+        val edge = FADE.dp.toPx()
+        val above = Brush.verticalGradient(PALE, endY = edge)
+        val below = Brush.verticalGradient(PALE.reversed(), size.height - edge, size.height)
+        onDrawWithContent {
+            drawContent()
+            if (scroll.canScrollBackward) drawRect(above, blendMode = BlendMode.DstIn)
+            if (scroll.canScrollForward) drawRect(below, blendMode = BlendMode.DstIn)
+        }
+    }
 
 @Composable
 private fun Said(
@@ -167,3 +186,7 @@ private const val SEEN = 1f
 private const val TURN_MS = 220
 private const val SLIDE = 48
 private const val SWIPE = 48
+
+/** About one line of the largest letters. */
+private const val FADE = 32
+private val PALE = listOf(Color.Transparent, Color.Black)

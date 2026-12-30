@@ -60,7 +60,10 @@ at = "The house rules"
 targets = ["against(nothing, pin(P04))", "against(nobody, pin(P04))"]
 [[choice.option]]
 at = "Bea's message"
-targets = ["against(nothing, pin(P05))", "against(nobody, pin(P05))"]
+targets = [
+  "against(nothing, pin(P05))", "against(nobody, pin(P05))",
+  'against(nothing, message(bea, "I was at her side hatch"))', 'against(nobody, message(bea, "I was at her side hatch"))',
+]
 
 [[choice]]
 at = "What do you ask her?"
