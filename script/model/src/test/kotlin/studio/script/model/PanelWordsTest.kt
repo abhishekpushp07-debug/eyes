@@ -62,18 +62,20 @@ internal class PanelWordsTest {
 
     private fun heard(text: String) = text.lowercase().split(gap).joinToString(" ", " ", " ")
 
-    /** `WORDS.md`: he is "tum" or nobody. The letter is the first he reads of us, and the door the second. */
+    /** `WORDS.md`: he is called like a friend. The letter is the first he reads of us, and the door the second. */
     @Test
     fun theLetterAndTheAppCallHimTheSame() {
-        val byItself = Regex("apne aap|अपने आप")
-        val polite = (spoken + letters).filter { (_, text) -> heard(text).replace(byItself, "").contains(aap) }
+        val names = P57Words.TOO_POLITE.joinToString("|")
+        // "By itself" is said with the same word.
+        val byItself = Regex("(apne|अपने) ($names)")
+        val polite = (spoken + letters).filter { (_, text) -> Regex(" ($names)") in heard(text).replace(byItself, "") }
         assertEquals(emptyList(), polite)
     }
 
     /** A new phone is not the only reason: his phone can lose the key, and he can leave and come back. */
     @Test
     fun theLetterDoesNotSayWhenTheAppWillAsk() {
-        val asks = forms(P57Words.DOOR_KEY).zip(listOf("wahi", "वही", "same"))
+        val asks = forms(P57Words.DOOR_KEY).zip(P57Words.SAME)
         for ((index, pair) in asks.withIndex()) {
             val (door, same) = pair
             val letter = heard(P60LetterWords.SAME_CODE.text(LANGUAGES[index]))
@@ -107,7 +109,6 @@ internal class PanelWordsTest {
     private companion object {
         const val GLANCE = 120
         val LANGUAGES = listOf("hi-Latn", "hi", "en")
-        val aap = Regex(" (aap|आप)")
         val place = Regex("""\{[a-z]+}""")
         val gap = Regex("""[^\p{L}\p{M}]+""")
         val OFFICE =

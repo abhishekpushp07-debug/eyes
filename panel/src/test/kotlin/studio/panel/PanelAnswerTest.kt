@@ -67,7 +67,7 @@ class PanelAnswerTest {
         assertEquals(listOf("miss 40 tool"), tool.briefs(" 40"))
     }
 
-    /** Right or wrong: whoever opens his own page before the envelope does reads nothing there about his answer. */
+    /** Right or wrong: whoever opens his own page before the envelope does reads nothing there about it. */
     @Test
     fun aSealedAnswerIsNotOnHisPage() {
         val open: (EpisodePack) -> EpisodePack = { it.asksAgain(SECOND_QUESTION, Resolution.COMMIT) }

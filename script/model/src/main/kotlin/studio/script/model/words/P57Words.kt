@@ -31,6 +31,12 @@ public object P57Words {
     public const val CODE_NONE: String = "panel.code.none"
     public const val CODE_OTHER: String = "panel.code.other"
 
+    /** How he is never addressed, in the letter as little as in the app. */
+    internal val TOO_POLITE = listOf("aap", "आप")
+
+    /** What tells him that he needs no other code. */
+    internal val SAME = listOf("wahi", "वही", "same")
+
     internal val words =
         PhaseWords(
             "panel.",

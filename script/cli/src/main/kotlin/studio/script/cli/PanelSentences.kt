@@ -119,7 +119,7 @@ internal class PanelSentences(
                 BrokenHow.BACKUP -> "went on from an older copy of the save"
             }
 
-        /** Who reads this answer. Everybody who wrote on that day does, so nothing in it is for one of them alone. */
+        /** Who reads this reply. Everybody who wrote on that day does, so nothing in it is for one of them alone. */
         fun meant(reply: PanelReply): String {
             val who = reply.broke?.let { broken(it) } ?: reply.wrote?.let { "wrote here on ${it.spoken()}" }
             return "To everybody who ${who ?: "said that this lost him"}"
