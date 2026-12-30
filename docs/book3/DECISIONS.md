@@ -357,6 +357,10 @@ Twenty-fourth round, 30 December, 02:15 IST (29 December, 20:45 UTC). First roun
 128. **What was proved with `View.readAloud()` is proved again.** S13 found that the check could never turn red: with no reader switched on Compose answers for a covered node with an empty one, and the tool counted it as heard. Its mend comes with round
     thirteen, read by S03. Then every crew runs its reading tests again. A pocket marked `done` whose proof for the screen reader turns red goes back to `built` until it is mended and broken again. And from now on: whoever writes a tool that checks for others
     shows it red once, in a test of its own.
-129. **The record of a finished evening** (`CompactionTest`, S02 and S15): the facts S15 keeps on purpose (last seen, opened conversations) are weighed alone, like the edition, at most 16 bytes for each conversation or person. One more test: on the longest
-    evening we have, the record with everything in it is smaller than its journal. S02.
+129. **The record of a finished evening** (`CompactionTest`, S02 and S15): the facts S15 keeps on purpose (last seen, opened conversations) are weighed alone, like the edition, at most 16 bytes for each conversation or person. On the longest evening we have
+    the record weighs at most 2,048 bytes (1,426 today), so thirty evenings stay under 64 kB. *Corrected: I had asked that the record be smaller than its journal. S11 measured it, 1,426 against 857: the record carries what the next evening needs.*
 130. **Who plays what from start to end:** S07 plays Phase 68, S13 plays Phase 59, both after round twelve is joined. Nobody plays a phase of his own.
+131. **Round twelve was joined with twelve red tests, each with a name and a crew**: `A11yAuditTest` 3 and `CallChipShotsTest` (S03) · `ExamWalkTest` 3, `CuriousTest`, `LyingGlassTest`, `SeizedPhoneWalkTest`, `StopFindingTest` (S06) · `AbuseRunTest` (S02: the screen
+    waits on the wall clock, the test jumps its own clock; no fault for the player). The walks are new, the older join had none: they found something, nothing old broke, and fourteen crews needed one common ground. They are the first work of S03, S06 and S02
+    after the wake, and round thirteen takes none of them red.
+132. **Before a JOIN the guards run once on the Android road too**: `tools/book3/g.sh checkGenericity checkPurity mountCheck`. On the pure road they do not see the Android modules; twelve lines of three crews were refused only at the join (S11).
