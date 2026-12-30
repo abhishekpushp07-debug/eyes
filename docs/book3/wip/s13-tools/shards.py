@@ -2,7 +2,8 @@
 """The tests of one module in parts that run side by side. Gradle only compiles, so nobody waits for its lock while tests run.
 
   shards.py <folder outside the tree> :surfaces                       the whole module, in your worktree
-  shards.py <folder outside the tree> :app PlaceWalk Pin:Place        only classes whose name holds one of these words
+  shards.py <folder outside the tree> :app PlaceWalk PlaceDoor        only classes whose name holds one of these words
+  shards.py <folder outside the tree> :engine,:sim,:surfaces,:app     several modules whole, compiled in one go: the run before a JOIN
 
 Same class path, arguments and folder as Gradle gives. The computer has three slots for all crews' parts together (15 GB hold no more beside
 Gradle). Every class runs once, and a class that did not report turns the run red. Do not build the same tree meanwhile. Tests that measure
@@ -13,19 +14,20 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 
 SLOTS = 3
+WORTH = 60
 PURE = (':script', ':engine', ':sim', ':kernel')
 here = os.path.dirname(os.path.abspath(__file__))
 
 
-def compiled(root, out, module):
-    """Compiles [module] and says how its tests are started. Holds the lock of the computer only for that long."""
+def compiled(root, out, *modules):
+    """Compiles [modules] and says how the tests of each are started. Holds the lock of the computer only for that long."""
     os.makedirs(out, exist_ok=True)
-    gradle = 'p.sh' if module.startswith(PURE) else 'g.sh'
-    done = subprocess.run(['bash', f'tools/book3/{gradle}', '-I', f'{here}/cp.init.gradle', '--no-configuration-cache', f'{module}:printTestCp'],
+    gradle = 'p.sh' if all(module.startswith(PURE) for module in modules) else 'g.sh'
+    done = subprocess.run(['bash', f'tools/book3/{gradle}', '-I', f'{here}/cp.init.gradle', '--no-configuration-cache', *(f'{module}:printTestCp' for module in modules)],
                           cwd=root, env={**os.environ, 'CP_OUT': out}, text=True, capture_output=True)
     if done.returncode:
         sys.exit(done.stdout[-3000:])
-    return json.load(open(f'{out}/{module[1:].replace(":", ".")}.json'))
+    return [json.load(open(f'{out}/{module[1:].replace(":", ".")}.json')) for module in modules]
 
 
 @contextmanager
@@ -75,26 +77,38 @@ def found(how, words):
     return names
 
 
-def main(out, module, *words):
-    out = os.path.abspath(out)
-    root = subprocess.check_output(['git', 'rev-parse', '--show-toplevel'], text=True).strip()
-    how = compiled(root, out, module)
-    # What each class took in the first whole run. It only spreads them evenly, and a new class counts one second.
-    seconds = json.load(open(f'{here}/seconds.json'))
-    classes = sorted(found(how, words), key=lambda name: (-seconds.get(name, 1), name))
-    parts = [[] for _ in range(min(SLOTS, len(classes)))]
-    if not parts:
-        sys.exit('No test class has such a name.')
+def split(names, seconds):
+    """As many parts as it is worth to start a Java for, each about as long as the others."""
+    total = sum(seconds.get(name, 1) for name in names)
+    parts = [[] for _ in range(min(SLOTS, len(names), 1 + int(total // WORTH)))]
     weight = [0.0] * len(parts)
-    for name in classes:
+    for name in sorted(names, key=lambda one: (-seconds.get(one, 1), one)):
         least = weight.index(min(weight))
         parts[least].append(name)
         weight[least] += seconds.get(name, 1)
+    return parts
+
+
+def main(out, modules, *words):
+    out, modules = os.path.abspath(out), modules.split(',')
+    root = subprocess.check_output(['git', 'rev-parse', '--show-toplevel'], text=True).strip()
+    # What each class took in the first whole run. It only spreads them evenly, and a new class counts one second.
+    seconds = json.load(open(f'{here}/seconds.json'))
+    hows = dict(zip(modules, compiled(root, out, *modules)))
+    names = {module: found(how, words) for module, how in hows.items()}
+    parts = [(module, number, part) for module in modules for number, part in enumerate(split(names[module], seconds))]
+    if not parts:
+        sys.exit('No test class has such a name.')
     begun = time.time()
-    with ThreadPoolExecutor(len(parts)) as pool:
-        results = list(pool.map(lambda one: run(how, one[1], f'{out}/part-{one[0]}'), enumerate(parts)))
-    red = [line for _, failed in results for line in failed]
-    print(f'{module}: {sum(count for count, _ in results)} tests in {len(classes)} classes, {len(red)} failed, {len(parts)} parts, {time.time() - begun:.0f} s')
+    # The longest first, so that nobody waits for one long part at the end.
+    parts.sort(key=lambda one: -sum(seconds.get(name, 1) for name in one[2]))
+    with ThreadPoolExecutor(SLOTS) as pool:
+        results = list(pool.map(lambda one: (one[0], *run(hows[one[0]], one[2], f'{out}/{one[0][1:].replace(":", ".")}-{one[1]}')), parts))
+    red = [f'{module} {line}' for module, _, failed in results for line in failed]
+    for module in modules:
+        count = sum(done for name, done, _ in results if name == module)
+        print(f'{module}: {count} tests in {len(names[module])} classes, {sum(line.startswith(module + " ") for line in red)} failed')
+    print(f'{sum(done for _, done, _ in results)} tests, {len(red)} failed, {time.time() - begun:.0f} s')
     print('\n'.join(red))
     return 1 if red else 0
 
