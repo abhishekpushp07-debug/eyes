@@ -45,7 +45,8 @@ internal object PhoneCheck : SeasonCheck {
             val message =
                 when {
                     turn == null -> {
-                        "'${note.who}' has no phone in book/phones.toml: ${known.joinToString()}."
+                        "'${note.who}' has no phone in book/phones.toml: ${known.joinToString()}. " +
+                            "Give them a '[[phone]]' with id and owner there, or take one of these."
                     }
 
                     turn.device.owner == player && known.size > ALONE -> {

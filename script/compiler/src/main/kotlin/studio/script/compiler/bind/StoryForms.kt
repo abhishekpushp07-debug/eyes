@@ -11,7 +11,9 @@ import studio.kernel.StoryDate
 internal object StoryForms {
     const val MOMENT = "Expected a moment, as in \"28 Feb 2028, 23.49\""
     private const val NAME = "Expected a name in small letters, digits and single hyphens, as in \"gate-cam\""
-    private val names = listOf("AssetId", "PlaceId", "PhoneId", "CardId", "FactId", "EndingId", "SeasonId", "EpisodeId")
+
+    /** The id of a phone has no hyphen, so [StoryNames] says how it is written. */
+    private val names = listOf("AssetId", "PlaceId", "CardId", "FactId", "EndingId", "SeasonId", "EpisodeId")
 
     // Every name of this kind has the same form, so one of them stands for all.
     private val forms: Map<String, Pair<String, (String) -> Outcome<*>>> =

@@ -93,7 +93,7 @@ internal class TextInspection(
         if (text.any { it.isISOControl() && !(script && it == '\t') }) {
             errorAt(ref, ProblemCode.PARSE_TEXT_CONTROL, "Remove the control character")
         }
-        if (hasStrayFormat(text)) errorAt(ref, ProblemCode.PARSE_TEXT_ZERO_WIDTH, "Remove the zero-width character")
+        if (hasStrayFormat(text)) errorAt(ref, ProblemCode.PARSE_TEXT_ZERO_WIDTH, NOBODY_SEES)
         if (text.codePointCount(START, text.length) > MAX_LINE) {
             errorAt(ref, ProblemCode.PARSE_TEXT_LINE_LENGTH, "Line exceeds $MAX_LINE characters")
         }
@@ -121,6 +121,7 @@ internal class TextInspection(
     }
 
     private companion object {
+        const val NOBODY_SEES = "Copied text brought a sign here that nobody sees. Type this line again."
         const val START = 0
         const val FIRST_LINE = 1
         const val MAX_LINE = 4000
