@@ -33,6 +33,13 @@ internal object SocialSamples {
             StoryCard("ended", "Mira", StoryLife(0, DAY, "08:10")),
             fresh.copy(id = "last seen", name = "Ben", life = StoryLife(9, DAY, "00:07", seen = true)),
         )
+
+    /** Both seen, the first in its last hour. That is half of its life, so the thickness of its line is no small matter. */
+    val short =
+        persistentListOf(
+            fresh.copy(id = "hour", name = "Ann", life = StoryLife(50, 90, "00:48", seen = true)),
+            fresh.copy(id = "calm", name = "Ben", life = StoryLife(70, 90, "01:08", seen = true)),
+        )
     val held =
         persistentListOf(
             fresh.copy(id = "seen", name = "Ben", life = StoryLife(900, DAY, "15:00", seen = true)),

@@ -1,7 +1,10 @@
 package studio.engine.director
 
 import kotlinx.collections.immutable.PersistentList
+import studio.engine.query.MediaPreviews
+import studio.engine.query.PreviewMedia
 import studio.engine.query.eventText
+import studio.engine.query.words
 import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.kernel.AppId
@@ -14,6 +17,7 @@ import studio.script.model.ir.Body
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.SysEvent
 import studio.script.model.pack.TitlePack
+import kotlin.time.Duration.Companion.seconds
 
 internal fun TitlePack.notice(
     context: Ctx,
@@ -43,13 +47,13 @@ internal fun TitlePack.inputNotice(context: Ctx): Notice {
             is OpContext.InApp -> manifest.apps.firstOrNull { it.id == context.id }?.label ?: context.id.value
             OpContext.InScene -> manifest.name
         }
-    val kind = if (cast.contacts.any { cast.lineTo(it.id) == context }) NoticeKind.CALL else NoticeKind.MESSAGE
+    val kind = if (CallLines(this).other(context) != null) NoticeKind.CALL else NoticeKind.MESSAGE
     return Notice(context, null, Graphemes.take(label, PREVIEW_LIMIT), kind)
 }
 
 /** A line without a word in the script has no title of its own. */
 private fun TitlePack.nameOnTheLine(context: OpContext.InThread): String =
-    cast.contacts.firstOrNull { cast.lineTo(it.id) == context }?.name ?: context.id.value
+    CallLines(this).other(context)?.let { id -> cast.contacts.first { it.id == id }.name } ?: context.id.value
 
 private fun TitlePack.threadFor(context: Ctx) =
     (context as? OpContext.InThread)?.let { ctx -> cast.threads.firstOrNull { it.id == ctx.id } }
@@ -111,7 +115,7 @@ private fun TitlePack.mediaPreview(body: Body.Media): String =
         }
 
         "voice" -> {
-            val duration = body.seconds ?: ZERO
+            val duration = body.length()
             val remainder = (duration % MINUTE).toString().padStart(DIGITS, '0')
             phrase(LexKeys.NOTICE_VOICE).replace("{length}", "${duration / MINUTE}:$remainder")
         }
@@ -122,6 +126,11 @@ private fun TitlePack.mediaPreview(body: Body.Media): String =
 
         "scan" -> {
             phrase(LexKeys.NOTICE_SCAN)
+        }
+
+        "video" -> {
+            val film = PreviewMedia.Video(body.length().seconds.inWholeMilliseconds)
+            MediaPreviews(words(lexicon)).format(film).text
         }
 
         "video.loop" -> {
@@ -136,6 +145,8 @@ private fun TitlePack.mediaPreview(body: Body.Media): String =
             phrase(LexKeys.NOTICE_MEDIA)
         }
     }
+
+private fun Body.Media.length(): Int = seconds ?: ZERO
 
 private const val PREVIEW_LIMIT = 80
 private const val MINUTE = 60

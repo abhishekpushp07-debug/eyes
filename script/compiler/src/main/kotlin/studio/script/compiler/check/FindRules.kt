@@ -19,6 +19,11 @@ internal object FindRules : SeasonCheck {
             val link = files?.byId?.get(paper.file)?.link
             val document = documents.find { link?.key == PAPER && it.kind == PAPER && it.id == link.value }
             val pages = document?.block?.strings("pages")
+            val same =
+                paper.counts.keys
+                    .groupBy(Spelling::tokens)
+                    .values
+                    .find { it.size > ONE }
             val twice = table.value.of(paper.file) !== paper
             when {
                 pages == null -> {
@@ -34,6 +39,10 @@ internal object FindRules : SeasonCheck {
 
                 paper.pages <= pages.size -> {
                     Fault("pages", "The phone shows ${pages.size} pages. $WHOLE")
+                }
+
+                same != null -> {
+                    Fault("counts", "\"${same.joinToString("\" and \"")}\" are one word. Keep one number")
                 }
 
                 else -> {
@@ -79,6 +88,7 @@ internal object FindRules : SeasonCheck {
 
     private const val PAPER = "doc"
     private const val FIRST = 0
+    private const val ONE = 1
     private const val WHOLE = "Write how long the whole paper is. If that is all of it, take the block out"
     private const val FEWER = "The whole paper cannot have fewer"
 }

@@ -36,13 +36,13 @@ dark = [{ from = "17.08", to = "17.12" }]
 | `wall` | `starts` | Day and time of the first minute. |
 | `wall` | `minutes` | How long the wall is. It can cross midnight. |
 | `wall` | `cameras` | Two to six, from top to bottom. |
-| `wall` | `plan` | The plan of the place, by its name, when the title has one. |
+| `wall` | `plan` | The plan of the place, by the `id` of its `[[plan]]` in this file, see [places](places.md). |
 | `wall.cameras` | `id` | The name an answer uses. |
 | `wall.cameras` | `label` | What stands beside its lane. |
 | `wall.cameras` | `quiet` | The picture of the place with nobody in it. |
 | `wall.cameras` | `fast` | How many seconds its clock is ahead, below zero behind. |
-| `wall.cameras` | `known` | `true` when the story has already said so. The wall then opens with this clock set right. |
-| `wall.cameras` | `mark` | Where on that plan the camera hangs. |
+| `wall.cameras` | `known` | The line that says so, written as in `at`, in this episode or an earlier one. Once he has read it the wall opens with this clock set right. |
+| `wall.cameras` | `mark` | Where the camera hangs: the `id` of a mark on that plan. |
 | `wall.cameras` | `films` | What it recorded. |
 | `wall.cameras` | `dark` | When it recorded nothing. |
 | `wall.cameras` | `exits` | Where somebody can leave its picture. |
@@ -92,5 +92,5 @@ wrong, and refused with one of these names:
 | `BIND_TRAIL_BROKEN` | A step leads to a camera behind no way out. | Add that camera to the exit, or leave the step out. |
 | `BIND_HOLE_NONE` | A right option names minutes in which some camera saw something. | Take the minutes of the hole, rounded outwards. |
 | `BIND_HOLE_SHORT` | A hole is shorter than two minutes. | Let every camera be dark for longer, or one of them not at all. |
-| `BIND_HOLE_EARLY` | A hole is there while a clock is still wrong, and gives the true one away. | Let the clock be wrong by more than the hole is long, let one camera see something then, or make the clock `known`. |
+| `BIND_HOLE_EARLY` | A hole is there while a clock is still wrong, and gives the true one away. | Let the clock be wrong by more than the hole is long, let one camera see something then, or let the story tell of the clock (`known`) before the wall comes. |
 | `BIND_ASKED_TOO_SOON` | A film or a wall the question opens has not come when it is asked, or it has not come on one of the ways through the episode. The sentence names the way by its flags. | Send the message with the film, or put the wall's `at`, further up, above the branch. Or move the question. What an earlier season sent is not seen. |

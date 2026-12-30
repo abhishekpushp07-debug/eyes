@@ -33,7 +33,7 @@ external = [
 ]
 
 [":sim"]
-projects = [":engine", ":script:compiler"]
+projects = [":engine", ":panel", ":script:compiler"]
 external = ["org.jetbrains.kotlin:kotlin-stdlib", "org.jetbrains.kotlinx:kotlinx-coroutines-core"]
 
 [":testkit"]

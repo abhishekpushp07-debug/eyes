@@ -120,14 +120,23 @@ private class SealRules(
     private fun roads(): List<Problem> =
         when (val roads = seal.roads()) {
             is Outcome.Ok -> {
-                seal.openings.firstNotNullOfOrNull { unasked(it, roads.value) }.let(::listOfNotNull) +
-                    unopened(roads.value)
+                val unasked = seal.openings.firstNotNullOfOrNull { unasked(it, roads.value) }
+                listOfNotNull(unasked, twice(roads.value)) + unopened(roads.value)
             }
 
             is Outcome.Err -> {
                 roads.problems.map { it.copy(severity = Severity.WARNING, ref = seal.at) }
             }
         }
+
+    /** Whoever has opened an envelope cannot open it again. */
+    private fun twice(roads: Roads): Problem? {
+        val road = roads.end.filter { road -> opened(road).size >= TWICE }.minByOrNull { it.turns.size } ?: return null
+        val places = opened(road).joinToString(" and ", transform = words::place)
+        return seal.fault("On one road it opens twice ($places).${words.example(road)}", opens)
+    }
+
+    private fun opened(road: Road) = seal.openings.filter { it in road.facts }
 
     private fun unasked(
         opening: Fact.Passed,
@@ -158,6 +167,7 @@ private class SealRules(
     }
 
     private companion object {
+        const val TWICE = 2
         val LISTS = setOf(Presentation.CARD, Presentation.REPLY, Presentation.PROOF)
         const val NO_QUESTION = "Only a question can be sealed."
         const val NO_LIST = "A seal goes on a list, a proof or a case. This question wants something else of him."

@@ -1,5 +1,6 @@
 package studio.script.compiler.film
 
+import studio.kernel.AssetId
 import studio.script.compiler.assets.FilmHeader
 import studio.script.compiler.assets.FilmKind
 import studio.script.compiler.assets.FilmReading
@@ -31,6 +32,9 @@ internal class FilmShelf(
             read("${row.id}.large.mp4")?.let(::readFilm),
             read("${row.strip.sheet}.webp")?.let(::picture),
         )
+
+    /** Whether a film of this name lies among the pictures and films of the title. */
+    operator fun contains(film: AssetId): Boolean = "$film.mp4" in files
 
     private fun read(name: String): ByteArray? =
         files[name]?.takeIf { Files.size(it) <= MAX_ASSET_BYTES }?.let(Files::readAllBytes)

@@ -15,6 +15,7 @@ import org.robolectric.annotation.Config
 import studio.kernel.Lexicon
 import studio.script.model.Lexicons
 import studio.script.model.PhoneProfile
+import studio.script.model.Words
 import studio.ui.kit.tokens.ColorTokens
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
@@ -46,7 +47,9 @@ internal class StudioThemeTest {
                     }
                 }
                 assertSame(ColorTokens.Dark, Studio.colors)
-                assertSame(Lexicons.defaults, Studio.lexicon)
+                val outside = Studio.lexicon.snapshot()
+                assertEquals(Words.of(null).snapshot(), outside, "a page outside a title has the words of every phase")
+                assertTrue(outside.entries.containsAll(Lexicons.defaults.snapshot().entries))
                 assertTrue(!Studio.reduceMotion && Studio.dark)
             }
             shadowOf(Looper.getMainLooper()).idle()

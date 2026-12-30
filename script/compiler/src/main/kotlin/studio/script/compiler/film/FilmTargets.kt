@@ -18,9 +18,13 @@ import kotlin.math.roundToLong
 private const val SECOND = 1_000
 private const val NOW = 0.0
 private const val AFTER_ID = 1
+private const val AFTER_NAME = 2
 private const val START = 0
-private const val MOMENT = 1
-private const val STRETCH = 2
+private const val IS = '='
+private const val AT = "at"
+private const val FROM = "from"
+private const val TO = "to"
+private const val WITHIN = "within"
 
 /** How far beside a moment a finger may be when the writer says nothing. */
 internal const val EASY = 0.5
@@ -31,53 +35,92 @@ internal fun FrameClock.frame(second: Double): Int? =
 
 /**
  * Answers in a film of this episode, in seconds: `moment(yard, 12.4)`, `stretch(yard, 12, 15.5)`, `thing(yard, door)`.
- * A clip or a recording that has no `[[film]]` here is counted in frames, as [TimeHeads] reads it.
+ * Each number may carry its name, `within = 0.5`, and the film may be written `clip(yard)`. What has no `[[film]]` here
+ * is counted in frames, as [TimeHeads] reads it, and [RowlessFilms] refuses it if it is a film all the same.
  */
 internal object FilmTargets {
     /** A third number says how far beside it still counts. */
-    fun moment(call: TargetCall): Target? {
-        if (call.row("film") == null) return TimeHeads.moment(call)
-        val (id, clock) = call.film() ?: return null
-        val (at, within) = call.seconds(MOMENT) ?: return null
-        return Moment(id, clock.answer(at.single()), clock.within(within))
-    }
+    fun moment(call: TargetCall): Target? =
+        call.film(TimeHeads::moment) { film ->
+            val said = film.numbers(AFTER_ID, AT, WITHIN) ?: return@film null
+            val at = said[AT] ?: return@film null
+            film.within(said)?.let { Moment(film.id, film.frame(at), it) }
+        }
 
-    fun stretch(call: TargetCall): Target? {
-        if (call.row("film") == null) return TimeHeads.stretch(call)
-        val (id, clock) = call.film() ?: return null
-        val (ends, within) = call.seconds(STRETCH) ?: return null
-        val (from, to) = ends.map { clock.answer(it) }
-        return if (from <= to) Stretch(id, from, to, clock.within(within)) else null
-    }
+    fun stretch(call: TargetCall): Target? =
+        call.film(TimeHeads::stretch) { film ->
+            val said = film.numbers(AFTER_ID, FROM, TO, WITHIN) ?: return@film null
+            val (from, to) = listOf(FROM, TO).map { film.frame(said[it] ?: return@film null) }
+            film.within(said)?.takeIf { from <= to }?.let { Stretch(film.id, from, to, it) }
+        }
 
-    /** The thing counts for as long as it is in the picture. */
-    fun thing(call: TargetCall): Target? {
-        if (call.row("film") == null) return TimeHeads.thing(call)
-        val (id, clock) = call.film() ?: return null
-        val name = call.parts.drop(AFTER_ID).singleOrNull() ?: return null
-        val thing = call.row("film")?.children("things")?.firstOrNull { it["id"] == name }
-        val seconds = thing?.children("path").orEmpty().map { it["at"]?.toDoubleOrNull() ?: return null }
-        val frames = seconds.map { clock.answer(it) }.ifEmpty { listOf(START) }
-        return RegionAt(id, frames.min(), name, frames.max())
-    }
+    /** The thing counts for as long as it is in the picture, or for the part of that time which the numbers name. */
+    fun thing(call: TargetCall): Target? =
+        call.film(TimeHeads::thing) { film ->
+            val said = film.numbers(AFTER_NAME, FROM, TO) ?: return@film null
+            val name = call.parts[AFTER_ID]
+            val there = film.path(name) ?: return@film null
+            val from = said[FROM]?.let(film::frame) ?: there.min()
+            val to = said[TO]?.let(film::frame) ?: there.max()
+            if (from <= to) RegionAt(film.id, from, name, to) else null
+        }
 
+    private fun TargetCall.film(
+        frames: (TargetCall) -> Target?,
+        seconds: (FilmCall) -> Target?,
+    ): Target? {
+        val id = parts.first().removeSurrounding("clip(", ")").trim()
+        val row = scope.file.blocks("film").firstOrNull { it["id"] == id } ?: return frames(this)
+        val size = row.data["size"] as? JsonObject ?: return null
+        val (all, fps) = listOf("frames", "fps").map { (size[it] as? JsonPrimitive)?.intOrNull ?: return null }
+        return FrameClock.of(all, fps)?.let { seconds(FilmCall(AssetId(id), it, row, parts)) }
+    }
+}
+
+/** An answer in a film of this file, with the row of that film. */
+private class FilmCall(
+    val id: AssetId,
+    private val clock: FrameClock,
+    private val row: BindingBlock,
+    private val parts: List<String>,
+) {
     /** A second the film does not have becomes the first frame it does not have, for [FairAnswer] to speak of. */
-    private fun FrameClock.answer(second: Double): Int = frame(second) ?: frames
+    fun frame(second: Double): Int = clock.frame(second) ?: clock.frames
 
-    private fun TargetCall.film(): Pair<AssetId, FrameClock>? {
-        val size = row("film")?.data?.get("size") as? JsonObject ?: return null
-        val (frames, fps) = listOf("frames", "fps").map { (size[it] as? JsonPrimitive)?.intOrNull ?: return null }
-        return FrameClock.of(frames, fps)?.let { AssetId(parts.first()) to it }
+    /** Null for less than nothing. */
+    fun within(said: Map<String, Double>): Int? =
+        (said[WITHIN] ?: EASY).takeIf { it >= NOW }?.let { ceil(it * clock.fps).toInt() }
+
+    /** The frames in which the row places the thing. */
+    fun path(thing: String): List<Int>? {
+        val path =
+            row
+                .children("things")
+                .firstOrNull { it["id"] == thing }
+                ?.children("path")
+                .orEmpty()
+        return path.map { frame(it["at"]?.toDoubleOrNull() ?: return null) }.ifEmpty { listOf(START) }
     }
 
-    /** As many seconds as wanted, and the tolerance. */
-    private fun TargetCall.seconds(wanted: Int): Pair<List<Double>, Double>? {
-        val numbers = parts.drop(AFTER_ID).map { it.toDoubleOrNull()?.takeIf(Double::isFinite) ?: return null }
-        if (numbers.size !in wanted..wanted.inc()) return null
-        return numbers.take(wanted) to (numbers.getOrNull(wanted) ?: EASY).also { if (it < NOW) return null }
+    /** The numbers from the part [after] on, in the order of [names] or each with its name. Null for anything else. */
+    fun numbers(
+        after: Int,
+        vararg names: String,
+    ): Map<String, Double>? {
+        val said =
+            parts.drop(after).mapIndexed { place, part ->
+                val name = if (IS in part) part.substringBefore(IS).trim() else names.getOrNull(place)
+                val number =
+                    part
+                        .substringAfter(IS)
+                        .trim()
+                        .toDoubleOrNull()
+                        ?.takeIf(Double::isFinite)
+                if (name !in names || number == null) return null
+                name.orEmpty() to number
+            }
+        return said.toMap().takeIf { it.size == said.size && parts.size >= after }
     }
-
-    private fun FrameClock.within(seconds: Double): Int = ceil(seconds * fps).toInt()
 }
 
 /** The block of the binding file that the first word in the brackets names. */

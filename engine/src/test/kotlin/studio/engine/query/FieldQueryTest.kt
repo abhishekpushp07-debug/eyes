@@ -6,6 +6,7 @@ import studio.engine.SessionClock
 import studio.engine.director.Pace
 import studio.engine.field.FieldSamples
 import studio.engine.field.fieldFixture
+import studio.engine.field.giving
 import studio.engine.field.orderOf
 import studio.engine.perform
 import studio.engine.session.Intent
@@ -146,8 +147,9 @@ class FieldQueryTest {
                 Triple(watch, FieldSamples.watch, FieldSamples.watchOrders),
             )
         for ((fixture, scene, orders) in every) {
-            val frame = fixture.frame()
+            val open = fixture.frame()
             for (order in orders) {
+                val frame = open.giving(order)
                 val steps = assertNotNull(scene.play(order)).steps
                 val whole = assertNotNull(Field.run(frame, order))
                 assertEquals(steps, whole.moments.map { it.step })
@@ -158,21 +160,25 @@ class FieldQueryTest {
                     assertEquals(steps.none { it.minute > minute }, part.over, "$order, minute $minute")
                 }
             }
-            assertNull(Field.run(frame, orderOf("cellar" to "one")))
-            assertNull(Field.view(frame, orderOf("cellar" to "one")))
+            val nowhere = orderOf("cellar" to "one")
+            assertNull(Field.run(open.giving(nowhere), nowhere))
+            assertNull(Field.view(open, nowhere))
         }
     }
 
     @Test
     fun `the unit that stands there says it and every call is said once`() {
         fun EngineFixture.said(order: Order) =
-            assertNotNull(Field.run(frame(), order)).moments.flatMap { moment ->
+            assertNotNull(Field.run(frame().giving(order), order)).moments.flatMap { moment ->
                 moment.calls.map { "${moment.step.minute} ${it.sign}: ${it.line}" }
             }
         val both = orderOf("gate" to "one", "gate" to "two")
         assertEquals(listOf("1 Unit 1: At the gate.", "2 Unit 1: Stop there!"), raid.said(both))
         assertEquals(listOf("1 Unit 3: At the gate.", "2 Unit 3: Stop there!"), raid.said(orderOf("gate" to "three")))
         assertEquals(listOf("2 Desk: The gate stands open."), raid.said(orderOf("yard" to "one")))
+
+        val signed = FieldSamples.raid.copy(calls = FieldSamples.raid.calls.map { it.copy(sign = "Desk") })
+        assertEquals(raid.said(both), fieldFixture(signed, FieldSamples.raidOrders).said(both), "the unit goes first")
 
         val truth = FieldSamples.raid.truth as FieldTruth.Raid
         val early =

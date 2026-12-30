@@ -161,6 +161,12 @@ class PhoneReady(unittest.TestCase):
                     phone.adb_command("fake")("devices", "-l")
                 self.assertNotIn("PRIVATE", str(error.exception))
 
+    def test_a_command_ends_after_a_minute_and_an_installation_later(self):
+        for seconds in ((), (600,)):
+            with patch.object(subprocess, "run", return_value=subprocess.CompletedProcess([], 0, b" yes\n")) as run:
+                self.assertEqual("yes", phone.adb_command("fake", *seconds)("devices"))
+            run.assert_called_once_with(["fake", "devices"], capture_output=True, timeout=(*seconds, 60)[0])
+
 
 if __name__ == "__main__":
     unittest.main()

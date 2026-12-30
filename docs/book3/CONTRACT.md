@@ -141,7 +141,21 @@ Never regenerate `*.api`, `seams.sha256` or `engine-api.md` on a crew branch: wr
 
 ## 7. Seeded from Book 2
 
-Each line: type, pocket, crew, commit. When Astra's version joins, S11 replaces ours or keeps it by this list.
+Each line: type, pocket, crew, what to do when Book 2's version joins, and why (decision 73). S11 replaces ours or keeps it by this list.
+
+| Type | Pocket | Crew | When both meet | Why |
+|---|---|---|---|---|
+| `StreamDef` | P63.05 | S09 | keep ours | the compiler counts viewers and reactions; an optional `id`, equal to its block, comes with decision 74 |
+| `StreamPlugin`, `StreamPage` | P63.05 | S09 | keep ours | the kind `stream` lives in `:apps:social`, `:apps:stream` is not created |
+| `StreamState` | P63.05 | S09 | keep ours | it names the opening line instead of an id |
+| `Phrase`, `Details`, `Moment`, `Stretch` | P52.02 | S02 | keep ours | words are compared as they stand (decision 54), Book 2 folds them; its pack minor 2 (`ReadingFormat.kt`, P26.05) goes, ours stays |
+| save format 3 | P52.06 | S02 | keep ours | P44.03 writes another format under the same number |
+| `SeasonFacts` | P52.14, P72.10 | S02, S15 | keep ours | same four fields as P35.03, but public, written into the save, and it knows the phones |
+| `Build`, `Place`, `Row` | P70 | S14 | keep both | ours are internal, in other packages, and mean other things |
+| `MediaLimit` | P69.02 | S13 | keep both | `MediaBudget` (P36.16) has the same numbers, but weighs a file in every episode that shows it, ours only where it comes first |
+
+Still open, one line each from the crew: `DeadlineState`, `SpanState`, `TimePolicy`, `CallLog`, `CallState`, `SpeechProfile`, `RealtimeSpan` (S10) · `VideoEngine`, `ClipPlayback`,
+`ClipRef`, `PlaybackState`, `FakeVideoEngine` (S04) · `SetOf`, `Nothing`, `RegionAt` (S02) · `script.cli.Step` (S05). As long as a line is missing, ours stays.
 
 ## 8. The seven phases that wait for the final story
 

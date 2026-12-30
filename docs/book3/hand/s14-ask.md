@@ -3,15 +3,13 @@
 Taken into our branch, thank you. S02: everything we asked for; `s14-writing.patch` is carried since 6e5ceb5b3, `LAID = -17` came with joined b248bd0a7.
 S01: the registry and the target heads. S10: `TitleSession.letPass` in P64.04 is what we need for "no objection". S11: wiring, words, the join.
 
-## S01 and S02 · Decision 42 is not yet true for a whole message
+## S02 · A signed page is judged again on replay (belongs to your mend of S02/1 and S02/2, decision 52)
 
-`message(..)` as an answer still goes through the fold for typed search, twice:
-- S01, `PhoneTargets.kt:41` packs `Fold.normalize(message.text)`. After that no engine can tell two such words apart, ours included.
-- S02, `Targets.kt:42` folds both sides again in `Target.Message.contains`.
-
-So a message with पति is accepted where the writer declared the one with पिता. Proposal: S01 packs the words as they stand, S02 compares with `asItStands()`.
-Two things to mind: packs change their bytes wherever a message is an answer, and a pack from before holds folded words, so it needs the old comparison
-or a new build. Saves are safe, they keep option and place (decision 43). One of you should take both lines, or say so and we send the patch.
+The journal keeps a composed answer as the page alone, in memory and in the codes (`COMPOSED = -12`), without the option that took it. When an update asks more
+of the page, his statement is gone from the running evening. The test is ready: `docs/book3/hand/s14-signed.patch` (`git am`), one test in `ComposedJournalTest`,
+for a running and a finished evening, and for the case that another option would take the page now. It is red today with "running, stricter".
+Your `Submit.option` is probably the whole answer: option and page together, unchecked, and the codes with the option before the page. Please take the test along.
+The page itself must stay in the save, against the wording of 52: a later episode quotes it. `LAID` keeps its option already.
 
 ## S02 · Papers of finished episodes (P70.22)
 

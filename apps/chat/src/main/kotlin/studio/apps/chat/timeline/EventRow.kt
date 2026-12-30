@@ -21,6 +21,7 @@ import studio.apps.chat.media.RIDE_UPDATE
 import studio.apps.chat.media.attachmentBody
 import studio.apps.chat.media.liveRide
 import studio.apps.chat.media.messageDocument
+import studio.apps.chat.watch.watcherPill
 import studio.engine.query.mediaPreview
 import studio.engine.session.Intent
 import studio.engine.world.Item
@@ -147,7 +148,7 @@ private fun renderEventLine(
         if (TimelineBuild.COUNTERS && line.generic && line.text.isNotBlank()) {
             recordFallback(host, item.seq, "event", item.event.kind)
         }
-        systemPill(line)
+        watcherPill(item, line)
     }
 }
 

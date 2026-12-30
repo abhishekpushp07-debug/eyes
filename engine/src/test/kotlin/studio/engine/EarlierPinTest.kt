@@ -2,6 +2,8 @@ package studio.engine
 
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.director.Pace
 import studio.engine.director.RevealedWorld
 import studio.engine.phone.Phones
@@ -21,14 +23,17 @@ import studio.engine.vm.evidenceId
 import studio.engine.vm.playerEvidence
 import studio.engine.world.Carry
 import studio.engine.world.EpisodeResult
+import studio.engine.world.Inventory
 import studio.engine.world.Item
 import studio.engine.world.PLAYER_PIN_LIMIT
 import studio.engine.world.PlayerPin
 import studio.engine.world.World
+import studio.engine.world.grant
 import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.PhoneId
 import studio.kernel.PinId
+import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.CanonicalJson
 import studio.script.model.ir.Body
@@ -63,6 +68,7 @@ internal class EarlierPinTest {
         fixture.first.cast.threads
             .first()
     private val chat = OpContext.InThread(thread.id)
+    private val found = PinId("P01")
     private val words = Target.Message(thread.id, "Before the rain")
 
     @Test
@@ -77,6 +83,21 @@ internal class EarlierPinTest {
             assertEquals(listOf(pin, pin.copy(part = words)), again.kept())
             again.play(rig, Input.DropPin(thread.id, seq, episode = FIRST))
             assertEquals(listOf(pin.copy(part = words)), again.kept())
+            rig.close(again)
+        }
+
+    /** The writer named this line as the source of a pin. What the button says about it is not believed. */
+    @Test
+    fun keptThisMorningItIsTheEvidenceOfLastNight() =
+        morning { rig, session, seq ->
+            assertEquals(emptySet(), session.evidence())
+            session.play(rig, Input.SavePin(thread.id, seq, words, FIRST, evidence = found))
+            assertEquals(emptySet(), session.evidence(), "a part is not the line")
+            session.play(rig, Input.SavePin(thread.id, seq, episode = FIRST, evidence = PinId("P99")))
+            assertEquals(setOf(found), session.evidence())
+            rig.close(session)
+            val again = rig.open()
+            assertEquals(setOf(found), again.evidence())
             rig.close(again)
         }
 
@@ -120,7 +141,7 @@ internal class EarlierPinTest {
         val (title, pack) = sample(episode = SECOND)
         val inputs =
             listOf(
-                Input.SavePin(thread.id, ROW, episode = FIRST),
+                Input.SavePin(thread.id, ROW, episode = FIRST, evidence = found),
                 Input.SavePin(thread.id, ROW, words, FIRST),
                 Input.DropPin(thread.id, ROW, episode = FIRST),
                 Input.DropPin(thread.id, ROW, words, FIRST),
@@ -129,7 +150,7 @@ internal class EarlierPinTest {
         val written = CanonicalJson.encode(Journal.serializer(), journal)
         assertEquals(journal, Json.decodeFromString(Journal.serializer(), written.decodeToString()))
         val world = World.start(title, pack)
-        val result = EpisodeResult(Carry(), world.stats)
+        val result = EpisodeResult(Carry(inventory = Inventory().grant(found, ROW)), world.stats)
         val codes = ReplayCodes(title, pack, result)
         val replay = codes.record(CurrentEpisode(world.episode, "", "", journal = journal))
         assertEquals(journal, ReplayCodes(title, pack, result.copy(replay = replay)).journal())
@@ -138,6 +159,10 @@ internal class EarlierPinTest {
     private fun TitleSession.kept(): List<PlayerPin> =
         state.value.view.raw.inventory.playerPins
             .toList()
+
+    private fun TitleSession.evidence(): Set<PinId> =
+        state.value.view.raw.inventory.pins.keys
+            .toSet()
 
     private fun TitleSession.play(
         rig: SaveRig,
@@ -149,13 +174,18 @@ internal class EarlierPinTest {
 
     /** The second evening has begun. The number is that of the line of the first. */
     private fun morning(look: (SaveRig, TitleSession, Int) -> Unit) {
-        val line = Op.Say(thread.members.last(), Body.Text("Before the rain"))
+        val line = Op.Say(thread.members.last(), Body.Text("Before the rain"), StoryInstant(TEN_AT_NIGHT))
         val waits = Op.Say(thread.members.first { it != thread.members.last() }, Body.Text("I am awake"))
         val source =
             SamplePacks { id, number ->
                 val said = if (number == FIRST) line else waits
-                val ops = listOf(Op.Enter(chat), said, Op.Lock("End", true))
-                fixture.first to EpisodePack(sample(id, number).second.header, ops).withHashes()
+                val ops = listOf(Op.Enter(chat), said, Op.Grant(found, GrantMode.MANUAL), Op.Lock("End", true))
+                val from = JsonPrimitive("message(${thread.id.value}, 22:00, \"Before\")")
+                val direction =
+                    if (number == FIRST) mapOf("pin.2" to JsonObject(mapOf("source" to from))) else emptyMap()
+                val pins = listOf(PinDef(found, "The rain", "He knew it"))
+                val header = sample(id, number).second.header
+                fixture.first to EpisodePack(header, ops, pins = pins, direction = direction).withHashes()
             }
         SaveRig(AtomicStore(MemoryFileSpace()), source = source).use { rig ->
             val session = rig.open()
@@ -177,6 +207,7 @@ internal class EarlierPinTest {
 
     private companion object {
         const val NOW = 0L
+        const val TEN_AT_NIGHT = 22 * 60L
         const val SEED = -1
         const val NONE = 0
         const val ROW = 1

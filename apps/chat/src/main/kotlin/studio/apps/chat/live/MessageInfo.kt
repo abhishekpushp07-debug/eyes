@@ -3,9 +3,7 @@ package studio.apps.chat.live
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,6 +19,7 @@ import studio.engine.world.Item
 import studio.kernel.Lexicon
 import studio.kernel.StoryInstant
 import studio.script.model.LexKeys
+import studio.script.model.words.P63Words
 
 private const val INSET = 16
 private const val SPACE = 6
@@ -45,13 +44,16 @@ internal data class MessageInfo(
     data class Details(
         val file: FileInfo? = null,
         val dateOnly: String? = null,
+        val set: StoryInstant? = null,
     )
 
     fun lines(words: Lexicon): List<String> =
         buildList {
             details.dateOnly?.let { add(it) }
             typed?.let { add(words.time(LexKeys.LIVE_INFO_TYPED, it)) }
-            sent?.let { add(words.time(LexKeys.LIVE_INFO_SENT, it)) }
+            details.set?.let { add(words.time(P63Words.MESSAGE_SET, it)) }
+            val key = if (details.set == null) LexKeys.LIVE_INFO_SENT else P63Words.MESSAGE_ITSELF
+            sent?.let { add(words.time(key, it)) }
             if (receipt != null && receipt != Receipt.SENT) add(words.text(LexKeys.LIVE_INFO_DELIVERED))
             if (receipt == Receipt.READ) add(words.text(LexKeys.LIVE_INFO_READ))
             details.file?.let { addAll(it.lines(words, sent)) }
@@ -83,7 +85,7 @@ internal fun messageInfo(
 ) {
     val lines = remember(info, words) { info.lines(words) }
     if (info.details.file != null) LaunchedEffect(target) { readFile(target) }
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(INSET.dp)) {
+    Column(Modifier.fillMaxWidth().padding(INSET.dp)) {
         if (info.sender.isNotBlank()) BasicText(info.sender, Modifier.semantics { heading() }, style = style)
         for (line in lines) BasicText(line, Modifier.padding(top = SPACE.dp), style = style)
     }
