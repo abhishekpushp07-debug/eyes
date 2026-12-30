@@ -5,6 +5,7 @@ import studio.script.compiler.bind.Anchors
 import studio.script.compiler.bind.FileGate
 import studio.script.compiler.bind.fileDeclarations
 import studio.script.compiler.lower.LoweredEpisode
+import studio.script.compiler.lower.player
 import studio.script.model.ir.Body
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.EpisodePack
@@ -12,7 +13,7 @@ import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Op
 import studio.script.model.ir.Target
 
-/** What the player has surely seen when he comes to an instruction, whichever road he took through the episode. */
+/** What the player has seen when he comes to an instruction: on every road through the season, or at least on one of them. */
 internal class Shown(
     private val input: SeasonInput,
     private val episode: LoweredEpisode,
@@ -27,22 +28,25 @@ internal class Shown(
             .orEmpty()
     }
 
-    /** On some road through the episode a message brings this voice note or picture. */
+    /** A message of this episode brings this voice note or picture. */
+    fun comes(asset: AssetId): Boolean = pack.ops.any { it.carries(asset) }
+
+    /** On some road he has got it when he comes to [here]. */
     fun comes(
         asset: AssetId,
-        before: Int = pack.ops.size,
-    ): Boolean = pack.ops.take(before).any { it.carries(asset) }
-
-    /** It comes, but only from here on. What no message brings is reported where it stands. */
-    fun late(
-        asset: AssetId,
         here: Int,
-    ): Boolean = comes(asset) && !comes(asset, here)
+    ): Boolean = roads(here) { _, op -> op.carries(asset) }?.run { isEmpty() || any { it } } ?: true
 
     fun carried(
         asset: AssetId,
         before: Int,
-    ): Boolean = surely(before) { _, op -> op.carries(asset) }
+    ): Boolean = carried(listOf(asset), before)
+
+    /** On every road he has one of them. */
+    fun carried(
+        assets: List<AssetId>,
+        before: Int,
+    ): Boolean = surely(before) { _, op -> assets.any { op.carries(it) } }
 
     private fun Op.carries(asset: AssetId) = this is Op.Say && asset in (body as? Body.Media)?.assets.orEmpty()
 
@@ -85,34 +89,24 @@ internal class Shown(
     private fun surely(
         before: Int,
         shows: (Int, Op) -> Boolean,
-    ): Boolean = pack.ops.withIndex().any { (pc, op) -> pc < before && shows(pc, op) && !skipped(pc, before) }
+    ): Boolean = roads(before, shows)?.all { it } ?: false
 
     /**
-     * A block with a condition can be passed by. Not for somebody who stands in a block with the same condition, when no
-     * answer in between has made it true.
+     * For each kind of road that leads to instruction [here]: whether he has passed one that [shows] it. A deleted message counts,
+     * because the phone keeps what it brought. Empty when no road leads here, null when there are too many to look at.
      */
-    private fun skipped(
-        pc: Int,
-        before: Int,
-    ): Boolean {
-        val within = pack.ops.withIndex().filter { (at, op) -> op is Op.JumpUnless && at < before && op.to > before }
-        return pack.ops.withIndex().any { (at, op) ->
-            when (op) {
-                is Op.Jump -> at < pc && op.to in pc.inc()..before
-                is Op.JumpUnless -> at < pc && op.to in pc.inc()..before && within.none { op.stillHolds(at, it) }
-                else -> false
-            }
-        }
+    private fun roads(
+        here: Int,
+        shows: (Int, Op) -> Boolean,
+    ): List<Boolean>? {
+        val brings =
+            pack.ops.indices
+                .filter { it < here && shows(it, pack.ops[it]) }
+                .map { Fact.Passed(number, it) }
+        val place = Fact.Passed(number, here)
+        val roads = Roads.of(input.episodes.map { it.pack }, brings + place, input.source.player).getOrNull()
+        return roads?.at(place)?.map { road -> brings.any(road.facts::contains) }
     }
-
-    private fun Op.JumpUnless.stillHolds(
-        since: Int,
-        within: IndexedValue<Op>,
-    ): Boolean =
-        expr == (within.value as Op.JumpUnless).expr &&
-            pack.ops.subList(since, maxOf(since, within.index)).none { op ->
-                op is Op.Ask && pack.interactions[op.interaction].options.any { it.flags.any(expr.flags::contains) }
-            }
 
     private fun EpisodePack.grants(
         op: Op,

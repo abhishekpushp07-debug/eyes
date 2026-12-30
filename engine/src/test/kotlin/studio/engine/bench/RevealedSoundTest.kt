@@ -171,7 +171,9 @@ class RevealedSoundTest {
                 session.state.value.view
                     .worded(chat)
             assertTrue(rows.none { it is Item.Bubble }, "$rows")
-            assertEquals(listOf("one"), session.now().first)
+            val (benches, hours) = session.now()
+            assertEquals(listOf("one"), benches)
+            assertTrue("voice" in hours, "What was said in it is known as well: $hours")
             assertEquals("A", Bench.sent(session.state.value, AssetId("one"))?.name)
         }
     }
