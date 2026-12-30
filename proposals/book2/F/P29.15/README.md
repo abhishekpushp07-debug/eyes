@@ -35,3 +35,9 @@ A Step pairs each reveal with its then-visible destination and optional event.
 The prefix may contain negative seeds and arrive grouped by thread. Duplicate
 positions and mismatched destinations reject the entire restore. Mounted
 delivery, Find acknowledgement and mini validation remain open.
+
+Use directStamp(thread, player) on the current RevealedInbox for a direct
+header or list row. Keep its immutable result on a notice at delivery.
+To reproduce the peer switch, run the command above. NamingTest reuses one
+thread for two numbered peers, replays reversed history and rewinds to the
+first reveal. Only the current peer matches by name or masked digits.

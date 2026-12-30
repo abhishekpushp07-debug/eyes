@@ -216,4 +216,34 @@ internal class NamingTest {
         assertNull(RevealedInbox.resume(start, listOf(seed.copy(item = ThreadBirth.Reveal(item.at)))))
         assertTrue(start.search("Blue", visible).isEmpty())
     }
+
+    @Test fun replacingThePeerAndRewindingKeepHeadersAndSearchAtTheSameCursor() {
+        val other = ContactId("second")
+        val mask = "8•• 34"
+        val cast = assertNotNull(Naming.start(mapOf(id to identity, other to Identity(NumberId(mask), saved = false))))
+        fun step(seq: Int, peer: ContactId, name: SysEvent) = RevealedInbox.Step(
+            ThreadBirth.Reveal(ThreadBirth.Position(1, seq), thread),
+            row("direct", ThreadKind.CHAT, listOf(me, peer)), name,
+        )
+        val first = step(1, id, event("saved" to "true"))
+        val second = step(2, other, event("number" to mask, "name" to "Green", "saved" to "false"))
+        val before = assertNotNull(RevealedInbox.resume(cast, listOf(first)))
+        val notice = assertNotNull(before.directStamp(thread, me))
+        val live = assertNotNull(before.advance(second.item, second.destination, second.event))
+        val replay = assertNotNull(RevealedInbox.resume(cast, listOf(second, first)))
+        val rewind = assertNotNull(RevealedInbox.resume(cast, listOf(first)))
+        for (snapshot in listOf(before, rewind, live, replay)) {
+            val switched = snapshot === live || snapshot === replay
+            val stamp = assertNotNull(snapshot.directStamp(thread, me))
+            assertEquals(if (switched) "Green" else "Blue", stamp.text())
+            assertEquals(!switched, stamp.identity.saved)
+            for (query in listOf("Blue", label, "12", "Green", mask, "34")) {
+                val matches = switched == (query in listOf("Green", mask, "34"))
+                assertEquals(if (matches) listOf(thread) else emptyList(), snapshot.search(query, me), query)
+            }
+        }
+        assertEquals("Blue", notice.text(true))
+        assertNull(assertNotNull(live.advance(ThreadBirth.Reveal(ThreadBirth.Position(1, 3), thread), null))
+            .directStamp(thread, me))
+    }
 }

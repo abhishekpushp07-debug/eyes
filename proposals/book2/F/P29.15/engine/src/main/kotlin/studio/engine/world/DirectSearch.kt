@@ -6,6 +6,11 @@ import studio.kernel.ThreadId
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 
+private fun ThreadDef.directPeer(player: ContactId): ContactId? = when (kind) {
+    ThreadKind.CHAT, ThreadKind.SMS, ThreadKind.UNKNOWN_NUMBER -> members.singleOrNull { it != player }
+    else -> null
+}
+
 /** Resolve only revealed direct conversations. A small group is still a group. */
 internal fun Naming.searchDirect(query: String, visible: Collection<ThreadDef>, player: ContactId): List<ThreadId> {
     val peers = linkedMapOf<ThreadId, ContactId>()
@@ -15,13 +20,7 @@ internal fun Naming.searchDirect(query: String, visible: Collection<ThreadDef>, 
             peers.remove(thread.id)
             continue
         }
-        when (thread.kind) {
-            ThreadKind.CHAT, ThreadKind.SMS, ThreadKind.UNKNOWN_NUMBER -> {
-                val peer = thread.members.filterNot { it == player }.singleOrNull() ?: continue
-                peers[thread.id] = peer
-            }
-            else -> continue
-        }
+        thread.directPeer(player)?.let { peers[thread.id] = it }
     }
     return search(query, peers)
 }
@@ -58,6 +57,12 @@ internal class RevealedInbox private constructor(
             else -> members + (id to destination)
         }
         return RevealedInbox(event?.let(naming::reveal) ?: naming, next, visible)
+    }
+
+    /** Resolve header, row and new notice from this prefix, never a cached peer of the same thread. */
+    fun directStamp(thread: ThreadId, player: ContactId): SenderStamp? {
+        val peer = members[thread]?.directPeer(player) ?: return null
+        return naming[peer]
     }
 
     fun search(query: String, player: ContactId): List<ThreadId> =
