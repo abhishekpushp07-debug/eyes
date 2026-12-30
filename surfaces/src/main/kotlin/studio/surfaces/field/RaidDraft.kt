@@ -40,10 +40,22 @@ internal class RaidDraft(
     override suspend fun tell(
         run: Field.Run,
         speak: Speak,
-    ) = clock.run(run.end) { minute ->
-        val calls = run.calls(minute)
-        if (voices.said < calls.size) stay(BEAT)
-        voices.say(calls, speak)
+        slow: Boolean,
+    ) {
+        if (slow) return voices.follow(run.calls(), speak)
+        clock.run(run.end) { minute ->
+            val calls = run.calls(minute)
+            if (voices.said < calls.size) stay(BEAT)
+            voices.say(calls, speak)
+        }
+    }
+
+    /** One new thing at a time: the calls of this minute, and then the next minute in which something happens. */
+    override fun next(run: Field.Run?) {
+        val calls = run?.calls(clock.minute) ?: return
+        val silent = voices.said >= calls.size
+        voices.next(calls)
+        if (silent) clock.next(run.moments.map { it.step.minute }.filter { it > clock.minute }.minOrNull())
     }
 
     /** Whoever takes a unit into his hand again has not decided yet. */

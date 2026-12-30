@@ -29,9 +29,12 @@ internal class FieldMovesTest {
     private val pack = inputs.episodes.single()
     private val start = World.start(inputs.title, pack)
 
+    /** The three scenes. The last question of the evening asks for a proof. */
+    private val outside = checkNotNull(FieldTable.TABLE.of(pack)).scenes.keys
+
     @Test
     fun twoThousandOrdersForEachSceneEndEveryWayAndReplay() {
-        for (index in pack.interactions.indices) {
+        for (index in outside) {
             val ends = mutableMapOf<Int, Int>()
             var orders = NONE
             for (seed in SEEDS) {
@@ -96,7 +99,7 @@ internal class FieldMovesTest {
 
     @Test
     fun theRobotIsOfferedTheExamplesFirstThenItsOwnIdeasAndThenSilence() {
-        for (index in pack.interactions.indices) {
+        for (index in outside) {
             val step = Vm.run(pack, start).until(index, Rng(LAST)).step
             val moves = VmMoves.valid(pack, step, Rng(LAST)).map { it.input }
             val examples = pack.interactions[index].options.flatMap { it.targets }
@@ -109,7 +112,7 @@ internal class FieldMovesTest {
 
     @Test
     fun whoUnderstoodTheSceneLosesFarLessOftenThanWhoGuesses() {
-        for (index in pack.interactions.indices) {
+        for (index in outside) {
             val step = Vm.run(pack, start).until(index, Rng(LAST)).step
             val orders = SEEDS.map { FieldMoves(Rng(it)).moves(pack, step) }
             val (understood, guessed) = listOf(NONE, ONE).map { nth -> orders.count { it[nth].right == false } }
@@ -120,7 +123,7 @@ internal class FieldMovesTest {
 
     @Test
     fun aGuessMayBeNothingAndMayBeEverythingAndNoMoveIsOfferedTwice() {
-        for (index in pack.interactions.indices) {
+        for (index in outside) {
             val step = Vm.run(pack, start).until(index, Rng(LAST)).step
             val orders = SEEDS.map { FieldMoves(Rng(it)).moves(pack, step)[ONE].order() }
             val sizes =
@@ -140,7 +143,7 @@ internal class FieldMovesTest {
     /** What the fixture does not have: a door that nobody runs to, and a question that waits for ever. */
     @Test
     fun whoUnderstoodGuardsNoDoorInVainAndNobodyIsSilentWithoutADeadline() {
-        val raid = pack.interactions.lastIndex
+        val raid = outside.max()
         val step = Vm.run(pack, start).until(raid, Rng(LAST)).step
         val scenes = checkNotNull(FieldTable.TABLE.of(pack)).scenes
         val scene = scenes.getValue(raid)
@@ -164,7 +167,7 @@ internal class FieldMovesTest {
                     moves: List<Move<Input>>,
                     history: List<Input>,
                     rng: Rng,
-                ) = moves.single { it.input is Input.Timeout }
+                ) = moves.find { it.input is Input.Timeout } ?: moves.first { it.input is Input.Present }
             }
         val trace = Bot.play(pack, start, silent, Rng(LAST))
         assertEquals(Stop.ENDED, trace.stop)

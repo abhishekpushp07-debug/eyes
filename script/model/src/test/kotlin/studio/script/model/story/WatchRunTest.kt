@@ -1,6 +1,7 @@
 package studio.script.model.story
 
 import studio.kernel.AssetId
+import studio.script.model.ir.Moment
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -74,6 +75,26 @@ class WatchRunTest {
             assertEquals(Degree.CLEAN, watch.play(kept(FACE))?.degree)
             assertEquals(Degree.COSTLY, watch.play(kept(VAN))?.degree)
         }
+    }
+
+    @Test
+    fun `he takes the best picture with him and of equal ones the first`() {
+        val best =
+            mapOf(
+                kept(START, VAN, FACE) to FACE,
+                kept(VAN_GONE, START, VAN) to VAN_GONE,
+                kept(FACE_GONE + ONE, START) to FACE_GONE + ONE,
+            )
+        for ((roll, frame) in best) assertEquals(Moment(AssetId("gate-view"), frame), scene.bestPicture(roll))
+        assertNull(scene.bestPicture(orderOf()))
+    }
+
+    @Test
+    fun `the first sight is there from the beginning and none leaves before four seconds`() {
+        val sights = listOf(1_500, 300, 330, 1_000).map { FieldBrief.Sight(it, "Rain.") }
+        assertEquals(mapOf(300 to 0L, 330 to 13_750L, 1_000 to 41_667L, 1_500 to 62_500L), sights.opensMs(fps = 24))
+        val close = List(ROLL) { FieldBrief.Sight(it, "Rain.") }
+        assertEquals(listOf(0L, 4_000L, 8_000L), close.opensMs(fps = 24).values.toList())
     }
 
     @Test

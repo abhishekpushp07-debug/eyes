@@ -22,7 +22,9 @@ private const val BRIDGE = "Over the bridge"
 private const val STEPS = "Down the steps"
 private const val LANE = "Into the lane with the printers"
 private const val DUST = "To the door with the dust"
-private val THREADS = listOf("moss", "team")
+private const val PROOF = "Show her that somebody has."
+private const val SCRAP = "The scrap from the press"
+private val THREADS = listOf("moss", "team", "ulme")
 private const val PATIENCE = 4_000
 
 /** The fixture title from its first line to its last, with fingers, in the phone of the app. Three evenings, three ends. */
@@ -59,6 +61,8 @@ internal class FieldKitTest {
     ) = EveningPhone("en", Evening("p65")).use { phone ->
         phone.show(null, dark = true, app = "talk")
         phone.play()
+        phone.opens(PROOF)
+        phone.touch(SCRAP)
         phone.until("the last line") { phone.state.view.ended }
         val told = THREADS.flatMap { phone.told(it) }
         for (end in ends) assertEquals(1, told.count { end in it }, "$end in $told")

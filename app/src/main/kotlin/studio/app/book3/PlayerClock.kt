@@ -81,11 +81,17 @@ internal fun PlayerClock.Running(
     )
 }
 
+/** What he has said about clocks, or what suits him while he has said nothing. The session hears it only at a countdown. */
+@Composable
+internal fun PlayerClock?.wish(): TimePolicy {
+    val saved = this?.settings?.collectAsState()?.value
+    return PlayerTime(saved?.timePolicy, needsTime = needsTime()).suggested
+}
+
 /** The line in the settings. A tap goes on to the next of the three. */
 @Composable
 internal fun PlayerClock.line(): SettingsRow {
-    val saved by settings.collectAsState()
-    val policy = PlayerTime(saved.timePolicy, needsTime = needsTime()).suggested
+    val policy = wish()
     val lex = Studio.lexicon
     return remember(this, policy, lex) {
         val next = TimePolicy.entries[policy.ordinal.inc() % TimePolicy.entries.size]

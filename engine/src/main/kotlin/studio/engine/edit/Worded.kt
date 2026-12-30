@@ -6,6 +6,7 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toPersistentMap
 import studio.engine.director.ItemsPrefix
 import studio.engine.director.RevealedWorld
+import studio.engine.field.keptPicture
 import studio.engine.session.HistoryItem
 import studio.engine.session.SessionState
 import studio.engine.world.Ctx
@@ -59,13 +60,14 @@ public fun RevealedWorld.messageBehind(
 
 /**
  * What the player holds with [pin]: a message with its first words, or, for the line of an edit, the message with the words
- * and the minute of that edit. It never changes afterwards.
+ * and the minute of that edit, or a picture he took himself. It never changes afterwards.
  */
 internal fun SessionState.kept(pin: PlayerPin): Item? {
     if (pin.episode != episode.episode) return null
     val context = OpContext.InThread(pin.thread)
     val rows = view.items(context)
     val row = rows.getOrNull(rows.binarySearchBy(pin.seq) { it.seq }) ?: return null
+    keptPicture(pin)?.let { return Item.Bubble(row.seq, it.at, view.raw.player, it.body) }
     val event = (row as? Item.Pill)?.event?.takeIf { it.kind == Edit.EDITED } ?: return row
     val writer = view.changes(context)?.wordings?.writer(row.seq, event) ?: return row
     return Item.Bubble(row.seq, row.at, writer, Body.Text(event.fields[Edit.WORDS] ?: return row))

@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import studio.engine.query.Field
 import studio.kernel.AssetId
 import studio.kernel.StoryInstant
 import studio.script.model.story.FieldBrief
@@ -35,6 +36,9 @@ internal class Watch(
 
     /** Nothing new comes any more. */
     val over: Boolean by derivedStateOf { this.elapsedMs >= line.durationMs }
+
+    /** The roll is full or nothing more comes. To lay the camera down is the one step that is left. */
+    val ending: Boolean get() = over || roll.left <= NONE
 
     /** The kept picture he is looking at while the watch goes on. */
     var opened: FieldBrief.Sight? by mutableStateOf(null)
@@ -70,6 +74,21 @@ internal class Watch(
         asking = false
     }
 
+    override fun next(run: Field.Run?) {
+        if (given == null) elapsedMs = line.next(elapsedMs) else voices.next(run?.calls().orEmpty())
+    }
+
+    /** Without a clock the first call stands there by itself, for the camera is down and nothing else is left to see. */
+    override suspend fun tell(
+        run: Field.Run,
+        speak: Speak,
+        slow: Boolean,
+    ) {
+        if (!slow) return voices.say(run.calls(), speak)
+        if (voices.said == NONE) next(run)
+        voices.follow(run.calls(), speak)
+    }
+
     /** Whoever was away has missed nothing. The watch waited for him. */
     suspend fun run() =
         whileSeen { ms ->
@@ -79,6 +98,7 @@ internal class Watch(
 
     companion object {
         private const val START = 0L
+        private const val NONE = 0
 
         fun open(
             brief: FieldBrief.Watch,

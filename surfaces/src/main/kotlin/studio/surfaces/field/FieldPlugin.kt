@@ -16,6 +16,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import kotlinx.coroutines.flow.filterNotNull
+import studio.engine.director.TimePolicy
 import studio.engine.query.Field
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
@@ -44,20 +45,23 @@ public class FieldMedia(
 
 /**
  * The field kit. The brief says which of the three scenes a question is. [fallback] takes a question whose scene is
- * missing.
+ * missing. [time] is what the player has said about clocks, or his phone for him: whoever asked for more of it gets the
+ * scenes without a clock. The policy of the session does not say it, for before the first countdown every clock stands.
  */
 public fun fieldSurface(
     session: TitleSession,
     memory: FieldMemory,
     fallback: SurfacePlugin,
     media: FieldMedia,
-): SurfacePlugin = FieldPlugin(session, memory, fallback, media)
+    time: @Composable () -> TimePolicy,
+): SurfacePlugin = FieldPlugin(session, memory, fallback, media, time)
 
 private class FieldPlugin(
     private val session: TitleSession,
     private val memory: FieldMemory,
     private val fallback: SurfacePlugin,
     private val media: FieldMedia,
+    private val time: @Composable () -> TimePolicy,
 ) : SurfacePlugin {
     override val kind: String = Field.KIND
 
@@ -81,8 +85,9 @@ private class FieldPlugin(
             SideEffect { memory[place] = play }
             val run = remember(play.given, frame) { play.given?.let { Field.run(frame, it) } }
             if (run == null) keep(play, frame)
-            tell(play, run)
-            show(play, run, question.prompt)
+            val form = memory.form ?: suitedForm(time())
+            tell(play, run, form)
+            fieldPage(form, { memory.form = it }) { scene(play, run, question.prompt, form) }
             // A phone that was busy refuses an answer without a word. The order stands, and the next frame brings it again.
             val answer = play.given.takeIf { run != null && play.over(run) }
             LaunchedEffect(answer, frame, host) { answer?.let { deliver(it, frame, host) } }
@@ -94,22 +99,12 @@ private class FieldPlugin(
     private fun tell(
         play: FieldPlay,
         run: Field.Run?,
+        form: FieldForm,
     ) {
         val told by rememberUpdatedState(run ?: (play as? Walk)?.view?.run)
         val voice by rememberUpdatedState(media.voice())
-        LaunchedEffect(play) { snapshotFlow { told }.filterNotNull().collect { play.tell(it) { call -> voice(call) } } }
-    }
-
-    @Composable
-    private fun show(
-        play: FieldPlay,
-        run: Field.Run?,
-        prompt: String,
-    ) {
-        if (run != null && play is RaidDraft) {
-            runStage(play, run, remember(play) { media.plans(play.brief.plan) })
-        } else {
-            scene(play, run, prompt)
+        LaunchedEffect(play, form.clock) {
+            snapshotFlow { told }.filterNotNull().collect { play.tell(it, { call -> voice(call) }, slow = !form.clock) }
         }
     }
 
@@ -144,25 +139,58 @@ private class FieldPlugin(
         }
     }
 
+    /** A form in words is the scene without its pictures. The walk and the plan of a raid are that already without a plan. */
     @Composable
     private fun scene(
         play: FieldPlay,
         run: Field.Run?,
         prompt: String,
+        form: FieldForm,
     ) {
         when (play) {
-            is Watch -> {
-                LaunchedEffect(play) { play.run() }
-                watchScene(play, prompt, media.stills, run?.calls().orEmpty().take(play.voices.said), feel())
-            }
+            is Watch -> watch(play, run, prompt, form)
+            is Walk -> followScene(play, plan(play, play.plan, form), prompt)
+            is RaidDraft -> raid(play, run, prompt, form)
+        }
+    }
 
-            is Walk -> {
-                followScene(play, remember(play) { media.plans(play.plan) }, prompt)
-            }
+    @Composable
+    private fun plan(
+        play: FieldPlay,
+        id: String,
+        form: FieldForm,
+    ): FloorPlan? = if (form.pictures) remember(play) { media.plans(id) } else null
 
-            is RaidDraft -> {
-                raidScene(play, remember(play) { media.plans(play.brief.plan) }, prompt)
-            }
+    @Composable
+    private fun watch(
+        play: Watch,
+        run: Field.Run?,
+        prompt: String,
+        form: FieldForm,
+    ) {
+        if (form.clock) LaunchedEffect(play) { play.run() }
+        val calls = run?.calls().orEmpty().take(play.voices.said)
+        val hands = Hands({ play.next(run) }.takeUnless { form.clock }, feel())
+        if (form.pictures) {
+            watchScene(play, prompt, media.stills, calls, hands)
+        } else {
+            watchWords(play, prompt, calls, hands)
+        }
+    }
+
+    @Composable
+    private fun raid(
+        play: RaidDraft,
+        run: Field.Run?,
+        prompt: String,
+        form: FieldForm,
+    ) {
+        val plan = plan(play, play.brief.plan, form)
+        val next = { play.next(run) }
+        when {
+            run == null -> raidScene(play, plan, prompt)
+            form.pictures -> runStage(play, run, plan, next.takeUnless { form.clock })
+            else -> runWords(play, run, next)
         }
     }
 

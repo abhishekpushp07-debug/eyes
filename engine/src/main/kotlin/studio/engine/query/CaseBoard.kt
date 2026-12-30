@@ -8,6 +8,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.casefile.contents
 import studio.engine.casefile.sealAtHand
+import studio.engine.field.keptPicture
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
@@ -226,9 +227,9 @@ private fun SessionState.exhibitPapers(exhibits: List<CaseFile.Exhibit>): List<C
         .sortedBy { it.number ?: Int.MAX_VALUE }
 }
 
-/** The messages that he saved himself, in his own order. */
+/** The messages that he saved himself, in his own order. A picture he took lies at a message and is none. */
 private fun SessionState.savedPapers(): List<Cases.Paper> =
-    visiblePins().saved.mapNotNull { pin ->
+    visiblePins().saved.filter { keptPicture(it) == null }.mapNotNull { pin ->
         val rows = view.items(OpContext.InThread(pin.thread))
         val row = rows.getOrNull(rows.binarySearchBy(pin.seq) { it.seq }) as? Item.Bubble ?: return@mapNotNull null
         val words = row.visibleFragment().takeIf(String::isNotBlank) ?: return@mapNotNull null

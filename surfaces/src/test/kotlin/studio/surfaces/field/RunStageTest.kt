@@ -11,7 +11,6 @@ import studio.engine.vm.WorldHash
 import studio.script.model.Words
 import studio.script.model.ir.Target
 import studio.script.model.scene.PlanPoint
-import studio.script.model.story.Order
 import studio.script.model.words.P65Words
 import studio.surfaces.SpokenScreen
 import studio.surfaces.ToolStorage
@@ -60,7 +59,8 @@ internal class RunStageTest {
                     phone.settle(this)
                     assertEquals(order, Field.view(phone.run.state)?.order)
                     assertEquals(words.minutes(0), minute())
-                    assertTrue(nodes().none { it.clickable && it.label != words.text(P65Words.FASTER) })
+                    val buttons = nodes().filter { it.clickable && !it.choosesForm }.map { it.label }
+                    assertEquals(listOf(words.text(P65Words.FASTER)), buttons)
                 }
             assertEquals(straight, again)
         }

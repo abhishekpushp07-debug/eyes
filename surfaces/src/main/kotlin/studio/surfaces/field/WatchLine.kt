@@ -7,35 +7,30 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toPersistentMap
 import studio.kernel.StoryInstant
 import studio.script.model.story.FieldBrief
+import studio.script.model.story.opensMs
 
-/**
- * Without a film the stills stand on one line of time: each stays until the next one comes, the last one for good. The
- * next one waits until this one has stood for four seconds, for a hand needs them.
- */
+/** Without a film the stills stand on one line of time: each stays until the next one comes, the last one for good. */
 @Immutable
 internal class WatchLine(
     sights: List<FieldBrief.Sight>,
     private val from: StoryInstant?,
-    private val fps: Int,
+    fps: Int,
 ) {
     private val sights: PersistentList<FieldBrief.Sight> = sights.sortedBy { it.frame }.toPersistentList()
 
     /** When each sight comes, by its frame. */
-    private val opens: PersistentMap<Int, Long> =
-        buildMap {
-            var free = START
-            for (sight in this@WatchLine.sights) {
-                val at = maxOf(free, (sight.frame * SECOND + fps - ONE) / fps)
-                put(sight.frame, at)
-                free = at + LEAST
-            }
-        }.toPersistentMap()
+    private val opens: PersistentMap<Int, Long> = sights.opensMs(fps).toPersistentMap()
 
     /** After this nothing new comes. The camera stands until he lays it down. */
     val durationMs: Long = this.sights.lastOrNull()?.let { opens.getValue(it.frame) + REST } ?: START
 
-    fun at(elapsedMs: Long): FieldBrief.Sight? =
-        sights.lastOrNull { opens.getValue(it.frame) <= elapsedMs } ?: sights.firstOrNull()
+    /** All that was on the screen up to this moment. */
+    fun seen(elapsedMs: Long): List<FieldBrief.Sight> = sights.filter { opens.getValue(it.frame) <= elapsedMs }
+
+    fun at(elapsedMs: Long): FieldBrief.Sight? = sights.lastOrNull { opens.getValue(it.frame) <= elapsedMs }
+
+    /** When something new comes, or when nothing new comes any more. */
+    fun next(elapsedMs: Long): Long = opens.values.filter { it > elapsedMs }.minOrNull() ?: durationMs
 
     fun of(frame: Int): FieldBrief.Sight? = sights.firstOrNull { it.frame == frame }
 
@@ -56,7 +51,6 @@ internal class WatchLine(
 
     private companion object {
         const val START = 0L
-        const val LEAST = 4_000L
         const val REST = 8_000L
         const val SECOND = 1_000L
         const val MINUTE = 60L

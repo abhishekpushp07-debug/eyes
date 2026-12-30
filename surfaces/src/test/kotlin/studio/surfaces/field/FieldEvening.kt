@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsNode
+import studio.engine.director.TimePolicy
 import studio.engine.query.Field
 import studio.engine.vm.Input
 import studio.kernel.AssetId
@@ -52,15 +54,17 @@ internal fun fieldEvening(
 /** The scenes on a real session. With the same [storage] the next one is the phone after a new start. */
 internal fun ((EpisodePack) -> EpisodePack).play(
     storage: ToolStorage = ToolStorage(),
+    time: TimePolicy = TimePolicy.Standard,
     play: SpokenScreen.(FieldPhone) -> Unit,
 ) = ToolSession(this, storage).use { run ->
-    val phone = FieldPhone(run)
+    val phone = FieldPhone(run, time)
     spokenScreen({ fieldDesk { phone.page() } }) { play(phone) }
 }
 
 /** Shows the question while it is open, and passes an answer on unless it is busy. */
 internal class FieldPhone(
     val run: ToolSession,
+    time: TimePolicy,
 ) : SurfaceHost<Target> {
     val sent = mutableListOf<Target>()
     var busy = false
@@ -70,7 +74,8 @@ internal class FieldPhone(
     var voiceMs = SILENT
     var open by mutableStateOf(true)
     private val request = SurfaceRequest(Field.KIND, checkNotNull(run.state.interaction))
-    private val plugin = fieldSurface(run.session, FieldMemory(), Card, FieldMedia(::plan, { null }) { ::speak })
+    private val media = FieldMedia(::plan, GateSample.stills) { ::speak }
+    private val plugin = fieldSurface(run.session, FieldMemory(), Card, media) { time }
 
     @Composable
     fun page() {
@@ -100,7 +105,7 @@ internal class FieldPhone(
         if (voiceMs > SILENT) stay(voiceMs)
     }
 
-    private fun plan(id: String): FloorPlan? = HouseSample.plan.takeIf { it.id == id }
+    private fun plan(id: String): FloorPlan? = listOf(HouseSample.plan, StreetSample.plan).find { it.id == id }
 
     private object Card : SurfacePlugin {
         override val kind = "card"
@@ -118,9 +123,10 @@ internal class FieldPhone(
         order: Order,
     ) = with(screen) {
         for (move in order.moves) {
-            nodes().first { it.clickable && it.label == HouseSample.unit(move.what).sign }.activate()
-            val door = HouseSample.brief.doors.getValue(move.at)
-            nodes().first { it.clickable && it.label.startsWith(door) }.activate()
+            // A mark on the plan, or a card that says more than its name.
+            for (name in listOf(HouseSample.unit(move.what).sign, HouseSample.brief.doors.getValue(move.at))) {
+                nodes().first { it.clickable && name in it.label.split(", ") }.activate()
+            }
         }
         pick(words.text(P65Words.ORDER))
         pick(words.text(P65Words.SEND))
@@ -135,4 +141,8 @@ internal class FieldPhone(
     }
 }
 
+/** The two switches of the form stand on every page. */
+internal val SemanticsNode.choosesForm: Boolean get() = label in forms
+
+private val forms = listOf(P65Words.SLOW, P65Words.TEXT).map { Words.of("en").text(it) }
 private const val QUESTION = 0

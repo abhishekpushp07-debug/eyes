@@ -1,5 +1,6 @@
 = EP 1 | Tuesday | 14 Oct 2031 | Somebody prints false tram tickets behind the market.
 # Fixture of Phase 65. A watch, a walk and a raid. Each of the nine ends has its own line and its own flag.
+# The picture of the watch comes back at the end, and whoever has no face to show has the scrap from the press.
 * 19:05 · You sit in a parked van · the yard gate is across the lane
 @ Moss
 19:06 Moss: That gate is the only way into the yard. Whoever brings the paper tonight brings it through there.
@@ -9,6 +10,7 @@
 - [ok] His face => Moss: "Now I know him. He bought the old printing press in spring." {FACE}
 - [ok] Only the red umbrella => Moss: "No face. But who else carries a red umbrella here? Go after him." {UMBRELLA}
 - [x] Rain on a gate => Moss: "Rain. Then we go by what the baker saw: a red umbrella." {BLIND}
++ P01 | His face under the lamp | He looks for the lock of the yard gate.
 19:31 Moss: He comes out again and has no roll. Follow him. In a crowd stay close, or you lose him.
 19:32 Moss: And where nobody else walks, stay far behind. He would hear your shoes.
 ? Where does he go?
@@ -24,5 +26,12 @@
 - [ok] Everybody is held => Moss: "Both of them, and nobody has a scratch. Go home and sleep." {HELD}
 - [ok] It has cost something => Moss: "We have the printer. It was not free, and I will write that down as it was." {PRICE}
 - [x] An empty shed => Moss: "Wet ink and nobody there. He will print somewhere else by Friday." {EMPTY}
-20:40 Moss: I will lock the van. You hand in the roll.
+20:31 Brack: Under the press lay half a tram ticket. The number on it is printed upside down.
++ P02 | The scrap from the press | Half a ticket, and its number stands on its head.
+20:40 Moss: I will lock the van. One more door before you sleep: the woman who owns the yard.
+@ Ulme
+20:44 Ulme: The yard is mine. At night it is shut, and nobody has a key but me.
+? Show her that somebody has.
+- [pin P01] His face under the lamp => Ulme: "That is my tenant. He told me that he prints wallpaper."
+- [pin P02] The scrap from the press => Ulme: "So that is what smells of ink. Tomorrow I change the lock."
 ! 20:52 · Radio · The last tram is running again.

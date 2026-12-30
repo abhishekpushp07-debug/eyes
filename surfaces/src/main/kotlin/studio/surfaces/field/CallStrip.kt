@@ -7,8 +7,10 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import studio.engine.query.Field
 import studio.kernel.AssetId
@@ -51,7 +53,7 @@ internal class Voices(
             if (said == heard) said++
             val call = calls[said - ONE]
             coroutineScope {
-                val voice = launch { voice(call, speak) }
+                val voice = launch { speakOnce(call, speak) }
                 var past = START
                 whileSeen { ms ->
                     past += ms
@@ -63,7 +65,19 @@ internal class Voices(
         }
     }
 
-    private suspend fun voice(
+    /** Without a clock he has read what stands here, and the next one comes. */
+    fun next(calls: List<RadioCall>) {
+        heard = said
+        if (said < calls.size) said++
+    }
+
+    /** Speaks whatever he goes on to. The words wait for him and not for the voice. */
+    suspend fun follow(
+        calls: List<RadioCall>,
+        speak: Speak,
+    ): Unit = snapshotFlow { said }.collectLatest { if (it > NONE) speakOnce(calls[it - ONE], speak) }
+
+    private suspend fun speakOnce(
         call: RadioCall,
         speak: Speak,
     ) {

@@ -1,5 +1,6 @@
 package studio.engine.query
 
+import studio.engine.field.keptPicture
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.searchableText
@@ -47,7 +48,8 @@ internal class KeptThings(
                 .sortedBy { it.value }
                 .flatMap { thread -> bubbles(thread).mapNotNull { message(thread, it) } }
         } else {
-            val said = pins.saved.distinctBy { it.thread to it.seq }
+            // A picture he took himself lies at a message that he need not have saved.
+            val said = pins.saved.filter { frame.keptPicture(it) == null }.distinctBy { it.thread to it.seq }
             said.sortedWith(compareBy({ it.thread.value }, { it.seq })).mapNotNull(::message)
         }
 

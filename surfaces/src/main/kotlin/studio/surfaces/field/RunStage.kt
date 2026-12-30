@@ -23,18 +23,23 @@ import studio.script.model.story.FieldRun.Event
 import studio.script.model.words.P65Words
 import studio.ui.kit.Studio
 import studio.ui.kit.a11y.liveRegion
+import studio.ui.kit.components.PrimaryButton
 import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
 
 /** The minute after which nothing happens any more. */
 internal val Field.Run.end: Int get() = moments.maxOfOrNull { it.step.minute } ?: NONE
 
-/** What the order sets off, seen from above. Now he can only watch. Whoever shows it lets the clock run. */
+/**
+ * What the order sets off, seen from above. Now he can only watch. Whoever shows it lets the clock run, or puts the
+ * [next] moment into his hand.
+ */
 @Composable
 internal fun runStage(
     draft: RaidDraft,
     run: Field.Run,
     plan: FloorPlan?,
+    next: (() -> Unit)? = null,
 ) {
     val clock = draft.clock
     val steps = remember(run) { run.moments.map { it.step } }
@@ -55,7 +60,7 @@ internal fun runStage(
             lately(seen, draft.brief)
             callStrip(calls.take(draft.voices.said))
         }
-        runBar(clock, more = clock.minute < run.end)
+        runBar(clock, more = clock.minute < run.end, next)
     }
 }
 
@@ -117,9 +122,10 @@ private fun lately(
 }
 
 @Composable
-private fun runBar(
+internal fun runBar(
     clock: RunClock,
     more: Boolean,
+    next: (() -> Unit)?,
 ) {
     val words = Studio.lexicon
     Row(
@@ -127,7 +133,11 @@ private fun runBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(words.minutes(clock.minute), Modifier.weight(FULL), Studio.type.title)
-        QuietButton(words.text(P65Words.FASTER), clock::hurry, enabled = more && !clock.fast)
+        if (next == null) {
+            QuietButton(words.text(P65Words.FASTER), clock::hurry, enabled = more && !clock.fast)
+        } else {
+            PrimaryButton(words.text(P65Words.ON), next)
+        }
     }
 }
 

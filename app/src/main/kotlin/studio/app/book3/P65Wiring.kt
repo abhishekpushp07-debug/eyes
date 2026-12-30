@@ -40,7 +40,8 @@ internal object P65Wiring : PhaseWiring {
                 ?.images
                 ?.forComparison(at.title, at.pack)
         val media = FieldMedia({ plans[it] }, { still -> pictures?.invoke(still.value) }) { at.rememberVoice() }
-        return listOf(RaidCoached(fieldSurface(at.owner, memory(at.owner), at.card, media), at))
+        val field = fieldSurface(at.owner, memory(at.owner), at.card, media) { LocalPlayerClock.current.wish() }
+        return listOf(RaidCoached(field, at))
     }
 
     /** The settings take the page away and bring it back with a new title at hand. The scene goes on where it stood. */
