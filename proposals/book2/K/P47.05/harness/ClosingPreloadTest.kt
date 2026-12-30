@@ -3,11 +3,13 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit.SECONDS
 import org.junit.Assert.*
 import org.junit.Test
+import studio.apps.evidence.`object`.ObjectPair
 import studio.apps.evidence.`object`.ObjectPair.*
 import studio.platform.device.DeviceTier
 import studio.platform.memory.MemoryBudget
 import studio.platform.memory.Pool
 import studio.platform.memory.PressureLevel
+import studio.render.scene3d.api.ViewPose
 import studio.render.scene3d.filament.ObjectStates
 import studio.render.scene3d.filament.StatePreload
 import studio.render.scene3d.filament.StatePreload.Route
@@ -97,6 +99,61 @@ class ClosingPreloadTest {
             current.release()
             charged(0)
         }
+    }
+
+    @Test fun idleCloseDuringValidMeasurementStopsTheNextQuote() = closeDuringMeasure(false)
+    @Test fun coveredCloseDuringValidMeasurementStopsTheNextQuote() = closeDuringMeasure(true)
+
+    private fun closeDuringMeasure(covered: Boolean) = with(ViewerClose(83, 7)) {
+        val (original, retired) = failDraw(covered, keepDraw = true)
+        val rig = checkNotNull(budget.tryReserve(pool, 36))
+        check(rig.retain(32))
+        val rival = checkNotNull(budget.tryReserve(pool, 4))
+        val pose = ViewPose(0f, 0f, 1f, "s", 0f, 0f)
+        val item = Item("s", 1.0, pose, listOf(Still("s", pose)), 8)
+        lateinit var pair: ObjectPair
+        var closes = 0
+        val host = object : Viewer {
+            override fun measure(): Usage {
+                assertEquals(0, closes)
+                val current = Usage(rig.bytes, 0, 0)
+                pair.close()
+                return current
+            }
+
+            override fun close() {
+                assertEquals(1, ++closes)
+                readable = false
+                assertSame(offline, assertThrows(IllegalStateException::class.java) { rig.release() })
+                readable = true
+            }
+
+            override fun peakGrowth(side: Side, asset: String): Growth = throw AssertionError("quote after close")
+            override fun open(side: Side, asset: String, maxGrowthBytes: Long): Boolean =
+                throw AssertionError("open after close")
+            override fun release(side: Side): Unit = throw AssertionError("release after close")
+        }
+        pair = ObjectPair(item, item, Tier.Reference, host)
+        repeat(2) { assertTrue(pair.frames(1.0).isEmpty()) }
+        budget.onPressure(PressureLevel.CRITICAL)
+        assertNull(rig.share())
+        assertFalse(rival.tryGrow(1))
+        charged(83)
+        rig.release()
+        charged(51)
+        assertTrue(rival.tryGrow(32))
+        pair.close()
+        rig.release()
+        assertEquals(1, closes)
+        assertFalse(rival.tryGrow(1))
+        charged(83)
+        worker.release()
+        retired.release()
+        rival.release()
+        original.close()
+        charged(8)
+        draw.release()
+        charged(0)
     }
 
     @Test fun idleCloseInsideLastReadCannotSpendReusedStaging() = closeOnRead(false)
