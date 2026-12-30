@@ -74,9 +74,20 @@ internal class ShutterGrants(
     private var saved = restored
     private var writing = false
 
-    private fun commit(frame: SessionState, before: Saved, next: Saved): Boolean {
-        if (writing || saved !== before || session.state.value !== frame || !next.valid) return false
+    private inline fun commit(frame: SessionState, crossinline prepare: (Saved) -> Saved?): Boolean {
+        if (writing || !saved.valid || frame.playback != playback) return false
+        // Resolving the revealed row may synchronously deliver an old viewer acknowledgement.
         writing = true
+        val next = try {
+            prepare(saved)
+        } catch (failure: Throwable) {
+            writing = false
+            throw failure
+        }
+        if (next == null || !next.valid || session.state.value !== frame) {
+            writing = false
+            return false
+        }
         // A throwing writer may already have committed. Reopen from storage before another write.
         val committed = persist(next)
         if (committed) saved = next
@@ -86,26 +97,27 @@ internal class ShutterGrants(
 
     /** Both press and fallback deliver the accepted grant here, even when feedback is suppressed. */
     fun accept(boundPin: PinId, at: StoryInstant, row: Item.PinDrop, feedback: () -> Unit = {}): Boolean {
-        val before = saved
         val frame = session.state.value
-        if (writing || !before.valid || before.captures.any { it.grantSeq == row.seq }) return false
-        val capture = frame.shutterCapture(playback, boundPin, at, row) ?: return false
-        if (!commit(frame, before, Saved(before.captures + capture, before.links))) return false
-        if (session.state.value === frame) feedback()
-        return true
+        val committed = commit(frame) { before ->
+            if (before.captures.any { it.grantSeq == row.seq }) return@commit null
+            val capture = frame.shutterCapture(playback, boundPin, at, row) ?: return@commit null
+            Saved(before.captures + capture, before.links)
+        }
+        if (committed && session.state.value === frame) feedback()
+        return committed
     }
 
     /** Only the writer's accepted share may associate this grant with a revealed page. */
     fun share(boundPin: PinId, grantSeq: Int, page: PhotoPage, device: String? = null): Boolean {
-        val before = saved
         val frame = session.state.value
-        if (writing || !before.valid || frame.playback != playback) return false
-        val capture = before.captures.singleOrNull { it.grantSeq == grantSeq && it.pin == boundPin } ?: return false
-        val photo = session.revealedPhoto(page)?.photo ?: return false
-        if (photo.seq <= frame.restoredThrough || grantSeq >= photo.seq) return false
-        if (before.links.any { it.photo == photo } || !frame.hasCapture(capture)) return false
-        val link = ShutterLink(photo, capture, device)
-        return commit(frame, before, Saved(before.captures, before.links + link))
+        return commit(frame) { before ->
+            val capture = before.captures.singleOrNull { it.grantSeq == grantSeq && it.pin == boundPin }
+                ?: return@commit null
+            val photo = session.revealedPhoto(page)?.photo ?: return@commit null
+            if (photo.seq <= frame.restoredThrough || grantSeq >= photo.seq) return@commit null
+            if (before.links.any { it.photo == photo } || !frame.hasCapture(capture)) return@commit null
+            Saved(before.captures, before.links + ShutterLink(photo, capture, device))
+        }
     }
 
     fun source(boundPin: PinId) = PhotoSource.Shutter(playback, boundPin, if (saved.valid) saved.links else emptyList())

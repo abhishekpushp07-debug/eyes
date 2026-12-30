@@ -34,6 +34,11 @@ the corresponding writer cursor atomically. Return true only after commit. A def
 allows retry. If persist throws, the write outcome is unknown and the writer must reopen from
 storage. It must never reuse that instance for writes.
 
+Reserve the writer before resolving the grant. A queued viewer dismissal can arrive during
+lookup, even before storage is called. It cannot start a second write. A failed lookup is safe
+to retry because storage has not started. Once persistence starts, an unknown outcome still
+requires reopening from storage. Only committed links are visible during either step.
+
 For a press or fallback, call accept with the bound pin, accepted story instant and exact newly
 revealed PinDrop. Omit feedback when covered. Only the first committed capture can request it.
 On an accepted share, call share with the independently bound pin, original grant sequence and

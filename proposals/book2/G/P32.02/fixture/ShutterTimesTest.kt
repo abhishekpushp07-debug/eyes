@@ -436,6 +436,88 @@ internal class ShutterTimesTest {
         assertEquals(1L, attempt.dispatches)
     }
 
+    @Test fun aRetiringTransformCannotStealTheShareDuringGrantLookup() {
+        var retire: (() -> Unit)? = null
+        session.state.value = SessionState({
+            val onLookup = retire
+            retire = null
+            onLookup?.invoke()
+            row
+        })
+        var zoomed = true
+        var fitOnRead = false
+        val old = display {
+            if (fitOnRead) zoomed = false
+            page
+        }
+        val taken = requireNotNull(old.info(lexicon) { true }.lines.first().action)
+        taken()
+        val sharing = PhotoPage(thread, item, 0)
+        var disk = ShutterGrants.Saved(listOf(capture), listOf(link))
+        var writes = 0
+        lateinit var writer: ShutterGrants
+        writer = ShutterGrants(session, 1, disk) { next ->
+            writes++
+            assertFalse(writer.share(pin, row.seq, sharing))
+            disk = next
+            true
+        }
+        retire = {
+            fitOnRead = true
+            old.ringIfCurrent(0.25f, 0.75f) { zoomed }
+            assertFalse(zoomed)
+            old.dismiss()
+            taken()
+            assertNull(confirms.single()())
+            assertFalse(writer.share(pin, row.seq, sharing, "stale"))
+            assertEquals(0, writes)
+            page = PhotoPage(thread, item, 1)
+            display(writer.source(pin)).ringIfCurrent(0.75f, 0.25f) { !zoomed }
+        }
+        assertTrue(writer.share(pin, row.seq, sharing, "current"))
+        assertEquals(1, writes)
+        assertEquals(listOf(link, ShutterLink(photo.copy(page = 0), capture, "current")), disk.links)
+        assertEquals(PhotoTimes.Ring(photo, 0.75f, 0.25f), confirms.last()())
+        assertFalse(writer.share(pin, row.seq, sharing))
+    }
+
+    @Test fun captureOwnsTheWriterThroughLookupAndARefusalAllowsRetry() {
+        var nested = false
+        var writes = 0
+        lateinit var writer: ShutterGrants
+        session.state.value = SessionState({
+            if (!nested) {
+                nested = true
+                assertFalse(writer.accept(pin, capture.taken, row))
+            }
+            row
+        })
+        writer = ShutterGrants(session, 1, ShutterGrants.Saved()) { ++writes > 1 }
+        assertFalse(writer.accept(pin, capture.taken, row) { error("unsaved cue") })
+        assertTrue(nested)
+        assertEquals(1, writes)
+        assertTrue(writer.accept(pin, capture.taken, row))
+        assertEquals(2, writes)
+    }
+
+    @Test fun failedLookupBeforeStorageLeavesTheWriterAvailable() {
+        session.state.value = SessionState({ error("lookup interrupted") })
+        var writes = 0
+        val writer = ShutterGrants(session, 1, ShutterGrants.Saved(listOf(capture))) {
+            writes++
+            true
+        }
+        val failure = assertThrows(IllegalStateException::class.java) {
+            writer.share(pin, row.seq, page, "A")
+        }
+        assertEquals("lookup interrupted", failure.message)
+        assertEquals(0, writes)
+        session.state.value = SessionState({ row })
+        assertTrue(writer.share(pin, row.seq, page, "A"))
+        assertEquals(link, writer.source(pin).saved.single())
+        assertEquals(1, writes)
+    }
+
     @Test fun earlyViewerAcknowledgementCannotReleaseTheWriterDuringAShare() {
         val view = display(PhotoSource.BoundArt)
         val oldTap = requireNotNull(view.info(lexicon) { true }.lines[0].action)
