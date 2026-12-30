@@ -120,7 +120,7 @@ public object P62Words {
             HALFWAY to Line("Aadha {side}", "आधा {side}", "Halfway {side}"),
             FROM_LEFT to Line("Baayein se", "बाएँ से", "From the left"),
             FROM_RIGHT to Line("Daayein se", "दाएँ से", "From the right"),
-            NEXT_SOUND to Line("Agli awaaz", "अगली आवाज़", "Next sound"),
+            NEXT_SOUND to Line("Aage jo sunai de", "आगे जो सुनाई दे", "Next sound"),
             TRIED to Line("Pehle hi aazmaya", "पहले ही आज़माया", "Already tried"),
             // A place, a side, an hour or a recording: true for all four, and for whoever hears nothing.
             MISS to Line("Yeh nahi hai. Kuch aur aazmao.", "यह नहीं है। कुछ और आज़माओ।", "Not this one. Try another."),

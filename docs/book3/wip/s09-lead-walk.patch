@@ -1,0 +1,582 @@
+# base 379c4f2c4 · P63.24 the walk, begun by the lead on 30 December 06:05, never compiled. Missing: PageEyes, RoomHand (see the note at the end of resume/s09.md)
+diff --git a/app/src/test/kotlin/studio/app/walk/Eyes.kt b/app/src/test/kotlin/studio/app/walk/Eyes.kt
+index 2e6fd95fb..6006634a8 100644
+--- a/app/src/test/kotlin/studio/app/walk/Eyes.kt
++++ b/app/src/test/kotlin/studio/app/walk/Eyes.kt
+@@ -24,10 +24,10 @@ internal class Eyes(
+             .firstOrNull { it.kind == ContactKind.ME }
+             ?.id
+ 
+-    /** What is said in a call is not written under each other. */
++    /** What is said in a call is not written under each other, and on a page the newest stands first. */
+     private val calls =
+         title.cast.threads
+-            .filter { it.kind == ThreadKind.CALL }
++            .filter { it.kind == ThreadKind.CALL || title.isPage(it) }
+             .mapTo(mutableSetOf()) { it.id }
+     private var newest: Item? = null
+     private var looks = NONE
+diff --git a/app/src/test/kotlin/studio/app/walk/Glass.kt b/app/src/test/kotlin/studio/app/walk/Glass.kt
+index 364b1ca9f..8db7fd440 100644
+--- a/app/src/test/kotlin/studio/app/walk/Glass.kt
++++ b/app/src/test/kotlin/studio/app/walk/Glass.kt
+@@ -1,5 +1,6 @@
+ package studio.app.walk
+ 
++import androidx.compose.ui.geometry.Offset
+ import androidx.compose.ui.geometry.Rect
+ 
+ /** What a finger can do with a thing. */
+@@ -60,6 +61,16 @@ internal interface Glass {
+         to: Seen,
+     )
+ 
++    /** Through a thing that has a length, such as a clip, by [part] of the whole of it. */
++    fun slide(
++        it: Seen,
++        part: Float,
++    ) {
++        val way = Offset(it.bounds.width * part, 0f)
++        val from = it.bounds.translate(-way / 2f)
++        drag(it.copy(bounds = from), it.copy(bounds = from.translate(way)))
++    }
++
+     /** A quick stroke upwards over most of the glass, as one opens a phone. */
+     fun swipeUp()
+ 
+diff --git a/app/src/test/kotlin/studio/app/walk/Hand.kt b/app/src/test/kotlin/studio/app/walk/Hand.kt
+index 4a6aa878e..10984d3ee 100644
+--- a/app/src/test/kotlin/studio/app/walk/Hand.kt
++++ b/app/src/test/kotlin/studio/app/walk/Hand.kt
+@@ -7,7 +7,9 @@ import studio.engine.query.InteractionView
+ import studio.engine.query.gallery
+ import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
++import studio.engine.social.Social
+ import studio.engine.vm.Input
++import studio.kernel.AppId
+ import studio.kernel.Lexicon
+ import studio.kernel.ThreadId
+ import studio.script.model.ir.EpisodePack
+@@ -41,6 +43,9 @@ internal class Asked(
+ 
+     fun gallery(): GalleryView? = session().gallery(now, title)
+ 
++    /** What people have written on the pages of [app] so far. */
++    fun feed(app: AppId): Social.Feed = Social.feed(now, app)
++
+     private fun visit(): Examination? = session().examination(now, title)
+ 
+     /** What is left of his time with somebody else's phone. Null: nobody counts it. */
+@@ -76,6 +81,7 @@ internal fun Input.way(question: () -> InteractionView): String =
+         Input.Send -> Ways.SEND
+         is Input.Fill -> Ways.PAGE
+         is Input.PinIt -> Ways.CLAIM
++        is Input.SavePin -> Ways.KEEP
+         is Input.Dismiss -> Ways.DISMISS
+         is Input.Timeout -> Ways.WAIT
+         else -> question().way
+@@ -97,6 +103,7 @@ internal object Ways {
+     const val SEND = "send"
+     const val PAGE = "page"
+     const val CLAIM = "claim"
++    const val KEEP = "keep"
+     const val DISMISS = "dismiss"
+     const val WAIT = "wait"
+     const val CARD = "card"
+diff --git a/app/src/test/kotlin/studio/app/walk/Hands.kt b/app/src/test/kotlin/studio/app/walk/Hands.kt
+index c4276b0e9..152f29f46 100644
+--- a/app/src/test/kotlin/studio/app/walk/Hands.kt
++++ b/app/src/test/kotlin/studio/app/walk/Hands.kt
+@@ -5,6 +5,7 @@ import studio.app.walk.hands.ClaimHand
+ import studio.app.walk.hands.ClockHand
+ import studio.app.walk.hands.CompareHand
+ import studio.app.walk.hands.CrossHand
++import studio.app.walk.hands.KeepHand
+ import studio.app.walk.hands.OptionHand
+ import studio.app.walk.hands.PageHand
+ import studio.app.walk.hands.ProofHand
+@@ -71,6 +72,7 @@ internal class Hands(
+                     CrossHand,
+                     WaitHand,
+                     ClaimHand,
++                    KeepHand,
+                 ),
+             )
+         private const val ONE = 1
+diff --git a/app/src/test/kotlin/studio/app/walk/Pages.kt b/app/src/test/kotlin/studio/app/walk/Pages.kt
+new file mode 100644
+index 000000000..e45d6e42c
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/walk/Pages.kt
+@@ -0,0 +1,11 @@
++package studio.app.walk
++
++import studio.script.model.ThreadDef
++import studio.script.model.ThreadKind
++import studio.script.model.pack.TitlePack
++
++/** A page that people write on. Its app shows it by itself, so no row leads to it, and what is newest stands first. */
++internal fun TitlePack.isPage(thread: ThreadDef): Boolean =
++    thread.kind == ThreadKind.APP && manifest.apps.any { it.id == thread.host && it.kind in WRITTEN }
++
++private val WRITTEN = setOf("social", "stream")
+diff --git a/app/src/test/kotlin/studio/app/walk/RobolectricGlass.kt b/app/src/test/kotlin/studio/app/walk/RobolectricGlass.kt
+index dbefadfbc..dfd5120cb 100644
+--- a/app/src/test/kotlin/studio/app/walk/RobolectricGlass.kt
++++ b/app/src/test/kotlin/studio/app/walk/RobolectricGlass.kt
+@@ -83,6 +83,18 @@ internal class RobolectricGlass(
+ 
+     fun longClick(it: Seen) = it.spoken(SemanticsActions.OnLongClick)
+ 
++    /** A screen reader asks a thing with a length where it stands, and sets it. */
++    fun set(
++        it: Seen,
++        part: Float,
++    ) {
++        val config = it.node().config
++        val range = config.getOrNull(SemanticsProperties.ProgressBarRangeInfo)?.range
++        val done = range?.let { all -> config.getOrNull(SemanticsActions.SetProgress)?.action?.invoke(all.start + (all.endInclusive - all.start) * part) }
++        if (done != true) throw Lost("Only a finger can go through: ${it.words.firstOrNull()}")
++        settle()
++    }
++
+     private fun Seen.spoken(key: SemanticsPropertyKey<AccessibilityAction<() -> Boolean>>) {
+         val press = node().config.getOrNull(key)?.action
+         if (press?.invoke() != true) throw Lost("Does not answer: ${words.firstOrNull()}")
+diff --git a/app/src/test/kotlin/studio/app/walk/SocialWalkTest.kt b/app/src/test/kotlin/studio/app/walk/SocialWalkTest.kt
+new file mode 100644
+index 000000000..c97cc622c
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/walk/SocialWalkTest.kt
+@@ -0,0 +1,105 @@
++package studio.app.walk
++
++import org.junit.Test
++import org.robolectric.annotation.Config
++import studio.app.walk.hands.KeepHand
++import studio.app.walk.hands.SendHand
++import studio.engine.social.Social
++import studio.engine.vm.Input
++import studio.engine.vm.Vm
++import studio.engine.world.Carry
++import studio.engine.world.Item
++import studio.engine.world.World
++import studio.kernel.AppId
++import studio.kernel.AssetId
++import studio.kernel.ContactId
++import studio.kernel.PinId
++import studio.kernel.ThreadId
++import studio.kernel.TitleId
++import studio.script.model.ir.Body
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.Moment
++import studio.script.model.words.P63Words
++import studio.sim.walk.Road
++import studio.sim.walk.WalkPlan
++import kotlinx.collections.immutable.toPersistentList
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
++
++/**
++ * Phase 63 as somebody lives it, on the mounted phone: the night on the page, the room that ends, sleep, and the empty ring
++ * where the story was. Once he keeps nothing, once he keeps what will be gone. After each thing he does the phone stands
++ * where the engine stands.
++ */
++@Config(application = SocialWalkTest.App::class)
++internal class SocialWalkTest : WalkCase() {
++    @Test fun `who keeps nothing finds an empty ring and still gets to the end`() =
++        stage { stage ->
++            val night = stage.title.evening(0, Carry(), listOf(send, show("P05"), show("P08"), send))
++            val morning = stage.title.evening(1, night.after, listOf(show("P03"), show("P04"), choose(0)))
++            val eyes = PageEyes(stage, kept = false)
++            stage.play(listOf(night, morning), Hands.standard.with(RoomHand(stage)), listOf(eyes, WalkSave(stage.player)))
++            assertEquals(setOf("e1-1", "e1-3", "e2-0"), eyes.seen)
++        }
++
++    @Test fun `who keeps the first words, the picture and the list has them in the morning`() = stage(play = ::kept)
++
++    @Test fun `and so does somebody who only hears the phone`() = stage(HeldPhone("read aloud", spoken = true), play = ::kept)
++
++    private fun kept(stage: WalkStage) {
++        val list = listOf(keep(ASKED), send, show("P05"), show("P06"), keep(REEL, CLOCK), keep(STORY), send)
++        val night = stage.title.evening(0, Carry(), list)
++        val morning = stage.title.evening(1, night.after, listOf(show("P07"), show("P02"), choose(1)))
++        val eyes = PageEyes(stage, kept = true)
++        stage.play(listOf(night, morning), Hands.standard.with(RoomHand(stage)), listOf(eyes, WalkSave(stage.player)))
++        assertEquals(setOf("e1-1", "e2-0"), eyes.seen)
++    }
++
++    internal class App : WalkApp(TitleId("p63"))
++}
++
++private val PAGE = ThreadId("page")
++private val ROOM = ThreadId("room")
++private val BOARD = AppId("board")
++private const val ASKED = "Which hook?"
++private const val CHANGED = "The brass hook?"
++private const val HOOK = "Shop is shut. The keys are on the hook."
++private const val REEL = "Closing the counter."
++private const val STORY = "Walking home along the quay."
++private val CLOCK = Moment(AssetId("counter"), 288)
++
++/** What he does next, said by what he sees. The number of a row or of a question is only known once the story is there. */
++private typealias Deed = (EpisodePack, World) -> Input
++
++private val send: Deed = { _, _ -> Input.Send }
++
++private fun World.asks(pack: EpisodePack): Int = assertNotNull(Vm.run(pack, this).world.pending.open()?.key)
++
++private fun show(pin: String): Deed = { pack, world -> Input.Present(world.asks(pack), PinId(pin)) }
++
++private fun choose(option: Int): Deed = { pack, world -> Input.Choose(world.asks(pack), option) }
++
++private fun keep(
++    said: String,
++    part: Moment? = null,
++): Deed = { _, world ->
++    val line = world.threads.getValue(PAGE).items.single { (it as? Item.Bubble)?.body == Body.Text(said) }
++    Input.SavePin(PAGE, line.seq, part)
++}
++
++private fun WalkTitle.evening(
++    number: Int,
++    before: Carry,
++    deeds: List<Deed>,
++): WalkPlan {
++    val pack = season()[number].pack
++    val answers = mutableListOf<Input>()
++    deeds.fold(World.start(this.pack, pack, before)) { world, deed ->
++        val here = Vm.run(pack, world).world
++        val input = deed(pack, here)
++        answers += input
++        assertNotNull(Vm.apply(pack, here, input).getOrNull(), "The engine does not take $input").world
++    }
++    return WalkPlan.of(this.pack, pack, Road.Given(answers.toPersistentList()), before)
++}
+diff --git a/app/src/test/kotlin/studio/app/walk/SpokenGlass.kt b/app/src/test/kotlin/studio/app/walk/SpokenGlass.kt
+index b2dfec9fd..f32952700 100644
+--- a/app/src/test/kotlin/studio/app/walk/SpokenGlass.kt
++++ b/app/src/test/kotlin/studio/app/walk/SpokenGlass.kt
+@@ -23,6 +23,11 @@ internal class SpokenGlass(
+         to: Seen,
+     ) = throw Lost("Only a finger can drag ${from.words.firstOrNull()}")
+ 
++    override fun slide(
++        it: Seen,
++        part: Float,
++    ) = glass.set(it, part)
++
+     override fun swipeUp() {
+         val way = shown.lastOrNull { unlock in it.actions } ?: throw Lost("Nobody says how this phone is unlocked")
+         glass.act(way, unlock)
+diff --git a/app/src/test/kotlin/studio/app/walk/Walk.kt b/app/src/test/kotlin/studio/app/walk/Walk.kt
+index 937149fcd..ca3eba68c 100644
+--- a/app/src/test/kotlin/studio/app/walk/Walk.kt
++++ b/app/src/test/kotlin/studio/app/walk/Walk.kt
+@@ -5,6 +5,7 @@ import studio.engine.query.gallery
+ import studio.engine.session.SessionState
+ import studio.engine.session.SessionStatus
+ import studio.engine.session.TitleSession
++import studio.engine.vm.Input
+ import studio.kernel.Lexicon
+ import studio.sim.walk.Beat
+ import studio.sim.walk.Road
+@@ -41,10 +42,10 @@ internal class Walk(
+     /** From the first frame of the episode to its end. */
+     fun play(plan: WalkPlan) {
+         val way = Way(glass, plan.title, words) { state }
+-        step(plan, null) { way.toQuestion() }
++        step(plan, null) { way.toNext(plan.beats.firstOrNull()) }
+         compare(plan, null, plan.opening)
+         plan.beats.forEachIndexed { index, beat ->
+-            for (other in atStop) {
++            for (other in atStop.takeUnless { beat.input is Input.SavePin }.orEmpty()) {
+                 step(plan, index) {
+                     other.stop(plan, index)
+                     way.toQuestion()
+@@ -57,7 +58,7 @@ internal class Walk(
+             }
+             step(plan, index) { answer(plan, beat, index, way) }
+             compare(plan, index, beat.after)
+-            step(plan, index) { way.toQuestion() }
++            step(plan, index) { way.toNext(plan.beats.getOrNull(index.inc())) }
+         }
+         step(plan, plan.beats.lastIndex) {
+             if (state.status != SessionStatus.EPISODE_ENDED) throw Lost("The road is at its end and the episode is not")
+diff --git a/app/src/test/kotlin/studio/app/walk/Way.kt b/app/src/test/kotlin/studio/app/walk/Way.kt
+index 7938d67ec..5e1124f4f 100644
+--- a/app/src/test/kotlin/studio/app/walk/Way.kt
++++ b/app/src/test/kotlin/studio/app/walk/Way.kt
+@@ -3,6 +3,7 @@ package studio.app.walk
+ import studio.engine.director.DirectorMode
+ import studio.engine.session.SessionState
+ import studio.engine.session.SessionStatus
++import studio.engine.vm.Input
+ import studio.kernel.AppId
+ import studio.kernel.Lexicon
+ import studio.kernel.ThreadId
+@@ -11,6 +12,7 @@ import studio.script.model.ContactKind
+ import studio.script.model.ThreadDef
+ import studio.script.model.ir.OpContext
+ import studio.script.model.pack.TitlePack
++import studio.sim.walk.Beat
+ import studio.ui.phone.plugin.isAnonymousNumber
+ import studio.ui.phone.plugin.maskedNumber
+ 
+@@ -23,6 +25,9 @@ internal class Way(
+ ) {
+     private val eyes = Eyes(glass, title)
+ 
++    /** For what he keeps he does not wait until the story asks him something: by then it may be gone. */
++    fun toNext(beat: Beat?) = if (beat?.input is Input.SavePin) Unit else toQuestion()
++
+     /** Until the story asks for something or has ended. He reads what is told on the way. */
+     fun toQuestion() {
+         var waited = NONE
+@@ -80,6 +85,7 @@ internal class Way(
+         if (state().director.focus == OpContext.InThread(id)) return
+         val thread = title.thread(id)
+         toApp(thread.host)
++        if (title.isPage(thread)) return
+         val shown = title.shownName(thread)
+         glass.press(
+             glass.find("the row of the conversation \"$shown\"") { row ->
+diff --git a/app/src/test/kotlin/studio/app/walk/hands/KeepHand.kt b/app/src/test/kotlin/studio/app/walk/hands/KeepHand.kt
+new file mode 100644
+index 000000000..594ae8ac6
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/walk/hands/KeepHand.kt
+@@ -0,0 +1,146 @@
++package studio.app.walk.hands
++
++import studio.app.walk.Asked
++import studio.app.walk.Can
++import studio.app.walk.FRAME
++import studio.app.walk.Glass
++import studio.app.walk.Hand
++import studio.app.walk.Lost
++import studio.app.walk.Seen
++import studio.app.walk.Ways
++import studio.app.walk.await
++import studio.app.walk.button
++import studio.app.walk.find
++import studio.app.walk.isPage
++import studio.engine.social.Social
++import studio.engine.vm.Input
++import studio.engine.world.PlayerPin
++import studio.script.model.ir.Body
++import studio.script.model.ir.Moment
++import studio.script.model.story.FilmTable
++import studio.script.model.words.P63Words
++
++/**
++ * Nobody asks him to. He sees something on a page and keeps it while it is there: a post, what somebody wrote under it, a
++ * story, or one picture of a clip. The story goes on meanwhile and may take it away under his finger.
++ */
++internal object KeepHand : Hand {
++    override val answers = setOf(Ways.KEEP)
++
++    override fun play(
++        glass: Glass,
++        asked: Asked,
++    ) {
++        val input = asked.input as Input.SavePin
++        val page =
++            asked.title.cast.threads
++                .single { it.id == input.thread }
++        if (!asked.title.isPage(page)) throw Lost("No hand yet for a line that is no page")
++        asked.goTo(page.id)
++        val place = PlayerPin(input.thread, input.seq, asked.pack.header.episode)
++        val thing = glass.untilThere("what he wants to keep") { asked.feed(page.host).at(place) }
++        val part = input.part
++        when {
++            thing is Social.StoryView -> glass.openStory(asked, thing)
++            else -> glass.press(glass.find("the post") { Can.PRESS in it.can && it.tells(thing.line.said()) })
++        }
++        glass.pause(OPENING)
++        when {
++            part is Moment -> glass.keepPicture(asked, part)
++            place == thing.line.place -> glass.press(glass.await("the word that keeps it") { button(asked.keep) })
++            else -> glass.keepComment(asked, thing.comments.single { it.line.place == place }.line.said())
++        }
++        glass.pause(OPENING)
++    }
++
++    private val Asked.keep: String get() = words.text(P63Words.KEEP)
++
++    private fun Social.Line.said(): String = (body as? Body.Text)?.text ?: throw Lost("It has no words any more")
++
++    /** The card is said with its name and how long it stays. */
++    fun Glass.openStory(
++        asked: Asked,
++        story: Social.StoryView,
++    ) {
++        val name =
++            asked.title.cast.contacts
++                .single { it.id == story.line.from }
++                .name
++        val cards =
++            listOf(P63Words.A11Y_STORY, P63Words.A11Y_STORY_SEEN, P63Words.A11Y_STORY_KEPT)
++                .map { asked.words.text(it, "name" to name).substringBefore("{left}") }
++        press(
++            find("the story of $name") { Can.PRESS in it.can && it.words.any { word -> cards.any(word::startsWith) } },
++        )
++        pause(OPENING)
++        val said = story.line.said()
++        await("the words of the story") { shown.firstOrNull { it.tells(said) } }
++    }
++
++    /** The word to keep it stands under it, once it is touched. Another one belongs to the post. */
++    private fun Glass.keepComment(
++        asked: Asked,
++        said: String,
++    ) {
++        val row = find("the comment") { Can.PRESS in it.can && it.tells(said) }
++        press(row)
++        pause(OPENING)
++        press(
++            await("the word that keeps the comment") {
++                val under = shown.firstOrNull { Can.PRESS in it.can && it.tells(said) }?.bounds?.top ?: row.bounds.top
++                shown.firstOrNull { Can.PRESS in it.can && it.says(asked.keep) && it.bounds.top > under }
++            },
++        )
++    }
++
++    /** One pull across the picture, and then picture by picture until the time under it is right. */
++    private fun Glass.keepPicture(
++        asked: Asked,
++        moment: Moment,
++    ) {
++        val film = FilmTable.TABLE.of(asked.pack)?.get(moment.clip) ?: throw Lost("The clip has no film")
++        val clock = film.size.clock ?: throw Lost("The film has no clock")
++        val picture = asked.words.text(P63Words.A11Y_PICTURE).substringBefore("{words}")
++        val screen = await("the picture") { shown.firstOrNull { it.words.any { word -> word.startsWith(picture) } } }
++        slide(screen, moment.frame / film.size.frames.toFloat())
++        pause(OPENING)
++        repeat(STEPS) {
++            val here = clock.frameAt(await("the time under the picture") { shown.firstOrNull { it.time() != null } }.time() ?: 0L)
++            if (here == moment.frame) {
++                press(await("the word that keeps the picture") { button(asked.words.text(P63Words.CLIP_FRAME)) })
++                return
++            }
++            val step = if (here < moment.frame) P63Words.CLIP_FORWARD else P63Words.CLIP_BACK
++            press(await("one picture further") { button(asked.words.text(step)) })
++        }
++        throw Lost("Picture ${moment.frame} cannot be reached by hand")
++    }
++
++    /** "0:11.52" is the whole hundredth in which the picture begins. */
++    private fun Seen.time(): Long? =
++        words.firstNotNullOfOrNull(TIME::matchEntire)?.destructured?.let { (minutes, seconds, hundredths) ->
++            (minutes.toLong() * MINUTE + seconds.toLong()) * SECOND + hundredths.toLong() * TEN + TEN.dec()
++        }
++
++    /** What the page has to show first. The story brings it in its own time. */
++    private fun <T : Any> Glass.untilThere(
++        what: String,
++        look: () -> T?,
++    ): T {
++        var left = LONG
++        while (left > 0) {
++            look()?.let { return it }
++            pause(MOMENT)
++            left -= MOMENT
++        }
++        throw Lost("Never seen: $what")
++    }
++
++    private val TIME = Regex("""(\d+):(\d\d)\.(\d\d)""")
++    private const val MINUTE = 60
++    private const val SECOND = 1_000
++    private const val TEN = 10
++    private const val STEPS = 60
++    private const val MOMENT = 8 * FRAME
++    private const val LONG = 180_000L
++}
+diff --git a/app/src/test/kotlin/studio/app/walk/hands/SendHand.kt b/app/src/test/kotlin/studio/app/walk/hands/SendHand.kt
+index c4db9df0c..c18d4d75c 100644
+--- a/app/src/test/kotlin/studio/app/walk/hands/SendHand.kt
++++ b/app/src/test/kotlin/studio/app/walk/hands/SendHand.kt
+@@ -7,6 +7,7 @@ import studio.app.walk.Ways
+ import studio.app.walk.await
+ import studio.app.walk.button
+ import studio.script.model.LexKeys
++import studio.script.model.words.P63Words
+ 
+ /** The line is typed already, or the first press finishes typing it. */
+ internal object SendHand : Hand {
+@@ -17,6 +18,7 @@ internal object SendHand : Hand {
+         asked: Asked,
+     ) {
+         val send = asked.words.text(LexKeys.LIVE_SEND)
+-        glass.press(glass.await("the send button") { button(send) })
++        val post = asked.words.text(P63Words.DRAFT_POST)
++        glass.press(glass.await("the send button") { button(send) ?: button(post) })
+     }
+ }
+diff --git a/titles/_fixtures/p63/cast.toml b/titles/_fixtures/p63/cast.toml
+index ba6471931..c31b9053e 100644
+--- a/titles/_fixtures/p63/cast.toml
++++ b/titles/_fixtures/p63/cast.toml
+@@ -21,6 +21,13 @@ kind = "APP"
+ host = "board"
+ members = ["nell", "tove", "rasmus", "pia"]
+ [[threads]]
++id = "room"
++written = "Beam · Pia"
++title = "Pia"
++kind = "APP"
++host = "beam"
++members = ["nell", "tove", "pia"]
++[[threads]]
+ id = "tove"
+ written = "Tove"
+ title = "Tove"
+diff --git a/titles/_fixtures/p63/seasons/s1/e1.bind.toml b/titles/_fixtures/p63/seasons/s1/e1.bind.toml
+index 57d5eb196..55ab202a7 100644
+--- a/titles/_fixtures/p63/seasons/s1/e1.bind.toml
++++ b/titles/_fixtures/p63/seasons/s1/e1.bind.toml
+@@ -46,6 +46,25 @@ id = "P01"
+ source = 'message(page, 22:40, "Closing the counter")'
+ grant = "manual"
+ 
++# Twelve seconds. Only at the end the camera goes up to the door.
++[[film]]
++id = "counter"
++size = { frames = 300, fps = 25 }
++poster = "counter-still"
++strip = { sheet = "counter-strip", columns = 4, rows = 6, count = 24 }
++[[film.seen]]
++from = 0.0
++to = 11.32
++text = "Two hands count coins into a bag."
++[[film.seen]]
++from = 11.36
++to = 11.68
++text = "Over the door hangs a clock. Its hands can be read."
++[[film.seen]]
++from = 11.72
++to = 11.96
++text = "The bag is shut."
++
+ # The hand of the clock can be read from frame 284 to frame 292.
+ [[pin]]
+ id = "P07"
+diff --git a/titles/_fixtures/p63/seasons/s1/e1.story b/titles/_fixtures/p63/seasons/s1/e1.story
+index 68b065582..dd67ff08a 100644
+--- a/titles/_fixtures/p63/seasons/s1/e1.story
++++ b/titles/_fixtures/p63/seasons/s1/e1.story
+@@ -34,8 +34,11 @@
+ + P02 | The list under her story | Rasmus opened it at 23.14.
+ 23:20 Nell: Sleep well.
+ * 23:30 · You are at the kitchen table · The tap drips.
++@ Beam · Pia
+ * 23:31 · Beam · Pia is live
+ * Pia holds up a brass key
++23:32 Tove: Whose is that?
++23:33 Pia: Mine. Every house on the quay has one.
+ * The lamp goes out
+ * Beam · The broadcast has ended
+ ! 23:40 · Tove: Are you still awake? My keys are gone.

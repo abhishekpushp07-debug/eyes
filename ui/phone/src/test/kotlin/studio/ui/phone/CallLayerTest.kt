@@ -1,5 +1,6 @@
 package studio.ui.phone
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsActions
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -14,6 +15,7 @@ import studio.engine.session.callLine
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
 import studio.script.model.ir.SysEvent
+import studio.ui.phone.call.LocalCallSlot
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
@@ -243,7 +245,7 @@ internal class CallLayerTest {
 
     @Test
     fun aTitleWithoutTheRoomKeepsItsPhone() =
-        withCall(roomOverChat, room = false) {
+        withCall(roomOverChat, around = { CompositionLocalProvider(LocalCallSlot provides null, content = it) }) {
             pass(A_MINUTE_MS)
             assertEquals(listOf(OPEN_CHAT), shown())
             assertNull(chip())

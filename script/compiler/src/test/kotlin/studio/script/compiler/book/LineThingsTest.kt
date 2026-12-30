@@ -6,6 +6,7 @@ import studio.script.compiler.book.AskedEvening.ASK
 import studio.script.compiler.book.AskedEvening.DAY
 import studio.script.compiler.book.AskedEvening.DESK
 import studio.script.compiler.book.AskedEvening.FORK
+import studio.script.compiler.book.AskedEvening.KIT
 import studio.script.compiler.book.AskedEvening.LEAVES
 import studio.script.compiler.book.AskedEvening.NIGHT
 import studio.script.compiler.book.AskedEvening.asked
@@ -93,5 +94,37 @@ internal class LineThingsTest {
         assertEquals(emptyList(), temp.asked(lines, span("21:29", "21:45"), binding = open, after = after, book = book))
     }
 
+    /** She has a line for a paper that proves nothing. No script says so, and his phone gives it the minute of then. */
+    @Test
+    fun aRefusedProofIsAnsweredToo() {
+        val lines = "$PAPERS\n$LEAVES\n$KIT\n$SHOW\n$NIGHT"
+        val (told) = temp.asked(lines, span("21:10", "21:29"))
+        assertContains(told, "nobody can find that: an answer to a wrong proof of 21:20 (e1 line 10) fills it.")
+        val (held) = temp.asked(lines, span("21:20", "21:29"))
+        assertContains(held, "an answer to a wrong proof of 21:20 (e1 line 10) is not said to everybody.")
+        // He puts it off and is asked for it once more where the story waits for him.
+        val later = "$PAPERS\n$LEAVES\n$SHOW\n21:20 ME: Are you there?\n21:21 ME: Hello?\n$NIGHT"
+        assertContains(temp.asked(later, span("21:10", "21:29")).single(), "a wrong proof of 21:20")
+    }
+
+    /** In a group the one answers who spoke last, or who said the words that the question quotes. */
+    @Test
+    fun aRefusedProofIsAnsweredByWhoeverItIsShownTo() {
+        val asked = { between: String, show: String ->
+            val group = "@ GROUP · Night Desk"
+            val before = "$PAPERS\n$group\n21:05 Nell: Who has it?\n@ Nell\n$LEAVES"
+            temp.asked("$before\n$between\n$group\n$show\n@ Nell\n$NIGHT", span("21:10", "21:29"))
+        }
+        assertEquals(emptyList(), asked(KIT, SHOW))
+        assertContains(asked("@ SMS · Kit\n21:20 Kit: So?", SHOW).single(), "fills it")
+        assertContains(asked(KIT, SHOW.replace("the ticket", "the ticket for \"Who has\"")).single(), "fills it")
+    }
+
     private fun mill(line: String) = "% IF MILL | the lane\n$line\n% END"
+
+    private companion object {
+        const val PAPERS = "+ P02 | Tram ticket | Stamped by nobody.\n+ P03 | Old ticket | Nobody can read it."
+        const val SHOW =
+            "? Show the ticket.\n- [pin P02] Tram ticket => You hold it up.\n- [pin P03 x] Old ticket => You put it back."
+    }
 }

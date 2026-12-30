@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.CoroutineScope
@@ -25,6 +26,7 @@ import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Target
 import studio.ui.kit.Studio
+import studio.ui.phone.call.LocalCallPlace
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.ArgumentLinks
 import studio.ui.phone.plugin.SurfaceRequest as PluginRequest
@@ -48,9 +50,13 @@ internal class InstalledSurfaces(
         mount = value
     }
 
+    private val memory = ToolMemory()
     private var shown by mutableStateOf<PluginRequest?>(null)
     private var host: SurfaceLayer<Target, InteractionView>? = null
     private var pulseRevision by mutableIntStateOf(INITIAL_PULSE)
+
+    /** Says it where every refusal is said. */
+    var late: () -> Unit = {}
 
     val showingSheet: Boolean get() = mount.controller.state.modal != null && shown?.usesSheet == true
 
@@ -86,8 +92,9 @@ internal class InstalledSurfaces(
         val request = input.forScene(prompt.coveredByRoom(session.state.value.director))
         val key = prompt.index.toString()
         val old = mount.controller.state.overlay
-        if (old?.pinned == true && shown == request) {
-            if (!arguments.resume()) host?.pin(false)
+        if (old != null && shown == request) {
+            // It lies there as he left it.
+            if (old.pinned && !arguments.resume()) host?.pin(false)
             return
         }
         if (old?.required == true && old.key != key) return
@@ -98,7 +105,7 @@ internal class InstalledSurfaces(
         val prompt = request.interaction
         val layer = request.layer(prompt.index.toString(), prompt.coveredByRoom(session.state.value.director))
         val choices = if (request.kind == "card") installation.tools.choices else null
-        val next = mount.sessionSurface(session, layer, scope, choices) ?: return null
+        val next = mount.sessionSurface(session, layer, scope, choices) { late() } ?: return null
         host = next
         shown = request
         return next
@@ -132,6 +139,8 @@ internal class InstalledSurfaces(
 
     @Composable
     fun observe() {
+        val tools = LocalToolMemory.current ?: memory
+        LaunchedEffect(this, tools) { session.state.collect { tools.follow(session, it) } }
         LaunchedEffect(this) {
             host?.observeOwner()
             session.state
@@ -179,18 +188,31 @@ internal class InstalledSurfaces(
         val request = shown ?: return
         val receiver = host ?: return
         if (request.interaction.index.toString() != overlay.key) return
-        key(receiver) {
+        key(Steady(receiver)) {
             val pulse = if (overlay.required) questionPulse(pulseRevision) else Modifier
             // Who comes last is asked first. A page over the whole screen may take Back, a sheet does not.
             if (overlay.coversContext) phoneBack(overlay)
-            toolVisibility(overlay.pinned) { Box { surfaceContent(request, receiver, overlay, pulse) } }
+            toolVisibility(overlay.pinned) {
+                Box { remembered(request) { surfaceContent(request, receiver, overlay, pulse) } }
+            }
             if (!overlay.coversContext) phoneBack(overlay)
         }
     }
 
     @Composable
+    private fun remembered(
+        request: PluginRequest,
+        tool: @Composable () -> Unit,
+    ) {
+        val question = request.interaction.index
+        val name = remember(question) { session.state.value.nameOf(question) }
+        (LocalToolMemory.current ?: memory).Keep(name, { !session.state.value.isOver(name) }, tool)
+    }
+
+    @Composable
     private fun phoneBack(overlay: Overlay) =
-        BackHandler(enabled = !overlay.pinned) {
+        // Under an open call the question waits: back belongs to the call.
+        BackHandler(enabled = !overlay.pinned && LocalCallPlace.current?.open != true) {
             val state = mount.controller.state
             if (state.modal === overlay) back(PhoneReducer.backTarget(state))
         }

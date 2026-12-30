@@ -22,7 +22,7 @@ internal fun SemanticsNode.control(
     val effective = outer?.relativeHit(touch, root) ?: if (touch.isEmpty) Rect.Zero else touch
     val seen = effective.dp(density)
     // What cuts a list in an embedded view is not known here, so there only what is seen counts.
-    val whole = if (outer != null || A11yAudit.reachable(seen)) null else wholeRow(tree)?.dp(density)
+    val whole = if (outer != null || A11yAudit.reachable(seen)) null else wholeRow(tree, root)?.dp(density)
     val cut = whole != null && A11yAudit.reachable(whole)
     return AuditNode("control$id", if (cut) whole else seen, content.copy(cutRow = cut), null, false)
 }
@@ -32,17 +32,22 @@ internal fun SemanticsNode.control(
  * to show it whole. Covered, cut by anything else, at the end of the list or in doubt: null, and what is seen counts.
  * [tree] holds every node of the same root, unmerged, in the order it is drawn.
  */
-private fun SemanticsNode.wholeRow(tree: List<SemanticsNode>): Rect? {
+private fun SemanticsNode.wholeRow(
+    tree: List<SemanticsNode>,
+    root: Rect,
+): Rect? {
     val list =
         generateSequence(tree.firstOrNull { it.id == id }?.parent) { it.parent }
             .firstOrNull { SemanticsProperties.VerticalScrollAxisRange in it.config } ?: return null
     val edge = Rect(list.positionInRoot, list.size.toSize())
     val whole = uncut() ?: return null
-    val above = boundsInRoot.isLike(whole.copy(top = edge.top))
-    val onlyItsEdge = above != boundsInRoot.isLike(whole.copy(bottom = edge.bottom))
-    val hidden = whole.height - boundsInRoot.height
+    // The tree does not tell what the edge of the window cuts.
+    val seen = boundsInRoot.intersect(root)
+    val above = seen.isLike(whole.copy(top = edge.top))
+    val onlyItsEdge = above != seen.isLike(whole.copy(bottom = edge.bottom))
+    val hidden = whole.height - seen.height
     val shown = onlyItsEdge && whole.height <= edge.height && list.reaches(this, above, hidden)
-    return whole.takeIf { shown && !tree.cover(list, boundsInRoot) }
+    return whole.takeIf { shown && !tree.cover(list, seen) }
 }
 
 // The tree tells the size before any scaling. Scaled, it is neither what a finger meets nor what the list scrolls by.
@@ -73,12 +78,13 @@ private fun SemanticsNode.holds(row: SemanticsNode): Boolean {
     return row.positionInRoot.y >= top - PIXEL && row.positionInRoot.y + row.size.height <= top + item.height + PIXEL
 }
 
+// A page that waits without light, like the one of the calls, covers nothing.
 private fun List<SemanticsNode>.cover(
     list: SemanticsNode,
     seen: Rect,
 ): Boolean =
     dropWhile { it.id != list.id }.any { node ->
-        node.fullyPlaced() && !node.boundsInRoot.intersect(seen).isEmpty &&
+        node.fullyPlaced() && node.computeEffectiveAlpha() > DARK && !node.boundsInRoot.intersect(seen).isEmpty &&
             generateSequence(node) { it.parent }.none { it.id == list.id }
     }
 
@@ -87,4 +93,5 @@ private fun Rect.isLike(other: Rect): Boolean =
         abs(right - other.right) < PIXEL && abs(bottom - other.bottom) < PIXEL
 
 private const val NO_ROOM = 0f
+private const val DARK = 0f
 private const val PIXEL = 1f

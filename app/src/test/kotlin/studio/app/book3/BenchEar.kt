@@ -34,7 +34,7 @@ import kotlin.test.assertTrue
 
 /** The phone of the walk. As on a real one, files are read away from the main thread; the clock of the test still drives it. */
 @OptIn(ExperimentalCoroutinesApi::class)
-internal class WalkPhone : FrameApp() {
+internal open class WalkPhone : FrameApp() {
     override fun createGraph(): AppGraph {
         val clock =
             object : WallClock {

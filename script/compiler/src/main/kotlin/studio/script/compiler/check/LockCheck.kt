@@ -251,9 +251,10 @@ private class LockRow(
             val ways = if (asked.endsItself()) emptyList() else asked.ways()
             if (ways.isEmpty() || ways.any { it.isEmpty() }) return@mapNotNull null
             val locks = ways.flatten().distinct().associateWith { Thing(it.id, it.opened()) }
-            val roads = roads.find(Spot(episode, asked.pc), ways.map { way -> way.map(locks::getValue) })
-            if (roads.isEmpty()) return@mapNotNull null
-            val on = roads.filter(String::isNotEmpty).joinToString(" or ").let { if (it.isEmpty()) "" else " ($it)" }
+            val found = roads.find(Spot(episode, asked.pc), ways.map { way -> way.map(locks::getValue) })
+            // With too many flags the road may not be there at all, and this rule refuses the chapter.
+            val open = found?.takeIf { it.tooMany == null } ?: return@mapNotNull null
+            val on = open.roads.filter(String::isNotEmpty).joinToString(" or ").let { if (it.isEmpty()) "" else " ($it)" }
             val names = locks.keys.sortedBy { it.ask }.joinToString { it.id }
             val them = if (locks.size == ONE) "it" else "them"
             val text = "[[lock]] $names can have stayed shut here$on, and without $them nobody gets on: "

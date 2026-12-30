@@ -55,6 +55,7 @@ import studio.script.model.ir.Target
 import studio.ui.kit.Studio
 import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Surface
+import studio.ui.phone.glass.LocalGlass
 import studio.ui.phone.plugin.LocalArgumentLinks
 
 private const val SINGLE_OWNER = 1
@@ -102,6 +103,9 @@ internal fun rowMenu(
     // The popup owns another view. Keep the launching page's access for every option.
     val access = LocalThreadAccess.current
     val session = remember(menu, access) { MenuSession(access) { close.value() } }
+    // A menu is a window too, and nobody misses it when the phone rings.
+    val called = LocalGlass.current?.called == true
+    LaunchedEffect(called) { if (called) session.close() }
     Popup(RowMenuPosition, onDismissRequest = session::close, properties = PopupProperties(focusable = true)) {
         rowMenuSurface(menu, label, style, session)
     }

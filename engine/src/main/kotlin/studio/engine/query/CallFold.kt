@@ -109,7 +109,7 @@ internal class CallFold(
 
     private fun times(event: SysEvent): Int = event.fields["n"]?.toIntOrNull()?.coerceAtLeast(ONCE) ?: ONCE
 
-    /** The ring that he has just heard and the line which says that he missed it are one call. */
+    /** The ring that he has just heard and the line which says that he missed it are one call. Who rings in vain ends no other. */
     private fun miss(
         item: Item,
         event: SysEvent,
@@ -120,8 +120,8 @@ internal class CallFold(
         } else {
             val call = calls[rang].to(item)
             calls[rang] = if (call.way == CallLog.Way.Missed) call.copy(times = times(event)) else call
+            open = null
         }
-        open = null
     }
 
     /** Somebody speaks, or it is over: then somebody took it. */

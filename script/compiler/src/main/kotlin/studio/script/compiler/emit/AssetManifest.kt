@@ -88,7 +88,7 @@ public data class AssetManifest(
                 }
                 fileLimits(file, files, problems)
             }
-            problems.addAll(installedLimits(source, files) + strays(dir))
+            problems.addAll(mediaLimits(source, files) + strays(dir))
             return AssetManifest(files, missing, problems)
         }
     }

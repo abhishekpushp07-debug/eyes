@@ -1,0 +1,108 @@
+Three plans on b4216de1f, 30 December, each break one file compiled in front of the last Gradle build (s09-b-mutq.py). Every message was read, each is red for its own reason.
+== s09-b-r12b
+unbroken: SocialFairPlayTest 16 tests
+RED | 09 only the moment of the question counts | aPostThatComesDownWhileTheQuestionIsOpenIsNoAnswer: java.lang.AssertionError: expected:<[seasons/s1/e1.story:7 "Look for it." cannot be answered until it closes: the post (e1 line 3) is deleted before i
+RED | 09 a change after it closed counts | aPostThatComesDownWhileTheQuestionIsOpenIsNoAnswer: java.lang.AssertionError: It closed when the page came expected:<[]> but was:<[seasons/s1/e1.story:7 "Look for it." cannot be answered until it closes; aProofWaitsForHimWhileThePostIsUp: java.lang.AssertionError: expected:<[]> but was:<[seasons/s1/e1.story:8 "Look for it." cannot be answered until it closes: the post (e1 li
+RED | 09 looked at before the line has come | aPostThatComesDownWhileTheQuestionIsOpenIsNoAnswer: java.lang.AssertionError: expected:<[seasons/s1/e1.story:7 "Look for it." cannot be answered until it closes: the post (e1 line 3) is deleted before i
+RED | 09 who was never asked counts too | aPostThatComesDownWhileTheQuestionIsOpenIsNoAnswer: java.lang.AssertionError: Nobody has both expected:<[]> but was:<[seasons/s1/e1.story:12 "Look for it." cannot be answered on every road until it clos
+RED | 09 who has answered counts too | aPostThatComesDownWhileTheQuestionIsOpenIsNoAnswer: java.lang.AssertionError: It comes down because he found it expected:<[]> but was:<[seasons/s1/e1.story:7 "Look for it." cannot be answered on every r
+RED | 09 a branch says any more | aPostThatComesDownWhileTheQuestionIsOpenIsNoAnswer: java.lang.AssertionError: Expected the char sequence to contain the substring.
+RED | 09 a proof does not wait | aProofWaitsForHimWhileThePostIsUp: java.lang.AssertionError: expected:<[]> but was:<[seasons/s1/e1.story:8 "Look for it." cannot be answered until it closes: the post (e1 line 3) is del
+RED | 09 the writer does not read that it stays open | aPostThatComesDownWhileTheQuestionIsOpenIsNoAnswer: java.lang.AssertionError: expected:<[seasons/s1/e1.story:7 "Look for it." cannot be answered until it closes: the post (e1 line 3) is deleted before i
+RED | 09 the first clock, not the last | anOptionalQuestionMustHoldUntilItCloses: java.lang.AssertionError: The last clock counts, not the first expected:<1> but was:<0>
+== s09-b-r12c
+unbroken: SocialFairPlayTest 16 tests
+unbroken: StreamWordsTest 4 tests
+RED | 09 the first clock, not the last | anOptionalQuestionMustHoldUntilItCloses: java.lang.AssertionError: The last clock counts, not the first expected:<1> but was:<0>
+RED | 10 a skin tone alone is lost | onlySymbolsAfterTheTitlesWordAreAReaction: org.junit.ComparisonFailure: expected:<❤️ 👍[🏽]> but was:<❤️ 👍[]>
+RED | 10 a picture of two signs is cut | onlySymbolsAfterTheTitlesWordAreAReaction: org.junit.ComparisonFailure: Two signs that are one picture expected:<👩[‍🚒]> but was:<👩[]>
+== s09-b-changed
+unbroken: ChangedAnswerTest 10 tests
+unbroken: FeedCropTest 5 tests
+unbroken: RobotTargetsTest 10 tests
+RED | 29 a title without a feed is not looked at (the state before) | aTitleWithoutAFeedIsLookedAtToo: java.util.NoSuchElementException: List is empty.
+RED | 29 a deletion alone wakes nobody | aTitleWithoutAFeedIsLookedAtToo: java.util.NoSuchElementException: List is empty.
+RED | 29 a change without a row wakes nobody | aTitleWithoutAFeedIsLookedAtToo: java.util.NoSuchElementException: List is empty.
+RED | 29 a chat does not count at all (the state before) | aReleaseWaitsUnlessItIsMeant: java.lang.AssertionError: expected:<[WARNING]> but was:<[]>; aTitleWithoutAFeedIsLookedAtToo: java.util.NoSuchElementException: List is empty.; aTableWantsAllOfItsMessages: java.util.NoSuchElementException: List is empty.; aSecondAnswerMayComeWhileHeIsAsked: java.lang.AssertionError: expected:<1> but was:<0>; aPaperThatHeCanLeave
+RED | 29 every changed message counts, what it says or not | wordsThatStandWhenHeIsAskedAreAnAnswer: java.lang.AssertionError: It says so still, to whoever got it expected:<[]> but was:<[e1.story:16 "Show him." cannot be answered on every road: the me
+RED | 99 MEANT is not read | aReleaseWaitsUnlessItIsMeant: java.lang.AssertionError: expected:<[]> but was:<[ERROR]>
+RED | 99 a release does not wait | aReleaseWaitsUnlessItIsMeant: java.lang.AssertionError: expected:<[ERROR]> but was:<[WARNING]>
+RED | 99 a draft stops | aReleaseWaitsUnlessItIsMeant: java.lang.AssertionError: expected:<[WARNING]> but was:<[ERROR]>; aTitleWithoutAFeedIsLookedAtToo: java.lang.AssertionError: expected:<[]> but was:<[seasons/s1/e1.story:8 "Show him." cannot be answered any more: the message (e1 line 3) has other wor; aTableWantsAllOfItsMessages: java.lang.AssertionError: expected:<[]> but was:<[seasons/s1/e1.story:8 "Show him." c
+RED | 29 a second answer of another kind always counts (the state before) | aSecondAnswerMayComeWhileHeIsAsked: java.lang.AssertionError: Only who stayed hears it expected:<1> but was:<0>; aPaperThatHeCanLeaveLyingHelpsAsLongAsItLiesThere: java.util.NoSuchElementException: List is empty.; aSecondAnswerHelpsWhereItStands: java.util.NoSuchElementException: List is empty.
+RED | 29 what comes while he is asked does not count | aSecondAnswerMayComeWhileHeIsAsked: java.lang.AssertionError: expected:<[]> but was:<[e1.story:6 "Show him." cannot be answered any more: the message (e1 line 3) has other words since e1
+RED | 29 enough of a set is not enough | aTableWantsAllOfItsMessages: java.lang.AssertionError: One is enough expected:<[]> but was:<[e1.story:8 "Show him." cannot be answered any more: the message (e1 line 3) has other 
+RED | 29 only the moment of the question counts | aChangeWhileTheQuestionIsOpenCounts: java.util.NoSuchElementException: List is empty.
+RED | 29 a chat is said as a feed | aReleaseWaitsUnlessItIsMeant: java.lang.AssertionError: expected:<[WARNING]> but was:<[ERROR]>; aTitleWithoutAFeedIsLookedAtToo: java.lang.AssertionError: expected:<[]> but was:<[seasons/s1/e1.story:8 "Show him." cannot be answered any more: the message (e1 line 3) has other wor; aTableWantsAllOfItsMessages: java.lang.AssertionError: expected:<[]> but was:<[seasons/s1/e1.story:8 "S
+RED | 11 the robot answers with the old words (the state before) | aDeletedMessageIsNoAnswerOfTheRobot: java.lang.AssertionError: expected:<false> but was:<true>; aSittingTakesNoWordsFromBeforeAChange: java.lang.AssertionError: expected:<[]> but was:<[Against(claim=ClaimId(value=x), target=Message(thread=room, fragment=the lamp was off, row=null))]>; wordsFromBeforeAChangeAreNoAnswerOfTheRobot: java.lang.AssertionErr
+RED | 11 the row of the message is not found | aDeletedMessageIsNoAnswerOfTheRobot: java.lang.AssertionError: expected:<false> but was:<true>; aSittingTakesNoWordsFromBeforeAChange: java.lang.AssertionError: expected:<[]> but was:<[Against(claim=ClaimId(value=x), target=Message(thread=room, fragment=the lamp was off, row=null))]>; wordsFromBeforeAChangeAreNoAnswerOfTheRobot: java.lang.AssertionError: Message(thread=r
+RED | 11 two lines that read alike are one | aDeletedMessageIsNoAnswerOfTheRobot: java.lang.AssertionError: expected:<false> but was:<true>
+RED | 11 the robot names the row of the first words | wordsFromBeforeAChangeAreNoAnswerOfTheRobot: java.lang.AssertionError: These words stand there now; aChangeWithoutARowIsReadAsOnThePhone: java.lang.AssertionError: Expected value to be true.
+RED | 11 an argument on one message goes by its place | wordsFromBeforeAChangeAreNoAnswerOfTheRobot: java.lang.AssertionError: Against(claim=ClaimId(value=x), target=Message(thread=room, fragment=the lamp was off, row=null)) expected:<false> but was:<
+RED | 11 the list of answers has the old words | wordsFromBeforeAChangeAreNoAnswerOfTheRobot: java.lang.AssertionError: Message(thread=room, fragment=the lamp was off, row=null) expected:<false> but was:<true>
+RED | 11 old words inside another form | wordsFromBeforeAChangeAreNoAnswerOfTheRobot: java.lang.AssertionError: Phrase(of=Message(thread=room, fragment=the lamp was off, row=null), words=off) expected:<false> but was:<true>
+RED | 11 old words in a set | wordsFromBeforeAChangeAreNoAnswerOfTheRobot: java.lang.AssertionError: SetOf(items=[Message(thread=room, fragment=the lamp was off, row=null), Message(thread=room, fragment=door, row=null)], enou
+RED | 72 old words on the table of a case | wordsFromBeforeAChangeAreNoAnswerOfTheRobot: java.lang.AssertionError: expected:<false> but was:<true>
+RED | 70 old words in a sitting | aSittingTakesNoWordsFromBeforeAChange: java.lang.AssertionError: expected:<[]> but was:<[Against(claim=ClaimId(value=x), target=Message(thread=room, fragment=the lamp was off, row=null))]>
+RED | R05 a wide picture is not cut | aMarkedPlaceThatTheFeedCutsIsToldToTheWriter: java.lang.AssertionError: expected:<[e1.bind.toml:1 The feed shows only the middle of this picture, and 'clock' is not whole in it. Move it to the mid; aStoryCutsOnlyWhatIsVeryWide: java.lang.AssertionError: expected:<[e1.bind.toml:1 A story shows only the middle of this picture, and 'clock' is not whole in it. Move it to the midd
+RED | R05 a tall picture is not cut | aMarkedPlaceThatTheFeedCutsIsToldToTheWriter: java.lang.AssertionError: Its upper edge is gone expected:<[e1.bind.toml:1 The feed shows only the middle of this picture, and 'clock' is not whole in
+RED | R05 the upper part stands, not the middle | aMarkedPlaceInTheMiddleIsSeenInTheFeed: java.lang.AssertionError: expected:<[]> but was:<[e1.bind.toml:1 The feed shows only the middle of this picture, and 'clock' is not whole in it. Move ; aMarkedPlaceThatTheFeedCutsIsToldToTheWriter: java.lang.AssertionError: expected:<[e1.bind.toml:1 The feed shows only the middle of this picture, and 'clock' is not whole in it. 
+RED | R05 the left part stands, not the middle | aMarkedPlaceInTheMiddleIsSeenInTheFeed: java.lang.AssertionError: expected:<[]> but was:<[e1.bind.toml:1 The feed shows only the middle of this picture, and 'clock' is not whole in it. Move ; aMarkedPlaceThatTheFeedCutsIsToldToTheWriter: java.lang.AssertionError: expected:<[e1.bind.toml:1 The feed shows only the middle of this picture, and 'clock' is not whole in it. M
+RED | R05 a place that is cut in two is no fault | aMarkedPlaceThatTheFeedCutsIsToldToTheWriter: java.lang.AssertionError: Its upper edge is gone expected:<[e1.bind.toml:1 The feed shows only the middle of this picture, and 'clock' is not whole in
+RED | R05 the whole picture is never allowed | theWholePictureIsAllowedWhereTheWriterMeansIt: java.lang.AssertionError: expected:<[]> but was:<[e1.bind.toml:1 The feed shows only the middle of this picture, and 'clock' is not whole in it. Move 
+RED | R05 a chat cuts too | aPictureInAChatIsNeverCut: java.lang.AssertionError: expected:<[]> but was:<[e1.bind.toml:1 The feed shows only the middle of this picture, and 'clock' is not whole in it. Move 
+RED | R05 a story is cut like a post | aStoryCutsOnlyWhatIsVeryWide: java.lang.AssertionError: expected:<[]> but was:<[e1.bind.toml:1 A story shows only the middle of this picture, and 'clock' is not whole in it. Move i
+RED | R05 a post with a row is not looked at | aMarkedPlaceThatTheFeedCutsIsToldToTheWriter: java.lang.AssertionError: expected:<1> but was:<0>
+RED | 29 what only some get while they are asked is in time for all | aSecondAnswerMayComeWhileHeIsAsked: java.lang.AssertionError: Only who stayed hears it expected:<1> but was:<0>
+RED | 29 what comes in the branch of the question itself is not sure | aSecondAnswerMayComeWhileHeIsAsked: java.lang.AssertionError: Whoever is asked hears it expected:<[]> but was:<[e1.story:12 "Show him." cannot be answered any more: the message (e1 line 
+
+== s09-b-p6311 (the two of p6309b and the two of r12d, one was in both, and one more); the third is refused by the compiler itself, no title can lose that flag
+unbroken: SocialTitleTest 6 tests
+RED | 11 the story does not end | theNightTakesTheListWithTheStory: java.util.NoSuchElementException: List is empty.
+RED | 11 one frame more | oneKeptPictureAnswersInTheMorning: java.lang.AssertionError: 283 expected:<false> but was:<true>
+RED | 11 one ending is never met | onlyWhatHeAskedFirstProvesThatHeDidNotKnow: java.lang.AssertionError: [Problem(code=SEMANTIC_FLAG_NEVER_SET, severity=ERROR, message=No option sets TOLD in this or an earlier episode., ref=Sourc; oneKeptPictureAnswersInTheMorning: java.lang.AssertionError: [Problem(code=SEMANTIC_FLAG_NEVER_SET, severity=ERROR, message=No option sets TOLD in this or an earlier episode., ref=Sourc; th
+RED | 11 the whole clip is a proof too | everyRunEndsAndMeetsEveryAnswerRightAndWrong: java.lang.AssertionError: expected:<4> but was:<3>
+RED | 11 both answers lead to one ending | everyRunEndsAndMeetsEveryAnswerRightAndWrong: java.lang.AssertionError: Both endings are met expected:<[]> but was:<[18, 19]>
+
+== the last mend, the paper of a changed message (the two last of s09-b-changed, and two of the same file again)
+unbroken: ChangedAnswerTest 12 tests
+RED | 29 a paper of a changed message can still be had (the state before) | aPaperOfAChangedMessageIsGoneWithItsWords: java.util.NoSuchElementException: List is empty.
+RED | 29 the paper of a message answers for the message | aPaperOfTheMessageDoesNotAnswerForItsWords: java.lang.AssertionError: expected:<1> but was:<0>
+RED | 29 a chat does not count at all (the state before) | aPaperOfTheMessageDoesNotAnswerForItsWords: java.lang.AssertionError: expected:<1> but was:<0>; aReleaseWaitsUnlessItIsMeant: java.lang.AssertionError: expected:<[WARNING]> but was:<[]>; aTitleWithoutAFeedIsLookedAtToo: java.util.NoSuchElementException: List is empty.; aTableWantsAllOfItsMessages: java.util.NoSuchElementException: List is empty.; aSecondAnswe
+RED | 29 every changed message counts, what it says or not | wordsThatStandWhenHeIsAskedAreAnAnswer: java.lang.AssertionError: It says so still, to whoever got it expected:<[]> but was:<[e1.story:16 "Show him." cannot be answered on every road: the me
+
+== s09-b-smalltitle.json, Android, s09-b-muta.py; the lines in the log are 69, 70 and 85 of SmallTitleTest: each its own assertion
+unbroken: {} ['2 tests']
+RED | 11 a changed comment keeps its first words | theFeedTellsWhatBecameOfEveryComment | 16s
+RED | 11 what was taken down stays up | theFeedTellsWhatBecameOfEveryComment | 16s
+RED | 11 the story gives nobody what she wrote | hisQuestionIsAnsweredWithWhatStoodInTheFeed | 15s
+
+== The new tests over the compiler of 5b2bc07f9: red before the mends
+JUnit version 4.13.2
+.E.E.E..E.E..E.E.E...E..E
+Time: 0.924
+There were 10 failures:
+1) aReleaseWaitsUnlessItIsMeant(studio.script.compiler.ChangedAnswerTest)
+java.lang.AssertionError: expected:<[WARNING]> but was:<[]>
+2) aTitleWithoutAFeedIsLookedAtToo(studio.script.compiler.ChangedAnswerTest)
+java.util.NoSuchElementException: List is empty.
+3) aTableWantsAllOfItsMessages(studio.script.compiler.ChangedAnswerTest)
+java.util.NoSuchElementException: List is empty.
+4) aSecondAnswerMayComeWhileHeIsAsked(studio.script.compiler.ChangedAnswerTest)
+java.lang.AssertionError: expected:<1> but was:<0>
+5) aPaperThatHeCanLeaveLyingHelpsAsLongAsItLiesThere(studio.script.compiler.ChangedAnswerTest)
+java.util.NoSuchElementException: List is empty.
+6) aChangeWhileTheQuestionIsOpenCounts(studio.script.compiler.ChangedAnswerTest)
+java.util.NoSuchElementException: List is empty.
+7) aSecondAnswerHelpsWhereItStands(studio.script.compiler.ChangedAnswerTest)
+java.util.NoSuchElementException: List is empty.
+8) theWordsFromBeforeAChangeAreNoAnswer(studio.script.compiler.ChangedAnswerTest)
+java.lang.AssertionError: expected:<[e1.story:8 "Show him." cannot be answered any more: the message (e1 line 3) has other words since e1 line 5. Nobody has to have kept it. Ask before the change, or 
+9) aMarkedPlaceThatTheFeedCutsIsToldToTheWriter(studio.script.compiler.FeedCropTest)
+java.lang.AssertionError: Its upper edge is gone expected:<[e1.bind.toml:1 The feed shows only the middle of this picture, and 'clock' is not whole in it. Move it to the middle, or give the picture a 
+10) aStoryCutsOnlyWhatIsVeryWide(studio.script.compiler.FeedCropTest)
+java.lang.AssertionError: expected:<[e1.bind.toml:1 A story shows only the middle of this picture, and 'clock' is not whole in it. Move it to the middle, or give the picture a shape that stands there 
+
+FAILURES!!!
+Tests run: 15,  Failures: 10
+
+SocialFairPlayTest.aSecondAnswerThatOnlySomeHaveLeavesTheOthersWithoutOne: red there too, NoSuchElementException: List is empty.

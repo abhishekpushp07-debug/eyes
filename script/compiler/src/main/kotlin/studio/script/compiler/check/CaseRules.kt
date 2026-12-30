@@ -183,28 +183,9 @@ internal class CaseRules(
                 failing.isEmpty() -> "cannot be held on every road"
                 else -> "cannot be held on the road ${FlagExpr(failing)}"
             }
-        val reasons = absent.joinToString("; ") { reason(it, road) }
+        val reasons = absent.joinToString("; ") { words.reason(it, from(it), road, place) }
         val example = if (bad.size == roads.size) "" else words.example(road)
         return fault("Ground ${index.inc()} of ${case.name} $where: $reasons.$example")
-    }
-
-    private fun CaseQuestion.reason(
-        paper: Target,
-        road: Road,
-    ): String {
-        val ways = from(paper)
-        if (ways.isEmpty()) return "${paper.written()} never reaches him"
-        val why =
-            ways.joinToString(" or ") { way ->
-                val line = words.place(way.place)
-                when {
-                    way.guard?.failing(road)?.isNotEmpty() == true -> "comes only on the road ${way.guard} ($line)"
-                    way.place.isBehind(place) -> "comes after this question ($line)"
-                    way.lies -> "is only offered, and the offer can pass ($line)"
-                    else -> "is not certain ($line)"
-                }
-            }
-        return "${paper.written()} $why"
     }
 
     private fun CaseQuestion.from(paper: Target): List<Source> = sources.of(paper, place).orEmpty()

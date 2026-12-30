@@ -24,12 +24,14 @@ import studio.engine.world.Ctx
 import studio.engine.world.World
 import studio.kernel.PinId
 import studio.kernel.ThreadId
+import studio.script.model.ir.CommentTarget
 import studio.script.model.ir.DetailTarget
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InfoTarget
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.PostTarget
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
 import studio.script.model.ir.Presentation as Present
@@ -80,6 +82,8 @@ public data class InteractionView(
         public val message: Boolean,
         public val region: Boolean,
         public val detail: Boolean,
+        public val post: Boolean,
+        public val comment: Boolean,
     )
 
     /** Only the last hint that was actually journaled is available to the renderer. */
@@ -262,6 +266,8 @@ public fun TitleSession.fileAnswers(frame: SessionState): InteractionView.FileAn
         message = targets.any { it is Target.Message },
         region = targets.any { it is Target.Hotspot },
         detail = targets.any { it is DetailTarget },
+        post = targets.any { it is PostTarget },
+        comment = targets.any { it is CommentTarget },
     )
 }
 

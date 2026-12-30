@@ -199,6 +199,16 @@ public class TitleSession(
         actor.playFrom(expected, input, completed)
     }
 
+    /** Says [input] to the question of [asked], as soon as the story listens. */
+    @JvmSynthetic
+    internal fun tell(
+        asked: SessionState,
+        input: Input.Submit,
+        heard: () -> Unit = {},
+    ) {
+        actor.tell(asked, input, heard)
+    }
+
     /** A mounted decision must release the old sheet on the UI thread before revealing its first beat. */
     public fun playMounted(
         expected: SessionState,
@@ -293,7 +303,7 @@ public class TitleSession(
     @JvmSynthetic
     internal fun known(frame: SessionState): PersistentSet<ContactId> = past.known(frame)
 
-    /** The calls of finished episodes, for [callLog][studio.engine.query.callLog]. Empty when [frame] is no longer shown. */
+    /** The calls of finished episodes, for [callLog][studio.engine.query.callLog]. Empty once [frame] belongs to a run that is over. */
     public suspend fun pastCalls(frame: SessionState): PersistentList<CallLog.Entry> =
         pastEpisodes(frame).flatMap { it.calls() }.toPersistentList()
 

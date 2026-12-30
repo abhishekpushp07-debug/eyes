@@ -184,6 +184,23 @@ internal class WrittenSoundTest {
         )
     }
 
+    /** A strip that has run up to [atMs] and still runs, with its words. */
+    private fun ran(
+        atMs: Long,
+        by: By,
+        fromMs: Long = 0L,
+    ): BenchDesk {
+        val desk = BenchDesk(bench, fromMs)
+        desk.open { _, at -> QuietAudio(at) }
+        desk.by = by
+        desk.press()
+        for (at in fromMs..atMs step 16) {
+            desk.reel.follow(at)
+            desk.caught.page(at, true, alone)
+        }
+        return desk
+    }
+
     /**
      * The tone begins at 1.0 and the knock at 3.0. Whoever reads of one and presses is late by as long as he reads, and means its
      * beginning all the same.
@@ -192,28 +209,39 @@ internal class WrittenSoundTest {
     fun whoGoesByWordsStopsWhereTheyBegan() {
         fun stopped(
             atMs: Long,
-            byWords: Boolean = true,
+            by: By = By.WORDS,
             fromMs: Long = 0L,
             stop: BenchDesk.() -> Unit = BenchDesk::press,
-        ): BenchDesk {
-            val desk = BenchDesk(bench, fromMs)
-            desk.open { _, at -> QuietAudio(at) }
-            desk.byWords = byWords
-            desk.press()
-            for (at in fromMs..atMs step 16) {
-                desk.reel.follow(at)
-                desk.caught.page(at, true, alone)
-            }
-            return desk.apply(stop)
-        }
+        ) = ran(atMs, by, fromMs).apply(stop)
         assertEquals(3_003L, stopped(3_600L).reel.placeMs)
         assertEquals(3_000L, stopped(3_600L) { pin() }.mark.pinMs)
-        assertEquals(3_600L, stopped(3_600L, byWords = false).reel.placeMs, "an ear is on time")
+        assertEquals(3_600L, stopped(3_600L, By.EAR).reel.placeMs, "an ear is on time")
         assertEquals(3_104L, stopped(3_104L, fromMs = 2_512L).reel.placeMs, "nobody can have read that yet")
         assertEquals(1_003L, stopped(2_880L).reel.placeMs, "twenty-six signs, and the way of the thumb")
         assertEquals(1_003L, stopped(3_104L).reel.placeMs, "he has read of the tone and cannot have read of the knock")
         assertEquals(4_800L, stopped(4_800L).reel.placeMs, "that was something else")
         assertEquals(3_600L, stopped(3_600L, fromMs = 3_040L).reel.placeMs, "it stood there before the strip ran")
+    }
+
+    /**
+     * He has words and may hear as well. A pause leaves him where he stopped it, and only his mark means the beginning of what he
+     * has read. Whoever touches anything after the pause means what he sees then.
+     */
+    @Test
+    fun whoeverHasBothStopsWhereHeWillAndMarksWhereTheWordsBegan() {
+        fun paused(then: BenchDesk.() -> Unit) = ran(3_600L, By.BOTH).apply { press() }.apply(then)
+        assertEquals(3_600L, paused { }.reel.placeMs)
+        assertEquals(3_000L to 3_000L, paused { pin() }.run { mark.pinMs to reel.placeMs })
+        assertEquals(3_000L, ran(3_600L, By.BOTH).apply { pin() }.mark.pinMs, "without a pause before it")
+        assertEquals(3_700L, paused { reel.move(3_700L) }.apply { pin() }.mark.pinMs)
+        assertEquals(3_600L, paused { set(Hands(room = 40f)) }.apply { pin() }.mark.pinMs)
+        assertEquals(
+            3_600L,
+            ran(3_600L, By.EAR)
+                .apply { press() }
+                .apply { pin() }
+                .mark.pinMs,
+        )
     }
 
     @Test
@@ -229,19 +257,20 @@ internal class WrittenSoundTest {
         assertEquals(listOf(all, click), with(all, click, knock).ran(3_200L) { alone }.plain)
     }
 
-    /** His phone writes down what is said: then it is the words that he answers to, as long as he lets them stand there. */
+    /** His phone writes down what is said, or he has pressed "Aa" himself: as long as he lets the words stand there he answers to them. */
     @Test
-    fun captionsMakeAReaderOfHimAndAnAaAloneDoesNot() {
+    fun whoAsksForWordsGoesByThemTooAndWhoHearsNothingByThemAlone() {
         val captions = PhoneSays(captions = true)
         assertEquals(
-            listOf(true, true, false, false, false),
+            listOf(By.WORDS, By.BOTH, By.EAR, By.BOTH, By.EAR, By.EAR),
             listOf(
                 WordReasons(phone = PhoneSays(silent = true)),
                 WordReasons(phone = captions),
                 WordReasons(phone = captions, asked = false),
                 WordReasons(asked = true),
                 WordReasons(phone = PhoneSays(reader = true)),
-            ).map { it.byWords },
+                WordReasons(readsNotes = true),
+            ).map { it.by },
         )
     }
 

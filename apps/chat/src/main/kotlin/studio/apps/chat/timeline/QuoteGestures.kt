@@ -59,7 +59,7 @@ internal class QuoteGestures(
             }
         val photos = LocalEarlierAccess.current?.photos
         val route =
-            if (photos != null && item.body.rendererKey() == "photo") {
+            if (photos != null && item.body.rendererKey() in PICTURES) {
                 remember(photos, swipe, item, canQuote) { PhotoRoute(photos, item.seq, canQuote) }
             } else {
                 null
@@ -92,3 +92,6 @@ internal fun rememberQuoteGestures(cues: ChatCues): QuoteGestures {
 }
 
 private const val FIRST_LIVE_SEQUENCE = 0
+
+/** One picture that is a touch target of its own. */
+private val PICTURES = setOf("photo", "video")
