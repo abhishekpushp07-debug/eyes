@@ -49,8 +49,9 @@ public fun answersClose(
 internal val SessionState.repliesIn: Ctx? get() = decisionContext.takeIf { interaction?.tool != UNLOCK }
 
 /**
- * The way of every page that takes an answer: he stands before the reply when it is told, as after a tool. If nobody has
- * named what he hands in, the story knows nothing of it: he stays with the page, and the line beside his finger says so. False: not taken.
+ * The way of every page that takes an answer: he stands before the reply when it is told, as after a tool. If nobody
+ * has named what he hands in, the story knows nothing of it: he stays with the page, and the line beside his finger
+ * says so. False: not taken.
  */
 @Composable
 public fun TitleSession.rememberHandIn(): (SessionState, Input.Submit) -> Boolean {
