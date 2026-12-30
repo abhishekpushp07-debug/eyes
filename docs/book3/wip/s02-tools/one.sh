@@ -2,7 +2,7 @@
 # one.sh <module> <TestFile...>: compiles main of one pure module and only these test files, and runs them. About a minute, no Gradle.
 #   Everything else comes compiled from the last Gradle run in $BASE (its classes and its title packs), so it is right only for a module nobody below it changed.
 #   MAIN=0 leaves main as it was compiled last.
-BASE=${BASE:-/home/user/w/v}
+BASE=${BASE:-/home/user/w/v}; exec 8>/tmp/book3-one.lock; flock 8  # one compiler at a time beside Gradle, or the kernel ends the daemon
 cd "$(git rev-parse --show-toplevel)" || exit 1
 m=$1; shift; M=~/.gradle/caches/modules-2/files-2.1; out=/home/user/w/one/$(basename "$PWD")/$m; mkdir -p $out/main $out/test build
 j() { find $M -name "$1" | grep -v sources | head -1; }
