@@ -1,4 +1,4 @@
-Base c5bbf3a45. S04, P56.08: a release with holes does not stay green. NOT COMPILED, NOT RUN (the unattended run holds the machine). Holds the breaker's red tests too. In it: a reel, a broadcast and a filmed call ask for their row, a photo is no moving picture, plain names in the report;a line with two tags has two files, each season its own names, a photo of an old day is refused;tests for the moving picture and for every tag of an old day;what an app remembers ends with its season
+Base c5bbf3a45. S04, P56.08: a release with holes does not stay green. NOT COMPILED, NOT RUN (the unattended run holds the machine). Holds the breaker's red tests too. In it: a reel, a broadcast and a filmed call ask for their row, a photo is no moving picture, plain names in the report;a line with two tags has two files, each season its own names, a photo of an old day is refused;tests for the moving picture and for every tag of an old day;what an app remembers ends with its season;tests for lines with two tags, no test file over 300 lines
 diff --git a/script/cli/src/test/kotlin/studio/script/cli/MissingReportTest.kt b/script/cli/src/test/kotlin/studio/script/cli/MissingReportTest.kt
 index 64ee6d903..cf8db0a68 100644
 --- a/script/cli/src/test/kotlin/studio/script/cli/MissingReportTest.kt
@@ -65,10 +65,10 @@ index 0696dba31..304e6ad72 100644
  
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/OldDays.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/OldDays.kt
 new file mode 100644
-index 000000000..32a934635
+index 000000000..570d5fbe2
 --- /dev/null
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/OldDays.kt
-@@ -0,0 +1,32 @@
+@@ -0,0 +1,31 @@
 +package studio.script.compiler.check
 +
 +import studio.kernel.Problem
@@ -96,9 +96,8 @@ index 000000000..32a934635
 +        }
 +
 +    private fun SeasonInput.isOld(message: Item.Message): Boolean {
-+        val resolved = tree.resolved
-+        val thread = (resolved.contexts[message.ref] as? Context.InThread)?.id
-+        return resolved.threads.threads[thread]?.kind == ThreadKind.ARCHIVE
++        val place = tree.resolved.contexts[message.ref] as? Context.InThread ?: return false
++        return tree.resolved.threads.threads[place.id]?.kind == ThreadKind.ARCHIVE
 +    }
 +}
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt
@@ -152,7 +151,7 @@ index 68c801db1..d13a644f9 100644
          var last = 0L
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/emit/MediaNames.kt b/script/compiler/src/main/kotlin/studio/script/compiler/emit/MediaNames.kt
 new file mode 100644
-index 000000000..f0c8c2665
+index 000000000..b7bf06056
 --- /dev/null
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/emit/MediaNames.kt
 @@ -0,0 +1,70 @@
@@ -166,8 +165,8 @@ index 000000000..f0c8c2665
 +import studio.script.model.ir.Op
 +
 +/**
-+ * What the files of the messages are called: by the block of their line, or by the place of the line itself. A line with
-+ * two tags counts on, or the second would show the picture of the first.
++ * What the files of the messages are called: by the block of their line, or by the place of the line itself. A line
++ * with two tags counts on, or the second would show the picture of the first.
 + */
 +internal class MediaNames(
 +    source: TitleSource,
@@ -176,7 +175,7 @@ index 000000000..f0c8c2665
 +) {
 +    private val header = episode.pack.header
 +
-+    /** Every season has a first evening with a first line. The files of the first season keep their short names. */
++    /** Every season has a first evening with a first line. The files of the first season keep the short names. */
 +    private val evening =
 +        "e${header.episode}".let { number ->
 +            if (header.season == source.manifest.seasons.first().id) number else "${header.season}-$number"
@@ -203,9 +202,9 @@ index 000000000..f0c8c2665
 +        pc: Int,
 +        index: Int,
 +    ): String {
-+        val kind = checkNotNull(media(pc)?.let(::kind)) { "No file at $pc" }
-+        val number = before(pc).filter { kind(it) == kind }.sumOf { it.count } + index
-+        return "$kind-$evening-l${ref(pc).line}-${number.inc()}"
++        val own = checkNotNull(media(pc)?.let(::kind)) { "No file at $pc" }
++        val number = before(pc).filter { kind(it) == own }.sumOf { it.count } + index
++        return "$own-$evening-l${ref(pc).line}-${number.inc()}"
 +    }
 +
 +    private fun before(pc: Int) = along(pc.dec() downTo 0, pc)
@@ -227,7 +226,7 @@ index 000000000..f0c8c2665
 +    }
 +}
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/emit/Missing.kt b/script/compiler/src/main/kotlin/studio/script/compiler/emit/Missing.kt
-index b8aabed4f..a41b98e09 100644
+index b8aabed4f..171ff0715 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/emit/Missing.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/emit/Missing.kt
 @@ -7,9 +7,11 @@ import studio.kernel.Severity
@@ -328,7 +327,7 @@ index b8aabed4f..a41b98e09 100644
          )
      }
  
-+    /** The row itself is no line that needs one, a place on the order counts its frames itself, and an answer shows nothing. */
++    /** The row needs no other row, an order in the field counts its frames itself, and an answer shows nothing. */
 +    private fun NamedAsset.playsFrames() = kind == "clip" && !answer && table !in OWN_FRAMES
 +
      /** Pictures on cards come from the binding alone; no message carries them. */
@@ -495,60 +494,6 @@ index 373b71856..29f5fb7ea 100644
 +        put("what", MissingPage.short.getValue(lack).replace(odd, "_").trim('_'))
      }
  }
-diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/FilmBindingTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/FilmBindingTest.kt
-index 477d910bf..9c4cd3175 100644
---- a/script/compiler/src/test/kotlin/studio/script/compiler/FilmBindingTest.kt
-+++ b/script/compiler/src/test/kotlin/studio/script/compiler/FilmBindingTest.kt
-@@ -265,6 +265,14 @@ internal class FilmBindingTest {
-         assertEquals(setOf(Lack.ROW), needs(nameless).single { it.id == "clip-e1-l9-1" }.lacks)
-     }
- 
-+    /** A line that names a picture of the film instead of the film shows no film, whatever row has that picture. */
-+    @Test
-+    fun thePosterOfAFilmIsNotTheFilm() {
-+        val named = title().change("assets = [\"gate\"]", "assets = [\"gate-poster\"]")
-+        val asked = needs(named).single { it.kind == "clip" && it.id == "gate-poster" }
-+        assertEquals(setOf(Lack.FILE, Lack.ROW), asked.lacks)
-+    }
-+
-     private fun needs(title: FilmTitle): List<Need> {
-         val shelf = AssetManifest.collect(title.source)
-         return Missing(shelf) { good }.needs(listOf(title.season()), packs(title))
-diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/MissingTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/MissingTest.kt
-index aa7bc2328..a28ebab44 100644
---- a/script/compiler/src/test/kotlin/studio/script/compiler/MissingTest.kt
-+++ b/script/compiler/src/test/kotlin/studio/script/compiler/MissingTest.kt
-@@ -213,6 +213,30 @@ internal class MissingTest {
-         assertTrue("All 1 are ready" in MissingPage.of(listOf(need(1, "image", "slip"))))
-     }
- 
-+    @Test
-+    fun thePageNamesEveryLackAndTheLineThatAsks() {
-+        val gate = Need(2, "clip", "gate", setOf(Lack.ROW), SourceRef("e2.story", 31))
-+        val roof = Need(1, "image", "roof", setOf(Lack.WORDS), SourceRef("e1.story", 12))
-+        val page = MissingPage.of(listOf(roof, gate))
-+        assertContains(page, "<b>gate</b> no [[film]]<br><small>asked for in e2.story, line 31</small>")
-+        assertContains(page, "<b>roof</b> no words<br><small>asked for in e1.story, line 12</small>")
-+        assertContains(page, "<th>ready<th>no [[film]]<th>no words<tr><td>image<td>0 of 1<td><td>1<tr>")
-+        assertContains(page, "<tr><td>clip<td>0 of 1<td>1<td></table><p><small>No words: nothing to read for")
-+        assertContains(page, "<p><a href=#e1>Episode 1</a> 1 · <a href=#e2>Episode 2</a> 1")
-+        val one = MissingPage.of(listOf(gate))
-+        assertTrue("href=#e2" !in one && "No words:" !in one, one)
-+    }
-+
-+    /** The owner says yes to a file. That the phone cannot play it without its row is no matter of the file. */
-+    @Test
-+    fun aYesToAStandInIsNoYesToAMissingRow() {
-+        val gate = Need(1, "clip", "gate", setOf(Lack.STAND_IN, Lack.ROW), SourceRef("e1.story", 7))
-+        val file = file("assets/clip/e1/gate.mp4", "clip")
-+        val yes = RoundRelease(yes = setOf(file.id to file.sha256))
-+        val said = listOf(gate).stops(yes, listOf(file)).map { it.message }
-+        assertEquals(listOf("has no [[film]] in the binding file of its evening: clip gate"), said)
-+    }
-+
-     @Test
-     fun filesOfOneThingShareOneRecord() {
-         val dir = createTempDirectory()
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/emit/GreenForNothingTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/emit/GreenForNothingTest.kt
 new file mode 100644
 index 000000000..76b14ffa5
@@ -789,6 +734,114 @@ index 000000000..76b14ffa5
 +
 +    private fun Outcome<Path>.errors(): List<String> =
 +        problemsOrEmpty().filter { it.severity == Severity.ERROR }.map { it.message }
++}
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/emit/LineOfTwoTagsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/emit/LineOfTwoTagsTest.kt
+new file mode 100644
+index 000000000..600c2ef4a
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/emit/LineOfTwoTagsTest.kt
+@@ -0,0 +1,58 @@
++package studio.script.compiler.emit
++
++import studio.script.compiler.FilmText
++import studio.script.compiler.FilmTitle
++import studio.script.model.ir.AssetRef
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++
++/** A line of the script may carry several pictures and films. Each bubble asks for its own file. */
++internal class LineOfTwoTagsTest {
++    private val good = AssetRecord("own work", standIn = false)
++
++    @Test
++    fun eachBubbleHasItsOwnFile() {
++        val title = title("[photo] [video loop] [2 photos]", "\"sea\", \"gate\", \"roof\", \"yard\"")
++        assertEquals(listOf("sea", "gate", "roof", "yard"), title.shown().map { it.id })
++    }
++
++    /** The block names two of four. The others are found by the place of their line, and no two share a file. */
++    @Test
++    fun whatNobodyNamesIsCountedByItsKind() {
++        val names = title("[photo] [voice note, 0.04] [photo] [voice note, 0.05]", "\"sea\", \"told\"").shown()
++        assertEquals(listOf("sea", "told", "image-e1-l3-2", "voice-e1-l3-2"), names.map { it.id })
++        assertEquals(listOf("image", "voice", "image", "voice"), names.map { it.kind })
++    }
++
++    /** The film of the second bubble is the second name, and it has no row. That the first is a photo says nothing. */
++    @Test
++    fun aFilmBesideAPhotoAsksForItsRow() {
++        val title = title("[photo] [video, 0.10]", "\"sea\", \"yard\"")
++        assertEquals(listOf("sea" to "image", "yard" to "clip"), title.shown().map { it.id to it.kind })
++        val yard = title.needs().single { it.id == "yard" }
++        assertEquals(setOf(Lack.FILE, Lack.ROW), yard.lacks)
++    }
++
++    /** A line that names a picture of the film instead of the film shows no film, whatever row has that picture. */
++    @Test
++    fun thePosterOfAFilmIsNotTheFilm() {
++        val named = FilmTitle(FilmText.STORY, FilmText.bind()).change("assets = [\"gate\"]", "assets = [\"gate-poster\"]")
++        val asked = named.needs().single { it.kind == "clip" && it.id == "gate-poster" }
++        assertEquals(setOf(Lack.FILE, Lack.ROW), asked.lacks)
++    }
++
++    private fun title(
++        tags: String,
++        names: String,
++    ) = FilmTitle("@ Brae\n17:14 Brae: $tags\n", "[[art]]\nat = 'message(brae, 17:14)'\nassets = [$names]\n")
++
++    private fun FilmTitle.packs() =
++        assertNotNull(Placeholders.resolve(source, season(), AssetManifest.collect(source)).getOrNull())
++
++    private fun FilmTitle.shown(): List<AssetRef> =
++        packs().single().header.assetRefs.filter { it.op != null }
++
++    private fun FilmTitle.needs() =
++        Missing(AssetManifest.collect(source)) { good }.needs(listOf(season()), packs())
++}
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/emit/MissingWordsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/emit/MissingWordsTest.kt
+new file mode 100644
+index 000000000..a1c56cf59
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/emit/MissingWordsTest.kt
+@@ -0,0 +1,38 @@
++package studio.script.compiler.emit
++
++import studio.kernel.SourceRef
++import studio.script.compiler.RoundRelease
++import studio.script.compiler.report.MissingPage
++import kotlin.test.Test
++import kotlin.test.assertContains
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** What the page and the release say of a lack that only the line of the story has. */
++@Suppress("MagicNumber") // Lines of a script.
++internal class MissingWordsTest {
++    @Test
++    fun thePageNamesEveryLackAndTheLineThatAsks() {
++        val gate = Need(2, "clip", "gate", setOf(Lack.ROW), SourceRef("e2.story", 31))
++        val roof = Need(1, "image", "roof", setOf(Lack.WORDS), SourceRef("e1.story", 12))
++        val page = MissingPage.of(listOf(roof, gate))
++        assertContains(page, "<b>gate</b> no [[film]]<br><small>asked for in e2.story, line 31</small>")
++        assertContains(page, "<b>roof</b> no words<br><small>asked for in e1.story, line 12</small>")
++        assertContains(page, "<th>ready<th>no [[film]]<th>no words<tr><td>image<td>0 of 1<td><td>1<tr>")
++        assertContains(page, "<tr><td>clip<td>0 of 1<td>1<td></table><p><small>No words: nothing to read for")
++        assertContains(page, "<p><a href=#e1>Episode 1</a> 1 · <a href=#e2>Episode 2</a> 1")
++        val one = MissingPage.of(listOf(gate))
++        assertTrue("href=#e2" !in one && "No words:" !in one, one)
++    }
++
++    /** The owner says yes to a file. That the phone cannot play it without its row is no matter of the file. */
++    @Test
++    fun aYesToAStandInIsNoYesToWhatItsLineLacks() {
++        val lacks = setOf(Lack.STAND_IN, Lack.ROW, Lack.MOTION)
++        val gate = Need(1, "clip", "gate", lacks, SourceRef("e1.story", 7))
++        val file = AssetFile("assets/clip/e1/gate.mp4", "clip", 1L, "hash", AssetFacts())
++        val yes = RoundRelease(yes = setOf(file.id to file.sha256))
++        val said = listOf(gate).stops(yes, listOf(file)).map { it.message }
++        assertEquals(listOf(Lack.ROW, Lack.MOTION).map { "${it.says}: clip gate" }, said)
++    }
 +}
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/emit/MovingPictureTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/emit/MovingPictureTest.kt
 new file mode 100644
