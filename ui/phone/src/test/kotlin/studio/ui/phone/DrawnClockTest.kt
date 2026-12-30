@@ -83,7 +83,9 @@ internal class DrawnClockTest {
         check: (ComposeView) -> Unit,
     ) = frames.mount { view ->
         view.setContent {
-            StudioTheme { CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) { Column { content() } } }
+            StudioTheme {
+                CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) { Column { content() } }
+            }
         }
         frames.advance(A_FRAME)
         check(view)

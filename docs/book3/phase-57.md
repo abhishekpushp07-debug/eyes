@@ -489,6 +489,6 @@ Files:
 - `docs/book3/ledger/s05.csv`
 
 Done when:
-- [JVM] every line of the exit gate has a test that ran, or is counted as pending with its reason
+- [DOC] every line of the exit gate has a test that ran, or is counted as pending with its reason
 - [BUILD] gate for the changed modules, before and after
 - [LIVE] three household players

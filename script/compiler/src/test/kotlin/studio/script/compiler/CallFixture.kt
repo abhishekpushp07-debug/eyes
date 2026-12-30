@@ -76,6 +76,10 @@ episodes = [{ id = "e1", number = 1, file = "e1.txt", name = "One" }]
 id = "chat"
 kind = "chat"
 label = "Chats"
+[[apps]]
+id = "evidence"
+kind = "evidence"
+label = "Evidence"
 """
         const val CAST =
             """
