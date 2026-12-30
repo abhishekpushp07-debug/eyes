@@ -58,6 +58,10 @@ presentation, including fallback or a return to the same frame. For a delayed dr
 queueButtons(displayed, state) when scheduling and enqueue the returned callback. On delivery,
 publish a non-null result immediately. Null means discard the draw and leave the host untouched.
 A cover, close, action or newer draw retires pending work. A callback can publish only once.
+Queuing a redraw during a lazy read stops the old traversal on that read, even on the same visit.
+The interrupted direct call returns no controls. Keep the newer draw queued. If a cover intervenes,
+discard both draws and schedule a fresh presentation after dismissal. The reader must select
+the point and arm it again, even when the same timeline frame and fallback still are showing.
 Keep scheduling, delivery and input serialized. Delaying a direct buttons call loses this protection.
 A rebind during a press's clock read retires that press. A completed arm on the same preview
 keeps its original deadline through a redraw. Expiry offers Arm again. Close the visit before

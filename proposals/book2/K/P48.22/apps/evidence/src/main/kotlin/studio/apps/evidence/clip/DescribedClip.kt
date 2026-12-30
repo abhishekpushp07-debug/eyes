@@ -85,7 +85,8 @@ internal class DescribedClip(
         if (answer.retired || blockers.isNotEmpty()) return emptyList()
         queued = null
         val request = ++revision
-        fun current() = !answer.retired && revision == request
+        // A replacement can be queued during a lazy read without entering buttons() yet.
+        fun current() = !answer.retired && revision == request && queued == null
         twins.rebind()
         answer.present(displayed, state)
         // Cancellation can synchronously cover and uncover the view before the menu exists.
@@ -153,7 +154,7 @@ internal class DescribedClip(
             control(if (second) ClipAction.CONFIRM else ClipAction.ARM, bar = true) {
                 if (answer.preview === shown) twins.press(shown, second, confirm)
             }
-        }
+        }.takeIf { current() }.orEmpty()
     }
 
     override fun close() {

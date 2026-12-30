@@ -210,8 +210,7 @@ class DescribedClipTest {
         for (index in 0..1) replaceDuringRead(index, instants = true)
     }
 
-    private fun replaceDuringRead(switchAt: Int?, instants: Boolean) {
-        var onRead: (Int?) -> Unit = {}
+    private fun lazyRoute(instants: Boolean, onRead: (Int?) -> Unit): ClipRoute {
         fun <T> lazyRows(rows: List<T>) = object : AbstractList<T>() {
             override val size: Int get() {
                 onRead(null)
@@ -223,15 +222,21 @@ class DescribedClipTest {
             }
         }
         val rows = listOf(ClipInstant(13, "First change"), ClipInstant(68, "Second change"))
-        val old = ClipRoute(ClipForm.REGION, small = false, rows = if (instants) lazyRows(rows) else rows)
-        old.tap("DESCRIPTION", "First change", "Circle")
-        val stale = old.delayedConfirmation()
-        val points = old.pointRows(13)
-        old.pointRows = { frame ->
+        val route = ClipRoute(ClipForm.REGION, small = false, rows = if (instants) lazyRows(rows) else rows)
+        route.tap("DESCRIPTION", "First change", "Circle")
+        val points = route.pointRows(13)
+        route.pointRows = { frame ->
             assertEquals(13, frame)
-            check(!old.answer.retired) { "requested points after list retirement" }
+            check(!route.answer.retired) { "requested points after list retirement" }
             if (instants) points else lazyRows(points)
         }
+        return route
+    }
+
+    private fun replaceDuringRead(switchAt: Int?, instants: Boolean) {
+        var onRead: (Int?) -> Unit = {}
+        val old = lazyRoute(instants) { onRead(it) }
+        val stale = old.delayedConfirmation()
         var reads = 0
         lateinit var live: ClipRoute
         lateinit var confirm: ClipButton
@@ -261,6 +266,75 @@ class DescribedClipTest {
         assertEquals(RegionAt(old.clip.assetId, 13, old.point), live.sent.single())
         assertEquals(13, live.player.frame())
         assertEquals(25, live.engine.stillFrame())
+    }
+
+    @Test fun queuingDuringALazyReadWithholdsTheInlineMenu() {
+        redrawDuringRead(deferred = false, cover = false)
+    }
+
+    @Test fun queuingDuringALazyReadStopsTheOutgoingDrawAtThatRead() {
+        redrawDuringRead(deferred = true, cover = false)
+    }
+
+    @Test fun anImmediateUncoverDuringALazyReadKeepsOnlyTheReattachedDraw() {
+        for (deferred in listOf(false, true)) redrawDuringRead(deferred, cover = true)
+    }
+
+    private fun redrawDuringRead(deferred: Boolean, cover: Boolean) {
+        for (instants in listOf(false, true)) for (scheduleAt in listOf(null, 0, 1)) {
+            var onRead: (Int?) -> Unit = {}
+            with(lazyRoute(instants) { onRead(it) }) {
+                val stale = if (cover) delayedConfirmation() else null
+                if (!cover) tap("ARM")
+                val obsolete = mutableListOf<() -> List<ClipButton>?>()
+                lateinit var fresh: () -> List<ClipButton>?
+                var scheduled = false
+                var lateReads = 0
+                beforeLabel = { if (scheduled) lateReads++ }
+                onRead = { index ->
+                    if (scheduled) lateReads++
+                    else if (index == scheduleAt) {
+                        if (cover) {
+                            obsolete += queue()
+                            val dismiss = described.block()
+                            obsolete += queue()
+                            dismiss()
+                        }
+                        fresh = queue()
+                        scheduled = true
+                    }
+                }
+                if (deferred) {
+                    val outgoing = queue()
+                    assertNull(outgoing())
+                    obsolete += outgoing
+                } else assertTrue(buttons().isEmpty(), "superseded inline menu")
+                assertTrue(scheduled)
+                assertEquals(0, lateReads, "lookup after scheduling a newer draw")
+                onRead = {}
+                beforeLabel = {}
+                obsolete.forEach { assertNull(it()) }
+                val menu = checkNotNull(fresh())
+                val confirm = if (cover) {
+                    assertNull(answer.ring)
+                    assertNull(answer.preview)
+                    findButton(menu, "Circle").activate()
+                    tap("ARM")
+                    findButton(buttons(), "CONFIRM")
+                } else findButton(menu, "CONFIRM")
+                obsolete.forEach { assertNull(it()) }
+                assertNull(fresh())
+                stale?.invoke()
+                assertEquals(0, confirmations)
+                assertEquals(point, answer.ring?.region)
+                confirm.activate()
+                confirm.activate()
+                assertEquals(1, confirmations)
+                assertEquals(RegionAt(clip.assetId, 13, point), sent.single())
+                assertEquals(13, player.frame())
+                assertEquals(25, engine.stillFrame())
+            }
+        }
     }
 
     @Test fun aReplacementDuringPresentationOrDepartureStopsTheOldMenuAndMove() {
