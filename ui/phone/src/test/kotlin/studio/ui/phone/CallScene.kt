@@ -127,6 +127,7 @@ internal class CallScene(
     }
 }
 
+@Suppress("LongParameterList") // Each test names the one or two that it is about.
 internal fun withCall(
     ops: List<Op>,
     locked: Boolean = false,

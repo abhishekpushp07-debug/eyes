@@ -15,6 +15,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import studio.script.model.Words
 import studio.script.model.words.P64Words
 import studio.ui.kit.Studio
@@ -24,8 +25,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/** Every way out of a ring: whole on the smallest phone, one step at a time, and never through to the page underneath. */
+/** Every way out of a ring: whole on the smallest phone, one step at a time, never through to the page underneath. */
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class RingWaysTest {
     private val sent = mutableListOf<RingAct>()
@@ -37,12 +39,11 @@ internal class RingWaysTest {
     fun everyWayOutIsWholeOnTheSmallestPhone() {
         val before = RuntimeEnvironment.getFontScale()
         val cut = mutableListOf<String>()
+        val asked = listOf("en", "hi", "hi-Latn").flatMap { tongue -> rings.map { it to tongue } }
         try {
-            for (letters in listOf(1f, LARGE, LARGEST)) {
+            for (letters in listOf(USUAL, LARGE, LARGEST)) {
                 RuntimeEnvironment.setFontScale(letters)
-                for (tongue in listOf("en", "hi", "hi-Latn")) {
-                    for (ring in rings) cut += cut(ring, tongue).map { "$letters $it" }
-                }
+                cut += asked.flatMap { (ring, tongue) -> cut(ring, tongue) }.map { "$letters $it" }
             }
         } finally {
             RuntimeEnvironment.setFontScale(before)
@@ -79,7 +80,10 @@ internal class RingWaysTest {
 
     private fun SemanticsNode.isWhole(word: String): Boolean {
         val text = assertNotNull(layout, word)
-        val lines = (0 until text.lineCount).map { word.substring(text.getLineStart(it), text.getLineEnd(it)).trim() }
+        val lines =
+            List(
+                text.lineCount,
+            ) { it }.map { word.substring(text.getLineStart(it), text.getLineEnd(it)).trim() }
         // A line ends in the middle of a pixel.
         return lines.joinToString(" ") == word && boundsInRoot.height + PIXEL >= text.getLineBottom(lines.lastIndex)
     }
@@ -142,6 +146,7 @@ internal class RingWaysTest {
         const val WIDTH = 360
         const val HEIGHT = 568
         const val THUMB = 48f
+        const val USUAL = 1f
         const val LARGE = 1.5f
         const val LARGEST = 2f
         const val PIXEL = 1
