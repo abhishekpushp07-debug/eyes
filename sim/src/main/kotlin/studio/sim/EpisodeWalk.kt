@@ -8,7 +8,9 @@ import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.vm.Input
+import studio.engine.vm.Vm
 import studio.engine.world.Item
+import studio.engine.world.World
 import studio.kernel.Rng
 
 /**
@@ -20,7 +22,14 @@ internal class EpisodeWalk(
     private val clock: SessionClock,
 ) {
     private val session = clock.session
-    private val hand = LiveSession(session, clock.title, clock.pack, clock::advance, clock.carry)
+    private val hand =
+        LiveSession(
+            session,
+            clock.title,
+            clock.pack,
+            clock::advance,
+            Vm.run(clock.pack, World.start(clock.title, clock.pack, clock.carry)),
+        )
     private val asked = mutableListOf<Way>()
     private val waits = mutableListOf<Wait>()
     private var revealed = NONE

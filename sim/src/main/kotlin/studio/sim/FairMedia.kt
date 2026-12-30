@@ -72,7 +72,7 @@ internal class FairMedia(
         val pack = episodes[index].pack
         val carry = previous?.takeIf { it.episode.season == pack.header.season }?.result?.carry ?: Carry()
         val before = if (previous == null) emptySet() else seen[run].orEmpty()
-        val hands = Hands(needs[index], before)
+        val hands = Hands(index, before)
         val trace =
             VmRun(
                 pack,

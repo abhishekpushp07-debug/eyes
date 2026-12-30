@@ -1,5 +1,6 @@
 package studio.engine.query
 
+import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toPersistentMap
 import kotlinx.collections.immutable.toPersistentSet
@@ -160,7 +161,7 @@ private fun Item.Bubble.label(): String {
 }
 
 /** What he has kept so far, whether somebody asks for it or not. */
-public val SessionState.heldPins: List<PinId> get() = visiblePins().held.toList()
+public val SessionState.heldPins: PersistentList<PinId> get() = visiblePins().held.toPersistentList()
 
 /** The question for which he may go through his phone. */
 public val SessionState.roaming: InteractionView?
