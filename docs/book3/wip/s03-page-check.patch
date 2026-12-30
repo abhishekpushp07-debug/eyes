@@ -1,5 +1,5 @@
 base c74b512a4 (book3/s03). Second agent on step 1 of PAGE. Apply: tail -n +3 FILE | git apply --3way
-NOT run: everything. The tests were linted (5 files, ktlint 0, detekt 0) and never compiled.
+NOT run: everything. The tests were linted (6 files, ktlint 0, detekt 0) and never compiled.
 diff --git a/app/src/test/kotlin/studio/app/book3/EveningDisk.kt b/app/src/test/kotlin/studio/app/book3/EveningDisk.kt
 new file mode 100644
 index 000000000..00e5a2f6c
@@ -162,6 +162,54 @@ index 50feee61d..b91903f6c 100644
      /** What the banner has no room for is how he knew. */
      @Test
      fun theBannerLeadsToEverythingItSays() =
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/SessionNoticesTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/SessionNoticesTest.kt
+index d6d0657f3..40f7f3f8e 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/SessionNoticesTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/SessionNoticesTest.kt
+@@ -5,10 +5,12 @@ import studio.engine.query.selectors
+ import studio.engine.query.unreadCount
+ import studio.engine.session.Intent
+ import studio.engine.session.TitleSession
++import studio.kernel.AppId
+ import studio.kernel.StoryInstant
+ import studio.kernel.ThreadId
+ import studio.script.model.ir.Body
+ import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
+ import studio.script.model.ir.SysEvent
+ import studio.testkit.VirtualDirector
+ import studio.ui.phone.NoticePlayback.Companion.app
+@@ -87,6 +89,30 @@ internal class SessionNoticesTest {
+             assertEquals(1, threads.sumOf { session.state.value.unreadCount(it) })
+         }
+ 
++    /** The story does not wait there. A press on its card on the lock leads past the lock all the same. */
++    @Test
++    fun theCardOfAnAppFromOutsideLeadsPastTheLock() {
++        val ticket = SysEvent("app.notice", mapOf("app" to "Journal", "text" to "Your ticket"))
++        val (before, after) = ops.take(2) to ops.drop(2)
++        val rows = before + Op.Sys(ticket, StoryInstant(361L)) + Op.Lock("Pause", false) + after
++        val program = NoticeProgram(rows, follow = true, opening = StoryInstant(360L))
++        session(program).use { time ->
++            val session = time.director
++            val notices = SessionNotices(session, program.title, time.clock, time.scope)
++            session.intent(Intent.Unlock())
++            session.intent(Intent.Focus(chat))
++            time.advanceUntilIdle()
++            assertTrue(session.state.value.director.locked)
++            val frame = notices.state.value
++            val card = frame.shade.flatten().single { it.context is NoticeTarget.External }
++            val opened = mutableListOf<OpContext>()
++            notices.tap(frame.playback, card.context, opened::add)
++            time.advanceUntilIdle()
++            assertEquals<List<OpContext>>(listOf(OpContext.InApp(AppId("journal"))), opened)
++            assertFalse(session.state.value.director.locked)
++        }
++    }
++
+     @Test
+     fun dismissalSurvivesAWindowRefreshBeforeProjection() =
+         session().use { time ->
 diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/outside/OutsidePageTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/outside/OutsidePageTest.kt
 index 8e5ac5c95..737a49906 100644
 --- a/ui/phone/src/test/kotlin/studio/ui/phone/outside/OutsidePageTest.kt
@@ -195,12 +243,13 @@ index 8e5ac5c95..737a49906 100644
          NoticePlayback(listOf(Op.Enter(chat), card), follow = true).use { playback ->
 diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/outside/OutsideReadingTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/outside/OutsideReadingTest.kt
 new file mode 100644
-index 000000000..a9b0289ec
+index 000000000..66b27e551
 --- /dev/null
 +++ b/ui/phone/src/test/kotlin/studio/ui/phone/outside/OutsideReadingTest.kt
-@@ -0,0 +1,51 @@
+@@ -0,0 +1,77 @@
 +package studio.ui.phone.outside
 +
++import androidx.compose.runtime.Composable
 +import androidx.compose.runtime.mutableStateOf
 +import androidx.compose.ui.semantics.SemanticsProperties
 +import androidx.compose.ui.semantics.getOrNull
@@ -210,8 +259,16 @@ index 000000000..a9b0289ec
 +import org.robolectric.annotation.Config
 +import studio.kernel.AppId
 +import studio.script.model.AppDef
++import studio.script.model.Words
++import studio.script.model.words.P53Words
 +import studio.ui.kit.StudioTheme
++import studio.ui.phone.NoticeProgram
++import studio.ui.phone.notify.AppNotice
++import studio.ui.phone.notify.Arrival
++import studio.ui.phone.notify.NoticeTarget
++import studio.ui.phone.notify.rememberNoticeTheme
 +import studio.ui.phone.settleShell
++import studio.ui.phone.shell.PhoneTitle
 +import studio.ui.phone.shellNodes
 +import studio.ui.phone.withShell
 +import studio.ui.testkit.audit.readAloud
@@ -247,6 +304,23 @@ index 000000000..a9b0289ec
 +            view.settleShell()
 +            assertEquals("Line $NEXT.", view.readAloud().last())
 +            assertEquals(listOf("Line $NEXT."), called())
++        }
++    }
++
++    /** On the lock a card also says what a press on it does. */
++    @Test
++    fun itsCardOnTheLockSaysThatItOpensTheApp() {
++        val title = NoticeProgram(emptyList(), true).title
++        val ticket = NoticeTarget.External(MANY.toLong(), AppNotice(halt.id, halt.label, "Your ticket"))
++        var said = ""
++        val lock =
++            @Composable {
++                val card = rememberNoticeTheme(PhoneTitle(title)) {}.lock.card
++                said = card.description(Arrival(ticket.seq, ticket, halt.label, "Your ticket"))
++            }
++        withShell({ StudioTheme { lock() } }) {
++            val opens = Words.of(title.manifest.locale).text(P53Words.OPENS_APP)
++            assertEquals("Halt, Your ticket, $opens", said)
 +        }
 +    }
 +}
