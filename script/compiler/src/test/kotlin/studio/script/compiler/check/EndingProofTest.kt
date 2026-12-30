@@ -1,6 +1,7 @@
 package studio.script.compiler.check
 
 import org.junit.Test
+import studio.kernel.Severity
 import studio.script.compiler.bind.WrittenTitle
 import studio.script.compiler.bind.endings
 import studio.script.compiler.lower.player
@@ -31,6 +32,37 @@ internal class EndingProofTest {
         val rows =
             arrayOf("KEPT+WROTE" to "KEPT", "KEPT-WROTE, $LAST_BUS" to "BACK+WROTE", "WROTE-KEPT" to "BACK-WROTE", REST)
         assertEquals(emptyList(), proof(put(*rows)).faults)
+    }
+
+    /** Weeks later he may say what he did not say then. How it ended stands by that time. */
+    @Test
+    fun whatTheEpilogueBringsDecidesNothingAnyMore() {
+        val late =
+            "@ Brae\n? Reply\n- [ok] Say: \"Now.\" => Brae: \"Good.\" {BACK}\n" +
+                "- [ok] Say: \"No.\" => Brae: \"Oh.\"\n"
+        val title = put("WROTE-KEPT" to "BACK+WROTE").change("seasons/s1/e5.story", "! 09:40" to "$late! 09:40")
+        assertEquals(emptyList(), proof(title).faults)
+    }
+
+    @Test
+    fun theLastEndingOfTheFileNeedsARoadToo() {
+        val faults = proof(put("[\"otherwise\"]" to "[\"KEPT+BACK\"]")).faults
+        assertEquals(listOf("stop"), faults.filter { it.what == EndingFault.What.NO_ROAD }.map { it.id })
+    }
+
+    /** A warning would let the build go on. */
+    @Test
+    fun aSeasonThatIsNotProvenIsNoBuild() {
+        for ((what, title) in bad) {
+            val found =
+                title().season().problems.filter {
+                    it.ref
+                        ?.file
+                        .orEmpty()
+                        .endsWith("endings.toml")
+                }
+            assertEquals(setOf(Severity.ERROR), found.map { it.severity }.toSet(), what)
+        }
     }
 
     @Test

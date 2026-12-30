@@ -82,6 +82,10 @@ class EndingsTest(unittest.TestCase):
                 self.assertEqual(2, endings.main(["p75"]))
                 (place / "campaign.json").write_text(json.dumps(campaign))
                 self.assertEqual(0, endings.main(["p75"]))
+                # The robots of an older build know nothing of an ending written since then.
+                (place / "campaign.json").write_text(json.dumps({**campaign, "hash": "0" * 64}))
+                self.assertEqual(2, endings.main(["p75"]))
+                (place / "campaign.json").write_text(json.dumps(campaign))
                 file.write_bytes(sheet().encode())
                 self.assertEqual(2, endings.main(["p75"]))
                 file.write_bytes(whole + b"p75,home,\xff\n")
