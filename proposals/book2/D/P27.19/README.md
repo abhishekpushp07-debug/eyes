@@ -228,3 +228,27 @@ may restore the old hit, and neither earlier copy can certify it. Keep
 the original failure and attach any separate stop failure to it. After
 confirmed silence the host can withdraw the old grant and make a fresh
 lookup. A lost stop reply still blocks the selection for reconciliation.
+
+## Speaker refusal and a focus change during hurry
+
+Use the exact director take and selector snapshot to publish a speaker.
+If publication is refused, check that the selector and its rows still match
+that snapshot. Never bind audio to a refused preview. A missing reply can
+also follow a committed change, so reconcile with the selector first.
+
+A queued hurry belongs to its original play interval through the end of
+the fade. Losing focus during the fade cancels that reveal, even if focus
+returns before the fade ends. The line stays paused at its sampled position
+under the director. If the take still owns the line, resume explicitly
+and bind a new action. Direct hurry remains synchronous director input.
+For a different take, retire the old handle and issue a new grant even
+when the labels and marks match. Give the replacement focus and call play.
+
+Run the synthetic handoff cases with the selector, live screen and playback
+from the checkpoint root. The joined fixture uses the P27.16 kernel IDs.
+
+```bash
+LIB="$PWD/jvm" bash proposals/book2/D/P27.19/check-handoff.sh
+```
+
+A real voice bus, performed script, device and chapter approval remain open.

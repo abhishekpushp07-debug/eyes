@@ -471,15 +471,15 @@ internal class RecordingPlayback private constructor(
     fun hurryAction(): () -> Unit {
         // Focus can return on the same line. A queued press belongs to just one play interval.
         val window = pressWindow
-        return { if (window != null && window === pressWindow) hurry() }
+        return { if (window != null && window === pressWindow) active?.let { complete(it, true, window) } }
     }
 
-    private fun complete(index: Int, hurried: Boolean) {
+    private fun complete(index: Int, hurried: Boolean, queued: Any? = null) {
         if (pausing) return
         // Consume the line before sampling. The clip can call back synchronously.
         active = null
-        pressWindow = null
-        if (clockMs != null) pause() else advanceBy(0)
+        if (queued == null) pressWindow = null
+        if (clockMs != null) sampleClock(stop = true) else advanceBy(0)
         if (isClosed) return
         val cut = playing
         cursor.pause()
@@ -487,6 +487,12 @@ internal class RecordingPlayback private constructor(
             if (hurried) output { voice.fadeOut(40) } else pauseVoice?.invoke()
         }
         if (isClosed) return
+        // Focus can leave and return inside the cut. Keep that line paused for its director.
+        if (queued != null && pressWindow !== queued) {
+            active = index
+            return
+        }
+        pressWindow = null
         next++
         checkNotNull(reveal)(lines[index])
     }

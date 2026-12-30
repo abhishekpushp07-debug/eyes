@@ -672,6 +672,38 @@ class RecordingPlaybackTest {
         player.close()
     }
 
+    @Test fun focusLostAndRegainedDuringQueuedFadeRequiresAnExplicitResumeAndNewPress() {
+        var interrupted = true
+        val voice = object : RecordingPlayback.VoiceClip by clip {
+            override fun fadeOut(durationMs: Long) {
+                clip.fadeOut(durationMs)
+                if (interrupted) {
+                    interrupted = false
+                    audio.focus(false)
+                    audio.focus(true)
+                }
+            }
+        }
+        val player = RecordingPlayback(track, audio.select(track, voice)) { events += "reveal ${it.text}" }
+        player.beginLine(0)
+        clip.positionMs = 400
+        val stale = player.hurryAction()
+        stale()
+        stale()
+        assertFalse(player.playing)
+        assertEquals(400L, player.positionMs)
+        assertEquals(listOf("play 200..<5000", "fade 40"), events)
+        player.play()
+        stale()
+        assertTrue(player.playing)
+        val fresh = player.hurryAction()
+        fresh()
+        fresh()
+        player.finishLine(0)
+        audio.withdraw()
+        assertEquals(listOf("play 400..<5000", "fade 40", "reveal A", "release"), events.drop(2))
+    }
+
     @Test fun queuedHurryExpiresAcrossFocusAndScreenLossOnTheSameLine() {
         val player = live()
         player.beginLine(0)
