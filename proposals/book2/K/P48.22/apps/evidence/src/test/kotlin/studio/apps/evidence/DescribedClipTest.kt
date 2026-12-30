@@ -52,11 +52,19 @@ internal class ClipRoute @JvmOverloads constructor(
     var confirmations = 0
     val point = RegionId("p")
     var beforeLabel: () -> Unit = {}
+    var beforeHit: () -> Unit = {}
+    var pointRows: (Int) -> List<NamedPoint> = {
+        listOf(NamedPoint(if (bad) "" else "Circle", .3f, .4f), NamedPoint("Square", .7f, .4f))
+    }
     val described = DescribedClip(
         answer, twins, clip.frameCount,
         listOf(ClipInstant(13, "First change"), ClipInstant(68, if (bad) " " else "Second change")),
-        { listOf(NamedPoint(if (bad) "" else "Circle", .3f, .4f), NamedPoint("Square", .7f, .4f)) },
-        ::hit, {
+        { pointRows(it) },
+        { frame, x, y ->
+            beforeHit()
+            hit(frame, x, y)
+        },
+        {
             beforeLabel()
             if (bad && it == ClipAction.UP) "Square" else it.name
         },
@@ -92,6 +100,98 @@ internal fun findButton(nodes: List<ClipButton>, label: String): ClipButton {
 }
 
 class DescribedClipTest {
+    @Test fun switchingVisitsInsideARegionHitKeepsOnlyTheNewRingAndConfirmation() {
+        for (small in listOf(false, true)) with(ClipRoute(ClipForm.REGION, small)) {
+            tap("DESCRIPTION", "First change", "Circle")
+            val send = delayedConfirmation()
+            val square = findButton(buttons(), "Square")
+            lateinit var stale: () -> List<ClipButton>?
+            lateinit var live: ClipRoute
+            lateinit var draw: () -> List<ClipButton>?
+            beforeHit = {
+                stale = queue()
+                live = ClipRoute(ClipForm.REGION, small, previous = question)
+                live.tap("DESCRIPTION", "First change", "Circle", "ARM")
+                draw = live.queue()
+                send()
+            }
+            square.activate()
+            assertNull(answer.ring)
+            assertNull(answer.preview)
+            assertNull(stale())
+            val confirm = findButton(checkNotNull(draw()), "CONFIRM")
+            square.activate()
+            described.close()
+            send()
+            assertNull(stale())
+            assertEquals(0, confirmations)
+            assertTrue(sent.isEmpty())
+            assertEquals(point, live.answer.ring?.region)
+            confirm.activate()
+            confirm.activate()
+            assertEquals(1, live.confirmations)
+            assertEquals(RegionAt(clip.assetId, 13, point), live.sent.single())
+            assertEquals(if (small) null else 25, live.engine.stillFrame())
+        }
+    }
+
+    @Test fun aDrawInsideAHitStopsReadingTheOldHostAsSoonAsItsVisitRetires() {
+        for (switchAt in listOf(1, 2, 9)) with(ClipRoute(ClipForm.REGION)) {
+            tap("DESCRIPTION", "First change")
+            val circle = findButton(buttons(), "Circle")
+            var labels = 0
+            lateinit var live: ClipRoute
+            lateinit var send: () -> Unit
+            beforeHit = {
+                pointRows = { error("asked the retired host for points") }
+                beforeLabel = {
+                    if (++labels == switchAt) {
+                        live = ClipRoute(ClipForm.REGION, previous = question)
+                        live.engine.loseDecoder()
+                        live.tap("DESCRIPTION", "First change", "Square")
+                        send = live.delayedConfirmation()
+                    }
+                }
+                assertNull(queue()())
+            }
+            circle.activate()
+            assertEquals(switchAt, labels)
+            assertNull(answer.ring)
+            assertNull(answer.preview)
+            described.close()
+            send()
+            send()
+            assertEquals(0, confirmations)
+            assertEquals(1, live.confirmations)
+            assertEquals(RegionAt(clip.assetId, 13, RegionId("q")), live.sent.single())
+            assertEquals(25, live.engine.stillFrame())
+        }
+    }
+
+    @Test fun aReplacementDuringPointLookupDiscardsTheListBeforeReadingIt() {
+        with(ClipRoute(ClipForm.REGION, small = false)) {
+            tap("DESCRIPTION", "First change")
+            lateinit var live: ClipRoute
+            lateinit var confirm: ClipButton
+            pointRows = { frame ->
+                assertEquals(13, frame)
+                live = ClipRoute(ClipForm.REGION, small = false, previous = question)
+                live.tap("DESCRIPTION", "First change", "Circle", "ARM")
+                confirm = findButton(live.buttons(), "CONFIRM")
+                object : AbstractList<NamedPoint>() {
+                    override val size: Int get() = error("read the retired point list")
+                    override fun get(index: Int): NamedPoint = error("read the retired point")
+                }
+            }
+            assertNull(queue()())
+            described.close()
+            confirm.activate()
+            assertEquals(0, confirmations)
+            assertEquals(RegionAt(clip.assetId, 13, point), live.sent.single())
+            assertEquals(25, live.engine.stillFrame())
+        }
+    }
+
     @Test fun aReplacementDuringPresentationOrDepartureStopsTheOldMenuAndMove() {
         for (action in listOf(null, "NEXT", "Second change")) with(ClipRoute(ClipForm.MOMENT, small = false)) {
             tap("DESCRIPTION", "First change")

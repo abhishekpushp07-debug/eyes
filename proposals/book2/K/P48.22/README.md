@@ -26,8 +26,11 @@ the monotonic clock, recommended timeout, bar checks and dispatch through ClipAn
 Pass twins::cancel when entering a question. Close the old projection when leaving its visit.
 Use the same ClipQuestion for a replacement visit. Its enter call retires the old answer
 before its cancellation callback returns. The menu reads that visit's retirement flag,
-including during presentation, navigation and label lookup. An old draw then returns null
+including during presentation, navigation and label lookup. A draw interrupted by a new
+visit stops requesting labels and named points from the old host and returns null. This
+also applies when a region hit triggered the draw. The old hit cannot change the new ring,
 even if both visits have the same frame and the outgoing surface has yet to close.
+Only committed stretch handles carry into a new visit. A pending drag or confirmation expires.
 For deferred delivery, pass the host queue as ClipTwins' dispatch argument. Schedule the
 supplied action intact on the same serialized owner. The second press checks the timeout.
 An ordinary redraw preserves the pending action. A cover, new attempt, edit, departure or

@@ -10,9 +10,55 @@ import studio.apps.evidence.clip.ClipForm
 import studio.apps.evidence.clip.FilmStrip
 import studio.apps.evidence.clip.Handle
 import studio.script.model.ir.Moment
+import studio.script.model.ir.Stretch
 import studio.ui.phone.media.ImagePoint
 
 class ClipTwinsTest {
+    @Test fun aPartialStretchSurvivesTwoReplacementsButRejectedDeliveryDoesNot() {
+        for (small in listOf(false, true)) with(ClipRoute(ClipForm.STRETCH, small)) {
+            tap("DESCRIPTION", "First change", "FROM")
+            answer.drag(Handle.TO, 54f, 100f)
+            assertEquals(54, answer.handles.to)
+            val middle = ClipRoute(ClipForm.STRETCH, small, previous = question)
+            answer.lift()
+            middle.tap("DESCRIPTION", "Second change")
+            assertEquals(13, middle.answer.handles.from)
+            assertNull(middle.answer.handles.to)
+            assertNull(middle.answer.preview)
+            middle.tap("TO", "ARM")
+            val expected = Stretch(clip.assetId, 13, 68)
+            assertEquals(expected, middle.answer.preview?.target)
+            val failure = IllegalStateException("replaced during dispatch")
+            lateinit var rejected: () -> Unit
+            lateinit var stale: () -> List<ClipButton>?
+            lateinit var live: ClipRoute
+            lateinit var draw: () -> List<ClipButton>?
+            middle.dispatch = {
+                rejected = it
+                stale = middle.queue()
+                live = ClipRoute(ClipForm.STRETCH, small, previous = question)
+                live.tap("DESCRIPTION", "Second change", "ARM")
+                draw = live.queue()
+                throw failure
+            }
+            assertTrue(failure === assertFailsWith<IllegalStateException> { middle.tap("CONFIRM") })
+            assertNull(stale())
+            val confirm = findButton(checkNotNull(draw()), "CONFIRM")
+            rejected()
+            middle.described.close()
+            described.close()
+            rejected()
+            assertNull(stale())
+            assertEquals(0, middle.confirmations)
+            assertTrue(middle.sent.isEmpty())
+            assertEquals(expected, live.answer.preview?.target)
+            confirm.activate()
+            confirm.activate()
+            assertEquals(1, live.confirmations)
+            assertEquals(expected, live.sent.single())
+        }
+    }
+
     @Test fun dismissingTheOldCoverDuringNavigationCannotWithdrawTheNewAttempt() {
         with(ClipRoute(ClipForm.MOMENT, small = false)) {
             tap("DESCRIPTION", "First change", "ARM")

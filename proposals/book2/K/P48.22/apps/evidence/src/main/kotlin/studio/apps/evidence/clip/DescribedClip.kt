@@ -98,24 +98,29 @@ internal class DescribedClip(
                     run()
                 }
             }
+            // A lookup can switch visits and release the outgoing host's labels and points.
+            fun control(action: ClipAction, bar: Boolean = false, run: () -> Unit) {
+                if (current()) button(label(action), bar, run)
+            }
             fun move(run: () -> Unit) {
                 answer.leave()
                 if (current()) run()
             }
-            button(label(ClipAction.DESCRIPTION)) { expanded = !expanded }
+            control(ClipAction.DESCRIPTION) { expanded = !expanded }
+            if (!current()) return@bind
             if (expanded) for (row in rows) {
                 if (row.frame !in 0 until frameCount) continue
                 button(row.name) { move { twins.open(row.frame) } }
             }
-            button(label(ClipAction.PREVIOUS)) { move { twins.step(false) } }
-            button(label(ClipAction.NEXT)) { move { twins.step(true) } }
-            button(label(ClipAction.ZOOM_IN)) { twins.adjust(1.5f) }
-            button(label(ClipAction.ZOOM_OUT)) { twins.adjust(1f / 1.5f) }
-            button(label(ClipAction.LEFT)) { twins.adjust(x = -1) }
-            button(label(ClipAction.RIGHT)) { twins.adjust(x = 1) }
-            button(label(ClipAction.UP)) { twins.adjust(y = -1) }
-            button(label(ClipAction.DOWN)) { twins.adjust(y = 1) }
-            if (displayed !in 0 until frameCount) return@bind
+            control(ClipAction.PREVIOUS) { move { twins.step(false) } }
+            control(ClipAction.NEXT) { move { twins.step(true) } }
+            control(ClipAction.ZOOM_IN) { twins.adjust(1.5f) }
+            control(ClipAction.ZOOM_OUT) { twins.adjust(1f / 1.5f) }
+            control(ClipAction.LEFT) { twins.adjust(x = -1) }
+            control(ClipAction.RIGHT) { twins.adjust(x = 1) }
+            control(ClipAction.UP) { twins.adjust(y = -1) }
+            control(ClipAction.DOWN) { twins.adjust(y = 1) }
+            if (!current() || displayed !in 0 until frameCount) return@bind
             when (state) {
                 PlaybackState.Ready -> if (displayed != 0) return@bind
                 PlaybackState.Ended -> if (displayed != frameCount - 1) return@bind
@@ -124,17 +129,19 @@ internal class DescribedClip(
             }
             when (answer.form) {
                 ClipForm.STRETCH -> {
-                    button(label(ClipAction.FROM)) { answer.mark(Handle.FROM) }
-                    button(label(ClipAction.TO)) { answer.mark(Handle.TO) }
+                    control(ClipAction.FROM) { answer.mark(Handle.FROM) }
+                    control(ClipAction.TO) { answer.mark(Handle.TO) }
                 }
-                ClipForm.REGION -> for (point in points(displayed)) {
-                    button(point.name) { answer.touch(point.x, point.y, hit) }
+                ClipForm.REGION -> {
+                    val visible = points(displayed)
+                    if (!current()) return@bind
+                    for (point in visible) button(point.name) { answer.touch(point.x, point.y, hit) }
                 }
                 ClipForm.MOMENT -> Unit
             }
             val shown = answer.preview ?: return@bind
             val second = twins.armedFor(shown)
-            button(label(if (second) ClipAction.CONFIRM else ClipAction.ARM), bar = true) {
+            control(if (second) ClipAction.CONFIRM else ClipAction.ARM, bar = true) {
                 if (answer.preview === shown) twins.press(shown, second, confirm)
             }
         }
