@@ -17,8 +17,8 @@ import studio.engine.query.badge
 import studio.engine.query.incomingMessages
 import studio.engine.query.threadRows
 import studio.engine.query.unreadCount
-import studio.engine.query.waitsIn
 import studio.engine.query.visibleTyping
+import studio.engine.query.waitsIn
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.engine.world.Item
