@@ -55,10 +55,13 @@ Load before the first edit: `lean-context`, `nano-coding`, and here `.agents/ski
 
 ## Honest marks
 
+`docs/book3/marks.csv` holds every mark a row may carry: `ledgerCheck` and `tools/book3/handoff.py` both read it.
 `done`: every check ran and passed, a second agent broke it on purpose, and the CTO accepted it. `built`: written and green, not yet accepted. `back`: rejected, with the reason. `pending-device`: only a phone is missing.
 `pending-live`: only an account or a server is missing. `pending-story`: only the final story is missing.
 `pending-build`: written and read, but this computer could not compile it. `blocked`: with `docs/blockers/P5x.yy.md`.
-Never mark `done` for a check that did not run, never loosen a limit to pass, never skip or delete a test.
+`open`: nobody has begun, and the row says why. `done` stands only on `done` and on a pending mark, never on `built`.
+Never mark `done` for a check that did not run, not even for one that only a phone can show, never loosen a limit to
+pass, never skip or delete a test.
 A true `pending` is worth more to the owner than a false `done`.
 
 ## Building without wasting the computer

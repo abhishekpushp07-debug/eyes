@@ -18,10 +18,11 @@ PHASES = range(51, 76)
 CREWS = range(1, 16)
 HEAD = ["id", "status", "commit", "date", "checks", "notes"]
 FREE = "not begun"
-# The marks of decisions 16 and 146, in the order in which a pocket comes nearer to done.
-MARKS = ("done", "built", "back", "pending-device", "pending-live", "pending-story", "pending-build", "blocked", "waiting", FREE)
-NEEDS = {"built": "a second reader", "back": "a mend, before anything new", "pending-device": "a phone", "pending-live": "an account, a server or people",
-         "pending-story": "the story", "pending-build": "an Android build", "blocked": "a decision", "waiting": "a pocket before it", FREE: "somebody who builds it"}
+OPEN = "open"
+# LedgerCheckTask.kt reads the same file, so a new mark is known to both or to none. They stand there as the page shows them.
+with (ROOT / "docs/book3/marks.csv").open(newline="") as lines:
+    NEEDS = {FREE if one["mark"] == OPEN else one["mark"]: one["needs"] for one in csv.DictReader(lines)}
+MARKS = tuple(NEEDS)
 # A row speaks of a check when it names the kind, or the test itself.
 NAMED = {"JVM": r"\w+Test\b", "TOOL": r"\bunittest\b|\btest_\w+"}
 DIFFERS = re.compile(r"\bDiffers: ([^\n]+)")
@@ -33,6 +34,13 @@ def silent(pocket, row):
     return [kind for kind in ordered if not re.search(rf"\b{kind}\b|{NAMED.get(kind, kind)}", row["checks"] or "")]
 
 
+def unrun(pocket, row):
+    """The kinds of which the row of a done pocket itself says that they did not run: `[SHOT] open: ...`, `DEV not run`, `JVM: WallTest has not run`."""
+    ordered = dict.fromkeys(check["kind"] for check in pocket["checks"])
+    parts = (row["checks"] or "").split(";")
+    return [kind for kind in ordered if any(re.search(rf"\b{kind}\b\]?:? (open|waits|waiting)\b|\b{kind}\b.*\bnot run\b", part) for part in parts)]
+
+
 def compare(pockets, rows):
     """({pocket id: mark}, faults). A pocket without a row is not begun, like one whose row says `open`. A row without a pocket is a fault."""
     marks, faults, known = {}, [], {pocket["id"]: pocket for pocket in pockets}
@@ -42,7 +50,7 @@ def compare(pockets, rows):
             faults.append(f"{key}: has a row and no order")
         elif key in marks:
             faults.append(f"{key}: has two rows")
-        elif mark == "open":
+        elif mark == OPEN:
             marks[key] = FREE
         elif mark not in MARKS or mark == FREE:
             faults.append(f"{key}: '{mark}' is no mark")
@@ -50,6 +58,7 @@ def compare(pockets, rows):
             marks[key] = mark
             if mark == "done":
                 faults += [f"{key}: is done, and its row says nothing about [{kind}]" for kind in silent(known[key], row)]
+                faults += [f"{key}: is done, and its row says that [{kind}] did not run" for kind in unrun(known[key], row)]
     return {key: marks.get(key, FREE) for key in known}, faults
 
 
