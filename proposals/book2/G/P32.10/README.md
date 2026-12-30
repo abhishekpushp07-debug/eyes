@@ -29,3 +29,8 @@ pre-existing pins. The caller must supply completion facts, verify IR and exclud
 An episode-ending Lock has no successor, matching Execution.lock. Its branch cannot
 reach a later item and needs no grant for that item. An ordinary Lock falls through.
 A stage with no reachable delivery is rejected at its source header.
+
+The focused command compiles DeliveryOrder from ForeseenBinding.kt and its issue
+model. Compiling the whole sibling compiler directory also pulls in unrelated
+pack and source adapters without their dependencies. Use binding.sh for the
+combined reader and delivery graph checks, including the focused tests.
