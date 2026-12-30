@@ -88,7 +88,8 @@ public class TitleSession(
             storage,
             archive,
         )
-    private val past = SessionPast(actor, archive, storage?.io ?: EmptyCoroutineContext)
+
+    @get:JvmSynthetic internal val past: SessionPast = SessionPast(actor, archive, storage?.io ?: EmptyCoroutineContext)
 
     private val hurryObserver =
         AtomicReference<(() -> Unit)?>().takeIf { storage?.debug == true }?.also { observer ->
