@@ -72,20 +72,22 @@ internal class RingWaysTest {
                 val node = nodes().single { it.words == word }
                 val seen = node.boundsInRoot
                 val thumb = word !in keys || (seen.height >= THUMB && seen.width >= THUMB)
-                if (!thumb || seen.bottom > HEIGHT || !node.isWhole(word)) cut += "$word $seen"
+                val whole = node.isWhole(word)
+                if (!thumb || seen.bottom > HEIGHT || !whole) cut += "${node.lines(word)} $seen, whole $whole"
             }
         }
         return cut
     }
 
     private fun SemanticsNode.isWhole(word: String): Boolean {
-        val text = assertNotNull(layout, word)
-        val lines =
-            List(
-                text.lineCount,
-            ) { it }.map { word.substring(text.getLineStart(it), text.getLineEnd(it)).trim() }
+        val end = checkNotNull(layout).run { getLineBottom(lineCount.dec()) }
         // A line ends in the middle of a pixel.
-        return lines.joinToString(" ") == word && boundsInRoot.height + PIXEL >= text.getLineBottom(lines.lastIndex)
+        return lines(word).joinToString(" ") == word && boundsInRoot.height + PIXEL >= end
+    }
+
+    private fun SemanticsNode.lines(word: String): List<String> {
+        val text = assertNotNull(layout, word)
+        return List(text.lineCount) { word.substring(text.getLineStart(it), text.getLineEnd(it)).trim() }
     }
 
     /** The lines he could send lie over the ring. Back takes them away first, and the next one makes the ring small. */

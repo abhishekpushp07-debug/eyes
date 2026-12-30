@@ -88,23 +88,21 @@ internal class CallWhileBusyTest {
         }
     }
 
-    /** The evening goes dark, and in the same moment it rings. A phone that lies locked is answered, and it stays locked. */
+    /** The evening goes dark, and in the same moment it should ring. It waits for him, and rings when he takes the phone. */
     @Test
-    fun aPhoneThatLocksAndRingsAtOnceIsAnsweredLikeAnyOther() {
+    fun aPhoneThatGoesDarkRingsWhenHeTakesIt() {
         val said = story("Jo Carter")
         withCall(said.take(BEFORE_THE_RING) + Op.Lock("Night", false) + said.drop(BEFORE_THE_RING)) {
+            until { state.director.locked }
+            settle()
+            assertEquals(CallState.Idle, state.call)
+            owner.intent(Intent.Unlock())
             untilCall()
-            assertTrue(state.director.locked)
-            assertEquals(listOf(CALL_ROOM), shown())
-            press()
-            assertNotNull(chip(), "The way back lies over the lock too")
-            tapChip()
             assertEquals(listOf(CALL_ROOM), shown())
             owner.intent(Intent.Focus(joLine))
             settle()
             assertIs<CallState.Connected>(state.call)
             until { state.call == CallState.Idle }
-            assertTrue(state.director.locked)
         }
     }
 

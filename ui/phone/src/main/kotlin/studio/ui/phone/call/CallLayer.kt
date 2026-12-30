@@ -32,6 +32,7 @@ import studio.ui.kit.layout.safeTop
 import studio.ui.phone.glass.LocalGlass
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.maskedNumber
+import studio.ui.phone.shell.BackStandsAside
 import studio.ui.phone.shell.coveredPage
 
 private const val AWAY = 0f
@@ -82,7 +83,7 @@ internal fun callLayer(
     }
     val seen by remember { derivedStateOf { place.open || light.value > AWAY } }
     CompositionLocalProvider(LocalCallPlace provides place, LocalCalling provides place.calling) {
-        Box(if (place.open) coveredPage else Modifier) { phone() }
+        BackStandsAside(place.open) { Box(if (place.open) coveredPage else Modifier) { phone() } }
     }
     if (!place.heard) return
     Box(Modifier.fillMaxSize().comes { light.value }) {

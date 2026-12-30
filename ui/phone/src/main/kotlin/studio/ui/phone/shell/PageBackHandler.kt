@@ -2,12 +2,14 @@ package studio.ui.phone.shell
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
-import studio.ui.phone.call.LocalCallPlace
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import androidx.navigationevent.compose.rememberNavigationEventDispatcherOwner
 
 /** Let a nested page consume back before the phone leaves its app. */
 @Composable
 public fun PageBackHandler(close: () -> Unit) {
-    PageBackHandler(enabled = true, close)
+    BackHandler(onBack = close)
 }
 
 /** The same for a page that may stand aside for a while. */
@@ -16,12 +18,18 @@ public fun PageBackHandler(
     enabled: Boolean,
     close: () -> Unit,
 ) {
-    BackHandler(enabled && !underACall(), close)
+    BackHandler(enabled, close)
 }
 
 /**
- * Back belongs to the call while it lies over the phone. Who came last is asked first, and on a phone that starts anew in a
- * call the pages under it come after it.
+ * Back belongs to what lies in front. Who came last is asked first, and on a phone that starts anew in a call that would be
+ * a page under it. So nothing in here is asked while it is [covered], neither a page nor a sheet.
  */
 @Composable
-internal fun underACall(): Boolean = LocalCallPlace.current?.open == true
+internal fun BackStandsAside(
+    covered: Boolean,
+    page: @Composable () -> Unit,
+) {
+    val aside = rememberNavigationEventDispatcherOwner(!covered, LocalNavigationEventDispatcherOwner.current)
+    CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides aside, page)
+}
