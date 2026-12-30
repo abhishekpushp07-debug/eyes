@@ -171,6 +171,8 @@ internal class CaseA11y(
         val order: (String, List<String>) -> String,
     )
 
+    private var exhibitOrder: Pair<CaseBoard<*>, List<Any>>? = null
+
     fun <T : Any> board(
         question: CaseBoard<T>,
         words: BoardWords,
@@ -183,7 +185,20 @@ internal class CaseA11y(
         val page = reader.Page(revision) { question.revision === revision && question.editable }
         val slots = question.slots
         val shown = question.answer
-        val entries = (slots + question.tray).mapIndexed { index, item ->
+        val items = slots + question.tray
+        val names = items.map(name)
+        val seen = hashSetOf<String>()
+        val numbers = if (names.any { !seen.add(it.trim().lowercase()) }) {
+            // Number displayed exhibits, not slots. Swapping equal names must change the spoken order.
+            val previous = exhibitOrder?.takeIf { it.first === question }?.second.orEmpty()
+            val order = previous.filter { it in items } + items.filter { it !in previous }
+            page.observe {
+                exhibitOrder = question to order
+                true
+            }
+            order.zip(lineNumbers(order.size, lineNumber)).toMap()
+        } else null
+        val entries = items.mapIndexed { index, item ->
             val placed = index in slots.indices
             val actions = buildList {
                 if (!placed) {
@@ -199,7 +214,9 @@ internal class CaseA11y(
                     })
                 }
             }
-            Exhibit(name(item), if (placed) index + 1 else null, actions)
+            val number = numbers?.get(item)
+            val label = if (number == null) names[index] else "$number. ${names[index]}"
+            Exhibit(label, if (placed) index + 1 else null, actions)
         }
         val commit = shown?.let { page.answer { question.submit(it, send) } }?.let {
             Action(words.order(it.label, entries.take(slots.size).map(Exhibit::name)), it.perform)

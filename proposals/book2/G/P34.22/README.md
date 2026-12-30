@@ -89,7 +89,12 @@ leaves the current selection and any confirmation in place.
   during lookup also rejects the sample. Switching tabs cancels confirmation.
   Mark playback separately from the document radio selection and leave document focus in place.
 - Use the live CaseBoard and names for revealed exhibits. Read numbered slots in order, then tray
-  cards. Supply a localized order formatter for both commit and confirmation. Return hands the
+  cards. If names repeat after trimming and ignoring case, every displayed card gets its own
+  localized number, including a card whose name already contains a number. Keep the same CaseA11y
+  for the board. Numbers follow the cards from the first ambiguous reading through placement,
+  reordering and return to the tray. Slot numbers still describe the current order. Use a
+  lineNumber formatter suitable for cards. Blank or repeated numbers fall back to decimal positions.
+  Supply a localized order formatter for both commit and confirmation. Return hands the
   original ticket to the writer. Only its terminal receipt may settle that ticket. Keep Find with
   the mounted board's Finder and refresh after a result, refusal or visibility change.
   If the preview lookup moves a card or replaces the inventory, including an equal replacement,

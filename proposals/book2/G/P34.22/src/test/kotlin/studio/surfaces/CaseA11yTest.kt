@@ -1006,6 +1006,60 @@ class CaseA11yTest {
         assertEquals(listOf("Final"), speech)
     }
 
+    @Test fun equalExhibitsKeepTheirSpokenNumbersWhenPlacedAndMovedBeforeConfirmation() {
+        val tray = ExhibitTray(listOf("A", "B", "C", "D"))
+        val board = CaseBoard("Ask", "Order", tray)
+        val reader = ForensicsA11y(words, true, speech::add)
+        val host = CaseA11y(reader) { "Card $it" }
+        val names = mapOf("A" to "Paper", "B" to "Card 1. Paper", "C" to "Paper", "D" to "Seal")
+        fun read() = host.board(
+            board, boardWords, names::getValue, opened::add, { _, ticket -> pending = ticket },
+        ) { submitted.add(it.items) }
+        fun press(label: String, action: String) {
+            val card = read().exhibits.single { it.name == label }
+            assertTrue(card.actions.single { it.label == action }.perform())
+        }
+        val labels = listOf("Card 1. Paper", "Card 2. Card 1. Paper", "Card 3. Paper", "Card 4. Seal")
+        assertEquals(labels, read().exhibits.map { it.name })
+        press(labels[2], "Open")
+        assertEquals(listOf("C"), opened)
+        for (index in listOf(2, 0, 3, 1)) press(labels[index], "Place next")
+        assertEquals("Send Card 3. Paper, Card 1. Paper, Card 4. Seal, Card 2. Card 1. Paper", read().commit?.label)
+        assertTrue(requireNotNull(read().commit).perform())
+        val armed = read()
+        assertTrue(armed.exhibits.first().actions.single { it.label == "Move later" }.perform())
+        assertFalse(requireNotNull(armed.commit).perform())
+        val order = "Card 1. Paper, Card 3. Paper, Card 4. Seal, Card 2. Card 1. Paper"
+        val send = requireNotNull(read().commit)
+        assertEquals("Send $order", send.label)
+        assertTrue(send.perform())
+        assertTrue(submitted.isEmpty())
+        val confirm = requireNotNull(read().commit)
+        assertEquals("Confirm $order", confirm.label)
+        assertTrue(confirm.perform())
+        assertEquals(listOf(listOf("A", "C", "D", "B")), submitted)
+    }
+
+    @Test fun aReturnedExhibitKeepsItsNumberEvenWithAnAmbiguousLocalizedFormatter() {
+        val reader = ForensicsA11y(words, true, speech::add)
+        val host = CaseA11y(reader) { "Card" }
+        fun read() = host.board(
+            question, boardWords, { if (it == "B") "Paper 1" else "Paper" }, opened::add,
+            { _, ticket -> pending = ticket },
+        ) { submitted.add(it.items) }
+        val labels = listOf("1. Paper", "2. Paper 1", "3. Paper")
+        val tray = read().exhibits
+        assertEquals(labels, tray.map { it.name })
+        assertTrue(tray.last().actions.single { it.label == "Place next" }.perform())
+        assertEquals("Send 3. Paper", read().commit?.label)
+        assertTrue(read().exhibits.first().actions.single { it.label == "Return" }.perform())
+        assertTrue(read().exhibits.isEmpty())
+        assertTrue(question.settle(requireNotNull(pending), true))
+        assertEquals(labels, read().exhibits.map { it.name })
+        assertTrue(read().exhibits.first().actions.single { it.label == "Place next" }.perform())
+        assertEquals("Send 1. Paper", read().commit?.label)
+    }
+
     @Test fun returningAnExhibitWaitsForTheOriginalWriterAndRetiresTheOldConfirmation() {
         for (item in listOf("C", "B", "A")) exhibit(item, "Place next")
         assertTrue(requireNotNull(board().commit).perform())
