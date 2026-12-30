@@ -232,10 +232,10 @@ internal class ObjectPair(
     }
 
     private fun measured(): Usage? {
-        // A quote or release may close the pair. A successful read can also close it.
-        if (closed) return null
+        // A successful host call can retire the rig while leaving the question open.
+        if (stillsOnly) return null
         val bytes = viewer.measure() ?: return null
-        if (closed) return null
+        if (stillsOnly) return null
         val retained = bytes.retainedBytes ?: return null
         if (bytes.reserved !in 0L..(MAX_ADDED - retained)) return null
         if ((bytes.upper > 0) != live[0] || (bytes.lower > 0) != live[1]) return null
@@ -247,7 +247,7 @@ internal class ObjectPair(
         try {
             var usage = measured() ?: return useStills()
             for (i in intArrayOf(active.ordinal, 1 - active.ordinal)) {
-                if (closed) return
+                if (stillsOnly) return
                 if (!valid[i]) continue
                 if (!live[i]) {
                     val side = Side.entries[i]
@@ -272,6 +272,7 @@ internal class ObjectPair(
                             }
                             true
                         } ?: return useStills()
+                        if (stillsOnly) return
                         if (!canOpen) continue
                         if (!live[other]) {
                             if (measured() == null) return useStills()
@@ -284,7 +285,7 @@ internal class ObjectPair(
                     if (!bound.fits(usage.free)) continue
                     val before = usage
                     if (!viewer.open(side, item.asset, bound.retained + bound.staging)) return useStills()
-                    if (closed) return
+                    if (stillsOnly) return
                     live[i] = true
                     usage = measured() ?: return useStills()
                     if (usage.growthFrom(before) > bound.retained) return useStills()

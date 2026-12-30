@@ -588,45 +588,75 @@ internal class ObjectPairTest {
         assertEquals(Usage(0, 0, 0), slots.measure())
     }
 
-    @Test fun closeReturningAValidMeasurementCannotStartAnotherQuote() = closeOnSuccess(duringOpen = false)
+    @Test fun closeReturningAValidMeasurementCannotStartAnotherQuote() = retireOnSuccess(duringOpen = false)
 
-    @Test fun closeReturningASuccessfulOpenCannotReadOrPriceThePeer() = closeOnSuccess(duringOpen = true)
+    @Test fun closeReturningASuccessfulOpenCannotReadOrPriceThePeer() = retireOnSuccess(duringOpen = true)
 
-    private fun closeOnSuccess(duringOpen: Boolean) {
+    @Test fun validMeasurementAfterDowngradeCannotStartAnotherQuote() =
+        retireOnSuccess(duringOpen = false, stills = true)
+
+    @Test fun successfulOpenAfterDowngradeCannotReadOrPriceThePeer() =
+        retireOnSuccess(duringOpen = true, stills = true)
+
+    private fun ObjectPair.retire(stills: Boolean) = if (stills) useStills() else close()
+
+    private fun ObjectPair.checkRetired(stills: Boolean) {
+        if (stills) {
+            val frames = frames(400.0)
+            assertTrue(frames.none { it.live })
+            assertEquals(listOf("a0", "b1"), frames.map { it.still })
+            val answers = mutableListOf<String>()
+            pick(Side.Lower, 400.0, { it.still }) { asset, id -> answers.add("$asset/$id") }
+            assertEquals(listOf("b/b1"), answers)
+            useStills()
+            close()
+        }
+        assertTrue(live().isEmpty())
+    }
+
+    private fun retireOnSuccess(duringOpen: Boolean, stills: Boolean = false) {
         val fake = Fake()
         lateinit var pair: ObjectPair
         val host = object : Viewer by fake {
             override fun measure(): Usage? {
                 assertFalse("read a retired viewer", "close" in fake.events)
-                return fake.measure().also { if (!duringOpen) pair.close() }
+                return fake.measure().also { if (!duringOpen) pair.retire(stills) }
             }
 
             override fun open(side: Side, asset: String, maxGrowthBytes: Long) =
-                fake.open(side, asset, maxGrowthBytes).also { pair.close() }
+                fake.open(side, asset, maxGrowthBytes).also { pair.retire(stills) }
         }
         if (!duringOpen) fake.quote = { throw AssertionError("priced a slot after close") }
         pair = ObjectPair(upper, lower, Tier.Reference, host)
-        assertTrue(pair.live().isEmpty())
+        pair.checkRetired(stills)
         assertEquals(if (duringOpen) listOf("open/a", "close") else listOf("close"), fake.events)
         assertEquals(Usage(0, 0, 0), fake.measure())
     }
 
-    @Test fun closeInsideAQuoteCannotReopenTheRigOrPriceThePeer() {
+    @Test fun closeInsideAQuoteCannotReopenTheRigOrPriceThePeer() = retireDuringQuote(stills = false)
+
+    @Test fun downgradeDuringEitherQuoteCannotOpenOrPriceThePeer() = retireDuringQuote(stills = true)
+
+    private fun retireDuringQuote(stills: Boolean) {
         for (result in listOf(Growth(8, 4), null)) {
             val fake = Fake()
             val pair = ObjectPair(upper, lower, Tier.Reference, fake)
             fake.quote = {
                 assertEquals(Side.Upper, it)
-                pair.close()
+                pair.retire(stills)
                 result
             }
-            assertTrue(pair.live().isEmpty())
+            pair.checkRetired(stills)
             assertEquals(listOf("close"), fake.events)
             assertEquals(Usage(0, 0, 0), fake.measure())
         }
     }
 
-    @Test fun terminalMidReleaseCannotReadOrOpenTheReplacement() {
+    @Test fun terminalMidReleaseCannotReadOrOpenTheReplacement() = retireDuringRelease(stills = false)
+
+    @Test fun downgradeDuringMidReleaseCannotReadOrOpenTheReplacement() = retireDuringRelease(stills = true)
+
+    private fun retireDuringRelease(stills: Boolean) {
         val fake = Fake()
         lateinit var pair: ObjectPair
         val host = object : Viewer by fake {
@@ -637,13 +667,13 @@ internal class ObjectPairTest {
 
             override fun release(side: Side) {
                 fake.release(side)
-                pair.close()
+                pair.retire(stills)
             }
         }
         pair = ObjectPair(upper, lower, Tier.Mid, host)
         assertEquals(listOf(true, false), pair.live())
         pair.touch(Side.Lower)
-        assertTrue(pair.live().isEmpty())
+        pair.checkRetired(stills)
         assertEquals(listOf("open/a", "drop/Upper", "close"), fake.events)
         assertEquals(Usage(0, 0, 0), fake.measure())
     }
