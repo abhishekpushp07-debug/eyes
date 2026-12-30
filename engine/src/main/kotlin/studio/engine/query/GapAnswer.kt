@@ -26,14 +26,14 @@ internal fun TitleSession.gaps(frame: SessionState): Ledgers.Gaps? {
 }
 
 /** The hour of each line, from the top down. */
-internal fun EpisodePack.registerHours(file: FileDef): List<StoryClock>? {
+internal fun EpisodePack.registerHours(file: FileDef): List<StoryClock>? = register(file)?.rows?.map { it.time }
+
+/** A register lies in the pack of its episode, and nowhere else. */
+internal fun EpisodePack.register(file: FileDef): FileContent.Log.Table? {
     val log = file.source as? FileContent.Log ?: return null
     if (log.origin != FileOrigin(header.season, header.episode)) return null
     val record = direction["log.${log.id}"]?.takeIf { it["id"] == JsonPrimitive(log.id) } ?: return null
-    return FileContent.Log.Table
-        .read(record)
-        ?.rows
-        ?.map { it.time }
+    return FileContent.Log.Table.read(record)
 }
 
 /** Between two lines of the same minute there is nothing. */

@@ -110,7 +110,7 @@ internal class WordPainter(
         caption.other?.let { other ->
             return listOf(caption.thing, other).maxOf { words.place(it.index).size.width }
         }
-        val times = times(caption.thing).sumOf { it.size.width + SPACE.dp.roundToPx() }
+        val times = times(caption).sumOf { it.size.width + SPACE.dp.roundToPx() }
         return maxOf(title(caption).size.width, times)
     }
 
@@ -131,18 +131,19 @@ internal class WordPainter(
         val top = at.y - (title.size.height + words.dash.size.height) / HALF
         write(title, own, at.copy(y = top), ink, style.inks.ground)
         var x = at.x
-        for (text in times(caption.thing)) {
+        for (text in times(caption)) {
             write(text, style.quiet, Offset(x, top + title.size.height), ink, style.inks.ground)
             x += text.size.width + SPACE.dp.toPx()
         }
     }
 
     /** `21:07`, or `21:07 – 21:40` for a stay, and the place where there is room for it. */
-    private fun DrawScope.times(thing: Thing): List<TextLayoutResult> {
-        val clock = words.clock(thing.from)
+    private fun DrawScope.times(caption: Caption): List<TextLayoutResult> {
+        val thing = caption.thing
+        val clock = words.clock(caption.minute)
         val place = if (alone && thing.note.place != null) listOf(words.under(thing.index)) else emptyList()
         if (thing.to == thing.from) return listOf(clock) + place
-        val stay = listOf(clock, words.dash, words.clock(thing.to))
+        val stay = listOf(clock, words.dash, words.clock(caption.minute + thing.to - thing.from))
         // A narrow column shows when it began. The stroke shows how long it lasts.
         val fits = stay.sumOf { it.size.width } + SPACE.dp.toPx() * HALF <= words.width + OVER.dp.toPx()
         return (if (fits) stay else listOf(clock)) + place

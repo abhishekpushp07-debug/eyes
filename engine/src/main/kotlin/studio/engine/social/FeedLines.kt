@@ -24,6 +24,7 @@ internal fun SessionState.feedSource(
     return FeedSource(
         lines =
             lines
+                .seedsFirst()
                 .worded(
                     packs.flatMap {
                         EditTable.TABLE
@@ -32,7 +33,7 @@ internal fun SessionState.feedSource(
                             .orEmpty()
                     },
                     view.raw.cast,
-                ).seedsFirst(),
+                ),
         tables = packs.mapNotNull(SocialTable.TABLE::of),
         minute = view.storyClock,
         kept = view.raw.inventory.playerPins,

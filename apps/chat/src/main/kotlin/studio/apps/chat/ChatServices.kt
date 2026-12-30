@@ -23,6 +23,7 @@ import studio.kernel.ThreadId
 import studio.script.model.ThreadKind
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
+import studio.script.model.story.DeviceNames
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AudioServices
 import studio.ui.phone.plugin.PhotoServices
@@ -62,6 +63,13 @@ public class ChatServices(
     internal val autoSend = tools.autoSend
     internal val proof = tools.proof
     internal val search = tools.search
+
+    /** Only a title that names devices has a page for them. */
+    internal val namesDevices =
+        !DeviceNames.TABLE
+            .of(pack)
+            ?.device
+            .isNullOrEmpty()
     internal val groupFilter = tools.background?.let(::GroupFilter)
     public var transcripts: Boolean by mutableStateOf(false)
     public var nudgesEnabled: Boolean by mutableStateOf(true)

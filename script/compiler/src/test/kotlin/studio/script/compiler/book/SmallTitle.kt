@@ -25,6 +25,7 @@ internal class SmallTitle(
     private val scripts: List<String>,
     private val bindings: List<String> = emptyList(),
     files: String? = null,
+    history: String? = null,
 ) {
     init {
         val model = Fixtures.repoRoot().resolve("titles/_fixtures/mini")
@@ -35,7 +36,9 @@ internal class SmallTitle(
             }
         val list = title.substringAfter("episodes = [").substringBefore("\n]")
         put("title.toml", title.replace(list, entries))
-        put("cast.toml", Files.readString(model.resolve("cast.toml")))
+        val cast = Files.readString(model.resolve("cast.toml"))
+        put("cast.toml", if (history == null) cast else cast.replace(CHATS, "$0\npreexisting = true"))
+        history?.let { put("seeds.toml", it) }
         files?.let { put("files.toml", it) }
         scripts.forEachIndexed { index, text -> put("seasons/s1/e${index.inc()}.story", text.trimIndent() + "\n") }
         bindings.forEachIndexed { index, text -> put("seasons/s1/e${index.inc()}.bind.toml", text) }
@@ -69,6 +72,10 @@ internal class SmallTitle(
         val path = folder.resolve(name)
         Files.createDirectories(path.parent)
         Files.writeString(path, text)
+    }
+
+    private companion object {
+        val CHATS = Regex("kind = \"(CHAT|GROUP)\"")
     }
 }
 

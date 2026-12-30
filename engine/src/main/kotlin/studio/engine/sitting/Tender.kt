@@ -65,7 +65,10 @@ private fun SittingReading.verdict(items: List<Target>): ChainVerdict {
     val verdict = ChainVerdict.of(spoken, view.move?.voices ?: ONE_VOICE)
     if (verdict !is ChainVerdict.SameVoice) return verdict
     val voice = spoken[verdict.second]
-    return verdict.copy(voice = voices.label(voice) ?: voices.file(voice)?.let(names::file))
+    // Nobody is named by a refusal while his seat in the room says something else, or nothing.
+    val seat = sitting.seats.firstOrNull { it.who.value == voice }?.who
+    val name = voices.label(voice)?.takeIf { seat == null || view.called[seat] == it }
+    return verdict.copy(voice = name ?: voices.file(voice)?.let(names::file))
 }
 
 /** The answer he gives with it, or null when it answers nothing that is open, or only what he has tried before. */
@@ -74,8 +77,7 @@ private fun SittingReading.answer(
     line: Int?,
 ): Input.Submit? {
     val ask = view.move?.ask?.takeIf { frame.interaction?.present == Presentation.TOOL } ?: return null
-    val said = view.record.lines
-    val against = if (line == null) theirLast else said.getOrNull(line)
+    val against = (line ?: view.asked)?.let(view.record.lines::getOrNull)
     val thing = items.singleOrNull() ?: SetOf(items.toSet())
     val claims = book.pack.claims(ask)
     val touched = claims.filterValues { against?.holds(it) == true }.keys

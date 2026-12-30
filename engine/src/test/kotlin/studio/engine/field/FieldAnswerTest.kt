@@ -89,6 +89,12 @@ class FieldAnswerTest {
     }
 
     @Test
+    fun `of two options with the same end the first one takes the order`() {
+        val twice = fieldFixture(FieldSamples.raid, FieldSamples.raidOrders + orderOf("gate" to "one"))
+        assertEquals(COSTLY, twice.answer(submit(orderOf("gate" to "two"))).option())
+    }
+
+    @Test
     fun `a broken order changes neither the world nor the journal`() {
         val twice = orderOf("gate" to "one", "yard" to "one")
         val broken =

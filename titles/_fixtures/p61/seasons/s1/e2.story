@@ -26,10 +26,10 @@
 * Harm sent a document · Bag 31
 15:27 Harm: That is the label. Whoever has the bag signs for it, from when to when. You have young eyes.
 ? CLOCK · When did nobody have the bag?
-- [x] 08.05, Harm to Lund => Harm: "From my hand into his. We both complained about the hour."
-- [ok] 12.45, Lund to Harm => Harm: "He put it down at half past eleven. I took it up at a quarter to one." · A long pause. Harm: "It was soup day."
-- [x] 13.20, Harm to Lund => Harm: "He was sitting on it. I had to lift him."
-- [x] 15.00, Lund to Harm => Harm: "That was just now. The glove was in it already."
+- [x] 08.05, at the front desk => Harm: "From my hand into his. We both complained about the hour."
+- [ok] 12.45, at the front desk => Harm: "He put it down at half past eleven. I took it up at a quarter to one." · A long pause. Harm: "It was soup day."
+- [x] 13.20, at the cupboard => Harm: "He was sitting on it. I had to lift him."
+- [x] 15.00, when the bag was opened => Harm: "That was just now. The glove was in it already."
 15:31 Harm: Odell came in before lunch to sign his statement. We gave him the chair beside the tray. On account of his hip.
 15:32 Harm: But where would he get your brother's glove?
 15:33 ME: My brother's coat hangs in his window. Look in the other pocket.

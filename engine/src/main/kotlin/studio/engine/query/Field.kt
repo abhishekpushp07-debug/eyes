@@ -2,6 +2,9 @@ package studio.engine.query
 
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
+import studio.engine.field.gave
+import studio.engine.field.keptOrder
+import studio.engine.field.openField
 import studio.engine.session.SessionState
 import studio.script.model.story.FieldBrief
 import studio.script.model.story.FieldRun
@@ -10,7 +13,6 @@ import studio.script.model.story.FieldTruth
 import studio.script.model.story.Order
 import studio.script.model.story.RadioCall
 import studio.script.model.story.calls
-import studio.script.model.story.fieldScene
 import studio.script.model.story.play
 
 /**
@@ -42,10 +44,13 @@ public object Field {
         val calls: PersistentList<RadioCall>,
     )
 
-    /** The open scene of this frame, with the [order] as far as he had come. Null when he cannot have come there. */
+    /**
+     * The open scene of this frame, with the [order] as far as he had come: what he has kept, if nothing is named. Null
+     * when he cannot have come there.
+     */
     public fun view(
         frame: SessionState,
-        order: Order = Order(emptyList()),
+        order: Order = frame.keptOrder() ?: Order(emptyList()),
     ): View? {
         val scene = frame.openField() ?: return null
         if (scene.brief !is FieldBrief.Follow) {
@@ -61,17 +66,18 @@ public object Field {
         move: Order.Move,
     ): View? = frame.openField()?.step(view, move)
 
-    /** What the order sets off up to this [minute]. Null when it is no order of the scene. */
+    /** What the order sets off up to this [minute]. Null until exactly this order is given with `Intent.KeepOrder`. */
     public fun run(
         frame: SessionState,
         order: Order,
         minute: Int = Int.MAX_VALUE,
-    ): Run? = frame.openField()?.let { scene -> scene.play(order)?.let { scene.told(it.steps, minute) } }
+    ): Run? {
+        val scene = frame.openField()?.takeIf { frame.gave(order) } ?: return null
+        return scene.play(order)?.let { scene.told(it.steps, minute) }
+    }
 }
 
 private val NOTHING = Field.Run(emptyList<Field.Moment>().toPersistentList(), over = false)
-
-private fun SessionState.openField(): FieldScene? = interaction?.let { view.pack?.fieldScene(it.index) }
 
 private fun FieldScene.step(
     view: Field.View,

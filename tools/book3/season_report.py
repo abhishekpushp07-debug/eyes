@@ -6,15 +6,16 @@ python3 tools/book3/season_report.py <compiled title> [debt.json]      exit code
 What waits comes first, because that is what somebody can act on. It holds ids, counts, a day and our own words. No line of the story.
 """
 import datetime
-import json
 import sys
 import textwrap
 from pathlib import Path
 
 import endings
 import season_gate as gate
+from endings import SIGNS
+from season_debt import OWED
 from season_limits import EPISODE
-from season_reports import FAILED, PASSED, WAITING, build_of
+from season_reports import FAILED, PASSED, WAITING, build_of, judge
 
 WIDTH = 140
 MOST = 12
@@ -22,9 +23,8 @@ MOST = 12
 
 
 def lines_of(result):
-    reasons = [line for reason in result.claim.reasons[:MOST] for line in textwrap.wrap(reason, WIDTH - 4, subsequent_indent="  ")]
-    more = len(result.claim.reasons) - MOST
-    return [f"- {result.text} ({result.name})", *(f"  {line}" for line in reasons), *([f"  and {more} more"] if more > 0 else [])]
+    reasons, more = result.claim.reasons[:MOST], len(result.claim.reasons) - MOST
+    return [f"- {result.text} ({result.name})", *(f"  {reason}" for reason in reasons), *([f"  and {more} more"] if more > 0 else [])]
 
 
 def numbers_of(found):
@@ -40,10 +40,20 @@ def numbers_of(found):
     return lines
 
 
-def page(found, debts, title, build, day):
+def owed(debts):
+    """[debts] is what season_reports says of debt.json: counts of this build, or the reason why there are none."""
+    if not debts.report:
+        return [f"- {reason}" for reason in debts.reasons]
+    numbers = debts.report["numbers"]
+    kinds = ", ".join(f"{count:g} {name.removeprefix(OWED)}" for name, count in numbers.items() if name.startswith(OWED))
+    return [f"- owed: {kinds or 'nothing'}", f"- paid so far: {numbers.get('paid', 0):g}"]
+
+
+def page(found, debts, build, day):
     by_word = {word: [result for result in found if result.claim.word == word] for word in (WAITING, FAILED, PASSED)}
     counts = ", ".join(f"{len(by_word[word])} {word}" for word in (PASSED, FAILED, WAITING))
-    text = [f"# {title}, build {build[:12]}, {day}", "", f"{gate.worst(*(result.claim.word for result in found)).upper()}: {counts}.", ""]
+    head = f"# {build.title}, build {build.hash[:SIGNS]}, engine {build.engine[:SIGNS]}, {day}"
+    text = [head, "", f"{gate.worst(*(result.claim.word for result in found)).upper()}: {counts}.", ""]
     if by_word[WAITING]:
         text += ["## Waits, and for whom", ""]
         for who in dict.fromkeys(result.who for result in by_word[WAITING]):
@@ -55,9 +65,8 @@ def page(found, debts, title, build, day):
     if numbers := numbers_of(found):
         text += ["## In numbers", "", *numbers, ""]
     if debts:
-        owed = ", ".join(f"{count} {kind}" for kind, count in debts["owed"].items()) or "nothing"
-        text += ["## Debts", "", f"- owed: {owed}", f"- paid so far: {debts['paid']}", ""]
-    return "\n".join(text)
+        text += ["## Debts", "", *owed(debts), ""]
+    return "\n".join(part for line in text for part in textwrap.wrap(line, WIDTH, subsequent_indent="    ") or [""])
 
 
 def main(argv):
@@ -68,8 +77,9 @@ def main(argv):
     if faults:
         print("\n".join(faults))
         return 1
-    debts = json.loads(Path(argv[1]).read_text()) if len(argv) == 2 else None
-    print(page(found, debts, *build_of(argv[0]), datetime.date.today().isoformat()), end="")
+    build = build_of(argv[0])
+    debts = judge("debt", Path(argv[1]).read_bytes(), *build[:3]) if len(argv) == 2 else None
+    print(page(found, debts, build, datetime.date.today().isoformat()), end="")
     return gate.code(found)
 
 

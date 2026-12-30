@@ -105,7 +105,7 @@ private fun Framed(
     ) {
         val inside = Modifier.clip(RoundedCornerShape(size.space12))
         when {
-            story.said == null -> Hole(words.until(story.life.until))
+            story.said == null -> Hole(words.ended(story.life))
             shown == null -> Written(story.said, inside.heightIn(min = tall - size.space16))
             else -> Seen(shown.asset, inside, words.spoken(shown), picture)
         }

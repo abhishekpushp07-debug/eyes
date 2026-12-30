@@ -18,6 +18,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 internal class FieldBindingTest {
     /** One mistake: what the writer changed, the text on the line to blame, and what he has to read there. */
@@ -36,27 +37,21 @@ internal class FieldBindingTest {
         return replace(old, new)
     }
 
-    private fun title(
-        binding: String,
-        story: String = FIELD_STORY,
-    ) = WrittenTitle()
-        .change("seasons/s1/e1.story", BUS to "$story\n$BUS")
-        .write(FILE, binding)
-
     private fun List<EpisodePack>.evening(number: Int): EpisodePack = single { it.header.episode == number }
 
     @Test
     fun oneGoodSceneOfEachKindIsPacked() {
-        val season = title(BINDING).season()
-        assertEquals(emptyList(), title(BINDING).faults())
+        val season = fieldTitle(BINDING).season()
+        assertEquals(emptyList(), fieldTitle(BINDING).faults())
         val packs = season.episodes.map { it.pack }
         val pack = packs.evening(ONCE)
         val scenes = assertNotNull(FieldTable.TABLE.of(pack)).scenes.mapKeys { pack.interactions[it.key].prompt }
         assertEquals(setOf("Which minute do you keep?", "Where does he go?", "Who stands where?"), scenes.keys)
 
-        val watch = scenes.getValue("Which minute do you keep?")
-        val brief = assertIs<FieldBrief.Watch>(watch.brief)
-        assertEquals(AssetId("lane-view") to FPS, brief.clip to brief.fps)
+        val watch = assertIs<FieldBrief.Watch>(scenes.getValue("Which minute do you keep?").brief)
+        assertEquals(AssetId("lane-view") to FPS, watch.clip to watch.fps)
+        val frames = watch.sights.map { it.frame }
+        assertEquals(frames.sorted(), frames, "in time, however he wrote them")
         val walk = scenes.getValue("Where does he go?")
         assertEquals(listOf("shop", "bridge"), assertIs<FieldBrief.Follow>(walk.brief).corners.map { it.at })
         val turns = assertIs<FieldTruth.Follow>(walk.truth).corners
@@ -73,11 +68,20 @@ internal class FieldBindingTest {
     /** A scene belongs to a question of its own evening, so no other pack can carry a word of it. */
     @Test
     fun onlyTheEveningThatPlaysASceneCarriesIt() {
-        val packs = title(BINDING).season().episodes.map { it.pack }
+        val packs = fieldTitle(BINDING).season().episodes.map { it.pack }
         for (pack in packs - packs.evening(ONCE)) assertNull(FieldTable.TABLE.of(pack))
-        val later = title("$FIRST_BINDING\n[[field]]\nat = \"CASE · Who had key 3?\"\n")
-        // The books of the title say too that they cannot look into this evening.
-        assertContains(later.faults().single { ".bind.toml" in it }, "e1.bind.toml")
+        val later = fieldTitle("$FIRST_BINDING\n[[field]]\nat = \"Put a name in the drawer\"\n")
+        assertContains(later.faultsOfTheEvening().single(), "e1.bind.toml")
+
+        val line = "! 08:58 · Bus · Line 7 is on time."
+        val second = WrittenTitle().change("seasons/s1/e2.story", line to "$FIELD_STORY\n$line")
+        val evenings =
+            second
+                .write("seasons/s1/e2.bind.toml", FIELD_BINDING)
+                .season()
+                .episodes
+                .map { it.pack }
+        assertEquals(listOf(evenings.evening(TWO)), evenings.filter { FieldTable.TABLE.of(it) != null })
     }
 
     @Test
@@ -88,7 +92,7 @@ internal class FieldBindingTest {
                 val lines = binding.lines()
                 val at = lines.indices.filter { mistake.line in lines[it] }.map(Int::inc)
                 assertEquals(ONCE, at.size, "One line has to hold: ${mistake.line}")
-                val faults = title(binding).faults()
+                val faults = fieldTitle(binding).faultsOfTheEvening()
                 val fault = faults.singleOrNull().orEmpty()
                 val named = fault.startsWith("e1.bind.toml:${at.single()} ") && mistake.says.all { it in fault }
                 "${mistake.new}: $faults".takeUnless { named }
@@ -102,14 +106,14 @@ internal class FieldBindingTest {
         val option = "[[choice.option]]\nat = \"Hurt\"\ntargets = [\"order(gate: three)\"] # hurt\n"
         val story = FIELD_STORY.swap("- [ok] Hurt => Olm: \"One of them is hurt.\"\n", "")
         val binding = BINDING.swap(option, "")
-        val fault = title(binding, story).faults().single()
+        val fault = fieldTitle(binding, story).faults().single()
         val row = binding.lines().indexOf("[[field]] # raid").inc()
         assertEquals("e1.bind.toml:$row", fault.substringBefore(' '))
         assertContains(fault, "ends costly")
         val named = Regex("order\\((\\w+): (\\w+)\\) ends").find(fault)?.destructured
         val (door, unit) = assertNotNull(named, fault)
         val pack =
-            title(BINDING)
+            fieldTitle(BINDING)
                 .season()
                 .episodes
                 .map { it.pack }
@@ -118,17 +122,36 @@ internal class FieldBindingTest {
         assertEquals(Degree.COSTLY, raid.play(Order(listOf(Order.Move(door, unit))))?.degree)
     }
 
+    /** An end may lie only behind a window, or only far behind him. The proof has to look there too. */
+    @Test
+    fun anEndThatIsReachedInOneWayOnlyIsStillFound() {
+        val wheel = "[[choice.option]]\nat = \"The wheel\"\ntargets = [\"order(lane-view: 100)\"]\n"
+        val inside =
+            BINDING
+                .swap(wheel, "")
+                .swap("from = 100\nto = 199", "from = 280\nto = 400")
+                .swap("frame = 120", "frame = 350")
+        val dark = FIELD_STORY.swap("- [ok] The wheel => Olm: \"A wheel. Better than nothing.\"\n", "")
+        assertContains(fieldTitle(inside, dark).faults().single(), "order(lane-view: 341) ends costly")
+
+        val far = "order(shop: left.near, bridge: right.far)"
+        val behind = "[[choice.option]]\nat = \"Behind him\"\ntargets = [\"$far\"]\n"
+        val story = FIELD_STORY.swap("- [ok] Behind him => Olm: \"He never turned round.\"\n", "")
+        val walk = fieldTitle(BINDING.swap(behind, ""), story)
+        assertContains(walk.faults().single(), "$far ends clean")
+    }
+
     @Test
     fun aWindowOfFourSecondsIsLongEnough() {
-        assertEquals(emptyList(), title(BINDING.swap("to = 199", "to = 195")).faults())
-        assertContains(title(BINDING.swap("to = 199", "to = 194")).faults().single(), "95 frames")
+        assertEquals(emptyList(), fieldTitle(BINDING.swap("to = 199", "to = 195")).faults())
+        assertContains(fieldTitle(BINDING.swap("to = 199", "to = 194")).faults().single(), "95 frames")
     }
 
     @Test
     fun aQuestionWithoutItsSceneIsNamed() {
         val binding = BINDING.substringBefore("[[field]] # raid")
         val line = binding.lines().indexOf("[[choice]] # raid").inc()
-        val fault = title(binding).faults().single()
+        val fault = fieldTitle(binding).faults().single()
         assertEquals("e1.bind.toml:$line", fault.substringBefore(' '))
         assertContains(fault, "Write a [[field]]")
     }
@@ -137,48 +160,74 @@ internal class FieldBindingTest {
     @Test
     fun aDeadlineIsFineWhereSilenceHasAnEnd() {
         val watch = BINDING.swap("[[choice]] # watch\n", "[[choice]] # watch\ndeadline = 3\n")
-        assertEquals(emptyList(), title(watch).faults())
+        assertEquals(emptyList(), fieldTitle(watch).faults())
         val walk =
             BINDING
                 .swap("[[choice]] # walk\n", "[[choice]] # walk\ndeadline = 3\n")
                 .swap("at = \"Gone\"\n", "at = \"Gone\"\nonTimeout = true\n")
-        assertEquals(emptyList(), title(walk).faults())
+        assertEquals(emptyList(), fieldTitle(walk).faults())
     }
 
     @Test
     fun aPlanWithTooManyOrdersSaysWhereTheProofStopped() {
-        val more =
-            (FOURTH..TENTH).joinToString("") {
-                "[[field.raid.unit]]\nid = \"unit$it\"\nsign = \"Unit $it\"\nstrength = 1\nwalk = { gate = 9 }\n"
-            }
-        val binding = BINDING.swap("[[field.raid.runner]]", "$more[[field.raid.runner]]")
-        val problem = title(binding).season().problems.single { "20000" in it.shown() }
+        val problem = fieldTitle(CROWDED).season().problems.single { "20000" in it.shown() }
         assertEquals(Severity.WARNING, problem.severity)
-        assertEquals(emptyList(), title(binding).season().problems.filter { it.severity == Severity.ERROR })
+        assertEquals(emptyList(), fieldTitle(CROWDED).season().errors())
     }
+
+    /** A warning is no fault. It must not hide the ones that stand beside it. */
+    @Test
+    fun aProofThatStoppedStillNamesWhatIsWrong() {
+        val nameless = CROWDED.swap("sign = \"Desk\"", "sign = \" \"")
+        assertContains(fieldTitle(nameless).season().errors().single(), "who says it")
+        val unmet = fieldTitle(CROWDED.swap("on = \"held.gate\"", "on = \"held.gaet\"")).season()
+        assertEquals(emptyList(), unmet.errors(), "that step may come in an order nobody has tried")
+        assertTrue(unmet.problems.any { "a call without its step" in it.shown() })
+        val scene = CROWDED.substringAfter("[[field]]\nat = \"Where does he go\"").substringBefore("[[choice]] # raid")
+        val bare = CROWDED.swap("[[field]]\nat = \"Where does he go\"$scene", "")
+        val fault = fieldTitle(bare).season().errors().single()
+        assertEquals("e1.bind.toml:${bare.lines().indexOf("[[choice]] # walk").inc()}", fault.substringBefore(' '))
+        assertContains(fault, "Write a [[field]]")
+    }
+
+    private fun CheckedSeason.errors() = problems.filter { it.severity == Severity.ERROR }.map { it.shown() }
 
     @Test
     fun anAnswerThatIsNoOrderIsRefusedWhereItStands() {
         for (order in listOf("order(gate)", "order(gate: one: two)", "order(gate: )", "order(gate: one,)")) {
-            val fault = title(BINDING.swap("order(gate: three)", order)).faults().first()
+            val fault = fieldTitle(BINDING.swap("order(gate: three)", order)).faults().first()
             assertContains(fault, "Unknown or malformed target $order")
         }
     }
 
     private companion object {
         const val ONCE = 1
+        const val TWO = 2
         const val FOURTH = 4
         const val FPS = 24
         const val TENTH = 10
-        const val FILE = "seasons/s1/e1.bind.toml"
-        const val BUS = "! 08:59 · Bus · Line 7 is late again."
         const val BARE_WATCH = "[field.watch]\nclip = \"x\"\nfps = 1\nshots = 1\nsight = []\nwindow = []"
-        val FIRST_BINDING = Fixtures.read("titles/_fixtures/p72/$FILE")
+        val FIRST_BINDING = Fixtures.read("titles/_fixtures/p72/$FIELD_FILE")
         val BINDING = "$FIRST_BINDING\n$FIELD_BINDING"
+
+        /** More orders than anybody tries. */
+        val CROWDED =
+            BINDING.replace(
+                "[[field.raid.runner]]",
+                (FOURTH..TENTH).joinToString("") {
+                    "[[field.raid.unit]]\nid = \"unit$it\"\nsign = \"Unit $it\"\nstrength = 1\nwalk = { gate = 9 }\n"
+                } + "[[field.raid.runner]]",
+            )
+        const val DARK = "[[field.watch.window]] # dark\nfrom = 400\nto = 500\ndegree = \"clean\""
+        const val NO_WORDS = "Write the words the player reads"
+        const val NO_FILE = "no name of a file"
+        const val LISTED = "Take optionDelayMs and optionPolicy out"
 
         val FORM =
             listOf(
                 Mistake("clip = \"lane-view\"", "clip = \"Lane view\"", "Lane view", "small letters"),
+                Mistake("plan = \"market\"", "plan = \"The market\"", "The market", NO_FILE),
+                Mistake("plan = \"shed\"", "plan = \"a/shed\"", "a/shed", NO_FILE),
                 Mistake("shots = 3", "shots = 0", "shots = 0", "holds 0", "1 or more"),
                 Mistake("to = 199", "to = 180", "[[field.watch.window]] # wheel", "81 frames", "96"),
                 Mistake("to = 199", "to = 99", "[[field.watch.window]] # wheel", "ends before it begins"),
@@ -196,13 +245,35 @@ internal class FieldBindingTest {
                     "[[choice]] # walk",
                     "onTimeout = true",
                 ),
-                Mistake("gate = \"Gate\"", "gate = \"Gate\"\nroof = \"\"", "roof = \"\"", "No unit can reach"),
+                Mistake("gate = \"Gate\"", "gate = \"Gate\"\nroof = \"Roof\"", "roof = \"Roof\"", "No unit can reach"),
                 Mistake("yard = 1", "yard = 1\nyrad = 1", "yrad = 1", "no door 'yrad'", "'yard'"),
                 Mistake("doors = [\"gate\"]", "doors = [\"gaet\"]", "doors = [\"gaet\"]", "no door 'gaet'", "'gate'"),
                 Mistake("sign = \"Unit 2\"", "sign = \"Unit 1\" # two", "sign = \"Unit 1\" # two", "its own sign"),
                 Mistake("frame = 120", "frame = -1", "frame = -1", "0 or more"),
                 Mistake("strength = 2 # two", "strength = 0", "strength = 0", "1 or more"),
                 Mistake("minute = 2", "minute = -1", "minute = -1", "0 or more"),
+                Mistake("from = 100", "from = -1", "from = -1", "0 or more"),
+                Mistake("fps = 24", "fps = 0", "fps = 0", "1 or more"),
+                Mistake("strength = 3", "strength = 0", "strength = 0", "1 or more"),
+                Mistake("yard = 1", "yard = -1", "yard = -1", "0 or more"),
+                Mistake("sign = \"Unit 2\"", "sign = \" \"", "sign = \" \"", NO_WORDS),
+                Mistake("yard = \"Yard door\"", "yard = \"\"", "yard = \"\"", NO_WORDS),
+                Mistake(
+                    "lamp.\"\nways = { left = \"To the left\"",
+                    "lamp.\"\nways = { left = \"\"",
+                    "left = \"\"",
+                    NO_WORDS,
+                ),
+                Mistake("frame = 120", "frame = 120\nstill = \"Wheel 1\"", "Wheel 1", NO_FILE),
+                Mistake("line = \"Got it.\"", "line = \"Got it.\"\nvoice = \"Got it\"", "voice = ", NO_FILE),
+                Mistake(
+                    "[[choice]] # watch",
+                    "[[choice]] # watch\noptionPolicy = \"always\"",
+                    "[[choice]] # watch",
+                    LISTED,
+                ),
+                Mistake("degree = \"clean\"", "degree = \"clean\"\n$DARK", "[[field.watch.window]] # dark", "in words"),
+                Mistake("field\" # walk", "field\"\noptionDelayMs = 900", "[[choice]] # walk", LISTED),
             )
 
         val PLAYED =

@@ -63,8 +63,16 @@ internal fun rememberArrivals(
     scroll: LazyListState,
 ): Arrivals {
     val newest = entries.firstOrNull()?.id
-    val top = rememberSaveable { mutableStateOf(newest) }
-    val arrivals = remember(scroll, top) { Arrivals(scroll, top) }
+    val arrivals = rememberArrivals(newest, scroll)
     if (arrivals.waiting(entries) == NONE) SideEffect { arrivals.shown(newest) }
     return arrivals
+}
+
+@Composable
+internal fun rememberArrivals(
+    newest: String?,
+    scroll: LazyListState,
+): Arrivals {
+    val top = rememberSaveable { mutableStateOf(newest) }
+    return remember(scroll, top) { Arrivals(scroll, top) }
 }

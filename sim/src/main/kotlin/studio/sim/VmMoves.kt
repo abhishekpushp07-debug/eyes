@@ -19,6 +19,7 @@ import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.ir.parts
 import studio.script.model.ir.withParts
+import studio.script.model.story.FieldTable
 
 /** Enumerate the UI's real submissions. A skipped offer requires no synthetic journal entry. */
 internal object VmMoves {
@@ -60,7 +61,8 @@ internal object VmMoves {
             }
         }
         for (source in sources) options.append(source.moves(pack, step))
-        return options.valid()
+        val outside = FieldMoves(rng.fork("field")).moves(pack, step)
+        return (options.valid() + outside).distinctBy { it.input }
     }
 
     private fun Moves<Input>.interaction(
@@ -86,7 +88,9 @@ internal object VmMoves {
             Presentation.TOOL, Presentation.ACTION -> {
                 val table = definition.options.flatMap { it.targets }
                 // Delivered sequences start at one. Zero denotes a deliberate miss, never an invalid ordinal.
-                val miss = Input.Submit(index, ThreadId("unknown"), MISSING_SEQUENCE)
+                // A scene outside takes orders only. Anything else is refused there and is no miss.
+                val outside = definition.tool == FieldTable.TABLE.name
+                val miss = Input.Submit(index, ThreadId("unknown"), MISSING_SEQUENCE).takeUnless { outside }
                 builder.targets(this, miss) { target -> world.submit(index, target, table) }
                 fallback(index, definition, builder)
             }
@@ -150,7 +154,14 @@ internal object VmMoves {
         }
     }
 
-    /** An argument on one thing still goes by its place in the table, as in the first campaigns. */
+    /**
+     * An argument on one thing still goes by its place in the table, as in the first campaigns. A sequence never does: an
+     * order that sends nobody is empty.
+     */
     private fun Target.holdsOthers(): Boolean =
-        if (this is Target.Against) target.parts().isNotEmpty() else parts().isNotEmpty()
+        when (this) {
+            is Target.Against -> target.parts().isNotEmpty()
+            is Target.Sequence -> true
+            else -> parts().isNotEmpty()
+        }
 }

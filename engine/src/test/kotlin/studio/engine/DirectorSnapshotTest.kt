@@ -4,7 +4,6 @@ import kotlinx.collections.immutable.toPersistentMap
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import studio.engine.director.ClockSnapshot
 import studio.engine.director.Cue
 import studio.engine.director.DirectorMode
 import studio.engine.director.DirectorSnapshot
@@ -46,7 +45,7 @@ internal class DirectorSnapshotTest {
     fun aClockIsWrittenOnlyWhileItRuns() {
         val quiet = CanonicalJson.encode(DirectorSnapshot.serializer(), DirectorSnapshot()).decodeToString()
         assertFalse("clocks" in quiet, quiet)
-        val running = DirectorSnapshot(clocks = ClockSnapshot(question = COUNT, questionMs = SEED))
+        val running = DirectorSnapshot(clocks = DirectorSnapshot.Clocks(question = COUNT, questionMs = SEED))
         val bytes = CanonicalJson.encode(DirectorSnapshot.serializer(), running)
         assertEquals(running, Json.decodeFromString(DirectorSnapshot.serializer(), bytes.decodeToString()))
         assertEquals(DirectorSnapshot(), Json.decodeFromString(DirectorSnapshot.serializer(), quiet))

@@ -94,7 +94,7 @@ internal class StoryTables(
                 // 62
                 WriterTable(BenchRows.TABLE, packed = false),
                 // 63
-                WriterTable(SocialTable.TABLE),
+                WriterTable(SocialTable.TABLE, packed = false),
                 WriterTable(StreamTable.TABLE),
                 WriterTable(EditTable.TABLE),
                 // 64

@@ -20,7 +20,9 @@ internal class Watch(
     val roll: Roll,
     elapsedMs: Long = START,
 ) : FieldPlay {
-    private var elapsedMs by mutableLongStateOf(elapsedMs)
+    /** How long he has watched. The order does not know it, so the page has to keep it. */
+    var elapsedMs: Long by mutableLongStateOf(elapsedMs)
+        private set
 
     /** What is on the screen. A touch keeps exactly this. */
     val sight: FieldBrief.Sight? by derivedStateOf { line.at(this.elapsedMs) }
@@ -42,6 +44,7 @@ internal class Watch(
         private set
     override var given: Order? by mutableStateOf(null)
         private set
+    override val order: Order get() = Order(roll.kept.map { Order.Move(clip.value, it.toString()) })
 
     /** Null when there is nothing to keep, or no camera any more. */
     fun press(): Roll.Reply? {
@@ -63,11 +66,9 @@ internal class Watch(
 
     /** The camera is down and what is on the roll counts. */
     override fun give() {
-        given = given ?: Order(roll.kept.map { Order.Move(clip.value, it.toString()) })
+        given = given ?: order
         asking = false
     }
-
-    override fun saved(): List<String> = listOf(elapsedMs.toString()) + roll.kept.map(Int::toString)
 
     /** A phone that was away gives back one long step. The watch waited for him. */
     suspend fun run() {
@@ -82,21 +83,16 @@ internal class Watch(
 
     companion object {
         private const val START = 0L
-        private const val ONE = 1
         private const val LONGEST = 100L
 
         fun open(
             brief: FieldBrief.Watch,
             from: StoryInstant?,
-            saved: List<String> = emptyList(),
+            order: Order = Order(emptyList()),
+            elapsedMs: Long = START,
         ): Watch {
-            val elapsed = saved.firstOrNull()?.toLong() ?: START
-            return Watch(
-                brief.clip,
-                WatchLine(brief.sights, from, brief.fps),
-                Roll(brief.shots, saved.drop(ONE).map(String::toInt)),
-                elapsed,
-            )
+            val roll = Roll(brief.shots, order.moves.map { it.what.toInt() })
+            return Watch(brief.clip, WatchLine(brief.sights, from, brief.fps), roll, elapsedMs)
         }
     }
 }

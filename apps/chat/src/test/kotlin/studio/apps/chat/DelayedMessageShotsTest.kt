@@ -6,6 +6,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.apps.chat.timeline.MessageCast
 import studio.apps.chat.timeline.PillRegistry
+import studio.apps.chat.timeline.TimeMark
 import studio.apps.chat.timeline.delayLabel
 import studio.apps.chat.timeline.eventRow
 import studio.apps.chat.timeline.typedAt
@@ -20,7 +21,6 @@ import studio.script.model.ir.SysEvent
 import studio.ui.kit.StudioTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -53,9 +53,9 @@ class DelayedMessageShotsTest {
             val delayed = cast.input(message, true, row.typedAt())
             val ordinary = cast.input(message, true)
             assertEquals("23:59", delayed.meta)
-            assertTrue(delayed.delayed)
+            assertEquals(TimeMark.TYPED, delayed.mark)
             assertEquals("00:01", ordinary.meta)
-            assertFalse(ordinary.delayed)
+            assertNull(ordinary.mark)
             val label = checkNotNull(row.delayLabel(graph.host.lex))
             assertEquals(DELAY_LABEL, label)
             withConversation(content = {
