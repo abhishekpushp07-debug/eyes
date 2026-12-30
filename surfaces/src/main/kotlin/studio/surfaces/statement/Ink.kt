@@ -1,6 +1,7 @@
 package studio.surfaces.statement
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -16,6 +17,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import studio.surfaces.hearing.END
 import studio.surfaces.hearing.HAIR
@@ -74,7 +76,7 @@ internal fun ink(
     }
     BasicText(
         line.words,
-        modifier.fillMaxWidth().writtenOn(look.ink, written, { run.value }, { stroke.value }),
+        modifier.fillMaxWidth().writtenOn(look.ink, written, run, stroke),
         style = if (line.struck) look.struck else look.hand,
         onTextLayout = {
             written.layout = it
@@ -83,17 +85,44 @@ internal fun ink(
     )
 }
 
-/** Where every row stands and ends, read once from the layout: drawing must not allocate. */
-private class Rows(
+/** How far a pen has come. It is handed on as it is: a lambda that gives a number leaves a new one behind in every frame. */
+internal typealias Way = Animatable<Float, AnimationVector1D>
+
+/** What a line needs to be drawn, made once for its layout: its rows, the rules under them and the stroke through it. Drawing must not allocate. */
+internal class InkedLine(
     layout: TextLayoutResult,
+    private val ink: RecordInk,
+    space: Density,
 ) {
     private val from = FloatArray(layout.lineCount) { layout.getLineLeft(it) }
     private val to = FloatArray(layout.lineCount) { layout.getLineRight(it) }
-    val foot = FloatArray(layout.lineCount) { layout.getLineBottom(it) }
-    val whole = to.sum() - from.sum()
+    private val foot = FloatArray(layout.lineCount) { layout.getLineBottom(it) }
+    private val whole = to.sum() - from.sum()
+    private val strike =
+        with(space) {
+            StrikePlaces(
+                layout,
+                layout.layoutInput.style.fontSize
+                    .toPx() * WAIST,
+            )
+        }
+    private val hair = with(space) { HAIR.dp.toPx() }
+    private val pen = with(space) { PEN.dp.toPx() }
+
+    /** [run] is how far the sentence is written, [struck] how far the stroke through it has come. */
+    fun ContentDrawScope.drawInk(
+        run: Way,
+        struck: Way,
+    ) {
+        val far = run.value
+        val gone = struck.value
+        for (row in foot) drawLine(ink.hair, Offset(START, row), Offset(size.width, row), hair)
+        if (far == END) drawContent() else drawWritten(whole * far)
+        if (gone > START) drawStrike(strike, gone, pen, ink.own)
+    }
 
     /** The pen has written [length], row after row. */
-    fun ContentDrawScope.drawWritten(length: Float) {
+    private fun ContentDrawScope.drawWritten(length: Float) {
         var left = length
         var top = START
         for (row in foot.indices) {
@@ -109,21 +138,13 @@ private class Rows(
 private fun Modifier.writtenOn(
     ink: RecordInk,
     written: WrittenText,
-    run: () -> Float,
-    struck: () -> Float,
+    run: Way,
+    struck: Way,
 ): Modifier =
     drawWithCache {
         val layout = written.layout ?: return@drawWithCache onDrawWithContent { drawContent() }
-        val rows = Rows(layout)
-        val style = layout.layoutInput.style
-        val strike = StrikePlaces(layout, style.fontSize.toPx() * WAIST)
-        val hair = HAIR.dp.toPx()
-        val pen = PEN.dp.toPx()
-        onDrawWithContent {
-            for (foot in rows.foot) drawLine(ink.hair, Offset(START, foot), Offset(size.width, foot), hair)
-            if (run() == END) drawContent() else with(rows) { drawWritten(whole * run()) }
-            if (struck() > START) drawStrike(strike, struck(), pen, ink.own)
-        }
+        val line = InkedLine(layout, ink, this)
+        onDrawWithContent { with(line) { drawInk(run, struck) } }
     }
 
 internal const val WRITING_MS = 240
