@@ -67,6 +67,7 @@ class ExamTouchTest {
             Intent.Hurry,
             Intent.Pause,
             Intent.Resume,
+            Intent.Return,
             Intent.ClearGate,
             Intent.AcknowledgeNotice,
             Intent.RetryStep,
