@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -21,6 +23,7 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +57,7 @@ public fun DoorScreen(
 ) {
     val d = Studio.dimens
     val scope = rememberCoroutineScope()
+    val promise = remember { BringIntoViewRequester() }
     LaunchedEffect(state.step) {
         if (state.step != DoorStep.OPEN) return@LaunchedEffect
         delay(SEEN_MS)
@@ -70,9 +74,15 @@ public fun DoorScreen(
     ) {
         Column(Modifier.widthIn(max = WIDEST.dp), Arrangement.spacedBy(d.space24)) {
             letter(title, keyLost)
-            yeses(state)
+            yeses(state, promise)
             code(state)
-            foot(state) { scope.launch { state.knock() } }
+            foot(state) {
+                scope.launch {
+                    state.knock()
+                    // On a small phone it stands far above the button, and he would only see that nothing happens.
+                    if (state.wantsPromise) promise.bringIntoView()
+                }
+            }
         }
     }
 }
@@ -94,21 +104,23 @@ private fun letter(
 }
 
 @Composable
-private fun yeses(state: DoorState) {
+private fun yeses(
+    state: DoorState,
+    promise: BringIntoViewRequester,
+) {
     val words = Studio.lexicon
-    Column(verticalArrangement = Arrangement.spacedBy(Studio.dimens.space4)) {
-        yesRow(words.text(P57Words.YES_PROMISE), state.promise) { state.promise = it }
-        if (state.wantsPromise) {
-            // It stands under the sentence of the promise and not under its ring.
-            Box(Modifier.padding(start = Studio.dimens.space24 + Studio.dimens.space12)) {
-                aside(words.text(P57Words.DOOR_PROMISE), wrong = true)
+    val between = Arrangement.spacedBy(Studio.dimens.space4)
+    Column(verticalArrangement = between) {
+        Column(Modifier.bringIntoViewRequester(promise), between) {
+            yesRow(words.text(P57Words.YES_PROMISE), state.promise) { state.promise = it }
+            if (state.wantsPromise) {
+                // It stands under the sentence of the promise and not under its ring.
+                Box(Modifier.padding(start = Studio.dimens.space24 + Studio.dimens.space12)) {
+                    aside(words.text(P57Words.DOOR_PROMISE), wrong = true)
+                }
             }
         }
-        yesRow(
-            words.text(P57Words.YES_COUNTS),
-            state.counts,
-            words.text(P57Words.YES_COUNTS_MORE),
-        ) { state.counts = it }
+        countsRow(state.counts) { state.counts = it }
     }
 }
 

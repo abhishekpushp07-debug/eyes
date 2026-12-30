@@ -1,11 +1,13 @@
 package studio.ui.settings.panel
 
+import studio.kernel.StoryDate
 import studio.panel.MissKind
 import studio.panel.PanelDay
 import studio.panel.PanelLine
 import studio.panel.PanelRecord
 import studio.script.model.words.P57PageWords
 import studio.script.model.words.P57Words
+import java.time.LocalDate
 
 /** A sentence that is still to be said in his language, and what stands in its places. */
 internal data class Said(
@@ -19,6 +21,10 @@ internal data class PageRow(
     val day: PanelDay,
     val said: List<Said>,
 )
+
+/** Written as every other date on this phone: `4 Oct 2024`. */
+internal fun PanelDay.shown(): String =
+    LocalDate.ofEpochDay(number.toLong()).run { StoryDate(year, monthValue, dayOfMonth) }.format()
 
 /** Everything a record holds is said. Two records that differ never look the same on the page. */
 internal fun PanelRecord.row(): PageRow = PageRow(at, day, sentences())

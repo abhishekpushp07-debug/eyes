@@ -5,6 +5,7 @@ import studio.panel.PanelDay
 import studio.panel.PanelFile
 import studio.panel.PanelGuest
 import studio.panel.PanelLanguage
+import studio.script.cli.round.filled
 import studio.script.cli.round.tag
 import studio.script.model.seal.Invitation
 import studio.script.model.words.P60LetterWords
@@ -64,7 +65,10 @@ private fun invite(
             ?: refuse(book.whyNot(name))
     folder.save(new)
     val guest = new.guests.last()
-    call.output.appendLine(P60LetterWords.INVITATION.text(language.tag).replace("{code}", guest.door.code))
+    // Which title this will be nobody knows here, so the app is quoted in the language of the guest.
+    val places = P60LetterWords.inApp(language.tag) + ("code" to guest.door.code)
+    val parts = listOf(P60LetterWords.INVITATION, P60LetterWords.LOST, P60LetterWords.SEND, P60LetterWords.LEAVE)
+    call.output.appendLine(parts.joinToString("\n\n") { it.text(language.tag) }.filled(places))
     call.output.appendLine(
         "\n---\nDoor ${guest.door.number}, mark ${guest.door.mark}. ${new.guests.size} of ${new.cap} are in.",
     )

@@ -11,8 +11,10 @@ import studio.panel.PanelLine
 import studio.panel.PanelRecord
 import studio.panel.PanelWords
 import studio.panel.PanelYes
+import studio.script.cli.round.tag
 import studio.script.model.seal.BuildMark
 import studio.script.model.seal.Invitation
+import studio.script.model.words.P60LetterWords
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
 import java.nio.file.Files
@@ -160,6 +162,8 @@ class PanelBookTest {
                     .door.mark in message,
                 message,
             )
+            val ring = P60LetterWords.LOST.text(language.tag).substringBefore('{')
+            assertTrue(ring in message && '{' !in message, message)
         }
         assertEquals(CONTENT_ERROR, invite("Other", "--language", "latin").first)
         assertEquals(CONTENT_ERROR, invite("guest 0").first)

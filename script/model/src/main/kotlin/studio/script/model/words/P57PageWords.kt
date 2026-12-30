@@ -14,6 +14,7 @@ public object P57PageWords {
     public const val PAGE_STOPPED: String = "panel.page.stopped"
     public const val PAGE_ERASE: String = "panel.page.erase"
     public const val PAGE_SAVE: String = "panel.page.save"
+    public const val PAGE_SAVE_SEND: String = "panel.page.save.send"
     public const val PAGE_SAVE_MORE: String = "panel.page.save.more"
     public const val PAGE_SAVE_FAILED: String = "panel.page.save.failed"
     public const val YES_ROAD: String = "panel.yes.road"
@@ -63,8 +64,8 @@ public object P57PageWords {
                 ),
             PAGE_SKIPPED to
                 Line(
-                    "{count} line is version se padhi nahi jaati.",
-                    "{count} लाइन इस वर्ज़न से पढ़ी नहीं जाती।",
+                    "Itni lines yeh version nahi padh paata: {count}",
+                    "इतनी लाइनें यह वर्ज़न नहीं पढ़ पाता: {count}",
                     "Lines this version cannot read: {count}",
                 ),
             PAGE_PLACE to
@@ -82,11 +83,17 @@ public object P57PageWords {
                 ),
             PAGE_ERASE to Line("Woh bhi mita do", "वह भी मिटा दो", "Delete that too"),
             PAGE_SAVE to Line("Mera page save karo", "मेरा पन्ना सेव करो", "Save my page"),
+            PAGE_SAVE_SEND to
+                Line(
+                    "Baat pahunchani ho, toh yeh file use bhej do jisne code diya tha. App khud kuch nahi bhejta.",
+                    "बात पहुँचानी हो, तो यह फ़ाइल उसे भेज दो जिसने कोड दिया था। ऐप ख़ुद कुछ नहीं भेजता।",
+                    "To pass it on, send this file to whoever gave you the code. The app sends nothing by itself.",
+                ),
             PAGE_SAVE_MORE to
                 Line(
-                    "Yeh ek text file hai. Kisi ko dene se pehle khol kar padh lo.",
-                    "यह एक टेक्स्ट फ़ाइल है। किसी को देने से पहले खोल कर पढ़ लो।",
-                    "It is a text file. Open it and read it before you give it to anybody.",
+                    "File mein sirf wahi hai jo is page par hai, computer ke liye likha hua. Bina tick ke shabd usmein nahi hain.",
+                    "फ़ाइल में सिर्फ़ वही है जो इस पन्ने पर है, कंप्यूटर के लिए लिखा हुआ। बिना टिक के शब्द उसमें नहीं हैं।",
+                    "The file holds only what is on this page, written for a computer. Words you did not tick are left out.",
                 ),
             PAGE_SAVE_FAILED to
                 Line(
@@ -109,9 +116,9 @@ public object P57PageWords {
             LEAVE_NAME to Line("Chhod do aur sab mita do", "छोड़ दो और सब मिटा दो", "Leave and delete it all"),
             LEAVE_ASK to
                 Line(
-                    "Yahan ka sab kuch mit jaayega: page, shabd, chaabi aur kahani ke saves. Chhod dein?",
-                    "यहाँ का सब कुछ मिट जाएगा: पन्ना, शब्द, चाबी और कहानी के सेव। छोड़ दें?",
-                    "Your page, your words, your key and your saves of this story will be deleted. Leave?",
+                    "Yahan ka sab kuch mit jaayega: page, shabd, code, aur kahani mein jahan tak pahunche ho. Chhod dein?",
+                    "यहाँ का सब कुछ मिट जाएगा: पन्ना, शब्द, कोड, और कहानी में जहाँ तक पहुँचे हो। छोड़ दें?",
+                    "Your page, your words, your code and your progress in the story will be deleted. Leave?",
                 ),
             LEAVE_STAY to Line("Nahi, rehne do", "नहीं, रहने दो", "No, stay"),
             LEAVE_GO to Line("Haan, sab mita do", "हाँ, सब मिटा दो", "Yes, delete it all"),
@@ -124,9 +131,9 @@ public object P57PageWords {
             GONE_HEAD to Line("Sab mit gaya. Shukriya.", "सब मिट गया। शुक्रिया।", "It is all gone. Thank you."),
             GONE_WHAT to
                 Line(
-                    "Page, shabd, chaabi aur saves ab is app mein nahi hain.",
-                    "पन्ना, शब्द, चाबी और सेव अब इस ऐप में नहीं हैं।",
-                    "Your page, your words, your key and your saves are no longer in this app.",
+                    "Page, shabd, code, aur kahani mein jahan tak pahunche the: ab is app mein kuch nahi hai.",
+                    "पन्ना, शब्द, कोड, और कहानी में जहाँ तक पहुँचे थे: अब इस ऐप में कुछ नहीं है।",
+                    "Your page, your words, your code and your progress are no longer in this app.",
                 ),
             GONE_STAYS to
                 Line(
@@ -156,25 +163,25 @@ public object P57PageWords {
                 Line(
                     "Jawab galat chuna gaya, koshish {nth}.",
                     "जवाब ग़लत चुना गया, कोशिश {nth}।",
-                    "A wrong answer was picked, try {nth}.",
+                    "Attempt {nth}: a wrong answer was picked.",
                 ),
             ROW_MISS_TOOL to
                 Line(
                     "Tool se jawab nahi mila, koshish {nth}.",
                     "टूल से जवाब नहीं मिला, कोशिश {nth}।",
-                    "The tool gave no answer, try {nth}.",
+                    "Attempt {nth}: the tool found nothing.",
                 ),
             ROW_MISS_PROOF to
                 Line(
                     "Jo dikhaya, woh kaafi nahi tha, koshish {nth}.",
                     "जो दिखाया, वह काफ़ी नहीं था, कोशिश {nth}।",
-                    "The proof was not enough, try {nth}.",
+                    "Attempt {nth}: the proof was not enough.",
                 ),
             ROW_MISS_TYPED to
                 Line(
                     "Likha hua jawab galat tha, koshish {nth}.",
                     "लिखा हुआ जवाब ग़लत था, कोशिश {nth}।",
-                    "A typed answer was wrong, try {nth}.",
+                    "Attempt {nth}: a typed answer was wrong.",
                 ),
             ROW_MISS_WHICH to
                 Line(
@@ -194,14 +201,14 @@ public object P57PageWords {
                     "सही जवाब, हिंट {hint} के बाद।",
                     "The right answer, after hint {hint}.",
                 ),
-            ROW_PASSED to Line("Jawab nahi diya gaya.", "जवाब नहीं दिया गया।", "Passed by."),
+            ROW_PASSED to Line("Jawab nahi diya gaya.", "जवाब नहीं दिया गया।", "You skipped this."),
             ROW_FINISHED to Line("Din poora hua.", "दिन पूरा हुआ।", "The day was finished."),
             ROW_LOST to Line("Yahan baat samajh nahi aayi.", "यहाँ बात समझ नहीं आई।", "This lost you."),
             ROW_BROKEN_FELL to
                 Line(
                     "App beech mein band ho gaya. Galti hamari thi.",
                     "ऐप बीच में बंद हो गया। ग़लती हमारी थी।",
-                    "The app fell over here. That was our fault.",
+                    "The app closed by itself here. That was our fault.",
                 ),
             ROW_BROKEN_RESTARTED to
                 Line(
