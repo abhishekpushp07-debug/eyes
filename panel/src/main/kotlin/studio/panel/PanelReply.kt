@@ -38,7 +38,14 @@ public data class PanelReply(
     val wrote: PanelDay? = null,
 ) {
     internal fun answers(record: PanelRecord): Boolean {
-        val meant = if (broke == null) record is PanelRecord.Lost else record is PanelRecord.Broken && record.how == broke
+        val meant =
+            if (broke ==
+                null
+            ) {
+                record is PanelRecord.Lost
+            } else {
+                record is PanelRecord.Broken && record.how == broke
+            }
         return meant && wrote == null && isAt(record.at)
     }
 

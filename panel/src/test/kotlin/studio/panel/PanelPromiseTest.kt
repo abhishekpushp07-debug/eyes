@@ -24,36 +24,37 @@ class PanelPromiseTest {
     private val mark = BuildMark.create(ByteArray(BuildMark.LENGTH))
     private var now = PanelNow(PanelDay(SOME_DAY), EVENING)
 
-    /** What is left of a whole episode: with a night in between, and with an app that fell over in the middle of it. */
+    /**
+     * What is left of a whole episode: with a night in between, and with an app that fell over in the middle of it.
+     * [files] holds every file of the panel that there was while he was away, and at the end.
+     */
     private class Road(
         val folder: File,
+        val kept: Kept,
+        val desk: PanelDesk,
+        val files: Set<String>,
+    )
+
+    private fun MiniPhone.at(
+        desk: PanelDesk,
+        lines: String,
     ) {
-        val kept = Kept()
-        lateinit var desk: PanelDesk
-
-        /** Every file of the panel that there was while he was away, and at the end. */
-        val files = mutableSetOf<String>()
-
-        fun look() {
-            files += folder.walk().filter(File::isFile).map(File::getName)
+        desk.see(state)
+        for (input in inputs(lines)) {
+            play(input)
+            desk.see(state)
         }
     }
 
     private fun play(yes: PanelYes): Road {
-        val road = Road(File(disk.newFolder(), "panel"))
-        val kept = road.kept
+        val folder = File(disk.newFolder(), "panel")
+        val kept = Kept()
+        val files = mutableSetOf<String>()
 
-        fun start() = PanelDesk(road.folder, mark, ShownLine(MiniTitle::script)) { now }
+        fun start() = PanelDesk(folder, mark, ShownLine(MiniTitle::script)) { now }
 
-        fun MiniPhone.at(
-            desk: PanelDesk,
-            lines: String = "",
-        ) {
-            desk.see(state)
-            inputs(lines).forEach {
-                play(it)
-                desk.see(state)
-            }
+        fun look() {
+            files += folder.walk().filter(File::isFile).map(File::getName)
         }
         val first = start().apply { agree(yes) }
         MiniPhone(kept).run {
@@ -61,19 +62,19 @@ class PanelPromiseTest {
             first.leave()
             leaveFor(NIGHT)
         }
-        road.look()
+        look()
         now = PanelNow(PanelDay(now.day.number.inc()), now.epochMs + NIGHT * HOUR_MS)
         val second = start().apply { back() }
         MiniPhone(kept).use { it.at(second, HINT_AND_RIGHT_TIME + PICTURES_AND_SEARCH) }
         second.fell()
-        road.look()
+        look()
         val third = start().apply { back() }
         MiniPhone(kept).use {
             it.at(third, PROOF_AND_PAGE)
             assertEquals(SessionStatus.EPISODE_ENDED, it.state.status)
         }
-        road.look()
-        return road.apply { desk = third }
+        look()
+        return Road(folder, kept, third, files)
     }
 
     @Test
@@ -89,7 +90,11 @@ class PanelPromiseTest {
         val page = quiet.desk.page.value
         assertEquals(PanelFile(mark, promise.copy(day = PanelDay(SOME_DAY))), page)
         assertEquals(setOf("page.jsonl"), quiet.files)
-        val written = quiet.folder.walk().single(File::isFile).readText()
+        val written =
+            quiet.folder
+                .walk()
+                .single(File::isFile)
+                .readText()
         assertEquals(page, PanelFile.read(written), "his mark and his word")
         assertEquals(emptyList(), quiet.desk.open(PanelLine(ONE, ONE, ONE, ONE)), "and nobody asks him anything")
         assertEquals(counted.kept.save.all(), quiet.kept.save.all(), "the story is the same")
@@ -99,11 +104,17 @@ class PanelPromiseTest {
     @Test
     fun theThreeQuestionsPassedByLeaveHisSaveAsItWas() {
         val road = play(promise.copy(counts = ONE))
-        val end = road.desk.page.value.records
+        val end =
+            road.desk.page.value.records
                 .last { it is PanelRecord.Finished }
                 .at
         val save = road.kept.save.all()
-        val others = { disk.root.walk().filter { it.isFile && !it.startsWith(road.folder) }.toList() }
+        val others = {
+            disk.root
+                .walk()
+                .filter { it.isFile && !it.startsWith(road.folder) }
+                .toList()
+        }
         val beside = others()
         assertFalse(save.isEmpty())
         assertEquals(AfterQuestion.entries, road.desk.open(end))

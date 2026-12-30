@@ -88,8 +88,7 @@ internal class ThroughReportTest {
                 "Nothing stands in the way",
             )
         assertEquals(SUCCESS to expected, code to page.filterNot { it.startsWith("Played again") })
-        val down = "Played again, with the phone put down 1[0-9]{4} times: wait .*question .*proof .*page.*"
-        assertTrue(Regex(down).matches(page[2]), page[2])
+        assertTrue(down.matches(page[2]), page[2])
         val (clear, said) = check()
         assertEquals(SUCCESS, clear, "$said")
         assertTrue(said.last().startsWith("Nothing stands in the way"), "$said")
@@ -116,10 +115,38 @@ internal class ThroughReportTest {
     /** The clock wants a thing in the hand that only one road gives, and two flags of one question never come together. */
     @Test
     fun aTitleWithAStuckSeasonAndAClosedPassageIsRefusedWithWhoClearsIt() {
+        breakTheSecondEvening()
+        compile()
+        round(through = 2)
+        val (code, page) = play("--through", "2", "--runs", "200", "--closed", "s1.e1:9999")
+        assertEquals(CONTENT_ERROR, code)
+        assertTrue("Closed on purpose: s1.e1:9999" in page, "$page")
+        assertEquals("In the way: 4", page.last())
+        val said = robots().map { it.removePrefix("robots · ") }
+        assertEquals("the studio · only 200 seasons were played, and a round wants 10000", said[0])
+        assertTrue(stuck.matches(said[1]), said[1])
+        assertEquals(
+            listOf(
+                "the writer · s1.e1:9999 is said to be closed, and it is no line of an episode that was played",
+                "the writer · s1.e2:37 is never entered",
+            ),
+            said.drop(2),
+        )
+        assertEquals(said, page.dropLast(1).takeLast(4), "the page and the check say the same")
+        assertFalse(said.any { "Oh." in it }, "no line of the story stands in it")
+        play("--through", "2", "--runs", "200", "--closed", "s1.e2:37")
+        assertEquals(2, robots().size, "a place that was shut on purpose does not count")
+    }
+
+    private fun breakTheSecondEvening() {
         val script = "seasons/s1/e2.story"
         val clicks = "+ P04 | Eight clicks | A machine is feeding pages into the slot.\n"
         practice.change(script, clicks, "% IF KEPT | He has the slip\n$clicks% END\n")
-        practice.change(script, "* You are typing…\n", "% IF KEPT+LEFT | Both\n00:07 Nell: Oh.\n% END\n* You are typing…\n")
+        practice.change(
+            script,
+            "* You are typing…\n",
+            "% IF KEPT+LEFT | Both\n00:07 Nell: Oh.\n% END\n* You are typing…\n",
+        )
         practice.title.resolve("seasons/s1/e2.bind.toml").writeText(
             """
             [[choice]]
@@ -134,28 +161,14 @@ internal class ThroughReportTest {
             targets = ["pin(P02)"]
             """.trimIndent(),
         )
-        compile()
-        round(through = 2)
-        val (code, page) = play("--through", "2", "--runs", "200", "--closed", "s1.e1:9999")
-        assertEquals(CONTENT_ERROR, code)
-        assertTrue("Closed on purpose: s1.e1:9999" in page, "$page")
-        assertEquals("In the way: 4", page.last())
-        val said = robots().map { it.removePrefix("robots · ") }
-        assertEquals("the studio · only 200 seasons were played, and a round wants 10000", said[0])
-        val stuck = "the studio · s1\\.e2: [0-9]+ of 200 seasons got stuck\\. The first on line 23 with seed -?[0-9]+: there is nothing left to do"
-        assertTrue(Regex(stuck).matches(said[1]), said[1])
-        assertEquals(
-            listOf(
-                "the writer · s1.e1:9999 is said to be closed, and it is no line of an episode that was played",
-                "the writer · s1.e2:37 is never entered",
-            ),
-            said.drop(2),
-        )
-        assertEquals(said, page.dropLast(1).takeLast(4), "the page and the check say the same")
-        assertFalse(said.any { "Oh." in it }, "no line of the story stands in it")
-        play("--through", "2", "--runs", "200", "--closed", "s1.e2:37")
-        assertEquals(2, robots().size, "a place that was shut on purpose does not count")
     }
+
+    private val down = Regex("Played again, with the phone put down 1[0-9]{4} times: wait .*question .*proof .*page.*")
+    private val stuck =
+        Regex(
+            "the studio · s1\\.e2: [0-9]+ of 200 seasons got stuck\\. " +
+                "The first on line 23 with seed -?[0-9]+: there is nothing left to do",
+        )
 
     @Test
     fun onlyWholeQuestionsAreAnswered() {
@@ -174,9 +187,15 @@ internal class ThroughReportTest {
         assertEquals(CONTENT_ERROR to listOf(NOTHING), play("--through", "3"))
         assertEquals(CONTENT_ERROR to listOf(NOTHING), studioc("sim", "nobody", "--through", "1"))
         val nowhere = "There is no folder for the report"
-        assertEquals(CONTENT_ERROR to listOf(nowhere), studioc("sim", "mini", "--through", "2", "--out", "$folder/none"))
+        assertEquals(
+            CONTENT_ERROR to listOf(nowhere),
+            studioc("sim", "mini", "--through", "2", "--out", "$folder/none"),
+        )
         assertEquals(CONTENT_ERROR, studioc("sim", "mini", "--through", "2", "--runs", "3").first)
-        assertTrue(Files.isRegularFile(root.resolve("build/reports/sim/mini/through.json")), "it has a place of its own")
+        assertTrue(
+            Files.isRegularFile(root.resolve("build/reports/sim/mini/through.json")),
+            "it has a place of its own",
+        )
     }
 
     @Test

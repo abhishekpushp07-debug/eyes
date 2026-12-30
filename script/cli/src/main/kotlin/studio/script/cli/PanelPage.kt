@@ -222,7 +222,12 @@ internal class PanelPage(
     /** Whoever was lost, whoever wrote, and whoever had it break under him never read what is said to the others. */
     private fun meant(at: PanelLine): List<PanelReply> {
         val lost = PanelReply(at, lines.until(at), lines.clock(at), "")
-        val wrote = words[at].orEmpty().map { it.day }.distinct().sorted()
+        val wrote =
+            words[at]
+                .orEmpty()
+                .map { it.day }
+                .distinct()
+                .sorted()
         val facts = counts.lines[at]?.answers.orEmpty()
         val broke = BrokenHow.entries.filter { PanelFact.Broke(it) in facts }
         return listOf(lost) + wrote.map { lost.copy(wrote = it) } + broke.map { lost.copy(broke = it) }

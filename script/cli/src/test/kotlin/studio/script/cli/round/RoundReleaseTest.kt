@@ -31,7 +31,12 @@ class RoundReleaseTest {
 
     /** The yes to the file that lies there now. */
     private fun yes(asset: String): PlaceholderYes {
-        val met = RoundTitle.of(practice.title, "s1/e2").met.first { it.second.asset == asset }.second
+        val met =
+            RoundTitle
+                .of(practice.title, "s1/e2")
+                .met
+                .first { it.second.asset == asset }
+                .second
         return PlaceholderYes(asset, met.digest.orEmpty())
     }
 
@@ -104,7 +109,14 @@ class RoundReleaseTest {
         val yes = yes("attic").digest
         refused(story(2, yes))
         bindings.appendText("pages = ['One page.']\n")
-        assertEquals(1, release(story(2, yes)).folder.pack.files?.files.orEmpty().size)
+        assertEquals(
+            1,
+            release(story(2, yes))
+                .folder.pack.files
+                ?.files
+                .orEmpty()
+                .size,
+        )
     }
 
     /** Every season counts its episodes from one. */

@@ -82,7 +82,15 @@ internal fun ReleasedTitle.seal(
         } else {
             plain.entries.associate { (path, bytes) ->
                 val slot = if (path == INDEX) SealedPack.TITLE_SLOT else slots.getValue(path)
-                val sealed = SealedPack.seal(bytes, slot, keys.getValue(slot), fresh(SealedPack.NONCE), manifest.id, path)
+                val sealed =
+                    SealedPack.seal(
+                        bytes,
+                        slot,
+                        keys.getValue(slot),
+                        fresh(SealedPack.NONCE),
+                        manifest.id,
+                        path,
+                    )
                 ring.place(path) to sealed
             }
         }
@@ -143,7 +151,11 @@ internal fun sealCommand(call: PanelCall): Int {
     val signer = SigningKeys.signer(call)
     val title = TitleFolder.read(call.file(source))
     val draft = options[DRAFT].orEmpty().trim().takeUnless { title.pack.release }
-    if (draft?.isEmpty() == true) refuse("This folder was not compiled with --release. For you alone, say why: $DRAFT <why>")
+    if (draft?.isEmpty() ==
+        true
+    ) {
+        refuse("This folder was not compiled with --release. For you alone, say why: $DRAFT <why>")
+    }
     val plain = title.releasedThrough(options.getValue(THROUGH))
     val released = replies?.into(plain, title) ?: plain
     val build = released.seal(guests, signer)

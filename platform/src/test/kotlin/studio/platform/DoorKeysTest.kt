@@ -106,7 +106,15 @@ public class DoorKeysTest {
     public fun aPhoneThatCouldNotKeepTheKeySaysSoTheNextTime() {
         vault.works = false
         nextStart().keep(title, door, key)
-        assertEquals(listOf(0L), folder.walk().filter(File::isFile).map(File::length).toList(), "no key in clear")
+        assertEquals(
+            listOf(NOTHING),
+            folder
+                .walk()
+                .filter(File::isFile)
+                .map(File::length)
+                .toList(),
+            "no key in clear",
+        )
         val phone = nextStart()
         assertNull(phone.key(title, door))
         assertTrue(phone.lost(title), "he was in before, and is asked again with a sentence of its own")
@@ -157,5 +165,6 @@ public class DoorKeysTest {
 
     private companion object {
         const val SECOND = 2
+        const val NOTHING = 0L
     }
 }

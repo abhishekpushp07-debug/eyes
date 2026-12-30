@@ -89,7 +89,12 @@ class RoundFolderTest : RoundFixture() {
     fun nothingOfTheStoryIsLeftOnTheDisk() {
         val stages = Regex("round-\\d+")
 
-        fun left() = checkNotNull(practice.title.parent.toFile().list()).filter(stages::matches).toSet()
+        fun left() =
+            checkNotNull(
+                practice.title.parent
+                    .toFile()
+                    .list(),
+            ).filter(stages::matches).toSet()
         val before = left()
         RoundTitle.of(practice.title, "s1/e1")
         practice.bind("e2", "message(nell,\"Zebra\")", "attic")

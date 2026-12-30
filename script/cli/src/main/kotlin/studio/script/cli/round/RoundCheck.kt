@@ -60,8 +60,14 @@ internal class RoundCheck(
         val report = things.robots?.let(RobotsReport::read)
         val not =
             when {
-                things.robots == null -> "there is no ${RobotsReport.FILE} here"
-                report == null -> "${RobotsReport.FILE} cannot be read"
+                things.robots == null -> {
+                    "there is no ${RobotsReport.FILE} here"
+                }
+
+                report == null -> {
+                    "${RobotsReport.FILE} cannot be read"
+                }
+
                 else -> {
                     val why =
                         report.notOf(title, story.through)

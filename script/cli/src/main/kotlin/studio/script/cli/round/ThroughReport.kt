@@ -36,7 +36,9 @@ internal class ThroughReport(
             seasons.open.story.map { RoundFinding(Clears.WRITER, it) }
 
     fun page(): List<String> =
-        listOf("${seasons.title} through ${seasons.episodes.last().name}: ${seasons.seasons} seasons, seed ${seasons.seed}") +
+        listOf(
+            "${seasons.title} through ${seasons.episodes.last().name}: ${seasons.seasons} seasons, seed ${seasons.seed}",
+        ) +
             rows().atMost(EPISODES) +
             listOfNotNull(shut()) +
             "Played again, with the phone put down ${putDown.pauses.values.sum()} times: ${pauses()}" +
@@ -46,7 +48,12 @@ internal class ThroughReport(
             if (findings.isEmpty()) "Nothing stands in the way" else "In the way: ${findings.size}"
 
     fun json(): String {
-        val last = seasons.episodes.last().name.substringAfter(NUMBER).toInt()
+        val last =
+            seasons.episodes
+                .last()
+                .name
+                .substringAfter(NUMBER)
+                .toInt()
         val file =
             buildJsonObject {
                 RobotsReport(seasons.title, last, digest, findings).json().forEach { (name, value) -> put(name, value) }
@@ -78,9 +85,10 @@ internal class ThroughReport(
     /** Whoever puts the phone down has to find everything as he left it. */
     private fun apart(): List<RoundFinding> =
         putDown.apart.groupBy { it.episode }.map { (episode, seasons) ->
-            val many = "$episode: ${seasons.size} of ${putDown.seasons} seasons went on differently after the phone was put down"
+            val many = "$episode: ${seasons.size} of ${putDown.seasons} seasons went on differently"
             val first = seasons.first()
-            RoundFinding(Clears.US, "$many. The first ${first.line.place()}with seed ${first.seed}")
+            val where = "The first ${first.line.place()}with seed ${first.seed}"
+            RoundFinding(Clears.US, "$many after the phone was put down. $where")
         }
 
     private fun Int?.place() = this?.let { "on line $it " }.orEmpty()
@@ -174,6 +182,13 @@ internal class ThroughReport(
         private const val WIDTH = 100
 
         private fun List<String>.atMost(lines: Int): List<String> =
-            if (size <= lines) this else take(lines.dec()) + "and ${size - lines.dec()} more, all of them in ${RobotsReport.FILE}"
+            if (size <=
+                lines
+            ) {
+                this
+            } else {
+                take(lines.dec()) +
+                    "and ${size - lines.dec()} more, all of them in ${RobotsReport.FILE}"
+            }
     }
 }

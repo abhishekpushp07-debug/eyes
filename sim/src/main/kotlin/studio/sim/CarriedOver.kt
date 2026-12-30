@@ -104,7 +104,8 @@ private class SeasonNotes(
         val season = evenings[what.episode.dec()].header.season
         val later = evenings.drop(what.episode).filter { it.header.season == season }
         val end = end(what.episode).takeIf { ending?.flags.orEmpty().any { it.value == what.name } }
-        val asking = later.flatMap { evening -> evening.asks(what.name).map { Place(evening, it) } } + listOfNotNull(end)
+        val asking =
+            later.flatMap { evening -> evening.asks(what.name).map { Place(evening, it) } } + listOfNotNull(end)
         val again =
             later
                 .flatMap { evening ->

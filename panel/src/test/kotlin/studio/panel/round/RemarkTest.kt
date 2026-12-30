@@ -171,7 +171,11 @@ class RemarkTest {
         val (at, day) = place(LAMP).at to PanelDay(LAMP)
         for (how in BrokenHow.entries) {
             val his = how == BrokenHow.FELL
-            assertEquals(his, reply.answers(PanelRecord.Broken(at, day, how)), "only for him under whom just this broke")
+            assertEquals(
+                his,
+                reply.answers(PanelRecord.Broken(at, day, how)),
+                "only for him under whom just this broke",
+            )
         }
         assertTrue(!reply.answers(PanelRecord.Lost(at, day)), "the story lost him, and that is another thing")
         assertTrue(!reply.copy(broke = null).answers(PanelRecord.Broken(at, day, BrokenHow.FELL)))

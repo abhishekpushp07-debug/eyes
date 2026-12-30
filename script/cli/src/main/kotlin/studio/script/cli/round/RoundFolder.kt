@@ -60,7 +60,7 @@ internal class RoundFolder(
         others: Map<Path, String>,
     ): Pair<Path, String>? {
         val found = others.filterValues { number(it, "round") == after }.toList()
-        if (found.distinctBy { it.second }.size > 1) {
+        if (found.any { it.second != found.first().second }) {
             val folders = found.map { "${it.first.fileName}" }.sorted().joinToString()
             refuse("Round $after is here more than once and not the same: $folders. Leave the one you gave out")
         }

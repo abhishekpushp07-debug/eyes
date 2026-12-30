@@ -135,15 +135,22 @@ class PanelReportTest {
             val (open, closed, players) = row.split(' ').map(String::toIntOrNull)
             val shown = List(checkNotNull(open)) { player(TWELVE.first(), yes.copy(road = ASKED)) }
             val report = report(shown + List(checkNotNull(closed)) { player("1 stop 18 day, 2 finished 56") })
-            assertEquals(players, report.lines.values.single()?.players, row)
-            assertEquals(players, report.episodes.values.single()?.players, row)
+            val told =
+                report.lines.values
+                    .single()
+                    ?.players to
+                    report.episodes.values
+                        .single()
+                        ?.players
+            assertEquals(players to players, told, row)
         }
     }
 
     /** One line of the script became two steps, and the question is the second. Together they are one place. */
     @Test
     fun severalStepsOfOneLineAreOnePlace() {
-        val his = List(GroupCounts.SMALLEST) { player("1 miss 17 1, 1 solved 18 0, 2 lost 17, 3 lost 18, 4 finished 56") }
+        val his =
+            List(GroupCounts.SMALLEST) { player("1 miss 17 1, 1 solved 18 0, 2 lost 17, 3 lost 18, 4 finished 56") }
         val report = PanelReport.of(his) { if (it.line == QUESTION) it.copy(line = QUESTION.dec()) else it }
         val expected = "5: {Missed(how=TOOL, option=null)=5, Solved(hint=0)=5, ANY=5, SAID_SO=5}"
         assertEquals(mapOf(QUESTION.dec() to expected), report.byLine())

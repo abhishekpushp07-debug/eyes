@@ -78,15 +78,17 @@ public class Missing(
     ): List<Need> {
         val places = seasons.flatMap { it.episodes }.associate { it.pack.header.place to it.sources.refs }
         val written =
-            seasons.map { it.tree }.flatMap { tree ->
-                tree.episodes.map { episode ->
-                    val story =
-                        episode.bindings.overrides.file
-                            ?.story
-                    val refs = story?.assets().orEmpty().associate { (it.id to it.kind) to it.ref }
-                    (tree.season.id to episode.number) to refs
-                }
-            }.toMap()
+            seasons
+                .map { it.tree }
+                .flatMap { tree ->
+                    tree.episodes.map { episode ->
+                        val story =
+                            episode.bindings.overrides.file
+                                ?.story
+                        val refs = story?.assets().orEmpty().associate { (it.id to it.kind) to it.ref }
+                        (tree.season.id to episode.number) to refs
+                    }
+                }.toMap()
         val order = seasons.map { it.tree.season.id }
         val met =
             packs.sortedWith(compareBy({ order.indexOf(it.header.season) }, { it.header.episode })).flatMap { pack ->

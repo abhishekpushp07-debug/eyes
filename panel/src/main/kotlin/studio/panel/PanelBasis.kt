@@ -18,7 +18,12 @@ public class PanelBasis private constructor(
 ) {
     /** The next page, when these are the files that are there. */
     public fun next(files: List<PanelFile>): PanelBasis {
-        val now = files.groupBy { it.mark }.values.map { Player(it).asOne() }.filter { it.yes.counts != null }
+        val now =
+            files
+                .groupBy { it.mark }
+                .values
+                .map { Player(it).asOne() }
+                .filter { it.yes.counts != null }
         val before = last.closed()
         val both = (before.filterNotNull() + now.closed().filterNotNull()).groupBy { it.mark }.values
         val moved = before.count { it == null } + both.count { it.size == ONCE || it.first() != it.last() }

@@ -51,7 +51,14 @@ internal class PanelFolder(
         others().sortedBy { Files.getLastModifiedTime(it) }.mapNotNull { PanelFile.read(text(it)) }
 
     /** Whose files stood under the counts of the last page. Without it one more file would show one player. */
-    fun basis(): PanelBasis = PanelBasis.read(path.resolve(BASIS).takeIf(Files::exists)?.let(::text).orEmpty())
+    fun basis(): PanelBasis =
+        PanelBasis.read(
+            path
+                .resolve(BASIS)
+                .takeIf(Files::exists)
+                ?.let(::text)
+                .orEmpty(),
+        )
 
     fun save(basis: PanelBasis) = write(BASIS, basis.text())
 

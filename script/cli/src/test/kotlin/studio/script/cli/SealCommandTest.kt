@@ -40,7 +40,10 @@ internal class SealCommandTest {
         val verdict = open(build) { invited }
         assertIs<SealVerdict.Open>(verdict)
         val inside = released.files + (INDEX to released.index())
-        assertEquals(inside.keys.map(verdict.place).toSet() + setOf("seal.json", "seal.sig", "seal.files"), files(build))
+        assertEquals(
+            inside.keys.map(verdict.place).toSet() + setOf("seal.json", "seal.sig", "seal.files"),
+            files(build),
+        )
         for ((path, plain) in inside) {
             val sealed = Files.readAllBytes(build.resolve(verdict.place(path)))
             val slot = checkNotNull(SealedPack.read(sealed)).slot

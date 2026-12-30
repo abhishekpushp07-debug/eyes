@@ -57,7 +57,7 @@ internal class PutDownTest {
 
     @Test
     fun theLineIsTheOneHeWasLookingAt() {
-        val lost = PutDownRun(mini, LocalPacks.mini) { ByteArray(0) }.play(FEW, SEED).apart
+        val lost = PutDownRun(mini, LocalPacks.mini) { byteArrayOf() }.play(FEW, SEED).apart
         assertEquals(FEW * LocalPacks.mini.size, lost.size)
         val lines =
             LocalPacks.mini.associate { episode ->

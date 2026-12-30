@@ -51,11 +51,21 @@ class PanelNextPageTest {
         val names = List(SEVEN) { "Guest $it" }
         for (name in names) {
             evening.panel("invite", "$folder", "--name", name)
-            val his = PanelFolder(folder).book().guests.last().door.mark
+            val his =
+                PanelFolder(folder)
+                    .book()
+                    .guests
+                    .last()
+                    .door.mark
             evening.player(STOPPED, mark = checkNotNull(BuildMark.of(his)))
         }
         assertContains(evening.write(), "7 of the 7 who came that far")
-        val gone = PanelFolder(folder).book().guests.first().door.mark
+        val gone =
+            PanelFolder(folder)
+                .book()
+                .guests
+                .first()
+                .door.mark
         assertEquals(SUCCESS, evening.panel("leave", "$folder", names.first()).first)
         for (file in folder.toFile().listFiles().orEmpty()) {
             assertFalse(gone.replace("-", "") in file.readText().replace("-", ""), file.name)

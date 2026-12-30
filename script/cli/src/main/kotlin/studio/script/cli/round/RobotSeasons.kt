@@ -62,7 +62,13 @@ internal class RobotSeasons(
         }
         val played = seasons(call.request, call.closed) ?: refuse(NOTHING)
         // They play for minutes. A title that was compiled meanwhile is another one than the digest says.
-        if (!TitleFolder.read(folder).isSame(compiled)) refuse("The title was compiled again while they played. Let them play it")
+        if (!TitleFolder
+                .read(
+                    folder,
+                ).isSame(compiled)
+        ) {
+            refuse("The title was compiled again while they played. Let them play it")
+        }
         return ThroughReport(played, round.digest, call.closed)
     }
 

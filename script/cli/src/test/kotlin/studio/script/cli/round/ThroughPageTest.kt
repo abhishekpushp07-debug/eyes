@@ -33,9 +33,12 @@ internal class ThroughPageTest {
         )
 
     private fun made(): ThroughReport {
-        val stuck = listOf(StuckSeason(5, 12, "there is nothing left to do"), StuckSeason(6, null, "the engine gave up"))
+        val stuck =
+            listOf(StuckSeason(5, 12, "there is nothing left to do"), StuckSeason(6, null, "the engine gave up"))
         val rows =
-            List(30) { EpisodeThrough("s2.e${it + 1}", 10_000, stuck.take(it % 3), listOf(9), listOf(OpenAnswer(4, 2))) }
+            List(
+                30,
+            ) { EpisodeThrough("s2.e${it + 1}", 10_000, stuck.take(it % 3), listOf(9), listOf(OpenAnswer(4, 2))) }
         val open = OpenPlaces(List(50) { "s2.e1:$it is never entered" }, SimulationFailures(invariants = 1, rules = 3))
         val apart = listOf(WentApart(7, "s2.e2", 31), WentApart(8, "s2.e2", 40), WentApart(8, "s2.e9", null))
         val names = List(31) { "s2.e${it + 1}" }
@@ -123,7 +126,10 @@ internal class ThroughPageTest {
                 {"seed":8,"episode":"s2.e2","line":40},{"seed":8,"episode":"s2.e9","line":null}]}""",
             file.getValue("putDown"),
         )
-        same("""{"at":"s2.e1:7","fate":"read","today":false,"readers":["s2.e2:5","s2.e30"]}""", file.getValue("choices").jsonArray[0])
+        same(
+            """{"at":"s2.e1:7","fate":"read","today":false,"readers":["s2.e2:5","s2.e30"]}""",
+            file.getValue("choices").jsonArray[0],
+        )
         assertEquals(listOf(60, 13), listOf("closed", "choices").map { file.getValue(it).jsonArray.size })
     }
 }

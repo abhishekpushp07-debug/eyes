@@ -223,7 +223,10 @@ class RoundCheckTest : RoundFixture() {
             }
         assertEquals(emptyList(), things(1))
         val second = things(2)
-        assertTrue(second.any { "the owner · Episode 2: image attic was exchanged since the yes to it" in it }, "$second")
+        assertTrue(
+            second.any { "the owner · Episode 2: image attic was exchanged since the yes to it" in it },
+            "$second",
+        )
         assertTrue(second.any { "the studio · Episode 2: image cellar has no file" in it }, "$second")
         val both = listOf(PanelLanguage.ENGLISH, PanelLanguage.HINDI)
         val title = RoundTitle.of(practice.title, "s1/e1")
