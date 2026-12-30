@@ -5,6 +5,7 @@ import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.ast.Item
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.sem.EventGrammar
+import studio.script.compiler.sem.EventKinds
 import studio.script.model.Cast
 import studio.script.model.ContactKind
 import studio.script.model.groupContact
@@ -41,11 +42,11 @@ internal class PhoneScript(
             }
 
             is Item.Event -> {
-                item.copy(text = joining(device, typing(device, item.text)))
+                item.copy(text = event(device, item.text))
             }
 
             is Item.Choice -> {
-                item.copy(options = item.options.map { it.copy(outcome = said(device, typing(device, it.outcome))) })
+                item.copy(options = item.options.map { it.copy(outcome = answer(device, it.outcome)) })
             }
 
             else -> {
@@ -53,27 +54,36 @@ internal class PhoneScript(
             }
         }
 
-    private fun said(
+    /** Between quotes stand the words of the story. The owner is named where a line of the answer begins, and nowhere else. */
+    private fun answer(
         device: Device,
         text: String,
-    ) = names(device).fold(text) { all, name -> all.replace(Regex("$EDGE${Regex.escape(name)}(?=: \")"), YOU) }
-
-    private fun typing(
-        device: Device,
-        text: String,
-    ) = names(device).fold(text) { all, name ->
-        all.replace(Regex("$EDGE${Regex.escape(name)} is typing…"), "$YOU are typing…")
+    ): String {
+        val names = names(device).ifEmpty { return text }.joinToString("|", transform = Regex::escape)
+        return text.replace(Regex("$QUOTED|$BEGINS(?:$names)(?:(?=: \")|$TYPING)")) {
+            when {
+                it.value.startsWith('"') -> it.value
+                it.value.endsWith(TYPING) -> YOU_TYPE
+                else -> YOU
+            }
+        }
     }
 
-    /** Groups know the player by that word too, whoever comes, goes or is brought in. */
-    private fun joining(
+    /** The phone knows its owner by that word too, whoever types, comes, goes or is brought in. */
+    private fun event(
         device: Device,
         text: String,
     ): String {
         val event = grammar.classify(text)
-        if (!event.kind.startsWith("group.") || names(device).isEmpty()) return text
-        val own = event.fields.people().filter { cast.means(it, device.owner) }
-        return own.fold(text) { all, name -> all.replace(Regex("$EDGE${Regex.escape(name)}(?![\\p{L}\\p{N}])"), YOU) }
+        val people = event.fields.people()
+        if (names(device).isEmpty() || people.none { cast.means(it, device.owner) }) return text
+        if (event.kind == EventKinds.TYPING_START) return text.replace(people.first() + TYPING, YOU_TYPE)
+        if (!event.kind.startsWith("group.")) return text
+        // All names at once and the longest first, so that a name within another one stays whole.
+        val names = people.sortedByDescending { it.length }.joinToString("|", transform = Regex::escape)
+        return text.replace(Regex("(?<!$LETTER)(?:$names)(?!$LETTER)")) {
+            if (cast.means(it.value, device.owner)) YOU else it.value
+        }
     }
 
     /** None where the contact ME owns the phone, who is the player in every line already. */
@@ -85,7 +95,15 @@ internal class PhoneScript(
 
     private companion object {
         const val YOU = "You"
-        const val EDGE = "(?<![\\p{L}\\p{N}])"
+        const val TYPING = " is typing…"
+        const val YOU_TYPE = "$YOU are typing…"
+        const val QUOTED = "\"[^\"]*\""
+
+        /** Where a line within an answer begins, as [studio.script.compiler.sem.Beats] reads it. */
+        const val BEGINS = "(?<=^|[·*.!?…] {1,3})"
+
+        /** A vowel sign of Hindi is a mark and no letter, and it makes another name. */
+        const val LETTER = "[\\p{L}\\p{M}\\p{N}]"
     }
 }
 
