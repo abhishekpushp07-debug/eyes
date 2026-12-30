@@ -49,15 +49,16 @@ internal fun SocialDesk(
     playing: Playing,
 ) {
     val session = playing.session
-    var past by remember(session) { mutableStateOf(Social.Past.None) }
+    var past by remember(session) { mutableStateOf<Social.Past?>(null) }
     Attending(
         route.app,
         host,
         playing,
-        { words, frame -> words.place(host.title.cast, Social.replyTo(frame, past)) },
+        // While last night is still being read nobody knows whose post it is, and to call it a new one would be wrong.
+        { words, frame -> past?.let { words.place(host.title.cast, Social.replyTo(frame, it)) }.orEmpty() },
     ) { frame ->
         LaunchedEffect(session, frame.playback) { past = Social.past(session) }
-        Open(route, host, playing, frame, past)
+        Open(route, host, playing, frame, past ?: Social.Past.None)
     }
 }
 

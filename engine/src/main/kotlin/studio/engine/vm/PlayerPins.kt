@@ -182,7 +182,7 @@ internal fun Execution.finish(): EpisodeResult {
             .sortedBy { it.seq }
     val bag =
         own.fold(world.inventory) { bag, saved ->
-            val pin = storyPin(saved)?.takeUnless { it in bag } ?: return@fold bag
+            val pin = storyPin(saved) ?: return@fold bag
             bag.grant(pin, saved.seq, null)
         }
     return world.copy(inventory = bag).finish()
