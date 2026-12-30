@@ -1,10 +1,8 @@
 package studio.surfaces.paper
 
 import android.view.View
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import org.junit.Assert.assertEquals
@@ -15,14 +13,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.engine.paper.Papers
-import studio.script.model.Words
 import studio.surfaces.SpokenScreen
 import studio.surfaces.clickable
 import studio.surfaces.description
 import studio.surfaces.label
-import studio.surfaces.spokenScreen
-import studio.ui.kit.LocalStudioLexicon
-import studio.ui.kit.StudioTheme
 
 /** A name goes to a black bar under the finger. */
 @Suppress("MagicNumber") // Ways of a finger in pixels, and bars on a page that is written here.
@@ -163,15 +157,7 @@ internal class BarDragTest {
         question: Papers.Question,
         still: Boolean = true,
         game: SpokenScreen.() -> Unit,
-    ) {
-        val desk = PaperSample.desk(question)
-        spokenScreen({
-            view = LocalView.current
-            StudioTheme(dark = false, reduceMotion = still) {
-                CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) { desk.paperTool() }
-            }
-        }, game)
-    }
+    ) = paperPage(question, still, { view = it }, game = game)
 
     private fun SpokenScreen.tap(at: Offset) = drag(at, at)
 
