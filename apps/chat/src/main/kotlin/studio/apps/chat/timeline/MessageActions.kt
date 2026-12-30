@@ -164,7 +164,7 @@ internal fun ConversationSelection.messageOptions(
         } else {
             selectionActions(this, attach != null || actions.acceptsMessage(), style, label) { id, action ->
                 if (action == SelectionAction.USE_AS_ANSWER && attach == null) {
-                    if (menu.canChoose(id, action)) prompt.select(answer.preview()) { menu.choose(id, action) }
+                    if (menu.canChoose(id, action)) prompt.select(answer.preview()) { menu.handIn(id) }
                 } else {
                     dispatch(id, action, attach, menu)
                 }

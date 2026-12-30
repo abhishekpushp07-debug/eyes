@@ -145,6 +145,33 @@ internal class MessageAnswerTest {
         }
     }
 
+    /** Nobody tells him that his yes was lost, so it is not lost. */
+    @Test
+    fun aYesInAMomentWhenTheStoryDoesNotWaitCountsWhenItDoes() {
+        val pack = prompt(Target.Message(fixture.thread, LINE))
+        fixture.playing(pack).use { time ->
+            val graph = time.install(pack)
+            withMenu(graph, time) { view ->
+                assertTrue(view.press(graph.host.lex.text(LexKeys.LIVE_MENU_USE)))
+                view.settleChat(AFTER_DOUBLE_TAP)
+                val confirm = view.button(graph.host.lex.text(LexKeys.DECISION_CONFIRM))
+                val yes = checkNotNull(confirm.config[SemanticsActions.OnClick].action)
+                time.director.intent(Intent.Pause)
+                time.advanceUntilIdle()
+                assertTrue(yes())
+                view.settleChat()
+                val open = time.director.state.value.interaction
+                assertEquals(FIRST, open?.index)
+                time.director.intent(Intent.Resume)
+                time.advanceUntilIdle()
+                view.settleChat()
+                time.advanceUntilIdle()
+                assertTrue(time.director.state.value.view.ended)
+            }
+            graph.host.close()
+        }
+    }
+
     /** Both questions want the same message. The first one is answered somewhere else while he still thinks. */
     @Test
     fun aYesToTheLastQuestionNeverAnswersTheNextOne() {
