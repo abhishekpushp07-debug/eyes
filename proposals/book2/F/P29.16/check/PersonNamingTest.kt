@@ -13,6 +13,7 @@ import studio.apps.chat.info.PersonPage.Call
 import studio.apps.chat.info.PersonPage.Host
 import studio.apps.chat.info.PersonPage.Named
 import studio.apps.chat.info.PersonPage.Person
+import studio.apps.chat.info.PersonPage.Receiver
 import studio.apps.chat.info.PersonPage.Thread
 import studio.apps.chat.info.PersonPage.Visible
 import studio.apps.chat.live.StrangerStrip
@@ -46,6 +47,9 @@ class PersonNamingTest {
         val stamp = initial.reveal(SysEvent("contact.named", fields))[peer] ?: return null
         return Named(stamp.identity, stamp.revealedName ?: return null)
     }
+
+    private fun testHost(navigate: (AppId, ChatRoute) -> Unit) =
+        Host({ Receiver(this, 2, AppId("a"), ChatRoute.List, emptyList()) { _, requested -> requested } }, navigate)
 
     @Test fun unsavedPeerCanGainANameWithoutRewritingTheOldPage() {
         val before = Visible(cast)
@@ -85,7 +89,7 @@ class PersonNamingTest {
         val current = assertNotNull(visible.page(before.contact) { it.masked })
         assertEquals("Now", current.heading)
         val taps = mutableListOf<Pair<AppId, ChatRoute>>()
-        val navigator = Host { app, route -> taps.add(app to route) }
+        val navigator = testHost { app, route -> taps.add(app to route) }
         val old = assertNotNull(navigator.show(before) { true })
         val visit = assertNotNull(navigator.show(current) { true })
         old.open(before.rows.single())
@@ -95,7 +99,7 @@ class PersonNamingTest {
     }
 
     @Test fun namingRevokesBothStrangerDialogsEvenIfUnsavedOrVisuallyUnchanged() {
-        val host = Host { _, _ -> error("stale navigation") }
+        val host = testHost { _, _ -> error("stale navigation") }
         val before = Visible(cast, direct)
         for (button in StrangerStrip.Button.entries) {
             for (line in listOf("••17|Now|false", "••17|••17|true")) {
@@ -135,7 +139,7 @@ class PersonNamingTest {
     }
 
     @Test fun onlyRevealedDirectUnknownPeersCanPresentControls() {
-        val host = Host { _, _ -> error("unexpected navigation") }
+        val host = testHost { _, _ -> error("unexpected navigation") }
         val group = ThreadId("group")
         val view = Visible(cast, direct + (group to Thread(AppId("a"), "G", null, setOf(me, peer))))
         assertNull(view.conversation(group) { it.masked })
@@ -159,7 +163,7 @@ class PersonNamingTest {
         val page = assertNotNull(Visible(cast, direct).conversation(chat) { it.masked })
         lateinit var strip: StrangerStrip
         val taps = mutableListOf<Pair<AppId, ChatRoute>>()
-        val host = Host { app, route ->
+        val host = testHost { app, route ->
             assertNull(strip.overlay)
             assertFalse(strip.enabled)
             taps.add(app to route)
@@ -180,7 +184,7 @@ class PersonNamingTest {
         lateinit var host: Host
         lateinit var previous: Host.Visit
         lateinit var current: Host.Visit
-        host = Host { app, route ->
+        host = testHost { app, route ->
             taps.add(app to route)
             if (taps.size == 1) {
                 assertTrue(assertNotNull(previous.strip).buttons.isEmpty())
@@ -212,7 +216,7 @@ class PersonNamingTest {
         assertEquals(before.heading, after.heading)
         for (accepted in listOf(true, false)) {
             val taps = mutableListOf<Pair<AppId, ChatRoute>>()
-            val host = Host { app, route -> taps.add(app to route) }
+            val host = testHost { app, route -> taps.add(app to route) }
             lateinit var current: Host.Visit
             val old = assertNotNull(host.show(before, policy) {
                 current = assertNotNull(host.show(after, policy) { true })

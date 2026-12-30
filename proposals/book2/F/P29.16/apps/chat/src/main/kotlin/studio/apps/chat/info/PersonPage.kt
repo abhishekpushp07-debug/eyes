@@ -36,8 +36,31 @@ internal class PersonPage private constructor(
 
     class Row(val label: String, val route: Route)
 
+    /** Read from the foreground shell and receiving app together on the UI thread. */
+    class Receiver(
+        val visit: Any,
+        private val depth: Int,
+        private val app: AppId,
+        private val current: ChatRoute,
+        private val media: List<Media>,
+        private val resolve: (AppId, ChatRoute) -> ChatRoute?,
+    ) {
+        fun accepts(contact: ContactId, route: Route, destination: ChatRoute): Boolean {
+            // OpenApp replaces the stack with Home + target. A deeper stack really does move.
+            if (depth == 2 && app == route.app && current == destination) return false
+            if (resolve(route.app, destination) != destination) return false
+            if (route !is Route.Media) return true
+            // ChatRoute.Media drops the episode. Resolve exactly one row before projecting it.
+            val item = media.singleOrNull { it.thread == route.thread && it.seq == route.seq } ?: return false
+            return item.opened && item.sender == contact && item.episode == route.episode
+        }
+    }
+
     /** One per phone host. Install and revoke visits on the same UI thread as navigator.open. */
-    class Host(private val navigate: (AppId, ChatRoute) -> Unit) {
+    class Host(
+        private val receiver: () -> Receiver?,
+        private val navigate: (AppId, ChatRoute) -> Unit,
+    ) {
         private var current: Visit? = null
 
         fun show(
@@ -46,13 +69,14 @@ internal class PersonPage private constructor(
             accepts: (Route) -> Boolean,
         ): Visit? {
             current?.close()
-            current = page?.let { Visit(it, policy, accepts) }
+            current = page?.let { Visit(it, policy, receiver()?.visit ?: return null, accepts) }
             return current
         }
 
         inner class Visit internal constructor(
             val page: PersonPage,
             policy: StrangerPolicy,
+            private val token: Any,
             private val accepts: (Route) -> Boolean,
         ) {
             val strip = page.stranger?.let { StrangerStrip(it, policy) }
@@ -72,6 +96,9 @@ internal class PersonPage private constructor(
                 checking = true
                 try {
                     if (!accepts(route) || current !== this) return
+                    val target = receiver() ?: return
+                    if (target.visit !== token || !target.accepts(page.contact, route, destination)) return
+                    if (current !== this) return
                 } finally {
                     checking = false
                 }

@@ -10,6 +10,7 @@ import studio.apps.chat.info.PersonPage.Call
 import studio.apps.chat.info.PersonPage.Host
 import studio.apps.chat.info.PersonPage.Media
 import studio.apps.chat.info.PersonPage.Person
+import studio.apps.chat.info.PersonPage.Receiver
 import studio.apps.chat.info.PersonPage.Route
 import studio.apps.chat.info.PersonPage.Thread
 import studio.apps.chat.info.PersonPage.Visible
@@ -36,6 +37,9 @@ class PersonPageTest {
     private val direct = mapOf(first to Thread(chat, "A", peer), second to Thread(messages, "B", peer))
     private val log = listOf(Call(peer, "two", "C"), Call(other, "skip", "other"), Call(peer, "one", "D"))
 
+    private fun testHost(media: List<Media> = emptyList(), navigate: (AppId, ChatRoute) -> Unit) =
+        Host({ Receiver(this, 2, chat, ChatRoute.List, media) { _, requested -> requested } }, navigate)
+
     @Test fun twoMessengersAndTwoCallsKeepTheirActualHostsAndIndividualKeys() {
         val page = assertNotNull(Visible(people, direct, calls, log).page(peer) { it.masked })
         assertEquals(listOf("A", "B", "C", "D"), page.rows.map { it.label })
@@ -47,7 +51,7 @@ class PersonPageTest {
             page.rows.map { it.route },
         )
         val sent = mutableListOf<Pair<AppId, ChatRoute>>()
-        val host = Host { app, route -> sent.add(app to route) }
+        val host = testHost { app, route -> sent.add(app to route) }
         for (row in page.rows) assertNotNull(host.show(page) { true }).open(row)
         assertEquals(listOf<Pair<AppId, ChatRoute>>(
             chat to ChatRoute.Thread(first), messages to ChatRoute.Thread(second),
@@ -57,7 +61,7 @@ class PersonPageTest {
     @Test fun reopeningTheSamePageRevokesBothTheOldTapAndItsDisposal() {
         val page = assertNotNull(Visible(people, direct).page(peer) { it.masked })
         val sent = mutableListOf<ChatRoute>()
-        val host = Host { _, route -> sent.add(route) }
+        val host = testHost { _, route -> sent.add(route) }
         val old = assertNotNull(host.show(page) { error("stale") })
         val tap = old::open
         val current = assertNotNull(host.show(page) { true })
@@ -71,7 +75,7 @@ class PersonPageTest {
     @Test fun nestedTapCannotTakeOverTheVisitAndVetoOrFailureAllowsRetry() {
         val page = assertNotNull(Visible(people, direct).page(peer) { it.masked })
         val sent = mutableListOf<ChatRoute>()
-        val host = Host { _, route -> sent.add(route) }
+        val host = testHost { _, route -> sent.add(route) }
         lateinit var visit: Host.Visit
         var checks = 0
         visit = assertNotNull(host.show(page) { route ->
@@ -99,7 +103,7 @@ class PersonPageTest {
         val media = listOf(item, item.copy(episode = 5))
         val page = assertNotNull(Visible(people, direct, media = media).page(peer) { it.masked })
         val sent = mutableListOf<Pair<AppId, ChatRoute>>()
-        val host = Host { app, route -> sent.add(app to route) }
+        val host = testHost(listOf(media.last())) { app, route -> sent.add(app to route) }
         val replaced = assertNotNull(host.show(page) {
             host.show(null) { false }
             true
@@ -118,7 +122,7 @@ class PersonPageTest {
         val page = assertNotNull(Visible(people, direct, media = media).page(peer) { it.masked })
         val checked = mutableListOf<Route>()
         val sent = mutableListOf<ChatRoute>()
-        val host = Host { _, route -> sent.add(route) }
+        val host = testHost(media.filter { it.episode > 0 }) { _, route -> sent.add(route) }
         for (row in page.rows.filter { it.route is Route.Media }) {
             assertNotNull(host.show(page) { checked.add(it) }).open(row)
         }
@@ -134,7 +138,7 @@ class PersonPageTest {
         val before = page(1)
         val after = page(2)
         val sent = mutableListOf<ChatRoute>()
-        val host = Host { _, route -> sent.add(route) }
+        val host = testHost(listOf(item.copy(episode = 2))) { _, route -> sent.add(route) }
         lateinit var current: Host.Visit
         val previous = assertNotNull(host.show(before) {
             current = assertNotNull(host.show(after) { it == Route.Media(chat, first, 2, 0) })
@@ -165,7 +169,7 @@ class PersonPageTest {
     @Test fun rewindDropsRowsAndRejectsStaleTapsEvenAtTheSamePosition() {
         val old = assertNotNull(Visible(people, direct, calls, log).page(peer) { it.masked })
         val current = assertNotNull(Visible(people, direct - first).page(peer) { it.masked })
-        val host = Host { _, _ -> error("stale") }
+        val host = testHost { _, _ -> error("stale") }
         val visit = assertNotNull(host.show(current) { true })
         for (row in old.rows) visit.open(row)
         assertEquals(listOf("B"), current.rows.map { it.label })
@@ -200,7 +204,7 @@ class PersonPageTest {
         assertEquals(listOf("A", "C", "M", "G"), after.rows.map { it.label })
         assertTrue(assertNotNull(retained.page(other) { it.masked }).rows.isEmpty())
         assertNull(current.page(peer) { it.masked })
-        val host = Host { _, _ -> error("same destination, different contact") }
+        val host = testHost { _, _ -> error("same destination, different contact") }
         val visit = assertNotNull(host.show(after) { true })
         for (row in before.rows) visit.open(row)
     }
