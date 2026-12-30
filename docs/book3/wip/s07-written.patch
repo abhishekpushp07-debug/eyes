@@ -1,4 +1,4 @@
-# base 5f9bdaef2e9b3bf2f0de64c0e383a93fd9eea355 · decision 133, law 8: what an older build of the app saved never crashes a phone at its start. NOT COMPILED, NOT RUN, NOT SEEN RED (no second Gradle beside the night run). ToolMemory reads its tables one by one; our lamp, back lamp, hand, fold, torn and bar savers read whatever is there or begin anew (new: shell/WrittenList.kt, for every crew). Tests: WrittenToolMemoryTest (:ui:phone, 3), PaperWrittenTest (:surfaces, 4). First step: apply the two tests alone and see them red (a cast in ToolMemory.SavedWithTheActivity, a destructuring in each saver), then the rest.
+# base 0043ac55a0cc0a6c1a91ca0db0d988a95856312c decision 133, law 8: what an older build of the app saved never crashes a phone at its start. NOT COMPILED, NOT RUN, NOT SEEN RED (no second Gradle beside the night run). ToolMemory reads its tables one by one; our lamp, back lamp, hand, fold, torn and bar savers read whatever is there or begin anew (new: shell/WrittenList.kt, for every crew). Tests: WrittenToolMemoryTest (:ui:phone, 3), PaperWrittenTest (:surfaces, 4). First step: apply the two tests alone and see them red (a cast in ToolMemory.SavedWithTheActivity, a destructuring in each saver), then the rest.
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/BarSurface.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/BarSurface.kt
 index a231857d0..886111c8a 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/paper/BarSurface.kt
@@ -414,10 +414,10 @@ index feb32e1a3..611d83a68 100644
      /** He begins this story again, or throws it away. A tool that is still on the screen then has nothing to leave behind. */
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/WrittenList.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/WrittenList.kt
 new file mode 100644
-index 000000000..4601124ff
+index 000000000..8051fc85b
 --- /dev/null
 +++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/WrittenList.kt
-@@ -0,0 +1,13 @@
+@@ -0,0 +1,17 @@
 +package studio.ui.phone.shell
 +
 +import androidx.compose.runtime.saveable.Saver
@@ -425,12 +425,16 @@ index 000000000..4601124ff
 +/**
 + * Keeps a thing as a list. Android gives what the app has saved to a newer app too, and there the list may be shorter or hold
 + * something else by now. [read] takes whatever lies in it. Null is its word for "this makes no sense any more": then the thing
-+ * begins anew, or he would come back into the same crash at every start (law 8).
++ * begins anew, or he would come back into the same crash at every start (law 8). An empty list is nothing to keep.
 + */
 +public fun <T : Any> writtenList(
 +    write: (T) -> List<*>,
 +    read: (List<*>) -> T?,
-+): Saver<T, *> = Saver<T, Any>({ ArrayList(write(it)) }, { kept -> (kept as? List<*>)?.let(read) })
++): Saver<T, *> =
++    Saver<T, Any>(
++        { thing -> write(thing).takeIf { it.isNotEmpty() }?.let { ArrayList(it) } },
++        { kept -> (kept as? List<*>)?.let(read) },
++    )
 diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/WrittenToolMemoryTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/WrittenToolMemoryTest.kt
 new file mode 100644
 index 000000000..838015caf
