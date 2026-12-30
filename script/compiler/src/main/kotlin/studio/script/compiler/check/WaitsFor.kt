@@ -19,6 +19,7 @@ import studio.script.compiler.resolve.SeasonEpisode
 import studio.script.model.ir.Op
 import studio.script.model.ir.Presentation
 import studio.script.model.nearestKey
+import studio.script.model.story.CaseTable
 import studio.script.model.story.NeedBook
 import studio.script.model.story.NeedBook.Met
 
@@ -101,7 +102,7 @@ internal class WaitsFor(
             episode.pack.ops.indices
                 .filter { pc ->
                     val ask = (episode.pack.ops[pc] as? Op.Ask)?.let { episode.pack.interactions[it.interaction] }
-                    ask?.present == Presentation.TOOL && !ask.hasOrders()
+                    ask?.present == Presentation.TOOL && ask.tool !in OWN_PAGE && !ask.hasOrders()
                 }.map { episode.sources.refs[it] }
         }
 
@@ -225,6 +226,8 @@ internal class WaitsFor(
     private fun String.plain() = replace("`", "").trim().lowercase()
 
     private companion object {
+        /** Their page is made of the options themselves, so nobody writes targets for them. */
+        val OWN_PAGE = setOf("devices", CaseTable.ENVELOPE, "night", "objection", "plea")
         const val HOW = "how"
         const val A_REASON = 3
         const val FOR_GOOD = "For good? Then met = \"text\", with why and by, in book/needs.toml"
