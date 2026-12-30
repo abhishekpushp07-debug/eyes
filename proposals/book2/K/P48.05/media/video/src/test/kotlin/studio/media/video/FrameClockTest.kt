@@ -119,6 +119,39 @@ class FrameClockTest {
     }
 
     @Test
+    fun nestedReplacementCanLeaveOnlyThePictureChargedBeforeRetirementReturns() {
+        val clock = FrameClock(120, 24)
+        val keys = IntArray(10) { it * 12 }
+        val old = Any()
+        val next = Any()
+        var viewer: Any? = old
+        val active = ExactSeek(clock, keys, 27) { viewer === old }
+        val queued = ExactSeek(clock, keys, 27) { viewer === old }
+        active.seekTo(39)
+        queued.step(12)
+        val late = assertNotNull(active.poll())
+
+        // The decoder has returned. A failed picture refund leaves no active viewer.
+        viewer = null
+        assertFalse(active.accept(late, 39))
+        assertNull(queued.poll())
+        assertEquals(27, active.displayed)
+        assertEquals(27, queued.target)
+        val superseded = ExactSeek(clock, keys) { viewer === next }
+        superseded.seekTo(39)
+
+        viewer = next
+        assertNull(superseded.poll())
+        val fresh = ExactSeek(clock, keys, 27) { viewer === next }
+        fresh.seekTo(39)
+        val exact = assertNotNull(fresh.poll())
+        assertFalse(fresh.accept(late, 39))
+        assertFalse(active.accept(late, 39))
+        assertTrue(fresh.accept(exact, 39))
+        assertEquals(39, fresh.displayed)
+    }
+
+    @Test
     fun irregularKeysSelectTheClosestPrecedingStartIncludingTheKeyItself() {
         val keys = intArrayOf(0, 4, 16, 24)
         val seek = ExactSeek(FrameClock(35, 25), keys)

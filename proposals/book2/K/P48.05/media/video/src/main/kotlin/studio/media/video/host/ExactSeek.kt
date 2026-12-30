@@ -1,7 +1,12 @@
 package studio.media.video.host
 
 // One serialized owner per paused clip. The host replaces prior work when it polls a new request.
-internal class ExactSeek(private val clock: FrameClock, keyFrames: IntArray, initialFrame: Int = 0) {
+internal class ExactSeek(
+    private val clock: FrameClock,
+    keyFrames: IntArray,
+    initialFrame: Int = 0,
+    private val ownsViewer: () -> Boolean = { true },
+) {
     private val keys = keyFrames.copyOf()
 
     init {
@@ -33,8 +38,14 @@ internal class ExactSeek(private val clock: FrameClock, keyFrames: IntArray, ini
         target = displayed
     }
 
+    // A nested replacement can disown the viewer before the outer command returns.
+    private fun live(): Boolean {
+        if (!retired && !ownsViewer()) retire()
+        return !retired
+    }
+
     fun seekTo(frame: Int, dragging: Boolean = false) {
-        if (retired) return
+        if (!live()) return
         target = frame.coerceIn(0, clock.frameCount - 1)
         scrubbing = dragging
         pending = true
@@ -47,7 +58,7 @@ internal class ExactSeek(private val clock: FrameClock, keyFrames: IntArray, ini
     fun step(frames: Int) = seekTo((target.toLong() + frames).coerceIn(0, clock.frameCount - 1L).toInt())
 
     fun poll(): Request? {
-        if (!pending) return null
+        if (!pending || !live()) return null
         pending = false
         val index = keys.binarySearch(target)
         val key = keys[if (index >= 0) index else -index - 2]
@@ -56,7 +67,7 @@ internal class ExactSeek(private val clock: FrameClock, keyFrames: IntArray, ini
 
     // Publish only an exact picture from this request, even if an older one had the same target.
     fun accept(request: Request, decodedFrame: Int): Boolean {
-        if (active !== request || decodedFrame != request.target) return false
+        if (active !== request || decodedFrame != request.target || !live()) return false
         displayed = decodedFrame
         active = null
         return true
@@ -67,6 +78,6 @@ internal class ExactSeek(private val clock: FrameClock, keyFrames: IntArray, ini
     val pitch = 1f
 
     fun speed(times: Float) {
-        if (!retired && (times == 0.5f || times == 1f)) speed = times
+        if (live() && (times == 0.5f || times == 1f)) speed = times
     }
 }
