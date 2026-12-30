@@ -1,14 +1,15 @@
 package studio.script.compiler.check
 
-import studio.kernel.AssetId
 import studio.kernel.Fold
 import studio.kernel.PinId
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.kernel.SourceRef
+import studio.script.compiler.bind.Anchors
 import studio.script.compiler.bind.FileGate
 import studio.script.compiler.bind.fileDeclarations
+import studio.script.compiler.bind.paper
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.player
 import studio.script.compiler.resolve.Context
@@ -16,13 +17,12 @@ import studio.script.model.ir.Body
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.GrantMode
 import studio.script.model.ir.InteractionDef
-import studio.script.model.ir.Moment
+import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
-import studio.script.model.ir.RegionAt
 import studio.script.model.ir.Resolution
-import studio.script.model.ir.Stretch
+import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.ir.parts
 
@@ -122,11 +122,27 @@ private class Things(
     ): List<List<Thing>> =
         option.targets
             .filterNot { it is Target.Pick }
-            .map { target -> target.leaves().filterNot { question.brings(it) }.mapNotNull { thing(at, it) } }
+            .flatMap { it.ways() }
+            .map { way -> way.filterNot { question.brings(it) }.mapNotNull { thing(at, it) } }
             .ifEmpty { listOf(listOfNotNull(opening.words(option.label, at.ref))) }
 
     /** A comparison shows its own two pictures. */
     private fun InteractionDef.brings(target: Target) = tool == COMPARE && target is Target.Hotspot
+
+    /** A set that wants only some of its things is met by any so many of them. */
+    private fun Target.ways(): List<List<Target>> =
+        if (this is SetOf && enough < items.size && items.size <= MANY) {
+            items.toList().some(enough).map { some -> some.flatMap { it.leaves() } }
+        } else {
+            listOf(leaves())
+        }
+
+    private fun List<Target>.some(count: Int): List<List<Target>> =
+        if (count == 0) {
+            listOf(emptyList())
+        } else {
+            flatMapIndexed { at, one -> drop(at.inc()).some(count.dec()).map { listOf(one) + it } }
+        }
 
     private fun Target.leaves(): List<Target> = parts().ifEmpty { return listOf(this) }.flatMap { it.leaves() }
 
@@ -143,16 +159,9 @@ private class Things(
             is Target.Hotspot -> picture(target.asset.value)
             is Target.File -> file(target.id.value)
             is Target.Line -> file(target.file.value)
+            is LogRowTarget -> file(target.file.value)
             is Target.Text -> opening.words(target.folded, at.ref)
-            else -> target.film()?.let { picture(it.value) }
-        }
-
-    private fun Target.film(): AssetId? =
-        when (this) {
-            is Moment -> clip
-            is Stretch -> clip
-            is RegionAt -> clip
-            else -> null
+            else -> target.paper()?.let { picture(it.value) }
         }
 
     /** A conversation shows the messages of its own episode. */
@@ -210,14 +219,34 @@ private class Things(
         return if (from.isEmpty()) opening.film(asset) ?: file(asset) else Thing("the picture $asset", from.toSet())
     }
 
+    /** Null for a file that is always there, or that another season has opened. */
     private fun file(id: String): Thing? {
-        val gate =
-            files.entries
-                .find { it.key.value == id }
-                ?.value
-                ?.gate
-        val pin = if (gate is FileGate.Pin) pin(gate.id) else return null
-        return Thing("the file $id", pin.from, pin.comes)
+        val entry = files.entries.find { it.key.value == id }?.value ?: return null
+        return when (val gate = entry.gate) {
+            is FileGate.Pin -> {
+                input.tree.pins.pins[gate.id]
+                    ?.let { pin(gate.id) }
+                    ?.let { Thing("the file $id", it.from, it.comes) }
+            }
+
+            is FileGate.Point -> {
+                line(gate)?.let { Thing("the file $id" + input.episodes[it.first().episode].lines(it), it) }
+            }
+
+            FileGate.Always -> {
+                null
+            }
+        }
+    }
+
+    /** The line of this season that opens a file. */
+    private fun line(gate: FileGate.Point): Set<Spot>? {
+        val index = input.episodes.indexOfFirst { it.pack.header.episode == gate.episode }
+        val episode = input.episodes.getOrNull(index) ?: return null
+        val script = input.tree.episodes.first { it.number == gate.episode }
+        val refs = episode.sources.refs
+        val line = Anchors(input.tree, script).at(gate.anchor, refs.first()).getOrNull()?.ref
+        return episode.spots(index) { pc, _ -> refs[pc] == line }.ifEmpty { null }
     }
 
     private fun LoweredEpisode.spots(
@@ -246,5 +275,8 @@ private class Things(
 
     private companion object {
         const val COMPARE = "compare"
+
+        /** With more things than these a set has too many ways, and all of them are asked for. */
+        const val MANY = 8
     }
 }
