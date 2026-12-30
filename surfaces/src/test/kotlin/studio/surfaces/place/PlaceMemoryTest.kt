@@ -67,6 +67,24 @@ internal class PlaceMemoryTest {
     }
 
     @Test
+    fun whoSawItFromOutsideOnlyComesFromNowhereTheNextTimeToo() {
+        val memory = PlaceMemory(FIRST)
+        val means = PlaceMeans(model = true, rounds = true)
+        repeat(2) { memory.leave(memory.open(place, null, means)) }
+        assertFalse(
+            memory
+                .open(place, null, means)
+                .state.at.been,
+        )
+        assertFalse(
+            memory
+                .open(place, null, plain)
+                .state.at.been,
+            "nor on the plan of a phone without the model",
+        )
+    }
+
+    @Test
     fun aSessionHasOneMemoryUntilItPlaysAgain() {
         ToolSession { measured(it, place) }.use { phone ->
             val memory = PlaceMemory.of(phone.session)

@@ -31,6 +31,12 @@ internal class PlaceRooms(
 
     fun behind(pin: PinId): AssetId? = rooms[pin]
 
+    /** What the card of the pin says. */
+    fun name(pin: PinId): String =
+        at.pack.pins
+            .find { it.id == pin }
+            ?.title ?: pin.value
+
     /** What stands on the page of the pin. */
     @Composable
     fun Page(room: AssetId) {
