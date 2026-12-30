@@ -42,7 +42,7 @@ The serious faults first; the numbers are lines of `../AUDIT-6.md` and decisions
 | 3 | S05 | 57, 60 | the 20 unchecked, two open faults | 20 |
 | 3 | S10 | 64 | senses-4, senses-5, then the 21 unchecked | 21 |
 | 3 | S08 | 62 | the breaks of P62.13 to .24 | 16 |
-| 4 | S04 | 54, 56 | the film page after a kill, the lost line, the wall | 8 |
+| 4 | S04 | 54, 56 | the film page after a kill: green as a patch (`wip/s04-film-page.patch`, 44 tests), it wants a breaker and the wider run; then the lost line, the wall | 8 |
 | 4 | S03 | 53, 61 | four patches, `ChannelSheetShotsTest` | 1 |
 | 4 | S12 | 67, 74 | P67.16 (compiles, 17 tests green, no Android test ran), .17, then its 8 unchecked, then Phase 74 | 8 |
 
