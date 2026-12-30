@@ -43,12 +43,7 @@ class JsonPrimitive(val value: Int) : JsonElement
 val JsonPrimitive.intOrNull: Int? get() = value
 class JsonObject(fields: Map<String, JsonElement>) : JsonElement, Map<String, JsonElement> by fields
 KOTLIN
-cat > "$out/FlagExpr.kt" <<'KOTLIN'
-package studio.kernel
-class FlagExpr {
-    fun holds(flags: Set<FlagId>): Boolean = throw AssertionError("No conditional jumps")
-}
-KOTLIN
+cp "$root/kernel/src/main/kotlin/studio/kernel/FlagExpr.kt" "$out/"
 world="$root/engine/src/main/kotlin/studio/engine/world"
 dataTypes() {
     sed -e '/^import kotlinx/d' -e '/^import studio.engine.save/d' -e '/^import .*pack.TitlePack/d' \

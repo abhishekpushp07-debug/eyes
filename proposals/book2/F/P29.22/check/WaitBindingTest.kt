@@ -25,6 +25,7 @@ import studio.engine.world.Stats
 import studio.engine.world.Status
 import studio.engine.world.World
 import studio.kernel.ContactId
+import studio.kernel.FlagExpr
 import studio.kernel.FlagId
 import studio.kernel.Outcome
 import studio.kernel.Rng
@@ -58,6 +59,7 @@ import studio.sim.policy.Expiry
 import studio.sim.policy.Publication
 import studio.sim.policy.StoredRun
 import studio.sim.policy.VmDeadlines
+import studio.sim.policy.VmDeadlines.AskReach
 import studio.sim.policy.WaitCampaign
 import studio.sim.policy.WaitCoverage
 import studio.sim.policy.WaitPolicy
@@ -141,10 +143,84 @@ internal class WaitBindingTest {
         val waitsBySite = waits.report(report).single()
         check(report.stops.single() == mapOf(Stop.ENDED to 200))
         check(waitsBySite.hits == mapOf(site to 66, skip to 0) && waitsBySite.missedDeadlines == listOf(1))
+        check(active.missedAsks(waitsBySite, report) == mapOf(1 to AskReach.NO_PATH))
         val reached = coverage.report()
         check(reached.total == 4 && reached.executed == 3 && reached.unreachable.single().lines == 2..2)
         check(reached.options.size == 4 && reached.options.getValue(OptionKey(0, 0)) == 200)
         println("Vm.run/apply seed=31 runs=200 timeouts=${waitsBySite.hits} missed=${waitsBySite.missedDeadlines}")
+    }
+
+    @Test fun everyLegalInputAfterTheOpeningJumpEndsWithoutOfferingQuestionOne() {
+        val episode = jumpingEpisode()
+        val active = VmDeadlines(episode)
+        val opening = Vm.run(episode, clean)
+        check(opening.visited == listOf(0, 2) && opening.block == Block.NeedsChoice(0))
+        val inputs = active.valid(opening, Rng(31), 0, 25_000).map { it.input }
+        check(inputs == listOf(timeout, manual, Input.Choose(0, 1)))
+        check(Vm.apply(episode, opening.world, secondTimeout).getOrNull() == null)
+        for (input in inputs) {
+            val end = checkNotNull(Vm.apply(episode, opening.world, input).getOrNull())
+            check(end.visited == listOf(3) && end.block == Block.Ended && end.world.status == Status.ENDED)
+        }
+    }
+
+    @Test fun untriedBranchAndDeclinedTimeoutRemainDistinctFromAnUnconditionalBypass() {
+        val condition = FlagExpr(listOf(FlagExpr.Term(other, false)))
+        val episode = EpisodePack(
+            listOf(question, question),
+            ops = listOf(Op.Ask(0), Op.JumpUnless(condition, 3), Op.Ask(1), endOp),
+            direction = mapOf("choice.0" to binding(0), "choice.2" to binding(null)),
+        )
+        val active = VmDeadlines(episode)
+        fun run(first: Int, wait: Boolean): Map<Int, AskReach> {
+            val waits = WaitCampaign(listOf(active.domain), active::expiry)
+            val campaign = Campaign<World, Input>(1, waits::observe) { _, _, _, policy, rng ->
+                active.play(clean, policy, rng, timer = { (it.block as Block.NeedsChoice).interaction to 25_000L })
+            }
+            val mix = PolicyMix<Input> { _, _ ->
+                Policy { moves, history, draw ->
+                    if (history.isEmpty()) moves.single { it.input == Input.Choose(0, first) }
+                    else {
+                        check(moves.first().input == secondTimeout)
+                        WaitPolicy(if (wait) 100 else 0, expiry = active::expiry).choose(moves, history, draw)
+                    }
+                }
+            }
+            val report = campaign.run(1, 31, mix, 1).report
+            val summary = waits.report(report).single()
+            val taken = first == 1 && wait
+            check(summary.hits == mapOf(site to 0, skip to if (taken) 1 else 0))
+            check(summary.missedDeadlines == if (taken) listOf(0) else listOf(0, 1))
+            return active.missedAsks(summary, report)
+        }
+        val bypass = run(0, true)
+        val declined = run(1, false)
+        val accepted = run(1, true)
+        check(bypass == mapOf(0 to AskReach.VISITED, 1 to AskReach.UNVISITED))
+        check(declined == mapOf(0 to AskReach.VISITED, 1 to AskReach.VISITED))
+        check(accepted == mapOf(0 to AskReach.VISITED))
+        println("Conditional seed=31 bypass=$bypass declined=$declined accepted=$accepted")
+    }
+
+    @Test fun bindingOnASkippedAskStillAppliesAtTheRepeatedAskAndEndsAtTheFirstFinalLock() {
+        val episode = EpisodePack(
+            listOf(question, question),
+            ops = listOf(Op.Jump(2), Op.Ask(0), Op.Lock("", false), Op.Ask(0), endOp, Op.Ask(1), endOp),
+            direction = mapOf("choice.1" to binding(0), "choice.5" to binding(null)),
+        )
+        val active = VmDeadlines(episode)
+        val waits = WaitCampaign(listOf(active.domain), active::expiry)
+        val campaign = Campaign<World, Input>(1, waits::observe) { _, _, _, policy, rng ->
+            active.play(clean, policy, rng, timer = {
+                check(it.visited == listOf(0, 2, 3))
+                0 to 25_000L
+            })
+        }
+        val mix = PolicyMix<Input> { _, _ -> WaitPolicy(0, expiry = active::expiry) }
+        val report = campaign.run(1, 31, mix, 1).report
+        val summary = waits.report(report).single()
+        check(summary.missedDeadlines == listOf(0, 1))
+        check(active.missedAsks(summary, report) == mapOf(0 to AskReach.VISITED, 1 to AskReach.NO_PATH))
     }
 
     @Test fun vmCommitsTheMarkedOptionOrSkipsWithoutInventingAChoice() {
@@ -204,7 +280,12 @@ internal class WaitBindingTest {
     }
 
     private val before = StoryInstant(100)
-    private data class SavedStep(val save: DeadlineSave, val step: Step, val journal: List<Input>)
+    private data class SavedStep(
+        val save: DeadlineSave,
+        val step: Step,
+        val journal: List<Input>,
+        val timeoutClocks: List<StoryInstant?>,
+    )
 
     /** One blocking Ask at a time. Only this in-module fixture accesses the director and World.clock. */
     private inner class VmStore(val episode: EpisodePack, restored: SavedStep? = null) : DeadlineStore {
@@ -215,7 +296,7 @@ internal class WaitBindingTest {
         private var rejected = false
         @get:Synchronized
         @set:Synchronized
-        var saved = restored ?: open(Vm.run(episode, clean.copy(clock = before)), emptyList())
+        var saved = restored ?: open(Vm.run(episode, clean.copy(clock = before)), emptyList(), emptyList())
         override val current get() = saved.save
         var refuse = false
         var staged = 0
@@ -225,12 +306,12 @@ internal class WaitBindingTest {
         var claims = 0
             private set
 
-        private fun open(step: Step, journal: List<Input>): SavedStep {
+        private fun open(step: Step, journal: List<Input>, timeoutClocks: List<StoryInstant?>): SavedStep {
             val index = (step.block as Block.NeedsChoice).interaction
             val profile = DeadlineProfile { error("Explicit seconds bypass the curve") }
             val at = StoryInstant(closes.epochMinute + 20L * journal.size)
             val wait = profile.bind(index, step.world.clock, at, seconds = active.boundSeconds(index))
-            return SavedStep(DeadlineSave(journal.size + 1L, 0, wait), step, journal)
+            return SavedStep(DeadlineSave(journal.size + 1L, 0, wait), step, journal, timeoutClocks)
         }
 
         @Synchronized
@@ -255,8 +336,9 @@ internal class WaitBindingTest {
                 return false
             }
             val journal = saved.journal + input
-            saved = if (candidate.block is Block.NeedsChoice) open(candidate, journal)
-            else SavedStep(next, candidate, journal)
+            val clocks = if (input is Input.Timeout) saved.timeoutClocks + timed.clock else saved.timeoutClocks
+            saved = if (candidate.block is Block.NeedsChoice) open(candidate, journal, clocks)
+            else SavedStep(next, candidate, journal, clocks)
             return true
         }
 
@@ -269,12 +351,15 @@ internal class WaitBindingTest {
                     else -> error("Unexpected saved input")
                 }
             }
+            val clocks = checkpoint.timeoutClocks.toList()
+            require(clocks.size == journal.count { it is Input.Timeout })
+            val times = clocks.iterator()
             val step = active.rebuild(clean.copy(clock = before), journal, { saved == checkpoint }) { world, input ->
                 duringReplay(input)
-                world.copy(clock = StoryInstant(closes.epochMinute + 20L * input.interaction))
+                world.copy(clock = times.next())
             }
             val save = checkpoint.save.copy(wait = checkNotNull(checkpoint.save.wait).copy())
-            return VmStore(episode, SavedStep(save, step, journal))
+            return VmStore(episode, SavedStep(save, step, journal, clocks))
         }
 
         fun begin(
@@ -727,6 +812,57 @@ internal class WaitBindingTest {
             ops = pair.ops.dropLast(1) + outcomes.indices.map { Op.Ask(it + 2) } + endOp,
             direction = pair.direction + outcomes.mapIndexed { i, option -> "choice.${i + 2}" to binding(option) },
         )
+    }
+
+    @Test fun replayUsesTheCommittedClockWhenAJumpChangesTheFirstQuestion() {
+        val seed = Rng(31)
+        for (firstClose in listOf(closes, StoryInstant(127))) for (option in listOf(0, 1, null)) {
+            val episode = EpisodePack(
+                List(3) { question },
+                ops = listOf(Op.Jump(2), Op.Ask(0), Op.Ask(1), Op.Ask(2), endOp),
+                direction = mapOf("choice.1" to binding(0), "choice.2" to binding(0), "choice.3" to binding(option)),
+            )
+            val original = VmStore(episode)
+            val wait = checkNotNull(original.current.wait).copy(closesAt = firstClose)
+            original.saved = original.saved.copy(save = original.current.copy(wait = wait))
+            val refused = original.begin(Policy { moves, history, _ ->
+                original.refuse = history.isNotEmpty()
+                moves.single { it.input is Input.Timeout }
+            }, seed, budget = 2)
+            val prefix = original.saved
+            check(prefix.journal == listOf(secondTimeout) && prefix.step.world.clock == firstClose)
+            check(prefix.save.wait == DeadlineState(2, 25_000, 0, secondClose))
+            val restored = original.restart()
+            check(restored.saved.step.world.clock == firstClose) {
+                "Committed ${firstClose.epochMinute}, replayed ${restored.saved.step.world.clock?.epochMinute}"
+            }
+            check(restored.saved == prefix && restored.saved.step !== prefix.step)
+            val trace = restored.resume(refused, WaitPolicy(0, expiry = restored.active::expiry), seed).trace
+            check(trace.stop == Stop.ENDED && trace.world.clock == secondClose && restored.staged == 1)
+            check(trace.journal == listOf(secondTimeout, Input.Timeout(2)) && trace.journal == restored.saved.journal)
+            check(trace.picks == buildMap {
+                put(OptionKey(1, 0), 1)
+                if (option != null) put(OptionKey(2, option), 1)
+            })
+            val coverage = WaitCoverage(restored.active.domain, restored.active::expiry)
+            coverage.record(trace)
+            check(coverage.missedDeadlines() == listOf(0))
+        }
+    }
+
+    @Test fun replayRejectsMissingOrExtraTimeoutClocksBeforeReplayingAnyInput() {
+        val original = VmStore(twoAsks(0))
+        original.begin(Policy { moves, history, _ ->
+            original.refuse = history.isNotEmpty()
+            moves.single { it.input is Input.Timeout }
+        }, Rng(31))
+        val prefix = original.saved
+        check(prefix.timeoutClocks == listOf(closes))
+        for (clocks in listOf(emptyList(), listOf(closes, secondClose))) {
+            val broken = VmStore(original.episode, prefix.copy(timeoutClocks = clocks))
+            assertThrows(IllegalArgumentException::class.java) { broken.restart { error("No replay") } }
+            check(broken.claims == 0 && broken.offers == 0 && broken.staged == 0)
+        }
     }
 
     @Test fun reconstructionRejectsAChangedTimerBeforeRetryingTheThirdExpiry() {

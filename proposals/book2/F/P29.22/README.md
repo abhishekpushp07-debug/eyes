@@ -96,6 +96,15 @@ credit a timeout to that same option. Interaction and event numbers may repeat i
 Any unfinished run, missing observation or duplicate prevents a successful report. A failed run may
 skip later episodes. Observation lets the campaign finish and retain its failure traces.
 
+For a full run from episode entry, call `deadlines.missedAsks(summary, report)` with that episode's
+WaitCampaign summary and the same CampaignReport. It annotates every missed interaction without
+changing the counts or removing any question. `NO_PATH` means no forward path from operation zero
+reaches any Ask for this interaction, even allowing either outcome of every conditional jump.
+`UNVISITED` means the graph permits a path but the campaign never visited the Ask. The branch's
+flag conditions may still be impossible. `VISITED` means a run executed an Ask for that interaction
+without a recorded timeout anywhere in the campaign. Check the offered moves before blaming the
+policy. The diagnostic uses main operation indices, including repeated Asks, and stops at ending locks.
+
 The host check compiles the repository's VmMoves, InteractionMoves, Moves, Coverage, Bot and Campaign
 unchanged. The VM runs its actual dispatch, cursor, timeout, choice, flag, attempt, stats and ending logic.
 The harness replaces persistent collections with read-only Kotlin collections and omits serialization.
@@ -127,6 +136,13 @@ It preserves all four source references, including the skipped second question. 
 compare option zero, option one, a legacy skip, a manual zero and an untimed pack. They reject
 mismatched coverage, invalid directions and a timeout followed by a missing ending.
 
+On that route the opening VM step visits operations 0 and 2. Timeout and both manual choices
+all lead directly to the ending at 3. The VM rejects a timeout for question 1. Its Ask at 1 is
+therefore a `NO_PATH` miss even for a policy that always waits. A separate conditional route uses
+the kernel's FlagExpr and the VM's JumpUnless. Option zero bypasses question 1, while option one
+offers its timeout. Declining the offer keeps a `VISITED` miss and accepting it records a timed skip.
+Another route skips the binding's first Ask, then visits a repeated Ask after a non-ending lock.
+
 The combined check drives that same forward jump through P29.11. The in-memory store stages
 `Vm.apply` against the candidate clock and publishes the Step, input and timer save together.
 For seed 31, each of 200 runs compares its journal, picks, visits, stats, attempts and carry with
@@ -152,12 +168,20 @@ skip. The ending comparison excludes only the empty synthetic Replay placeholder
 saves and depleted budgets cannot advance the VM.
 
 A second refusal check copies each committed input and replays it through the VM into a new
-store. The synthetic route supplies the closing minute for each timeout. Claim a newer revision
+store. The fixture records the VM clock for each committed timeout in journal order. Manual
+choices and refused writes add no clock. Claim a newer revision
 of the same zero, refuse its expiry again, then reconstruct once more and accept one Timeout.
 Both first-input variants and all three second-question outcomes match uninterrupted runs.
 Losing a revision between offer and submit leaves the newer owner untouched. An illegal move,
 a VM input error or an unchanged World cannot authorize a retry. This is in-memory reconstruction.
 The fixture retains the previous StoredRun and uses no production save codec.
+
+A separate seed 31 route jumps over question 0. The first timeout on question 1 commits at
+minute 120 or 127. The store refuses the timeout on question 2 at minute 140. Replaying by
+interaction index used to set the first clock to 140. The rebuilt checkpoint now keeps the
+actual minute. One retry then commits option zero, option one or a legacy skip at 140. Only
+question 0 remains missed on this route. A missing or extra saved clock rejects replay before
+any input, timer claim or write.
 
 A three-question route starts with a two-input limit. After a manual zero or a timeout to zero,
 the store refuses the second expiry four times. Each restart copies the journal and retries

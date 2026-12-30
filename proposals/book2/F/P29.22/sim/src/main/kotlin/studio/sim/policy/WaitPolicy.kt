@@ -107,6 +107,40 @@ internal class VmDeadlines(private val pack: EpisodePack, sites: Collection<Expi
         return compiled.getValue(requireNotNull(byIndex[interaction]))
     }
 
+    enum class AskReach { NO_PATH, UNVISITED, VISITED }
+
+    /** Classify misses from episode entry. A visited Ask alone cannot prove a timer was offered. */
+    fun missedAsks(episode: WaitCampaign.Episode, campaign: CampaignReport<Input>): Map<Int, AskReach> {
+        requireCompiled()
+        require(episode.hits.keys.filterIsInstance<Expiry.Deadline>().toSet() == domain)
+        val visited = campaign.ops[episode.episode - 1]
+        val misses = episode.missedDeadlines.associateWith { AskReach.NO_PATH }.toMutableMap()
+        if (misses.isEmpty()) return misses
+        // The VM permits only forward jumps. Follow both conditional edges without guessing flags.
+        val possible = BooleanArray(pack.ops.size + 1)
+        possible[0] = true
+        for ((pc, op) in pack.ops.withIndex()) {
+            if (op is Op.Ask && op.interaction in misses) {
+                // Any repeated Ask can open the interaction even if the first binding was bypassed.
+                if (visited[pc]) misses[op.interaction] = AskReach.VISITED
+                else if (possible[pc] && misses[op.interaction] == AskReach.NO_PATH) {
+                    misses[op.interaction] = AskReach.UNVISITED
+                }
+            }
+            if (!possible[pc]) continue
+            when (op) {
+                is Op.Jump -> if (op.to in pc + 1 until pack.ops.size) possible[op.to] = true
+                is Op.JumpUnless -> if (op.to in pc + 1 until pack.ops.size) {
+                    possible[op.to] = true
+                    possible[pc + 1] = true
+                }
+                is Op.Lock -> if (!op.endsEpisode) possible[pc + 1] = true
+                else -> possible[pc + 1] = true
+            }
+        }
+        return misses
+    }
+
     /** Run a compiled pack in virtual time. Coverage must match the option the VM actually commits. */
     fun play(
         start: World,
