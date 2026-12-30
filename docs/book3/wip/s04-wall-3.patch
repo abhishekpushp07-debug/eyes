@@ -1,4 +1,4 @@
-Base 9baaafc4d. S04, the wall, tree s04-wall2 at c7a5ec935. Last run (at 1a5ea1e51) 44 tests, 3 RED: pictures looked at and not recorded. Since then style only, NOT COMPILED. The final tests never ran on the old code, ktlint never ran, no breaks.
+Base 9baaafc4d. S04, the wall, tree s04-wall2 at 25fec1c8f. Last run (at 1a5ea1e51) 44 tests, 3 RED: pictures looked at and not recorded. Since then NOT COMPILED: long lines, and 'Keep this one minute' with its test. The final tests never ran on the old code, ktlint never ran, no breaks.
 diff --git a/docs/book3/wip/s04-tools/a/reach.py b/docs/book3/wip/s04-tools/a/reach.py
 new file mode 100644
 index 000000000..d10e16f23
@@ -32,10 +32,18 @@ index 000000000..d10e16f23
 + ("the page is told what is asked", "f", "asks = question.asks)", "asks = question.asks.takeIf { {off} }.orEmpty())"),
 +]
 diff --git a/script/model/src/main/kotlin/studio/script/model/words/P54Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P54Words.kt
-index 583992e42..6eeecb4cf 100644
+index 583992e42..13a019149 100644
 --- a/script/model/src/main/kotlin/studio/script/model/words/P54Words.kt
 +++ b/script/model/src/main/kotlin/studio/script/model/words/P54Words.kt
-@@ -41,6 +41,8 @@ public object P54Words {
+@@ -31,6 +31,7 @@ public object P54Words {
+     public const val KEEP_PICTURE: String = "video.keep.picture"
+     public const val KEEP_PART: String = "video.keep.part"
+     public const val KEEP_HOLE: String = "video.keep.hole"
++    public const val KEEP_MINUTE: String = "video.keep.hole.one"
+     public const val KEPT: String = "video.kept"
+ 
+     // The wall.
+@@ -41,6 +42,8 @@ public object P54Words {
      public const val NO_RECORD: String = "video.record.none"
      public const val HOLE: String = "video.hole"
      public const val WAY_OUT: String = "video.way.out"
@@ -44,7 +52,15 @@ index 583992e42..6eeecb4cf 100644
      public const val LOOK_IN: String = "video.way.look"
      public const val TRAIL: String = "video.trail"
      public const val TRAIL_BACK: String = "video.trail.back"
-@@ -126,6 +128,18 @@ public object P54Words {
+@@ -107,6 +110,7 @@ public object P54Words {
+             KEEP_PICTURE to Line("Yeh tasveer rakh lo", "यह तस्वीर रख लो", "Keep this picture"),
+             KEEP_PART to Line("Yeh hissa rakh lo", "यह हिस्सा रख लो", "Keep this part"),
+             KEEP_HOLE to Line("Yeh {count} minute rakh lo", "ये {count} मिनट रख लो", "Keep these {count} minutes"),
++            KEEP_MINUTE to Line("Yeh ek minute rakh lo", "यह एक मिनट रख लो", "Keep this one minute"),
+             KEPT to Line("Rakh liya", "रख लिया", "Kept"),
+             CAMERAS to
+                 Line(
+@@ -126,6 +130,18 @@ public object P54Words {
                      "{from} to {to}: no camera has a picture",
                  ),
              WAY_OUT to Line("Yahan se bahar: {name}", "यहाँ से बाहर: {name}", "Way out: {name}"),
@@ -147,7 +163,7 @@ index 89e15d2a2..28ab10e68 100644
  
      fun DrawScope.print(
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/wall/HoleMark.kt b/surfaces/src/main/kotlin/studio/surfaces/wall/HoleMark.kt
-index b12c338a2..ecfcedac6 100644
+index b12c338a2..b0a698d09 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/wall/HoleMark.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/wall/HoleMark.kt
 @@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.semantics
@@ -187,7 +203,7 @@ index b12c338a2..ecfcedac6 100644
      val space = Studio.dimens
      val words = Studio.lexicon
      Column(
-@@ -204,25 +207,29 @@ internal fun HoleBar(
+@@ -204,25 +207,34 @@ internal fun HoleBar(
                  Icon(Icons.Close, null, tint = Studio.colors.onSurfaceMedium)
              }
          }
@@ -203,8 +219,13 @@ index b12c338a2..ecfcedac6 100644
 +        if (give != null || answers.keep != null) {
 +            AnswerChoices {
 +                answers.keep?.let { keep ->
-+                    val count = (minutes.last - minutes.first).toString()
-+                    val word = if (kept) words.text(P54Words.KEPT) else words.text(P54Words.KEEP_HOLE, "count" to count)
++                    val count = minutes.last - minutes.first
++                    val word =
++                        when {
++                            kept -> words.text(P54Words.KEPT)
++                            count == 1L -> words.text(P54Words.KEEP_MINUTE)
++                            else -> words.text(P54Words.KEEP_HOLE, "count" to "$count")
++                        }
 +                    SecondaryButton(word, {
 +                        kept = true
 +                        keep(target)
@@ -880,6 +901,29 @@ index cd046f095..ef94e8472 100644
  private fun FeedExit.box(): Rect? {
      val at = coords.map { it.toFloat() }
      if (at.size < RECT) return null
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/HoleBandTest.kt b/surfaces/src/test/kotlin/studio/surfaces/HoleBandTest.kt
+index 68fdaaccf..112ce4149 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/HoleBandTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/HoleBandTest.kt
+@@ -159,6 +159,18 @@ internal class HoleBandTest {
+             assertTrue(nodes().none { it.said == "This is my answer" }, "nobody has asked")
+         }
+ 
++    @Test
++    fun aHoleOfOneMinuteIsKeptAsOne() =
++        hands {
++            val kept = mutableListOf<Target>()
++            val wall = dark(DarkSpan(2 * MINUTE, 3 * MINUTE))
++            show(wall, keep = kept::add)
++            tap("22:02 to 22:03: no camera has a picture")
++            tap("Keep this one minute")
++            val start = wall.wall.span.starts
++            assertEquals<List<Target>>(listOf(SpanTarget(start + 2, start + 3, "north")), kept)
++        }
++
+     @Test
+     fun theMarkIsTheHoleAsItIsNowAndGoesWithIt() =
+         hands {
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/LaneNameTest.kt b/surfaces/src/test/kotlin/studio/surfaces/LaneNameTest.kt
 new file mode 100644
 index 000000000..604119e4a
