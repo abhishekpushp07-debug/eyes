@@ -187,3 +187,10 @@ discovery and checks that the missing suite on the second task still blocks regi
 both JUnit trees from being queried. Reversing the two original tasks preserves their
 graph order. This checks the adapter boundary only. Gradle task graph wiring is open.
 Repeated producers across rows of one requirement also fail before any discovery.
+
+Run DiscoveryTest.discoveryCannotMoveAnotherProducerEvenIfItsRunnerWouldRestoreIt.
+The first runner changes either its own path or the next variant's path. Both must
+abort before the second runner can restore the original name. A later runner renaming
+an earlier task must also fail at registration. Paths are sampled
+before discovery, around each runner and again before opening the checkout.
+The graph owner must still serialize edits within a runner call.

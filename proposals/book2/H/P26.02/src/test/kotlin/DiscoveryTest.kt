@@ -151,6 +151,32 @@ class DiscoveryTest {
         check(error is IllegalArgumentException && "P26.02" in error.message.orEmpty())
     }
 
+    @Test fun discoveryCannotMoveAnotherProducerEvenIfItsRunnerWouldRestoreIt() {
+        class Task(var path: String)
+        val first = Task(":tools:debug")
+        val second = Task(":tools:release")
+        val tasks = listOf(first, second)
+        val key = TestEvents.Requirement("P26.02", ":tools", "Required")
+        for ((source, changed) in listOf(first to first, first to second, second to first)) {
+            var calls = 0
+            val original = changed.path
+            val failure = runCatching {
+                enrollTests(
+                    ProducerSwitch(), temp.root.toPath(), tasks, listOf(key to tasks), { it.path },
+                    Description::getClassName, Description::getMethodName,
+                ) { task ->
+                    calls++
+                    if (task === source) changed.path = ":tools:replacement"
+                    if (task === second && changed === second) changed.path = original
+                    listOf("Required" to "sample")
+                }.close()
+            }.exceptionOrNull()
+            check(failure is IllegalArgumentException && original in failure.message.orEmpty())
+            check(calls == if (source === first) 1 else 2)
+            changed.path = original
+        }
+    }
+
     @Test fun runExistingSuiteAndEscapedLabelsThroughTwoIndependentProducers() {
         val tasks = listOf(":tools:checkFirst", ":tools:checkSecond")
         val tests = listOf(LivePlanTest::class.java.name, Label::class.java.name)

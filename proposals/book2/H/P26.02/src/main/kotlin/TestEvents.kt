@@ -167,6 +167,18 @@ internal fun <T : Any, D : Any> enrollTests(
     discover: (T) -> List<Pair<String, String>>,
 ): TestEvents<T, D> {
     val frozen = plan.map { (key, tasks) -> key to tasks.toList() }
-    val inventory = discoverInventory(scheduled, frozen, discover)
-    return TestEvents(owner, scratch, inventory, path, suite, name, frozen)
+    val tasks = scheduled.toList()
+    val paths = IdentityHashMap<T, String>()
+    for (task in tasks) paths[task] = path(task)
+    fun checkedPath(task: T): String {
+        val expected = paths[task] ?: return path(task)
+        require(path(task) == expected) { "Selected producer changed: $expected" }
+        return expected
+    }
+    val inventory = discoverInventory(tasks, frozen) { task ->
+        checkedPath(task)
+        discover(task).also { checkedPath(task) }
+    }
+    // A later runner can also rename an earlier task. Recheck all before opening the checkout.
+    return TestEvents(owner, scratch, inventory, ::checkedPath, suite, name, frozen)
 }
