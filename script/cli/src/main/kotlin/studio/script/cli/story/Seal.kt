@@ -10,11 +10,8 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
-import java.nio.file.StandardOpenOption.CREATE
-import java.nio.file.StandardOpenOption.SYNC
-import java.nio.file.StandardOpenOption.TRUNCATE_EXISTING
-import java.nio.file.StandardOpenOption.WRITE
 import kotlin.io.path.exists
+import kotlin.io.path.extension
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
 import kotlin.io.path.readBytes
@@ -28,39 +25,66 @@ internal data class Sealed(
 /** Takes chapters in byte for byte and knows ever after whether one was touched. */
 internal object Seal {
     const val SUMS: String = "SHA256SUMS"
-    private val row = Regex("""([0-9a-f]{64}) [ *](e[0-9]+\.(?:txt|story))""")
-    private val chapter = Regex("""e([0-9]+)\.(?:txt|story)""")
 
-    /** A chapter that is sealed already changes only when its number is in [replace]. */
+    /** The writer's own list of sums and her chapters are not of one mind. */
+    const val UNLIKE: String = "STORY_CHAPTER_SUM"
+    private val row = Regex("""([0-9a-f]{64}) [ *]([^/\\]+\.(?:txt|story))""")
+    private val hers = Regex("""([0-9a-fA-F]{64}) [ *](.+)""")
+    private val chapter = Regex("""e([0-9]{1,9})\.(?:txt|story)""")
+
+    /** A chapter that is sealed already changes only when its number is in [replace], and so does one whose seal is broken. */
     fun take(
         chapters: List<ChapterFile>,
         into: Path,
         replace: Set<Int> = emptySet(),
+        disk: Disk = Disk(),
     ): Outcome<Sealed> =
         try {
-            Exchange(into).settle()
+            Exchange(into, disk).settle()
             val given = chapters.associate { it.name to it.file.bytes() }
-            val held =
-                chapters.filter {
-                    it.number !in replace &&
-                        differs(into.resolve(it.name), given.getValue(it.name))
-                }
-            val faults = broken(into) + held.map(::isSealed)
-            if (faults.isEmpty()) Outcome.Ok(write(given, into)) else Outcome.Err(faults)
+            val faults = refused(chapters.filter { it.number !in replace }, given, into)
+            if (faults.isEmpty()) Outcome.Ok(write(given, into, disk)) else Outcome.Err(faults)
         } catch (_: IOException) {
             Exchange(into).drop()
             val message = "The chapters could not be copied. Nothing has changed."
             Outcome.Err(listOf(Problem(ProblemCode.IO_PACK_WRITE, Severity.ERROR, message)))
         }
 
+    private fun refused(
+        kept: List<ChapterFile>,
+        given: Map<String, ByteArray>,
+        into: Path,
+    ): List<Problem> {
+        val sums = into.resolve(SUMS).let { list -> if (list.isPlain()) list.rows() else emptyMap() }
+        // What is replaced needs no seal any more, and what is lost comes back when it is the same.
+        val back = given.keys.filter { !into.resolve(it).exists() && sums[it] == given.getValue(it).sum() }
+        val whole = given.keys - kept.map { it.name }.toSet() + back
+        val broken = broken(into).filterNot { it.ref?.file in whole }
+        val named = broken.mapNotNull { it.ref?.file }.toSet()
+        val held = kept.filter { it.name !in named && differs(into.resolve(it.name), given.getValue(it.name)) }
+        return broken + held.map(::isSealed)
+    }
+
+    /**
+     * The files that say they are a chapter, by its number: what title.toml has for it in [rows], and what lies in the [season].
+     * More than one are a question, for only one of them is played.
+     */
+    fun held(
+        season: Path,
+        rows: Map<Int, String> = emptyMap(),
+    ): Map<Int, List<String>> {
+        val lying = if (season.exists()) season.chapters() - rows.values.toSet() else emptyMap()
+        return (rows.map { (number, name) -> name to number } + lying.toList())
+            .groupBy({ (_, number) -> number }, { (name) -> name })
+    }
+
     /** What no longer is as the writer gave it. A season that never took a sealed chapter has nothing to say. */
     fun broken(season: Path): List<Problem> {
         val list = season.resolve(SUMS)
         if (!list.isPlain()) return emptyList()
-        val lines = list.readLines()
-        val sums = lines.mapNotNull { row.matchEntire(it)?.destructured }.associate { (sum, name) -> name to sum }
+        val sums = list.rows()
         val unread =
-            lines.withIndex().filterNot { row.matches(it.value) }.map { (index) ->
+            list.readLines().withIndex().filterNot { row.matches(it.value) }.map { (index) ->
                 fault(SUMS, "This line is no sum of a chapter", index.inc())
             }
         val changed =
@@ -68,32 +92,60 @@ internal object Seal {
                 val file = season.resolve(name)
                 when {
                     !file.isPlain() -> fault(name, "This chapter is gone")
-                    file.sum() != sum -> fault(name, "This chapter was changed after it was sealed")
+                    file.readBytes().sum() != sum -> fault(name, "This chapter was changed after it was sealed")
                     else -> null
                 }
             }
-        val strange =
-            season.chapters().filter { it.name !in sums }.map {
-                fault(
-                    it.name,
-                    "This chapter was never sealed",
-                )
-            }
+        val strange = (season.chapters() - sums.keys).map { (name) -> fault(name, "This chapter was never sealed") }
         return unread + changed + strange
+    }
+
+    /**
+     * The writer may lay a list of sums beside her chapters, as `sha256sum *.txt > SHA256SUMS` writes it. Then only these
+     * letters come in. Named are a chapter with other ones or without a sum, a row whose chapter is gone and a row nobody can read.
+     */
+    fun unlike(
+        folder: Path,
+        chapters: List<ChapterFile>,
+    ): List<Doubt> {
+        val list = folder.resolve(SUMS).takeIf { Files.exists(it, NOFOLLOW_LINKS) } ?: return emptyList()
+        val text = list.bytes().decodeToString().removePrefix("\uFEFF")
+        val lines = text.lines().map { it.trim() }
+        val sums =
+            lines.mapNotNull(hers::matchEntire).associate { row ->
+                val (sum, name) = row.destructured
+                folder.file(name) to sum.lowercase()
+            }
+        val other = chapters.filter { sums[it.file.normalize()] != it.file.bytes().sum() }
+        val lost = lines.indices.filter { lines[it].isNotEmpty() && !folder.has(hers.matchEntire(lines[it])) }
+        val places = other.map { SourceRef(it.name, FIRST) } + lost.map { SourceRef(SUMS, it.inc()) }
+        return places.map { Doubt(UNLIKE, it) }
+    }
+
+    private fun Path.file(name: String): Path = resolve(name.replace('\\', '/')).normalize()
+
+    /** Whether the chapter of this [row] is there. Any other file that she has listed is her own business. */
+    private fun Path.has(row: MatchResult?): Boolean {
+        val file = file(row?.groupValues?.last() ?: return false)
+        return file.extension.lowercase() !in ChapterFiles.scripts || file.exists()
     }
 
     private fun write(
         given: Map<String, ByteArray>,
         into: Path,
+        disk: Disk,
     ): Sealed {
-        val exchange = Exchange(into)
+        val exchange = Exchange(into, disk)
         val made = exchange.open()
-        for ((name, bytes) in given) made.resolve(name).put(bytes)
-        val sums = made.chapters().associate { it.name to it.sum() }
-        made.resolve(SUMS).put(sums.entries.joinToString("") { (name, sum) -> "$sum  $name\n" }.encodeToByteArray())
+        for ((name, bytes) in given) disk.write(made.resolve(name), bytes)
         for ((name, bytes) in given) {
             if (differs(made.resolve(name), bytes)) throw IOException("The disk gave back something else")
         }
+        val list = made.resolve(SUMS)
+        val numbers = made.chapters()
+        val names = numbers.keys + given.keys + if (list.exists()) list.rows().keys else emptySet()
+        val sums = names.sortedBy { numbers[it] ?: NONE }.associateWith { made.resolve(it).readBytes().sum() }
+        disk.write(list, sums.entries.joinToString("") { (name, sum) -> "$sum  $name\n" }.encodeToByteArray())
         exchange.take()
         return Sealed(sums)
     }
@@ -109,31 +161,27 @@ internal object Seal {
         line: Int = FIRST,
     ) = Problem(ProblemCode.STORY_SEAL_BROKEN, Severity.ERROR, message, SourceRef(name, line))
 
-    private fun Path.chapters(): List<Path> =
-        listDirectoryEntries()
-            .filter { chapter.matches(it.name) }
-            .sortedBy {
-                chapter
-                    .matchEntire(it.name)
-                    ?.groupValues
-                    ?.last()
-                    ?.toBigInteger()
-            }
+    /** By name, without the lines that are no row. */
+    private fun Path.rows(): Map<String, String> =
+        readLines().mapNotNull { row.matchEntire(it)?.destructured }.associate { (sum, name) -> name to sum }
+
+    /** The number of each chapter by the name of its file. */
+    private fun Path.chapters(): Map<String, Int> =
+        listDirectoryEntries().sorted().mapNotNull { chapter.matchEntire(it.name) }.associate { found ->
+            found.value to found.groupValues.last().toInt()
+        }
 
     private fun differs(
         file: Path,
         bytes: ByteArray,
     ): Boolean = file.exists() && !file.readBytes().contentEquals(bytes)
 
-    private fun Path.sum(): String = Hash.sha256(readBytes()).hex
+    private fun ByteArray.sum(): String = Hash.sha256(this).hex
 
     private fun Path.isPlain(): Boolean = Files.isRegularFile(this, NOFOLLOW_LINKS)
 
     private fun Path.bytes(): ByteArray = Files.newInputStream(this, NOFOLLOW_LINKS).use { it.readBytes() }
 
-    private fun Path.put(bytes: ByteArray) {
-        Files.write(this, bytes, CREATE, WRITE, TRUNCATE_EXISTING, SYNC)
-    }
-
     private const val FIRST = 1
+    private const val NONE = 0
 }

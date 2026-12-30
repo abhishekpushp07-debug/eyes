@@ -1,5 +1,7 @@
 It can be played tonight. 3 questions for the writer. 5 pictures and sounds to make. 15 things play as plain text.
 
+Read from the folder: chapter 1.
+
 ## Questions for the writer
 
 How to answer: docs/questions.md. Nobody has to, unless it says that this one stops the evening.
@@ -30,6 +32,12 @@ Only you know what belongs here. It stands behind `# ?` on this line.
 - it is right as it stands
 
 If nobody answers: What the studio wrote stays.
+
+## What the studio wonders about
+
+| What | Times | Chapter and lines |
+| --- | ---: | --- |
+| The heading names an undeclared thread. Add a matching thread to the cast. | 1 | 1: 262 |
 
 ## Pictures and sounds to make
 

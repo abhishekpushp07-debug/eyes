@@ -1,6 +1,7 @@
 package studio.script.cli.story
 
 import org.tomlj.Toml
+import org.tomlj.TomlArray
 import org.tomlj.TomlTable
 import studio.kernel.Hash
 import studio.kernel.SourceRef
@@ -33,7 +34,10 @@ internal data class Ask(
     val stops: Boolean,
 )
 
-/** Turns doubts into questions, those that stop the evening first. [line] gives the text a question stands on. */
+/**
+ * Turns doubts into questions, those that stop the evening first. [line] gives the text a question stands on. Words take none of
+ * those away, only the cure does.
+ */
 internal class Questions(
     private val line: (SourceRef) -> String?,
 ) {
@@ -57,7 +61,7 @@ internal class Questions(
                 val times = seen.merge(mark, ONE, Int::plus)
                 val id = Hash.sha256("$mark\n$times".encodeToByteArray()).hex.take(MARK)
                 Question(id, doubt, row)
-            }.filterNot { it.id in answered }
+            }.filterNot { it.id in answered && !it.ask.stops }
             .sortedByDescending { it.ask.stops }
     }
 
@@ -86,11 +90,11 @@ internal class Questions(
         /** The marks that book/answers.toml of a title names. A row without words is no answer yet. */
         fun answered(title: Path): Set<String> {
             val file = title.resolve("book/answers.toml").takeIf { it.exists() } ?: return emptySet()
-            val rows = Toml.parse(file.readText()).getArray("answer") ?: return emptySet()
+            val rows = Toml.parse(file.readText()).get("answer") as? TomlArray ?: return emptySet()
             return List(rows.size(), rows::get)
                 .filterIsInstance<TomlTable>()
-                .filter { !it.getString("say").isNullOrBlank() }
-                .mapNotNull { it.getString("id") }
+                .filter { !it.get("say")?.toString().isNullOrBlank() }
+                .mapNotNull { it.get("id")?.toString() }
                 .toSet()
         }
     }

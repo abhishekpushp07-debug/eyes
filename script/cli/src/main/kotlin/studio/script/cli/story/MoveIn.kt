@@ -17,6 +17,8 @@ import studio.script.compiler.emit.Need
 import studio.script.compiler.read.ManifestReader
 import studio.script.compiler.read.ManifestRules
 import studio.script.compiler.read.TitleSource
+import studio.script.model.SeasonDef
+import java.io.IOException
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.exists
@@ -32,15 +34,48 @@ internal class Move(
     val dry: Boolean = false,
 )
 
-/** What came of it. The title lies in its place, unless [stopped] or on a dry run; then nothing at all has changed. */
-internal class Moved(
-    val questions: List<Question> = emptyList(),
-    val faults: List<Doubt> = emptyList(),
-    val intake: Intake? = null,
-    val toMake: List<Need> = emptyList(),
-    val versions: List<NewVersion> = emptyList(),
+private const val NONE = 0
+
+/** What the writer's folder held: the numbers of the chapters that were read, and what was left aside. */
+internal class Found(
+    /** Null while something in the folder is not clear. */
+    val chapters: List<Int>? = null,
+    val aside: Aside = Aside(NONE, NONE),
 ) {
-    val stopped: Boolean get() = faults.isNotEmpty() || questions.any { it.ask.stops }
+    /** By the number of the chapter that comes anew. */
+    val versions = sortedMapOf<Int, NewVersion>()
+}
+
+/** What the title is made of once its chapters fit. */
+internal class Fits(
+    val intake: Intake,
+    val toMake: List<Need>,
+    /** What the compiler wonders about, when no question is about it. */
+    val noticed: List<Doubt>,
+)
+
+/** What came of it. The title lies in its place, unless [refused] or on a dry run; then nothing at all has changed. */
+internal class Moved(
+    /** Nothing moves in until the cause is gone, whatever the writer has answered. */
+    val refused: Boolean,
+    val questions: List<Question>,
+    val faults: List<Doubt> = emptyList(),
+    val found: Found = Found(),
+    val fits: Fits? = null,
+) {
+    /** The compiler knows a road on which the player comes to a question that he cannot answer. */
+    val unfair: Boolean get() = (questions.map { it.doubt } + fits?.noticed.orEmpty()).any { it.code in guesses }
+
+    private companion object {
+        /** He has not seen the answer, cannot know it, or finds no option for what he made. */
+        val guesses =
+            listOf(
+                ProblemCode.STORY_ANSWER_ABSENT,
+                ProblemCode.STORY_WATCH_UNFAIR,
+                ProblemCode.STORY_LEAK_UNFAIR,
+                ProblemCode.BIND_FIELD_INVALID,
+            ).map { it.name }
+    }
 }
 
 /** One command from the writer's folder to a playable title: read, ask, seal, skeleton, compile, take. */
@@ -52,34 +87,31 @@ internal class MoveIn(
     enum class Step { READ, SEAL, SKELETON, COMPILE, TAKE }
 
     private val exchange = Exchange(move.place)
-    private var versions = emptyList<NewVersion>()
+    private var found = Found()
 
-    fun run(): Moved {
-        exchange.settle()
-        return try {
-            read()
-        } finally {
-            exchange.drop()
+    fun run(): Moved =
+        exchange.alone {
+            exchange.settle()
+            try {
+                read()
+            } finally {
+                exchange.drop()
+            }
         }
-    }
 
     private fun read(): Moved {
         before(Step.READ)
         val old = if (move.place.resolve(TITLE).exists()) ManifestReader.read(move.place) else null
         val title = old?.getOrNull()
         if (old != null && title == null) return refused(old.problemsOrEmpty())
-        val known =
-            title
-                ?.manifest
-                ?.seasons
-                ?.last()
-                ?.episodes
-                .orEmpty()
-                .map { it.number }
-        val found = ChapterFiles.find(move.folder, known.toSet())
-        val chapters = found.getOrNull() ?: return refused(found.problemsOrEmpty())
+        val gone = old == null && Skeleton.hasSeasons(move.place)
+        if (gone) return ask(listOf(Doubt(Skeleton.GONE, SourceRef(TITLE, FIRST))))
+        val files = ChapterFiles.find(move.folder, title.rows().keys - move.replace, move.replace)
+        val chapters = files.getOrNull() ?: return refused(files.problemsOrEmpty())
+        found = Found(chapters.map { it.number }, ChapterFiles.aside(move.folder, chapters))
         if (chapters.isEmpty() && title == null) return refused(listOf(nothing()))
-        return seal(title, chapters)
+        val unlike = Seal.unlike(move.folder, chapters)
+        return if (unlike.isEmpty()) seal(title, chapters) else ask(unlike)
     }
 
     private fun seal(
@@ -87,20 +119,22 @@ internal class MoveIn(
         chapters: List<ChapterFile>,
     ): Moved {
         before(Step.SEAL)
-        val season =
-            title
-                ?.manifest
-                ?.seasons
-                ?.last()
-                ?.id
-                ?.value ?: "s1"
-        val into = exchange.open().resolve("seasons/$season")
+        val into = exchange.open().resolve("seasons/${title.season()?.id?.value ?: "s1"}")
         into.parent.createDirectories()
-        versions = chapters.mapNotNull { it.version(into) }
-        val sealed = Seal.take(chapters, into, move.replace)
+        val held = Seal.held(into, title.rows())
+        val twice = held.values.filter { it.singleOrNull() == null }
+        if (twice.isNotEmpty()) return ask(twice.map { (played, other) -> twice(other, played) })
+        // A chapter that the title has under another name keeps that name.
+        val named = chapters.map { it.copy(name = held[it.number]?.single() ?: it.name) }
+        for (chapter in named) chapter.version(into)?.let { found.versions[chapter.number] = it }
+        val sealed = Seal.take(named, into, move.replace)
         val names = sealed.getOrNull()?.sums?.keys ?: return refused(sealed.problemsOrEmpty())
-        val all = names.map { ChapterFile(it.filter(Char::isDigit).toInt(), into.resolve(it)) }.sortedBy { it.number }
-        return furnish(title, all)
+        val all = held.mapValues { it.value.single() } + named.associate { it.number to it.name }
+        val there =
+            all.filterValues { it in names }.map { (number, name) ->
+                ChapterFile(number, into.resolve(name), name)
+            }
+        return furnish(title, there.sortedBy { it.number })
     }
 
     private fun furnish(
@@ -110,8 +144,14 @@ internal class MoveIn(
         before(Step.SKELETON)
         val trial = exchange.folder
         val season = LooseSeason.read(all, title?.manifest?.vocab ?: ownWords(move.folder))
-        val files = title?.let { Skeleton.missing(it, season) } ?: Skeleton.of(season, id())
-        for ((path, text) in files) trial.resolve(path).also { it.parent.createDirectories() }.writeText(text)
+
+        fun write(files: Map<String, String>) =
+            files.forEach { (path, text) ->
+                trial.resolve(path).also { it.parent.createDirectories() }.writeText(text)
+            }
+        // Without a title the writer may still have begun one of its files. Then it is hers, and gets only what it lacks.
+        if (title == null) write(Skeleton.of(season, id()).filterKeys { !trial.resolve(it).exists() })
+        (title ?: ManifestReader.read(trial).getOrNull())?.let { write(Skeleton.missing(it, season)) }
         before(Step.COMPILE)
         val read = ManifestReader.read(trial).flatMap(ManifestRules::validate)
         val source = read.getOrNull() ?: return refused(read.problemsOrEmpty())
@@ -125,10 +165,12 @@ internal class MoveIn(
     ): Moved {
         val compiled = Compiler.compile(source)
         if (compiled.problems.any { it.severity == Severity.ERROR }) return refused(compiled.problems)
-        if (title != null) versions.forEach { it.saves = saveEffect(title, source, compiled, it.name) }
+        if (title != null) {
+            found.versions.forEach { (number, version) -> version.saves = saveEffect(title, source, compiled, number) }
+        }
         val moved = settled(source, title, season, compiled.problems)
         before(Step.TAKE)
-        if (!move.dry) exchange.take()
+        if (!move.dry && !moved.refused) exchange.take()
         return moved
     }
 
@@ -141,26 +183,33 @@ internal class MoveIn(
         val people =
             title?.let { People(season.chapters, season.vocab, it.written) } ?: People(season.chapters, season.vocab)
         val intake = intakeOf(season.sources, move.folder, season.vocab)
-        val open = Skeleton.open(Skeleton.files(exchange.folder))
         // Whose phone it is, People asks better: with a title at hand it knows more names than one evening's chapters do.
         val asked =
             intake.questions
-                .filterNot {
-                    it.code == PHONE_NAME
-                }.map { Doubt(it.code, SourceRef("e${it.chapter}.txt", it.line)) }
+                .filterNot { it.code == PHONE_NAME }
+                .map { Doubt(it.code, SourceRef("e${it.chapter}.txt", it.line)) }
+        // These two read a chapter without its title, so they do not know what the title calls it.
+        val names = season.files.entries.associate { (number, name) -> "e$number.txt" to name }
+
+        fun SourceRef.inTitle() = copy(file = names[file] ?: file)
+        val loose = (people.doubts() + asked).map { it.copy(ref = it.ref.inTitle()) }
         // What the season's rules only warn of plays all the same. Still, nobody but the writer can say whether it is meant.
         val warned =
             problems
-                .filter { it.severity == Severity.WARNING && it.code.name in Questions.rows }
+                .filter { it.severity == Severity.WARNING && it.code !in shown }
                 .mapNotNull { problem -> problem.ref?.let { Doubt(problem.code.name, it) } }
-        val lacking =
+        val (open, noticed) = warned.partition { it.code in Questions.rows }
+        val doubts = loose + open + Skeleton.renamed(source, season) + Skeleton.open(Skeleton.files(exchange.folder))
+        val questions = Questions(::line).of(doubts, Questions.answered(move.place))
+        val toMake =
             Emitter
                 .look(source)
                 .getOrNull()
                 ?.needs
                 .orEmpty()
                 .filter { need -> need.lacks.any { it in made } }
-        return Moved(ask(people.doubts() + asked + warned + open), emptyList(), intake, lacking, versions)
+        val fits = Fits(intake, toMake, noticed.distinct())
+        return Moved(questions.any { it.ask.stops }, questions, found = found, fits = fits)
     }
 
     /**
@@ -169,14 +218,19 @@ internal class MoveIn(
      */
     private fun refused(problems: List<Problem>): Moved {
         val errors = problems.filter { it.severity == Severity.ERROR }
+        if (errors.any { it.code == ProblemCode.IO_PACK_WRITE }) throw IOException("The disk is full or shut")
         val doubts =
             errors
                 .filter { it.ref != null }
                 .ifEmpty { errors }
                 .map { lost(it.ref) ?: Doubt(it.code.name, it.ref ?: SourceRef(TITLE, FIRST)) }
-                .distinct()
+        return ask(doubts.distinct())
+    }
+
+    /** Nothing moves in for these. An answer in words does not take one of them away, only the cure does. */
+    private fun ask(doubts: List<Doubt>): Moved {
         val (asked, faults) = doubts.partition { it.code in Questions.rows }
-        return Moved(questions = ask(asked), faults = faults, versions = versions)
+        return Moved(refused = true, Questions(::line).of(asked), faults, found)
     }
 
     /** The version of a chapter that replaces the one [season] has, if it is another one. */
@@ -194,25 +248,24 @@ internal class MoveIn(
                 ?.substringAfterLast('/')
                 ?.takeIf { it.endsWith(BINDING) }
                 ?.removeSuffix(BINDING)
-        val version = versions.find { it.name.substringBefore('.') == chapter }
+        val version =
+            found.versions.entries
+                .find { (number) -> "e$number" == chapter }
+                ?.value
         val binding = ref?.let(::place)?.readLines()
         return if (version == null || binding == null) null else version.lost(binding, ref.line)
     }
 
-    private fun ask(doubts: List<Doubt>): List<Question> = Questions(::line).of(doubts, Questions.answered(move.place))
-
     /** The text a question stands on, wherever its file is by now. */
-    private fun line(ref: SourceRef): String? = place(ref)?.readLines()?.getOrNull(ref.line.dec())
+    private fun line(ref: SourceRef): String? = place(ref)?.readText()?.lines()?.getOrNull(ref.line.dec())
 
     private fun place(ref: SourceRef): Path? {
         val folder = exchange.folder
         val seasons =
             folder
-                .resolve(
-                    "seasons",
-                ).takeIf { it.exists() }
-                ?.toFile()
-                ?.listFiles()
+                .resolve("seasons")
+                .toFile()
+                .listFiles()
                 .orEmpty()
                 .map { it.toPath() }
         return (listOf(folder) + seasons).map { it.resolve(ref.file) }.firstOrNull { it.exists() }
@@ -221,12 +274,25 @@ internal class MoveIn(
     private fun nothing() =
         Problem(ProblemCode.STORY_CHAPTER_UNNAMED, Severity.ERROR, "", SourceRef("the folder", FIRST))
 
+    private fun twice(
+        other: String,
+        played: String,
+    ) = Doubt(ProblemCode.STORY_CHAPTER_TWICE.name, SourceRef(other, FIRST), SourceRef(played, FIRST))
+
     private fun id() = TitleId(move.place.fileName.toString())
+
+    /** New chapters go into the last season. */
+    private fun TitleSource?.season(): SeasonDef? = this?.manifest?.seasons?.last()
+
+    private fun TitleSource?.rows(): Map<Int, String> = season()?.episodes.orEmpty().associate { it.number to it.file }
 
     private companion object {
         const val TITLE = "title.toml"
         const val BINDING = ".bind.toml"
         const val FIRST = 1
         val made = setOf(Lack.FILE, Lack.STAND_IN)
+
+        /** The page has a table of its own for what is to be made and for what waits for a phase. */
+        val shown = setOf(ProblemCode.ASSET_MISSING, ProblemCode.STORY_NEED_OPEN)
     }
 }
