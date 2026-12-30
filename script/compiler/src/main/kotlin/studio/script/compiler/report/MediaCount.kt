@@ -38,13 +38,14 @@ private class Index(
     class Entry(
         val path: String,
         val size: Long,
+        val sha256: String,
     )
 }
 
 /**
  * `media.json`, the report of P75.02 for the gate of the season. That page is public and the story is not, so this holds
- * names and numbers and never a sentence. [seen] counts the files of the index that were weighed here: one that nobody
- * knows is missing from it, and the gate waits.
+ * names and numbers and never a sentence. [seen] counts the files of the index that the sources still give: one that has
+ * changed since the build is missing from it, and the gate waits.
  */
 @Serializable
 @Suppress("LongParameterList") // The six fields of the form.
@@ -67,15 +68,19 @@ internal class MediaCount(
     fun json(): String = CanonicalJson.encode(serializer(), this).decodeToString()
 
     companion object {
-        /** [index] is the `index.json` of the compiled title, [engine] what `season_reports.py --engine` says. */
+        /**
+         * [index] is the `index.json` of the compiled title, [engine] what `season_reports.py --engine` says, [digests] every
+         * file that the sources give now.
+         */
+        @Suppress("LongParameterList")
         fun of(
             found: MediaFound,
             index: ByteArray,
             engine: String,
+            digests: Set<String>,
         ): MediaCount {
             val files = known.decodeFromString(Index.serializer(), index.decodeToString()).files
-            val (assets, texts) = files.partition { it.path.startsWith(ASSETS) }
-            val seen = assets.count { found.weights.holds(it.path.removePrefix(ASSETS)) } + texts.size
+            val texts = files.filterNot { it.path.startsWith(ASSETS) }
             return MediaCount(
                 title =
                     found.packs
@@ -83,7 +88,7 @@ internal class MediaCount(
                         .header.title.value,
                 hash = Hash.sha256(index).hex,
                 engine = engine.plain(),
-                seen = seen,
+                seen = files.count { it.sha256 in digests },
                 faults = found.faults.map(::row).distinct(),
                 numbers = found.shares() + limits() + (TEXTS to texts.sumOf { it.size }),
             )

@@ -27,8 +27,8 @@ import java.nio.file.Files
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-private const val TEXTS = """{"path":"title.pack","size":70}"""
-private const val STRANGER = """{"path":"assets/unknown","size":70}"""
+private const val TEXTS = """{"path":"title.pack","size":70,"sha256":"text"}"""
+private const val STRANGER = """{"path":"assets/unknown","size":70,"sha256":"unknown"}"""
 
 /** `media.json` by the rules of its reader, `tools/book3/season_reports.py`: these fields and no others, all plain names. */
 @Suppress("MagicNumber") // Kilobytes of the sample.
@@ -69,10 +69,14 @@ internal class MediaCountTest {
         yes: SecondYes = SecondYes(emptyList()),
     ): JsonObject {
         val files = MediaSample.files(change)
-        val rows = files.map { """{"path":"assets/${it.sha256}","size":${it.size}}""" } + TEXTS
+        val rows = files.map { """{"path":"assets/${it.sha256}","size":${it.size},"sha256":"${it.sha256}"}""" } + TEXTS
         val index = """{"title":"sample","files":$rows}""".encodeToByteArray()
         val report = MediaReport.of(listOf(MediaEpisode(pack, emptyList(), emptyList())), MediaWeights(files), yes)
-        return read(report.json(index, engine), index).also { assertEquals(rows.size, it.number("seen").toInt()) }
+        val digests = files.map { it.sha256 }.toSet() + "text"
+        return read(
+            report.json(index, engine, digests),
+            index,
+        ).also { assertEquals(rows.size, it.number("seen").toInt()) }
     }
 
     /** The title as the compiler lays it down for a phone, and its own index. */
@@ -88,13 +92,18 @@ internal class MediaCountTest {
                 .jsonObject
                 .getValue("files")
                 .jsonArray
-        val said = read(report.json(index, engine), index)
+        val digests = checkNotNull(Emitter.look(source).getOrNull()).digests
+        val said = read(report.json(index, engine, digests), index)
         assertEquals("p69" to files.size, said.name("title") to said.number("seen").toInt())
         assertEquals(emptyList(), said.faults())
         assertTrue(said.getValue("numbers").jsonObject.number("text_bytes") > 0)
         val more = JsonObject(mapOf("files" to JsonArray(files + Json.parseToJsonElement(STRANGER))))
         val stranger = more.toString().encodeToByteArray()
-        assertEquals(files.size, read(report.json(stranger, engine), stranger).number("seen").toInt(), "not weighed")
+        assertEquals(
+            files.size,
+            read(report.json(stranger, engine, digests), stranger).number("seen").toInt(),
+            "not ours",
+        )
     }
 
     @Test
