@@ -36,7 +36,7 @@ public class Beats(
             .joinToString("|") { Regex.escape(it) }
     private val direct = Regex("""($aliases): "([^"]*)"( [^"]+)?""")
     private val bare = Regex(""""([^"]*)"( [^"]+)?""")
-    private val after = Regex("""([^"]+[.!?…]) ($aliases): "([^"]*)"""")
+    private val after = Regex("""([^"]+[$STOPS]) ($aliases): "([^"]*)"""")
     private val later = Regex("""([^":]*\blater\b[^":]*): "([^"]*)"""")
     private val system =
         setOf(

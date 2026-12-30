@@ -106,6 +106,42 @@ internal class PhoneOwnerTest {
         assertContains(fault.message, "Write ME")
     }
 
+    /** What a guest does in this minute he does on this phone, alone with one person or in a group. The rest is story. */
+    @Test
+    fun aGuestIsSeenOnlyInWhatOthersDidOrWhatIsLongAgo() {
+        val phones = "[[phone]]\nid = \"ash\"\nowner = \"ash\"\nguests = [\"nana\"]\n"
+        for (chat in listOf("Kit", "GROUP · Crew")) {
+            fun line(words: String) =
+                rig
+                    .errors("# PHONE: Nana, from 09:00\n@ $chat\n09:01 Kit: Look.\n$words\n$end", phones)
+                    .map { it.code to it.ref?.line }
+            for (now in listOf(
+                "09:02 Nana: Here.",
+                "* Nana is typing…",
+                "* Nana · online",
+                "* Nana sent a photo · Gate",
+                "* Nana sent you a private message",
+                "* Nana shared a ride with you: \"On the way\"",
+                "! 09:05 · Nana: Up?",
+                "? Reply\n- [ok] Yes => Nana is typing…\n- [ok] No => You wait.",
+                "? Reply\n- [ok] Yes => You wait. Nana: “Good.”\n- [ok] No => You wait.",
+            )) {
+                assertEquals(listOf(ProblemCode.STORY_PHONE_UNSURE to 5), line(now), "$chat: $now")
+            }
+            for (told in listOf(
+                "* Nana · last seen 08:00",
+                "* Kit removed Nana",
+                "* Incoming voice call · Nana",
+                "* Kit is typing…",
+                "* Nana: \"What is this?\"",
+                "01 May 2029 Nana: Old.",
+                "09:02 ME: Here.",
+            )) {
+                assertEquals(emptyList(), line(told), "$chat: $told")
+            }
+        }
+    }
+
     /** Somebody with a phone of his own takes another one: the phone and its chats stay those of the owner. */
     @Test
     fun aPhoneIsHeldBySomebodyElse() {
