@@ -9,7 +9,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import org.junit.Test
 
-internal enum class Watched { SESSION, SCREEN_HOLDER, BITMAP, PLAYER }
+internal enum class Watched { SESSION, SCREEN_HOLDER, BITMAP, PLAYER, STORE, RECORDER, STREAM, CALLBACK }
 
 internal interface SeasonUi {
     fun playEpisode(season: Int, episode: Int, watch: (Watched, Any) -> Unit)
@@ -18,7 +18,13 @@ internal interface SeasonUi {
     fun resetStory()
 }
 
-internal data class SoakSample(val heapBytes: Long, val liveThreads: Int, val handles: Long) {
+internal data class SoakSample(
+    val heapBytes: Long,
+    val liveThreads: Int,
+    val handles: Long,
+    val watched: Int,
+    val survivors: Int,
+) {
     init {
         require(heapBytes >= 0 && liveThreads > 0 && handles >= 0)
     }
@@ -29,13 +35,15 @@ internal data class SoakSample(val heapBytes: Long, val liveThreads: Int, val ha
     }
 }
 
-private fun sampleJvm(): SoakSample {
+private fun sampleJvm(watched: Int, survivors: Int): SoakSample {
     val os = ManagementFactory.getOperatingSystemMXBean() as? UnixOperatingSystemMXBean
         ?: error("Open handle counter unavailable")
     return SoakSample(
         ManagementFactory.getMemoryMXBean().heapMemoryUsage.used,
         ManagementFactory.getThreadMXBean().threadCount,
         os.openFileDescriptorCount,
+        watched,
+        survivors,
     )
 }
 
@@ -43,20 +51,22 @@ private fun sampleJvm(): SoakSample {
 private fun playSeason(ui: SeasonUi, season: Int): List<Pair<Watched, WeakReference<Any>>> {
     val tracked = mutableListOf<Pair<Watched, WeakReference<Any>>>()
     for (episode in 1..6) {
+        val start = tracked.size
         ui.playEpisode(season, episode) { kind, value -> tracked.add(kind to WeakReference(value)) }
+        val current = tracked.subList(start, tracked.size)
+        for (kind in Watched.entries) {
+            check(current.any { it.first == kind }) { "Season $season episode $episode missing $kind" }
+        }
         if (episode == 3) {
             ui.switchLanguage()
             ui.changeTier()
         }
     }
-    for (kind in Watched.entries) {
-        check(tracked.any { it.first == kind }) { "Season $season missing $kind" }
-    }
     return tracked
 }
 
-internal fun runSoak(ui: SeasonUi): List<SoakSample> {
-    sampleJvm()
+internal fun runSoak(ui: SeasonUi, sample: (Int, Int) -> SoakSample = ::sampleJvm): List<SoakSample> {
+    sampleJvm(0, 0)
     val readings = mutableListOf<SoakSample>()
     for (season in 1..3) {
         if (season > 1) ui.resetStory()
@@ -64,10 +74,10 @@ internal fun runSoak(ui: SeasonUi): List<SoakSample> {
         val sentinel = WeakReference(Any())
         System.gc()
         check(sentinel.refersTo(null)) { "Season $season collection unconfirmed" }
-        val reading = sampleJvm()
         val retained = tracked.filterNot { it.second.refersTo(null) }.map { it.first }
-        Reference.reachabilityFence(ui)
         check(retained.isEmpty()) { "Season $season retained $retained" }
+        val reading = sample(tracked.size, retained.size)
+        Reference.reachabilityFence(ui)
         readings.add(reading)
         reading.checkAgainst(readings.first())
     }
@@ -75,20 +85,30 @@ internal fun runSoak(ui: SeasonUi): List<SoakSample> {
 }
 
 class SoakTest {
+    private class Recorder(val stream: Any, val readPrimary: () -> Any)
+
     private class Fixture(
         val retain: Watched? = null,
         val omit: Watched? = null,
         val retainSeason: Int = 1,
+        val omitEpisode: Int? = null,
     ) : SeasonUi {
         val actions = mutableListOf<String>()
         var held: Any? = null
 
         override fun playEpisode(season: Int, episode: Int, watch: (Watched, Any) -> Unit) {
             actions.add("$season.$episode")
+            val store = Any()
+            val recorder = Recorder(Any()) { store }
             for (kind in Watched.entries) {
-                if (kind == omit) continue
-                val value = Any()
-                watch(kind, value)
+                val value = when (kind) {
+                    Watched.STORE -> store
+                    Watched.RECORDER -> recorder
+                    Watched.STREAM -> recorder.stream
+                    Watched.CALLBACK -> recorder.readPrimary
+                    else -> Any()
+                }
+                if (kind != omit || (omitEpisode != null && episode != omitEpisode)) watch(kind, value)
                 if (kind == retain && episode == 1 && season == retainSeason) held = value
             }
         }
@@ -111,6 +131,10 @@ class SoakTest {
         val ui = Fixture()
         val readings = runSoak(ui)
         assertEquals(3, readings.size)
+        for (reading in readings) {
+            assertEquals(48, reading.watched)
+            assertEquals(0, reading.survivors)
+        }
         val expected = (1..3).joinToString(" reset ") { s ->
             "$s.1 $s.2 $s.3 language tier $s.4 $s.5 $s.6"
         }
@@ -121,8 +145,16 @@ class SoakTest {
     @Test fun retainedFirstEpisodeObjectsFailBeforeReset() {
         for (kind in Watched.entries) {
             val ui = Fixture(retain = kind)
-            val failure = assertFailsWith<IllegalStateException> { runSoak(ui) }
-            assertEquals("Season 1 retained [$kind]", failure.message)
+            val failure = assertFailsWith<IllegalStateException> {
+                runSoak(ui) { _, _ -> error("Sampled a contaminated season") }
+            }
+            val expected = when (kind) {
+                Watched.RECORDER -> "[STORE, RECORDER, STREAM, CALLBACK]"
+                Watched.CALLBACK -> "[STORE, CALLBACK]"
+                else -> "[$kind]"
+            }
+            assertEquals("Season 1 retained $expected", failure.message)
+            assertEquals("1.6", ui.actions.last())
         }
     }
 
@@ -136,12 +168,19 @@ class SoakTest {
     @Test fun rejectMissingWatches() {
         for (kind in Watched.entries) {
             val failure = assertFailsWith<IllegalStateException> { runSoak(Fixture(omit = kind)) }
-            assertEquals("Season 1 missing $kind", failure.message)
+            assertEquals("Season 1 episode 1 missing $kind", failure.message)
         }
     }
 
+    @Test fun laterWatchesCannotCoverAMissingFirstRecorder() {
+        val ui = Fixture(retain = Watched.RECORDER, omit = Watched.RECORDER, omitEpisode = 1)
+        val failure = assertFailsWith<IllegalStateException> { runSoak(ui) }
+        assertEquals("Season 1 episode 1 missing RECORDER", failure.message)
+        assertEquals(listOf("1.1"), ui.actions)
+    }
+
     @Test fun compareBothDirectionsAndExactCounts() {
-        val first = SoakSample(10_000_000, 3, 7)
+        val first = SoakSample(10_000_000, 3, 7, 48, 0)
         for (sign in listOf(-1, 1)) {
             first.copy(heapBytes = first.heapBytes + sign * 5_000_000).checkAgainst(first)
             for (bad in listOf(
