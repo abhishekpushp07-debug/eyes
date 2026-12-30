@@ -44,10 +44,16 @@ internal fun SlicePlayer.done() =
 internal fun inTheHearing(
     frames: ActivityFrames,
     walk: SlicePlayer.() -> Unit,
+) = fromTheShelf(frames, "The Last Word", walk)
+
+internal fun fromTheShelf(
+    frames: ActivityFrames,
+    title: String,
+    walk: SlicePlayer.() -> Unit,
 ) = SlicePlayer(frames).use { player ->
     with(player) {
         advanceUntil("catalog") { host.startup.value != null }
-        tap("shelf", "The Last Word")
+        tap("shelf", title)
         tap("play", "Play")
         advanceUntil("player") { host.state.value is RootState.InTitle && host.title.value != null }
         rest()

@@ -1,0 +1,252 @@
+{
+ "door1": [
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchMemory.kt",
+   "if (sitting == this.sitting) playback == now.playback else",
+   "if (sitting == this.sitting) playback >= 0 else"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+   "seen.firstOrNull() === target",
+   "seen.lastOrNull() === target"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+   "if (shown != null && desk == null) memory.open = null",
+   "if (shown != null && desk == null) memory.open = note"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+   "if (note.status.selected) desk.reel.jump(note.placeMs)",
+   "desk.reel.jump(note.placeMs)"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchMemory.kt",
+   "val now = left + desks.mapValues",
+   "val now = desks.mapValues"
+  ]
+ ],
+ "door2": [
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchMemory.kt",
+   "else inputs <= now.inputs",
+   "else inputs >= 0"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+   "if (playing == null && memory.open?.value == target.asset.id) playing",
+   "if (playing != null && memory.open?.value == target.asset.id) playing"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+   "if (shown != null && desk == null) memory.open = null",
+   "if (desk == null) memory.open = null"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+   "Animatable(if (pulled) ORIGIN else WHOLE)",
+   "Animatable(if (pulled) ORIGIN else ORIGIN)"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchMemory.kt",
+   "        begun += lines.first().split(' ').mapNotNull(String::toIntOrNull)\n",
+   ""
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+   "desk.run == BenchRun.RUNS && !silent",
+   "desk.run == BenchRun.RUNS || silent"
+  ]
+ ],
+ "door3": [
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchMemory.kt",
+   "lines.first() == now.episode &&",
+   "lines.isNotEmpty() &&"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+   "key(playing, frame.director.focus) { PageBackHandler(enabled = !aside, close = leave) }",
+   "PageBackHandler(enabled = !aside, close = leave)"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchMemory.kt",
+   "(now ?: shown).also { shown = it }",
+   "(now ?: SoundTable(emptyList(), emptyList())).also { shown = it }"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+   "playing?.let(phone::after) ?: phone",
+   "playing?.let { phone } ?: phone"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchMemory.kt",
+   "public fun again(): BenchMemory = BenchMemory(sitting)",
+   "public fun again(): BenchMemory = BenchMemory(sitting.inc())"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+   "        playing?.back(desk.reel.placeMs, runs)\n",
+   "        if (runs) playing?.back(desk.reel.placeMs, runs)\n"
+  ]
+ ],
+ "app1": [
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+   "val tools = LocalToolMemory.current ?: return memory.keep(played)",
+   "val tools = LocalToolMemory.current?.takeIf { played().inputs < 0 } ?: return memory.keep(played)"
+  ]
+ ],
+ "app2": [
+  [
+   "app/src/main/kotlin/studio/app/book3/P62Wiring.kt",
+   "if (known?.first == playback) return known.second",
+   "if (known != null) return known.second"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+   "glass?.Covered { leave(it) }",
+   "glass?.Covered { playing = null }"
+  ]
+ ],
+ "rules1": [
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundQuestions.kt",
+   "if (known || option.result == ChoiceResult.RIGHT) continue",
+   "if (known || option.result == ChoiceResult.RIGHT || index > 1) continue"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundQuestions.kt",
+   "recordings.filter { it != about && shown.comes(it.note, question.pc) }",
+   "recordings.filter { it != about }"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundRules.kt",
+   "made.toMs - made.fromMs < SoundBench.FRAME_MS ->",
+   "made.toMs - made.fromMs < 1 ->"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundRules.kt",
+   "            it.lasts > MOMENT_MS ||\n                others",
+   "            others"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundQuestions.kt",
+   "place.frame * SoundBench.FRAME_MS >= about.bench.lengthMs",
+   "place.frame * SoundBench.FRAME_MS > about.bench.lengthMs"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundRules.kt",
+   "if (recordings.size == benches.size && lost.isEmpty())",
+   "if (recordings.size == benches.size)"
+  ]
+ ],
+ "rules2": [
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundQuestions.kt",
+   "                hour.at(mark.fromMs - ROOM_MS) == time &&\n                    hour.at(mark.toMs + ROOM_MS) == time",
+   "                hour.at(mark.fromMs - ROOM_MS) == time"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundRules.kt",
+   "            it.lasts > MOMENT_MS ||\n                others.sumOf { one -> one.lasts } > own.sumOf { one -> one.lasts }",
+   "            it.lasts > MOMENT_MS + own.size * 0"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundQuestions.kt",
+   "        got(question, other)\n        for (one",
+   "        for (one"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundQuestions.kt",
+   "marks.filter { it.channel == null }",
+   "marks.filter { it.channel == null && it.fromMs > 0 }"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundRules.kt",
+   "abs(it.fromMs - gap) <= NEAR_MS",
+   "it.fromMs - gap <= NEAR_MS"
+  ]
+ ],
+ "again1": [
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+   "if (shown != null && desk == null) memory.open = null",
+   "if (desk == null) memory.open = null"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+   "Animatable(if (pulled) ORIGIN else WHOLE)",
+   "Animatable(if (pulled) ORIGIN else ORIGIN)"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+   "desk.run == BenchRun.RUNS && !silent",
+   "desk.run == BenchRun.RUNS || silent"
+  ]
+ ],
+ "again2": [
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchMemory.kt",
+   "public fun again(): BenchMemory = BenchMemory(sitting)",
+   "public fun again(): BenchMemory = BenchMemory(sitting.inc())"
+  ]
+ ],
+ "app3": [
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+   "key(playing, frame.director.focus) { PageBackHandler(enabled = !aside, close = leave) }",
+   "PageBackHandler(enabled = !aside, close = leave)"
+  ]
+ ],
+ "app4": [
+  [
+   "app/src/main/kotlin/studio/app/book3/P62Wiring.kt",
+   "if (known?.first == playback) return known.second",
+   "if (known != null) return known.second"
+  ]
+ ],
+ "silent": [
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+   "desk.run == BenchRun.RUNS && !silent",
+   "desk.run == BenchRun.RUNS || silent"
+  ]
+ ],
+ "rules3": [
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundQuestions.kt",
+   "if (known || option.result == ChoiceResult.RIGHT) continue",
+   "if (known || option.result == ChoiceResult.RIGHT || index > 1) continue"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundQuestions.kt",
+   "marks.filter { it.channel == null }",
+   "marks.filter { it.channel == null && it.text.isEmpty() }"
+  ]
+ ],
+ "anew": [
+  [
+   "app/src/main/kotlin/studio/app/RootHost.kt",
+   "if (it) tools.forget(id)",
+   "if (it && id.value.isEmpty()) tools.forget(id)"
+  ],
+  [
+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchMemory.kt",
+   "else inputs <= now.inputs",
+   "else inputs >= 0"
+  ]
+ ],
+ "rules4": [
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/emit/BenchSidecar.kt",
+   "facts.durationMs != measured.lengthMs",
+   "facts.durationMs < measured.lengthMs"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/emit/BenchSidecar.kt",
+   "Louder(maxOf(it.from, mark.fromMs), minOf(it.to, mark.toMs), it.side)",
+   "Louder(it.from, minOf(it.to, mark.toMs), it.side)"
+  ]
+ ]
+}

@@ -49,6 +49,10 @@ public class StatementReader(
         return Writing(prompt.index, statement.kind, statement.paper, statement.words, page)
     }
 
+    /**
+     * [send] gets the answer his name stands under. When he has just come back the story may still be telling the lines before its
+     * question: then nobody takes the answer yet, and his name stands all the same.
+     */
     public fun sign(
         frame: SessionState,
         page: Composition,
@@ -59,7 +63,14 @@ public class StatementReader(
         if (page.places.all { it.standing == null }) return Signing.EMPTY
         if (page.missing.isNotEmpty()) return Signing.MISSING
         val answer = Input.Submit(ask, page.answer)
-        return if (owner.routeAnswer(frame, answer, {}, send)) Signing.SENT else Signing.STALE
+        val taken =
+            if (frame.decisionContext == null && frame.stillAsks(ask)) {
+                send(answer)
+                true
+            } else {
+                owner.routeAnswer(frame, answer, {}, send)
+            }
+        return if (taken) Signing.SENT else Signing.STALE
     }
 
     private fun given(ask: Int): List<String> {

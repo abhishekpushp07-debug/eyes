@@ -35,6 +35,7 @@ internal object ToolKinds {
             "place" to Kind(counted = true, missLimit = MISSES),
             "plea" to Kind(inRoom = true),
             "search" to Kind(missLimit = MISSES),
+            "statement" to Kind(roaming = true, inRoom = true),
             "timeline" to Kind(counted = true, roaming = true, missLimit = MISSES),
             "unlock" to Kind(counted = true, missLimit = MISSES),
         )

@@ -1,0 +1,29 @@
+[[contacts]]
+id = "wren"
+name = "Wren"
+aliases = ["ME"]
+kind = "ME"
+[[contacts]]
+id = "jory"
+name = "Jory"
+[[contacts]]
+id = "tamm"
+name = "Mrs Tamm"
+[[contacts]]
+id = "harl"
+name = "Harl"
+
+[[threads]]
+id = "jory"
+written = "Jory"
+title = "Jory"
+kind = "CHAT"
+host = "chat"
+members = ["wren", "jory"]
+[[threads]]
+id = "tamm"
+written = "Mrs Tamm"
+title = "Mrs Tamm"
+kind = "CHAT"
+host = "chat"
+members = ["wren", "tamm"]

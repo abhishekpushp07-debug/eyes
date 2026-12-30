@@ -23,18 +23,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.flow.collectLatest
 import studio.kernel.Lexicon
 import studio.surfaces.hearing.COLUMN
@@ -57,6 +62,7 @@ internal data class PageLine(
 )
 
 /** The paper as it lies before him: every ruled place with all that was ever written on it, and the one the pen stands over. */
+@Suppress("LongParameterList") // The parts of one sheet of paper.
 @Immutable
 internal data class StatementSheet(
     val title: String,
@@ -64,7 +70,13 @@ internal data class StatementSheet(
     val open: Int? = null,
     val head: PersistentList<String> = persistentListOf(),
     val foot: PersistentList<String> = persistentListOf(),
-)
+    /** What the paper asks before it lets him sign, beside the place it means. What means no place stands over the signature. */
+    val notes: PersistentMap<Int, String> = persistentMapOf(),
+) {
+    internal companion object {
+        const val NOWHERE = -1
+    }
+}
 
 /** What all places of one page share. [looking] is false while the page is laid down: what stood there already is not written again. */
 @Immutable
@@ -97,8 +109,9 @@ internal fun statementPage(
     ) {
         Text(sheet.title, Modifier.semantics { heading() }, look.title, look.ink.words)
         for (line in sheet.head) Text(line, Modifier, look.printed, look.ink.quiet)
-        sheet.places.forEachIndexed { at, lines -> place(at, lines, at == sheet.open, hand) }
+        sheet.places.forEachIndexed { at, lines -> place(at, lines, at == sheet.open, hand, sheet.notes[at]) }
         for (line in sheet.foot) Text(line, Modifier.padding(top = COLUMN.dp), look.printed, look.ink.quiet)
+        sheet.notes[StatementSheet.NOWHERE]?.let { note(it, look) }
         end()
     }
     SideEffect { hand.looking = true }
@@ -110,6 +123,7 @@ private fun place(
     lines: PersistentList<PageLine>,
     open: Boolean,
     hand: PageHand,
+    asks: String?,
 ) {
     val lexicon = Studio.lexicon
     val spoken = remember(at, lines, lexicon) { lines.spoken(at + ONE, lexicon) }
@@ -139,7 +153,26 @@ private fun place(
             key(line.words, again) { ink(line, hand, Modifier.clearAndSetSemantics {}) }
         }
     }
+    asks?.let { note(it, hand.look) }
 }
+
+/** Written into the margin by the paper itself, in the ink of the form and not in his. Whoever does not see it hears it. */
+@Composable
+private fun note(
+    words: String,
+    look: StatementLook,
+) = Text(
+    words,
+    Modifier
+        .padding(top = LEAST_ROOM.dp)
+        .drawBehind {
+            val margin = HAIR.dp.toPx()
+            drawLine(look.ink.words, Offset(margin, START), Offset(margin, size.height), PEN.dp.toPx())
+        }.padding(start = COLUMN.dp)
+        .semantics { liveRegion = LiveRegionMode.Polite },
+    look.printed,
+    look.ink.words,
+)
 
 /** The rule under the open place is a pen's stroke instead of a hair, and it draws breath twice. Then the page lies still. */
 @Composable
@@ -182,7 +215,7 @@ private fun List<PageLine>.spoken(
     return lexicon.text(LINE, at, "words" to says.joinToString(" "))
 }
 
-private const val OPEN = "statement.line.open"
+internal const val OPEN = "statement.line.open"
 private const val EMPTY = "statement.line.empty"
 private const val LINE = "statement.line"
 private const val STRUCK = "statement.line.struck"

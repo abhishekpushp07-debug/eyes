@@ -9,22 +9,22 @@ Where pages differ, the order is: the owner's own words, `DECISIONS.md`, `start/
 
 | Crew | Phases | Head of `book3/sNN` | Done, broken by a second agent | Built, not checked | Waits for a phone, the story or a build | Not begun |
 |---|---|---|---|---|---|---|
-| S01 | 51 + 55 | 502b93e0b | 12 | 25 | 0 | 13 |
-| S02 | 52 | 0fb1eb69a | 10 | 6 | 1 | 8 |
-| S03 | 53 + 61 | f90d1db1e | 38 | 1 | 3 | 8 |
-| S04 | 54 + 56 | c3154a8cd | 24 | 8 | 3 | 15 |
-| S05 | 57 + 60 | ea65771e7 | 14 | 20 | 3 | 13 |
-| S06 | 58 + 66 | 916432ece | 19 | 22 | 5 | 4 |
-| S07 | 59 | 732652ce4 | 10 | 12 | 1 | 2 |
-| S08 | 62 | 34cafce5e | 8 | 16 | 0 | 1 |
-| S09 | 63 | ef585aab6 | 3 | 19 | 1 | 2 |
-| S10 | 64 | b943bca46 | 1 | 21 | 0 | 3 |
-| S11 | 65 + 75 | 4ecaa34b6 | 2 | 32 | 3 | 13 |
-| S12 | 67 + 74 | 84a36dd76 | 14 | 8 | 0 | 28 |
-| S13 | 68 + 69 | 24006acec | 26 | 10 | 1 | 13 |
-| S14 | 70 + 71 | 0c6575d2f | 25 | 8 | 0 | 17 |
-| S15 | 72 + 73 | dc4632b6f | 16 | 17 | 0 | 17 |
-| all | 25 phases, 625 pockets | `book3/joined` 26be43d77 | 222 | 225 | 21 | 157 |
+| S01 | 51 + 55 | 76c161a1a | 14 | 23 | 0 | 13 |
+| S02 | 52 | 4a92b4385 | 10 | 6 | 1 | 8 |
+| S03 | 53 + 61 | e15160424 | 37 | 2 | 3 | 8 |
+| S04 | 54 + 56 | f467f8e00 | 24 | 8 | 3 | 15 |
+| S05 | 57 + 60 | 359b1b42b | 14 | 20 | 3 | 13 |
+| S06 | 58 + 66 | 6790a3ffd | 17 | 23 | 6 | 4 |
+| S07 | 59 | 375c60b1f | 10 | 12 | 1 | 2 |
+| S08 | 62 | 6408f630d | 9 | 15 | 0 | 1 |
+| S09 | 63 | 4d61a310a | 3 | 19 | 1 | 2 |
+| S10 | 64 | 85b984c91 | 1 | 21 | 0 | 3 |
+| S11 | 65 + 75 | d469ef2b8 | 2 | 32 | 3 | 13 |
+| S12 | 67 + 74 | 49534c48a | 14 | 8 | 0 | 28 |
+| S13 | 68 + 69 | dfeee2ee7 | 26 | 10 | 1 | 13 |
+| S14 | 70 + 71 | 6ffe2b6af | 25 | 8 | 0 | 17 |
+| S15 | 72 + 73 | c4f48c881 | 16 | 16 | 0 | 18 |
+| all | 25 phases, 625 pockets | `book3/joined` 0057b6233 | 222 | 223 | 22 | 158 |
 
 **Saved work** lies as patches in `docs/book3/wip/` of each crew's own branch; the base stands in the first line. The first lines of the newer ones also say what ran and what never compiled; the crews wrote them anew on 30 December between 14:36 and 14:46 UTC. S11's older `.mbox` files have a note in their first line: `sed 1d file | git am -3`.
 
@@ -35,11 +35,11 @@ What the marks mean stands in `README.md`. **Built** is written and green, but n
 Nothing has run on a real phone. Seven phases (55, 56, 60, 66, 69, 74, 75) can only be finished when the final story is there; their machinery is what is being built. Phases 26 to 50 (Book 2) are being built beside us
 on `book2/work-*` by another team: read them, never touch them. Our Phase 75 is finished only after Book 2 has passed its Phase 50 and both are one tree. `BOOK2.md` names the 22 places where the two differ.
 
-**What stands above round fifteen** and may go into round sixteen: `start/WORK.md`.
+**What stands above round sixteen** and may go into round seventeen: `start/WORK.md`.
 
 ## The way from here, in this order
 
-**1. Common ground first.** `book3/joined` holds round fifteen: code 1fdc4a617 (b1520ffa5 with its pages), joined by S11 on 30 December at 14:08 UTC. It is round fourteen (cb34c1920) and above it: S07 4ffa28c1d, S09 d896e8590, S10 b3969451b, S04 7a815f0e7, S08 36cf26f72, S05 82e3ecdd3, S01 a0362c39a, S14 9f33042e8, S06 8012e73b8. Pure modules whole 4,726 tests, 0 failed, `compileTitles` and `simTitles` with them. Android, all twenty modules whole: 4,750 tests, 1 red, `ChannelSheetShotsTest` (S03; green alone); `:app` 444, 0 failed. Guards, seams, API pages, every test source and the APK are green on the commit itself.
+**1. Common ground first.** `book3/joined` holds round sixteen, c061057d2 (numbers in `start/WORK.md`). Below it round fifteen: code 1fdc4a617 (b1520ffa5 with its pages), joined by S11 on 30 December at 14:08 UTC. It is round fourteen (cb34c1920) and above it: S07 4ffa28c1d, S09 d896e8590, S10 b3969451b, S04 7a815f0e7, S08 36cf26f72, S05 82e3ecdd3, S01 a0362c39a, S14 9f33042e8, S06 8012e73b8. Pure modules whole 4,726 tests, 0 failed, `compileTitles` and `simTitles` with them. Android, all twenty modules whole: 4,750 tests, 1 red, `ChannelSheetShotsTest` (S03; green alone); `:app` 444, 0 failed. Guards, seams, API pages, every test source and the APK are green on the commit itself.
 One speed limit (`ReplayerTest`) is red beside another build and green alone (37,410 of 20,000 inputs a second).
 The numbers per module: `resume/s11.md`, section 1. **Not run:** a phone, `fresh.sh`, the tool tests, detekt and ktlint anew. The owner has had a test app of round fourteen (cb34c1920, sixteen practice titles, no story) since 30 December, 13:55 UTC: what is reported from a real phone comes before everything below.
 Each crew takes this `joined` in once and reads its lines on `hand/s11.md`, and **its lines in `AUDIT-6.md` (23 findings, 12 serious) with decisions 141 to 145.** The serious ones come first, each with its red test before the mend. Then each crew's next piece (the newest word is each crew's own `resume/sNN.md` and `start/WORK.md`; where a line below is already done, theirs is right):
@@ -102,7 +102,7 @@ its 25 rows say done or a true `pending-…`.
 - One session that writes no app code: it reads all fifteen hand pages every 15 minutes with `python3 tools/book3/board.py --ask`, answers, decides, writes decisions into `DECISIONS.md` on `book3/joined`, reads the real
   diff and test of one or two pockets, and sees that nobody stands still. It writes only in `docs/book3/` on `book3/joined`.
 - A crew that has not pushed for 25 minutes gets a look; a session that waits for a permission is told to the owner in the first line of the next report, with its name.
-- The next free decision is **147**; read 93 to 146 first (roadmap V2, order, cinema rows, the shared scene). Decisions are short, give the reason, and correct an older one openly.
+- The next free decision is **164**; read 93 to 163 first (roadmap V2, order, cinema rows, the shared scene). Decisions are short, give the reason, and correct an older one openly.
 - Independent check rounds (six readers and one sceptic, the crews with the most unchecked pockets) after each second round of the join.
 - The owner is no engineer, works from a phone, and gets short reports in Hindi or Hinglish with Indian time: what changed, what is wrong, what only he can do. No jargon and no invented success.
 - The owner speaks of 175 phases in seven books. The plan in this repository (branch `orders`, folder `plan/`, 26 December) has 150 in six; the longer one is on the branch `roadmap/eyes-175-v2` since
