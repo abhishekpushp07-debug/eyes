@@ -132,7 +132,7 @@ public object Emitter {
                 result.getOrNull().orEmpty()
             }
         problems.addAll(assetProblems(assets, options, problems))
-        problems.addAll(PictureCuts(source.titleDir).changed(trees, options.release))
+        problems.addAll(PictureCuts(source.titleDir).changed(times.trees, options.release))
         problems.addAll(WaitsFor(source, seasons).problems(options.release))
         val media = mediaIndex(assets, problems)
         val directory = source.bindFiles(seasons, assets, options.release)

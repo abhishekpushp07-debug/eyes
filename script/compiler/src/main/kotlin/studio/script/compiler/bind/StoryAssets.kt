@@ -32,7 +32,7 @@ internal fun StoryToml.named(): List<NamedAsset> =
         table.written(source.data)?.let { (data, path) -> table.named(file, source, data, path) }.orEmpty()
     } +
         source.data.filterKeys { it !in tables.keys }.flatMap { (key, value) ->
-            value.answers(key).map { (id, kind, at) -> NamedAsset(id, kind, SourceRef(file, source.line(at)), true) }
+            value.answers(key).map { (id, kind, at) -> NamedAsset(id, kind, SourceRef(file, source.line(at)), key, answer = true) }
         }
 
 internal fun WriterTable<*>.assets(
