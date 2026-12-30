@@ -159,19 +159,11 @@ class WaitsForTest {
         assertEquals(listOf(done), told("[[need]]\n$word", true).filterNot { "e1.story" in it })
     }
 
-    /** The player is told to do it with his own hand, and nothing on the phone answers to it. */
+    /** Nothing on the phone answers to it, and ActionCheck says so. Two rules must not tell the writer of one thing. */
     @Test
-    fun anActionWithNothingToTouchStopsARelease() {
-        fun desk(targets: String = "") =
-            SmallTitle("@ Tove\n06:05 Tove: The key is gone\n$DESK").bind(FIRST, "$ACT$targets")
-        val list = "Nothing says yet how this plays: a button on the thing itself. It plays as plain text"
-        val tonight = "e1.story:4: $list. Only a release waits for it. $NO_TARGETS"
-        assertEquals(listOf(tonight), told(null, story = desk()))
-        assertEquals(listOf("STOP e1.story:4: $list. $NO_TARGETS $FOR_GOOD"), told(null, true, desk()))
-        assertEquals(emptyList(), told(row("a button on the thing itself", "text", "The slip"), true, desk()))
-        // One answer that can be touched is enough: to leave a thing alone is an answer too.
-        val one = "[[choice.option]]\nat = \"Take it\"\ntargets = ['thread(tove)']\n"
-        assertEquals(emptyList(), told(null, true, desk(one)))
+    fun anActionWithNothingToTouchIsLeftToItsOwnRule() {
+        val story = SmallTitle("@ Tove\n06:05 Tove: The key is gone\n$DESK").bind(FIRST, ACT)
+        for (release in listOf(false, true)) assertEquals(emptyList(), told(null, release, story))
     }
 
     /** The question is bound and well. Only the note above it waits, and the row for the line is about that. */

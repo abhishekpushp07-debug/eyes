@@ -293,6 +293,7 @@ internal class MoveIn(
         val made = setOf(Lack.FILE, Lack.STAND_IN)
 
         /** The page has a table of its own for what is to be made and for what waits for a phase. */
-        val shown = setOf(ProblemCode.ASSET_MISSING, ProblemCode.STORY_NEED_OPEN)
+        val shown =
+            setOf(ProblemCode.ASSET_MISSING, ProblemCode.STORY_NEED_OPEN, ProblemCode.STORY_NEED_PLANNED)
     }
 }
