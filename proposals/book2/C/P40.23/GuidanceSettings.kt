@@ -4,6 +4,9 @@ import java.util.IdentityHashMap
 import studio.ui.hub.settings.SettingAction
 import studio.ui.hub.settings.SettingRow
 
+/** The writer returns the opening it settled, including a verified refusal. */
+internal class ReplayResult(val opening: Any)
+
 /** The selected writer owns the preference and validates the settings opening before every edit. */
 internal class GuidanceSettings(
     private val presentation: () -> Any?,
@@ -16,19 +19,22 @@ internal class GuidanceSettings(
         this(presentation, choose, replay, { Unit })
 
     private enum class Edit { Level, Replay }
+    private class Binding { var owner: Any? = null }
 
-    private var binding: Any? = null
+    private var binding: Binding? = null
     private var writing = false
     private val pendingReplays = IdentityHashMap<Any, Any>()
 
     /** Verify the original writer's outcome under a fresh opening. No readback ever resends a reset. */
-    fun reconcileReplay(original: Any, current: Any, readBack: () -> Boolean): Boolean {
+    fun reconcileReplay(original: Any, current: Any, readBack: () -> ReplayResult?): Boolean {
         if (writing || original === current) return false
         val owner = player() ?: return false
         if (pendingReplays[owner] !== original || presentation() !== current) return false
+        val issued = binding
         writing = true
         try {
-            if (!readBack() || player() !== owner || presentation() !== current) return false
+            if (readBack()?.opening !== original) return false
+            if (player() !== owner || presentation() !== current || binding !== issued) return false
             pendingReplays.remove(owner)
             binding = null
             return true
@@ -39,9 +45,10 @@ internal class GuidanceSettings(
 
     /** Bind a single publication of Section.Guidance, even if the words have not changed. */
     fun rows(choice: GuideChoice): List<SettingRow> {
-        val issued = Any()
+        val issued = Binding()
         binding = issued
         val owner = player() ?: return emptyList()
+        issued.owner = owner
         val opening = presentation() ?: return emptyList()
         if (binding !== issued) return emptyList()
 
@@ -54,9 +61,9 @@ internal class GuidanceSettings(
                 val saved = try {
                     write(opening)
                 } catch (failure: Throwable) {
-                    // A synchronous redraw can precede a lost acknowledgement.
+                    // A newer player's controls can already be visible when this writer fails.
                     if (edit == Edit.Replay) pendingReplays[owner] = opening
-                    binding = null
+                    if (binding?.owner === owner) binding = null
                     throw failure
                 }
                 // Only a definite refusal can retry this edit. A synchronous rebind already owns its own pair.

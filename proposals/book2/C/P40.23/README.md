@@ -44,8 +44,9 @@ story reset or forget to request tips.
 
 Return true only on a confirmed edit. An explicit false permits retry
 on the same live pair if no replacement has arrived. A thrown write
-withdraws both actions, including a pair published synchronously before
-the exception. After a lost choice reply, read the selected writer's
+withdraws both actions for that player, including a pair published
+synchronously before the exception. A replacement player's pair stays
+usable after the failing write unwinds, even with identical edit keys. After a lost choice reply, read the selected writer's
 persisted choice before publishing again. The hub's ordinary store
 revision cannot detect another writer's save.
 
@@ -59,14 +60,18 @@ edit their settings. Never resubmit an uncertain replay.
 With the original player selected on a fresh settings opening, call
 `settings.reconcileReplay(original, current) { ... }`. The callback
 must verify the original writer's settled outcome against its persisted
-flags, choice and retained prompt. Return true for a verified commit
-or a verified absence of a commit. Leave uncertainty blocked. Reading
+flags, choice and retained prompt. For a verified commit or verified
+absence of a commit, return the writer's ReplayResult containing the
+opening of the request it actually settled. Never substitute the
+opening currently being queried. Return null while uncertain. Reading
 the current choice alone cannot establish whether replay cleared flags.
 Never start a second prompt, claim again or clear flags during readback.
 Retire the old prompt normally on a profile change.
 
-An absent or wrong player, stale opening, failed read, nested call or
-selection change during readback cannot release the block. After a
+A late result for another request, an absent or wrong player, stale
+opening, failed read, nested call or synchronous replacement of the rows
+during readback cannot release the block. Retry the read with the current
+publication. No edit is retried automatically. After a
 successful readback publish fresh rows from the writer. The old pair
 stays dead. A further edit requires explicit input. The in-memory guard
 does not replace durable writer recovery across process death.
@@ -91,7 +96,9 @@ frame. It checks firstTime across every skill, preserved doneUnaided
 flags and misses, and an independent player's book. A second case loses
 the acknowledgement after the prompt has actually cleared flags. It
 changes players, rejects stale and interrupted readback, then reopens
-both file-backed test choices and books. SkillBook currently
+both file-backed test choices and books. A third case rejects an earlier
+writer result during another uncertain reset with the same player and
+identical visible controls. SkillBook currently
 exposes a completion flag per skill. Numeric completion totals, the
 P40.01 wording and rules, P40.12 install persistence, P13.12 navigation,
 live preference storage, localization and actual frame delivery remain

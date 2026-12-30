@@ -136,6 +136,7 @@ private fun lostReplay(root: java.io.File) {
     val lost = IllegalStateException("Replay reply lost")
     lateinit var controls: GuidanceSettings
     lateinit var premature: List<SettingRow>
+    lateinit var result: ReplayResult
     var resets = 0
     controls = GuidanceSettings({ opening }, { token, next ->
         check(token === opening)
@@ -143,6 +144,7 @@ private fun lostReplay(root: java.io.File) {
         true
     }, { token ->
         check(selected === first && token === original && prompt.returnFromSettings(token, true))
+        result = ReplayResult(token)
         resets++
         check(prompt.active && !prompt.available && !prompt.claim(3))
         opening = checkNotNull(prompt.openSettings())
@@ -170,19 +172,21 @@ private fun lostReplay(root: java.io.File) {
     check((returned + repeated).none { it.pressGuidance() })
     check(!controls.reconcileReplay(original, stale) { error("Wrong readback opening") })
     check(!controls.reconcileReplay(stale, opening) { error("Wrong replay opening") })
-    check(!controls.reconcileReplay(original, opening) { false })
+    check(!controls.reconcileReplay(original, opening) { null })
     check(runCatching { controls.reconcileReplay(original, opening) { throw lost } }.exceptionOrNull() === lost)
     check(!controls.reconcileReplay(original, opening) {
         display(second)
         display(first)
-        true
+        result
     })
     val blocked = controls.rows(choice())
     check(blocked.none { it.pressGuidance() })
     check(controls.reconcileReplay(original, opening) {
         check(!controls.reconcileReplay(original, opening) { error("Nested readback") })
         check(!prompt.active && !prompt.claim(3) && choice() == GuideChoice.Light)
-        book().firstTime(Skill.Search) && book().progress(Skill.Search) == peerBefore.copy(shown = false)
+        result.takeIf {
+            book().firstTime(Skill.Search) && book().progress(Skill.Search) == peerBefore.copy(shown = false)
+        }
     })
     check(!controls.reconcileReplay(original, opening) { error("Duplicate readback") })
     check(blocked.none { it.pressGuidance() } && controls.rows(choice()).first().pressGuidance())
@@ -192,8 +196,53 @@ private fun lostReplay(root: java.io.File) {
     println("P40.23 1 lost replay, 1 reset, 0 repeated claims, 2 reopened players, done and misses preserved")
 }
 
+private fun lateResult() {
+    data class Visit(val id: Int = 0)
+    var opening = Visit()
+    val lost = IllegalStateException("Missing replay result")
+    val results = mutableListOf<ReplayResult>()
+    var levels = 0
+    val settings = GuidanceSettings({ opening }, { token, _ ->
+        check(token === opening)
+        levels++
+        true
+    }, { token ->
+        check(token === opening)
+        results += ReplayResult(token)
+        throw lost
+    })
+    fun rows() = settings.rows(GuideChoice.Light)
+    fun reset(): Visit {
+        val original = Visit()
+        opening = original
+        check(runCatching { rows().last().pressGuidance() }.exceptionOrNull() === lost)
+        opening = Visit()
+        return original
+    }
+    val first = reset()
+    val old = results.single()
+    check(settings.reconcileReplay(first, opening) { old })
+    val second = reset()
+    check(first == second && first !== second)
+    val waiting = rows()
+    check(!settings.reconcileReplay(first, opening) { error("Late request") })
+    check(!settings.reconcileReplay(second, opening) { old })
+    check(!settings.reconcileReplay(second, opening) { ReplayResult(second.copy()) })
+    check(!settings.reconcileReplay(second, opening) {
+        rows()
+        results.last()
+    })
+    val refreshed = rows()
+    check((waiting + refreshed).none { it.pressGuidance() } && results.size == 2 && levels == 0)
+    check(settings.reconcileReplay(second, opening) { results.last() })
+    check(refreshed.none { it.pressGuidance() } && rows().first().pressGuidance())
+    check(results.size == 2 && levels == 1)
+    println("P40.23 2 unresolved resets in sequence, stale result and interrupted publication blocked, 1 fresh edit")
+}
+
 fun main() {
     guidanceControls()
+    lateResult()
     val dir = Files.createTempDirectory("guidance-settings-").toFile()
     try {
         openQuestion(SkillBook(dir.resolve("A"), "T"), SkillBook(dir.resolve("B"), "T"))
