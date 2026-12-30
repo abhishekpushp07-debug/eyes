@@ -7,6 +7,7 @@ import studio.script.compiler.assets.MediaLimit
 import studio.script.compiler.assets.kilobytes
 import studio.script.compiler.emit.PreparedTitle
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.PackHeader
 import studio.script.model.pack.PackCodec
 import studio.script.model.story.FilmTable
 import studio.script.model.story.WallTable
@@ -144,13 +145,17 @@ internal class MediaGate(
 }
 
 /** What the gate says of a title that compiles. A draft hears only what will soon be too much, a release is held back. */
-internal fun PreparedTitle.media(release: Boolean): List<Problem> {
+internal fun PreparedTitle.media(
+    release: Boolean,
+    holds: (PackHeader) -> Boolean = { true },
+): List<Problem> {
     val gate = MediaGate(MediaWeights(assets.files))
     val packs = compilation.packs.mapNotNull { PackCodec.V1.decode(it).getOrNull() }
     val near = gate.warnings(packs).map { Problem(ProblemCode.ASSET_TOO_LARGE, Severity.WARNING, it.sentence) }
     if (!release) return near
+    val later = packs.filterNot { holds(it.header) }.map { "${it.address}: " }
     return near +
-        gate.faults(packs).map {
+        gate.faults(packs).filter { fault -> later.none(fault.sentence::startsWith) }.map {
             val code = if (it.wrong == Wrong.TOO_HEAVY) ProblemCode.ASSET_TOO_LARGE else ProblemCode.ASSET_INVALID
             Problem(code, Severity.ERROR, it.sentence)
         }

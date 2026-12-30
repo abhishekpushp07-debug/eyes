@@ -181,6 +181,21 @@ class PanelDeskTest {
         assertEquals(emptyList(), nextStart().page.value.words)
     }
 
+    /** Who is not counted can still write to the writer, and he hears what became of it. */
+    @Test
+    fun whatHeWroteAndTickedIsAnsweredOnce() {
+        val desk = nextStart()
+        desk.agree(yes.copy(counts = null))
+        val words = PanelWords(at(ONE), clock.day, "The bag at the gate")
+        val build = listOf(reply(ONE, ONE).copy(wrote = clock.day), reply(ONE, ONE).copy(text = "To the lost."))
+        desk.say(words)
+        assertEquals(emptyList(), desk.replies(build))
+        desk.say(words.copy(ticked = true))
+        assertEquals(build.take(ONE), desk.replies(build))
+        desk.read(build.first())
+        assertEquals(emptyList(), nextStart().replies(build))
+    }
+
     @Test
     fun whatHeTakesBackIsGone() {
         val desk = nextStart()

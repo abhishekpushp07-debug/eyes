@@ -67,13 +67,8 @@ internal class WalkPageTest : WalkCase() {
     }
 
     private fun WalkFacts.Evening.standsOn(page: String) {
-        val minutes =
-            Reader.entries.map {
-                time()
-                    .of(it)
-                    .all
-                    .roundToInt()
-            }
+        val played = checkNotNull(time)
+        val minutes = Reader.entries.map { played.of(it).all.roundToInt() }
         assertTrue(minutes.last() > 0 && minutes == minutes.sorted(), "$minutes")
         assertContains(
             page,

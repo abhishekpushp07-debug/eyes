@@ -12,32 +12,25 @@ import java.util.HexFormat
 import java.util.zip.ZipFile
 
 /**
- * The titles of one archive that `studioc seal` wrote, checked without any key: what is signed, that every file is sealed,
- * and that none is missing or too many. The format is owned by :script:model (SealedPack, SealStatement, PackSignature),
- * which the build cannot use.
+ * The titles of one archive that `studioc seal` wrote, checked without any key: what is signed, that every file is sealed
+ * and is the one that was signed, and that none is missing or too many. The format is owned by :script:model (SealedPack,
+ * SealStatement, PackSignature), which the build cannot use.
  */
 internal class ReleaseSeals(
     private val titles: Set<String>,
 ) {
-    private class Sealed(
+    private data class Sealed(
         val slot: String,
-        val length: Int,
+        val sha256: String,
     )
 
-    private val open = titles.flatMap { id -> listOf(INDEX, STATEMENT, SIGNATURE).map { "$TITLES$id/$it" } } + KEYS
+    private val open = titles.flatMap { id -> listOf(FILES, STATEMENT, SIGNATURE).map { "$TITLES$id/$it" } } + KEYS
     private val clear = mutableMapOf<String, ByteArray>()
     private val sealed = mutableMapOf<String, Sealed>()
 
-    /** Everything in the folder of a sealed title but its index, and the list of keys. Its bytes mean nothing to a scan. */
-    fun covers(name: String): Boolean =
-        titles.any { name.startsWith("$TITLES$it/") && name != "$TITLES$it/$INDEX" } ||
-            (titles.isNotEmpty() && name == KEYS)
-
-    /** The writer's replies stand in the index of a sealed title only. */
-    fun allows(
-        id: String,
-        path: String,
-    ): Boolean = id in titles && path == REPLIES
+    /** Everything in the folder of a sealed title, and the list of keys. Its bytes mean nothing to a scan. */
+    private fun covers(name: String): Boolean =
+        titles.any { name.startsWith("$TITLES$it/") } || (titles.isNotEmpty() && name == KEYS)
 
     /** A sealed film may be longer than any plain pack. */
     fun read(
@@ -51,66 +44,58 @@ internal class ReleaseSeals(
         bytes: ByteArray,
         inspect: () -> Unit,
     ) {
-        if (titles.isEmpty()) return inspect()
-        val covered = covers(name)
-        if (!covered && name.endsWith(".pack")) reject("a plain pack beside a sealed title")
-        val before =
-            when {
-                name in open -> clear.put(name, bytes)
-                covered -> sealed.put(name, header(bytes))
-                else -> null
-            }
+        if (!covers(name)) {
+            if (titles.isNotEmpty() && name.endsWith(PACK)) reject("a plain pack beside a sealed title")
+            return inspect()
+        }
+        val before = if (name in open) clear.put(name, bytes) else sealed.put(name, Sealed(slot(bytes), sha256(bytes)))
         if (before != null) reject("duplicate title payload")
-        if (!covered) inspect()
     }
 
-    /** [listed] is every file the indexes name, with its plain length. */
-    fun verify(listed: Map<String, Int>) {
+    fun verify() {
         if (titles.isEmpty()) return
         val keys = trustedKeys(held(KEYS).decodeToString())
-        if (listed.keys != sealed.keys) reject("sealed files inconsistent with the index")
-        for (id in titles) verify(id, keys, listed)
+        for (id in titles) verify("$TITLES$id/", id, keys)
     }
 
     private fun verify(
-        id: String,
-        keys: Map<String, PublicKey>,
-        listed: Map<String, Int>,
-    ) {
-        val root = "$TITLES$id/"
-        val episodes = episodes(root, id, keys)
-        val files = listed.filterKeys { it.startsWith(root) }.mapKeys { it.key.removePrefix(root) }
-        val packs = files.keys.filter { it.endsWith(PACK) && it != ROOT_PACK }.map { it.removeSuffix(PACK) }
-        if (packs.sorted() != episodes.sorted()) reject("a seal for other episodes")
-        for ((path, size) in files) {
-            val file = sealed.getValue(root + path)
-            if (!file.fits(path, episodes)) reject("a file sealed with the key of another")
-            if (file.length != sealedSize(size, file.slot)) reject("a sealed file of another length")
-        }
-    }
-
-    private fun Sealed.fits(
-        path: String,
-        episodes: List<String>,
-    ): Boolean =
-        when {
-            path.startsWith("assets/") && !path.endsWith(PACK) -> slot == TITLE_SLOT || slot in episodes
-            path.endsWith(PACK) && path != ROOT_PACK -> slot == path.removeSuffix(PACK)
-            else -> slot == TITLE_SLOT
-        }
-
-    /** Nothing in the statement is believed before its signature. */
-    private fun episodes(
         root: String,
         id: String,
         keys: Map<String, PublicKey>,
-    ): List<String> {
+    ) {
+        val said = statement(root, id, keys)
+        val episodes = (said["episodes"] as? List<*>).orEmpty().map { "$it" }
+        val files = sealed.filterKeys { it.startsWith(root) }.mapKeys { it.key.removePrefix(root) }
+        val list = files.toSortedMap().entries.joinToString("") { (path, file) -> "${file.sha256} $path\n" }
+        if (list != held(root + FILES).decodeToString()) reject("other sealed files than were signed")
+        if (said["index"] != files[INDEX]?.sha256) reject("a seal for another index")
+        val packs = files.keys.filter(episodePath::matches).map { it.removeSuffix(PACK) }
+        if (packs.sorted() != episodes.sorted()) reject("a seal for other episodes")
+        for ((path, file) in files) {
+            val slots =
+                when {
+                    path in ofTheTitle -> listOf(SLOT)
+                    assetPath.matches(path) -> episodes + SLOT
+                    episodePath.matches(path) -> listOf(path.removeSuffix(PACK))
+                    else -> reject("an unexpected file in a sealed title")
+                }
+            if (file.slot !in slots) reject("a file sealed with the key of another")
+        }
+    }
+
+    /** Nothing in the statement is believed before its signature. */
+    private fun statement(
+        root: String,
+        id: String,
+        keys: Map<String, PublicKey>,
+    ): Map<*, *> {
         val statement = held(root + STATEMENT)
         if (!signed(statement, held(root + SIGNATURE), keys)) reject("a seal that no listed key has signed")
         val said = JsonSlurper().parse(statement) as? Map<*, *> ?: reject("an invalid seal")
-        if (said["title"] != id || said["index"] != sha256(held(root + INDEX))) reject("a seal for another index")
+        if (said["title"] != id) reject("a seal for another title")
+        if (said["files"] != sha256(held(root + FILES))) reject("a seal for another list of files")
         if ((said["doors"] as? List<*>).isNullOrEmpty()) reject("a signed title that is not sealed")
-        return (said["episodes"] as? List<*>).orEmpty().map { "$it" }
+        return said
     }
 
     private fun held(name: String): ByteArray =
@@ -131,39 +116,31 @@ internal class ReleaseSeals(
         }
 
         private const val INDEX = "index.json"
+        private const val FILES = "seal.files"
         internal const val STATEMENT = "seal.json"
         internal const val SIGNATURE = "seal.sig"
         private const val KEYS = "assets/seal/$KEY_LIST"
-        private const val REPLIES = "panel.json"
-        private const val ROOT_PACK = "title.pack"
         private const val PACK = ".pack"
-        private const val TITLE_SLOT = "title"
+        private const val SLOT = "title"
+
+        /** What belongs to the whole title. The writer's replies come in a sealed one only. */
+        private val ofTheTitle = setOf(INDEX, "title.pack", "catalog.days", "panel.json")
 
         // SealedPack: magic, version, length of the slot, slot, nonce, and then pieces with a tag each.
         private const val VERSION: Byte = 2
         private val magic = "STSL".encodeToByteArray() + VERSION
         private val slotAt = magic.size + Byte.SIZE_BYTES
         private val slotName = Regex("""[a-z0-9]+(?:-[a-z0-9]+)*(?:/e[0-9]{2,})?""")
-        private const val NONCE = 12
-        private const val TAG = 16
-        private const val PIECE = 65_536
-        private const val ONE_PIECE = 1
         private const val NO_SLOT = 0
 
-        /** The one place that knows how long a sealed file is. An empty one has a piece too. */
-        private fun sealedSize(
-            size: Int,
-            slot: String,
-        ): Int = slotAt + slot.length + NONCE + size + TAG * ((size + PIECE).dec() / PIECE).coerceAtLeast(ONE_PIECE)
-
-        private fun header(bytes: ByteArray): Sealed {
+        private fun slot(bytes: ByteArray): String {
             val length = bytes.getOrNull(magic.size)?.toInt() ?: NO_SLOT
             if (length < NO_SLOT || bytes.size < slotAt + length || magic.indices.any { bytes[it] != magic[it] }) {
                 reject("a file of a sealed title that is not sealed")
             }
             val slot = String(bytes, slotAt, length, Charsets.US_ASCII)
             if (!slotName.matches(slot)) reject("a file sealed for no known slot")
-            return Sealed(slot, bytes.size)
+            return slot
         }
 
         /** The fixed beginning of a P-256 key in its X.509 form. The app refuses the whole list for one other line. */

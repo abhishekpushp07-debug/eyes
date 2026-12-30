@@ -1,0 +1,91 @@
+base e101fbf98 (s06-h) plus s06-h-1-question-and-night.patch. 2 of 3: ProofLinks, a pin as an answer keeps its question while the story is busy and the yes waits. Never compiled, never linted, no test yet.
+NEXT STEP: git apply it after patch 1, then write the test into ProofChoicesTest (its fixture has the compare question): evidenceApp(EvidenceActions(answers = links.answers), "1") in a SessionPhoneHost, shown in PhoneWindow; press the pin, "Use as answer", Pause, the same button must stand there, yes, Resume, then `open` was called once.
+Open by reading: if the story publishes between that yes and the opened chat, ProofLinks.current (frame.view identity) still drops the request.
+
+diff --git a/app/src/main/kotlin/studio/app/ProofLinks.kt b/app/src/main/kotlin/studio/app/ProofLinks.kt
+index 98145654b..8620691c7 100644
+--- a/app/src/main/kotlin/studio/app/ProofLinks.kt
++++ b/app/src/main/kotlin/studio/app/ProofLinks.kt
+@@ -2,9 +2,11 @@ package studio.app
+ 
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.SideEffect
+ import androidx.compose.runtime.Stable
+ import androidx.compose.runtime.collectAsState
+ import androidx.compose.runtime.getValue
++import androidx.compose.runtime.key
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.setValue
+ import studio.apps.chat.proof.ConversationProof
+@@ -22,6 +24,9 @@ import studio.kernel.ThreadId
+ import studio.script.model.ir.OpContext
+ import studio.surfaces.compare.acceptsComparisonPin
+ import studio.surfaces.compare.submitComparisonPin
++import studio.ui.phone.shell.Yes
++import studio.ui.phone.shell.rememberAsked
++import studio.ui.phone.shell.rememberYes
+ 
+ /** The installation owns the request between the board leaving and its conversation mounting. */
+ @Stable
+@@ -40,18 +45,30 @@ internal class ProofLinks(
+     private val playback = owner.state.value.playback
+     private val selectors = owner.selectors
+     private var selected: String? = null
++    private var yes: Yes? = null
+     private var queued by mutableStateOf<Request?>(null)
+ 
+     val answers =
+         EvidenceAnswers(
+-            destinations = { key ->
+-                val frame by owner.state.collectAsState()
+-                destinations(frame, key)
+-            },
++            destinations = { pin -> stillOpen(pin) },
+             route = { selected = it },
+-            attach = ::attach,
++            attach = { token, pin ->
++                val conversation = selected
++                selected = null
++                yes?.invoke { attach(it, conversation, token, pin) }
++            },
+         )
+ 
++    /** While the story is busy it takes no pin. The places of its last word stay, and his yes waits. */
++    @Composable
++    private fun stillOpen(pin: String): List<PinDestination> {
++        val frame by owner.state.collectAsState()
++        val question = owner.rememberAsked(frame) { it.interaction?.index }
++        val way = owner.rememberYes(frame.playback, question)
++        SideEffect { yes = way }
++        return key(pin) { owner.rememberAsked(frame) { destinations(it, pin).ifEmpty { null } } }.orEmpty()
++    }
++
+     internal fun destinations(
+         frame: SessionState,
+         key: String,
+@@ -82,17 +99,19 @@ internal class ProofLinks(
+         owner.state.value === frame && frame.playback == playback && frame.status == SessionStatus.PLAYING &&
+             frame.director.mode == DirectorMode.IDLE && !frame.director.locked && frame.director.gate == null
+ 
++    /** False: nothing takes it now. */
+     private fun attach(
++        now: SessionState,
++        conversation: String?,
+         token: String,
+         key: String,
+-    ) {
+-        val conversation = selected ?: return
+-        selected = null
++    ): Boolean {
+         val request =
+-            requests(owner.state.value, key).singleOrNull {
++            requests(now, key).singleOrNull {
+                 it.destination.interaction == token && it.destination.conversation == conversation
+-            } ?: return
++            } ?: return false
+         if (open(request.line.thread, request.line.seq)) queued = request
++        return true
+     }
+ 
+     private fun current(thread: ThreadId): Request? {

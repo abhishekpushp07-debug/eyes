@@ -75,7 +75,7 @@ internal fun Playback.nextWait(): Long =
     if (current.mode == DirectorMode.WAITING_FOCUS) {
         nudgeIn ?: Long.MAX_VALUE
     } else {
-        waitMs.takeIf { it > ZERO_MS } ?: Long.MAX_VALUE
+        waitMs.takeIf { it > ZERO_MS && !unseenScene } ?: Long.MAX_VALUE
     }
 
 internal fun Playback.elapseNudge(duration: Long) {

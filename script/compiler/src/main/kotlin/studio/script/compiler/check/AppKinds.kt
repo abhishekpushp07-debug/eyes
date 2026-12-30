@@ -8,6 +8,7 @@ import studio.script.compiler.read.TitleSource
 import studio.script.compiler.report.Abilities
 import studio.script.compiler.report.NeedKind
 import studio.script.compiler.report.NeedState
+import studio.script.model.ir.PackHeader
 import studio.script.model.nearestKey
 import studio.script.model.story.PhotoTable
 
@@ -19,6 +20,8 @@ internal fun appKinds(
     source: TitleSource,
     seasons: List<CheckedSeason>,
     release: Boolean,
+    /** Which episodes the build has. The gallery of a later one is not missed yet. */
+    holds: (PackHeader) -> Boolean = { true },
 ): List<Problem> {
     val severity = if (release) Severity.ERROR else Severity.WARNING
     val apps = source.manifest.apps
@@ -38,7 +41,11 @@ internal fun appKinds(
             val message = "No phone has an app of kind \"${app.kind}\", so \"${app.label}\" would not be there. $why"
             Problem(code, severity, message, source.ref("apps[$index].kind"))
         }
-    val pictures = seasons.flatMap { it.episodes }.firstOrNull { PhotoTable.TABLE.of(it.pack) != null }
+    val pictures =
+        seasons.flatMap { it.episodes }.firstOrNull {
+            holds(it.pack.header) &&
+                PhotoTable.TABLE.of(it.pack) != null
+        }
     if (pictures == null || apps.any { it.kind == PHOTOS }) return strange
     val episode = pictures.pack.header.episode
     val message =

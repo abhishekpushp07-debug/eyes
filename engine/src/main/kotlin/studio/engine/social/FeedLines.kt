@@ -16,17 +16,17 @@ import studio.script.model.story.SocialTable
 import studio.script.model.story.StoryLine
 
 /** Reads the pages of [app] out of the episodes that were played and out of the running one, up to its last revealed line. */
-internal fun SessionState.feedSource(
+internal fun RevealedWorld.feedSource(
     app: AppId,
     past: Social.Past,
 ): FeedSource {
-    val views = past.episodes + view
+    val views = past.episodes + this
     val packs = views.mapNotNull { it.pack }
     val minute = minute(past)
     return FeedSource(
         lines =
             lines(pages(app), past)
-                .filter { view.isDue(it.item, minute) }
+                .filter { isDue(it.item, minute) }
                 .seedsFirst()
                 .worded(
                     packs.flatMap {
@@ -35,17 +35,17 @@ internal fun SessionState.feedSource(
                             ?.edit
                             .orEmpty()
                     },
-                    view.raw.cast,
+                    raw.cast,
                 ),
         tables = packs.mapNotNull(SocialTable.TABLE::of),
         minute = minute,
-        kept = view.raw.inventory.playerPins,
+        kept = raw.inventory.playerPins,
     )
 }
 
 /** The hour of an episode that has not said a word yet is the one it opens with, or else that of the last line played. */
-private fun SessionState.minute(past: Social.Past): StoryInstant? =
-    view.storyClock ?: view.openingMinute ?: past.episodes.asReversed().firstNotNullOfOrNull { it.storyClock }
+private fun RevealedWorld.minute(past: Social.Past): StoryInstant? =
+    storyClock ?: openingMinute ?: past.episodes.asReversed().firstNotNullOfOrNull { it.storyClock }
 
 /**
  * What the feeds of all apps took away by themselves, and what stands on the pages of another phone or is still to come on
@@ -60,8 +60,8 @@ internal fun SessionState.goneLines(past: Social.Past): Set<PlayerPin> {
             .filter { it.kind == ThreadKind.APP }
             .mapTo(mutableSetOf()) { it.host }
     return apps.flatMapTo(mutableSetOf()) { app ->
-        val here = feedSource(app, past)
-        val all = if (onePhone) here.lines else lines(view.raw.cast.pages(app), past)
+        val here = view.feedSource(app, past)
+        val all = if (onePhone) here.lines else view.lines(view.raw.cast.pages(app), past)
         here.gone() + (all.places() - here.lines.places())
     }
 }
@@ -69,11 +69,11 @@ internal fun SessionState.goneLines(past: Social.Past): Set<PlayerPin> {
 private fun List<FeedLine>.places(): Set<PlayerPin> = filter { it.item is Item.Bubble }.mapTo(HashSet()) { it.place }
 
 /** Every episode begins with the seeds of the title. They are the same rows, so only the running one brings them. */
-private fun SessionState.lines(
+private fun RevealedWorld.lines(
     pages: List<ThreadDef>,
     past: Social.Past,
 ): List<FeedLine> =
-    (past.episodes + view).flatMap { it.lines(pages, from = if (it === view) Int.MIN_VALUE else FIRST_LIVE) }
+    (past.episodes + this).flatMap { it.lines(pages, from = if (it === this) Int.MIN_VALUE else FIRST_LIVE) }
 
 private fun RevealedWorld.lines(
     pages: List<ThreadDef>,

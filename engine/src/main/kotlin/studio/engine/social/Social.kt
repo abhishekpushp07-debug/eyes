@@ -47,7 +47,7 @@ public object Social {
         frame: SessionState,
         app: AppId,
         past: Past = Past.None,
-    ): Feed = frame.feedSource(app, past).feed()
+    ): Feed = frame.view.feedSource(app, past).feed()
 
     /** What the page of [who] says beside the posts. Null for somebody who has not said a word here yet, and without a row of the writer. */
     @Suppress("LongParameterList")
@@ -56,7 +56,7 @@ public object Social {
         app: AppId,
         past: Past,
         who: ContactId,
-    ): AccountView? = frame.feedSource(app, past).account(who)
+    ): AccountView? = frame.view.feedSource(app, past).account(who)
 
     /** What the feed of [app] has to tell the session while it stands open: turn to a page, or this page is read. Null when all is well. */
     public fun attend(
@@ -131,7 +131,7 @@ public object Social {
     public fun unread(
         frame: SessionState,
         app: AppId,
-    ): Int = frame.pages(app).sumOf { frame.fresh(it.id).size }
+    ): Int = frame.view.pages(app).sumOf { frame.fresh(it.id).size }
 
     /** The picture behind an id of a feed, also of an earlier episode. */
     public fun picture(

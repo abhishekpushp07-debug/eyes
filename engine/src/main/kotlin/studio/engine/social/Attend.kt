@@ -1,5 +1,6 @@
 package studio.engine.social
 
+import studio.engine.director.RevealedWorld
 import studio.engine.query.hasPinRoom
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
@@ -21,7 +22,7 @@ import studio.script.model.story.StoryLine
  * to come, and reads the others one after the other. It never takes the attention away from where the player is.
  */
 internal fun SessionState.attendTo(app: AppId): Intent? {
-    val pages = pages(app).map { OpContext.InThread(it.id) }
+    val pages = view.pages(app).map { OpContext.InThread(it.id) }
     val here = director.focus
     if (status != SessionStatus.PLAYING || !director.interactive()) return null
     if (here != OpContext.InApp(app) && here !in pages) return null
@@ -71,17 +72,17 @@ internal fun SessionState.replyTo(past: Social.Past): ContactId? {
  * Whether the player has the thing of this [id] before him: it stands on a page now, or he kept it. What the table of this
  * evening does not name is no answer of this evening, or he has had it on an earlier one.
  */
-internal fun SessionState.standsOnPage(id: String): Boolean {
+internal fun RevealedWorld.standsOnPage(id: String): Boolean {
     val named =
-        view.pack
+        pack
             ?.let(SocialTable.TABLE::of)
             ?.rows
             .orEmpty()
             .any { it.id == id }
     val apps =
-        view.raw.cast.threads
+        raw.cast.threads
             .filter { it.kind == ThreadKind.APP }
             .map { it.host }
             .distinct()
-    return !named || apps.any { app -> Social.feed(this, app).things().any { it.id == id } }
+    return !named || apps.any { app -> feedSource(app, Social.Past.None).feed().things().any { it.id == id } }
 }

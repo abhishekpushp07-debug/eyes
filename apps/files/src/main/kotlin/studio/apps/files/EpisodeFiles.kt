@@ -65,6 +65,7 @@ import studio.ui.phone.plugin.LocalArgumentLinks
 import studio.ui.phone.plugin.SessionPhoneHost
 import studio.ui.phone.plugin.evidenceViewer
 import studio.ui.phone.shell.PageBackHandler
+import studio.ui.phone.shell.rememberAsked
 import studio.ui.phone.shell.rememberSubmission
 import kotlin.coroutines.CoroutineContext
 
@@ -102,7 +103,7 @@ private class EpisodeFiles(
         if (title.manifest.id != host.title.manifest.id) return
         if (!accepts(route, frame)) return
         val initialPlayback = remember(session, route) { frame.playback }
-        val directory = session.revealedFiles(frame) ?: return
+        val directory = session.openFiles(frame) ?: return
         var selected by remember(frame.playback, route) {
             val address = route.at?.takeIf { initialPlayback == frame.playback }
             mutableStateOf(address?.let { FilesPage.open(session, title)?.archive(it) })
@@ -169,8 +170,7 @@ private class EpisodeFiles(
         host: AppPluginHost,
     ) {
         val file = hit.file
-        val kinds = session.fileAnswers(frame)
-        val question = frame.interaction?.index
+        val kinds = session.rememberAsked(frame) { fileAnswers(it) }
         val send = session.rememberSubmission(frame)
         val answer: FileAnswer? =
             remember(send) { send?.let { hand -> { target -> hand { Input.Submit(it, target) } } } }
@@ -194,7 +194,7 @@ private class EpisodeFiles(
             }
 
             is FileContent.OldChat -> {
-                oldChat(hit, content.id, frame, question?.takeIf { kinds?.message == true })
+                oldChat(hit, content.id, frame, kinds?.message == true)
             }
 
             is FileContent.Image -> {
@@ -246,14 +246,14 @@ private class EpisodeFiles(
         hit: FileHit,
         thread: ThreadId,
         frame: SessionState,
-        question: Int?,
+        asked: Boolean,
     ) {
         val file = hit.file
         val books = shelves.of(frame.playback)
         var reading by remember(books, file) { mutableStateOf(books.ready(file.id)) }
         LaunchedEffect(books, file) { reading = books.open(file) }
         val book = reading?.archive
-        val send = session.rememberSubmission(frame).takeIf { question != null }
+        val send = session.rememberSubmission(frame).takeIf { asked }
         val user = title.cast.contacts.single { it.kind == ContactKind.ME }
         val actions =
             ArchiveActions(

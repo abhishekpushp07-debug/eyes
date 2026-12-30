@@ -82,12 +82,17 @@ internal class PhonePlayback(
     val title: TitlePack,
 )
 
-/** Everybody under the name that the phone in hand has saved for them (P52.19). A title of one phone stays as it is. */
+/**
+ * Everybody under the name that the phone in hand has saved for them (P52.19). Where it calls everybody as the title does,
+ * the same playback stays, and nothing is drawn anew.
+ */
 @Composable
 internal fun PhonePlayback.asSavedOnThisPhone(): PhonePlayback {
     val changes = remember(this) { owner.state.map { Phones.inHand(it)?.phone }.distinctUntilChanged() }
     val phone by changes.collectAsState(Phones.inHand(owner.state.value)?.phone)
-    return remember(this, phone) { phone?.let { PhonePlayback(owner, title.on(it)) } ?: this }
+    return remember(this, phone) {
+        phone?.let(title::on)?.takeIf { it !== title }?.let { PhonePlayback(owner, it) } ?: this
+    }
 }
 
 /** The loader owns the verified episode. A cache eviction can trigger a fresh read, never a second writer. */

@@ -150,20 +150,38 @@ internal class BenchDoorTest {
             layers.play()
             layers.placeMs = 5_000
             pause(100)
-            inFront(true)
+            glass.inFront(true)
             pause(1_000)
             assertEquals(BenchRun.RESTS, layers.now, "the recording goes on under the ring")
-            inFront(false)
+            glass.inFront(false)
             pause(1_000)
             assertEquals(1 to false, opened.size to ("closed" in layers.told))
             assertEquals(5_000L to BenchRun.RESTS, desk().reel.placeMs to layers.now, "nothing bursts out after a call")
         }
 
-    /** The phone sets it when it draws a call over itself. */
-    private fun inFront(called: Boolean) {
-        Glass::class.java.methods
-            .single { it.name.startsWith("setCalled") }
-            .invoke(glass, called)
+    /** Android ends the app while somebody calls. What he had found on the page behind the call is written down as well. */
+    @Test
+    fun whatHeFoundIsWrittenDownWhileThePageSleeps() {
+        var kept: Map<String, List<Any?>>? = null
+        for (memory in List(2) { BenchMemory() }) {
+            val registry = SaveableStateRegistry(kept) { true }
+            val door = door(memory)
+            fingerScreen({
+                CompositionLocalProvider(LocalSaveableStateRegistry provides registry) { chat(door = door) }
+            }) {
+                pull()
+                val desk = checkNotNull(memory.desk(BenchFixture.bench.note))
+                if (kept == null) {
+                    desk.reel.move(BenchFixture.CUT)
+                    desk.pin()
+                    glass.inFront(true)
+                    pause(100)
+                    kept = registry.performSave()
+                    glass.inFront(false)
+                }
+                assertEquals(BenchFixture.CUT, desk.mark.pinMs)
+            }
+        }
     }
 
     @Test

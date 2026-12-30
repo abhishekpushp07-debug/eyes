@@ -14,14 +14,22 @@ internal class PaperHand(
     private var down = SystemClock.uptimeMillis()
     private var time = down
     private var at = emptyList<Offset>()
+    private var fingers = emptyList<Int>()
 
     fun down(points: List<Offset>) {
         down = SystemClock.uptimeMillis()
         time = down
-        for (index in points.indices) {
-            at = points.take(index.inc())
-            send(if (index == FIRST) MotionEvent.ACTION_DOWN else MotionEvent.ACTION_POINTER_DOWN, index)
-        }
+        at = emptyList()
+        fingers = emptyList()
+        points.forEach(::more)
+    }
+
+    /** One more finger comes down, the others stay where they are. */
+    fun more(point: Offset) {
+        val first = at.isEmpty()
+        fingers = fingers + (fingers.maxOrNull()?.inc() ?: FIRST)
+        at = at + point
+        send(if (first) MotionEvent.ACTION_DOWN else MotionEvent.ACTION_POINTER_DOWN, at.lastIndex)
     }
 
     /** Every finger goes to its own point, in many small steps as a hand does. */
@@ -34,10 +42,20 @@ internal class PaperHand(
     }
 
     fun up() {
-        for (index in at.indices.reversed()) {
-            send(if (index == FIRST) MotionEvent.ACTION_UP else MotionEvent.ACTION_POINTER_UP, index)
-            at = at.take(index)
-        }
+        for (index in at.indices.reversed()) up(index)
+    }
+
+    /** One of the fingers that are down goes, the others stay. */
+    fun up(index: Int) {
+        send(if (at.size == ONE) MotionEvent.ACTION_UP else MotionEvent.ACTION_POINTER_UP, index)
+        at = at.filterIndexed { other, _ -> other != index }
+        fingers = fingers.filterIndexed { other, _ -> other != index }
+    }
+
+    /** The phone takes the hand away, as for a call. */
+    fun cancel() {
+        send(MotionEvent.ACTION_CANCEL)
+        at = emptyList()
     }
 
     private fun send(
@@ -51,7 +69,7 @@ internal class PaperHand(
                 time,
                 action or (finger shl MotionEvent.ACTION_POINTER_INDEX_SHIFT),
                 at.size,
-                Array(at.size) { index -> MotionEvent.PointerProperties().apply { id = index } },
+                Array(at.size) { index -> MotionEvent.PointerProperties().apply { id = fingers[index] } },
                 Array(at.size) { index -> at[index].coordinates() },
                 NONE,
                 NONE,
@@ -75,6 +93,7 @@ internal class PaperHand(
 
     private companion object {
         const val FIRST = 0
+        const val ONE = 1
         const val NONE = 0
         const val FULL = 1f
         const val STEPS = 20

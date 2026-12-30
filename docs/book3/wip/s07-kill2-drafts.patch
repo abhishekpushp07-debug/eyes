@@ -1,0 +1,354 @@
+# base e068d61f3 · for S15 · DRAFTS, NEVER COMPILED, NEVER RUN: the case table through the real app (4) and a late or a ninth paper (2). 'Red' in the comments is only expected.
+diff --git a/app/src/test/kotlin/studio/app/book3/BrokenCaseTableTest.kt b/app/src/test/kotlin/studio/app/book3/BrokenCaseTableTest.kt
+new file mode 100644
+index 000000000..26d6d8454
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/BrokenCaseTableTest.kt
+@@ -0,0 +1,296 @@
++package studio.app.book3
++
++import android.os.Bundle
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import kotlinx.coroutines.cancel
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.Robolectric
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.Shadows.shadowOf
++import org.robolectric.annotation.Config
++import studio.app.ActivityFrames
++import studio.app.AppGraph
++import studio.app.Disturbance
++import studio.app.InterruptionApp
++import studio.app.RootState
++import studio.app.SlicePlayer
++import studio.app.StudioActivity
++import studio.app.StudioApp
++import studio.app.TestPacks
++import studio.app.action
++import studio.app.disturb
++import studio.app.labels
++import studio.engine.query.Cases
++import studio.engine.session.Intent
++import studio.engine.session.PackSource
++import studio.engine.session.SessionStatus
++import studio.engine.vm.Input
++import studio.engine.world.EpisodeKey
++import studio.kernel.ContactId
++import studio.kernel.Outcome
++import studio.kernel.SeasonId
++import studio.kernel.ThreadId
++import studio.kernel.TitleId
++import studio.script.model.Words
++import studio.script.model.ir.Body
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++import studio.script.model.ir.Resolution
++import studio.script.model.ir.SysEvent
++import studio.script.model.story.Edit
++import studio.script.model.story.EditTable
++import studio.script.model.story.StoryLine
++import studio.script.model.words.P72Words
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++private val EVENING = TitleId("p72")
++
++/** The folder of Phase 72 with a short evening: somebody writes a line and gives it other words, and then comes the case. */
++internal class ShortCase(
++    private val packs: PackSource,
++) : PackSource by packs {
++    override suspend fun episode(key: EpisodeKey): Outcome<EpisodePack> =
++        packs.episode(key).map { if (key.episode == 1) short(it) else it }
++
++    private fun short(pack: EpisodePack): EpisodePack {
++        val at = pack.ops.firstNotNullOf { (it as? Op.Say)?.at }
++
++        fun say(
++            who: ContactId,
++            words: String,
++        ) = Op.Say(who, Body.Text(words), at)
++        val told = SysEvent(Edit.EDITED, mapOf("who" to "Tarn", "text" to LATER))
++        val lines =
++            listOf(Op.Enter(TARN), say(ContactId("tarn"), FIRST), say(ContactId("tarn"), "I went home."), Op.Sys(told, at)) +
++                pack.pins.map { Op.Grant(it.id) } + listOf(Op.Enter(OLM), say(ContactId("olm"), "So?"))
++        val asked = pack.interactions.indexOfFirst { it.tool == Cases.KIND }
++        val case =
++            pack.interactions[asked].run { InteractionDef(present, tool, Resolution.RETRY, prompt, null, options) }
++        val old = pack.ops.indexOfFirst { it is Op.Ask && it.interaction == asked }
++        val season = SeasonId("s1")
++        val edits = EditTable(listOf(Edit(StoryLine(season, 1, CHANGED), StoryLine(season, 1, 1))))
++        return EpisodePack(
++            pack.header,
++            lines + Op.Ask(0) + say(ContactId("olm"), "Good.") + Op.Lock("End", true),
++            listOf(case),
++            pins = pack.pins,
++            assets = pack.assets,
++            direction =
++                mapOf(
++                    "choice.${lines.size}" to pack.direction.getValue("choice.$old"),
++                    EditTable.TABLE.name to EditTable.TABLE.encode(edits),
++                ),
++        )
++    }
++
++    companion object {
++        const val FIRST = "The lamp was on"
++        const val LATER = "The lamp was off"
++        private const val CHANGED = 3
++        val TARN = OpContext.InThread(ThreadId("tarn"))
++        private val OLM = OpContext.InThread(ThreadId("olm"))
++    }
++}
++
++internal class ShortCaseApp : InterruptionApp() {
++    override fun source(): PackSource = ShortCase(TestPacks(listOf(EVENING)))
++}
++
++/** The table of a case in the real app, on the roads that P72TableKeptTest does not go. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], application = ShortCaseApp::class, qualifiers = "w360dp-h740dp-mdpi")
++internal class BrokenCaseTableTest {
++    @get:Rule val frames = ActivityFrames()
++
++    // Red: CasePlugin takes the table of the save before that of ToolMemory, and OpenCase.kept() has no words of his in it.
++    @Test
++    fun aLookIntoTheSettingsGivesHisPaperTheWordsThatSomebodyPutThereLater() =
++        atTheCase { player ->
++            player.keepTheFirstWords()
++            player.openTheCase()
++            player.lay(ShortCase.FIRST)
++            assertEquals(listOf(ShortCase.FIRST), player.laid())
++            player.host.openPlayerSettings()
++            player.settle(STILL)
++            player.host.settingsVisible.value = false
++            player.settle(STILL)
++            player.openTheCase()
++            assertEquals(listOf(ShortCase.FIRST), player.laid())
++        }
++
++    /** The system ends the app in the background while he is on his way to a paper, and later gives it back what it had saved. */
++    @Test
++    fun theAppIsEndedWhileHeFetchesAPaper() =
++        atTheCase { player ->
++            player.openTheCase()
++            PAPERS.forEach { player.lay(it) }
++            player.tap("one more", words.text(P72Words.LAY))
++            player.settle(STILL)
++            player.tap("to his phone", words.text(P72Words.FETCH))
++            player.settle(STILL)
++            assertTrue(player.laid().isEmpty(), "he is on his way")
++            player.disturb(Disturbance.RECREATE) {}
++            player.tells("he comes back")
++            player.openTheCase()
++            player.tells("the table")
++            assertEquals(PAPERS, player.laid())
++            assertEquals(0, player.misses())
++        }
++
++    /** He swipes it away: nothing is left but the disk. */
++    @Test
++    fun theAppIsSwipedAwayAtEveryStepOfTheTalk() =
++        atTheCase { player ->
++            player.openTheCase()
++            PAPERS.reversed().forEach { player.lay(it) }
++            player.swipedAway()
++            player.openTheCase()
++            assertEquals(PAPERS.reversed(), player.laid())
++            // He says it, and the app is gone while the listener thinks.
++            player.sayIt(FEW)
++            player.swipedAway()
++            player.openTheCase()
++            assertEquals(PAPERS.reversed() to 0, player.laid() to player.misses())
++            // He says it and is refused.
++            player.sayIt(STILL + STILL)
++            assertEquals(1, player.misses())
++            player.swipedAway()
++            player.openTheCase()
++            player.tells("after a refusal")
++            assertEquals(PAPERS.reversed() to 1, player.laid() to player.misses())
++            player.sayIt(STILL + STILL)
++            assertEquals(1, player.misses(), "the same table costs nothing")
++        }
++
++    /** The evening begun again from the library, after the system had given the app its memory back. */
++    @Test
++    fun theEveningBegunAgainHasAnEmptyTableThoughTheAppRemembers() =
++        atTheCase { player ->
++            player.openTheCase()
++            PAPERS.forEach { player.lay(it) }
++            player.disturb(Disturbance.RECREATE) {}
++            player.leave()
++            player.inTheLibrary { restart(EVENING) }
++            player.toTheCase()
++            player.openTheCase()
++            assertEquals(emptyList(), player.laid())
++        }
++
++    private fun atTheCase(game: (SlicePlayer) -> Unit) =
++        SlicePlayer(frames).use { player ->
++            player.toTheCase()
++            game(player)
++        }
++
++    private fun SlicePlayer.toTheCase() {
++        advanceUntil("catalog") { host.startup.value != null }
++        host.open(EVENING)
++        inside()
++        reachDecision()
++        settle(STILL)
++        assertEquals(Cases.KIND, state.interaction?.tool)
++    }
++
++    private fun SlicePlayer.inside() {
++        advanceUntil("the evening") {
++            host.state.value is RootState.InTitle && host.title.value != null && state.status == SessionStatus.PLAYING
++        }
++        settle(STILL)
++    }
++
++    private fun SlicePlayer.keepTheFirstWords() {
++        session.intent(Intent.Play(Input.SavePin(ShortCase.TARN.id, 1)))
++        settle(STILL)
++        assertEquals(1, state.committedInputs)
++    }
++
++    /** He plays nothing else on these evenings, so every input is a try. */
++    private fun SlicePlayer.misses() = state.committedInputs
++
++    private fun SlicePlayer.swipedAway() {
++        val before = RuntimeEnvironment.getApplication() as InterruptionApp
++        val old = session
++        owner.pause().saveInstanceState(Bundle()).stop()
++        settle(FEW)
++        host.scope.cancel()
++        owner.destroy()
++        advanceUntil("the end of the app") { old.state.value.status == SessionStatus.CLOSED }
++        val fresh =
++            object : StudioApp() {
++                override fun createGraph() = AppGraph(before.ports)
++            }
++        shadowOf(fresh).callAttach(before.baseContext)
++        fresh.onCreate()
++        owner = Robolectric.buildActivity(StudioActivity::class.java)
++        shadowOf(activity).setApplication(fresh)
++        owner.setup()
++        advanceUntil("catalog") { host.startup.value != null }
++        settle(STILL)
++        if (host.state.value is RootState.Hub) host.open(EVENING)
++        inside()
++        if (state.decisionContext == null) reachDecision()
++        settle(STILL)
++        assertTrue(session !== old)
++    }
++
++    /** The first time a sheet brings him the tool, later the question itself does. */
++    private fun SlicePlayer.openTheCase() {
++        settle(STILL)
++        val asked = checkNotNull(Cases.board(state)).asked
++        repeat(DOORS) {
++            if (words.text(P72Words.LAY) in seen()) return
++            val door = nodes().lastOrNull { it.action() != null && it.labels().any { l -> TOOL in l || asked in l } }
++            press("the case", checkNotNull(door) { "No way to the case in ${seen()}: ${state.director}" })
++            settle(STILL)
++        }
++        assertTrue(words.text(P72Words.LAY) in seen(), "${seen()}")
++    }
++
++    private fun SlicePlayer.lay(paper: String) {
++        tap("a paper", words.text(P72Words.LAY))
++        settle(STILL)
++        press(paper, nodes().last { node -> node.labels().any { paper in it } && node.action() != null })
++        settle(STILL)
++    }
++
++    private fun SlicePlayer.sayIt(frames: Int) {
++        tap("he says it", words.text(P72Words.SAY, "name" to checkNotNull(Cases.board(state)).listener))
++        settle(frames)
++    }
++
++    /** What lies there says how it is taken away, the lowest first. */
++    private fun SlicePlayer.laid(): List<String> {
++        val known = PAPERS + ShortCase.FIRST + ShortCase.LATER
++        return nodes().flatMap { it.labels() }.filter { it.startsWith(AWAY) }.map { label ->
++            known.firstOrNull { it in label } ?: label
++        }
++    }
++
++    private fun SlicePlayer.seen(): List<String> = nodes().flatMap { it.labels() }
++
++    /** For the eye of a tester: all that a screen reader can meet at this moment, and what it says by itself. */
++    private fun SlicePlayer.tells(moment: String) {
++        val aloud = nodes().filter { SemanticsProperties.LiveRegion in it.config }.map { it.labels() }
++        val pages = nodes().mapNotNull { it.config.getOrNull(SemanticsProperties.PaneTitle) }
++        System.out.appendLine("$moment: aloud $aloud, pages $pages, there ${seen()}")
++    }
++
++    private companion object {
++        val words = Words.of("en")
++        val AWAY = words.text(P72Words.TAKE, "paper" to "|").substringBefore('|')
++
++        /** The tag and the bus ticket say nothing together. */
++        val PAPERS = listOf("A key tag", "A bus ticket")
++        const val TOOL = "CASE"
++        const val DOORS = 3
++        const val FEW = 5
++        const val STILL = 60
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/grounds/BrokenLaidOrderTest.kt b/surfaces/src/test/kotlin/studio/surfaces/grounds/BrokenLaidOrderTest.kt
+new file mode 100644
+index 000000000..91ea9b02b
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/grounds/BrokenLaidOrderTest.kt
+@@ -0,0 +1,45 @@
++package studio.surfaces.grounds
++
++import kotlinx.collections.immutable.toPersistentList
++import studio.engine.query.Cases
++import studio.kernel.AssetId
++import studio.kernel.PinId
++import studio.script.model.ir.Target
++import studio.surfaces.cross.EvidenceRow
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** A file of an earlier evening comes a moment after the phone (kill-2). What that does to his table. Red until it is mended. */
++internal class BrokenLaidOrderTest {
++    private val file = Target.File(AssetId("sheet"))
++    private val pins = List(Cases.MOST) { Target.Pin(PinId("P$it")) }
++    private val rows = (listOf(file) + pins).map(::row)
++    private val late = rows.drop(1)
++
++    private fun row(target: Target) = EvidenceRow(target.toString(), target, target.toString())
++
++    // Red: CaseTableState.fit() puts what was away behind everything that lay there, and the next touch writes that into the save.
++    @Test
++    fun aPaperThatComesAMomentLaterLiesOnTopAndNotWhereHeLaidIt() {
++        val laid = listOf(file, pins.first(), pins.last())
++        val kept = mutableListOf<Laid>()
++        val table = CaseTableState(Laid(papers = laid.toPersistentList()), keep = kept::add)
++        table.fit(emptyList(), late)
++        table.fit(emptyList(), rows)
++        assertEquals(laid, table.table.value.papers.toList())
++        table.lay(pins[1])
++        assertEquals(laid + pins[1], kept.last().papers.toList())
++    }
++
++    // Red: canLay() does not count the papers that are away, so a ninth one lies there and his sentence cannot be said any more.
++    @Test
++    fun aFullTableTakesANinthPaperWhileOneIsStillOnItsWay() {
++        val table = CaseTableState(Laid(papers = (listOf(file) + pins.dropLast(1)).toPersistentList()))
++        table.fit(emptyList(), late)
++        table.lay(pins.last())
++        table.fit(emptyList(), rows)
++        val lies = table.table.value.papers
++        assertTrue(lies.size <= Cases.MOST, "${lies.size} papers, and no listener takes more than ${Cases.MOST}")
++    }
++}

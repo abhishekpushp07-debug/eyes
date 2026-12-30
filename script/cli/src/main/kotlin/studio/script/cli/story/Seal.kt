@@ -42,7 +42,7 @@ internal object Seal {
         try {
             Exchange(into, disk).settle()
             val given = chapters.associate { it.name to it.file.bytes() }
-            val faults = refused(chapters.filter { it.number !in replace }, given, into)
+            val faults = refused(chapters, replace.intersect(chapters.map { it.number }.toSet()), given, into)
             if (faults.isEmpty()) Outcome.Ok(write(given, into, disk)) else Outcome.Err(faults)
         } catch (_: IOException) {
             Exchange(into).drop()
@@ -51,17 +51,29 @@ internal object Seal {
         }
 
     private fun refused(
-        kept: List<ChapterFile>,
+        chapters: List<ChapterFile>,
+        replace: Set<Int>,
         given: Map<String, ByteArray>,
         into: Path,
     ): List<Problem> {
-        val sums = into.resolve(SUMS).let { list -> if (list.isPlain()) list.rows() else emptyMap() }
-        // What is replaced needs no seal any more, and what is lost comes back when it is the same.
-        val back = given.keys.filter { !into.resolve(it).exists() && sums[it] == given.getValue(it).sum() }
-        val whole = given.keys - kept.map { it.name }.toSet() + back
+        val sums = into.sums()
+        val kept = chapters.filter { it.number !in replace }
+        val lost = sums.keys.filterNot { into.resolve(it).exists() }.toSet()
+        // What is replaced needs no seal any more, by its name of today and by the one it had. What is lost comes back.
+        val whole = given.keys - kept.map { it.name }.toSet() + lost.filter { it in given || number(it) in replace }
         val broken = broken(into).filterNot { it.ref?.file in whole }
         val named = broken.mapNotNull { it.ref?.file }.toSet()
-        val held = kept.filter { it.name !in named && differs(into.resolve(it.name), given.getValue(it.name)) }
+        val held =
+            kept.filter {
+                val bytes = given.getValue(it.name)
+                if (it.name in
+                    lost
+                ) {
+                    bytes.sum() != sums[it.name]
+                } else {
+                    it.name !in named && differs(into.resolve(it.name), bytes)
+                }
+            }
         return broken + held.map(::isSealed)
     }
 
@@ -87,16 +99,17 @@ internal object Seal {
             list.readLines().withIndex().filterNot { row.matches(it.value) }.map { (index) ->
                 fault(SUMS, "This line is no sum of a chapter", index.inc())
             }
+        val renamed = season.renamed(sums)
         val changed =
-            sums.mapNotNull { (name, sum) ->
+            (sums - renamed.keys).mapNotNull { (name, sum) ->
                 val file = season.resolve(name)
                 when {
-                    !file.isPlain() -> fault(name, "This chapter is gone")
+                    !file.isPlain() -> fault(name, "This chapter is gone", code = ProblemCode.STORY_CHAPTER_GONE)
                     file.readBytes().sum() != sum -> fault(name, "This chapter was changed after it was sealed")
                     else -> null
                 }
             }
-        val strange = (season.chapters() - sums.keys).map { (name) -> fault(name, "This chapter was never sealed") }
+        val strange = (season.chapters() - sums.keys - renamed.values.toSet()).map { (name) -> fault(name, STRANGE) }
         return unread + changed + strange
     }
 
@@ -143,7 +156,8 @@ internal object Seal {
         }
         val list = made.resolve(SUMS)
         val numbers = made.chapters()
-        val names = numbers.keys + given.keys + if (list.exists()) list.rows().keys else emptySet()
+        val renamed = made.renamed(made.sums())
+        val names = (numbers.keys + given.keys + made.sums().keys + renamed.values).filter { made.resolve(it).exists() }
         val sums = names.sortedBy { numbers[it] ?: NONE }.associateWith { made.resolve(it).readBytes().sum() }
         disk.write(list, sums.entries.joinToString("") { (name, sum) -> "$sum  $name\n" }.encodeToByteArray())
         exchange.take()
@@ -159,7 +173,31 @@ internal object Seal {
         name: String,
         message: String,
         line: Int = FIRST,
-    ) = Problem(ProblemCode.STORY_SEAL_BROKEN, Severity.ERROR, message, SourceRef(name, line))
+        code: ProblemCode = ProblemCode.STORY_SEAL_BROKEN,
+    ) = Problem(code, Severity.ERROR, message, SourceRef(name, line))
+
+    /** Chapters under another name by now, letter for letter the same. A name with another number is another chapter. */
+    private fun Path.renamed(sums: Map<String, String>): Map<String, String> {
+        val gone = sums.filterKeys { !resolve(it).exists() }.ifEmpty { return emptyMap() }
+        val others =
+            listDirectoryEntries()
+                .filter { it.name !in sums && it.extension in ChapterFiles.scripts && it.isPlain() }
+                .sorted()
+                .associateBy({ it.readBytes().sum() }, { it.name })
+        return gone
+            .mapNotNull { (name, sum) -> others[sum]?.let { name to it } }
+            .filter { (old, new) -> number(new) == null || number(new) == number(old) }
+            .toMap()
+    }
+
+    private fun number(name: String): Int? =
+        chapter
+            .matchEntire(name)
+            ?.groupValues
+            ?.last()
+            ?.toInt()
+
+    private fun Path.sums(): Map<String, String> = resolve(SUMS).let { if (it.isPlain()) it.rows() else emptyMap() }
 
     /** By name, without the lines that are no row. */
     private fun Path.rows(): Map<String, String> =
@@ -182,6 +220,7 @@ internal object Seal {
 
     private fun Path.bytes(): ByteArray = Files.newInputStream(this, NOFOLLOW_LINKS).use { it.readBytes() }
 
+    private const val STRANGE = "This chapter was never sealed"
     private const val FIRST = 1
     private const val NONE = 0
 }
