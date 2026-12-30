@@ -16,6 +16,7 @@ import studio.script.model.story.Mark
 import studio.script.model.story.StoryEvents
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 internal class SealBindingTest {
     @Test
@@ -143,6 +144,14 @@ internal class SealBindingTest {
             assertContentEquals(PackCodec.V1.encode(bare.pack), PackCodec.V1.encode(same.pack))
             assertEquals(null, CaseTable.TABLE.of(bare.pack))
         }
+    }
+
+    /** What stands on his phone under a condition tells him as much as a line does: here a device that one answer lets in. */
+    @Test
+    fun aDeviceThatOnlyOneAnswerLetsInTellsHim() {
+        val device = "[[device]]\nid = \"tablet\"\nname = \"SM-T510\"\ngiven = \"SAID_T\"\n"
+        val faults = WrittenTitle().write("book/watch.toml", device).faults()
+        assertTrue(faults.any { it.startsWith("case.toml:3 SAID_T, which only some of the options set") }, "$faults")
     }
 
     @Test

@@ -21,5 +21,7 @@ What he sealed and opened also stands in his case file, an app that lies on his 
 At each of these lines a closed envelope with his question on it stands in the conversation, and the story waits until he has opened it.
 
 Until the envelope opens nothing may tell him what he has: every option gets the same replies and moves the same meters, and a flag
-that only some options set may not be read. In a case give one option the rest, `against(self, grounds(*))` or `grounds(*)`: papers that
+that only some options set may not be read. That holds for what lies beside the script too: a sign or a widget of a phone, `given` of a
+`[[watch]]` or a `[[device]]` (give it a `from` that lies behind the opening), a promise with words, a row of `book/ledger.toml`, the
+outcome of a hearing that closes before, and an ending, by its flags or by `chose`. In a case give one option the rest, `against(self, grounds(*))` or `grounds(*)`: papers that
 fit no option would come back to him. In a proof every pin he can hold needs an option for the same reason.
