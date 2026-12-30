@@ -1,4 +1,4 @@
-# base 53198cb741c0e6189c5e57fb2d05d2e7d373c047 · work in progress of pin, saved 06:02:54 UTC; resume/s07.md says what of it ran
+# base 54219663eeb462e9b6979273f3dc81a74265b129 · work in progress of pin, saved 12:22:58 UTC; resume/s07.md says what of it ran · G31 on e068d61f3: 336 tests (files, evidence, links, app 3), 1 red: PickerFrameTest 16.8 ms of 16, beside other builds, not measured alone. No guards run.
 diff --git a/app/src/main/kotlin/studio/app/PluginWiring.kt b/app/src/main/kotlin/studio/app/PluginWiring.kt
 index c85ea58cc..23adad577 100644
 --- a/app/src/main/kotlin/studio/app/PluginWiring.kt
@@ -292,7 +292,7 @@ index 000000000..81c1104e2
 +    ): Outcome<InputStream> = unavailable()
 +}
 diff --git a/apps/evidence/src/main/kotlin/studio/apps/evidence/EvidencePlugin.kt b/apps/evidence/src/main/kotlin/studio/apps/evidence/EvidencePlugin.kt
-index eea552faa..7392d0397 100644
+index f684e0ebe..be3005045 100644
 --- a/apps/evidence/src/main/kotlin/studio/apps/evidence/EvidencePlugin.kt
 +++ b/apps/evidence/src/main/kotlin/studio/apps/evidence/EvidencePlugin.kt
 @@ -55,6 +55,7 @@ import studio.kernel.Lexicon
@@ -320,9 +320,9 @@ index eea552faa..7392d0397 100644
  ) {
 -    var selected by rememberBoardClue(host, board)
 +    var selected by rememberBoardClue(host, board, returning)
-     val labels = links?.media?.recent?.names ?: remember { mutableStateOf(emptyMap<String, String>()) }
-     var names by labels
-     val saved = remember(names) { PlayerPins(BOOKMARK_LIMIT, names) }
+     val saved = remember { PlayerPins(BOOKMARK_LIMIT) }
+     val owner = selected
+     val current = owner?.let { board[it.key] }
 diff --git a/apps/evidence/src/main/kotlin/studio/apps/evidence/board/BoardClue.kt b/apps/evidence/src/main/kotlin/studio/apps/evidence/board/BoardClue.kt
 index b63486ad5..0af77970a 100644
 --- a/apps/evidence/src/main/kotlin/studio/apps/evidence/board/BoardClue.kt
@@ -365,11 +365,17 @@ index c0e8372ae..c77243cc1 100644
      internal val media: EvidenceMedia? = null,
      internal val bookmarks: EvidenceBookmarks? = null,
 diff --git a/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt b/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt
-index 522520fdd..ed01056f2 100644
+index a5ab96186..488f23035 100644
 --- a/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt
 +++ b/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt
-@@ -101,10 +101,11 @@ private class EpisodeFiles(
-         if (!accepts(route, frame)) return
+@@ -98,15 +98,14 @@ private class EpisodeFiles(
+     ) {
+         val frame by session.state.collectAsState()
+         if (host !is SessionPhoneHost<*, *, *> || !host.attachedTo(session)) return
+-        // The title of the host has the look of the phone in his hand. It is another object there, and the same story.
+-        if (title.manifest.id != host.title.manifest.id) return
+-        if (!accepts(route, frame)) return
++        if (!accepts(route, frame, host.title)) return
          val initialPlayback = remember(session, route) { frame.playback }
          val directory = session.revealedFiles(frame) ?: return
 -        var selected by remember(frame.playback, route) {
@@ -384,7 +390,7 @@ index 522520fdd..ed01056f2 100644
          val hit = selected?.takeIf { row -> directory.files.any { it === row.file } }
          val plugin =
              remember(frame.playback, route, directory) {
-@@ -115,7 +116,8 @@ private class EpisodeFiles(
+@@ -117,7 +116,8 @@ private class EpisodeFiles(
          if (hit == null) {
              plugin.Screen(route, host)
          } else {
@@ -394,15 +400,34 @@ index 522520fdd..ed01056f2 100644
              withFileVisit({ selected === hit }) {
                  Column(Modifier.fillMaxSize()) {
                      fileActionButton(Studio.lexicon.text(LexKeys.FILES_TITLE), null) { selected = null }
-@@ -130,7 +132,7 @@ private class EpisodeFiles(
+@@ -130,9 +130,11 @@ private class EpisodeFiles(
+     private fun accepts(
+         route: AppRoute,
          frame: SessionState,
++        shown: TitlePack,
      ): Boolean {
-         if (route.thread != null) return false
+-        if (route.thread != null) return false
 -        if (route.at != null && frame.director.focus != OpContext.InApp(route.app)) return false
++        // The title of the host has the look of the phone in his hand. It is another object there, and the same story.
++        if (route.thread != null || title.manifest.id != shown.manifest.id) return false
 +        if ((route.at ?: route.target) != null && frame.director.focus != OpContext.InApp(route.app)) return false
          return title.manifest.apps.any { it.id == route.app && it.kind == kind }
      }
  
+@@ -277,11 +279,8 @@ private class EpisodeFiles(
+         evidenceButton(LocalArgumentLinks.current?.offer(Target.File(file.id)))
+         val service = (host.services as? ImageServices)?.images
+         val asset = pack.header.assetRefs.firstOrNull { it.id == content.id.value }
+-        if (asset != null && service != null) {
+-            pack.LiftableImage(file, asset, service)
+-        } else {
+-            Text(file.details.name)
+-        }
++        if (asset == null || service == null) return Text(file.details.name)
++        pack.LiftableImage(file, asset, service)
+     }
+ 
+     /** A file that is revealed later leaves an open book alone. Only the book's own file can close it. */
 diff --git a/apps/files/src/main/kotlin/studio/apps/files/FilesPage.kt b/apps/files/src/main/kotlin/studio/apps/files/FilesPage.kt
 index 670c9ac23..d065bf727 100644
 --- a/apps/files/src/main/kotlin/studio/apps/files/FilesPage.kt
