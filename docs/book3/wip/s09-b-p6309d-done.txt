@@ -6,3 +6,13 @@ GREEN | 10 capitals of the chat word |
 RED | 08 the first option for every row | anAnswerNamesAThingThatIsThere
 RED | 29 another writer | onlyTheWriterBringsNewWordsAndOnlyForWords
 RED | 34 two numbers for one word | oneWordHasOneNumber
+
+Round twelve, on 4469e9299: the six that had not run, and the green one again after its test. Every message was read, each is red for its own reason.
+unbroken: {} ['17 tests']
+RED | 09 a pin outlives the change | whoTakesAPinAfterTheChangeGetsTheOtherWords; wordsAreAnAnswerWhileTheyStandThere; aChangeOnOneRoadTakesThePinFromThatRoadAlone; aChangeWithoutARowIsOneOfTheLastWords
+RED | 10 part 0 | aNumberThatWouldNeverComeIsRefused
+RED | 10 capitals of the chat word | onlySymbolsAfterTheTitlesWordAreAReaction
+RED | 09 a clip in a message is lost with it | aPlaceInAClipIsAnAnswerWhileTheReelIsUp
+RED | 10 a skin tone is no part of a symbol | onlySymbolsAfterTheTitlesWordAreAReaction
+RED | 09 a stretch is not followed | aPlaceInAClipIsAnAnswerWhileTheReelIsUp
+RED | 09 a thing in a clip is not followed | aPlaceInAClipIsAnAnswerWhileTheReelIsUp

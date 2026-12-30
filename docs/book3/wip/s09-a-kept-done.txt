@@ -1,0 +1,35 @@
+Breaks of A on 30 December, all put back. One plan per tool: s09-b-mutc.py (pure), s09-b-muta.py (Android).
+
+== s09-a-kept.json
+unbroken: {} ['30 tests']
+RED | 30 a pin on the line of an edit is missing from the board | aCaseTakesEveryPaperThatItShows
+RED | 30 the exhibit behind the words he kept is not known | aCaseKnowsTheExhibitBehindTheWordsHeKept
+RED | 30 on a call he misses what he kept after a change | whatHeCanHoldUpHasTheWordsHeTook
+RED | 02 an ended broadcast stays over at the earlier minute | aBroadcastThatHadEndedIsOnAgainAtTheEarlierMinute
+RED | 15 the past is gone when the story goes on | lastNightComesAlsoWhenTheStoryGoesOnWhileItIsRead
+RED | 30 a word of a message is a second paper | aCaseTakesEveryPaperThatItShows
+RED | 02 the search knows the later words | aPostOfLastNightHasItsOldWordsUntilItsMinuteComesAgain; theSearchOfThePhoneKnowsNoWordsThatStandThereOnlyLater
+RED | 15 the past is gone when the story goes on while it is read | lastNightComesAlsoWhenTheStoryGoesOnWhileItIsRead
+RED | 30 the case refuses the words he kept | aPaperThatHeGaveBackHasTheWordsOfNow; aCaseTakesEveryPaperThatItShows
+RED | 30 a chat goes back with the clock | aChatKeepsItsLastWords
+RED | 15 a run that is over still gets a past | lastNightComesAlsoWhenTheStoryGoesOnWhileItIsRead
+   also red: {'StandingTest'}
+RED | 30 the refused table comes back in the words of now | aCaseTakesEveryPaperThatItShows
+RED | 02 a change that is still to come stands on the page | theSearchOfThePhoneKnowsNoWordsThatStandThereOnlyLater
+RED | 30 a paper given back lies there twice | aPaperThatHeGaveBackHasTheWordsOfNow
+RED | 02 what he kept later leads nowhere | whatHeKeptLaterIsHisAlsoAtTheEarlierMinute
+RED | 30 the table of two offers only the words of now | aTableTakesTheWordsThatHeKept; aCaseTakesEveryPaperThatItShows
+RED | 02 what he kept later is lost at the earlier minute | whatHeKeptLaterIsHisAlsoAtTheEarlierMinute
+RED | 30 what he kept as it stands is offered twice | aTableTakesTheWordsThatHeKept; aCaseTakesEveryPaperThatItShows
+RED | 02 the search does not read last night again | aPostOfLastNightHasItsOldWordsUntilItsMinuteComesAgain
+RED | 30 a message kept whole and in part is offered twice | aCaseTakesEveryPaperThatItShows
+RED | 02 the post of last night has its later words | aPostOfLastNightHasItsOldWordsUntilItsMinuteComesAgain
+
+== s09-a-kept-case.json
+unbroken: {} ['1 tests']
+RED | 30 the screen leaves out the paper in its old words | bothWordingsLieInHisHandAndTheOneHeTookFirstHolds | 55s
+RED | 30 the case refuses the paper without a word | bothWordingsLieInHisHandAndTheOneHeTookFirstHolds | 52s
+
+== s09-a-kept-past.json
+unbroken: {} ['2 tests']
+RED | 15 last night is lost when the story goes on while it is read | lastNightIsThereAlsoWhenTheStoryGoesOnWhileThePhoneReadsIt | 68s

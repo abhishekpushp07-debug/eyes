@@ -85,3 +85,6 @@ and append one line with the reason below. The check never rewrites the baseline
 - Book 3, S14 (P70.21) lets `SessionState.kt` show the tool that stays open beside a question, `window`. The question itself is read as before. See `WindowTest`, `P70WiringTest`.
 - Book 3, S14 (P71.08) lets `TargetBinding.kt` hand the options of a form to a reader of its own. See `ClauseBindingTest`.
 - Book 3, S02 (P52.18) lets `TitleManifest.kt` give the same title with another of its phones. Nothing in the file of a title changed. See `PhoneNamesTest`.
+- Book 3, S04 (P54.21) adds the body `film` to `BodyRenderers.kt`: a film stands in its conversation and plays there. Every other body is drawn as before. See `FilmChatTest`.
+- Book 3, S10 (P64.07) lets `DefaultGrammar.kt` read the time of a missed call with a colon too. A time with a point is read as before. See `CallBindingTest`.
+- Book 3, S15 (P72.07) and S09 (P63.30) let `SessionState.kt` keep what lies on the table of an open question, and the player's own name for a kept line. Both are his view of it, the story reads neither. See `LaidThingsTest`, `KeptNameTest`.

@@ -24,10 +24,10 @@ internal class Eyes(
             .firstOrNull { it.kind == ContactKind.ME }
             ?.id
 
-    /** What is said in a call is not written under each other. */
+    /** What is said in a call is not written under each other, and on a page the newest stands first. */
     private val calls =
         title.cast.threads
-            .filter { it.kind == ThreadKind.CALL }
+            .filter { it.kind == ThreadKind.CALL || title.isPage(it) }
             .mapTo(mutableSetOf()) { it.id }
     private var newest: Item? = null
     private var looks = NONE
@@ -72,10 +72,24 @@ internal class Eyes(
         val open = now.director.mode == DirectorMode.REVEALING || drawn.isNotEmpty()
         rows.last().takeIf { open && it.said != null && it !in drawn }?.let(::seek)
         val width = shown.maxOf { it.bounds.right }
-        for ((line, thing) in drawn) {
-            // What rolls out under the edge shows only a strip of itself.
-            if (thing.bounds.height >= WHOLE && known.add(line)) weigh(line, thing, width)
+        val new = drawn.filter { (line, thing) -> thing.isWhole && known.add(line) }
+        new.forEach { (line, thing) -> stands(line, thing, width) }
+        val pale = new.filter { (line, thing) -> thing.isFaint(line) }.keys
+        if (pale.isNotEmpty()) lookAgain(pale, lines)
+    }
+
+    /** What is told fades in, a page of it line by line. A line that is pale once it can have arrived stays pale. */
+    private fun lookAgain(
+        pale: Set<Item>,
+        lines: List<Item>,
+    ) {
+        glass.pause(ARRIVED)
+        val drawn = lines.on(glass.shown).filterValues { it.isWhole }
+        pale.firstOrNull { drawn[it]?.isFaint(it) == true }?.let {
+            throw Lost("Row ${it.seq} is there and cannot be read")
         }
+        // What has rolled away or is covered by now was never weighed. The next look takes it up again.
+        if (known.removeAll(pale - drawn.keys)) read = null
     }
 
     /** It may stand further down, when he has just looked for something above. A chat rolls towards its newest line. */
@@ -91,18 +105,21 @@ internal class Eyes(
 
     private fun untold(line: Item) = Lost("Row ${line.seq} has been told and does not stand in the chat")
 
-    private fun weigh(
+    private fun stands(
         line: Item,
         thing: Seen,
         width: Float,
     ) {
-        val from = (line as? Item.Bubble)?.from
-        if (from != null && (width - thing.bounds.right < thing.bounds.left) != (from == me)) {
+        val from = (line as? Item.Bubble)?.from ?: return
+        if ((width - thing.bounds.right < thing.bounds.left) != (from == me)) {
             throw Lost("Row ${line.seq} stands on the side of somebody who has not said it")
         }
-        val words = if (from == null) thing.bounds else thing.bounds.start()
-        if (glass.ink(words) < READABLE) throw Lost("Row ${line.seq} is there and cannot be read")
     }
+
+    /** What rolls out under the edge shows only a strip of itself. */
+    private val Seen.isWhole get() = bounds.height >= WHOLE
+
+    private fun Seen.isFaint(line: Item) = glass.ink(if (line is Item.Bubble) bounds.start() else bounds) < READABLE
 
     /** From the newest line upwards, each at the next place above. The rest has rolled off the glass. */
     private fun List<Item>.on(shown: List<Seen>): Map<Item, Seen> {

@@ -10,6 +10,7 @@ import studio.engine.world.Item
 import studio.engine.world.PlayerPin
 import studio.kernel.AppId
 import studio.kernel.ContactId
+import studio.script.model.ThreadKind
 import studio.script.model.ir.OpContext
 import studio.script.model.story.Comment
 import studio.script.model.story.SocialTable
@@ -64,4 +65,23 @@ internal fun SessionState.replyTo(past: Social.Past): ContactId? {
     return there.raw.threads.values
         .firstNotNullOfOrNull { page -> page.items.find { it.seq == seq } as? Item.Bubble }
         ?.from
+}
+
+/**
+ * Whether the player has the thing of this [id] before him: it stands on a page now, or he kept it. What the table of this
+ * evening does not name is no answer of this evening, or he has had it on an earlier one.
+ */
+internal fun SessionState.standsOnPage(id: String): Boolean {
+    val named =
+        view.pack
+            ?.let(SocialTable.TABLE::of)
+            ?.rows
+            .orEmpty()
+            .any { it.id == id }
+    val apps =
+        view.raw.cast.threads
+            .filter { it.kind == ThreadKind.APP }
+            .map { it.host }
+            .distinct()
+    return !named || apps.any { app -> Social.feed(this, app).things().any { it.id == id } }
 }

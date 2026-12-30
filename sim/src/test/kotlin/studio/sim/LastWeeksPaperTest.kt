@@ -1,6 +1,7 @@
 package studio.sim
 
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.serialization.json.JsonObject
 import studio.engine.director.Pace
 import studio.engine.query.Ledgers
 import studio.engine.session.Intent
@@ -15,8 +16,10 @@ import studio.kernel.ThreadId
 import studio.script.compiler.emit.Emitter
 import studio.script.compiler.read.ManifestReader
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.FileContent
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
+import studio.script.model.story.recordIn
 import studio.testkit.Fixtures
 import studio.testkit.VirtualDirector
 import java.nio.file.Files
@@ -69,10 +72,37 @@ internal class LastWeeksPaperTest {
         assertEquals(second.last(), third.last())
     }
 
+    /** The ledger says who had the key. Whose hands the label itself is in does not depend on it. */
     @Test
-    fun aQuestionAboutAPaperThatDoesNotGoOnIsRefused() {
-        val (_, faults) = compile(FILES - "book/ledger.toml")
-        assertEquals(listOf("e2.story 4" to true), faults.map { (at, words) -> at to ("[[paper]]" in words) })
+    fun aPaperThatNoLedgerNamesGoesOnTooAndCanBeAskedAbout() {
+        val (plain, faults) = compile(FILES - "book/ledger.toml")
+        assertEquals(emptyList(), faults)
+        val rows = listOf(title, assertNotNull(plain)).map { it.rows(it.episodes[1]) }
+        assertEquals(title.rows(title.episodes.first()), assertNotNull(rows.first()))
+        assertEquals(rows.first(), rows.last())
+    }
+
+    @Test
+    fun aQuestionAboutAPaperOfALaterEveningIsRefused() {
+        fun evening(
+            from: Int,
+            to: Int,
+        ) = listOf("bind.toml", "story").associate { kind ->
+            val text = FILES.getValue("seasons/s1/e$from.$kind")
+            "seasons/s1/e$to.$kind" to text.replace("EP $from", "EP $to").replace("$from Mar 2031", "$to Mar 2031")
+        }
+        val turned = FILES + evening(1, 2) + evening(2, 1)
+        assertEquals(listOf("e1.bind.toml 1"), compile(turned).second.map { (at) -> at })
+        assertEquals(emptyList(), compile(FILES + evening(1, 1) + evening(2, 2)).second)
+    }
+
+    private fun CompiledInputs.rows(evening: EpisodePack): JsonObject? {
+        val paper =
+            title.files
+                ?.files
+                ?.single { it.id == LABEL }
+                ?.source as? FileContent.Log
+        return evening.direction[assertNotNull(paper).recordIn(evening.header)]
     }
 
     private fun label(frame: SessionState): Ledgers.Page? {

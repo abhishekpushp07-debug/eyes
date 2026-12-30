@@ -16,7 +16,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.window.Dialog
 import studio.apps.chat.ChatMedia
 import studio.apps.chat.ChatServices
 import studio.apps.chat.chatPlayback
@@ -29,6 +28,7 @@ import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
 import studio.script.model.ir.OpContext
 import studio.ui.kit.tokens.minimumTouchTarget
+import studio.ui.phone.glass.GlassWindow
 import studio.ui.phone.plugin.AppPluginHost
 
 private val LocalShowInChat = staticCompositionLocalOf<(() -> Unit)?> { null }
@@ -99,13 +99,13 @@ private fun galleryContents(
             }
 
             MediaTab.VOICE -> {
-                Dialog(close) {
+                GlassWindow(close) {
                     galleryPanel { media.voice.bubble(target.thread, target.item, media.transcripts) }
                 }
             }
 
             MediaTab.DOCUMENTS -> {
-                Dialog(close) {
+                GlassWindow(close) {
                     galleryPanel { mediaText(item.label, Modifier.fillMaxWidth().padding(MediaTokens.inset)) }
                 }
             }

@@ -13,6 +13,7 @@ import studio.engine.session.SessionStorage
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
+import studio.script.model.story.Comment
 import studio.script.model.story.Post
 import studio.script.model.story.SocialTable
 import kotlin.coroutines.CoroutineContext
@@ -39,6 +40,7 @@ internal class EarlierEveningTest {
             Op.Say(me.id, Body.Text(MINE), at(10, 0) + DAY),
             Op.Lock("Night", true),
             episode = 2,
+            social = SocialTable(comment = listOf(Comment(lineAt(2).copy(episode = 2), on = "home"))),
         )
     private val disk = Disk()
 
@@ -78,6 +80,18 @@ internal class EarlierEveningTest {
             disk.answers()
             settle()
             assertTrue(sees(BOAT) && sees(HOME), "${screen.said()}")
+        }
+
+    /** Whose post he answers is known once last night is read. Until then nothing is said about it, or it would say that it is a new post. */
+    @Test
+    fun hisAnswerToLastNightNeverPassesForAPostOfHisOwn() =
+        nextDay {
+            disk.waits = true
+            open()
+            assertTrue(sees(MINE) && !sees("New post") && !sees("Comment to"), "${screen.said()}")
+            disk.answers()
+            settle()
+            assertTrue(sees(MINE) && sees("Comment to Ann"), "${screen.said()}")
         }
 
     /** What was played, in memory. It answers at once, or when the test lets it. */

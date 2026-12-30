@@ -111,10 +111,11 @@ internal class BenchScreenTest {
             screen(form) {
                 val order = listOf("Behind", slip, say)
                 assertEquals(order, order.reversed().sortedBy { top(it) }, "$form")
-                val high = order.map { top(it) }
+                val high = order.dropLast(1).map { top(it) }
                 press(slip)
                 assertEquals(1, count("Began 16:19, ended 16:20"), "$form")
-                assertEquals(high, order.map { top(it) }, "$form: laying one moves nothing")
+                assertEquals(high, order.dropLast(1).map { top(it) }, "$form: laying one moves nothing")
+                assertEquals(0, count(say), "what came of it stands in the same place")
                 press(slip)
             }
         }
@@ -126,11 +127,11 @@ internal class BenchScreenTest {
     /** Nobody asked for them, so the recording does not grow small for them. */
     @Test
     fun onALowGlassTheSlipsWaitInTheEdgeUntilTheyArePulledUp() =
-        screen(Bench.Form.MOMENT, glass = 500.dp to 1f) {
+        screen(Bench.Form.MOMENT, glass = 490.dp to 1f) {
             val slip = { nodes().single { "Factory siren" in it.description }.boundsInRoot.height }
             val strip = { nodes().single { it.description == "Place in the recording" }.size.height }
             assertTrue(strip() > 150, "${strip()}")
-            assertEquals(12f, slip())
+            assertEquals(28f, slip())
             touch(listOf(396f, 370f, 320f, 250f).map { Offset(200f, it) })
             advance(1_000)
             assertTrue(slip() >= 48f, "${slip()}")

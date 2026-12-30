@@ -1,0 +1,79 @@
+package studio.app.book3
+
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** The night on its line in the real phone: asked for in a chat, and behind the board of what he has kept. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
+internal class P67WiringTest {
+    private val night = Evening("p67", quiet = 0, reports = "phase-67")
+
+    @Test
+    fun probe() =
+        EveningPhone("en", night).use { phone ->
+            var step = 0
+
+            fun look(of: String) {
+                phone.settle()
+                println("PROBE ${step++} $of :: ${phone.said()}")
+                phone.save("probe-$step")
+            }
+
+            fun go(label: String) =
+                runCatching { phone.press(label) }
+                    .onFailure { println("PROBE lost $label ${it.message}") }
+                    .also { look(label) }
+            fun has(words: String) = phone.said().firstOrNull { words in it }.orEmpty()
+
+            fun back() {
+                (phone.screen.context as androidx.activity.ComponentActivity).onBackPressedDispatcher.onBackPressed()
+                phone.settle()
+                look("back")
+            }
+
+            fun hold(words: String) = runCatching { phone.hold(words) }.onFailure { println("PROBE nohold ${it.message}") }.also { look("hold $words") }
+            phone.until(0)
+            look("start")
+            phone.until(5)
+            look("asked")
+            go("Lay out by time")
+            back()
+            go("Home")
+            go("Kept")
+            go("Lay out by time")
+            go("List")
+            go("Home")
+            go("Files")
+            go(has("Loan ledger"))
+            go(has("20:24"))
+            go("Keep")
+            back()
+            go(has("Gate register"))
+            go(has("20:31"))
+            go("Keep")
+            back()
+            go(has("Desk phone"))
+            go(has("20:33"))
+            back()
+            go(has("Wet receipt"))
+            go(has("20:34"))
+            go("Save")
+            go("Home")
+            go("Counter")
+            go(has("Evening Shift"))
+            hold("Reading room")
+            go("Save")
+            go("Keep")
+            go("Home")
+            go("Kept")
+            go("Lay out by time")
+            for (words in listOf("20:24", "Reading room")) {
+                go(has(words))
+                go("Open")
+                back()
+            }
+        }
+}

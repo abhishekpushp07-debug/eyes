@@ -3,6 +3,7 @@
 package androidx.lifecycle
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -78,6 +79,8 @@ object Resumed : LifecycleOwner {
             override fun removeObserver(observer: LifecycleObserver) = Unit
         }
 }
+
+val LifecycleOwner.lifecycleScope: CoroutineScope get() = CoroutineScope(Dispatchers.Unconfined)
 
 suspend fun Lifecycle.repeatOnLifecycle(state: Lifecycle.State, block: suspend CoroutineScope.() -> Unit) = coroutineScope { block() }
 

@@ -6,6 +6,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import studio.engine.director.DirectorMode
+import studio.engine.director.TimePolicy
 import studio.engine.save.AtomicStore
 import studio.engine.session.FileSpace
 import studio.engine.session.Intent
@@ -85,9 +86,16 @@ internal class StoredPhone(
         val notice = director.notices.lastOrNull()
         return when {
             director.locked -> Intent.Unlock(notice)
+
             director.mode == DirectorMode.WAITING_FOCUS && notice != null -> Intent.Focus(notice.context)
+
             director.ready != null -> Intent.Play(Input.Send)
+
             director.mode == DirectorMode.IDLE -> answer(state)
+
+            // Without a clock her line stays until he taps.
+            director.timePolicy == TimePolicy.Untimed -> Intent.Hurry
+
             else -> null
         }
     }

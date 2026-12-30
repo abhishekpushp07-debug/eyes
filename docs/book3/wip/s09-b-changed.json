@@ -1,0 +1,261 @@
+{
+"where": {
+"ChangedAnswerTest": ":script:compiler:test",
+"FeedCropTest": ":script:compiler:test",
+"RobotTargetsTest": ":sim:test"
+},
+"breaks": [
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt",
+"(lines.feeds.isEmpty() && !input.changesWords())",
+"lines.feeds.isEmpty()",
+"29 a title without a feed is not looked at (the state before)",
+"ChangedAnswerTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt",
+"part.tables.of(EditTable.TABLE) != null ||",
+"",
+"29 a deletion alone wakes nobody",
+"ChangedAnswerTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt",
+"part.pack.ops.any { (it as? Op.Sys)?.event?.kind == Edit.EDITED }",
+"false",
+"29 a change without a row wakes nobody",
+"ChangedAnswerTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+"things.any { it.isFleeting || holds(it) }",
+"things.any { holds(it) }",
+"29 a chat does not count at all (the state before)",
+"ChangedAnswerTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+"changes.any { (_, lost) -> lost != null }",
+"changes.isNotEmpty()",
+"29 every changed message counts, what it says or not",
+"ChangedAnswerTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt",
+"(!inFeed && ref in meant)",
+"false",
+"99 MEANT is not read",
+"ChangedAnswerTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/emit/Emitter.kt",
+"setOf(ProblemCode.BIND_CLIP_INVALID, ProblemCode.STORY_ANSWER_CHANGED)",
+"setOf(ProblemCode.BIND_CLIP_INVALID)",
+"99 a release does not wait",
+"ChangedAnswerTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt",
+"inFeed -> Problem(ProblemCode.BIND_SOCIAL_GONE",
+"true -> Problem(ProblemCode.BIND_SOCIAL_GONE",
+"99 a draft stops",
+"ChangedAnswerTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt",
+"if (from.isEmpty() || waits) null else leaf to Need(emptyList(), from.map { it.fact })",
+"null",
+"29 a second answer of another kind always counts (the state before)",
+"ChangedAnswerTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt",
+"if (from.isEmpty() || waits) null",
+"if (from.isEmpty()) null",
+"29 what comes while he is asked does not count",
+"ChangedAnswerTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt",
+"if (this is SetOf && items.size - absent.size >= enough) emptyList() else absent.flatten()",
+"absent.flatten()",
+"29 enough of a set is not enough",
+"ChangedAnswerTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt",
+"?: changed.firstNotNullOfOrNull { gone(it, roads.at(it).filter(::isAsked)) }",
+"",
+"29 only the moment of the question counts",
+"ChangedAnswerTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt",
+"things.any(feed::holds)",
+"things.isNotEmpty()",
+"29 a chat is said as a feed",
+"ChangedAnswerTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/edit/Worded.kt",
+"if (rows.none(Item::changesAnother)) return firstMessageSequence(target)",
+"return firstMessageSequence(target)",
+"11 the robot answers with the old words (the state before)",
+"RobotTargetsTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/edit/Worded.kt",
+"row is Item.Bubble && row.body === body",
+"false",
+"11 the row of the message is not found",
+"RobotTargetsTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/edit/Worded.kt",
+"row is Item.Pill && row.event === event",
+"row is Item.Pill && row.event == event",
+"11 two lines that read alike are one",
+"RobotTargetsTest"
+],
+[
+"engine/src/main/kotlin/studio/engine/edit/Worded.kt",
+"wordings.sources(it.seq).last()",
+"it.seq",
+"11 the robot names the row of the first words",
+"RobotTargetsTest"
+],
+[
+"sim/src/main/kotlin/studio/sim/VmMoves.kt",
+".takeUnless { hadOnce(pack, target) }",
+"",
+"11 an argument on one message goes by its place",
+"RobotTargetsTest"
+],
+[
+"sim/src/main/kotlin/studio/sim/VmMoves.kt",
+"it.holdsOthers() || gone(it)",
+"it.holdsOthers()",
+"11 the list of answers has the old words",
+"RobotTargetsTest"
+],
+[
+"sim/src/main/kotlin/studio/sim/VmMoves.kt",
+"is Target.Message -> target.takeIf { standingSequence(pack, it) != null }",
+"is Target.Message -> target",
+"11 old words inside another form",
+"RobotTargetsTest"
+],
+[
+"sim/src/main/kotlin/studio/sim/VmMoves.kt",
+".filterIsInstance<Target.Message>().filter { standingSequence(pack, it) != null }",
+".filterIsInstance<Target.Message>()",
+"11 old words in a set",
+"RobotTargetsTest"
+],
+[
+"sim/src/main/kotlin/studio/sim/CaseMoves.kt",
+"world.standingSequence(pack, it) != null",
+"true",
+"72 old words on the table of a case",
+"RobotTargetsTest"
+],
+[
+"sim/src/main/kotlin/studio/sim/SittingMoves.kt",
+"standingSequence(pack, it) != null",
+"true",
+"70 old words in a sitting",
+"RobotTargetsTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedCrop.kt",
+"val wide = minOf(WHOLE, widest / ratio)",
+"val wide = WHOLE",
+"R05 a wide picture is not cut",
+"FeedCropTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedCrop.kt",
+"val high = minOf(WHOLE, ratio / tallest)",
+"val high = WHOLE",
+"R05 a tall picture is not cut",
+"FeedCropTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedCrop.kt",
+"(WHOLE - high) / HALF",
+"0.0",
+"R05 the upper part stands, not the middle",
+"FeedCropTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedCrop.kt",
+"(WHOLE - wide) / HALF",
+"0.0",
+"R05 the left part stands, not the middle",
+"FeedCropTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedCrop.kt",
+"Geometry.common(it, it) - ROUNDING",
+"ROUNDING",
+"R05 a place that is cut in two is no fault",
+"FeedCropTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedCrop.kt",
+".filterNot { it.item.ref in meant }",
+"",
+"R05 the whole picture is never allowed",
+"FeedCropTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedCrop.kt",
+"?.takeIf(lines::inFeed)",
+"",
+"R05 a chat cuts too",
+"FeedCropTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedCrop.kt",
+"Story.TALLEST, Story.WIDEST",
+"Post.TALLEST, Post.WIDEST",
+"R05 a story is cut like a post",
+"FeedCropTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedCrop.kt",
+"null, is Post ->",
+"null ->",
+"R05 a post with a row is not looked at",
+"FeedCropTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt",
+"it.guard == null || it.guard == pack.guard(pc)",
+"true",
+"29 what only some get while they are asked is in time for all",
+"ChangedAnswerTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/SocialFairPlay.kt",
+"it.guard == null || it.guard == pack.guard(pc)",
+"it.guard == null",
+"29 what comes in the branch of the question itself is not sure",
+"ChangedAnswerTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+"lines.inFeed(line) || line in changes",
+"lines.inFeed(line)",
+"29 a paper of a changed message can still be had (the state before)",
+"ChangedAnswerTest"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/FeedThings.kt",
+" && holds(it)",
+"",
+"29 the paper of a message answers for the message",
+"ChangedAnswerTest"
+]
+]
+}

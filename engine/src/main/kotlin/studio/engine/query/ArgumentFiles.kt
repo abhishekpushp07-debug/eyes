@@ -15,10 +15,10 @@ import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileContent
 import studio.script.model.ir.FileDef
-import studio.script.model.ir.FileOrigin
 import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
+import studio.script.model.story.recordIn
 
 public typealias ArgumentFile = Selectors.ArgumentFile
 
@@ -50,18 +50,17 @@ public fun TitleSession.revealedPages(frame: SessionState): PersistentList<Argum
 }
 
 internal fun EpisodePack.filePage(file: FileDef): ArgumentFile {
-    val origin = FileOrigin(header.season, header.episode)
     val source = file.source
-    if (source is FileContent.Document && source.origin == origin) {
-        val data = direction["doc.${source.id}"]
+    if (source is FileContent.Document) {
+        val data = direction[source.recordIn(header)]
         val template = (data?.get("template") as? JsonPrimitive)?.content
         val pages = data?.get("pages") as? JsonArray
         val lines = pages.orEmpty().flatMap { (it as? JsonPrimitive)?.content?.lines().orEmpty() }
         val passages = lines.take(source.lineCount).mapIndexed { i, text -> Target.Line(file.id, i.inc()) to text }
         return ArgumentFile(file, template, passages.toPersistentList())
     }
-    if (source is FileContent.Log && source.origin == origin) {
-        val table = FileContent.Log.Table.read(direction["log.${source.id}"])
+    if (source is FileContent.Log) {
+        val table = FileContent.Log.Table.read(direction[source.recordIn(header)])
         val passages =
             table?.rows.orEmpty().mapIndexed { i, row ->
                 LogRowTarget(file.id, i.inc()) to "${row.time.format()} · ${row.label}"

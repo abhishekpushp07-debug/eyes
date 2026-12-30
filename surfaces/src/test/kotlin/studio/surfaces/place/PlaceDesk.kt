@@ -44,6 +44,7 @@ private const val ONE_FRAME = 16L
 private const val FIRST = 0
 private const val HALF = 2f
 private const val STEPS = 4
+private const val STRAIGHT = 0f
 
 /** The phone gives the words of the title. Here they are English. */
 @Composable
@@ -163,8 +164,8 @@ internal class PlaceDesk(
         on: String,
         by: Float,
     ) {
-        val way = List(STEPS) { middle(on) + Offset(by * it, 0f) }
-        val moves = way.drop(1).map { MotionEvent.ACTION_MOVE to it }
+        val way = List(STEPS) { middle(on) + Offset(by * it, STRAIGHT) }
+        val moves = way.zipWithNext { _, next -> MotionEvent.ACTION_MOVE to next }
         finger(MotionEvent.ACTION_DOWN to way.first(), *moves.toTypedArray(), MotionEvent.ACTION_UP to way.last())
     }
 

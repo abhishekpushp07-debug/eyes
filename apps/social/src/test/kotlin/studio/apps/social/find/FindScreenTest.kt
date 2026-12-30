@@ -1,9 +1,13 @@
 package studio.apps.social.find
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -14,16 +18,20 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.apps.social.ENGLISH
 import studio.apps.social.SocialHost
+import studio.apps.social.drawn
 import studio.apps.social.feed.FeedSamples
 import studio.apps.social.feed.Said
 import studio.apps.social.feed.Stamp
 import studio.apps.social.node
 import studio.apps.social.onScreen
+import studio.apps.social.press
+import studio.apps.social.print
 import studio.apps.social.said
 import studio.apps.social.spokenIn
 import studio.ui.kit.StudioTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** What the page of a search does by itself, without the story behind it. */
@@ -37,15 +45,32 @@ internal class FindScreenTest {
     private var face by mutableStateOf(FindFace("g", many.toPersistentList()))
     private val opened = mutableListOf<String>()
 
-    private fun looking(check: SocialHost.() -> Unit) =
-        onScreen({
-            StudioTheme(reduceMotion = true) {
-                spokenIn(ENGLISH) { FindScreen(TextFieldState(face.typed), face, { opened += it.id }, {}) }
+    private val keyboard =
+        object : SoftwareKeyboardController {
+            var up = false
+
+            override fun show() {
+                up = true
             }
-        }) {
-            advance(SETTLE)
-            check()
+
+            override fun hide() {
+                up = false
+            }
         }
+
+    private fun looking(
+        field: TextFieldState? = null,
+        check: SocialHost.() -> Unit,
+    ) = onScreen({
+        CompositionLocalProvider(LocalSoftwareKeyboardController provides keyboard) {
+            StudioTheme(reduceMotion = true) {
+                spokenIn(ENGLISH) { FindScreen(field ?: TextFieldState(face.typed), face, { opened += it.id }, {}) }
+            }
+        }
+    }) {
+        advance(SETTLE)
+        check()
+    }
 
     @Test
     fun aDayStandsOnceOverAllThatWasFoundOnIt() {
@@ -83,6 +108,37 @@ internal class FindScreenTest {
         face = FindFace("g", listOf(lost, many.last()).toPersistentList())
         looking {
             assertEquals(listOf(false, true), rows().map { SemanticsActions.OnClick in node(it).config })
+            val places = rows().map { node(it).boundsInRoot }
+            val signs = places.map { it.copy(left = it.right - SIGN, bottom = it.top + SIGN) }
+            assertEquals(listOf(false, true), signs.map(::drawn), "and the eye sees which one is")
+        }
+    }
+
+    /** It stands there until he types. Who only hears the page knows the field by it, also later. */
+    @Test
+    fun theFieldSaysWhatToType() {
+        face = FindFace()
+        looking { assertTrue(HINT in print() && HINT in said(), "${said()}") }
+        face = FindFace("g", many.toPersistentList())
+        looking { assertTrue(HINT !in print() && HINT in said(), "${print()}") }
+    }
+
+    /** He came back from what he found, or put the keyboard away to read. Either way he wants to write now. */
+    @Test
+    fun oneTouchEmptiesItAndTheKeyboardIsThereAgain() {
+        val field = TextFieldState("gate")
+        looking(field) {
+            assertFalse(keyboard.up, "he reads")
+            for (word in listOf("boat", "lamp")) {
+                press("Clear")
+                advance(SETTLE)
+                assertEquals("", field.text.toString())
+                assertTrue(node(HINT).config.getOrNull(SemanticsProperties.Focused) == true)
+                assertTrue(keyboard.up, "before $word")
+                keyboard.hide()
+                field.setTextAndPlaceCursorAtEnd(word)
+                advance(SETTLE)
+            }
         }
     }
 
@@ -104,6 +160,8 @@ internal class FindScreenTest {
         const val NEW = 2
         const val FEW = 4
         const val SETTLE = 640L
+        const val SIGN = 32f
+        const val HINT = "Type a word or a name"
         const val LATER = "Yesterday"
         const val BEFORE = "13 Mar 2030"
     }

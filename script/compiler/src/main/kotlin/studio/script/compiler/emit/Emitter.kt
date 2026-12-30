@@ -169,9 +169,12 @@ public object Emitter {
         return if (release) found.heldFor(KnownFindings(source)) else found
     }
 
-    /** The one fault of a clip that a draft may keep is a message with a film that runs too long. */
+    /**
+     * What a draft may keep and a release may not: a message with a film that runs too long, and a question that nobody can
+     * answer who did not keep the words from before a change.
+     */
     private fun Problem.judged(release: Boolean): Problem =
-        if (release && code == ProblemCode.BIND_CLIP_INVALID) copy(severity = Severity.ERROR) else this
+        if (release && code in HELD) copy(severity = Severity.ERROR) else this
 
     private fun List<CheckedSeason>.phones(source: TitleSource): Map<String, JsonObject> {
         val table = source.phones?.table(firstOrNull()?.books?.of(PhonesTable.TABLE)?.value) ?: return emptyMap()
@@ -281,4 +284,5 @@ public object Emitter {
     private const val BENCH = "assets/audio/bench/"
     private const val FIRST_LINE = 1
     private const val DIGITS = 2
+    private val HELD = setOf(ProblemCode.BIND_CLIP_INVALID, ProblemCode.STORY_ANSWER_CHANGED)
 }

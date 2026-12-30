@@ -11,6 +11,9 @@ public object P52Words {
     public const val TURN_ONE: String = "phone.turn.one"
     public const val TURN_MANY: String = "phone.turn.many"
 
+    /** He answers with a tool in his hand, and the story has asked something else in the meantime. */
+    public const val ASKS_ELSE: String = "phone.asks.else"
+
     internal val words =
         PhaseWords(
             "phone.",
@@ -21,5 +24,11 @@ public object P52Words {
             TURN_BACK to Line("Time peeche gaya.", "घड़ी पीछे गई।", "The clock went back."),
             TURN_ONE to Line("Ek message aaya.", "एक मैसेज आया।", "One message came."),
             TURN_MANY to Line("{count} message aaye.", "{count} मैसेज आए।", "{count} messages came."),
+            ASKS_ELSE to
+                Line(
+                    "Baat aage badh gayi. Ab doosra sawaal hai.",
+                    "बात आगे बढ़ गई। अब दूसरा सवाल है।",
+                    "The story has gone on. It asks something else now.",
+                ),
         )
 }

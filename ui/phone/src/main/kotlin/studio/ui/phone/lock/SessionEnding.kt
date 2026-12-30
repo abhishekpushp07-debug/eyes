@@ -52,7 +52,7 @@ import studio.ui.phone.shell.StoryPhone
 private const val START = 0L
 
 private class EndingHost(
-    val title: TitlePack,
+    val title: () -> TitlePack,
     val arrived: () -> Unit,
 )
 
@@ -74,7 +74,7 @@ public fun EpisodePhone(
     val host =
         remember(installation, overrides, context) {
             val audio = context.getSystemService(AudioManager::class.java)
-            EndingHost(installation.title) {
+            EndingHost(installation::title) {
                 val ringer =
                     when (audio?.ringerMode) {
                         AudioManager.RINGER_MODE_NORMAL -> Ringer.NORMAL
@@ -209,7 +209,7 @@ internal fun sessionEnding(
         remember(session, playback) {
             val snapshot = session.state.value
             if (playback != null && snapshot.endingRun() == playback) {
-                val start = presentation.begin(snapshot, host?.title)
+                val start = presentation.begin(snapshot, host?.title?.invoke())
                 start?.let { VisibleEnding(snapshot.playback, it, presentation.motion) }
             } else {
                 null

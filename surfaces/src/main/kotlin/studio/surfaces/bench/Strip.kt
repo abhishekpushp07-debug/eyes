@@ -247,7 +247,7 @@ internal fun Modifier.place(
 ): Modifier {
     val told by remember(reel) { derivedStateOf { reel.toldMs / TENTH_MS * TENTH_MS } }
     // A phone offers no step at the end of a slider, and a strip that runs is no longer where its place was told.
-    val stands = told.coerceIn(TENTH_MS, lengthMs - TENTH_MS)
+    val stands = told.coerceIn(TENTH_MS, maxOf(TENTH_MS, lengthMs - TENTH_MS))
     return semantics {
         contentDescription = words.text(P62Words.PLACE)
         stateDescription = words.spokenPlace(told)

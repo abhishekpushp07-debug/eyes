@@ -15,7 +15,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** `studioc ledger` and `studioc media`: the page lies among the reports, and the terminal says only numbers and places. */
+/** `studioc ledger`, `studioc days` and `studioc media`: the page lies among the reports, and the terminal says only numbers and places. */
 internal class PrivatePagesTest {
     @get:Rule val temporary = TemporaryFolder()
 
@@ -55,6 +55,22 @@ internal class PrivatePagesTest {
         assertEquals(SUCCESS, run("ledger", "mini").first)
         assertFalse(root.resolve("build/reports/titles/mini/ledger-s1.md").exists())
         assertEquals(USAGE, run("ledger", "mini", "--words").first)
+    }
+
+    /** Everybody's day says what he shall find out: the terminal names the page alone, and the scan knows every line. */
+    @Test
+    fun everybodysDayIsAPageForTheWriterAlone() {
+        title("p67")
+        val (code, told) = run("days", "p67")
+        assertEquals(SUCCESS, code, told)
+        val page = root.resolve("build/reports/titles/p67/days-s1-e1.md")
+        assertContains(page.readText(), "## What cannot both be true")
+        assertEquals("Wrote $page", told.lines().first())
+        assertEquals(
+            emptySet(),
+            page.readLines().toSet() - privateLines(root).toSet(),
+            "the scan does not know the page",
+        )
     }
 
     @Test

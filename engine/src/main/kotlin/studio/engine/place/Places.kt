@@ -5,6 +5,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.query.visiblePins
 import studio.engine.session.SessionState
+import studio.kernel.AssetId
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileDirectory
 import studio.script.model.ir.Presentation
@@ -37,6 +38,13 @@ public object Places {
         val from: String,
         val to: String,
         val centimetres: Int,
+    )
+
+    /** What the player reads in the place when he touches a thing. With a [file] there is more to read elsewhere. */
+    public data class Slip(
+        val title: String?,
+        val text: String?,
+        val file: AssetId? = null,
     )
 
     /** An episode never changes while it plays, so its table is read once and every frame gets the same instances. */

@@ -44,6 +44,7 @@ class QuestionTest {
                     "STORY_ANSWER_ABSENT",
                     "STORY_ANSWER_UNCHECKED",
                     "STORY_PROOF_SAME_SOURCE",
+                    "STORY_ANSWER_CHANGED",
                     "STORY_ROAD_CLOCK",
                     "STORY_FILM_LONG",
                     "SEMANTIC_CLOCK_BACK",

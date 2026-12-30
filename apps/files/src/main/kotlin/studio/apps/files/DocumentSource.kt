@@ -20,6 +20,7 @@ import studio.script.model.ir.FileContent
 import studio.script.model.ir.FileDef
 import studio.script.model.story.PAPERS
 import studio.script.model.story.TypeHabits
+import studio.script.model.story.recordIn
 import studio.ui.phone.plugin.LocalArgumentLinks
 
 /** A bookmark identifies a one-based logical line, independent of page wrapping. */
@@ -68,8 +69,7 @@ internal fun EpisodePack.documentPages(
     source: FileContent.Document,
     habits: TypeHabits? = null,
 ): List<TypedPage> {
-    if (source.origin.season != header.season || source.origin.episode != header.episode) return emptyList()
-    val record = direction["doc.${source.id}"] ?: return emptyList()
+    val record = direction[source.recordIn(header)] ?: return emptyList()
     val template = DocTemplates.resolve((record["template"] as? JsonPrimitive)?.content ?: "typewriter")
     val raw = record["pages"] as? JsonArray ?: return emptyList()
     return raw.map {
