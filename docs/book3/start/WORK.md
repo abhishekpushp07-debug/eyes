@@ -26,6 +26,10 @@ The list is closed: S14 `eb96de240`, S06 `efbebe47e`, S10 `380c1971e`, S09 `cc81
 - S03 P53.02: the test `wip/cto-exam/P53.02-a-phone-in-a-hand-needs-no-name.patch`; P53.03: say which of three breaks was not noticed.
 - S04 P54.07: the refusing is done by the compiler (P54.08), not by `intake.py`; say so.
 - S07 P61.22: "the verb is asked of S01" is settled. P61.21 is `built` until P61.14 and P61.15 are done.
+- S06 P58.14: `wip/cto-exam/P58.14-the-word-that-confirms-comes-into-sight.patch`: "Confirm" comes into sight by itself, mended once in `AnswerPrompt.Show` for all pages (167); stays done. P58.20's row says `pending-device`.
+- S05 P57.18: at letters of 2.0 the reason why the door stays shut stands beside its button. P60.01: `RoundCommandTest` is in no folder, name the test that holds it.
+- S14 P71.07: `QuotesTest` is `QuotedTest` now. S08 P62.11: the order wants half a millisecond of delay, the code has none on purpose: say so in the order. S09 P63.33: `StatedFindTest` does not exist, name the three that hold it.
+- S02 P52.19: `AlsoTold.kt:55` (P61.19) and `Timelines.named` (P67.03) name by the written cast, not by the names of the phone.
 - S13 P68.14: say that it proves the same names and the same world, and that the finger is proved by `PlaceAnswerTest` and `PlaceWalkTest`.
 
 ## The first line for each crew after the pause (renewed 18:25 UTC)
