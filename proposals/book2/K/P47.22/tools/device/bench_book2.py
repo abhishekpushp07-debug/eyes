@@ -6,6 +6,7 @@ import re
 import sys
 
 # Keep P25.07 in order. These are claims for future adapters, never shell commands.
+CLIP_DRIVER = 'P48.24/bench-clips.sh'
 DRIVERS = (
     ('cold-start.sh', 'coldMs lockMs decodeMs loadMs'),
     ('bench-chat.sh', 'scrollP95Ms jankPercent'),
@@ -33,7 +34,7 @@ DRIVERS = (
     ('P47.16/bench-stress.sh',
      'stressChatP95Ms stressBoardMs stressSearchMs stressPapersMs stressSceneMs stressAudioMs'),
     ('P47.19/battery.sh', 'standardDrain lighterDrain'),
-    ('P48.24/bench-clips.sh', 'firstFrameMs seekMs stepBackMs droppedPerMin wrongSeeksOf50'),
+    (CLIP_DRIVER, 'firstFrameMs seekMs stepBackMs droppedPerMin wrongSeeksOf50'),
 )
 # An absent target means the edition or the measuring producer is still open.
 TIERS = ('Lite', 'Floor', 'Mid', 'Reference')
@@ -168,6 +169,7 @@ class Reading:
     step_from: int | None = None
     step_printed: int | None = None
     playback_seconds: int | None = None
+    frame_count: int | None = None
 
 
 def numbers(phones, readings):
@@ -186,6 +188,7 @@ def numbers(phones, readings):
             raise ValueError('Invalid build or date')
         by_phone[phone] = {}
     runs = {}
+    fixture_frames = None
     for sample in readings:
         phone, key = sample.phone, sample.key
         if phone not in by_phone or key not in owners or sample.driver != owners[key] or key in by_phone[phone]:
@@ -214,10 +217,18 @@ def numbers(phones, readings):
                 raise ValueError('Need exactly 50 seeks')
         elif sample.attempts is not None:
             raise ValueError('Unexpected denominator')
-        # Match P48.24 ClipBenchmark. Frame indices start at zero and a clip has at most 90,000 frames.
+        # P48.24 draws 50 distinct seeks from one fixture shared by both phones.
+        if sample.driver == CLIP_DRIVER:
+            if type(sample.frame_count) is not int or not 50 <= sample.frame_count <= 90_000:
+                raise ValueError('Need the measured clip frame count')
+            if fixture_frames is not None and sample.frame_count != fixture_frames:
+                raise ValueError('Conflicting clip frame counts')
+            fixture_frames = sample.frame_count
+        elif sample.frame_count is not None:
+            raise ValueError('Unexpected clip frame count')
         frames = sample.key_frame, sample.step_from, sample.step_printed
         if key == 'stepBackMs':
-            if (any(type(frame) is not int for frame in frames) or not 0 <= sample.key_frame < 89_999
+            if (any(type(frame) is not int for frame in frames) or not 0 <= sample.key_frame < sample.frame_count - 1
                     or sample.step_from != sample.key_frame + 1 or sample.step_printed != sample.key_frame):
                 raise ValueError('Need one step back to the exact printed key frame')
         elif any(frame is not None for frame in frames):

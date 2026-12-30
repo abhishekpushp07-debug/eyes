@@ -91,7 +91,7 @@ class BenchPlanTest(unittest.TestCase):
             self.assertIn(f'| jankPercent | 1 | {value} | R01 | {status} |', report)
 
     def test_fifty_seeks_and_store_connection(self):
-        seeks = Reading(FLOOR, 'P48.24/bench-clips.sh', 'A', 'wrongSeeksOf50', '0', 50)
+        seeks = Reading(FLOOR, 'P48.24/bench-clips.sh', 'A', 'wrongSeeksOf50', '0', 50, frame_count=50)
         store = Reading(FLOOR, 'P45.24/bench-services.sh', 'B', 'storeDrops', '1')
         report = numbers([FLOOR], [seeks, store])
         self.assertIn('| wrongSeeksOf50 | 0 | 0 | A | pass |', report)
@@ -144,8 +144,8 @@ class BenchPlanTest(unittest.TestCase):
                 numbers([bad.phone], [bad])
 
     def test_seek_time_needs_same_run_phone_and_correct_frames(self):
-        seeks = Reading(FLOOR, 'P48.24/bench-clips.sh', 'A', 'wrongSeeksOf50', '0', 50)
-        timing = Reading(FLOOR, seeks.driver, 'A', 'seekMs', '300')
+        seeks = Reading(FLOOR, 'P48.24/bench-clips.sh', 'A', 'wrongSeeksOf50', '0', 50, frame_count=50)
+        timing = Reading(FLOOR, seeks.driver, 'A', 'seekMs', '300', frame_count=50)
         other = replace(FLOOR, label='other')
         for pair in ([timing, seeks], [seeks, timing]):
             self.assertIn('| seekMs | 300 | 300 | A | pass |', numbers([FLOOR], pair))
@@ -160,7 +160,7 @@ class BenchPlanTest(unittest.TestCase):
                 numbers([FLOOR], [seeks, replace(timing, key=name, value='0')])
 
     def test_step_back_needs_the_printed_key_frame_from_one_frame_later(self):
-        step = Reading(FLOOR, 'P48.24/bench-clips.sh', 'T', 'stepBackMs', '200')
+        step = Reading(FLOOR, 'P48.24/bench-clips.sh', 'T', 'stepBackMs', '200', frame_count=90_000)
         with self.assertRaises(ValueError):
             numbers([FLOOR], [step])
         valid = replace(step, key_frame=0, step_from=1, step_printed=0)
@@ -177,7 +177,7 @@ class BenchPlanTest(unittest.TestCase):
         self.assertIn('| stepBackMs | 200 | 200.0001 | T | fail |', numbers([FLOOR], [edge]))
 
     def test_dropped_frames_need_one_minute_of_playback(self):
-        drops = Reading(FLOOR, 'P48.24/bench-clips.sh', 'T', 'droppedPerMin', '3')
+        drops = Reading(FLOOR, 'P48.24/bench-clips.sh', 'T', 'droppedPerMin', '3', frame_count=50)
         with self.assertRaises(ValueError):
             numbers([FLOOR], [drops])
         for seconds in (0, 59, 61, 60.0, True):
@@ -190,3 +190,42 @@ class BenchPlanTest(unittest.TestCase):
             for value, status in [('0', 'pass'), ('3', 'pass'), ('4', 'fail')]:
                 row = replace(drops, phone=phone, playback_seconds=60, value=value)
                 self.assertIn(f'| droppedPerMin | 3 | {value} | T | {status} |', numbers([phone], [row]))
+
+
+    def test_clip_observations_use_the_same_bounded_fixture(self):
+        step = Reading(FLOOR, 'P48.24/bench-clips.sh', 'T', 'stepBackMs', '200',
+                       key_frame=48, step_from=49, step_printed=48, frame_count=50)
+        self.assertIn('| stepBackMs | 200 | 200 | T | pass |', numbers([FLOOR], [step]))
+        with self.assertRaises(ValueError):
+            numbers([FLOOR], [replace(step, key_frame=49, step_from=50, step_printed=49)])
+        with self.assertRaises(ValueError):
+            numbers([FLOOR], [replace(SAMPLE, frame_count=50)])
+        other = replace(FLOOR, label='other', tier='Reference')
+        first = Reading(other, step.driver, 'R', 'firstFrameMs', '300', frame_count=51)
+        for mismatch in (first, replace(first, phone=FLOOR, run='T')):
+            for pair in ([step, mismatch], [mismatch, step]):
+                with self.assertRaises(ValueError):
+                    numbers([FLOOR, other], pair)
+        self.assertIn('| firstFrameMs | 300 | 300 | R | pass |',
+                      numbers([FLOOR, other], [step, replace(first, frame_count=50)]))
+
+    def test_each_clip_row_needs_a_frame_count_and_its_own_tier_limit(self):
+        for tier in TIERS:
+            phone = replace(FLOOR, tier=tier)
+            first = Reading(phone, 'P48.24/bench-clips.sh', 'R', 'firstFrameMs', '1', frame_count=50)
+            proof = replace(first, key='wrongSeeksOf50', value='0', attempts=50)
+            step = replace(first, key='stepBackMs', key_frame=0, step_from=1, step_printed=0)
+            drops = replace(first, key='droppedPerMin', playback_seconds=60)
+            times = {'Floor': (600, 300, 200), 'Reference': (300, 150, 100)}
+            limits = (*times.get(tier, (None, None, None)), 3, 0)
+            for row, limit in zip((first, replace(first, key='seekMs'), step, drops, proof), limits):
+                support = [proof] if row.key == 'seekMs' else []
+                if limit is None:
+                    with self.assertRaises(ValueError):
+                        numbers([phone], [row, *support])
+                    continue
+                edge = replace(row, value=str(limit))
+                self.assertIn(f'| {row.key} | {limit} | {limit} | R | pass |', numbers([phone], [edge, *support]))
+                for count in (None, 49, 90_001, 50.0, True):
+                    with self.assertRaises(ValueError):
+                        numbers([phone], [replace(edge, frame_count=count), *support])
