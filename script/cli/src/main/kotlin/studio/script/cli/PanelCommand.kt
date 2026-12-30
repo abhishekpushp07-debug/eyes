@@ -27,7 +27,7 @@ internal fun panelBookCommand(call: PanelCall): Int {
     return SUCCESS
 }
 
-private class Step(
+private class PanelVerb(
     val usage: String,
     val operands: Int,
     val run: (PanelCall, PanelFolder) -> Unit,
@@ -36,15 +36,15 @@ private class Step(
 private val steps =
     mapOf(
         "invite" to
-            Step(
+            PanelVerb(
                 "invite <folder> --name <any name> [--phone <model>] [--language <one of three>] [--cap 30]",
                 ALL,
                 ::invite,
             ),
-        "list" to Step("list <folder>", ALL, ::list),
-        "leave" to Step("leave <folder> <name|door|mark|code>", ONE, ::leave),
-        "page" to Step("page <folder> <title folder> [--watch]", ONE, ::pageCommand),
-        "trace" to Step("trace <folder> <name|door|mark|code|message>", ONE, ::trace),
+        "list" to PanelVerb("list <folder>", ALL, ::list),
+        "leave" to PanelVerb("leave <folder> <name|door|mark|code>", ONE, ::leave),
+        "page" to PanelVerb("page <folder> <title folder> [--watch]", ONE, ::pageCommand),
+        "trace" to PanelVerb("trace <folder> <name|door|mark|code|message>", ONE, ::trace),
     )
 
 private fun invite(
