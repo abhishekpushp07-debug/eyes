@@ -160,8 +160,8 @@ internal class ChainRowTest {
             hearing.settle()
             lay.activate()
             assertEquals(emptyList(), laid)
-            assertNotNull(nodes().firstOrNull { it.label == LAY })
-            pick(words("hearing.paper.back"))
+            assertNull(nodes().firstOrNull { it.label == LAY }, "It lies on the table again")
+            assertNotNull(nodes().firstOrNull { it.label == words("hearing.bench.wait") }, "and he hears why")
             assertEquals(listOf("Proof 1 of 2: Gate book. 21:12, in, one van", "Proof 2 of 2: still empty."), places())
         }
 
