@@ -1,3 +1,4 @@
+base 76b01c471 (2058d11be has the same code) · P52.14 and Device.folders · ran: 106 named tests, then the engine whole 1,863 with 5 red, mended, their classes 68 of 68 · not run: the engine whole again, sim, Android tests, guards, model apiDump
 diff --git a/apps/casefile/src/main/kotlin/studio/apps/casefile/CaseLinks.kt b/apps/casefile/src/main/kotlin/studio/apps/casefile/CaseLinks.kt
 index 067780efa..945ae5f44 100644
 --- a/apps/casefile/src/main/kotlin/studio/apps/casefile/CaseLinks.kt

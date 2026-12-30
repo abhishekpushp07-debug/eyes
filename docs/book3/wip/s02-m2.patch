@@ -1,3 +1,4 @@
+base 76b01c471 (2058d11be has the same code) · the nine red tests of P52.09 to 12 mended · ran: 67 tests, 62 green, the nine among them; edited after that · not run: that last form, compiler and cli whole
 diff --git a/docs/bindings/phones.md b/docs/bindings/phones.md
 index 8008c1924..14b099cb0 100644
 --- a/docs/bindings/phones.md

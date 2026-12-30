@@ -1,6 +1,6 @@
-base 5ac3182c2b6e6b2f06d2f68736c25f10a4b2aed6 (WIP of worker c, not proved)
+base 5ac3182c2 (old, use git apply --3way) · P52.16, the player picks the next phone · ran: PhoneChoiceTest 11 of 11 in the compiler, 7 in sim · not run: any Gradle, any Android; the card is not written, see s02-c.md
 diff --git a/docs/bindings/phones.md b/docs/bindings/phones.md
-index af50511e..18361137 100644
+index af50511e8..18361137d 100644
 --- a/docs/bindings/phones.md
 +++ b/docs/bindings/phones.md
 @@ -62,6 +62,27 @@ No line here is needed for any of this. The names are Asha, Ravi and Nana; the g
@@ -32,7 +32,7 @@ index af50511e..18361137 100644
  
  ```toml
 diff --git a/docs/book3/phase-52.md b/docs/book3/phase-52.md
-index 67f8c849..dd949126 100644
+index 67f8c849b..dd9491267 100644
 --- a/docs/book3/phase-52.md
 +++ b/docs/book3/phase-52.md
 @@ -378,18 +378,24 @@ Depends on: P52.15
@@ -65,44 +65,8 @@ index 67f8c849..dd949126 100644
  
  Done when:
  - [JVM] a piece that needs the other one is refused with both lines
-diff --git a/docs/book3/wip/s02-c.md b/docs/book3/wip/s02-c.md
-new file mode 100644
-index 00000000..9398e241
---- /dev/null
-+++ b/docs/book3/wip/s02-c.md
-@@ -0,0 +1,30 @@
-+# P52.16, the player picks the next phone · where worker C stopped (29 December 2026, second pause)
-+
-+`wip/s02-c.patch` is applied and committed on s02-c (7fd237d6 and the commit of this page): the patch itself is history, do not apply it again. Way C held, no smaller way was found.
-+
-+## Green, with numbers
-+- compiler `PhoneChoiceTest` 11 of 11 (the red case was the test's own syntax: a paper is `- [pin P01] The note`), run again after the last edit of this commit.
-+- sim `PhoneChoiceTest` 4 and `PhoneNightTest` 3, engine `ToolKindsTest` 2, cli `LooseCheckTest` 11 with the new case `theChoiceOfAPhoneIsNoPiece`. After these runs ktlint only moved their lines; not compiled again.
-+- The sim test never ended before: `runBlocking` stood on the virtual clock. The case file is now read with `time.scope.async` and `time.advance(0)`.
-+
-+## Never ran, or red
-+- No Gradle run on it: no `compileTitles`, `mountCheck`, `checkGenericity`, no whole module (compiler, sim, engine, cli), nothing of Android.
-+- No rule was broken once on purpose. The predecessor's switches are `wip/s02-c-brk.sh` with `s02-c-mutlib.py` (its folder names belong to a dead session).
-+- detekt is red on the patch: complexity 11 in `LooseDraft.annotation`, `Lowering.emit`, `StoryNotes.check`; a magic number in `Lowering` (~95), `PhoneChoice` (~67, ~101) and six in sim `PhoneChoiceTest`. ktlint was clean but for long lines, which are mended and not checked again.
-+- `kernel.api` lacks `STORY_PHONE_ORDER`, `script/compiler` api `StoryNote.Either`.
-+- Patience is not asserted anywhere: add `world.patience` to `bothOrdersEndInTheSameFacts`. Case file and record are (`thePickIsNoAnswerInTheCase`).
-+
-+## Found by reading
-+- `BranchPage.head` counts X's questions twice and the pick as a question (it counts every `Op.Ask`): count by source line (`episode.sources.refs[pc]`) and leave out the kind `phone`. `SimReport` (`WriterMetrics.notes`) writes a line of X twice, once for each place, and may name the pick; its coverage of instructions and options counts places, which is true. No test yet.
-+- The question opens in the very moment in which the last line appears (`Playback.enqueueInput` goes to IDLE at once), and after the pick the hand-over waits its reading time with the old phone still in the picture. Both are wrong for the player.
-+
-+## Next steps, in this order (nothing of it is written yet)
-+1. **Director, `HandOverPlayback.kt`**: take the three waits of `enqueueHandOver` out as `enqueueLastLook(step)`; call it in `enqueueInput` for a question of the kind `phone` before IDLE; leave it out in `enqueueHandOver` when the pick was the last thing that happened:
-+   `step.world.pending.attempts` has one of the kind `phone` whose `answers.last().seq == change.seq`. So a restore needs no new field. Test beside `HandOverReadingTest`: the wait before the pick, none after it, a restore with the question open.
-+2. **`Phones.offered(title, frame, past)`** in a file of its own, `engine/phone/PhoneOffer.kt`, with `Phones.Offer(option, phone, owner: Contact?, at, waiting)` nested in `Phones` (worker D adds to `Phones.kt` too). Only while `decisionContext != null`. For each option play `Vm.apply(pack, view.raw, Choose)` and read the first new `hands`: phone and hour come from there, never from the label; `waiting` = `unreadAway(since)` up to the next change; owner = `Phones.ownerMet(title, frame, past, phone)`. With equal hours the label is a name, so the label must never reach the picture.
-+3. **The card in `:ui:phone`, drawn by `HandOver` and not as a surface**: `InstalledSurfaces.visiblePrompt` leaves out the kind `phone`. `HandOverPlay` gets the two lying phones; while they lie the page in hand counts as `moving` (lifecycle CREATED, silent, dark), falls asleep and away with ASLEEP, AWAY, FALLEN, then two phones rise. They stay in the picture until `follow()` sees a new row, or a frame of the old phone flashes between the pick and the change.
-+   A slot has the shape of the page (scale about 0.42 on 360 dp, at most half the height), drawn with `body()` (its measures scaled) and the wall from `LocalPhoneSets(profile)`, the hour in clock type that fits the slot at font scale 1.5, below it the owner's name and what waits. The pressed one grows from its slot into the hand (`raised` from 1500 ms on, starting at the slot instead of below).
-+   Back leaves the title, as on a lock (`PhoneReducer.backTarget`). Reduced motion: all at once. Touch counts only when both stand.
-+4. **Words** in `P52Words`, three languages: the question (pane title and one line above), "{name}'s phone", "your own phone", "the phone on the left / on the right" for a stranger, "one message", "{count} messages". One node and one sentence for each phone: "Kit's phone, 09:05, 2 messages".
-+5. Tests: hours as text (88), one `readAloud()` line (85), through `StoryPhone` as `HandOverStoryTest` does (94), 360 dp with font scale 1.5, reduced motion, pick and hand-over without a frame of the old phone, a stranger without a name; then look at the pictures.
-+6. Break each rule once, whole modules, row in `ledger/s02.csv` (none written: the pocket is not done).
 diff --git a/docs/dsl.md b/docs/dsl.md
-index 8cad3e5a..97b0caab 100644
+index 8cad3e5a9..97b0caab8 100644
 --- a/docs/dsl.md
 +++ b/docs/dsl.md
 @@ -144,6 +144,7 @@ A line `# WORD: ...` in capitals tells the platform something. One parser reads
@@ -114,7 +78,7 @@ index 8cad3e5a..97b0caab 100644
  | `SAME: M0101` | one message met on two phones; time and words are equal wherever the id stands | right above the message |
  | `SEEN: 11:06` | when it was read | right **under** the message that was read |
 diff --git a/engine/src/main/kotlin/studio/engine/vm/PlayerLine.kt b/engine/src/main/kotlin/studio/engine/vm/PlayerLine.kt
-index 099c8b1e..b3d852fc 100644
+index 099c8b1e0..b3d852fcd 100644
 --- a/engine/src/main/kotlin/studio/engine/vm/PlayerLine.kt
 +++ b/engine/src/main/kotlin/studio/engine/vm/PlayerLine.kt
 @@ -4,14 +4,13 @@ import studio.engine.world.Item
@@ -135,7 +99,7 @@ index 099c8b1e..b3d852fc 100644
          item(Item.PlayerAction(world.nextSeq, world.clock, option.label, option.glyph), answer = answer)
      }
 diff --git a/engine/src/main/kotlin/studio/engine/vm/ToolKinds.kt b/engine/src/main/kotlin/studio/engine/vm/ToolKinds.kt
-index ded69bf8..d26f7585 100644
+index ded69bf86..d26f75853 100644
 --- a/engine/src/main/kotlin/studio/engine/vm/ToolKinds.kt
 +++ b/engine/src/main/kotlin/studio/engine/vm/ToolKinds.kt
 @@ -7,6 +7,7 @@ internal object ToolKinds {
@@ -174,7 +138,7 @@ index ded69bf8..d26f7585 100644
      fun missLimit(tool: String?): Int? = table[tool]?.missLimit
  
 diff --git a/engine/src/test/kotlin/studio/engine/ToolKindsTest.kt b/engine/src/test/kotlin/studio/engine/ToolKindsTest.kt
-index 5e994541..3e5081e8 100644
+index 5e9945412..3e5081e8c 100644
 --- a/engine/src/test/kotlin/studio/engine/ToolKindsTest.kt
 +++ b/engine/src/test/kotlin/studio/engine/ToolKindsTest.kt
 @@ -30,6 +30,7 @@ import studio.script.model.ir.Target
@@ -219,7 +183,7 @@ index 5e994541..3e5081e8 100644
          when (this) {
              Reader.ARGUES -> play(ask(kind)) { director.argumentView(it, prompt(it)) != null }
 diff --git a/kernel/src/main/kotlin/studio/kernel/Problem.kt b/kernel/src/main/kotlin/studio/kernel/Problem.kt
-index 6734db3b..df11ad0f 100644
+index 6734db3bb..df11ad0f0 100644
 --- a/kernel/src/main/kotlin/studio/kernel/Problem.kt
 +++ b/kernel/src/main/kotlin/studio/kernel/Problem.kt
 @@ -161,6 +161,7 @@ public enum class ProblemCode {
@@ -231,7 +195,7 @@ index 6734db3b..df11ad0f 100644
      STORY_WATCHER_COULD_NOT_READ,
      STORY_WATCHER_QUOTE,
 diff --git a/script/cli/src/main/kotlin/studio/script/cli/LooseDraft.kt b/script/cli/src/main/kotlin/studio/script/cli/LooseDraft.kt
-index 24b44808..3222e7bd 100644
+index 24b448082..3222e7bda 100644
 --- a/script/cli/src/main/kotlin/studio/script/cli/LooseDraft.kt
 +++ b/script/cli/src/main/kotlin/studio/script/cli/LooseDraft.kt
 @@ -182,7 +182,8 @@ internal class LooseDraft(
@@ -245,7 +209,7 @@ index 24b44808..3222e7bd 100644
          }
          notes++
 diff --git a/script/cli/src/test/kotlin/studio/script/cli/LooseCheckTest.kt b/script/cli/src/test/kotlin/studio/script/cli/LooseCheckTest.kt
-index 92b28b69..38f03b9a 100644
+index 92b28b699..38f03b9ae 100644
 --- a/script/cli/src/test/kotlin/studio/script/cli/LooseCheckTest.kt
 +++ b/script/cli/src/test/kotlin/studio/script/cli/LooseCheckTest.kt
 @@ -232,6 +232,16 @@ class LooseCheckTest {
@@ -266,7 +230,7 @@ index 92b28b69..38f03b9a 100644
      fun onlyKnownAnnotationsAndTheAgreedFilmFormatAreExempt() {
          val annotated = example.replace("# MEDIA: P0101", "# TICKS: 🫡\tclock\n# MEDIA: P0101")
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/FilesBinding.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/FilesBinding.kt
-index bdb3b66e..5e901121 100644
+index bdb3b66ed..5e901121a 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/FilesBinding.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/FilesBinding.kt
 @@ -8,6 +8,7 @@ import studio.kernel.SourceRef
@@ -298,7 +262,7 @@ index bdb3b66e..5e901121 100644
          found = season.operation(point.episode, item.ref) ?: return null
      }
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneCheck.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneCheck.kt
-index c961e3af..8c1fb0f1 100644
+index c961e3afa..8c1fb0f19 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneCheck.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneCheck.kt
 @@ -20,12 +20,13 @@ internal object PhoneCheck : SeasonCheck {
@@ -318,7 +282,7 @@ index c961e3af..8c1fb0f1 100644
      }
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneOrder.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneOrder.kt
 new file mode 100644
-index 00000000..b9e53d72
+index 000000000..b9e53d72a
 --- /dev/null
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneOrder.kt
 @@ -0,0 +1,123 @@
@@ -446,7 +410,7 @@ index 00000000..b9e53d72
 +    )
 +}
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneTurnsMaker.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneTurnsMaker.kt
-index 708f7ead..9e6eb41d 100644
+index 708f7ead2..9e6eb41db 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneTurnsMaker.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneTurnsMaker.kt
 @@ -1,10 +1,12 @@
@@ -496,7 +460,7 @@ index 708f7ead..9e6eb41d 100644
 +        ?.negated
 +        ?.not()
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/lower/Lowering.kt b/script/compiler/src/main/kotlin/studio/script/compiler/lower/Lowering.kt
-index 4286cc7c..b4135421 100644
+index 4286cc7c1..b41354212 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/lower/Lowering.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/lower/Lowering.kt
 @@ -70,6 +70,7 @@ private class LoweringRun(
@@ -581,7 +545,7 @@ index 4286cc7c..b4135421 100644
          }
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/lower/PhoneChoice.kt b/script/compiler/src/main/kotlin/studio/script/compiler/lower/PhoneChoice.kt
 new file mode 100644
-index 00000000..d07508f1
+index 000000000..d07508f1e
 --- /dev/null
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/lower/PhoneChoice.kt
 @@ -0,0 +1,163 @@
@@ -749,7 +713,7 @@ index 00000000..d07508f1
 +    }
 +}
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/lower/ScriptLines.kt b/script/compiler/src/main/kotlin/studio/script/compiler/lower/ScriptLines.kt
-index 64effa16..0054ff35 100644
+index 64effa16e..0054ff357 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/lower/ScriptLines.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/lower/ScriptLines.kt
 @@ -21,6 +21,8 @@ internal class ScriptLines(
@@ -777,7 +741,7 @@ index 64effa16..0054ff35 100644
          }
  
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/sem/NoteReader.kt b/script/compiler/src/main/kotlin/studio/script/compiler/sem/NoteReader.kt
-index caa0ae75..3bc14dfd 100644
+index caa0ae752..3bc14dfd1 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/sem/NoteReader.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/sem/NoteReader.kt
 @@ -15,7 +15,7 @@ public enum class NoteWord(
@@ -824,7 +788,7 @@ index caa0ae75..3bc14dfd 100644
      val (from, to) = span.matchEntire(words)?.destructured ?: return null
      return clock(from)?.let { start -> clock(to)?.let { start to it } }
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/sem/StoryNote.kt b/script/compiler/src/main/kotlin/studio/script/compiler/sem/StoryNote.kt
-index f6c78feb..e7c60512 100644
+index f6c78feba..e7c605122 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/sem/StoryNote.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/sem/StoryNote.kt
 @@ -16,6 +16,13 @@ public sealed interface StoryNote {
@@ -842,7 +806,7 @@ index f6c78feb..e7c60512 100644
      public data class Away(
          val from: StoryClock,
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/sem/StoryNotes.kt b/script/compiler/src/main/kotlin/studio/script/compiler/sem/StoryNotes.kt
-index 10bac6e9..eaefa6ad 100644
+index 10bac6e9e..eaefa6add 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/sem/StoryNotes.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/sem/StoryNotes.kt
 @@ -118,6 +118,10 @@ private class NotePlacer(
@@ -858,7 +822,7 @@ index 10bac6e9..eaefa6ad 100644
                  }
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/PhoneChoiceTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneChoiceTest.kt
 new file mode 100644
-index 00000000..5c5ce26e
+index 000000000..5c5ce26e4
 --- /dev/null
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneChoiceTest.kt
 @@ -0,0 +1,284 @@
@@ -1148,7 +1112,7 @@ index 00000000..5c5ce26e
 +}
 diff --git a/sim/src/test/kotlin/studio/sim/PhoneChoiceTest.kt b/sim/src/test/kotlin/studio/sim/PhoneChoiceTest.kt
 new file mode 100644
-index 00000000..0b21dd0f
+index 000000000..0b21dd0f5
 --- /dev/null
 +++ b/sim/src/test/kotlin/studio/sim/PhoneChoiceTest.kt
 @@ -0,0 +1,199 @@
@@ -1352,7 +1316,7 @@ index 00000000..0b21dd0f
 +    }
 +}
 diff --git a/sim/src/test/kotlin/studio/sim/PhoneNightTest.kt b/sim/src/test/kotlin/studio/sim/PhoneNightTest.kt
-index 083cd1aa..36a12623 100644
+index 083cd1aa0..36a126233 100644
 --- a/sim/src/test/kotlin/studio/sim/PhoneNightTest.kt
 +++ b/sim/src/test/kotlin/studio/sim/PhoneNightTest.kt
 @@ -5,18 +5,14 @@ import kotlinx.coroutines.flow.first
@@ -1431,7 +1395,7 @@ index 083cd1aa..36a12623 100644
              = EP 1 | One Night | 1 Jan 2030 | A night on two phones.
 diff --git a/sim/src/test/kotlin/studio/sim/PhoneStory.kt b/sim/src/test/kotlin/studio/sim/PhoneStory.kt
 new file mode 100644
-index 00000000..818ba905
+index 000000000..818ba905f
 --- /dev/null
 +++ b/sim/src/test/kotlin/studio/sim/PhoneStory.kt
 @@ -0,0 +1,47 @@

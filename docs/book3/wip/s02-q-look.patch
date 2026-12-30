@@ -1,0 +1,227 @@
+base 76b01c471 (2058d11be has the same code) · QuestionLookTest, the pictures of the question sheet at 360 dp and font 1.5 · never compiled, never run
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/QuestionLookTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/QuestionLookTest.kt
+new file mode 100644
+index 000000000..bb55167c6
+--- /dev/null
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/QuestionLookTest.kt
+@@ -0,0 +1,220 @@
++package studio.ui.phone
++
++import android.graphics.Bitmap
++import android.os.SystemClock
++import android.view.MotionEvent
++import androidx.compose.foundation.background
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.padding
++import androidx.compose.runtime.Composable
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.platform.ComposeView
++import androidx.compose.ui.semantics.SemanticsActions
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++import org.robolectric.annotation.GraphicsMode
++import studio.engine.session.Intent
++import studio.engine.session.SessionState
++import studio.engine.session.TitleSession
++import studio.engine.session.ViewState
++import studio.script.model.LexKeys
++import studio.script.model.Lexicons
++import studio.script.model.Vocab
++import studio.script.model.ir.Body
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
++import studio.script.model.ir.Target
++import studio.ui.kit.Studio
++import studio.ui.kit.StudioTheme
++import studio.ui.kit.components.PrimaryButton
++import studio.ui.kit.components.Text
++import studio.ui.kit.icons.Icons
++import studio.ui.phone.NoticePlayback.Companion.app
++import studio.ui.phone.NoticePlayback.Companion.chat
++import studio.ui.phone.NoticePlayback.Companion.sender
++import studio.ui.phone.plugin.AppPlugin
++import studio.ui.phone.plugin.AppPluginHost
++import studio.ui.phone.plugin.AppRoute
++import studio.ui.phone.plugin.PlaybackServices
++import studio.ui.phone.plugin.Plugins
++import studio.ui.phone.plugin.SurfaceHost
++import studio.ui.phone.plugin.SurfacePlugin
++import studio.ui.phone.plugin.SurfaceRequest
++import studio.ui.phone.shell.LocalAnswerMiss
++import studio.ui.phone.shell.PhoneInstallation
++import studio.ui.phone.shell.StoryPhone
++import java.io.File
++import kotlin.test.Test
++import kotlin.test.assertTrue
++
++/** The question in the whole phone, for the eye: `build/reports/question`. What can be said in numbers is said in numbers. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++@GraphicsMode(GraphicsMode.Mode.NATIVE)
++internal class QuestionLookTest {
++    @Test
++    fun everyMomentOfTheQuestionFitsTheSmallPhone() {
++        val cut = mutableListOf<String>()
++        for (dark in listOf(false, true)) {
++            for (font in listOf(1f, 1.5f)) look(dark, font, cut)
++        }
++        assertTrue(cut.isEmpty(), cut.joinToString("\n"))
++    }
++
++    private fun look(
++        dark: Boolean,
++        font: Float,
++        cut: MutableList<String>,
++    ) {
++        val name = "${if (dark) "dark" else "light"}-$font"
++        RuntimeEnvironment.setQualifiers("w360dp-h640dp-${if (dark) "night" else "notnight"}-mdpi")
++        RuntimeEnvironment.setFontScale(font)
++        val story =
++            NoticeProgram(
++                listOf(Op.Enter(chat), Op.Say(sender, Body.Text(LINE)), Op.Ask(0)),
++                follow = true,
++                vocab = Vocab(tools = mapOf(WORD to "search")),
++            )
++        val ask =
++            InteractionDef(
++                Presentation.TOOL,
++                "search",
++                Resolution.COMMIT,
++                "$WORD · $QUESTION",
++                null,
++                listOf(OptionDef("Continue")),
++            )
++        story.session(EpisodePack(story.episode.header, story.episode.ops, listOf(ask))).use { time ->
++            time.advanceUntilIdle()
++            time.director.intent(Intent.View(ViewState(route = "app/${app.value}", openThread = chat.id)))
++            val notice =
++                time.director.state.value.director.notices
++                    .single()
++            time.director.intent(Intent.Unlock(notice))
++            time.advanceUntilIdle()
++            val tools = listOf("card", "search").map { Tool(it, time.director) }
++            val plugins = Plugins(listOf(Chat), tools)
++            val phone = PhoneInstallation(time.director, story.title, plugins, time.clock) { Services }
++            withShell(
++                { StudioTheme(dark = dark, reduceMotion = true) { StoryPhone(phone, { null }, {}, {}) } },
++            ) { view ->
++                view.resizeShell(WIDTH, HEIGHT)
++                view.save("$name-1-bar")
++                view.settleShell(FRAMES_TO_READ * 2)
++                view.save("$name-2-sheet")
++                if (view.shellNodes().none { it.says(WORD) && it.boundsInRoot.height >= FINGER }) cut += "$name: no $WORD"
++                val dismiss = view.shellNodes().single { SemanticsActions.Dismiss in it.config }
++                dismiss.config[SemanticsActions.Dismiss].action?.invoke()
++                view.settleShell()
++                view.bar()
++                view.save("$name-3-open")
++                view.tapShell(ANSWERS)
++                view.save("$name-4-answers")
++                view.touch(FIRST)
++                view.save("$name-5-refused-at-the-top")
++                view.touch(LAST)
++                view.save("$name-6-refused-at-the-foot")
++                view.tapShell("Minimize")
++                view.save("$name-7-aside")
++                view.touch(Offset(WIDTH / 2f, HEIGHT / 2f))
++            }
++        }
++    }
++
++    private fun ComposeView.bar() {
++        val bar = shellNodes().single { it.noticeDescription()?.endsWith(QUESTION) == true }
++        assertTrue(bar.config[SemanticsActions.OnClick].action?.invoke() == true)
++        settleShell()
++    }
++
++    private fun ComposeView.touch(words: String) =
++        touch(shellNodes().single { SemanticsActions.OnClick in it.config && it.says(words) }.boundsInRoot.center)
++
++    private fun ComposeView.touch(at: Offset) {
++        val since = SystemClock.uptimeMillis()
++        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
++            val event = MotionEvent.obtain(since, SystemClock.uptimeMillis(), action, at.x, at.y, 0)
++            dispatchTouchEvent(event)
++            event.recycle()
++            settleShell()
++        }
++    }
++
++    private fun ComposeView.save(name: String) {
++        val file = File("build/reports/question/$name.png")
++        file.parentFile?.mkdirs()
++        val frame = pixels()
++        file.outputStream().use { assertTrue(frame.compress(Bitmap.CompressFormat.PNG, FULL, it)) }
++        frame.recycle()
++    }
++
++    private object Services : PlaybackServices {
++        override fun close() = Unit
++    }
++
++    private object Chat : AppPlugin {
++        override val kind = "chat"
++        override val defaultIcon get() = Icons.Phone
++        override val labelKey = "inbox"
++
++        override fun badge(state: SessionState): Int = 0
++
++        @Composable
++        override fun Screen(
++            route: AppRoute,
++            host: AppPluginHost,
++        ) {
++            Column(
++                Modifier.fillMaxSize().background(Studio.colors.surface0).padding(Studio.dimens.space16),
++                Arrangement.spacedBy(Studio.dimens.space12),
++            ) {
++                Text("Jo Carter", style = Studio.type.header)
++                Text(LINE, Modifier.background(Studio.colors.bubbleIn).padding(Studio.dimens.space12))
++            }
++        }
++    }
++
++    private class Tool(
++        override val kind: String,
++        private val owner: TitleSession,
++    ) : SurfacePlugin {
++        @Composable
++        override fun Surface(
++            request: SurfaceRequest,
++            host: SurfaceHost<Target>,
++        ) {
++            val miss = LocalAnswerMiss.current
++            Column(verticalArrangement = Arrangement.spacedBy(Studio.dimens.space12)) {
++                for (answer in listOf(FIRST, "The one from Tuesday", "The one in blue ink", LAST)) {
++                    PrimaryButton(answer, { miss(owner.state.value) })
++                }
++            }
++        }
++    }
++
++    private companion object {
++        val ANSWERS = Lexicons.defaults.text(LexKeys.DECISION_SHOW_OPTIONS)
++        const val WORD = "COMPARE"
++        const val LINE = "The bill says ten past nine, but the gate was shut at nine. Look at it, please."
++
++        // As long as the longest question in the titles of this repository, with its word: 141 letters.
++        const val QUESTION =
++            "Two of the five bills were written by the same hand on the same evening. Which two are they, and which line gives them away?"
++        const val FIRST = "The one of nine o'clock"
++        const val LAST = "None of them"
++        const val FRAMES_TO_READ = 206
++        const val WIDTH = 360
++        const val HEIGHT = 640
++        const val FINGER = 48f
++        const val FULL = 100
++    }
++}
