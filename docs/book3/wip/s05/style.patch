@@ -1,0 +1,724 @@
+base 2caf219d0 (book3/s05). What ktlint and detekt asked for in our files, repaired; NOT compiled yet, because the breaks hold the build. git apply after deleting this line.
+diff --git a/panel/src/main/kotlin/studio/panel/PanelBasis.kt b/panel/src/main/kotlin/studio/panel/PanelBasis.kt
+index bff80ead8..1b202f356 100644
+--- a/panel/src/main/kotlin/studio/panel/PanelBasis.kt
++++ b/panel/src/main/kotlin/studio/panel/PanelBasis.kt
+@@ -18,7 +18,12 @@ public class PanelBasis private constructor(
+ ) {
+     /** The next page, when these are the files that are there. */
+     public fun next(files: List<PanelFile>): PanelBasis {
+-        val now = files.groupBy { it.mark }.values.map { Player(it).asOne() }.filter { it.yes.counts != null }
++        val now =
++            files
++                .groupBy { it.mark }
++                .values
++                .map { Player(it).asOne() }
++                .filter { it.yes.counts != null }
+         val before = last.closed()
+         val both = (before.filterNotNull() + now.closed().filterNotNull()).groupBy { it.mark }.values
+         val moved = before.count { it == null } + both.count { it.size == ONCE || it.first() != it.last() }
+diff --git a/panel/src/main/kotlin/studio/panel/PanelReply.kt b/panel/src/main/kotlin/studio/panel/PanelReply.kt
+index 2512cf5c9..97c12b334 100644
+--- a/panel/src/main/kotlin/studio/panel/PanelReply.kt
++++ b/panel/src/main/kotlin/studio/panel/PanelReply.kt
+@@ -38,7 +38,14 @@ public data class PanelReply(
+     val wrote: PanelDay? = null,
+ ) {
+     internal fun answers(record: PanelRecord): Boolean {
+-        val meant = if (broke == null) record is PanelRecord.Lost else record is PanelRecord.Broken && record.how == broke
++        val meant =
++            if (broke ==
++                null
++            ) {
++                record is PanelRecord.Lost
++            } else {
++                record is PanelRecord.Broken && record.how == broke
++            }
+         return meant && wrote == null && isAt(record.at)
+     }
+ 
+diff --git a/panel/src/test/kotlin/studio/panel/PanelPromiseTest.kt b/panel/src/test/kotlin/studio/panel/PanelPromiseTest.kt
+index 14fe7064b..372f6fef3 100644
+--- a/panel/src/test/kotlin/studio/panel/PanelPromiseTest.kt
++++ b/panel/src/test/kotlin/studio/panel/PanelPromiseTest.kt
+@@ -24,36 +24,37 @@ class PanelPromiseTest {
+     private val mark = BuildMark.create(ByteArray(BuildMark.LENGTH))
+     private var now = PanelNow(PanelDay(SOME_DAY), EVENING)
+ 
+-    /** What is left of a whole episode: with a night in between, and with an app that fell over in the middle of it. */
++    /**
++     * What is left of a whole episode: with a night in between, and with an app that fell over in the middle of it.
++     * [files] holds every file of the panel that there was while he was away, and at the end.
++     */
+     private class Road(
+         val folder: File,
+-    ) {
+-        val kept = Kept()
+-        lateinit var desk: PanelDesk
+-
+-        /** Every file of the panel that there was while he was away, and at the end. */
+-        val files = mutableSetOf<String>()
++        val kept: Kept,
++        val desk: PanelDesk,
++        val files: Set<String>,
++    )
+ 
+-        fun look() {
+-            files += folder.walk().filter(File::isFile).map(File::getName)
++    private fun MiniPhone.at(
++        desk: PanelDesk,
++        lines: String,
++    ) {
++        desk.see(state)
++        for (input in inputs(lines)) {
++            play(input)
++            desk.see(state)
+         }
+     }
+ 
+     private fun play(yes: PanelYes): Road {
+-        val road = Road(File(disk.newFolder(), "panel"))
+-        val kept = road.kept
++        val folder = File(disk.newFolder(), "panel")
++        val kept = Kept()
++        val files = mutableSetOf<String>()
+ 
+-        fun start() = PanelDesk(road.folder, mark, ShownLine(MiniTitle::script)) { now }
++        fun start() = PanelDesk(folder, mark, ShownLine(MiniTitle::script)) { now }
+ 
+-        fun MiniPhone.at(
+-            desk: PanelDesk,
+-            lines: String = "",
+-        ) {
+-            desk.see(state)
+-            inputs(lines).forEach {
+-                play(it)
+-                desk.see(state)
+-            }
++        fun look() {
++            files += folder.walk().filter(File::isFile).map(File::getName)
+         }
+         val first = start().apply { agree(yes) }
+         MiniPhone(kept).run {
+@@ -61,19 +62,19 @@ class PanelPromiseTest {
+             first.leave()
+             leaveFor(NIGHT)
+         }
+-        road.look()
++        look()
+         now = PanelNow(PanelDay(now.day.number.inc()), now.epochMs + NIGHT * HOUR_MS)
+         val second = start().apply { back() }
+         MiniPhone(kept).use { it.at(second, HINT_AND_RIGHT_TIME + PICTURES_AND_SEARCH) }
+         second.fell()
+-        road.look()
++        look()
+         val third = start().apply { back() }
+         MiniPhone(kept).use {
+             it.at(third, PROOF_AND_PAGE)
+             assertEquals(SessionStatus.EPISODE_ENDED, it.state.status)
+         }
+-        road.look()
+-        return road.apply { desk = third }
++        look()
++        return Road(folder, kept, third, files)
+     }
+ 
+     @Test
+@@ -89,7 +90,11 @@ class PanelPromiseTest {
+         val page = quiet.desk.page.value
+         assertEquals(PanelFile(mark, promise.copy(day = PanelDay(SOME_DAY))), page)
+         assertEquals(setOf("page.jsonl"), quiet.files)
+-        val written = quiet.folder.walk().single(File::isFile).readText()
++        val written =
++            quiet.folder
++                .walk()
++                .single(File::isFile)
++                .readText()
+         assertEquals(page, PanelFile.read(written), "his mark and his word")
+         assertEquals(emptyList(), quiet.desk.open(PanelLine(ONE, ONE, ONE, ONE)), "and nobody asks him anything")
+         assertEquals(counted.kept.save.all(), quiet.kept.save.all(), "the story is the same")
+@@ -99,11 +104,17 @@ class PanelPromiseTest {
+     @Test
+     fun theThreeQuestionsPassedByLeaveHisSaveAsItWas() {
+         val road = play(promise.copy(counts = ONE))
+-        val end = road.desk.page.value.records
++        val end =
++            road.desk.page.value.records
+                 .last { it is PanelRecord.Finished }
+                 .at
+         val save = road.kept.save.all()
+-        val others = { disk.root.walk().filter { it.isFile && !it.startsWith(road.folder) }.toList() }
++        val others = {
++            disk.root
++                .walk()
++                .filter { it.isFile && !it.startsWith(road.folder) }
++                .toList()
++        }
+         val beside = others()
+         assertFalse(save.isEmpty())
+         assertEquals(AfterQuestion.entries, road.desk.open(end))
+diff --git a/panel/src/test/kotlin/studio/panel/PanelReportTest.kt b/panel/src/test/kotlin/studio/panel/PanelReportTest.kt
+index b3b73e530..57cf71bb5 100644
+--- a/panel/src/test/kotlin/studio/panel/PanelReportTest.kt
++++ b/panel/src/test/kotlin/studio/panel/PanelReportTest.kt
+@@ -135,15 +135,22 @@ class PanelReportTest {
+             val (open, closed, players) = row.split(' ').map(String::toIntOrNull)
+             val shown = List(checkNotNull(open)) { player(TWELVE.first(), yes.copy(road = ASKED)) }
+             val report = report(shown + List(checkNotNull(closed)) { player("1 stop 18 day, 2 finished 56") })
+-            assertEquals(players, report.lines.values.single()?.players, row)
+-            assertEquals(players, report.episodes.values.single()?.players, row)
++            val told =
++                report.lines.values
++                    .single()
++                    ?.players to
++                    report.episodes.values
++                        .single()
++                        ?.players
++            assertEquals(players to players, told, row)
+         }
+     }
+ 
+     /** One line of the script became two steps, and the question is the second. Together they are one place. */
+     @Test
+     fun severalStepsOfOneLineAreOnePlace() {
+-        val his = List(GroupCounts.SMALLEST) { player("1 miss 17 1, 1 solved 18 0, 2 lost 17, 3 lost 18, 4 finished 56") }
++        val his =
++            List(GroupCounts.SMALLEST) { player("1 miss 17 1, 1 solved 18 0, 2 lost 17, 3 lost 18, 4 finished 56") }
+         val report = PanelReport.of(his) { if (it.line == QUESTION) it.copy(line = QUESTION.dec()) else it }
+         val expected = "5: {Missed(how=TOOL, option=null)=5, Solved(hint=0)=5, ANY=5, SAID_SO=5}"
+         assertEquals(mapOf(QUESTION.dec() to expected), report.byLine())
+diff --git a/panel/src/test/kotlin/studio/panel/round/RemarkTest.kt b/panel/src/test/kotlin/studio/panel/round/RemarkTest.kt
+index ff1b3527f..fe8375b8f 100644
+--- a/panel/src/test/kotlin/studio/panel/round/RemarkTest.kt
++++ b/panel/src/test/kotlin/studio/panel/round/RemarkTest.kt
+@@ -171,7 +171,11 @@ class RemarkTest {
+         val (at, day) = place(LAMP).at to PanelDay(LAMP)
+         for (how in BrokenHow.entries) {
+             val his = how == BrokenHow.FELL
+-            assertEquals(his, reply.answers(PanelRecord.Broken(at, day, how)), "only for him under whom just this broke")
++            assertEquals(
++                his,
++                reply.answers(PanelRecord.Broken(at, day, how)),
++                "only for him under whom just this broke",
++            )
+         }
+         assertTrue(!reply.answers(PanelRecord.Lost(at, day)), "the story lost him, and that is another thing")
+         assertTrue(!reply.copy(broke = null).answers(PanelRecord.Broken(at, day, BrokenHow.FELL)))
+diff --git a/platform/src/test/kotlin/studio/platform/DoorKeysTest.kt b/platform/src/test/kotlin/studio/platform/DoorKeysTest.kt
+index 392670f57..560417562 100644
+--- a/platform/src/test/kotlin/studio/platform/DoorKeysTest.kt
++++ b/platform/src/test/kotlin/studio/platform/DoorKeysTest.kt
+@@ -106,7 +106,15 @@ public class DoorKeysTest {
+     public fun aPhoneThatCouldNotKeepTheKeySaysSoTheNextTime() {
+         vault.works = false
+         nextStart().keep(title, door, key)
+-        assertEquals(listOf(0L), folder.walk().filter(File::isFile).map(File::length).toList(), "no key in clear")
++        assertEquals(
++            listOf(NOTHING),
++            folder
++                .walk()
++                .filter(File::isFile)
++                .map(File::length)
++                .toList(),
++            "no key in clear",
++        )
+         val phone = nextStart()
+         assertNull(phone.key(title, door))
+         assertTrue(phone.lost(title), "he was in before, and is asked again with a sentence of its own")
+@@ -157,5 +165,6 @@ public class DoorKeysTest {
+ 
+     private companion object {
+         const val SECOND = 2
++        const val NOTHING = 0L
+     }
+ }
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/PanelFolder.kt b/script/cli/src/main/kotlin/studio/script/cli/PanelFolder.kt
+index c99210ec3..74f7bd0e2 100644
+--- a/script/cli/src/main/kotlin/studio/script/cli/PanelFolder.kt
++++ b/script/cli/src/main/kotlin/studio/script/cli/PanelFolder.kt
+@@ -51,7 +51,14 @@ internal class PanelFolder(
+         others().sortedBy { Files.getLastModifiedTime(it) }.mapNotNull { PanelFile.read(text(it)) }
+ 
+     /** Whose files stood under the counts of the last page. Without it one more file would show one player. */
+-    fun basis(): PanelBasis = PanelBasis.read(path.resolve(BASIS).takeIf(Files::exists)?.let(::text).orEmpty())
++    fun basis(): PanelBasis =
++        PanelBasis.read(
++            path
++                .resolve(BASIS)
++                .takeIf(Files::exists)
++                ?.let(::text)
++                .orEmpty(),
++        )
+ 
+     fun save(basis: PanelBasis) = write(BASIS, basis.text())
+ 
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/PanelPage.kt b/script/cli/src/main/kotlin/studio/script/cli/PanelPage.kt
+index 4f07e9dbc..460c1c448 100644
+--- a/script/cli/src/main/kotlin/studio/script/cli/PanelPage.kt
++++ b/script/cli/src/main/kotlin/studio/script/cli/PanelPage.kt
+@@ -222,7 +222,12 @@ internal class PanelPage(
+     /** Whoever was lost, whoever wrote, and whoever had it break under him never read what is said to the others. */
+     private fun meant(at: PanelLine): List<PanelReply> {
+         val lost = PanelReply(at, lines.until(at), lines.clock(at), "")
+-        val wrote = words[at].orEmpty().map { it.day }.distinct().sorted()
++        val wrote =
++            words[at]
++                .orEmpty()
++                .map { it.day }
++                .distinct()
++                .sorted()
+         val facts = counts.lines[at]?.answers.orEmpty()
+         val broke = BrokenHow.entries.filter { PanelFact.Broke(it) in facts }
+         return listOf(lost) + wrote.map { lost.copy(wrote = it) } + broke.map { lost.copy(broke = it) }
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt b/script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt
+index 4a33cc344..7df025f2e 100644
+--- a/script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt
++++ b/script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt
+@@ -82,7 +82,15 @@ internal fun ReleasedTitle.seal(
+         } else {
+             plain.entries.associate { (path, bytes) ->
+                 val slot = if (path == INDEX) SealedPack.TITLE_SLOT else slots.getValue(path)
+-                val sealed = SealedPack.seal(bytes, slot, keys.getValue(slot), fresh(SealedPack.NONCE), manifest.id, path)
++                val sealed =
++                    SealedPack.seal(
++                        bytes,
++                        slot,
++                        keys.getValue(slot),
++                        fresh(SealedPack.NONCE),
++                        manifest.id,
++                        path,
++                    )
+                 ring.place(path) to sealed
+             }
+         }
+@@ -143,7 +151,11 @@ internal fun sealCommand(call: PanelCall): Int {
+     val signer = SigningKeys.signer(call)
+     val title = TitleFolder.read(call.file(source))
+     val draft = options[DRAFT].orEmpty().trim().takeUnless { title.pack.release }
+-    if (draft?.isEmpty() == true) refuse("This folder was not compiled with --release. For you alone, say why: $DRAFT <why>")
++    if (draft?.isEmpty() ==
++        true
++    ) {
++        refuse("This folder was not compiled with --release. For you alone, say why: $DRAFT <why>")
++    }
+     val plain = title.releasedThrough(options.getValue(THROUGH))
+     val released = replies?.into(plain, title) ?: plain
+     val build = released.seal(guests, signer)
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/round/RobotSeasons.kt b/script/cli/src/main/kotlin/studio/script/cli/round/RobotSeasons.kt
+index 78e4d41c4..3bca972c1 100644
+--- a/script/cli/src/main/kotlin/studio/script/cli/round/RobotSeasons.kt
++++ b/script/cli/src/main/kotlin/studio/script/cli/round/RobotSeasons.kt
+@@ -62,7 +62,13 @@ internal class RobotSeasons(
+         }
+         val played = seasons(call.request, call.closed) ?: refuse(NOTHING)
+         // They play for minutes. A title that was compiled meanwhile is another one than the digest says.
+-        if (!TitleFolder.read(folder).isSame(compiled)) refuse("The title was compiled again while they played. Let them play it")
++        if (!TitleFolder
++                .read(
++                    folder,
++                ).isSame(compiled)
++        ) {
++            refuse("The title was compiled again while they played. Let them play it")
++        }
+         return ThroughReport(played, round.digest, call.closed)
+     }
+ 
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt b/script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt
+index d1411d350..bddf9d84b 100644
+--- a/script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt
++++ b/script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt
+@@ -60,8 +60,14 @@ internal class RoundCheck(
+         val report = things.robots?.let(RobotsReport::read)
+         val not =
+             when {
+-                things.robots == null -> "there is no ${RobotsReport.FILE} here"
+-                report == null -> "${RobotsReport.FILE} cannot be read"
++                things.robots == null -> {
++                    "there is no ${RobotsReport.FILE} here"
++                }
++
++                report == null -> {
++                    "${RobotsReport.FILE} cannot be read"
++                }
++
+                 else -> {
+                     val why =
+                         report.notOf(title, story.through)
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/round/RoundFolder.kt b/script/cli/src/main/kotlin/studio/script/cli/round/RoundFolder.kt
+index 3a8d83036..c204aa3e9 100644
+--- a/script/cli/src/main/kotlin/studio/script/cli/round/RoundFolder.kt
++++ b/script/cli/src/main/kotlin/studio/script/cli/round/RoundFolder.kt
+@@ -60,7 +60,7 @@ internal class RoundFolder(
+         others: Map<Path, String>,
+     ): Pair<Path, String>? {
+         val found = others.filterValues { number(it, "round") == after }.toList()
+-        if (found.distinctBy { it.second }.size > 1) {
++        if (found.any { it.second != found.first().second }) {
+             val folders = found.map { "${it.first.fileName}" }.sorted().joinToString()
+             refuse("Round $after is here more than once and not the same: $folders. Leave the one you gave out")
+         }
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/round/ThroughReport.kt b/script/cli/src/main/kotlin/studio/script/cli/round/ThroughReport.kt
+index 8434f5bcd..e9f831844 100644
+--- a/script/cli/src/main/kotlin/studio/script/cli/round/ThroughReport.kt
++++ b/script/cli/src/main/kotlin/studio/script/cli/round/ThroughReport.kt
+@@ -36,7 +36,9 @@ internal class ThroughReport(
+             seasons.open.story.map { RoundFinding(Clears.WRITER, it) }
+ 
+     fun page(): List<String> =
+-        listOf("${seasons.title} through ${seasons.episodes.last().name}: ${seasons.seasons} seasons, seed ${seasons.seed}") +
++        listOf(
++            "${seasons.title} through ${seasons.episodes.last().name}: ${seasons.seasons} seasons, seed ${seasons.seed}",
++        ) +
+             rows().atMost(EPISODES) +
+             listOfNotNull(shut()) +
+             "Played again, with the phone put down ${putDown.pauses.values.sum()} times: ${pauses()}" +
+@@ -46,7 +48,12 @@ internal class ThroughReport(
+             if (findings.isEmpty()) "Nothing stands in the way" else "In the way: ${findings.size}"
+ 
+     fun json(): String {
+-        val last = seasons.episodes.last().name.substringAfter(NUMBER).toInt()
++        val last =
++            seasons.episodes
++                .last()
++                .name
++                .substringAfter(NUMBER)
++                .toInt()
+         val file =
+             buildJsonObject {
+                 RobotsReport(seasons.title, last, digest, findings).json().forEach { (name, value) -> put(name, value) }
+@@ -78,9 +85,10 @@ internal class ThroughReport(
+     /** Whoever puts the phone down has to find everything as he left it. */
+     private fun apart(): List<RoundFinding> =
+         putDown.apart.groupBy { it.episode }.map { (episode, seasons) ->
+-            val many = "$episode: ${seasons.size} of ${putDown.seasons} seasons went on differently after the phone was put down"
++            val many = "$episode: ${seasons.size} of ${putDown.seasons} seasons went on differently"
+             val first = seasons.first()
+-            RoundFinding(Clears.US, "$many. The first ${first.line.place()}with seed ${first.seed}")
++            val where = "The first ${first.line.place()}with seed ${first.seed}"
++            RoundFinding(Clears.US, "$many after the phone was put down. $where")
+         }
+ 
+     private fun Int?.place() = this?.let { "on line $it " }.orEmpty()
+@@ -174,6 +182,13 @@ internal class ThroughReport(
+         private const val WIDTH = 100
+ 
+         private fun List<String>.atMost(lines: Int): List<String> =
+-            if (size <= lines) this else take(lines.dec()) + "and ${size - lines.dec()} more, all of them in ${RobotsReport.FILE}"
++            if (size <=
++                lines
++            ) {
++                this
++            } else {
++                take(lines.dec()) +
++                    "and ${size - lines.dec()} more, all of them in ${RobotsReport.FILE}"
++            }
+     }
+ }
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/PanelNextPageTest.kt b/script/cli/src/test/kotlin/studio/script/cli/PanelNextPageTest.kt
+index 469e45138..0e4f950c5 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/PanelNextPageTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/PanelNextPageTest.kt
+@@ -51,11 +51,21 @@ class PanelNextPageTest {
+         val names = List(SEVEN) { "Guest $it" }
+         for (name in names) {
+             evening.panel("invite", "$folder", "--name", name)
+-            val his = PanelFolder(folder).book().guests.last().door.mark
++            val his =
++                PanelFolder(folder)
++                    .book()
++                    .guests
++                    .last()
++                    .door.mark
+             evening.player(STOPPED, mark = checkNotNull(BuildMark.of(his)))
+         }
+         assertContains(evening.write(), "7 of the 7 who came that far")
+-        val gone = PanelFolder(folder).book().guests.first().door.mark
++        val gone =
++            PanelFolder(folder)
++                .book()
++                .guests
++                .first()
++                .door.mark
+         assertEquals(SUCCESS, evening.panel("leave", "$folder", names.first()).first)
+         for (file in folder.toFile().listFiles().orEmpty()) {
+             assertFalse(gone.replace("-", "") in file.readText().replace("-", ""), file.name)
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/SealCommandTest.kt b/script/cli/src/test/kotlin/studio/script/cli/SealCommandTest.kt
+index 0a089c117..c4e0a46df 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/SealCommandTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/SealCommandTest.kt
+@@ -40,7 +40,10 @@ internal class SealCommandTest {
+         val verdict = open(build) { invited }
+         assertIs<SealVerdict.Open>(verdict)
+         val inside = released.files + (INDEX to released.index())
+-        assertEquals(inside.keys.map(verdict.place).toSet() + setOf("seal.json", "seal.sig", "seal.files"), files(build))
++        assertEquals(
++            inside.keys.map(verdict.place).toSet() + setOf("seal.json", "seal.sig", "seal.files"),
++            files(build),
++        )
+         for ((path, plain) in inside) {
+             val sealed = Files.readAllBytes(build.resolve(verdict.place(path)))
+             val slot = checkNotNull(SealedPack.read(sealed)).slot
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/round/RoundCheckTest.kt b/script/cli/src/test/kotlin/studio/script/cli/round/RoundCheckTest.kt
+index f2de230f2..122348601 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/round/RoundCheckTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/round/RoundCheckTest.kt
+@@ -223,7 +223,10 @@ class RoundCheckTest : RoundFixture() {
+             }
+         assertEquals(emptyList(), things(1))
+         val second = things(2)
+-        assertTrue(second.any { "the owner · Episode 2: image attic was exchanged since the yes to it" in it }, "$second")
++        assertTrue(
++            second.any { "the owner · Episode 2: image attic was exchanged since the yes to it" in it },
++            "$second",
++        )
+         assertTrue(second.any { "the studio · Episode 2: image cellar has no file" in it }, "$second")
+         val both = listOf(PanelLanguage.ENGLISH, PanelLanguage.HINDI)
+         val title = RoundTitle.of(practice.title, "s1/e1")
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/round/RoundFolderTest.kt b/script/cli/src/test/kotlin/studio/script/cli/round/RoundFolderTest.kt
+index 07e86e6a6..937c0798d 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/round/RoundFolderTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/round/RoundFolderTest.kt
+@@ -89,7 +89,12 @@ class RoundFolderTest : RoundFixture() {
+     fun nothingOfTheStoryIsLeftOnTheDisk() {
+         val stages = Regex("round-\\d+")
+ 
+-        fun left() = checkNotNull(practice.title.parent.toFile().list()).filter(stages::matches).toSet()
++        fun left() =
++            checkNotNull(
++                practice.title.parent
++                    .toFile()
++                    .list(),
++            ).filter(stages::matches).toSet()
+         val before = left()
+         RoundTitle.of(practice.title, "s1/e1")
+         practice.bind("e2", "message(nell,\"Zebra\")", "attic")
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/round/RoundReleaseTest.kt b/script/cli/src/test/kotlin/studio/script/cli/round/RoundReleaseTest.kt
+index 935eb84d8..1930761ff 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/round/RoundReleaseTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/round/RoundReleaseTest.kt
+@@ -31,7 +31,12 @@ class RoundReleaseTest {
+ 
+     /** The yes to the file that lies there now. */
+     private fun yes(asset: String): PlaceholderYes {
+-        val met = RoundTitle.of(practice.title, "s1/e2").met.first { it.second.asset == asset }.second
++        val met =
++            RoundTitle
++                .of(practice.title, "s1/e2")
++                .met
++                .first { it.second.asset == asset }
++                .second
+         return PlaceholderYes(asset, met.digest.orEmpty())
+     }
+ 
+@@ -104,7 +109,14 @@ class RoundReleaseTest {
+         val yes = yes("attic").digest
+         refused(story(2, yes))
+         bindings.appendText("pages = ['One page.']\n")
+-        assertEquals(1, release(story(2, yes)).folder.pack.files?.files.orEmpty().size)
++        assertEquals(
++            1,
++            release(story(2, yes))
++                .folder.pack.files
++                ?.files
++                .orEmpty()
++                .size,
++        )
+     }
+ 
+     /** Every season counts its episodes from one. */
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/round/ThroughPageTest.kt b/script/cli/src/test/kotlin/studio/script/cli/round/ThroughPageTest.kt
+index 9448dd9e9..897363977 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/round/ThroughPageTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/round/ThroughPageTest.kt
+@@ -33,9 +33,12 @@ internal class ThroughPageTest {
+         )
+ 
+     private fun made(): ThroughReport {
+-        val stuck = listOf(StuckSeason(5, 12, "there is nothing left to do"), StuckSeason(6, null, "the engine gave up"))
++        val stuck =
++            listOf(StuckSeason(5, 12, "there is nothing left to do"), StuckSeason(6, null, "the engine gave up"))
+         val rows =
+-            List(30) { EpisodeThrough("s2.e${it + 1}", 10_000, stuck.take(it % 3), listOf(9), listOf(OpenAnswer(4, 2))) }
++            List(
++                30,
++            ) { EpisodeThrough("s2.e${it + 1}", 10_000, stuck.take(it % 3), listOf(9), listOf(OpenAnswer(4, 2))) }
+         val open = OpenPlaces(List(50) { "s2.e1:$it is never entered" }, SimulationFailures(invariants = 1, rules = 3))
+         val apart = listOf(WentApart(7, "s2.e2", 31), WentApart(8, "s2.e2", 40), WentApart(8, "s2.e9", null))
+         val names = List(31) { "s2.e${it + 1}" }
+@@ -123,7 +126,10 @@ internal class ThroughPageTest {
+                 {"seed":8,"episode":"s2.e2","line":40},{"seed":8,"episode":"s2.e9","line":null}]}""",
+             file.getValue("putDown"),
+         )
+-        same("""{"at":"s2.e1:7","fate":"read","today":false,"readers":["s2.e2:5","s2.e30"]}""", file.getValue("choices").jsonArray[0])
++        same(
++            """{"at":"s2.e1:7","fate":"read","today":false,"readers":["s2.e2:5","s2.e30"]}""",
++            file.getValue("choices").jsonArray[0],
++        )
+         assertEquals(listOf(60, 13), listOf("closed", "choices").map { file.getValue(it).jsonArray.size })
+     }
+ }
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/round/ThroughReportTest.kt b/script/cli/src/test/kotlin/studio/script/cli/round/ThroughReportTest.kt
+index 5d5929762..67f2220e0 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/round/ThroughReportTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/round/ThroughReportTest.kt
+@@ -88,8 +88,7 @@ internal class ThroughReportTest {
+                 "Nothing stands in the way",
+             )
+         assertEquals(SUCCESS to expected, code to page.filterNot { it.startsWith("Played again") })
+-        val down = "Played again, with the phone put down 1[0-9]{4} times: wait .*question .*proof .*page.*"
+-        assertTrue(Regex(down).matches(page[2]), page[2])
++        assertTrue(down.matches(page[2]), page[2])
+         val (clear, said) = check()
+         assertEquals(SUCCESS, clear, "$said")
+         assertTrue(said.last().startsWith("Nothing stands in the way"), "$said")
+@@ -116,24 +115,7 @@ internal class ThroughReportTest {
+     /** The clock wants a thing in the hand that only one road gives, and two flags of one question never come together. */
+     @Test
+     fun aTitleWithAStuckSeasonAndAClosedPassageIsRefusedWithWhoClearsIt() {
+-        val script = "seasons/s1/e2.story"
+-        val clicks = "+ P04 | Eight clicks | A machine is feeding pages into the slot.\n"
+-        practice.change(script, clicks, "% IF KEPT | He has the slip\n$clicks% END\n")
+-        practice.change(script, "* You are typing…\n", "% IF KEPT+LEFT | Both\n00:07 Nell: Oh.\n% END\n* You are typing…\n")
+-        practice.title.resolve("seasons/s1/e2.bind.toml").writeText(
+-            """
+-            [[choice]]
+-            at = "CROSS"
+-            present = "tool"
+-            tool = "clock"
+-            [[choice.option]]
+-            at = "Eight clicks"
+-            targets = ["pin(P04)"]
+-            [[choice.option]]
+-            at = "A bell"
+-            targets = ["pin(P02)"]
+-            """.trimIndent(),
+-        )
++        breakTheSecondEvening()
+         compile()
+         round(through = 2)
+         val (code, page) = play("--through", "2", "--runs", "200", "--closed", "s1.e1:9999")
+@@ -142,8 +124,7 @@ internal class ThroughReportTest {
+         assertEquals("In the way: 4", page.last())
+         val said = robots().map { it.removePrefix("robots · ") }
+         assertEquals("the studio · only 200 seasons were played, and a round wants 10000", said[0])
+-        val stuck = "the studio · s1\\.e2: [0-9]+ of 200 seasons got stuck\\. The first on line 23 with seed -?[0-9]+: there is nothing left to do"
+-        assertTrue(Regex(stuck).matches(said[1]), said[1])
++        assertTrue(stuck.matches(said[1]), said[1])
+         assertEquals(
+             listOf(
+                 "the writer · s1.e1:9999 is said to be closed, and it is no line of an episode that was played",
+@@ -157,6 +138,38 @@ internal class ThroughReportTest {
+         assertEquals(2, robots().size, "a place that was shut on purpose does not count")
+     }
+ 
++    private fun breakTheSecondEvening() {
++        val script = "seasons/s1/e2.story"
++        val clicks = "+ P04 | Eight clicks | A machine is feeding pages into the slot.\n"
++        practice.change(script, clicks, "% IF KEPT | He has the slip\n$clicks% END\n")
++        practice.change(
++            script,
++            "* You are typing…\n",
++            "% IF KEPT+LEFT | Both\n00:07 Nell: Oh.\n% END\n* You are typing…\n",
++        )
++        practice.title.resolve("seasons/s1/e2.bind.toml").writeText(
++            """
++            [[choice]]
++            at = "CROSS"
++            present = "tool"
++            tool = "clock"
++            [[choice.option]]
++            at = "Eight clicks"
++            targets = ["pin(P04)"]
++            [[choice.option]]
++            at = "A bell"
++            targets = ["pin(P02)"]
++            """.trimIndent(),
++        )
++    }
++
++    private val down = Regex("Played again, with the phone put down 1[0-9]{4} times: wait .*question .*proof .*page.*")
++    private val stuck =
++        Regex(
++            "the studio · s1\\.e2: [0-9]+ of 200 seasons got stuck\\. " +
++                "The first on line 23 with seed -?[0-9]+: there is nothing left to do",
++        )
++
+     @Test
+     fun onlyWholeQuestionsAreAnswered() {
+         compile()
+@@ -174,9 +187,15 @@ internal class ThroughReportTest {
+         assertEquals(CONTENT_ERROR to listOf(NOTHING), play("--through", "3"))
+         assertEquals(CONTENT_ERROR to listOf(NOTHING), studioc("sim", "nobody", "--through", "1"))
+         val nowhere = "There is no folder for the report"
+-        assertEquals(CONTENT_ERROR to listOf(nowhere), studioc("sim", "mini", "--through", "2", "--out", "$folder/none"))
++        assertEquals(
++            CONTENT_ERROR to listOf(nowhere),
++            studioc("sim", "mini", "--through", "2", "--out", "$folder/none"),
++        )
+         assertEquals(CONTENT_ERROR, studioc("sim", "mini", "--through", "2", "--runs", "3").first)
+-        assertTrue(Files.isRegularFile(root.resolve("build/reports/sim/mini/through.json")), "it has a place of its own")
++        assertTrue(
++            Files.isRegularFile(root.resolve("build/reports/sim/mini/through.json")),
++            "it has a place of its own",
++        )
+     }
+ 
+     @Test
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/emit/Missing.kt b/script/compiler/src/main/kotlin/studio/script/compiler/emit/Missing.kt
+index d1c8f4151..91fe5eec7 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/emit/Missing.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/emit/Missing.kt
+@@ -78,15 +78,17 @@ public class Missing(
+     ): List<Need> {
+         val places = seasons.flatMap { it.episodes }.associate { it.pack.header.place to it.sources.refs }
+         val written =
+-            seasons.map { it.tree }.flatMap { tree ->
+-                tree.episodes.map { episode ->
+-                    val story =
+-                        episode.bindings.overrides.file
+-                            ?.story
+-                    val refs = story?.assets().orEmpty().associate { (it.id to it.kind) to it.ref }
+-                    (tree.season.id to episode.number) to refs
+-                }
+-            }.toMap()
++            seasons
++                .map { it.tree }
++                .flatMap { tree ->
++                    tree.episodes.map { episode ->
++                        val story =
++                            episode.bindings.overrides.file
++                                ?.story
++                        val refs = story?.assets().orEmpty().associate { (it.id to it.kind) to it.ref }
++                        (tree.season.id to episode.number) to refs
++                    }
++                }.toMap()
+         val order = seasons.map { it.tree.season.id }
+         val met =
+             packs.sortedWith(compareBy({ order.indexOf(it.header.season) }, { it.header.episode })).flatMap { pack ->
+diff --git a/sim/src/main/kotlin/studio/sim/CarriedOver.kt b/sim/src/main/kotlin/studio/sim/CarriedOver.kt
+index be17e115d..117bdc73a 100644
+--- a/sim/src/main/kotlin/studio/sim/CarriedOver.kt
++++ b/sim/src/main/kotlin/studio/sim/CarriedOver.kt
+@@ -104,7 +104,8 @@ private class SeasonNotes(
+         val season = evenings[what.episode.dec()].header.season
+         val later = evenings.drop(what.episode).filter { it.header.season == season }
+         val end = end(what.episode).takeIf { ending?.flags.orEmpty().any { it.value == what.name } }
+-        val asking = later.flatMap { evening -> evening.asks(what.name).map { Place(evening, it) } } + listOfNotNull(end)
++        val asking =
++            later.flatMap { evening -> evening.asks(what.name).map { Place(evening, it) } } + listOfNotNull(end)
+         val again =
+             later
+                 .flatMap { evening ->
+diff --git a/sim/src/test/kotlin/studio/sim/PutDownTest.kt b/sim/src/test/kotlin/studio/sim/PutDownTest.kt
+index a4c7fb72f..35d324d26 100644
+--- a/sim/src/test/kotlin/studio/sim/PutDownTest.kt
++++ b/sim/src/test/kotlin/studio/sim/PutDownTest.kt
+@@ -57,7 +57,7 @@ internal class PutDownTest {
+ 
+     @Test
+     fun theLineIsTheOneHeWasLookingAt() {
+-        val lost = PutDownRun(mini, LocalPacks.mini) { ByteArray(0) }.play(FEW, SEED).apart
++        val lost = PutDownRun(mini, LocalPacks.mini) { byteArrayOf() }.play(FEW, SEED).apart
+         assertEquals(FEW * LocalPacks.mini.size, lost.size)
+         val lines =
+             LocalPacks.mini.associate { episode ->
