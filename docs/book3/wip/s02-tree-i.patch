@@ -1,4 +1,4 @@
-base fb62165dfe7f04e89a75510afafbb908fbedb78a · tree s02-i at f2b04a17e, wip, not proven · all of the crew merged but the kept frame: look, d, alike, m2, walk; docs/bindings/phones.md solved by hand · never built in this form · git apply --binary
+base fb62165dfe7f04e89a75510afafbb908fbedb78a · tree s02-i at 30d1f5851 · all of the crew merged but the kept frame · walk over three phones 6 of 6 green, four runs · BackTomorrowTest is being written · not run: any module whole · git apply --binary
 diff --git a/app/src/test/kotlin/studio/app/DisturbedWindow.kt b/app/src/test/kotlin/studio/app/DisturbedWindow.kt
 index ac8af8168..4f88083e1 100644
 --- a/app/src/test/kotlin/studio/app/DisturbedWindow.kt
@@ -39,7 +39,7 @@ index ac8af8168..4f88083e1 100644
  }
 diff --git a/app/src/test/kotlin/studio/app/book3/BackTomorrowTest.kt b/app/src/test/kotlin/studio/app/book3/BackTomorrowTest.kt
 new file mode 100644
-index 000000000..5dd16fe45
+index 000000000..efa25b6b6
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/book3/BackTomorrowTest.kt
 @@ -0,0 +1,126 @@
@@ -90,7 +90,6 @@ index 000000000..5dd16fe45
 +        kept: Boolean,
 +        away: Duration,
 +    ) {
-+        listen()
 +        stage { stage ->
 +            stage.enter()
 +            val glass = Broken(stage.glass, { stage.player.state.isHalfTyped() }) { stage.goesAndComes(kept, away) }
@@ -103,6 +102,7 @@ index 000000000..5dd16fe45
 +        kept: Boolean,
 +        away: Duration,
 +    ) {
++        listen()
 +        tell("BEFORE")
 +        val seen = manager.sentAccessibilityEvents.size
 +        player.reopen(kept, away)
@@ -8553,10 +8553,37 @@ index add4aaa73..456c73a8c 100644
          return SessionAttention(director.locked, notices, director.focus, canUnlock, chats)
      }
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/search/ConversationSearch.kt b/surfaces/src/main/kotlin/studio/surfaces/search/ConversationSearch.kt
-index bd207a51e..440d09863 100644
+index bd207a51e..c7488042b 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/search/ConversationSearch.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/search/ConversationSearch.kt
-@@ -223,10 +223,11 @@ private fun ResultRows(
+@@ -179,17 +179,24 @@ private fun Results(
+     scope: SearchScope,
+ ) {
+     val words = Studio.lexicon
+-    val enabled = actions.canAnswer(frame) && page.accepting(frame, input.text, scope)
+     val question = page.session.rememberAsked(frame) { it.interaction?.index }
+     // Another question or another search is another asking. A new frame is not: he still thinks about the same row.
+     val control =
+         remember(page, question, input.text.toString(), scope) {
+             Answerable<Int, SearchKind, FoundRow> { it.address.kind }.apply { update(question, MESSAGE_KINDS) }
+         }
++    // A frame that is overtaken before it is drawn takes nothing. The button stays, or the finger on it would open the chat.
++    val asked by rememberUpdatedState(actions)
++    val offered =
++        key(control) {
++            page.session.rememberAsked(frame) { now ->
++                Unit.takeIf { asked.canAnswer(now) && page.accepting(now, input.text, scope) }
++            }
++        }
+     val prompt = key(control) { rememberAnswerPrompt() }
+     val yes = page.session.rememberYes(frame.playback, question)
+     prompt.Show()
+-    ResultRows(page, frame, actions, enabled) { row ->
++    ResultRows(page, frame, actions, offered != null) { row ->
+         val item = row.current(frame) ?: return@ResultRows
+         if (row.address.earlier != null || !control.select(row)) return@ResultRows
+         val ticket = checkNotNull(control.pending)
+@@ -223,10 +230,11 @@ private fun ResultRows(
          val row = rows[index]
          val item = row.current(frame)
          if (item != null) {
@@ -8647,7 +8674,7 @@ index fb14a1628..70e3a3859 100644
      val background: CoroutineContext,
      val feedback: SearchFeedback? = null,
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/search/SearchResults.kt b/surfaces/src/main/kotlin/studio/surfaces/search/SearchResults.kt
-index 82b7efc9e..5ec5bd701 100644
+index 82b7efc9e..62d00eedf 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/search/SearchResults.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/search/SearchResults.kt
 @@ -10,6 +10,7 @@ import kotlinx.coroutines.ensureActive
@@ -8685,6 +8712,140 @@ index 82b7efc9e..5ec5bd701 100644
              !frame.director.locked && frame.director.gate == null
  
      fun visible(frame: SessionState): Boolean = lies(frame) && frame.director.mode != DirectorMode.PAUSED
+@@ -125,7 +130,8 @@ internal class SearchResults(
+     ) {
+         if (!visible(session.state.value)) return
+         val timeOnly = scope.from != null || scope.to != null
+-        response = null
++        // The same words in the next frame of the story are the same search. Its button does not go away under his finger.
++        response = response?.takeIf { it.filters == scope && it.text == text }
+         queries.change(text, scope, nowMs, timeOnly)
+         published = queries.results
+         if (text.isBlank() && !timeOnly) emptyResponse = false
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/search/FoundLineStaysTest.kt b/surfaces/src/test/kotlin/studio/surfaces/search/FoundLineStaysTest.kt
+new file mode 100644
+index 000000000..18ec022d0
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/search/FoundLineStaysTest.kt
+@@ -0,0 +1,118 @@
++package studio.surfaces.search
++
++import android.os.Handler
++import android.os.Looper
++import androidx.compose.ui.geometry.Rect
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.getOrNull
++import androidx.compose.ui.text.AnnotatedString
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.director.Pace
++import studio.engine.session.Intent
++import studio.engine.session.SessionState
++import studio.engine.session.TitleSession
++import studio.script.model.LexKeys
++import studio.script.model.ir.Target
++import studio.surfaces.SpokenScreen
++import studio.surfaces.label
++import studio.surfaces.spokenScreen
++import studio.testkit.VirtualDirector
++import studio.ui.kit.Studio
++import studio.ui.phone.plugin.SurfaceHost
++import studio.ui.phone.plugin.SurfaceRequest
++import kotlin.coroutines.EmptyCoroutineContext
++import kotlin.test.assertEquals
++import kotlin.test.assertNotSame
++import kotlin.test.assertTrue
++
++/**
++ * He has found the line, and his finger is on the way to the button when the story goes on. The button that went away for a
++ * moment let the finger fall on the line, and he stood in the chat instead of before the question.
++ */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w412dp-h915dp-mdpi")
++internal class FoundLineStaysTest : ConversationFixture() {
++    private var use = ""
++    private var yes = ""
++
++    @Test
++    fun aFingerOnTheButtonIsHeardWhileTheStoryGoesOn() =
++        found { run ->
++            Handler(Looper.getMainLooper()).postDelayed({ run.goOn() }, FRAME)
++            touch(listOf(uses().first().center), REST)
++            assertTrue(nodes().any { it.label == yes }, "He pressed and nobody asks: ${nodes().map { it.label }}")
++        }
++
++    @Test
++    fun theButtonStaysWhereItIsWhileThePageLooksAgain() =
++        found { run ->
++            val there = uses()
++            run.goOn()
++            repeat(MOMENTS) {
++                advance(FRAME)
++                assertEquals(there, uses(), "after $it frames")
++            }
++        }
++
++    /** What was found for other words is no answer to these. */
++    @Test
++    fun otherWordsTakeTheButtonAwayAtOnce() =
++        found {
++            type("receipt")
++            assertEquals(emptyList(), uses())
++            advance(SETTLED)
++            assertEquals(ONE, uses().size)
++        }
++
++    private fun found(play: SpokenScreen.(VirtualDirector<TitleSession, SessionState>) -> Unit) =
++        playing(target = TERM).use { run ->
++            val plugin = searchSurface(run.director, title(), EmptyCoroutineContext, { _, _ -> error("In the chat") }, SearchFeedback(run.director))
++            val request = SurfaceRequest(plugin.kind, checkNotNull(run.director.state.value.interaction))
++            spokenScreen({
++                use = Studio.lexicon.text(LexKeys.EVIDENCE_USE)
++                yes = Studio.lexicon.text(LexKeys.DECISION_CONFIRM)
++                plugin.Surface(request, NoHost)
++            }) {
++                type(TERM)
++                advance(SETTLED)
++                assertTrue(uses().isNotEmpty(), "nothing is found")
++                play(run)
++            }
++        }
++
++    /** Any news will do. The question is still the same one. */
++    private fun VirtualDirector<TitleSession, SessionState>.goOn() {
++        val before = director.state.value
++        director.intent(Intent.SetPace(Pace.FAST))
++        advanceUntilIdle()
++        assertNotSame(before, director.state.value)
++        assertEquals(before.interaction?.index, director.state.value.interaction?.index)
++    }
++
++    private fun SpokenScreen.uses(): List<Rect> = initialNodes().filter { it.label == use }.map { it.boundsInRoot }
++
++    private fun SpokenScreen.type(text: String) {
++        val edit = nodes().mapNotNull { it.config.getOrNull(SemanticsActions.SetText)?.action }.single()
++        assertTrue(edit(AnnotatedString(text)))
++        advance(FRAME)
++    }
++
++    private object NoHost : SurfaceHost<Target> {
++        override fun submit(target: Target) = error("Not yet")
++
++        override fun choose(optionIndex: Int) = error("No list")
++
++        override fun dismiss() = error("The search has gone away")
++    }
++
++    private companion object {
++        const val FRAME = 16L
++        const val REST = 64L
++        const val SETTLED = 500L
++        const val MOMENTS = 40
++        const val ONE = 1
++    }
++}
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/search/LineAndButtonTest.kt b/surfaces/src/test/kotlin/studio/surfaces/search/LineAndButtonTest.kt
 new file mode 100644
 index 000000000..e37eaf4ff
@@ -9474,7 +9635,7 @@ index 132fb4276..c54233801 100644
 +    }
  }
 diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/PhoneLookTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/PhoneLookTest.kt
-index 6c85c897c..3a80b4acb 100644
+index 6c85c897c..825161a15 100644
 --- a/ui/phone/src/test/kotlin/studio/ui/phone/PhoneLookTest.kt
 +++ b/ui/phone/src/test/kotlin/studio/ui/phone/PhoneLookTest.kt
 @@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
@@ -9551,6 +9712,26 @@ index 6c85c897c..3a80b4acb 100644
          }
  
      /** Its clock is its own, also when it stands before the first line of the episode. */
+@@ -160,6 +192,19 @@ internal class PhoneLookTest {
+         assertEquals(rig.program.title.manifest.phone, alone.look(single).profile)
+     }
+ 
++    /** The same person stands on each phone under the name that its owner has saved. */
++    @Test
++    fun everyPhoneCallsHimWhatItsOwnerCallsHim() {
++        val names = listOf("Aunt Jo", "Jo from work", "Little Jo")
++        val title = rig.title.with(devices.zip(names) { device, name -> device.copy(names = mapOf(sender to name)) })
++        for ((device, name) in devices.zip(names)) {
++            rig.onPhone(device.id, title) { _, view ->
++                val words = view.shellText()
++                assertEquals(listOf(name), names.filter { saved -> words.any { saved in it } }, "$words")
++            }
++        }
++    }
++
+     /** Without a colour in the file each phone still has a case of its own. */
+     @Test
+     fun aCaseThatNobodyChoseIsStillItsOwn() {
 diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/PhonesNoticesTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/PhonesNoticesTest.kt
 new file mode 100644
 index 000000000..55aff0fae
