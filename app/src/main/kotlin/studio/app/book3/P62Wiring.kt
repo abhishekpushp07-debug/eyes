@@ -21,9 +21,9 @@ import studio.apps.chat.media.LocalVoiceMuted
 import studio.apps.chat.media.VoiceFrame
 import studio.engine.bench.Bench
 import studio.engine.session.TitleSession
-import studio.media.bench.audible
 import studio.media.bench.benchPair
 import studio.media.bench.benchPlayer
+import studio.media.bench.comesBack
 import studio.media.bench.heardAgain
 import studio.platform.Settings
 import studio.script.model.story.SoundTable
@@ -87,11 +87,7 @@ private fun rememberVoice(files: BenchFiles): BenchSounds {
     WhileSeen(player, player::rest)
     LaunchedEffect(player, audio) {
         heardAgain(player.state.map { it.mute }.distinctUntilChanged()) {
-            if (audio?.audible ==
-                true
-            ) {
-                player.regained()
-            }
+            if (audio?.comesBack == true) player.regained()
         }
     }
     return remember(player) { BenchSounds { bench, atMs -> BenchVoice(player, bench, atMs) } }
@@ -107,7 +103,7 @@ private fun rememberRooms(files: BenchFiles): RoomSounds {
             benchPair(context, files::open) { silence, volume -> audio?.lease(silence, volume, alone = true) }
         }
     WhileSeen(pair, pair::rest)
-    LaunchedEffect(pair, audio) { heardAgain(pair.mute) { if (audio?.audible == true) pair.regained() } }
+    LaunchedEffect(pair, audio) { heardAgain(pair.mute) { if (audio?.comesBack == true) pair.regained() } }
     return remember(pair) {
         RoomSounds { here, hereMs, other, otherMs ->
             BenchTurns(

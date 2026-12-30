@@ -1,15 +1,12 @@
 package studio.media.bench
 
-import android.media.AudioTimestamp
-import android.media.AudioTrack
 import android.media.MediaFormat
 import android.os.Looper
+import android.os.Process
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.Implementation
-import org.robolectric.annotation.Implements
 import org.robolectric.shadows.ShadowAudioTrack
 import org.robolectric.shadows.ShadowMediaCodec
 import org.robolectric.shadows.ShadowMediaCodec.CodecConfig
@@ -19,9 +16,7 @@ import studio.kernel.AssetId
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.file.Files
-import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
-import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.AfterTest
@@ -205,77 +200,62 @@ class TrackTransportTest {
         }
         assertEquals(4, PatientTrack.ways.size, "one step for one hole")
     }
-}
 
-/** Takes one piece for each permit, and the ear has it at once. */
-@Suppress("MagicNumber")
-@Implements(AudioTrack::class)
-class PatientTrack : ShadowAudioTrack() {
-    @Implementation
-    override fun native_write_native_bytes(
-        sound: ByteBuffer,
-        from: Int,
-        size: Int,
-        format: Int,
-        waits: Boolean,
-    ): Int {
-        takes.acquire()
-        val count = super.native_write_native_bytes(sound, from, size, format, waits)
-        pieces += sound.getShort(from + size - BenchTrack.FRAME_BYTES).toInt()
-        return count
-    }
-
-    @Implementation
-    override fun flush() {
-        super.flush()
-        flushes.incrementAndGet()
-    }
-
-    @Implementation
-    fun getTimestamp(stamp: AudioTimestamp): Boolean {
-        stamp.framePosition = playbackHeadPosition - behind
-        stamp.nanoTime = System.nanoTime()
-        return true
-    }
-
-    @Implementation
-    fun setVolume(gain: Float): Int {
-        volume = gain
-        return AudioTrack.SUCCESS
-    }
-
-    @Implementation
-    fun getUnderrunCount(): Int = holes
-
-    @Implementation
-    fun setBufferSizeInFrames(frames: Int): Int = frames.also { ways += it }
-
-    companion object {
-        val takes = Semaphore(0)
-
-        /** The last frame of each piece, as the left ear has it. */
-        val pieces = CopyOnWriteArrayList<Int>()
-        val ways = CopyOnWriteArrayList<Int>()
-        val flushes = AtomicInteger()
-
-        @Volatile
-        var volume = 1f
-
-        /** Frames between the counter of the track and the ear. */
-        @Volatile
-        var behind = 0L
-
-        @Volatile
-        var holes = 0
-
-        fun reset() {
-            takes.drainPermits()
-            pieces.clear()
-            ways.clear()
-            flushes.set(0)
-            volume = 1f
-            behind = 0L
-            holes = 0
+    /** The end of every sound leaves the track dry. Nobody hears that, and it must not cost the finger its quickness. */
+    @Test
+    fun aRestIsNoHole() {
+        ShadowAudioTrack.setMinBufferSize(2_000 * 4)
+        open()
+        repeat(3) {
+            transport.order(BenchOrder(run = true))
+            hear(2)
+            transport.order(BenchOrder())
+            hear(2 + TAIL)
+            await("the track rests") { PatientTrack.flushes.get() == it + 1 }
+            PatientTrack.holes++
         }
+        transport.order(BenchOrder(run = true))
+        hear(4)
+        assertEquals(listOf(2_000), PatientTrack.ways)
+    }
+
+    /** The system has few tracks for all apps, and beside its own frames it lets a sound of the highest rank go first. */
+    @Test
+    fun theTrackIsPlayedBeforeAllOtherWorkAndGivenBack() {
+        open()
+        transport.order(BenchOrder(run = true))
+        hear(1)
+        assertEquals(Process.THREAD_PRIORITY_AUDIO, PatientTrack.rank)
+        transport.close()
+        PatientTrack.takes.release(5)
+        threads().forEach { it.join(5_000) }
+        assertEquals(1, PatientTrack.back.get())
+    }
+
+    /** Some phones tell nonsense about where the ear is. The line moves all the same. */
+    @Test
+    fun theLineNeverWaitsLongerThanHalfASecond() {
+        PatientTrack.behind = 48_000
+        open()
+        transport.order(BenchOrder(run = true))
+        hear(30)
+        stands(100)
+    }
+
+    /** What the phone takes away it has to say, or the strip stands there and Play does nothing. The place is not lost. */
+    @Test
+    fun aTrackThatDiesIsToldAndTheLineStaysWhereTheEarWas() {
+        PatientTrack.behind = 2_400
+        open()
+        transport.order(BenchOrder(run = true))
+        hear(10)
+        await("100 ms behind 200, and not ${transport.positionMs}") { transport.positionMs in 90L..120L }
+        val stood = transport.positionMs
+        PatientTrack.dead = true
+        PatientTrack.takes.release(5)
+        threads().forEach { it.join(5_000) }
+        news()
+        assertEquals(1, fails)
+        assertEquals(stood, transport.positionMs)
     }
 }

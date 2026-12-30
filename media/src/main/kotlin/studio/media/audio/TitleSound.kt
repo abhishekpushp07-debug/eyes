@@ -27,7 +27,8 @@ public class TitleSound(
     private val mixer = AudioMixer(SystemClock::elapsedRealtime) { outputs }
     private val duck = GainRamp()
     private var foreground = false
-    private var focusHeld = false
+    internal var focusHeld: Boolean? = null // False: refused, and nobody ever tells us that it is free.
+        private set
     private var awaitingGain = false
     private var released = false
     private var mix: Settings? = null
@@ -50,7 +51,7 @@ public class TitleSound(
                             AudioManager.AUDIOFOCUS_LOSS -> FocusChange.PERMANENT_LOSS
                             else -> FocusChange.TRANSIENT_LOSS
                         }
-                    if (event == FocusChange.PERMANENT_LOSS) focusHeld = false
+                    if (event == FocusChange.PERMANENT_LOSS) focusHeld = null
                     awaitingGain = event == FocusChange.TRANSIENT_LOSS
                     policy.focus(event)
                     applyPolicy(awaitingGain)
@@ -98,9 +99,9 @@ public class TitleSound(
     /**
      * The one speech slot for what is no voice note, such as a film. Taking it silences a note or an older lease. A note
      * that starts, a newer lease, a call and the background take it back: [silence] comes once and the lease is over.
-     * Null while nothing may speak. Closing gives the slot back, closing twice is harmless. Music goes low beside it,
-     * or silent when it is to be heard [alone], for a player who listens for small things. A [call] in the story is
-     * silenced by no note and no film: they get null, and nothing bursts out when it is over.
+     * Null while nothing may speak, but an interrupted note is given up even then: he wants to hear this. Closing gives
+     * the slot back, closing twice is harmless. Music goes low beside it, or silent when it is to be heard [alone], for
+     * small things. No note and no film silences a [call] in the story: they get null, nothing bursts out after it.
      */
     public fun lease(
         silence: () -> Unit,
@@ -108,7 +109,8 @@ public class TitleSound(
         alone: Boolean = false,
         call: Boolean = false,
     ): AutoCloseable? {
-        if (!foreground || !voiceOn || released || !mixer.prepareClip()) return null
+        if (!foreground || !voiceOn || released) return null
+        if (!mixer.prepareClip()) return null.also { voice.cancel() }
         return voice.lease(silence, volume, alone, call) { speaking(false) }?.also { speaking(true) }
     }
 
@@ -152,9 +154,8 @@ public class TitleSound(
     }
 
     private fun requestFocus(): Boolean {
-        if (focusHeld) return true
-        focusHeld = system?.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
-        return focusHeld
+        if (focusHeld == true) return true
+        return (system?.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED).also { focusHeld = it }
     }
 
     public fun cue(
@@ -233,8 +234,8 @@ public class TitleSound(
     }
 
     private fun abandon() {
-        if (focusHeld) system?.abandonAudioFocusRequest(focus)
-        focusHeld = false
+        if (focusHeld == true) system?.abandonAudioFocusRequest(focus)
+        focusHeld = focusHeld?.takeIf { !it } // A refusal stands until somebody asks again.
         awaitingGain = false
     }
 
