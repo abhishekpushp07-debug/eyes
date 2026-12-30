@@ -194,7 +194,7 @@ internal class ViewingDrain<M>(
     private val queue: ArrayDeque<M.() -> Unit>,
     private val clock: WallClock,
     private val token: String,
-    private val interruptTimer: () -> Unit,
+    private val interruptTimer: (pausedAt: Long?) -> Unit,
 ) {
     data class Snapshot(val token: String, val cue: ViewCue, val remaining: AwaitView.Saved)
 
@@ -271,13 +271,15 @@ internal class ViewingDrain<M>(
     fun visibilityChanged(visible: ViewKey?) {
         val active = current() ?: return
         active.focus(clock.monotonicMs(), visible)
-        interruptTimer()
+        interruptTimer(null)
     }
 
     fun pause() {
-        current()?.pause(clock.monotonicMs())
+        if (paused) return
+        val boundary = clock.monotonicMs()
+        current()?.pause(boundary)
         paused = true
-        interruptTimer()
+        interruptTimer(boundary)
     }
 
     fun resume(visible: ViewKey?) {

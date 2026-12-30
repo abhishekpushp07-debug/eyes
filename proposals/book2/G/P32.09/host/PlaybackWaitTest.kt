@@ -464,4 +464,42 @@ internal class PlaybackWaitTest {
         drain.pause()
         assertEquals(17951L, drain.capture()?.remaining?.fallbackLeftMs)
     }
+
+    @Test fun slowCancellationCannotDeliverReceiptDuringBackgroundTransition() = runBlocking {
+        val inbox = Channel<Playback.() -> Unit>(Channel.UNLIMITED)
+        val waits = mutableListOf<Long>()
+        var sent = 0
+        with(Playback(clock) { waits += it }) {
+            visible = pin
+            receipts.sent(2100)
+            queue.add(ViewingStep<Playback>(7, cue) { sent++ })
+            viewWait = {
+                suspendCancellableCoroutine<Unit> { sleep ->
+                    sleep.invokeOnCancellation { now += 500 }
+                }
+            }
+            pump(this@runBlocking, inbox)
+            yield()
+            now = 1900
+            viewing.pause()
+            assertEquals(2400L, now)
+            assertEquals(200L, receipts.nextDelayMs)
+            assertTrue(current.receipts.isEmpty())
+            now += 90000
+            viewWait = sleeper::sleep
+            viewing.resume(pin)
+            pump(this@runBlocking, inbox)
+            yield()
+            assertEquals(listOf(100L), waits)
+            now += 100
+            inbox.tryReceive().getOrThrow().invoke(this)
+            pump(this@runBlocking, inbox)
+            assertEquals(1, sent)
+            assertEquals(100L, receipts.nextDelayMs)
+            yield()
+            now += 100
+            inbox.tryReceive().getOrThrow().invoke(this)
+            assertEquals(Receipt.DELIVERED, current.receipts[1])
+        }
+    }
 }

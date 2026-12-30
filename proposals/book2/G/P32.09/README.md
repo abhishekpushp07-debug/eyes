@@ -68,7 +68,8 @@ with elapse(viewing.wakeElapsed(started, duration)). The scheduled duration can 
 from the elapsed interval when the mailbox drains late or a sleeper compensates drift.
 With a reached viewing step, use the same monotonic time basis as interrupt and focus.
 Without one, preserve ordinary timer behavior. As before, interrupt before mutating the
-active queue or pausing. Supply Receipts.kt from the same BASE. The fixture compiles
+active queue. For backgrounding call viewing.pause() first so the drain owns the interrupt.
+Supply Receipts.kt from the same BASE. The fixture compiles
 its nextDelayMs and elapse bodies, using synthetic countdowns and a local receipt map.
 
 Use viewing.selectSleeper(sleeper) for the single launched job. It preserves ordinary
@@ -102,3 +103,10 @@ command. The registrationAndBackground test enters a pin during a receipt wait,
 then pauses with both obsolete wakes queued. On resume the pin needs 500 ms
 and the receipt still needs 2000 ms. The host fixture exercises the pinned
 mailbox timer methods. Android lifecycle registration remains open.
+
+The interrupt callback takes an optional pause timestamp. Pass that exact sample
+through the host interrupt to elapse, even if cancelling a sleeper runs slow
+synchronous cleanup. Other interrupts retain the normal running clock. The
+fixture adapts the pinned interrupt signature and elapsed sample in prepare.sh.
+For a 1900 ms pause, 2100 ms receipt and 500 ms cancellation, resume with
+100 ms to settle and 200 ms to delivery. No background delivery is allowed.
