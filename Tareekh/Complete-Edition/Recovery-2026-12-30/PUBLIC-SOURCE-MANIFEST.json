@@ -1,0 +1,317 @@
+{
+  "scope": "WIP actual public filtered source, not release",
+  "stats": {
+    "archives": 503,
+    "records": 25063,
+    "objects": 14245,
+    "bytes": 74147669,
+    "omitted": 8017
+  },
+  "chapters": [
+    {
+      "name": "C01-public-source-objects.zip",
+      "size": 3134919,
+      "sha256": "ee56afba559c88922089c720f966829395d857bc2f4a21c68617501259ecc5da",
+      "archives": 32,
+      "records": 1312,
+      "objects": 778,
+      "omitted": 442,
+      "parts": [
+        {
+          "name": "C01-public-source-objects.zip",
+          "offset": 0,
+          "size": 3134919,
+          "sha256": "ee56afba559c88922089c720f966829395d857bc2f4a21c68617501259ecc5da",
+          "blob": "63f49d9710a937d42666bcde5416a8a44310a8c5"
+        }
+      ]
+    },
+    {
+      "name": "C02-public-source-objects.zip",
+      "size": 3352053,
+      "sha256": "425a79dfc62802994208845e374dd328f1027b9d319f66a3199e7cfdb5a679d8",
+      "archives": 21,
+      "records": 1231,
+      "objects": 819,
+      "omitted": 382,
+      "parts": [
+        {
+          "name": "C02-public-source-objects.zip",
+          "offset": 0,
+          "size": 3352053,
+          "sha256": "425a79dfc62802994208845e374dd328f1027b9d319f66a3199e7cfdb5a679d8",
+          "blob": "5840dad9c7b17ea90bb764fcde907dc51eeadbb5"
+        }
+      ]
+    },
+    {
+      "name": "C03-public-source-objects.zip",
+      "size": 3844442,
+      "sha256": "82e95014e819a46edb62c40680f1814ff81e6a9f05fce22d42065984f44e0677",
+      "archives": 23,
+      "records": 2179,
+      "objects": 997,
+      "omitted": 464,
+      "parts": [
+        {
+          "name": "C03-public-source-objects.zip",
+          "offset": 0,
+          "size": 3844442,
+          "sha256": "82e95014e819a46edb62c40680f1814ff81e6a9f05fce22d42065984f44e0677",
+          "blob": "fd3947030ef49659d26537eacdcf22b698d0b78b"
+        }
+      ]
+    },
+    {
+      "name": "C04-public-source-objects.zip",
+      "size": 4361883,
+      "sha256": "06f5d5981d67b3cc33d992e725f7909eeb766959ba713c1e662ec9b008be4686",
+      "archives": 21,
+      "records": 1336,
+      "objects": 796,
+      "omitted": 263,
+      "parts": [
+        {
+          "name": "C04-public-source-objects.zip",
+          "offset": 0,
+          "size": 4361883,
+          "sha256": "06f5d5981d67b3cc33d992e725f7909eeb766959ba713c1e662ec9b008be4686",
+          "blob": "5d9f964adbcf471cb8e8be094ded49eedbf29f6e"
+        }
+      ]
+    },
+    {
+      "name": "C05-public-source-objects.zip",
+      "size": 4633823,
+      "sha256": "99db5697e04bbd3ecd38f3cdb281bcd9b10e86c1ed2516f3094c89f232a046f1",
+      "archives": 62,
+      "records": 1307,
+      "objects": 894,
+      "omitted": 449,
+      "parts": [
+        {
+          "name": "C05-public-source-objects.zip",
+          "offset": 0,
+          "size": 4633823,
+          "sha256": "99db5697e04bbd3ecd38f3cdb281bcd9b10e86c1ed2516f3094c89f232a046f1",
+          "blob": "215d41553a8cddf660ee6af6874bee0e4039641f"
+        }
+      ]
+    },
+    {
+      "name": "C06-public-source-objects.zip",
+      "size": 8673304,
+      "sha256": "36437d15a21385a27db226052b3ed1eb8e128327465056caaa546a2d4887b42d",
+      "archives": 30,
+      "records": 1729,
+      "objects": 1196,
+      "omitted": 330,
+      "parts": [
+        {
+          "name": "C06-public-source-objects.zip.part001",
+          "offset": 0,
+          "size": 4800000,
+          "sha256": "1972b77c58aec27d4e7d056fb0e39ed0bfe4f1ea4df0e80424cce5b312d780fa",
+          "blob": "099fec1b1a72185178ee3945a64a537bde845fec"
+        },
+        {
+          "name": "C06-public-source-objects.zip.part002",
+          "offset": 4800000,
+          "size": 3873304,
+          "sha256": "ef48253aa5c822de33cf41e3ac09afc98bb9adf2c95ad03803ff36676f1f5678",
+          "blob": "ac9d0055314187a3849c5e32a5f642993ef5b7ee"
+        }
+      ]
+    },
+    {
+      "name": "C07-public-source-objects.zip",
+      "size": 4785651,
+      "sha256": "8494b4f2fd2689c4e18950e4ad8174a4a26163a6f165abb1159cfd58037e2ecb",
+      "archives": 32,
+      "records": 1234,
+      "objects": 887,
+      "omitted": 1191,
+      "parts": [
+        {
+          "name": "C07-public-source-objects.zip",
+          "offset": 0,
+          "size": 4785651,
+          "sha256": "8494b4f2fd2689c4e18950e4ad8174a4a26163a6f165abb1159cfd58037e2ecb",
+          "blob": "53a50afc52404486e258ba08d2bae9d60cc32cd8"
+        }
+      ]
+    },
+    {
+      "name": "C08-public-source-objects.zip",
+      "size": 4598820,
+      "sha256": "1969646d4a35ab4a5064ae87da4f439c873b746debdad0b04915b9e1833e2d07",
+      "archives": 34,
+      "records": 1124,
+      "objects": 858,
+      "omitted": 615,
+      "parts": [
+        {
+          "name": "C08-public-source-objects.zip",
+          "offset": 0,
+          "size": 4598820,
+          "sha256": "1969646d4a35ab4a5064ae87da4f439c873b746debdad0b04915b9e1833e2d07",
+          "blob": "810ac9f10517315811a0ca203c0a72ddb187bcec"
+        }
+      ]
+    },
+    {
+      "name": "C09-public-source-objects.zip",
+      "size": 4857675,
+      "sha256": "c13b23f999c465c215c099d1c8bab51625ca92552ef916483ca995b0b0636e7a",
+      "archives": 28,
+      "records": 2086,
+      "objects": 903,
+      "omitted": 621,
+      "parts": [
+        {
+          "name": "C09-public-source-objects.zip.part001",
+          "offset": 0,
+          "size": 4800000,
+          "sha256": "5fe76436c1d54df0c8e17424a961b934ed42e4d88b07ea03ed1107a633941b49",
+          "blob": "c79ab0049097721e45dd4c85683416430581706a"
+        },
+        {
+          "name": "C09-public-source-objects.zip.part002",
+          "offset": 4800000,
+          "size": 57675,
+          "sha256": "953b24a008347be88aa8bd38842e79d79e93da6d63f79454b9575185892910b0",
+          "blob": "87de6f138cdff71170c6b6b88b6e0acda105f4c5"
+        }
+      ]
+    },
+    {
+      "name": "C10-public-source-objects.zip",
+      "size": 3259915,
+      "sha256": "ae3eba92e0ab5416385fa56cfc451b553130b0fbee90c58d7ca769f4c52372fa",
+      "archives": 20,
+      "records": 1166,
+      "objects": 653,
+      "omitted": 482,
+      "parts": [
+        {
+          "name": "C10-public-source-objects.zip",
+          "offset": 0,
+          "size": 3259915,
+          "sha256": "ae3eba92e0ab5416385fa56cfc451b553130b0fbee90c58d7ca769f4c52372fa",
+          "blob": "8e79c303402f00e63ddd01e2d60ae29f63d197f1"
+        }
+      ]
+    },
+    {
+      "name": "C11-public-source-objects.zip",
+      "size": 6749029,
+      "sha256": "ef0f3019fc9fd1db59624a480da07a5806b5f4436cf0e62ad2f2ab0437df4184",
+      "archives": 37,
+      "records": 3832,
+      "objects": 1270,
+      "omitted": 847,
+      "parts": [
+        {
+          "name": "C11-public-source-objects.zip.part001",
+          "offset": 0,
+          "size": 4800000,
+          "sha256": "cbd70426b3062d73ef4c77779608cbeb41eca4e940a825544b4a1c3e464e0c33",
+          "blob": "ada472728f1c140b90de92b25478610aa80d4f81"
+        },
+        {
+          "name": "C11-public-source-objects.zip.part002",
+          "offset": 4800000,
+          "size": 1949029,
+          "sha256": "180212bf1780480d3ee193ebbb86fe3dab56c329e389538c60f58dbc18938a09",
+          "blob": "3d27b3dd29cfee085c9a7ad3f69df92a02112dde"
+        }
+      ]
+    },
+    {
+      "name": "C12-public-source-objects.zip",
+      "size": 8507268,
+      "sha256": "e067864c4206e17a5523ad29a94f391f7dd37381511b1a0091ade46f2d7e1485",
+      "archives": 43,
+      "records": 1372,
+      "objects": 1088,
+      "omitted": 421,
+      "parts": [
+        {
+          "name": "C12-public-source-objects.zip.part001",
+          "offset": 0,
+          "size": 4800000,
+          "sha256": "1b513be77dd0ae3771ae12f5a36ffe2d7289db8ab1be1d39697af5df475dc066",
+          "blob": "c949e7ab5346736e7260fa53438e847165583779"
+        },
+        {
+          "name": "C12-public-source-objects.zip.part002",
+          "offset": 4800000,
+          "size": 3707268,
+          "sha256": "da97fafe7e4759f8ac889b63039c293cd0ecae42e14d838fe57c05eba643df21",
+          "blob": "ac7c15d8d7a86658b9bc94382b646d00acb1c8c3"
+        }
+      ]
+    },
+    {
+      "name": "C13-public-source-objects.zip",
+      "size": 3062016,
+      "sha256": "730ef206da02d59097485d8d216138c78678fc76d768599ccdda0a004d5c7300",
+      "archives": 35,
+      "records": 1274,
+      "objects": 792,
+      "omitted": 438,
+      "parts": [
+        {
+          "name": "C13-public-source-objects.zip",
+          "offset": 0,
+          "size": 3062016,
+          "sha256": "730ef206da02d59097485d8d216138c78678fc76d768599ccdda0a004d5c7300",
+          "blob": "5b7ef98e99ea940158eb34d5ccee329c52f5aa93"
+        }
+      ]
+    },
+    {
+      "name": "C14-public-source-objects.zip",
+      "size": 4389397,
+      "sha256": "375b7560521f545a12540defcb501b61641ab6fed585b7d5a0a378c8626d0120",
+      "archives": 36,
+      "records": 1629,
+      "objects": 874,
+      "omitted": 614,
+      "parts": [
+        {
+          "name": "C14-public-source-objects.zip",
+          "offset": 0,
+          "size": 4389397,
+          "sha256": "375b7560521f545a12540defcb501b61641ab6fed585b7d5a0a378c8626d0120",
+          "blob": "6b1ec0e23cde857324ab8edee33221a827cc8ec3"
+        }
+      ]
+    },
+    {
+      "name": "C15-public-source-objects.zip",
+      "size": 5937474,
+      "sha256": "41051e84e4786d2f1d9fc29465165188522a3c17c5457bf38a0e323a54c93b79",
+      "archives": 49,
+      "records": 2252,
+      "objects": 1440,
+      "omitted": 458,
+      "parts": [
+        {
+          "name": "C15-public-source-objects.zip.part001",
+          "offset": 0,
+          "size": 4800000,
+          "sha256": "caf1641cd9aeeb503d61785eaee18a4d2924468635d1753091f19608af6a3a23",
+          "blob": "eb961c31f0ac272abae8608fc3aeb67427d79987"
+        },
+        {
+          "name": "C15-public-source-objects.zip.part002",
+          "offset": 4800000,
+          "size": 1137474,
+          "sha256": "7aa66b4dd96b4d9c65fc02eb3de35856278c616edd235ab82c708a698a45820d",
+          "blob": "1eceb1a17580e9bc43d0385c11bb42a7166a92fc"
+        }
+      ]
+    }
+  ]
+}
