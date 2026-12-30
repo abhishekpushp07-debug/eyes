@@ -16,6 +16,7 @@ import studio.apps.chat.ChatPlugin
 import studio.apps.chat.ChatRoute
 import studio.apps.chat.ChatStrings
 import studio.apps.chat.LocalChatSkin
+import studio.apps.chat.PlayedHost
 import studio.apps.chat.list.RowStyle
 import studio.apps.chat.list.ThreadLabel
 import studio.apps.chat.list.excerpt
@@ -23,6 +24,8 @@ import studio.apps.chat.live.ChatPlayback
 import studio.apps.chat.rememberChatStyle
 import studio.apps.chat.sessionAvatarStyle
 import studio.apps.chat.withSkin
+import studio.engine.query.Selectors
+import studio.engine.session.Intent
 import studio.engine.session.TitleSession
 import studio.kernel.AppId
 import studio.kernel.ContactId
@@ -34,6 +37,7 @@ import studio.script.model.ThreadKind
 import studio.script.model.pack.TitlePack
 import studio.ui.kit.components.Text
 import studio.ui.phone.plugin.ImageServices
+import studio.ui.phone.plugin.PhoneHost
 import studio.ui.phone.plugin.SessionPhoneHost
 import studio.ui.phone.plugin.maskedNumber
 import studio.ui.phone.shell.PhoneNavigator
@@ -50,8 +54,9 @@ public class ConversationFaces(
 ) {
     private val cast = title.cast
     private val kinds = title.manifest.apps.associate { it.id to it.kind }
-    private val host by lazy(LazyThreadSafetyMode.NONE) { SessionPhoneHost(owner, title, Nowhere, images) {} }
-    private val playback by lazy(LazyThreadSafetyMode.NONE) { ChatPlayback(owner, owner.state.value.playback) }
+    private val host by lazy(LazyThreadSafetyMode.NONE) {
+        FaceHost(SessionPhoneHost(owner, title, Nowhere, images) {}, ChatPlayback(owner, owner.state.value.playback))
+    }
 
     /** [last] is one more line, and the last thing that is read out. */
     @Composable
@@ -67,9 +72,7 @@ public class ConversationFaces(
                 definition,
                 rememberChatStyle(cast, host.lex, HEADER_AVATAR_DP).row,
             ) { state, style, words ->
-                CompositionLocalProvider(
-                    LocalSign provides playback.shownSign(thread),
-                ) { face(state, style, words, last) }
+                CompositionLocalProvider(LocalSign provides host.shownSign(thread)) { face(state, style, words, last) }
             }
         }
     }
@@ -103,6 +106,12 @@ public class ConversationFaces(
         kind in DIRECT && members.filterNot { id -> cast.contacts.any { it.id == id && it.kind == ContactKind.ME } } ==
             listOf(person.id)
 }
+
+private class FaceHost(
+    phone: SessionPhoneHost<ChatRoute, Any?, ImageServices?>,
+    override val playback: ChatPlayback,
+) : PhoneHost<Selectors, TitlePack, Intent, ChatRoute, Any?, ImageServices?> by phone,
+    PlayedHost
 
 private val DIRECT = setOf(ThreadKind.CHAT, ThreadKind.SMS)
 

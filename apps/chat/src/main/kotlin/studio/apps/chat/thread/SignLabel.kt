@@ -28,7 +28,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import studio.apps.chat.ChatHost
 import studio.apps.chat.LocalChatSkin
-import studio.apps.chat.RouteHost
+import studio.apps.chat.PlayedHost
 import studio.apps.chat.Skin
 import studio.apps.chat.composer.announcement
 import studio.apps.chat.list.excerpt
@@ -71,7 +71,7 @@ internal class ShownSign(
 }
 
 @Composable
-internal fun ChatHost.shownSign(thread: ThreadId): ShownSign = (this as? RouteHost)?.playback.shownSign(thread)
+internal fun ChatHost.shownSign(thread: ThreadId): ShownSign = (this as? PlayedHost)?.playback.shownSign(thread)
 
 @Composable
 internal fun ChatPlayback?.shownSign(thread: ThreadId): ShownSign {
