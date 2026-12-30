@@ -40,7 +40,7 @@ internal fun Selectors.visibleBoards(
             }
             rows.keys.retainAll(next.keys)
             rows.putAll(next)
-            emit(orderedBoard(rows.values.toList(), recent))
+            emit(orderedBoard(rows.values.map { it.named(visible.names[it.key]) }, recent))
         }
     }
 
@@ -55,7 +55,10 @@ internal fun orderedBoard(
 private fun sameInventory(
     before: Pins,
     after: Pins,
-): Boolean = before.held == after.held && before.saved == after.saved
+): Boolean = before.held == after.held && before.saved == after.saved && before.names == after.names
+
+/** What he calls it, once he has called it something. */
+private fun HeldPin.named(name: String?): HeldPin = if (name == null) this else copy(title = name)
 
 private fun PinId.held(grant: (PinId) -> HeldPin?): HeldPin? =
     grant(this)?.takeIf {

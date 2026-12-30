@@ -28,27 +28,32 @@ internal fun <R> phoneFocusReporter(
 
 /**
  * Install once above the predictive-back layers. An outgoing page must never take focus. A page that a call lay [over] says
- * again that he looks at it: only the phone knows where he is when the call is gone.
+ * again that he looks at it: only the phone knows where he is when the call is gone. As long as somebody on the line [keeps]
+ * him, whatever lies in front of him is looked at from there, and nothing is said.
  */
 @Composable
 internal fun <R> reportPhoneFocus(
     reporter: FocusReporter<R, Ctx>,
     phone: () -> PhoneUiState<R>?,
     opening: () -> Float = { OPEN },
+    keeps: () -> Boolean = { false },
     over: () -> Boolean = { false },
 ) {
     val owner = LocalLifecycleOwner.current
     val state by rememberUpdatedState(phone)
     val progress by rememberUpdatedState(opening)
     val covered by rememberUpdatedState(over)
+    val kept by rememberUpdatedState(keeps)
     LaunchedEffect(owner, reporter) {
         var under = false
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             try {
-                snapshotFlow { covered() to reporter.visibleContext(state(), progress()) }.collect { (now, page) ->
+                snapshotFlow {
+                    Triple(covered(), kept(), reporter.visibleContext(state(), progress()))
+                }.collect { (now, stays, page) ->
                     if (under && !now) reporter.forget()
                     under = now
-                    reporter.publish(page)
+                    if (!stays) reporter.publish(page)
                 }
             } finally {
                 reporter.publish(null)

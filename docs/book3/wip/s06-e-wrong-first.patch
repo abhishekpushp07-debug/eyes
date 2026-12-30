@@ -1,0 +1,75 @@
+# base b8c6e0b7bd603de58ab0793321d913af0d4f5f84 · The walk is wrong first on evening 1 of p58. Seen: past answers 1 to 3 (hint at an unnamed line, the reply to a named one, the lock); stops at answer 4, no hand gives a lock up.
+diff --git a/app/src/test/kotlin/studio/app/walk/ExamWalkTest.kt b/app/src/test/kotlin/studio/app/walk/ExamWalkTest.kt
+index 6e746e68b..46335b9b2 100644
+--- a/app/src/test/kotlin/studio/app/walk/ExamWalkTest.kt
++++ b/app/src/test/kotlin/studio/app/walk/ExamWalkTest.kt
+@@ -22,6 +22,10 @@ internal class ExamWalkTest : WalkCase() {
+     @Test fun `with a screen reader and large writing`() =
+         stage(HeldPhone("by names, large", large = true, spoken = true)) { it.first(Road.Best) }
+ 
++    /** Nobody named the first line he shows, so he stays with the picture. The second one has a reply, and he hears it. */
++    @Test fun `who is wrong first hears it and tries again`() =
++        stage { it.play(listOf(it.title.evening(FIRST, Road.WrongFirst))) }
++
+     /** He opens the phone, looks at one thing after another and answers nothing. */
+     @Test fun `until the desk takes the phone back`() =
+         stage { stage ->
+diff --git a/app/src/test/kotlin/studio/app/walk/Stray.kt b/app/src/test/kotlin/studio/app/walk/Stray.kt
+index 20ed41a1c..af6ee3917 100644
+--- a/app/src/test/kotlin/studio/app/walk/Stray.kt
++++ b/app/src/test/kotlin/studio/app/walk/Stray.kt
+@@ -7,6 +7,7 @@ import studio.engine.query.argumentView
+ import studio.engine.vm.Input
+ import studio.script.model.LexKeys
+ import studio.script.model.ir.ClaimId
++import studio.script.model.ir.DetailTarget
+ import studio.script.model.ir.Target
+ 
+ /**
+@@ -20,7 +21,7 @@ internal fun Asked.stray(): Input.Submit? {
+     val other =
+         when (way) {
+             "search" -> {
+-                Target.Text(NONSENSE).takeIf { codes.isNotEmpty() }
++                Target.Text(NONSENSE).takeIf { codes.isNotEmpty() } ?: otherLine(named)
+             }
+ 
+             // On somebody else's phone each try costs minutes, and the road has not counted this one.
+@@ -46,6 +47,15 @@ private fun otherCode(codes: List<String>): Target? {
+     return turned.firstOrNull { it !in codes }?.let(Target::Text)
+ }
+ 
++/** Another line on the sheet of the same picture. */
++private fun Asked.otherLine(named: List<Target>): Target? {
++    val asset = named.filterIsInstance<DetailTarget>().firstOrNull()?.asset ?: return null
++    val frames = gallery()?.pictures.orEmpty().flatMap { it.frames }
++    val facts = frames.firstOrNull { it.asset == asset }?.facts ?: return null
++    val written = listOfNotNull("device".takeIf { facts.device != null }, "place".takeIf { facts.place != null })
++    return written.map { DetailTarget(asset, it) }.firstOrNull { it !in named }
++}
++
+ /** One proof against one claim. */
+ private fun Asked.unnamed(named: List<Target>): Target? {
+     val view = frame.argumentView(question) ?: return null
+diff --git a/app/src/test/kotlin/studio/app/walk/hands/Found.kt b/app/src/test/kotlin/studio/app/walk/hands/Found.kt
+index 15160095e..3748deeb4 100644
+--- a/app/src/test/kotlin/studio/app/walk/hands/Found.kt
++++ b/app/src/test/kotlin/studio/app/walk/hands/Found.kt
+@@ -57,9 +57,14 @@ private fun Glass.detail(
+             ?.alt
+             .orEmpty()
+     asked.open(PHOTOS)
+-    press(find("the picture \"$shows\"") { it.tells(shows) && Can.PRESS in it.can })
+-    pause(OPENING)
+-    press(await("the button for its details") { button(asked.words.text(P58Words.DETAILS)) })
++    val details = asked.words.text(P58Words.DETAILS)
++    // Who comes back finds the app as he left it, with a picture before him. When it is another one he puts it away.
++    if (button(details) != null && shown.none { it.tells(shows) }) back().also { pause(OPENING) }
++    if (button(details) == null) {
++        press(find("the picture \"$shows\"") { it.tells(shows) && Can.PRESS in it.can })
++        pause(OPENING)
++    }
++    press(await("the button for its details") { button(details) })
+     pause(OPENING)
+     val label = asked.words.text(target.field.label)
+     press(find("the line \"$label\"") { it.says(label) && Can.PRESS in it.can })

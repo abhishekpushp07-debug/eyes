@@ -30,6 +30,7 @@ import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.AppRoute
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -43,11 +44,16 @@ class PictureAnswerTest {
     private val wide = AssetId("wide")
 
     @Test
-    fun theRightLineOfThePictureInAMessageAnswersTheStory() =
+    fun theRightLineOfThePictureInAMessageAnswersTheStoryAndGivesTheChatFree() =
         asked { view, session, time ->
             view.confirm("Rear camera")
-            time.advanceUntilIdle()
+            // The window goes on the screen's own clock, and the story speaks after that.
+            repeat(2) {
+                time.advanceUntilIdle()
+                view.settle()
+            }
             assertNull(session.state.value.interaction, "The story has its answer")
+            assertFalse(picture().isShowing, "The reply is told in the chat, and the picture lies over it")
         }
 
     @Test
@@ -63,6 +69,7 @@ class PictureAnswerTest {
                     ?.index,
             )
             assertTrue(sheet().any { hint in it.said() }, "The shell lies under this window and nobody sees its hint")
+            assertTrue(picture().isShowing)
         }
 
     private fun asked(check: (ComposeView, TitleSession, MediaSession) -> Unit) {
@@ -126,9 +133,10 @@ class PictureAnswerTest {
             config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
 
     /** The picture lies in a window of its own. */
+    private fun picture() = assertNotNull(ShadowDialog.getLatestDialog(), "The picture is not open")
+
     private fun sheet(): List<SemanticsNode> {
-        val dialog = assertNotNull(ShadowDialog.getLatestDialog(), "The picture is not open")
-        val root = assertNotNull(assertNotNull(dialog.window).decorView.root())
+        val root = assertNotNull(assertNotNull(picture().window).decorView.root())
         root.measureAndLayoutForTest()
         return root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)
     }

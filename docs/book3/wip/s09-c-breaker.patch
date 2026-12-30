@@ -1,0 +1,1574 @@
+# base 949f014cf · tests and plans of the breaker, never compiled together, stopped 06:05 UTC on the CTO's order
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessageActions.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessageActions.kt
+index 28f21ebad..ef45ea3ec 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessageActions.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessageActions.kt
+@@ -44,7 +44,6 @@ import studio.engine.session.Intent
+ import studio.engine.session.SaveHealth
+ import studio.engine.vm.Input
+ import studio.engine.world.Item
+-import studio.kernel.StoryInstant
+ import studio.kernel.ThreadId
+ import studio.script.model.LexKeys
+ import studio.script.model.ir.Body
+@@ -89,8 +88,7 @@ internal fun messageActions(
+         row?.let { item ->
+             BottomSheet(host.lex.text(LexKeys.LIVE_MENU_INFO)) {
+                 if (info != null) {
+-                    val typed = items.getOrNull(index.dec()).typedAt()
+-                    chatSheetBody { graphics.details(host, info, item, typed, messages.edit(item), ::leave) }
++                    chatSheetBody { graphics.details(host, info, item, messages, ::leave) }
+                 } else {
+                     selection.messageOptions(host, graphics.cast.thread.id, item, save = { target ->
+                         scope.launch(start = CoroutineStart.UNDISPATCHED) {
+@@ -119,15 +117,15 @@ private fun MessageGraphics.details(
+     host: AppPluginHost,
+     target: MessageTarget,
+     row: Item.Bubble,
+-    typed: StoryInstant?,
+-    edit: Reworded?,
++    messages: RevealedRows,
+     leave: () -> Unit,
+ ) {
++    val typed = messages.items.run { getOrNull(binarySearchBy(row.seq) { it.seq }.dec()) }.typedAt()
+     val sender = cast.sender(row.from)
+     val receipt = if (row.from == cast.player) receipts?.owner?.status(target.seq) else null
+     val file = if (row.body is Body.Media) host.pictureInfo(target.thread, row) else null
+     val date = if (row.meta.dated) row.at?.date?.format() else null
+-    val details = MessageInfo.Details(file, date, row.meta.setAt, edit)
++    val details = MessageInfo.Details(file, date, row.meta.setAt, messages.edit(row))
+     val info = MessageInfo(sender, row.messageTime, receipt, typed, details)
+     val style = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
+     Column(Modifier.verticalScroll(rememberScrollState())) {
+diff --git a/apps/files/src/test/kotlin/studio/apps/files/find/FindStripTest.kt b/apps/files/src/test/kotlin/studio/apps/files/find/FindStripTest.kt
+index c84088969..dbad758f6 100644
+--- a/apps/files/src/test/kotlin/studio/apps/files/find/FindStripTest.kt
++++ b/apps/files/src/test/kotlin/studio/apps/files/find/FindStripTest.kt
+@@ -86,7 +86,7 @@ internal class FindStripTest {
+             view.write("Nobody")
+             assertEquals(listOf("1 of 1"), view.told())
+             assertEquals(emptyList(), view.named("Next place") + view.named("Previous place"))
+-            assertEquals(1, view.named("Close the search").size)
++            assertNotNull(view.named("Close the search").singleOrNull())
+         }
+ 
+     @Test
+@@ -105,7 +105,7 @@ internal class FindStripTest {
+             view.write("gate")
+             view.touch(WIDTH - EDGE, HEIGHT - EDGE)
+             assertEquals(listOf("2 of 3"), view.told())
+-            view.touch(WIDTH - EDGE, HEIGHT / 2 - EDGE)
++            view.touch(WIDTH - EDGE, MIDDLE)
+             assertEquals(listOf("1 of 3"), view.told())
+         }
+ 
+@@ -201,6 +201,7 @@ internal class FindStripTest {
+         const val WIDTH = 360
+         const val HEIGHT = 640
+         const val EDGE = 10f
++        const val MIDDLE = 310f
+         const val FRAME_MS = 16L
+         const val SETTLE_MS = 64L
+     }
+diff --git a/apps/social/src/test/kotlin/studio/apps/social/LookTest.kt b/apps/social/src/test/kotlin/studio/apps/social/LookTest.kt
+new file mode 100644
+index 000000000..f7a6fc6e9
+--- /dev/null
++++ b/apps/social/src/test/kotlin/studio/apps/social/LookTest.kt
+@@ -0,0 +1,112 @@
++package studio.apps.social
++
++import android.graphics.Bitmap
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.lazy.LazyListState
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Modifier
++import androidx.core.view.drawToBitmap
++import kotlinx.collections.immutable.persistentListOf
++import kotlinx.collections.immutable.toPersistentList
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++import studio.apps.social.comments.PostActs
++import studio.apps.social.comments.PostPage
++import studio.apps.social.comments.PostSamples
++import studio.apps.social.comments.PostScreen
++import studio.apps.social.comments.Take
++import studio.apps.social.feed.FeedFace
++import studio.apps.social.feed.FeedSamples
++import studio.apps.social.feed.FeedScreen
++import studio.apps.social.reel.ReelActs
++import studio.apps.social.reel.ReelPlace
++import studio.apps.social.reel.ReelSamples
++import studio.apps.social.reel.ReelScreen
++import studio.apps.social.story.StoryActs
++import studio.apps.social.story.StorySamples
++import studio.apps.social.story.StoryScreen
++import studio.media.video.fake.FakeVideoEngine
++import studio.ui.kit.StudioTheme
++import java.io.File
++
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
++internal class LookTest {
++    private val paint: PictureSlot = { a, m -> ReelSamples.Painted(a, m) }
++    private var now = 0L
++
++    @Test
++    fun look() {
++        for ((language, dark, font) in listOf(Triple("en", false, 1f), Triple("hi", true, 1.5f), Triple("hi-Latn", false, 1f))) {
++            RuntimeEnvironment.setFontScale(font)
++            val at = "$language-$font"
++            var feed by mutableStateOf(FeedFace("Square", FeedSamples.posts, SocialSamples.lasting))
++            page(language, dark, "New post", { FeedScreen(feed, FeedSamples.acts, paint, scroll = remember { LazyListState(3, 40) }) }) {
++                feed = feed.copy(entries = (listOf("n1", "n2").map { FeedSamples.curtains.copy(id = it) } + feed.entries).toPersistentList())
++                advance(640)
++                shot("newer-$at")
++            }
++            page(language, dark, null, { FeedScreen(feed, FeedSamples.acts, paint, scroll = remember { LazyListState(8, 0) }) }) { shot("feed-end-$at") }
++            page(language, dark, "Comment to Ann", {
++                PostScreen(PostPage(PostSamples.post, PostSamples.states, Take.KEEP), PostActs({}, {}, {}), paint)
++            }) { shot("post-$at") }
++            page(language, dark, null, {
++                val post = PostSamples.post.copy(said = PostSamples.post.said.copy(picture = null))
++                PostScreen(PostPage(post, PostSamples.states, Take.KEEP), PostActs({}, {}, {}), paint)
++            }) {
++                press(said().first { "23:52" in it })
++                advance(320)
++                press(said().last { PostSamples.WORDS in it && "23:52" in it })
++                advance(320)
++                shot("post-open-$at")
++            }
++            page(language, dark, "New post", {
++                ReelScreen(persistentListOf(ReelSamples.reel("one"), ReelSamples.reel("two")), ReelPlace("one"), ReelActs({ _, _ -> }, { _, _ -> }, {}), Show(paint, remember { FakeVideoEngine({ now }, 2) }))
++            }) {
++                now += 1_640
++                advance(64)
++                shot("reel-plays-$at")
++                touch(android.view.MotionEvent.ACTION_DOWN, y = 250f)
++                touch(android.view.MotionEvent.ACTION_UP, y = 250f)
++                advance(320)
++                shot("reel-held-$at")
++            }
++            page(language, dark, null, { StoryScreen(StorySamples.up, StorySamples.ANN, StoryActs({}, {}, {}), paint) }) {
++                press(said().first { "2 " in it })
++                advance(320)
++                shot("story-$at")
++            }
++        }
++        RuntimeEnvironment.setFontScale(1f)
++    }
++
++    private fun page(language: String, dark: Boolean, draft: String?, content: @Composable () -> Unit, block: SocialHost.() -> Unit) =
++        onScreen({
++            StudioTheme(dark = dark) {
++                spokenIn(language) {
++                    Column {
++                        Box(Modifier.weight(1f)) { content() }
++                        if (draft != null) DraftLine(Draft("Sleep well, all of you.", true), draft, rememberWords()) {}
++                    }
++                }
++            }
++        }) {
++            advance(640)
++            block()
++        }
++
++    private fun SocialHost.shot(name: String) {
++        File("/tmp/claude-0/s/611919486937/scratchpad/look").mkdirs()
++        File("/tmp/claude-0/s/611919486937/scratchpad/look/$name.png").outputStream().use {
++            view.drawToBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
++        }
++    }
++}
+diff --git a/apps/social/src/test/kotlin/studio/apps/social/PageFacesTest.kt b/apps/social/src/test/kotlin/studio/apps/social/PageFacesTest.kt
+index eb4fd82e0..3a0418cca 100644
+--- a/apps/social/src/test/kotlin/studio/apps/social/PageFacesTest.kt
++++ b/apps/social/src/test/kotlin/studio/apps/social/PageFacesTest.kt
+@@ -79,6 +79,18 @@ internal class PageFacesTest {
+         assertEquals(listOf(null, Change("23:52"), Change("23:54")), since)
+         assertEquals(3, page.kept.distinctBy { it.id }.size)
+         assertEquals("" to null, pages(fresh).person(ann.id, null).about.let { it.words to it.followers })
++        val shown = pages(fresh).person(ann.id, Social.AccountView("", AssetId("hat"), null)).about.person
++        assertEquals("Ann" to AssetId("hat"), shown.name to shown.face, "the picture he has in this app")
++    }
++
++    /** Who comes from the strip turns to what is up now. Who opens one that only he still has finds the others he has beside it. */
++    @Test
++    fun besideAStoryStandTheOnesHeCameFrom() {
++        val (now, mine, old) = listOf("now", "mine", "old").mapIndexed { n, id -> story(id, n + 1) }
++        val pages = pages(kept = listOf(old, mine), stories = listOf(now, mine))
++        assertEquals(listOf("now", "mine"), pages.stories("now").map { it.id })
++        assertEquals(listOf("now", "mine"), pages.stories("mine").map { it.id })
++        assertEquals(listOf("old", "mine", "now"), pages.stories("old").map { it.id })
+     }
+ 
+     @Test
+@@ -128,8 +140,7 @@ internal class PageFacesTest {
+     @Test
+     fun aCommentUnderAStoryThatOnlyHeStillHasLeadsToIt() {
+         val asks = Social.CommentView("c", line(2, "Alone?"))
+-        val story =
+-            Social.StoryView("night", line(1, "Never."), null, 0, 60, persistentListOf(), persistentListOf(asks))
++        val story = story("night", 1, asks)
+         val pages = pages(kept = listOf(story))
+         assertEquals(Found.STORY, pages.found(story).what)
+         assertEquals("Ann" to true, pages.found(asks).let { it.to to it.leads })
+@@ -158,11 +169,31 @@ internal class PageFacesTest {
+     private fun pages(
+         vararg posts: Social.PostView,
+         kept: List<Social.Thing> = emptyList(),
++        stories: List<Social.StoryView> = emptyList(),
+     ) = PageFaces(
+         faces,
+-        Social.Feed(at(1_439), posts.toList().toPersistentList(), persistentListOf(), kept.toPersistentList()),
++        Social.Feed(
++            at(1_439),
++            posts.toList().toPersistentList(),
++            stories.toPersistentList(),
++            kept.toPersistentList(),
++        ),
+     ) { true }
+ 
++    private fun story(
++        id: String,
++        seq: Int,
++        vararg comments: Social.CommentView,
++    ) = Social.StoryView(
++        id,
++        line(seq, "Never."),
++        null,
++        0,
++        60,
++        persistentListOf(),
++        comments.toList().toPersistentList(),
++    )
++
+     private fun at(minute: Int) = StoryInstant(StoryDate(2030, 3, 14), StoryClock(minute))
+ 
+     private fun line(
+diff --git a/apps/social/src/test/kotlin/studio/apps/social/PagesTest.kt b/apps/social/src/test/kotlin/studio/apps/social/PagesTest.kt
+index 93e69c876..ba2692a01 100644
+--- a/apps/social/src/test/kotlin/studio/apps/social/PagesTest.kt
++++ b/apps/social/src/test/kotlin/studio/apps/social/PagesTest.kt
+@@ -3,6 +3,8 @@ package studio.apps.social
+ import androidx.compose.runtime.Composer
+ import androidx.compose.runtime.CompositionTracer
+ import androidx.compose.runtime.InternalComposeTracingApi
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsProperties
+ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.annotation.Config
+@@ -113,6 +115,23 @@ internal class PagesTest {
+             assertTrue(last.width > 0f, "what is out of sight has no width: ${screen.said()}")
+         }
+ 
++    /** After that the strip stays where he puts it, or every way back into the feed would end at that card. */
++    @Test
++    fun heIsLedToThatCardOnlyOnce() =
++        evening {
++            touch("Story by Ben")
++            repeat(STORIES.dec()) { touch("Next story") }
++            touch("Back")
++            assertFalse(sees("by Ben"), "${screen.said()}")
++            val strip = screen.nodes().first { SemanticsProperties.HorizontalScrollAxisRange in it.config }
++            assertTrue(strip.config[SemanticsActions.ScrollBy].action?.invoke(-WIDTH, 0f) == true)
++            settle()
++            assertTrue(sees("by Ben"))
++            touch(HOME)
++            touch("Back")
++            assertTrue(sees("Square") && sees("by Ben"), "${screen.said()}")
++        }
++
+     @Test
+     fun whenThePhoneIsTurnedHeIsWhereHeWas() =
+         evening {
+@@ -178,6 +197,21 @@ internal class PagesTest {
+         }
+     }
+ 
++    /** The story waits for him. Whoever cannot see it is told once the words stand there, and not at every letter. */
++    @Test
++    fun hisWordsAreReadOutOnceTheyAreWhole() =
++        played(pack, pace = Pace.NORMAL) {
++            time.director.intent(Intent.Focus(OpContext.InApp(square)))
++            val told = mutableListOf(emptyList<String>())
++            repeat(LONG) {
++                time.advance(LETTER)
++                screen.advance(FRAME)
++                val now = screen.alive().flatMap { it.said() }
++                if (now != told.last()) told += now
++            }
++            assertEquals(listOf(emptyList(), listOf("New post", MINE)), told)
++        }
++
+     /** Every letter is a frame of the story. The feed behind the line has nothing to do with it. */
+     @Test
+     fun whileSomebodyTypesThePagesAreNotDrawnAnew() =
+@@ -225,6 +259,7 @@ internal class PagesTest {
+         const val HOME = "Home by ten"
+         const val LATER = "Good night, all."
+         const val STORIES = 8
++        const val WIDTH = 2_000f
+         const val MINE = "Sleep well"
+         const val LONG = 4_000
+         const val LETTER = 32L
+diff --git a/apps/social/src/test/kotlin/studio/apps/social/SocialA11yTest.kt b/apps/social/src/test/kotlin/studio/apps/social/SocialA11yTest.kt
+index 3c3182d88..2bbc8b099 100644
+--- a/apps/social/src/test/kotlin/studio/apps/social/SocialA11yTest.kt
++++ b/apps/social/src/test/kotlin/studio/apps/social/SocialA11yTest.kt
+@@ -38,7 +38,7 @@ internal class SocialA11yTest(
+ ) {
+     private val before = RuntimeEnvironment.getFontScale()
+     private val audit =
+-        JourneyAudit(setOf("feed", "post", "comment", "person", "story", "reel", "held", "search", "room"), print)
++        JourneyAudit("feed post comment person story reel held search found room".split(' ').toSet(), print)
+     private val film = ReelSamples.film()
+     private val pack =
+         evening(
+@@ -76,7 +76,10 @@ internal class SocialA11yTest(
+         check()
+     }
+ 
+-    private fun RunningPhone.look(page: String) = audit.observe(page, screen.view, dark = true)
++    private fun RunningPhone.look(page: String) {
++        audit.observe(page, screen.view, dark = true)
++        assertEquals(emptyList(), screen.silent(), page)
++    }
+ 
+     @Test
+     fun nothingIsCutOffTooSmallOrWithoutAName() {
+@@ -86,6 +89,7 @@ internal class SocialA11yTest(
+             look("post")
+             touch(ASKS)
+             look("comment")
++            touch("Keep")
+             touch("Open the page of Ann")
+             look("person")
+             follow(pond, row(NIGHT))
+@@ -97,6 +101,9 @@ internal class SocialA11yTest(
+             touch("Back")
+             touch("Search")
+             look("search")
++            screen.write("light")
++            settle()
++            look("found")
+         }
+         lookIntoTheRoom()
+         audit.verify(emptyMap())
+diff --git a/apps/social/src/test/kotlin/studio/apps/social/SocialHost.kt b/apps/social/src/test/kotlin/studio/apps/social/SocialHost.kt
+index 78712ef6b..3c860ba47 100644
+--- a/apps/social/src/test/kotlin/studio/apps/social/SocialHost.kt
++++ b/apps/social/src/test/kotlin/studio/apps/social/SocialHost.kt
+@@ -21,6 +21,7 @@ import kotlinx.coroutines.cancel
+ import kotlinx.coroutines.launch
+ import org.robolectric.Robolectric
+ import org.robolectric.Shadows.shadowOf
++import kotlin.test.assertEquals
+ import androidx.compose.ui.input.key.KeyEvent as KeyPress
+ 
+ private const val WIDTH = 360
+@@ -42,9 +43,13 @@ internal class SocialHost(
+     fun nodes(merged: Boolean = true): List<SemanticsNode> =
+         checkNotNull(view.composeRoot()).semanticsOwner.getAllSemanticsNodes(mergingEnabled = merged)
+ 
+-    /** One finger in the middle of the screen. */
+-    fun touch(action: Int) {
+-        val event = MotionEvent.obtain(time, time, action, WIDTH / HALF, HEIGHT / HALF, NO_META)
++    /** One finger, in the middle of the screen where nothing else is said. */
++    fun touch(
++        action: Int,
++        x: Float = WIDTH / HALF,
++        y: Float = HEIGHT / HALF,
++    ) {
++        val event = MotionEvent.obtain(time, time, action, x, y, NO_META)
+         view.dispatchTouchEvent(event)
+         event.recycle()
+     }
+@@ -88,6 +93,7 @@ internal class SocialHost(
+     private fun exactly(size: Int) = View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY)
+ }
+ 
++/** Every screen ends with a proof that nothing on it is silent for whoever cannot see it. */
+ internal fun onScreen(
+     content: @Composable () -> Unit,
+     block: SocialHost.() -> Unit,
+@@ -102,7 +108,9 @@ internal fun onScreen(
+         scope.launch(start = CoroutineStart.UNDISPATCHED) { recomposer.runRecomposeAndApplyChanges() }
+         try {
+             view.setContent(content)
+-            SocialHost(view, clock).block()
++            val host = SocialHost(view, clock)
++            host.block()
++            assertEquals(emptyList(), host.silent(), "seen and never heard")
+         } finally {
+             view.disposeComposition()
+             recomposer.cancel()
+diff --git a/apps/social/src/test/kotlin/studio/apps/social/SocialPluginTest.kt b/apps/social/src/test/kotlin/studio/apps/social/SocialPluginTest.kt
+index a23ef8eaf..3ad68b2cb 100644
+--- a/apps/social/src/test/kotlin/studio/apps/social/SocialPluginTest.kt
++++ b/apps/social/src/test/kotlin/studio/apps/social/SocialPluginTest.kt
+@@ -3,7 +3,10 @@ package studio.apps.social
+ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.annotation.Config
++import studio.engine.director.Pace
++import studio.engine.session.Intent
+ import studio.engine.social.Social
++import studio.engine.vm.Input
+ import studio.kernel.AppId
+ import studio.script.model.ir.Op
+ import studio.script.model.ir.OpContext
+@@ -90,6 +93,25 @@ internal class SocialPluginTest {
+             assertEquals(0, socialApp(sampleTitle, time.director).badge(frame))
+         }
+ 
++    /** The number on the app, while the feed is shut and he sees only the notice of it. His own words are none. */
++    @Test
++    fun theNumberCountsWhatIsNewAndNothingThatIsStillToCome() =
++        running(withStory, Pace.FAST) { story ->
++            val session = story.director
++            val app = socialApp(sampleTitle, session)
++            val number = {
++                story.advanceUntilIdle()
++                app.badge(session.state.value)
++            }
++            assertEquals(0, number())
++            session.intent(Intent.Focus(OpContext.InThread(pond)))
++            assertEquals(1, number(), "a story")
++            session.playFrom(session.state.value, Input.Send) { _, _ -> }
++            assertEquals(2, number(), "and a post, and what waits in the chat belongs to the chat")
++            session.intent(Intent.Focus(null))
++            assertEquals(2, number(), "nobody has looked yet")
++        }
++
+     @Test
+     fun anAppOfAnotherTitleOrKindStaysDark() =
+         played(pack) {
+diff --git a/apps/social/src/test/kotlin/studio/apps/social/SocialSpoken.kt b/apps/social/src/test/kotlin/studio/apps/social/SocialSpoken.kt
+index e01e8a0da..93a9a9e0d 100644
+--- a/apps/social/src/test/kotlin/studio/apps/social/SocialSpoken.kt
++++ b/apps/social/src/test/kotlin/studio/apps/social/SocialSpoken.kt
+@@ -6,7 +6,9 @@ import androidx.compose.ui.semantics.SemanticsActions
+ import androidx.compose.ui.semantics.SemanticsNode
+ import androidx.compose.ui.semantics.SemanticsProperties
+ import androidx.compose.ui.semantics.getOrNull
++import androidx.compose.ui.text.AnnotatedString
+ import androidx.core.view.drawToBitmap
++import studio.ui.testkit.audit.readAloud
+ 
+ private const val ORIGIN = 0
+ 
+@@ -25,6 +27,17 @@ internal fun SocialHost.press(label: String) {
+ 
+ internal fun SocialHost.node(label: String): SemanticsNode = nodes().first { label in it.said() }
+ 
++/** What the eye sees and the phone's own reader does not find, because something that answers a finger lies over it. */
++internal fun SocialHost.silent(): List<String> {
++    val heard = view.readAloud().toMutableList()
++    val seen = nodes().filterNot { it.boundsInRoot.isEmpty }.map { it.said().joinToString() }
++    return seen.filter(String::isNotEmpty).filterNot(heard::remove)
++}
++
++/** The lines that are read out by themselves when they change. A line inside of one does not speak for it. */
++internal fun SocialHost.alive(): List<SemanticsNode> =
++    nodes().filter { it.config.getOrNull(SemanticsProperties.LiveRegion) != null && !it.boundsInRoot.isEmpty }
++
+ /** Every word that stands in any node, also inside of others. */
+ internal fun SocialHost.tree(): List<String> = nodes(merged = false).flatMap(SemanticsNode::said)
+ 
+@@ -37,6 +50,12 @@ internal fun SocialHost.print(): List<String> =
+             .map { it.text }
+     }
+ 
++/** What he types stands in the one field of the page. */
++internal fun SocialHost.write(words: String) {
++    val field = nodes().firstNotNullOf { it.config.getOrNull(SemanticsActions.SetText)?.action }
++    check(field(AnnotatedString(words)))
++}
++
+ /** Whether there is a sign in [place]. Bare ground has one colour. */
+ internal fun SocialHost.drawn(place: Rect): Boolean {
+     val (width, height) = place.width.toInt() to place.height.toInt()
+@@ -49,7 +68,7 @@ internal fun SocialHost.drawn(place: Rect): Boolean {
+ internal fun SocialHost.places(label: String): List<Rect> =
+     nodes().filter { label in it.said() }.map { it.boundsInRoot }
+ 
+-private fun SemanticsNode.said(): List<String> {
++internal fun SemanticsNode.said(): List<String> {
+     val described = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+     return described.ifEmpty { config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } }
+ }
+diff --git a/apps/social/src/test/kotlin/studio/apps/social/comments/SmallPrintTest.kt b/apps/social/src/test/kotlin/studio/apps/social/comments/SmallPrintTest.kt
+index 1fe535f44..527a83c81 100644
+--- a/apps/social/src/test/kotlin/studio/apps/social/comments/SmallPrintTest.kt
++++ b/apps/social/src/test/kotlin/studio/apps/social/comments/SmallPrintTest.kt
+@@ -15,9 +15,11 @@ import studio.apps.social.SocialSamples
+ import studio.apps.social.SocialWords
+ import studio.apps.social.drawn
+ import studio.apps.social.feed.Change
++import studio.apps.social.feed.Said
+ import studio.apps.social.feed.SmallPrint
+ import studio.apps.social.node
+ import studio.apps.social.onScreen
++import studio.apps.social.places
+ import studio.apps.social.press
+ import studio.apps.social.said
+ import studio.apps.social.spokenIn
+@@ -120,6 +122,29 @@ internal class SmallPrintTest {
+             assertFalse(PostSamples.BEFORE in said())
+         }
+ 
++    /** What he wanted is done. An open comment would only push the next one away from his finger. */
++    @Test
++    fun whatHeHasKeptFoldsItselfUp() =
++        opened(persistentListOf(PostSamples.states[EDITED])) {
++            press("Ben, 23:49. ${PostSamples.WORDS} Edited at 23:52")
++            advance(SETTLE)
++            val keep = nodes().last { "Keep" in it.said() }.config.getOrNull(SemanticsActions.OnClick)
++            assertTrue(keep?.action?.invoke() == true)
++            advance(SETTLE)
++            assertEquals(listOf(PostSamples.states[EDITED].id), kept)
++            assertFalse(PostSamples.BEFORE in said(), "${said()}")
++        }
++
++    /** The feed has nine lines of it. Here nothing is cut off: the last word may be the one he needs. */
++    @Test
++    fun theWholeOfAPostIsOnItsPage() {
++        val long = List(LONG) { "Line $it." }.joinToString("\n")
++        opened(persistentListOf(), said = Said(long)) {
++            val line = places(long).single().height / LONG
++            assertTrue(line > FULL_LINE, "$line for each of $LONG lines")
++        }
++    }
++
+     /** What does nothing does not look as if it did. Where words were changed the sign stands beside the change, and there is only one. */
+     @Test
+     fun whatAnswersATouchShowsIt() {
+@@ -183,9 +208,10 @@ internal class SmallPrintTest {
+     private fun opened(
+         comments: PersistentList<CommentFace>,
+         print: SmallPrint = PostSamples.post.print,
++        said: Said = PostSamples.post.said.copy(picture = null),
+         block: SocialHost.() -> Unit,
+     ) {
+-        val post = PostSamples.post.copy(said = PostSamples.post.said.copy(picture = null), print = print)
++        val post = PostSamples.post.copy(said = said, print = print)
+         val acts = PostActs({ kept += it }, {}, {})
+         onScreen({
+             StudioTheme {
+@@ -207,5 +233,7 @@ internal class SmallPrintTest {
+         const val GONE = 2
+         const val GONE_KEPT = 5
+         const val SETTLE = 320L
++        const val LONG = 14
++        const val FULL_LINE = 16f
+     }
+ }
+diff --git a/apps/social/src/test/kotlin/studio/apps/social/feed/FeedScrollTest.kt b/apps/social/src/test/kotlin/studio/apps/social/feed/FeedScrollTest.kt
+index d65f02ebe..2b075cc4e 100644
+--- a/apps/social/src/test/kotlin/studio/apps/social/feed/FeedScrollTest.kt
++++ b/apps/social/src/test/kotlin/studio/apps/social/feed/FeedScrollTest.kt
+@@ -3,6 +3,8 @@ package studio.apps.social.feed
+ import android.view.MotionEvent
+ import androidx.compose.foundation.lazy.LazyListState
+ import androidx.compose.runtime.mutableStateOf
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.getOrNull
+ import kotlinx.collections.immutable.persistentListOf
+ import kotlinx.collections.immutable.toPersistentList
+ import org.junit.runner.RunWith
+@@ -11,6 +13,7 @@ import org.robolectric.annotation.Config
+ import studio.apps.social.ENGLISH
+ import studio.apps.social.SocialHost
+ import studio.apps.social.SocialSamples
++import studio.apps.social.alive
+ import studio.apps.social.onScreen
+ import studio.apps.social.press
+ import studio.apps.social.said
+@@ -19,6 +22,7 @@ import studio.ui.kit.StudioTheme
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+ import kotlin.test.assertFalse
++import kotlin.test.assertNull
+ import kotlin.test.assertTrue
+ 
+ @RunWith(RobolectricTestRunner::class)
+@@ -41,6 +45,22 @@ internal class FeedScrollTest {
+             assertArrived(list)
+         }
+ 
++    /** Only a change of a line is read out by itself. So the line is there before there is anything to tell, and it is the button. */
++    @Test
++    fun whatCameInIsToldWithoutLookingForIt() =
++        reading(FAR, HALFWAY) { list ->
++            val line = alive().single()
++            assertEquals(emptyList(), line.said())
++            assertNull(line.config.getOrNull(SemanticsActions.OnClick))
++            arrive()
++            val told = alive().single()
++            assertEquals(line.id to listOf(NEWER), told.id to told.said())
++            press(NEWER)
++            advance(SETTLE)
++            assertArrived(list)
++            assertEquals(line.id to emptyList(), alive().single().let { it.id to it.said() })
++        }
++
+     @Test
+     fun atRestAtTheTopItComesInByItself() = reading(TOP, TOP) { list -> assertArrived(list.also { arrive() }) }
+ 
+@@ -63,6 +83,18 @@ internal class FeedScrollTest {
+             assertArrived(list)
+         }
+ 
++    /** "2 newer posts" would be a promise when the app has only said something. */
++    @Test
++    fun aLineThatNobodyPostedIsNoPost() =
++        reading(FAR, HALFWAY) {
++            val note = NoteFace("note", Stamp("Today", "08:00"), "Ann made her page private.")
++            for ((entry, words) in listOf(note to "Something newer", two.first() to "1 newer post")) {
++                feed.value = feed.value.copy(entries = (listOf(entry) + feed.value.entries).toPersistentList())
++                advance(SETTLE)
++                assertEquals(listOf(words), alive().flatMap { it.said() })
++            }
++        }
++
+     @Test
+     fun withoutAWayToSearchThereIsNoButton() {
+         reading(TOP, TOP) { assertTrue(SEARCH in said()) }
+diff --git a/apps/social/src/test/kotlin/studio/apps/social/find/SocialFindRoadTest.kt b/apps/social/src/test/kotlin/studio/apps/social/find/SocialFindRoadTest.kt
+index dd6424325..c85f665e7 100644
+--- a/apps/social/src/test/kotlin/studio/apps/social/find/SocialFindRoadTest.kt
++++ b/apps/social/src/test/kotlin/studio/apps/social/find/SocialFindRoadTest.kt
+@@ -4,7 +4,6 @@ import androidx.compose.ui.semantics.SemanticsActions
+ import androidx.compose.ui.semantics.SemanticsNode
+ import androidx.compose.ui.semantics.SemanticsProperties
+ import androidx.compose.ui.semantics.getOrNull
+-import androidx.compose.ui.text.AnnotatedString
+ import kotlinx.coroutines.CoroutineDispatcher
+ import kotlinx.coroutines.Runnable
+ import org.junit.runner.RunWith
+@@ -23,6 +22,7 @@ import studio.apps.social.press
+ import studio.apps.social.said
+ import studio.apps.social.say
+ import studio.apps.social.square
++import studio.apps.social.write
+ import studio.script.model.ir.Op
+ import studio.script.model.ir.OpContext
+ import studio.script.model.ir.SysEvent
+@@ -182,8 +182,7 @@ internal class SocialFindRoadTest {
+     private fun SemanticsNode.focused() = config.getOrNull(SemanticsProperties.Focused) == true
+ 
+     private fun RunningPhone.write(words: String) {
+-        val set = checkNotNull(field().config.getOrNull(SemanticsActions.SetText)?.action)
+-        check(set(AnnotatedString(words)))
++        screen.write(words)
+         settle()
+     }
+ 
+diff --git a/apps/social/src/test/kotlin/studio/apps/social/reel/ReelScreenTest.kt b/apps/social/src/test/kotlin/studio/apps/social/reel/ReelScreenTest.kt
+index d27aaba47..3097082b4 100644
+--- a/apps/social/src/test/kotlin/studio/apps/social/reel/ReelScreenTest.kt
++++ b/apps/social/src/test/kotlin/studio/apps/social/reel/ReelScreenTest.kt
+@@ -1,6 +1,7 @@
+ package studio.apps.social.reel
+ 
+ import android.view.KeyEvent
++import android.view.MotionEvent
+ import android.view.accessibility.AccessibilityManager
+ import androidx.compose.ui.geometry.Rect
+ import androidx.compose.ui.semantics.SemanticsActions
+@@ -58,6 +59,24 @@ internal class ReelScreenTest {
+             assertEquals(listOf("one" to 42), kept)
+         }
+ 
++    /** The same by hand. The whole width is the whole clip, and a pull begins where the clip stood, not under the finger. */
++    @Test
++    fun aFingerHoldsItPullsItThroughItsTimeAndLetsItRunOn() =
++        watching {
++            now += 1_000
++            advance(64)
++            finger(0.8f)
++            assertTrue(state() is PlaybackState.Paused && "0:01.00" in said(), "${state()} ${said()}")
++            finger(0.2f, 0.7f)
++            val on = frame()
++            assertTrue(on in 60..75, "half of 100 frames and what a finger needs to begin: $on")
++            finger(0.7f, 0.2f)
++            assertTrue(frame() in 20..30, "and back: ${frame()}")
++            assertTrue(state() is PlaybackState.Paused)
++            finger(0.2f)
++            assertEquals(PlaybackState.Playing, state())
++        }
++
+     @Test
+     fun theNextOneTakesOverWithItsNameAndNothingStaysBehind() =
+         watching {
+@@ -197,6 +216,26 @@ internal class ReelScreenTest {
+         assertTrue(ClipRole.entries.all { video.at(it) == null })
+     }
+ 
++    /** Comes down on the clip, [from] a part of its width [to] another, and goes up again. */
++    private fun SocialHost.finger(
++        from: Float,
++        to: Float = from,
++    ) {
++        val (left, top, right, bottom) = nodes().first { ReelSamples.SEEN in it.said().joinToString() }.boundsInRoot
++        val y = (top + bottom) / 2
++        val way = listOf(0f, 0.25f, 0.5f, 0.75f, 1f).map { left + (right - left) * (from + (to - from) * it) }
++        touch(MotionEvent.ACTION_DOWN, way.first(), y)
++        if (to != from) way.forEach { touch(MotionEvent.ACTION_MOVE, it, y) }
++        touch(MotionEvent.ACTION_UP, way.last(), y)
++        advance(640)
++    }
++
++    /** Where it stands, read from the clock below it. */
++    private fun SocialHost.frame(): Int {
++        val (seconds, hundredths) = said().firstNotNullOf(Regex("0:(\\d\\d)\\.(\\d\\d)")::matchEntire).destructured
++        return (seconds.toInt() * 100 + hundredths.toInt()) / 4
++    }
++
+     /** What stands on this picture is told to the ear and never printed: print would show everybody where to look. */
+     private fun SocialHost.heard(words: String) {
+         assertEquals(listOf(words), states())
+diff --git a/apps/social/src/test/kotlin/studio/apps/social/story/StoryScreenTest.kt b/apps/social/src/test/kotlin/studio/apps/social/story/StoryScreenTest.kt
+index 6d5e4eb2a..914e5e06e 100644
+--- a/apps/social/src/test/kotlin/studio/apps/social/story/StoryScreenTest.kt
++++ b/apps/social/src/test/kotlin/studio/apps/social/story/StoryScreenTest.kt
+@@ -18,12 +18,14 @@ import studio.apps.social.ENGLISH
+ import studio.apps.social.PictureSlot
+ import studio.apps.social.SocialHost
+ import studio.apps.social.SocialSamples
++import studio.apps.social.alive
+ import studio.apps.social.feed.FeedActs
+ import studio.apps.social.onScreen
+ import studio.apps.social.places
+ import studio.apps.social.press
+ import studio.apps.social.rememberWords
+ import studio.apps.social.said
++import studio.apps.social.silent
+ import studio.apps.social.spokenIn
+ import studio.apps.social.story.StorySamples.ANN
+ import studio.apps.social.story.StorySamples.WORDS
+@@ -50,6 +52,7 @@ internal class StoryScreenTest {
+             settle()
+             assertTrue(stories.first().life.kept)
+             assertTrue("Kept" in said())
++            assertEquals(listOf("Kept"), alive().flatMap { it.said() }, "and it is told without a search for it")
+             press("Let go")
+             settle()
+             assertFalse(stories.first().life.kept)
+@@ -62,7 +65,7 @@ internal class StoryScreenTest {
+             change(ANN) { it.gone() }
+             settle()
+             assertTrue(WORDS in said())
+-            assertTrue(STAYS in said())
++            assertEquals(listOf(STAYS), alive().flatMap { it.said() }, "nobody has to look for it")
+             assertFalse("Keep" in said(), "Nothing is left to decide")
+             press("Next story")
+             settle()
+@@ -143,6 +146,7 @@ internal class StoryScreenTest {
+             assertFalse("Kabir" in said())
+             press("2 people watched")
+             settle()
++            assertEquals(emptyList(), silent())
+             assertTrue(listOf("23:50", "Kabir").all { it in said() })
+         }
+ 
+diff --git a/docs/book3/wip/s09-c-r/chat.json b/docs/book3/wip/s09-c-r/chat.json
+new file mode 100644
+index 000000000..ac6a4cd27
+--- /dev/null
++++ b/docs/book3/wip/s09-c-r/chat.json
+@@ -0,0 +1,86 @@
++{
++ "task": ":apps:chat:testDebugUnitTest",
++ "more": [
++  "-x",
++  "compileTitles"
++ ],
++ "slots": {
++  "R": [
++   "EditInPlaceTest"
++  ],
++  "L": [
++   "SetForLaterUiTest"
++  ],
++  "U": [
++   "ChangedBubbleTest"
++  ],
++  "M": [
++   "ChangedMessageTest"
++  ]
++ },
++ "breaks": [
++  [
++   "apps/chat/src/main/kotlin/studio/apps/chat/timeline/Rewording.kt",
++   "val runsOn = state.isScrollInProgress && !held()",
++   "val runsOn = state.isScrollInProgress",
++   "again: 31 at once under his finger (before the mend)",
++   "R"
++  ],
++  [
++   "apps/chat/src/main/kotlin/studio/apps/chat/timeline/Rewording.kt",
++   "state.requestScrollToItem(index, by - first.offset)",
++   "state.requestScrollToItem(index, -first.offset)",
++   "31 at the newest edge the room comes from above, without motion too",
++   "R"
++  ],
++  [
++   "apps/chat/src/main/kotlin/studio/apps/chat/timeline/Rewording.kt",
++   "val height = limits.constrainHeight(lerp(from.height, size.height, share))",
++   "val height = limits.constrainHeight(size.height)",
++   "31 the height grows with the words",
++   "R"
++  ],
++  [
++   "apps/chat/src/main/kotlin/studio/apps/chat/live/MessageInfo.kt",
++   "if (details.set == null) LexKeys.LIVE_INFO_SENT else P63Words.MESSAGE_ITSELF",
++   "LexKeys.LIVE_INFO_SENT",
++   "28 the sheet says that it went by itself",
++   "L"
++  ],
++  [
++   "apps/chat/src/main/kotlin/studio/apps/chat/timeline/TimeMark.kt",
++   "TimeMark.SET.takeIf { meta.sendsItself }",
++   "TimeMark.TYPED.takeIf { meta.sendsItself }",
++   "28 the mark is the hollow clock",
++   "L"
++  ],
++  [
++   "apps/chat/src/main/kotlin/studio/apps/chat/timeline/TimeMark.kt",
++   "messageTime?.takeIf { meta.sendsItself } ?: return null",
++   "messageTime ?: return null",
++   "28 a message without the mark says only its words",
++   "L"
++  ],
++  [
++   "apps/chat/src/main/kotlin/studio/apps/chat/timeline/Rewording.kt",
++   "this - sent >= DAY_MINUTES",
++   "this - sent > DAY_MINUTES",
++   "31 a minute of another day is not told as one of today",
++   "U"
++  ],
++  [
++   "apps/chat/src/main/kotlin/studio/apps/chat/timeline/AnnounceArrivals.kt",
++   "seq <= last && body != before[seq]",
++   "seq <= last",
++   "31 a change is read out once",
++   "M"
++  ],
++  [
++   "apps/chat/src/main/kotlin/studio/apps/chat/timeline/AnnounceArrivals.kt",
++   "if (playback.visibleHere(thread)) latest(seq) else null",
++   "latest(seq)",
++   "31 only with the conversation open",
++   "M"
++  ]
++ ]
++}
+\ No newline at end of file
+diff --git a/docs/book3/wip/s09-c-r/ear.patch b/docs/book3/wip/s09-c-r/ear.patch
+new file mode 100644
+index 000000000..aac8c65a2
+--- /dev/null
++++ b/docs/book3/wip/s09-c-r/ear.patch
+@@ -0,0 +1,209 @@
++diff --git a/apps/social/src/main/kotlin/studio/apps/social/DraftLine.kt b/apps/social/src/main/kotlin/studio/apps/social/DraftLine.kt
++index 4fb88da63..eaaa00f7f 100644
++--- a/apps/social/src/main/kotlin/studio/apps/social/DraftLine.kt
+++++ b/apps/social/src/main/kotlin/studio/apps/social/DraftLine.kt
++@@ -10,6 +10,9 @@ import androidx.compose.runtime.Composable
++ import androidx.compose.runtime.Immutable
++ import androidx.compose.ui.Alignment
++ import androidx.compose.ui.Modifier
+++import androidx.compose.ui.semantics.LiveRegionMode
+++import androidx.compose.ui.semantics.liveRegion
+++import androidx.compose.ui.semantics.semantics
++ import studio.engine.director.DirectorState
++ import studio.kernel.Graphemes
++ import studio.kernel.ThreadId
++@@ -21,11 +24,12 @@ import studio.ui.kit.components.Text
++ 
++ private const val FULL = 1f
++ 
++-/** Words of the player's own character on their way to a page. Without [open] they are deleted again. */
+++/** Words of the player's own character on their way to a page. Without [open] they are deleted again. [ready]: none is missing. */
++ @Immutable
++ internal data class Draft(
++     val words: String,
++     val open: Boolean,
+++    val ready: Boolean = false,
++ )
++ 
++ /** The story waits at this line, so it is shown wherever the feed stands. */
++@@ -36,7 +40,7 @@ internal fun DirectorState.draft(pages: List<ThreadId>): Draft? {
++     val whole = ready
++     return when {
++         typing != null && at(typing.context) -> Draft(Graphemes.take(typing.text, typing.typedGraphemes), true)
++-        whole != null && at(whole.context) -> Draft(whole.text, true)
+++        whole != null && at(whole.context) -> Draft(whole.text, true, ready = true)
++         ghost != null && at(ghost.context) -> Draft(Graphemes.take(ghost.text, ghost.typedGraphemes), false)
++         else -> null
++     }
++@@ -45,6 +49,7 @@ internal fun DirectorState.draft(pages: List<ThreadId>): Draft? {
++ /**
++  * One touch finishes the words, the next one puts them up. It is the only thing here that anybody else will see.
++  * It stands under every page, so [place] says where the words go, or it would read as an answer to what is open.
+++ * The story waits here. So the words are read out by themselves once they are whole, and not at every letter.
++  */
++ @Composable
++ internal fun DraftLine(
++@@ -61,7 +66,11 @@ internal fun DraftLine(
++             .padding(start = size.space16, end = size.space4, top = size.space8, bottom = size.space8),
++         verticalAlignment = Alignment.CenterVertically,
++     ) {
++-        Column(Modifier.weight(FULL), Arrangement.spacedBy(size.space2)) {
+++        val told =
+++            Modifier.weight(FULL).semantics(mergeDescendants = true) {
+++                if (draft.ready) liveRegion = LiveRegionMode.Polite
+++            }
+++        Column(told, Arrangement.spacedBy(size.space2)) {
++             if (place.isNotEmpty()) Text(place, style = Studio.type.label, color = Studio.colors.onSurfaceMedium)
++             Text(draft.words, style = Studio.type.body)
++         }
++diff --git a/apps/social/src/main/kotlin/studio/apps/social/feed/FeedScreen.kt b/apps/social/src/main/kotlin/studio/apps/social/feed/FeedScreen.kt
++index c9b18583c..ea0c8b250 100644
++--- a/apps/social/src/main/kotlin/studio/apps/social/feed/FeedScreen.kt
+++++ b/apps/social/src/main/kotlin/studio/apps/social/feed/FeedScreen.kt
++@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
++ import androidx.compose.foundation.layout.fillMaxSize
++ import androidx.compose.foundation.layout.padding
++ import androidx.compose.foundation.layout.size
+++import androidx.compose.foundation.layout.sizeIn
++ import androidx.compose.foundation.lazy.LazyListState
++ import androidx.compose.foundation.lazy.rememberLazyListState
++ import androidx.compose.runtime.Composable
++@@ -16,6 +17,13 @@ import androidx.compose.runtime.remember
++ import androidx.compose.runtime.rememberCoroutineScope
++ import androidx.compose.ui.Alignment
++ import androidx.compose.ui.Modifier
+++import androidx.compose.ui.semantics.LiveRegionMode
+++import androidx.compose.ui.semantics.Role
+++import androidx.compose.ui.semantics.clearAndSetSemantics
+++import androidx.compose.ui.semantics.contentDescription
+++import androidx.compose.ui.semantics.liveRegion
+++import androidx.compose.ui.semantics.onClick
+++import androidx.compose.ui.semantics.role
++ import kotlinx.coroutines.launch
++ import studio.apps.social.Heading
++ import studio.apps.social.NothingHere
++@@ -27,14 +35,12 @@ import studio.apps.social.story.StoryStrip
++ import studio.apps.social.story.StripFace
++ import studio.script.model.words.P63Words
++ import studio.ui.kit.Studio
++-import studio.ui.kit.a11y.liveRegion
++ import studio.ui.kit.components.Icon
++ import studio.ui.kit.components.Pressable
++ import studio.ui.kit.components.StudioLazyColumn
++ import studio.ui.kit.components.Text
++ import studio.ui.kit.icons.Icons
++ 
++-private const val NONE = 0
++ private const val SINGLE = 1
++ private const val FULL = 1f
++ 
++@@ -68,10 +74,8 @@ internal fun FeedScreen(
++     val scope = rememberCoroutineScope()
++     Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
++         Header(feed.title, style.words, acts.search) {
++-            if (held > NONE) {
++-                Newer(style.words, feed.entries.take(held).count { it is PostFace }) {
++-                    scope.launch { arrivals.show(feed.entries.firstOrNull()?.id) }
++-                }
+++            Newer(style.words, feed.entries.take(held)) {
+++                scope.launch { arrivals.show(feed.entries.firstOrNull()?.id) }
++             }
++         }
++         val rows = remember(feed, held) { feedRows(feed, held) }
++@@ -151,25 +155,40 @@ private fun FeedEnd(
++     }
++ }
++ 
+++/** Only a change of a line is read out by itself, so it stands here before there is anything to tell, as thin as a hair. */
++ @Composable
++ private fun Newer(
++     words: SocialWords,
++-    count: Int,
+++    held: List<EntryFace>,
++     onShow: () -> Unit,
++ ) {
++     val size = Studio.dimens
++-    Pressable(onShow, Modifier.liveRegion(polite = true)) {
++-        Row(
++-            Modifier.padding(horizontal = size.space8),
++-            horizontalArrangement = Arrangement.spacedBy(size.space8),
++-            verticalAlignment = Alignment.CenterVertically,
++-        ) {
++-            Box(Modifier.size(size.space8).background(Studio.colors.accent, Studio.shapes.pill))
++-            Text(
++-                words.newer(count),
++-                style = Studio.type.label,
++-                color = Studio.colors.accent,
++-            )
++-        }
+++    val line = if (held.isEmpty()) "" else words.newer(held.count { it is PostFace })
+++    Box(
+++        Modifier.sizeIn(size.outline, size.outline).clearAndSetSemantics {
+++            liveRegion = LiveRegionMode.Polite
+++            if (line.isEmpty()) return@clearAndSetSemantics
+++            contentDescription = line
+++            role = Role.Button
+++            onClick {
+++                onShow()
+++                true
+++            }
+++        },
+++    ) {
+++        if (line.isNotEmpty()) Pressable(onShow) { Waiting(line) }
+++    }
+++}
+++
+++@Composable
+++private fun Waiting(line: String) {
+++    val size = Studio.dimens
+++    Row(
+++        Modifier.padding(horizontal = size.space8),
+++        horizontalArrangement = Arrangement.spacedBy(size.space8),
+++        verticalAlignment = Alignment.CenterVertically,
+++    ) {
+++        Box(Modifier.size(size.space8).background(Studio.colors.accent, Studio.shapes.pill))
+++        Text(line, style = Studio.type.label, color = Studio.colors.accent)
++     }
++ }
++diff --git a/apps/social/src/main/kotlin/studio/apps/social/story/StoryPage.kt b/apps/social/src/main/kotlin/studio/apps/social/story/StoryPage.kt
++index 9e9fcd52e..ebc55e6ba 100644
++--- a/apps/social/src/main/kotlin/studio/apps/social/story/StoryPage.kt
+++++ b/apps/social/src/main/kotlin/studio/apps/social/story/StoryPage.kt
++@@ -24,6 +24,9 @@ import androidx.compose.runtime.setValue
++ import androidx.compose.ui.Alignment
++ import androidx.compose.ui.Modifier
++ import androidx.compose.ui.draw.clip
+++import androidx.compose.ui.semantics.LiveRegionMode
+++import androidx.compose.ui.semantics.liveRegion
+++import androidx.compose.ui.semantics.semantics
++ import androidx.compose.ui.unit.Dp
++ import kotlinx.collections.immutable.PersistentList
++ import studio.apps.social.Heading
++@@ -44,7 +47,6 @@ import studio.apps.social.unfolds
++ import studio.kernel.AssetId
++ import studio.script.model.words.P63Words
++ import studio.ui.kit.Studio
++-import studio.ui.kit.a11y.liveRegion
++ import studio.ui.kit.a11y.say
++ import studio.ui.kit.components.Pressable
++ import studio.ui.kit.components.Text
++@@ -143,7 +145,7 @@ private fun Written(
++     }
++ }
++ 
++-/** How long it is still up, or why it is still here. A change of it is read out by itself. */
+++/** How long it is still up, or why it is still here. A change of it is read out by itself: the line that speaks has the words. */
++ @Composable
++ private fun StateLine(
++     story: StoryFace,
++@@ -155,7 +157,9 @@ private fun StateLine(
++     if (line.isEmpty()) return
++     val urgent = life.last || (!life.up && !life.kept)
++     Row(
++-        Modifier.fillMaxWidth().padding(horizontal = size.space16).liveRegion(polite = true),
+++        Modifier.fillMaxWidth().padding(horizontal = size.space16).semantics(mergeDescendants = true) {
+++            liveRegion = LiveRegionMode.Polite
+++        },
++         Arrangement.spacedBy(size.space4),
++         Alignment.CenterVertically,
++     ) {
+diff --git a/docs/book3/wip/s09-c-r/files.json b/docs/book3/wip/s09-c-r/files.json
+new file mode 100644
+index 000000000..26decb278
+--- /dev/null
++++ b/docs/book3/wip/s09-c-r/files.json
+@@ -0,0 +1,63 @@
++{
++ "task": ":apps:files:testDebugUnitTest",
++ "more": [
++  "-x",
++  "compileTitles"
++ ],
++ "slots": {
++  "P": [
++   "SearchedPaperTest"
++  ],
++  "T": [
++   "FindStripTest",
++   "FindStripShotsTest"
++  ],
++  "V": [
++   "FindViewTest"
++  ]
++ },
++ "breaks": [
++  [
++   "apps/files/src/main/kotlin/studio/apps/files/find/Findable.kt",
++   "{ reader(view?.location()) }",
++   "{ reader(null) }",
++   "35 the paper goes to the place",
++   "P"
++  ],
++  [
++   "apps/files/src/main/kotlin/studio/apps/files/find/FindRail.kt",
++   "if (index == view.at) size.width else middle",
++   "middle",
++   "35 the rail shows where he stands",
++   "T"
++  ],
++  [
++   "apps/files/src/main/kotlin/studio/apps/files/find/FindStrip.kt",
++   "if (beyond != null) Text(beyond, style = Studio.type.bodySmall, color = Studio.colors.onSurfaceMedium)",
++   "",
++   "35 what is known of the pages that are not here",
++   "T"
++  ],
++  [
++   "apps/files/src/main/kotlin/studio/apps/files/find/FindStrip.kt",
++   "Modifier.heightIn(min = Studio.dimens.outline).semantics(mergeDescendants = true) {",
++   "Modifier.heightIn(min = Studio.dimens.outline).semantics {",
++   "35 the line that speaks has the words",
++   "T"
++  ],
++  [
++   "apps/files/src/main/kotlin/studio/apps/files/find/FindRail.kt",
++   "view.nearest(touch.y / size.height, lines)?.let(go)",
++   "view.nearest(1 - touch.y / size.height, lines)?.let(go)",
++   "35 a touch finds the nearest place",
++   "T"
++  ],
++  [
++   "apps/files/src/main/kotlin/studio/apps/files/find/FindView.kt",
++   "!found.nowhere -> {",
++   "false -> {",
++   "35 never nowhere for a paper of which only a part is here",
++   "V"
++  ]
++ ]
++}
+\ No newline at end of file
+diff --git a/docs/book3/wip/s09-c-r/muta.py b/docs/book3/wip/s09-c-r/muta.py
+new file mode 100644
+index 000000000..6bcace3ab
+--- /dev/null
++++ b/docs/book3/wip/s09-c-r/muta.py
+@@ -0,0 +1,57 @@
++"""muta.py plan.json: s09-b-muta.py, and beside every red test the first line of what it said, so that one can read why it is red."""
++import collections, glob, json, re, signal, subprocess, sys, time, xml.etree.ElementTree as X
++R = subprocess.run(['git', 'rev-parse', '--show-toplevel'], capture_output=True, text=True).stdout.strip() + '/'
++
++
++def stop(*_): raise KeyboardInterrupt
++
++
++signal.signal(signal.SIGTERM, stop)
++plan = json.load(open(sys.argv[1])); slots = plan['slots']; task = plan['task']
++only = set(sys.argv[2:])
++reports = R + task.split(':test')[0].strip(':').replace(':', '/') + '/build/test-results/*/TEST-*.xml'
++
++
++def run(tests):
++    since = time.time()
++    sh = ['bash', plan.get('sh', 'build/droid.sh'), task, *sum([['--tests', '*.' + t] for t in tests], []), *plan.get('more', []), '--continue']
++    out = subprocess.run(sh, cwd=R, capture_output=True, text=True).stdout
++    text = open(re.findall(r'log (\S+\.log)', out)[-1]).read()
++    if re.search(r'^e: ', text, re.M): return None, re.findall(r'^e: .*', text, re.M)[:3], 0
++    red, n = collections.defaultdict(dict), 0
++    for f in glob.glob(reports):
++        import os
++        if os.path.getmtime(f) < since: continue
++        for c in X.parse(f).getroot().iter('testcase'):
++            n += 1
++            bad = c.find('failure') if c.find('failure') is not None else c.find('error')
++            if bad is not None: red[c.get('classname').split('.')[-1]][c.get('name')] = ' '.join((bad.get('message') or '').split())[:230]
++    if not red and 'exit 0' not in out: return None, [out[-300:]], n
++    return red, [], n
++
++
++def main():
++    every = sorted({t for s in slots.values() for t in s})
++    red, info, n = run(every)
++    print('unbroken:', {c: dict(t) for c, t in (red or {}).items()} if red is not None else 'NO BUILD', info, n, 'tests', flush=True)
++    if red is None or red: sys.exit(1)
++    q = collections.defaultdict(list)
++    for b in plan['breaks']:
++        if not only or b[4] in only: q[b[4]].append(b)
++    while any(q.values()):
++        batch = [v.pop(0) for v in q.values() if v]; old = {}; placed = []; t0 = time.time()
++        try:
++            for f, a, b, rule, t in batch:
++                s = open(R + f).read()
++                if s.count(a) != 1: print(f'NOT PLACED ({s.count(a)}x) | {rule}', flush=True); continue
++                old.setdefault(f, s); open(R + f, 'w').write(s.replace(a, b)); placed.append((rule, t))
++            if not placed: continue
++            red, info, n = run(sorted({x for _, t in placed for x in slots[t]}))
++        finally:
++            for f, s in old.items(): open(R + f, 'w').write(s)
++        for rule, t in placed:
++            mine = [f'{c.split("/")[0]}.{k}: {why}' for c in slots[t] for k, why in (red or {}).get(c, {}).items()]
++            print('NO BUILD' if red is None else 'RED' if mine else 'GREEN', '|', rule, '|', ' ;; '.join(info if red is None else mine)[:900], f'| {time.time() - t0:.0f}s', flush=True)
++
++
++main()
+diff --git a/docs/book3/wip/s09-c-r/p19.json b/docs/book3/wip/s09-c-r/p19.json
+new file mode 100644
+index 000000000..56bd42a9d
+--- /dev/null
++++ b/docs/book3/wip/s09-c-r/p19.json
+@@ -0,0 +1,6 @@
++{"where": {"SocialFrameTest": ":engine:test", "SocialTitleTest": ":sim:test"},
++ "breaks": [
++  ["engine/src/main/kotlin/studio/engine/social/Social.kt", ".filter { it.copy(part = null) == line.place }", ".filter { it.thread == line.place.thread }", "19 a picture of one reel is not kept on the next", "SocialFrameTest"],
++  ["engine/src/main/kotlin/studio/engine/vm/TargetForms.kt", "): Boolean = abs(declared - selected) <= within", "): Boolean = abs(declared - selected) <= within + 1", "19 one frame outside the tolerance proves nothing", "SocialTitleTest"],
++  ["engine/src/main/kotlin/studio/engine/social/Social.kt", "post.reel?.let { frame.touchKeep(post.line.place.copy(part = Moment(it.clip, picture))) }", "post.reel?.let { frame.touchKeep(post.line.place.copy(part = Moment(it.clip, picture.dec()))) }", "19 the picture he sees is the one he keeps", "SocialFrameTest"]
++ ]}
+diff --git a/docs/book3/wip/s09-c-r/social.json b/docs/book3/wip/s09-c-r/social.json
+new file mode 100644
+index 000000000..8b7f2f20f
+--- /dev/null
++++ b/docs/book3/wip/s09-c-r/social.json
+@@ -0,0 +1,330 @@
++{
++ "task": ":apps:social:testDebugUnitTest",
++ "more": [
++  "-x",
++  "compileTitles"
++ ],
++ "slots": {
++  "EV": [
++   "EarlierEveningTest"
++  ],
++  "SS": [
++   "StoryScreenTest",
++   "StoryScreenShotsTest"
++  ],
++  "RL": [
++   "ReelScreenTest",
++   "ReelPagerTest",
++   "ReelShotsTest"
++  ],
++  "FI": [
++   "FindScreenTest",
++   "FoundRowTest",
++   "SocialFindRoadTest"
++  ],
++  "RO": [
++   "SocialRoadsTest",
++   "PagesTest"
++  ],
++  "FR": [
++   "FeedScrollTest",
++   "FeedRowsTest",
++   "FeedShotsTest"
++  ],
++  "SP": [
++   "SmallPrintTest",
++   "PostShotsTest"
++  ],
++  "FA": [
++   "FacesTest"
++  ],
++  "ST": [
++   "StoryStripTest",
++   "StoryStripShotsTest"
++  ],
++  "PF": [
++   "PageFacesTest"
++  ],
++  "PR": [
++   "PageRowsTest",
++   "ShelfTest",
++   "ProfileShotsTest"
++  ],
++  "RR": [
++   "SocialReelRoadTest"
++  ],
++  "LV": [
++   "StreamPageTest",
++   "RoomFaceTest",
++   "RoomAtTheEndTest",
++   "StreamShotsTest"
++  ],
++  "PL": [
++   "SocialPluginTest"
++  ],
++  "AX": [
++   "SocialA11yTest"
++  ]
++ },
++ "breaks": [
++  [
++   "apps/social/src/main/kotlin/studio/apps/social/SocialDesk.kt",
++   "{ words, frame -> past?.let { words.place(host.title.cast, Social.replyTo(frame, it)) }.orEmpty() }",
++   "{ words, frame -> words.place(host.title.cast, Social.replyTo(frame, past ?: Social.Past.None)) }",
++   "again: 13 until last night is read nothing is said",
++   "EV"
++  ],
++  [
++   "apps/social/src/main/kotlin/studio/apps/social/story/StoryPage.kt",
++   "val short = story.comments.isNotEmpty() && story.said?.picture == null",
++   "val short = story.comments.isEmpty() && story.said?.picture == null",
++   "again: 13 a story of words gives way",
++   "SS"
++  ],
++  [
++   "apps/social/src/main/kotlin/studio/apps/social/reel/ReelPanel.kt",
++   "Pressable(keep, Modifier.padding(horizontal = Studio.dimens.space12), description = spoken)",
++   "Pressable(keep, Modifier.padding(horizontal = Studio.dimens.space12), description = words[P63Words.KEEP])",
++   "again: 13 a screen reader hears it whole",
++   "RL"
++  ],
++  [
++   "apps/social/src/main/kotlin/studio/apps/social/find/FindScreen.kt",
++   "if (input.text.isEmpty()) focus.requestFocus()",
++   "focus.requestFocus()",
++   "again: 38 no keyboard for who comes back",
++   "FI"
++  ],
++  [
++   "apps/social/src/main/kotlin/studio/apps/social/Pages.kt",
++   "?: desk.pages.line(id)) }",
++   "?: null) }",
++   "again: 39 a comment under a story can be kept",
++   "RO"
++  ],
++  [
++   "apps/social/src/main/kotlin/studio/apps/social/feed/FeedScreen.kt",
++   "feed.entries.take(held).count { it is PostFace }",
++   "held",
++   "13 nobody is promised a post when only the app has said something",
++   "FR"
++  ],
++  [
++   "apps/social/src/main/kotlin/studio/apps/social/feed/FeedRows.kt",
++   "add(FeedRow.Day(day, entries[n + same.lastIndex].id))",
++   "add(FeedRow.Day(day, entries[n].id))",
++   "13 a day keeps its heading when a newer line comes under it",
++   "FR"
++  ],
++  [
++   "apps/social/src/main/kotlin/studio/apps/social/comments/PostScreen.kt",
++   "SaidRow(post.said, style, whole = true)",
++   "SaidRow(post.said, style)",
++   "13/17 the whole of a post is one touch away",
++   "SP"
++  ],
++  [
++   "apps/social/src/main/kotlin/studio/apps/social/feed/Faces.kt",
++   "shown.takeUnless { change.gone }",
++   "shown",
++   "13 what was taken down does not also say that it was changed",
++   "FA"
++  ],
++  [
++   "apps/social/src/main/kotlin/studio/apps/social/story/StoryWords.kt",
++   "counted((minutes / HOUR).toLong()",
++   "counted(((minutes + HOUR - 1) / HOUR).toLong()",
++   "14 nobody is promised more hours than there are",
++   "ST"
++  ],
++  [
++   "apps/social/src/main/kotlin/studio/apps/social/story/BurningRing.kt",
++   "if (life.seen && !life.kept && !life.last)",
++   "if (life.seen && !life.kept)",
++   "14 in the last hour the line is thick again",
++   "ST"
++  ],
++  [
++   "apps/social/src/main/kotlin/studio/apps/social/Pages.kt",
++   "null -> FeedAt(desk, story, way) { story = null }",
++   "null -> FeedAt(desk, story, way) { }",
++   "14 the strip goes to the card once and then stays where he puts it",
++   "RO"
++  ],
++  [
++   "apps/social/src/main/kotlin/studio/apps/social/story/StoryPage.kt",
++   ".liveRegion(polite = true)",
++   "",
++   "15 a change of its state is read out by itself",
++   "SS"
++  ],
++  [
++   "apps/social/src/main/kotlin/studio/apps/social/PageFaces.kt",
++   "if (feed.stories.any { it.id == first }) return feed.stories",
++   "",
++   "15 beside a story of the strip stand those of the strip",
++   "PF"
++  ],
++  [
++   "apps/social/src/main/kotlin/studio/apps/social/PageFaces.kt",
++   "person.copy(face = account?.picture ?: person.face)",
++   "person",
++   "16 the picture of his page is the one the app shows",
++   "PF"
++  ],
++  [
++   "apps/social/src/main/kotlin/studio/apps/social/profile/PageRows.kt",
++   "if (quiet > NONE) add",
++   "if (quiet > NEXT) add",
++   "16 a single silent day is a gap too",
++   "PR"
++  ],
++  [
++   "apps/social/src/main/kotlin/studio/apps/social/profile/Tiles.kt",
++   "if (one.leads) {",
++   "if (one.id.isNotEmpty()) {",
++   "16 what leads nowhere is no button on the shelf",
++   "PR"
++  ],
++  [
++   "apps/social/src/main/kotlin/studio/apps/social/comments/SmallPrint.kt",
++   "if (print.gone == null || print.kept) said else \"\"",
++   "said",
++   "17 the words of a deleted comment are in no node",
++   "SP"
++  ],
++  [
++   "apps/social/src/main/kotlin/studio/apps/social/comments/SmallPrint.kt",
++   "    val take = {\n        open = false\n",
++   "    val take = {\n",
++   "17 what he kept folds itself up again",
++   "SP"
++  ],
++  [
++   "apps/social/src/main/kotlin/studio/apps/social/reel/ReelStage.kt",
++   "Modifier.held(hand, look.playing)",
++   "Modifier",
++   "18 a finger on the clip holds it",
++   "RL"
++  ],
++  [
++   "apps/social/src/main/kotlin/studio/apps/social/reel/ReelStage.kt",
++   "hand.to(from + (way * hand.frames).toInt())",
++   "hand.to((way * hand.frames).toInt())",
++   "19 a pull begins where the clip stood",
++   "RL"
++  ],
++  [
++   "apps/social/src/main/kotlin/studio/apps/social/reel/ReelDeck.kt",
++   "if (video.decoders.value < TWO) null else open(page.inc(), ClipRole.NEXT)",
++   "open(page.inc(), ClipRole.NEXT)",
++   "18 one decoder, one clip",
++   "RL"
++  ],
++  [
++   "apps/social/src/main/kotlin/studio/apps/social/reel/ReelPager.kt",
++   "if (place.id == reel.post.id && place.frame != null) to(place.frame)",
++   "if (place.frame != null) to(place.frame)",
++   "19 only the reel he came for opens at the kept picture",
++   "RL"
++  ],
++  [
++   "apps/social/src/main/kotlin/studio/apps/social/Pages.kt",
++   "val room = film?.let { Social.keep(frame, view, it.size.frames) } != null",
++   "val room = film != null",
++   "19 with no room left no picture is offered",
++   "RR"
++  ],
++  [
++   "apps/social/src/main/kotlin/studio/apps/social/Pages.kt",
++   "place.copy(frame = reel(place.id)?.kept?.maxOrNull())",
++   "place",
++   "19 a link leads to the picture he kept",
++   "RR"
++  ],
++  [
++   "apps/social/src/main/kotlin/studio/apps/social/live/StreamPage.kt",
++   "scroll.scrollTo(scroll.maxValue)",
++   "scroll.scrollTo(0)",
++   "20 the newest line stays in sight in large type",
++   "LV"
++  ],
++  [
++   "apps/social/src/main/kotlin/studio/apps/social/live/RoomFace.kt",
++   "room.name.ifEmpty { title }",
++   "title",
++   "20 whose room it is",
++   "LV"
++  ],
++  [
++   "apps/social/src/main/kotlin/studio/apps/social/live/StreamPage.kt",
++   "if (room.said.isEmpty() && room.state is RoomState.Ended) return",
++   "if (room.said.isEmpty()) return",
++   "20 an empty room is there until it is over",
++   "LV"
++  ],
++  [
++   "apps/social/src/main/kotlin/studio/apps/social/live/RoomFace.kt",
++   "room.endedAt ?: now",
++   "room.endedAt",
++   "20 a room that ends with the evening ends at its last minute",
++   "LV"
++  ],
++  [
++   "apps/social/src/main/kotlin/studio/apps/social/SocialPlugin.kt",
++   "override fun badge(state: SessionState) = state.badge(pages)",
++   "override fun badge(state: SessionState) = state.badge(pages.take(0))",
++   "21 the number on the app counts what is new",
++   "PL"
++  ],
++  [
++   "apps/social/src/main/kotlin/studio/apps/social/SocialPlugin.kt",
++   "if (playing == null || route.app !in apps) return",
++   "if (playing == null) return",
++   "21 an app of another kind stays dark",
++   "PL"
++  ],
++  [
++   "apps/social/src/main/kotlin/studio/apps/social/SocialPlugin.kt",
++   "if (host !is SessionPhoneHost<*, *, *> || !host.attachedTo(playing.session)) return",
++   "if (host !is SessionPhoneHost<*, *, *>) return",
++   "21 a phone that plays another run gets no page",
++   "PL"
++  ],
++  [
++   "apps/social/src/main/kotlin/studio/apps/social/SocialDesk.kt",
++   "key(route.thread, route.at) { Pages(desk) }",
++   "Pages(desk)",
++   "21 a new link leads on, whatever is open",
++   "RO"
++  ],
++  [
++   "apps/social/src/main/kotlin/studio/apps/social/feed/PostCard.kt",
++   "Modifier.fillMaxWidth().action(page) { acts.page(post.from.id) }",
++   "Modifier.fillMaxWidth()",
++   "22 the page of the person is a named action at the post",
++   "AX"
++  ],
++  [
++   "apps/social/src/main/kotlin/studio/apps/social/comments/PostScreen.kt",
++   "val page = remember(post, words) { words.pageOf(post) }",
++   "val page = post.from.name",
++   "22 the minute of a post is heard on its page",
++   "AX"
++  ],
++  [
++   "apps/social/src/main/kotlin/studio/apps/social/story/StoryScreen.kt",
++   "if (Studio.reduceMotion) null else Studio.motion.appOpen.spec",
++   "Studio.motion.appOpen.spec",
++   "22 without motion a page is turned at once",
++   "SS"
++  ],
++  [
++   "apps/social/src/main/kotlin/studio/apps/social/story/StoryA11y.kt",
++   "back -> BACK",
++   "back -> ON",
++   "22 the left arrow goes back",
++   "SS"
++  ]
++ ]
++}
+\ No newline at end of file

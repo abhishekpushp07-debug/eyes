@@ -1,6 +1,7 @@
 package studio.script.compiler
 
 import studio.kernel.Problem
+import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.script.compiler.emit.Emitter
 import studio.script.compiler.emit.PreparedTitle
@@ -18,7 +19,8 @@ import kotlin.test.assertNotNull
 internal class CompiledCalls(
     private val prepared: PreparedTitle,
 ) {
-    val problems: List<Problem> = prepared.compilation.problems
+    /** Without the one that says the call app waits for its phase. It goes when that phase sets its row to `ready`. */
+    val problems: List<Problem> = prepared.compilation.problems.filter { it.code != ProblemCode.STORY_NEED_PLANNED }
     val errors: List<Problem> = problems.filter { it.severity == Severity.ERROR }
     val title: TitlePack by lazy { assertNotNull(TitlePack.decode(file("title.pack")).getOrNull()) }
     val pack: EpisodePack by lazy { assertNotNull(PackCodec.V1.decode(file("s1/e01.pack")).getOrNull()) }

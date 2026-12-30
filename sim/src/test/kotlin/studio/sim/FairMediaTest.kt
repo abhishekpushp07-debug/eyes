@@ -9,6 +9,7 @@ import studio.kernel.FlagId
 import studio.kernel.PhoneId
 import studio.kernel.PinId
 import studio.kernel.SourceRef
+import studio.kernel.StoryInstant
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.OpSourceMap
 import studio.script.model.ir.AssetRef
@@ -23,12 +24,19 @@ import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
 import studio.script.model.story.Device
+import studio.script.model.story.FeedCamera
+import studio.script.model.story.FeedFilm
+import studio.script.model.story.FeedRecord
 import studio.script.model.story.FilmDef
 import studio.script.model.story.FilmSize
 import studio.script.model.story.FilmStills
 import studio.script.model.story.FilmStrip
 import studio.script.model.story.FilmTable
 import studio.script.model.story.PhonesTable
+import studio.script.model.story.WallFeed
+import studio.script.model.story.WallSpan
+import studio.script.model.story.WallSpec
+import studio.script.model.story.WallTable
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -89,7 +97,8 @@ internal class FairMediaTest {
     /** As the compiler binds it since films have rows: the message holds the film, and no reference says where it stands. */
     @Test
     fun aMessageThatHoldsTheFilmShowsIt() {
-        val sent = listOf(Op.Say(player, Body.Media("video", assets = listOf(film.id))), Op.Grant(pin.id))
+        val two = listOf(AssetId("street"), film.id)
+        val sent = listOf(Op.Say(player, Body.Media("video", assets = two)), Op.Grant(pin.id))
 
         fun said(branch: Boolean): List<String> {
             val whole = episode(sent, branch)
@@ -99,6 +108,62 @@ internal class FairMediaTest {
         }
         assertEquals(emptyList(), said(branch = false))
         assertEquals(1, said(branch = true).count { "asks about film call" in it })
+    }
+
+    /**
+     * The film hangs on a wall too, which comes with the operation [handed]; another wall is there from the beginning.
+     * [sent] stands before the question about [opens].
+     */
+    private fun onAWall(
+        handed: Int,
+        opens: String,
+        sent: Op = Op.Say(player, Body.Text("A word.")),
+    ): LoweredEpisode {
+        fun wall(
+            id: String,
+            item: Int,
+            films: List<FeedFilm>,
+        ) = WallSpec(
+            id,
+            item,
+            WallSpan(StoryInstant(1_000), 60_000),
+            listOf("gate", "yard").map { WallFeed(it, it, FeedCamera(AssetId("$it-quiet")), FeedRecord(films)) },
+        )
+        val walls = listOf(wall("north", handed, listOf(FeedFilm(film.id, 0))), wall("south", 1, emptyList()))
+        val whole = episode(listOf(sent, Op.Grant(pin.id)), branch = false)
+        val table = WallTable.TABLE.run { name to encode(WallTable(walls)) }
+        val pack = whole.pack.withAssets(false, emptyList()).withTables(emptyMap(), mapOf(table, opens(4, opens)))
+        return LoweredEpisode(pack, whole.sources)
+    }
+
+    private fun opens(
+        pc: Int,
+        artifact: String,
+    ) = "choice.$pc" to parse("""{"artifact":"$artifact"}""")
+
+    private fun lacks(vararg season: LoweredEpisode): List<String> =
+        FairMedia(title, season.toList()).unfair(20, 1).map { it.substringAfter("asks about ").substringBefore(',') }
+
+    /** The question says what it opens: the film, wherever it came from, or the whole wall. */
+    @Test
+    fun aFilmOfAWallThatCameInAChatIsInHandBeforeTheWall() {
+        val film = Op.Say(player, Body.Media("video", assets = listOf(film.id)))
+        val (before, after) = 2 to 6
+        assertEquals(emptyList(), lacks(onAWall(after, "film(call)", film)))
+        assertEquals(emptyList(), lacks(onAWall(before, "film(call)")))
+        assertEquals(emptyList(), lacks(onAWall(before, "wall(north)")))
+        assertEquals(listOf("film call"), lacks(onAWall(after, "film(call)")))
+        assertEquals(listOf("camera wall north"), lacks(onAWall(after, "wall(north)", film)))
+    }
+
+    @Test
+    fun aFilmOfTheWallOfAnEarlierEpisodeIsInHand() {
+        val first = onAWall(2, "film(call)")
+        val old = onAWall(-1, "film(call)")
+        val pack = old.pack.withTables(emptyMap(), mapOf(opens(0, "film(call)")))
+        val next = later(LoweredEpisode(pack, old.sources))
+        assertEquals(emptyList(), lacks(first, next))
+        assertEquals(listOf("film call"), lacks(next))
     }
 
     @Test

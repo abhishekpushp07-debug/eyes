@@ -12,6 +12,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import studio.app.ActivityFrames
 import studio.app.SlicePlayer
+import studio.app.StudioApp
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @Suppress("MagicNumber")
 @RunWith(RobolectricTestRunner::class)
@@ -97,6 +100,10 @@ internal class BenchWalkTest {
 
             last()
         }
+
+    private fun kept() =
+        (RuntimeEnvironment.getApplication() as StudioApp)
+            .graph.settings.state.value
 
     /** Only what a reader says, and only its two gestures. */
     @Test
@@ -191,6 +198,7 @@ internal class BenchWalkTest {
         check(shows("Not this one. Try another.")) { "A wrong place is answered in the words of a search" }
         wait(2.2)
         see("one of the plates moved by itself, so I try the one that is in my way")
+        assertEquals(listOf(true, false), listOf(kept().knowsFaders, kept().knowsHead), "the plates were shown")
         pull("Voice", 1f, 0f)
         under(5.7)
         answerWithThePin("So there is a road.")
@@ -203,6 +211,7 @@ internal class BenchWalkTest {
         see("there is no key, but it says that my head can turn")
         pullTheHead(-60f)
         wonder("It turns a little under the finger, and nothing comes of it.")
+        assertTrue(kept().knowsHead)
         answerFromTheLeft()
 
         ask("hour")

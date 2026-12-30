@@ -11,7 +11,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import studio.engine.place.Places.Ask
-import studio.engine.place.Slip
+import studio.engine.place.Places.Slip
 import studio.surfaces.StoreRoomPlace
 import studio.surfaces.description
 import studio.ui.kit.StudioTheme
@@ -71,8 +71,8 @@ internal class PlaceListShotsTest {
                     page = { StudioTheme(dark = screen.dark, reduceMotion = true) { PlaceSheet(open, it, deeds) } },
                 ) {
                     press("Turn right")
-                    val turns = nodes().filter { it.description == "Turn left" || it.description == "Turn right" }
-                    assertEquals(2, turns.size)
+                    val turns = nodes().map { it.description }.filter { it.startsWith("Turn ") }
+                    assertEquals(listOf("Turn left", "Turn right"), turns.sorted())
                     seen = pass()
                 }
             } finally {

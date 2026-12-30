@@ -30,6 +30,7 @@ import studio.apps.chat.live.resetIdleOnTouch
 import studio.apps.chat.media.LocalViewerCoverage
 import studio.apps.chat.media.ViewerCoverage
 import studio.apps.chat.media.mediaTheme
+import studio.apps.chat.media.openedFilm
 import studio.apps.chat.media.rememberChatMedia
 import studio.engine.director.DirectorMode
 import studio.engine.director.Pace
@@ -92,6 +93,7 @@ internal fun liveConversation(
                 }
                 liveFlight(bounds)
                 SealingEnvelope(playback.session)
+                openedFilm(host)
             }
         }
     }

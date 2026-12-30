@@ -1,6 +1,8 @@
 package studio.engine.query
 
+import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.PersistentSet
+import kotlinx.collections.immutable.persistentMapOf
 import studio.engine.director.Composing
 import studio.engine.director.DraftGhost
 import studio.engine.director.ItemsPrefix
@@ -49,4 +51,6 @@ public data class Pins(
     val held: PersistentSet<PinId>,
     val offered: PersistentSet<PinId>,
     val saved: PersistentSet<PlayerPin>,
+    /** What the player calls the lines he kept, by the id of the pin. */
+    val names: PersistentMap<String, String> = persistentMapOf(),
 )

@@ -71,7 +71,7 @@ internal class EndingProofTest {
                 bad.getValue("a hole")(),
                 bad.getValue("an overlap")(),
                 bad.getValue("nobody comes here")(),
-            ).map { EndingReport(it.source, listOf(it.season())).json(INDEX) }
+            ).map { EndingReport(it.source, listOf(it.season())).json(INDEX, "e1") }
         assertEquals(listOf(WHOLE, WITH_A_HOLE, WITH_AN_OVERLAP, WITH_A_NAME_ONLY).map { "$it\n" }, found)
         assertFalse(found.any { ' ' in it })
     }
@@ -80,7 +80,8 @@ internal class EndingProofTest {
     fun aTitleWithoutTheFileHasSeenNothing() {
         val title = sound().remove(ENDINGS)
         val report = EndingReport(title.source, listOf(title.season()))
-        assertEquals("""{"title":"p73","hash":"$HASH","seen":0,"faults":[],"numbers":{}}""" + "\n", report.json(INDEX))
+        val nothing = """{"title":"p73","hash":"$HASH","engine":"e1","seen":0,"faults":[],"numbers":{}}"""
+        assertEquals("$nothing\n", report.json(INDEX, "e1"))
         assertEquals("# How it ends · The Last Bus\n", report.page())
     }
 
@@ -99,7 +100,7 @@ internal class EndingProofTest {
         const val LAST_BUS = "chose e3 How do you want to go home · Take the last bus"
         const val LAST = "\n[[ending]]\nid = \"stop\"\nname = \"Two minutes at stop four\"\nwhen = [\"otherwise\"]\n"
         const val HASH = "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
-        const val SEEN = """{"title":"p73","hash":"$HASH","seen":8"""
+        const val SEEN = """{"title":"p73","hash":"$HASH","engine":"e1","seen":8"""
         const val WHOLE =
             """$SEEN,"faults":[],"numbers":{"roads_names":2,"roads_seat":1,"roads_museum":2,"roads_stop":3}}"""
         const val WITH_A_HOLE =

@@ -1,6 +1,6 @@
 app-plugin ui/phone/src/main/kotlin/studio/ui/phone/plugin/AppPlugin.kt 8e4ba29e4352ab817dea953cbd75579779abbd41c3f3ea9baaede8dc6dc78001
 bindings script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingFile.kt 30b994ad997b1eae912bbd46e891db7de8af4aa8ff9f515c901db4a7b3357569
-body-renderer apps/chat/src/main/kotlin/studio/apps/chat/media/BodyRenderers.kt 5d2971237ea1847c81a5d95d618af17442154d15c63d3d9313828c7f15ab4c8e
+body-renderer apps/chat/src/main/kotlin/studio/apps/chat/media/BodyRenderers.kt 70b056f027aaab2bed71002d40e5d5b79fd0218d95a00b84be5e848bbd58702b
 cast script/model/src/main/kotlin/studio/script/model/Cast.kt 8437240196c64ee70b74e4bed0ed2f576e892a3cf90486528daea27871bdaeb2
 cue-ids engine/src/main/kotlin/studio/engine/director/Cues.kt ddd111641cb01502d679eb0dc888520fa4d8bbe463a81aca80d148eaf2a4f11e
 cue-ids ui/kit/src/main/kotlin/studio/ui/kit/tokens/Sounds.kt b1ea1750443d7c4db46ab9d70e4a3a842e2817b1ad2f28b7b62d11c964736fb1
@@ -23,11 +23,11 @@ save-format engine/src/main/kotlin/studio/engine/save/SaveFile.kt 2e1af5ed5cb4d0
 save-format engine/src/main/kotlin/studio/engine/save/SaveSerializers.kt f27e23ece2244d52c88a3209a52e60d8ed716fb97c003d1b4fbeec92365659f1
 save-format engine/src/main/kotlin/studio/engine/save/SavedJournal.kt d7f72b8ed877f1334783e1d41e9936b37a160ac10d7eb9d696a8ec369b0fc926
 script script/compiler/src/main/kotlin/studio/script/compiler/lex/Lexer.kt 9643308f2382758aaca12eb30b785a5b5952d4d0cc011967ec45a950097017d9
-script script/compiler/src/main/kotlin/studio/script/compiler/sem/DefaultGrammar.kt 20cce51aaa2a1faace7df8bf6f2393df4ae9a11a7d57735482cb278c96fdfd24
+script script/compiler/src/main/kotlin/studio/script/compiler/sem/DefaultGrammar.kt ad1aec29ed8edf39d5e6253f20ce44b2d9749b0880ff17187c59b84a8201a9a9
 script script/compiler/src/main/kotlin/studio/script/compiler/sem/EventGrammar.kt 01b0150a4d7ea1783e624d3179629db0d32e20f2050a1faa848b57dd484cea8f
 script script/model/src/main/kotlin/studio/script/model/Vocab.kt d944e67c857b4a6c26f5da96210e91a500b682a1376d664509e68f86e571d176
 selectors engine/src/main/kotlin/studio/engine/query/Selectors.kt d4dccaf4ed460376884d1a3e6599c9623d9b13bbf23db1b83adf93780d6fb82a
-selectors engine/src/main/kotlin/studio/engine/session/SessionState.kt e55317b9c712f24eb61c518def10adbdb177eb1f54696b636563b9fdb1fa25b6
+selectors engine/src/main/kotlin/studio/engine/session/SessionState.kt 760da66dbd0cf8825a7c307dbadbd2ff5aac25305e7ad947d1185c2a6d0f584a
 session-input engine/src/main/kotlin/studio/engine/vm/Input.kt 96f79e1f7b3d2baa0b09e609ad937c2ef12d9c5fec19eb508361c4842a43d13b
 sounds script/compiler/src/main/kotlin/studio/script/compiler/bind/SoundsBinding.kt 25548ebea15244e8ec56b4e5988bb850aae7334f09db5ac8d53817b673e383c1
 surface-plugin ui/phone/src/main/kotlin/studio/ui/phone/plugin/SurfacePlugin.kt 0d452a7ef3915122b221b9b84eef13be21391f0505cdb8a3c476ec255272b381

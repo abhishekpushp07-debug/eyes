@@ -26,7 +26,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import studio.script.model.LexKeys
 import studio.script.model.scene.PlaceRef
@@ -34,6 +33,7 @@ import studio.script.model.words.P68Words
 import studio.ui.kit.Studio
 import studio.ui.kit.components.QuietButton
 import studio.ui.kit.components.Text
+import studio.ui.phone.glass.GlassWindow
 import studio.ui.phone.plan.PlanDrawing
 
 private const val COVER_DP = 168
@@ -123,7 +123,7 @@ public fun PlaceWindow(
     close: () -> Unit,
     page: @Composable () -> Unit,
 ) {
-    Dialog(close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    GlassWindow(close, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Column(Modifier.fillMaxSize().background(Studio.colors.surface0).safeDrawingPadding()) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = Studio.dimens.space16),

@@ -177,3 +177,17 @@ Where: Ours: s01 063f5fd48 script/model/src/main/kotlin/studio/script/model/ir/S
 Seen: The file stands on s01 and is absent on joined 84e7753e2, where StreamDef.kt has its own StreamCue in another package.
 
 Do: Merge joined into s01 before the next push and check that ir/StreamCue.kt is gone, so it does not return with S01's next join.
+
+## A moment in a picture (decision 110), S04, 30 December
+
+Read against `phase-36.md`, `phase-38.md` and `phase-48.md` of the sealed pack. B08, B16, B17 and B18 stand as they are and are not repeated. K1 to K6 are points of CONTRACT.md section 9.
+
+**B23 · S01 with S02 · serious** The source of a pin in a film. Theirs (P48.16): one of the forms of an answer, in seconds, and a kept moment or stretch counts when it falls inside the story's tolerance. Ours: `moment(clip, 310, 4)` in frames even when the clip has a `[[film]]`, and a kept stretch is never the story's pin (`PictureSource.kt` 5, `PlayerPins.kt` 164), though an option can name one as its answer. Do: read the source as an answer is read, and let a stretch and a hole count, before P54.21 is built.
+**B24 · S04 · serious** What an answer needs on a phone without a decoder. Theirs (P48.14, P48.19): refused when no still can show it; the picture is the NEAREST still. Ours: the same refusal, the picture is the last still at or before the frame. Neither asks whether that still shows the event or only what was before it. Do: keep ours, add K3's rule, and tell them.
+**B25 · S02 · serious** A film that is cut again. Theirs (P36.03, P48.06): a checksum in the record beside the file, never in the pack, and no word about a save. Ours: a hash in the pack, and the save holds the frame (K1). Do: K1 before the first episode ships; theirs hands in frame numbers too (P48.13) and needs the same.
+**B26 · S04 · small** The time on the page. Theirs (P48.12): to a hundredth of a second. Ours: seconds and frames, which look the same, `0:12.06` (K4). Do: take theirs.
+**B27 · S04 · small** The name of a thing. Theirs (P36.13): a label that copies the option it answers is `BIND_REGION_LABEL_LEAKS`. Ours: only what is `seen` is held against the answers (K6). Do: take theirs.
+**B28 · S04 · small** When a thing counts. Theirs (P48.14, P48.10): refused unless it is visible in every frame of its span, and refused when too small to touch. Ours: visible in one frame is enough, and no size is refused, because a finger covers 20 dp around and the nearest thing is meant. Do: keep ours; a touch where it is not gives nothing.
+**B29 · S04 · small** Words. Theirs (P48.10, P48.11, P38.06, P38.08): what is seen is an instant and a sentence, what is heard has a start in milliseconds, words can be switched off, sounds follow the caption setting of the phone. Ours: both have a first and a last frame, and what is heard is always written. Do: keep ours; an instant is a line until the next one.
+**B30 · S04 · small** Without sight. Theirs (P48.22): each row of the described form can be given as the answer. Ours (P54.22): a row moves the picture, the answer goes through everybody's buttons. Do: keep ours, one way to answer.
+**B31 · S04 · small** Which form plays. Theirs (P48.19): large, small or stills, chosen once when the viewer opens. Ours: decoders are shared at any moment, stills whenever there is none, only the small film installed. Do: keep ours; the frame numbers are the same in all.

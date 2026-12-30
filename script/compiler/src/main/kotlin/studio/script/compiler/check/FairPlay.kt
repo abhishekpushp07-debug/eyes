@@ -1,14 +1,15 @@
 package studio.script.compiler.check
 
-import studio.kernel.AssetId
 import studio.kernel.Fold
 import studio.kernel.PinId
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.kernel.SourceRef
+import studio.script.compiler.bind.Anchors
 import studio.script.compiler.bind.FileGate
 import studio.script.compiler.bind.fileDeclarations
+import studio.script.compiler.bind.paper
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.player
 import studio.script.compiler.resolve.Context
@@ -16,47 +17,58 @@ import studio.script.model.ir.Body
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.GrantMode
 import studio.script.model.ir.InteractionDef
-import studio.script.model.ir.Moment
+import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
-import studio.script.model.ir.RegionAt
 import studio.script.model.ir.Resolution
-import studio.script.model.ir.Stretch
+import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.ir.parts
 
 /**
  * On every road that reaches a question, one right answer to it was on the phone before: its message, its paper, its
- * picture, its film or its file. A warning, for the list of answers always opens. Words the player types or chooses, a
- * time and a place inside an app are answers of another kind. Those are judged only when an opening film gives them away.
+ * picture, its film or its file. The list of answers always opens, so in a draft it is a warning. A release waits for it,
+ * unless `# MEANT: why` stands above the question. Words the player types or chooses, a time and a place inside an app are
+ * answers of another kind. Those are judged only when an opening film gives them away.
  */
 internal object FairPlay : SeasonCheck {
     override fun check(input: SeasonInput): List<Problem> {
         val things = Things(input)
         val roads = RoadsWithout(input.episodes, input.source.player)
+        val meant = input.tree.episodes.flatMapTo(mutableSetOf()) { it.meant() }
         return input.episodes.flatMapIndexed { index, episode ->
             val judged = OwnJudges.of(episode)
             episode.pack.ops.mapIndexedNotNull { pc, op ->
-                val ask = (op as? Op.Ask)?.takeIf { it.interaction !in judged }
+                val ref = episode.sources.refs[pc]
+                val ask = (op as? Op.Ask)?.takeIf { it.interaction !in judged && ref !in meant }
                 val ways = ask?.let { things.ways(Spot(index, pc), episode.pack.interactions[it.interaction]) }
-                val missing = ways?.let { roads.find(Spot(index, pc), it) }.orEmpty()
-                if (missing.isEmpty()) null else problem(episode.sources.refs[pc], missing, ways.orEmpty().flatten())
+                ways?.let { roads.find(Spot(index, pc), it) }?.let { problem(ref, it, ways.flatten()) }
             }
         }
     }
 
     private fun problem(
         ref: SourceRef,
-        roads: List<String>,
+        found: Unanswered,
         things: List<Thing>,
     ): Problem {
-        val on = roads.joinToString(" or ") { it.ifEmpty { "every road" } }
+        if (found.tooMany != null) {
+            val names = things.map { it.name }.distinct().joinToString(", ")
+            val many = "Not checked: this question hangs on ${found.tooMany} flags, more than the studio can follow"
+            val message = "$many. Does the player always have $names by then? $MEANT"
+            return Problem(ProblemCode.STORY_ANSWER_UNCHECKED, Severity.WARNING, message, ref)
+        }
+        val on = found.roads.joinToString(" or ") { it.ifEmpty { "every road" } }
         val missing = things.map { "${it.name} comes ${it.comes}" }.distinct().joinToString(", and ")
-        val message = "On $on this question can come before its answer: $missing."
+        val message = "On $on this question can come before its answer: $missing. $MEANT"
         return Problem(ProblemCode.STORY_ANSWER_ABSENT, Severity.WARNING, message, ref)
     }
 }
+
+/** A release waits for a question that nobody can answer on some road. */
+internal fun List<Problem>.heldFor(known: KnownFindings): List<Problem> =
+    map { if (it.code == ProblemCode.STORY_ANSWER_ABSENT) known.held(it) else it }
 
 /** An instruction of an episode of the season, or one answer of the question that stands there. */
 internal data class Spot(
@@ -110,11 +122,27 @@ private class Things(
     ): List<List<Thing>> =
         option.targets
             .filterNot { it is Target.Pick }
-            .map { target -> target.leaves().filterNot { question.brings(it) }.mapNotNull { thing(at, it) } }
+            .flatMap { it.ways() }
+            .map { way -> way.filterNot { question.brings(it) }.mapNotNull { thing(at, it) } }
             .ifEmpty { listOf(listOfNotNull(opening.words(option.label, at.ref))) }
 
     /** A comparison shows its own two pictures. */
     private fun InteractionDef.brings(target: Target) = tool == COMPARE && target is Target.Hotspot
+
+    /** A set that wants only some of its things is met by any so many of them. */
+    private fun Target.ways(): List<List<Target>> =
+        if (this is SetOf && enough < items.size && items.size <= MANY) {
+            items.toList().some(enough).map { some -> some.flatMap { it.leaves() } }
+        } else {
+            listOf(leaves())
+        }
+
+    private fun List<Target>.some(count: Int): List<List<Target>> =
+        if (count == NONE) {
+            listOf(emptyList())
+        } else {
+            flatMapIndexed { at, one -> drop(at.inc()).some(count.dec()).map { listOf(one) + it } }
+        }
 
     private fun Target.leaves(): List<Target> = parts().ifEmpty { return listOf(this) }.flatMap { it.leaves() }
 
@@ -131,16 +159,9 @@ private class Things(
             is Target.Hotspot -> picture(target.asset.value)
             is Target.File -> file(target.id.value)
             is Target.Line -> file(target.file.value)
+            is LogRowTarget -> file(target.file.value)
             is Target.Text -> opening.words(target.folded, at.ref)
-            else -> target.film()?.let { picture(it.value) }
-        }
-
-    private fun Target.film(): AssetId? =
-        when (this) {
-            is Moment -> clip
-            is Stretch -> clip
-            is RegionAt -> clip
-            else -> null
+            else -> target.paper()?.let { picture(it.value) }
         }
 
     /** A conversation shows the messages of its own episode. */
@@ -198,14 +219,34 @@ private class Things(
         return if (from.isEmpty()) opening.film(asset) ?: file(asset) else Thing("the picture $asset", from.toSet())
     }
 
+    /** Null for a file that is always there, or that another season has opened. */
     private fun file(id: String): Thing? {
-        val gate =
-            files.entries
-                .find { it.key.value == id }
-                ?.value
-                ?.gate
-        val pin = if (gate is FileGate.Pin) pin(gate.id) else return null
-        return Thing("the file $id", pin.from, pin.comes)
+        val entry = files.entries.find { it.key.value == id }?.value ?: return null
+        return when (val gate = entry.gate) {
+            is FileGate.Pin -> {
+                input.tree.pins.pins[gate.id]
+                    ?.let { pin(gate.id) }
+                    ?.let { Thing("the file $id", it.from, it.comes) }
+            }
+
+            is FileGate.Point -> {
+                line(gate)?.let { Thing("the file $id" + input.episodes[it.first().episode].lines(it), it) }
+            }
+
+            FileGate.Always -> {
+                null
+            }
+        }
+    }
+
+    /** The line of this season that opens a file. */
+    private fun line(gate: FileGate.Point): Set<Spot>? {
+        val index = input.episodes.indexOfFirst { it.pack.header.episode == gate.episode }
+        val episode = input.episodes.getOrNull(index) ?: return null
+        val script = input.tree.episodes.first { it.number == gate.episode }
+        val refs = episode.sources.refs
+        val line = Anchors(input.tree, script).at(gate.anchor, refs.first()).getOrNull()?.ref
+        return episode.spots(index) { pc, _ -> refs[pc] == line }.ifEmpty { null }
     }
 
     private fun LoweredEpisode.spots(
@@ -234,5 +275,9 @@ private class Things(
 
     private companion object {
         const val COMPARE = "compare"
+        const val NONE = 0
+
+        /** With more things than these a set has too many ways, and all of them are asked for. */
+        const val MANY = 8
     }
 }

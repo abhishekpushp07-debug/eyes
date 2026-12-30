@@ -72,11 +72,11 @@ internal class NeedsTableTest {
         assertEquals("pin=30", counts["PAPER"])
         assertEquals("action=4 card=9 clock=5 compare=4 cross=4 dialog=4 proof=5 reply=5 search=5", counts["PROMPT"])
         assertEquals(emptyList(), needs.filter { it.state == NeedState.New })
-        assertEquals("how.search", counted(needs.filter { it.bound })["NOTE"])
+        assertEquals("how.channel how.search", counted(needs.filter { it.bound })["NOTE"])
         assertEquals(emptyList(), needs.filter { it.bound && it.state != NeedState.Ready })
         assertEquals(NeedState.Planned(PHONES), needs.first { it.kind == NeedKind.PHONE }.state)
         val page = NeedsTable.markdown(needs)
-        assertTrue("| an answer inside a film | 54 | 1 | 0 | e1.story: " in page, page)
+        assertTrue("| a film with its length |  | 1 | 0 | e1.story: " in page, page)
         assertTrue(page.indexOf("play as plain text until then") < page.indexOf("## These play"))
     }
 

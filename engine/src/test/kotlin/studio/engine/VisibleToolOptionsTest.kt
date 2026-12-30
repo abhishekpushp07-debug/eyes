@@ -1,69 +1,25 @@
 package studio.engine
 
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import studio.engine.director.Pace
 import studio.engine.query.OptionView
 import studio.engine.query.confirmLocalToolOption
-import studio.engine.query.confirmSearchOption
 import studio.engine.query.localToolOptions
-import studio.engine.query.searchOptions
-import studio.engine.session.Intent
 import studio.engine.vm.Input
-import studio.engine.world.Item
-import studio.kernel.AppId
-import studio.kernel.AssetId
 import studio.kernel.PinId
 import studio.kernel.StoryClock
-import studio.script.model.ContactKind
 import studio.script.model.ir.Body
 import studio.script.model.ir.Details
-import studio.script.model.ir.EpisodePack
-import studio.script.model.ir.FileContent
-import studio.script.model.ir.FileDef
-import studio.script.model.ir.FileDetails
-import studio.script.model.ir.FileDirectory
-import studio.script.model.ir.FileFolder
-import studio.script.model.ir.FileOrigin
-import studio.script.model.ir.FileVisibility
-import studio.script.model.ir.GrantMode
-import studio.script.model.ir.InteractionDef
-import studio.script.model.ir.Op
-import studio.script.model.ir.OpContext
-import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Phrase
-import studio.script.model.ir.PinDef
-import studio.script.model.ir.Presentation
-import studio.script.model.ir.Resolution
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.ir.words
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-internal class VisibleToolOptionsTest {
-    private val fixture = sample()
-    private val thread =
-        fixture.first.cast.threads
-            .first()
-    private val chat = OpContext.InThread(thread.id)
-    private val ticket = PinId("ticket")
-    private val map = PinId("map")
-    private val held = listOf(ticket, map)
-    private val files =
-        fixture.second.header.run {
-            val gates = listOf(FileVisibility.Always, FileVisibility.Granted(PinId("later"), season))
-            val rows =
-                gates.mapIndexed { index, gate ->
-                    val paper = FileContent.Document("paper$index", FileOrigin(season, episode), SECOND)
-                    FileDef(AssetId("paper$index"), FileDetails("box", "Paper", date), paper, gate)
-                }
-            FileDirectory(listOf(FileFolder("box", "Box")), rows)
-        }
+internal class VisibleToolOptionsTest : ToolOptionsRig() {
     private val pinOptions =
         listOf(
             option("Map", Target.Pin(map)),
@@ -129,61 +85,6 @@ internal class VisibleToolOptionsTest {
         assertEquals(listOf("Map", "Ticket"), rows("pins(ticket,map)").map { it.label })
         assertTrue(rows("pins(ticket,later)").isEmpty())
         assertTrue(rows("pins(ticket,ticket)").isEmpty())
-    }
-
-    @Test
-    fun searchConfirmsTheRevealedMessageByAddressAndHidesShadowedLabels() {
-        val options =
-            listOf(
-                option("Missing", Target.Message(thread.id, "unreleased")),
-                option("Receipt", Target.Message(thread.id, "ticket")),
-                option("Same row", Target.Message(thread.id, "platform")),
-            )
-        val fields = buildJsonObject { put("optionDelayMs", DELAY_MS) }
-        open("search", options, fields).use { time ->
-            val session = time.director
-            val frame = session.state.value
-            val message =
-                frame.view
-                    .items(chat)
-                    .filterIsInstance<Item.Bubble>()
-                    .last()
-            val row = OptionView(SECOND, "Receipt", false)
-            val receipts = mutableListOf<Boolean>()
-            assertTrue(session.localToolOptions(frame, LIMIT, DELAY_MS).isEmpty())
-            assertTrue(session.searchOptions(frame, LIMIT, DELAY_MS.dec()).isEmpty())
-            assertEquals(listOf(row), session.searchOptions(frame, NONE, DELAY_MS))
-            assertFalse(session.confirmSearchOption(frame.copy(), row, NONE, DELAY_MS, receipts::add))
-            assertFalse(session.confirmSearchOption(frame, row.copy(tried = true), NONE, DELAY_MS, receipts::add))
-            assertTrue(session.confirmSearchOption(frame, row, NONE, DELAY_MS, receipts::add))
-            time.advanceUntilIdle()
-            assertTrue(session.searchOptions(frame, NONE, DELAY_MS).isEmpty())
-            assertEquals(listOf(true), receipts)
-            assertEquals(Input.Choose(FIRST, SECOND), session.journal.inputs.single())
-        }
-    }
-
-    @Test
-    fun searchWithoutMessagesRequiresAnInstalledAppOrNonemptyWords() {
-        val text = Target.Text("platform")
-        val options =
-            listOf(
-                option("Missing", Target.App(AppId("absent"))),
-                option("Station", text),
-                option("Blank", Target.Text(" ")),
-            )
-        val fields = buildJsonObject { put("missLimit", LIMIT) }
-        open("search", options, fields).use { time ->
-            val session = time.director
-            val frame = session.state.value
-            val row = OptionView(SECOND, "Station", false)
-            assertTrue(session.searchOptions(frame, LIMIT.dec(), DELAY_MS).isEmpty())
-            assertEquals(listOf(row), session.searchOptions(frame, LIMIT, NO_TIME))
-            assertTrue(session.confirmSearchOption(frame, row, LIMIT, NO_TIME) { assertTrue(it) })
-            time.advanceUntilIdle()
-            // Persist the selected option without the player's search text.
-            assertEquals(Input.Choose(FIRST, SECOND), session.journal.inputs.single())
-        }
     }
 
     /** Two of three are enough, and the third was never delivered. The list may not hide the right row for that. */
@@ -252,43 +153,6 @@ internal class VisibleToolOptionsTest {
                 time.advanceUntilIdle()
                 assertEquals(Input.Choose(FIRST, place), session.journal.inputs.single(), note.words())
             }
-        }
-    }
-
-    private fun option(
-        label: String,
-        target: Target,
-    ) = OptionDef(label, targets = listOf(target))
-
-    private fun open(
-        tool: String,
-        options: List<OptionDef>,
-        fields: JsonObject,
-        lines: List<Body> = listOf(Body.Text("Platform ticket")),
-    ): SessionClock {
-        val title = fixture.first.copy(files = files)
-        val me =
-            title.cast.contacts
-                .first { it.kind == ContactKind.ME }
-                .id
-        val sender = thread.members.first { it != me }
-        val question = InteractionDef(Presentation.TOOL, tool, Resolution.COMMIT, "Which?", null, options)
-        val before =
-            listOf(Op.Enter(chat)) + lines.map { Op.Say(sender, it) } +
-                held.map { Op.Grant(it, GrantMode.AUTO) }
-        val episode =
-            EpisodePack(
-                fixture.second.header,
-                before + Op.Ask(FIRST) + Op.Lock("End", true),
-                listOf(question),
-                pins = (held + PinId("later")).map { PinDef(it, it.value, "") },
-                direction = mapOf("choice.${before.size}" to fields),
-            )
-        return (title to episode).sessionClock().also { time ->
-            time.perform(Intent.SetPace(Pace.INSTANT))
-            time.perform(Intent.Unlock())
-            time.perform(Intent.Focus(chat))
-            assertEquals(tool, assertNotNull(time.director.state.value.interaction).tool)
         }
     }
 

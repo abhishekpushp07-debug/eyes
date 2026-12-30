@@ -144,6 +144,7 @@ internal class SeasonRules(
                 // 63
                 SocialRules,
                 PictureRules,
+                FeedCrop,
                 SocialFairPlay,
                 StreamRules,
                 EditRules,

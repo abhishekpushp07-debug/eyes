@@ -81,6 +81,14 @@ internal class SlicePlayer(
         error("Timeout at $stage")
     }
 
+    /** The clock on the wall and the clock of the story go on together, and a frame is drawn. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun pass() {
+        ShadowSystemClock.advanceBy(Duration.ofMillis(INTERVAL))
+        (RuntimeEnvironment.getApplication() as FrameApp).tasks.scheduler.advanceTimeBy(INTERVAL)
+        frames.step()
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     fun reachDecision() {
         val scheduler = (RuntimeEnvironment.getApplication() as FrameApp).tasks.scheduler
@@ -106,9 +114,7 @@ internal class SlicePlayer(
                 }
 
                 else -> {
-                    ShadowSystemClock.advanceBy(Duration.ofMillis(INTERVAL))
-                    scheduler.advanceTimeBy(INTERVAL)
-                    frames.step()
+                    pass()
                 }
             }
         }

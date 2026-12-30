@@ -41,4 +41,6 @@ object Character {
     fun isLetterOrDigit(point: Int): Boolean = standIn()
 
     fun getType(point: Int): Int = standIn()
+
+    fun toString(point: Int): String = standIn()
 }

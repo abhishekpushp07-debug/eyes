@@ -7,6 +7,7 @@ import studio.app.walk.hands.CompareHand
 import studio.app.walk.hands.CrossHand
 import studio.app.walk.hands.OptionHand
 import studio.app.walk.hands.PageHand
+import studio.app.walk.hands.PlaceHand
 import studio.app.walk.hands.ProofHand
 import studio.app.walk.hands.SearchHand
 import studio.app.walk.hands.SendHand
@@ -69,6 +70,7 @@ internal class Hands(
                     SearchHand,
                     UnlockHand,
                     CrossHand,
+                    PlaceHand,
                     WaitHand,
                     ClaimHand,
                 ),
