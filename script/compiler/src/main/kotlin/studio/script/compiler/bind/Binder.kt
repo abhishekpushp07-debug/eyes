@@ -126,7 +126,7 @@ public object Binder {
     ): SeasonTree {
         if (bindings.isEmpty()) return tree
         val errors = tree.problems.toMutableList()
-        val registers = mutableListOf<DocBinding>()
+        val papers = mutableListOf<DocBinding>()
         val episodes =
             tree.episodes.map { episode ->
                 val file = bindings[episode.number]
@@ -134,8 +134,8 @@ public object Binder {
                     episode
                 } else {
                     val anchors = Anchors(tree, episode, directory)
-                    val data = EpisodeBinder(anchors, file, errors, registers.toList()).resolve(assets)
-                    registers += data.documents.filter { it.kind == "log" }
+                    val data = EpisodeBinder(anchors, file, errors, papers.toList()).resolve(assets)
+                    papers += data.documents.filter { it.kind != "info" }
                     episode.copy(bindings = episode.bindings.copy(overrides = data))
                 }
             }
@@ -152,8 +152,8 @@ private class EpisodeBinder(
     val anchors: Anchors,
     val file: BindingFile,
     val problems: MutableList<Problem>,
-    /** Of the episodes before this one. */
-    val registers: List<DocBinding> = emptyList(),
+    /** What he read in the episodes before this one. */
+    val earlier: List<DocBinding> = emptyList(),
 ) {
     private fun <T> Outcome<T>.checked(): T? {
         problems.addAll(problemsOrEmpty())
@@ -268,7 +268,7 @@ private class EpisodeBinder(
         documents: List<DocBinding>,
     ): BoundTargets {
         val parser = TargetBinding(anchors, file, anchors.tree.apps)
-        val clocks = ClockBinding(anchors, documents + registers)
+        val clocks = ClockBinding(anchors, documents + earlier)
         val films = FilmChoices(file)
         val byChoice = mutableMapOf<SourceRef, InteractionBinding>()
         val byOption = mutableMapOf<SourceRef, List<Target>>()
