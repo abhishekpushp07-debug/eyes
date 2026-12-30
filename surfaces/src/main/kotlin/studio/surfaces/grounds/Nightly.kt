@@ -124,7 +124,9 @@ internal fun Nightly(
                 val beside = (wide - row.size) * HALF
                 if (beside > OPEN) Spacer(Modifier.weight(beside))
                 row.forEach { choice ->
-                    key(choice.index) { Suspect(choice, dark, pictures, Modifier.weight(PLACE)) { choose(choice.index) } }
+                    key(choice.index) {
+                        Suspect(choice, dark, pictures, Modifier.weight(PLACE)) { choose(choice.index) }
+                    }
                 }
                 if (beside > OPEN) Spacer(Modifier.weight(beside))
             }
