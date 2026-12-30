@@ -1,3 +1,4 @@
+from itertools import combinations
 from pathlib import Path
 
 expected = (
@@ -5,6 +6,11 @@ expected = (
     "DeletionRequest", "ConfigurationFetch", "StatisticsFetch",
 )
 agent = " + User-Agent (app version only)"
+post_consents = {
+    "UsageBatch": "Adult usage grant",
+    "CrashReport": "Diagnostics granted at incident and send",
+    "DeletionRequest": "Explicit delete request",
+}
 fetches = {
     "ConfigurationFetch": ("Fixed path", "Held for review of the path-only exception in §4.5"),
     "StatisticsFetch": ("Completed episode path", "Usage granted and title enabled, pending P46.11 path-only review"),
@@ -27,32 +33,42 @@ def valid(lines):
         and all(len(row) == 6 and all(row) for row in rows)
         and tuple(row[0] for row in rows) == expected
         and all(row[1].endswith(agent) and row[1].count("User-Agent") == 1 for row in rows[3:])
+        and all(row[-1] == post_consents[row[0]] for row in rows[3:6])
         and all((row[1].removesuffix(agent), row[-1]) == fetches[row[0]] for row in rows[-2:])
     )
 
 
 body = table("P46.01")
 if not valid(body):
-    raise SystemExit("Expected P45.01, five studio rows with the version-only User-Agent and both fetch reviews")
-blank = body[-1].split("|")
-blank[2] = " "
-bad = [body[:-1], body + body[-1:], body[:-1] + body[-2:-1], body[:-1] + ["|".join(blank)]]
-for index in range(2, 5):
-    changed = body.copy()
-    fields = changed[index].split("|")
-    fields[-2] = " Different consent "
-    changed[index] = "|".join(fields)
-    bad.append(changed)
-for index in range(5, 10):
-    for replacement in ("", " + User-Agent (app version and model)"):
+    raise SystemExit("Expected P45.01, version-only User-Agent, exact POST consent and both fetch reviews")
+bad = [body[:-1], body + body[-1:], body[:-1] + body[-2:-1]]
+for index, row in enumerate(body):
+    for column in range(1, 7):
         changed = body.copy()
-        changed[index] = changed[index].replace(agent, replacement)
+        fields = row.split("|")
+        fields[column] = " "
+        changed[index] = "|".join(fields)
         bad.append(changed)
-for index in (8, 9):
+for index in range(2, len(body)):
     changed = body.copy()
     fields = changed[index].split("|")
     fields[-2] = " No grant needed "
     changed[index] = "|".join(fields)
+    bad.append(changed)
+for index in range(5, len(body)):
+    for replacement in ("", " + User-Agent (app version and model)"):
+        changed = body.copy()
+        changed[index] = changed[index].replace(agent, replacement)
+        bad.append(changed)
+for index in range(2, len(body) - 1):
+    changed = body.copy()
+    changed[index], changed[index + 1] = changed[index + 1], changed[index]
+    bad.append(changed)
+for left, right in combinations(range(5, len(body)), 2):
+    changed = body.copy()
+    a, b = body[left].split("|"), body[right].split("|")
+    a[-2], b[-2] = b[-2], a[-2]
+    changed[left], changed[right] = "|".join(a), "|".join(b)
     bad.append(changed)
 if any(valid(case) for case in bad):
     raise SystemExit("Invalid outbound table accepted")
