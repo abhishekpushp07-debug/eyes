@@ -92,7 +92,7 @@ internal fun SlicePlayer.picture(
     error("$file is not what stands there, but this far away: $away")
 }
 
-private fun SlicePlayer.draw(place: Rect): Bitmap {
+internal fun SlicePlayer.draw(place: Rect): Bitmap {
     val screen =
         object : Picture() {
             override fun getWidth() = root.width
@@ -112,7 +112,7 @@ private fun SlicePlayer.draw(place: Rect): Bitmap {
 private fun Bitmap.stamp() = Bitmap.createScaledBitmap(this, STAMP, STAMP, true).also { recycle() }
 
 /** How far a colour is off, on average. */
-private fun Bitmap.awayFrom(other: Bitmap): Double =
+internal fun Bitmap.awayFrom(other: Bitmap): Double =
     (0 until width * height)
         .map { getPixel(it % width, it / width) to other.getPixel(it % width, it / width) }
         .flatMap { (here, there) -> COLOURS.map { abs((here shr it and BYTE) - (there shr it and BYTE)) } }

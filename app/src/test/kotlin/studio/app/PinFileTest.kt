@@ -119,6 +119,30 @@ internal class PinFileTest {
             player.advanceUntil("card again") { player.shows(PageStory.WHY) && player.offers(source) }
         }
 
+    /** He came back to the card and put it away. Whatever happens to the phone then, it does not come out by itself. */
+    @Test
+    fun aCardThatHePutAwayStaysAway() =
+        SlicePlayer(frames).use { player ->
+            player.openBoard()
+            player.tap("card", PageStory.TAKEN)
+            player.tap("source", source)
+            player.advanceUntil("page") { player.shows(PageStory.LINE) }
+            player.back()
+            player.advanceUntil("card again") { player.shows(PageStory.WHY) }
+            player.tap("put away", Lexicons.defaults.text(LexKeys.CHAT_BACK))
+            player.advanceUntil("board") { player.offers(PageStory.SAID) && !player.shows(PageStory.WHY) }
+            for (kind in listOf(
+                Disturbance.ROTATE,
+                Disturbance.THEME,
+                Disturbance.BACKGROUND_HOUR,
+                Disturbance.RECREATE,
+            )) {
+                player.disturb(kind) {}
+                player.advanceUntil("$kind") { player.offers(PageStory.SAID) || player.shows(PageStory.WHY) }
+                assertFalse(player.shows(PageStory.WHY), "$kind: ${player.nodes().flatMap { it.labels() }}")
+            }
+        }
+
     private fun SlicePlayer.openBoard() {
         advanceUntil("catalog") { host.startup.value != null }
         tap("library", PageStory.NAME)
