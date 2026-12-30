@@ -230,6 +230,10 @@ internal class ConnectedReturn(
             selector.call == frame.state && selector.matches(key.open)
     }
 
+    // A final read can move the selected speaker without changing this receipt or its held grant.
+    private fun stillSelected(claim: Receipt) = journal.selected() == claim && active === claim &&
+        selector.call == claim.frame.state && selector.matches(key.open)
+
     private fun play(frame: Save?): Boolean {
         if (frame == null) {
             val owner = listener ?: return false
@@ -239,7 +243,7 @@ internal class ConnectedReturn(
         // Bind every confirmation to this gain. A director lookup may itself advance the journal.
         val claim = active ?: return false
         val owner = audio.listenSelected(original.call, original.bed, line?.voice) {
-            selected(frame) && journal.selected() == claim && active === claim
+            selected(frame) && stillSelected(claim)
         } ?: return false
         if (selected(frame) && audio.listening(original.call, owner)) {
             listener = owner
@@ -252,8 +256,8 @@ internal class ConnectedReturn(
     private fun listening(visit: Visit): Receipt? {
         val claim = active ?: return null
         if (!visit.matches(host, key) || !selected(host.save ?: return null) ||
-            !visit.matches(host, key) || current() !== original || journal.selected() != claim ||
-            active !== claim || !audio.listening(original.call, listener ?: return null)) return null
+            !visit.matches(host, key) || current() !== original || !stillSelected(claim) ||
+            !audio.listening(original.call, listener ?: return null)) return null
         return claim
     }
 

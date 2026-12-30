@@ -826,6 +826,109 @@ internal class ConnectedReturnTest private constructor(kind: Kind) : DeathJourna
         }
     }
 
+    @Test fun aDelayedStopAfterTwoIncomingTicksCannotUseThePreviousSpeaker() {
+        ConnectedReturnTest(Kind.Incoming).run {
+            val ring = Ring()
+            val answer = assertNotNull(ring.recover())
+            assertTrue(answer.gain())
+            answer.sample(Control.Answer)
+            val writer = writer(selected = ring.facts)
+            val visit = writer.visit()
+            assertTrue(visit.gain())
+            val grant = assertNotNull(path.current.value)
+            val admitted = assertNotNull(writer.speechReceipt(visit, grant))
+            val cuts = mutableListOf<Receipt>()
+            fun stop(request: Receipt) {
+                if (writer.speechReceipt(visit, grant) == request) cuts += request
+            }
+            stop(admitted) // The cut request was sent. No confirmation of silence has arrived.
+            now++
+            visit.sample()
+            val middle = assertNotNull(writer.speechReceipt(visit, grant))
+            now += 999
+            visit.sample()
+            val latest = assertNotNull(writer.speechReceipt(visit, grant))
+            assertEquals(listOf(4L, 5L, 6L), listOf(admitted, middle, latest).map { it.revision })
+            assertEquals(1000L, latest.frame.activeMs)
+            assertEquals("0:01", writer.screen(visit)?.time)
+            stop(admitted)
+            stop(middle)
+            var reads = 0
+            read = { if (++reads == 4) ring.facts.accept(Position(open.id, 1000, "t")) }
+            stop(latest)
+            assertEquals(4, reads)
+            assertEquals(listOf(admitted), cuts)
+            assertNull(writer.speechReceipt(visit, grant))
+            assertNull(writer.screen(visit))
+            assertEquals(latest, record)
+            assertEquals(listOf<Input>(Input.CallAnswer("pick")), ring.inputs)
+            assertEquals(listOf(null, null, "voice-2"), mixes.map { it.line })
+            assertSame(grant, path.current.value)
+        }
+    }
+
+    @Test fun aDelayedDrainCannotCreditTheOldSpeakerOrStopARenewedListener() {
+        ConnectedReturnTest(Kind.Incoming).run {
+            val facts = selector()
+            val first = writer(selected = facts)
+            val old = first.visit()
+            assertTrue(old.gain())
+            val grant = assertNotNull(path.current.value)
+            val admitted = assertNotNull(first.speechReceipt(old, grant))
+            now++
+            old.sample()
+            val middle = assertNotNull(first.speechReceipt(old, grant))
+            now += 199
+            old.sample()
+            val latest = assertNotNull(first.speechReceipt(old, grant))
+            assertEquals(500L, latest.frame.activeMs)
+            var reads = 0
+            read = { if (++reads == 4) facts.accept(Position(open.id, 60000, "t")) }
+            assertNull(first.screen(old))
+            assertEquals(4, reads)
+            assertEquals(latest, record)
+            // The director independently confirms the original speaker before the focus change.
+            facts.accept(Position(open.id, 60000, "s"))
+            old.loss()
+            val second = writer(selected = facts)
+            val fresh = second.visit()
+            assertTrue(fresh.gain())
+            val renewed = assertNotNull(second.speechReceipt(fresh, grant))
+            assertEquals(latest.copy(revision = 5), renewed)
+            for (stale in listOf(admitted, middle, latest)) {
+                assertNull(first.speechReceipt(old, grant))
+                assertNotEquals(stale, second.speechReceipt(fresh, grant))
+            }
+            old.loss()
+            assertEquals(renewed, record)
+            assertSame(grant, path.current.value)
+            assertEquals("1:00", second.screen(fresh)?.time)
+            assertEquals(1, mixes.count { it.blip == "connect" })
+            assertEquals(listOf("voice-2", null, "voice-2"), mixes.map { it.line })
+            fresh.loss()
+            assertSame(grant, path.current.value)
+            assertTrue(audio.end(call))
+            assertNull(path.current.value)
+        }
+    }
+
+    @Test fun aSpeakerChangeDuringFinalReservationConfirmationCannotStartTheOldLine() {
+        ConnectedReturnTest(Kind.Incoming).run {
+            val facts = selector()
+            val first = writer(selected = facts)
+            val visit = first.visit()
+            var reads = 0
+            read = {
+                if (path.current.value != null && ++reads == 2) facts.accept(Position(open.id, 59800, "t"))
+            }
+            assertFalse(visit.gain())
+            assertEquals(2, reads)
+            assertTrue(mixes.none { it.line != null || it.blip != null })
+            assertNull(path.current.value)
+            assertEquals(Receipt(key, initial, 2), record)
+        }
+    }
+
     @Test fun aRenewalDuringTheFinalPauseLookupCannotRevealOverTheNewReceipt() {
         ConnectedReturnTest(Kind.Incoming).run {
             val facts = selector()

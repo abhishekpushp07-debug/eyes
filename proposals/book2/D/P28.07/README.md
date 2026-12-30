@@ -303,3 +303,21 @@ Only the fresh visit can claim 5. A superseded move cannot publish its
 speaker even if the saved line remains identical. The final journal read
 must be a serialized snapshot of the selected store. Real clip delivery
 and durable ownership remain open.
+
+## A delayed stop after two ticks
+
+Retain the first receipt on a queued cut even when its reply goes missing.
+Only the completion of that same playing line may follow the continuing
+visit's confirmed ticks. A delayed confirmation of silence cannot issue
+a second stop or release the call's grant. Check the selected opening,
+speaker and elapsed time again after the final journal read. A speaker
+can change on the same tick while the revision and grant still match.
+
+Run `bash verify.sh`. Answer an incoming ring and sample 1 ms and 999 ms.
+The writer rejects queued stops for revisions 4 and 5. A speaker change
+during the final read also rejects 6. Another test changes the speaker
+at 1:00 during a screen read, then restores the confirmed speaker and
+renews focus. Old receipts cannot stop that listener. Only the supervisor
+ends the reservation. A separate first-gain check prevents a stale line
+from reaching output. These JVM checks use fake requests and a synthetic
+journal. Clip drain confirmation and actual playback remain host duties.

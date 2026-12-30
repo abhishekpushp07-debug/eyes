@@ -65,6 +65,25 @@ internal class ConnectedCallTest {
         assertEquals(listOf(open.id to prompt.act), sent)
     }
 
+    @Test fun aSpeakerChangeAfterDrawingEndRequiresTheCurrentViewBeforeSubmission() {
+        val drawn = replay()
+        val grant = assertNotNull(control.authorize(prompt))
+        val first = assertNotNull(control.attach(grant, drawn))
+        assertTrue(first.enabled)
+        selected.accept(Position(open.id, 0, "a"))
+        press(Button.End, first) { fail() }
+        assertFalse(first.enabled)
+        assertTrue(sent.isEmpty())
+        first.detach()
+        assertNull(control.attach(grant, drawn))
+        val current = assertNotNull(control.attachWriter(grant, selected))
+        drawn.accept(Position(open.id, 0, "a"))
+        press(Button.End, first) { fail() }
+        assertTrue(sent.isEmpty())
+        repeat(2) { press(Button.End, current) { fail() } }
+        assertEquals(listOf(open.id to prompt.act), sent)
+    }
+
     @Test fun furnitureShakesAndAnUnrelatedPromptCannotEnd() {
         assertNull(control.authorize(prompt.copy(hand = Hand.Other)))
         assertNull(control.authorize(prompt.copy(open = open.copy(time = 5))))
