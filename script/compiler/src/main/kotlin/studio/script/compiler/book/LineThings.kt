@@ -149,7 +149,7 @@ internal class LineThings(
         }
     }
 
-    /** What follows each option: what he sends himself, and what he hears to it. Nor is a wrong proof left without an answer. */
+    /** What follows each option: what he sends himself, and what he hears to it. A wrong proof hears something too. */
     private fun replies(
         ask: Op.Ask,
         thread: ThreadId,
