@@ -23,6 +23,7 @@ import studio.script.model.story.SoundSide
 import studio.script.model.words.P62Words
 import studio.surfaces.SpokenScreen
 import studio.surfaces.ToolSession
+import studio.surfaces.clickable
 import studio.surfaces.description
 import studio.surfaces.label
 import studio.surfaces.spokenScreen
@@ -110,6 +111,8 @@ internal class BenchPluginTest {
                     swipe(words.text(P62Words.TURN), up = false, times = 2)
                 }
                 solve(Target.Time(StoryClock(971), StoryClock(971)), P62Words.ANSWER) {
+                    // The question is new, so the voice is up again and hides the bell. "Next sound" does not betray it.
+                    swipe(words.text(P62Words.VOICE), up = false, times = 10)
                     nextUntil(words, "One heavy stroke of metal")
                     press("The big bell")
                 }
@@ -205,7 +208,8 @@ internal class BenchPluginTest {
                 "asked in plain sight",
             )
             press()
-            assertEquals(listOf(answer), host.sent)
+            val glass = nodes().filter { it.clickable }.map { it.label + it.description }
+            assertEquals(listOf(answer), host.sent, "$language, misses ${missed.size}, on the glass $glass")
             play(Input.Submit(request.interaction.index, answer))
             nodes()
         }
