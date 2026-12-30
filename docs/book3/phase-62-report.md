@@ -1,6 +1,6 @@
 # Phase 62 · the sound bench · report
 
-**DRAFT, 29 December 2026, 11:40 UTC.** The phase is not finished; the work is paused, see `resume/s08.md`. What has no number yet says "open".
+**DRAFT, 30 December 2026.** The phase is not finished, see `resume/s08.md`. What has no number yet says "open".
 
 ## The exit gate, line by line
 
@@ -33,16 +33,18 @@ The numbers of size and speed stand in `phase-62-numbers.md`.
 A player who knew nothing went through the whole app. The questions can all be answered on every road, and the words alone carry all six. What went well: "Something behind
 the voice" made him pull the voice down at once, and two rooms that differ explain themselves at the line where they meet. What he stumbled over, and what became of it:
 
+**The right column is true with the patches of W1 and W3 (`wip/s08-w1-now`, `wip/s08-w3-now`), which are being joined on 30 December and have not run on Android yet.**
+
 | He met | Now |
 | --- | --- |
 | The open page did not show its question. Our own pictures hid it, because they drew the bar by hand | the page draws the bar itself; the walk asserts it on every bench |
-| After a wrong answer: "No matches found." | open: a sentence of the bench |
+| After a wrong answer: "No matches found." | "Not this one. Try another." The phone looks for a word of the tool before its own; the walk asserts it |
 | Whoever goes by the words stops 0.5 s too late, and half a second is the whole tolerance | a stop means the place where the newest words began, for players who get no sound |
-| The reader steps by whole seconds, so what lasts 0.6 s is never said | open (P62.22) |
-| Known hours lay on every question, the brightest thing on the page | open: below the faders where no hour is asked |
-| Nothing said that the head and the three plates can be moved | open |
-| A fader was still down from two questions ago, and the bell was gone with it | open: a new question begins with the whole recording |
-| Without the files there was no picture, no key and no word why | open |
+| The reader steps by whole seconds, so what lasts 0.6 s is never said | a swipe stops where the words change, and "next sound" goes from one to the next; the walk with closed eyes finds the cut without feeling for it |
+| Known hours lay on every question, the brightest thing on the page | below the faders where no hour is asked |
+| Nothing said that the head and the three plates can be moved | the voice plate goes a little down and back once, and the ear hears it; a word stands beside the head until he has turned it. With reduced motion or a reader it is a sentence |
+| A fader was still down from two questions ago, and the bell was gone with it | a new question begins with the whole recording; place and pin stay. One key puts it back at any time |
+| Without the files there was no picture, no key and no word why | "The recording cannot be played here. The words tell what is in it." |
 
 
 ## What was changed because somebody else read it
