@@ -10,6 +10,7 @@ PROMPT	dialog	ready	a window that asks
 PROMPT	field	ready	orders on the plan
 PROMPT	film	ready	a place or a moment in a film
 PROMPT	leak	61	who passed it on
+PROMPT	place	ready	a question that is answered in a room
 PROMPT	proof	ready	show a paper
 PROMPT	reply	ready	an answer in a chat
 PROMPT	search	ready	search the phone
