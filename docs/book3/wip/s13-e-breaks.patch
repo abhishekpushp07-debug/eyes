@@ -1,4 +1,4 @@
-# base 3b08a670d (book3/s13) · breaks of P69.05, P69.15 and the film page of P69.10, with the owed tests, as they stood at 20:31 UTC
+# base 3b08a670d (book3/s13) · breaks of P69.05, P69.15 and the film page of P69.10, with the owed tests; the last two commits never compiled
 diff --git a/docs/book3/one-evening.md b/docs/book3/one-evening.md
 index 82f943fc2..d6b97949a 100644
 --- a/docs/book3/one-evening.md
@@ -226,15 +226,17 @@ index 000000000..bd86906ae
 +]
 diff --git a/docs/book3/wip/s13-tools/tables/e-needs.py b/docs/book3/wip/s13-tools/tables/e-needs.py
 new file mode 100644
-index 000000000..c08cb441e
+index 000000000..baa8f4acf
 --- /dev/null
 +++ b/docs/book3/wip/s13-tools/tables/e-needs.py
-@@ -0,0 +1,34 @@
+@@ -0,0 +1,38 @@
 +# P69.05, the rule: are these episodes settled? A yes too early is the fault that counts.
 +MODULE = ':script:compiler'
-+TESTS = ['studio.script.compiler.NeedsClosedTest', 'studio.script.compiler.WaitsForTest']
++TESTS = ['studio.script.compiler.NeedsClosedTest', 'studio.script.compiler.WaitsForTest',
++         'studio.script.compiler.WaitsForRowsTest', 'studio.script.compiler.KnownFindingsTest']
 +R = 'script/compiler/src/main/kotlin/studio/script/compiler/'
 +N, W = R + 'report/NeedsClosed.kt', R + 'check/WaitsFor.kt'
++FILES = 'episodes.flatMap { listOf(written.getValue(it), "seasons/$season/e$it.bind.toml") }.toSet()'
 +BREAKS = [
 +    ('n-draft', N, 'true', 'false'),
 +    ('n-first-season', N, 'it.id == season', 'true'),
@@ -249,10 +251,12 @@ index 000000000..c08cb441e
 +    ('n-broken-warns', N, 'title.compilation.problems.filter { it.severity == Severity.ERROR }',
 +     'title.compilation.problems.filter { it.severity == Severity.ERROR }.map { it.copy(severity = Severity.WARNING) }'),
 +    ('n-broken', N, 'it.severity == Severity.ERROR', 'false'),
-+    ('n-whole-title', N, 'episodes.mapTo(mutableSetOf(), written::getValue)', 'null'),
-+    ('n-first-only', N, 'episodes.mapTo(mutableSetOf(), written::getValue)', 'setOf(written.getValue(episodes.first))'),
-+    ('n-without-last', N, 'episodes.mapTo(mutableSetOf(), written::getValue)', 'episodes.toList().dropLast(1).mapTo(mutableSetOf(), written::getValue)'),
-+    ('n-without-first', N, 'episodes.mapTo(mutableSetOf(), written::getValue)', 'episodes.drop(1).mapTo(mutableSetOf(), written::getValue)'),
++    ('n-whole-title', N, FILES, 'null'),
++    ('n-first-only', N, FILES, FILES.replace('episodes.', 'episodes.take(1).')),
++    ('n-without-last', N, FILES, FILES.replace('episodes.', 'episodes.toList().dropLast(1).')),
++    ('n-without-first', N, FILES, FILES.replace('episodes.', 'episodes.drop(1).')),
++    ('n-chapter-only', N, FILES, FILES.replace(', "seasons/$season/e$it.bind.toml"', '')),
++    ('n-other-block', N, '"seasons/$season/e$it.bind.toml"', '"seasons/$season/e1.bind.toml"'),
 +    ('w-only-things', W, 'only == null || it.placed.place.item.file in only', 'true'),
 +    ('w-only-rows', W, 'only == null || here.any { row in it.rows }', 'true'),
 +    ('w-no-rows', W, 'only == null || here.any { row in it.rows }', 'only == null'),
@@ -359,7 +363,7 @@ index 1bcb5bd7f..ecca77448 100644
          const val CART = "script/compiler/build/fixtures/cart"
          const val ENOUGH = 20
 diff --git a/script/cli/src/test/kotlin/studio/script/cli/NeedsClosedCommandTest.kt b/script/cli/src/test/kotlin/studio/script/cli/NeedsClosedCommandTest.kt
-index 3e22418e9..a7f954f44 100644
+index 3e22418e9..708b8af31 100644
 --- a/script/cli/src/test/kotlin/studio/script/cli/NeedsClosedCommandTest.kt
 +++ b/script/cli/src/test/kotlin/studio/script/cli/NeedsClosedCommandTest.kt
 @@ -5,6 +5,7 @@ import org.junit.Test
@@ -370,7 +374,7 @@ index 3e22418e9..a7f954f44 100644
  import java.io.PrintStream
  import kotlin.test.assertContains
  import kotlin.test.assertEquals
-@@ -27,11 +28,22 @@ internal class NeedsClosedCommandTest {
+@@ -27,11 +28,23 @@ internal class NeedsClosedCommandTest {
          val second = copy.resolve("seasons/s1/e2.story")
          val lines = second.readLines()
          val end = lines.indexOfLast { it.startsWith("!") }
@@ -388,14 +392,15 @@ index 3e22418e9..a7f954f44 100644
 +            folder.resolve("seasons/s2").mkdir()
 +            folder.resolve("seasons/s2/e1.story").writeText((episode + ASKED + "! Done\n").joinToString("\n"))
 +            val manifest = folder.resolve("title.toml")
-+            val season = "[[seasons]]\nid = \"s2\"\nname = \"Two\"\nepisodes = [{id=\"n1\", number=1, file=\"e1.story\"}]\n"
++            val rows = "episodes = [{id=\"n1\", number=1, file=\"e1.story\"}]"
++            val season = "[[seasons]]\nid = \"s2\"\nname = \"Two\"\n$rows\n"
 +            manifest.writeText(manifest.readText().replace("[vocab]", "$season[vocab]"))
 +        }
 +
      @Test
      fun anEpisodeThatIsSettledGoesOnAndTheOneBesideItIsHeldWithItsLine() {
          val title = mini()
-@@ -50,6 +62,19 @@ internal class NeedsClosedCommandTest {
+@@ -50,21 +63,43 @@ internal class NeedsClosedCommandTest {
          }
      }
  
@@ -414,20 +419,21 @@ index 3e22418e9..a7f954f44 100644
 +
      @Test
      fun aRangeThatNobodyUnderstandsAsksForAnotherOne() {
-         for (span in listOf("1", "2-1", "one-two", "s1.", "")) {
-@@ -57,14 +82,23 @@ internal class NeedsClosedCommandTest {
+-        for (span in listOf("1", "2-1", "one-two", "s1.", "")) {
++        for (span in listOf("1", "2-1", "one-two", "s1.", "s11-2", "")) {
+             assertEquals(USAGE, run("needs", "mini", "--episodes", span).first, span)
          }
          assertEquals(USAGE, run("needs", "mini", "--episodes").first)
          assertEquals(USAGE, run("needs", "mini", "other", "--episodes", "1-1").first)
-+        for (words in listOf(listOf("--words", "--episodes", "1-1"), listOf("mini", "--episodes", "1-1", "--episodes", "2-2"))) {
-+            assertEquals(USAGE, run("needs", *words.toTypedArray()).first, "$words")
-+        }
++        assertEquals(USAGE, run("needs", "--words", "--episodes", "1-1").first)
++        assertEquals(USAGE, run("needs", "mini", "--episodes", "1-1", "--episodes", "2-2").first)
          // A season or an episode that the title does not have is a fault in what was asked about it, not in how it was asked.
          for ((span, answer) in mapOf(
              "s9.1-1" to "Say which season: --episodes s1.1-3",
              "1-7" to "has no episode 3, 4, 5, 6, 7",
 +            "2-10" to "has no episode 3, 4, 5, 6, 7, 8, 9, 10",
 +            "0-1" to "has no episode 0",
++            "10-12" to "has no episode 10, 11, 12",
          )) {
              val (code, said) = run("needs", "mini", "--episodes", span)
              assertEquals(CONTENT_ERROR, code, span)
@@ -439,6 +445,24 @@ index 3e22418e9..a7f954f44 100644
 +        val ASKED = listOf("? LAMP · Which one is lit?", "- [ok] The left one => Yes.", "- [x] The right one => No.")
 +    }
  }
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/report/NeedsClosed.kt b/script/compiler/src/main/kotlin/studio/script/compiler/report/NeedsClosed.kt
+index b8e47b774..9b00c800e 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/report/NeedsClosed.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/report/NeedsClosed.kt
+@@ -35,10 +35,9 @@ public object NeedsClosed {
+         val title = Emitter.prepare(source, CompileOptions())
+         val broken = title.compilation.problems.filter { it.severity == Severity.ERROR }
+         return broken.ifEmpty {
+-            WaitsFor(
+-                source,
+-                title.seasons,
+-            ).problems(release = true, only = episodes.mapTo(mutableSetOf(), written::getValue))
++            // A row may also speak of a block, and that stands beside the chapter.
++            val files = episodes.flatMap { listOf(written.getValue(it), "seasons/$season/e$it.bind.toml") }.toSet()
++            WaitsFor(source, title.seasons).problems(release = true, only = files)
+         }
+     }
+ 
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/CartTitleTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/CartTitleTest.kt
 index 4311d5cb3..9da47228b 100644
 --- a/script/compiler/src/test/kotlin/studio/script/compiler/CartTitleTest.kt
@@ -486,7 +510,7 @@ index 4311d5cb3..9da47228b 100644
      fun nothingIsMissingTooHeavyOrWithoutWords() {
          for (after in listOf(false, true)) {
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/NeedsClosedTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/NeedsClosedTest.kt
-index 104520d28..2235497ae 100644
+index 104520d28..c02d8f16c 100644
 --- a/script/compiler/src/test/kotlin/studio/script/compiler/NeedsClosedTest.kt
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/NeedsClosedTest.kt
 @@ -26,9 +26,12 @@ internal class NeedsClosedTest : WaitsForSample() {
@@ -504,7 +528,15 @@ index 104520d28..2235497ae 100644
              "${it.severity} ${it.ref?.file}:${it.ref?.line}: ${it.message}".replace("seasons/s1/", "")
          }
      }
-@@ -61,6 +64,43 @@ internal class NeedsClosedTest : WaitsForSample() {
+@@ -55,12 +58,51 @@ internal class NeedsClosedTest : WaitsForSample() {
+ 
+     @Test
+     fun anEpisodeThatDoesNotExistIsNeverSettled() {
+-        for ((range, said) in listOf(3..5 to "Season s1 has no episode 4, 5", 9..9 to "Season s1 has no episode 9")) {
+-            assertEquals(listOf("ERROR title.toml:1: $said"), title().held(range))
++        for ((range, absent) in listOf(3..5 to "4, 5", 9..9 to "9", 0..1 to "0")) {
++            assertEquals(listOf("ERROR title.toml:1: Season s1 has no episode $absent"), title().held(range))
+         }
          assertEquals(1, title().held(2..1).count { it.startsWith("${Severity.ERROR}") })
      }
  
@@ -513,7 +545,8 @@ index 104520d28..2235497ae 100644
 +    fun aSeasonIsNeverSettledByTheOneBeforeIt() {
 +        val title = title().second("$START\n${ask("BOAT")}")
 +        assertEquals(emptyList(), title.held(1..1))
-+        assertContains(title.held(1..1, "s2").single(), "ERROR seasons/s2/e1.story:4: Nobody builds this yet: prompt BOAT")
++        val open = "ERROR seasons/s2/e1.story:4: Nobody builds this yet: prompt BOAT"
++        assertContains(title.held(1..1, "s2").single(), open)
 +        assertEquals("ERROR title.toml:1: Season s2 has no episode 2", title.held(1..2, "s2").single())
 +        assertEquals("ERROR title.toml:1: Season s3 has no episode 1", title.held(1..1, "s3").single())
 +    }
@@ -542,13 +575,14 @@ index 104520d28..2235497ae 100644
 +    fun aRowIsJudgedByEveryPlaceItSpeaksOf() {
 +        val row = "[[need]]\nwhat = \"search the phone\"\nmet = \"text\"\n$SIGNED"
 +        val title = title(row).apply { chapter(3, "$START\n$LOST") }
-+        assertContains(title.held(3..3).single(), "WARNING book/needs.toml:1: e1.bind.toml:1 says already how it plays")
++        val wrong = "WARNING book/needs.toml:1: seasons/s1/e1.bind.toml:1 says already how it plays"
++        assertContains(title.held(3..3).single(), wrong.replace("seasons/s1/", ""))
 +    }
 +
      /** Half a story says nothing about needs, and nothing said is not the same as settled. */
      @Test
      fun aTitleThatDoesNotCompileIsNotSettled() {
-@@ -68,6 +108,22 @@ internal class NeedsClosedTest : WaitsForSample() {
+@@ -68,6 +110,23 @@ internal class NeedsClosedTest : WaitsForSample() {
          assertTrue(broken.held(1..1).single().startsWith("ERROR book/needs.toml:2: "))
      }
  
@@ -558,7 +592,8 @@ index 104520d28..2235497ae 100644
 +        season: String = "s1",
 +    ) {
 +        val folder = Files.createDirectories(source.titleDir.resolve("seasons/$season"))
-+        Files.writeString(folder.resolve("e$number.story"), "= EP $number | Day | $number Mar 2031 | Somebody.\n$text\n! Done\n")
++        val head = "= EP $number | Day | $number Mar 2031 | Somebody."
++        Files.writeString(folder.resolve("e$number.story"), "$head\n$text\n! Done\n")
 +    }
 +
 +    /** One more season, with one episode. */

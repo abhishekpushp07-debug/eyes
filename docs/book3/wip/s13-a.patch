@@ -1,4 +1,4 @@
-# base 9c9d41e35 (book3/s13) · senses-3, every answer in reach: the reading test and the mend, as it stood at 20:31 UTC
+# base 9c9d41e35 (book3/s13) · senses-3 (143, 144), every answer in reach: the reading test over all roads and the mend. :app 20 titles, 883 questions, 0 lost; :surfaces not run with the mend
 diff --git a/app/src/test/kotlin/studio/app/AnswerReach.kt b/app/src/test/kotlin/studio/app/AnswerReach.kt
 new file mode 100644
 index 000000000..ca2f0f937

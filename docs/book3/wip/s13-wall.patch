@@ -1,4 +1,17 @@
-# base 075a06e99 (book3/s13) · the wall at the end of an evening: engine time, the page that still moves, three test classes. Never compiled, never run.
+# base ae5f5ab3c (book3/s13, code as in 075a06e99) · the wall at the end of an evening (170): the page that still moves, the engine's time for the last words, he may read on, three test classes, and PlaceRoadsTest behind the new order of words. Not green anywhere yet; the unattended run says what it is worth.
+diff --git a/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt b/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt
+index f91cb3718..42fd59a1e 100644
+--- a/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt
++++ b/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt
+@@ -112,7 +112,7 @@ internal class PlaceRoadsTest {
+             finger(Spot.HATCH_C)
+             finger(Spot.HATCH_B)
+             phone.tap("row", "Lay it here")
+-            assertTrue(phone.reads("70 cm, ") && phone.reads(TOO_LONG))
++            assertTrue(phone.reads("70 cm. $TOO_LONG"))
+             phone.tap("drawing", "Plan")
+             assertTrue(phone.reads(TOO_LONG))
+             phone.tap("row", "Remove")
 diff --git a/app/src/test/kotlin/studio/app/walk/Glass.kt b/app/src/test/kotlin/studio/app/walk/Glass.kt
 index 364b1ca9f..07cdb5ff0 100644
 --- a/app/src/test/kotlin/studio/app/walk/Glass.kt
@@ -243,6 +256,30 @@ index 6b71754c8..da71592d0 100644
                  .clickable(role = Role.Button) { if (!active()) return@clickable }
                  .padding(HORIZONTAL.dp, VERTICAL.dp),
      )
+diff --git a/docs/decisions/ADR-0006-engine-api-v1.md b/docs/decisions/ADR-0006-engine-api-v1.md
+index fe1f397de..d119a530b 100644
+--- a/docs/decisions/ADR-0006-engine-api-v1.md
++++ b/docs/decisions/ADR-0006-engine-api-v1.md
+@@ -311,6 +311,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
+ - `studio.engine.session.Intent$ResetTitle`
+ - `studio.engine.session.Intent$RestartEpisode`
+ - `studio.engine.session.Intent$Resume`
++- `studio.engine.session.Intent$ReadOn`
+ - `studio.engine.session.Intent$RetryStep`
+ - `studio.engine.session.Intent$Route`
+ - `studio.engine.session.Intent$Scroll`
+diff --git a/docs/engine-api.md b/docs/engine-api.md
+index 7768f46f6..194b3b874 100644
+--- a/docs/engine-api.md
++++ b/docs/engine-api.md
+@@ -269,6 +269,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
+ | `studio.engine.session.Intent$ResetTitle` | Clears one confirmed title and starts a new game. |
+ | `studio.engine.session.Intent$RestartEpisode` | Restarts the current episode from the original carry. |
+ | `studio.engine.session.Intent$Resume` | Continues interrupted playback. |
++| `studio.engine.session.Intent$ReadOn` | He still reads or hears the last lines of an evening: their time begins anew, slowly twice as long. |
+ | `studio.engine.session.Intent$RetryStep` | Retries a failed step from the last valid session state. |
+ | `studio.engine.session.Intent$Route` | Changes only the active phone route and thread in the matching playback. |
+ | `studio.engine.session.Intent$Scroll` | Persists a settled, revealed message and its pixel offset for the focused conversation. |
 diff --git a/engine/src/main/kotlin/studio/engine/director/HandOverPlayback.kt b/engine/src/main/kotlin/studio/engine/director/HandOverPlayback.kt
 index f0c163641..c568a3351 100644
 --- a/engine/src/main/kotlin/studio/engine/director/HandOverPlayback.kt
@@ -257,7 +294,7 @@ index f0c163641..c568a3351 100644
      return text?.let(pacing::readingFor) ?: readingAfter(row)
  }
 diff --git a/engine/src/main/kotlin/studio/engine/director/LockPlayback.kt b/engine/src/main/kotlin/studio/engine/director/LockPlayback.kt
-index 319e2a614..179f3bd17 100644
+index 319e2a614..a63c15d9b 100644
 --- a/engine/src/main/kotlin/studio/engine/director/LockPlayback.kt
 +++ b/engine/src/main/kotlin/studio/engine/director/LockPlayback.kt
 @@ -2,6 +2,7 @@ package studio.engine.director
@@ -268,7 +305,7 @@ index 319e2a614..179f3bd17 100644
  import studio.script.model.ir.OpContext
  
  /** A mid-episode lock pauses the queue before its completion marker. */
-@@ -23,6 +24,7 @@ internal fun DirectorSnapshot.displayedLockIndex(emits: List<Emit>): Int? =
+@@ -23,14 +24,17 @@ internal fun DirectorSnapshot.displayedLockIndex(emits: List<Emit>): Int? =
  /** A restored lock has already played its cue. Only its remaining display time is due. */
  internal fun Playback.enqueueLock(
      lock: Emit.Locked,
@@ -276,15 +313,17 @@ index 319e2a614..179f3bd17 100644
      alreadyDisplayed: Boolean,
  ) {
      if (!alreadyDisplayed) {
-@@ -31,6 +33,7 @@ internal fun Playback.enqueueLock(
+         queue.add {
+             current = current.copy(mode = DirectorMode.HOLDING)
++            if (lock.endsEpisode) lastWordsMs = lastWords(before)
              fixedWait(profile.endHoldMs)
          }
          queue.add { readScene() }
-+        if (lock.endsEpisode) queue.add { readLastWords(before) }
++        queue.add { readLastWords() }
          queue.add { showLock(lock) }
      }
      if (lock.endsEpisode) {
-@@ -46,6 +49,29 @@ internal fun Playback.enqueueLock(
+@@ -46,6 +50,43 @@ internal fun Playback.enqueueLock(
      }
  }
  
@@ -292,36 +331,66 @@ index 319e2a614..179f3bd17 100644
 + * After the evening nobody can scroll back, so what was said last stays until it can have been read: from the last message
 + * of somebody else on, with all that stands under it. After a restore it has its whole time again.
 + */
-+private fun Playback.readLastWords(before: List<Emit>) {
++private fun Playback.lastWords(before: List<Emit>): Long {
 +    val rows = before.filterIsInstance<Emit.ItemAdded>()
 +    val place = rows.lastOrNull()?.context
-+    if (place == null || place == OpContext.InScene) return
++    if (place == null || place == OpContext.InScene) return ZERO_MS
 +    val there = rows.takeLastWhile { it.context == place }.map { it.item }
 +    val said = there.indexOfLast { it is Item.Bubble && it.from != player }
-+    val reading = there.drop(said.coerceAtLeast(FIRST)).sumOf(::reading) * SLOW / QUICK
-+    val left = pacing.scale((reading - profile.endHoldMs).coerceAtLeast(ZERO_MS), rhythm)
-+    if (left == ZERO_MS) return
++    return maxOf(profile.endHoldMs, there.drop(said.coerceAtLeast(FIRST)).sumOf(::reading) * SLOW / QUICK)
++}
++
++private fun Playback.readLastWords() {
++    val left = maxOf(pacing.scale(lastWordsMs - profile.endHoldMs, rhythm), readOnMs)
++    readOnMs = ZERO_MS
++    if (left <= ZERO_MS) return
 +    paidHoldMs = profile.endHoldMs
 +    fixed = false
 +    waitMs = left
++}
++
++/** He is not through with the last words: from now on they have their whole time once more. */
++internal fun Playback.readOn(slowly: Boolean) {
++    if (lastWordsMs == ZERO_MS) return
++    interrupt()
++    val whole = pacing.scale(lastWordsMs, rhythm) * if (slowly) TWICE else ONCE
++    if (fixed) readOnMs = whole - waitMs else waitMs = maxOf(waitMs, whole)
 +}
 +
 +/** The engine counts with a quick reader. For the last words he may take half as long again. */
 +private const val SLOW = 3
 +private const val QUICK = 2
 +private const val FIRST = 0
++private const val ONCE = 1
++private const val TWICE = 2
 +
  internal fun Playback.fixedWait(
      durationMs: Long,
      pace: Pace = rhythm,
-@@ -68,6 +94,7 @@ private fun Playback.showLock(lock: Emit.Locked) {
+@@ -68,6 +109,8 @@ private fun Playback.showLock(lock: Emit.Locked) {
      target = null
      midLock = !lock.endsEpisode
      progress.hold = ZERO_MS
 +    paidHoldMs = ZERO_MS
++    lastWordsMs = ZERO_MS
      fixed = false
      current =
          current.copy(
+diff --git a/engine/src/main/kotlin/studio/engine/director/Playback.kt b/engine/src/main/kotlin/studio/engine/director/Playback.kt
+index 2888c7199..6611741a8 100644
+--- a/engine/src/main/kotlin/studio/engine/director/Playback.kt
++++ b/engine/src/main/kotlin/studio/engine/director/Playback.kt
+@@ -72,6 +72,10 @@ internal class Playback(
+     var typingMs = ZERO_MS
+     var midLock = false
+ 
++    /** How long the last words of the evening stay, while they do. And how much longer, because he still reads. */
++    var lastWordsMs = ZERO_MS
++    var readOnMs = ZERO_MS
++
+     /** The next in the queue belongs to a scene. */
+     var sceneNext = false
+ 
 diff --git a/engine/src/main/kotlin/studio/engine/director/RestorePlayback.kt b/engine/src/main/kotlin/studio/engine/director/RestorePlayback.kt
 index 012194d1b..2429b77d0 100644
 --- a/engine/src/main/kotlin/studio/engine/director/RestorePlayback.kt
@@ -358,12 +427,71 @@ index 012194d1b..2429b77d0 100644
          }
  
          is Emit.Held -> {
+diff --git a/engine/src/main/kotlin/studio/engine/director/RevealLoop.kt b/engine/src/main/kotlin/studio/engine/director/RevealLoop.kt
+index 6f9c688ef..c5fc7df2c 100644
+--- a/engine/src/main/kotlin/studio/engine/director/RevealLoop.kt
++++ b/engine/src/main/kotlin/studio/engine/director/RevealLoop.kt
+@@ -172,6 +172,10 @@ public class RevealLoop(
+         mailbox.trySend { cover(on) }
+     }
+ 
++    internal fun readOn(slowly: Boolean) {
++        mailbox.trySend { this.readOn(slowly) }
++    }
++
+     internal fun setTimePolicy(policy: TimePolicy) {
+         mailbox.trySend { changeTimePolicy(policy) }
+     }
+diff --git a/engine/src/main/kotlin/studio/engine/phone/ExamTouch.kt b/engine/src/main/kotlin/studio/engine/phone/ExamTouch.kt
+index d9475a4a5..c98fba6f2 100644
+--- a/engine/src/main/kotlin/studio/engine/phone/ExamTouch.kt
++++ b/engine/src/main/kotlin/studio/engine/phone/ExamTouch.kt
+@@ -23,7 +23,7 @@ internal fun Intent.touches(waiting: InteractionView?): Boolean =
+         is Intent.Focus, is Intent.Route, is Intent.View, is Intent.Scroll, is Intent.CoachSeen, is Intent.EditPage,
+         is Intent.Write, is Intent.Look, is Intent.KeepOrder, is Intent.NamePin, is Intent.Lay,
+         is Intent.Covered, is Intent.Unlock, is Intent.SetPace, is Intent.StartEpisode, is Intent.DismissRecap,
+-        is Intent.Slot, is Intent.KeepLength,
++        is Intent.Slot, is Intent.KeepLength, is Intent.ReadOn,
+         Intent.Hurry, Intent.Pause, Intent.Resume, Intent.ClearGate, Intent.AcknowledgeNotice, Intent.RetryStep,
+         Intent.Close,
+         -> {
+diff --git a/engine/src/main/kotlin/studio/engine/session/Intent.kt b/engine/src/main/kotlin/studio/engine/session/Intent.kt
+index 7378efe28..89d2b54f3 100644
+--- a/engine/src/main/kotlin/studio/engine/session/Intent.kt
++++ b/engine/src/main/kotlin/studio/engine/session/Intent.kt
+@@ -41,6 +41,14 @@ public sealed interface Intent {
+         val target: Target,
+     ) : Intent
+ 
++    /**
++     * His finger lies on the last lines of an evening, or a voice still says them: their time begins anew, and [slowly] it is
++     * twice as long. At any other moment it changes nothing.
++     */
++    public data class ReadOn(
++        val slowly: Boolean,
++    ) : Intent
++
+     /** One post, story or reel was opened. It only looks different from then on, never a story action. */
+     public data class Watch(
+         val playback: Long,
+diff --git a/engine/src/main/kotlin/studio/engine/session/Navigation.kt b/engine/src/main/kotlin/studio/engine/session/Navigation.kt
+index 649918532..678938a73 100644
+--- a/engine/src/main/kotlin/studio/engine/session/Navigation.kt
++++ b/engine/src/main/kotlin/studio/engine/session/Navigation.kt
+@@ -81,6 +81,7 @@ internal fun RevealLoop.navigate(intent: Intent) {
+         is Intent.Unlock -> unlock(intent.notice)
+         is Intent.SetPace -> setPace(intent.pace)
+         is Intent.Covered -> covered(intent.on)
++        is Intent.ReadOn -> readOn(intent.slowly)
+         Intent.Hurry -> hurry()
+         Intent.Resume -> resume()
+         Intent.Pause -> pause()
 diff --git a/engine/src/test/kotlin/studio/engine/LastReadingTest.kt b/engine/src/test/kotlin/studio/engine/LastReadingTest.kt
 new file mode 100644
-index 000000000..04f28b1b7
+index 000000000..6d40da11f
 --- /dev/null
 +++ b/engine/src/test/kotlin/studio/engine/LastReadingTest.kt
-@@ -0,0 +1,123 @@
+@@ -0,0 +1,166 @@
 +package studio.engine
 +
 +import studio.engine.director.DirectorMode
@@ -454,6 +582,49 @@ index 000000000..04f28b1b7
 +        assertEquals(0L, stays(evening(said(LONG)), Pace.INSTANT))
 +    }
 +
++    /** Wherever in the last seconds his finger comes or goes: from then on there is the whole time again. */
++    @Test
++    fun whileHeStillReadsTheEveningDoesNotEnd() {
++        for (moment in listOf(TICK, HOLD_MS - TICK, HOLD_MS + TICK, slowly(LONG) - TICK)) {
++            assertEquals(moment + slowly(LONG), readsOnAt(moment, evening(said(LONG)), slowly = false))
++            assertEquals(moment + 2 * slowly(LONG), readsOnAt(moment, evening(said(LONG)), slowly = true))
++        }
++        assertEquals(TICK + HOLD_MS, readsOnAt(TICK, evening(said(SHORT)), slowly = false))
++    }
++
++    @Test
++    fun beforeTheLastWordsThereIsNothingToReadOn() =
++        (title to evening(said(LONG), said(LONG))).sessionClock().use { time ->
++            time.perform(Intent.Unlock())
++            time.perform(Intent.Focus(chat))
++            val from = time.nowMs
++            time.perform(Intent.ReadOn(slowly = true))
++            time.untilTheLock(time.director)
++            val with = time.nowMs - from
++            (title to evening(said(LONG), said(LONG))).sessionClock().use { plain ->
++                plain.perform(Intent.Unlock())
++                plain.perform(Intent.Focus(chat))
++                val began = plain.nowMs
++                plain.untilTheLock(plain.director)
++                assertEquals(plain.nowMs - began, with)
++            }
++        }
++
++    private fun readsOnAt(
++        moment: Long,
++        pack: EpisodePack,
++        slowly: Boolean,
++    ): Long =
++        (title to pack).sessionClock().use { time ->
++            time.perform(Intent.Unlock())
++            time.perform(Intent.Focus(chat))
++            var passed = 0L
++            time.untilTheLock(time.director) {
++                if (passed == moment) time.perform(Intent.ReadOn(slowly))
++                passed += TICK
++            }
++        }
++
 +    /** The app is gone in the middle of it. When he is back he reads it from the beginning. */
 +    @Test
 +    fun afterAKilledAppItHasItsTimeAgain() {
@@ -489,10 +660,10 @@ index 000000000..04f28b1b7
 +}
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/lock/LastLines.kt b/ui/phone/src/main/kotlin/studio/ui/phone/lock/LastLines.kt
 new file mode 100644
-index 000000000..954c847c9
+index 000000000..e7b2bb2a7
 --- /dev/null
 +++ b/ui/phone/src/main/kotlin/studio/ui/phone/lock/LastLines.kt
-@@ -0,0 +1,59 @@
+@@ -0,0 +1,85 @@
 +package studio.ui.phone.lock
 +
 +import androidx.compose.foundation.gestures.awaitEachGesture
@@ -502,6 +673,7 @@ index 000000000..954c847c9
 +import androidx.compose.foundation.layout.fillMaxSize
 +import androidx.compose.runtime.Composable
 +import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.LaunchedEffect
 +import androidx.compose.runtime.ProvidableCompositionLocal
 +import androidx.compose.runtime.getValue
 +import androidx.compose.runtime.rememberUpdatedState
@@ -511,6 +683,12 @@ index 000000000..954c847c9
 +import androidx.compose.ui.input.pointer.PointerEventPass
 +import androidx.compose.ui.input.pointer.changedToDown
 +import androidx.compose.ui.input.pointer.pointerInput
++import studio.engine.session.Intent
++import studio.engine.session.TitleSession
++import studio.ui.phone.clock.needsTime
++
++/** Shorter than any last line stays, so that it cannot run out between two of them. */
++private const val MOMENT_MS = 500L
 +
 +/** The evening is over and its last lines are still to be read. A list shows them by itself, and no press answers any more. */
 +public val LocalLastLines: ProvidableCompositionLocal<Boolean> = staticCompositionLocalOf { false }
@@ -521,24 +699,43 @@ index 000000000..954c847c9
 + */
 +@Composable
 +internal fun lastLines(
++    session: TitleSession,
 +    on: Boolean,
 +    page: @Composable () -> Unit,
 +) {
-+    val held = if (on) Modifier.onPreviewKeyEvent { true }.onlyStrokes() else Modifier
++    val slowly = needsTime()
++    val readOn = { session.intent(Intent.ReadOn(slowly)) }
++    if (on && slowly) LaunchedEffect(session) { readOn() }
++    val held = if (on) Modifier.onPreviewKeyEvent { true }.onlyStrokes(readOn) else Modifier
 +    CompositionLocalProvider(LocalLastLines provides on) {
 +        Box(Modifier.fillMaxSize().then(held), propagateMinConstraints = true) { page() }
 +    }
 +}
 +
-+/** A press begins with a touch that nobody else has taken. A stroke does not ask for that, so only strokes are left. */
-+private fun Modifier.onlyStrokes(): Modifier =
-+    pointerInput(Unit) {
++/**
++ * A press begins with a touch that nobody else has taken. A stroke does not ask for that, so only strokes are left. The
++ * evening does not end under a finger: [readOn] is called when it comes, when it goes and every moment that it stays.
++ */
++@Composable
++private fun Modifier.onlyStrokes(readOn: () -> Unit): Modifier {
++    val latest by rememberUpdatedState(readOn)
++    return pointerInput(Unit) {
 +        awaitPointerEventScope {
++            var resting = false
 +            while (true) {
-+                awaitPointerEvent(PointerEventPass.Initial).changes.forEach { if (it.changedToDown()) it.consume() }
++                val event =
++                    if (resting) {
++                        withTimeoutOrNull(MOMENT_MS) { awaitPointerEvent(PointerEventPass.Initial) }
++                    } else {
++                        awaitPointerEvent(PointerEventPass.Initial)
++                    }
++                event?.changes?.forEach { if (it.changedToDown()) it.consume() }
++                if (event != null) resting = event.changes.any { it.pressed }
++                latest()
 +            }
 +        }
 +    }
++}
 +
 +/** The way to the newest line is the one press that still answers, for it leads nowhere else. */
 +@Composable
@@ -553,7 +750,7 @@ index 000000000..954c847c9
 +    }
 +}
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/lock/SessionEnding.kt b/ui/phone/src/main/kotlin/studio/ui/phone/lock/SessionEnding.kt
-index c2e249eef..73a1a5fd5 100644
+index c2e249eef..b22736f95 100644
 --- a/ui/phone/src/main/kotlin/studio/ui/phone/lock/SessionEnding.kt
 +++ b/ui/phone/src/main/kotlin/studio/ui/phone/lock/SessionEnding.kt
 @@ -216,11 +216,7 @@ internal fun sessionEnding(
@@ -565,7 +762,7 @@ index c2e249eef..73a1a5fd5 100644
 -        } else {
 -            screen()
 -        }
-+        lastLines(window.readingHold, screen)
++        lastLines(session, window.readingHold, screen)
      } else {
          run.drive(session) { stage ->
              if (stage == EndingStage.HELD && host != null) host.arrived() else transition(stage)
@@ -582,14 +779,15 @@ index c2e249eef..73a1a5fd5 100644
  /** Stop the retained screen's Back handlers and dwell observers before disabling pointer input. */
 diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/lock/LastLinesTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/lock/LastLinesTest.kt
 new file mode 100644
-index 000000000..0c9390b01
+index 000000000..926fe886e
 --- /dev/null
 +++ b/ui/phone/src/test/kotlin/studio/ui/phone/lock/LastLinesTest.kt
-@@ -0,0 +1,148 @@
+@@ -0,0 +1,187 @@
 +package studio.ui.phone.lock
 +
 +import android.os.SystemClock
 +import android.view.MotionEvent
++import android.view.accessibility.AccessibilityManager
 +import androidx.activity.ComponentActivity
 +import androidx.activity.compose.BackHandler
 +import androidx.compose.foundation.clickable
@@ -611,6 +809,8 @@ index 000000000..0c9390b01
 +import kotlinx.coroutines.flow.map
 +import org.junit.runner.RunWith
 +import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.Shadows.shadowOf
 +import org.robolectric.annotation.Config
 +import studio.engine.session.Intent
 +import studio.engine.session.SessionState
@@ -620,6 +820,7 @@ index 000000000..0c9390b01
 +import studio.script.model.ir.Op
 +import studio.testkit.VirtualDirector
 +import studio.ui.phone.NoticePlayback
++import studio.ui.phone.lockStyle
 +import studio.ui.phone.notify.NoticeStyle
 +import studio.ui.phone.settleShell
 +import studio.ui.phone.shell.PhoneSession
@@ -628,6 +829,8 @@ index 000000000..0c9390b01
 +import studio.ui.phone.withShell
 +import kotlin.test.Test
 +import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertNull
 +import kotlin.test.assertTrue
 +
 +/** The evening is over, and its last lines are still to be read. */
@@ -675,7 +878,7 @@ index 000000000..0c9390b01
 +                    view.settleShell()
 +                    val limit = time.nowMs + 10_000L
 +                    while (!session.state.value.view.ended && time.nowMs < limit) time.advance(10L)
-+                    assertTrue(session.state.value.run { view.ended && director.ending == null })
++                    assertTrue(session.state.value.let { it.view.ended && it.director.ending == null })
 +                    view.settleShell(10)
 +                    check(view, time)
 +                }
@@ -706,6 +909,38 @@ index 000000000..0c9390b01
 +            assertEquals(emptyList(), pressed)
 +        }
 +
++    /** Two seconds, and he has not let go: the evening waits, and ends when he has had his time without a finger on it. */
++    @Test
++    fun theEveningDoesNotEndUnderAFinger() =
++        atTheEnd { view, time ->
++            val down = SystemClock.uptimeMillis()
++            view.finger(MotionEvent.ACTION_DOWN, down, 300f)
++            repeat(4) {
++                view.settleShell(64)
++                time.advance(1_000L)
++                assertNull(time.director.state.value.director.ending)
++            }
++            view.finger(MotionEvent.ACTION_UP, down, 300f)
++            time.advance(1_900L)
++            assertNull(time.director.state.value.director.ending)
++            time.advance(200L)
++            assertNotNull(time.director.state.value.director.ending)
++        }
++
++    /** A voice needs longer than eyes. */
++    @Test
++    fun whoeverHearsItHasTwiceTheTime() {
++        val manager =
++            checkNotNull(RuntimeEnvironment.getApplication().getSystemService(AccessibilityManager::class.java))
++        shadowOf(manager).setTouchExplorationEnabled(true)
++        atTheEnd { _, time ->
++            time.advance(3_500L)
++            assertNull(time.director.state.value.director.ending)
++            time.advance(1_000L)
++            assertNotNull(time.director.state.value.director.ending)
++        }
++    }
++
 +    /** One finger from one height to another. Where both are the same it is a press, and a long one after many [frames]. */
 +    private fun ComposeView.stroke(
 +        from: Float,
@@ -713,21 +948,22 @@ index 000000000..0c9390b01
 +        frames: Int = 1,
 +    ) {
 +        val down = SystemClock.uptimeMillis()
-+
-+        fun send(
-+            action: Int,
-+            y: Float,
-+        ) {
-+            val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, 200f, y, 0)
-+            dispatchTouchEvent(event)
-+            event.recycle()
-+            settleShell(1)
-+        }
-+        send(MotionEvent.ACTION_DOWN, from)
++        finger(MotionEvent.ACTION_DOWN, down, from)
 +        settleShell(frames)
-+        if (from != to) for (step in 1..8) send(MotionEvent.ACTION_MOVE, from + (to - from) * step / 8)
-+        send(MotionEvent.ACTION_UP, to)
++        if (from != to) for (step in 1..8) finger(MotionEvent.ACTION_MOVE, down, from + (to - from) * step / 8)
++        finger(MotionEvent.ACTION_UP, down, to)
 +        settleShell(20)
++    }
++
++    private fun ComposeView.finger(
++        action: Int,
++        down: Long,
++        y: Float,
++    ) {
++        val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, 200f, y, 0)
++        dispatchTouchEvent(event)
++        event.recycle()
++        settleShell(1)
 +    }
 +
 +    private companion object {

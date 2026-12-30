@@ -1,6 +1,6 @@
-# base 075a06e99 (book3/s13) · breaks of the kept length, the closer picture and what he hears, with the owed tests, as they stood at 20:31 UTC
+# base 075a06e99 (book3/s13) · breaks of the kept length, the closer picture and what he hears, 11 owed tests in 5 classes: two ran green, nine never compiled
 diff --git a/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt b/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt
-index f91cb3718..b6fdf8133 100644
+index f91cb3718..96a70d1a9 100644
 --- a/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt
 +++ b/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt
 @@ -122,6 +122,58 @@ internal class PlaceRoadsTest {
@@ -41,22 +41,22 @@ index f91cb3718..b6fdf8133 100644
 +            nextQuestion()
 +            phone.swipeAway()
 +            rest()
++            phone.host.forceTier(WalkTier.ROUND.phone)
 +            phone.openParcel("The Crate")
 +            nextQuestion()
 +            enter()
 +            assertTrue(phone.reads(CRATE), "kept in the question, and here in the question")
 +            go("B")
-+            repeat(TWICE) { tries ->
-+                finger(Spot.CRATE_B)
-+                finger(Spot.CRATE_A)
-+                confirm()
-+                rest()
-+                assertTrue(phone.reads(HAD), "again, $tries")
-+                assertFalse(offered(), "too early")
-+            }
++            finger(Spot.CRATE_B)
++            finger(Spot.CRATE_A)
 +            confirm()
 +            rest()
-+            assertTrue(offered(), "he is not left alone with it")
++            assertTrue(phone.reads(HAD) && !offered())
++            repeat(TWICE) {
++                confirm()
++                rest()
++            }
++            assertTrue(phone.reads(HAD) && offered(), "he is not left alone with it")
 +        }
 +
      private fun PlaceWalker.backToTheTape() {
@@ -277,7 +277,7 @@ index d5a7bd388..c786b21f9 100644
          const val BOX_WIDTH = 120
      }
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/CloserTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/CloserTest.kt
-index 80d755ee8..089165f67 100644
+index 80d755ee8..01204998e 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/place/CloserTest.kt
 +++ b/surfaces/src/test/kotlin/studio/surfaces/place/CloserTest.kt
 @@ -196,6 +196,47 @@ internal class CloserTest {
@@ -311,12 +311,12 @@ index 80d755ee8..089165f67 100644
 +            pass()
 +            val sight = pictures.sight.value
 +            val near = sight.part(open.near()).of(sight)
++            val names = place.things.tape.map { it.id } + place.stands.map { it.id }
 +            val crosses =
-+                (place.things.tape.map { it.id } + place.stands.map { it.id }).mapNotNull { name ->
-+                    near.project(StoreRoomPlace.scene.holds.first { it.id == name }.at)?.let {
-+                        Offset((it.x.toFloat() - 0.5f) * 135, (it.y.toFloat() - 0.5f) * 180)
-+                    }
-+                }
++                StoreRoomPlace.scene.holds
++                    .filter { it.id in names }
++                    .mapNotNull { near.project(it.at) }
++                    .map { Offset((it.x.toFloat() - 0.5f) * 135, (it.y.toFloat() - 0.5f) * 180) }
 +            val beside =
 +                (-40..40 step 4)
 +                    .flatMap { x -> (-84..84 step 4).map { y -> Offset(x.toFloat(), y.toFloat()) } }
@@ -330,10 +330,10 @@ index 80d755ee8..089165f67 100644
      fun thePartOfThePictureHasTheEyesOfTheWhole() {
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/MeasuredInTheQuestionTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/MeasuredInTheQuestionTest.kt
 new file mode 100644
-index 000000000..e1101a4f4
+index 000000000..fb4415af1
 --- /dev/null
 +++ b/surfaces/src/test/kotlin/studio/surfaces/place/MeasuredInTheQuestionTest.kt
-@@ -0,0 +1,186 @@
+@@ -0,0 +1,190 @@
 +package studio.surfaces.place
 +
 +import androidx.compose.runtime.Composable
@@ -357,7 +357,6 @@ index 000000000..e1101a4f4
 +import studio.surfaces.clickable
 +import studio.surfaces.label
 +import studio.surfaces.spokenScreen
-+import studio.ui.kit.components.Text
 +import studio.ui.phone.plugin.SurfaceHost
 +import studio.ui.phone.plugin.SurfacePlugin
 +import studio.ui.phone.plugin.SurfaceRequest
@@ -365,6 +364,7 @@ index 000000000..e1101a4f4
 +import studio.ui.phone.shell.LocalAnswerMiss
 +import kotlin.test.assertEquals
 +import kotlin.test.assertFalse
++import kotlin.test.assertSame
 +import kotlin.test.assertTrue
 +
 +/** What he has kept, where it counts: in the question, on another day, and with more than one length to choose from. */
@@ -372,6 +372,7 @@ index 000000000..e1101a4f4
 +@Config(sdk = [Config.NEWEST_SDK])
 +internal class MeasuredInTheQuestionTest {
 +    private val place = StoreRoomPlace.place
++    private val bare = PlaceMedia(null) { null }
 +    private val storage = ToolStorage()
 +    private val again = mutableListOf<SessionState>()
 +    private val missed = mutableListOf<SessionState>()
@@ -383,7 +384,7 @@ index 000000000..e1101a4f4
 +        override fun Surface(
 +            request: SurfaceRequest,
 +            host: SurfaceHost<Target>,
-+        ) = Text("The card")
++        ) = Unit
 +    }
 +
 +    /** The phone around the room. It takes every answer that somebody asks for. */
@@ -408,7 +409,7 @@ index 000000000..e1101a4f4
 +        play: SpokenScreen.(ToolSession, Phone) -> Unit,
 +    ) = ToolSession({ measured(it, room) }, storage).use { phone ->
 +        val around = Phone(phone)
-+        val plugin = PlacePlugin(phone.session, Card) { PlaceMedia(null) { null } }
++        val plugin = PlacePlugin(phone.session, Card) { bare }
 +        val request = SurfaceRequest("place", checkNotNull(phone.state.interaction))
 +        spokenScreen({
 +            InWords {
@@ -508,10 +509,13 @@ index 000000000..e1101a4f4
 +            measure("crate")
 +            pick("Confirm")
 +            phone.time.advanceUntilIdle()
-+            assertEquals(listOf(1, 0, 0), listOf(around.taken, again, missed).map { it.size }, "the story replies")
++            around.taken.single()
++            assertEquals(emptyList(), again, "the story itself replies to the first one")
 +            pick("Confirm")
 +            phone.time.advanceUntilIdle()
-+            assertEquals(listOf(1, 1, 0), listOf(around.taken, again, missed).map { it.size })
++            around.taken.single()
++            assertSame(phone.state, again.single())
++            assertEquals(emptyList(), missed, "it is none that nobody asks about")
 +            assertFalse(reads("This is not asked any more"))
 +        }
 +
