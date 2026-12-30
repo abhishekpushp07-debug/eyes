@@ -54,6 +54,40 @@ class LedgerCheckTaskTest {
         assertEquals(listOf("P53.01 needs P52.01, which is missing"), problems("s03" to "P53.01,done"))
     }
 
+    /** Phase 52 stands on phase 14, whose row lies in the ledger of the first two books. */
+    @Test
+    fun whatStandsInAnotherBookIsAskedForThereToo() {
+        books()
+        assertEquals(emptyList<String>(), problems("ledger" to "P14.01,pending-device", "s02" to "P52.02,done"))
+        for (mark in listOf("blocked", "waiting")) {
+            val found = problems("ledger" to "P14.01,$mark", "s02" to "P52.02,done")
+            assertEquals(listOf("P52.02 needs P14.01, which is $mark"), found)
+        }
+    }
+
+    /** A slip in this table would open the gate for every row at once, and no row would look wrong. */
+    @Test
+    fun aTableOfMarksThatIsNotWholeIsRefused() {
+        books()
+        val table = temporary.newFile("marks.csv")
+        task.marks.set(table)
+        val whole = "mark,check,ground,needs\ndone,,yes,\nbuilt,,no,a yes\n"
+        table.writeText(whole)
+        assertEquals(emptyList<String>(), problems("s02" to "P52.01,built"))
+        val wrong =
+            mapOf(
+                whole.replace("check,ground", "ground,check") to "marks.csv must start with mark,check,ground,needs",
+                "${whole}built,,yes,nobody\n" to "marks.csv: built stands there twice",
+                whole.replace("built,,no", "built,,No") to "marks.csv: built needs four fields, and yes or no in the third",
+                whole.replace(",a yes", "") to "marks.csv: built needs four fields, and yes or no in the third",
+            )
+        for ((text, reason) in wrong) {
+            table.writeText(text)
+            val refusal = assertThrows(text, IllegalArgumentException::class.java) { problems("s02" to "P52.01,built") }
+            assertEquals(reason, refusal.message)
+        }
+    }
+
     @Test
     fun aCrewKeepsOnlyItsOwnPhases() {
         books()

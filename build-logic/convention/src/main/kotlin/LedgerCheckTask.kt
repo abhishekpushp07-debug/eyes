@@ -110,7 +110,15 @@ private class Mark(val check: String, val ground: Boolean)
 private fun readMarks(file: File): Map<String, Mark> {
     val rows = readCsv(file.readText())
     require(rows.first() == columnsOfMarks) { "${file.name} must start with ${columnsOfMarks.joinToString(",")}" }
-    return rows.drop(1).associate { (mark, check, ground) -> mark to Mark(check, ground == "yes") }
+    val marks = mutableMapOf<String, Mark>()
+    for (fields in rows.drop(1)) {
+        val mark = fields.first()
+        require(fields.size == columnsOfMarks.size && fields[2] in listOf("yes", "no")) {
+            "${file.name}: $mark needs four fields, and yes or no in the third"
+        }
+        require(marks.put(mark, Mark(fields[1], fields[2] == "yes")) == null) { "${file.name}: $mark stands there twice" }
+    }
+    return marks
 }
 
 // What a done pocket may stand on: code that is confirmed, with something open that does not stop the next one.
