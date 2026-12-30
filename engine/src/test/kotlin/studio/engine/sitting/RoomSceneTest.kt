@@ -1,10 +1,12 @@
 package studio.engine.sitting
 
+import studio.engine.SessionClock
 import studio.engine.director.Pace
 import studio.engine.perform
 import studio.engine.session.Intent
 import studio.engine.sessionClock
 import studio.engine.vm.Input
+import studio.kernel.AppId
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
@@ -22,7 +24,32 @@ internal class RoomSceneTest {
         assertEquals(listOf("exhibit", "chain", "objection", "plea"), stands.filterValues { it }.keys.toList())
     }
 
-    private fun sceneAt(tool: String): Boolean {
+    /** He looks for a paper in his phone: the app he opens has the focus, and the room stands behind it until he is back. */
+    @Test
+    fun whoLooksForAPaperFindsTheRoomAsHeLeftIt() {
+        val files = OpContext.InApp(AppId("files"))
+        val seen =
+            listOf("exhibit", "chain", "objection", "plea").associateWith { tool ->
+                at(tool) { time ->
+                    val director = time.director.state
+                    time.perform(Intent.Focus(files))
+                    val away = director.value.director
+                    time.perform(Intent.Focus(OpContext.InScene))
+                    val back = director.value.director
+                    assertEquals(OpContext.InScene, back.focus, tool)
+                    assertEquals(away.scene, back.scene, tool)
+                    away.scene != null && away.focus == files
+                }
+            }
+        assertEquals(listOf("exhibit", "chain"), seen.filterValues { it }.keys.toList())
+    }
+
+    private fun sceneAt(tool: String): Boolean = at(tool) { it.director.state.value.director.scene != null }
+
+    private fun at(
+        tool: String,
+        look: (SessionClock) -> Boolean,
+    ): Boolean {
         val options = listOf(OptionDef("Go on"))
         val asked = InteractionDef(Presentation.TOOL, tool, Resolution.COMMIT, "Which?", null, options)
         val ops =
@@ -37,9 +64,12 @@ internal class RoomSceneTest {
         return (room.title to room.pack).sessionClock().use { time ->
             time.perform(Intent.Unlock())
             time.perform(Intent.SetPace(Pace.INSTANT))
-            val frame = time.director.state.value
-            assertEquals(ASK, frame.interaction?.index)
-            (frame.director.scene != null).also { time.perform(Intent.Play(Input.Choose(ASK, ASK))) }
+            assertEquals(
+                ASK,
+                time.director.state.value.interaction
+                    ?.index,
+            )
+            look(time).also { time.perform(Intent.Play(Input.Choose(ASK, ASK))) }
         }
     }
 

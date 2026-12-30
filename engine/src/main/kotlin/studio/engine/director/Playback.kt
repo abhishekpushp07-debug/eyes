@@ -55,6 +55,9 @@ internal class Playback(
     var unreadMs = ZERO_MS
     var skipping = false
     var known = false
+
+    /** The room waits for a paper, and he may look for it in his phone. */
+    var roams = false
     var paused: Interruption? = null
     var waitingForRecap = false
     var restoredDraft: Int? = null

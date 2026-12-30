@@ -54,7 +54,7 @@ internal class P70WiringTest {
                     asked += state.interaction?.prompt
                     // While somebody draws breath there is one word under his thumb, and no paper.
                     val breath = offers("Object") != null
-                    val at = "${state.interaction?.prompt} ${state.director.scene} ${state.director.mode}"
+                    val at = "${state.interaction?.prompt} ${state.director.mode}"
                     assertEquals(!breath, TABLE in seen(), "The room at $at: ${seen()}")
                     assertEquals(!breath, "Counter receipt" in seen(), "His papers from the first word: ${seen()}")
                     photo("room-${asked.size}")
@@ -130,9 +130,8 @@ internal class P70WiringTest {
         until("What do you ask her?")
         press("all papers", nodes().first { TABLE in it.labels() && it.action() != null })
         settle(STILL)
-        assertFalse(TABLE in seen())
         photo("away")
-        assertTrue(ROOM in seen(), "${seen()}")
+        assertTrue(ROOM in seen() && TABLE !in seen(), "${seen()}")
         way()
         tap("use it", "Use in argument")
         settle(STILL)

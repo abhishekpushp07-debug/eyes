@@ -6,7 +6,7 @@ import studio.script.model.ir.OpContext
 
 internal fun Playback.changeFocus(ctx: Ctx?) {
     val resumed = ctx != null && target == ctx && current.mode == DirectorMode.WAITING_FOCUS
-    if (!resumed && current.scene != null && ctx != null && ctx != OpContext.InScene) return
+    if (!resumed && ctx != null && ctx != OpContext.InScene && current.scene != null) return leaveTheRoom(ctx)
     interrupt()
     val before = current.focus
     if (resumed) nudgeIn = null
@@ -21,6 +21,11 @@ internal fun Playback.changeFocus(ctx: Ctx?) {
     answer(before, ctx)
     composerFocusChanged()
     checkAttention()
+}
+
+/** He leaves the room for his phone. It stands until he is back, and nothing in it goes on without him. */
+private fun Playback.leaveTheRoom(ctx: Ctx) {
+    if (roams && current.mode == DirectorMode.IDLE) current = current.copy(focus = ctx)
 }
 
 internal fun Playback.requireFocus(
