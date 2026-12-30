@@ -341,6 +341,49 @@ class SpokenA11yHostTest {
     }
 
     @Test
+    fun inlineWithdrawalReceiptAfterReaderInterruptionRetriesOnlyTheQueuedVoice() {
+        connected.present(described)
+        val reader = report
+        connected.output(readerOn = false, soundOn = true)
+        connected.output(readerOn = true, soundOn = true)
+        finish(Signal.CANCELLED)
+        val old = report
+        withdraw = { voice ->
+            assertSame(held, voice)
+            finish(Signal.NOT_STARTED)
+            connected.setAttached(1, true)
+            true
+        }
+        connected.setAttached(1, false)
+        reader(Signal.FINISHED)
+        old(Signal.CANCELLED)
+        assertEquals(listOf("show bell", "read bell", "cut", "show caption", "voice 1", "voice 1"), events)
+        assertTrue(held is PlayVoice)
+        connected.present(described.copy(occurrence = 2))
+        old(Signal.FINISHED)
+        assertEquals("cut", events.last())
+        finish(Signal.CANCELLED)
+        assertEquals(listOf("show bell", "read bell"), events.drop(7))
+        assertEquals(2L, (held as ReadPolitely).occurrence)
+    }
+
+    @Test
+    fun losingFocusAfterInlineWithdrawalReceiptStillRevokesTheRetry() {
+        connected.present(line)
+        val old = report
+        withdraw = {
+            finish(Signal.NOT_STARTED)
+            old(Signal.AUDIO_FOCUS_LOST)
+            true
+        }
+        connected.setAttached(1, false)
+        connected.setAttached(1, true)
+        old(Signal.FINISHED)
+        assertEquals(listOf("show caption", "voice 1", "read caption"), events)
+        assertTrue(held is ReadPolitely)
+    }
+
+    @Test
     fun muteWaitsForFadeEndAndLateFailureCannotCutTheReader() {
         host.present(line)
         val voice = held as PlayVoice

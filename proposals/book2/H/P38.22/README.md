@@ -138,6 +138,14 @@ return. It now reads the caption once. In
 `naturalEndDuringRefusedWithdrawalWinsOverFocusLossAndLateCancellation`, a confirmed
 natural end suppresses the caption and the next line keeps its own skip action.
 
+Run `SpokenA11yHostTest.inlineWithdrawalReceiptAfterReaderInterruptionRetriesOnlyTheQueuedVoice`.
+Interrupt the description and restore the reader before cancellation drains. Detach the queued
+recording, confirm `NOT_STARTED` inside a successful withdrawal and reconnect. Previously the
+reader spoke the caption instead of retrying the recording. The host now retries only the queued
+start and keeps its display. Late reports cannot release the replacement. In
+`losingFocusAfterInlineWithdrawalReceiptStillRevokesTheRetry`, losing audio focus before the
+withdrawal returns blocks that retry and the reader announces the caption once.
+
 Run `SpokenLineOutputTest.detachedQueuedStartStaysSilentAfterFailedSampleAndOnlyTheNextOccurrenceRetries`.
 Detach a call before running the dispatcher, then fail the volume read on return with the reader off.
 Previously the clip opened while detached. The line now stays silent through repeated attachment and

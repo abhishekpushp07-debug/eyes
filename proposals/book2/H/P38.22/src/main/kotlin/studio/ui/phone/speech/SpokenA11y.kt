@@ -256,13 +256,14 @@ internal class SpokenA11yHost(
     }
 
     private fun receive(token: SpokenA11y.Playback, signal: Signal) {
-        if (playing?.token !== token || completed != null) return
+        if (playing?.token !== token) return
         when (signal) {
             Signal.AUDIO_FOCUS_LOST, Signal.FAILED -> {
+                // A retry can lose permission even after an inline withdrawal acknowledgement.
                 if (signal == Signal.FAILED || token is SpokenA11y.PlayVoice) apply(listOf(SpokenA11y.Stop(token)))
                 return
             }
-            Signal.FINISHED, Signal.CANCELLED, Signal.NOT_STARTED -> Unit
+            Signal.FINISHED, Signal.CANCELLED, Signal.NOT_STARTED -> if (completed != null) return
         }
         completed = signal
         drain()
@@ -348,7 +349,6 @@ internal class SpokenA11yHost(
                             if (current.version == attachmentVersion || next !is SpokenA11y.PlayVoice) return
                             // Withdrawal can replace the surface or finish the old request inline.
                             val withdrawn = current.output.withdrawQueued(next)
-                            if (completed != null) continue
                             if (!withdrawn) {
                                 // Process an inline reconnect's probe without repeating this withdrawal.
                                 current.version = attachmentVersion
@@ -359,6 +359,9 @@ internal class SpokenA11yHost(
                                 receive(next, Signal.NOT_STARTED)
                                 continue
                             }
+                            // An inline NOT_STARTED confirms the withdrawal just like a late dispatcher reply.
+                            if (completed != null && completed != Signal.NOT_STARTED) continue
+                            completed = null
                             playing = null
                             display = policy.defer(next)
                             wanted = null
