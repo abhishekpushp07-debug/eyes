@@ -14,6 +14,7 @@ import studio.kernel.AppId
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.engine.world.Naming
+import studio.engine.world.RevealedInbox
 import studio.engine.world.SenderStamp
 import studio.kernel.ContactId
 import studio.kernel.ThreadId
@@ -144,5 +145,37 @@ internal class NamingTest {
             }
         }
         assertEquals(listOf(thread), named.searchInbox("Green", inbox, me) { replacement })
+    }
+
+    @Test fun removalRenameAndRejoinShareOneSearchPrefix() {
+        val direct = row("direct", ThreadKind.CHAT)
+        fun item(seq: Int) = ThreadBirth.Reveal(ThreadBirth.Position(1, seq), ThreadId("group"), thread)
+        val initial = assertNotNull(RevealedInbox.start(start))
+        val joined = assertNotNull(initial.advance(item(1), direct))
+        val gone = assertNotNull(joined.advance(item(2), null))
+        val rename = ThreadBirth.Reveal(ThreadBirth.Position(1, 3))
+        val renamed = assertNotNull(gone.advance(rename, null, event()))
+        val back = assertNotNull(renamed.advance(item(4), direct))
+        for (query in listOf("Blue", "12")) {
+            assertTrue(gone.search(query, me).isEmpty())
+            assertTrue(renamed.search(query, me).isEmpty())
+            assertEquals(listOf(thread), back.search(query, me))
+        }
+        assertEquals(listOf(thread), joined.search("12", me))
+        assertTrue(joined.search("Blue", me).isEmpty())
+        assertEquals("~ Member", joined.naming[id]?.text(true))
+        assertEquals("~ Blue", back.naming[id]?.text(true))
+    }
+
+    @Test fun invalidDestinationAndStaleRevealsCannotApplyAName() {
+        val direct = row("direct", ThreadKind.UNKNOWN_NUMBER)
+        val item = ThreadBirth.Reveal(ThreadBirth.Position(1, 2), thread)
+        val initial = assertNotNull(RevealedInbox.start(start))
+        assertNull(initial.advance(item, row("other", ThreadKind.CHAT), event()))
+        val current = assertNotNull(initial.advance(item, direct))
+        assertNull(current.advance(item, null, event()))
+        assertNull(current.advance(ThreadBirth.Reveal(ThreadBirth.Position(1, 1)), null, event()))
+        assertTrue(current.search("Blue", me).isEmpty())
+        assertEquals(listOf(thread), current.search(label, me))
     }
 }

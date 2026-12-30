@@ -22,3 +22,11 @@ current, player-visible ThreadDef lookup at the same cursor. Return null for
 a withdrawn or ambiguous route. On rewind restore Naming and membership from
 the same prefix. The search uses destination order and never the source group.
 The host command above also reads P29.06 ThreadBirth.kt.
+
+For a new live prefix start RevealedInbox with the initial Naming. Pass each
+accepted reveal, its resolved destination definition (null withdraws that
+destination), and any simultaneous naming event to advance. Threadless events
+take a null destination and preserve membership. A null result rejects the
+whole step, including duplicate delivery. Keep the previous snapshot on
+rejection or rewind. The caller supplies current visibility at each destination
+update. Restoring seeded history and mounted delivery remain open.

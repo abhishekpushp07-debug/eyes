@@ -37,3 +37,34 @@ internal fun Naming.searchInbox(
     val visible = inbox.rows.mapNotNull { row -> current(row)?.takeIf { it.id == row.id } }
     return searchDirect(query, visible, player)
 }
+
+/** Keep one immutable search snapshot per accepted reveal, including threadless name events. */
+internal class RevealedInbox private constructor(
+    val naming: Naming,
+    private val inbox: ThreadBirth,
+    private val members: Map<ThreadId, ThreadDef>,
+) {
+    fun advance(
+        item: ThreadBirth.Reveal,
+        destination: ThreadDef?,
+        event: studio.script.model.ir.SysEvent? = null,
+    ): RevealedInbox? {
+        val id = item.destination
+        if (destination != null && destination.id != id) return null
+        val next = inbox.reveal(item).getOrNull()?.next ?: return null
+        val visible = when {
+            id == null -> members
+            destination == null -> members - id
+            else -> members + (id to destination)
+        }
+        return RevealedInbox(event?.let(naming::reveal) ?: naming, next, visible)
+    }
+
+    fun search(query: String, player: ContactId): List<ThreadId> =
+        naming.searchInbox(query, inbox, player) { members[it.id] }
+
+    companion object {
+        fun start(initial: Naming): RevealedInbox? =
+            ThreadBirth.resume().getOrNull()?.let { RevealedInbox(initial, it, emptyMap()) }
+    }
+}
