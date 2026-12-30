@@ -870,6 +870,49 @@ internal class SizedDecodeTest {
     }
 
     @Test
+    fun measurementCannotExtendAFinishedReservationToCoverAnOverrun() {
+        lateinit var late: (Long) -> Boolean
+        val attempts = mutableListOf<Boolean>()
+        val discarded = mutableListOf<Int>()
+        val cache = SizedDecode<ByteArray>(
+            321, false, allocationBytes = {
+                attempts += late(1)
+                arrayBytes(it)
+            },
+            discard = { discarded += it.size },
+        ) { _, grow ->
+            late = grow
+            assertTrue(grow(64))
+            ByteArray(if (attempts.isEmpty()) 321 else 288)
+        }
+        val side = Size(8, 8)
+        assertNull(cache.slot(photo, side))
+        assertEquals(listOf(321), discarded)
+        assertEquals(0L, cache.accountedBytes)
+        assertNotNull(cache.slot(photo, side))
+        assertEquals(listOf(false, false), attempts)
+        assertEquals(320L, cache.peakBytes)
+        assertEquals(288L, cache.accountedBytes)
+    }
+
+    @Test
+    fun lateGrowthDuringDiscardCannotSilenceABrokenRaster() {
+        lateinit var late: (Long) -> Boolean
+        var broken = 0
+        val cache = SizedDecode<Raster>(
+            256, false, { 252L }, inspectRaster = { it }, discard = { assertFalse(late(1)) },
+        ) { _, grow ->
+            late = grow
+            Raster(9, 7, hardware = false)
+        }
+        cache.viewport(mapOf(photo.id to 0))
+        val view = cache.Binding({ it.run() }, { it.run() }, onBroken = { broken++ }) { error("invalid raster") }
+        view.bind(photo, Size(8, 8))
+        assertEquals(1, broken)
+        assertEquals(0L, cache.accountedBytes)
+    }
+
+    @Test
     fun actualAllocationReleasesSlackAndRefusesLateGrowthBeforeRetry() {
         val retired = mutableListOf<Int>()
         val side = Size(8, 8)

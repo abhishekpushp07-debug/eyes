@@ -44,14 +44,17 @@ call `tryOtherBytes` with its total. For independent writers, create one long-li
 writer and call `tryBytes` with that writer's total. Exclude images and independently charged pools
 from the combined total. A writer updates its own charge before growth and after shrinkage, including
 returning to zero after final release. A refusal preserves the previous charge.
-Reserve every extra chunk before allocation and release partial work on failure. Supply a reader for
-the backing allocation and discard rejected results. A late overrun can be refused for retention, but
-its transient peak has already occurred.
+Reserve every extra chunk before allocation and release partial work on failure. Growth closes
+when the decoder returns. Measurement and discard cannot extend or invalidate the reservation.
+Supply a reader for the backing allocation and discard rejected results. A late overrun can be
+refused for retention, but its transient peak has already occurred.
 
-Twenty-nine tests use synthetic sources, JVM array lengths and controlled queues. They include
+Thirty-one tests use synthetic sources, JVM array lengths and controlled queues. They include
 a twelve-picture scroll, the 122,880-byte exact fit and excesses of 1, 2,304 and 6,400 bytes. The host
 tests reject a 321-byte backing on a 320-byte reservation and refund 32 bytes for a 288-byte backing.
-They also share a tile while a second visible image stays pinned, reject a pan at capacity, then resume
+Even with a spare byte available, a late growth request during measurement cannot cover the
+overrun. A late request during discard cannot suppress the broken-image callback.
+The host tests also share a tile while a second visible image stays pinned, reject a pan at capacity, then resume
 after the last old tile release. A rejected host delivery frees its pin for other pools.
 Two tests cover unreadable images, including a shared I/O failure with a real P36.05 preview slot
 and a cancelled null result. A pending error cannot pin a later successful read.

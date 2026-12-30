@@ -275,21 +275,25 @@ internal class SizedDecode<I : Any>(
 
         // Decoding can block or start other work. Only the accounting transitions share a lock.
         var charged = pixels * 4L
-        var open = true
+        var decoding = true
+        var refused = false
         var committed = false
         var unreadable = false
         try {
             val image = try {
                 decode(request) { extra ->
                     synchronized(lock) {
-                        if (!open) return@synchronized false
-                        open = extra > 0 && reserve(extra)
-                        if (open) charged += extra
-                        open
+                        if (!decoding || refused) return@synchronized false
+                        refused = extra <= 0 || !reserve(extra)
+                        if (!refused) charged += extra
+                        !refused
                     }
                 }
             } catch (_: IOException) {
                 null
+            } finally {
+                // Measurement and discard must see the final reservation, even on re-entry.
+                synchronized(lock) { decoding = false }
             }
             if (image == null) {
                 unreadable = true
@@ -299,12 +303,11 @@ internal class SizedDecode<I : Any>(
                 val actual = allocationBytes(image)
                 val raster = inspectRaster?.invoke(image)
                 synchronized(lock) {
-                    if (!open || actual !in 1..charged) return null
+                    if (refused || actual !in 1..charged) return null
                     if (raster != null && !request.accepts(raster)) {
                         unreadable = true
                         return null
                     }
-                    open = false
                     retained[request] = Entry(image, actual, raw)
                     used -= charged - actual
                     committed = true
@@ -315,8 +318,7 @@ internal class SizedDecode<I : Any>(
             }
         } finally {
             val waiters = synchronized(lock) {
-                val broken = unreadable && open
-                open = false
+                val broken = unreadable && !refused
                 if (!committed) used -= charged
                 val waiting = checkNotNull(pending.remove(request))
                 if (broken) waiting.keys.forEach { queued[it] = null }
