@@ -164,6 +164,8 @@ internal class SeasonRules(
                 SittingCheck,
                 // 71
                 ClauseCheck,
+                SpeechCheck,
+                QuotedBackCheck,
                 // 72
                 SeasonCheck { caseProblems(it.source, it.tree, it.episodes, it.sealed()) },
                 SeasonCheck(::sealProblems),
