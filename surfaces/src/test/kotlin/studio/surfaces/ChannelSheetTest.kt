@@ -140,6 +140,13 @@ internal class ChannelSheetTest {
         }
     }
 
+    /** Else the sheet opens with one word less, and the rows below move when it comes. */
+    @Test
+    fun whoIsThereStandsInTheFirstFrame() =
+        KeyEvening().use { evening ->
+            evening.show { assertEquals(HERE, initialNodes().first { it.clickable }.description) }
+        }
+
     @Test
     fun oneTapTakesThatWayAndASecondNone() {
         for (index in 0..2) {

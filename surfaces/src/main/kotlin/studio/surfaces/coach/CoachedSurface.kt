@@ -1,18 +1,29 @@
 package studio.surfaces.coach
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.AccessibilityManager
+import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import studio.engine.query.argumentView
@@ -22,12 +33,13 @@ import studio.script.model.ir.Target
 import studio.surfaces.compare.label
 import studio.surfaces.paper.paperForms
 import studio.ui.kit.Studio
+import studio.ui.kit.a11y.liveRegion
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
 
 /**
- * Install once with the playback's registry. The hint layer has no input, target or region access.
+ * Install once with the playback's registry. The hint layer has no target or region access, and it takes no touch.
  * A tool without a [gesture] stays as it is.
  */
 public fun SurfacePlugin.coached(
@@ -59,38 +71,81 @@ private class CoachedSurface(
         val form = remember(current, request) { current.argumentView(request.interaction)?.fields?.label("form") }
         // A paper tool says on its own table what the hands can do. The finger that pulls a divider would show it wrongly.
         if (kind == "compare" && form in paperForms) return surface.Surface(request, host)
-        val still = Studio.reduceMotion
-        val caption = Studio.lexicon.text(gesture.caption)
-        var showing by remember(request.interaction.index) { mutableStateOf<CoachHint?>(null) }
-        LaunchedEffect(request.interaction.index, still) {
-            showing = coach.open(kind, gesture, enabled = true, reduceMotion = still, caption = caption)
-            if (showing != null) {
-                owner.intent(Intent.CoachSeen(playback, request.interaction.index, kind))
-                delay(DURATION.toLong())
-                showing = null
-            }
-        }
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        val shown = shownHint(request.interaction.index)
+        Box(Modifier.fillMaxSize().firstTouch(shown)) {
             surface.Surface(request, host)
-            when (val hint = showing ?: return@Box) {
-                is CoachHint.Demo -> {
-                    if (!still) showGestureCoach(hint, Studio.colors.onSurfaceHigh, Studio.type.label)
-                }
-
-                is CoachHint.Caption -> {
-                    val colors = Studio.colors
-                    BasicText(
-                        hint.text,
-                        Modifier.background(colors.surface2).padding(PAD.dp),
-                        Studio.type.label.copy(color = colors.onSurfaceHigh),
-                        maxLines = SINGLE,
-                    )
-                }
-            }
+            shows(shown.hint, Studio.lexicon.text(gesture.caption))
         }
+    }
+
+    @Composable
+    private fun shownHint(question: Int): ShownHint {
+        val still = Studio.reduceMotion
+        val words = Studio.lexicon.text(gesture.caption)
+        val stays = if (still) LocalAccessibilityManager.current.reading() else MOVE_MS
+        val shown =
+            remember(question, still) { ShownHint { owner.intent(Intent.CoachSeen(playback, question, kind)) } }
+        DisposableEffect(shown) { onDispose { if (shown.hint != null) coach.takeBack(kind) } }
+        LaunchedEffect(shown) {
+            shown.hint = coach.open(kind, gesture, enabled = true, reduceMotion = still, caption = words)
+            delay(stays)
+            shown.end()
+        }
+        return shown
     }
 }
 
-private const val SINGLE = 1
-private const val PAD = 12
-private const val DURATION = 1200
+/** It has been seen when his finger has come or when it has stood its time, but not when the tool closes before. */
+@Stable
+private class ShownHint(
+    private val seen: () -> Unit,
+) {
+    var hint: CoachHint? by mutableStateOf(null)
+
+    fun end() {
+        if (hint == null) return
+        hint = null
+        seen()
+    }
+}
+
+/** Whoever touches the tool needs no hint any more. The finger is only watched: it reaches the tool as ever. */
+private fun Modifier.firstTouch(shown: ShownHint): Modifier =
+    pointerInput(shown) {
+        awaitPointerEventScope { awaitFirstDown(requireUnconsumed = false, PointerEventPass.Initial) }
+        shown.end()
+    }
+
+/**
+ * The movement, or the words in its place: at the foot, so the question above stays free. A reader is told the words in
+ * both cases, for a finger that moves says nothing. Their place is always there, or he would not notice that they come.
+ */
+@Composable
+private fun BoxScope.shows(
+    hint: CoachHint?,
+    words: String,
+) {
+    val high = Studio.colors.onSurfaceHigh
+    val dimens = Studio.dimens
+    if (hint is CoachHint.Demo) showGestureCoach(hint, high, Studio.type.label)
+    val told = Modifier.liveRegion(polite = true).semantics { if (hint is CoachHint.Demo) contentDescription = words }
+    val card = Modifier.background(Studio.colors.surface2, Studio.shapes.card).padding(dimens.space12)
+    val written = hint is CoachHint.Caption
+    BasicText(
+        if (written) words else "",
+        Modifier
+            .align(Alignment.BottomCenter)
+            .then(if (written) Modifier.padding(dimens.space16) else Modifier.width(REGION_DP.dp))
+            .then(told)
+            .then(if (written) card else Modifier),
+        Studio.type.label.copy(high),
+    )
+}
+
+/** Somebody who has told his phone that he needs more time to read gets it here too. */
+private fun AccessibilityManager?.reading(): Long =
+    this?.calculateRecommendedTimeoutMillis(READ_MS, containsText = true) ?: READ_MS
+
+private const val REGION_DP = 1
+private const val MOVE_MS = 1_200L
+private const val READ_MS = 5_000L

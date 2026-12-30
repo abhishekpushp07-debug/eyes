@@ -21,6 +21,9 @@ private const val PAPERS = "evidence"
 private const val GLOVE = "One glove"
 private const val BOOK = "Gate book"
 private const val SOUP = "It was soup day"
+
+/** Settling so many times takes six seconds. */
+private const val LONGEST = 10
 private const val TO_BEA = "Bea, 18:24: Tomorrow at the weighbridge, quarter past seven. When the last lorry has gone."
 
 /** Every new screen of Phase 61 in the real phone, and its three puzzles, solved by somebody who only listens. */
@@ -53,7 +56,8 @@ internal class P61AuditTest {
         check(shown.config[SemanticsActions.GetTextLayoutResult].action?.invoke(lines) == true)
         val seen = lines.single().run { layoutInput.text.text.take(getLineEnd(0)) }
         check(seen == coach) { "The coach is cut: $seen" }
-        settle()
+        repeat(LONGEST) { if (coach in said()) settle() }
+        check(coach !in said()) { "The coach stays" }
     }
 
     /**

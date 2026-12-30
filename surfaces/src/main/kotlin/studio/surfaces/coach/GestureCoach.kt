@@ -96,4 +96,9 @@ internal class GestureCoach<Surface : Any>(
         seen = Collections.unmodifiableSet(seen + surface)
         return if (reduceMotion) CoachHint.Caption(caption) else CoachHint.Demo(gesture)
     }
+
+    /** The tool was closed before he could see the hint, so the next opening shows it again. */
+    fun takeBack(surface: Surface) {
+        seen = Collections.unmodifiableSet(seen - surface)
+    }
 }
