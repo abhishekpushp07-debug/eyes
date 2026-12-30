@@ -13,6 +13,8 @@ import studio.script.model.ir.Body
 import studio.script.model.ir.Op
 import studio.script.model.story.StoryLine
 
+private const val FIRST = 0
+
 /**
  * Whether the player has what a question opens, whichever road he took. A film comes with a message, of an earlier
  * episode too, or with the wall it is on. A wall without a line of its own is an old one.
@@ -71,7 +73,7 @@ internal class FilmArrival(
         episode: LoweredEpisode,
         pc: Int,
     ): Boolean {
-        val by = maxOf(pc, 0)
+        val by = maxOf(pc, FIRST)
         return played(listOf(at(line.episode, line.pc)), episode.sources.refs[by], episode.at(by)) == Reach.Yes
     }
 
