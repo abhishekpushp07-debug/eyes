@@ -7,6 +7,8 @@ import studio.kernel.SourceRef
 import studio.script.cli.story.Doubt
 import studio.script.cli.story.NewVersion
 import studio.script.cli.story.Questions
+import studio.script.cli.story.Seal
+import studio.script.cli.story.Skeleton
 import kotlin.io.path.createDirectories
 import kotlin.io.path.writeText
 import kotlin.test.Test
@@ -27,6 +29,7 @@ class QuestionTest {
     /** What intake asks, and not what it calls a fault. */
     private val asked =
         listOf(PHONE_NAME, WAY_OPEN, LOCK_OPEN, SAME_ALONE, SEARCH_COUNT, NewVersion.LOST) +
+            listOf(Seal.UNLIKE, Skeleton.GONE, Skeleton.RENAMED) +
             ProblemCode.entries.map { it.name }.filter { code ->
                 listOf(
                     "SEMANTIC_PIN_UNDEFINED",
@@ -40,6 +43,7 @@ class QuestionTest {
                     "STORY_NAME_CLASH",
                     "STORY_ANSWER_ABSENT",
                     "STORY_ANSWER_CHANGED",
+                    "STORY_ANSWER_UNCHECKED",
                     "STORY_PROOF_SAME_SOURCE",
                     "STORY_ROAD_CLOCK",
                     "STORY_FILM_LONG",
@@ -97,6 +101,24 @@ class QuestionTest {
             "[[answer]]\nid = \"aa\"\nsay = \"two people\"\n[[answer]]\nid = \"bb\"\nsay = \"\"\n[[answer]]\nid = \"cc\"\n",
         )
         assertEquals(setOf("aa"), Questions.answered(title))
+    }
+
+    /** One pair of brackets, a mark without quotes, a say that is no text: a slip is no answer, and it stops nobody. */
+    @Test
+    fun aSlipInTheFileOfAnswersIsNoFault() {
+        val title = temporary.newFolder().toPath()
+        val file = title.resolve("book").createDirectories().resolve("answers.toml")
+        file.writeText("[answer]\nid = \"aa\"\nsay = \"yes\"\n")
+        assertEquals(emptySet(), Questions.answered(title))
+        file.writeText("[[answer]]\nid = 12345678\nsay = true\n[[answer]]\nid = \"bb\"\nsay = \"yes\"\n")
+        assertEquals(setOf("12345678", "bb"), Questions.answered(title))
+    }
+
+    @Test
+    fun wordsTakeNoQuestionAwayThatStopsTheEvening() {
+        val doubts = listOf(how(1), Doubt(ProblemCode.STORY_PHONE_UNSURE.name, SourceRef("e1.txt", 3)))
+        val marks = questions.of(doubts).map { it.id }.toSet()
+        assertEquals(listOf(true), questions.of(doubts, marks).map { it.ask.stops })
     }
 
     @Test

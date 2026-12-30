@@ -19,6 +19,7 @@ import studio.engine.world.Carry
 import studio.engine.world.Status
 import studio.engine.world.World
 import studio.kernel.AssetId
+import studio.kernel.ProblemCode
 import studio.kernel.Rng
 import studio.script.compiler.emit.AssetManifest
 import studio.script.compiler.emit.Emitter
@@ -54,7 +55,9 @@ internal class P54FixtureTest {
     }
     private val inputs by lazy {
         val out = temp.newFolder().toPath()
-        assertEquals(emptyList(), Emitter.emit(source, out).problemsOrEmpty().map { it.message })
+        // A film in a conversation waits for its phase, and a draft says so once.
+        val wrong = Emitter.emit(source, out).problemsOrEmpty().filterNot { it.code == ProblemCode.STORY_NEED_PLANNED }
+        assertEquals(emptyList(), wrong.map { it.message })
         assertNotNull(CompiledInputs.read(out.resolve("p54")).getOrNull())
     }
     private val pack by lazy { inputs.episodes.single() }

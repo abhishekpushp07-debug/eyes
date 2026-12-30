@@ -22,13 +22,14 @@ internal class PlayTonight(
             ManifestReader.read(root.resolve("titles/$id")).flatMap { Emitter.emit(it, root.resolve("build/titles")) }
         if (packed.getOrNull() == null) return false
         val report = root.resolve("build/reports/titles/$id/played")
+        // The search of every road (P55.15) takes the place of this one line.
         val played = SimStudio(root).run(SimRequest(id, EVENINGS, SEED, null), report)
         return played.episodes > NONE && played.faults + played.softLocks + played.failures.invariants == NONE
     }
 
     private companion object {
-        /** Enough to meet most answers of a new chapter, and done before anybody looks up. */
-        const val EVENINGS = 20
+        /** Meets a road that one evening in a hundred takes nineteen times out of twenty. The longest chapter needs 7 seconds. */
+        const val EVENINGS = 300
         const val SEED = 1L
         const val NONE = 0
     }
