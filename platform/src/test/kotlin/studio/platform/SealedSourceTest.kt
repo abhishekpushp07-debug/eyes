@@ -181,7 +181,7 @@ public class SealedSourceTest {
     public fun aSealedFilmBeginsInItsMiddleAndABrokenPieceIsNeverItsEnd(): Unit =
         runTest {
             val sealed = folder.sealed(folder.plain(NEWER))
-            val path = sealed.keys.first { it.endsWith(Hash.sha256(PracticeFolder.FILM).hex) }
+            val path = folder.place("assets/${Hash.sha256(PracticeFolder.FILM).hex}")
             val middle = PracticeFolder.FILM.size / HALVES
             val broken = sealed.getValue(path).copyOf().also { it[middle] = it[middle].inc() }
             for ((files, whole) in listOf(sealed to true, sealed + (path to broken) to false)) {

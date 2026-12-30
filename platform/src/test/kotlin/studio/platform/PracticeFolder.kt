@@ -85,19 +85,21 @@ internal class PracticeFolder(
 
     fun signed(files: Map<String, ByteArray>) = files + statement(files)
 
+    /** Where a file of the plain folder lies in the sealed one. */
+    fun place(path: String) = ring.place(path)
+
     /** @param neighbour another guest of the same build, whose door stands before his. */
     fun sealed(
         files: Map<String, ByteArray>,
         neighbour: Boolean = false,
     ): Map<String, ByteArray> {
         val locked =
-            files.mapValues { (path, bytes) ->
+            files.entries.associate { (path, bytes) ->
                 val slot = path.removeSuffix(".pack").takeIf { it in ring.slots } ?: "title"
-                val key = assertNotNull(ring[slot])
-                if (path == "index.json") bytes else SealedPack.seal(bytes, slot, key, bytes(NONCE), ID, path)
+                place(path) to SealedPack.seal(bytes, slot, assertNotNull(ring[slot]), bytes(NONCE), ID, path)
             }
         return locked +
-            statement(files, *listOfNotNull(NEIGHBOUR.takeIf { neighbour }?.let(::doorOf), door).toTypedArray())
+            statement(locked, *listOfNotNull(NEIGHBOUR.takeIf { neighbour }?.let(::doorOf), door).toTypedArray())
     }
 
     private fun statement(
@@ -106,7 +108,8 @@ internal class PracticeFolder(
     ): Map<String, ByteArray> {
         val doors = places.map { ring.wrap(it, if (it == door) doorKey else wrongKey, bytes(NONCE)) }
         val index = Hash.sha256(files.getValue("index.json")).hex
-        val text = SealStatement(ID, DOOR, index, listOf("s1/e01", "s1/e02"), "en", doors).encode()
+        val list = Hash.sha256(SealStatement.list(files)).hex
+        val text = SealStatement(ID, DOOR, index, list, listOf("s1/e01", "s1/e02"), "en", doors).encode()
         return mapOf("seal.json" to text, "seal.sig" to PackSignature.sign(text, signer).encode())
     }
 

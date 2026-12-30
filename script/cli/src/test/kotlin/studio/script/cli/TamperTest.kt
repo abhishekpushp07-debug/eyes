@@ -62,7 +62,10 @@ internal class TamperTest {
     }
 
     @Test
-    fun aCutPicture() = refused(picture, picture to build.getValue(picture).run { copyOf(size.dec()) })
+    fun aCutPicture() {
+        val place = sealed.place(picture)
+        refused(picture, place to build.getValue(place).run { copyOf(size.dec()) })
+    }
 
     private fun refused(
         why: String,

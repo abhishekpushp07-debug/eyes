@@ -43,8 +43,9 @@ class TraceTest {
 
     private fun build(doors: Path = file): Path {
         val out = temporary.newFolder().toPath()
-        val (code, said) =
-            studioc("seal", "${PracticeTitle.compiled()}", "--through", "s1/e01", "--doors", "$doors", "--out", "$out")
+        val title = "${PracticeTitle.compiled()}"
+        val rest = arrayOf("--out", "$out", "--draft", "a test")
+        val (code, said) = studioc("seal", title, "--through", "s1/e01", "--doors", "$doors", *rest)
         assertEquals(SUCCESS, code, said)
         return out
     }
