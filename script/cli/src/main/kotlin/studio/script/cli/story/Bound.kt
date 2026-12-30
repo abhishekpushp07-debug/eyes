@@ -21,6 +21,9 @@ internal class Bound private constructor(
         return here.ifEmpty { all }.map { it.inc() }
     }
 
+    /** The one of these [lines] that the row means. */
+    fun its(lines: List<Int>): Int? = if (nth == null) lines.firstOrNull() else lines.getOrNull(nth.dec())
+
     /** What stands in [line] behind its mark or its name. The answer to an option is not what the option is. */
     fun said(line: String): String? {
         val mark = kind.matchAt(line, START) ?: return null
@@ -30,8 +33,9 @@ internal class Bound private constructor(
 
     private fun List<String>.thread(line: Int) = Slug.of(take(line).lastOrNull { it.startsWith("@") }.orEmpty())
 
-    /** Of two phones each has its own conversation with her: `tess-nora`. */
-    private fun String.belongsTo(thread: String) = this == thread || endsWith("-$thread") || startsWith("$thread-")
+    /** Of two phones each has its own conversation with her: `tess-nora`, and in the chapter it is only hers. */
+    private fun String.belongsTo(thread: String) =
+        this == thread || thread.endsWith("-$this") || endsWith("-$thread") || startsWith("$thread-")
 
     companion object {
         private const val START = 0
@@ -56,6 +60,7 @@ internal class Bound private constructor(
         fun of(binding: List<String>): List<Bound> {
             var head = START
             return binding.flatMapIndexed { index, row ->
+                if (isNote(row)) return@flatMapIndexed emptyList()
                 if (row.startsWith("[")) head = index
                 val words =
                     place
@@ -77,7 +82,7 @@ internal class Bound private constructor(
             season: String,
             number: Int,
         ): List<Bound> =
-            file.flatMap { row ->
+            file.filterNot(::isNote).flatMap { row ->
                 val said =
                     elsewhere.findAll(row).map { it.groupValues }.filter { (_, _, id, chapter) ->
                         chapter.toInt() == number && (id.isEmpty() || id == season)
@@ -92,8 +97,10 @@ internal class Bound private constructor(
                     if (beside) named(row) else emptyList()
             }
 
+        private fun isNote(row: String) = row.trimStart().startsWith("#")
+
         private fun named(row: String): List<Bound> {
-            val text = row.plain().takeUnless { it.trimStart().startsWith("#") } ?: return emptyList()
+            val text = row.plain()
             val said =
                 messages.findAll(text).map { found ->
                     val (thread, minute, words) = found.destructured

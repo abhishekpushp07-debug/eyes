@@ -5,6 +5,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import studio.kernel.SourceRef
 import studio.script.cli.story.Doubt
+import studio.script.cli.story.Found
 import studio.script.cli.story.MovePage
 import studio.script.cli.story.Moved
 import studio.script.cli.story.NewVersion
@@ -66,6 +67,15 @@ class BoundLineTest {
         bound(clock("Your answer", "nth = 2\n"), *two)
         val moved = moveIn(ask("Your answer"), "10:03 Rue: And the cellar?", *two)
         assertEquals(slipped(now = 9, was = 9), moved.asked)
+    }
+
+    /** Of three questions alike the second one is taken out, so the third one is the second. */
+    @Test
+    fun whoComesAfterTheOneThatIsGoneDoesNotInheritItsBinding() {
+        val last = arrayOf("10:07 Rue: And the attic?", ask("Your answer"))
+        val first = ask("Your answer")
+        bound(clock("Your answer", "nth = 2\n"), first, "10:05 Rue: And the shed?", ask("Your answer"), *last)
+        assertEquals(slipped(now = 9, was = 9), moveIn(first, *last).asked)
     }
 
     /** The word stands in a message as well, and that one stayed. */
@@ -173,6 +183,13 @@ class BoundLineTest {
         assertContains(page.text(), "**chapter 1, line 5**, see also chapter 1, line 5")
         val also = "\"also\": {\n                \"file\": \"chapter 1\",\n                \"line\": 5"
         assertContains(page.json(), also)
+        // The file of the third chapter is called like nothing in particular, and that of the second like the fourth.
+        val found = Found(called = mapOf("plover.txt" to 3, "e4.txt" to 2))
+        val faults =
+            listOf("plover.txt" to 5, "e4.txt" to 7).map { (file, line) ->
+                Doubt("PARSE_TOML", SourceRef(file, line))
+            }
+        assertContains(MovePage(Moved(refused = true, emptyList(), faults, found)).text(), "| 2 | 3: 5; 2: 7 |")
     }
 
     @Test

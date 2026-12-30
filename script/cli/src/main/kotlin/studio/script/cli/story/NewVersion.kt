@@ -63,14 +63,11 @@ internal class NewVersion(
     ): List<Doubt> =
         (Bound.of(binding) + elsewhere)
             .mapNotNull { row ->
-                val (old, new) = row.lines(before) to row.lines(after)
-                val was =
-                    (if (row.nth == null) old.firstOrNull() else old.getOrNull(row.nth.dec())) ?: return@mapNotNull null
-                val now = (if (row.nth == null) new.firstOrNull { it in fresh } else new.getOrNull(row.nth.dec()))
-                Doubt(SLIPPED, SourceRef(name, now ?: was), SourceRef(name, was)).takeIf {
-                    now != null &&
-                        if (row.nth == null) gone.containsAll(old) && row.differs(was, now) else row.moved(was, now)
-                }
+                val old = row.lines(before)
+                val was = row.its(old) ?: return@mapNotNull null
+                val now = row.its(row.lines(after)) ?: return@mapNotNull null
+                val other = if (row.nth == null) gone.containsAll(old) && row.differs(was, now) else row.moved(was, now)
+                if (other) Doubt(SLIPPED, SourceRef(name, now), SourceRef(name, was)) else null
             }.distinct()
 
     private fun Bound.differs(
