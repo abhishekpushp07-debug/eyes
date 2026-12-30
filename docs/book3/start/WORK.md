@@ -20,7 +20,7 @@ The list is closed: S14 `eb96de240`, S06 `efbebe47e`, S10 `380c1971e`, S09 `cc81
 
 ## The first line for each crew after the pause (renewed 18:25 UTC)
 
-**Start: Thursday 31 December, 1:10 AM Indian time (30 December, 19:40 UTC), all crews at once, decision 163.** Before its first line every crew pushes what lies only on its own computer.
+**Start: Thursday 31 December, 1:10 AM Indian time (30 December, 19:40 UTC), all crews at once, decision 163.** What lay only on the computers of the crews was compared with GitHub at 18:55 UTC by nine leads, tree by tree: nothing is missing, half work lies as patches in `wip/` (S01, S03 and S06 had nothing open).
 
 Since 17:17 UTC the leads let one long run go alone, without workers: what never ran on their head. Its numbers stand on the hand pages.
 
@@ -38,7 +38,7 @@ Since 17:17 UTC the leads let one long run go alone, without workers: what never
 | S10 | 885730c5d | 380c1971e is good for round sixteen (`:app` 447, 0 failed; `:surfaces` 1,358, only the known picture); `RealCallWalkTest` red 3 of 3, cause unknown: a real call on his line; then the two red ones of the open call; a "missed call" for one who picked up, and the key of p64 (160) |
 | S11 | d469ef2b8 | **who comes back after a kill finds no options in the chat** (161, serious, keeper: red test, builder: mend); everything written since 16:30 UTC compiled once, then P65.04, then P65.08; the watch that ends too soon and the raid over 20,000 (158); the epilogue reader of P75.14, patch in `wip/cto-exam` |
 | S12 | 49534c48a | the reds of its whole run (6,755 tests, 3 failed): `EngineApiTest` (its list lacks two new names), `PrivatePagesTest` (the page lost "What cannot both be true", cause unknown, look first), a word in `NightBoard.kt:20`; `:ui:phone` whole never ran; then break P67.16, hand it in; the killed-app test of `wip/s12-phone` |
-| S13 | dfeee2ee7 | the compiler's half of P69.13 broken; the closer picture (8 of 142 red); P69.03 is `built` until a second agent has broken its last four commits |
+| S13 | dfeee2ee7 | whole run: pure 4,597 tests, 1 red (`ReplayerTest`, a budget of time, run it alone once); Android 2,188, only the known picture red; `:app` 444 without a red; `ktlintCheck` red, to be named; the compiler's half of P69.13 broken; the closer picture (8 of 142 red); P69.03 is `built` until a second agent has broken its last four commits |
 | S14 | 6ffe2b6af | **the page of the statement does not open in the real app** (`P71WiringTest` 4 of 4 red); the merged head compiled once; its whole run was refused, it waits for the owner's yes; kill-3: the same cause as 161? |
 | S15 | bb94d1841 | JOIN c4f48c881 is taken into round seventeen when `apiCheck` (`laid`) and its own 6 findings of detekt and ktlint are mended (whole run: 8,129 tests, 2 red, neither its own; `:app` 444, 0 red); the serious red one: a picture named like a word in the bindings (`Shows.kt`); then P72.07 handed in |
 
