@@ -213,3 +213,31 @@ must contain only the ring and its single stop. No answer is retried.
 After independent confirmation, play 250 ms, pause for 90 seconds,
 replace the controller and play 750 ms. Expect 0:01 and one connect cue.
 The director and journal are synthetic. Durable reconciliation remains open.
+
+## Withdrawal during the first connected gain
+
+Publishing a voice reservation can synchronously notify an observer. Pass
+the same live selection and Active receipt check to `listenSelected` for
+both reads. Do not cache the result. A withdrawal at publication must
+prevent the bed, connect cue and first line. The rejected visit may pause
+only its own revision. A newer receipt stays untouched. The failed grant
+is spent, so retire its occurrence. Wait for the director to supply a new
+occurrence, selection and matching receipt before requesting fresh focus.
+
+Run `bash verify.sh`. In ConnectedReturnTest lose the Spent reply at
+17,975 ms while a recording holds the path. Release it and wait 90 seconds
+for the director's decision. At the first call reservation, a synchronous
+observer withdraws selection and a new recording takes the released path.
+Expect one ring, one stop, no submission and no line. Deliver old losses
+and gains. The replacement recording keeps its grant. After its release
+and another 90 seconds, two copies compete for a new director decision.
+Only one starts the line. After 1,000 active ms the timer reads 0:01
+with exactly one connect. The separate acknowledged-answer case still
+submits one answer when a recording blocks the first gain.
+
+For the late-success control, dismiss the media selection while Spent
+is being stored. Give a recording the voice path. Return success after
+90 seconds while the director still reports the old ring. The writer
+must confirm the retired media occurrence too. Neither copy may submit,
+start output or release the recording. The delay uses a synthetic clock
+inside the serial store callback. The real host and storage remain open.
