@@ -1,0 +1,28 @@
+The 27 breaks that their own class did not notice, stand of 30 December 2026, 12:25 UTC, on 21e0e46d2. sw.py puts all of them in as switches
+(it writes Brk.kt, delete that afterwards), near.sh runs each against its neighbours. Untouched code with the switches in: 1512 tests of the whole module green.
+
+CLOSED, another class catches it, no new test needed (6)
+ 1  markedWordsAreReadWithTheirSigns (whole module)          6  everyNearlyRightAnswerIsRefusedWithAForm (whole module)
+13  aPlaceInAPictureAWordAMomentAndALineAreBound            16  aClipNobodyHasWarnsAtItsLineAndStopsARelease
+17  aFileNobodyHasIsRefusedAsInFile                         18  both of the last two
+OPEN, no test of the whole module notices it, needs a test (1)
+12  span(.., .., "two words"): the third word of a span must be one id
+OPEN, never run against its neighbours (20): 19 23 26 31 33 36 48 49 54 59 60 62 66 68 69 71 72 74 75 86. No test is written yet. What each test would say:
+19 a recording that a message carries and an answer names is asked for once   23 a picture from a table keeps the shape of its file
+26 a linked file is not taken (it is a sentence of P51.02)                     31 a rule with a TODO in it is named and the others go on
+33 the owner writes on her phone after the guest gave it back                  36 a date said on a later day of the chapter is held against that day
+48 "Hello" and "Bye" as one answer is no speech (the old debt P51.08)          49 an answer "" sends no empty message
+54 speech in quotes in a scene, before any chat is open, is said               59 [voice note, 99999999.00]     60 [0 photos]
+62 [photographer unknown], [filed] get no warning                              66 two photos in one line name the line once
+68 69 71 72 a [[choice]] without deadline, onTimeout or the tool does not meet its note      74 a tool word that is bound as a card is no thing nobody built
+75 an object to turn stands in the page of needs                               86 a row of the second season with the same episode number
+
+SEEN ON THE WAY, read in the code, not proved by a run
+- StoryAssets.kt, answers(): in the older blocks every text counts as an answer, also hints, alt and missLine. hints = ["Which thing(s) did he move?"]
+  asks for a film "s" and would stop a release. Mend: only what stands under "targets" counts.
+- AssetManifest strays: Thumbs.db and desktop.ini, which Windows writes by itself into assets/, are an ERROR for the writer. Mend: beside records in TitleWalker.
+- hand = "call" is refused without an app of kind "calls" (CallBinding), and a release refuses that app (AppKinds, P64.17). Until P64.17 is joined
+  nobody can release a story in which the player places a call, although chip and receiver do it without the app.
+- A question on a card with a deadline: FuseLine is drawn only in a chat, a call and the hearing. On a card the time seems to run unseen (S10).
+- "# LOCKED: .., opens in chapter 5": a [[lock]] can only ask in its own chapter, so a folder that opens later is built by no pocket of 58.
+  The notes DRAFT and SEEN are read by nobody, and no pocket of Book 3 brings them.

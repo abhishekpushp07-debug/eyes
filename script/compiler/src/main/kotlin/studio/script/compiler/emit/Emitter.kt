@@ -35,6 +35,7 @@ import studio.script.model.pack.TitlePack
 import studio.script.model.story.PhonesTable
 import java.io.IOException
 import java.nio.file.Path
+import studio.script.compiler.report.Need as Beat
 
 internal data class PreparedTitle(
     val compilation: Compilation,
@@ -57,6 +58,9 @@ public class Look internal constructor(
     private val prepared: PreparedTitle,
 ) {
     public val needs: List<Need> get() = prepared.needs
+
+    /** What the phone can do and no binding says how, so that it plays as plain text, at every place. */
+    public val unbound: List<Beat> by lazy { WaitsFor(source, prepared.seasons).unbound() }
 
     /** Of every file that `index.json` names when these sources are compiled. */
     public val digests: Set<String> by lazy {

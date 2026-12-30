@@ -177,6 +177,9 @@ internal class WaitsForRowsTest : WaitsForSample() {
     fun theColumnOfThePageIsAName() {
         assertEquals(Abilities.rows.size, Abilities.rows.distinctBy { it.words.lowercase() }.size)
         val page: Path = Fixtures.repoRoot().resolve("docs/bindings/needs.md")
-        assertContains(Files.readString(page), "[[need]]")
+        val text = Files.readString(page)
+        assertContains(text, "[[need]]")
+        // The page of the intake sends her here to read what she has to type.
+        for (row in Abilities.rows.filter { it.how != null }) assertContains(text.replace("`", ""), "| ${row.words} | ${row.how} |")
     }
 }

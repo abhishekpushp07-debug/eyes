@@ -62,16 +62,24 @@ public val Need.words: String? get() = Abilities.words(kind, name)
 /** The first column of the page, as it is copied into `book/needs.toml`. */
 internal val Need.title: String get() = words ?: "${kind.name.lowercase()} $name"
 
+/** What the writer types in the binding file so that it plays. Null for what plays from its words alone. */
+internal val Need.how: String? get() = Abilities.row(kind, name)?.how
+
+/** The phone can do it, only a binding can say how, and none does. So it plays as plain text. */
+public val Need.unsaid: Boolean get() = state == NeedState.Ready && !bound && how != null
+
 /** `abilities.tsv` says for every kind whether it plays. The phase that builds a thing changes its row to `ready`. */
 internal object Abilities {
     private const val FILE = "/abilities.tsv"
     private const val READY = "ready"
+    private const val HOW = 4
 
     class Row(
         val kind: NeedKind,
         val name: String,
         val state: NeedState,
         val words: String,
+        val how: String?,
     )
 
     val rows: List<Row> by lazy {
@@ -81,19 +89,25 @@ internal object Abilities {
 
     private val table by lazy { rows.associateBy { it.kind to it.name } }
 
+    fun row(
+        kind: NeedKind,
+        name: String,
+    ): Row? = table[kind to name]
+
     fun state(
         kind: NeedKind,
         name: String,
-    ): NeedState = table[kind to name]?.state ?: NeedState.New
+    ): NeedState = row(kind, name)?.state ?: NeedState.New
 
     fun words(
         kind: NeedKind,
         name: String,
-    ): String? = table[kind to name]?.words
+    ): String? = row(kind, name)?.words
 
     private fun row(line: String): Row {
-        val (kind, name, state, words) = line.split('\t')
+        val cells = line.split('\t')
+        val (kind, name, state, words) = cells
         val plays = if (state == READY) NeedState.Ready else NeedState.Planned(state.toInt())
-        return Row(NeedKind.valueOf(kind), name, plays, words)
+        return Row(NeedKind.valueOf(kind), name, plays, words, cells.getOrNull(HOW))
     }
 }

@@ -25,6 +25,7 @@ import kotlin.io.path.exists
 import kotlin.io.path.readLines
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
+import studio.script.compiler.report.Need as Beat
 
 /** Chapters of [folder] on their way into the title at [place]. Only the chapters in [replace] may change one that is there. */
 internal class Move(
@@ -52,6 +53,8 @@ internal class Fits(
     val toMake: List<Need>,
     /** What the compiler wonders about, when no question is about it. */
     val noticed: List<Doubt>,
+    /** What the phone can do and no binding says how, so that it plays as plain text. */
+    val unbound: List<Beat> = emptyList(),
 )
 
 /** What came of it. The title lies in its place, unless [refused] or on a dry run; then nothing at all has changed. */
@@ -200,14 +203,9 @@ internal class MoveIn(
         val (open, noticed) = warned.partition { it.code in Questions.rows }
         val doubts = loose + open + Skeleton.renamed(source, season) + Skeleton.open(Skeleton.files(exchange.folder))
         val questions = Questions(::line).of(doubts, Questions.answered(move.place))
-        val toMake =
-            Emitter
-                .look(source)
-                .getOrNull()
-                ?.needs
-                .orEmpty()
-                .filter { need -> need.lacks.any { it in made } }
-        val fits = Fits(intake, toMake, noticed.distinct())
+        val look = Emitter.look(source).getOrNull()
+        val toMake = look?.needs.orEmpty().filter { need -> need.lacks.any { it in made } }
+        val fits = Fits(intake, toMake, noticed.distinct(), look?.unbound.orEmpty())
         return Moved(questions.any { it.ask.stops }, questions, found = found, fits = fits)
     }
 
