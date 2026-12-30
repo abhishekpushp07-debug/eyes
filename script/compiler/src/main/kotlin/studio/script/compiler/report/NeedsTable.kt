@@ -71,12 +71,15 @@ internal object Abilities {
     private const val READY = "ready"
     private const val SEARCH = 4
     private const val INSTEAD = 6
+    private const val PHOTO = "(photo)"
 
     /** What one way of asking has: `ready`, `waits` or `no`, and with it the test, or the pocket or phase that brings the hand. */
     class Hand(
         val word: String,
         val proof: String,
-    )
+    ) {
+        val ready: Boolean get() = word == READY
+    }
 
     @Suppress("LongParameterList") // One for each column.
     class Row(
@@ -88,7 +91,10 @@ internal object Abilities {
         val hands: Map<Asking, Hand>,
         /** Of an answer: what a writer does where no hand gives it. */
         val instead: String?,
-    )
+    ) {
+        /** Of an answer, as a writer reads it. */
+        val form: String get() = name.removeSuffix(PHOTO) + "(..)" + if (name.endsWith(PHOTO)) " of a photo" else ""
+    }
 
     val rows: List<Row> by lazy {
         val file = checkNotNull(Abilities::class.java.getResourceAsStream(FILE)) { "The list of abilities is missing" }
@@ -107,8 +113,11 @@ internal object Abilities {
         name: String,
     ): String? = table[kind to name]?.words
 
-    /** The row of a form of answer. Null for what is none, as `grounds(..)` around the papers of a case. */
-    fun answer(name: String): Row? = table[NeedKind.ANSWER to name]
+    /** The row of a form of answer, or its own for a [photo]. Null for what is none, as `grounds(..)` around the papers of a case. */
+    fun answer(
+        name: String,
+        photo: Boolean = false,
+    ): Row? = table[NeedKind.ANSWER to name + PHOTO].takeIf { photo } ?: table[NeedKind.ANSWER to name]
 
     private fun row(line: String): Row {
         val cells = line.split('\t')

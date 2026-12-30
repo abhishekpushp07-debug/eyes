@@ -17,8 +17,13 @@ import studio.script.model.ir.Resolution
  */
 internal object AnswerHands : SeasonCheck {
     private const val PANEL = "details"
+    private const val UNBOUND =
+        "Nobody can answer this action, because he is asked again after a wrong thing, " +
+            "and no other option names one. Add targets = ['thread(...)'] to it"
     private val quoted = Regex("\"[^\"]*\"")
-    private val head = Regex("([a-z]+)\\(")
+
+    /** A head, and what stands in its bracket or in that of a file inside: `file(x)` and `details(file(x))` are both about x. */
+    private val form = Regex("([a-z]+)\\((?=(?:file\\()?([^(),]*))")
 
     override fun check(input: SeasonInput): List<Problem> {
         // An action that names nothing to touch at all has its word already.
@@ -31,40 +36,47 @@ internal object AnswerHands : SeasonCheck {
     private fun InteractionBinding.faults(
         way: Asking,
         asked: AskedAt,
-    ): List<Problem> =
-        options.values.flatMap { option ->
-            val lacks = option.targets.map { way.lacks(it) }
-            val told = if (null in lacks) emptyList() else lacks.filterNotNull().distinct()
-            told
-                .filterNot { way == Asking.ACTION && !way.waits(it) && asked.isMet() }
-                .map { way.fault(it, option.ref ?: block.ref) }
-        }
+    ): List<Problem> {
+        val met = way == Asking.ACTION && isMet(asked)
+        val told =
+            options.values.flatMap { option ->
+                val lacks = option.targets.map { way.lacks(it, asked) }
+                val none = if (null in lacks) emptyList() else lacks.filterNotNull().distinct()
+                none.filterNot { met && !it.waits(way) }.map { way.fault(it, option.ref ?: block.ref) }
+            }
+        if (way != Asking.ACTION || met || told.isNotEmpty()) return told
+        return listOf(Problem(ProblemCode.STORY_ANSWER_WAITS, Severity.WARNING, UNBOUND, block.ref))
+    }
 
     /**
      * One thing to touch is enough for an action. With words that nobody types there a writer says that the player lets it be.
-     * Where he is asked again until he is right, the thing has to be a right one.
+     * Where he is asked again after a wrong answer, the thing has to be another one.
      */
-    private fun AskedAt.isMet(): Boolean =
-        question.resolve != Resolution.RETRY ||
-            question.options.any { option ->
-                option.result == ChoiceResult.RIGHT && option.targets.any { Asking.hasHand(it, pack, index) }
-            }
+    private fun InteractionBinding.isMet(asked: AskedAt): Boolean =
+        asked.question.options.withIndex().any { (index, option) ->
+            val counts = asked.question.resolve != Resolution.RETRY || option.result != ChoiceResult.WRONG
+            counts && options[index]?.targets.orEmpty().any { Asking.ACTION.lacks(it, asked) == null }
+        }
 
-    /** The first form in [raw] that has no hand, from the outside in. What a panel is about is not handed in. */
-    private fun Asking.lacks(raw: String): String? {
-        val heads = head.findAll(raw.replace(quoted, "")).map { it.groupValues.last() }.toList()
-        val given = if (heads.firstOrNull() == PANEL) listOf(PANEL) else heads
-        return given.firstOrNull { !reaches(it) }
+    /** The row of the first form in [raw] that has no hand, from the outside in. What a panel is about is not handed in. */
+    private fun Asking.lacks(
+        raw: String,
+        asked: AskedAt,
+    ): Abilities.Row? {
+        val heads = form.findAll(raw.replace(quoted, ""))
+        val forms = heads.map { it.destructured.run { component1() to component2() } }.toList()
+        val given = forms.firstOrNull()?.takeIf { (head, _) -> head == PANEL }?.let(::listOf) ?: forms
+        return given.firstNotNullOfOrNull { (head, thing) -> lacks(head, asked.shows(thing)) }
     }
 
-    private fun Asking.waits(answer: String) = hand(answer)?.word == "waits"
+    private fun Abilities.Row.waits(way: Asking) = hands.getValue(way).word == "waits"
 
     private fun Asking.fault(
-        answer: String,
+        row: Abilities.Row,
         ref: SourceRef,
     ): Problem {
-        val yet = if (waits(answer)) " yet" else ""
-        val message = "No hand can give $answer(..) to $told$yet, so ${Abilities.answer(answer)?.instead}"
+        val yet = if (row.waits(this)) " yet" else ""
+        val message = "No hand can give ${row.form} to $told$yet, so ${row.instead}"
         return Problem(ProblemCode.STORY_ANSWER_WAITS, Severity.WARNING, message, ref)
     }
 }

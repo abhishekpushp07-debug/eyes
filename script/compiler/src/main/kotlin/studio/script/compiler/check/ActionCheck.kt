@@ -31,7 +31,7 @@ internal object ActionCheck : SeasonCheck {
      * What a tool alone takes is no thing to touch: words, a minute, a place in a film. `abilities.tsv` says so in the rows ANSWER,
      * and of a hand that is still to come [AnswerHands] speaks.
      */
-    private fun isThing(target: Target): Boolean = Asking.ACTION.hand(target.head)?.word != "no"
+    private fun isThing(target: Target): Boolean = Asking.ACTION.plans(target.head)
 
     private const val NOTHING =
         "Nobody can answer this action, because no option names a thing to touch. Add targets = ['thread(...)'] to one"

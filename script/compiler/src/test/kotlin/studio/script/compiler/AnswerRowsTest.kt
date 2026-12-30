@@ -26,18 +26,23 @@ internal class AnswerRowsTest {
 
     private fun Abilities.Row.hands(word: String) = hands.values.filter { it.word == word }
 
-    private fun taken(way: Asking) = rows.filter { way.reaches(it.name) }.map { it.name }
+    /** The word before its bracket. An answer about a photo can have a row of its own. */
+    private val Abilities.Row.head get() = name.removeSuffix(PHOTO)
+
+    private fun taken(way: Asking) = rows.filter { it.hands.getValue(way).ready }.map { it.head }.distinct()
 
     @Test
     fun everyAnswerHasAWordForEachWayOfAsking() {
-        assertEquals(TargetHeads.all.keys.sorted(), rows.map { it.name })
+        val (photos, forms) = rows.partition { it.name.endsWith(PHOTO) }
+        assertEquals(TargetHeads.all.keys.sorted(), forms.map { it.name })
+        assertEquals(listOf("details", "file"), photos.map { it.head })
         for (row in rows) {
             assertEquals(Asking.entries, row.hands.keys.toList(), row.name)
             for (hand in row.hands.values) {
                 assertContains(listOf("ready", "waits", "no"), hand.word, row.name)
                 assertEquals(hand.word == "no", hand.proof.isEmpty(), "${row.name}: ${hand.word} ${hand.proof}")
             }
-            assertTrue(row.hands("no").size < row.hands.size, "Nobody plans a hand for ${row.name}(..) at all")
+            assertTrue(Asking.entries.any { it.plans(row.head) }, "Nobody plans a hand for ${row.name} at all")
         }
     }
 
@@ -80,21 +85,21 @@ internal class AnswerRowsTest {
         val guide = Fixtures.read("docs/bindings/targets.md").lines().filter { it.startsWith("| ") }
 
         fun forms(line: String) = line.split(" | ")[1].split("` `").map { it.trim('`', ' ', '|').substringBefore('(') }
-        val waits = rows.filter { row -> Asking.entries.none { it.reaches(row.name) } }.map { it.name }
+        val waits = rows.map { it.head }.distinct() - Asking.entries.flatMap(::taken).toSet()
         assertEquals(waits, guide.filter { "**Waits**" in it }.flatMap(::forms).sorted())
         assertEquals(taken(Asking.SEARCH), forms(guide.single { it.startsWith("| with a search") }))
         assertEquals(taken(Asking.ACTION), forms(guide.single { it.startsWith("| as an action") }))
-        assertEquals((rows.map { it.name } - waits.toSet()) - "details", taken(Asking.TOOL))
+        assertEquals(rows.map { it.head }.distinct() - waits.toSet() - "details", taken(Asking.TOOL))
     }
 
     private fun title(
-        targets: String,
+        targets: String?,
         asked: String = SEARCH,
         cup: String = "targets = ['app(messages)']",
         cups: String = "ok",
     ): SmallTitle {
         val question = "? What is gone?\n- [ok] The key => Yes.\n- [$cups] A cup => No."
-        val rows = "[[choice.option]]\nat = \"The key\"\ntargets = $targets\n"
+        val rows = "[[choice.option]]\nat = \"The key\"\n" + targets?.let { "targets = $it\n" }.orEmpty()
         return SmallTitle("@ Tove\n06:05 Tove: The key is gone, phrase(it)\n$question")
             .bind(1, "[[choice]]\nat = \"What is gone\"\n$asked\n$rows[[choice.option]]\nat = \"A cup\"\n$cup\n")
     }
@@ -154,7 +159,8 @@ internal class AnswerRowsTest {
     fun anActionThatNobodyCanAnswerIsToldOnce() {
         val words = "text(\"key\")"
         assertEquals(listOf("Nobody can answer this action"), action(words, "contact(rask)"))
-        assertEquals(listOf("No hand can give control(..) to an action yet"), action(words, STOP))
+        val both = listOf("No hand can give text(..) to an action", "No hand can give control(..) to an action yet")
+        assertEquals(both, action(words, STOP))
         assertEquals(emptyList(), action(words, "thread(tove)"), "One thing to touch is enough")
         // The key is the right answer, and he is asked until he gives it.
         assertEquals(listOf("No hand can give text(..) to an action"), action(words, "thread(tove)", "retry"))
@@ -167,12 +173,40 @@ internal class AnswerRowsTest {
         assertEquals(1, title(stop, "$SEARCH\noptionPolicy = \"never\"").told(release = true).size)
         assertEquals(emptyList(), title(stop, "$SEARCH\noptionPolicy = \"always\"").told(release = true))
         assertEquals(emptyList(), title(stop, "$SEARCH\noptionDelayMs = 900").told(release = true))
-        val act = "present = \"action\"\noptionDelayMs = 900"
-        assertEquals(1, title(stop, act).told(release = true).size, "the list of an action never comes by itself")
         assertEquals(emptyList(), title(stop, cup = "").told(release = true), "one option with nothing to touch")
         val waits = Abilities.rows.first { it.kind == NeedKind.PROMPT && it.name == "plea" }
         assertEquals("70", "${waits.state}".filter(Char::isDigit), "take another tool that nobody has built")
         assertEquals(emptyList(), title(stop, "present = \"tool\"\ntool = \"plea\"").told(release = true))
+    }
+
+    /**
+     * Decision 158: an action has no line over the phone that could open a list, whatever its rules say. So one that he can only
+     * meet with what no hand gives holds a release. For `nothing()` it has a button, see SilenceWalkTest.
+     */
+    @Test
+    fun anActionNeverOpensAList() {
+        val answers = listOf(STOP, "phrase(message(tove, \"The key\"), \"key\")", "nothing()")
+        val rules = listOf("resolve = \"retry\"", "optionPolicy = \"always\"", "optionDelayMs = 900")
+        for (rule in rules) {
+            val action = "present = \"action\"\n$rule"
+            val held = answers.filter { title("['$it']", action, cup = "").told(release = true).isNotEmpty() }
+            assertEquals(answers.filterNot { it.startsWith("nothing") }, held, rule)
+        }
+    }
+
+    /** The wrong thing alone is bound. He touches it, is asked again, and there is no list that names the right one. */
+    @Test
+    fun aRetriedActionNeedsAnotherThingThanTheWrongOne() {
+        fun told(
+            resolve: String,
+            cup: String = "x",
+        ) = title(null, "present = \"action\"\nresolve = \"$resolve\"", cups = cup).told(release = true)
+        val held = told("retry").single()
+        assertEquals(
+            Severity.ERROR to "Nobody can answer this action",
+            held.severity to held.message.substringBefore(','),
+        )
+        assertEquals(emptyList(), told("retry", cup = "ok") + told("commit"))
     }
 
     @Test
@@ -190,5 +224,6 @@ internal class AnswerRowsTest {
         const val TOOL = "present = \"tool\"\ntool = \"cross\""
         const val STOP = "control(recorder-stop)"
         const val CARD = "present = \"card\""
+        const val PHOTO = "(photo)"
     }
 }

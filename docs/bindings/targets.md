@@ -15,7 +15,7 @@ compiler shows the right one. Things go in without quotes, spoken words and date
 | a place in a picture | `hotspot(note-photo, folder)` | |
 | a thing in a room, or where one stands | `spot(storeroom, crate)` | The names of its `[[place]]` in the same file. |
 | a length in a room | `length(storeroom, hatch-a, hatch-b)` | Two points of the tape, whichever he takes first. |
-| the panel about a thing | `details(file(receipt))` | The panel and not the thing. He opens it at a picture in the photo app. |
+| the panel about a thing | `details(file(receipt))` | The panel and not the thing. Only a photo has one, in a chat and in the gallery. |
 | one line of that panel | `detail(receipt, made)` | |
 | several things, any order | `set(pin(P01), pin(P02))` | All of them and nothing else. |
 | enough of several | `set(2 of pin(P01), pin(P02), file(receipt))` | Any two of the three. A thing that is not named spoils it. |
@@ -51,12 +51,15 @@ answers lies open. Otherwise somebody has to give it with a hand:
 
 | Asked | Takes |
 |---|---|
-| with a search | `app` `comment` `detail` `hotspot` `info` `line` `message` `nothing` `post` `row` `text` `time` |
-| as an action | `app` `comment` `detail` `details` `hotspot` `info` `line` `message` `nothing` `post` `row` `thread` |
+| with a search | `app` `comment` `detail` `info` `line` `message` `nothing` `post` `row` `text` `time` |
+| as an action | `app` `comment` `detail` `details` `file` `hotspot` `info` `line` `message` `nothing` `post` `row` `thread` |
 | with another tool | All but `details` and what waits. The page of the tool says which of them it looks at. |
 
-`file(..)` and `pin(..)` come to a search and an action with P66.04. Any other pair is told in a draft at the line of the answer, with what to write
-instead, and a release stops there: `STORY_ANSWER_WAITS`.
+An action takes `details(file(x))` and `file(x)` only of a photo: `x` is the name of a picture that a message of this evening brings or that lies in the
+gallery. He opens its panel, and both are heard. `file(..)` of anything else and `pin(..)` come to a search and an action with P66.04, and so does `hotspot(..)`
+to a search: today a picture in a chat takes a finger only for an action. An action never shows its answers as a list, whatever `optionPolicy` says.
+
+Any other pair is told in a draft at the line of the answer, with what to write instead, and a release stops there: `STORY_ANSWER_WAITS`.
 
 **What is checked.** A message, a word in it, a pin, a file, a chat, an app, a person, a line, a row and a place in a picture
 must exist, and so must the file or picture of `detail`. A clip or recording of `moment`, `stretch` and `thing` that is not there
