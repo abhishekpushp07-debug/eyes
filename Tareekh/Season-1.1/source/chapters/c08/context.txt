@@ -1,0 +1,125 @@
+AGO Parson raat Datta Matunga ke hospital mein ghusa tha, aur police ke saamne se police ki hi vardi mein nikal gaya. | Two nights ago Datta got into the Matunga hospital, then walked out past the police in a police uniform.
+AGO Tab pata chala ki 2014 mein bistar 4 par jo bachcha nahi bacha, woh Datta ka beta tha. Naam Ganesh. Us case mein tumne sach chhupaya tha. | That’s when you learned who the baby in bed 4 was. He was Datta’s son, Ganesh. You hid the truth in that case in 2014.
+AGO Datta ko police ki har khabar pehle se mil jaati hai. Koi andar ka aadmi use batata hai. | Datta always seems to know what the police are about to do. Somebody on the inside is telling him.
+TODAY Aaj subah Datta ka kamra mil gaya hai. Aaj hi use pakadna hai, aur pata karna hai ki khabar deta kaun hai. | This morning they found Datta’s room. Today you have to catch him, and find out who has been warning him.
+TODAY Agli tareekh 4 March hai, teen din baad. | The next date is 4 March, three days away.
+MEM tiffin Sai ka pehla din | Sai’s first day :: Sai pehle din school gayi toh teen cheezein ghar bhool gayi: bottle, tie aur ek joota. Gawde ne police ki gaadi se teeno nikaal di. Kadam ne diary mein likha: “07.40. Sab pahunch gaya.” Kisne pahunchaya, ye nahi likha. | On her first day of school Sai left three things at home: her bottle, her tie and one shoe. Gawde produced all three from the police car. Kadam wrote in his diary: “07.40. Everything arrived.” He didn’t write who had brought it.
+CAST datta,kadam,gawde,shinde,tambe,abhishek
+
+T bansuri | Police ke aane se pehle Datta ka phone baja tha. | Datta’s phone rang before the police got there.
+F phata | Datta har baar paise maang raha tha. | Datta kept asking for money.
+T naksha | Gawde ne court mein aane ke teen raaste bataye. | Gawde told you there were three ways into the court.
+T farq | Purane plan mein canteen ke peechhe ek gate hai. | The old plan shows a gate behind the canteen.
+F kundi | Chhote gate ka taala toda gaya tha. | The lock on the small gate was broken open.
+F sach | Datta ko bataya gaya tha ki dabba main gate se niklega. | Datta was told the box would leave by the main gate.
+T phone | Datta ko do alag logon ne khabar di. | Two different people sent Datta a warning.
+T purse | ••84 waala phone Gawde ke purse mein baja. | The ••84 phone rang inside Gawde’s purse.
+T syaahi | March ke mahine mein paanch kursi likhi thin. | For March the receipt said five chairs.
+F paanchvi | Paanchvi kursi Kadam ke liye hai. | The fifth chair is for Kadam.
+T darwaaza | Raat ko tumhare darwaaze par ek kursi rakhi mili. | At night you found a chair left at your door.
+MOOD gawde gca
+
+[p1] 
+Subah ke 09:41, tum office mein ho. | 09:41 in the morning. You’re at the office.
+[kamra] datta=msg,kadam=video
+Tum video call par Kadam ke saath Datta ka kamra dekh rahi ho. Datta ko pata tha ki tum log aaoge. Usne jaate jaate tumhe message kiya. | You’re on a video call with Kadam, looking round Datta’s room. Datta knew you were coming. He messaged you on his way out.
+[bansuri] bachcha=video,kadam=video
+Neeche ki seedhi par ek bachcha phone par bansuri record kar raha tha, theek usi waqt jab Datta bhaaga. | On the stairs below, a boy was recording himself on the flute, just as Datta ran.
+src Bachche ke phone ki recording | The recording on the boy’s phone
+[phata] kadam=video
+Kisi ne Datta ko bataya ki police aa rahi hai. Kadam ko uske kamre mein ek phaada hua kaagaz bhi mila hai. | Somebody told Datta the police were on the way. Kadam has also found a torn-up paper in the room.
+src Datta ke kamre se mila kaagaz | A paper from Datta’s room
+[p2]
+Tum Kadam ke office pahunch gayi ho. | You’ve reached Kadam’s office.
+[dabba]
+Jaal ke liye aisi cheez chahiye jiske liye Datta zaroor aaye. Uske bete ka naam us register mein kabhi likha hi nahi gaya. Wahi register ab police ke paas hai. | The trap needs something Datta will come for. His son’s name was never written in that register. The police have the register now.
+[mat] philo=here,abhishek=call
+Tumhare office mein paanch log kaam karte hain. Unmein se koi khabar bahar bhej raha ho sakta hai. Purani screen jaan boojh kar khuli chhodi hai, taaki leak pakda jaaye. Tum bahar aakar Abhishek se phone par baat kar rahi ho. | Five people work in your office. One of them may be passing things on. You’ve left the old screen open on purpose, to catch the leak. You step out and talk to Abhishek by phone.
+[naksha]
+Jaal court mein bichhega. Gawde Kadam ki sabse purani constable hai. Usne poori building ka naksha banaya hai. | The trap will be set at the court. Gawde is the constable Kadam has worked with longest. She’s drawn a map of the whole building.
+src Gawde ka banaya naksha | Gawde’s own map
+[jaal]
+Record room mein paanch log: tum, Kadam, Shinde, Tambe aur Gawde. Asli plan sirf in paanch ko pata hai. Baaki police aur tumhare office ko jhooth sunaya jaayega. | Five of you in the record room: you, Kadam, Shinde, Tambe and Gawde. Only you five know the real plan. The rest of the police, and your office, will each be told a lie.
+[shart]
+Sab apni jagah jaane waale hain. Kadam pooch rahe hain ki tumhare hisaab se leak kahan hai. | Everyone’s about to take their places. Kadam wants to know where you think the leak is.
+[p3]
+Shaam ho gayi. Court khaali ho raha hai. | It’s evening and the court is emptying.
+[jhooth] ira=msg
+Tum court mein ho. Abhishek doosre darwaaze par akela khada hai. Use nahi pata ki office waale bhi ye chat padh rahe hain. | You’re at the court. Abhishek is standing alone at another door. He doesn’t know your office is reading this chat as well.
+eyes Abhishek, aur office ke paanch log | Abhishek, and five people in your office
+[camera]
+Tum aur Kadam record room mein chaar camera dekh rahe ho. Dabba corridor ki bench par hai, Gawde uske paas. | You and Kadam are in the record room, watching four cameras. The box is on the bench in the corridor, with Gawde next to it.
+[farq]
+Dabba gayab ho gaya aur Datta kisi raaste par dikha nahi. Matlab building mein ek raasta aur hai jo naksha mein nahi tha. | The box has gone, and nobody saw Datta at any of the doors. So there’s a way in that wasn’t on the map.
+src Court ka purana plan, deewaar par | The old court plan, on the wall
+[kundi]
+Tum canteen ke peechhe bhaag kar pahunchi ho. Datta wahin hai, dabba uske haath mein. | You’ve run round behind the canteen. Datta is there with the box in his hands.
+[aamne]
+Tumne gate band kar diya hai. Datta us taraf hai aur tum is taraf, ek haath door. | You’ve got the gate shut. Datta is on one side and you’re on the other, an arm’s length apart.
+[akela]
+Abhishek ne tumhara jhooth sach maan liya tha: use lagta hai ki do constable uske saath hain. | Abhishek believed what you wrote. He thinks two constables are right behind him.
+[khula]
+Kadam aur unke log pahunch gaye. Datta gheer liya gaya hai. | Kadam and his people are here. Datta is surrounded.
+[sach]
+Datta pakda gaya. Ab ye pata karna hai ki use kaunsi khabar mili thi, kyunki har kisi ko alag baat batayi gayi thi. | Datta is caught. Now, what was he told? Everybody had been given a different story.
+src Record room ka board, kisko kya bataya gaya | The board from the record room: who was told what
+[p4]
+Sab chhote gate ke paas hi khade hain. | Everyone’s still standing at the small gate.
+[phone]
+Datta naam nahi le raha, par usne apna phone de diya. Usme do number hain jinse aaj message aaye. | Datta won’t name anyone, but he has handed over his phone. Two numbers messaged him today.
+src Datta ka phone | Datta’s phone
+[ghanti]
+Do baar khabar dene waala number ••84 par khatam hota hai. Kadam ko abhi nahi pata ki ye kiska hai. | The number that warned him twice ends in 84. Kadam doesn’t know yet whose it is.
+[purse]
+Phone Gawde ke purse mein baj raha hai. Woh Kadam ke saath saalon se kaam karti hai, aur unki beti Sai use Maushi bulati hai. | The phone is ringing in Gawde’s purse. She has worked with Kadam for years. His daughter Sai calls her Maushi.
+[gawde]
+Gawde maan rahi hai ki phone usne kiya. Par poori baat nahi bata rahi. | Gawde admits she made the calls. She isn’t telling you everything.
+[chaabi]
+Sach saamne aa gaya. Gawde ko abhi jaana hoga. Kadam ke ghar ki ek chaabi bhi hamesha uske paas rehti thi. | It’s all out. Gawde has to go now. She has always had a key to Kadam’s house as well.
+[sai]
+Kadam ki beti Sai ghar par akeli hai. Use kuch nahi pata. Woh roz ki tarah apne papa ko likh rahi hai. | Kadam’s daughter Sai is home on her own. She knows nothing. She’s writing to her father the way she does every day.
+eyes Kadam ka phone. Tum padh rahi ho, Sai ko nahi pata. | It’s Kadam’s phone. You’re reading, and Sai doesn’t know
+[neela]
+Phone abhi bhi tumhare haath mein hai. Kadam apni beti ko khud jawaab nahi likh paa rahe. | You’re still holding the phone. Kadam can’t bring himself to write back to his daughter.
+[p5]
+Datta ab Unit 9 mein hai, Kadam ke office mein. | Datta is at Unit 9 now, Kadam’s office.
+[syaahi]
+Datta keh raha hai ki sab kuch usne akele kiya. Par uske kamre se kiraaye ki kursiyon ki ek raseed mili thi, jiski ek line usne kaali kar di. | Datta says he did all of it alone. But there was a receipt for hired chairs in his room, and he’d blacked out one line.
+src Kursi kiraaye ki raseed, Datta ke kamre se | A chair-hire receipt from Datta’s room
+[datta]
+Poochh taachh ka kamra. Agar Datta ki baat maan li gayi toh 20:00 par list waalon ki suraksha hat jaayegi. | The interview room. If they accept Datta’s story, at 20:00 everyone on the list loses police protection.
+[paanchvi]
+Datta akela nahi tha. Chaar log ek kamre mein milte hain. Par is mahine kursi paanch mangwayi gayi. | Datta wasn’t alone. Four people meet in a room. But this month they ordered five chairs.
+src Datta ke phone ki photo, kal ki | A photo from Datta’s phone, taken yesterday
+[sawaal]
+Datta tumhe un chaar logon ke naam nahi dega. Sunanda uski patni hai, bachche ki maa. | Datta won’t give you the other names. Sunanda is his wife, the baby’s mother.
+[ban]
+Datta chaudah saal se ek hi arzi de raha hai: register mein mere bete ka naam likha jaaye. Chaudah baar mana hua. | For fourteen years Datta has been filing the same request: put my son’s name in the register. It’s been refused fourteen times.
+src Matunga ke register ke liye arzi | An application to the Matunga register
+[khata]
+Tum abhi bhi Unit 9 mein ho. ~Khata group mein tumhe seedha likh raha hai: paanchvi kursi le lo. | You’re still at Unit 9. ~Khata is writing to you in the group: take the fifth chair.
+eyes Poora group | The whole group
+[p6]
+Raat ho gayi hai. | It’s night.
+[gaadi]
+Police ki gaadi mein teen log: Kadam, Datta aur tum. Dadar mein ek chhota kabristaan hai jahan Datta ka beta dafn hai. | Three of you in the police van: Kadam, Datta and you. There’s a small graveyard in Dadar where Datta’s son is buried.
+[diya]
+Kadam ne gaadi rok di. Tum teeno kabristaan ke andar ho. | Kadam stopped the van. The three of you are inside the graveyard.
+[gyarah]
+Diya jal gaya. Kadam ne ek minute diya tha, aur ab woh khatam ho raha hai. | The lamp is lit. Kadam gave him one minute and it’s nearly up.
+[khidki]
+Gaadi nahi ruki. Kabristaan tumhari taraf ki khidki se guzar raha hai. Datta ke haath bandhe hain, usko dikhta nahi. | The van didn’t stop. The graveyard is passing on your side. Datta’s hands are tied and he can’t see out.
+[wapas]
+Datta ko lock-up mein chhod kar Kadam tumhe ghar laaye hain. Gaadi khadi hai, par woh ja nahi rahe. | Datta is locked up and Kadam has driven you home. The car is parked, but he isn’t leaving.
+[naya]
+Abhishek ne ek naya phone number liya hai jo koi aur nahi padh sakta. Shaam ka hisaab abhi baaki hai. | Abhishek has got a new number that nobody else can read. There’s still this evening to talk about.
+eyes Is baar sach mein sirf Abhishek aur tum | This time it really is just Abhishek and you
+[darwaaza] abhishek=msg
+Raat ke 23:40. Datta band hai, neeche police khadi honi chahiye. Phir bhi koi upar tak aaya. | 23:40. Datta is locked up and there should be police downstairs. Somebody still got up to your door.
+[end] more=call
+More woh constable hai jo tumhare ghar ke neeche pehra deta hai. Tumne use phone lagaya. | More is the constable on guard outside your building. You’ve rung him.
+
+[pandrah]
+Tumne un pandrah logon ke naam maange jinki tareekh abhi tay nahi hui. ~Khata naam aise hi nahi deta. | You asked for the fifteen people whose dates haven’t been set. ~Khata doesn’t hand out names for nothing.
+[papa8]
+Datta lock-up mein hai. Abhishek ne naya number bana diya hai jo koi nahi padh sakta. | Datta is in the lock-up. Abhishek has set up a new number that nobody can read.

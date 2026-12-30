@@ -1,0 +1,138 @@
+AGO Kal raat Juhu ki ek shaadi mein tumhara client Daksh mar gaya. Kisi ne uski paani ki bottle badal di thi. | Last night, at a wedding in Juhu, your client Daksh died. Somebody had switched his water bottle.
+AGO Usse ek ghanta pehle, 20:41 par, tumne gusse mein use ek message likha tha aur bina bheje mita diya. Phir bhi woh line raat ko group mein aa gayi. | An hour before that, at 20:41, you wrote him an angry message and deleted it unsent. That night the line turned up in the group anyway.
+AGO Usi line ke teen shabd, “Mera kya hoga”, kisi ne police ko bhi bhej diye. | And somebody sent three words of it to the police: “What about me.”
+TODAY Aaj do sawaal hain. Woh teen shabd police ko kisne bheje? Aur Daksh ki bottle kisne badli? | Two questions today. Who sent those words to the police? And who switched Daksh’s bottle?
+TODAY List mein agla naam Kunal ka hai. Uski tareekh parso hai. | Kunal is next on the list. His date is the day after tomorrow.
+MEM front School ka mic | The school microphone :: Tum nau saal ki thi. School ka mic tumse ooncha tha. Papa ne aakhri row se ishaara kiya: ungli phansao, neeche kheencho, phir bolo. Tumne itni zor se kheencha ki poore school ne seeti suni. Papa ne sabse pehle taali bajayi. | You were nine. The microphone at school was too high for you. From the back row Papa showed you: hook a finger in, pull it down, then speak. You pulled so hard the whole school heard it squeal. Papa was the first to clap.
+CAST kadam,ratan,kunal,ira,abhishek,maa
+
+T call1 | Kadam ke paas tumhari mitayi hui line ke sirf teen shabd hain. | Kadam only has three words of the line you deleted.
+F desk | Tumhari line group mein gyarah logon ne padhi thi. | Eleven people in the group had read your line.
+T style | Kunal apne message mein full stop nahi lagata. | Kunal never ends a message with a full stop.
+F bait | Teen shabd Kadam ko Revaa ne bheje the. | It was Revaa who sent the words to Kadam.
+T oldthree | 2016 mein tumne Ratan uncle ko likha tha: “Mujhe mat batao.” | In 2016 you wrote to Ratan uncle: “Don’t tell me.”
+T slip | Bottle ki parchi par samay 18:03 likha hai. | The bottle slip says 18:03.
+F genda | 18:03 par peti se ek bottle nikaali gayi. | At 18:03 a bottle was taken out of the crate.
+T prove | Us haath ki aasteen safed thi. | The sleeve on that hand was white.
+T keyboard | Tumhari mitayi hui line phone ke keyboard ne bachayi thi. | The keyboard on your phone had kept the line you deleted.
+T breath | Darr lagta hai toh Kunal ki angoothi do baar bajti hai. | When Kunal is scared, his ring taps twice.
+F rule2 | Naam katne ke liye sach bol dena kaafi hai. | To get your name off, it’s enough to say it out loud.
+F naam | Tumhe us aurat ka naam yaad aa gaya. | You remembered the woman’s name.
+MOOD ratan cagc
+MOOD ratan2 cacg
+
+[p1]
+Tumhari raat neend ke bina kati. | You haven’t slept.
+[call1] kadam=call
+Tum bistar mein ho. Kadam Juhu police chauki se phone kar rahe hain. Unhe raat mein ek anjaan number se tumhare teen shabd mile the. Baaki line unhone nahi dekhi. | You’re in bed. Kadam is ringing from the police post at Juhu. In the night an unknown number sent him three words of yours. He hasn’t seen the rest of the line.
+[three] kadam=call
+Kadam abhi phone par hain. Maa tumhare saath rehti hain, woh awaaz sunkar kamre mein aa gayi hain. Unhe Daksh ki khabar abhi nahi pata. | Kadam is still on the line. Your mother lives with you, and she’s heard you talking and come in. She doesn’t know about Daksh yet.
+[dabba] raizada=msg
+Tum police ki gaadi mein peeche baithi ho, Juhu ja rahi ho. Phone par Daksh ki mummy ke message aa rahe hain. Barah saal se woh roz subah Daksh ka khaana banati thi. | You’re in the back of a police car on the way to Juhu. Messages are coming in from Daksh’s mother. She has cooked his lunch every morning for years.
+eyes Sirf tum | Only you
+[exam]
+Tum chauki ke bahar gaadi mein ho. Raat ke baad group mein pehla message aaya hai, aur woh tumhare baare mein hai. | You’re in the car outside the police post. It’s the first message in the group since last night, and it’s about you.
+eyes Group mein: ~Khata, Kunal, Lata, Revaa, Ratan aur tum | In the group: ~Khata, Kunal, Lata, Revaa, Ratan and you
+[face]
+Tum aur Kadam ek chhote kamre mein aamne saamne baithe ho. Unhe lagta hai ki tumne line ka kuch hissa chhupaya hai. Woh padhte hue tumhara chehra dekhenge. | You and Kadam are face to face in a small room. He thinks you’re holding back part of the line. He’s going to read it out and watch your face.
+[own]
+Kadam ne tumhara chehra padh liya. Unhe pata hai line isse lambi thi. Baaki aadha padhne par tum Daksh se jhagadti hui dikhogi, uski maut se dedh ghanta pehle. | Kadam has read your face. He knows the line was longer. The other half shows you fighting with Daksh, ninety minutes before he died.
+[kcall] kunal=call,kadam=here
+Tum bolne hi waali thi ki phone baj gaya. Kadam ne use speaker par rakhwa diya. Kunal, list ka doosra naam, ab police ke saamne baat kar raha hai. | You were about to answer when your phone rang. Kadam had you put it on speaker. So Kunal, the second name on the list, is talking in front of the police.
+[nophone]
+Tumne lock kholne se mana kiya, toh Kadam ne phone le liya. Ab woh plastic ke bag mein mez par pada hai. | You wouldn’t unlock it, so Kadam took your phone. It’s on the desk now, in a plastic bag.
+[desk]
+Kadam bhi yahi jaanna chahte hain ki teen shabd kisne bheje. Woh ek minute ke liye uthkar gaye hain, aur tum unki mez ke saamne akeli ho. | Kadam wants to know who sent those words as well. He has stepped out for a minute, and you’re alone at his desk.
+src Kadam ka apna kaagaz, sirf unke liye | Kadam’s own notes, meant for nobody else
+[p2]
+Tum chauki se seedhi office aa gayi ho. | You’ve come straight from the police post to your office.
+[bet]
+Chaar log: Kunal, Lata, Revaa aur Ratan uncle. Chaaron ne raat ko tumhari line padhi thi. Unmein se ek ne use police tak pahunchaya. | Four people: Kunal, Lata, Revaa and Ratan uncle. All four read your line last night. One of them passed it to the police.
+[style]
+Kadam ko mile message mein teen shabd hain aur ek full stop. Har aadmi ka likhne ka apna tareeka hota hai. Tum chaaron ke purane message saath rakh rahi ho. | The message Kadam got is three words and a full stop. Everyone has their own way of typing. You’re laying the four people’s old messages side by side.
+src Chaaron ke purane message, tumhare phone se | Old messages from all four, off your phone
+[bait]
+Ab do hi naam bache hain, Revaa aur Ratan uncle. Tum dono ko ek hi message bhejogi, jisme ek baat jaan boojh kar galat hogi. Jo use sahi karega, wahi chor hai. | Two names left, Revaa and Ratan uncle. You’ll send both of them the same message, with one thing wrong in it on purpose. Whoever corrects it is your sender.
+[ratan] revaa=msg
+Tumne dono ko likha ki Kadam ke paas poora message hai. Revaa ka jawab phone par aaya. Ratan uncle khud office aa gaye. Tum unhe barah saal se jaanti ho, woh Daksh ki filmon ke producer the. | You wrote to both that Kadam has the whole message. Revaa’s answer came by phone. Ratan uncle came to your office in person. You’ve known him twelve years. He produced Daksh’s films.
+[glass]
+Ratan uncle ne maan liya ki unhone line padhi thi. Bhejne ki baat woh nahi maan rahe. Ab unhone chai aage badhayi hai, aur tum soch rahi ho ki ye chai peeni bhi chahiye ya nahi. | Ratan uncle has admitted he read the line. He won’t admit he sent it. Now he’s pushing a glass of tea towards you, and you’re wondering if you should drink it at all.
+[ratan2]
+Chai ke baad tum dono phir usi sawaal par ho. Line kisne bheji? Ratan uncle abhi bhi muskura rahe hain. | The tea is out of the way and you’re back to the same question. Who sent it? Ratan uncle is still smiling.
+[oldthree] 
+Jhooth khul gaya. Ab woh muskura nahi rahe. Unhone apna phone nikaala aur tumhara hi ek purana message khol kar saamne rakh diya. | His lie is out, and he’s not smiling any more. He has taken out his phone and put an old message of yours in front of you.
+eyes Sirf Ratan uncle aur tum. 2016 ka message. | Just Ratan uncle and you. From 2016.
+[told] kadam=call
+Ratan uncle ja chuke hain. Tumne Kadam ko phone lagaya hai unka naam dene. | Ratan uncle has left. You’ve rung Kadam to give him the name.
+[quiet] kadam=msg
+Ratan uncle ja chuke hain. Tumne tay kiya ki Kadam ko unka naam nahi dogi, warna 2016 bhi khulega. Tabhi Kadam ka message aaya. | Ratan uncle has left. You’ve decided not to name him, because that opens up 2016 too. Then Kadam messages you.
+[p3]
+Tum wapas Juhu aa rahi ho. | You’re on your way back to Juhu.
+[slip]
+Shaadi mein paani ki har bottle parchi par di jaati thi, dono taraf ke sign ke saath. Kadam ne 18:03 waali parchi nikaali hai. Us par do sign hain: ID aur MS. | At the wedding every bottle was handed out against a signed slip. Kadam has the one from 18:03. It has two sets of initials: ID and MS.
+src Paani ki parchi, shaadi ke tent se | A water slip from the wedding tent
+[iracall] ira=call,kadam=here
+Kadam ne Ira ko phone lagaya hai, tumhare saamne, speaker par. Ira tumhari junior hai. Parchi par uske naam ke akshar hain. | Kadam has rung Ira on speaker, with you sitting there. Ira is your junior, and those are her initials on the slip.
+[genda] abhishek=call
+Camera 4 Daksh ki peti par tha, par nau minute tak uske aage gende ke phool aa gaye the. 18:03 usi beech aata hai. Tum, Kadam aur Gawde wahi recording dekh rahe ho. | Camera 4 was on Daksh’s crate, but for nine minutes marigolds blocked it. 18:03 falls right inside that gap. You, Kadam and Gawde are watching the recording.
+?c2_hid Camera 4 nau minute tak phoolon se dhaka tha. 18:03 usi beech aata hai. Kadam ne asli recording nahi dikhayi, isliye Abhishek ne apni copy tumhe bheji hai. | Flowers blocked Camera 4 for nine minutes, and 18:03 falls inside that gap. Kadam wouldn’t show you the recording, so Abhishek has sent you his own copy.
+[prove] ira=msg
+Khidki se aaya haath bottle rakh kar gaya tha. Us parchi par ab bhi “MS” likha hai, yaani tum. Kadam ko dikhana hai ki woh haath tumhara nahi tha. | A hand came through the window and put that bottle in. The slip still says “MS”, which is you. You have to show Kadam the hand isn’t yours.
+src Ira ki photo aur Camera 4 ki recording | Ira’s photo, and the Camera 4 recording
+[lunch]
+Police se chhoot kar tum Fort wapas aayi ho. Aaj Shivratri ki chhutti hai, court band hai. Abhishek court ki seedhiyon par dabba khol kar tumhara wait kar raha tha. | The police are done with you and you’re back in Fort. It’s Shivratri, a holiday, and the court is shut. Abhishek has been waiting on the steps with a lunch box.
+[keyboard] kunal=msg
+Ek baat abhi bhi samajh nahi aayi: jo line tumne kabhi bheji hi nahi, woh kisi aur ke paas pahunchi kaise? Abhishek tumhare phone mein dhoondh raha hai. | One thing still makes no sense: how did anyone get a line you never sent? Abhishek is going through your phone to find out.
+src Office ke phone keyboard ka notice, jo tumhe bheja gaya tha | A notice about the office phone keyboard. It was sent to you
+[p4]
+Tum ghar aa gayi ho. | You’re home.
+[kchat]
+Kunal apne ghar par hai aur ghabra raha hai. Ek TV channel Daksh par program kar raha hai, aur Kunal ko live phone par lene waala hai. | Kunal is at home and he’s frightened. A TV channel is running a show about Daksh, and they want Kunal live on the phone.
+eyes Sirf Kunal aur tum | Just Kunal and you
+[breath] kunal=call
+Kunal ne tumhe phone laga liya. Uski saans phool rahi hai. TV waale do minute mein use lenge. | Kunal has rung you. He can’t catch his breath. The TV people want him in two minutes.
+[live] kunal=tv,host=tv
+Tum ghar par TV dekh rahi ho. Kunal live hai. Uski saans ab theek chal rahi hai. | You’re watching TV at home. Kunal is live, and he’s breathing properly again.
+[channel] producer=call
+Kunal ko live jaane se rokna hai. Tumne seedha TV channel ke producer ko phone laga diya. | You want Kunal off that show. You’ve gone straight to the TV channel’s producer.
+[mahim]
+2011 mein Mahim mein Kunal ki gaadi se ek aadmi ki jaan gayi thi. 2012 mein tumne court mein use bacha liya. Kunal aaj pehli baar us aadmi ke ghar waalon ke baare mein poochh raha hai. | In 2011 Kunal’s car killed a man in Mahim. In 2012 you got him off. Today, for the first time, Kunal is asking about that man’s family.
+eyes Sirf Kunal aur tum | Just Kunal and you
+[philo] philo=call
+Philo tumhara office chalati hain. Har purani file unhone khud rakhi hai. Aaj chhutti hai, woh ghar par hain. | Philo runs your office. She put away every old file herself. It’s a holiday, so she’s at home.
+[temple]
+Aaj Papa ki barsi hai. Unhe gaye terah saal ho gaye. Maa ne unka phone number aaj tak band nahi hone diya. Recharge karna tumhe hai, kyunki unhe phone chalana nahi aata. | It’s the anniversary of your father’s death, thirteen years now. Your mother has never let his phone number lapse. She needs you to renew it, because she can’t work the phone.
+[bell]
+Mandir bhara hua hai. Maa saal mein ek hi din tumse saath chalne ko kehti hain, aaj. | The temple is packed. Your mother asks you to come with her on one day of the year, and this is it.
+[note] kunal=voice
+Mandir ke bahar bheed kam hai. Kunal ne poore din kaha hai ki woh ghar se nahi niklega. | It’s quieter outside the temple. All day Kunal has been telling you he won’t leave the house.
+?c2_kunal Tumne mandir ke bahar aakar Kunal ka phone uthaya tha. Kunal ne poore din kaha hai ki woh ghar se nahi niklega. | You came outside to take Kunal’s call. All day he has been telling you he won’t leave the house.
+via kunal=call
+[p5]
+Tum ghar par ho. Maa so gayi hain. | You’re home. Your mother has gone to bed.
+[papa] abhishek=msg
+Papa ab nahi hain, par tum har raat unke number par ek line likhti ho. Ye baat kisi ko nahi pata. | Your father is gone, but every night you write one line to his number. Nobody knows you do it.
+eyes Koi nahi. Papa ka phone almari mein band hai. | Nobody. Papa’s phone is shut away in a cupboard.
+[rule1]
+~Khata ne subah kaha tha, 23:40 par sawaal aayega. Chaar minute pehle woh group mein niyam likhne laga hai. | ~Khata said the question would come at 23:40. Four minutes early, it starts posting rules in the group.
+eyes Group mein: ~Khata, Kunal, Lata, Revaa, Ratan aur tum | In the group: ~Khata, Kunal, Lata, Revaa, Ratan and you
+[rule2] khata=msg,kunal=msg
+Pehla niyam tha ki tareekh nahi badlegi. Doosra niyam pehli baar batata hai ki koi bach kaise sakta hai. | Rule one said the date never changes. Rule two is the first time anyone’s been told how to get off the list.
+eyes Group ke saare log | Everyone in the group
+[rule3] khata=msg,kunal=msg
+Kunal, Lata aur Daksh ne gunaah kiya tha. Tumne nahi. Phir tumhara naam list mein kyun hai? Teesra niyam iska jawab hai. | Kunal, Lata and Daksh were the ones accused. You weren’t. So why are you on the list? Rule three is the answer.
+src Barah saal mein tumne jo court mein kaha | Things you’ve said in court over the years
+[likhdoon]
+Group se alag, Kunal ne tumhe akela message kiya hai. Woh sach likhega toh uska naam kat jaayega. Par us case mein tumhara jhooth bhi likha jaayega. | Away from the group, Kunal has messaged you on your own. If he writes the truth, his name comes off. But your lie in that case gets written down too.
+eyes Sirf Kunal aur tum | Just Kunal and you
+[naam] khata=msg
+23:40. Sawaal aa gaya. Jawab nahi doge toh ~Khata tumhara likha kuch aur sabko padhayega. Mahim mein jis aadmi ki jaan gayi thi, tumne uska case khud lada tha. | 23:40, and here’s the question. If you can’t answer, ~Khata will show everyone something else you wrote. The man who died in Mahim was your own case.
+eyes Group ke saare log dekh rahe hain | The whole group is watching
+[last]
+Ek minute nikal gaya. Tumne kuch nahi likha. | The minute’s up. You wrote nothing.
+eyes Group mein: ~Khata, Kunal, Lata, Revaa, Ratan aur tum | In the group: ~Khata, Kunal, Lata, Revaa, Ratan and you
+[end]
+Tum ghar par akeli ho, group abhi bhi khula hai. | You’re alone at home with the group still open.
+
+[sabak]
+Ratan uncle ne khidki se bahar dekha aur tumne glass ghuma diye. Unhe kuch pata nahi chala. | Ratan uncle looked out of the window and you slid the glasses round. He has no idea.

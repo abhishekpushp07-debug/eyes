@@ -1,0 +1,26 @@
+// Locked envelopes and the circle of suspects. Openings, moods, true-or-false lines and memories are in chapters/cNN/context.txt.
+;(() => {
+  const D = TAREEKH.metaData
+  D.locks = [
+    {tool:'lens',cost:1200,art:'desk',title:['Camera 4, 18:09','Camera 4, 18:09'],text:['Shaadi ki shaam. Phool hat chuke hain. Frame mein ek billi aati hai. Daksh ki peti soonghti hai, samose ki tray soonghti hai, aur tray chun leti hai. Abhishek ne is clip ka naam rakha: “Poore case ka ek hi gawah jisne jhooth nahi bola. Paanch star.”','The evening of the wedding. The flowers have cleared. A cat walks into the frame. It sniffs Daksh’s crate, sniffs the tray of samosas, and picks the tray. Abhishek named the clip: “The only witness in this case who never lied. Five stars.”']},
+    {tool:'lens',cost:2200,art:'vanity',title:['Daksh ki teesri photo','Daksh’s third photo'],text:['20:52. Ye photo Daksh ne kisi ko nahi bheji thi. Aankh aadhi band, peeche Mummy ka dabba, aur aadha angootha lens par. Neeche likha hai: “Retake. Baal kharaab hain.” Phir ek aur line: “Mummy ko yahi bhejunga. Unhe hansi aayegi.”','20:52. Daksh never sent this one to anyone. One eye is half shut, his mother’s lunch box is behind him, and his thumb covers half the lens. Underneath: “Retake. Bad hair.” Then one more line: “I’ll send Mummy this one. It’ll make her laugh.”']},
+    {tool:'carbon',cost:1800,art:'gate',title:['Hira ki dukaan ka rate','Hira’s price list'],text:['Ek copy, do rupaye. Do copy, chaar. Teesri copy: poochhna mana hai. Vakeel ka rate double. Jo vakeel “urgent” bole, uska teen guna. Sabse neeche, pencil se: “Jo khud padhna nahi jaanta, uske liye padh ke sunaungi. Muft.”','One copy, two rupees. Two copies, four. A third copy: don’t ask. Lawyers pay double. Lawyers who say “urgent” pay triple. At the very bottom, in pencil: “If you can’t read it, I’ll read it to you. Free.”']},
+    {tool:'carbon',cost:3000,art:'objP0803',title:['Fridge par Maa ki parchi','Maa’s note on the fridge'],text:['“Mysu, 1. Nau baje goli. 2. Jeeto ya haaro, khaana khaao. 3. Neeche jo ladka gaadi mein baithta hai, use dhoop lagti hogi. Parda laga do, ya upar bula lo. 4. Teesri baat maine nahi likhi. Philo ne likhwayi.”','“Mysu, 1. Pill at nine. 2. Win or lose, eat something. 3. That boy who sits in his car downstairs must be getting the sun in his eyes. Give him a curtain, or ask him up. 4. I didn’t write number three. Philo made me.”']},
+    {tool:'phones',cost:2600,art:'view09_1',title:['Kunal, raat 02:14','Kunal, 02:14'],text:['Voice note, kisi ko bheja nahi. “neend nahi aa rahi yaar. ek gaana bana raha tha. do line ho gayi. teesri mein sach aa raha tha toh ruk gaya. kal poora karunga.” Phir angoothi ki awaaz. Thak, thak. “kal pakka.”','A voice note he never sent. “can’t sleep, yaar. i was making a song. got two lines. the truth was turning up in the third one so i stopped. i’ll finish tomorrow.” Then his ring. Tap, tap. “tomorrow. promise.”']},
+    {tool:'phones',cost:4000,art:'abEdit',title:['Take 1 se take 9','Takes 1 to 9'],text:['Mini ne ek purani recording sambhaal kar rakhi hai. Abhishek phone par bolne ki practice kar raha hai. Take 1: “Hello Vakeel sahiba, kya aap chai…” Take 4: “Mysa. Chai. Tum. Main.” Take 9 mein sirf ek lambi saans hai. File ka naam: “Final.”','Mini has kept an old recording. Abhishek is practising what to say on the phone. Take 1: “Hello, madam lawyer, would you care for some tea…” Take 4: “Mysa. Tea. You. Me.” Take 9 is one long breath. The file is called “Final.”']}
+  ]
+  D.suspects = [
+    {id:'raju',out:3,why:['Raju ne paise lekar bottle rakhi. Kisne karwaya, ye use khud nahi pata tha.','Raju was paid to put a bottle in the crate. He never knew who was behind it.']},
+    {id:'lata',out:5,why:['Lata ne 2014 mein bhi sach bola tha. Usse kisi ne suna nahi.','Lata told the truth back in 2014. Nobody listened.']},
+    {id:'gawde',out:8,why:['Gawde Datta ko khabar deti thi. Woh list nahi chalati.','Gawde was tipping off Datta. She doesn’t run the list.']},
+    {id:'datta',out:8,why:['Datta mil gaya: chaar mein se pehla. Jaal wahi banaata tha.','Datta is found: the first of the four. He built the traps.']},
+    {id:'ratan',out:10,why:['Ratan ne 2016 ki gawah khareedi thi. Par list par uska apna naam bhi hai.','Ratan bought the witness in 2016. But his own name is on the list too.']},
+    {id:'abhishek',out:11,why:['Poore nau second Abhishek ke dono haath light par the.','For all nine seconds, both of Abhishek’s hands were on the light.']},
+    {id:'kadam',out:11,why:['Kadam ne apni galti khud likh kar de di.','Kadam wrote down his own mistake and handed it in.']},
+    {id:'ira',out:12,why:['Ira ne do jaan li. Par list woh nahi chalati.','Ira took two lives. But she isn’t the one running the list.']},
+    {id:'judge',from:3,out:13,why:['Judge Sahab mil gaye: chaar mein se doosre.','Judge Sahab is found: the second of the four.']},
+    {id:'bhave',out:13,why:['Nandini Bhave mil gayi: chaar mein se teesri.','Nandini Bhave is found: the third of the four.']},
+    {id:'mugdha',from:6,out:13,why:['Mugdha sirf type karti thi. Faisla uska nahi tha.','Mugdha only did the typing. The decisions weren’t hers.']},
+    {id:'zarine',from:3,out:14,why:['','']},{id:'hira',from:4,out:14,why:['','']},{id:'philo',out:14,why:['','']}
+  ]
+})()

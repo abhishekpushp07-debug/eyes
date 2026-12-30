@@ -1,0 +1,34 @@
+# id | status | look. "locked" = a picture the owner approved exists. "small" = a face exists, but only 160 or 320 px. "new" = nobody has a look yet: this is a proposal, the owner decides.
+mysa | locked | Mysa Sahay, Indian woman, early 30s. Exactly the woman in cast/abhishek-mysa.webp: soft oval face, rounded chin, dark brown eyes, strong natural brows of slightly different height, long dark wavy hair in loose groups with a few fine strands at the temples, medium brown skin with visible texture.
+abhishek | locked | Abhishek, Indian man, mid 30s. Exactly the man in cast/abhishek-mysa.webp: loose dark brown hair with volume and one long wave across the forehead, strong inner brows, full beard thickest at the chin and joined to the moustache, broad relaxed shoulders. Navy or charcoal shirt, sleeves rolled.
+kadam | small | Inspector Vikrant Kadam, Indian man, late 40s, as in face-kadam.webp and vikrant.webp: short black hair going grey at the sides, thick black moustache, no beard, tired steady eyes, khaki police uniform, small paper diary in the breast pocket.
+daksh | small | Daksh Raizada, Indian film star, late 40s, as in face-daksh.webp: swept-back wavy salt-and-pepper hair, short grey-black beard, warm crooked smile, black sherwani with fine gold work at the collar.
+ira | small | Ira, Indian woman, mid 20s, as in face-ira.webp: soft round face, dark hair in a loose low bun with strands out, small silver jhumka, small bindi, plain cotton kurta in quiet colours, a cloth bag on her shoulder. A kind, attentive face. When her hands show, one fingernail on the right hand has a faint blue ink stain, from chapter 3 on. Never point at it. Never sinister: nothing in any picture may hint at anything.
+gawde | small | Constable Gawde, Indian policewoman, early 40s, as in face-gawde.webp: strong jaw, hair tied under a dark beret, khaki uniform.
+shinde | small | Constable Shinde, Indian man, 30s, as in face-shinde.webp: thin moustache, dark beret, khaki uniform, very straight back.
+tambe | small | Constable Tambe, Indian man, 40s, as in face-tambe.webp: heavy moustache, dark beret, khaki uniform, a little overweight, friendly.
+datta | new | Datta, Indian stage-light man, late 40s, wiry, sunken cheeks, short grey stubble, faded work shirt with a tester pen in the pocket, polished black shoes, the left heel worn down. Lit from one side, never fully.
+kazi | new | Kazi, Indian woman lawyer, 50, square glasses, short hair, black coat with full pockets, a steel tiffin always beside her files. She caps her pen when she has what she needs.
+wadhwa | new | Dr Hemant Wadhwa, Indian doctor, early 60s, trimmed white beard, white coat, very good shoes, a soft voice you can almost see. Two expressions are needed: calm, and the half-smile when he thinks he has found something.
+mugdha | new | Mugdha, Indian woman, 22, slight, short bob, ink on her thumb, grey hoodie. Has Ira’s round face shape. In chapters 6 and 9 she is seen as a friendly girl who writes captions and keeps a seat, a little in the way. Nothing hints at more.
+kunal | new | Kunal Sethi, Indian singer, 38, lean, clean-shaven with a two-day shadow, shoulder-length hair usually pushed behind his ears, tired smiling eyes, thin silver chain, loose black linen shirt.
+lata | new | Lata Pawar, Indian nurse, late 40s, thin, straight-backed, greying hair oiled and pinned flat, plain steel watch turned to the inside of the wrist, white nurse’s sari with a thin blue border or a plain cotton sari off duty.
+philo | new | Philo, Indian office manager, late 50s, short, neat, grey hair held with one small brass hair clip, the same clip in every picture from chapter 1 on, round steel glasses on a cord, plain cotton sari, sleeves folded for work. A warm face everyone trusts. Before chapter 14 nothing in any picture may hint at more.
+maa | new | Maa, Mysa’s mother, early 60s, round soft face like an older Mysa, white hair in a low bun, white cotton sari with a thin gold border, flour on her fingers more often than not.
+hira | new | Hira, Indian woman, 60s, small and quick, thick glasses, carbon-blue fingertips, faded green cotton sari, sits at a copy stall by the court gate.
+revaa | new | Revaa, Indian actress, late 30s, striking and tired, high cheekbones, long dark hair, dark glasses pushed up, plain expensive kurta, almost no make-up when she is not on camera.
+raizada | new | Mrs Raizada, Daksh’s mother, 70s, thin, white hair in a tight bun, cream cotton sari, steel lunch box always near her hands.
+ratan | new | Ratan Bhatia, Indian film producer, mid 60s, heavy, silver hair combed back, cream linen kurta and jacket, gold-rimmed glasses, a smile that stays too long.
+sameer | new | Sameer, Revaa’s husband, early 40s, gentle, unshaven for two days, old college T-shirt under an open shirt.
+seema | new | Seema, Indian woman, late 30s, short curly hair, bright kurta for the show, nervous hands.
+mummy | new | Abhishek’s mother, mid 60s, his brows and his stubborn mouth, short grey hair, hospital gown under a pink cardigan, white patch on one eye.
+sai | new | Sai, Kadam’s daughter, 17, school uniform or an oversized T-shirt, two plaits, her father’s steady eyes. Always shown fully dressed, in ordinary daily life.
+mini | new | Mini, Indian woman, 24, film editing assistant, headphones round her neck, big check shirt, a paper cup of tea in every picture.
+rege | new | V. S. Rege, retired-looking judge, late 60s, thin, white hair, cardigan over a white shirt, reading lamp, a vase with one flower on the desk. Before chapter 13 show only his hands or the flower.
+bhave | new | Nandini Bhave, Indian public prosecutor, mid 40s, sharp bob with a grey streak, black coat, red pen.
+zarine | new | Zarine, Indian lawyer, early 40s, cropped hair, white shirt, silver cuff, unlit cigarette behind the ear.
+tanvi | new | Tanvi, Indian show manager, 30, headset, black T-shirt, clipboard, tape rolls on her belt.
+raju | new | Raju, Indian catering waiter, 19 to 21, thin, white shirt and black bow tie undone, frightened eyes.
+pooja | new | Pooja, Indian woman, late 20s, two phones, someone else’s coat over her arm.
+kulkarni | new | Constable Kulkarni, Indian policewoman, 30s, long plait, khaki uniform, calm.
+dcp | new | The DCP, Indian senior police officer, mid 50s, bald, pressed uniform, reading glasses low on the nose.

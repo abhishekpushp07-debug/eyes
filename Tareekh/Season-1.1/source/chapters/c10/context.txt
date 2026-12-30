@@ -1,0 +1,135 @@
+AGO 2016 mein Daksh par ek ladki ne case kiya tha. Us ladki ki badi behen Revaa hai. Revaa ne court mein jhooth bol diya, aur tumne wahi jhooth istemaal karke case jeeta. | In 2016 a young woman took Daksh to court. Revaa is her elder sister. Revaa lied in court, and you used that lie to win.
+AGO Parson raat Kadam ne poochha ki Daksh ki peti ke paas kaun tha. Tumne Ira ko bachaane ke liye likh kar jhooth diya: “Maine us se poochha tha.” Tumne poochha nahi tha. | Two nights ago Kadam asked who’d been near Daksh’s crate. To protect Ira you put a lie in writing: “I asked her.” You hadn’t.
+TODAY Revaa ki tareekh 4 March hai. Woh 19:00 par Live aakar apna jhooth waapas lena chahti hai. | Revaa’s date is 4 March. She wants to go live at 19:00 and take back her lie.
+TODAY Uska naam list se katwana hai, aur woh kamra itna safe banana hai ki koi use chhu na sake. | You have to get her name off the list, and make that room so safe that nobody can reach her.
+MEM objP0506 Bina kaante ka gulaab | A rose with no thorns :: 2016 ka case khatam hua toh Revaa ne tumhe ek gulaab bheja. Saath mein parchi thi: “Kaante maine nikaal diye hain, Counsel. Ye tareef nahi hai.” Tumhe samajh nahi aaya. Tumne phool rakh liya aur parchi phenk di. | When the 2016 case ended, Revaa sent you a rose. There was a note with it. “I’ve taken the thorns off, Counsel. That isn’t a compliment.” You didn’t understand. You kept the flower and threw away the note.
+CAST revaa,kadam,ira,abhishek,ratan,sameer
+
+T papers | Revaa ko teeno film ka paisa ek hi din mila tha. | Revaa was paid for all three films on the same day.
+F sort | Kamre mein phool ki chaar tokri rakhi gayin. | Four baskets of flowers went into the room.
+F room | Light pakadne ka kaam Tambe ka tha. | It was Tambe’s job to hold the light.
+T ratan2 | Ratan chahta tha ki Revaa apni behen se case waapas karwaaye. | Ratan wanted Revaa to make her sister drop the case.
+F ink | Revaa ki behen apni marzi se wahan ruki thi. | Revaa’s sister stayed there because she wanted to.
+T stamp | Revaa ka bayaan 18:30 par police ko mil gaya. | The police had Revaa’s statement at 18:30.
+T badi | ~Khata ne do second ke liye Revaa ko “Badi Di” likha. | For two seconds ~Khata called Revaa “Badi Di”.
+T after | Revaa ko paani Ira ne diya tha. | It was Ira who gave Revaa the water.
+F route | Gaadi 19:43 par aspataal pahunchi. | The car reached the hospital at 19:43.
+T link | Khaali glass Abhishek ne sarkaya tha. | It was Abhishek who moved the empty glass.
+F scrub | Us haath ki aasteen khaki thi. | The sleeve on that hand was khaki.
+MOOD ratan caca
+MOOD ratan2 acgc
+
+[p1]
+3 March, Shukravaar. Revaa ki tareekh mein ek din baaki hai. | Friday, 3 March. One day left before Revaa’s date.
+[call] revaa=call,kadam=call
+Tum ghar par ho. Revaa kal se Kadam ke ghar mein chhupi hui hai, Worli mein. Dono ek hi phone par hain. | You’re at home. Since yesterday Revaa has been hidden at Kadam’s place in Worli. They’re both on the same phone.
+[papers] revaa=msg
+Tum office mein ho. Revaa ne kuch kaagaz bheje hain. 2016 mein court mein jhooth bolne ke theek baad use teen badi film mili thin, sab Ratan Bhatia ki. | You’re at the office. Revaa has sent some papers. Right after she lied in court in 2016 she was given three big films, all of them Ratan Bhatia’s.
+src Teen film ka contract aur ek raseed, 2016 | Three film contracts and a receipt, 2016
+[beach]
+Dopahar. Tum aur Abhishek samundar kinaare khaana kha rahe ho. Dono ek doosre se kuch chhupa rahe ho. | Afternoon. You and Abhishek are eating lunch by the sea. You’re each keeping something from the other.
+[code]
+Khaana chal raha hai. Abhishek jaanta hai ki tum madad maangti nahi ho. | You’re still eating. Abhishek knows you never ask for help.
+[list]
+Raat ke 23:40. Tum pakka karna chahti ho ki likha hua sach dene ke baad Revaa sach mein bach jaayegi. | 23:40. You want to be sure that Revaa will really be safe once she gives the police her written truth.
+eyes Poora group | The whole group
+[p2]
+Agle din ki subah. | The next morning.
+[window]
+Tum Kadam ke ghar mein ho. Yahi kamra hai jahan se Revaa shaam ko Live jaayegi. Abhi yahan koi nahi hai. | You’re at Kadam’s house. This is the room Revaa will go live from tonight. It’s empty for now.
+[sort]
+Darwaaze par bahut saara saamaan aa gaya hai. Daksh ek badli hui bottle se mara tha, isliye aaj ek ek cheez dekhi jaayegi. | A pile of things has arrived at the door. Daksh died from a switched bottle, so today every single thing gets checked.
+[room]
+Kamre mein kuch bhi galat nahi jaana chahiye. Tumhare paas chaar log hain: Kadam, Shinde, Tambe aur Abhishek. | Nothing must go wrong in that room. You have four people: Kadam, Shinde, Tambe and Abhishek.
+[chair]
+Sai Kadam ki beti hai. Woh school mein hai. Revaa chahti hai ki Live mein uske bagal mein ek chhoti khaali kursi rahe. | Sai is Kadam’s daughter, and she’s at school. Revaa wants a small empty chair next to her during the live.
+eyes Sai, Kadam, Revaa aur tum | Sai, Kadam, Revaa and you
+[taste]
+Revaa ne pehli baar apni behen ke baare mein khul kar bola hai. Sameer uska pati hai. Paani ka jug abhi abhi bhara gaya hai. | Revaa has just talked openly about her sister for the first time. Sameer is her husband. The water jug has only now been filled.
+[bet]
+Kamra taiyaar hai. Shaam tak ise koi nahi kholega. | The room is ready. Nobody will open it until this evening.
+[p3]
+Shaam se pehle ek kaam aur hai. | There’s one more thing to do before evening.
+[ratan]
+Ratan Bhatia ke studio ke bahar bheed hai. 2016 mein Revaa ko teen film usi ne di thin. Tumhare paas woh kaagaz hain jo Revaa ne bheje. | There’s a crowd outside Ratan Bhatia’s studio. He’s the one who gave Revaa three films in 2016. You have the papers she sent.
+[ratan2]
+Ratan ne maan liya ki teeno film ka paisa ek saath diya tha. Ab woh kehta hai ki ye sirf achhai mein kiya. | Ratan admits he paid for all three films at once. Now he says he did it out of kindness.
+[worse]
+Ratan ko laga hai ki tum uska naam police ko dogi. Toh usne 2016 ki do cheezein nikaali hain: tumhara message, aur case jeetne ke din ki photo. | Ratan thinks you’ll give his name to the police. So he has brought out two things from 2016: your message, and a photo from the day you won.
+src Ratan ke phone mein 2016 ki photo | A 2016 photo on Ratan’s phone
+[ink]
+Tum wapas Kadam ke ghar mein ho. Revaa ka bayaan police ko dena hai. Tumne aadat se usme se kuch line kaat di thi. | You’re back at Kadam’s house. Revaa’s statement has to go to the police. Out of habit you had crossed out some of her lines.
+src Revaa ka bayaan, uski apni likhaai | Revaa’s statement, in her own hand
+[stamp]
+Unit 9 ki khidki. Bayaan jama karne ka waqt 18:30 tak hai. Mohar lagte hi Revaa ka naam kat sakta hai. | A counter at Unit 9. The statement has to be in by 18:30. Once it’s stamped, Revaa’s name can come off.
+[struck]
+Tum abhi bhi khidki par khadi ho. Raseed ki photo group mein bhej di hai. | You’re still at the counter. You’ve posted a photo of the receipt in the group.
+eyes Poora group | The whole group
+[badi]
+~Khata ne ek message bheja aur do second mein badal diya. Tumne dono baar screenshot le liya tha. | ~Khata sent a message and changed it two seconds later. You’d taken a screenshot both times.
+src Tumhare do screenshot, do second ke antar se | Your two screenshots, two seconds apart
+[relief]
+Revaa ka naam kat gaya. Abhi woh Kadam ke ghar mein taiyaar ho rahi hai, tum Unit 9 ke bahar ho. Sameer uski beti ke saath ghar par hai. | Revaa’s name is off the list. She’s getting ready at Kadam’s house, and you’re outside Unit 9. Sameer is at home with their daughter.
+eyes Sameer aur Revaa: do alag chat | Sameer and Revaa, two separate chats
+[p4] revaa=msg
+Live mein bees minute hain. | Twenty minutes until the live.
+[lamp]
+Tum taxi mein ho. Abhishek kamre mein Revaa ke saath hai, light haath mein pakde hue. Kadam darwaaze par hain. | You’re in a taxi. Abhishek is in the room with Revaa, holding the light in his hands. Kadam is at the door.
+[sound] kadam=call
+Tum studio ke bahar bheed mein ho. Kamre se phone ke zariye awaaz aa rahi hai. Live mein aath minute hain. | You’re in the crowd outside the studio. You can hear the room over a phone. Eight minutes to go.
+[ira]
+Ira kamre mein Revaa ke saamne baithegi, Revaa ne khud use bulaya hai. Phone jama karne se pehle woh tumhe likh rahi hai. | Ira will sit facing Revaa in that room. Revaa asked for her. She’s writing to you before she hands in her phone.
+eyes Sirf Ira aur tum | Just Ira and you
+[live]
+19:00. Revaa Live hai, hazaaron log dekh rahe hain. Tum neeche sadak par phone par dekh rahi ho. | 19:00. Revaa is live and thousands are watching. You’re down in the street, watching on your phone.
+[after] kadam=call,ira=call
+Revaa ne paani piya aur Live ke beech mein gir gayi. | Revaa took a drink of water and collapsed in the middle of the live.
+[route] ira=call,kadam=call
+Revaa gaadi mein hai, Ira uske saath. Bheed ne saari sadkein band kar di hain. | Revaa is in the car and Ira is with her. The crowd has blocked every road.
+src Worli ka map | A map of Worli
+[stairs]
+Tum upar pahunchi, par woh Revaa ko neeche le ja chuke hain. Kamra khaali hai. | You got upstairs, but they’ve already taken Revaa down. The room is empty.
+[candle]
+Revaa aspataal mein hai. Bahar hazaaron log mombatti lekar khade hain. Kisi ko kuch pata nahi. | Revaa is at the hospital. Outside, thousands of people are standing with candles. Nobody knows anything yet.
+[news] kadam=call
+Tum abhi bhi usi bheed mein khadi ho. | You’re still standing in that same crowd.
+[p5] khata=msg
+Revaa nahi rahi. Uska naam list se kat chuka tha. | Revaa is dead. And her name had already been struck off.
+[asks] ira=msg
+Ira police ke paas hai aur apna bayaan likh rahi hai. Do din pehle tumne police ko likh kar diya tha ki tumne us se sawaal kiya tha. Woh jhooth tha. | Ira is with the police, writing her statement. Two days ago you told the police in writing that you had questioned her. That was a lie.
+eyes Sirf Ira aur tum | Just Ira and you
+[retract]
+Ira ne sach likha. Ab tumhara purana bayaan jhootha saabit ho gaya hai. Niyam 3: accused ko bachane ke liye jhooth bola, toh naam list mein. | Ira wrote the truth, so your statement is now known to be false. Rule three: lie to save an accused person and your name goes on the list.
+src Tumhara 2 March ka bayaan | Your statement from 2 March
+[sameer]
+Sameer ghar par hai, apni beti ke saath. Use khabar mil chuki hai. | Sameer is at home with his daughter. He has already been told.
+eyes Sirf Sameer aur tum | Just Sameer and you
+[office] philo=msg
+Fort mein tumhari law firm ki meeting thi. Partner tumhe hatana chahte the. Philo ne wahan se photo bheji hai. | Your law firm held a meeting in Fort. The partners wanted you out. Philo has sent a photo from there.
+[jug] sai=msg,kadam=here
+Tum aur Kadam us khaali kamre mein wapas aa gaye ho. Subah ka plan ab bhi mez par rakha hai. | You and Kadam are back in the empty room. This morning’s plan is still on the table.
+[strike]
+Kamre mein teen log the: Tambe, Ira aur Abhishek. Ek ghante mein police ek ko giraftaar karegi. Tumhare paas subah se jama kiye hue saboot hain. | Three people were in that room: Tambe, Ira and Abhishek. In an hour the police will arrest one of them. You have everything you’ve gathered since morning.
+src Tumhara subah ka plan | Your plan from this morning
+[scrub]
+Tum aur Kadam Live ki recording dobara dekh rahe ho. Mez par do glass the: ek khaali, ek jisse Revaa ne piya. | You and Kadam are going through the recording again. There were two glasses on the table: an empty one, and the one Revaa drank from.
+src Live ki recording, 19:00 | The recording of the live, 19:00
+[link]
+Us haath ki kalai par kuch bandha hua hai. Tumne aaj shaam ek baat suni thi jo ab yaad aa rahi hai. | There’s something tied round that wrist. You’re remembering a thing you were told this evening.
+[give]
+Woh haath Abhishek ka hai. Usne sirf chamak hatayi thi, par police ke liye yahi kaafi hai. | It’s Abhishek’s hand. He was only getting rid of a reflection, but for the police it’s enough.
+[minute]
+Abhishek hiraasat mein hai. Kadam ne tumhe us se milne ke liye ek minute diya hai. | Abhishek is in custody. Kadam has given you one minute with him.
+[arrest]
+Minute khatam ho gaya. | The minute’s up.
+[tick] sameer=msg
+Tum Unit 9 ke bahar baithi ho. Ghar jaane ka mann nahi hai. | You’re sitting outside Unit 9. You don’t want to go home.
+[end] ira=here
+Do minute baad. Tum abhi bhi wahin baithi ho. | Two minutes later. You’re still sitting there.
+
+[wada]
+Revaa ka naam list se kat chuka tha, aur ~Khata ne likha tha ki use koi haath nahi lagaayega. | Revaa’s name was already off the list, and ~Khata had written that nobody would touch her.
+[tippani]
+Ek naam bacha hai: Abhishek. Kadam Live ki recording laa rahe hain. | One name is left: Abhishek. Kadam is getting the recording of the live.
+[haath4]
+Woh haath Abhishek ka hai. Chaudah minute mein police ko kuch bolna hai. | It’s Abhishek’s hand. In a few minutes you have to tell the police something.

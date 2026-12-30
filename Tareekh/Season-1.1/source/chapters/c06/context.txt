@@ -1,0 +1,124 @@
+AGO ~Khata ko tumhari woh baatein bhi pata hoti hain jo tumne kisi ko nahi bheji. Office ka keyboard hata diya, phone steel ke dabbe mein band kiya, phir bhi koi padhta raha. | ~Khata knows things you never sent to anyone. You removed the office keyboard, you shut the phone in a steel box, and still somebody kept reading.
+AGO ?DOCTOR Kal tumne nurse Lata ka naam list se katwa diya, aur uski jagah Dr Wadhwa ka naam likh diya. Tareekh wahi hai: 29 February. | Yesterday you got nurse Lata’s name struck, and wrote Dr Wadhwa’s in its place. The date is the same: 29 February.
+AGO ?!DOCTOR Kal tumne nurse Lata ka naam list se katwa diya. ~Khata ne kaha hai ki 29 February khaali nahi jaayegi. | Yesterday you got nurse Lata’s name struck. ~Khata says 29 February won’t stay empty.
+AGO Raat ko kisi ne tumhari Maa ko mandir mein chhua aur chala gaya. Maa ne uska chehra nahi dekha. | And somebody touched your mother at the temple and walked away. She never saw his face.
+TODAY Aaj Ravivaar hai, court band hai. Aaj ek hi kaam: pata karo tumhara phone kaun padhta hai, aur kaise. | It’s Sunday and the court is shut. One job today: find out who is reading your phone, and how.
+TODAY Doosri baat: Mahim mein mare Ashok ki biwi ka naam. ~Khata woh maang raha hai, aur sirf Hira jaanti hai. | The other thing: the name of Ashok’s wife, the man who died in Mahim. ~Khata wants it, and only Hira knows.
+MEM view06_2 Annual day | Annual day :: Saatvin class. Abhishek ko stage par naachna tha. Gaana baja aur woh costume mein hi ghar bhaag gaya. Mummy ne daanta nahi. Bas raat ko poochha: “Ye mukut utaar ke soyega, ya pehen ke?” Woh pehen ke soya. | Seventh standard. Abhishek was meant to dance on stage. The music started and he ran home in his costume. His mother didn’t scold him. At bedtime she only asked, “Will you take the crown off, or sleep in it?” He slept in it.
+CAST hira,mummy,abhishek,kadam,mini,mugdha
+
+T a1 | Judge Sahab ka message tumse pehle kisi ne khol liya tha. | Somebody opened Judge Sahab’s message before you did.
+F b2 | Mummy ne saamne ka board aankhon se padha. | Mummy read the eye chart with her own eyes.
+T b4 | Abhishek ki sorry tumne nahi, kisi aur ne padhi. | Abhishek’s apology was read by somebody who wasn’t you.
+T c3 | Chaawal ke daane par “Anjali” likha tha. | The grain of rice said “Anjali”.
+F c5 | Hira ne bataya ki Anjali ab zinda nahi hai. | Hira told you Anjali is dead.
+T d3 | Mummy har ghanti par ek ungli khol rahi thin. | Mummy was opening one finger for every ring.
+T d7 | Padhne waala teen message chhod gaya. | The reader left three messages unread.
+F d7 | Tumhare message ek computer program padh raha hai. | A computer program is reading your messages.
+T e7 | Message khulne ke waqt phone ke paas koi nahi tha. | Nobody was near the phone when the message opened.
+T f2 | Hira ke peechhe typewriter ki ghanti baji. | A typewriter bell rang behind Hira.
+F f3 | Hira us waqt apne ghar par thi. | Hira was at home at the time.
+T f6 | Padhne waala tumhare apne office mein baitha tha. | The reader was sitting in your own office.
+MOOD b2 cacg
+MOOD f3 acgc
+
+[p1]
+Kal ka din Lata ke naam gaya. Aaj apne phone ki baari hai. | Yesterday was for Lata. Today it’s your phone.
+[a1]
+Raat mein teen log ne tumhe message kiya, tum so rahi thi. Jo message khola na gaya ho, uske aage ek gola dikhta hai. | Three people messaged you in the night while you slept. A message nobody has opened shows a dot beside it.
+eyes Sirf tum. Ya aisa tumhe lagta hai. | Only you. Or so you think.
+[a2] kadam=call
+Tum bistar mein ho, Kadam phone par. Woh 29 February ke liye taiyaari kar rahe hain, do din baad. Unhe jaanna hai ki tumhara phone safe hai ya nahi. | You’re in bed with Kadam on the phone. He’s getting ready for 29 February, two days away. He needs to know if your phone is safe to use.
+[a3]
+Kitchen mein chai ban rahi hai. Tum kaagaz par likh rahi ho ki koi tumhara phone door se kaise padh sakta hai. | The tea’s on. You’re writing down every way somebody could read your phone from a distance.
+[a4]
+Abhishek ki mummy ka aaj aankh ka operation hai. Abhishek aur tum parso 2016 ki report par lade the. Unhone tumhe khud message kiya hai. | Abhishek’s mother has an eye operation today. You and Abhishek fell out over that 2016 report. She’s messaging you herself.
+eyes Mummy aur tum. Aur koi teesra bhi. | Mummy and you. And somebody else.
+[b1]
+Vile Parle ka aankhon ka hospital. Abhishek counter par form bhar raha hai. Mummy ne tumhe chupke se apne paas bula liya. | The eye hospital in Vile Parle. Abhishek is at the counter filling in a form. His mother has quietly called you over.
+[b2]
+Mummy operation se darr rahi hain, isliye keh rahi hain ki unhe sab saaf dikhta hai. Unhe kamra chhodne se rokna hai. Tumne kamra dekh liya hai. | Mummy is scared of the operation, so she says she can see everything. You have to stop her walking out. You’ve had a good look at the room.
+[b4]
+Mummy maan gayin. Abhishek form lekar aa gaya. Woh poori raat tumhare jawab ka intezaar karta raha, jabki tumne uska message dekha hi nahi. | Mummy has given in. Abhishek is back with the form. He waited all night for your answer, to a message you never saw.
+[p2]
+Operation mein ek ghanta lagega. | The operation will take an hour.
+[c1]
+Hospital ke neeche ka bus stop. Hira court ke gate par copy ki dukaan chalati hai, tees saal se. Aaj chhutti hai, phir bhi woh kaagazon ka dibba lekar aayi hai. | The bus stop below the hospital. Hira has run the copy shop at the court gate for thirty years. It’s her day off, and she’s still turned up with a box of papers.
+[c2]
+Hira ne tumhe ek ishaara diya tha: Ashok ki biwi ke naam ka pehla akshar. Use anjaan logon par bharosa nahi, aur phone par toh bilkul nahi. | Hira had given you a hint: the first letter of that woman’s name. She doesn’t trust strangers, and she trusts phones even less.
+[c3]
+Dabbi khul gayi. Andar shaadi ke chaawal hain, Ashok aur uski biwi ki shaadi ke. Hira naam bolegi nahi, par dhoondhne degi. | The little box is open. Inside is rice from Ashok’s wedding. Hira won’t say the name, but she’ll let you look for it.
+[c4]
+Tumhe naam mil gaya: Anjali. Ab tum jaanna chahti ho ki woh aaj kahan hai. | You have the name now: Anjali. What you want to know is where she is today.
+[c5]
+Bus aa rahi hai. Hira jaate jaate Ashok ke baare mein baat kar rahi hai. Dono saath kaam karte the, woh gate par typing karta tha. | The bus is coming. On her way out Hira is talking about Ashok. They worked side by side. He was the typist at the gate.
+[c6]
+Hira ki bus ja chuki hai. Kadam ko lagta hai ki Anjali khatre mein ho sakti hai, isliye woh naam maang rahe hain. | Hira’s bus has gone. Kadam thinks Anjali may be in danger, so he wants her name.
+eyes Kadam, aur woh jo tumhara phone padhta hai | Kadam, and whoever is reading your phone
+[p3]
+Mummy operation ke kamre se bahar aa gayi hain. | Mummy is out of the operating room.
+[d1]
+Mummy ne kaha tha, operation ke baad phone karna. Tum chaar baar kar chuki ho, koi uthata nahi. | Mummy asked you to ring after the operation. You’ve tried four times and nobody picks up.
+[d3]
+Tum pehli manzil par jaali ke bahar ho. Andar phone le jaana mana hai, isliye Abhishek ka phone locker mein band hai. | You’re on the first floor, outside the grille. Phones aren’t allowed in, so Abhishek’s is shut in a locker.
+[d4]
+Tumhari Maa ne Mummy ke liye khaana bheja hai. Andar tum nahi ja sakti, dabba nurse le jaayegi. | Your mother has sent food for Mummy. You can’t go in, so the nurse will take the box.
+[d5]
+Mummy jaali ke us taraf baithi hain, ek aankh par patti. Abhishek unke paas hai. | Mummy is sitting on the other side of the grille with one eye bandaged. Abhishek is next to her.
+[d6]
+Dopahar. Tum ghar par ho. Tumne Mummy ko chhe ghantiyon ka vaada kiya tha, par ghanti saat baar baji. | Afternoon, at home. You’d promised Mummy six rings. The phone rang seven times.
+eyes Abhishek, aur woh jo tumhara phone padhta hai | Abhishek, and whoever is reading your phone
+[d7]
+Tumne subah se har message ka waqt likha hai: kab aaya, kab khula. Ab poori list saamne hai. | All day you’ve written down when each message came in and when it was opened. Now you have the full list.
+src Tumhari apni list, aaj subah se | Your own list, since this morning
+[p4]
+Shaam ho gayi hai. | It’s evening.
+[e1]
+Mini Abhishek ki assistant hai, camera wahi chalayegi. Mugdha video ke caption likhti hai. Tum ek jaal bana rahi ho: phone akela pada rahega, aur camera use dekhega. | Mini is Abhishek’s assistant and she’ll run the camera. Mugdha writes the captions. You’re setting a trap: the phone lies there alone, and the camera watches it.
+[e2]
+Kaanch ka kamra, bahar patti par sabke phone. Abhishek ko Mummy ke liye dance seekhna hai. Use tumhare jaal ka kuch nahi pata. | A glass room, and everyone’s phones on the ledge outside. Abhishek is here to learn a dance for his mother. He knows nothing about your trap.
+[e3]
+Camera chalu hai. Kaanch ke andar sirf tum aur Abhishek ho. Yahan gaana nahi, bas dhol ki dhadkan mehsoos hoti hai. | The camera’s running. Behind the glass it’s only you and Abhishek. You can’t hear the song in here, you can only feel the drum.
+[e4]
+Tum dono kaanch ke andar ho. Phone bahar patti par akela pada hai. Isi pal ka intezaar tha. | You’re both behind the glass. Your phone is out on the ledge, alone. This is the moment you were waiting for.
+[e6]
+Tum bahar aakar phone uthati ho. Hira ka message aaya tha, aur kisi ne use turant padh liya. | You come out and pick up the phone. Hira had written, and somebody read it at once.
+eyes Hira, aur woh jo tumhara phone padhta hai | Hira, and whoever is reading your phone
+[e7]
+Mini ke camera mein poora gaana record hua hai: phone bhi, ghadi bhi, tum bhi. | Mini’s camera has the whole song: the phone, the clock and you.
+src Mini ke camera ki film, 18:43 | Mini’s film, 18:43
+[e9]
+Saboot mil gaya. Abhishek ko ab samajh aaya ki camera dance ke liye nahi tha. | You’ve got your proof. Abhishek has just understood what the camera was really for.
+[p5]
+Hall band ho raha hai, tum log seedhiyon par baithe ho. | The hall is closing. You’re all sitting on the steps.
+[f1] hira=call,abhishek=here
+Tum Hira se jaanna chahti ho ki uska hi message kyun khula. Mini call record kar rahi hai. | You want to know why it was Hira’s message that got opened. Mini is recording the call.
+[f2]
+Call kat gayi. Recording mein Hira ke peechhe ki awaazein bhi hain. Abhishek awaaz ka kaam jaanta hai. | The call’s over. The recording also caught what was behind Hira. Abhishek knows sound.
+src Hira ki call ki recording | The recording of Hira’s call
+[f3]
+Hira phir se phone par hai. Typewriter ki ghanti ne bata diya ki woh ghar par nahi hai. Woh maan nahi rahi. | Hira is back on the phone. The typewriter bell gave her away: she isn’t at home. She won’t admit it.
+[f4] hira=call
+Hira pakdi gayi. Raat ko court ke gate par akele baith kar woh kisi ke kaagaz chhaap rahi hai. Har kaagaz ki teen copy. | Hira is caught. She’s alone at the court gate at night, copying somebody’s papers. Three copies of each.
+[f6] hira=video
+Hira tumhare office ki khidki ke neeche khadi hai, video call par. Andar computer chal raha hai. Koi abhi wahan baith kar tumhare message padh raha hai. | Hira is under your office window, on a video call. There’s a computer on inside. Somebody is up there right now, reading your messages.
+[f7] kadam=call
+Jo bhi office mein tha, bhaag gaya. Tum Mini ke phone se Kadam se baat kar rahi ho, kyunki tumhara phone ab safe nahi. | Whoever was in your office has run. You’re talking to Kadam on Mini’s phone, because yours isn’t safe.
+[p6]
+Raat. Tum ghar par ho. | Night. You’re home.
+[n1] abhishek=msg
+Abhishek message kar raha hai. Dono ko pata hai ki koi teesra bhi padh raha hoga. | Abhishek is messaging you. You both know somebody else is probably reading.
+eyes Abhishek, aur woh jo tumhara phone padhta hai | Abhishek, and whoever is reading your phone
+[n2]
+Roz ki tarah 23:40. ~Khata aaj ke din ka hisaab de raha hai. Usne Anjali ka naam dikhane waale ka pata maanga hai, yaani Hira ka. | 23:40, as every night. ~Khata is going over your day. It wants to know who showed you Anjali’s name. That was Hira.
+eyes Poora group | The whole group
+[n3] hira=msg
+Baarah minute baad. Hira ka message. | Twelve minutes later. A message from Hira.
+[n4]
+Sone se pehle ek naye number se message aaya. Naam ki jagah sirf aakhri teen ank dikhte hain: 417. | As you’re about to sleep, a new number writes. Where the name should be there are only the last three digits: 417.
+src ••417 ne bheja. Kiska number hai, pata nahi. | Sent by ••417. Nobody knows whose number it is.
+[end]
+Tum bistar par baithi ho, teen panne saamne. Ye 2016 ke case mein tumhare apne sawaal hain. | You’re sitting on the bed with three pages in front of you. They’re your own questions from the 2016 case.
+
+[kursi]
+Tum abhi Andheri mein hi ho, seedhiyon par. Hira ab bhi phone par hai. Jo tumhare office mein baitha tha, woh nikal gaya. | You’re still on the stairs in Andheri, with Hira on the phone. Whoever was sitting in your office has left.

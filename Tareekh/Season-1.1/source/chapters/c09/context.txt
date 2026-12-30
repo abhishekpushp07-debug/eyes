@@ -1,0 +1,130 @@
+AGO 22 February ko Daksh apni hi peti ki ek bottle se paani peekar mara. Tab se sab maan rahe hain ki waiter Raju ne jo bottle peti mein rakhi, Daksh ne wahi pi. | On 22 February Daksh died after drinking from a bottle in his own crate. Everyone has assumed it was the one Raju the waiter was paid to put there.
+AGO Kal Datta pakda gaya. Usne sab apne sar le liya. Constable Gawde bhi pakdi gayi, kyunki woh Datta ko khabar deti thi. | Yesterday Datta was caught, and he’s taking all the blame. Constable Gawde was caught too. She had been warning him.
+AGO Par raat ko kisi ne tumhare darwaaze par ek kursi aur garam chai rakh di. Yaani Datta ke saathi abhi bahar hain. | But at night somebody left a chair and a hot cup of tea at your door. Datta’s partners are still out there.
+TODAY List ka agla naam Revaa hai, film star. Uski tareekh parson hai, 4 March. Woh subah hone se pehle desh chhodne waali hai. | Next on the list is Revaa, the film star. Her date is 4 March, the day after tomorrow. She plans to leave the country before sunrise.
+TODAY Aaj raat 22:10 par Kadam tumse ek naam maangenge: us shaam Daksh ki peti ke paas kaun tha? | At 22:10 tonight Kadam will ask you for one name. Who was near Daksh’s crate that evening?
+MEM fort Neeli syaahi | Blue ink :: Do saal pehle, July. Ira ka pehla din. Subah tum aayi toh tumhara pen bhara hua tha, sahi rang ki syaahi se. Tumne poochha, kaise pata chala? Usne tumhare haath ki taraf dekha. “Ungli par daag tha, Ma’am.” | Two years ago, in July. Ira’s first day. When you came in your pen had been filled, with the right colour ink. How did she know? She glanced at your hand. “There was a stain on your finger, Ma’am.”
+CAST revaa,ira,kadam,abhishek,sameer,ratan
+
+T heel | Revaa ki beti sach mein apne aap khadi hui. | Revaa’s daughter really did stand up by herself.
+F saturday | Revaa Ravivaar ko live jaakar sach bolegi. | Revaa will tell the truth live on Sunday.
+T kata | Ira ne parchi par ek sawaal likh kar kaat diya. | Ira wrote a question on the slip, then crossed it out.
+F taal | Feete waala aadmi Kunal ke peechhe baitha tha. | The man with the laces was sitting behind Kunal.
+T domin | Chautha khaana bhara aur baarahva khaali hua. | Slot four filled up, and slot twelve emptied.
+T domin | Dono photo mein bottle ki ginti gyaarah hai. | Both photos show eleven bottles.
+F report | Darwaaze waali chai mein kuch mila hua tha. | There was something in the tea left at your door.
+T report | Daksh waali bottle ke neeche T8 likha hai. | The bottle Daksh drank from has T8 underneath.
+F gawde | Gawde ne ginti galat ki thi. | Gawde had counted wrong.
+T paanch | Us waqt peti ke paas paanch log the. | There were five people near the crate at the time.
+F jhola | Ira ke jhole mein Daksh ki bottle mili. | Daksh’s bottle was in Ira’s bag.
+MOOD gawde aga
+
+[p1]
+Airport, subah hone se pehle. | The airport, before dawn.
+[wave]
+Tum aur Revaa ek hi hall mein ho, par anjaan ban kar message kar rahe ho. Press ke log use dhoondh rahe hain. | You and Revaa are in the same hall, pretending not to know each other and texting. The press are looking for her.
+eyes Sirf Revaa aur tum | Just Revaa and you
+[seat]
+Tum Revaa ki taraf badh rahi ho. Jo aadmi baar baar joote ka feeta baandh raha tha, woh ab bhi yahin hai. | You’re walking over to Revaa. The man who keeps tying his shoelace is still here.
+[sameer] sameer=call
+Sameer Revaa ka pati hai. Woh ghar par hai, apni chhoti beti ke saath. Flight mein teen ghante hain. | Sameer is Revaa’s husband. He’s at home with their little girl. The flight is in three hours.
+[heel]
+Sameer ne ek video bheja hai. Unki beti pehli baar khadi hui hai, aur Revaa wahan nahi thi. | Sameer has sent a video. Their daughter stood up for the first time, and Revaa wasn’t there to see it.
+src Sameer ke phone ka video, aaj subah | Sameer’s video, from this morning
+[lastcar]
+Pooja Revaa ka kaam sambhaalti hai. Plane tak jaane waali aakhri gaadi darwaaze par khadi hai. Gayi toh Revaa bach jaayegi, par 2016 ka sach kabhi bahar nahi aayega. | Pooja handles Revaa’s work. The last car to the plane is at the door. If Revaa goes she’ll be safe, and the truth about 2016 will never come out.
+[saturday]
+Gaadi chali gayi. Revaa ne na jaane ka faisla kiya. | The car has left. Revaa has chosen to stay.
+[p2]
+Subah. Tum airport se Fort ja rahi ho. | Morning. You’re going from the airport to Fort.
+[teenline]
+Tum taxi mein ho. Kadam ko pata chala hai ki Daksh ki bottle ke dhakkan par kiske nishaan hain. Unke boss, DCP, ko aaj hi ek naam chahiye. | You’re in a taxi. Kadam knows whose prints are on the cap of Daksh’s bottle. His boss, the DCP, wants a name today.
+eyes Sirf Kadam aur tum | Just Kadam and you
+[kata]
+Tumhara office. Ira ne Revaa ke liye sawaalon ki ek parchi banayi hai, tumhare kehne par. Ira tumhari junior hai aur in dino tumhare ghar par hi rehti hai. | Your office. You asked Ira to make a list of questions for Revaa. Ira is your junior, and these days she’s staying at your flat.
+src Ira ki likhi parchi, Revaa ke liye | Ira’s list of questions for Revaa
+[chalgaya]
+Ira doosre kamre mein hai. Tumne use message kiya, kyunki woh kata hua sawaal 2016 ki file mein kahin nahi hai. | Ira is in the other room. You’re messaging her, because the question she crossed out isn’t anywhere in the 2016 file.
+eyes Sirf Ira aur tum | Just Ira and you
+[invitation]
+Abhishek ne Daksh ki yaad mein ek chhoti film jodi hai. Aaj shaam woh Colaba ke theatre mein chalegi. | Abhishek has put together a short film in Daksh’s memory. It’s being shown this evening at a theatre in Colaba.
+[p3]
+Shaam ho gayi hai. | It’s evening.
+[neeche]
+Film ke poster par se Abhishek ka naam hata diya gaya. Usne ek kaagaz par likha hai ki film usi ne jodi hai, aur chahta hai ki tum gawah bano. Ratan Bhatia paas hi khade hain. | They’ve taken Abhishek’s name off the film. He’s written on a sheet of paper that he made it, and wants you as witness. Ratan Bhatia is standing right there.
+src Abhishek ka likha hua kaagaz | A paper Abhishek wrote
+[kona]
+Tumne kaagaz par naam nahi likha. Ratan khush hain. Abhishek nahi. | You didn’t put your name down. Ratan is pleased. Abhishek isn’t.
+?c9_sign Tumne kaagaz par apna naam likh diya. Ratan ne sab dekha. | You put your name on the paper. Ratan watched you do it.
+[taal]
+Hall mein sau log hain, batti band hai. Revaa aage baithi hai. Airport waala aadmi bhi andar aa gaya hai aur use dhoondhna hai. | A hundred people in the dark. Revaa is near the front. The man from the airport has got in as well, and you need to find him.
+[sona]
+Woh aadmi Revaa ke theek peechhe baitha hai. Tumhe Revaa ko sabke beech se nikaalna hai, bina kisi ke dekhe. | He’s sitting right behind Revaa. You need to get her out of the crowd without anyone noticing.
+[peechhe]
+Revaa nikal gayi. Hall mein ab bhi andhera hai. Tum Abhishek ko dhoondh rahi ho. | Revaa is out. It’s still dark in the hall. You’re looking for Abhishek.
+[bill]
+Film khatam hui aur batti jal gayi. Tum dono ne haath nahi chhoda tha. | The film’s over and the lights are up. Neither of you had let go.
+[sheesha]
+Theatre ke bahar Revaa gaadi mein baithi hai. Tumne Ira ko subah kaha tha ki Revaa ke saamne mat jaana. | Revaa is in her car outside the theatre. This morning you told Ira to keep away from her.
+[ponchha]
+Revaa ne Ira ko pehli baar paas se dekha. | It’s the first time Revaa has seen Ira up close.
+[pata]
+Tum taxi mein ho. Pooja Revaa ki gaadi se message kar rahi hai. | You’re in a taxi. Pooja is messaging you from Revaa’s car.
+eyes Sirf Pooja aur tum | Just Pooja and you
+[p4]
+Raat. Tum ghar par ho. Kadam ka phone chaalees minute mein aayega. | Night, at home. Kadam will ring in forty minutes.
+[aankhband] abhishek=video
+Tum ghar par akeli ho, Abhishek video call par. Philo ne aaj subah taala badalwaya tha. | You’re alone at home with Abhishek on a video call. Philo had the lock changed this morning.
+[darwaaza]
+Koi purani chaabi se taala kholne ki koshish kar raha hai. | Somebody is trying to open the door with an old key.
+[domin] mini=msg
+Ira andar aa gayi. Tum wapas call par ho. Show se pehle Daksh ne tumhe do selfie bheji thi, 20:54 aur 20:56 ki. Peeche uski paani ki peti dikhti hai. | Ira is in, and you’re back on the call. Before the show Daksh sent you two selfies, at 20:54 and 20:56. His water crate is in the background.
+src Daksh ki bheji do photo, 22 February | Two photos from Daksh, 22 February
+[paani]
+Ira ne tumhare liye paani rakha hai. Tum abhi abhi padh rahi thi ki Daksh ki bottle kisi apne ne badli ho sakti hai. | Ira has brought you some water. You were just reading that Daksh’s bottle may have been switched by somebody close to him.
+[peti] mini=msg
+Abhishek aur Mini ne photo se peti ki naqal bana kar bheji hai. Peti mein barah khaane hain, aur gyaarah bottle. | Abhishek and Mini have built a copy of the crate from the photo. Twelve slots and eleven bottles.
+[report] abhishek=video
+Abhishek ne lab ki report screen par kholi hai. Isme do cheezon ki jaanch hai: kal raat ki chai, aur woh bottle jo Daksh ne pi. | Abhishek has the lab report up on screen. It covers two things: last night’s tea, and the bottle Daksh drank from.
+src Police lab ki report. Kisi ko dikhana mana hai. | The police lab report. Not meant to be shared.
+[gawde] kadam=call
+Gawde ab hiraasat mein hai, par us raat peti ki ginti usi ne ki thi. Kadam ne use phone par bithaya hai. | Gawde is in custody now, but that night it was she who counted the crate. Kadam has put her on the phone.
+[khunti] gawde=call,kadam=call
+Bottle laane aur le jaane ke liye bag chahiye. Tent mein peti ke paas do bag the. | You’d need a bag to bring one bottle in and take another away. There were two bags near the crate.
+[paanch] abhishek=video
+Tum teeno us do minute ko dobara dekh rahe ho. Ek peda tha aur usse maangne waale paanch log, sab peti ke paas. | You’re all going over those two minutes again. There was one sweet and five people asking for it, all of them next to the crate.
+src 20:54 ki photo, tent mein | The 20:54 photo, in the tent
+[kursi] abhishek=video
+Tumhe wahi bag samne dikh raha hai, apni kursi par taanga hua. Woh Ira ka hai. | You’re looking at that very bag. It’s hanging on your own chair, and it’s Ira’s.
+[jhola]
+Ira andar muh dho rahi hai. Tumne bina poochhe uska bag khol liya. | Ira is washing her face. You’ve opened her bag without asking.
+[haath] mini=msg
+Photo mein peda Ira ke haath mein hai. Do minute baad doosre haath mein. Beech mein kya hua, kisi ne nahi dekha. | In the photo Ira is holding the sweet. Two minutes later it’s in her other hand. Nobody saw what happened in between.
+[lifaafa] abhishek=video
+Kadam ka phone teen minute mein aayega. | Kadam will ring in three minutes.
+[p5]
+22:10. Kadam ka phone. | 22:10. It’s Kadam.
+[doosri]
+Kadam teen shabd se zyada nahi bol rahe. Tum bistar par ho aur Ira tumhare bagal mein leti hai. | Kadam isn’t using more words than he has to. You’re in bed and Ira is lying next to you.
+[jhooth1] kadam=call,ira=here
+Kadam Ira ke baare mein pooch rahe hain, aur Ira khud baat karna chahti hai. | Kadam is asking about Ira, and Ira wants to speak for herself.
+[jhooth2] kadam=call
+Tumne Kadam se keh diya ki Ira ne peti nahi chhui. Tumne Ira se poochha nahi tha. | You’ve told Kadam that Ira never touched the crate. You didn’t ask her.
+eyes Kadam, aur ab police ki file | Kadam, and now the police file
+[naam] kadam=call
+Bayaan likh diya. Ab neeche naam chahiye. | The statement’s written. It needs a name at the bottom.
+[ekline] kadam=call
+Tumne ek line se Ira ko bacha liya. 2016 mein bhi tumne ek hi line se case jeeta tha. | You’ve protected Ira with a single line. In 2016 you won a case with a single line too.
+[takiya] maa=far,ira=here
+Phone band. Maa doosre kamre se awaaz de rahi hain. | The call’s over. Your mother is calling out from the other room.
+[aajnahi]
+Batti band hone waali hai. Roz raat ko Ira se tum ek hi sawaal poochhti ho: aaj kya kya hua? | Lights out soon. Every night you ask Ira the same thing: how was your day?
+[agli]
+Ira neend mein ja rahi hai. | Ira is falling asleep.
+[end] khata=msg
+Sab so rahe hain. | Everyone’s asleep.
+
+[p4b]
+Kadam aur Mini call par hain. Ira andar muh dhone gayi hai. | Kadam and Mini are on the call. Ira has gone in to wash her face.
+[papa9]
+Tumne abhi police ko ek jhooth likh kar diya hai. | You’ve just given the police a lie in writing.

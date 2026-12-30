@@ -1,0 +1,229 @@
+# S still | C clip (seconds) | A first, B next | scene, other scenes that may use the same picture | @people | what to shoot
+## 1 | mysa: morning cream cotton kurta, office white shirt; evening deep teal outfit with gold thread. abhishek: navy shirt.
+S A p1 | | Wide of a hotel lawn at night from the side of the stage: marigold strings, two hundred guests from behind with phones raised, a bright stage with nobody on it, one spotlight on bare floor.
+C6 A open | | The curtain edge ripples twice from behind while the empty spotlight stays still. Guests keep clapping. Hold the last two seconds on the gap under the curtain: dark, nothing readable.
+S A video,uncle | @kadam | A proud uncle in a silk kurta in the front row holds out his phone, his daughter beside him still filming. Kadam writes in his diary without looking up. Coloured party light.
+S A dawn | @mysa | Six in the morning, a small Dadar bedroom. Mysa asleep on her side, a phone lighting up beside the pillow, a yellow local train passing in the window behind.
+S A yash,name | @mysa @ratan | An old law office in Fort, tall files, ceiling fan. Ratan sits across the desk, hat of a man used to being obeyed, his hands flat on an unopened folder. Mysa listens without writing.
+S B star | @daksh | Inside a make-up van: bulbs round the mirror, Daksh laughing at a phone held far from his ear, a steel lunch box open on his knees.
+S A cam,panel | @abhishek | A dark corner behind a wedding stage: six small monitors, five showing the lawn, the fourth white with flowers. Abhishek leans in, one hand on the desk.
+S A chai | @mysa @abhishek | Gate 2 at dusk, two paper cups of tea on a low wall between them, neither picked up. They look at the cups, not at each other. String lights out of focus.
+C7 A run | @mysa | Shoulder-height follow through a dancing crowd towards a black sherwani far ahead. Hands, dupattas and marigolds cross the lens. She never quite arrives.
+S A near,cap | @mysa @daksh | Tight two-shot in loud party light: Daksh holds a mic in one hand and offers a plain water bottle with the other. The cap is in sharp focus. Both faces kind.
+S A crate,tent | | A catering tent table: a blue plastic crate with twelve slots, one slot empty, a white apron on a hook behind. Flat light, evidence-photo framing.
+S B tea2,echo | @abhishek | The same Gate 2, two hours later. One cup of tea still full, a skin on it. Abhishek stands with his back to a lit gate, phone in his hand, not yet knowing.
+S A end | @kadam | A paper diary open under a desk lamp, times down the left side, the same short name on every line but too soft to read. Kadam’s pen stops.
+## 2 | mysa: plain cream kurta, hair tied, no make-up. abhishek: grey T-shirt under the navy shirt.
+S A face,own | @kadam | Shot from Mysa’s seat: Kadam across a small steel table, one tube light, a printed slip of paper turned face down under his hand. He is not reading it. He is reading you.
+S B desk | | A police desk alone: a sealed plastic bag with a phone, a call register, a glass of water with a saucer on top, a door ajar behind it.
+S A ratan,ratan2 | @ratan | Ratan at the window of the Fort office with two glasses of tea on a tray, afternoon light behind him, the smile already in place.
+S A glass | | Two identical glasses of tea on dark wood, steam from only one of them, a hand resting on the table exactly between them.
+S A genda | | A CCTV still, slightly wide lens, black and white: a crate table almost hidden by a man carrying a tall wall of marigolds. Only one corner of the crate is visible.
+C8 A prove | | The same CCTV view. The marigolds sway. For less than a second a hand comes through the tent window and is gone. No face. Loopable.
+S B lunch | @mysa @abhishek | Closed court steps on a holiday, pigeons, two people eating from one steel lunch box, a full step of space between them.
+S A kchat,breath | @kunal | Kunal on the floor beside his own bed, back to the wall, phone in both hands, a guitar out of reach. One warm lamp.
+S B live | @kunal | A living room TV in a dark room: Kunal by phone on a news panel, his photo frozen while the wave of his voice moves. Channel branding invented and blurred.
+S B temple,bell | @maa | A packed temple queue on Shivratri from Maa’s shoulder height, marigold, brass, rain-coloured light, her white sari the one still thing.
+C8 A naam | @mysa | Very slow push towards Mysa’s face lit only by her phone. She starts to type, stops. The room goes one tone darker as the minute runs out.
+## 3 | mysa: olive kurta, grey shawl in the evening. abhishek: charcoal shirt.
+S A dabba | | A phone being closed into a steel lunch box on a kitchen counter at seven in the morning, pressure cooker behind, a woman’s two hands on the lid.
+S A teen,aapka | @mysa | Three papers side by side on an office desk, a finger on each of two of them. The third is the one that matches. No readable text.
+S A gateT,gateC | @mysa @abhishek | A studio gate in Sewri at blue hour, rust and salt, a watchman’s plastic chair with a film king’s crown sitting in it. The two of them stop.
+S A p3 | | Inside a half-dismantled film set: a paper moon three metres high leaning on a wall, wires, dust in one shaft of light.
+C7 A saans | | From behind the paper moon: torchlight slides over torn paper, then a pair of worn sandals under the edge of the moon. They shift. The light goes past them and comes back.
+S A raju,pen,paisa | @raju | Raju crouched between painted flats, bow tie undone, one hand up against torchlight, a cheap blue pen in his shirt pocket.
+S B truck,truckG,truckS | @shinde | Two old goods trucks at a gate at night, one engine running, red tail lights in the dust, Shinde alone between them with a torch.
+S A khaana,box | @mysa @abhishek | The front seats of a parked car at night, dinner in foil on the dashboard, a scuffed camera case on the back seat between their two reflections in the windscreen.
+S A report,ladai | @mysa @abhishek | The same car, inside light on. A single stamped report lies on the gear lever. He looks at her. She looks at the report.
+S B taxi | @mysa @ira | Back seat of a black-and-yellow taxi, rain on the glass, Ira holding out a sealed water bottle, city lights sliding.
+S B online | @kunal | Kunal at a kitchen table with a page of crossed-out lines and a clock behind him at nine fifteen.
+C6 A jaao | | A blue dot sliding along a dark map towards a bridge, seen on a phone held in a moving taxi. Rain ticks on the window behind it.
+## 4 | mysa: rust kurta, later the same with a black jacket. abhishek: navy shirt.
+S A rail,line | @kunal | The Mahim road at midnight, long lens across moving headlights: Kunal on the far verge, well inside the painted white line, phone torch pointed at the ground, walking slowly as if looking for the exact spot where something was lost.
+C7 A truck | @mysa @kunal | Mysa reaches him on the verge. Behind them a truck goes by and the wind pulls their clothes. Both stand well inside the white line. Hold on two pairs of shoes and the old paint.
+S A ring,car | @mysa @kunal | Kunal on the back seat of the taxi, door open, a phone ringing in his palm. He looks at it like it is his to answer.
+S B hira,ink | @hira | Hira behind a copy machine at the court gate, carbon-blue fingertips holding up one yellow page, morning crowd behind her.
+S A mirrors,why | @seema | A backstage mirror wall with bulbs. Seema halfway through a dance step, laughing, four reflections, one of them looking the other way.
+S A story,hello | @kunal | Kunal seated with four mirrors around him, telling a story to his own reflections. Only the real one has shut his eyes.
+S A pen | @kunal | Darkness, one torch on a sheet of paper. A hand writing fast. The other hand holds the wrist to keep it steady.
+S A brass | | Two side tables in the wings, almost the same: brass switch, jug, cloth. A “do not touch” card on the wrong one.
+C9 A stage | @kunal @seema | From the wings: Kunal in a hard white spotlight, Seema walking on with a gift box, both hands moving towards one switch. Slow, no cut, music felt only in the lights.
+C5 A dark | | Every light in a hall of four hundred people goes out in one frame. Two seconds of black with only phone screens blinking on, one by one.
+S A w_run,s_safe | @kunal | House lights up. Kunal bent over with hands on his knees, laughing or crying. The first row is on its feet.
+S B p5,home | @mysa @abhishek | Night drive. Mysa with her eyes shut against the window, not asleep. Abhishek has turned the radio down and is driving much slower than the road allows.
+## 5 | mysa: plain white kurta. abhishek: navy shirt.
+S A raat14 | @lata | March 2014. The night nurse’s desk: a grey desk phone, a wall clock at 01:42, one lamp, a small cot with a paper “4” behind it. Lata, younger, stands with the receiver at her ear.
+S B hook | @maa | A kitchen at night. Maa turned to the stove, seen from behind, the middle hook of her blouse done up neatly.
+S A door | @lata | Lata in a doorway at seven in the morning, holding her shoes in one hand, unsure whether to come in. The chain is still on the door.
+S A fees,ring | @mysa @lata | Two women at a dining table with an old red file and a long phone bill between them. Lata’s finger is on one line, her eyes shut, counting.
+S B flash | @mysa | A press crowd outside a bungalow, white flashes, microphones with invented logos blurred, Mysa’s shoulder pushing through.
+S A puri,nimbu | @raizada | A prayer meeting in white: rows of relatives on sheets, a garlanded photo frame turned slightly away, Mrs Raizada in the middle holding out a plate of puris.
+S A almaari | | The inside of a kitchen cupboard door covered in small pencil tally marks, years of them, a steel lunch box on the shelf below.
+C8 A film1,film2 | @daksh | A phone video Daksh made of himself: he fixes his hair, starts to speak, stops, laughs at himself, tries again. Handheld, evening light, no sound needed.
+S A photo,maacall | @maa | A photo taken secretly from behind in a temple crowd: Maa’s white sari with a gold border, one hook of the blouse undone. She has no idea.
+S A phusphus,board | @lata | A hospital corner by the linen shelf. Lata whispers into an old phone with her hand cupped round it. A white coat passes, out of focus.
+S A wadhwa,leak | @wadhwa | Dr Wadhwa in his cabin with a desk phone on speaker, polishing his glasses, entirely at ease.
+S A kadam | @kadam @mysa | Kadam’s hand slides a blank statement form across a desk at 19:22 by the wall clock. An ink pad is already open.
+C7 A pen | @mysa | A pen above an empty line. The nib touches, lifts, touches. A clock is heard in the shadow of its second hand moving across the paper.
+S A ghar,end | @maa | Maa at the stove from behind, the same white sari, the same blouse. Every hook is done up. Steam, warm light, nothing wrong with the picture except that.
+## 6 | mysa: mustard kurta. abhishek: charcoal shirt, sleeves rolled.
+S A p1,a3 | @mysa | A phone face down half under a pillow, first light, a sleeping hand not quite touching it.
+S B b1,b2 | @mummy @mysa | An eye-hospital waiting room. Abhishek’s mother grips her handbag and leans in to whisper a plan. A letter chart hangs behind her, blurred.
+S A c1,c2 | @hira @mysa | A bus stop under a hospital: Hira on the bench with a tiny brass box in her lap, Mysa standing with both hands free.
+S A c3 | @hira | The little brass box open on an old palm: rice gone yellow with age, two grains between carbon-blue fingers.
+S A d5,d3 | @mummy @abhishek | Through a steel grille: his mother with one eye bandaged, two fingers up as horns behind Abhishek’s head. He has not noticed.
+S A e1,e2 | @mini @abhishek | A glass dance room at dusk. Five phones lie in a row on the ledge outside. Mini kneels behind a small camera pointed at only the phones.
+C10 A e3,e4 | @mysa @abhishek | From outside the glass, no music: two people learning a wedding step badly, then well. In the foreground a dark phone on the ledge. In the last second its screen lights up by itself.
+S A f3,f4 | @hira | Night at the court gate: one bulb, a manual typewriter, three carbon sheets, Hira with a phone held between shoulder and ear, caught.
+C7 A f6,kursi | | From the street at night: four floors of dark office windows. One is blue. Something crosses in front of the light, stops, and the blue goes out.
+S B n4,end | @mysa | Three photographed pages spread on a bed under a lamp. Her own handwriting from years ago.
+## 7 | mysa: dark blue kurta. abhishek: navy shirt. lata: ward sari.
+C7 A cold | | Behind hanging white hospital sheets. Two women’s breath moves the cloth. Under the hem a pair of polished black shoes walks in, stops, and turns towards us.
+S A p1,desk | @mysa @kadam @hira | Morning office: three people stand round a desk where a computer is already on. Nobody has touched it. A cup leaves a wet ring beside the keyboard.
+S B file,khata | @mysa | Kitchen table at night, a thick 2016 file, a page with a black strip where a name should be.
+S A safar,vardi | @abhishek | A car outside a building at midnight, engine off, Abhishek asleep behind the wheel with the window down. On the dashboard lies a gold paper crown from a film set. Nobody looks at it.
+S A jhirri | @datta | A narrow slit of light between two curtains: a man’s back in a long corridor, in front of a glass door with a blue glow.
+C9 A corr | | Point of view, barefoot, down a hospital corridor behind a standing man. The floor squeaks once. His head begins to turn and stops.
+S A ward,p4 | | A ward of small empty cots in blue light, tiny folded blankets, one cot with a paper tag that has no name on it.
+S A samna,paanch | @datta @mysa | A wall of glass between them. His face over her reflection. His palm is flat on the glass at the height of a cot.
+S A naam_glass | @mysa | A finger writing on fogged glass, the letters backwards and not readable, blue light, his eyes following from the other side.
+S A a_call,a_glass | @wadhwa | A dark store-room door at the end of a passage, a torch beam, the doctor’s hand a few centimetres from the handle.
+S B b_ring1,b_ring2 | @lata | Lata with the ward phone at her ear, looking straight through the glass, on the fifth ring.
+S A camera,p5 | | A gate camera that points at the ground: only shoes, wet concrete and long shadows. One pair is polished black.
+S B hall | @lata | Morning. A hospital meeting hall with thirty empty chairs. Lata stands at the front anyway.
+## 8 | mysa: black court coat over a white shirt. gawde: a plum sari today.
+S A kamra,p1 | | A lodger’s room just left: a kettle still steaming, light stands in a row, a very small knitted cap on a nail.
+S A phata | | Torn paper pieces on a brown floor, half of them fitted together, a hand with an evidence glove holding the next one.
+S A dabba,khula | | A dented metal box on a bench with an old hospital register inside, one line empty.
+S A naksha,jaal | @gawde @kadam @shinde @tambe | A hand-drawn plan on a record-room table, five people round it. Gawde, in a sari for once, has the pencil.
+C8 A camera | | Four small CCTV views of an empty court building at dusk. In the third, a man with a flower box walks through, and the box on the bench is gone one frame later.
+S A kundi,aamne | @datta @mysa | A small iron gate behind a canteen, shut. He is on one side, she is on the other, an arm’s length apart. He is holding the box as you would hold a child.
+S A akela | @abhishek | Abhishek at another door, walking forward and looking back for two constables who are not there.
+S A purse | | A brown handbag on a wooden bench with a phone ringing inside it, the light coming through the cloth. Four pairs of police shoes around it.
+S A gawde,chaabi | @gawde @kadam | Gawde puts two keys on a table, one at a time. Kadam looks at the second one.
+S A datta,paanchvi | @datta | An interview room: Datta at a steel table, five chairs stacked behind him.
+S A gaadi | @datta @kadam @mysa | Inside a police van at night. Three faces lit by passing street lamps. Nobody looks at the graveyard wall going by.
+S A diya,gyarah | @datta | One clay lamp on a very small grave, cupped hands keeping the wind off it. The hands are cuffed.
+C8 A khidki | @datta | From inside the moving van: he cannot see out, she can. The wall, the gate, one lamp, and it is gone. Hold on his face, waiting to be told.
+S A darwaaza,end | | A doorstep at 23:40 through a peephole lens: empty landing, one cup of tea with steam rising.
+## 9 | mysa: grey kurta for the airport, maroon silk in the evening. ira: pale yellow cotton.
+S A p1,wave,seat | @revaa | An airport hall before dawn. Revaa in dark glasses, three rows away, one hand half lifted. Behind her a man bends to tie a shoelace that is already tied.
+S B sameer,heel | @sameer | A phone video frame: a toddler standing up for the first time, holding a sofa, a father’s arms at the edge of the picture. Toddler from behind only.
+S A lastcar,saturday | @revaa | The last airport car with its door open, headlights on, Revaa standing beside it with her bag still on the ground.
+S A kata | @ira | An office desk by a window: a page of questions in neat blue writing, one line crossed out hard. Ira’s cup of tea beside it.
+S A p3,taal | @revaa @mugdha | A small old theatre in the dark, a hundred people lit by the screen, everyone clapping except one man. At the end of the last row Mugdha keeps one seat free with her bag and smiles at somebody coming in.
+C8 A sona | @revaa | The back of Revaa’s head in screen light. Behind her a hand slides slowly inside a coat. A conductor’s baton falls on the screen and everybody jumps.
+S A peechhe,bill | @mysa @abhishek | House lights just up. Two people in an aisle still holding hands and both pretending that they have not noticed.
+S A sheesha,ponchha | @revaa @ira | A car window half open. Ira wipes the glass from outside. Revaa looks at Ira’s hands.
+S A darwaaza | | A door from the inside at night, the handle turning a little, an old key heard but not seen.
+S A paani,lifaafa | @ira | Ira sets down a glass of water on a bedside table, her face warm in the lamp. Simple, homely, kind.
+S A peti | @abhishek @mini | A copy of the crate built from painted foam: twelve slots, eleven bottles, a tape measure, Mini drinking tea over it.
+S A kursi,jhola | | A cloth bag hanging on the back of your own chair. Nobody near it.
+C6 A haath,end | | Two photographs side by side, two minutes apart: a hand holding a sweet, then the same person, the other hand. The camera goes from one to the other and back.
+S B doosri,agli | @mysa @ira | One bed, two women, lights out. One of them is awake.
+## 10 | mysa: sage green kurta. abhishek: navy shirt with a wide leather watch strap. revaa: ivory sari for the live.
+S A beach,code | @mysa @abhishek | A grey afternoon beach, two lunch boxes, one crow. They sit side by side with something unsaid between them.
+S A p2,window,room | | A small Worli flat being turned into a studio: one chair facing a phone on a stand, a ring light, a taped cross on the floor, a window shut with paper.
+S A chair | | A child’s small wooden chair placed next to a grown-up’s chair, both empty, soft light.
+S A taste | @revaa @shinde | A water jug on a tray, a constable watching it as if it could move.
+S A p3,ratan | @ratan | A crowd with unlit candles outside a film studio gate, Ratan stepping out of a white car into it.
+S B stamp,struck | | A police counter at 18:29 by the clock, a rubber stamp a centimetre above a page.
+S A relief | @revaa | A slice of cucumber standing on a boat made from bread, on a plate, Revaa’s shadow laughing behind it.
+S A lamp | @abhishek | Abhishek standing very still, a light held at shoulder height in both hands, sweat at his collar.
+S A ira | @ira | Ira at a flat door with both hands held out, empty, being checked. She smiles at the constable.
+C10 A live | @revaa | A vertical phone live: Revaa in an ivory sari speaks to the camera, calm, almost happy. She reaches for a glass. Cut before she drinks.
+S A after,stairs | | The same room one minute later with nobody in it: a chair turned over, the phone still filming the empty wall.
+C8 A candle,news | | A street full of people with candles. A whisper crosses the crowd from left to right and the flames go down one after another.
+S A sameer | @sameer | A fridge open at night: three small sandwich boats with cucumber sails on a plate. The light of the fridge is the only light.
+S A strike,jug | @kadam | A sheet of paper with a room plan and three names under a lamp, a pen lying across the names.
+S A minute,arrest | @abhishek @mysa | A cell door between them, two hands on the same bar, not touching.
+S A end | @mysa | A police station bench at night in the rain. A phone lights her face. The street in front of her is empty except for one car.
+## 11 | mysa: white shirt, black trousers, black coat for both hearings. abhishek: the same navy shirt, creased.
+S A lafz | @abhishek | The cell door is closing. Through the last gap Abhishek is saying one word. His hand is still half raised.
+S A p1,salaakh | @abhishek | A lock-up at a quarter to six: Abhishek on the floor under a high window, awake, his wide watch strap gone from his wrist.
+S B mini,gate | @mini | Mini on the police station steps with six empty tea cups lined up beside her.
+S A bayaan,kazi | @kazi | Kazi on a bench with a file on one knee and an open tiffin on the other, holding out a sealed envelope.
+S A tv | | A tea-stall television seen over men’s shoulders, one frozen frame, everyone looking at the face in it. Nobody looks at the hands.
+S A mummy | @mummy @mysa | A hospital bed. The older woman tears a roti with one hand and gives half to Mysa.
+S A naksha | | Two drawings of the same room side by side. A door has moved.
+S A cross1 | @kazi @mysa @tambe | A small hearing room: Kazi on her feet, Mysa seated with a folded slip of paper under the edge of the table.
+C9 A mirror,ghadi | | Slow push into a paused phone film: a room, a woman’s shoulder, then the small round mirror behind it, then in the mirror two hands on a light. It stops there.
+S A tambe | @tambe | Tambe alone in a corridor with a glass turned upside down on the saucer in front of him.
+S A cross2,flip2 | @mysa @dcp @tambe | Nine at night. Mysa is standing. The DCP has half risen from his chair with a photograph in his hand.
+S A sadak,p5 | @mysa @abhishek @kadam | A street at ten at night: two people allowed to look at each other but not to talk, Kadam between them with his back turned, checking his watch.
+S A khula | @ira | Ira on the building steps with a steel box on her lap, two rotis in foil, waiting. A constable a few steps up.
+S A judge,phool | | One fresh flower in a glass on a desk of law books, an old hand just leaving the frame.
+S A kundi | @mysa @ira @kulkarni | A small kitchen late at night, three people, two rotis. Mysa is standing where she can see everyone’s hands.
+C7 A aakhri,aaya | | A dead phone on charge. The screen wakes. Sixty-one messages land, one after another, and light the ceiling.
+## 12 | mysa: pale blue home kurta. ira: white and grey cotton. abhishek: charcoal shirt.
+C7 A torch | | A bedroom in the dark. A faint light blinks through the weave of a cloth bag. In the bed, a shape under a sheet that is breathing too evenly.
+S A jaagi | @ira | Ira sitting up in the dark, wide awake, hands in her lap, not surprised.
+S A chaiH | @mysa @ira | Two women’s hands on one cup of tea. Neither lets go.
+S A bachchi | @sameer @maa | A doorway: Sameer with tired eyes, a very small pair of red sandals beside a grown man’s shoes. The child is only a hand holding his.
+S A awaaz | @revaa | An old home video on a laptop: three sisters on a terrace in wind, one of them turning away from the lens. Grain, washed-out colour.
+S A roti,naam | @maa @ira @sameer | A kitchen floor full of flour and people making rotis. One roti is shaped like a map. For a moment everyone is happy.
+S A dhaaga | @kadam @mysa @abhishek | A staircase with a red thread stretched along it at chest height, three metres, a clothes peg at each end.
+S A july,seedhi | @abhishek @mysa | The same stairs, evening. He sits two steps below her and tells her something to the wall.
+S A goli,p4 | | A tablet on a saucer, an empty glass, a clock at nine.
+S A tent | | A guest’s phone film, bad light, over people’s heads: a table, a white apron, and one blue-stained fingertip on a bottle cap.
+S A dehleez | @ira | Ira in the kitchen doorway with the light behind her. She has seen what you are looking at.
+S A haath,p5 | @mysa @ira | Kitchen table at eleven at night, a fan turning, two glasses of water exactly between two women. Neither glass has been touched.
+C10 A nazar | @ira | One held close-up of Ira’s face while she tells it. She looks away once. She looks back. The camera must not cut.
+S A glass,piya | @ira @mysa | A hand laid flat over the top of a glass.
+S A gaadi,baithi | @ira @mysa | Two women on a staircase, a cloth bag in one lap, blue police light turning slowly on the wall.
+S B di,khata | | A diary in small neat writing beside a phone with three unsent messages. Not readable.
+## 13 | mysa: black shirt. abhishek: grey shirt. ira: a dark shawl.
+S A raat0 | | A dark office desk. One phone lit up and ringing by itself, its light on the wood. Nobody in the picture.
+S A bag,p1 | @philo @mysa | A law office half packed into boxes. Philo hands over a cloth bag with both hands.
+S B jagah | @hira | Pitch number 19 at the court gate at noon: a typewriter table, an empty stool beside Hira’s.
+S A waves,p2 | @abhishek @kadam @mysa | A dark edit room, three faces in green light, five voice waves on the big screen, one with a gap like a missing tooth.
+S A judge,judge2 | @rege | Rege in a study with one lamp, a phone on the desk between his two hands, the day’s flower already wilting.
+S A pichla | | A typing room at night: five machines under covers, the sixth uncovered, its lamp still warm, a hair clip on the floor.
+S A joote,gali | @abhishek @kadam | From a high window: two men in a wet lane at midnight looking up, one with an umbrella he has not opened.
+C8 A ring,line1 | @mysa | Midnight. Four grey circles on a phone screen. One of them pulses, then all four. Her face does not move.
+S A mugdha2,chhutki | @mugdha | Mugdha in a hoodie at a window seat, phone at her ear, looking about fifteen years younger than the voice she was using. She is 22 and looks 22.
+S A bhave | @bhave | Bhave at a desk stacked with briefs, red pen stopped above a page, realising that the page is about her.
+S A maine,likho | @mysa | Mysa alone at a desk, one lamp, reading aloud from a page in her own hand. Behind frosted glass, somebody is standing very still.
+S A zarine_h,zarine_c | @zarine | Zarine in the doorway with two mugs, one of them for you. She has heard everything.
+C7 A cctv_h,cctv_c | @ira @mugdha | A silent police-station camera from above: Ira walks in and sits on a bench. A girl at the other end looks up. After a while she moves one place closer.
+S A sach,yahin | | A lane after rain by torchlight: a fallen ladder, red paper petals crushed into the shape of a shoe, the prints going back towards your own building.
+C8 A batti,end | | Two lit windows in a dark building seen from the lane. In one a figure sits typing. The other light goes out. Then so does the first.
+## 14 | mysa: white kurta at home, black coat at night. kadam: out of uniform, a plain white shirt. philo: her usual cotton sari.
+S A ungli | @maa | Extreme close: Maa’s flour-dusted finger one inch from a small black button on an old brass desk lamp. Nothing else in focus.
+S A tashtari | @philo | A cup and saucer pushed across a desk, a tiny pencil mark on the rim of the saucer. Philo’s hand is letting go of it.
+S A batti,p1 | @maa | Maa in the morning light with an old brass desk lamp held against her chest like something returned from the dead.
+C7 A lamp,hand | | Macro along the brass lamp: dust, an engraved letter, a screw far too new, one small black button. Maa’s finger comes into the frame.
+S A box | | A bomb squad van in a housing society, neighbours at the windows, four people in heavy gloves round a very small lamp.
+S A copy | @hira | Hira on her stool at a covered typewriter. She has pushed the drawer open with her foot and is looking the other way.
+S A desk,p2 | @philo | Philo at her desk in ordinary morning light, sixteen years of files behind her, looking up with the usual smile. Two cups of water.
+C8 A paani,ghoont | @philo @mysa | Two cups of water on one desk. One surface trembles. Then the other. Nobody speaks. Focus moves between them, never to a face.
+S A naam | @philo | Philo has taken off her glasses. Without them it is a different face.
+S A confront,gina | @philo @mysa | Across the desk: water spilt on a blotter, two women, equal height in the frame for the first time.
+S A jaana | @philo @kulkarni | Philo picks up her own bag and switches off the desk fan before she leaves with the police.
+S A ghanti,photo | @maa @kadam @abhishek @mysa | A small dining table: three plates and a fourth, Kadam sitting like a schoolboy, Abhishek texting somebody at the same table.
+C6 A roti | @maa @mysa | A roti puffs up on a flame. Maa’s hand turns it at the last possible moment.
+S A panna,kyun | | An old diary, last page, three short lines in a father’s handwriting, not readable. A dried tea ring.
+S A coat | @maa | A black lawyer’s coat on a hanger in evening light, one pocket slightly heavier than the other.
+S A gale | @maa @mysa | A front door opening on Maa. The hug has already begun.
+C8 A andar,chhaya | | Outside Court Room 6 at night: torchlight moves under the door, stops, and goes out.
+S A end | @mysa | Mysa on a long empty bench in a court corridor. The phone in her hand has just lit up, and she has stopped breathing.
+## 15 | mysa: white shirt, black coat; last scene soft yellow kurta. kadam: white shirt. abhishek: the navy shirt from chapter 1.
+S A gate | @ira @mysa | A bench outside a court. Ira sits where a witness sits, a constable beside her, hands open on her knees.
+S A hall,p2 | | A court room dressed as a stage: five chairs in a half circle, two microphones, garlands, two hundred folded programmes. Nobody yet.
+S A kunal | @kunal | Kunal alone in row three, one hand on the empty seat beside him.
+S A dabba | @raizada | Mrs Raizada in an auditorium with a steel lunch box on the next chair, her hand resting on the lid.
+S A ek,battika | | A brass lamp beside a microphone on a table, too small for the size of the fear around it.
+S A saamna | @ratan @mysa | Ratan in a side corridor with a paper and an open pen, still smiling. She has not taken the pen.
+S A aadat | @mysa | Backstage in a mirror: Mysa rehearsing, one hand doing something she has never noticed it do.
+S A thali,philo | @philo @maa @mysa | A plate of food held by Maa in front of Philo, a constable looking away. Neither woman moves first.
+S A sawaal | @philo @mysa | Two chairs close together in a dim side room, an old file open on a page that is blank.
+C10 A minute | @mysa | One long walk from the dark of the wings into light: two hundred faces turn, two microphones, one empty chair, a clock at 20:59. No cut.
+S A j1,b1 | @mysa | Mysa at the lower microphone, light from one side, the hall dark. She is about to say a name.
+S A j2,l2 | @philo | Philo rises from the third row while everybody round her is seated.
+S A t1 | @mysa @philo | Seen from the empty stage: Mysa sits in the audience beside Philo. The microphone waits for nobody.
+S A b2 | @mysa | A black lawyer’s coat being taken off under a stage light and folded.
+S B k1 | @mysa | The fifth chair, taken. Her face lit from below by a phone.
+S A p6 | @mysa | Morning after: the same bedroom and window as chapter 1, the same yellow local passing. The phone is face down and she is looking at the train.
+S A holi | @mysa @sai | Holi: two people hiding behind a door with fistfuls of colour, trying not to laugh. Loud light under the door.
+C9 A ends,end_j,end_l,end_b,end_t | @mysa @abhishek | A small table by a window at nine in the evening. Two cups of tea. A chair is pulled out, somebody sits down, and steam is still rising. A gold paper crown from a film set lies between the cups.
+S A end_c,end_a | | The same table. Two cups of tea, one of them cold. A phone screen fades beside it.

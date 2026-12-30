@@ -1,0 +1,138 @@
+AGO Do din pehle aadhi raat ko tumne phone par ~Khata ke logon ko pehchaan liya: judge Rege, sarkari vakeel Bhave, aur stage ki light waala Datta. Mugdha unke message type karti thi. | Two nights ago, at midnight, you recognised the people behind ~Khata over the phone: Rege the judge, Bhave the prosecutor, and Datta who ran the stage lights. Mugdha typed their messages.
+AGO Chautha insaan bach gaya. Itna pata hai ki uska phone tumhare hi office ki building mein tha. | The fourth one got away. All you know is that the phone was in your own office building.
+AGO 2011 mein Kunal ki gaadi se typist Ashok Sawant mara tha. Uski patni ka shaadi waala naam Anjali tha. Woh aaj kahan hai, koi nahi jaanta. | In 2011 Kunal’s car killed a typist, Ashok Sawant. His wife’s name when they married was Anjali. Nobody knows where she is now.
+TODAY Aaj 9 March hai. List mein aaj do naam hain: Ratan Bhatia aur tum. Tumhara waqt raat ke 21:00. | It’s 9 March. Two names on the list for today: Ratan Bhatia, and you. Your time is 21:00.
+TODAY Usi waqt Court Room 6 mein tumhe sammaan milne waala hai, do sau logon ke saamne. Usse pehle chautha insaan dhoondhna hai. | At that very hour you’re being honoured in Court Room 6 in front of two hundred people. Before then you have to find the fourth person.
+MEM chair Kiske liye | For whom :: Papa raat ko apni kursi par baith kar tumhari bahas sunte the. Haarne par kehte, “Achha bola.” Jeetne par poochhte, “Kiske liye bola?” Tab tumhe ye sawaal bura lagta tha. | At night Papa would sit in his chair and listen to you argue your cases. When you’d lost he’d say, “You spoke well.” When you’d won he’d ask, “Who were you speaking for?” You used to hate that question.
+CAST maa,philo,kadam,hira,abhishek,datta
+
+T lamp | Batti par ek naya pench tha jo bill mein nahi tha. | The lamp had a new screw that wasn’t on the bill.
+F warn | Batti ke baare mein Hira ne khabar di. | It was Hira who warned you about the lamp.
+T link | “P” hi Ashok ki khaali seat ke paise bhejti hai. | It’s “P” who pays for Ashok’s empty seat.
+T paani | Philo hi Anjali hai. | Philo is Anjali.
+F desk | Machine 19 ki chaabi Hira ke paas mili. | Hira had the key to machine 19.
+T confront | Philo ko nahi pata tha ki batti Maa ke haath mein thi. | Philo didn’t know Maa had been holding the lamp.
+T offer | Teesre raaste mein pandrah logon ko maut ki tareekh milti hai. | The third way gives fifteen people a date to die.
+F panna | Papa ki diary mein paanch log the. | There were five people in Papa’s diary.
+T panna | Papa ke teesre naam ki jagah “Meri beti” likha tha. | Papa’s third entry said “My daughter”.
+F ghadi | 21:00 ka waqt Datta ne chuna tha. | It was Datta who picked 21:00.
+T waada | Papa ki line pencil se chhupayi gayi thi. | Papa’s line was hidden with pencil.
+
+[p1]
+Subah ke saat baje, tumhara ghar. | Seven in the morning, your flat.
+[batti]
+Tumhare papa bhi vakeel the. Unki purani table lamp marammat ke liye gayi thi, kyunki aaj raat woh Court Room 6 ke stage par rakhi jaayegi. Ladka use court le jaane se pehle ghar laaya hai. | Your father was a lawyer too. His old desk lamp was sent for repair, because tonight it goes on the stage in Court Room 6. The boy has brought it here on his way to court.
+[lamp]
+Datta kehta hai ki aaj ke liye cheez pehle hi ban chuki hai. Ye lamp raat 21:00 par tumhare haath ke paas hogi. | Datta says the thing meant for today was made long ago. At 21:00 tonight this lamp will be right by your hand.
+src Lamp ka bill aur 2016 ki photo | The repair bill, and a photo from 2016
+[warn]
+Kadam apne ghar se phone kar rahe hain. Unhe kaam se hata diya gaya hai. Datta lock-up mein hai aur usne khud unse baat ki. | Kadam is ringing from home. He’s been taken off the case. Datta, in the lock-up, asked to speak to him.
+[hand]
+Maa lamp jalaane waali hain. Woh Papa ki yaad mein khoyi hui hain aur unhe kuch nahi pata. | Maa is about to switch the lamp on. She’s lost in thoughts of Papa and has no idea.
+[plug]
+Tum Maa tak pahunch nahi paayi. Unki ungli ab button par hai. | You didn’t get to Maa in time. Her finger is on the button.
+[decide]
+Lamp mein kuch gadbad hai. Jisne ise khola, woh aaj raat ise stage par dekhna chahta hai. | There’s something wrong with this lamp. Whoever opened it wants to see it on that stage tonight.
+[box]
+Police ki khaas team tumhare ghar aayi hai. Unhone lamp ko building ke bahar le jaakar khola. | A special police team has come to your flat. They took the lamp outside the building and opened it.
+[sent] kadam=call
+Tumne lamp jaane di, taaki chauthe insaan ko shak na ho. | You let the lamp go, so the fourth person won’t suspect anything.
+?c14_taala Tumne lamp almaari mein band kar di. Court mein kisi ko nahi pata ki woh kyun nahi aayi. | You’ve locked the lamp in a cupboard. Nobody at court knows why it hasn’t turned up.
+[bet]
+Tum Fort ja rahi ho. Aaj subah lamp tak panch logon ka haath pahunch sakta tha. | You’re on your way to Fort. Five people could have got to that lamp.
+[p2]
+Subah ke saadhe das. | Half past ten in the morning.
+[copy]
+Hira ki copy ki dukaan, court ke gate par. Ashok yahin typing karta tha, aur Hira uski patni ko jaanti hai. Usne waada kiya hai ki uska naam nahi bolegi. | Hira’s copy shop at the court gate. This is where Ashok used to type, and Hira knows his wife. She has promised never to say her name.
+[link]
+Dukaan mein tumhe Anjali ki chaar cheezein mili. Ab unhe un kaagazon se milao jo tumhare paas pehle se hain. | You’ve found four things of Anjali’s in the shop. Now compare them with the papers you already have.
+src Hira ki dukaan ke kaagaz aur tumhari diary | Papers from Hira’s shop, and your diary
+[desk]
+“P” matlab Philo. Solah saal se woh tumhara office chala rahi hai. Abhi woh apni mez par baithi hai, roz ki tarah. Use nahi pata ki tum jaanti ho. | “P” is Philo. She has run your office for sixteen years. She’s at her desk right now, like any other day. She doesn’t know that you know.
+[ghoont]
+Philo ne tumhare liye paani bhara hai. Solah saal se roz yahi karti hai. | Philo has poured you some water. She’s done it every day for sixteen years.
+[paani]
+Tum ek shabd bole bina use dikhana chahti ho ki tumhe pata hai. Dono cup ke paani ko dekho. | Without saying a word, you want her to see that you know. Watch the water in the two cups.
+[bolo]
+Anjali ki saari cheezein mez par hain. Philo ab bhi muskura rahi hai. | All of Anjali’s things are on the desk. Philo is still smiling.
+[naam]
+Solah saal mein pehli baar tumne use uske asli naam se bulaya. | For the first time in sixteen years you’ve called her by her real name.
+?c14_sawaal Solah saal mein pehli baar tumne us se uska naam poochha. | For the first time in sixteen years you’ve asked her name.
+[confront]
+Philo sab maan rahi hai, bina ghabraye. Ek cheez use abhi nahi pata: aaj subah lamp Maa ke haath mein thi. | Philo is admitting everything without a flicker. There’s one thing she doesn’t know: this morning Maa had that lamp in her hands.
+[teesra]
+Philo ke haath pehli baar kaanpe hain. Uska paani mez par gir gaya. | For the first time Philo’s hands have shaken. Her water has spilled on the desk.
+[gina]
+Philo phir se shaant ho gayi hai. Ab woh tumhare sawaalon ka seedha jawab de rahi hai. | Philo is calm again. She’s answering you straight now.
+[offer]
+Philo ne ek kaagaz tumhare saamne rakha hai. Aaj raat 21:00 ke liye tumhare paas teen raaste hain. Teesra sabse aasaan lagta hai. | Philo has put a paper in front of you. You have three ways through 21:00 tonight. The third one looks the easiest.
+src Philo ka likha hua, aaj raat ke liye | Philo’s terms for tonight
+[naamlikho]
+Kulkarni police mein hai. Usne darwaaze ke bahar se poori baat sun kar likhi hai. | Kulkarni is a policewoman. She has listened from outside the door and written it all down.
+[jaana]
+Police Philo ko le jaane aayi hai. Woh apna bag khud uthati hai. | The police have come for Philo. She picks up her own bag.
+[kunal]
+Police ne Kunal ko bhi phone kiya hai. 2011 mein Philo ka pati Kunal ki gaadi se hi mara tha. | The police have rung Kunal as well. It was his car that killed Philo’s husband in 2011.
+eyes Sirf Kunal aur tum | Just Kunal and you
+?KUNAL_HURT Police ne Kunal ko bhi phone kiya hai. 2011 mein Philo ka pati Kunal ki gaadi se hi mara tha. Kunal abhi bol nahi sakta, isliye Seema likh rahi hai. | The police have rung Kunal as well. It was his car that killed Philo’s husband in 2011. Kunal still can’t speak, so Seema is typing.
+eyes Kunal, Seema aur tum | Kunal, Seema and you
+[p3] maa=far
+Dopahar. Tum ghar aa gayi ho. | Afternoon. You’ve come home.
+[ghanti]
+Maa ne Abhishek aur Kadam dono ko khaane par bula liya. Maa ko abhi Philo ke baare mein nahi pata. | Maa has invited both Abhishek and Kadam to lunch. She doesn’t know about Philo yet.
+[roti]
+Rasoi mein tum aur Maa. Bahar khaane ki mez par Kadam aur Abhishek baithe hain. | You and Maa are in the kitchen. Kadam and Abhishek are at the table outside.
+[photo]
+Sab ek hi mez par kha rahe hain. Maa sab dekh rahi hain, isliye Abhishek phone par likh raha hai. | You’re all eating at the same table. Maa misses nothing, so Abhishek is typing instead.
+eyes Sirf Abhishek aur tum. Maa dekhne ki koshish mein hain. | Just Abhishek and you. Maa is trying to peek
+[kal]
+Kadam uth gaye hain. Mez par tum aur Abhishek ho. | Kadam has got up. It’s you and Abhishek at the table.
+[p4]
+Dopahar ke teen baje. | Three in the afternoon.
+[panna]
+~Khata ki list Papa ki diary se bani thi. Philo ne 2020 mein ise type kiya tha. Ab pehli baar tumhare haath mein asli diary hai. | ~Khata’s list came out of Papa’s diary. Philo typed it up in 2020. This is the first time you’ve held the real one.
+src Papa ki diary, aakhri panna | Papa’s diary, the last page
+[kyun]
+Papa ne aakhri panne par teen logon ko likha tha: Ashok, bistar 4 ka bachcha, aur tum. | On his last page Papa wrote down three people: Ashok, the baby in bed 4, and you.
+[waada]
+Us panne ke peeche bhi kuch likha hai, jo Philo ne kabhi tumhe nahi bataya. | There’s something on the back of that page as well. Philo never told you.
+src Papa ki diary, panne ka peeche | Papa’s diary, the back of the page
+[awaaz]
+Papa ne tumhare liye ek line likhi thi. Terah saal baad tum use padh rahi ho. | Papa left one line for you. You’re reading it thirteen years later.
+[ghadi]
+Ek sawaal reh gaya: Philo ne tumhare liye 9 March aur 21:00 hi kyun chuna? Woh Papa ke phone ke message padh sakti thi. | One question is left. Why did Philo choose 9 March and 21:00 for you? She could read the messages on Papa’s phone.
+eyes Papa ka phone. Philo ne ye sab padh liya tha. | Papa’s phone. Philo had read all of this
+[coat]
+Shaam ho rahi hai. Philo ne giraftaar hone se pehle tumhara aaj raat ka coat pack kar diya tha. | Evening is coming on. Before her arrest, Philo had packed your coat for tonight.
+[nikli]
+Tum court ke liye nikal rahi ho. Abhishek neeche gaadi mein hai. | You’re leaving for court. Abhishek is downstairs in the car.
+eyes Sirf Abhishek aur tum | Just Abhishek and you
+[gale]
+Tumne apne hi ghar ka darwaaza khatkhataya. Ye shayad aakhri baar ho. | You’ve knocked at your own front door. It might be the last time.
+[p5]
+Court ki building. | The court building.
+[andar]
+Tum Court Room 6 ke bahar ho. Program mein ek ghanta hai aur andar kisi ko nahi hona chahiye. | You’re outside Court Room 6. There’s an hour to go, and nobody should be in there.
+[chhaya]
+Andar waale ne tumhari awaaz sun li. | Whoever’s inside has heard you.
+[joote]
+Woh insaan doosre darwaaze se nikal gaya. Kadam aa gaye hain, bina vardi ke. | They got out by the other door. Kadam has arrived, out of uniform.
+[bag]
+Aaj raat ke teen raaste, teen kaagaz: Philo ke bagal ki seat, police ki complaint, ya ~Khata ki paanchvi kursi. | Three ways to spend tonight, three papers: the seat next to Philo, a complaint to the police, or ~Khata’s fifth chair.
+src Tumhare bag ke teen kaagaz | Three papers from your bag
+[papa19]
+Tum corridor ki bench par akeli ho. Roz raat ki tarah Papa ko ek line likhni hai. | You’re alone on the bench in the corridor. As you do every night, you’re writing Papa a line.
+eyes Papa ka phone, jo Maa charge karti hain | Papa’s phone. Maa keeps it charged
+[end]
+Papa ke number ke neeche kuch likha aa raha hai. | Something has come up under Papa’s number.
+
+[ungli]
+Ye aaj subah hoga, tumhare ghar mein. Batti mein kuch gadbad hai aur Maa ko nahi pata. | This happens this morning, in your flat. Something is wrong with the lamp, and Maa doesn’t know.
+[jodo]
+Tum Philo ke saamne baithi ho. Usse nahi pata ki tum Anjali ko dhoondh chuki ho. | You’re sitting across from Philo. She doesn’t know that you’ve found Anjali.
+[tashtari]
+Philo roz ki tarah chai de rahi hai. Bas aaj tum jaanti ho woh kaun hai. | Philo is giving you tea, as she does every day. Only today you know who she is.
+[panna14]
+Philo ab kuch nahi chhupa rahi. Usne solah din tumhe dekha aur sab likha. | Philo isn’t hiding anything now. She watched you for sixteen days and wrote it all down.
+[chaat]
+Papa ko gaye terah saal ho gaye. Tum roz raat unhe ek line likhti ho. Ye is hafte ki lines hain. | Your father has been gone thirteen years. You write him a line every night. These are your latest ones.

@@ -1,0 +1,153 @@
+AGO ~Khata chaar log the: judge Rege, vakeel Bhave, light waala Datta, aur Philo, jo solah saal se tumhara office chalati thi. Chaaron pakde ja chuke hain. | ~Khata was four people: Rege the judge, Bhave the lawyer, Datta who ran the lights, and Philo, who had run your office for sixteen years. All four are under arrest.
+AGO Philo ka asli naam Anjali hai. 2011 mein uske pati Ashok ko Kunal ki gaadi ne maara. Tumne Kunal ko bachaya, aur Anjali ka naam tak nahi poochha. | Philo’s real name is Anjali. In 2011 Kunal’s car killed her husband, Ashok. You got Kunal off, and never even asked her name.
+AGO Daksh aur Revaa ko Ira ne maara. Ira hi 2016 ki woh gawah hai jise tumne court mein jhootha banaya tha. | It was Ira who killed Daksh and Revaa. She was the witness you made out to be a liar in 2016.
+TODAY Aaj 9 March, raat ka waqt. Court Room 6 mein tumhara sammaan hai, aur 21:00 par tumhari tareekh. | It’s the evening of 9 March. They’re honouring you in Court Room 6, and at 21:00 your date comes due.
+TODAY Datta kehta hai ki aaj ki cheez pehle hi lagayi ja chuki hai. Kahan, ye tumhe dhoondhna hai. Aur 20:59 par tumhe tay karna hai ki do sau logon se kya kahogi. | Datta says tonight’s trap is already in place. You have to find it. And at 20:59 you have to decide what to say to two hundred people.
+MEM chai 31 December | 31 December :: Do cup, garam. Tumne khidki se dekha, gaadi neeche khadi thi. Abhishek andar tha, haath steering par. Tumne kamre ki batti do baar jalayi bujhayi. Usne wiper chala diye. Baarish nahi ho rahi thi. | Two cups, hot. From the window you could see his car below. Abhishek was inside with his hands on the wheel. You flicked the light off and on, twice. He switched on his wipers. It wasn’t raining.
+CAST philo,ira,abhishek,maa,ratan,kunal
+
+T laga | ~Khata ka aaj ka message solah din pehle likha gaya tha. | Tonight’s ~Khata message was written sixteen days ago.
+F dono | Dono maut mein koi andhere mein chhup kar aaya tha. | In both deaths somebody crept in unseen.
+T torch | Philo ne do kursi maangi thin. | Philo asked for two chairs.
+T phata | Ratan ne Revaa ko faisle se pehle paisa diya. | Ratan paid Revaa before the verdict.
+T aadat | Sach bolte waqt tumhara haath Papa ki batti dhoondhta hai. | When you say something true, your hand looks for Papa’s lamp.
+F philo | Ek jagah aisi hai jiski koi keemat nahi. | One of the places costs nothing.
+T chhe | Papa ki line 20:59 par Ira ne lagayi thi. | It was Ira who set Papa’s line for 20:59.
+MOOD saamna cacg
+
+[p1]
+Court ke gate par. Dono ke beech ek minute ka farq. | At the court gate, one minute apart.
+[group]
+~Khata chalaane waale chaaron log lock-up mein hain. Unka phone police ke paas band hai. Phir bhi group mein abhi message aaya. | All four people behind ~Khata are locked up. The police have their phone sealed in a bag. And a message has just come from it.
+eyes Group mein: ~Khata, Kunal, Lata, Ratan aur tum | In the group: ~Khata, Kunal, Lata, Ratan and you
+[laga] kadam=call
+Kadam phone par hain. Unhone us band phone ke message ki jaankari nikalwayi hai. | Kadam is on the phone. He has pulled the details of that message from the sealed phone.
+src ~Khata ke phone ki jaankari, police se | Details from ~Khata’s phone, from the police
+[gate]
+Ira ab police ke paas hai. Use yahan gawahi ke liye laya gaya hai. Ye wahi bench hai jahan woh 2016 mein faisle ke din baithi thi. | Ira is in custody now. She’s been brought here as a witness. This is the bench where she sat on the day of the verdict in 2016.
+?LEFT12 2016 mein faisle ke din Ira isi bench par baithi thi. Aaj woh yahan nahi hai, par uski ek parchi hai. | On the day of the verdict in 2016, Ira sat on this bench. She isn’t here today, but she has left a note.
+[naam]
+Ira ka asli naam Godavari hai. 2016 mein tumne do din us se sawaal kiye, aur ek baar bhi uska naam nahi liya. | Ira’s real name is Godavari. In 2016 you questioned her for two days and never once used it.
+[dono]
+Kadam ne Daksh aur Revaa, dono ki maut ka hisaab ek hi panne par likha hai. | Kadam has put both deaths, Daksh’s and Revaa’s, on a single page.
+src Kadam ka likha panna | Kadam’s page
+[p2]
+Tum Court Room 6 ke andar ja rahi ho. | You’re going into Court Room 6.
+[hall]
+Yahin tumne apne teeno bade case jeete the. Aaj stage saja hua hai. | This is where you won all three of your big cases. Tonight it’s dressed up as a stage.
+[torch]
+Batti nahi hai. Philo ne tay kiya hai ki aaj kaun kahan baithega. | There’s no light. Philo decided who sits where tonight.
+[kunal]
+Kunal mehmaanon mein sabse pehle aaya hai. Use nahi pata ki uski saalon se khaali seat ke peechhe Philo thi. | Kunal is the first of the guests. He doesn’t know it was Philo behind that empty seat all these years.
+[dabba]
+Mrs Raizada Daksh ki maa hain. Unhone apne bagal ki kursi par Daksh ka dabba rakha hai. Kabhi kabhi unhe lagta hai ki woh ab bhi show par gaya hai. | Mrs Raizada is Daksh’s mother. She’s put his lunch box on the chair beside her. Sometimes she thinks he’s only out at a show.
+[ek]
+Bijli aa gayi. Subah police ne Papa ki lamp tumhare ghar se le li thi. Phir ye kaunsi hai? | The power’s back. This morning the police took Papa’s lamp from your flat. So what’s this one?
+?!LAMP_GONE Bijli aa gayi. Datta ka jaal in mein se kisi cheez mein hai. Police ke paas ek hi cheez kholne ka waqt hai. | The power’s back. Datta’s trap is in one of these things. The police have time to open only one of them.
+[pench]
+Maa ki album mein Papa ki lamp ki photo hai, 2016 ki. Saamne waali lamp se milao. | Maa’s album has a photo of Papa’s lamp from 2016. Compare it with the one in front of you.
+src Maa ki album ki photo, 2016 | A photo from Maa’s album, 2016
+[saaf]
+Tumne jo cheez kholne ko kaha, usme kuch nahi nikla. | There was nothing in the thing you had them open.
+[p3]
+Program shuru hone waala hai. | The evening is about to begin.
+[phata]
+Hira court ke gate par copy ki dukaan chalati hai. Kisi ne aaj ek purana kaagaz phaad kar phenka, aur use mil gaya. | Hira runs the copy shop at the court gate. Tonight somebody tore up an old paper, and she found it.
+src Haar ke dabbe ke neeche mila kaagaz | A paper found under the garland box
+[saamna]
+Ratan chahta hai ki tum ek kaagaz par sign karo. Usme likha hai ki 2016 ka poora jhooth sirf Revaa ka tha. Tumhare haath mein abhi abhi mila hua saboot hai. | Ratan wants you to sign a paper saying the lie in 2016 was all Revaa’s. You’re holding the evidence you’ve just found.
+[sasta]
+Ratan pakda gaya, par uske paas tumhara bhi ek raaz hai. 2016 mein tumne use teen shabd likhe the. | Ratan is caught, but he has a secret of yours. In 2016 you sent him three words.
+[maa]
+Maa khidki ke paas khadi hain. 19:30 par Papa ka number online dikha tha. Ab pata chala kyun. | Maa is by the window. At 19:30 Papa’s number showed as online. Now you know why.
+[shart]
+Abhishek sabse peeche khada hai, sound aur recording sambhaal raha hai. | Abhishek is at the very back, looking after the sound and the recording.
+[aadat]
+Tum apna bhaashan ek baar bol kar dekh rahi ho. Abhishek ne kuch notice kiya hai jo tumne kabhi nahi kiya. | You’re trying out your speech. Abhishek has noticed something about you that you never have.
+[battika]
+Lamp ko phir se dekh liya gaya hai aur usme kuch nahi mila. Woh ab bhi mic ke bagal mein hai. | They’ve checked the lamp again and found nothing. It’s still next to the microphone.
+[datta] datta=call
+Datta lock-up se phone par hai. Tumne uske bete ki kabr par gaadi rukwayi thi, aur woh bhoola nahi hai. | Datta is on the phone from the lock-up. You had the van stop at his son’s grave, and he hasn’t forgotten.
+?!DIYA Datta lock-up se phone par hai. Usne ek raat apne bete ki kabr par rukne ko kaha tha. Tumne gaadi nahi rukwayi. | Datta is on the phone from the lock-up. One night he asked to stop at his son’s grave. You didn’t have the van stop.
+[p4]
+Gyaarah minute baaki hain. | Eleven minutes left.
+[thali]
+Police Philo ko le aayi hai. Maa solah saal se use jaanti hain aur aaj subah unhe sab pata chala. | The police have brought Philo in. Maa has known her for sixteen years, and found out everything this morning.
+[philo]
+Tum Philo ke bagal mein baithi ho. Woh samjha rahi hai ki 21:00 par tum kahan khadi ho sakti ho, aur har jagah ka matlab kya hai. | You’re sitting beside Philo. She’s explaining where you can stand at 21:00, and what each place will mean.
+[sawaal]
+Tum abhi bhi Philo ke saath ho. 2011 ki file mein uske bayaan ka panna aaj tak khaali hai. | You’re still with Philo. In the 2011 file, the page for her statement is blank to this day.
+[lata]
+Tum stage ki taraf ja rahi ho. Ira ne Revaa ko likha tha: “Is baar dekhna.” | You’re walking to the stage. “Watch this time” is what Ira wrote to Revaa.
+[p5]
+Teen minute. | Three minutes.
+[draft]
+Stage par phone nahi le ja sakti. Usse pehle Abhishek ka message aaya. | You can’t take a phone on stage. Before you hand it over, a message comes from Abhishek.
+eyes Sirf Abhishek aur tum | Just Abhishek and you
+[minute]
+Tumhara naam pukaara gaya. Do sau log dekh rahe hain. Philo ne jo jagah batayi thin, sab saamne hain. | They’ve called your name. Two hundred people are watching. All the places Philo described are in front of you.
+[ghanti]
+Tumne apni jagah chun li hai. | You’ve chosen your place.
+[j1]
+Tum neeche waale mic par ho. Sab ko laga tum thank you bologi. Philo teesri row mein baithi hai. | You’re at the lower microphone. Everyone’s expecting a thank-you. Philo is sitting in row three.
+[j2]
+Tumne woh naam sabke saamne le liya jo solah saal pehle poochhna chahiye tha. | In front of everyone, you’ve said the name you should have asked for sixteen years ago.
+[l1]
+Tum upar waale mic par ho. Haath mein woh shikaayat hai jo tumne police ke liye likhi hai. | You’re at the upper microphone. In your hand is the complaint you’ve written for the police.
+[l2]
+Chaaron naam pad diye gaye. Philo khadi ho gayi hai. | You’ve read out all four names. Philo is on her feet.
+[b1]
+Tum neeche waale mic par ho. Tum apna hi sach bolne waali ho. | You’re at the lower microphone, about to tell the truth about yourself.
+[b2]
+Tumne sab keh diya. Hall mein koi hil nahi raha. | You’ve said all of it. Nobody in the hall is moving.
+[t1]
+Tum stage par nahi gayi. Tum Philo ke bagal mein, Ashok ki khaali seat ke paas baith gayi. | You didn’t go up on the stage. You’ve sat down with Philo, next to Ashok’s empty seat.
+[t2]
+Philo bol chuki hai. Ab woh ek sawaal jo tumne file mein likha tha. | Philo has finished. Now for the one question you wrote in the file.
+[c1]
+Tum stage par khadi rahi aur kuch nahi bola. | You stood there on the stage and said nothing.
+[k1]
+Tum ~Khata ki paanchvi kursi par baith gayi ho. | You’ve sat down in ~Khata’s fifth chair.
+[k2]
+Do ghante baad. Ab ~Khata tum chala rahi ho. Philo ke ledger mein pandrah naye naam hain. | Two hours later. You run ~Khata now. There are fifteen new names in Philo’s ledger.
+src Philo ka ledger | Philo’s ledger
+[k3]
+Subah. Ek nayi ladki ne tumhare hi group mein pehla message bheja hai. | Morning. A young woman has sent her first message to your group.
+eyes Naye pandrah log, aur tum | Fifteen new people, and you
+[andhera]
+Haadse ke baad. Tumhara phone thaali par hi reh gaya tha. | Afterwards. Your phone was left on the tray.
+[report]
+Agle din. Kadam apni report likh rahe hain. | The next day. Kadam is writing his report.
+src Kadam ki report, 9 March | Kadam’s report, 9 March
+[p6]
+Agli subah. Sab khatam ho chuka hai, aur tum ghar par ho. | The next morning. It’s all over, and you’re home.
+[chhe]
+Papa ne ye line 2015 mein likhi thi, par kabhi bheji nahi. Kisi ne kal use bhej diya. | Papa wrote that line in 2015 and never sent it. Yesterday somebody did.
+eyes Papa ka phone, 6 March se ab tak | Papa’s phone, from 6 March until now
+[irachat] ira=call
+Ira ab hiraasat mein hai. Papa ki line use hi mili thi, us raat jab woh unke kamre mein soyi thi. | Ira is in custody. It was she who found Papa’s line, the night she slept in his room.
+?LEFT12 Ira 6 March se gayab hai. Papa ki line use hi mili thi, us raat jab woh unke kamre mein soyi thi. Abhi uske doosre number, ••417, se message aaya hai. | Ira has been missing since 6 March. It was she who found Papa’s line, the night she slept in his room. Now there’s a message from her other number, ••417.
+eyes Sirf Ira aur tum | Just Ira and you
+via ira=msg
+[sai]
+Kadam apne ghar se phone par hain. Aaj subah unki team ko Philo ka ledger mil gaya. Sai unki beti hai. | Kadam is ringing from home. This morning his team found Philo’s ledger. Sai is his daughter.
+[holi]
+Agle din Holi. Tum aur Sai darwaaze ke peechhe chhupi ho. | Next day, Holi. You and Sai are hiding behind the door.
+[chai] abhishek=call
+Holi ki shaam. Solah din pehle tum dono ne pehli baar 31 December ki baat ki thi. | The evening of Holi. It was sixteen days ago that you two first talked about 31 December.
+[ends]
+Theek 21:00. Do din pehle isi waqt tum Court Room 6 mein thi. | Exactly 21:00. Two days ago, at this very minute, you were in Court Room 6.
+[end_j]
+[end_l]
+[end_b]
+[end_t]
+[end_c]
+[end_k]
+[end_a]
+
+[panna15]
+Tumne ek nayi vakeel ko “Darj” likha. Ledger ab tumhare paas hai. | You’ve typed “Recorded” to a young lawyer. The Ledger is yours now.
+[likho15]
+Philo ke ledger mein har faisla haath se likha jaata tha. | In Philo’s ledger every decision was written by hand.
+[papachat]
+Kal raat 20:59 par, tumhare minute mein, Papa ke number se ek message aaya tha. Ab tum use aaraam se padh rahi ho. | At 20:59 last night, in the middle of your minute, a message came from Papa’s number. Now you can read it slowly.

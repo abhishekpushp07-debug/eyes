@@ -1,0 +1,143 @@
+AGO ~Khata ki list ka pehla naam, Daksh, mar chuka hai. | The first name on ~Khata’s list, Daksh, is dead.
+AGO ?KUNAL_WROTE Kal raat Kunal ne apna sach likh kar police ko diya. Uska naam kat gaya aur woh bach gaya. | Last night Kunal wrote down the truth and gave it to the police. His name was struck, and he lived.
+AGO ?KUNAL_SAFE Kal raat 21:15 par tumne Kunal ko bacha liya. Par usne sach kaagaz par nahi likha, isliye uska naam abhi bhi list mein hai. | Last night at 21:15 you kept Kunal safe. But he never put the truth on paper, so his name is still on the list.
+AGO ?KUNAL_HURT Kal raat 21:15 par Kunal stage par gir gaya. Woh zinda hai, hospital mein hai, aur abhi bol nahi sakta. | Last night at 21:15 Kunal collapsed on stage. He’s alive, in hospital, and he can’t speak yet.
+AGO 2014 mein nurse Lata ke ward mein ek bachche ki jaan gayi thi. Tum uski vakeel thi. Case jeetne ke liye tumne court se kaha ki Lata ko waqt yaad nahi. Woh jhooth tha. | In 2014 a baby died on nurse Lata’s ward. You were her lawyer. To win, you told the court she couldn’t remember the times. That was a lie.
+TODAY List ka teesra naam Lata hai, aur ~Khata ne aaj 19:30 tak ka waqt diya hai. | Lata is the third name, and ~Khata has given her until 19:30 today.
+TODAY Aaj Daksh ka chautha bhi hai. Uski mummy ke ghar jaana hai. | It’s also the prayer meeting for Daksh. You’re expected at his mother’s house.
+MEM objP0308 Lata ki maa ka dabba | A box from Lata’s mother :: 2014, case ke baad. Lata ki maa ne tumhare liye laddoo bheje, steel ke dabbe mein. Saath mein parchi: “Meri beti ko bachane waali ke liye.” Laddoo sab ne khaaye. Parchi tumne file mein rakh di. Dabba aaj tak lautaya nahi. | 2014, after the case. Lata’s mother sent you laddoos in a steel box, with a note: “For the one who saved my daughter.” Everyone had a laddoo. You put the note in the file. You never gave the box back.
+CAST lata,raizada,wadhwa,maa,abhishek,kadam
+
+T bill | Lata ne doctor ke ghar chhe baar phone kiya tha. | Lata rang the doctor’s house six times.
+F bill | Doctor ne chhathi call uthayi thi. | The doctor picked up the sixth call.
+T fees | Lata ki fees doctor ne di thi. | It was the doctor who paid Lata’s fees.
+T almaari | Daksh ka dabba khaali aaya, nimbu bhi nahi bacha tha. | Daksh’s lunch box came back empty, even the lemon.
+F almaari | Mrs Raizada ko pata nahi tha ki tumne jhooth bola. | Mrs Raizada had no idea you’d lied.
+T film2 | Film mein Daksh kisi ko “sir” bulata hai. | In the film Daksh calls somebody “sir”.
+T photo | Anjaan photo mein tumhari Maa ki peeth thi. | The stranger’s photo showed your mother’s back.
+T tukde | Doctor 02:16 par lauta tha. | The doctor came back at 02:16.
+F ink | Lata ne court mein bolne se mana kiya tha. | Lata refused to speak in court.
+T shukriya | Doctor ghar par tha jab phone baj raha tha. | The doctor was at home while the phone was ringing.
+F card | Bachche ka naam card par likha tha. | The baby’s name was written on the card.
+F photo | Woh photo Maa ne khud kheenchi thi. | Maa took that photo herself.
+MOOD wadhwa cac
+
+[p1]
+Subah ke saat baje, tum ghar par ho. | Seven in the morning, at home.
+[group]
+Group mein subah ka pehla message. Lata pehli baar khud likh rahi hai. Use lagta hai ki uska sach tumhare paas hai, bas tumhe bolna hai. | The first message of the day in the group. It’s the first time Lata has written there herself. She thinks you have the truth and you only need to say it.
+eyes Group mein: ~Khata, Kunal, Lata, Revaa, Ratan aur tum | In the group: ~Khata, Kunal, Lata, Revaa, Ratan and you
+[door]
+Lata tumhare ghar aa gayi hai. Chaudah saal baad tum dono aamne saamne ho. 2014 mein tumne use court mein bolne nahi diya tha. | Lata has come to your flat. It’s fourteen years since you two last stood face to face. In 2014 you didn’t let her speak in court.
+[fees]
+Tum dono mez par baithe ho, 2014 ki file khuli hai. Lata ko aaj tak lagta tha ki tumne uska case bina paise ke lada. | The two of you are at the table with the 2014 file open. All these years Lata has believed you took her case for free.
+src Fees ki raseed, 2014. Tumhari file se. | The fee receipt, 2014. From your file.
+[bill]
+Fees doctor ne di thi, yaani tum asal mein uske liye kaam kar rahi thi. Lata ne tab ek phone bill bhi diya tha, jo dikhata tha ki us raat usne kise bulaya. | The doctor paid your fee, so you were really working for him. Back then Lata also gave you a phone bill, showing who she rang that night.
+src Ward ka phone bill, 2014. Lata laayi thi. | The ward’s phone bill, 2014. Lata brought it.
+[ring]
+Tumne court mein kaha tha ki Lata ko waqt yaad nahi. Woh saabit karna chahti hai ki use ek ek call yaad hai. | You told the court Lata couldn’t remember the times. She wants to show you she remembers every single call.
+[bet]
+Bill keh raha hai ki doctor ke ghar chhe baar ghanti baji. Doctor ne likh kar diya tha ki woh us waqt ward mein tha. Dono sach nahi ho sakte. | The bill says the phone rang six times at the doctor’s house. The doctor swore in writing that he was on the ward. They can’t both be true.
+src Doctor ka bayaan, 2014 | The doctor’s statement, 2014
+[jaana]
+Lata ab duty par ja rahi hai, usi hospital mein, usi doctor ke neeche. Woh tumse ek waada maang rahi hai. | Lata has to go on duty now, at the same hospital, under the same doctor. She wants one promise from you.
+[p2]
+Tum Juhu ja rahi ho, Daksh ke ghar. | You’re on your way to Juhu, to Daksh’s house.
+[flash]
+Daksh ke ghar ke bahar press ki bheed hai. Revaa actress hai aur list ka chautha naam. 2016 mein usne Daksh ke case mein tumhari taraf se gawahi di thi. | Outside Daksh’s house there’s a crowd of press. Revaa is an actress and the fourth name on the list. In 2016 she was your witness in Daksh’s case.
+[puri]
+Ghar ke andar chautha chal raha hai, kamra rishtedaaron se bhara hai. Mrs Raizada Daksh ke bachpan ki baatein suna rahi hain. | Inside, the prayer meeting is going on and the room is full of relatives. Mrs Raizada is telling stories about Daksh as a boy.
+[dabba]
+22 February ko Daksh ne bina khaaye kaam kiya tha, aur tumse kaha tha ki mummy se jhooth bol dena. Ab woh sabke saamne tumse wahi sawaal pooch rahi hain. | On 22 February Daksh worked without eating and asked you to lie to his mother about it. Now she’s asking you the same question in front of everyone.
+[nimbu]
+Tumne sabke saamne sach bol diya. Log chup hain. Mrs Raizada tumhe kone mein le aayi hain. | You told the truth in front of everyone. The room has gone quiet. Mrs Raizada has taken you to one side.
+[almaari]
+Tumne haan keh diya aur sab khush ho gaye. Mrs Raizada ne tumhe khaali dabba dekar rasoi mein bheja hai. | You said yes, and everyone was relieved. Mrs Raizada has sent you to the kitchen with the empty lunch box.
+src Mrs Raizada ka roz ka hisaab, almaari par | Mrs Raizada’s daily notes, on the cupboard door
+[film1]
+Mrs Raizada ne tumhe ek film di hai jo Daksh ne apne phone par banayi thi. Unhone bataya nahi ki isme kya hai. | Mrs Raizada has given you a film Daksh made on his phone. She hasn’t said what’s in it.
+src Daksh ki film, 21 February. Mummy ke liye. | Daksh’s film, 21 February. For his mother.
+[ghanti]
+Film ruki hui hai. Daksh kuch bolne waala hai. Usi waqt tumhare phone par Lata ka naam aata hai. Woh subah se call kar rahi hai. | The film is paused, with Daksh about to speak. Lata’s name comes up on your phone. She’s been trying you all morning.
+[phusphus] lata=call
+Tum Daksh ke ghar mein ho. Lata hospital ke kisi kone se dheere baat kar rahi hai. Doctor uske aas paas hai. | You’re at Daksh’s house. Lata is whispering from a corner of the hospital. The doctor is close by.
+[film2] daksh=film,raizada=here
+Tum aur Mrs Raizada film aage dekh rahe ho. Daksh ne isme woh baat boli hai jo woh kabhi mummy ke saamne nahi bol paaya. | You and Mrs Raizada are watching the rest. On film, Daksh says what he never managed to say to her in person.
+src Daksh ki film, 21 February | Daksh’s film, 21 February
+[tabbhi]
+Film khatam. Mrs Raizada ro nahi rahi hain. Woh tumhari taraf dekh rahi hain. | The film’s over. Mrs Raizada isn’t crying. She’s looking at you.
+[chhe]
+Tum bahar aakar phone dekhti ho. Lata ne subah se chhe baar call kiya. 2014 mein usne doctor ko bhi chhe baar call kiya tha. | You step outside and look at your phone. Lata rang six times this morning. In 2014 she rang the doctor six times too.
+eyes Sirf Lata aur tum | Just Lata and you
+[photo]
+Tumne Daksh ki film Kadam ko de di. Ab ek naye number se bina kuch likhe ek photo aayi hai. | You’ve given Daksh’s film to Kadam. Now a photo has come from a new number, with no words.
+src Anjaan number se aayi photo | A photo from an unknown number
+[maacall] maa=call
+Tum turant Maa ko phone lagati ho. Unhe nahi pata ki koi unke theek peeche khada tha. More woh constable hai jise Kadam ne tumhare ghar par lagaya hai. | You ring your mother straight away. She has no idea somebody was standing right behind her. More is the constable Kadam posted at your building.
+[abhicall] kadam=call,abhishek=call
+Maa ab bheed se door hain. Kadam aur Abhishek dono se tum phone par baat kar rahi ho. Do jagah khatra hai, aur jaane ke liye ek hi aadmi hai. | Your mother is out of the crowd. You’re on the phone with Kadam and then Abhishek. Two places are in danger, and there’s only one person to send.
+[p4]
+Shaam. Tum office pahunch gayi ho. | Evening. You’ve reached the office.
+[tukde]
+Philo ne taala khola. Lata ki file ki pichhli jeb mein phaade hue kaagaz ke tukde hain. Philo ko yaad hai ki ye tumne kab phaada tha. | Philo has unlocked the cabinet. In the back pocket of Lata’s file there are bits of torn paper. Philo remembers the day you tore it.
+src Ward ka register, 2014. Tumne phaada tha. | The ward register, 2014. You tore it up.
+[abhi]
+Abhishek tumhare office mein hai. Usne woh kaagaz dekh liya hai jo tumne chaudah saal chhupa kar rakha. | Abhishek is in your office. He has seen the paper you’ve kept hidden for fourteen years.
+[ink]
+File ka panna nau. Lata ne 2014 mein sab kuch likh kar diya tha. Court jaane se pehle tumne usme se teen line kaat di. | Page nine of the file. In 2014 Lata wrote it all down for you. Before court, you blacked out three lines.
+src Lata ka bayaan, 2014. Kaali syaahi tumhari. | Lata’s statement, 2014. The black ink is yours.
+[saamne]
+19:10 par Lata ko phone karne ka waada tha. Doctor ek minute mein tumhe phone karega, woh samajhta hai tum ab bhi uski vakeel ho. | You’d promised to ring Lata at 19:10. In a minute the doctor will ring you. He thinks you’re still his lawyer.
+[wadhwa]
+Dr Wadhwa speaker par hai. Use nahi pata ki Lata isi kamre mein baithi hai. Woh chahta hai ki tum uska naya contract sign karwao, aur Lata maan le ki us raat woh so gayi thi. | Dr Wadhwa is on speaker. He doesn’t know Lata is in the room. He wants you to push through his new contract, and he wants Lata to say she was asleep that night.
+[shukriya] wadhwa=call
+Doctor ne tumhare hi saboot ko ulta kar diya: phone nahi utha, matlab main ghar par nahi tha. Uski kahani todne ke liye tumhare paas teen kaagaz hain. | The doctor has turned your own evidence around: nobody answered, so he can’t have been home. You have three papers to break that story with.
+src Ward ka register, phone bill aur Lata ka bayaan | The ward register, the phone bill and Lata’s statement
+[leak] wadhwa=call,bachcha=call
+Doctor pakda gaya. Ab woh tumhari baari la raha hai. Us ke paas tumhari file ka panna nau hai, jo kisi ne use bheja. Lata sab sun rahi hai. | The doctor is caught, so now he comes for you. He has page nine of your file. Somebody sent it to him. Lata is listening to all of it.
+[p5]
+19:30 mein das minute hain. | Ten minutes to 19:30.
+[kadam]
+Kadam tumhare office mein hain. Lata ka naam kaatne ke liye police ko likha hua saboot chahiye. Usme sirf doctor ka nahi, tumhara jhooth bhi aayega. | Kadam is in your office. To clear Lata, the police need it in writing. That means your lie goes in as well as the doctor’s.
+src Doctor ke aur tumhare 2014 ke bayaan | What the doctor and you told the court in 2014
+[statement] khata=msg,kunal=msg,lata=here
+Lata, Kunal aur poora group dekh raha hai. Tumhe woh ek line likhni hai jo tumne chaudah saal pehle court se chhupayi thi. | Lata, Kunal and the whole group are watching. You have to write the one line you kept from the court fourteen years ago.
+eyes Poora group, aur Kadam | The whole group, and Kadam
+[adhoora]
+Tumne aadha sach likha. ~Khata ne use nahi maana. Lata tumhare saamne khadi hai. | You wrote half the truth, and ~Khata has turned it down. Lata is standing in front of you.
+[kata]
+Theek 19:30. ~Khata ne tumhara likha hua maan liya. | Exactly 19:30. ~Khata has accepted what you wrote.
+eyes Poora group | The whole group
+[jagah] khata=msg,kadam=here,lata=here
+Lata bach gayi, par ~Khata kehta hai ki list ki jagah khaali nahi rahegi. Woh chahta hai ki tum us par doctor ka naam likho. | Lata is safe, but ~Khata says the space on the list can’t stay empty. It wants you to put the doctor’s name there.
+[pen]
+Tum list par ek naam likhne ja rahi ho. Us doctor ka, jiski wajah se ek bachcha mara. Uske ghar mein bhi ek bachcha hai. | You’re about to write a name on the list. It’s the doctor whose fault it was that a baby died. There’s a child in his house too.
+[likha]
+Tumne doctor ka naam likh diya. Ab list ka teesra naam woh hai. | You’ve written the doctor’s name. He’s number three on the list now.
+[nahi]
+Tumne naam nahi likha. ~Khata ab khud likhega. | You didn’t write a name. ~Khata will do it for you.
+[dochat]
+Bees minute baad. Dr Wadhwa ko apna naam list mein dikh gaya hai. Use ab bhi lagta hai ki tum uski vakeel ho. | Twenty minutes later. Dr Wadhwa has seen his own name on the list. He still thinks you’re his lawyer.
+eyes Sirf Dr Wadhwa aur tum | Just Dr Wadhwa and you
+[board]
+Lata apna bag lene ward gayi thi. Group mein uska naam kat chuka hai, par hospital ke duty board par kuch aur likha hai. | Lata went back to the ward for her bag. The group has cleared her, but the duty board at the hospital says something else.
+eyes Sirf Lata aur tum | Just Lata and you
+[card] lata=msg,khata=msg
+Tum taxi mein ghar ja rahi ho, 2014 ki file god mein hai. ~Khata ne ek naya sawaal bheja: jis bachche ki jaan gayi, uska naam kya tha? | You’re in a taxi with the 2014 file on your lap. ~Khata has sent a new question: what was the name of the baby who died?
+src Bistar 4 ka card, 2014 ki file se | The card from bed 4, out of the 2014 file
+[beta] raizada=msg
+Wahi taxi. Do message ek saath aaye. Pehla Daksh ki mummy ka. Doosra ek naye number se, jo us bachche ko jaanta hai. | Same taxi. Two messages have come in together. One is from Daksh’s mother. The other is a new number, someone who knew that baby.
+[ghar]
+Tum ghar pahunch gayi. Maa bilkul theek hain. Unhone wahi safed saari pehni hai jo dopahar ki photo mein thi. | You’re home. Your mother is fine. She’s wearing the white sari from this afternoon’s photo.
+[end]
+Photo kheenchne waala aur hook lagane waala, dono Maa ke theek peeche khade the. | Whoever took the photo and whoever did up the hook both stood right behind your mother.
+
+[raat14]
+Ye 2014 hai, aaj se chaudah saal pehle. Is waqt tum Mysa nahi, Lata ho: raat ki nurse, ward mein akeli. | This is 2014, fourteen years ago. For now you’re not Mysa, you’re Lata, the night nurse, alone on the ward.
+[p2b]
+Tum Daksh ke ghar mein ho, uski mummy ke paas. | You’re at Daksh’s house, next to his mother.
+[hook]
+Dopahar ki photo mein Maa ke blouse ka ek hook khula tha. Ab woh band hai. | In this afternoon’s photo one hook on Maa’s blouse was undone. Now it’s fastened.
+[papa5]
+Lata ka naam list se kat gaya. Ek din aur nikal gaya. | Lata’s name is off the list. You got through one more day.
