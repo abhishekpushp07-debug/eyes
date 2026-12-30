@@ -1,4 +1,4 @@
-# S12 Three, P67.18 and P67.20 (tests for P67.15, .21, .23 too), base d059e7e41. Ran 17:10 UTC: 104 tests of :script:compiler and 1 of :sim, 0 failed; the four files under surfaces/ and apps/ never compiled; no whole module, no lint
+# S12 Three, P67.18 and P67.20 (tests for P67.05, .15, .21, .23 too), base 4848fbcb7, side branch at 74fa25e7c. 20:31 UTC: :script:compiler and :script:cli whole and 2 of :sim, 1,911 tests, 0 failed; the four files under surfaces/ and apps/ never compiled. Not in book3/s12.
 diff --git a/apps/files/src/test/kotlin/studio/apps/files/calls/CallScreen.kt b/apps/files/src/test/kotlin/studio/apps/files/calls/CallScreen.kt
 index fe3df2f6f..4b528dfc6 100644
 --- a/apps/files/src/test/kotlin/studio/apps/files/calls/CallScreen.kt
@@ -368,7 +368,7 @@ index 0b82668e6..ac1254ceb 100644
  
      private fun opening(op: Op): String =
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/report/DaysReport.kt b/script/compiler/src/main/kotlin/studio/script/compiler/report/DaysReport.kt
-index 96c36a6b0..22fdd964f 100644
+index c0de9391f..1b47cf175 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/report/DaysReport.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/report/DaysReport.kt
 @@ -1,17 +1,20 @@
@@ -400,8 +400,8 @@ index 96c36a6b0..22fdd964f 100644
  
      /** What the book says of a message stands for the message itself. */
      private val seen =
-@@ -38,6 +42,12 @@ public class DaysReport(
-     private val clashes = TwoPlacesCheck(input, book).both().groupBy { (found, _) -> lines.episode(found.second) }
+@@ -39,6 +43,12 @@ public class DaysReport(
+         TwoPlacesCheck(input, book).run { both(every()) }.groupBy { (found, _) -> lines.episode(found.second) }
      private val names =
          book?.places.orEmpty() + season.episodes.flatMap { it.pack.places.entries }.associate { it.toPair() }
 +
@@ -413,15 +413,15 @@ index 96c36a6b0..22fdd964f 100644
      private val order =
          source.cast.contacts
              .sortedByDescending { it.id == source.player }
-@@ -62,6 +72,7 @@ public class DaysReport(
+@@ -63,6 +73,7 @@ public class DaysReport(
                  appendLine("\n## ${lines.name(lane)}")
                  rows(day, pack).forEach { appendLine("- $it") }
              }
 +            if (people.isEmpty()) appendLine("\nThis episode puts nobody anywhere at any minute.")
              clashes[index]?.let { found ->
                  appendLine("\n## What cannot both be true")
-                 found.forEach { (_, words) -> appendLine("- ${words.replace("\n", "\n  ")}") }
-@@ -78,11 +89,27 @@ public class DaysReport(
+                 for ((clash, words) in found) {
+@@ -82,11 +93,27 @@ public class DaysReport(
              val before = stays.lastOrNull()?.last()
              if (before != null && before.goesOn(one, pack)) stays.last().add(one) else stays.add(mutableListOf(one))
          }
@@ -451,7 +451,7 @@ index 96c36a6b0..22fdd964f 100644
      private fun Presence.says(other: Presence): Boolean =
          fact.lane == other.fact.lane && fact.source is Target.Message && words == other.words
  
-@@ -91,9 +118,20 @@ public class DaysReport(
+@@ -95,9 +122,20 @@ public class DaysReport(
          next: Presence,
          pack: EpisodePack,
      ): Boolean =
@@ -473,7 +473,7 @@ index 96c36a6b0..22fdd964f 100644
      private fun stay(
          stay: List<Presence>,
          pack: EpisodePack,
-@@ -105,9 +143,8 @@ public class DaysReport(
+@@ -109,9 +147,8 @@ public class DaysReport(
          val words = Graphemes.take(first.words, QUOTE).let { if (it == first.words) it else "${it.trimEnd()}…" }
          return listOfNotNull(
              about + if (from == until) from else "$from to $until",
@@ -547,7 +547,7 @@ index 000000000..784779def
 +        always.none { it.fact.at <= fact.at } || always.none { it.fact.until >= fact.until }
 +}
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/PhoneRig.kt b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneRig.kt
-index 4f8fee042..daed986e7 100644
+index 07e482dde..124985d6d 100644
 --- a/script/compiler/src/test/kotlin/studio/script/compiler/PhoneRig.kt
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneRig.kt
 @@ -22,6 +22,7 @@ internal class PhoneRig : TemporaryFolder() {
@@ -568,10 +568,10 @@ index 4f8fee042..daed986e7 100644
              val file = root.resolve(name)
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/book/AskedPhonesTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/book/AskedPhonesTest.kt
 new file mode 100644
-index 000000000..3f144979b
+index 000000000..6e07e121d
 --- /dev/null
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/book/AskedPhonesTest.kt
-@@ -0,0 +1,71 @@
+@@ -0,0 +1,73 @@
 +package studio.script.compiler.book
 +
 +import org.junit.Rule
@@ -611,6 +611,8 @@ index 000000000..3f144979b
 +            val (told) = asked("09:06", "09:21", "kit", place)
 +            assertContains(told, "${me}until the timeline book says who = \"kit\".", message = place)
 +        }
++        // The book need not know the message.
++        assertContains(asked("09:06", "09:21", "kit", place = AT_FOUR).single(), "${me}until the timeline book")
 +        assertEquals(emptyList(), asked("09:06", "09:21", "kit", place = "who = \"kit\"\n"))
 +    }
 +
@@ -644,7 +646,7 @@ index 000000000..3f144979b
 +    }
 +}
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/book/BookCamerasTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/book/BookCamerasTest.kt
-index 6eb63e51b..c23a390f1 100644
+index 6eb63e51b..70d45f40b 100644
 --- a/script/compiler/src/test/kotlin/studio/script/compiler/book/BookCamerasTest.kt
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/book/BookCamerasTest.kt
 @@ -1,6 +1,8 @@
@@ -666,7 +668,7 @@ index 6eb63e51b..c23a390f1 100644
      @Test
      fun theWallAndTheLineShowOneTrueMinute() {
          for (seconds in listOf(FOUR, -TWO)) {
-@@ -33,6 +38,89 @@ internal class BookCamerasTest {
+@@ -33,6 +38,90 @@ internal class BookCamerasTest {
          }
      }
  
@@ -691,11 +693,12 @@ index 6eb63e51b..c23a390f1 100644
 +        }
 +    }
 +
-+    /** A camera whose id the writer forgot is told at the wall, and is no name to write here. */
++    /** A camera or a wall whose id the writer forgot is told at the wall, and is no name to write here. */
 +    @Test
 +    fun aNameThatNoWallHasIsRefusedWithTheNamesThereAre() {
 +        val nameless = wall("yard", "gate" to "fast = 60").replace("id = \"gate\"\n", "")
-+        val evenings = listOf(wall("depot", "store" to "fast = 240") + nameless, wall("mill", "gate" to ""))
++        val lost = wall("lost", "lane" to "fast = 60").replace("id = \"lost\"\n", "")
++        val evenings = listOf(wall("depot", "store" to "fast = 240") + nameless + lost, wall("mill", "gate" to ""))
 +        val none = "No wall has a camera \"depot/gate\". Write one of depot/store, mill/gate"
 +        assertEquals(none, refusal("depot/gate", evenings))
 +        assertEquals(
@@ -839,16 +842,14 @@ index 61beadd64..34a0a3179 100644
          const val CALLS = """[[lane]]
  id = "red-phone"
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/report/DaysReportTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/report/DaysReportTest.kt
-index e82c4fb58..ed355270f 100644
+index e82c4fb58..1505a9194 100644
 --- a/script/compiler/src/test/kotlin/studio/script/compiler/report/DaysReportTest.kt
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/report/DaysReportTest.kt
-@@ -4,14 +4,25 @@ import org.junit.Rule
+@@ -4,14 +4,23 @@ import org.junit.Rule
  import org.junit.Test
  import org.junit.rules.TemporaryFolder
  import studio.kernel.Severity
 +import studio.script.compiler.PhoneRig
-+import studio.script.compiler.book.AskedEvening.ASK
-+import studio.script.compiler.book.AskedEvening.MISS
  import studio.script.compiler.book.SmallTitle
 +import studio.script.compiler.checkSeason
 +import studio.script.compiler.read.ManifestReader
@@ -868,7 +869,7 @@ index e82c4fb58..ed355270f 100644
      @Test
      fun theWriterSeesWhereEverybodyIsAndForHowLongNobodyKnows() {
          val title = SmallTitle(temp.newFolder().toPath(), listOf(EVENING, SAME_EVENING), book = BOOK)
-@@ -20,7 +31,168 @@ internal class DaysReportTest {
+@@ -20,7 +29,85 @@ internal class DaysReportTest {
          assertEquals(listOf(FIRST, SECOND), pages.values.map(String::trim))
      }
  
@@ -902,6 +903,79 @@ index e82c4fb58..ed355270f 100644
 +        val joe = "- **5 Mar 2030, 00:12 to 5 Mar 2030, 06:31 · nobody speaks for these 6 h 19 min**"
 +        assertEquals(listOf("## Ash", "## Kit", "## Nell", nell, "## Joe", joe), rows)
 +    }
++
++    /** Two of the titles we have: in one of them people ring each other up, in the other somebody sends his voice. */
++    @Test
++    fun whatIsSpokenIsNotCalledWriting() {
++        val porch = page("p64")
++        assertContains(porch, "- 00:52 to 00:53 · writes · Are you home yet? · e1.story line 4 · and 1 more\n")
++        assertContains(porch, " · on the phone · Did you try the window? · ")
++        assertContains(page("p75"), "- 16:35 to 16:37 · writes · nothing to read · e1.story line 14")
++    }
++
++    @Test
++    fun anEveningWithoutAnybodySaysSo() {
++        val lines = "= EP 1 | Nobody | 28 Feb 2028 | A library closes and nobody is there to see it at all tonight.\n"
++        val title =
++            SmallTitle(temp.newFolder().toPath(), listOf("$lines* The lamps go out.\n! 23:20 · Catalogue · Due."))
++        val said = DaysReport(title.source, title.season).pages.values.single()
++        assertEquals("This episode puts nobody anywhere at any minute.", said.trim().lines().last())
++    }
++
++    private fun page(
++        fixture: String,
++        episode: Int = ONE,
++    ): String {
++        val folder = Fixtures.repoRoot().resolve("titles/_fixtures/$fixture")
++        val source = assertNotNull(ManifestReader.read(folder).getOrNull())
++        return DaysReport(source, checkSeason(source, source.manifest.seasons.first())).pages.getValue(episode)
++    }
++
+     private companion object {
++        const val ONE = 1
++        const val TWO = 2
++        val PHONES =
++            """
++            # Everybody's day · episode 1 · One
++            1 Jan 2030 · for the writer alone
++
++            ## Ash
++            - 09:04 · writes · At the gate. · e1.story line 5 · and 1 more
++            - 09:22 · Gate · You are at Gate · e1.story line 22
++
++            ## Kit
++            - 09:01 to 09:06 · writes · Where? · e1.story line 4 · and 2 more
++            - 09:21 to 09:22 · Hall · I am here. · timeline.toml line 1 · and 1 more
++            - 09:23 · Yard · You are at Yard · e1.story line 16
++
++            ## Nana
++            - 09:15 to 09:22 · writes · Rain. · e1.story line 21 · and 1 more
++            """.trimIndent()
++
+         const val EVENING = """
+             = EP 1 | A quiet evening | 28 Feb 2028 | A library closes while nobody counts the returns at all.
+             * 19:30 · You are at West Library · the lamps go out
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/report/SilencesTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/report/SilencesTest.kt
+new file mode 100644
+index 000000000..f2e23e47a
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/report/SilencesTest.kt
+@@ -0,0 +1,131 @@
++package studio.script.compiler.report
++
++import org.junit.Rule
++import org.junit.Test
++import org.junit.rules.TemporaryFolder
++import studio.kernel.Severity
++import studio.script.compiler.book.AskedEvening.ASK
++import studio.script.compiler.book.AskedEvening.MISS
++import studio.script.compiler.book.SmallTitle
++import kotlin.test.assertEquals
++
++/** What one road hears ends no silence of another, on the page of everybody's day. */
++internal class SilencesTest {
++    @get:Rule
++    val temp = TemporaryFolder()
 +
 +    /** Whoever took the other road is written to in between, and what lies on two roads makes no silence together. */
 +    @Test
@@ -949,28 +1023,38 @@ index e82c4fb58..ed355270f 100644
 +        )
 +    }
 +
-+    /** Two of the titles we have: in one of them people ring each other up, in the other somebody sends his voice. */
++    /** On her last line hangs a second silence, for whoever took the hut. Two roads have the first one, and the shorter is named. */
 +    @Test
-+    fun whatIsSpokenIsNotCalledWriting() {
-+        val porch = page("p64")
-+        assertContains(porch, "- 00:52 to 00:53 · writes · Are you home yet? · e1.story line 4 · and 1 more\n")
-+        assertContains(porch, " · on the phone · Did you try the window? · ")
-+        assertContains(page("p75"), "- 16:35 to 16:37 · writes · nothing to read · e1.story line 14")
++    fun theExampleIsTheShortestRoadThatHasIt() {
++        val back = "% IF MILL | the lane\n? Which way back?\n- [ok] Left => Fine. {LEFT}\n- [ok] Right => Fine.\n% END"
++        val hut = "not on every road. For example: e1 line 3 > The hut"
++        assertEquals(
++            listOf(
++                "- **19:40 to 21:20 · nobody speaks for these 1 h 40 min** · $hut",
++                "- **21:20 to 22:40 · nobody speaks for these 1 h 20 min** · $hut",
++            ),
++            silences("$back\n${branch("LEFT", "20:30")}", after = branch("HUT", "22:40")),
++        )
 +    }
 +
++    /** Somebody saw her at ten to nine, a quarter of an hour more or less, so she was perhaps silent for less than an hour. */
 +    @Test
-+    fun anEveningWithoutAnybodySaysSo() {
-+        val lines = "= EP 1 | Nobody | 28 Feb 2028 | A library closes and nobody is there to see it at all tonight.\n"
-+        val title =
-+            SmallTitle(temp.newFolder().toPath(), listOf("$lines* The lamps go out.\n! 23:20 · Catalogue · Due."))
-+        val said = DaysReport(title.source, title.season).pages.values.single()
-+        assertEquals("This episode puts nobody anywhere at any minute.", said.trim().lines().last())
++    fun aVagueTimeOfOneRoadShortensTheSilenceOfThatRoad() {
++        val clue = "% IF HUT | the path\n+ P01 | Tram ticket | Stamped by nobody.\n% END"
++        val seen = "[[fact]]\nsource = \"pin(P01)\"\nwho = \"nell\"\nat = \"28 Feb 2028 · 20:50\"\nabout = "
++        val silence = "- **19:40 to 20:45 · nobody speaks for these 1 h 5 min**"
++        val mill = "not on every road. For example: e1 line 3 > The mill"
++        val lines = "20:45 Nell: Well?\n$clue"
++        assertEquals(listOf("$silence · $mill"), silences(lines, book = "${seen}15\n"))
++        assertEquals(listOf(silence), silences(lines, book = "${seen}5\n"))
 +    }
 +
-+    /** The silences of Nell between 19:40 and 21:20, with these [lines] in between. */
++    /** The silences of Nell between 19:40 and 21:20, with these [lines] in between, and [after] them until the night is over. */
 +    private fun silences(
 +        lines: String,
 +        binding: String = "",
++        after: String = "",
++        book: String? = null,
 +        all: Boolean = false,
 +    ): List<String> {
 +        val script =
@@ -983,8 +1067,8 @@ index e82c4fb58..ed355270f 100644
 +            @ Nell
 +            19:40 Nell: Are you coming?
 +            """.trimIndent()
-+        val evening = "$script\n$lines\n21:20 Nell: Good night.\n! 23:20 · Catalogue · Nothing is due."
-+        val title = SmallTitle(temp.newFolder().toPath(), listOf(evening), listOf(binding))
++        val evening = "$script\n$lines\n21:20 Nell: Good night.\n$after\n! 23:20 · Catalogue · Nothing is due."
++        val title = SmallTitle(temp.newFolder().toPath(), listOf(evening), listOf(binding), book = book)
 +        assertEquals(emptyList(), title.season.problems.filter { it.severity == Severity.ERROR })
 +        val page = DaysReport(title.source, title.season).pages.values.single()
 +        val rows =
@@ -1001,42 +1085,13 @@ index e82c4fb58..ed355270f 100644
 +        time: String,
 +    ) = "% IF $flag | the lane\n$time Nell: I saw your lamp.\n% END"
 +
-+    private fun page(
-+        fixture: String,
-+        episode: Int = ONE,
-+    ): String {
-+        val folder = Fixtures.repoRoot().resolve("titles/_fixtures/$fixture")
-+        val source = assertNotNull(ManifestReader.read(folder).getOrNull())
-+        return DaysReport(source, checkSeason(source, source.manifest.seasons.first())).pages.getValue(episode)
-+    }
-+
-     private companion object {
++    private companion object {
 +        const val ONE = 1
-+        const val TWO = 2
 +        const val MANY = 50
 +        const val AN_HOUR_AND_MORE = "nobody speaks for these 1 h 1 min"
 +        const val KIT = "@ GROUP · Night Desk\n20:30 Kit: So?\n@ Nell"
-+        val PHONES =
-+            """
-+            # Everybody's day · episode 1 · One
-+            1 Jan 2030 · for the writer alone
-+
-+            ## Ash
-+            - 09:04 · writes · At the gate. · e1.story line 5 · and 1 more
-+            - 09:22 · Gate · You are at Gate · e1.story line 22
-+
-+            ## Kit
-+            - 09:01 to 09:06 · writes · Where? · e1.story line 4 · and 2 more
-+            - 09:21 to 09:22 · Hall · I am here. · timeline.toml line 1 · and 1 more
-+            - 09:23 · Yard · You are at Yard · e1.story line 16
-+
-+            ## Nana
-+            - 09:15 to 09:22 · writes · Rain. · e1.story line 21 · and 1 more
-+            """.trimIndent()
-+
-         const val EVENING = """
-             = EP 1 | A quiet evening | 28 Feb 2028 | A library closes while nobody counts the returns at all.
-             * 19:30 · You are at West Library · the lamps go out
++    }
++}
 diff --git a/sim/src/test/kotlin/studio/sim/PhonesLineTest.kt b/sim/src/test/kotlin/studio/sim/PhonesLineTest.kt
 new file mode 100644
 index 000000000..9cf82fae9
