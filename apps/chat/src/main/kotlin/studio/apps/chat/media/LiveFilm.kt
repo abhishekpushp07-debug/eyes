@@ -64,7 +64,8 @@ internal class FilmVisit(
         private set
     val item: Item.Bubble?
         get() {
-            val rows = session.state.value.view.items(OpContext.InThread(thread))
+            val now = session.state.value
+            val rows = now.view.items(OpContext.InThread(thread))
             return rows.getOrNull(rows.binarySearchBy(seq) { it.seq }) as? Item.Bubble
         }
 
@@ -109,9 +110,10 @@ internal fun MediaOwner.liveFilm(
     val what = label ?: words.text(LexKeys.CHAT_VIDEO)
     val spoken = listOfNotNull(what, byline, bubble.spokenMark(words)).joinToString("\n")
     val play = Studio.lexicon.text(P54Words.PLAY)
+    val state = visit.session.state
     val actions =
         remember(visit, bubble, spoken, select, play) {
-            val may = { visit.session.state.value.allowsMedia() }
+            val may = { state.value.allowsMedia() }
             PhotoActions({ visit.open(bubble, it) }, select, description = spoken, current = may, verb = play)
         }
     media.photos.framed(bubble, size, actions, receipts) {
@@ -157,8 +159,7 @@ internal fun openedFilm(host: AppPluginHost) {
 }
 
 /** A phone that sleeps for a while keeps his film. A lock or a page of the story over everything takes it away. */
-private fun SessionState.letsHimWatch() =
-    status == SessionStatus.PLAYING && !director.locked && director.gate == null
+private fun SessionState.letsHimWatch() = status == SessionStatus.PLAYING && !director.locked && director.gate == null
 
 /** It grows out of the picture he touched, and goes back into it. */
 @Composable
@@ -180,8 +181,10 @@ private fun filmPage(
     val properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     Dialog(leave, properties) {
         evidenceViewer()
+        val paper = Studio.colors.surface0
         val grows = Modifier.graphicsLayer { growsFrom(from.takeUnless { motion.fade }, grown.value) }
-        Column(grows.fillMaxSize().background(Studio.colors.surface0).safeTop().safeBottom()) {
+        val page = grows.fillMaxSize().background(paper)
+        Column(page.safeTop().safeBottom()) {
             titleLine(byline, LocalMediaWords.current.text(LexKeys.CHAT_BACK), leave)
             visit.door.Page(visit.thread, item.seq, asked = from != null, Modifier.weight(WHOLE))
         }
