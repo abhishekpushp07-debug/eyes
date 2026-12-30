@@ -1,0 +1,400 @@
+base 44acd8cd5 · P73.16 his road after the end (engine) · needs s15-a-turns.patch for the turns in p73 · RAN: nothing, never compiled. NOT RUN: RoadMapsTest, ChaptersTest, LateAnswerTest, apiDump, EngineApiTest, lint. MISSING: engine.api, docs/engine-api.md and ADR-0006 for CaseFile.RoadMap and CaseFile.Turn.
+diff --git a/engine/src/main/kotlin/studio/engine/casefile/Chapters.kt b/engine/src/main/kotlin/studio/engine/casefile/Chapters.kt
+index a386b36ea..e7df47d04 100644
+--- a/engine/src/main/kotlin/studio/engine/casefile/Chapters.kt
++++ b/engine/src/main/kotlin/studio/engine/casefile/Chapters.kt
+@@ -66,15 +66,24 @@ internal class Chapter(
+                 pack.pins.firstOrNull { it.id == pin }?.let { row.item.seq to it }
+             }.toMap()
+ 
+-    private val asked = Answers(title, pack, view, rows)
++    val answers: List<Given>
+ 
+-    val answers: List<Given> = asked.read()
++    /** Every question that he came to. Only the map after the end may ask for one of them. */
++    val faced: Map<Int, Faced>
+ 
+     /** What he was asked and has passed by, as long as he can still answer it. */
+-    val lying: List<CaseFile.Question> = asked.lying().map { (question, row) -> question.copy(since = place(row).at) }
++    val lying: List<CaseFile.Question>
+ 
+     /** Whom he suspected when it closed. */
+-    val named: Named? = asked.named()
++    val named: Named?
++
++    init {
++        val asked = Answers(title, pack, view, rows)
++        answers = asked.read()
++        faced = asked.faced()
++        lying = asked.lying().map { (question, row) -> question.copy(since = place(row).at) }
++        named = asked.named()
++    }
+ 
+     /** The part of the promises that belongs to this evening. */
+     val promises: List<Threads.Promise> =
+@@ -109,6 +118,7 @@ internal class Chapter(
+ internal class Book(
+     val title: TitlePack,
+     val chapters: List<Chapter>,
++    val season: SeasonState,
+     private val carries: List<Carry>,
+     private val firstDay: StoryDate?,
+ ) {
+@@ -190,7 +200,7 @@ internal suspend fun History.book(
+     val past = chapters(next, season)
+     val carries = season.results.take(next.episode.dec()).map { it.carry }
+     val firstDay = if (next.episode == FIRST) frame.view.episodeDate else firstDay()
+-    return Book(title, if (over) past else past + Chapter(title, frame.view), carries, firstDay)
++    return Book(title, if (over) past else past + Chapter(title, frame.view), season, carries, firstDay)
+ }
+ 
+ private const val FIRST = 1
+diff --git a/engine/src/main/kotlin/studio/engine/casefile/Given.kt b/engine/src/main/kotlin/studio/engine/casefile/Given.kt
+index 4ddb9ca0f..f405c4098 100644
+--- a/engine/src/main/kotlin/studio/engine/casefile/Given.kt
++++ b/engine/src/main/kotlin/studio/engine/casefile/Given.kt
+@@ -44,6 +44,16 @@ internal data class Given(
+     val holds: Boolean get() = proves && told && seal == null
+ }
+ 
++/**
++ * A question as it stood before him, from the row [from] on, and what he said to it. [said] is missing when he left it open or
++ * let the time run out. Unlike a [Given] it says nothing of what held, so it is for the map after the end alone.
++ */
++internal class Faced(
++    val asked: String,
++    val said: String?,
++    val from: Int,
++)
++
+ /** Reads the answers of one evening back from its last world. */
+ internal class Answers(
+     private val title: TitlePack,
+@@ -71,6 +81,15 @@ internal class Answers(
+             .mapNotNull(::given)
+             .sortedBy { it.from }
+ 
++    /** Every question that he came to, by its number. */
++    fun faced(): Map<Int, Faced> =
++        (world.pending.attempts.keys + world.pending.optional).associateWith { index ->
++            val option = settled(index)
++            val own = option?.let { ownRows[Input.Choose(index, it)] }.orEmpty()
++            val from = own.firstOrNull()?.item?.seq ?: view.playedAt(pack.ops.indexOf(Op.Ask(index)))
++            Faced(asked(index, from), option?.let { said(index, it, handedIn(index), own.shows(index, it)) }, from ?: START)
++        }
++
+     /**
+      * The optional questions that the story has gone past, each with the last row before it. As long as a question is the
+      * last thing on the screen, nobody has left it lying.
+@@ -108,13 +127,12 @@ internal class Answers(
+         if (own.isEmpty() && !told) return null
+         val first = own.firstOrNull()?.item
+         val things = handedIn(index)
+-        val shown = own.any { (it.item as? Item.PlayerAction)?.label == def.options[number].label }
+         val said =
+             CaseFile.Answer(
+                 pack.header.episode,
+                 index,
+                 asked(index, first?.seq),
+-                said(index, number, things, shown),
++                said(index, number, things, own.shows(index, number)),
+                 first?.at,
+             )
+         return Given(
+@@ -127,6 +145,11 @@ internal class Answers(
+         )
+     }
+ 
++    private fun List<Row>.shows(
++        index: Int,
++        option: Int,
++    ): Boolean = any { (it.item as? Item.PlayerAction)?.label == pack.interactions[index].options[option].label }
++
+     /** Whoever proves something says it with the sentence he chose, with the words that then stood there, or only with papers. */
+     private fun said(
+         index: Int,
+diff --git a/engine/src/main/kotlin/studio/engine/ending/RoadMaps.kt b/engine/src/main/kotlin/studio/engine/ending/RoadMaps.kt
+new file mode 100644
+index 000000000..9decb947f
+--- /dev/null
++++ b/engine/src/main/kotlin/studio/engine/ending/RoadMaps.kt
+@@ -0,0 +1,37 @@
++package studio.engine.ending
++
++import kotlinx.collections.immutable.toPersistentList
++import studio.engine.casefile.Book
++import studio.engine.query.CaseFile
++import studio.engine.session.SessionState
++import studio.engine.session.TitleSession
++import studio.script.model.story.EndingTable
++
++/**
++ * The road behind him, with every turn that he came to. Null until everything is told, the names and the epilogue included:
++ * before that nothing may say that there will be a map. A question he never came to is not on it, and nothing counts it.
++ */
++public suspend fun TitleSession.roadMap(frame: SessionState): CaseFile.RoadMap? {
++    if (frame.afterwards(frame.viewState.player.creditsSeen) != Afterwards.OVER) return null
++    val table = frame.view.pack?.let(EndingTable.TABLE::of) ?: return null
++    return book(frame)?.roadMap(table)
++}
++
++internal fun Book.roadMap(table: EndingTable): CaseFile.RoadMap =
++    CaseFile.RoadMap(table.reached(season)?.name, table.turns.mapNotNull(::turn).toPersistentList())
++
++private fun Book.turn(turn: EndingTable.Turn): CaseFile.Turn? {
++    val evening = chapters.firstOrNull { it.number == turn.episode } ?: return null
++    val faced = evening.faced[turn.interaction] ?: return null
++    val place = evening.place(faced.from)
++    return CaseFile.Turn(
++        episode = turn.episode,
++        interaction = turn.interaction,
++        day = day(evening.date(place)),
++        date = evening.date(place),
++        asked = faced.asked,
++        said = faced.said,
++        roads = turn.roads,
++        at = place.at,
++    )
++}
+diff --git a/engine/src/main/kotlin/studio/engine/query/CaseFile.kt b/engine/src/main/kotlin/studio/engine/query/CaseFile.kt
+index 0f63330e8..4bf59dd89 100644
+--- a/engine/src/main/kotlin/studio/engine/query/CaseFile.kt
++++ b/engine/src/main/kotlin/studio/engine/query/CaseFile.kt
+@@ -135,5 +135,30 @@ public data class CaseFile(
+         val media: AssetId? = null,
+     )
+ 
++    /**
++     * After the end: under which name his road ended, where it turned, and that there were others. How many, never which:
++     * what they were is for another evening and not for a list. [ending] is null only while a mistake in the title has none.
++     */
++    public data class RoadMap(
++        val ending: String?,
++        val turns: PersistentList<Turn>,
++    )
++
++    /**
++     * He was asked [asked] and he said [said], as it stood there. Without [said] he left it open or let the time run out.
++     * From here [roads] roads went on. [day] counts like [Day.number].
++     */
++    @Suppress("LongParameterList")
++    public data class Turn(
++        val episode: Int,
++        val interaction: Int,
++        val day: Int?,
++        val date: StoryDate,
++        val asked: String,
++        val said: String?,
++        val roads: Int,
++        val at: StoryInstant?,
++    )
++
+     public enum class About { DECIDED, SEALED, OPEN, PROVED, MET }
+ }
+diff --git a/engine/src/test/kotlin/studio/engine/casefile/ChaptersTest.kt b/engine/src/test/kotlin/studio/engine/casefile/ChaptersTest.kt
+index 693adaf82..6e4bfca3b 100644
+--- a/engine/src/test/kotlin/studio/engine/casefile/ChaptersTest.kt
++++ b/engine/src/test/kotlin/studio/engine/casefile/ChaptersTest.kt
+@@ -245,7 +245,7 @@ internal class ChaptersTest {
+                         )
+                     val chapters = runBlocking { history.chapters(last, file.season) }
+                     val day = runBlocking { history.firstDay() }
+-                    val book = Book(seasons.title, chapters, file.season.results.map { it.carry }, day)
++                    val book = Book(seasons.title, chapters, file.season, file.season.results.map { it.carry }, day)
+                     assertEquals(SIX, book.chapters.size)
+                     assertTrue(book.caseFile().people.isNotEmpty())
+                 }.inWholeMilliseconds
+diff --git a/engine/src/test/kotlin/studio/engine/ending/RoadMapsTest.kt b/engine/src/test/kotlin/studio/engine/ending/RoadMapsTest.kt
+new file mode 100644
+index 000000000..a11dfb01f
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/ending/RoadMapsTest.kt
+@@ -0,0 +1,188 @@
++package studio.engine.ending
++
++import kotlinx.collections.immutable.toPersistentList
++import kotlinx.coroutines.launch
++import kotlinx.coroutines.runBlocking
++import org.junit.Test
++import studio.engine.MemoryFileSpace
++import studio.engine.SamplePacks
++import studio.engine.SaveRig
++import studio.engine.casefile.Season
++import studio.engine.casefile.book
++import studio.engine.casefile.frame
++import studio.engine.casefile.frames
++import studio.engine.casefile.walk
++import studio.engine.query.CaseFile
++import studio.engine.query.visibleFragment
++import studio.engine.save.AtomicStore
++import studio.engine.save.SaveFile
++import studio.engine.session.History
++import studio.engine.vm.Input
++import studio.engine.world.Item
++import studio.engine.world.SeasonState
++import studio.kernel.Outcome
++import studio.script.model.ir.Op
++import studio.script.model.story.EndingTable
++import kotlin.test.assertEquals
++import kotlin.test.assertIs
++import kotlin.test.assertNotNull
++import kotlin.test.assertNull
++import kotlin.test.assertTrue
++
++/** What he gets when all is told: where his road turned, in his own words, and that there were others. */
++internal class RoadMapsTest {
++    private val seasons = Seasons("p73")
++    private val table = assertNotNull(EndingTable.TABLE.of(seasons.pack(seasons.episodes.last)))
++
++    private fun Seasons.map(
++        season: Season,
++        table: EndingTable,
++    ): CaseFile.RoadMap {
++        val history = History(title) { pack(it.episode) }
++        return runBlocking { history.book(season.evenings.last().frame(), season.file.season) }.roadMap(table)
++    }
++
++    /** Killed and opened again after each evening, and row by row in between: until the last word there is no map. */
++    @Test
++    fun beforeAllIsToldNothingSaysThatThereWillBeAMap() {
++        val season = seasons.walk(SEED)
++        for (evening in season.evenings) {
++            for (frame in evening.frames()) {
++                for (names in listOf(false, true)) {
++                    val over = frame.view.ended && frame.episode.episode == seasons.episodes.last
++                    assertEquals(over, frame.afterwards(names) == Afterwards.OVER, "${frame.episode} row ${frame.view.revealed}")
++                }
++            }
++        }
++        val maps =
++            seasons.episodes.map { last ->
++                val results = season.file.season.results.take(last)
++                opened(season.file.copy(season = SeasonState(results.toPersistentList())))
++            }
++        assertEquals(List(maps.lastIndex) { null }, maps.dropLast(ONE))
++        assertEquals(seasons.map(season, table), assertNotNull(maps.last()))
++    }
++
++    private fun opened(file: SaveFile): CaseFile.RoadMap? {
++        val slot = AtomicStore(MemoryFileSpace())
++        assertIs<Outcome.Ok<Unit>>(slot.save(file))
++        return SaveRig(slot, seasons.title.manifest.id, SamplePacks()).use { rig ->
++            val session = rig.open()
++            var map: CaseFile.RoadMap? = null
++            var old: CaseFile.RoadMap? = null
++            rig.time.scope.launch {
++                val frame = session.state.value
++                map = session.roadMap(frame)
++                old = session.roadMap(frame.copy(playback = frame.playback.dec()))
++            }
++            rig.time.advance(LONG)
++            assertNull(old, "a run that is over")
++            rig.close(session)
++            map
++        }
++    }
++
++    @Test
++    fun everyTurnHasTheWordsThatStoodThere() {
++        val endings = mutableSetOf<String?>()
++        for (season in (FIRST_SEED..ROADS).map(seasons::walk)) {
++            val map = seasons.map(season, table)
++            assertEquals(listOf(ONE, TWO, THREE), map.turns.map { it.episode })
++            assertEquals(listOf(ONE, TWO, THREE), map.turns.map { it.day })
++            assertEquals(List(THREE) { TWO }, map.turns.map { it.roads })
++            for (turn in map.turns) {
++                val evening = season.evenings[turn.episode.dec()]
++                val answers = evening.journal.inputs.filterIsInstance<Input.Choose>()
++                val option = answers.single { it.interaction == turn.interaction }.option
++                val def = evening.pack.interactions[turn.interaction]
++                assertEquals(def.options[option].run { say ?: label }, turn.said)
++                val rows = evening.world.threads.values.flatMap { it.items }
++                val read = rows.filterIsInstance<Item.Bubble>().map { it.visibleFragment() }
++                assertTrue(turn.asked in read + def.prompt, turn.asked)
++                assertTrue(turn.said in read || def.options[option].say == null, "${turn.said}")
++                assertNotNull(turn.at)
++            }
++            assertEquals(table.reached(season.file.season)?.name, map.ending)
++            endings.add(map.ending)
++        }
++        assertEquals(table.endings.map { it.name }.toSet(), endings, "the roads reach every end")
++    }
++
++    /** Whoever reads the whole object, as a screen reader or a curious friend might, finds no word of another road. */
++    @Test
++    fun noWordOfAnotherRoadStandsInIt() {
++        for (season in (FIRST_SEED..ROADS).map(seasons::walk)) {
++            val map = seasons.map(season, table)
++            val text = "$map"
++            for (evening in season.evenings) {
++                val taken = evening.journal.inputs.filterIsInstance<Input.Choose>()
++                for ((index, def) in evening.pack.interactions.withIndex()) {
++                    val own = taken.firstOrNull { it.interaction == index }?.option
++                    val others = def.options.filterIndexed { option, _ -> option != own }.flatMap { listOfNotNull(it.label, it.say) }
++                    for (other in others) assertTrue(other !in text, "\"$other\" in $text")
++                }
++            }
++            for (other in table.endings.map { it.name } - listOfNotNull(map.ending)) assertTrue(other !in text, other)
++            for (id in table.endings.map { "${it.id}=" } + table.flags.map { "$it" }) assertTrue(id !in text, id)
++        }
++    }
++
++    /** Here the scenes of a branch ask him things, and the table calls every question of the season a turn. */
++    @Test
++    fun aTurnOnARoadHeDidNotTakeIsNotThereAndNothingCountsIt() {
++        var absent = 0
++        for (id in listOf("p72", "p70", "mini")) {
++            val own = Seasons(id)
++            val turns =
++                own.episodes.flatMap { episode ->
++                    own.pack(episode).interactions.indices.map { EndingTable.Turn(episode, it, TWO) }
++                }
++            val every = EndingTable(own.episodes.last, table.endings, turns = turns)
++            for (season in (FIRST_SEED..ROADS).map(own::walk)) {
++                val asked =
++                    season.evenings.flatMap { evening ->
++                        val steps = evening.steps.map { it.world.pending }
++                        val met = steps.flatMap { listOfNotNull(it.interaction) + it.optional + it.attempts.keys }.toSet()
++                        met.sorted().map { evening.pack.header.episode to it }
++                    }
++                val map = own.map(season, every)
++                assertEquals(asked, map.turns.map { it.episode to it.interaction }, id)
++                absent += turns.size - asked.size
++            }
++        }
++        assertTrue(absent > 0, "some roads pass by a question")
++    }
++
++    /** What he left open stands there without words. Nobody puts the option of the clock into his mouth. */
++    @Test
++    fun whatHeLeftOpenHasNoWordsOfHis() {
++        val own = Seasons("p72")
++        val open =
++            own.episodes.firstNotNullOf { episode ->
++                val pack = own.pack(episode)
++                val index = pack.ops.filterIsInstance<Op.Ask>().map { it.interaction }.firstOrNull { pack.interactions[it].closesAt != null || pack.interactions[it].resolve.name == "OPTIONAL" }
++                index?.let { episode to it }
++            }
++        val every = EndingTable(own.episodes.last, table.endings, turns = listOf(EndingTable.Turn(open.first, open.second, TWO)))
++        val seen =
++            (FIRST_SEED..MANY).map(own::walk).mapNotNull { season ->
++                val answered = season.evenings[open.first.dec()].journal.inputs.any { (it as? Input.Choose)?.interaction == open.second }
++                own.map(season, every).turns.singleOrNull()?.let { turn ->
++                    assertEquals(answered, turn.said != null)
++                    answered
++                }
++            }
++        assertEquals(setOf(true, false), seen.toSet())
++    }
++
++    private companion object {
++        const val SEED = 3L
++        const val FIRST_SEED = 1L
++        const val ROADS = 12L
++        const val MANY = 40L
++        const val LONG = 60_000L
++        const val ONE = 1
++        const val TWO = 2
++        const val THREE = 3
++    }
++}

@@ -1,0 +1,794 @@
+base 44acd8cd5 · P73.15 where the season turns (script:compiler, docs) · RAN: nothing. One build failed to compile on two names already taken (settles, Question); both are renamed since, not compiled again. NOT RUN: TurningPointsTest, BindingsReferenceTest, EndingsReaderTest, the cost on p72, p73 and a long season, lint.
+diff --git a/docs/bindings/endings.md b/docs/bindings/endings.md
+index d8baf3162..3201ac543 100644
+--- a/docs/bindings/endings.md
++++ b/docs/bindings/endings.md
+@@ -25,6 +25,8 @@ when = ["otherwise"]
+ | `ending` | `id` | A name of its own for the reports. The player never sees it. |
+ | `ending` | `name` | What his map of the season calls it once it is over, and never before. |
+ | `ending` | `when` | Rows of which one has to hold. In a row a comma means "and". |
++| `turn` | `at` | A question by its first words, `e3 How do you want`. Where several sound alike, a dot and the start of an answer follow: `e2 Reply · I will write`. |
++| `turn` | `not` | `true` keeps this question off his map. |
+ 
+ A row reads flags, `KEPT-WROTE`, and answers, `chose e3 <question> · <answer>`: the start of the question, a dot, the start of the answer.
+ In a chat the question is `Reply` and the answer is what he says. `otherwise` stands alone in the last ending and takes what no other one takes.
+@@ -42,3 +44,22 @@ missed. A thing in a room of a last scene that opens such a pin or file is a fau
+ 
+ `studio endings <title>` says for each ending on how many kinds of road it comes and what its last scenes are, with their last words. When the title is built, it also writes
+ `build/reports/season/endings.json` for the gate of the season: names and numbers, no sentence of the story.
++
++## Where the season turns
++
++Once everything is told he gets a map: the questions where his road turned, what he said there, and in how many ways the season went on from it. The compiler finds
++them. A question is a turn when another answer to it brings other rows on a later evening, or another end. Answers that lead to the same rows and the same end are one
++road, whatever flags they set. At most twelve questions are on the map, the ones that decide the end first, and no evening fills it alone.
++
++You need no `[[turn]]` for that. Write one to put a question on the map that only changes the rest of its own evening, or with `not = true` to keep one off it.
++A row whose question changes nothing at all is a fault. If too many roads lead past a question, the build says that nobody can tell whether it is a turn, and it
++stays off the map.
++
++```toml
++[[turn]]
++at = "e2 Reply · How is your mother"
++
++[[turn]]
++at = "e3 How do you want to go home"
++not = true
++```
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/EndingRows.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/EndingRows.kt
+index 3136e2ba7..1d90b7056 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/EndingRows.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/EndingRows.kt
+@@ -3,6 +3,7 @@ package studio.script.compiler.bind
+ import studio.kernel.FlagExpr
+ import studio.kernel.Outcome
+ import studio.kernel.SourceRef
++import studio.script.compiler.check.AskedAt
+ import studio.script.compiler.check.openUntil
+ import studio.script.compiler.lower.LoweredEpisode
+ import studio.script.compiler.read.TitleSource
+@@ -52,6 +53,29 @@ internal class EndingRows(
+         return condition(first, ref).map { Row(it, chosen) }
+     }
+ 
++    /** A question for his map: `e3 <question>`, and behind a dot the start of one of its answers where several sound alike. */
++    fun question(
++        text: String,
++        ref: SourceRef,
++    ): Outcome<AskedAt> {
++        val (number, words) = head.matchEntire(text.trim())?.destructured ?: return fault(ref, "'$text' $NO_QUESTION")
++        val here = asked.filter { "${it.episode}" == number }
++        val answer = words.substringAfterLast(DOT, "")
++        val meant =
++            here.filter { it.prompt == words }.ifEmpty { here.filter { it.prompt.startsWith(words) } }.ifEmpty {
++                val question = words.substringBeforeLast(DOT)
++                here.filter { it.prompt.startsWith(question) && answer.isNotEmpty() && it.numbers(answer).isNotEmpty() }
++            }
++        meant.singleOrNull()?.let { return Outcome.Ok(AskedAt(it.episode, it.number)) }
++        if (meant.isNotEmpty()) {
++            val lines = meant.joinToString(" or ") { "line ${it.line}" }
++            return fault(ref, "\"$words\" may be $lines. Write the start of an answer behind it, after a dot")
++        }
++        if (number.toInt() > last) return fault(ref, "Episode $number comes after the end. Nothing can hang on it")
++        val near = nearestKey(words, here.map { it.prompt })?.let { ". The nearest is \"$it\"" }.orEmpty()
++        return fault(ref, "Nothing in episode $number asks \"$words\"$near")
++    }
++
+     /** Every row that none of [rows] takes. */
+     fun otherwise(rows: List<Row>): Sequence<Row> =
+         rows.others { one ->
+@@ -120,6 +144,9 @@ internal class EndingRows(
+     ) = Outcome.Err(listOf(invalid(ref, message)))
+ 
+     private companion object {
++        const val DOT = " · "
++        const val NO_QUESTION = "names no question: Write it as in 'e3 <question>'"
++        val head = Regex("""e(\d+)\s+(.+)""")
+         val chose = Regex("""(?:^|,)\s*chose\s+""")
+ 
+         /** The question itself may hold a dot, `CASE · Who had the key?`, so the last one parts it from what he answered. */
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/EndingsReader.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/EndingsReader.kt
+index b5f35f30e..eac12e2b5 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/EndingsReader.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/EndingsReader.kt
+@@ -7,6 +7,7 @@ import studio.kernel.Outcome
+ import studio.kernel.Problem
+ import studio.script.compiler.check.MadeTables
+ import studio.script.compiler.check.SeasonInput
++import studio.script.compiler.check.turningPoints
+ import studio.script.compiler.lower.Written
+ import studio.script.model.story.EndingTable
+ import studio.script.model.story.StoryTable
+@@ -22,6 +23,7 @@ internal data class EndingBook(
+     val epilogue: Boolean = false,
+     /** Only a title of several seasons has to say it. */
+     @Words(false) val season: String? = null,
++    val turn: List<Turn> = emptyList(),
+ ) {
+     /** The [rows] are alternatives. In one row a comma means "and". */
+     @Serializable
+@@ -32,6 +34,13 @@ internal data class EndingBook(
+         @Words(false) val rows: List<String>,
+     )
+ 
++    /** A question that belongs on his map, or with [not] one that has no business there. The compiler finds the others. */
++    @Serializable
++    data class Turn(
++        @Words(false) val at: String,
++        val not: Boolean = false,
++    )
++
+     companion object {
+         /** `book/endings.toml`. It is never packed as it is written. */
+         val TABLE: StoryTable<EndingBook> = StoryTable("endings", serializer())
+@@ -43,7 +52,8 @@ internal fun makeEndings(
+     input: SeasonInput,
+     into: MadeTables,
+ ) {
+-    val table = input.endings()?.getOrNull() ?: return
++    val read = input.endings()?.getOrNull() ?: return
++    val table = EndingTable(read.after, read.endings, read.epilogue, input.turningPoints(read).turns)
+     input.episodes
+         .map { it.pack.header.episode }
+         .filter { it >= table.after }
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/EndingProof.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/EndingProof.kt
+index adbfe76f1..b02ac8b5c 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/EndingProof.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/EndingProof.kt
+@@ -106,5 +106,5 @@ internal fun endingProblems(input: SeasonInput): List<Problem> {
+     val table = read.getOrNull() ?: return read.problemsOrEmpty()
+     val book = checkNotNull(input.books.of(EndingBook.TABLE))
+     return EndingProof.of(input, table).faults.map { invalid(book.at(it.at), it.message) } +
+-        lastSceneProblems(input, table)
++        lastSceneProblems(input, table) + turnProblems(input, table)
+ }
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/Futures.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/Futures.kt
+new file mode 100644
+index 000000000..0398dde22
+--- /dev/null
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/Futures.kt
+@@ -0,0 +1,224 @@
++package studio.script.compiler.check
++
++import studio.kernel.ContactId
++import studio.kernel.Outcome
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.Op
++import studio.script.model.story.EndingTable
++import studio.script.model.story.EndingTable.Settled
++
++private const val ONE = 1
++
++/** One branch of an evening: he sees it whole or not at all. */
++private class Branch(
++    pack: EpisodePack,
++    val at: Int,
++    op: Op.JumpUnless,
++) {
++    private val inside = at.inc() until op.to
++    private val guard = op.expr
++    val end = op.to
++    val reads: Set<Fact> = guard.flags.mapTo(mutableSetOf(), Fact::Flagged)
++
++    /** What he meets there, with every question written out: the same words are the same scene. */
++    val scene: List<Any> =
++        inside.map { pc -> (pack.ops[pc] as? Op.Ask)?.let { pack.interactions[it.interaction] } ?: pack.ops[pc] }
++
++    /** What can only come true inside. */
++    val makes: Set<Fact> =
++        inside.mapNotNull { (pack.ops[it] as? Op.Ask)?.interaction }.flatMapTo(mutableSetOf()) { question ->
++            pack.interactions[question].options.indices.flatMap { pack.gains(question, it) }
++        }
++
++    fun holds(state: Set<Fact>): Boolean = guard.holds(state.flags())
++}
++
++/**
++ * Something later on that need not be the same on every road: a scene of the evening [episode], or the end, which stands
++ * at no [place]. Branches with the same words and nothing between them that he sees are one scene: he cannot tell which
++ * of them he stands in.
++ */
++private class Later(
++    val episode: Int,
++    val place: Fact.Passed?,
++    val reads: Set<Fact>,
++    val rows: Int = 0,
++    val branches: List<Branch> = emptyList(),
++    val shown: (Set<Fact>) -> Any,
++) {
++    val makes get() = branches.flatMap { it.makes }
++
++    fun follows(question: Asking): Boolean =
++        episode > question.at.episode || (episode == question.at.episode && place != null && place.op > question.op)
++}
++
++private fun Set<Fact>.flags() = filterIsInstance<Fact.Flagged>().mapTo(mutableSetOf()) { it.flag }
++
++private fun Set<Fact>.settled() = filterIsInstance<Fact.Chose>().mapTo(mutableSetOf()) { it.answer }
++
++/** What an option brings about by itself. */
++private fun EpisodePack.gains(
++    question: Int,
++    option: Int,
++): Set<Fact> =
++    interactions[question].options[option].flags.mapTo(mutableSetOf<Fact>(), Fact::Flagged) +
++        Fact.Chose(Settled(header.episode, question, option))
++
++/** A question with the options by which he can settle it. */
++private class Asking(
++    pack: EpisodePack,
++    val op: Int,
++    private val number: Int,
++) {
++    val at = AskedAt(pack.header.episode, number)
++    private val gains: Map<Int, Set<Fact>> =
++        pack.interactions[number].let { def ->
++            def.options.indices.filter(def::settles).associateWith { pack.gains(number, it) }
++        }
++    val options = gains.keys
++    val pairs = options.flatMap { one -> options.filter { it > one }.map { one to it } }
++
++    fun chose(option: Int): Fact = Fact.Chose(Settled(at.episode, number, option))
++
++    /** What only one of the two options brings. */
++    fun apart(pair: Pair<Int, Int>): Set<Fact> {
++        val one = gains.getValue(pair.first)
++        val other = gains.getValue(pair.second)
++        return (one - other) + (other - one)
++    }
++}
++
++/**
++ * What comes after a question on each of its options. Two options are held side by side: on two roads that agree in all
++ * that the question has no hand in, whatever differs hangs on the option. What a later question brings that only one of
++ * the two roads asks hangs on it too.
++ */
++internal class Futures(
++    private val season: List<EpisodePack>,
++    table: EndingTable,
++    private val player: ContactId,
++    private val limit: Int,
++) {
++    val unproven = mutableSetOf<AskedAt>()
++    private val end =
++        Later(Int.MAX_VALUE, null, table.watched().toSet()) { state ->
++            table.matching(state.flags(), state.settled()).map { it.id }
++        }
++    private val laters = season.flatMap(::scenes) + end
++
++    fun forks(marks: TurnMarks): List<Fork> =
++        season
++            .flatMap { pack ->
++                pack.ops.withIndex().mapNotNull { (pc, op) ->
++                    (op as? Op.Ask)?.let { Asking(pack, pc, it.interaction) }
++                }
++            }.filter { it.at !in marks.struck && it.pairs.isNotEmpty() }
++            .map { fork(it, near = it.at in marks.added) }
++
++    /** With [near] the rest of its own evening counts as well. */
++    private fun fork(
++        question: Asking,
++        near: Boolean,
++    ): Fork {
++        val touched = question.pairs.flatMapTo(mutableSetOf(), question::apart)
++        val hanging =
++            laters.filter { later ->
++                val hangs = later.follows(question) && later.reads.any(touched::contains)
++                if (hangs) touched.addAll(later.makes)
++                hangs
++            }
++        val counts = { later: Later -> near || later.episode > question.at.episode }
++        if (hanging.none(counts)) return Fork(question.at, question.op, ONE, ends = false, rows = 0)
++        val roads = walk(question, hanging)
++        val differs = question.pairs.associateWith { differ(question, it, hanging, roads).filter(counts) }
++        val ways = mutableListOf<MutableList<Int>>()
++        for (option in question.options) {
++            val way = ways.firstOrNull { way -> way.all { differs.getValue(it to option).isEmpty() } }
++            (way ?: mutableListOf<Int>().also(ways::add)).add(option)
++        }
++        val all = differs.values.flatten().toSet()
++        return Fork(question.at, question.op, ways.size, ends = end in all, rows = all.sumOf { it.rows })
++    }
++
++    /** What differs between the two options, in the order of the season. */
++    private fun differ(
++        question: Asking,
++        pair: Pair<Int, Int>,
++        hanging: List<Later>,
++        roads: Map<Later, List<Set<Fact>>>,
++    ): List<Later> {
++        val moved = question.apart(pair).toMutableSet()
++        val differs = { later: Later, reads: Set<Fact>, shown: (Set<Fact>) -> Any ->
++            val (one, other) =
++                pair.toList().map { option ->
++                    val own = roads[later].orEmpty().filter { question.chose(option) in it }
++                    own.map(reads::intersect).groupBy({ it - moved }, shown).mapValues { it.value.toSet() }
++                }
++            one.any { (rest, some) -> other[rest]?.let { (some + it).size > ONE } == true }
++        }
++        return hanging.filter { later ->
++            val found = differs(later, later.reads, later.shown)
++            val (some, _) = later.branches.partition { differs(later, it.reads, it::holds) }
++            some.forEach { moved.addAll(it.makes) }
++            found
++        }
++    }
++
++    /** What can be true at each of these places. In portions, for a walk that watches all of it at once grows too large. */
++    private fun walk(
++        question: Asking,
++        hanging: List<Later>,
++    ): Map<Later, List<Set<Fact>>> {
++        val portions = mutableListOf<List<Later>>()
++        for (later in hanging) {
++            val more = portions.lastOrNull().orEmpty() + later
++            val fits = more.size > ONE && more.flatMapTo(mutableSetOf()) { it.reads }.size <= PORTION
++            if (fits) portions[portions.lastIndex] = more else portions.add(listOf(later))
++        }
++        val own = question.options.map(question::chose)
++        return portions
++            .flatMap { some ->
++                val facts = own + some.flatMap { it.reads } + some.mapNotNull { it.place }
++                val roads = Roads.of(season, facts.toSet(), player, limit)
++                if (roads is Outcome.Err) unproven.add(question.at)
++                some.map { later ->
++                    val here = roads.getOrNull()?.let { all -> later.place?.let(all::at) ?: all.end }
++                    later to here.orEmpty().map { it.facts }
++                }
++            }.toMap()
++    }
++
++    private companion object {
++        /** So many flags at once. */
++        const val PORTION = 8
++    }
++}
++
++/** The branches of an evening. Those with the same words, one after the other, are one scene. */
++private fun scenes(pack: EpisodePack): List<Later> {
++    val runs = mutableListOf<MutableList<Branch>>()
++    for ((at, op) in pack.ops.withIndex()) {
++        val branch = (op as? Op.JumpUnless)?.let { Branch(pack, at, it) } ?: continue
++        val run = runs.lastOrNull()?.takeIf { it.goesOn(branch, pack.ops) }
++        (run ?: mutableListOf<Branch>().also(runs::add)).add(branch)
++    }
++    return runs
++        .flatMap { run -> run.groupBy { if (it.scene.firstOrNull() is Op.Enter) it.scene else it.at }.values }
++        .sortedBy { it.first().at }
++        .map { same ->
++            Later(
++                pack.header.episode,
++                Fact.Passed(pack.header.episode, same.first().at),
++                same.flatMapTo(mutableSetOf()) { it.reads },
++                same.first().scene.count { it !is Op.Enter },
++                same,
++            ) { state -> same.count { it.holds(state) } }
++        }
++}
++
++/** Nothing stands between them, and none of the run can change whether the [next] one comes. */
++private fun List<Branch>.goesOn(
++    next: Branch,
++    ops: List<Op>,
++): Boolean =
++    ops.subList(last().end, next.at).all { it is Op.Enter } && none { it.makes.any(next.reads::contains) }
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/TurnRows.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/TurnRows.kt
+new file mode 100644
+index 000000000..519252bf9
+--- /dev/null
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/TurnRows.kt
+@@ -0,0 +1,62 @@
++package studio.script.compiler.check
++
++import studio.kernel.Outcome
++import studio.kernel.Problem
++import studio.kernel.Severity
++import studio.script.compiler.bind.EndingBook
++import studio.script.compiler.bind.EndingRows
++import studio.script.compiler.bind.invalid
++import studio.script.compiler.lower.player
++import studio.script.model.ir.Op
++import studio.script.model.story.EndingTable
++
++/** The `[[turn]]` rows of the writer, each with its line. */
++private class TurnRows(
++    input: SeasonInput,
++    after: Int,
++) {
++    private val book = checkNotNull(input.books.of(EndingBook.TABLE))
++    private val rows = EndingRows(input.source, input.episodes.filter { it.pack.header.episode <= after })
++    private val refs = book.value.turn.indices.map { book.at("turn[$it].at") }
++    private val read = book.value.turn.zip(refs) { row, ref -> rows.question(row.at, ref) }
++    private val named = read.map { it.getOrNull() }
++
++    val marks: TurnMarks =
++        book.value.turn.zip(named).let { all ->
++            val (struck, added) = all.partition { (row, _) -> row.not }
++            TurnMarks(added.mapNotNull { it.second }.toSet(), struck.mapNotNull { it.second }.toSet())
++        }
++
++    fun problems(flat: Set<AskedAt>): List<Problem> {
++        val same = "Every option of it leads to the same, so nothing turns here. Take the row out"
++        val many = "A map holds at most ${TurningPoints.MOST} turns. Take a row out"
++        val spare = named.withIndex().filter { it.value in marks.added }.drop(TurningPoints.MOST)
++        return read.flatMap { it.problemsOrEmpty() } +
++            named.zip(refs).filter { (at, _) -> at in flat }.map { (_, ref) -> invalid(ref, same) } +
++            spare.map { invalid(refs[it.index], many) }
++    }
++}
++
++/** Where this season turns, for the map that he sees once it is over. */
++internal fun SeasonInput.turningPoints(
++    table: EndingTable,
++    limit: Int = Roads.MAX_STATES,
++): TurningPoints =
++    TurningPoints.of(episodes.map { it.pack }, table, source.player, TurnRows(this, table.after).marks, limit)
++
++/** What the writer has to mend in the turns he wrote himself. A question that nobody can judge is named and stays off the map. */
++internal fun turnProblems(
++    input: SeasonInput,
++    table: EndingTable,
++    limit: Int = Roads.MAX_STATES,
++): List<Problem> {
++    val points = input.turningPoints(table, limit)
++    val advice = "Too many roads lead past what hangs on this question, so nobody can say whether the season turns here"
++    val unproven =
++        points.unproven.map { at ->
++            val evening = input.episodes.single { it.pack.header.episode == at.episode }
++            val ref = evening.sources.refs[evening.pack.ops.indexOf(Op.Ask(at.interaction))]
++            invalid(ref, advice).copy(severity = Severity.WARNING)
++        }
++    return TurnRows(input, table.after).problems(points.flat) + unproven
++}
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/TurningPoints.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/TurningPoints.kt
+new file mode 100644
+index 000000000..c3738f75c
+--- /dev/null
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/TurningPoints.kt
+@@ -0,0 +1,78 @@
++package studio.script.compiler.check
++
++import studio.kernel.ContactId
++import studio.script.model.ir.EpisodePack
++import studio.script.model.story.EndingTable
++
++/** A question by its place in the season. */
++internal data class AskedAt(
++    val episode: Int,
++    val interaction: Int,
++)
++
++/** What hangs on a question: how many ways go on from it, whether they end differently, and how many later rows differ. */
++internal data class Fork(
++    val at: AskedAt,
++    val op: Int,
++    val roads: Int,
++    val ends: Boolean,
++    val rows: Int,
++)
++
++/** What the writer says about the map: these questions belong on it, and those stay out. */
++internal data class TurnMarks(
++    val added: Set<AskedAt> = emptySet(),
++    val struck: Set<AskedAt> = emptySet(),
++)
++
++/**
++ * The questions where the season really forks: with another option he meets other rows on a later evening, or another end.
++ * What only changes the rest of the same evening is no turn, unless the writer says so. Two options that lead to the same
++ * rows and the same end are one road, whatever flags they set, for he would live the same thing twice.
++ */
++internal class TurningPoints private constructor(
++    /** In the order of the season, at most [MOST]. */
++    val forks: List<Fork>,
++    /** Added by the writer, though every option leads to the same. */
++    val flat: Set<AskedAt>,
++    /** So many roads lead past what hangs on them that nobody can say. */
++    val unproven: Set<AskedAt>,
++) {
++    val turns: List<EndingTable.Turn> get() = forks.map { EndingTable.Turn(it.at.episode, it.at.interaction, it.roads) }
++
++    companion object {
++        /** A map with more of them is a list. */
++        const val MOST = 12
++        private const val ONE = 1
++
++        fun of(
++            season: List<EpisodePack>,
++            table: EndingTable,
++            player: ContactId,
++            marks: TurnMarks = TurnMarks(),
++            limit: Int = Roads.MAX_STATES,
++        ): TurningPoints {
++            val futures = Futures(season.sortedBy { it.header.episode }, table, player, limit)
++            val forks = futures.forks(marks)
++            val (turns, flat) = forks.partition { it.roads > ONE }
++            val added = flat.map { it.at }.filter { it in marks.added }
++            return TurningPoints(spread(turns, marks.added), added.toSet() - futures.unproven, futures.unproven)
++        }
++
++        /** What the writer adds comes first, then the best of each evening, then the second best: no evening fills the map. */
++        private fun spread(
++            forks: List<Fork>,
++            added: Set<AskedAt>,
++        ): List<Fork> {
++            val inOrder = compareBy<Fork>({ it.at.episode }, { it.op })
++            val byWeight = compareByDescending<Fork> { it.ends }.thenByDescending { it.rows }.then(inOrder)
++            val rounds = forks.groupBy { it.at.episode }.values.flatMap { it.sortedWith(byWeight).withIndex() }
++            return rounds
++                .sortedWith(
++                    compareBy<IndexedValue<Fork>>({ it.value.at !in added }, { it.index }).thenBy(byWeight) { it.value },
++                ).take(MOST)
++                .map { it.value }
++                .sortedWith(inOrder)
++        }
++    }
++}
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/check/TurningPointsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/check/TurningPointsTest.kt
+new file mode 100644
+index 000000000..e63cff56c
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/check/TurningPointsTest.kt
+@@ -0,0 +1,262 @@
++package studio.script.compiler.check
++
++import org.junit.Test
++import studio.kernel.EndingId
++import studio.kernel.FlagExpr
++import studio.kernel.FlagId
++import studio.script.compiler.bind.WrittenTitle
++import studio.script.compiler.bind.endings
++import studio.script.compiler.check.RoadDraws.Dice
++import studio.script.compiler.check.RoadDraws.FLAGS
++import studio.script.compiler.check.RoadDraws.pack
++import studio.script.compiler.check.RoadDraws.player
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
++import studio.script.model.story.EndingTable
++import studio.testkit.Props
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
++
++/** The turns are the map that he gets when all is over. Each one promises him that another word would have changed something. */
++internal class TurningPointsTest {
++    @Test
++    fun theSmallSeasonTurnsThreeTimesAndOnlyTheLastEveningsKnowIt() {
++        val title = WrittenTitle("p73")
++        assertEquals(emptyList(), title.faults())
++        val packs = title.season().episodes.map { it.pack }
++        val found = packs.map { pack -> EndingTable.TABLE.of(pack)?.turns?.map { listOf(it.episode, it.interaction, it.roads) } }
++        val turns = listOf(listOf(1, 0, 2), listOf(2, 0, 2), listOf(3, 0, 2))
++        assertEquals(listOf(null, null, null, turns, turns), found)
++        assertEquals(listOf(true, true, true), points(title).forks.map { it.ends })
++    }
++
++    /** A third thing to say, after which everything is as after the second. */
++    @Test
++    fun twoOptionsWithOneFutureAreOneRoad() {
++        val more = "- [ok] Say: \"I have to think.\" => Lodd: \"They sell it on Monday.\""
++        val same = "$more\n- [ok] Say: \"Ask my sister.\" => Lodd: \"She does not write either.\""
++        for (flag in listOf("", " {SISTER}")) {
++            val title = WrittenTitle("p73").change(SECOND, more to same + flag)
++            assertEquals(listOf(2, 2, 2), points(title).turns.map { it.roads }, "with '$flag'")
++        }
++        // Weeks later somebody has something to say about her: now it is a road of its own.
++        val sister = "% IF SISTER | She heard of it\n@ Brae\n09:10 Brae: Your sister called.\n% END\n! 09:40"
++        val title = WrittenTitle("p73").change(SECOND, more to "$same {SISTER}").change(LATE, "! 09:40" to sister)
++        assertEquals(listOf(2, 3, 2), points(title).turns.map { it.roads })
++    }
++
++    /** Two flags, and a scene for each with the same words. He could not tell them apart, so the map must not promise more. */
++    @Test
++    fun theSameWordsBehindTwoFlagsAreOneRoad() {
++        val asked = "- [ok] Say: \"Good night.\" => Lodd: \"It is noon.\""
++        val scene = { flag: String, words: String -> "% IF $flag | About her\n@ Lodd\n09:41 Lodd: $words\n% END\n" }
++        val title = { one: String, other: String ->
++            WrittenTitle("p73")
++                .change(SECOND, "\"She asks for you.\"" to "\"She asks for you.\" {CARED}", asked to "$asked {CURT}")
++                .change(LATE, "! 09:40" to scene("CARED", one) + scene("CURT", other) + "! 09:40")
++        }
++        assertEquals(listOf(1 to 2, 2 to 2, 3 to 2), points(title("She is well.", "She is well.")).roads())
++        val apart = points(title("She is well.", "She does not ask any more."))
++        assertEquals(listOf(1 to 2, 2 to 2, 2 to 2, 3 to 2), apart.roads())
++        assertEquals(listOf(true, true, false, true), apart.forks.map { it.ends })
++    }
++
++    /** It changes what Fenn says ten minutes later, and nothing on any other evening. */
++    @Test
++    fun whatOnlyChangesItsOwnEveningIsNoTurnUnlessTheWriterSaysSo() {
++        val scene = "% IF CARED | About her\n@ Lodd\n12:20 Lodd: She laughed.\n% END\n! 12:30"
++        val title = {
++            WrittenTitle("p73").change(SECOND, "\"She asks for you.\"" to "\"She asks for you.\" {CARED}", "! 12:30" to scene)
++        }
++        assertEquals(listOf(1 to 2, 2 to 2, 3 to 2), points(title()).roads())
++        val added = title().turns("at = \"e2 Reply · How is\"")
++        assertEquals(emptyList(), added.faults())
++        assertEquals(listOf(1 to 2, 2 to 2, 2 to 2, 3 to 2), points(added).roads())
++    }
++
++    @Test
++    fun whatTheWriterStrikesOutStaysOut() {
++        val title = WrittenTitle("p73").turns("at = \"e1 Reply\"\nnot = true", "at = \"e3 How do you want\"\nnot = true")
++        assertEquals(emptyList(), title.faults())
++        assertEquals(listOf(2 to 2), points(title).roads())
++        assertEquals(listOf(2), assertNotNull(EndingTable.TABLE.of(title.season().episodes.last().pack)).turns.map { it.episode })
++    }
++
++    @Test
++    fun aBadRowHasItsOneProblemAtItsLine() {
++        val found = bad.mapValues { (row, _) -> WrittenTitle("p73").turns("at = \"$row\"").faults().joinToString() }
++        assertEquals(bad.mapValues { (_, message) -> "endings.toml:26 $message" }, found)
++    }
++
++    /** Fourteen evenings, and the first of them asks him five times. The map stays short and no evening fills it. */
++    @Test
++    fun atMostTwelveAreOnTheMapAndEveryEveningHasItsPlace() {
++        val flag = { evening: Int, number: Int -> FlagId("F${evening}_$number") }
++        val season =
++            List(14) { index ->
++                val asked = List(if (index == 0) 5 else 1) { question(flag(index.inc(), it)) }
++                pack(index.inc(), asked.indices.map { Op.Ask(it) } + RoadDraws.end, asked)
++            }
++        val scenes =
++            season.flatMap { evening -> evening.interactions.indices.map { flag(evening.header.episode, it) } }.fold(
++                emptyList<Op>(),
++            ) { ops, own -> ops + Op.JumpUnless(FlagExpr(listOf(FlagExpr.Term(own, false))), ops.size + 2) + Op.Hold(1) }
++        val last = pack(15, scenes + RoadDraws.end, emptyList())
++        val wins = { flag: FlagId, id: String, negated: Boolean ->
++            EndingTable.Ending(EndingId(id), id, listOf(EndingTable.Row(FlagExpr(listOf(FlagExpr.Term(flag, negated))))))
++        }
++        val ends = listOf(wins(flag(14, 0), "one", false), wins(flag(14, 0), "two", true))
++        val of = { marks: TurnMarks, evenings: Int ->
++            val some = season.take(evenings) + last
++            TurningPoints.of(some, EndingTable(15, ends), player, marks).forks.map { it.at.episode to it.at.interaction }
++        }
++        // The one that decides the end is there, though it stands last.
++        assertEquals((1..11).map { it to 0 } + (14 to 0), of(TurnMarks(), 14))
++        assertEquals(List(4) { 1 to it } + (2..9).map { it to 0 }, of(TurnMarks(), 9))
++        assertEquals((1..10).map { it to 0 } + listOf(13 to 0, 14 to 0), of(TurnMarks(added = setOf(AskedAt(13, 0))), 14))
++    }
++
++    /** Nobody may say "nothing turns here" because the counting was too long. */
++    @Test
++    fun aQuestionThatNobodyCanJudgeIsNamed() {
++        val title = WrittenTitle("p73")
++        val input = title.season().let { SeasonInput(title.source, it.tree, it.episodes, it.books) }
++        val table = assertNotNull(input.endings()?.getOrNull())
++        val found = turnProblems(input, table, limit = 1).map { "${it.severity} ${it.ref?.file?.substringAfterLast('/')}:${it.ref?.line}" }
++        assertEquals(listOf("WARNING e1.story:9", "WARNING e2.story:9", "WARNING e3.story:6"), found)
++    }
++
++    /** The same verdict as living every road twice: with each option of a question, and all the other answers alike. */
++    @Test
++    fun theTurnsAreThoseThatLivingEveryRoadTwiceFinds() {
++        var turns = 0
++        var merged = 0
++        Props.forAll(runs = 400) { rng ->
++            val season = SmallSeason(Dice(rng))
++            val found = TurningPoints.of(season.packs, season.table, player).turns.toSet()
++            assertEquals(season.turns().toSet(), found, "in ${season.packs} with ${season.table}")
++            turns += found.size
++            merged += found.count { it.roads < season.packs[it.episode.dec()].interactions[it.interaction].options.size }
++        }
++        assertTrue(turns > 400 && merged > 40, "only $turns turns, and $merged with two options on one road")
++    }
++
++    private fun points(title: WrittenTitle): TurningPoints {
++        assertEquals(emptyList(), title.faults())
++        val input = title.season().let { SeasonInput(title.source, it.tree, it.episodes, it.books) }
++        return input.turningPoints(assertNotNull(input.endings()?.getOrNull()))
++    }
++
++    private fun TurningPoints.roads() = turns.map { it.episode to it.roads }
++
++    private fun WrittenTitle.turns(vararg rows: String) =
++        change("book/endings.toml", "when = [\"otherwise\"]\n" to "when = [\"otherwise\"]\n" + rows.joinToString("") { "\n[[turn]]\n$it\n" })
++
++    private fun question(vararg flags: FlagId): InteractionDef {
++        val options = (listOf(null) + flags).map { OptionDef("Take $it", flags = listOfNotNull(it)) }
++        return InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "Which?", null, options)
++    }
++
++    private companion object {
++        const val SECOND = "seasons/s1/e2.story"
++        const val LATE = "seasons/s1/e5.story"
++        val bad =
++            mapOf(
++                "e2 Reply" to
++                    "\"Reply\" may be line 9 or line 12. Write the start of an answer behind it, after a dot",
++                "e3 Where" to "Nothing in episode 3 asks \"Where\"",
++                "e5 Reply" to "Episode 5 comes after the end. Nothing can hang on it",
++                "third" to "'third' names no question: Write it as in 'e3 <question>'",
++                "e2 Reply · Good" to "Every option of it leads to the same, so nothing turns here. Take the row out",
++            )
++    }
++}
++
++/** Three short evenings with branches and questions that he cannot leave open, and two or three ends. */
++private class SmallSeason(
++    private val dice: Dice,
++) {
++    val packs: List<EpisodePack> = List(3) { evening(it.inc()) }
++    val table: EndingTable =
++        EndingTable(
++            3,
++            List(2 + dice.below(2)) { EndingTable.Ending(EndingId("end$it"), "End $it", List(1 + dice.below(2)) { row() }) },
++        )
++    private val asked =
++        packs.flatMap { pack -> pack.interactions.indices.map { pack.header.episode to it } }
++
++    private fun evening(episode: Int): EpisodePack {
++        val ops = mutableListOf<Op>()
++        val questions = mutableListOf<InteractionDef>()
++        val part = {
++            if (dice.below(3) > 0 && questions.size < 2) {
++                ops.add(Op.Ask(questions.size))
++                questions.add(ask())
++            } else {
++                ops.add(Op.Hold(dice.below(3)))
++            }
++        }
++        repeat(3) {
++            val at = ops.size
++            val expr = expr()
++            val branch = dice.below(2) == 0
++            if (branch) ops.add(Op.JumpUnless(expr, at))
++            if (branch && dice.below(2) == 0) ops.add(Op.Enter(studio.script.model.ir.OpContext.InScene))
++            part()
++            if (branch) ops[at] = Op.JumpUnless(expr, ops.size)
++        }
++        return pack(episode, ops + RoadDraws.end, questions)
++    }
++
++    private fun ask(): InteractionDef {
++        val options =
++            List(2 + dice.below(2)) { OptionDef("Take $it", flags = FLAGS.filter { dice.below(3) == 0 }.take(2)) }
++        return InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "Which?", null, options)
++    }
++
++    private fun expr() = FlagExpr(FLAGS.filter { dice.below(3) == 0 }.ifEmpty { FLAGS.take(1) }.take(2).map { FlagExpr.Term(it, dice.below(3) == 0) })
++
++    private fun row(): EndingTable.Row = EndingTable.Row(expr())
++
++    /** What he meets on each evening, in order, and the end, when he answers as [plan] says. */
++    private fun live(plan: Map<Pair<Int, Int>, Int>): List<Any> {
++        val flags = mutableSetOf<FlagId>()
++        val evenings =
++            packs.map { pack ->
++                val met = mutableListOf<Any>()
++                var pc = 0
++                while (pc < pack.ops.size) {
++                    val op = pack.ops[pc]
++                    pc = if (op is Op.JumpUnless && !op.expr.holds(flags)) op.to else pc.inc()
++                    if (op is Op.Ask) {
++                        val def = pack.interactions[op.interaction]
++                        flags += def.options[plan.getValue(pack.header.episode to op.interaction)].flags
++                        met.add(def)
++                    } else if (op !is Op.JumpUnless && op !is Op.Enter) {
++                        met.add(op)
++                    }
++                }
++                met
++            }
++        return evenings + listOf(table.matching(flags, emptySet()).map { it.id })
++    }
++
++    private fun plans(of: List<Pair<Int, Int>>): List<Map<Pair<Int, Int>, Int>> =
++        of.fold(listOf(emptyMap())) { plans, at ->
++            val options = packs[at.first.dec()].interactions[at.second].options.indices
++            plans.flatMap { plan -> options.map { plan + (at to it) } }
++        }
++
++    fun turns(): List<EndingTable.Turn> =
++        asked.mapNotNull { at ->
++            val others = plans(asked - at)
++            val options = packs[at.first.dec()].interactions[at.second].options.indices
++            val futures = options.map { option -> others.map { live(it + (at to option)).drop(at.first) } }
++            EndingTable.Turn(at.first, at.second, futures.distinct().size).takeIf { it.roads > 1 }
++        }
++}
