@@ -43,9 +43,11 @@ internal class LiveSession(
         step.emits.filterIsInstance<Emit.ItemAdded>().associateByTo(written) { it.item.seq }
     }
 
+    /** He lets a clock run out once in a while, whatever [policy] says. On a road that is [known] he waits only where it waits. */
     fun run(
         policy: Policy<Input>,
         rng: Rng,
+        known: Boolean = false,
     ): SessionRun {
         session.intent(Intent.Resume)
         return SessionBot<Ctx, Input>(
@@ -60,7 +62,7 @@ internal class LiveSession(
             focus = { session.intent(Intent.Focus(it)) },
             play = ::play,
             wait = ::wait,
-        ).run(WaitPolicy(policy), rng)
+        ).run(if (known) policy else WaitPolicy(policy), rng)
     }
 
     private fun frame(rng: Rng): SessionFrame<Ctx, Input> {

@@ -70,7 +70,7 @@ internal class HearingEvening(
                     lay(session, reader, input)
                     given++
                 }
-            val stop = live.run(hand(road), Rng(SEED)).stop
+            val stop = live.run(hand(road), Rng(SEED), known = true).stop
             assertEquals(Stop.ENDED, stop)
         }
         val (view, bytes) = assertNotNull(frame, "Nobody saw row $closing of the sitting")
@@ -138,7 +138,9 @@ internal class HearingEvening(
     private fun hand(road: Road) =
         Policy<Input> { moves, done, _ ->
             val next = road.inputs.getOrNull(done.size)
-            if (next == null) moves.first() else moves.first().copy(input = next)
+            val waits = next is Input.Timeout
+            val move = moves.first { (it.kind == MoveKind.WAIT) == waits }
+            if (next == null) move else move.copy(input = next)
         }
 
     private companion object {
