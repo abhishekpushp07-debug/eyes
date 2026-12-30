@@ -52,7 +52,6 @@ import studio.ui.kit.StudioTheme
 import studio.ui.kit.components.Toast
 import studio.ui.kit.layout.safeBottom
 import studio.ui.kit.layout.safeTop
-import studio.ui.phone.examine.profileInHand
 
 @Composable
 internal fun RootScreen(
@@ -117,10 +116,9 @@ private fun TitleLayer(
     val pack by selection
     val settings = host.loadedSettings()
     val rendering = host.graph.recovery.rendering
-    val session = (route.value as? RootState.InTitle)?.session
-    val profile = pack?.let { session?.profileInHand(it) ?: it.manifest.phone }
+    val profile = pack?.manifest?.phone
     val lexicon = remember(pack) { titleLexicon(pack?.lexicon, Words.of(pack?.manifest?.locale)) }
-    val wallpaper = rememberWallpaper(host, selection, profile, preferences.reduceMotion)
+    val wallpaper = rememberWallpaper(host.graph, pack, profile, preferences.reduceMotion)
     StudioTheme(profile, profile?.dark ?: true, preferences.textScale, preferences.reduceMotion) {
         CompositionLocalProvider(
             LocalStudioLexicon provides lexicon,
@@ -140,21 +138,19 @@ private fun TitleLayer(
     }
 }
 
-/** Retain the current still on resize. Another title or another phone clears both layers before decoding. */
+/** Retain the current still on resize. A title switch clears both layers before decoding. */
 @Composable
-private fun rememberWallpaper(
-    host: RootHost,
-    selection: State<TitlePack?>,
-    phone: PhoneProfile?,
+internal fun rememberWallpaper(
+    graph: AppGraph,
+    pack: TitlePack?,
+    look: PhoneProfile?,
     reduceMotion: Boolean,
 ): State<LockWallpaper?> {
-    val pack = selection.value
     val manifest = pack?.manifest
-    val home = phone?.wallpaper
-    val locked = phone?.lockWallpaper ?: home
+    val home = look?.wallpaper
+    val locked = look?.lockWallpaper ?: home
     val window = LocalWindowInfo.current.containerSize
-    val graph = host.graph
-    return key(host, manifest?.id, locked, home) {
+    return key(graph, manifest?.id, locked, home) {
         val images =
             produceState<Wallpapers?>(null, window) {
                 if (manifest != null && locked != null && window.width > EMPTY_SIZE && window.height > EMPTY_SIZE) {

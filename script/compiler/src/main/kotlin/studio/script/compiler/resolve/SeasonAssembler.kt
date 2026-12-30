@@ -10,16 +10,13 @@ import studio.kernel.SourceRef
 import studio.script.compiler.Compiler
 import studio.script.compiler.ast.AstBuilder
 import studio.script.compiler.ast.EpisodeAst
-import studio.script.compiler.ast.Item
 import studio.script.compiler.bind.Overrides
 import studio.script.compiler.lex.Lexer
 import studio.script.compiler.parse.EpisodeParser
 import studio.script.compiler.parse.SourceIndex
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.readLines
-import studio.script.compiler.sem.StoryNote
 import studio.script.compiler.sem.StoryNotes
-import studio.script.compiler.sem.noteProblem
 import studio.script.model.Cast
 import studio.script.model.EpisodeRef
 import studio.script.model.PacingProfile
@@ -91,7 +88,7 @@ public object SeasonAssembler {
                 }.sortedBy { it.number }
         val resolved = resolve(source, season, files, strict)
         // A loose draft has its own codes for the writer's notes, so only a title reports them here.
-        val notes = resolved.episodes.flatMap { it.story.problems } + unlikeCopies(resolved.episodes)
+        val notes = resolved.episodes.flatMap { it.story.problems }
         val tree = resolved.copy(problems = resolved.problems + notes)
         if (render != null && scripts != null) render(SourceIndex(scripts).render(tree.problems))
         return tree
@@ -146,7 +143,7 @@ public object SeasonAssembler {
             pattern?.getOrNull()?.let { PinRegistry.build(asts, resolved.contexts, it) }
                 ?: PinRegistry.build(asts, resolved.contexts)
         val flags = FlagRegistry.build(asts, source.manifest.meters)
-        val entries = files.map { bind(it, source.cast, resolved, flags) }
+        val entries = files.map { bind(it, source, resolved, flags) }
         val problems =
             buildList {
                 addAll(numbering(season, entries))
@@ -172,25 +169,6 @@ public object SeasonAssembler {
         )
     }
 
-    /** SAME promises one message on two phones: its time and words are the same wherever its id stands. */
-    private fun unlikeCopies(episodes: List<SeasonEpisode>): List<Problem> {
-        val first = mutableMapOf<String, Pair<String, String>>()
-        return episodes.flatMap { episode ->
-            val messages =
-                episode.ast
-                    ?.items
-                    .orEmpty()
-                    .filterIsInstance<Item.Message>()
-                    .associateBy { it.ref }
-            episode.story.notes<StoryNote.Same>().mapNotNull { same ->
-                val copy = messages[same.item] ?: return@mapNotNull null
-                val said = copy.time to copy.text
-                if (first.getOrPut(same.note.id) { said } == said) return@mapNotNull null
-                noteProblem("This message differs from the other one marked '# SAME: ${same.note.id}'.", copy.ref)
-            }
-        }
-    }
-
     private fun numbering(
         season: SeasonDef,
         files: List<SeasonEpisode>,
@@ -208,7 +186,7 @@ public object SeasonAssembler {
 
     private fun bind(
         file: SeasonEpisode,
-        cast: Cast,
+        source: TitleSource,
         resolved: ResolvedEpisodes,
         flags: FlagRegistry,
     ): SeasonEpisode {
@@ -218,10 +196,11 @@ public object SeasonAssembler {
         val paired = VoicePairing.pair(ast, media.value)
         // Branch offsets must address the final timeline after transcript bubbles have been consumed.
         val blocks = BranchBlocks.build(paired.value.episode, flags)
+        val story = StoryNotes.read(ast, notes.value.notes, source.cast, source.phones?.names.orEmpty())
         return file.copy(
             ast = paired.value.episode,
             bindings =
-                EpisodeBindings(paired.value.media, notes.value, story = StoryNotes.read(ast, notes.value.notes, cast)),
+                EpisodeBindings(paired.value.media, notes.value, story = story),
             branches = blocks.blocks,
             problems = file.problems + media.warnings + notes.warnings + paired.warnings + blocks.problems,
         )

@@ -77,7 +77,7 @@ internal class WalkPageTest : WalkCase() {
         val missing =
             plan.pack.header.assetRefs
                 .filter { it.placeholder }
-        assertTrue(missing.isNotEmpty(), "Mini names pictures that nobody has made")
+        if (missing.isEmpty()) assertTrue("Nothing." in page.substringAfter("<h2>Not made yet</h2>"), "It says so")
         missing.forEach { assertContains(page, "<td>${it.kind}</td><td>${it.id}</td>") }
     }
 

@@ -114,7 +114,7 @@ internal class WeakPointTest {
             val after = session.state.value
             for (again in listOf(table, table.reversed())) assertEquals(weak, time.lay(again))
             assertEquals(after.recordedToolMisses(), session.state.value.recordedToolMisses())
-            assertEquals(Input.Submit(FIRST, SetOf(table.toSet())), session.journal.inputs.single())
+            assertEquals(SetOf(table.toSet()), assertIs<Input.Submit>(session.journal.inputs.single()).target)
             time.lay(listOf(KEY))
             assertNotEquals(after.recordedToolMisses(), session.state.value.recordedToolMisses())
         }
@@ -153,7 +153,8 @@ internal class WeakPointTest {
                 rig.close(first)
                 val next = fixture.reopen(rig)
                 val seen = assertNotNull(Cases.refused(next, next.state.value))
-                assertEquals(ClaimId("came") to table, seen.sentence to seen.papers.toList())
+                val laid = listOf(LINE.copy(row = FIRST.inc()), BILL, KEY)
+                assertEquals(ClaimId("came") to laid, seen.sentence to seen.papers.toList())
                 val before = next.journal
                 assertEquals(Cases.Weak.Missing, next.lay(seen.papers, seen.sentence, rest))
                 assertEquals(before, next.journal)

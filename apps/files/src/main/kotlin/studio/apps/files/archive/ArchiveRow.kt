@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import studio.apps.files.evidenceButton
 import studio.apps.files.fileActionButton
+import studio.apps.files.rememberAnswer
 import studio.apps.files.withRowChoice
 import studio.script.model.LexKeys
 import studio.script.model.ir.SeedEntry
@@ -89,7 +90,7 @@ internal fun archiveSelection(
     Row(Modifier.fillMaxWidth().background(Studio.colors.surface2)) {
         fileActionButton(Studio.lexicon.text(LexKeys.EVIDENCE_SAVE), current) { actions.save(seq) }
         val attach = LocalArgumentLinks.current?.message(entry.thread, seq.toInt())
-        evidenceButton(attach, actions.answer?.let { send -> { send(seq) } }, entry.text, current)
+        evidenceButton(attach, rememberAnswer(seq, actions.answer), entry.text, current)
     }
 }
 

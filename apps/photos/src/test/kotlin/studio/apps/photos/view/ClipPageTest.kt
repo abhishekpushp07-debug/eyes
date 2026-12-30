@@ -59,6 +59,7 @@ import studio.ui.testkit.ViewFrames
 import studio.ui.testkit.ViewHand
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -150,6 +151,29 @@ internal class ClipPageTest {
         }
 
     @Test
+    fun `a film that is put back gives its decoder back before it has flown away`() =
+        opened(reel, still = false) {
+            press(PLAY)
+            assertEquals("a", reel.held)
+            press("Back", 48)
+            assertEquals(Open("a", running = true), seat.visit.open, "It is still on its way")
+            assertNull(reel.held)
+        }
+
+    @Test
+    fun `nobody is asked for a place in a film while it moves`() =
+        opened(reel, asked = true) {
+            press(PLAY)
+            ViewHand(this).tap(middle())
+            frames.advance(900)
+            assertFalse("Confirm" in texts())
+            press("Stop")
+            ViewHand(this).tap(middle())
+            frames.advance(900)
+            assertTrue("Confirm" in texts())
+        }
+
+    @Test
     fun `without a player the words tell all of it and the same place answers`() {
         val gate = ImageRegion("gate", "circle", listOf(0.5, 0.5, 0.2), "Gate")
         for (player in listOf(null, reel)) {
@@ -189,19 +213,21 @@ internal class ClipPageTest {
     private fun pack(
         header: PackHeader,
         films: JsonObject?,
-    ) = EpisodePack(header, emptyList()).withTables(listOfNotNull(films?.let { FilmTable.TABLE.name to it }).toMap())
+    ) = EpisodePack(header, emptyList())
+        .withTables(emptyMap(), listOfNotNull(films?.let { FilmTable.TABLE.name to it }).toMap())
 
     private fun opened(
         player: VideoSlot?,
         regions: List<ImageRegion> = emptyList(),
         asked: Boolean = false,
+        still: Boolean = true,
         play: ComposeView.() -> Unit,
     ) = frames.mount { view ->
         val page = gallery(listOf(film("a", player, regions), film("b", player)))
         val spot: (AssetId, String?) -> Unit = { asset, region -> answers += asset to region }
         val links = StoryLinks(spot = spot.takeIf { asked })
         view.setContent {
-            StudioTheme(reduceMotion = true) {
+            StudioTheme(reduceMotion = still) {
                 CompositionLocalProvider(
                     LocalStudioLexicon provides Words.of("en"),
                     LocalLifecycleOwner provides life,
@@ -242,7 +268,10 @@ internal class ClipPageTest {
                 .map { it.text }
         }
 
-    private fun ComposeView.press(label: String) {
+    private fun ComposeView.press(
+        label: String,
+        wait: Long = 200,
+    ) {
         val button =
             nodes().single { node ->
                 SemanticsActions.OnClick in node.config &&
@@ -253,7 +282,7 @@ internal class ClipPageTest {
                         .map { it.text }
             }
         assertEquals(true, button.config[SemanticsActions.OnClick].action?.invoke())
-        frames.advance(200)
+        frames.advance(wait)
     }
 
     private fun SemanticsNode.said() = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()

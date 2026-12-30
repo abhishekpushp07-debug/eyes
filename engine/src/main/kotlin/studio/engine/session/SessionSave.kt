@@ -84,8 +84,11 @@ internal class SessionSave(
         val view = frame.viewState.withDraftDismissal(state.dismissedDraft)
         val previous = latest.current
         if (previous == null && latest.season.results.size >= state.world.episode.episode) {
+            val opened = keep(view)
             // Repair a missing primary from its compacted backup without making the episode playable again.
-            if (replacement) writer.offer(Revision(latest, run, state.journal.inputs.size, frame), input = true)
+            if (replacement || opened) {
+                writer.offer(Revision(latest, run, state.journal.inputs.size, frame), replacement)
+            }
             return
         }
         val current = state.episode(playTime.elapsed(state.world.episode, state.paused || state.point.ended))
@@ -102,6 +105,13 @@ internal class SessionSave(
                 ).compact(title, state.pack, state.world)
         val input = previous?.journal !== current.journal
         writer.offer(Revision(latest, run, state.journal.inputs.size, frame), input)
+    }
+
+    /** The result of the episode stands. What the player opens after the end belongs to the view alone. */
+    private fun keep(view: ViewState): Boolean {
+        if (view == latest.view) return false
+        latest = latest.copy(view = view, updatedMs = clock.epochMs())
+        return true
     }
 
     /** A restored episode may already be past the prefetch threshold on its first frame. */

@@ -18,6 +18,7 @@ internal fun widgetSlot(
     lines: State<List<String>>,
     style: TextStyle,
 ) {
+    if (lines.value.isEmpty()) return
     Column {
         for (line in lines.value.take(MAX_SLOTS)) {
             BasicText(line, style = style, maxLines = ONE_LINE, overflow = TextOverflow.Ellipsis)

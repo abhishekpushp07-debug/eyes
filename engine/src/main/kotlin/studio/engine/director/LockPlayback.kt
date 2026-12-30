@@ -79,6 +79,7 @@ private fun Playback.showLock(lock: Emit.Locked) {
             ending = state.ending,
             scene = null,
             nudge = null,
+            readMs = ZERO_MS,
         )
     if (lock.endsEpisode) cueBus.publish(endingCue(lastContext ?: OpContext.InScene), paused = false)
 }

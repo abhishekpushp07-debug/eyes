@@ -19,8 +19,8 @@ import studio.kernel.SeasonId
 import studio.kernel.TitleId
 import studio.script.model.Cast
 import studio.script.model.CatalogEntry
-import studio.script.model.Lexicons
 import studio.script.model.TitleManifest
+import studio.script.model.Words
 import studio.script.model.pack.TitlePack
 import studio.script.model.story.Excerpt
 import studio.script.model.story.Excerpts
@@ -37,7 +37,7 @@ import kotlin.test.assertTrue
 internal class SearchedPaperTest {
     private val frames = ViewFrames()
     private val file = AssetId("book")
-    private val words = Lexicons.defaults
+    private val words = Words.of(null)
 
     @Test
     fun aWordThreePagesAwayStandsOnTheScreenAndStaysWhenTheFieldIsEmptied() =

@@ -1,6 +1,7 @@
 package studio.apps.files
 
 import android.view.View.MeasureSpec
+import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -10,6 +11,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -30,6 +32,7 @@ import studio.kernel.ContactId
 import studio.kernel.StoryClock
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
+import studio.script.model.LexKeys
 import studio.script.model.Words
 import studio.script.model.ir.SeedEntry
 import studio.script.model.words.P58Words
@@ -157,6 +160,34 @@ internal class ArchivePageTest {
         }
     }
 
+    /** The number is heard as well as seen. */
+    @Test
+    fun theBarSaysHowManyThereAreAndWhichOneIsShown() =
+        page(reading(talk(30) { if (it % 10 == 5) "the keys" else "Row $it" })) {
+            press(SEARCH)
+            type("keys")
+            assertEquals("3 results", said())
+            press("Later")
+            assertEquals("2 / 3", said())
+            press("Earlier")
+            press("Earlier")
+            assertEquals("3 / 3", said())
+            type("the")
+            assertEquals("3 results", said())
+            type("lamp")
+            assertEquals(words.text(LexKeys.SEARCH_EMPTY), said())
+        }
+
+    @Test
+    fun backLeavesTheSearchBeforeItLeavesTheBook() =
+        page(reading(talk(30) { "Row $it" })) {
+            press(SEARCH)
+            type("Row 7")
+            back()
+            assertTrue(nodes().none { SemanticsActions.SetText in it.config }, "The search is closed")
+            assertTrue("Dispatch" in texts(), "and the book is still open")
+        }
+
     @Test
     fun aConversationWithNothingToReadSaysSo() {
         val nothing = words.text(P58Words.ARCHIVE_NONE)
@@ -231,6 +262,19 @@ internal class ArchivePageTest {
         fun type(words: String) {
             val field = nodes().single { SemanticsActions.SetText in it.config }
             assertTrue(checkNotNull(field.config[SemanticsActions.SetText].action)(AnnotatedString(words)))
+            nodes()
+        }
+
+        /** What the bar tells without being asked. */
+        fun said(): String =
+            nodes()
+                .single { it.config.getOrNull(SemanticsProperties.LiveRegion) == LiveRegionMode.Polite }
+                .words()
+                .single()
+                .text
+
+        fun back() {
+            (view.context as ComponentActivity).onBackPressedDispatcher.onBackPressed()
             nodes()
         }
 

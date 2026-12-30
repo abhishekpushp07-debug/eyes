@@ -121,7 +121,7 @@ internal class SittingCheckTest {
 
         val late = "+ P02 | Letter | Came too late."
         absent("pin(P02)", ASKED to "pin(P02))'", "* Kit: \"Sign, please.\"" to "$late\n* Kit: \"Sign, please.\"")
-        absent("message(nell, \"i left at ten\")", ASKED to "message(nell, \"I left\"))'")
+        absent("message(nell, \"I left at ten.\")", ASKED to "message(nell, \"I left\"))'")
         assertEquals(emptyList(), problems(ASKED to "message(nell, \"The light\"))'"), "the table is still open")
     }
 
