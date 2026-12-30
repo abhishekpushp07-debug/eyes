@@ -1,0 +1,568 @@
+base 802bd886973fe28ea59f4260b1707c30bae580ae
+Not run: these exact files. With switches around every condition (all off) A11yAuditTest was green, 3 of 3, 01:21 UTC, and 43 of 46 in :ui:testkit audit; the 3 red were scenes of MountedReachTest, mended since (Box in ReachStage.mounted), run waits for the lane. Apply: tail -n +3 FILE | git apply
+diff --git a/ui/testkit/src/main/kotlin/studio/ui/testkit/audit/A11yAudit.kt b/ui/testkit/src/main/kotlin/studio/ui/testkit/audit/A11yAudit.kt
+index 4342e0d8a..58f95e744 100644
+--- a/ui/testkit/src/main/kotlin/studio/ui/testkit/audit/A11yAudit.kt
++++ b/ui/testkit/src/main/kotlin/studio/ui/testkit/audit/A11yAudit.kt
+@@ -67,6 +67,7 @@ internal data class ContentSemantics(
+     val actionable: Boolean,
+     val image: ImageRole,
+     val lines: List<Bounds> = emptyList(),
++    val cutRow: Boolean = false,
+ )
+ 
+ internal data class AuditNode(
+@@ -97,6 +98,8 @@ internal object A11yAudit {
+     private const val LARGE = 1.3f
+     private const val LARGEST = 2f
+ 
++    fun reachable(bounds: Bounds): Boolean = bounds.fits(MINIMUM_DP)
++
+     fun inspect(
+         screens: List<AuditScreen>,
+         critical: Set<String>,
+@@ -159,7 +162,7 @@ internal object A11yAudit {
+     ): List<String> {
+         val issues = mutableListOf<String>()
+         val content = node.content
+-        if (content.actionable && !node.bounds.fits(MINIMUM_DP)) issues += "$id target"
++        if (content.actionable && !reachable(node.bounds)) issues += "$id target"
+         if (content.actionable && content.label.isNullOrBlank()) issues += "$id label"
+         if (content.image == ImageRole.Content && content.label.isNullOrBlank()) issues += "$id image"
+         return issues
+diff --git a/ui/testkit/src/main/kotlin/studio/ui/testkit/audit/CutRow.kt b/ui/testkit/src/main/kotlin/studio/ui/testkit/audit/CutRow.kt
+new file mode 100644
+index 000000000..99c9c6894
+--- /dev/null
++++ b/ui/testkit/src/main/kotlin/studio/ui/testkit/audit/CutRow.kt
+@@ -0,0 +1,90 @@
++package studio.ui.testkit.audit
++
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.geometry.Rect
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import androidx.compose.ui.unit.toSize
++import kotlin.math.abs
++
++/** The control as large as a finger finds it. [outer] is the slot of an embedded view, null in a window of its own. */
++internal fun SemanticsNode.control(
++    content: ContentSemantics,
++    root: Rect,
++    tree: List<SemanticsNode>,
++    outer: TargetWindow?,
++    density: Float,
++): AuditNode {
++    // Expanded touch bounds can extend outside this owner. Keep fully offscreen targets as failures.
++    val touch = touchBoundsInRoot.intersect(root)
++    val effective = outer?.relativeHit(touch, root) ?: if (touch.isEmpty) Rect.Zero else touch
++    val seen = effective.dp(density)
++    // What cuts a list in an embedded view is not known here, so there only what is seen counts.
++    val whole = if (outer != null || A11yAudit.reachable(seen)) null else wholeRow(tree)?.dp(density)
++    val cut = whole != null && A11yAudit.reachable(whole)
++    return AuditNode("control$id", if (cut) whole else seen, content.copy(cutRow = cut), null, false)
++}
++
++/**
++ * The whole of a row that nothing but the upper or lower edge of its own list cuts, if the list can scroll far enough
++ * to show it whole. Covered, cut by anything else, at the end of the list or in doubt: null, and what is seen counts.
++ * [tree] holds every node of the same root, unmerged, in the order it is drawn.
++ */
++private fun SemanticsNode.wholeRow(tree: List<SemanticsNode>): Rect? {
++    val list =
++        generateSequence(tree.firstOrNull { it.id == id }?.parent) { it.parent }
++            .firstOrNull { SemanticsProperties.VerticalScrollAxisRange in it.config } ?: return null
++    val edge = Rect(list.positionInRoot, list.size.toSize())
++    val whole = uncut() ?: return null
++    val above = boundsInRoot.isLike(whole.copy(top = edge.top))
++    val onlyItsEdge = above != boundsInRoot.isLike(whole.copy(bottom = edge.bottom))
++    val hidden = whole.height - boundsInRoot.height
++    val shown = onlyItsEdge && whole.height <= edge.height && list.reaches(this, above, hidden)
++    return whole.takeIf { shown && !tree.cover(list, boundsInRoot) }
++}
++
++// The tree tells the size before any scaling. Scaled, it is neither what a finger meets nor what the list scrolls by.
++private fun SemanticsNode.uncut(): Rect? {
++    val span = Offset(size.width.toFloat(), size.height.toFloat())
++    val drawn = layoutInfo.coordinates.localToRoot(span) - layoutInfo.coordinates.localToRoot(Offset.Zero)
++    return if ((drawn - span).getDistance() < PIXEL) Rect(positionInRoot, size.toSize()) else null
++}
++
++private fun SemanticsNode.reaches(
++    row: SemanticsNode,
++    above: Boolean,
++    hidden: Float,
++): Boolean {
++    if (SemanticsActions.ScrollBy !in config) return false
++    val range = config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) ?: return false
++    // A reversed list counts from its lower edge.
++    val room = if (above == range.reverseScrolling) range.maxValue() - range.value() else range.value()
++    // A lazy list knows whether it goes on, not how far. It always goes on to the end of the item that its edge cuts.
++    return if (SemanticsProperties.IndexForKey in config) room > NO_ROOM && holds(row) else room >= hidden
++}
++
++// A row drawn beyond its own item can end where no scrolling leads.
++private fun SemanticsNode.holds(row: SemanticsNode): Boolean {
++    val item = generateSequence(row.layoutInfo) { it.parentInfo }.first { it.parentInfo?.semanticsId == id }
++    val outer = item.getModifierInfo().firstOrNull()?.coordinates ?: item.coordinates
++    val top = outer.localToRoot(Offset.Zero).y
++    return row.positionInRoot.y >= top - PIXEL && row.positionInRoot.y + row.size.height <= top + item.height + PIXEL
++}
++
++private fun List<SemanticsNode>.cover(
++    list: SemanticsNode,
++    seen: Rect,
++): Boolean =
++    dropWhile { it.id != list.id }.any { node ->
++        node.fullyPlaced() && !node.boundsInRoot.intersect(seen).isEmpty &&
++            generateSequence(node) { it.parent }.none { it.id == list.id }
++    }
++
++private fun Rect.isLike(other: Rect): Boolean =
++    abs(left - other.left) < PIXEL && abs(top - other.top) < PIXEL &&
++        abs(right - other.right) < PIXEL && abs(bottom - other.bottom) < PIXEL
++
++private const val NO_ROOM = 0f
++private const val PIXEL = 1f
+diff --git a/ui/testkit/src/main/kotlin/studio/ui/testkit/audit/JourneyAudit.kt b/ui/testkit/src/main/kotlin/studio/ui/testkit/audit/JourneyAudit.kt
+index 606682b98..1e0a2e5c1 100644
+--- a/ui/testkit/src/main/kotlin/studio/ui/testkit/audit/JourneyAudit.kt
++++ b/ui/testkit/src/main/kotlin/studio/ui/testkit/audit/JourneyAudit.kt
+@@ -25,6 +25,10 @@ public class JourneyAudit(
+     private var nodes = ZERO
+     private var pairs = ZERO
+     private var targets = ZERO
++
++    /** How many rows were measured by their full size, because only the edge of their list cut them. */
++    internal var cutRows = ZERO
++        private set
+     internal var reportTarget: (String) -> Unit = { System.out.appendLine(it) }
+     internal var reportTargetContext: (String) -> Unit = { System.out.appendLine(it) }
+     internal var reportTargetWindow: (String) -> Unit = { System.out.appendLine(it) }
+@@ -60,7 +64,7 @@ public class JourneyAudit(
+         }
+         seen += stage
+         screens++
+-        nodes += result.nodes
++        count(visible.flatMap { it.nodes })
+         if (result.issues.isNotEmpty()) {
+             targets += result.issues.count { it.endsWith(TARGET_SUFFIX) }
+             val bounds = frames.flatMap { it.nodes }.associate { it.tag to it.bounds }
+@@ -76,6 +80,11 @@ public class JourneyAudit(
+         }
+     }
+ 
++    private fun count(found: List<AuditNode>) {
++        nodes += found.size
++        cutRows += found.count { it.content.cutRow }
++    }
++
+     public fun verify(tokens: Map<String, String>) {
+         for (key in critical - seen) issues += "missing $key"
+         for (palette in listOf(ColorTokens.Dark, ColorTokens.Light)) {
+@@ -84,7 +93,7 @@ public class JourneyAudit(
+         }
+         System.out.appendLine(
+             "scale=$fontScale screens=$screens nodes=$nodes contrastPairs=$pairs " +
+-                "issues=${issues.size} targets=$targets",
++                "issues=${issues.size} targets=$targets cutRows=$cutRows",
+         )
+         check(issues.isEmpty()) { issues.distinct().joinToString("\n") }
+     }
+@@ -187,16 +196,13 @@ private fun AuditRoot.readNodes(
+     buildList {
+         val semanticsOwner = owner.semanticsOwner
+         val rootBounds = semanticsOwner.rootSemanticsNode.boundsInRoot
+-        for (node in semanticsOwner.getAllSemanticsNodes(true).filter { it.visible() }) {
++        val tree = semanticsOwner.getAllSemanticsNodes(false)
++        // A list keeps rows that have left it. They have no place, so neither a finger nor a reader finds them.
++        for (node in semanticsOwner.getAllSemanticsNodes(true).filter { it.visible() && it.fullyPlaced() }) {
+             val controls = node.controls()
+-            if (controls.actionable) {
+-                // Expanded touch bounds can extend outside this owner. Keep fully offscreen targets as failures.
+-                val touch = node.touchBoundsInRoot.intersect(rootBounds)
+-                val effective = outer?.relativeHit(touch, rootBounds) ?: if (touch.isEmpty) Rect.Zero else touch
+-                add(AuditNode("control${node.id}", effective.dp(density), controls, null, false))
+-            }
++            if (controls.actionable) add(node.control(controls, rootBounds, tree, outer, density))
+         }
+-        val visible = semanticsOwner.getAllSemanticsNodes(false).filter { it.visible() }
++        val visible = tree.filter { it.visible() }
+         val pane = visible.lastOrNull { SemanticsProperties.PaneTitle in it.config && it.fullyPlaced() }
+         for ((ordinal, node) in visible.withIndex()) {
+             val role = node.config.getOrNull(SemanticsProperties.Role)
+diff --git a/ui/testkit/src/test/kotlin/studio/ui/testkit/audit/MountedReachTest.kt b/ui/testkit/src/test/kotlin/studio/ui/testkit/audit/MountedReachTest.kt
+new file mode 100644
+index 000000000..f1f6b5be3
+--- /dev/null
++++ b/ui/testkit/src/test/kotlin/studio/ui/testkit/audit/MountedReachTest.kt
+@@ -0,0 +1,214 @@
++package studio.ui.testkit.audit
++
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.offset
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.layout.wrapContentHeight
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.verticalScroll
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.clipToBounds
++import androidx.compose.ui.draw.scale
++import androidx.compose.ui.node.RootForTest
++import androidx.compose.ui.platform.ComposeView
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.contentDescription
++import androidx.compose.ui.semantics.getAllSemanticsNodes
++import androidx.compose.ui.semantics.semantics
++import androidx.compose.ui.unit.dp
++import androidx.compose.ui.viewinterop.AndroidView
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import kotlin.test.assertEquals
++
++/** Decisions 105 and 111. In every scene the one control shows ten dp, so without the rule it is red. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "mdpi")
++internal class MountedReachTest {
++    @Test
++    fun aControlWithoutAPlaceIsNotCountedAndTheSameOneInPlaceIs() {
++        val here = mutableStateOf(true)
++        mounted({
++            Column {
++                listRow()
++                Box(Modifier.placedWhile { here.value }) { listRow(Modifier.offset(x = (LIST - SEEN).dp)) }
++            }
++        }) { view ->
++            assertEquals(RED, view.audit())
++            here.value = false
++            view.settle()
++            val nodes = (view.getChildAt(START) as RootForTest).semanticsOwner.getAllSemanticsNodes(true)
++            assertEquals(ROWS, nodes.count { SemanticsActions.OnClick in it.config && !it.boundsInRoot.isEmpty })
++            assertEquals(NOTHING, view.audit())
++            here.value = true
++            view.settle()
++            assertEquals(RED, view.audit())
++        }
++    }
++
++    @Test
++    fun aRowCutByItsListIsMeasuredWholeAtBothEnds() {
++        whole { scrolledList { below { listRow() } } }
++        whole {
++            scrolledList(from = HIDDEN) {
++                listRow()
++                gap(LIST)
++            }
++        }
++        whole { scrolledList(reverse = true) { above { listRow() } } }
++        whole { scrolledList(from = HIDDEN, reverse = true) { below { listRow() } } }
++    }
++
++    @Test
++    fun theListMustScrollFarEnoughThatWay() {
++        red { scrolledList { below(LESS) { listRow(Modifier.offset(y = LESS.dp)) } } }
++        red { scrolledList(from = HIDDEN - LESS) { below(LESS) { listRow(Modifier.offset(y = HIDDEN.dp)) } } }
++        red {
++            scrolledList {
++                listRow(Modifier.offset(y = -HIDDEN.dp))
++                gap(LIST)
++            }
++        }
++        red { scrolledList(enabled = false) { below { listRow() } } }
++    }
++
++    @Test
++    fun aLazyListKnowsOnlyWhetherItGoesOn() {
++        whole { lazyList { lazyRows({ gap(LIST - SEEN) }, { listRow(height = TALL) }) } }
++        whole { lazyList(from = TALL - SEEN) { lazyRows({ listRow(height = TALL) }, { gap(LIST) }) } }
++        whole { lazyList(reverse = true) { lazyRows({ gap(LIST - SEEN) }, { listRow(height = TALL) }) } }
++        red { lazyList(enabled = false) { lazyRows({ gap(LIST - SEEN) }, { listRow() }) } }
++        // A real list that cuts an item can always go on. Only one that says otherwise shows that we listen.
++        whole { talkingList(more = FULL) }
++        red { talkingList(more = NO_MORE) }
++    }
++
++    @Test
++    fun aRowDrawnBeyondItsLazyItemStaysRed() {
++        for (more in listOf(HIDDEN, LESS)) {
++            val item = Modifier.height((LIST + more).dp)
++            val list: @Composable () -> Unit = {
++                lazyList { item { Box(item) { listRow(Modifier.offset(y = (LIST - SEEN).dp)) } } }
++            }
++            if (more == HIDDEN) whole(list) else red(list)
++        }
++    }
++
++    @Test
++    fun onlyTheEdgeOfTheListItselfCounts() {
++        red { Box(listArea.clipToBounds()) { listRow(Modifier.offset(y = (LIST - SEEN).dp)) } }
++        red {
++            Box(listArea.clipToBounds()) {
++                val higher = Modifier.wrapContentHeight(Alignment.Top, unbounded = true).height((LIST + ROW).dp)
++                Column(higher.verticalScroll(rememberScrollState())) {
++                    below { listRow() }
++                    gap(LIST)
++                }
++            }
++        }
++        red {
++            scrolledList {
++                below { Box(Modifier.clipToBounds()) { listRow(Modifier.offset(x = -SEEN.dp), width = LIST) } }
++            }
++        }
++    }
++
++    @Test
++    fun aRowUnderABarStaysRed() {
++        val bar = Modifier.size(LIST.dp, SEEN.dp).semantics { contentDescription = "Bar" }
++        val rows: @Composable () -> Unit = {
++            scrolledList {
++                below { Box { listRow(Modifier.semantics { contentDescription = "Row" }) } }
++                gap(LIST)
++            }
++        }
++        whole { Box { rows() } }
++        red {
++            Box {
++                rows()
++                Box(bar.align(Alignment.BottomStart))
++            }
++        }
++        whole {
++            Box {
++                Box(bar.align(Alignment.BottomStart))
++                rows()
++                Box(bar)
++            }
++        }
++    }
++
++    @Test
++    fun aBarThatHasGoneCoversNothing() {
++        val here = mutableStateOf(true)
++        mounted({
++            Box {
++                scrolledList { below { listRow() } }
++                val bar = Modifier.align(Alignment.BottomStart).placedWhile { here.value }
++                Box(bar) { Box(Modifier.size(LIST.dp, SEEN.dp).semantics { contentDescription = "Bar" }) }
++            }
++        }) { view ->
++            assertEquals(RED, view.audit())
++            here.value = false
++            view.settle()
++            assertEquals(WHOLE, view.audit())
++        }
++    }
++
++    @Test
++    fun aListInAnEmbeddedViewStaysRed() {
++        red {
++            Box {
++                AndroidView(factory = { context ->
++                    ComposeView(context).apply { setContent { scrolledList { below { listRow() } } } }
++                })
++                listRow()
++            }
++        }
++    }
++
++    @Test
++    fun theWholeMustBeLargeEnoughAndFitTheList() {
++        red { scrolledList { below { listRow(height = ROW - LESS) } } }
++        red { scrolledList { below { listRow(width = ROW - LESS) } } }
++        whole { scrolledList { below { listRow(height = LIST) } } }
++        red { scrolledList { below { listRow(height = LIST + LESS) } } }
++    }
++
++    @Test
++    fun aScaledRowOrListStaysRed() {
++        red {
++            scrolledList {
++                gap(LIST - SEEN - ROW / QUARTERS)
++                listRow(Modifier.scale(FULL, HALF))
++                gap(LIST)
++            }
++        }
++        red {
++            Box(Modifier.scale(FULL, HALF)) {
++                scrolledList {
++                    below { listRow() }
++                    gap(LIST)
++                }
++            }
++        }
++    }
++
++    private fun whole(content: @Composable () -> Unit) = mounted(content) { assertEquals(WHOLE, it.audit()) }
++
++    private fun red(content: @Composable () -> Unit) = mounted(content) { assertEquals(RED, it.audit()) }
++
++    private companion object {
++        const val ROWS = 2
++        const val RED = "1 small, 0 whole"
++        const val WHOLE = "0 small, 1 whole"
++        const val NOTHING = "0 small, 0 whole"
++    }
++}
+diff --git a/ui/testkit/src/test/kotlin/studio/ui/testkit/audit/ReachStage.kt b/ui/testkit/src/test/kotlin/studio/ui/testkit/audit/ReachStage.kt
+new file mode 100644
+index 000000000..ca6dcedd3
+--- /dev/null
++++ b/ui/testkit/src/test/kotlin/studio/ui/testkit/audit/ReachStage.kt
+@@ -0,0 +1,147 @@
++package studio.ui.testkit.audit
++
++import android.os.Looper
++import android.view.View.MeasureSpec
++import androidx.activity.ComponentActivity
++import androidx.compose.foundation.clickable
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Spacer
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.layout.wrapContentHeight
++import androidx.compose.foundation.lazy.LazyColumn
++import androidx.compose.foundation.lazy.LazyListScope
++import androidx.compose.foundation.lazy.rememberLazyListState
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.verticalScroll
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.snapshots.Snapshot
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.clipToBounds
++import androidx.compose.ui.layout.layout
++import androidx.compose.ui.platform.ComposeView
++import androidx.compose.ui.semantics.ScrollAxisRange
++import androidx.compose.ui.semantics.indexForKey
++import androidx.compose.ui.semantics.scrollBy
++import androidx.compose.ui.semantics.semantics
++import androidx.compose.ui.semantics.verticalScrollAxisRange
++import androidx.compose.ui.unit.dp
++import org.robolectric.Robolectric
++import org.robolectric.Shadows.shadowOf
++import kotlin.test.assertTrue
++
++/** The controls that are too small, and the rows that were measured by their full size. */
++internal fun ComposeView.audit(): String {
++    val audit = JourneyAudit(emptySet(), resources.configuration.fontScale)
++    audit.reportTarget = {}
++    audit.reportTargetContext = {}
++    audit.reportTargetWindow = {}
++    audit.observe("Reach", this, dark = true)
++    val problems = runCatching { audit.verify(emptyMap()) }.exceptionOrNull()?.message.orEmpty()
++    assertTrue(problems.lines().all { it.isEmpty() || " target " in it }, problems)
++    return "${problems.lines().count { " target " in it }} small, ${audit.cutRows} whole"
++}
++
++/** In the end the window is as large as the list, so its edge gives no finger more room than the eye sees. */
++internal fun mounted(
++    content: @Composable () -> Unit,
++    check: (ComposeView) -> Unit,
++) = Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
++    val view = ComposeView(owner.get())
++    owner.get().setContentView(view)
++    view.setContent { Box { content() } }
++    view.settle()
++    check(view)
++}
++
++internal fun ComposeView.settle() {
++    Snapshot.sendApplyNotifications()
++    shadowOf(Looper.getMainLooper()).idle()
++    val spec = MeasureSpec.makeMeasureSpec(LIST, MeasureSpec.EXACTLY)
++    measure(spec, spec)
++    layout(START, START, LIST, LIST)
++}
++
++@Composable
++internal fun scrolledList(
++    from: Int = START,
++    enabled: Boolean = true,
++    reverse: Boolean = false,
++    rows: @Composable () -> Unit,
++) = Column(listArea.verticalScroll(rememberScrollState(from), enabled, reverseScrolling = reverse)) { rows() }
++
++@Composable
++internal fun lazyList(
++    from: Int = START,
++    enabled: Boolean = true,
++    reverse: Boolean = false,
++    rows: LazyListScope.() -> Unit,
++) = LazyColumn(
++    listArea,
++    rememberLazyListState(START, from),
++    reverseLayout = reverse,
++    userScrollEnabled = enabled,
++    content = rows,
++)
++
++/** A list that cuts its one item, and says how much further it goes. */
++@Composable
++internal fun talkingList(more: Float) {
++    val says =
++        Modifier.semantics {
++            verticalScrollAxisRange = ScrollAxisRange({ NO_MORE }, { more })
++            indexForKey { START }
++            scrollBy { _, _ -> true }
++        }
++    Box(listArea.clipToBounds().then(says)) {
++        Column(Modifier.wrapContentHeight(Alignment.Top, unbounded = true)) { below { listRow() } }
++    }
++}
++
++internal fun LazyListScope.lazyRows(vararg rows: @Composable () -> Unit) = items(rows.size) { rows[it]() }
++
++@Composable
++internal fun below(
++    less: Int = START,
++    content: @Composable () -> Unit,
++) {
++    gap(LIST - SEEN - less)
++    content()
++}
++
++@Composable
++internal fun above(content: @Composable () -> Unit) {
++    content()
++    gap(LIST - SEEN)
++}
++
++@Composable
++internal fun gap(height: Int) = Spacer(Modifier.height(height.dp))
++
++@Composable
++internal fun listRow(
++    modifier: Modifier = Modifier,
++    width: Int = ROW,
++    height: Int = ROW,
++) = Box(modifier.size(width.dp, height.dp).clickable(onClickLabel = "Row") {})
++
++internal fun Modifier.placedWhile(here: () -> Boolean) =
++    layout { child, constraints ->
++        val measured = child.measure(constraints)
++        layout(measured.width, measured.height) { if (here()) measured.place(START, START) }
++    }
++
++internal const val LIST = 140
++internal const val ROW = 48
++internal const val TALL = 130
++internal const val SEEN = 10
++internal const val HIDDEN = ROW - SEEN
++internal const val LESS = 1
++internal const val HALF = 0.5f
++internal const val QUARTERS = 4
++internal const val FULL = 1f
++internal const val NO_MORE = 0f
++internal const val START = 0
++internal val listArea = Modifier.size(LIST.dp)
