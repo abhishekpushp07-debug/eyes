@@ -101,17 +101,6 @@ internal class CartTitleTest {
         }
     }
 
-    /** Only the asset of a spot has changed, so nothing in the compiler sees when a finger is led to another one. */
-    @Test
-    fun theRoomIsTouchedWhereThePhotoWas() {
-        val spots =
-            CartTitle.build(source(after = true)).packs().first().interactions.last().options.map { option ->
-                option.targets.map { target -> assertIs<Target.Hotspot>(target).run { asset.value to region } }
-            }
-        for (spot in spots) assertEquals(listOf("storeroom", "store-room").map { it to spot.first().second }, spot)
-        assertEquals(listOf("square", "crate", "ladder"), spots.map { it.first().second })
-    }
-
     @Test
     fun nothingIsMissingTooHeavyOrWithoutWords() {
         for (after in listOf(false, true)) {

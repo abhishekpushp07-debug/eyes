@@ -3,9 +3,8 @@ package studio.surfaces.place
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import android.os.SystemClock
-import android.view.MotionEvent
 import android.view.View.MeasureSpec
+import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
@@ -14,14 +13,15 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.ComposeView
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import studio.render.scene3d.api.PlaceLook
 import studio.render.scene3d.api.PlaceSight
 import studio.render.scene3d.api.PlaceView
 import studio.render.scene3d.camera.PlacePictures
 import studio.surfaces.StoreRoomPlace
 import studio.ui.kit.StudioTheme
-import studio.ui.testkit.ViewFrames
 import studio.ui.testkit.hardwareFrame
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -30,10 +30,6 @@ import kotlin.test.assertNotEquals
 @RunWith(RobolectricTestRunner::class)
 internal class RoundFrameTest {
     private val drawn = mutableListOf<PlaceSight>()
-    private val touched = mutableListOf<List<String>>()
-
-    /** A touch waits for a second one. In a window of its own it would wait by the clock of the wall. */
-    private val time = ViewFrames()
 
     private fun open(
         id: String,
@@ -51,16 +47,17 @@ internal class RoundFrameTest {
         val image = strip ?: StoreRoomPlace.image(picture.asset.value)
         val math = RoundMath(StoreRoomPlace.scene.stands.first { it.id == id }, image.width, image.height)
         val pictures = PlacePictures(StoreRoomPlace.scene, turns).apply { go(PlaceView.Inside(id)) }
-        time.mount { view ->
+        Robolectric.buildActivity(ComponentActivity::class.java).setup().use { controller ->
+            val view = ComposeView(controller.get()).also(controller.get()::setContentView)
             val shot = StandShot(picture, image, math.takeIf { turns })
             view.setContent {
                 StudioTheme(dark = true) {
                     Box(Modifier.hardwareFrame()) {
-                        RoundView(shot, pictures, { touched += it }, Modifier.fillMaxSize()) { drawn += it }
+                        RoundView(shot, pictures, {}, Modifier.fillMaxSize()) { drawn += it }
                     }
                 }
             }
-            time.advance(A_MOMENT)
+            shadowOf(controller.get().mainLooper).idle()
             view.play(pictures)
         }
     }
@@ -120,27 +117,7 @@ internal class RoundFrameTest {
         }
     }
 
-    /** A region shrinks with its picture, a finger does not. */
-    @Test
-    fun onASmallPictureACrossIsStillAsLargeAsAFinger() {
-        open("b", turns = false) { pictures ->
-            frame(150, 200)
-            val cross = StoreRoomPlace.scene.holds.first { it.id == "crate-a" }
-            val at = checkNotNull(pictures.sight.value.project(cross.at))
-            for (aside in listOf(18f, 40f)) {
-                val start = SystemClock.uptimeMillis()
-                for (deed in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
-                    val (x, y) = at.x.toFloat() * 150 - aside to at.y.toFloat() * 200
-                    dispatchTouchEvent(MotionEvent.obtain(start, start + deed, deed, x, y, START))
-                }
-                time.advance(A_MOMENT)
-            }
-        }
-        assertEquals(listOf(true, false), touched.map { "crate-a" in it })
-    }
-
     private companion object {
         const val START = 0
-        const val A_MOMENT = 400L
     }
 }

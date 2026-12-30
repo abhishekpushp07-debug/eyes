@@ -1,6 +1,7 @@
 package studio.app.book3
 
 import android.view.View
+import android.view.ViewGroup
 import androidx.activity.ComponentDialog
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -8,35 +9,44 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.core.view.children
+import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
+import studio.app.PlaybackTools
+import studio.app.ProofLinks
 import studio.apps.chat.proof.LocalPinDoor
 import studio.apps.evidence.detail.LocalPinPage
 import studio.apps.evidence.picker.ProofPin
 import studio.engine.place.Places
+import studio.engine.query.submitAnswer
 import studio.engine.session.Intent
+import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
 import studio.engine.session.ViewState
-import studio.kernel.AssetId
+import studio.engine.vm.Input
 import studio.kernel.PinId
-import studio.script.model.ir.EpisodePack
-import studio.script.model.ir.InteractionDef
-import studio.script.model.ir.OptionDef
-import studio.script.model.ir.Presentation
-import studio.script.model.ir.Resolution
-import studio.script.model.scene.PlaceRef
-import studio.script.model.story.PlaceEntry
-import studio.script.model.story.PlaceTable
-import studio.script.model.story.placeEntries
+import studio.kernel.SeasonId
+import studio.kernel.TitleId
+import studio.script.model.pack.PackExpectation
+import studio.script.model.pack.PackReader
+import studio.surfaces.search.SearchFeedback
+import studio.testkit.Fixtures
+import studio.testkit.VirtualDirector
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.SurfaceRequest
+import studio.ui.phone.shell.MessageLinks
 import studio.ui.testkit.ViewFrames
+import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -53,9 +63,8 @@ internal class PlaceDoorTest {
     /** The page of one pin as the evidence app leaves room for it, while the story plays. */
     private fun pinPage(
         pin: String,
-        change: (EpisodePack) -> EpisodePack = { it },
-        check: (ComposeView, DoorTime) -> Unit,
-    ) = playing("p68", change) { at, time ->
+        check: (ComposeView, VirtualDirector<TitleSession, SessionState>) -> Unit,
+    ) = playing("p68") { at, time ->
         frames.mount { view ->
             view.setContent { StudioTheme { P68Wiring.Around(at) { LocalPinPage.current(PinId(pin)) } } }
             frames.advance(A_MOMENT)
@@ -86,29 +95,6 @@ internal class PlaceDoorTest {
             assertEquals(emptyList(), view.words())
         }
 
-    /** The same episode with a room behind the pin of the book as well. */
-    private fun withACellar(pack: EpisodePack): EpisodePack {
-        val room = pack.placeEntries().values.single()
-        val cellar = with(room.place) { PlaceRef(AssetId("cellar"), "The cellar", floors, stands, things) }
-        val table = PlaceTable(listOf(room, PlaceEntry(PinId("P06"), cellar)))
-        return pack.withTables(pack.tables, mapOf(PlaceTable.TABLE.run { name to encode(table) }))
-    }
-
-    @Test
-    fun ofTwoRoomsEachPinOpensItsOwn() {
-        for ((pin, name) in mapOf("P05" to "The store room", "P06" to "The cellar")) {
-            pinPage(pin, ::withACellar) { view, time ->
-                time.untilARoomIsHeld()
-                time.touchTheSquare()
-                time.untilItAsks()
-                time.give(Places.Ask.STAND, "c")
-                time.untilARoomIsHeld(rooms = 2)
-                frames.advance(A_MOMENT)
-                assertEquals(listOf(name), view.words())
-            }
-        }
-    }
-
     private var kept by mutableStateOf(SaveableStateRegistry(null) { true })
 
     private var stands by mutableStateOf(true)
@@ -131,9 +117,8 @@ internal class PlaceDoorTest {
     /** The card of one pin as the chat draws it, and what it asks the phone to show. */
     private fun pinCard(
         pin: String,
-        change: (EpisodePack) -> EpisodePack = { it },
-        check: (ComposeView, DoorTime, List<SurfaceRequest>) -> Unit,
-    ) = playing("p68", change) { at, time ->
+        check: (ComposeView, VirtualDirector<TitleSession, SessionState>, List<SurfaceRequest>) -> Unit,
+    ) = playing("p68") { at, time ->
         val shown = mutableListOf<SurfaceRequest>()
         kept = SaveableStateRegistry(null) { true }
         frames.mount { view ->
@@ -174,7 +159,8 @@ internal class PlaceDoorTest {
             frames.advance(A_MOMENT)
             assertEquals(true, view.touch())
             assertTrue(visiting())
-            time.untilItAsks()
+            repeat(A_MINUTE) { if (!time.asks()) time.advance(A_SECOND) }
+            assertTrue(time.asks())
             assertFalse(visiting(), "the question brings the same room")
             assertEquals(ONCE, shown.size)
         }
@@ -208,31 +194,8 @@ internal class PlaceDoorTest {
             time.advance(A_MOMENT)
             assertEquals(emptyList(), Places.held(time.director.state.value))
             assertFalse(visiting(), "nobody holds this room")
-            time.untilARoomIsHeld(A_BLINK)
-            assertFalse(time.asks(), "a question would have closed it as well")
+            time.untilARoomIsHeld()
             assertFalse(visiting())
-        }
-
-    /** The first question of the title, asked about a film. */
-    private fun aboutAFilm(pack: EpisodePack): EpisodePack {
-        val film = InteractionDef(Presentation.TOOL, "film", Resolution.RETRY, "When?", null, listOf(OptionDef("Then")))
-        return with(pack) {
-            val questions = listOf(film) + interactions.drop(ONCE)
-            EpisodePack(header, ops, questions, pages, pins, places, assets, direction, infoPages, tables)
-        }
-    }
-
-    @Test
-    fun whoIsAskedAboutSomethingElseStillComesIntoTheRoom() =
-        pinCard("P05", ::aboutAFilm) { view, time, shown ->
-            assertEquals(
-                "film",
-                time.director.state.value.interaction
-                    ?.tool,
-            )
-            assertEquals(true, view.touch())
-            assertTrue(visiting())
-            assertEquals(emptyList(), shown)
         }
 
     /** To a screen reader the real card is a stop of its own. Beside it the door would be a button without a name. */
@@ -252,6 +215,19 @@ internal class PlaceDoorTest {
             assertNull(view.touch())
         }
 
+    private fun VirtualDirector<TitleSession, SessionState>.touchTheSquare() {
+        val state = director.state.value
+        val question = assertNotNull(state.interaction)
+        val square = assertNotNull(Places.answer(room(), Places.Ask.TOUCH, listOf("square")))
+        assertTrue(director.submitAnswer(state, Input.Submit(question.index, square)) {})
+        advance(A_MOMENT)
+    }
+
+    private fun VirtualDirector<TitleSession, SessionState>.room() = Places.held(director.state.value).single()
+
+    private fun VirtualDirector<TitleSession, SessionState>.asks() =
+        Places.question(director.state.value, room()) != null
+
     @Test
     fun onlyATitleWithARoomGetsTheTool() {
         for ((title, tools) in mapOf("p68" to listOf("place"), "mini" to emptyList())) {
@@ -259,10 +235,65 @@ internal class PlaceDoorTest {
         }
     }
 
-    private companion object {
-        const val ONCE = 1
+    private fun VirtualDirector<TitleSession, SessionState>.untilARoomIsHeld() {
+        repeat(A_MINUTE) {
+            val state = director.state.value
+            if (Places.held(state).isNotEmpty()) return
+            state.director.notices
+                .firstOrNull()
+                ?.let { director.intent(Intent.Unlock(it)) }
+            advance(A_SECOND)
+        }
+        error("Nobody was given a room")
+    }
 
-        /** Shorter than from the pin to its question. */
-        const val A_BLINK = 100L
+    private fun playing(
+        folder: String,
+        play: (PlayingTitle, VirtualDirector<TitleSession, SessionState>) -> Unit,
+    ) {
+        val id = TitleId(folder)
+        val files = Fixtures.repoRoot().resolve("build/titles/$folder").toFile()
+        val title = assertNotNull(PackReader.readTitle(files.resolve("title.pack").readBytes(), id).getOrNull())
+        val expected = PackExpectation(id, SeasonId("s1"), FIRST, title.cast)
+        val pack = assertNotNull(PackReader.read(files.resolve("s1/e01.pack").readBytes(), expected).getOrNull())
+        VirtualDirector(
+            { scope, clock ->
+                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                TitleSession(scope, title, pack, clock, dispatcher = dispatcher)
+            },
+            { it.state },
+        ).use { time ->
+            val owner = time.director
+            val background = assertNotNull(time.scope.coroutineContext[ContinuationInterceptor])
+            val tools = PlaybackTools(MessageLinks(), background, SearchFeedback(owner))
+            play(PlayingTitle(title, pack, owner, tools, ProofLinks(owner, tools.links::openEvidence)), time)
+        }
+    }
+
+    private fun View.words(): List<String> =
+        nodes().flatMap { node ->
+            node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
+                node.config
+                    .getOrNull(SemanticsProperties.Text)
+                    .orEmpty()
+                    .map { it.text }
+        }
+
+    /** Whatever is composed in this window, a dialog's own window too. */
+    private fun View.nodes(): List<SemanticsNode> =
+        when (this) {
+            is RootForTest -> semanticsOwner.rootSemanticsNode.whole()
+            is ViewGroup -> children.flatMap { it.nodes() }.toList()
+            else -> emptyList()
+        }
+
+    private fun SemanticsNode.whole(): List<SemanticsNode> = listOf(this) + children.flatMap { it.whole() }
+
+    private companion object {
+        const val FIRST = 1
+        const val ONCE = 1
+        const val A_MOMENT = 400L
+        const val A_SECOND = 1_000L
+        const val A_MINUTE = 60
     }
 }

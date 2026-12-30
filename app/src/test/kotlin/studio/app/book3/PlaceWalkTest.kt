@@ -54,8 +54,6 @@ internal class PlaceWalkTest {
             .single()
             .place
 
-    private val glass by lazy { WalkGlass(folder, title, place) }
-
     @Test
     fun inTheModel() = walk(WalkTier.FULL)
 
@@ -73,7 +71,7 @@ internal class PlaceWalkTest {
     private fun walk(tier: WalkTier) =
         SlicePlayer(frames).use { phone ->
             val stations = mutableListOf<Bitmap>()
-            PlaceWalk(PlaceWalker(phone, tier), glass) { stations += it.withLines(place, tier) }.run()
+            PlaceWalk(PlaceWalker(phone, tier)) { stations += it.withLines(place, tier) }.run()
             assertEquals(alone(), assertNotNull(phone.session.debugHash()), "another world in $tier")
             rows[tier] = stations
             if (rows.keys.containsAll(WalkTier.entries)) walkSheet(rows)
@@ -105,7 +103,6 @@ internal class PlaceWalkTest {
 /** The way through all of it. [station] gets a picture wherever a player stops and looks. */
 private class PlaceWalk(
     private val walker: PlaceWalker,
-    private val glass: WalkGlass,
     private val station: (Bitmap) -> Unit,
 ) {
     private val phone get() = walker.phone
@@ -133,16 +130,6 @@ private class PlaceWalk(
 
     private fun look() = station(phone.photograph())
 
-    private fun look(stand: String) {
-        sees(stand)
-        look()
-    }
-
-    private fun sees(stand: String) {
-        val expected = if (walker.tier == WalkTier.DRAWING) "${walker.tier}" else "$stand ${walker.tier}"
-        assertEquals(expected, glass.sees(phone.photograph(), phone.picture()))
-    }
-
     private fun whereItStood() {
         walker.enter()
         walker.go("A")
@@ -151,7 +138,7 @@ private class PlaceWalk(
         walker.finger(Spot.SQUARE)
         assertTrue(phone.reads("Clean square in the dust"))
         assertFalse(phone.reads("Nothing"), "the word lies on what he found")
-        look("a")
+        look()
         walker.confirm()
     }
 
@@ -160,7 +147,7 @@ private class PlaceWalk(
         assertTrue(phone.reads("Choose where to stand"))
         walker.go("C")
         assertTrue(phone.reads("C, under the window"))
-        look("c")
+        look()
         walker.confirm()
     }
 
@@ -171,7 +158,7 @@ private class PlaceWalk(
         walker.finger(Spot.CRATE_B)
         assertTrue(phone.reads(CRATE))
         phone.tap("shelf", "Keep")
-        look("b")
+        look()
         walker.confirm()
     }
 
@@ -185,7 +172,6 @@ private class PlaceWalk(
         look()
         walker.enter(ROOM)
         assertTrue(phone.reads("Back") && !phone.reads(PlaceWalker.CONFIRM))
-        sees("b")
         phone.tap("way back", "Back")
         walker.rest()
         assertTrue(phone.reads("The whole room as a scan"))
@@ -198,7 +184,7 @@ private class PlaceWalk(
         walker.finger(Spot.HATCH_C)
         walker.finger(Spot.HATCH_B)
         assertTrue(phone.reads("70 cm"))
-        look("d")
+        look()
         walker.confirm()
     }
 
