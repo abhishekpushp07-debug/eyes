@@ -43,7 +43,7 @@ class PurchaseDrillTest {
 
     private fun key(file: Path) = checkNotNull(Files.readAttributes(file, BasicFileAttributes::class.java).fileKey())
 
-    private enum class AckCut { None, BeforeAcceptance, LostReply, BeforeMarkerClear }
+    private enum class AckCut { None, BeforeAcceptance, LostReply, BeforeMarkerClear, AfterMarkerClear }
 
     @Test fun offerReplacedBeforeDeferredLaunch() = runBlocking { replaceOffer(AckCut.None) }
 
@@ -51,6 +51,7 @@ class PurchaseDrillTest {
         replaceOffer(AckCut.BeforeAcceptance)
         replaceOffer(AckCut.LostReply)
         replaceOffer(AckCut.BeforeMarkerClear)
+        replaceOffer(AckCut.AfterMarkerClear)
     }
 
     private suspend fun replaceOffer(cut: AckCut) {
@@ -67,11 +68,21 @@ class PurchaseDrillTest {
             catalogue.getValue(TitleId("demo")), setOf(2), emptyMap(),
         )
         val line = BuyProgress(id, "waiting") { it.name }
-        val markers = mutableListOf<Boolean>()
+        var marker: ProductId? = null
+        var writes = 0
+        var clears = 0
+        var deletions = 0
         val launches = mutableListOf<OfferSheet.Offer>()
         lateinit var launched: PurchaseCoordinator.Attempt
         var queries = 0
         var acks = 0
+        var accepted = 0
+        lateinit var grant: Any
+        lateinit var bytes: ByteArray
+        fun disk() = EntitlementStore(file, catalogue) { product, proof -> proof == proofs[product] }
+        fun checkGrant() {
+            check(saved(file) == setOf(id) && key(file) == grant && Files.readAllBytes(file).contentEquals(bytes))
+        }
         val published = mutableListOf<Set<ProductId>>()
         fun host(current: () -> Boolean, progress: BuyProgress): PurchaseCoordinator {
             val store = fake.forSession(current)
@@ -84,10 +95,15 @@ class PurchaseDrillTest {
                 override suspend fun acknowledge(token: String): StoreResult<Unit> {
                     check(token == paid.token && saved(file) == setOf(id))
                     check(token !in fake.acknowledgements) { "Repeated accepted acknowledgement" }
-                    check(markers == listOf(true))
+                    check(marker == id && writes == 1 && clears == 0)
+                    if (acks == 0) {
+                        grant = key(file)
+                        bytes = Files.readAllBytes(file)
+                    } else checkGrant()
                     acks++
                     if (acks == 1 && cut == AckCut.BeforeAcceptance) throw Stop()
                     val result = store.acknowledge(token)
+                    if (result is Value) accepted++
                     if (acks == 1 && cut == AckCut.LostReply) {
                         check(result is Value)
                         throw Stop()
@@ -96,16 +112,22 @@ class PurchaseDrillTest {
                 }
             }
             return PurchaseCoordinator(
-                observed, EntitlementStore(file, catalogue) { product, proof -> proof == proofs[product] },
+                observed, disk(),
                 verify = { it == paid }, acknowledged = { it.token in fake.acknowledgements },
                 current = current,
                 pending = { product, waiting ->
                     check(product == id)
-                    if (!waiting) {
+                    if (waiting) {
+                        writes++
+                        marker = product
+                    } else {
                         check(paid.token in fake.acknowledgements)
+                        clears++
                         if (cut == AckCut.BeforeMarkerClear && progress === line) throw Stop()
+                        if (marker != null) deletions++
+                        marker = null
+                        if (cut == AckCut.AfterMarkerClear && progress === line) throw Stop()
                     }
-                    markers += waiting
                 },
                 publish = {
                     published += it.purchased()
@@ -168,14 +190,14 @@ class PurchaseDrillTest {
         check(!stale() && !stale() && !pay.consumeBuyPress())
         gate.replay()
         check(sheet.visible === replacement && gate.admitted == 1 && launches.isEmpty())
-        check(queries == 0 && markers.isEmpty() && fake.outcomes.single() == BuyState.Pending)
+        check(queries == 0 && writes == 0 && clears == 0 && fake.outcomes.single() == BuyState.Pending)
         check(fresh() && !fresh() && sheet.visible == null)
         val payment = checkNotNull(fake.pendingAttempt(id))
         val quiet = line.row
         check(quiet == BuyProgress.Row(BuyProgress.Action.None, "waiting") && queries == 2)
         fun stillWaiting() {
             gate.replay()
-            check(line.row === quiet && markers == listOf(true) && sheet.visible == null)
+            check(line.row === quiet && marker == id && writes == 1 && clears == 0 && sheet.visible == null)
             check(launches.single() === replacement && gate.admitted == 2 && !pay.consumeBuyPress())
             check(saved(file).isEmpty() && acks == 0 && fake.acknowledgements.isEmpty())
         }
@@ -191,6 +213,9 @@ class PurchaseDrillTest {
         check(fake.settle(payment, paid) && fake.owned() == Value(listOf(paid)))
         check(fake.pendingAttempt(id) == null && fake.acknowledgements.isEmpty() && saved(file).isEmpty())
         val interrupted = cut != AckCut.None
+        val clearing = cut == AckCut.BeforeMarkerClear || cut == AckCut.AfterMarkerClear
+        val cleared = cut == AckCut.AfterMarkerClear
+        val attempts = if (clearing) 1 else 0
         val active: PurchaseCoordinator
         val progress: BuyProgress
         if (interrupted) {
@@ -201,9 +226,15 @@ class PurchaseDrillTest {
                 check(acks == 1 && saved(file) == setOf(id))
                 check(fake.acknowledgements == if (cut == AckCut.BeforeAcceptance) emptySet() else setOf(paid.token))
             }
-            val grant = key(file)
+            fun unchanged() {
+                checkGrant()
+                check(marker == (if (cleared) null else id) && deletions == if (cleared) 1 else 0)
+                check(writes == 1 && clears == attempts && acks == 1 && line.row === quiet)
+                check(published == List(3) { emptySet<ProductId>() } && launches.single() === replacement)
+            }
+            unchanged()
             fake.failure = StoreFailure.Unavailable
-            if (cut == AckCut.BeforeMarkerClear) {
+            if (clearing) {
                 // Probe the settled handle while its session is still current.
                 val before = queries
                 for (event in listOf(BuyState.Pending, BuyState.Cancelled, paid)) {
@@ -211,32 +242,36 @@ class PurchaseDrillTest {
                         "Settled press accepted a late callback"
                     }
                 }
-                check(queries == before && markers == listOf(true) && line.row === quiet)
+                check(queries == before)
+                unchanged()
             }
             val next = sessions.replace()
-            check(markers == listOf(true) && line.row === quiet && published == List(3) { emptySet<ProductId>() })
-            progress = BuyProgress(id, "waiting", id) { it.name }
+            progress = BuyProgress(id, "waiting", marker) { it.name }
+            if (progress.row.action == BuyProgress.Action.Offer) progress.ownership(disk().read())
+            val opening = progress.row
+            check(opening == if (cleared) BuyProgress.Row(BuyProgress.Action.Delivery) else quiet) {
+                "Reopened row ignored the retained marker or verified grant"
+            }
             active = host(next::current, progress)
             gate.replay()
             check(!stale() && !fresh() && coordinator.refresh() == Failure(StoreFailure.Rejected))
             check(active.refresh() == Failure(StoreFailure.Unavailable))
-            check(progress.row == quiet && markers == listOf(true) && published.size == 3)
-            check(saved(file) == setOf(id) && key(file) == grant && acks == 1)
+            check(progress.row === opening)
+            unchanged()
             fake.failure = null
-            check((active.refresh() as Value).value.purchased() == setOf(id))
-            check(key(file) == grant && line.row === quiet)
         } else {
             active = coordinator
             progress = line
-            check((active.refresh() as Value).value.purchased() == setOf(id))
         }
-        val committed = key(file)
-        check(progress.row.action == BuyProgress.Action.Delivery && markers == listOf(true, false))
-        gate.replay()
-        check((active.refresh() as Value).value.purchased() == setOf(id))
-        check(saved(file) == setOf(id) && key(file) == committed && !markers.last())
-        check(progress.row.action == BuyProgress.Action.Delivery && fake.acknowledgements == setOf(paid.token))
-        if (interrupted) check(line.row === quiet && sheet.visible == null)
+        repeat(2) { round ->
+            check((active.refresh() as Value).value.purchased() == setOf(id))
+            gate.replay()
+            checkGrant()
+            check(marker == null && writes == 1 && clears == attempts + round + 1 && deletions == 1)
+            check(progress.row.action == BuyProgress.Action.Delivery && sheet.visible == null)
+            check(accepted == 1 && fake.acknowledgements == setOf(paid.token))
+            if (interrupted) check(line.row === quiet)
+        }
         check(acks == if (cut == AckCut.BeforeAcceptance) 2 else 1)
         check(published.takeLast(2) == listOf(setOf(id), setOf(id)) && published.size == 5)
         check(launches.single() === replacement && gate.admitted == 2 && !pay.consumeBuyPress())

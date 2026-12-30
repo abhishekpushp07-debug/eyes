@@ -1,7 +1,7 @@
 # P45.21 · Purchase failure drill
 
 From the L pockets directory, set JARS to the existing Kotlin 2.5.0, coroutines 1.11.0,
-JUnit 4.13.2 and Hamcrest 1.3 jars. Set D to D41 P39.02 and J to J50 proposals/book2/J.
+JUnit 4.13.2 and Hamcrest 1.3 jars. Set D to D P39.02 and J to J54 proposals/book2/J.
 Use absolute paths, Bash and JDK 21 on a filesystem with stable non-null file keys.
 
 ```bash
@@ -14,24 +14,30 @@ display price. Only the fresh click may reach the fake store. Replay the old lau
 through failed queries, a complete empty query and settlement. Expect two admitted
 presses, one launch, one durable grant and one acknowledgement.
 
-For the three interruptions run `bash P45.21/check.sh --interrupted`. Follow the
+For the four interruptions run `bash P45.21/check.sh --interrupted`. Follow the
 same replacement sequence until the fake has settled the exact pending payment.
 At this boundary the fake reports ownership but the grant file is still empty.
 Refresh to write the grant. Stop once just before the fake accepts acknowledgement
 and, in a separate run, just after it accepts but before the caller sees success.
-The third interruption occurs after the fake replies, just before clearing
-the pending marker. With the original session still current, a late Pending,
-Cancelled or Purchased callback must be rejected without a query or marker change.
+The last two interruptions occur after the fake replies, just before clearing
+the pending marker or just after it clears, before publication. In each case
+the original session is still current. A late Pending, Cancelled or Purchased
+callback must be rejected without a query or marker change.
 
-In all three runs replace the session and coordinator. Reconstruct the waiting row
-from the retained marker, replay the retired handlers and try an offline refresh.
-The same grant must remain on disk without publication or a fresh store launch.
+Replace the session and coordinator. Reconstruct the row from the actual retained
+product. With a marker the row waits for publication. Without a marker the row
+uses the reverified local grant to offer delivery immediately. Replay the retired
+handlers and try an offline refresh. The same grant must remain on disk without
+publication, a row change or a fresh store launch.
 
 Reconnect and refresh twice. The first case needs two call attempts in total,
-the lost reply and interrupted cleanup each need one. Each has exactly one accepted acknowledgement, one
-launch from two admissions, one unchanged grant file and a delivery row on the
-new host. The fake retains authoritative status for the exact token. This drill
-simulates the retained pending marker in memory. A real adapter still needs
+the other cases each need one. Each has exactly one accepted acknowledgement,
+one launch from two admissions and a delivery row on the new host. Check verified
+grant bytes and file identity from the first acknowledgement attempt onward.
+Both cleanup interruptions issue three clear requests. The other runs issue two.
+Each removes one marker. The fake retains authoritative status for the exact token.
+This drill keeps the marker in memory. P45.17 separately counts physical file
+deletions. A real adapter still needs
 durable markers, authoritative acknowledgement status and idempotent retry.
 
 The full run also covers 3,120 seeded cases and 21 separate refund histories.

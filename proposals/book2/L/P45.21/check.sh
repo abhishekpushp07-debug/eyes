@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-: "${D:?set D to D41 P39.02}" "${J:?set J to J50 proposals/book2/J}" "${JARS:?set JARS to existing jars}"
+: "${D:?set D to D P39.02}" "${J:?set J to J54 proposals/book2/J}" "${JARS:?set JARS to existing jars}"
 if [[ $# -gt 1 || ( $# == 1 && $1 != --replacement && $1 != --interrupted ) ]]; then
   echo "Usage: bash P45.21/check.sh [--replacement|--interrupted]" >&2
   exit 2
