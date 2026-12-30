@@ -108,7 +108,7 @@ internal class MoveRules(
         }
     }
 
-    /** What he can lay there. Nothing of it matters to a question outside the sitting, or to one that nobody can answer. */
+    /** What he can lay there. Nothing of it matters to a question outside the sitting, or to one that can never be answered. */
     private fun laid(
         ask: Int,
         hours: TableHours,

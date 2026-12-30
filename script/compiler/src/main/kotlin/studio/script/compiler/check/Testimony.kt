@@ -63,7 +63,7 @@ internal class Testimony(
     private fun written(stretch: Stretch): List<String> {
         if (pack.place(stretch.pc) !in kept) return emptyList()
         val seated = sitting.seats.map { it.who }
-        // What he says in a move is entered as his answer. In any other question it is a message like all others.
+        // His answer in a move is entered as one. In any other question it is a message like all others.
         val own = stretch.option?.takeIf { stretch.pc !in asked }?.let { answer(stretch.pc, it) }
         return hear(stretch).said.filter { it.who in seated }.map { it.words } +
             stretch.ops.flatMap(::shown) + listOfNotNull(own)
