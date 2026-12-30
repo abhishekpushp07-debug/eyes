@@ -21,8 +21,11 @@ state. Supply the authorized local contact for player lines. Starting publicatio
 old frame and consumes it even if the publisher throws or returns no state. While the writer binds
 a new frame, a synchronous draw or gesture cannot sample a partial selection or discard that frame.
 After delivery, reconcile the selected frame with the committed selector state and active line.
-Keep a matching frame issued inside the callback, including its original start and active duration.
-If the selection is still absent or foreign, issue a fresh frame before returning. Publish any
+If focus briefly returns to the starting frame, a successful reply cannot replace the newer
+frame issued inside the callback. Keep its original start and active duration. An absent or
+foreign selection observed when a speaker reply succeeds retires both frames immediately,
+even before the next draw. The same applies on a later draw or gesture. Confirm the active
+line and issue a fresh frame before resuming. Publish any
 returned preview as a unit. Read its caption and timing together. On reveal, verify the
 row and replace the preview with the committed snapshot. For delayed delivery pass the frame's
 exact state to the selector. A marker may change that state at the same offset during speech.
@@ -41,7 +44,7 @@ Run with existing pinned jars, Bash and JDK 21.
 LIB=/absolute/path/to/lib bash proposals/book2/D/P27.12/verify.sh
 ```
 
-Twelve synthetic unit cases and five cross-module routes. The routes alone use internal
+Fourteen synthetic unit cases and six cross-module routes. The routes alone use internal
 selector, director and caption APIs. Kernel IDs and pacing are doubles. P27.10, P27.11 and
 P27.09 remain prerequisites. Real performed binding, Android rendering and SHOT early,
 mid-line and waiting remain open. No formal JVM or SHOT pass. Preserve P25.25, Book 1 owner

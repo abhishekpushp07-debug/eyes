@@ -152,6 +152,48 @@ class LiveRecordingTest {
         assertEquals(1, acts)
     }
 
+    @Test fun aSuccessfulReplyWithNoFocusRetiresTheIssuedStop() = lostFocus(null)
+
+    @Test fun aSuccessfulReplyWithForeignFocusRetiresTheIssuedStop() {
+        val other = LiveRecording(thread, { selected }) { fail("foreign stop") }
+        val foreign = other.Frame(state.copy(), emptyList(), Hand.NUDGED_RECORDER_STOP, 0)
+        lostFocus(foreign)
+        selected = foreign
+        assertSame(foreign, other.frame())
+    }
+
+    private fun lostFocus(away: LiveRecording.Frame?) {
+        val guest = ContactId("guest")
+        val line = RecordingRow(2_000, guest, "Green", false)
+        val old = take.Frame(state, emptyList(), Hand.NUDGED_RECORDER_STOP, 0, line.offsetMs, 800)
+        selected = old
+        assertEquals(1_000L, take.timeMs(old, 400))
+        lateinit var issued: LiveRecording.Frame
+        assertNull(take.speaking(old, guest, line, 0, 800) {
+            val committed = it.copy(speaking = guest)
+            issued = take.Frame(committed, old.rows, old.hand, 0, line.offsetMs, 800, line)
+            selected = issued
+            assertEquals(IGNORED, stop.press(issued))
+            selected = away
+            committed
+        })
+        // The successful reply itself observed the loss. No intervening draw is required.
+        for (stale in listOf(old, issued)) {
+            selected = stale
+            assertEquals(IGNORED, stop.press(stale))
+            assertFalse(stop.takePulse(stale))
+            assertNull(take.timeMs(stale, 800))
+        }
+        val approved = take.Frame(issued.state, issued.rows, issued.hand, 0, line.offsetMs, 800, line)
+        selected = approved
+        assertEquals(1_000L, take.timeMs(approved, 200))
+        assertEquals(1_500L, take.timeMs(approved, 600))
+        assertTrue(stop.takePulse(approved))
+        assertEquals(ACT, stop.press(approved))
+        assertEquals(IGNORED, stop.press(approved))
+        assertEquals(1, acts)
+    }
+
     @Test fun ambiguousDeliveryAndRecursivePressCannotReleaseTwice() {
         val live = LiveRecording(thread, { selected }) { frame ->
             acts++

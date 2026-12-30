@@ -268,6 +268,67 @@ class LiveRouteTest {
         assertEquals(listOf(last), acts)
     }
 
+    @Test fun restoredOldFocusCannotOverwriteTheIssuedCaptionButLaterFocusLossRetiresIt() {
+        val thread = ThreadId("take")
+        val hall = ThreadId("hall")
+        val guest = ContactId("guest")
+        val line = RecordingRow(1_761, guest, "Blue", false)
+        var selected: LiveRecording.Frame? = null
+        val acts = mutableListOf<LiveRecording.Frame>()
+        val live = LiveRecording(thread, { selected }, acts::add)
+        lateinit var before: LiveRecording.Frame
+        lateinit var issued: LiveRecording.Frame
+        lateinit var owner: RecorderSelector
+        owner = RecorderSelector { state, changed ->
+            if (changed == null && state is RecorderState.Live && state.speaking == guest) {
+                issued = live.Frame(state, owner.recordingRows(thread), Hand.NUDGED_RECORDER_STOP,
+                    100, line.offsetMs, 800, line)
+                selected = issued
+                assertFalse(live.stop.takePulse(issued))
+                selected = before
+            }
+        }
+        val take = assertNotNull(owner.start(thread, "Room"))
+        assertTrue(owner.notice(take, 0, hall, 119))
+        before = live.Frame(owner.recorder as RecorderState.Live, owner.recordingRows(thread),
+            Hand.AWAITING_RECORDER_STOP, 100, line.offsetMs, 800)
+        selected = before
+        assertEquals(940L, live.timeMs(before, 500))
+        assertNull(live.speaking(before, guest, line, 100, 800) {
+            assertTrue(owner.speaking(take, guest, it))
+            owner.recorder as RecorderState.Live
+        })
+        assertNull(live.frame())
+        selected = issued
+        assertSame(issued, live.frame())
+        assertSame(line, issued.caption)
+        assertEquals(940L, live.timeMs(issued, 300))
+        selected = null
+        assertNull(live.frame())
+        for (stale in listOf(before, issued)) {
+            selected = stale
+            assertEquals(Feedback.IGNORED, live.stop.press(stale))
+            assertFalse(live.stop.takePulse(stale))
+            assertNull(live.timeMs(stale, 900))
+        }
+        assertTrue(owner.notice(take, 1, hall, 119))
+        assertFalse(owner.reveal(take, 2, line, issued.state))
+        val fresh = live.Frame(owner.recorder as RecorderState.Live, owner.recordingRows(thread),
+            issued.hand, issued.startedMs, line.offsetMs, issued.durationMs, line)
+        selected = fresh
+        assertEquals(1_350L, live.timeMs(fresh, 700))
+        assertTrue(live.stop.takePulse(fresh))
+        assertTrue(owner.reveal(take, 2, line, fresh.state))
+        val last = live.Frame(owner.recorder as RecorderState.Live, owner.recordingRows(thread), fresh.hand, 900)
+        selected = last
+        assertEquals(listOf(RecordingRow.notification(119), RecordingRow.notification(119), line), last.rows)
+        assertEquals(1_761L, live.timeMs(last, 900))
+        assertFalse(live.stop.takePulse(last))
+        assertEquals(Feedback.ACT, live.stop.press(last))
+        assertEquals(Feedback.IGNORED, live.stop.press(last))
+        assertEquals(listOf(last), acts)
+    }
+
     @Test fun anEqualGapCannotReopenSpeechOrClearANewPlayerLine() {
         val thread = ThreadId("take")
         val owner = RecorderSelector()
