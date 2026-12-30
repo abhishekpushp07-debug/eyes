@@ -130,6 +130,12 @@ public object Places {
             Ask.TAPE -> names.takeIf { it.size == PAIR }?.let { (a, b) -> reading(place, a, b) }?.let(place::ends)
         }
 
+    /** True for what can be answered now in a place he holds. An offered answer is held to the same as his finger. */
+    internal fun takes(
+        state: SessionState,
+        target: Target,
+    ): Boolean = held(state).any { place -> question(state, place)?.ask?.let { it == asking(place, target) } == true }
+
     /** The other way round: what would have to be done in [place] to give this target. */
     private fun asking(
         place: PlaceRef,

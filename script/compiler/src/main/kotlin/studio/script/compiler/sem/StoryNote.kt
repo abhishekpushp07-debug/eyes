@@ -7,11 +7,13 @@ import studio.kernel.StoryClock
 public sealed interface StoryNote {
     public val ref: SourceRef
 
-    /** From here the player holds the phone of [who], a name or alias of the cast. */
+    /** From here the player holds the phone of [who], as [holder] where that is somebody else. Both are names of the cast. */
     public data class Phone(
         val who: String,
         val from: StoryClock?,
         override val ref: SourceRef,
+        val day: DayPhrase? = null,
+        val holder: String? = null,
     ) : StoryNote
 
     /** What came between two times while this phone lay away. */
@@ -89,6 +91,11 @@ public sealed interface StoryNote {
     public data class Then(
         override val ref: SourceRef,
     ) : StoryNote
+
+    /** What the item below says wrong is said wrong on purpose. */
+    public data class Meant(
+        override val ref: SourceRef,
+    ) : StoryNote
 }
 
 /** How the player does it, after `HOW:`. */
@@ -116,4 +123,43 @@ public sealed interface Way {
 
     /** Free words: somebody has to read them. */
     public data object Other : Way
+}
+
+/** The date a PHONE note means, by the words right after its hour. Any other words there are for people. */
+public data class DayPhrase(
+    val kind: DayWord,
+    val word: String,
+) {
+    override fun toString(): String = kind.form.replace("%s", word)
+
+    internal companion object {
+        /** A capital, a second space, a full stop or a missing "the" leaves the date as clear as it was. */
+        fun read(clause: String): DayPhrase? {
+            val said =
+                clause
+                    .lowercase()
+                    .replace(spaces, " ")
+                    .removeSuffix(".")
+                    .replace(bare, "$1the $2 $3")
+            return DayWord.entries.firstNotNullOfOrNull { kind ->
+                kind.words.matchEntire(said)?.let { DayPhrase(kind, it.groupValues.last()) }
+            }
+        }
+
+        private val spaces = Regex("\\s+")
+
+        /** "Next door" is no date. */
+        private val bare = Regex("^(later )?(same|next) (day|morning|noon|afternoon|evening|night)\\b")
+    }
+}
+
+public enum class DayWord(
+    internal val form: String,
+) {
+    AGAIN("the same %s again"),
+    NEXT("the next %s"),
+    LATER("later the same %s"),
+    ;
+
+    internal val words: Regex = Regex(form.replace("%s", """(\p{L}+)"""))
 }

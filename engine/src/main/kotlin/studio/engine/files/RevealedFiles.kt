@@ -2,6 +2,7 @@ package studio.engine.files
 
 import studio.engine.vm.Emit
 import studio.engine.vm.Step
+import studio.engine.world.EpisodeKey
 import studio.engine.world.Item
 import studio.engine.world.Status
 import studio.kernel.TitleId
@@ -12,6 +13,7 @@ import studio.script.model.ir.FileDirectory
 import studio.script.model.ir.FileOrigin
 import studio.script.model.ir.FileVisibility
 import studio.script.model.pack.TitlePack
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * One immutable projection per save and branch. Only [visible] is for the app.
@@ -21,8 +23,10 @@ internal class RevealedFiles private constructor(
     private val title: TitleId,
     private val directory: FileDirectory,
     private val pending: Set<FileVisibility>,
+    shut: Set<String> = emptySet(),
 ) {
-    val visible: FileDirectory = directory.without(pending)
+    val visible: FileDirectory = directory.without(pending, shut)
+    private val behindLocks = ConcurrentHashMap<Set<String>, RevealedFiles>()
     val complete: Boolean get() = pending.isEmpty()
     private val anchors = pending.filterIsInstance<FileVisibility.AtAnchor>().mapTo(mutableSetOf()) { it.pc }
 
@@ -31,6 +35,14 @@ internal class RevealedFiles private constructor(
         thread.preexisting &&
             thread.kind != ThreadKind.ARCHIVE &&
             directory.files.none { (it.source as? FileContent.OldChat)?.id == thread.id }
+
+    /** The same files without these locked [folders]. Always the same object for the same folders: pages compare it. */
+    fun behind(folders: Set<String>): RevealedFiles =
+        if (folders.isEmpty()) {
+            this
+        } else {
+            behindLocks.getOrPut(folders) { RevealedFiles(title, directory, pending, folders) }
+        }
 
     fun watches(event: Emit.ItemAdded): Boolean = event.pc in anchors || event.item is Item.PinDrop
 
@@ -49,6 +61,16 @@ internal class RevealedFiles private constructor(
             }
         return if (unlocked.isEmpty()) this else RevealedFiles(title, directory, pending - unlocked)
     }
+
+    /** The lines of earlier evenings of this season at which a file opened, or did not. */
+    fun before(now: EpisodeKey): Set<FileVisibility.AtAnchor> =
+        pending.filterIsInstance<FileVisibility.AtAnchor>().filterTo(mutableSetOf()) {
+            it.origin.season == now.season && it.origin.episode < now.episode
+        }
+
+    /** What he held on an earlier evening he still has. */
+    fun keeping(opened: Set<FileVisibility>): RevealedFiles =
+        if (pending.none(opened::contains)) this else RevealedFiles(title, directory, pending - opened)
 
     companion object {
         private const val BEFORE_FIRST = 0
@@ -96,8 +118,12 @@ private fun Step.shows(
     }
 }
 
-private fun FileDirectory.without(hidden: Set<FileVisibility>): FileDirectory {
-    val entries = files.filterNot { it.visibleFrom in hidden }
-    val used = entries.mapTo(mutableSetOf()) { it.details.folder }
-    return FileDirectory(folders.filter { it.id in used }, entries)
+/** A folder is listed once it holds something. A [shut] one shows its name, as a locked album does, and says nothing more. */
+private fun FileDirectory.without(
+    hidden: Set<FileVisibility>,
+    shut: Set<String>,
+): FileDirectory {
+    val there = files.filterNot { it.visibleFrom in hidden }
+    val used = there.mapTo(mutableSetOf()) { it.details.folder }
+    return FileDirectory(folders.filter { it.id in used }, there.filterNot { it.details.folder in shut })
 }

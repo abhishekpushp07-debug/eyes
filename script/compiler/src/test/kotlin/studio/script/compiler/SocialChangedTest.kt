@@ -25,7 +25,7 @@ import kotlin.test.assertEquals
 @Suppress("MagicNumber")
 internal class SocialChangedTest {
     private val asked = morning("22:30").script
-    private val words = Target.Message(ThreadId("page"), "on the night bus")
+    private val words = Target.Message(ThreadId("page"), "On the night bus")
 
     /** The post, then what happens on the page, then the question. */
     private fun after(

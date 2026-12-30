@@ -36,6 +36,10 @@ public class BenchPair internal constructor(
 
     /** This phone cannot play one of the two files. It stays so until others are opened. */
     public val broken: StateFlow<Boolean> = fails.asStateFlow()
+    private val silent = MutableStateFlow(false)
+
+    /** The last [play] found no sound to be allowed, as [BenchState.mute]. */
+    public val mute: StateFlow<Boolean> = silent.asStateFlow()
     private var transport: PairTransport? = null
     private var speech: AutoCloseable? = null
     private var want = PairOrder()
@@ -68,6 +72,7 @@ public class BenchPair internal constructor(
         val mine = transport ?: return
         if (want.run) return
         speech = speech ?: lease(::silenced, mine::volume)
+        silent.value = speech == null
         order(want.copy(run = true, turn = want.turn.inc()))
     }
 
@@ -92,6 +97,7 @@ public class BenchPair internal constructor(
         transport = null
         speech?.close()
         speech = null
+        silent.value = false
     }
 
     /** A call, a lock, a pulled plug, or another voice. */

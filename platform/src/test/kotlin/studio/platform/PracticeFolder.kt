@@ -39,7 +39,10 @@ internal class PracticeFolder(
             initialize(ECGenParameterSpec("secp256r1"))
             generateKeyPair()
         }
-    private val trusted = TrustedKeys.read(assertNotNull(TrustedKeys.line(signer.public)))
+
+    /** What an app that trusts this studio carries as its list. */
+    val list = assertNotNull(TrustedKeys.line(signer.public))
+    private val trusted = TrustedKeys.read(list)
     private val ring = KeyRing(listOf("title", "s1/e01", "s1/e02").associateWith { bytes(SealedPack.KEY_BYTES) })
     private val mark = BuildMark.create(bytes(BuildMark.LENGTH))
     private val door = DoorPlace(ID, DOOR, mark)
@@ -56,6 +59,8 @@ internal class PracticeFolder(
         if (key != null) doors.keep(ID, ring.wrap(door, key, bytes(NONCE)), key)
         return TitleSeal({ trusted }, doors)
     }
+
+    private fun doorOf(number: Int) = DoorPlace(ID, number, BuildMark.create(bytes(BuildMark.LENGTH)))
 
     val wrongKey: ByteArray get() = doorKey.reversedArray()
 
@@ -78,25 +83,30 @@ internal class PracticeFolder(
 
     fun bundled(path: String) = app.assets.open("titles/mini/$path").use { it.readBytes() }
 
-    fun signed(files: Map<String, ByteArray>) = files + statement(files, null)
+    fun signed(files: Map<String, ByteArray>) = files + statement(files)
 
-    fun sealed(files: Map<String, ByteArray>): Map<String, ByteArray> {
+    /** @param neighbour another guest of the same build, whose door stands before his. */
+    fun sealed(
+        files: Map<String, ByteArray>,
+        neighbour: Boolean = false,
+    ): Map<String, ByteArray> {
         val locked =
             files.mapValues { (path, bytes) ->
                 val slot = path.removeSuffix(".pack").takeIf { it in ring.slots } ?: "title"
                 val key = assertNotNull(ring[slot])
                 if (path == "index.json") bytes else SealedPack.seal(bytes, slot, key, bytes(NONCE), ID, path)
             }
-        return locked + statement(files, door)
+        return locked +
+            statement(files, *listOfNotNull(NEIGHBOUR.takeIf { neighbour }?.let(::doorOf), door).toTypedArray())
     }
 
     private fun statement(
         files: Map<String, ByteArray>,
-        place: DoorPlace?,
+        vararg places: DoorPlace,
     ): Map<String, ByteArray> {
-        val doors = listOfNotNull(place?.let { ring.wrap(it, doorKey, bytes(NONCE)) })
+        val doors = places.map { ring.wrap(it, if (it == door) doorKey else wrongKey, bytes(NONCE)) }
         val index = Hash.sha256(files.getValue("index.json")).hex
-        val text = SealStatement(ID, DOOR, index, listOf("s1/e01", "s1/e02"), doors).encode()
+        val text = SealStatement(ID, DOOR, index, listOf("s1/e01", "s1/e02"), "en", doors).encode()
         return mapOf("seal.json" to text, "seal.sig" to PackSignature.sign(text, signer).encode())
     }
 
@@ -140,6 +150,7 @@ internal class PracticeFolder(
         val FILM_ID = AssetId("film")
         val FILM = ByteArray(FILM_SIZE) { (it / Byte.SIZE_BITS).toByte() }
         const val DOOR = 1
+        private const val NEIGHBOUR = 2
         private const val FILM_SIZE = 5 * 1024 * 1024
         const val NOTE = "note.json"
         private const val ONE = 8

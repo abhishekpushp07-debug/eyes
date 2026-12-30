@@ -24,7 +24,7 @@ import kotlin.test.assertTrue
 /** Real atomic save, codec and loader, with a fresh virtual disk for each attempt. */
 internal class OpeningSlot(
     private val title: TitlePack,
-    private val pack: EpisodePack,
+    private vararg val packs: EpisodePack,
 ) : AutoCloseable,
     PackSource {
     constructor(plan: OpeningPlan) : this(plan.title, plan.pack)
@@ -43,7 +43,7 @@ internal class OpeningSlot(
 
     override suspend fun title(id: TitleId) = Outcome.Ok(title.also { check(it.manifest.id == id) })
 
-    override suspend fun episode(key: EpisodeKey) = Outcome.Ok(pack.also { check(it.header.episode == key.episode) })
+    override suspend fun episode(key: EpisodeKey) = Outcome.Ok(packs.single { it.header.episode == key.episode })
 
     override fun openAsset(
         title: TitleId,

@@ -41,7 +41,7 @@ private fun parsingCases() =
         ProblemCode.PARSE_LINE to
             DiagnosticFixture(
                 ::rawCase,
-                "The line has no recognized form. Check its prefix or message time and speaker.",
+                "The line has no recognized form. Check its prefix or message time and speaker. If it looks right, type its spaces again.",
             ),
         ProblemCode.PARSE_OPTION to
             DiagnosticFixture(::rawCase, "The option has an invalid tag. Use ok, x or a valid pin tag."),

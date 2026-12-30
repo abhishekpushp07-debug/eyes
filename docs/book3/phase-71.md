@@ -135,11 +135,16 @@ Done when:
 
 Depends on: P70.03, S10 deadline
 
-Files: `engine/src/main/kotlin/studio/engine/paper/SpeechReader.kt`, `engine/src/main/kotlin/studio/engine/paper/SpeechView.kt`, `engine/src/test/kotlin/studio/engine/paper/SpeechReaderTest.kt`
+Files: `engine/src/main/kotlin/studio/engine/paper/SpeechReader.kt`, `engine/src/main/kotlin/studio/engine/paper/SpeechView.kt`, `script/model/src/main/kotlin/studio/script/model/story/Speeches.kt`, `engine/src/test/kotlin/studio/engine/paper/SpeechReaderTest.kt`
 
 A speech is a run of ordinary questions, one for each breath. The options with the same label are the same point. The view gives his card: the points still
 unsaid, those said in order, the silences, and whether the floor is his now or the room is answering. A point said once is not offered again. When it is
-over the speech is a paper too, if the writer gave it a title.
+over the speech is a paper too, if the writer gave it a title: his own words as the room heard them, else the point, and an empty line for a silence.
+
+Decided while building: his answer is his at once, the next breath only when the room has finished; the card shows no point before a question has offered it;
+if the story takes the floor from him early, the card goes with the first line after the speech and not a moment sooner, for that would tell him.
+A point the room pushes back (`RETRY`) has been said: it leaves the card and stands on the paper with the rest, and the breath is still his, also the last one. The minute
+stands in the margin only where it changes, as in every record, so a line of the same minute as the one before has none.
 
 Done when:
 - [JVM] SpeechReaderTest: said points leave the card and keep their order; between two questions the floor is the room's; a silence stands in the order
@@ -149,7 +154,7 @@ Done when:
 
 Depends on: P71.04
 
-Files: `engine/src/main/kotlin/studio/engine/paper/Quotes.kt`, `engine/src/test/kotlin/studio/engine/paper/QuotesTest.kt`
+Files: `engine/src/main/kotlin/studio/engine/paper/Quotes.kt`, `script/model/src/main/kotlin/studio/script/model/story/QuoteTable.kt`, `engine/src/test/kotlin/studio/engine/paper/QuotesTest.kt`
 
 A revealed line of the story can carry a quotation: a paper of his and a tag. The reader finds the first unstruck line of that paper with the tag, else the
 struck one marked as struck, else nothing at all; the story's own line stands either way. Papers of finished episodes are loaded once at the start of
@@ -157,8 +162,10 @@ the session, never while a row is drawn.
 
 Contract:
 ```kotlin
-public class Quotes(papers: WrittenPapers) { suspend fun prepare(frame: SessionState); fun at(frame: SessionState, seq: Int): Quoted? }  // title, day, words, struck
+public class Quotes(papers: WrittenPapers) { suspend fun prepare(frame: SessionState); fun at(frame: SessionState, seq: Int): Quoted? }  // paper, line, words, struck
 ```
+
+A paper signed tonight is quoted from the row after its signature on: what he signs later never appears under a line he has already heard.
 
 Done when:
 - [JVM] QuotesTest: the sentence written in episode 1 stands in episode 3 letter by letter, for every one of the fixture's compositions; a road on which
@@ -184,6 +191,10 @@ Texts are the writer's: the binding hands them through letter by letter, in ever
 question is set when the keyword did not. Nothing else of the episode changes.
 An option's label is shown as what he did ("You sign"), so the page for writers warns against writing the reason of a refusal into it.
 
+Decided while building: the block is `[statements.first]` with one row to a line, like every other table (`docs/bindings/statements.md`). A form names its question by
+the line, `at`. A rule is one row with `needs`, `bars` or `apart = ["knew", "never"]`: each tag may stand there and the two together may not, and the page points at the line
+of the pair he wrote last. Two papers of one evening have two ids. `words` is one number: a title has one language, so its table is the table of that language.
+
 Done when:
 - [JVM] ClauseBindingTest: the example lowers to the record of `ClausesTest`; operations are byte for byte those without the block; a second clause of
   one id, a rule for a tag nobody says, a missing `why`, more than 12 places, 6 sentences a place or 12 words of a reply are refused with their line
@@ -197,6 +208,9 @@ Files: `script/compiler/src/main/kotlin/studio/script/compiler/bind/ClauseTarget
 `targets = ["clauses(needs(knew), bars(monday), most(3))"]`; `needs(a, b)` is one of the two, two `needs` are both; `needs(~knew)` is "written and struck";
 `clauses()` is anything else. A name may be a clause or a tag, a tag stands for its clauses. The first option that fits wins, as everywhere.
 The compiler works out one valid page for the option and keeps it as the example.
+
+Decided while building: a name that is a sentence and a tag at once is refused only when the two mean different sentences, so the row `knew` may say `knew`. A tag stands for its
+retired sentences too, for a page that was signed before meets the same answer again. The example is the shortest page that no earlier answer takes.
 
 Done when:
 - [JVM] ClauseTargetsTest: each form above; the example matches its own option and not an earlier one; a name that is neither clause nor tag, and one
@@ -212,6 +226,9 @@ All compositions that keep the rules are counted before they are built, and buil
 every set of its words (at most twelve words, which are 4,095 sets), a struck line only where an answer asks about it. Above 4,096 the count is refused with the places that cost most.
 A page that reaches no answer and an answer that no page reaches are errors, each with the shortest such page written out; so is a rule nothing can satisfy.
 
+Decided while building: an answer that pushes the page back leaves it to the next one, for the page can come again. The answer of a silence needs no page. A form with too many
+rows is told so first, and its answers are looked at when it is mended.
+
 Done when:
 - [JVM] ClauseCheckTest: the count of a table worked out by hand (three places of 3, 2, 1: 23 pages, the empty one left out); 4,096 passes and 4,097
   does not; the shortest page without an answer is the one a person finds; 4,096 pages against 8 options stay under 200 ms on this computer
@@ -220,9 +237,9 @@ Done when:
 
 Depends on: P71.08
 
-Files: `script/compiler/src/main/kotlin/studio/script/compiler/bind/SpeechBinding.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/SpeechBindingTest.kt`, `script/model/src/main/kotlin/studio/script/model/story/Speeches.kt`, `docs/book3/bind/speech.md`
+Files: `script/compiler/src/main/kotlin/studio/script/compiler/bind/SpeechBinding.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/SpeechBindingTest.kt`, `docs/bindings/speeches.md`
 
-`[[speech]] id, name, at = ["Begin.", "And then?", "And last?"], paper?`: consecutive questions, the same labels in each, every one with a deadline and an
+`[speeches.closing] name, breaths = ["Begin.", "And then?", "And last?"], paper?`: consecutive questions, the same labels in each, every one with a deadline and an
 option for the silence. Refused: a gap with another question in it, a point that stands only once in the middle, no silence.
 
 Done when:
@@ -232,13 +249,14 @@ Done when:
 
 Depends on: P71.08
 
-Files: `script/compiler/src/main/kotlin/studio/script/compiler/bind/QuoteBinding.kt`, `script/compiler/src/main/kotlin/studio/script/compiler/check/QuotedBackCheck.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/QuoteBindingTest.kt`, `script/model/src/main/kotlin/studio/script/model/story/QuoteTable.kt`
+Files: `script/compiler/src/main/kotlin/studio/script/compiler/bind/QuoteBinding.kt`, `script/compiler/src/main/kotlin/studio/script/compiler/check/QuotedBackCheck.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/QuoteBindingTest.kt`
 
-`[[quote]] at = 'message(kit, "Page one.")' paper = "e1/first" says = "knew"`. The season is checked as a whole: the paper is of an earlier point of the season,
+`[quotes.page-one] at = 'message(kit, "Page one.")' paper = "form" says = "knew"`, the paper by the id its form has, one in a season. The season is checked as a whole: the paper is of an earlier point of the season,
 the tag exists. If the line can be reached on a road without that sentence, the writer gets a warning with the road: his line will stand alone there.
 
 Done when:
 - [JVM] QuoteBindingTest: a paper of a later episode is refused; the warning names the branch; a line behind the right condition gives none
+- [JVM] QuoteBindingTest: whoever quotes the paper and could not have seen it on some road (the season's ledger, S03) gives a warning with the road (HOLES G58, G59)
 
 ## P71.13 [U] titles: The key, the two words, the reading
 
@@ -275,8 +293,12 @@ A sheet with its printed head, ruled lines, his sentences in the hand of the pla
 written runs in from the left over 240 ms, drawn by clipping and never laid out again; with reduced motion it is there at once. The next open line
 breathes a little; nothing else on the page moves. Long sentences in Devanagari break between words and keep the ruling.
 
+Decided while building: the open line draws breath twice and then stands still, so a page that waits asks for no frames. What stood there when the page was laid
+down is not written again. A place is as high before a line is written as after it, in every script and letter size, so nothing below it moves, and the open
+line is brought back into sight when the slip grows over it. Read aloud, a line says what stands on it first and then what he struck. The signed page is drawn with P71.17.
+
 Done when:
-- [SHOT] StatementPageTest: empty, half, with a struck line, signed; three languages; 360 dp and tall, dark and light, font 1.0 and 1.5
+- [SHOT] StatementPageTest: empty, half, with a struck line, full; Latin and Devanagari letters; 360 dp and tall, dark and light, font 1.0 and 1.5
 - [JVM] writing a line recomposes that line only; nothing is allocated while it runs
 
 ## P71.16 [U] :surfaces: The sentence under the thumb
@@ -346,6 +368,7 @@ open it. Under the line that quotes him stands his sentence, set as a quotation 
 Done when:
 - [SHOT] QuotedPaperTest: a quotation of one line and of three, struck and not; the paper in the file list and open
 - [JVM] a tap on the quotation opens that line
+- [JVM] two episodes later and after an update that rewords the form, the pin opens the version he signed (HOLES G56)
 
 ## P71.21 [S] :engine: His own line as a proof
 

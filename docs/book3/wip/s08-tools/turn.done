@@ -1,0 +1,14 @@
+killed       -0s 'it.kind == LayerKind.VOICE && it.left != it.right' -> 'it.kind == LayerKind.VOICE'
+killed       -0s 'LocalLayoutDirection provides LayoutDirection.Ltr' -> 'LocalLayoutDirection provides LayoutDirection.Rtl'
+killed       -0s 'onlyIf(looks == side)' -> 'onlyIf(true)'
+killed       -0s 'at < EDGE' -> 'at < 0f'
+killed        0s 'val size = key.measure(room)\n            layout(size.width, size.heigh' -> 'val size = key.measure(room)\n            layout(size.width, '
+killed       -0s 'turn.to(hands().stepTo(to))' -> 'turn.to(to)'
+killed       -0s 'turn <= -HALFWAY' -> 'turn < 0'
+killed       -0s 'SoundSide.LEFT -> turn\n' -> 'SoundSide.LEFT -> -turn\n'
+SURVIVED     -0s 'abs(to) < STOP' -> 'abs(to) < 0f'
+SURVIVED     -0s 'to > whole - STOP' -> 'to > whole'
+killed       -0s 'slice?.cover?.let(::share) ?: WHOLE' -> 'WHOLE'
+killed       -0s 'slice?.sides(over)?.let(::share) ?: WHOLE' -> 'WHOLE'
+
+[killed]

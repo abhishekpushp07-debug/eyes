@@ -1,5 +1,7 @@
 package studio.script.compiler.bind.story
 
+import studio.kernel.ContactId
+import studio.kernel.PhoneId
 import studio.kernel.Problem
 import studio.kernel.Severity
 import studio.script.compiler.CheckedSeason
@@ -13,6 +15,7 @@ import studio.script.compiler.read.ManifestReader
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.SysEvent
+import studio.script.model.story.PhoneTurns
 import studio.script.model.story.PhonesTable
 import studio.script.model.story.StoryEvents
 import java.nio.file.Files
@@ -44,42 +47,44 @@ internal fun smallTitle(
             index,
             text,
             ->
-            folder.file("seasons/s1/e${index + 1}.story", text.trimIndent() + "\n")
+            folder.file("seasons/s1/e${index + 1}.story", text.told("book/phones.toml" in files) + "\n")
         }
         files.forEach { (path, text) -> folder.file(path, text.trimIndent() + "\n") }
-        val read = ManifestReader.read(folder)
-        val source = assertNotNull(read.getOrNull(), read.problemsOrEmpty().toString())
-        val tree = bindSeason(source, source.manifest.seasons.single(), false)
-        val bound = checkBoundSeason(source, tree, SeedBinding.compileTitle(source, listOf(tree)))
-        val played = bound.copy(episodes = bound.episodes.map { it.withHands() })
-        return finishSeasons(source, listOf(played), listOf(WriterTable(PhonesTable.TABLE))).single()
+        return checkedTitle(folder)
     } finally {
         @OptIn(ExperimentalPathApi::class)
         folder.deleteRecursively()
     }
 }
 
-internal val CheckedSeason.errors: List<Problem> get() = problems.filter { it.severity == Severity.ERROR }
-
-/** Until the compiler knows how a writer hands a phone over: the line `* PHONE found kit` does it here. */
-private fun LoweredEpisode.withHands(): LoweredEpisode {
-    val ops =
-        pack.ops.map { op ->
-            val words = hand.matchEntire((op as? Op.Narrate)?.beats?.first().orEmpty())?.destructured ?: return@map op
-            val (phone, holder) = words
-            Op.Sys(SysEvent(StoryEvents.HANDOVER, mapOf("phone" to phone, "holder" to holder)))
-        }
-    return copy(pack = pack.run { EpisodePack(header, ops, interactions, pages, pins, places, assets, direction) })
+/** The first season of the title in [folder], with every check of the gate. */
+internal fun checkedTitle(folder: Path): CheckedSeason {
+    val read = ManifestReader.read(folder)
+    val source = assertNotNull(read.getOrNull(), read.problemsOrEmpty().toString())
+    val tree = bindSeason(source, source.manifest.seasons.single(), false)
+    val bound = checkBoundSeason(source, tree, SeedBinding.compileTitle(source, listOf(tree)))
+    return finishSeasons(source, listOf(bound)).single()
 }
 
-private val hand = Regex("PHONE (.+) (.+)")
+internal val CheckedSeason.errors: List<Problem> get() = problems.filter { it.severity == Severity.ERROR }
+
+/** With `book/phones.toml` an episode begins with Ash's own phone, said in the line below its title, unless that line names another one. Without the file nobody hands one over. */
+internal fun String.told(phones: Boolean): String {
+    val text = trimIndent()
+    val title = text.substringBefore("\n")
+    return when {
+        !phones -> text.replace(Regex("# PHONE: .+\n"), "")
+        text.startsWith("$title\n# PHONE:") -> text
+        else -> text.replaceFirst(title, "$title\n# PHONE: Ash")
+    }
+}
 
 private fun Path.file(
     name: String,
     text: String,
 ) = resolve(name).createParentDirectories().writeText(text)
 
-/** `book/phones.toml` of the invented title. Which conversation lies on which phone follows from the script. */
+/** `book/phones.toml` of the invented title. Ash has a phone, so at the desk it is the desk that holds the other one. */
 internal const val PHONES = """
 [[phone]]
 id = "mine"
@@ -87,6 +92,7 @@ owner = "ash"
 [[phone]]
 id = "found"
 owner = "kit"
+guests = ["desk"]
 """
 
 private const val TITLE = """
@@ -118,32 +124,37 @@ owner = "Ash"
 
 private const val CAST = """
 [[contacts]]
+id = "me"
+name = "ME"
+kind = "ME"
+[[contacts]]
 id = "ash"
 name = "Ash"
-aliases = ["ME"]
-kind = "ME"
 [[contacts]]
 id = "nell"
 name = "Nell"
 [[contacts]]
 id = "kit"
 name = "Kit"
+[[contacts]]
+id = "desk"
+name = "Desk"
 [[threads]]
-id = "nell"
+id = "mine-nell"
 written = "Nell"
 title = "Nell"
 kind = "CHAT"
 host = "chat"
 members = ["ash", "nell"]
 [[threads]]
-id = "kit-nell"
+id = "found-both"
 written = "Kit and Nell"
 title = "Nell"
 kind = "GROUP"
 host = "chat"
 members = ["ash", "kit", "nell"]
 [[threads]]
-id = "old"
+id = "mine-old"
 written = "ARCHIVE · Old"
 title = "Old"
 kind = "ARCHIVE"

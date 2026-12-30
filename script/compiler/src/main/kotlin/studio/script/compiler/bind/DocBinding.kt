@@ -31,6 +31,9 @@ public data class DocBinding(
     public companion object {
         private const val ABBREVIATION = 3
 
+        /** A register that a person kept by hand. Without the word it is the printed list of a machine. */
+        private const val BOOK = "book"
+
         private fun validDate(value: String): Boolean {
             val name = value.substringAfter(' ').substringBefore(' ')
             val full = Month.entries.find { it.name.equals(name, ignoreCase = true) }
@@ -73,6 +76,16 @@ public data class DocBinding(
             }
         }
 
+        private fun fault(
+            anchors: Anchors,
+            document: DocBinding,
+        ): String? =
+            when {
+                document.kind == "log" && (document.block["form"] ?: BOOK) != BOOK -> "form is \"$BOOK\" or is left out"
+                document.id.isBlank() || !valid(anchors, document) -> "Invalid ${document.kind} entry"
+                else -> null
+            }
+
         public fun read(
             anchors: Anchors,
             kind: String,
@@ -81,9 +94,7 @@ public data class DocBinding(
             val name = if (kind == "info") "thread" else "id"
             val id = block[name].orEmpty()
             val result = DocBinding(kind, id, block)
-            if (id.isBlank() || !valid(anchors, result)) {
-                return Outcome.Err(listOf(invalid(block.ref, "Invalid $kind entry")))
-            }
+            fault(anchors, result)?.let { return Outcome.Err(listOf(invalid(block.ref, it))) }
             val key = block["pin"] ?: return Outcome.Ok(result)
             val pin =
                 anchors.tree.pins.pins[PinId(key)]

@@ -44,6 +44,7 @@ import kotlinx.collections.immutable.PersistentList
 import studio.apps.files.evidenceButton
 import studio.apps.files.fileActionButton
 import studio.apps.files.readerColumn
+import studio.apps.files.rememberAnswer
 import studio.script.model.LexKeys
 import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Target
@@ -156,7 +157,7 @@ private fun inHand(
     val line = row.printed
     Row(Modifier.fillMaxWidth().background(Studio.colors.surface2).padding(Studio.dimens.space12)) {
         Text(line, Modifier.weight(FILL), Studio.type.mono)
-        val answer = actions.answer?.let { send -> { send(target) } }
+        val answer = rememberAnswer(target, actions.answer)
         evidenceButton(LocalArgumentLinks.current?.offer(target), answer, line) { paper.held == row.number }
     }
 }

@@ -65,27 +65,45 @@ internal class MoveRules(
 
     /** The breath between question and answer needs an end, and what happens when nobody speaks. */
     private fun objection(question: InteractionDef): String? {
-        if (move.kind != MoveKind.OBJECTION) return null
+        val button = question.tool == MoveKind.OBJECTION.word()
+        if (move.kind !=
+            MoveKind.OBJECTION
+        ) {
+            return "This question is asked as one. Write kind = \"objection\"".takeIf { button }
+        }
         val direction = pack.direction["choice.${move.at.pc}"].orEmpty()
         val passed = (direction["onTimeout"] as? JsonPrimitive)?.intOrNull
         return when {
-            direction["deadline"] == null -> "Give it a deadline in [[choice]], or she never gets to answer"
+            direction["deadline"] == null -> {
+                "Give it a deadline in [[choice]], or she never gets to answer"
+            }
 
-            passed == null -> "Say what happens when it passes: onTimeout = true at the option that lets her answer"
+            passed == null -> {
+                "Say what happens when it passes: onTimeout = true at the option that lets her answer"
+            }
 
             passed in
                 move.strikes.map(
                     question::option,
                 )
-            -> "Silence must not strike. Give onTimeout to the option that lets her answer"
+            -> {
+                "Silence must not strike. Give onTimeout to the option that lets her answer"
+            }
 
-            else -> null
+            button && question.options.size != PAIR -> {
+                "One button cannot say which. Give it two options, and let the bench ask for the ground in a question of its own"
+            }
+
+            else -> {
+                null
+            }
         }
     }
 
     private fun options(question: InteractionDef): List<Problem> {
         val named =
             move.strikes.mapIndexed { row, words -> ".strikes[$row]" to words } +
+                move.silent.mapIndexed { row, words -> ".silent[$row]" to words } +
                 move.answers.mapIndexed { row, answer -> ".answers[$row].option" to answer.option }
         return named.filter { (_, words) -> question.option(words) == null }.map { (key, words) ->
             fault(key, "\"$words\" must begin exactly one option of \"${question.prompt}\"")
@@ -110,10 +128,13 @@ internal class MoveRules(
                 .flatMap { it.parts() }
                 .filterIsInstance<SetOf>()
         val pairs = sets.flatMap { set -> set.items.map { it to voices.of(it) }.pairs() }
-        return pairs.filter { (one, other) -> one.second.person == other.second.person }.map { (one, other) ->
+        return pairs.mapNotNull { (one, other) ->
+            val refused = one.second.mayBe(other.second)
+            if (!refused && one.second.person != other.second.person) return@mapNotNull null
             val proofs = "${one.first.written()} and ${other.first.written()}"
-            val text = "This question counts $proofs as two voices, and both are ${one.second.person}"
-            fault(".at", "$text. Leave it if that is the secret", ProblemCode.STORY_PROOF_SAME_SOURCE, Severity.WARNING)
+            val text = "This question counts $proofs as two voices, and both ${one.second.shared(other.second)}"
+            val way = if (refused) REFUSED else "Leave it if that is the secret"
+            fault(".at", "$text. $way", ProblemCode.STORY_PROOF_SAME_SOURCE, Severity.WARNING)
         }
     }
 
@@ -148,6 +169,8 @@ internal class MoveRules(
         const val NEXT = 1
         const val PASSED =
             "This question can never be answered: the story runs on to its until without waiting for the player."
+        const val REFUSED =
+            "The bench will not take them together: say under voices whose word each paper is, or leave one of them out"
         val tables = setOf(MoveKind.EXHIBIT, MoveKind.CHAIN)
 
         fun MoveKind.word(): String = name.lowercase()

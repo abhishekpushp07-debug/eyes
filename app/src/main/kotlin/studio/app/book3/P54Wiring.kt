@@ -25,13 +25,23 @@ import studio.media.video.host.rules.FilmFiles
 import studio.media.video.host.rules.StudioVideo
 import studio.media.video.host.rules.decoderBudget
 import studio.script.model.pack.TitlePack
+import studio.surfaces.film.FilmPlugin
 import studio.ui.kit.effects.DeviceTier
 import studio.ui.kit.effects.LocalDeviceTier
+import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.VideoSlot
 import java.io.IOException
 
-/** Phase 54: camera walls, and the one player that every phase shares. */
+/** Phase 54: films, camera walls, and the one player that every phase shares. */
 internal object P54Wiring : PhaseWiring {
+    /** Without a player nothing is installed, and the card asks. A film that fails later is asked by the same card. */
+    override fun tools(at: PlayingTitle): List<SurfacePlugin> {
+        val media = at.tools.media ?: return emptyList()
+        val video = media.video ?: return emptyList()
+        val stills = FilmStills(BenchFiles(at.title, media.packs, at.tools.background), at.tools.background)
+        return listOf(FilmPlugin(at.owner, video, at.card) { stills.picture(it) })
+    }
+
     /**
      * PlayPhone calls this each time the phone opens, also when it comes back from the settings, and hands the player
      * on as `at.tools.media?.video`. It makes no player and takes no decoder before the first film is opened, because

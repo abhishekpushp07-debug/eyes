@@ -22,24 +22,39 @@ internal class GalleryPictures(
             .associateBy { it.id }
     private val sent = contents.pictures.sortedBy { it.message.seq }.groupBy { it.art.id }
 
-    fun view(): GalleryView {
-        val photos = contents.photos()
-        val listed = photos.mapTo(mutableSetOf()) { it.photo.asset.value }
-        val kept = photos.groupBy { it.press }.values.map(::kept)
+    /** Behind the lock of the phone itself nothing is known, not even what it does not show. */
+    fun view(): GalleryView =
+        if (contents.locked) {
+            GalleryView(contents.phone, persistentListOf(), persistentListOf(), persistentListOf())
+        } else {
+            unlocked()
+        }
+
+    private fun unlocked(): GalleryView {
+        // What the phone has forgotten does not come back because a message brought it once.
+        val listed = contents.shelved().mapTo(mutableSetOf()) { it.photo.asset.value }
+        val kept =
+            contents
+                .photos()
+                .groupBy { it.press }
+                .values
+                .map(::kept)
         val received = sent.filterKeys { it !in listed }.values.map(::received)
         val (thrown, there) =
             (kept + received)
                 .sortedWith(newest)
                 .map(Placed::picture)
                 .partition { it.daysLeft != null }
-        val open = there.filterNot { it.album?.let(contents::closed) == true }
         return GalleryView(
             contents.phone,
-            open.toPersistentList(),
+            there.unlocked(),
             albums(there).toPersistentList(),
-            thrown.toPersistentList(),
+            thrown.unlocked(),
         )
     }
+
+    private fun List<GalleryView.Picture>.unlocked() =
+        filterNot { it.album?.let(contents::closed) == true }.toPersistentList()
 
     private val PhoneContents.Shelved.press: Any get() = photo.burst?.let { it to (shelf is Shelf.Bin) } ?: photo.asset
 

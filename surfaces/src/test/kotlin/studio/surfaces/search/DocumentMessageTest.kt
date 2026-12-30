@@ -7,15 +7,21 @@ import kotlinx.collections.immutable.persistentListOf
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.engine.director.Pace
 import studio.engine.search.PhoneSearch
+import studio.engine.session.Intent
+import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
 import studio.script.model.LexKeys
 import studio.surfaces.SpokenScreen
 import studio.surfaces.label
 import studio.surfaces.spokenScreen
+import studio.testkit.VirtualDirector
 import studio.ui.kit.Studio
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -23,7 +29,19 @@ import kotlin.test.assertTrue
 @Config(sdk = [Config.NEWEST_SDK])
 internal class DocumentMessageTest : ConversationFixture() {
     @Test
-    fun aDocumentBubbleCanAnswerByDisplayedNameOnlyAfterConfirmation() {
+    fun aDocumentBubbleCanAnswerByDisplayedNameOnlyAfterConfirmation() =
+        answered { run, before -> assertSame(before, run.director.state.value) }
+
+    /** Somebody goes offline, a message comes: the phone still asks, and his yes goes to the story as it stands then. */
+    @Test
+    fun whateverTheStoryPublishesTheAskingStaysUntilHisYes() =
+        answered { run, before ->
+            run.director.intent(Intent.SetPace(Pace.NORMAL))
+            run.advanceUntilIdle()
+            assertNotSame(before, run.director.state.value)
+        }
+
+    private fun answered(meanwhile: (VirtualDirector<TitleSession, SessionState>, SessionState) -> Unit) {
         val title = title()
         playing(title, target = RECEIPT).use { run ->
             val session = run.director
@@ -46,7 +64,8 @@ internal class DocumentMessageTest : ConversationFixture() {
                 }) {
                     selectDocument({ use }) { canAnswer.value = true }
                     run.advanceUntilIdle()
-                    assertSame(before, session.state.value)
+                    meanwhile(run, before)
+                    nodes()
                     assertTrue(outcome.isEmpty())
                     advance(ViewConfiguration.getDoubleTapTimeout().toLong())
                     pick(confirm)

@@ -55,7 +55,7 @@ internal fun Strand.falling(
     fun Thing.lifted(to: Double): Double =
         (edge - ABOVE - to).coerceAtMost(AT_ONCE) * (FULL - arrival.part(this, elapsed))
     val parting = splits.map { Split(it.from, it.to, it.pairs, it.silent, last).like(it) }
-    return Strand(lane, span, bares, parting).also { now ->
+    return Strand(lane, span, bares, parting, scale).also { now ->
         now.knots =
             knots.map {
                 val up = it.things.first().lifted(it.to)

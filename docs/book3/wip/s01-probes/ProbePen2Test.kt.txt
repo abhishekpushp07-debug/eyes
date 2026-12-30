@@ -1,0 +1,63 @@
+package studio.script.compiler
+
+import studio.script.compiler.bind.BindingEdit
+import studio.script.compiler.bind.BindingWriter
+import kotlin.test.Test
+
+class ProbePen2Test {
+    private fun go(name: String, text: String, row: String, cells: String) {
+        val out = try { BindingWriter.put(text, BindingEdit(row, dataOf(cells))).let { o -> o.getOrNull() ?: ("REFUSED " + o.problemsOrEmpty().map { "${it.ref?.line} ${it.message}" }) } } catch (e: Throwable) { "CRASH $e ${e.stackTrace.take(3)}" }
+        println("##### $name · $row ← $cells\n${text.replace("\r", "~")}\n=====>\n${out.replace("\r", "~").replace("\uFEFF", "<BOM>")}\n")
+    }
+    @Test fun cases() {
+        go("bom", "\uFEFF[[art]]\nat = 'a'\n", "art[0]", "at = 'b'")
+        go("bom new row", "\uFEFF[[art]]\nat = 'a'\n", "art[1]", "at = 'b'")
+        go("bom top", "\uFEFF# head\n[[art]]\nat = 'a'\n", "", "x = 1")
+        go("mixed ends", "[[art]]\r\nat = 'a'\n[[doc]]\nid = 'd'\n", "doc[0]", "x = 1")
+        go("mixed ends 2", "[[art]]\nat = 'a'\r\n[[doc]]\r\nid = 'd'\r\n", "doc[0]", "x = 1")
+        go("quoted key", "[[tone]]\n\"+44 001\" = 'a'\n", "tone[0]", "\"+44 002\" = 'b'")
+        go("quoted dotted table", "[tone.\"kit.b\"]\na = 1\n", "tone.kit.b", "a = 2")
+        go("quoted dotted table by quotes", "[tone.\"kit.b\"]\na = 1\n", "tone.\"kit.b\"", "a = 2")
+        go("quoted table by quotes", "[tone.\"kit b\"]\na = 1\n", "tone.'kit b'", "a = 2")
+        go("bracket key", "[tone.\"x[0]\"]\na = 1\n", "tone.x[0]", "a = 2")
+        go("junk row", "[[choice]]\nat = 'a'\n", "choice[0]x", "a = 2")
+        go("junk row2", "[[choice]]\nat = 'a'\n", "choice[-1]", "a = 2")
+        go("junk row3", "[[choice]]\nat = 'a'\n", "choice[1", "a = 2")
+        go("junk row4", "[[choice]]\nat = 'a'\n", "chioce[0]", "a = 2")
+        go("rows apart", "[[art]]\nid = 1\n\n[[doc]]\nid = 'd'\n\n# second\n[[art]]\nid = 2\n\n[[seed]]\nx = 1\n", "art[2]", "id = 3")
+        go("rows apart edit", "[[choice]]\nat = 1\n[[choice.option]]\nat = 'o'\n[[choice]]\nat = 2\n[[choice.option]]\nat = 'p'\n", "choice[0].option[1]", "at = 'n'")
+        go("comment between", "[[choice]]\nat = 1\n\n# ---- the photo ----\n\n[[choice]]\nat = 2\n", "choice[0]", "nth = 1")
+        go("comment between, new option", "[[choice]]\nat = 1\n\n# ---- the photo ----\n\n[[choice]]\nat = 2\n", "choice[0].option[0]", "at = 'n'")
+        go("commented out cell", "[[choice]]\nat = 1\n# nth = 2\n[[choice.option]]\nat = 'x'\n", "choice[0]", "nth = 2")
+        go("commented out row at end", "[[choice]]\nat = 1\n\n# [[choice]]\n# at = 2\n", "choice[1]", "at = 3")
+        go("trailing blanks", "[[choice]]\nat = 1\n\n\n\n", "choice[1]", "at = 3")
+        go("trailing spaces", "[[choice]]\nat = 1   \n   \n", "choice[0]", "nth = 3")
+        go("one row, a cell with a list of tables inside braces", "[[art]]\nregions = [{ id = 'a', coords = [0.1, 0.2] }, { id = 'b', coords = [0.3, 0.4] }]\n", "art[0].regions[2]", "id = 'c'\ncoords = [0.5, 0.6]")
+        go("long list in braces", "[[art]]\nregions = [\n  { id = 'a', coords = [0.1, 0.2] },\n  { id = 'b', coords = [0.3, 0.4] }\n]\n", "art[0].regions[2]", "id = 'c'\ncoords = [0.5, 0.6]")
+        go("two in a line", "t = [\n  'a', 'b',\n  'c', 'd',\n]\n", "", "t = ['a', 'b', 'c', 'd', 'e']")
+        go("two in a line, insert", "t = [\n  'a', 'b',\n  'c', 'd',\n]\n", "", "t = ['a', 'b', 'n', 'c', 'd']")
+        go("two in a line, drop", "t = [\n  'a', 'b',\n  'c', 'd',\n]\n", "", "t = ['a', 'b', 'c']")
+        go("two in a line, drop line", "t = [\n  'a', 'b',\n  'c', 'd',\n]\n", "", "t = ['a', 'b']")
+        go("drop all of an open list", "t = [\n  'a',\n  'b',\n]\n", "", "t = []")
+        go("drop first", "t = [ 'a', 'b' ]\n", "", "t = ['b']")
+        go("list of one, spaces", "t = [ 'a' ]\n", "", "t = ['a', 'b']")
+        go("empty list, open", "t = [\n]\n", "", "t = ['a']")
+        go("drop last with trailing note", "t = [\n  'a',\n  'b' # n\n]\n", "", "t = ['a']")
+        go("number form", "w = 0.10\n", "", "w = 0.1")
+        go("int to float", "w = 1\n", "", "w = 1.0")
+        go("newline in words", "[[a]]\nat = 'x'\n", "a[0]", "at = \"one\\ntwo\"")
+        go("long string kept", "t = '''\none\ntwo\n'''\n", "", "t = \"one\\ntwo\\nthree\\n\"")
+        go("cr in words", "[[a]]\nat = 'x'\n", "a[0]", "at = \"one\\r\\ntwo\"")
+        go("odd unicode", "[[a]]\nat = 'x'\n", "a[0]", "at = \"\\u2028\\u200b\\u007f\\u0085\"")
+        go("emoji", "[[a]]\nat = 'x'\n", "a[0]", "at = \"👩🏽‍🚀 it's\"")
+        go("only blank", "\n\n", "art[0]", "at = 'a'")
+        go("only cr blank", "\r\n", "art[0]", "at = 'a'")
+        go("crlf no end", "[[a]]\r\nb = 1", "a[1]", "b = 2")
+        go("no end single line", "b = 1", "", "c = 2")
+        go("top cell under notes of block", "# title\n# more\n[[a]]\nb = 1\n", "", "c = 2")
+        go("empty cells for new row", "[[a]]\nb = 1\n", "a[1]", "")
+        go("table header only", "[a]\n[b]\nx = 1\n", "a", "y = 2")
+        go("header only note", "[[a]] # n\n[b]\nx = 1\n", "a[0]", "y = 2")
+        go("super table later", "[a.b]\nx = 1\n[a]\ny = 1\n", "a", "z = 2")
+    }
+}

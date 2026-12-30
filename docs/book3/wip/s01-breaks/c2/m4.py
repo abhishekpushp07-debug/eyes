@@ -1,0 +1,18 @@
+B='sim/src/main/kotlin/studio/sim/'
+def r(name,f,o,w): mutate(name,'sim',B+f,o,w,TESTS)
+r('1 a proof put aside ends at its line','RoadAhead.kt','if (def.canWait()) def.closesAt','if (def.resolve == Resolution.OPTIONAL) def.closesAt')
+r('2 a pin that no option lists costs nothing','RoadPlace.kt','shown.filter { strict || it != null }','shown.filter { it != null }')
+r('3 whom a proof is meant for is forgotten','RoadPlace.kt','anchors.filterValues { it >= pc }','anchors.filterValues { it == Int.MAX_VALUE }')
+r('4 patience is not carried into the next episode','FullWalk.kt','told.patience.takeUnless { title.manifest.proof.resetEachEpisode || later.isEmpty() }.orEmpty()','emptyMap()')
+r('5 a walk cut short takes the unseen for stuck','FullWalk.kt','graph.lost(ended + open.map { it.number })','graph.lost(ended)')
+r('6 pins of later episodes are forgotten','FullWalk.kt','later.any { it.shown(pin) >= NONE }','later.any { it.shown(pin) >= Int.MAX_VALUE }')
+r('7 conditional messages are forgotten','RoadPlace.kt','told.heard.still(heard)','emptySet()')
+r('8 messages of an answer are forgotten','RoadPlace.kt','told.said.still(said)','emptySet()')
+r('9 patience is forgotten','RoadPlace.kt','told.patience.takeIf { pc <= tested }.orEmpty()','emptyMap()')
+r('10 whoever went on once is no dead end','RoadGraph.kt','at[it] < at[to]','at[it] <= at[to]')
+r('11 a closed road counts as merely unmet','TitleRoads.kt','it.closed || played == null','it.closed')
+r('12 flags of later episodes are forgotten','FullWalk.kt','world.flags.filterTo(mutableSetOf()) { it in flags }','emptySet()')
+r('13 offers on the table are forgotten','RoadPlace.kt','''world.pending.offers.keys
+                .filterTo(mutableSetOf()) { shown(it) >= pc }''','emptySet()')
+r('14 what was tried is forgotten','RoadPlace.kt','        given.tried,\n','        emptySet(),\n')
+r('15 the walk is never whole','FullWalk.kt','count <= limit','count < limit')

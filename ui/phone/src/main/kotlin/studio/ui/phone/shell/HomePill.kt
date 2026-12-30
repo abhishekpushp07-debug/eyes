@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import studio.ui.kit.Studio
+import studio.ui.phone.examine.LocalShutPhone
 
 private const val TOUCH_DP = 48
 private const val PILL_WIDTH_DP = 96
@@ -39,6 +40,7 @@ internal fun homePill(
     waiting: String? = null,
     home: () -> Unit,
 ) {
+    if (LocalShutPhone.current != null) return
     val inset = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)
     Box(
         Modifier

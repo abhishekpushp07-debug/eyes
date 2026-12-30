@@ -1,0 +1,55 @@
+@file:Suppress("ALL")
+
+package studio.sim.roads
+
+import kotlinx.serialization.json.*
+import org.junit.Test
+import studio.engine.vm.*
+import studio.engine.world.*
+import studio.engine.*
+import studio.kernel.*
+import studio.script.model.*
+import studio.script.model.ir.*
+import studio.script.model.pack.TitlePack
+import studio.sim.VmMoves
+
+internal class TimedRetryTest {
+    private val manifest = TitleManifest(TitleId("small"), "S", 1, 1, seasons = emptyList(), apps = emptyList())
+    private val people = listOf(Contact(player, "Me", kind = ContactKind.ME), Contact(other, "One"))
+    private val title =
+        TitlePack(manifest, Cast(people, emptyList()), emptyMap(), CatalogEntry.from(manifest), emptyMap(), emptyMap(), false)
+
+    private fun ends(pack: EpisodePack): Set<Set<String>> {
+        val start = Vm.run(pack, World.start(title, pack, Carry()))
+        val seen = hashSetOf(WorldHash.of(start.world))
+        val queue = ArrayDeque(listOf(start))
+        val done = mutableSetOf<Set<String>>()
+        while (queue.isNotEmpty()) {
+            val step = queue.removeFirst()
+            if (step.world.status == Status.ENDED) { done += checkNotNull(step.world.result).carry.flags.map { it.value }.toSet(); continue }
+            check(step.world.status != Status.FAULTED) { "fault ${step.block}" }
+            val inputs = VmMoves.valid(pack, step, Rng(1L)).map { it.input } + Input.Timeout(0)
+            for (input in inputs) {
+                val next = Vm.apply(pack, step.world, input).getOrNull() ?: continue
+                if (seen.add(WorldHash.of(next.world))) queue.add(next)
+            }
+        }
+        return done
+    }
+
+    @Test fun timed() {
+        val a = FlagId("A"); val b = FlagId("B")
+        for ((name, more) in listOf("no deadline" to null, "deadline only" to emptyMap(), "onTimeout right" to mapOf("onTimeout" to JsonPrimitive(0)), "onTimeout wrong" to mapOf("onTimeout" to JsonPrimitive(1)))) {
+            val def = InteractionDef(Presentation.CARD, null, Resolution.RETRY, "?", null, listOf(
+                OptionDef("b", result = ChoiceResult.RIGHT, flags = listOf(b)), OptionDef("a", result = ChoiceResult.WRONG, flags = listOf(a))))
+            val ops = listOf(Op.Ask(0), Op.JumpUnless(checkNotNull(FlagExpr.parse("A-B").getOrNull()), 3), Op.Hold(1), endOp)
+            val header = roadPack(ops).header
+            val direction = more?.let { mapOf("choice.0" to JsonObject(mapOf("deadline" to JsonPrimitive(60)) + it)) }.orEmpty()
+            val pack = EpisodePack(header, ops, listOf(def), direction = direction)
+            val watched = listOf(Fact.Flagged(a), Fact.Flagged(b), Fact.Passed(header.episode, 2))
+            val roads = Roads.of(listOf(pack), watched, player).getOrNull()!!.end.map { it.facts }
+            val walk = roads.map { r -> r.filterIsInstance<Fact.Flagged>().map { it.flag.value }.toSet() }.toSet()
+            println("RESULT $name: engine ${ends(pack).map { it.sorted() }.sortedBy { it.toString() }} walk ${walk.map { it.sorted() }.sortedBy { it.toString() }} branch reached by the walk ${roads.any { Fact.Passed(header.episode, 2) in it }}")
+        }
+    }
+}

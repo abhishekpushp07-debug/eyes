@@ -1,12 +1,15 @@
 package studio.engine.query
 
 import kotlinx.collections.immutable.toPersistentList
+import studio.engine.edit.held
 import studio.engine.edit.heldBefore
 import studio.engine.edit.worded
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
+import studio.engine.vm.bubblesOf
 import studio.engine.vm.declared
+import studio.engine.vm.grounds
 import studio.engine.vm.matches
 import studio.engine.vm.matchesSource
 import studio.engine.vm.matchingOption
@@ -14,11 +17,9 @@ import studio.engine.vm.messageRow
 import studio.engine.vm.papers
 import studio.engine.vm.refused
 import studio.engine.vm.selection
-import studio.engine.vm.settledBy
 import studio.engine.vm.table
 import studio.engine.world.Item
 import studio.kernel.AssetId
-import studio.kernel.Fold
 import studio.kernel.ThreadId
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.EpisodePack
@@ -76,10 +77,10 @@ internal class OpenCase private constructor(
         return submissions().any { it.target == kept }
     }
 
-    /** The last table as he left it. A message has the words that he kept, or else those it has on the screen now. */
+    /** The last table as he left it. A message has the words that he laid, or those of now where nothing says them any more. */
     fun refused(): Cases.Table? {
         val last = submissions().lastOrNull()?.target ?: return null
-        val said = last as? Target.Against ?: question.settledBy(last)?.let(question::declared) as? Target.Against
+        val said = last as? Target.Against ?: world.grounds(pack, index, last) as? Target.Against
         val papers = last.table()?.items.orEmpty()
         return Cases.Table(said?.claim, papers.mapNotNull(::onTable).distinct().toPersistentList())
     }
@@ -89,10 +90,11 @@ internal class OpenCase private constructor(
             .filterIsInstance<Input.Submit>()
             .filter { it.interaction == index }
 
+    /** The row says the words that he laid. It may be his no longer, and then the message lies there as it reads now. */
     private fun onTable(paper: Target): Target? {
         val (thread, seq) = paper.messageRow() ?: return paper.takeIf(::shows)
-        val kept = before[thread]?.find { it.seq == seq } ?: return owner.visibleArgumentMessage(frame, thread, seq)
-        return Target.Message(thread, kept.visibleFragment())
+        val laid = frame.held(thread, seq)?.let { Target.Message(thread, it.visibleFragment(), seq) }
+        return laid?.takeIf(::shows) ?: owner.visibleArgumentMessage(frame, thread, seq)
     }
 
     private fun option(answer: Target): Int? = question.matchingOption(heard(answer))
@@ -116,16 +118,20 @@ internal class OpenCase private constructor(
 
     private fun held(wanted: Target): Target? {
         if (wanted !is Target.Message) return wanted.takeIf(::shows)
-        val key = Fold.normalize(wanted.fragment)
-        val words = readable(wanted.thread).firstOrNull { key in Fold.normalize(it.second) }?.second
-        return words?.let { Target.Message(wanted.thread, it) }
+        val rows = readable(wanted.thread).toMap()
+        val row =
+            rows.keys
+                .toList()
+                .bubblesOf(wanted)
+                .firstOrNull() ?: return null
+        return rows.getValue(row)
     }
 
     /** Every paper must have been in front of him. The screen may be wrong or old, so it is asked again here. */
     private fun shows(paper: Target): Boolean =
         when (paper) {
             is Target.Pin -> paper.id in frame.visiblePins().held
-            is Target.Message -> readable(paper.thread).any { it.second == paper.fragment }
+            is Target.Message -> rowsOf(paper).any()
             is Target.File -> files.any { it.file.id == paper.id }
             is Target.Line -> holdsPassage(paper.file, paper)
             is LogRowTarget -> holdsPassage(paper.file, paper)
@@ -138,15 +144,20 @@ internal class OpenCase private constructor(
         passage: Target,
     ): Boolean = files.any { page -> page.file.id == file && page.passages.any { it.first == passage } }
 
-    /** The rows of a conversation in the words that stand on the screen, and what he kept of it in other words. */
-    private fun readable(thread: ThreadId): Sequence<Pair<Item.Bubble, String>> =
+    /** The rows of a conversation as pieces: what it says now, and what he kept of it in other words. Each names the line that says it. */
+    private fun readable(thread: ThreadId): Sequence<Pair<Item.Bubble, Target.Message>> =
         frame.view
             .worded(OpContext.InThread(thread))
             .asSequence()
             .filterIsInstance<Item.Bubble>()
-            .mapNotNull { row -> owner.visibleArgumentMessage(frame, thread, row.seq)?.let { row to it.fragment } }
-            .plus(before[thread].orEmpty().map { it to it.visibleFragment() })
-            .filter { it.second.isNotBlank() }
+            .mapNotNull { row -> owner.visibleArgumentMessage(frame, thread, row.seq)?.let { row to it } }
+            .plus(before[thread].orEmpty().map { it to Target.Message(thread, it.visibleFragment(), it.seq) })
+            .filter { it.second.fragment.isNotBlank() }
+
+    private fun rowsOf(paper: Target.Message): Sequence<Item.Bubble> =
+        readable(paper.thread)
+            .filter { (_, piece) -> piece.fragment == paper.fragment && paper.row in listOf(null, piece.row) }
+            .map { it.first }
 
     /**
      * He may lay the message itself where the case knows it as an exhibit. A proof understands him in the same way,
@@ -154,7 +165,7 @@ internal class OpenCase private constructor(
      */
     private fun asKnown(paper: Target): Target {
         if (paper !is Target.Message || namesItself(paper)) return paper
-        val rows = readable(paper.thread).filter { it.second == paper.fragment }.map { it.first }.toList()
+        val rows = rowsOf(paper).toList()
         val held = frame.visiblePins().held
         val exhibit =
             world.inventory.pins.entries.firstOrNull { (id, state) ->

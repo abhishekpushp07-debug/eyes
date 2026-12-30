@@ -52,8 +52,9 @@ public data class SeenMark(
  * The 256 bits of the SHA-256 of a mark are the 16 by 16 cells of a tile. The tile is as wide as the phone, is drawn
  * smoothed and repeats downwards. A picture is turned back into 256 signs, which are compared with every known mark.
  *
- * A light and a dark cell differ by one step of red and green and three of blue, on every ground. One step is the least a
+ * A light and a dark cell differ by one step of red and green and two of blue, on every ground. One step is the least a
  * screen can show, and the eye hardly sees blue; but JPEG keeps blue apart, so what it forgets in one it keeps in the other.
+ * A light cell is the ground itself: nothing shines on a black screen in a dark room, and there it cannot be read either.
  */
 public object ScreenMark {
     public const val SIDE: Int = 16
@@ -61,10 +62,13 @@ public object ScreenMark {
     /** The most any colour value may change, of 255. */
     public const val DEEPEST: Int = 3
 
-    /** [SIDE] rows of plain, not premultiplied, ARGB. */
+    /**
+     * [SIDE] rows of opaque ARGB: what a cell leaves of the ground. It is drawn twice. A colour burn takes from what is dark
+     * and a product from what is light, together the same from every ground and nothing from black.
+     */
     public fun tile(mark: BuildMark): IntArray {
         val cells = cells(mark)
-        return IntArray(CELLS) { if (cells.holds(it)) LIGHTER else DARKER }
+        return IntArray(CELLS) { if (cells.holds(it)) LIGHT else DARK }
     }
 
     /** Null says "I do not know", which is the right answer for a picture that carries none of these marks. */
@@ -251,11 +255,11 @@ private const val CELLS = ScreenMark.SIDE * ScreenMark.SIDE
 private const val WORDS = CELLS / Long.SIZE_BITS
 private const val SALT = "screen/1/"
 
-/** Both take three steps from white. A light cell gives one step of red and green and three of blue back. */
-private const val LIGHTER = 0x035555FF
-private const val DARKER = 0x03000000
+/** One step of red and green and two of blue below white. The third is left to the rounding of a phone. */
+private const val DARK = 0xFFFEFEFD.toInt()
+private const val LIGHT = 0xFFFFFFFF.toInt()
 
-/** Measured in ScreenMarkTest: foreign pictures reach 6.1, marked ones after JPEG, scaling and a cut keep 10.6. */
+/** Measured in ScreenMarkTest: foreign pictures reach 6.1, marked ones after JPEG, scaling and a cut keep 11.7. */
 private const val SURE = 8.0
 
 private const val MOST_CELLS = 26.0

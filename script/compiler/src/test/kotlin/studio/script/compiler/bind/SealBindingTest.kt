@@ -1,6 +1,7 @@
 package studio.script.compiler.bind
 
 import org.junit.Test
+import studio.kernel.Severity
 import studio.script.compiler.CheckedSeason
 import studio.script.model.ir.Body
 import studio.script.model.ir.InteractionDef
@@ -81,6 +82,28 @@ internal class SealBindingTest {
         val season = sealed("e2 Put a name in the drawer." to "e2 Reply").season()
         assertEquals(emptyList(), season.pills(ONE))
         assertEquals(listOf(StoryEvents.SEAL_CLOSED to "tuesday"), season.pills(TWO))
+    }
+
+    /** What he says himself differs, of course. What comes back to him does not. */
+    @Test
+    fun aSealedReplyDiffersOnlyInWhatHeSays() {
+        assertEquals(emptyList(), sealedReply().faults())
+    }
+
+    /** An envelope that stays shut on one road is the writer's own choice: he hears of it, and the build goes on. */
+    @Test
+    fun anEnvelopeThatMayStayShutIsOnlyAWarning() {
+        val title = sealedReply(AT_WROTE to """'e4 message(floor, 08:50, "Nobody told you")'""")
+        val road = "For example: e1 line 12 > Say: \"Did you ask the others too?\""
+        assertEquals(listOf("case.toml:4 On the road -QUIET it never opens. $road"), title.faults())
+        assertEquals(
+            Severity.WARNING,
+            title
+                .season()
+                .problems
+                .single { "never opens" in it.message }
+                .severity,
+        )
     }
 
     @Test

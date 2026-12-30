@@ -1,0 +1,14 @@
+source = "composed"
+maker = "the tests of this engine"
+licence = "own work"
+date = "2026-12-29"
+tool = "tools/video/make_film.py"
+frames = 105
+fps = 15
+columns = 4
+rows = 6
+count = 24
+
+[sha256]
+"input" = "dc3b5b1454189797e0a7e7079aa773d5bb1de9547e576dea44f78e09a260e57c"
+"yard.mp4" = "c447115b8eb150c3720c0117647053afd93f44ea3b3d7ea9928a8811b2b37114"

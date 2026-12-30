@@ -33,7 +33,10 @@ internal class Turning(
         scale: Double,
     ): HungStrand = Between(this, part, scale).hung(old, new)
 
-    /** A bracket whose two things are neighbours at both times goes with them, and its minutes run. Null when it cannot. */
+    /**
+     * A bracket whose two things are neighbours at both times goes with them, and its minutes run, no surer than at the
+     * less sure of the two. Null when it cannot.
+     */
     fun mark(
         mark: SilenceMark,
         part: Double,
@@ -42,7 +45,7 @@ internal class Turning(
         val new = to.again(mark.quiet) ?: return null
         val start = mix(old.after.to, new.after.to, part)
         val end = mix(old.before.from, new.before.from, part)
-        return mark.now(new, start..end)
+        return mark.now(new.sure(old.isSure && new.isSure), start..end)
     }
 }
 
@@ -65,7 +68,7 @@ private class Between(
     ): HungStrand {
         val (before, after) = old.strand to new.strand
         val ends = mix(before.span.start, after.span.start)..mix(before.span.endInclusive, after.span.endInclusive)
-        val now = Strand(after.lane, ends, after.bares, splits(before.splits, after.splits))
+        val now = Strand(after.lane, ends, after.bares, splits(before.splits, after.splits), scale)
         now.off = ::off
         now.strokes = strokes(before.strokes, after.strokes)
         now.knots = knots(before.knots, after.knots)

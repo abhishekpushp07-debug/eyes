@@ -2,6 +2,8 @@
 
 [[choice]]
 at = "She looks at you"
+present = "tool"
+tool = "objection"
 route = "scene"
 deadline = 8
 [[choice.option]]
@@ -19,12 +21,9 @@ missLimit = 3
 [[choice.claim]]
 id = "friday"
 from = 'text("Friday night, a quarter past ten.")'
-[[choice.claim]]
-id = "slip"
-from = 'text("released to bearer. 3 March, 22.15.")'
 [[choice.option]]
 at = "The custody sheet"
-targets = ["against(friday, pin(P06))", "against(slip, pin(P06))"]
+targets = ["against(friday, pin(P06))"]
 
 [sittings.until-six]
 kind = "interrogation"

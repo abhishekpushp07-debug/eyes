@@ -435,7 +435,8 @@ Files:
 The fixture from the first lock to the last through the real screens, three times: a careful player, one who lays everything on every table, one with a screen reader who never drags. Then 30 virtual days away. What he felt and what he misread, one line each, before any fault is repaired.
 
 Done when:
-- [JVM] P72WalkTest: the three walks end in the worlds of their engine-only twins, hash for hash
+- [JVM] P72WalkTest: the three walks end in the worlds of their engine-only twins, hash for hash; the case file of one journal has the same people, days, exhibits and
+  open threads in every language of the phone
 - [DOC] the walk, with every finding closed or named as open
 
 ## P72.25 [S] The gate

@@ -1,0 +1,69 @@
+base 2fb49bb21b2c964c7eb1a773cc6dfbbfa83afda1
+Uncommitted work of the worktree w/page at 01:51 UTC, taken by the lead for the pause. NOT RUN as it lies here; a deliberate break may be in it: read before applying.
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/notify/SessionNotices.kt b/ui/phone/src/main/kotlin/studio/ui/phone/notify/SessionNotices.kt
+index 12702313c..779e5fd50 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/notify/SessionNotices.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/notify/SessionNotices.kt
+@@ -268,7 +268,7 @@ internal class SessionNotices(
+                 if (notice == null && !outside && current.decisionContext != context) return@route
+                 if (current.director.locked) {
+                     session.intent(
+-                        Intent.Unlock(notice ?: if (outside) null else return@route),
++                        Intent.Unlock(notice ?: if (outside && frame.playback < 0) null else return@route),
+                     )
+                 }
+                 open(context)
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/outside/OutsideApp.kt b/ui/phone/src/main/kotlin/studio/ui/phone/outside/OutsideApp.kt
+index b7912a5d7..eeb362029 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/outside/OutsideApp.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/outside/OutsideApp.kt
+@@ -93,8 +93,8 @@ internal fun outsidePage(
+             Text(app.label, Modifier.weight(REST).semantics { heading() }, style = Studio.type.title)
+         }
+         // The newest line is the one he came for, so the page opens at its end.
+-        val scroll = rememberScrollState(Int.MAX_VALUE)
+-        LaunchedEffect(scroll) { snapshotFlow { scroll.maxValue }.collect { scroll.scrollTo(it) } }
++        val scroll = rememberScrollState(NONE)
++        LaunchedEffect(scroll) { snapshotFlow { scroll.maxValue }.collect { scroll.scrollTo(NONE) } }
+         val list =
+             Modifier
+                 .fillMaxWidth()
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/outside/OutsidePage.kt b/ui/phone/src/main/kotlin/studio/ui/phone/outside/OutsidePage.kt
+index e7ceaf00d..c4a3e6386 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/outside/OutsidePage.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/outside/OutsidePage.kt
+@@ -26,7 +26,7 @@ internal fun RevealedWorld.outsideRows(app: AppDef): List<AppLine> {
+ /** What the player has not looked at yet, with the line for which the story waits. */
+ internal fun SessionState.unreadOf(app: AppDef): Int {
+     val seen = viewState.player.dismissedNotices
+-    return view.sentBy(app.label).count { it.seq !in seen } +
++    return view.items(OpContext.InThread(studio.kernel.ThreadId("chat"))).count { it is Item.Pill && it.seq !in seen } +
+         director.notices.count { it.context == OpContext.InApp(app.id) }
+ }
+ 
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/AskedPermission.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/AskedPermission.kt
+index 9789a180a..6eedb0cb6 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/AskedPermission.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/AskedPermission.kt
+@@ -60,7 +60,7 @@ internal fun List<Item>.wordsBefore(
+     app: String,
+ ): PersistentList<String> {
+     val event = (getOrNull(request.dec()) as? Item.Pill)?.event
+-    val text = event?.fields?.get("text").takeIf { event?.kind == "app.notice" && event.fields["app"] == app }
++    val text = event?.fields?.get("text").takeIf { event?.kind == "app.notice" }
+     return text?.let(AppNotices::lines).orEmpty().toPersistentList()
+ }
+ 
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledDesktop.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledDesktop.kt
+index 40c9b24b7..28b6e7e4a 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledDesktop.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledDesktop.kt
+@@ -105,7 +105,7 @@ internal fun rememberDesktop(
+         remember(owner, find) { owner.state.map(find).distinctUntilChanged() }.collectAsState(find(owner.state.value))
+     val layout =
+         remember(apps, host, icons, unknown) {
+-            derivedStateOf { host.title.launcher(apps.keys - unknown.value, icons) }
++            derivedStateOf { host.title.launcher((apps.keys - unknown.value) + apps.keys, icons) }
+         }
+     return remember(apps, layout, host, owner, controller) {
+         InstalledDesktop(apps, layout, host, controller.pageVisit) {

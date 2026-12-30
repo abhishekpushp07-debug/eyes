@@ -2,10 +2,12 @@ package studio.surfaces.timeline
 
 import android.os.SystemClock
 import android.view.MotionEvent
+import androidx.compose.ui.semantics.SemanticsProperties
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import studio.ui.testkit.audit.readAloud
 import kotlin.math.sign
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -110,6 +112,20 @@ internal class ClockChipTest {
             assertTrue(!view.turns.isRight(dial.id))
         }
 
+    /** Who does not see the rows hears the name of the clock on each of its buttons. */
+    @Test
+    fun ofTwoClocksEachButtonSaysWhichOneItTurns() {
+        val two = NightView(night("row 21:02 %gate", "walk 21:40 %book", dials = listOf("gate -7", "book 10")))
+        Glass(still = true).show({ clockChips(two) }) {
+            val (gate, book) = listOf("Gate gate", "Gate book").map { listOf("$it, Set it right", "$it, Put it back") }
+            val heard = screen.readAloud()
+            assertEquals((gate + book).toSet(), heard.filter { "it" in it.split(' ') }.toSet())
+            assertEquals(heard.distinct(), heard)
+            press(book.first())
+            assertEquals(setOf("book"), two.plan.turned)
+        }
+    }
+
     @Test
     fun withLessMotionTheMarksMoveOnlyUnderHisFinger() {
         for (still in listOf(true, false)) {
@@ -154,6 +170,40 @@ internal class ClockChipTest {
             pass(SETTLES)
             assertNull(view.turns.turning)
             assertTrue(view.turns.isRight(dial.id))
+        }
+
+    /** Pulled less than half of the way, it goes back to the time that is printed, also when it closes while he pulls. */
+    @Test
+    fun aToolThatClosesAfterASmallPullLeavesTheClockAsItIsPrinted() {
+        for (whilePulled in listOf(false, true)) {
+            val other = NightView(NightSamples.clock)
+            TouchedBoard(other).play {
+                val down = hold()
+                slide(-SHORT, down)
+                assertNotNull(other.turns.finger)
+                assertTrue(other.turns.part > STANDS && other.turns.part < HALF)
+                open = false
+                if (whilePulled) slide(-SHORT - A_LITTLE, down)
+                pass(SETTLES)
+                assertNull(other.turns.turning)
+                assertNull(other.turns.finger)
+                assertTrue(!other.turns.isRight(dial.id))
+            }
+        }
+    }
+
+    /** A clock knows two times, so the step to where it stands already is not offered. */
+    @Test
+    fun onlyOneOfPlusAndMinusLeadsSomewhere() =
+        Glass(still = true).show({ clockChips(view) }) {
+            val steps = listOf("Gate register, Set it right", "Gate register, Put it back")
+            for (leads in steps + steps.first()) {
+                val buttons = nodes(merged = true).filter { node -> steps.any(node::isCalled) }
+                assertEquals(TWO, buttons.size)
+                val offered = buttons.filterNot { SemanticsProperties.Disabled in it.config }
+                assertEquals(listOf(leads), offered.flatMap { it.names })
+                press(leads)
+            }
         }
 
     private fun strands() = Strands(view.plan, A_LOOK, WordRoom(FINGER, FINGER))

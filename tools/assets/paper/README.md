@@ -15,12 +15,15 @@ python3 -m unittest discover -s tools/assets/paper
 | `letters.py` | The centre lines of two alphabets: one that joins its letters, one that does not |
 | `p59.toml` | The hands as numbers (lean, tail, cross-stroke, dot, weight, pressure, spacing, wobble) and the notes they write |
 | `<note>.webp` | The page, 1,200 px wide, at most 90 KB |
-| `<note>.paper.toml` | The `[[paper]]` block for the bindings: every trait with its name, what it looks like, its value and its places |
+| `<note>.paper.toml` | The `[papers.<note>]` block for `e<n>.bind.toml`, to be copied as it stands: every trait with its name, what it looks like, its value and its places |
 
 A new hand is a new `[hand.<name>]`. `like = "<name>"` takes another hand and changes only what stands beside it: that is a person who
 writes as somebody else would, and the traits that were not changed stay equal by themselves. A letter that an alphabet lacks is named
 in the error; draw it in `letters.py`. A line that runs off the sheet is refused too, with its number, its words and the millimetres that are
 too much: break it, or give the hand a smaller `size`.
+
+A picture has the name of the file in `files.toml` that shows it, because the block is written for that name. The tests hold every block against
+the bindings of the fixture, which the compiler reads: whoever changes the form changes both.
 
 The places are whole letters and not only the trait, because the player cuts the letter out and must recognise it. `value` holds the
 numbers themselves. The compiler compares it and nobody ever reads it.
@@ -41,7 +44,7 @@ Only people who have agreed to it write for a title, and never their own signatu
 
 `relief.py` takes a `[[pressed]]` sheet and presses each `[[pressed.dent]]` into it: words, a hand, and the sides from which a low lamp shows
 them. It writes the sheet, `<sheet>-heights.webp` (512 px wide, kept bit for bit, at most 60 KB), three stills of at most 110 KB and the
-`[paper.light]` block. The stills are lit by `render/fx/.../relief/relief.agsl`, the very file the phone runs, so both roads agree.
+`[papers.<sheet>.relief]` block. The stills are lit by `render/fx/.../relief/relief.agsl`, the very file the phone runs, so both roads agree.
 
 In the height picture lighter stands higher, and only differences count. Red, green and blue are the heights that a lamp on the left, above and
 on the right finds. Real grooves would show from every side a little; the channels make a side that is not named stay flat.
@@ -57,7 +60,7 @@ A height picture of a real sheet is grey. It may be used as it is, and `sides` i
 ## What lies in the paper
 
 `layers.py` takes a `[[held]]` sheet and draws each `[[held.layer]]` as a picture of the same size: words in a hand, or a wheel as a paper mill
-bends it out of wire. It writes the sheet, `<sheet>-<layer>.webp` (at most 30 KB) and one `[[paper.layer]]` block for each.
+bends it out of wire. It writes the sheet, `<sheet>-<layer>.webp` (at most 30 KB) and one `[[papers.<sheet>.layers.layers]]` block for each.
 
 Nothing of a layer is on the sheet itself. The phone lays it on while the lamp behind the page gets stronger, `from` where it is still hidden
 to `clear`. A `watermark` and a `rubbed-out` line are thinner paper and let light through: light on black, laid on with screen. A

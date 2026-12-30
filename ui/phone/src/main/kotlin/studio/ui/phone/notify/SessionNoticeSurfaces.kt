@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import studio.engine.world.Ctx
 import studio.kernel.StoryInstant
+import studio.ui.phone.examine.LocalShutPhone
 import studio.ui.phone.lock.ColdOpen
 import studio.ui.phone.lock.LocalWidgetRows
 import studio.ui.phone.lock.LockScreen
@@ -27,6 +28,7 @@ import studio.ui.phone.lock.Unlock
 import studio.ui.phone.lock.coldOpenSurface
 import studio.ui.phone.lock.lockSurface
 import studio.ui.phone.lock.recapSurface
+import studio.ui.phone.shell.LocalPhoneTitle
 
 private const val START = 0L
 private const val OPAQUE = 1f
@@ -75,22 +77,25 @@ internal fun SessionNotices.sessionLock(
         val playback = current.playback
         key(playback) {
             val unlock = { unlockHome(playback, home) }
+            val shut = LocalShutPhone.current
             when {
                 current.recap != null -> {
                     recapSurface(current.recap, style, earlierLabel) { leaveRecap(playback) }
                 }
 
+                shut != null -> {
+                    shut.glass(unlock)
+                }
+
                 current.opening != null -> {
-                    val displayed = if (minute == null) current.opening.firstMinute else minute.value
-                    val opening = current.opening.copy(firstMinute = displayed)
+                    val opening = current.opening.copy(firstMinute = minute.or(current.opening.firstMinute))
                     coldOpenSurface(opening, openingTime(opening), style, unlock) { step ->
                         step.routeAndFocus?.let { tap(playback, it, open) }
                     }
                 }
 
                 current.lock != null -> {
-                    val displayed = if (minute == null) current.lock.minute else minute.value
-                    val lock = current.lock.copy(minute = displayed)
+                    val lock = current.lock.copy(minute = minute.or(current.lock.minute))
                     lockSurface(lock, style) { action ->
                         when (action) {
                             Unlock.Home -> unlock()
@@ -102,6 +107,9 @@ internal fun SessionNotices.sessionLock(
         }
     }
 }
+
+/** Without a running clock the lock shows the minute that it was made with. */
+private fun State<StoryInstant?>?.or(fixed: StoryInstant?): StoryInstant? = if (this == null) fixed else value
 
 /** Drive only the darkness in front of the lock. Arrival, nudge and clock changes must not restart the fade. */
 @Composable
@@ -177,7 +185,7 @@ internal fun sessionAlertContents(
 ): AlertContents {
     val frame = notices.state.collectAsState()
     val visible = remember(frame) { derivedStateOf { frame.value.alertPanel() } }
-    val current = visible.value ?: return AlertContents()
+    val current = visible.value?.takeIf { LocalShutPhone.current == null } ?: return AlertContents()
     val playback = current.playback
     val pill: @Composable () -> Unit = {
         if (current.showsPill) {
@@ -241,7 +249,8 @@ private fun withLockWidgets(
     content: @Composable () -> Unit,
 ) {
     key(notices) {
-        val rows = notices.widgets
+        val phone = LocalPhoneTitle.current
+        val rows = remember(phone) { notices.widgets(phone) }
         if (rows == null) {
             content()
         } else {

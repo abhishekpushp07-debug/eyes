@@ -9,6 +9,7 @@ import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.serialization.json.JsonObject
 import studio.engine.edit.asRead
 import studio.engine.phone.looks
+import studio.engine.phone.standsIn
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
@@ -23,6 +24,7 @@ import studio.engine.world.Ctx
 import studio.engine.world.World
 import studio.kernel.PinId
 import studio.kernel.ThreadId
+import studio.script.model.ir.DetailTarget
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InfoTarget
 import studio.script.model.ir.InteractionDef
@@ -73,6 +75,8 @@ public data class InteractionView(
         public val row: Boolean,
         public val gap: Boolean,
         public val message: Boolean,
+        public val region: Boolean,
+        public val detail: Boolean,
     )
 
     /** Only the last hint that was actually journaled is available to the renderer. */
@@ -143,7 +147,7 @@ public fun World.interactionView(
         dismissible = def.dismissible && !attempt.dismissed,
         hints = attempt.hints,
         actTargets = pack.actTargets(index, attempt.tried).filter { allowsInfo(pack, it) }.toPersistentSet(),
-        context = attempt.context,
+        context = standsIn(attempt.context, pack),
     )
 }
 
@@ -221,18 +225,18 @@ public fun TitleSession.argumentMessage(
 ): Target.Message? = visibleArgumentMessage(frame, thread, seq)
 
 /** A locked, hidden or superseded question has no active controls. */
-private fun TitleSession.activeTargets(frame: SessionState): List<Target>? {
-    if (state.value !== frame || frame.decisionContext == null) return null
-    val question = frame.interaction ?: return null
+private fun TitleSession.activeTargets(
+    frame: SessionState,
+    question: InteractionView? = frame.interaction,
+): List<Target>? {
+    if (question == null || state.value !== frame || frame.decisionContext == null) return null
     if (question.present != Present.TOOL && question.present != Present.ACTION) return null
     val definition =
         frame.view.pack
             ?.interactions
             ?.getOrNull(question.index) ?: return null
-    val tried =
-        frame.view.raw.pending
-            .attempt(question.index)
-            .tried
+    val pending = frame.view.raw.pending
+    val tried = pending.attempt(question.index).tried
     return definition.options.filterIndexed { index, _ -> index !in tried }.flatMap { it.targets }
 }
 
@@ -253,6 +257,8 @@ public fun TitleSession.fileAnswers(frame: SessionState): InteractionView.FileAn
         row = targets.any { it is LogRowTarget },
         gap = targets.any { it is Target.Time },
         message = targets.any { it is Target.Message },
+        region = targets.any { it is Target.Hotspot },
+        detail = targets.any { it is DetailTarget },
     )
 }
 
@@ -279,10 +285,9 @@ public fun TitleSession.routeAnswer(
     miss: (SessionState) -> Unit,
     send: (Input.Submit) -> Unit,
 ): Boolean {
-    val targets = activeTargets(frame) ?: return false
-    val question = frame.interaction ?: return false
     val input = frame.view.asRead(answer)
-    if (question.index != input.interaction || !permitsAnswer(frame, input, targets)) return false
+    val targets = activeTargets(frame, frame.question(input.interaction)) ?: return false
+    if (!permitsAnswer(frame, input, targets)) return false
     val pack = frame.view.pack ?: return false
     val target = input.target
     if (!frame.view.raw.allowsInfo(pack, target)) return false

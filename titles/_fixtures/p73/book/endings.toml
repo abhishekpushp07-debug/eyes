@@ -1,0 +1,22 @@
+after = 4
+epilogue = true
+
+[[ending]]
+id = "names"
+name = "Six names"
+when = ["KEPT+WROTE"]
+
+[[ending]]
+id = "seat"
+name = "The seat behind the driver"
+when = ["KEPT-WROTE, chose e3 How do you want to go home · Take the last bus"]
+
+[[ending]]
+id = "museum"
+name = "In a museum"
+when = ["WROTE-KEPT"]
+
+[[ending]]
+id = "stop"
+name = "Two minutes at stop four"
+when = ["otherwise"]

@@ -8,11 +8,19 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
+private const val STORY_WORDS = 25
+
 class LexiconsTest {
     private val keys =
         LexKeys::class.java.fields
             .filter { it.type == String::class.java }
             .map { it.get(null) as String }
+
+    /** Every saved world carries these words, so one more changes the hash of every title. New labels go into ChatWords. */
+    @Test
+    fun noNewLabelGetsIntoSavedWorlds() {
+        assertEquals(STORY_WORDS, Lexicons.storyWords(keys.associateWith { Lexicons.defaults.text(it) }).size)
+    }
 
     @Test
     fun everyConstantHasADistinctKeyAndAnEnglishDefault() {

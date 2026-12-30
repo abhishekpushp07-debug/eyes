@@ -21,6 +21,7 @@ import studio.media.video.host.rules.Decks
 import studio.media.video.host.rules.FilmFile
 import studio.media.video.host.rules.StudioVideo
 import studio.media.video.host.rules.VideoHost
+import studio.media.video.host.rules.WindowPicture
 import studio.media.video.time.FilmPiece
 import java.time.Duration
 import java.util.Random
@@ -142,6 +143,24 @@ internal class ExoDeckTest {
             assertEquals(frame, film.frame())
         }
         assertEquals(1, opened.size)
+    }
+
+    /** From a wall to its own page: the new window is there before the old one goes. */
+    @Test
+    fun aFilmThatMovesToAnotherPageIsNotTakenAwayByItsOldWindow() {
+        val film = engine.open(yard)
+        val page = Surface(SurfaceTexture(1))
+        film.attach(surface)
+        until("the first picture") { film.live.value }
+        film.attach(page)
+        until("the picture in the new window") { film.live.value }
+        (film as WindowPicture).detach(surface)
+        settle()
+        assertTrue(film.live.value)
+        assertEquals(0, film.pictured)
+        film.detach(page)
+        assertTrue(!film.live.value && film.pictured == null)
+        page.release()
     }
 
     @Test

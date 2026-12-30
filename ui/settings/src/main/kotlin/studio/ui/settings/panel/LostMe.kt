@@ -22,7 +22,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.AccessibilityManager
 import androidx.compose.ui.platform.LocalAccessibilityManager
@@ -49,7 +48,6 @@ import studio.ui.kit.components.Text
 public fun LostMe(
     state: LostMeState,
     modifier: Modifier = Modifier,
-    ink: Color = Studio.colors.onSurfaceHigh,
 ) {
     val report = state.report
     val stay = LocalAccessibilityManager.current.stay()
@@ -59,7 +57,7 @@ public fun LostMe(
     }
     DisposableEffect(state) { onDispose(state::settle) }
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        ring(state, ink)
+        ring(state)
         val fade = Studio.motion.pillIn.spec
         AnimatedVisibility(report != null && report.why == null, enter = fadeIn(fade), exit = fadeOut(fade)) {
             reasons(state)
@@ -72,11 +70,11 @@ private fun AccessibilityManager?.stay(): Long =
     this?.calculateRecommendedTimeoutMillis(LOST_STAY_MS, containsText = true, containsControls = true) ?: LOST_STAY_MS
 
 @Composable
-private fun ring(
-    state: LostMeState,
-    ink: Color,
-) {
+private fun ring(state: LostMeState) {
     val words = Studio.lexicon
+    val ink = Studio.colors.onSurfaceHigh
+    // On the pages of the phone nobody sees this ground. Over a call or a photograph the ring would be lost without it.
+    val ground = Studio.colors.surface0.copy(alpha = GROUND)
     val report = state.report
     val said = words.text(if (report == null) P57Words.LOST_READY else P57Words.LOST_NOTED)
     val offered = if (report == null) emptyList() else LostWhy.entries
@@ -99,7 +97,12 @@ private fun ring(
         // It stands in the line of the clock, and its target reaches a little below the bar.
         val clock = Studio.type.meta.lineHeight
         val edge = Studio.dimens.space4
-        val face = Modifier.drawBehind { ring(closed.value, ink, center.copy(y = edge.toPx() + clock.toPx() * HALF)) }
+        val face =
+            Modifier.drawBehind {
+                val middle = center.copy(y = edge.toPx() + clock.toPx() * HALF)
+                drawCircle(ground, middle.y, middle)
+                ring(closed.value, ink, middle)
+            }
         Box(face.size(Studio.dimens.minTouchTarget))
     }
 }
@@ -159,4 +162,5 @@ private fun reason(
 /** Six seconds, the time to read four short lines twice. */
 internal const val LOST_STAY_MS = 6_000L
 private const val HALF = 0.5f
+private const val GROUND = 0.75f
 private const val FILL = 1f

@@ -4,6 +4,7 @@ import studio.kernel.ContactId
 import studio.kernel.FlagExpr
 import studio.kernel.FlagId
 import studio.kernel.PinId
+import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.SourceRef
 import studio.script.compiler.lower.IrVerifier
@@ -29,6 +30,18 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+
+/** Two lines of title one stand after a branch without a minute of their own (decision 86). Its writer knows them; the rest is told. */
+internal fun afterKnownClocks(problems: List<Problem>): List<Problem> {
+    val (clocks, rest) = problems.partition { it.code == ProblemCode.STORY_ROAD_CLOCK }
+    assertEquals(
+        listOf("e5.txt:199", "e6.txt:171"),
+        clocks.map {
+            "${it.ref?.file?.substringAfterLast('/')}:${it.ref?.line}"
+        },
+    )
+    return rest
+}
 
 internal fun storySource(name: String = "tareekh"): TitleSource =
     assertNotNull(ManifestReader.read(Fixtures.repoRoot().resolve("titles/$name")).getOrNull())

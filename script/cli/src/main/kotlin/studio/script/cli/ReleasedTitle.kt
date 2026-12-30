@@ -33,7 +33,7 @@ internal class EpisodeFile(
 ) {
     val path = "$slot.pack"
     val season = slot.substringBefore('/')
-    private val number = pack.header.episode
+    val number = pack.header.episode
     private val body = pack.json()
     val words = JsonObject(body - PINS).words()
     val pins = pack.pins.map { it.id.value }

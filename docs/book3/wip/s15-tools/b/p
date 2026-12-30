@@ -1,0 +1,5 @@
+#!/bin/bash
+# The pure build of worker B, always behind the lock of the pure builds.
+export BOOK3_LOCK=/tmp/book3-pure-1.lock WORKERS=2
+cd /home/user/eyes-b && bash tools/book3/p.sh "$@" | tail -1
+grep -h "^e:\|What went wrong" -A3 "$(ls -t build/book3-logs/*.log | head -1)" | cut -c1-260 | head -12

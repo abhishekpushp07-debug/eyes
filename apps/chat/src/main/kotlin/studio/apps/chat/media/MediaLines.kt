@@ -11,6 +11,7 @@ import studio.kernel.Lexicon
 import studio.kernel.ThreadId
 import studio.script.model.Cast
 import studio.script.model.ir.OpContext
+import studio.ui.phone.media.mediaSender
 
 /** Keep the skin's glyph separate from the text announced by a screen reader. */
 internal class WithMediaGlyph<out T>(

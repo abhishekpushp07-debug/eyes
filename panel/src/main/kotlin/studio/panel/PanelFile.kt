@@ -19,6 +19,14 @@ public data class PanelWords(
     val ticked: Boolean = false,
 )
 
+/** What can be said of a file and not of the player. */
+public data class PanelPaper(
+    /** Without it nobody knows how old the file is, and whoever played on since then is not to be called lost. */
+    val handed: PanelDay? = null,
+    /** Lines that a later version wrote, or that were damaged. They were left out, and nothing else was. */
+    val skipped: Int = 0,
+)
+
 /**
  * Everything the panel knows about one player: one line of JSON for each thing, which he can open and read himself.
  * The first line carries the mark of his build. The file only grows, and every line brings its own line break in front,
@@ -29,17 +37,18 @@ public data class PanelFile(
     val yes: PanelYes = PanelYes(),
     val records: List<PanelRecord> = emptyList(),
     val words: List<PanelWords> = emptyList(),
-    /** Lines that a later version wrote, or that were damaged. They were left out, and nothing else was. */
-    val skipped: Int = NONE,
+    val paper: PanelPaper = PanelPaper(),
 ) {
+    public val skipped: Int get() = paper.skipped
+
     /** What to append for this record, and nothing at all while the player has not said yes to it. */
     public fun lineFor(record: PanelRecord): String? =
         if (yes.counts == null) null else "\n" + json.encodeToString(PanelRecord.serializer(), record)
 
-    /** The whole file as it is handed over. Words he has not ticked are not in it. */
-    public fun text(): String =
+    /** The whole file, and with the day on which it is [handed] over. Words he has not ticked are not in it. */
+    public fun text(handed: PanelDay? = null): String =
         buildString {
-            append(line(Head.serializer(), Head(mark = mark.value)).trimStart())
+            append(line(Head.serializer(), Head(mark = mark.value, handed = handed)).trimStart())
             append(lineFor(yes))
             for (record in records) append(lineFor(record).orEmpty())
             for (own in words) if (own.ticked) append(lineFor(own))
@@ -57,10 +66,10 @@ public data class PanelFile(
     private class Head(
         val format: Int = FORMAT,
         val mark: String,
+        val handed: PanelDay? = null,
     )
 
     public companion object {
-        private const val NONE = 0
         private const val FORMAT = 1
         private const val HEAD_LINES = 1
         private const val KIND = "kind"
@@ -86,10 +95,11 @@ public data class PanelFile(
         public fun read(text: String): PanelFile? {
             val rows = text.lines().filter(String::isNotBlank).map(::parse)
             val head = rows.firstOrNull()?.takeIf { it.isA("panel") }?.read(Head.serializer())
-            val empty = PanelFile(BuildMark.of(head?.mark.orEmpty()) ?: return null)
+            val mark = BuildMark.of(head?.mark.orEmpty()) ?: return null
+            val empty = PanelFile(mark, paper = PanelPaper(head?.handed))
             val whole = if (rows.last() == null) rows.dropLast(HEAD_LINES) else rows
             return whole.drop(HEAD_LINES).fold(empty) { file, row ->
-                row?.let(file::with) ?: file.copy(skipped = file.skipped.inc())
+                row?.let(file::with) ?: file.copy(paper = file.paper.copy(skipped = file.skipped.inc()))
             }
         }
 

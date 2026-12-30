@@ -69,11 +69,12 @@ internal class SocialRulesTest {
             script = ask,
         )
         for (known in listOf("post(late)", "comment(coat)")) assertEquals(emptyList(), asked(known), known)
-        val post = "e1.bind.toml:8 No post, story or reel is called"
+        val post = "e1.bind.toml:12 No post, story or reel is called"
         assertEquals(listOf("$post 'lite'. Did you mean 'late'?"), asked("post(lite)"))
         assertEquals("$post 'coat'", asked("post(coat)").single().substringBefore(". Did"), "That one is a comment")
-        assertEquals(listOf("e1.bind.toml:8 No comment is called 'cot'. Did you mean 'coat'?"), asked("comment(cot)"))
-        assertEquals(listOf("$post 'lite'. Did you mean 'late'?"), asked("post(late)", other = "post(lite)"))
+        assertEquals(listOf("e1.bind.toml:12 No comment is called 'cot'. Did you mean 'coat'?"), asked("comment(cot)"))
+        val second = "e1.bind.toml:15 No post, story or reel is called"
+        assertEquals(listOf("$second 'lite'. Did you mean 'late'?"), asked("post(late)", other = "post(lite)"))
         assertContains(asked("comment(late)").single(), "No comment is called 'late'", message = "That one is a post")
         assertEquals(listOf("$post 'lite'. Did you mean 'late'?"), asked("set(1 of post(late), post(lite))"))
     }

@@ -19,6 +19,7 @@ import studio.engine.world.Item
 import studio.script.model.Cast
 import studio.script.model.LexKeys
 import studio.script.model.ir.AssetRef
+import studio.ui.phone.media.mediaSender
 
 @Composable
 internal fun Modifier.photoDescription(

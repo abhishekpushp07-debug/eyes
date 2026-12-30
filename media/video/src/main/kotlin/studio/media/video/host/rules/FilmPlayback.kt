@@ -27,6 +27,7 @@ internal class FilmPlayback(
     loop: Boolean,
     private val engine: StudioVideo,
 ) : ClipSequence,
+    WindowPicture,
     Follower,
     DeckEvents {
     private val first = FilmPiece(clip, loop)
@@ -54,6 +55,7 @@ internal class FilmPlayback(
     private val usable get() = !closed && status.value !is PlaybackState.Failed
     override val state: StateFlow<PlaybackState> = status.asStateFlow()
     override val live: StateFlow<Boolean> = moving.asStateFlow()
+    override val pictured: Int? get() = reel?.takeIf { windowed && it.picture }?.deck?.shown
     private val on = piece.asStateFlow()
 
     /** Whoever asks for the piece before the frame hears the same. */
@@ -185,8 +187,7 @@ internal class FilmPlayback(
         publish()
     }
 
-    /** Nothing when another window has taken the film over before the old one goes. */
-    fun detach(surface: Surface) {
+    override fun detach(surface: Surface) {
         if (this.surface === surface) detach()
     }
 
