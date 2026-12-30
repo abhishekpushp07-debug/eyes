@@ -300,6 +300,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
 - `studio.engine.session.Intent$Focus`
 - `studio.engine.session.Intent$Hurry`
 - `studio.engine.session.Intent$ImportSave`
+- `studio.engine.session.Intent$KeepLength`
 - `studio.engine.session.Intent$KeepOrder`
 - `studio.engine.session.Intent$Lay`
 - `studio.engine.session.Intent$Look`

@@ -7,6 +7,7 @@ import studio.engine.files.SessionFileIndex
 import studio.engine.paper.withWriting
 import studio.engine.phone.Examination
 import studio.engine.phone.examTimeout
+import studio.engine.place.withLength
 import studio.engine.query.InteractionView
 import studio.engine.query.decisionInfo
 import studio.engine.query.proofChoices
@@ -39,6 +40,7 @@ private fun SessionState.withPlayer(intent: Intent): ViewState? =
         is Intent.DismissNotice -> withDismissedNotice(intent)
         is Intent.KeepOrder -> withOrder(intent)
         is Intent.NamePin -> withPinName(intent)
+        is Intent.KeepLength -> withLength(intent)
         is Intent.Lay -> withLaid(intent)
         is Intent.Watch -> withWatched(intent)
         else -> withWriting(intent)

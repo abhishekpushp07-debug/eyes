@@ -258,6 +258,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
 | `studio.engine.session.Intent$Focus` | Reports the visible conversation or home screen. |
 | `studio.engine.session.Intent$Hurry` | Completes at most one skippable reveal. |
 | `studio.engine.session.Intent$ImportSave` | Validates and loads an exported slot in a debug session. |
+| `studio.engine.session.Intent$KeepLength` | A length the player measured in a room: he keeps it or lets it go. Never a story action. |
 | `studio.engine.session.Intent$KeepOrder` | What he has decided so far in a scene outside. |
 | `studio.engine.session.Intent$Lay` | All that lies on the table of an open question now, in its order. |
 | `studio.engine.session.Intent$Look` | One thing opened on the phone in hand, a wrong code included. |

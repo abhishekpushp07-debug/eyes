@@ -1293,6 +1293,7 @@ public final class studio/engine/place/TapePinsKt {
 	public static final fun evidence (Lstudio/engine/place/Places;Lstudio/script/model/scene/PlaceRef;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 	public static final fun kept (Lstudio/engine/place/Places;Lstudio/script/model/scene/PlaceRef;Lstudio/script/model/ir/Target;)Lstudio/engine/place/Places$Reading;
 	public static final fun kept-BugcLXw (Lstudio/engine/place/Places;Lstudio/script/model/scene/PlaceRef;Ljava/lang/String;)Lstudio/engine/place/Places$Reading;
+	public static final fun lengths (Lstudio/engine/place/Places;Lstudio/engine/session/SessionState;Lstudio/script/model/scene/PlaceRef;)Lkotlinx/collections/immutable/PersistentList;
 }
 
 public final class studio/engine/query/AnchorView {
@@ -2933,6 +2934,19 @@ public final class studio/engine/session/Intent$Hurry : studio/engine/session/In
 
 public final class studio/engine/session/Intent$ImportSave : studio/engine/session/Intent$Slot {
 	public fun <init> ([B)V
+}
+
+public final class studio/engine/session/Intent$KeepLength : studio/engine/session/Intent {
+	public synthetic fun <init> (Ljava/lang/String;ZLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-3KfDQzU ()Ljava/lang/String;
+	public final fun component2 ()Z
+	public final fun copy-tx91Tgw (Ljava/lang/String;Z)Lstudio/engine/session/Intent$KeepLength;
+	public static synthetic fun copy-tx91Tgw$default (Lstudio/engine/session/Intent$KeepLength;Ljava/lang/String;ZILjava/lang/Object;)Lstudio/engine/session/Intent$KeepLength;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKept ()Z
+	public final fun getName-3KfDQzU ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class studio/engine/session/Intent$KeepOrder : studio/engine/session/Intent {

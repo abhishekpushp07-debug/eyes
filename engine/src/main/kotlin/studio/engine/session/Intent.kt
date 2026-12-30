@@ -70,6 +70,12 @@ public sealed interface Intent {
         val name: String,
     ) : Intent
 
+    /** A length he measured in a room, by its name in `Places.evidence`: he keeps it or lets it go. Never a story action. */
+    public data class KeepLength(
+        val name: PinId,
+        val kept: Boolean,
+    ) : Intent
+
     /**
      * All that lies on the table of an open [question] now, in its order, after every touch. The story does not hear
      * it. [Nothing][studio.script.model.ir.Nothing] keeps a place empty.

@@ -48,6 +48,7 @@ class ExamTouchTest {
             Intent.Look(1, Target.Thread(chat)),
             Intent.KeepOrder(1, Order(emptyList())),
             Intent.NamePin(PinId("P01"), "His alibi"),
+            Intent.KeepLength(PinId("tape:room:a:b"), true),
             Intent.Lay(1, 1, persistentListOf()),
             Intent.EditPage(1, ViewState.Draft(1, persistentListOf(), null)),
             Intent.Write(
