@@ -89,11 +89,14 @@ internal class ShutSample(
     follow: Boolean = false,
     minutes: Int = 16,
     locked: Boolean = true,
+    /** Another tool is asked for before the code. */
+    early: Boolean = false,
 ) {
     /** Whose pages were ever put together, seen or not. */
     val composed = mutableListOf<String>()
     private val spare = PhoneId("spare")
     private val photos = AppDef(AppId("photos"), "photos", "Photos")
+    private val asked = listOf(Op.Ask(0), Op.Ask(1))
     private val program =
         NoticeProgram(
             listOf(
@@ -102,9 +105,7 @@ internal class ShutSample(
                 Op.Sys(SysEvent(StoryEvents.HANDOVER, mapOf("phone" to "spare", "holder" to player.value)), at(540)),
                 Op.Enter(chat),
                 Op.Say(sender, Body.Text(HIDDEN), at(541)),
-                Op.Ask(0),
-                Op.Ask(1),
-            ),
+            ) + if (early) asked.reversed() else asked,
             follow,
         )
     private val profile =
