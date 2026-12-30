@@ -9,20 +9,12 @@ import studio.engine.world.Carry
 import studio.engine.world.Item
 import studio.engine.world.World
 import studio.kernel.AssetId
-import studio.kernel.ContactId
 import studio.kernel.MeterId
-import studio.kernel.PinId
-import studio.kernel.PlaceId
 import studio.kernel.Rng
-import studio.kernel.StoryClock
-import studio.kernel.StoryInstant
-import studio.kernel.ThreadId
 import studio.script.model.ir.Body
 import studio.script.model.ir.ChoiceResult
-import studio.script.model.ir.FileContent
 import studio.script.model.ir.FileVisibility
 import studio.script.model.ir.LogRowTarget
-import studio.script.model.ir.Op
 import studio.script.model.ir.Target
 import studio.script.model.story.LaneFact
 import studio.script.model.story.LaneId
@@ -54,15 +46,15 @@ internal class P67NightTest {
     /** By the gate's own clock he stands there in the middle of the silence, and the longest one is twelve minutes. */
     @Test
     fun theNineteenMinutesExistOnlyWithTheClockTurned() {
-        assertEquals("20:24-20:31 20:31-20:43", facts(turned = false).gaps(SHORTEST).text())
-        assertEquals("20:24-20:43", facts(turned = true).gaps(SHORTEST).text())
-        assertEquals(SILENCE, facts(turned = true).gaps(SHORTEST).single().minutes)
+        assertEquals("20:24-20:31 20:31-20:43", silences(turned = false).text())
+        assertEquals("20:24-20:43", silences(turned = true).text())
+        assertEquals(SILENCE, silences(turned = true).single().minutes)
     }
 
     @Test
     fun hisTwoPapersDisagreeOnlyWithTheClockTurned() {
-        assertTrue(facts(turned = false).clashes().isEmpty())
-        val clash = facts(turned = true).clashes().single()
+        assertTrue(facts(turned = false).clashes(table.ways).isEmpty())
+        val clash = facts(turned = true).clashes(table.ways).single()
         assertEquals(listOf<Target>(SLIP, GATE), clash.sources)
     }
 
@@ -70,28 +62,25 @@ internal class P67NightTest {
     @Test
     fun theWrongAnswersAreTheSilencesOfTheWrongClock() {
         val labels = pack.interactions[question(SPAN)].options
-        val seen = facts(turned = false).gaps(SHORTEST).map { "${it.at.clock} to ${it.until.clock}" }
+        val seen = silences(turned = false).map { "${it.at.clock} to ${it.until.clock}" }
         for (stretch in seen) {
             assertEquals(ChoiceResult.WRONG, labels.single { stretch in it.label }.result, stretch)
         }
-        val open = facts(turned = true).gaps(SHORTEST).single()
+        val open = silences(turned = true).single()
         val right = labels.single { it.result == ChoiceResult.RIGHT }.label
         assertTrue("${open.at.clock} to ${open.until.clock}" in right, right)
     }
 
     @Test
     fun everythingWorthKeepingIsHereBeforeTheQuestion() {
-        assertEquals(
-            WORTH_KEEPING,
-            table.facts
-                .map { it.source }
-                .distinct()
-                .size,
-        )
+        val sources = table.facts.map { it.source }
+        assertEquals(CALLS, sources.count { it is LogRowTarget && it.file == CALL.file })
+        assertEquals(WORTH_KEEPING + CALLS.dec(), sources.distinct().size)
+        assertTrue(CALL in sources)
         for (seed in SEEDS) {
             val played = mutableSetOf<Int>()
             val world = ask(SPAN, Random(), Rng(seed)) { played.addAll(it.visited) }.world
-            for (source in table.facts.map { it.source } + checkNotNull(table.clocks.single().told)) {
+            for (source in sources + checkNotNull(table.clocks.single().told)) {
                 assertTrue(world.holds(source, played), "$source")
             }
         }
@@ -140,101 +129,39 @@ internal class P67NightTest {
 
 private const val SPAN = "For how long"
 private const val PAIR = "Which two papers"
-private const val FAST = 7
 private const val RIGHT = 0
 private const val SILENCE = 19
-private const val SHORTEST = 5
 private const val WORTH_KEEPING = 7
 private const val ROADS = 12
 private const val SLIP_ROW = 4
 private const val GATE_ROW = 4
 private const val CALL_ROW = 10
+
+/** The desk phone rang or was used eleven times that day. One call matters. */
+private const val CALLS = 11
 private const val FIRST_SEED = 1L
 private const val LAST_SEED = 5L
 private val SEEDS = FIRST_SEED..LAST_SEED
-private val TIME = Regex("""\d{2}:\d{2}""")
 private val SLIP = LogRowTarget(AssetId("loans"), SLIP_ROW)
 private val GATE = LogRowTarget(AssetId("gate"), GATE_ROW)
 private val CALL = LogRowTarget(AssetId("desk-phone"), CALL_ROW)
-private val EVENING = ThreadId("evening")
+private val TARUN = LaneId("tarun")
 private val night by lazy {
     checkNotNull(CompiledInputs.read(Fixtures.repoRoot().resolve("build/titles/p67")).getOrNull())
 }
 private val pack get() = night.episodes.single()
-private val clock =
-    TimelineTable.Clock(
-        "gate",
-        "Gate register",
-        -FAST,
-        Target.Message(ThreadId("binod"), "सात मिनट आगे"),
-    )
-private val him = TimelineTable.Lane(LaneId("tarun"), contact = ContactId("tarun"))
-private val phone = TimelineTable.Lane(LaneId("desk-phone"), name = "Desk phone")
-private val sheet = TimelineTable.Lane(LaneId("sheet-14"), name = "Sheet 14")
 
-/** What the seven things state. The times are read from the things themselves. */
-private val table by lazy {
-    TimelineTable(
-        lanes = listOf(him, phone, sheet),
-        facts =
-            listOf(
-                stated(Target.Message(EVENING, "Front desk pe hoon"), him, "desk"),
-                stated(SLIP, him, "desk"),
-                stated(GATE, him, "yard").copy(clock = clock.id),
-                stated(CALL, phone, "mill-road"),
-                stated(Target.Pin(PinId("P01")), sheet, "mill-road"),
-                stated(Target.Pin(PinId("P02")), him, "hall"),
-                stated(Target.Message(EVENING, "Reading room lamps"), him, "desk"),
-            ),
-        clocks = listOf(clock),
-    )
-}
-
-private fun stated(
-    source: Target,
-    lane: TimelineTable.Lane,
-    place: String,
-) = TimelineTable.Fact(source, lane.id, source.shown(), place = PlaceId(place))
+/** What `book/timeline.toml` says, as it stands in the pack. */
+private val table by lazy { checkNotNull(TimelineTable.TABLE.of(pack)) }
 
 private fun facts(turned: Boolean): List<LaneFact> =
-    table.facts.map { it.laid(if (turned && it.clock != null) clock.offset else RIGHT) }
+    table.facts.map { it.laid(if (turned && it.clock != null) table.clocks.single().offset else RIGHT) }
+
+private fun silences(turned: Boolean) = facts(turned).gaps(table.shortest).filter { it.lane == TARUN }
 
 private fun List<TimelineRow>.text() = joinToString(" ") { "${it.at.clock}-${it.until.clock}" }
 
 private fun question(start: String): Int = pack.interactions.indexOfFirst { it.prompt.startsWith(start) }
-
-/** The time printed on the thing itself. */
-private fun Target.shown(): StoryInstant =
-    when (this) {
-        is Target.Message -> {
-            checkNotNull(
-                pack.ops
-                    .filterIsInstance<Op.Say>()
-                    .single { fragment in it.body.words() }
-                    .at,
-            )
-        }
-
-        is LogRowTarget -> {
-            printed(register().rows[number.dec()].time)
-        }
-
-        is Target.Pin -> {
-            printed(clockIn(pack.pins.single { it.id == id }.description))
-        }
-
-        else -> {
-            error("$this")
-        }
-    }
-
-private fun clockIn(words: String): StoryClock =
-    checkNotNull(StoryClock.parse(checkNotNull(TIME.find(words)).value).getOrNull())
-
-private fun printed(time: StoryClock) = StoryInstant(pack.header.date, time)
-
-private fun LogRowTarget.register(): FileContent.Log.Table =
-    checkNotNull(FileContent.Log.Table.read(pack.direction["log.$file"]))
 
 private fun Body.words(): String = (this as? Body.Text)?.text.orEmpty()
 

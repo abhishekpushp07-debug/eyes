@@ -1,9 +1,9 @@
 package studio.surfaces.timeline
 
 import studio.kernel.Lexicon
-import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
+import studio.script.model.story.Gap
 import studio.script.model.story.LaneFact
 import studio.script.model.words.P67Words
 import kotlin.math.abs
@@ -37,38 +37,49 @@ internal class NightSentences(
         return words.text(key, "clock" to dial.name, "length" to length(abs(dial.offset)))
     }
 
-    /** After a miss that a turned clock would have saved. Only the name: which way it is wrong stands in the sentence. */
-    fun forgotten(dial: NightDial): String = words.text(P67Words.CLOCK_FORGOTTEN, "clock" to dial.name)
+    override fun right(dial: NightDial): String = words.text(P67Words.CLOCK_RIGHT, "clock" to clock(dial))
 
-    fun silence(
-        from: StoryClock,
-        to: StoryClock,
-        minutes: Int,
-    ): String = words.text(P67Words.SILENCE, "from" to from.format(), "to" to to.format(), "length" to length(minutes))
+    /** After a miss that a turned clock would have saved. Only the name: which way it is wrong stands in the sentence. */
+    override fun forgotten(dial: NightDial): String = words.text(P67Words.CLOCK_FORGOTTEN, "clock" to dial.name)
+
+    override fun about(said: String): String = words.text(P67Words.ABOUT, "time" to said)
+
+    override fun at(fact: LaneFact): String = fact.sure(fact.at.clock.format())
+
+    private fun LaneFact.sure(said: String): String = if (about > NONE) about(said) else said
+
+    override fun silence(gap: Gap): String {
+        val (after, before) = gap.after to gap.before
+        val length = after.sure(length(gap.minutes))
+        return words.text(
+            P67Words.SILENCE,
+            "from" to after.sure(gap.at.clock.format()),
+            "to" to at(before),
+            "length" to if (after.about > NONE) length else before.sure(length),
+        )
+    }
 
     /** Two papers and one minute, said as evenly as the thread is drawn. */
-    fun split(
-        time: StoryClock,
+    override fun split(
+        later: LaneFact,
         one: String,
         other: String,
-    ): String = words.text(P67Words.SPLIT, "time" to time.format(), "one" to one, "other" to other)
+    ): String = words.text(P67Words.SPLIT, "time" to at(later), "one" to one, "other" to other)
 
     /** A time nobody corrected needs no word beside it. */
     override fun time(fact: LaneFact): List<String> {
-        val printed = span(fact.shown, fact.lasts)
+        val printed = fact.span(fact.shown)
         if (fact.at == fact.shown) return listOf(printed)
-        val real = span(fact.at, fact.lasts)
+        val real = fact.span(fact.at)
         val other = if (fact.at.date == fact.shown.date) real else "${day(fact.at.date)} · $real"
         return listOf(words.text(P67Words.PRINTED, "time" to printed), words.text(P67Words.REALLY, "time" to other))
     }
 
-    private fun span(
-        from: StoryInstant,
-        minutes: Int,
-    ): String =
-        listOf(from, from + minutes.toLong())
+    private fun LaneFact.span(from: StoryInstant): String =
+        listOf(from, from + lasts.toLong())
             .distinct()
             .joinToString(" – ") { it.clock.format() }
+            .let { sure(it) }
 
     private companion object {
         const val NONE = 0

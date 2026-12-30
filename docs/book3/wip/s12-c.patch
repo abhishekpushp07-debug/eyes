@@ -1,0 +1,1067 @@
+# base e0f790b0b (s12-c-local), not proved. Apply: git apply --3way
+diff --git a/docs/book3/wip/s12-tools/NightOrderTest.kt.txt b/docs/book3/wip/s12-tools/NightOrderTest.kt.txt
+new file mode 100644
+index 00000000..6189bc70
+--- /dev/null
++++ b/docs/book3/wip/s12-tools/NightOrderTest.kt.txt
+@@ -0,0 +1,85 @@
++package studio.surfaces.timeline
++
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.semantics.SemanticsProperties
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.script.model.Words
++import kotlin.test.AfterTest
++import kotlin.test.Test
++import kotlin.test.assertEquals
++
++/** The night has one order, down the threads and down the list, in whatever language he reads it. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h1600dp-mdpi")
++internal class NightOrderTest {
++    private val story = LineStory()
++
++    @AfterTest
++    fun close() = story.close()
++
++    /** A message, a call and a row of a book on one thread, and the clock of that book makes the last two change places. */
++    @Test
++    fun theLineAndTheListHaveOneOrderInEveryLanguage() {
++        with(LineStory) { story.keep(SEEN, RANG, TOLD) }
++        story.keepCall()
++        story.keepRow()
++        for ((turned, order) in listOf(emptySet<String>() to PRINTED, setOf("book") to RIGHT)) {
++            val nights =
++                LANGUAGES.map { language ->
++                    val book = NightBook(story.frame.playback).also { it.lay(story.board(), Words.of(language)) }
++                    val night = checkNotNull(book.view).night
++                    val line = line(NightView(night, turned), language)
++                    assertEquals(line, list(NightView(night, turned), language), language)
++                    line
++                }
++            assertEquals(LANGUAGES.size, nights.toSet().size)
++            for (night in nights) assertEquals(order, night.map { thread -> thread.map(::times) })
++        }
++    }
++
++    /** What his finger finds on each thread from the top down, in the words it is answered with. */
++    private fun line(
++        view: NightView,
++        language: String,
++    ): List<List<String>> {
++        var found = emptyList<List<String>>()
++        TouchedBoard(view, still = true, language).play {
++            found = view.chosen.indices.map { found(it).flatMap(view.night::says).distinct() }
++        }
++        return found
++    }
++
++    /** What he hears under each name, from the top down. */
++    private fun list(
++        view: NightView,
++        language: String,
++    ): List<List<String>> {
++        val heard = mutableListOf<MutableList<String>>()
++        Glass(still = true, language).show({ nightList(view, Modifier.fillMaxSize()) }) {
++            for (node in nodes(merged = true).sortedBy { it.boundsInRoot.top }) {
++                if (SemanticsProperties.Heading in node.config) heard += mutableListOf<String>()
++                if (SemanticsProperties.Selected in node.config) heard.last() += node.names.first()
++            }
++        }
++        return heard
++    }
++
++    private fun times(said: String) = Regex("""\d\d:\d\d""").findAll(said).joinToString(" ") { it.value }
++
++    private companion object {
++        val LANGUAGES = listOf("hi-Latn", "hi", "en")
++        val PRINTED = listOf(listOf("21:10"), listOf("21:15", "21:15 21:26", "21:26", "21:26 21:32", "21:32"))
++        val RIGHT = listOf(listOf("21:10"), listOf("21:15", "21:15 21:25", "21:32 21:25", "21:26"))
++    }
++}
++
++private fun Night.says(touched: Touched): List<String> =
++    when (touched) {
++        Touched.Empty -> emptyList()
++        is Touched.Silence -> listOf(speech.silence(touched.quiet.gap, touched.quiet.isSure))
++        is Touched.Knotted -> touched.things.map { slip(it).said }
++        is Touched.Both -> error("Nothing here says two things")
++    }
+diff --git a/docs/book3/wip/s12-tools/m13d.txt b/docs/book3/wip/s12-tools/m13d.txt
+index 97fea995..a061e2ec 100644
+--- a/docs/book3/wip/s12-tools/m13d.txt
++++ b/docs/book3/wip/s12-tools/m13d.txt
+@@ -1,9 +1,16 @@
+ [[('ThreadPainter','no pale ink (paleInk)','if (about > MIDDLE) bar(','if (about < MIDDLE) bar('),
+-('NightWords','cut off in a narrow column (theThread)','(if (said.hasVisualOverflow) lay(ABOUT + clock, letters.time) else said)','said'),
+-('NightSentences','a bare time (whatIs, theList)','fact.sure(fact.at.clock.format())','fact.at.clock.format()'),
++('NightSentences','a bare time (whatIs, theList)','.orAbout(fact.isSure)',''),
++('NightPlan','who ends late does not reach in (aSilenceBetween)','it.to + it.fact.about <= from','it.to <= from'),
+ ('TimelinePlugin','the coach comes in each title (aTitle)','seen = !coached || kind in','seen = kind in')],
+-[('WordPainter','a bare time beside the thread (shots whatIsOnly)','if (thing.isSure) words.clock(caption.minute) else words.about(caption.minute)','words.clock(caption.minute)'),
+-('NightWords','the length is counted as sure (theBracket)','else night.speech.about(length)','else length')],
+-[('MarkPainter','the bracket is sure of its ends (shots)','if (isSure) words::clock else words::about','words::clock')],
+-[('MarkPainter','the bracket is sure of its number (shots)','sure = after.isSure && before.isSure','sure = true')],
+-[('MarkPainter','only the first counts (shots)','sure = after.isSure && before.isSure','sure = after.isSure')]]
++[('WordPainter','a bare time beside the thread (onTheLine)','if (!thing.isSure) return','if (thing.from.isNaN()) return'),
++('NightPlan','who comes early does not reach in (aSilenceBetween)','it.from - it.fact.about >= to','it.from >= to'),
++('NightSentences','a split is as sure as its second (whatIs)','first.isSure && second.isSure','second.isSure')],
++[('MarkPainter','the bracket is sure of its ends (onTheLine)','if (isSure) words.clock(it) else words.about(it, MOMENT)','words.clock(it)'),
++('NightSentences','a split is as sure as its first (whatIs)','first.isSure && second.isSure','first.isSure')],
++[('MarkPainter','the bracket is sure of its number (onTheLine)','mark.quiet.isSure)','true)'),
++('NightSentences','the sentence is sure of its number (whatIs, aSilenceBetween)','length(gap.minutes).orAbout(sure)','length(gap.minutes)')],
++[('NightWords','cut off in a narrow column (onTheLine)','?: lay(ABOUT + from, letters.time)','?: lay(night.speech.about(from), letters.time)'),
++('NightSentences','a stay is sure on its slip (whatIs)','.orAbout(isSure)','')],
++[('NightWords','a long number loses its end (onTheLine)','            THREE_LINES,','            TWO_LINES,')],
++[('NightWords','a stay says only when it began (aThreadAlone)','takeIf { lasts > NONE }','takeIf { lasts > DAY }')],
++[('FactPeek','the pile is sure (onTheLine, everything)','view.night.speech.at(thing.fact)','thing.fact.at.clock.format()')]]
+diff --git a/docs/book3/wip/s12-tools/p67.04-together.py b/docs/book3/wip/s12-tools/p67.04-together.py
+new file mode 100644
+index 00000000..4eab7013
+--- /dev/null
++++ b/docs/book3/wip/s12-tools/p67.04-together.py
+@@ -0,0 +1,115 @@
++R='/home/user/eyes-c/'; B=R+'surfaces/src/main/kotlin/studio/surfaces/timeline/'; T=R+'surfaces/src/test/kotlin/studio/surfaces/timeline/'
++def sub(p,*prs):
++    s=open(p).read()
++    for a,b in prs:
++        assert s.count(a)==1,(p,s.count(a),a)
++        s=s.replace(a,b)
++    open(p,'w').write(s)
++sub(R+'script/model/src/main/kotlin/studio/script/model/words/P67Words.kt',
++('    public const val SHOW_THIS: String','''    public const val TOGETHER: String = "timeline.list.together"
++    public const val APART: String = "timeline.list.apart"
++    public const val SHOW_THIS: String'''),
++('            SHOW_THIS to Line(','''            TOGETHER to Line("Sab ek saath, time se", "सब एक साथ, समय से", "Everybody by time"),
++            APART to Line("Ek ek karke", "एक-एक करके", "One by one"),
++            SHOW_THIS to Line('''))
++sub(B+'NightView.kt',
++('''    val peek = FactPeek()
++''','''    val peek = FactPeek()
++
++    /** Whether the list tells of everybody in one order, or of one after the other. */
++    var together by mutableStateOf(before?.together == true)
++'''))
++sub(B+'NightRows.kt',
++('''internal fun NightPlan.rows(): List<NightRow> = lanes.flatMap { listOf(NightRow.Name(it.lane)) + it.rows() }
++
++private fun PlannedLane.rows(): List<NightRow> {
++''','''internal fun NightPlan.rows(): List<NightRow> =
++    lanes.flatMap { lane -> listOf(NightRow.Name(lane.lane)) + lane.timed().map { it.second } }
++
++/** By time and nothing else: who only hears the night can follow it from one person to the next. */
++internal fun NightPlan.together(): List<NightRow> =
++    lanes.flatMap(PlannedLane::timed).sortedBy { it.first }.map { it.second }
++
++private fun PlannedLane.timed(): List<Pair<Double, NightRow>> {
++'''),
++('.sortedBy { it.first }.map { it.second }\n}\n\n/** What the row says. */','''.sortedBy { it.first }
++}
++
++/** Whose row it is. */
++internal fun Night.who(row: NightRow): String =
++    when (row) {
++        is NightRow.Name -> row.lane.name
++        is NightRow.Bare -> row.lane.name
++        is NightRow.Fact -> named(row.thing)
++        is NightRow.Double -> named(row.pair.first)
++    }
++
++private fun Night.named(thing: Thing): String = lanes.first { it.id == thing.fact.lane }.name
++
++/** What the row says. */'''))
++sub(B+'NightList.kt',
++('''    val plan = view.plan
++    val rows = remember(plan) { plan.rows() }
++''','''    val plan = view.plan
++    val together = view.together && plan.lanes.size > ONE
++    val rows = remember(plan, together) { if (together) plan.together() else plan.rows() }
++'''),
++('''                items(rows) { row ->
++                    if (row is NightRow.Name) name(row) else entry(view, row, deeds)
++''','''                if (plan.lanes.size > ONE) item { order(view) }
++                items(rows) { row ->
++                    if (row is NightRow.Name) name(row) else entry(view, row, deeds, view.night.who(row).takeIf { together })
++'''),
++('''@Composable
++private fun name(row: NightRow.Name) {
++''','''/** One after the other, as the threads hang, or all of them in one order. It says what comes next, as the foot does. */
++@Composable
++private fun order(view: NightView) {
++    val next = Studio.lexicon.text(if (view.together) P67Words.APART else P67Words.TOGETHER)
++    Box(Modifier.fillMaxWidth().padding(horizontal = Studio.dimens.space8), Alignment.CenterEnd) {
++        QuietButton(next, { view.together = !view.together })
++    }
++}
++
++@Composable
++private fun name(row: NightRow.Name) {
++'''),
++('''/** What the button at the foot would do is done from the row too, so that nobody has to look for it. */
++''','''/**
++ * What the button at the foot would do is done from the row too, so that nobody has to look for it. It says [who] it is
++ * about where no name stands over it.
++ */
++'''),
++('''    deeds: NightDeeds,
++) {
++    val held''','''    deeds: NightDeeds,
++    who: String?,
++) {
++    val held'''),
++('''    val inks = threadInks()
++    Pressable(''','''    val inks = threadInks()
++    val says = view.night.says(row)
++    Pressable('''),
++('        description = view.night.says(row),\n','        description = listOfNotNull(who, says).joinToString(),\n'),
++('''        Row(
++            Modifier
++                .fillMaxWidth()
++                .padding(start = BESIDE.dp, end = Studio.dimens.space16)
++                .padding(vertical = Studio.dimens.space8),
++            verticalAlignment = Alignment.CenterVertically,
++        ) {
++            if (row is NightRow.Fact) paper(view.night.slip(row.thing)) else said(view.night.says(row), held)
++''','''        Column(
++            Modifier
++                .fillMaxWidth()
++                .padding(start = BESIDE.dp, end = Studio.dimens.space16)
++                .padding(vertical = Studio.dimens.space8),
++            Arrangement.spacedBy(Studio.dimens.space4),
++        ) {
++            if (who != null) Text(who, style = Studio.type.label, color = Studio.colors.onSurfaceMedium)
++            if (row is NightRow.Fact) paper(view.night.slip(row.thing)) else said(says, held)
++'''),
++('import androidx.compose.foundation.layout.BoxWithConstraints\n','import androidx.compose.foundation.layout.Box\nimport androidx.compose.foundation.layout.BoxWithConstraints\n'),
++('import androidx.compose.foundation.layout.Row\n',''),
++('import studio.ui.kit.components.Pressable\n','import studio.ui.kit.components.Pressable\nimport studio.ui.kit.components.QuietButton\n'),
++('private const val TOP = 0f\n','private const val ONE = 1\nprivate const val TOP = 0f\n'))
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/timeline/MarkPainter.kt b/surfaces/src/main/kotlin/studio/surfaces/timeline/MarkPainter.kt
+index d1984073..ab7e43e4 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/timeline/MarkPainter.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/timeline/MarkPainter.kt
+@@ -59,7 +59,7 @@ internal class MarkPainter(
+     ) {
+         val x = columns.words(column).dp.toPx()
+         val (after, before) = mark.quiet.after to mark.quiet.before
+-        val number = words.length(mark.minutes, sure = after.isSure && before.isSure)
++        val number = words.length(mark.minutes, mark.quiet.isSure)
+         val time = words.dash.size.height
+         val room = ends.first + time / HALF to ends.second - time / HALF
+         val top = numberTop(room, number.size.height.toFloat(), finger)
+@@ -72,7 +72,8 @@ internal class MarkPainter(
+         write(words.tall(before.index), style.plain, Offset(x, under + time), ink, style.inks.ground)
+     }
+ 
+-    private fun Thing.time(minute: Double) = Math.rint(minute).let(if (isSure) words::clock else words::about)
++    private fun Thing.time(minute: Double) =
++        Math.rint(minute).let { if (isSure) words.clock(it) else words.about(it, MOMENT) }
+ 
+     /** In the middle of what can be seen of the silence, clear of the finger while it lies there. */
+     private fun DrawScope.numberTop(
+@@ -97,6 +98,7 @@ internal class MarkPainter(
+ 
+     private companion object {
+         const val STUB = 7f
++        const val MOMENT = 0
+         const val SPINE = 13f
+         const val BITE = 2f
+         const val TOOTH = 5f
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightPlan.kt b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightPlan.kt
+index 662bda3a..8cfbb3c9 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightPlan.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightPlan.kt
+@@ -21,13 +21,19 @@ internal class Thing(
+     val isSure: Boolean get() = fact.about == EXACT
+ }
+ 
+-/** A silence and the two things it lies between. */
++/** A silence and the two things it lies between. [isSure] when nobody can have meant a minute inside it. */
+ internal class Quiet(
+     val gap: Gap,
+     val after: Thing,
+     val before: Thing,
++    val isSure: Boolean,
+ )
+ 
++private fun List<Thing>.isSure(gap: Gap): Boolean {
++    val (from, to) = gap.at.minutes to gap.until.minutes
++    return all { it.isSure || it.to + it.fact.about <= from || it.from - it.fact.about >= to }
++}
++
+ /** One lane in minutes. [room] is how far each thing stands from every thing whose words come first. */
+ internal class PlannedLane(
+     val lane: NightLane,
+@@ -98,11 +104,12 @@ internal class NightPlan(
+         val doubles = night.reading.doubles(turned).groupBy(Clash::lane)
+         lanes =
+             night.lanes.map { lane ->
++                val own = byLane[lane.id].orEmpty().map(every::getValue)
+                 PlannedLane(
+                     lane,
+-                    byLane[lane.id].orEmpty().map(every::getValue),
++                    own,
+                     silences[lane.id].orEmpty().map {
+-                        Quiet(it, every.getValue(it.after), every.getValue(it.before))
++                        Quiet(it, every.getValue(it.after), every.getValue(it.before), own.isSure(it))
+                     },
+                     doubles[lane.id].orEmpty().map {
+                         TwoPlaces(
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightRows.kt b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightRows.kt
+index 234c37f9..d352b5a8 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightRows.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightRows.kt
+@@ -35,16 +35,29 @@ private fun PlannedLane.rows(): List<NightRow> {
+ /** What the row says. */
+ internal fun Night.says(row: NightRow): String =
+     when (row) {
+-        is NightRow.Name -> row.lane.name
+-        is NightRow.Fact -> slip(row.thing).said
+-        is NightRow.Bare -> speech.silence(row.quiet.gap)
+-        is NightRow.Double -> row.pair.says(speech)
+-    }
++        is NightRow.Name -> {
++            row.lane.name
++        }
+ 
+-private fun TwoPlaces.says(speech: NightSpeech): String {
+-    val later = if (first.from > second.from) first else second
+-    return speech.split(later.fact, first.note.short, second.note.short)
+-}
++        is NightRow.Fact -> {
++            slip(row.thing).said
++        }
++
++        is NightRow.Bare -> {
++            speech.silence(row.quiet.gap, row.quiet.isSure)
++        }
++
++        is NightRow.Double -> {
++            row.pair.run {
++                speech.split(
++                    first.fact,
++                    second.fact,
++                    first.note.short,
++                    second.note.short,
++                )
++            }
++        }
++    }
+ 
+ /** The place is what differs. Two things without one are told apart by their words. */
+ private val NightNote.short: String get() = place ?: words
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightSentences.kt b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightSentences.kt
+index 569136b9..20494331 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightSentences.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightSentences.kt
+@@ -44,27 +44,44 @@ internal class NightSentences(
+ 
+     override fun about(said: String): String = words.text(P67Words.ABOUT, "time" to said)
+ 
+-    override fun at(fact: LaneFact): String = fact.sure(fact.at.clock.format())
++    override fun at(fact: LaneFact): String =
++        fact.at.clock
++            .format()
++            .orAbout(fact.isSure)
+ 
+-    private fun LaneFact.sure(said: String): String = if (about > NONE) about(said) else said
++    private val LaneFact.isSure get() = about == NONE
+ 
+-    override fun silence(gap: Gap): String {
+-        val (after, before) = gap.after to gap.before
+-        val length = after.sure(length(gap.minutes))
+-        return words.text(
++    private fun String.orAbout(sure: Boolean): String = if (sure) this else about(this)
++
++    override fun silence(
++        gap: Gap,
++        sure: Boolean,
++    ): String =
++        words.text(
+             P67Words.SILENCE,
+-            "from" to after.sure(gap.at.clock.format()),
+-            "to" to at(before),
+-            "length" to if (after.about > NONE) length else before.sure(length),
++            "from" to
++                gap.at.clock
++                    .format()
++                    .orAbout(gap.after.isSure),
++            "to" to at(gap.before),
++            "length" to length(gap.minutes).orAbout(sure),
+         )
+-    }
+ 
+-    /** Two papers and one minute, said as evenly as the thread is drawn. */
++    /** Two papers and one minute, said as evenly as the thread is drawn, and no surer than the less sure of the two. */
+     override fun split(
+-        later: LaneFact,
++        first: LaneFact,
++        second: LaneFact,
+         one: String,
+         other: String,
+-    ): String = words.text(P67Words.SPLIT, "time" to at(later), "one" to one, "other" to other)
++    ): String {
++        val time = maxOf(first.at, second.at).clock.format()
++        return words.text(
++            P67Words.SPLIT,
++            "time" to time.orAbout(first.isSure && second.isSure),
++            "one" to one,
++            "other" to other,
++        )
++    }
+ 
+     /** A time nobody corrected needs no word beside it. */
+     override fun time(fact: LaneFact): List<String> {
+@@ -79,7 +96,7 @@ internal class NightSentences(
+         listOf(from, from + lasts.toLong())
+             .distinct()
+             .joinToString(" – ") { it.clock.format() }
+-            .let { sure(it) }
++            .orAbout(isSure)
+ 
+     private companion object {
+         const val NONE = 0
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightSpeech.kt b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightSpeech.kt
+index 81b0504c..3bb88997 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightSpeech.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightSpeech.kt
+@@ -27,12 +27,16 @@ internal interface NightSpeech {
+     /** When it began, as sure as he was who said it. */
+     fun at(fact: LaneFact): String
+ 
+-    /** Nobody vouches for these minutes. */
+-    fun silence(gap: Gap): String
++    /** Nobody vouches for these minutes. Not [sure] when somebody may have meant one of them. */
++    fun silence(
++        gap: Gap,
++        sure: Boolean,
++    ): String
+ 
+     /** Two papers and one minute, said as evenly as the thread is drawn. */
+     fun split(
+-        later: LaneFact,
++        first: LaneFact,
++        second: LaneFact,
+         one: String,
+         other: String,
+     ): String
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightWords.kt b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightWords.kt
+index f623d0ac..3bebca2f 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/timeline/NightWords.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/timeline/NightWords.kt
+@@ -24,7 +24,7 @@ internal class NightWords(
+     private val talls = arrayOfNulls<TextLayoutResult>(night.notes.size)
+     private val unders = arrayOfNulls<TextLayoutResult>(night.notes.size)
+     private val clocks = arrayOfNulls<TextLayoutResult>(DAY)
+-    private val vague = arrayOfNulls<TextLayoutResult>(DAY)
++    private val vague = HashMap<Pair<Int, Int>, TextLayoutResult>()
+     private val lengths = HashMap<Pair<Int, Boolean>, TextLayoutResult>()
+     private val days = HashMap<Long, TextLayoutResult>()
+ 
+@@ -58,13 +58,22 @@ internal class NightWords(
+         return clocks[of] ?: lay(StoryClock(of).format(), letters.time).also { clocks[of] = it }
+     }
+ 
+-    /** Only about right. Beside other threads there may be no room for the word, but never does the time stand bare. */
+-    fun about(minute: Double): TextLayoutResult {
++    /**
++     * Only about right. Where there is no room for all of a stay it says when it began, and where there is none for the
++     * word it takes a sign.
++     */
++    fun about(
++        minute: Double,
++        lasts: Int,
++    ): TextLayoutResult {
+         val of = floor(minute).toLong().mod(DAY)
+-        vague[of]?.let { return it }
+-        val clock = StoryClock(of).format()
+-        val said = lay(night.speech.about(clock), letters.time)
+-        return (if (said.hasVisualOverflow) lay(ABOUT + clock, letters.time) else said).also { vague[of] = it }
++        return vague.getOrPut(of to lasts) {
++            val from = StoryClock(of).format()
++            val stay = "$from – ${StoryClock((of + lasts).mod(DAY)).format()}".takeIf { lasts > NONE }
++            listOfNotNull(stay, from)
++                .map { lay(night.speech.about(it), letters.time) }
++                .firstOrNull { !it.hasVisualOverflow } ?: lay(ABOUT + from, letters.time)
++        }
+     }
+ 
+     fun day(minute: Double): TextLayoutResult {
+@@ -75,26 +84,34 @@ internal class NightWords(
+     }
+ 
+     /**
+-     * `19 minutes`: the number large, its unit as quiet as any other word. Where ten minutes need two lines nine do too,
+-     * so that nothing hops while the number runs.
++     * `19 minutes`: the number large, its unit as quiet as any other word. Where ten minutes need more lines nine take
++     * them too, so that nothing hops while the number runs.
+      */
+     fun length(
+         minutes: Int,
+-        sure: Boolean = true,
++        sure: Boolean,
+     ): TextLayoutResult =
+-        lengths[minutes to sure] ?: run {
+-            val narrow = sure && minutes < TWO_DIGITS && length(TWO_DIGITS).lineCount > ONE_LINE
++        lengths.getOrPut(minutes to sure) {
+             val length = night.speech.length(minutes)
+-            val said = if (sure) length.breaks(narrow) else night.speech.about(length)
+-            val large =
+-                digits
+-                    .findAll(
+-                        said,
+-                    ).map { Range(letters.number.toSpanStyle(), it.range.first, it.range.last.inc()) }
+-            lay(AnnotatedString(said, large.toList()), letters.words.copy(lineHeight = TextUnit.Unspecified), TWO_LINES)
+-                .also { lengths[minutes to sure] = it }
++            val said = number(length, sure)
++            val hops = minutes < TWO_DIGITS && said.lineCount < length(TWO_DIGITS, sure).lineCount
++            if (hops) number(length.replace(" ", "\n"), sure) else said
+         }
+ 
++    private fun number(
++        length: String,
++        sure: Boolean,
++    ): TextLayoutResult {
++        val said = if (sure) length else night.speech.about(length)
++        val large = letters.number.toSpanStyle()
++        val digits = digits.findAll(said).map { Range(large, it.range.first, it.range.last.inc()) }
++        return lay(
++            AnnotatedString(said, digits.toList()),
++            letters.words.copy(lineHeight = TextUnit.Unspecified),
++            THREE_LINES,
++        )
++    }
++
+     /** Measures a few texts before they are needed. False when there is nothing left to do. */
+     fun warm(few: Int): Boolean {
+         val next = titles.indices.filter { titles[it] == null }.take(few)
+@@ -102,8 +119,6 @@ internal class NightWords(
+         return next.isNotEmpty()
+     }
+ 
+-    private fun String.breaks(narrow: Boolean): String = if (narrow) replace(" ", "\n") else this
+-
+     private fun NightNote.title(): String = if (alone) words else place ?: words
+ 
+     private fun lay(
+@@ -135,6 +150,7 @@ internal class NightWords(
+         const val DAY = 1_440
+         const val ONE_LINE = 1
+         const val TWO_LINES = 2
++        const val THREE_LINES = 3
+         const val TWO_DIGITS = 10
+     }
+ }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/timeline/WordPainter.kt b/surfaces/src/main/kotlin/studio/surfaces/timeline/WordPainter.kt
+index d10adcf9..0eef112e 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/timeline/WordPainter.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/timeline/WordPainter.kt
+@@ -140,8 +140,9 @@ internal class WordPainter(
+     /** `21:07`, or `21:07 – 21:40` for a stay, and the place where there is room for it. */
+     private fun DrawScope.times(caption: Caption): List<TextLayoutResult> {
+         val thing = caption.thing
+-        val clock = if (thing.isSure) words.clock(caption.minute) else words.about(caption.minute)
+         val place = if (alone && thing.note.place != null) listOf(words.under(thing.index)) else emptyList()
++        if (!thing.isSure) return listOf(words.about(caption.minute, thing.fact.lasts)) + place
++        val clock = words.clock(caption.minute)
+         if (thing.to == thing.from) return listOf(clock) + place
+         val stay = listOf(clock, words.dash, words.clock(caption.minute + thing.to - thing.from))
+         // A narrow column shows when it began. The stroke shows how long it lasts.
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/timeline/AboutTest.kt b/surfaces/src/test/kotlin/studio/surfaces/timeline/AboutTest.kt
+index 7397d6a1..17c4c2c1 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/timeline/AboutTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/timeline/AboutTest.kt
+@@ -1,24 +1,29 @@
+ package studio.surfaces.timeline
+ 
+-import androidx.compose.ui.text.TextLayoutResult
+ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
+ import org.robolectric.annotation.Config
+ import studio.script.model.Words
++import studio.script.model.words.P67Words
++import kotlin.test.AfterTest
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+ import kotlin.test.assertNotEquals
+ import kotlin.test.assertTrue
+ 
+-/** Some people do not look at a clock when something happens. */
++/** Some people do not look at a clock when something happens. Read letter by letter, for a picture proves no number. */
+ @RunWith(RobolectricTestRunner::class)
+ @Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
+ internal class AboutTest {
+-    private val kit get() = minuteOf("21:00").minutes
++    private val kit get() = minuteOf("21:07").minutes
++
++    @AfterTest
++    fun hisLettersAreSmallAgain() = RuntimeEnvironment.setFontScale(SMALL)
+ 
+     @Test
+     fun paleInkReachesOverTheMinutesThatMayBeMeant() {
+-        val view = NightView(night("door 20:00", "kit 21:00 ~10", "row 21:40-22:20 ~5", "boat 23:00"))
++        val view = NightView(night("door 20:00", "kit 21:07 ~10", "row 21:40-22:20 ~5", "boat 23:00"))
+         TouchedBoard(view).play {
+             val bare = ink(minuteOf("20:30").minutes)
+             for (minute in listOf(kit - WITHIN, kit + WITHIN, minuteOf("21:37").minutes, minuteOf("22:23").minutes)) {
+@@ -30,51 +35,172 @@ internal class AboutTest {
+         }
+     }
+ 
+-    /** The word where there is room for it, and else a sign. The minute never stands alone. */
++    /** Whatever he holds, before and after the clock is turned and on its way. */
+     @Test
+-    fun theThreadSaysItAlsoInANarrowColumn() {
+-        val talk = NightSentences(Words.of("hi-Latn"))
+-        val lines = arrayOf("door 20:00", "kit 21:00 ~10", "row 21:40 /otto", "car 21:50 /phone")
+-        val wide = NightView(night("door 20:00", "kit 21:00 ~10", speech = talk))
+-        TouchedBoard(wide).play { assertEquals("21:00 ke aaspaas", told(words.about(kit))) }
+-        TouchedBoard(NightView(night(*lines, speech = talk))).play { assertEquals("~21:00", told(words.about(kit))) }
+-    }
++    fun onTheLineNoTimeOfTheirsStandsBare() =
++        everyReader { language, reader ->
++            val view = NightView(vague(language, OTHERS))
++            TouchedBoard(view, still = true, language).play {
++                pass(SETTLES)
++                for (time in listOf(
++                    "21:07",
++                    "21:36",
++                )) {
++                    assertTrue(told().says(language, time), "$reader $time: ${told()}")
++                }
++                view.everyHold { held ->
++                    pass(SETTLES)
++                    assertEquals(emptyList(), told().bare(language), "$reader, ${view.name(held)}: ${told()}")
++                    assertEquals(emptyList(), written().cut(), "$reader, ${view.name(held)}")
++                    if (held is NightRow.Bare) told().hasLength(language, held)
++                }
++            }
++        }
+ 
++    /** One thread alone has room for the words of its papers and for both ends of a stay. */
+     @Test
+-    fun theBracketDoesNotCountWhatNobodyKnows() =
+-        TouchedBoard(NightView(NightSamples.about)).play {
+-            assertEquals("about 50 minutes", told(words.length(FIFTY, sure = false)).replace('\n', ' '))
+-            assertEquals("50 minutes", told(words.length(FIFTY)).replace('\n', ' '))
++    fun aThreadAloneSaysBothEndsOfAStay() =
++        everyReader { language, reader ->
++            val view = NightView(vague(language))
++            TouchedBoard(view, still = true, language).play {
++                pass(SETTLES)
++                assertTrue(about(language, "21:07") in told(), "$reader: ${told()}")
++                assertTrue(about(language, "23:23 – 23:54") in told(), "$reader: ${told()}")
++                view.everyHold { held ->
++                    pass(SETTLES)
++                    assertEquals(emptyList(), told().bare(language), "$reader, ${view.name(held)}: ${told()}")
++                    assertEquals(emptyList(), written().cut(), "$reader, ${view.name(held)}")
++                }
++            }
+         }
+ 
++    /** Read by the eye and by a reader that speaks: both are in what is told. */
+     @Test
+-    fun theListTheSlipAndThePileSayIt() {
+-        val view = NightView(NightSamples.about)
+-        Glass(still = true).show({ nightList(view) }) {
+-            press("Kit heard her, about 21:00, yard, Kit heard her")
+-            assertTrue(says("about 21:00 · yard"))
+-            assertTrue(says("Nothing from 20:30 to about 21:00, about 30 minutes"))
++    fun inTheListNoTimeOfTheirsStandsBare() =
++        everyReader { language, reader ->
++            val view = NightView(vague(language, OTHERS))
++            Glass(still = true, language).show({ nightList(view) }) {
++                view.everyHold { held ->
++                    pass()
++                    assertEquals(emptyList(), told().bare(language), "$reader, ${view.name(held)}: ${told()}")
++                    assertEquals(emptyList(), written().cut(), "$reader, ${view.name(held)}")
++                }
++            }
+         }
+-        val things =
+-            view.plan.lanes
+-                .first()
+-                .things
+-        view.marks.touch(Touched.Empty)
+-        TouchedBoard(view).play {
+-            view.marks.touch(Touched.Knotted(things.take(FEW)))
+-            pass(SETTLES)
+-            assertTrue(place("about 21:00").height > NONE)
++
++    /** Door and boat looked at a clock. The third did not, and may have meant a minute between them. */
++    @Test
++    fun aSilenceBetweenTwoClocksIsNoSurerThanWhoStandsBehindThem() {
++        val reaches = listOf("20:25 ~7", "20:10-20:28 ~4", "22:00 ~9")
++        val ends = listOf("20:25 ~6", "20:10-20:28 ~3", "22:00 ~8")
++        val (about, sure) =
++            listOf(reaches, ends).map { kits ->
++                kits.map { kit ->
++                    val view = NightView(night("door 20:31", "kit $kit", "boat 21:52"))
++                    view.night.says(view.plan.rows().first { it is NightRow.Bare })
++                }
++            }
++        assertEquals(setOf("Nothing from 20:31 to 21:52, about 1 hour 21 minutes"), about.toSet())
++        assertEquals(setOf("Nothing from 20:31 to 21:52, 1 hour 21 minutes"), sure.toSet())
++    }
++
++    /** Three languages, with small letters and with large ones. */
++    private fun everyReader(test: (language: String, reader: String) -> Unit) {
++        for (scale in listOf(SMALL, LARGE)) {
++            RuntimeEnvironment.setFontScale(scale)
++            for (language in listOf("hi-Latn", "hi", "en")) test(language, "$language $scale")
++        }
++    }
++
++    /** Each row in his hand, then a pile, with the clock as it is printed and set right, and at last on its way. */
++    private fun NightView.everyHold(look: (NightRow?) -> Unit) {
++        val dial = night.dials.single()
++        for (right in listOf(false, true)) {
++            take(dial)
++            choose(right)
++            turns.lie()
++            for (row in plan.rows().filter { it !is NightRow.Name }) {
++                marks.touch(row)
++                look(row)
++                marks.touch(Touched.Empty)
++            }
++            marks.touch(Touched.Knotted(plan.things))
++            look(null)
++            marks.touch(Touched.Empty)
+         }
++        marks.touch(plan.rows().last { it is NightRow.Bare && it.quiet.before.note.dial != null })
++        take(dial)
++        turns.turn(-HALF)
++        look(null)
+     }
+ 
+-    private fun told(text: TextLayoutResult): String = text.layoutInput.text.text
++    private fun vague(
++        language: String,
++        vararg others: String,
++    ) = night(
++        "door 20:31 @hall",
++        "kit 21:07 @yard ~10",
++        "boat 21:52 @pier",
++        "guard 22:38 @pier",
++        "row 22:23-22:54 @gate ~5",
++        "book 23:23-23:54 @gate %register ~5",
++        *others,
++        dials = listOf("register -7"),
++        speech = NightSentences(Words.of(language)),
++    )
++
++    private fun about(
++        language: String,
++        said: String,
++    ) = Words.of(language).text(P67Words.ABOUT, "time" to said)
++
++    private fun NightView.name(held: NightRow?) = held?.let(night::says) ?: "everything"
++
++    /** The number in the bracket. Somebody else's thread may have no room on the glass now. */
++    private fun String.hasLength(
++        language: String,
++        held: NightRow.Bare,
++    ) {
++        val length = NightSentences(Words.of(language)).length(held.quiet.gap.minutes)
++        assertTrue(length in this || held.lane.name != "mina", "$length: $this")
++        if (length in this) assertEquals(!held.quiet.isSure, about(language, length) in this, "$length: $this")
++    }
++
++    private fun String.says(
++        language: String,
++        time: String,
++    ) = about(language, time) in this || "~$time" in this
++
++    /** The times and lengths that stand here without a word of doubt although their paper has one. */
++    private fun String.bare(language: String): List<String> {
++        val (before, after) = about(language, "|").split("|").map { Regex.escape(it) }
++        val doubted = Regex("$before($TIME( – $TIME)?|$LENGTH)$after|~$TIME")
++        return Regex("$TIME|$LENGTH")
++            .findAll(replace(doubted, "?"))
++            .map { it.value }
++            .filterNot { it in SURE || QUARTER.containsMatchIn(it) || it.substringBefore(' ') in LENGTHS }
++            .toList()
++    }
++
++    /** A number of which the glass shows only a part. */
++    private fun List<Written>.cut() = map { it.words }.filter { line -> "…" in line && line.any(Char::isDigit) }
+ 
+     private companion object {
+-        const val NONE = 0f
++        const val SMALL = 1f
++        const val LARGE = 1.5f
++        const val HALF = 0.5
+         const val WITHIN = 8.0
+         const val BEYOND = 13.0
+-        const val FIFTY = 50
+-        const val FEW = 2
+         const val SETTLES = 400L
++        const val TIME = """\d\d:\d\d"""
++        const val LENGTH = """\d+ (minutes?|मिनट)"""
++
++        /** The rail counts by quarters. No paper here prints one. */
++        val QUARTER = Regex(":(00|15|30|45)$")
++
++        /** What the clock is ahead, and the one silence of which everybody is sure. */
++        val LENGTHS = setOf("7", "49")
++        val OTHERS = arrayOf("lamp 20:52 /otto", "tea 21:36 ~14 @yard /otto", "good 21:19 /phone", "soon 22:08 /phone")
++        val SURE = setOf("20:31", "21:52", "22:38", "20:52", "21:19", "22:08")
+     }
+ }
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/timeline/Glass.kt b/surfaces/src/test/kotlin/studio/surfaces/timeline/Glass.kt
+index 2f3ab60c..47ab050f 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/timeline/Glass.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/timeline/Glass.kt
+@@ -30,9 +30,10 @@ import studio.ui.testkit.ViewFrames
+ /** A phone under a real finger, frame by frame. Made for a screen on which one px is one dp. */
+ internal class Glass(
+     private val still: Boolean = false,
++    language: String = "en",
+ ) {
+     private val frames = ViewFrames()
+-    private val words = Words.of("en")
++    private val words = Words.of(language)
+     private var host: ComposeView? = null
+     val screen get() = checkNotNull(host)
+     var ticks = NONE
+@@ -161,6 +162,15 @@ internal class Glass(
+     fun drawn(): Bitmap =
+         Bitmap.createBitmap(screen.width, screen.height, Bitmap.Config.ARGB_8888).also { screen.draw(Canvas(it)) }
+ 
++    /** Every letter on the glass, as it falls. */
++    fun written(): List<Written> = Pen(screen.width, screen.height).also(screen::draw).written
++
++    /** All that can be read or heard now, in one line. */
++    fun told(): String {
++        val heard = nodes().flatMap { it.names + it.config.getOrNull(SemanticsProperties.PaneTitle).orEmpty() }
++        return (written().map { it.words } + heard).joinToString(" ").split(Regex("\\s+")).joinToString(" ")
++    }
++
+     fun nodes(merged: Boolean = false): List<SemanticsNode> =
+         root().semanticsOwner.getAllSemanticsNodes(mergingEnabled = merged)
+ 
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/timeline/NightSample.kt b/surfaces/src/test/kotlin/studio/surfaces/timeline/NightSample.kt
+index f352b876..451416e4 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/timeline/NightSample.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/timeline/NightSample.kt
+@@ -127,13 +127,17 @@ private object SampleSpeech : NightSpeech {
+ 
+     override fun at(fact: LaneFact) = talk.at(fact)
+ 
+-    override fun silence(gap: Gap) = talk.silence(gap)
++    override fun silence(
++        gap: Gap,
++        sure: Boolean,
++    ) = talk.silence(gap, sure)
+ 
+     override fun split(
+-        later: LaneFact,
++        first: LaneFact,
++        second: LaneFact,
+         one: String,
+         other: String,
+-    ) = talk.split(later, one, other)
++    ) = talk.split(first, second, one, other)
+ 
+     override fun time(fact: LaneFact) = talk.time(fact)
+ }
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/timeline/NightSentencesTest.kt b/surfaces/src/test/kotlin/studio/surfaces/timeline/NightSentencesTest.kt
+index 2e34b672..82083ffe 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/timeline/NightSentencesTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/timeline/NightSentencesTest.kt
+@@ -21,7 +21,7 @@ class NightSentencesTest {
+         val said =
+             listOf("hi-Latn", "hi", "en").map { language ->
+                 val talk = NightSentences(Words.of(language))
+-                "${talk.clock(gate(-FAST))} | ${talk.silence(Gap(fact("20:24"), fact("20:43")))}"
++                "${talk.clock(gate(-FAST))} | ${talk.silence(Gap(fact("20:24"), fact("20:43")), sure = true)}"
+             }
+         val hours = listOf("from" to "20:24", "to" to "20:43", "length" to "19 minute").toTypedArray()
+         val silence = Words.of("hi-Latn").text(P67Words.SILENCE, *hours)
+@@ -48,7 +48,7 @@ class NightSentencesTest {
+         assertEquals("20:31 on paper, Really 20:24", said("20:31", -FAST))
+         assertEquals("20:31 – 20:51 on paper, Really 20:38 – 20:58", said("20:31", FAST, lasts = STAYS))
+         assertEquals("00:03 on paper, Really 13 Mar · 23:56", said("00:03", -FAST))
+-        assertEquals("20:24: desk, and yard too", english.split(fact("20:24"), "desk", "yard"))
++        assertEquals("20:24: desk, and yard too", english.split(fact("20:19"), fact("20:24"), "desk", "yard"))
+         assertEquals("14 Mar", english.day(checkNotNull(StoryDate.parse("14 Mar 2028").getOrNull())))
+     }
+ 
+@@ -59,9 +59,16 @@ class NightSentencesTest {
+         assertEquals("about 20:31 on paper, Really about 20:24", said("20:31", -FAST, about = FAST))
+         assertEquals("about 20:31 – 20:51", said("20:31", lasts = STAYS, about = FAST))
+         val (sure, vague) = fact("20:24") to fact("20:43", about = FAST)
+-        assertEquals("Nothing from 20:24 to about 20:43, about 19 minutes", english.silence(Gap(sure, vague)))
+-        assertEquals("Nothing from about 20:43 to 20:24", english.silence(Gap(vague, sure)).substringBeforeLast(','))
+-        assertEquals("about 20:43: desk, and yard too", english.split(vague, "desk", "yard"))
++        val gap = Gap(sure, vague)
++        assertEquals("Nothing from 20:24 to about 20:43, about 19 minutes", english.silence(gap, sure = false))
++        val (early, late) = fact("20:24", about = FAST) to fact("20:43")
++        assertEquals(
++            "Nothing from about 20:24 to 20:43, about 19 minutes",
++            english.silence(Gap(early, late), sure = false),
++        )
++        for ((one, two) in listOf(sure to vague, vague to sure, early to late)) {
++            assertEquals("about 20:43: desk, and yard too", english.split(one, two, "desk", "yard"))
++        }
+         val others = listOf("hi-Latn", "hi").map { NightSentences(Words.of(it)).at(vague) }
+         assertEquals(listOf("20:43 ke aaspaas", "20:43 के आसपास"), others)
+     }
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/timeline/TouchedBoard.kt b/surfaces/src/test/kotlin/studio/surfaces/timeline/TouchedBoard.kt
+index d4a7f5cd..532231de 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/timeline/TouchedBoard.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/timeline/TouchedBoard.kt
+@@ -14,8 +14,9 @@ import androidx.compose.ui.geometry.Rect
+ internal class TouchedBoard(
+     private val view: NightView,
+     still: Boolean = false,
++    language: String = "en",
+ ) {
+-    private val glass = Glass(still)
++    private val glass = Glass(still, language)
+     private var desk: NightDesk? = null
+     var open by mutableStateOf(true)
+     val ticks get() = glass.ticks
+@@ -61,6 +62,10 @@ internal class TouchedBoard(
+         y: Float,
+     ) = glass.press(x, y)
+ 
++    fun written(): List<Written> = glass.written()
++
++    fun told(): String = glass.told()
++
+     fun spoken(): List<String> = glass.spoken()
+ 
+     fun dots(rows: IntRange): Int = glass.dots(accent, rows)
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/timeline/Written.kt b/surfaces/src/test/kotlin/studio/surfaces/timeline/Written.kt
+new file mode 100644
+index 00000000..9fc837d9
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/timeline/Written.kt
+@@ -0,0 +1,122 @@
++package studio.surfaces.timeline
++
++import android.graphics.Bitmap
++import android.graphics.Canvas
++import android.graphics.Matrix
++import android.graphics.Paint
++import kotlin.math.abs
++
++/** Some letters on one line of the glass: [x] and [y] is where the line begins and what it stands on. */
++internal data class Written(
++    val words: String,
++    val x: Float,
++    val y: Float,
++)
++
++/**
++ * A glass that remembers what is written on it. A picture proves no number: in one of 360 to 640 dp two digits are fewer
++ * dots than may differ.
++ */
++internal class Pen(
++    width: Int,
++    height: Int,
++) : Canvas(Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)) {
++    private var end = NOWHERE
++    var written = emptyList<Written>()
++        private set
++
++    /** What goes on right where the last letters ended is the same text in another type. */
++    private fun write(
++        words: String,
++        x: Float,
++        y: Float,
++        paint: Paint,
++    ) {
++        val at = floatArrayOf(x, y).also { spot().mapPoints(it) }
++        val last = written.lastOrNull()?.takeIf { it.y == at.last() && abs(at.first() - end) < NEAR }
++        val next = words.filterNot { it == NOTHING }
++        written =
++            if (last == null) {
++                written + Written(next, at.first(), at.last())
++            } else {
++                written.dropLast(ONE) + last.copy(words = last.words + next)
++            }
++        end = at.first() + paint.measureText(words)
++    }
++
++    @Suppress("DEPRECATION") // It is asked only on a phone without a graphics chip, and this is none.
++    private fun spot() = Matrix().also(::getMatrix)
++
++    override fun drawText(
++        text: String,
++        x: Float,
++        y: Float,
++        paint: Paint,
++    ) {
++        super.drawText(text, x, y, paint)
++        write(text, x, y, paint)
++    }
++
++    override fun drawText(
++        text: String,
++        start: Int,
++        end: Int,
++        x: Float,
++        y: Float,
++        paint: Paint,
++    ) {
++        super.drawText(text, start, end, x, y, paint)
++        write(text.substring(start, end), x, y, paint)
++    }
++
++    override fun drawText(
++        text: CharSequence,
++        start: Int,
++        end: Int,
++        x: Float,
++        y: Float,
++        paint: Paint,
++    ) {
++        super.drawText(text, start, end, x, y, paint)
++        write(text.subSequence(start, end).toString(), x, y, paint)
++    }
++
++    override fun drawTextRun(
++        text: CharArray,
++        index: Int,
++        count: Int,
++        contextIndex: Int,
++        contextCount: Int,
++        x: Float,
++        y: Float,
++        isRtl: Boolean,
++        paint: Paint,
++    ) {
++        super.drawTextRun(text, index, count, contextIndex, contextCount, x, y, isRtl, paint)
++        write(String(text, index, count), x, y, paint)
++    }
++
++    override fun drawTextRun(
++        text: CharSequence,
++        start: Int,
++        end: Int,
++        contextStart: Int,
++        contextEnd: Int,
++        x: Float,
++        y: Float,
++        isRtl: Boolean,
++        paint: Paint,
++    ) {
++        super.drawTextRun(text, start, end, contextStart, contextEnd, x, y, isRtl, paint)
++        write(text.subSequence(start, end).toString(), x, y, paint)
++    }
++
++    private companion object {
++        const val ONE = 1
++        const val NEAR = 1f
++        const val NOWHERE = -1f
++
++        /** Stands for the letters that an ellipsis swallowed. */
++        const val NOTHING = '\uFEFF'
++    }
++}

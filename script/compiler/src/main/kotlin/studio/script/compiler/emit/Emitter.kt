@@ -14,8 +14,8 @@ import studio.script.compiler.bind.SeedBinding
 import studio.script.compiler.bind.bindFiles
 import studio.script.compiler.bind.over
 import studio.script.compiler.bindSeason
+import studio.script.compiler.book.TimelineStep
 import studio.script.compiler.checkBoundSeason
-import studio.script.compiler.finishSeasons
 import studio.script.compiler.lower.player
 import studio.script.compiler.read.LexiconReader
 import studio.script.compiler.read.TitleSource
@@ -93,13 +93,13 @@ public object Emitter {
         authorRules: Path? = null,
         secondLook: Boolean = true,
     ): PreparedTitle {
-        val trees = source.manifest.seasons.map { bindSeason(source, it, options.strict) }
-        val seeds = SeedBinding.compileTitle(source, trees)
-        val seasons = finishSeasons(source, trees.map { checkBoundSeason(source, it, seeds) })
+        val times = TimelineStep.of(source, source.manifest.seasons.map { bindSeason(source, it, options.strict) })
+        val seeds = SeedBinding.compileTitle(source, times.trees)
+        val seasons = times.finish { checkBoundSeason(source, it, seeds) }
         val lexicon = LexiconReader.read(source.titleDir)
         val problems = seasons.flatMap { it.problems }.map { it.judged(options.release) }.toMutableList()
         problems.addAll(lexicon.problemsOrEmpty() + seeds.problemsOrEmpty())
-        val cast = trees.fold(initialGroupCast(source, seasons, problems), Cast::withCalls)
+        val cast = times.trees.fold(initialGroupCast(source, seasons, problems), Cast::withCalls)
         val episodes =
             seasons.flatMap { season ->
                 val shown = Placeholders.resolve(source, season, assets, options.release)

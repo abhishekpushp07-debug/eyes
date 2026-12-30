@@ -7,6 +7,7 @@ import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.script.model.Words
 import studio.script.model.ir.Target
+import studio.script.model.story.Gap
 import studio.script.model.story.LaneFact
 import studio.script.model.story.LaneId
 import studio.script.model.story.Way
@@ -15,12 +16,14 @@ import studio.script.model.story.gaps
 
 /**
  * A night from lines like `gate_book 21:00-21:10 @gate %register /mina`: paper, time, place, clock and lane. A time over
- * 24:00 is the next day, and `#desk_book` is where the paper lies when that is not its first word. A dial is written `register -7`, a road `gate pier 40`.
+ * 24:00 is the next day, and `#desk_book` is where the paper lies when that is not its first word. `~10` is ten minutes
+ * earlier or later. A dial is written `register -7`, a road `gate pier 40`.
  */
 internal fun night(
     vararg lines: String,
     dials: List<String> = emptyList(),
     roads: List<String> = emptyList(),
+    speech: NightSpeech = SampleSpeech,
 ): Night {
     val facts = lines.map(::laneFact)
     val marks = lines.map(::marksOf)
@@ -43,7 +46,7 @@ internal fun night(
             }.toImmutableList(),
         clocks.toImmutableList(),
         SampleReading(facts, marks.map { it['%'] }, clocks, roads.map(::road)),
-        SampleSpeech,
+        speech,
     )
 }
 
@@ -89,6 +92,18 @@ internal object NightSamples {
             "bill 21:35 @yard /otto",
             "car 23:05-23:35 @road /otto",
         )
+
+    /** Two of them did not look at a clock. */
+    val about =
+        night(
+            "door 20:30 @hall",
+            "Kit_heard_her 21:00 @yard ~10",
+            "boat 21:45 @pier",
+            "row 22:20-22:50 @gate %register ~5",
+            "lamp 20:50 /otto",
+            "tea 21:35 ~15 @yard /otto",
+            dials = listOf("register -7"),
+        )
     val three = night(*evening)
 
     /** The same evening after he has read that the register is fast. */
@@ -103,6 +118,22 @@ private object SampleSpeech : NightSpeech {
     override fun length(minutes: Int) = "$minutes minutes"
 
     override fun clock(dial: NightDial) = talk.clock(dial)
+
+    override fun right(dial: NightDial) = talk.right(dial)
+
+    override fun forgotten(dial: NightDial) = talk.forgotten(dial)
+
+    override fun about(said: String) = talk.about(said)
+
+    override fun at(fact: LaneFact) = talk.at(fact)
+
+    override fun silence(gap: Gap) = talk.silence(gap)
+
+    override fun split(
+        later: LaneFact,
+        one: String,
+        other: String,
+    ) = talk.split(later, one, other)
 
     override fun time(fact: LaneFact) = talk.time(fact)
 }
@@ -135,6 +166,7 @@ private fun laneFact(line: String): LaneFact {
         shown = times.first(),
         lasts = (times.last() - times.first()).toInt(),
         place = marks['@']?.let(::PlaceId),
+        about = marks['~']?.toInt() ?: SURE,
     )
 }
 
@@ -153,6 +185,7 @@ private val MIDNIGHT =
         checkNotNull(StoryDate.parse("22 Feb 2028").getOrNull()),
         checkNotNull(StoryClock.parse("00:00").getOrNull()),
     )
+private const val SURE = 0
 private const val MARK = 1
 private const val HOUR = 60L
 private const val SHORTEST = 5

@@ -15,12 +15,13 @@ import kotlin.math.roundToInt
 @Stable
 internal class NightTurns(
     night: Night,
+    turned: Set<String> = emptySet(),
 ) {
     private val older = StrandMemory()
     private val newer = StrandMemory()
 
     /** The night as it rests. While a clock turns this is the time he let it go to, or the one it came from. */
-    var plan by mutableStateOf(NightPlan(night))
+    var plan by mutableStateOf(NightPlan(night, turned.intersect(night.dials.mapTo(mutableSetOf(), NightDial::id))))
         private set
     var turning by mutableStateOf<Turning?>(null)
         private set

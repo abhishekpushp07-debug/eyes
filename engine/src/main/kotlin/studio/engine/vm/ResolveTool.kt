@@ -9,7 +9,6 @@ import studio.engine.edit.said
 import studio.engine.query.allowsInfo
 import studio.engine.world.Item
 import studio.engine.world.World
-import studio.kernel.ThreadId
 import studio.script.model.ir.ClauseTarget
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef

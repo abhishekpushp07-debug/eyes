@@ -71,6 +71,18 @@ internal class BookSources(
 
     fun date(origin: FileOrigin): StoryDate = checkNotNull(dates[origin])
 
+    /** Whether everybody has read it in the end: he may leave a file shut, and never see a branch. A clue is asked for. */
+    fun heard(found: Found): Boolean {
+        if (found.target !is Target.Message) return found.target is Target.Pin
+        val (_, episode) = episodes.first { (tree, episode) -> tree.origin(episode) == found.home.origin }
+        val line =
+            episode.ast
+                ?.items
+                .orEmpty()
+                .indexOfFirst { it.ref == found.home.line }
+        return episode.branches.none { line in it.firstItem..it.lastItem }
+    }
+
     /** The middle of the day on which the episode of [home] plays. */
     fun noon(home: Home): StoryInstant = StoryInstant(date(home.origin), StoryClock(NOON))
 
@@ -159,3 +171,29 @@ internal class BookSources(
 }
 
 internal fun SeasonTree.origin(episode: SeasonEpisode): FileOrigin = FileOrigin(season.id, episode.number)
+
+/** How many minutes off a time may be. People are not always sure, but the phone shows the very minute of a message. */
+internal fun BookRow.about(
+    key: String,
+    found: Found?,
+): Int? =
+    when {
+        key !in this -> {
+            EXACT
+        }
+
+        found?.by == null -> {
+            minutes(key, A_MINUTE, HALF_A_DAY)
+        }
+
+        else -> {
+            say(
+                key,
+                "The phone shows the very minute of a message. Take this line away, or stand the fact on a clue",
+            )
+        }
+    }
+
+private const val EXACT = 0
+private const val A_MINUTE = 1
+private const val HALF_A_DAY = 720

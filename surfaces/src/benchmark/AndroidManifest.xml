@@ -9,5 +9,13 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <activity
+            android:name="studio.surfaces.timeline.TimelineBenchmarkActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="studio.benchmark.TIMELINE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>

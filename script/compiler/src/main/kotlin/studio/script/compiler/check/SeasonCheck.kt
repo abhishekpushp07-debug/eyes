@@ -10,6 +10,9 @@ import studio.script.compiler.bind.makeSeals
 import studio.script.compiler.bind.makeThreads
 import studio.script.compiler.bind.story.PhotoCheck
 import studio.script.compiler.bind.threadProblems
+import studio.script.compiler.book.TimelineAnswerCheck
+import studio.script.compiler.book.TimelineBook
+import studio.script.compiler.book.placeNameProblems
 import studio.script.compiler.film.Films
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.StoryData
@@ -28,8 +31,9 @@ public class SeasonInput internal constructor(
     public val tree: SeasonTree,
     public val episodes: List<LoweredEpisode>,
     public val books: StoryData = StoryData(),
+    internal val times: TimelineBook? = null,
 ) {
-    internal fun with(episodes: List<LoweredEpisode>) = SeasonInput(source, tree, episodes, books)
+    internal fun with(episodes: List<LoweredEpisode>) = SeasonInput(source, tree, episodes, books, times)
 }
 
 /** One rule of the story. It sees the whole season at once, with the tables of the makers in each pack, and names the line that breaks it. */
@@ -138,7 +142,9 @@ internal class SeasonRules(
                 // 65
                 SeasonCheck(::fieldProblems),
                 // 67
-                SeasonCheck { TwoPlacesCheck(it).check() },
+                SeasonCheck { TwoPlacesCheck(it, it.times).check() },
+                SeasonCheck { TimelineAnswerCheck(it, it.times).check() },
+                SeasonCheck(::placeNameProblems),
                 // 68
                 PlaceRules,
                 // 70

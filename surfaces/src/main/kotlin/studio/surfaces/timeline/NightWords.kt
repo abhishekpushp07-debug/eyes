@@ -24,7 +24,8 @@ internal class NightWords(
     private val talls = arrayOfNulls<TextLayoutResult>(night.notes.size)
     private val unders = arrayOfNulls<TextLayoutResult>(night.notes.size)
     private val clocks = arrayOfNulls<TextLayoutResult>(DAY)
-    private val lengths = HashMap<Int, TextLayoutResult>()
+    private val vague = arrayOfNulls<TextLayoutResult>(DAY)
+    private val lengths = HashMap<Pair<Int, Boolean>, TextLayoutResult>()
     private val days = HashMap<Long, TextLayoutResult>()
 
     /** How many texts have been laid out. It stands still while the night only moves. */
@@ -57,6 +58,15 @@ internal class NightWords(
         return clocks[of] ?: lay(StoryClock(of).format(), letters.time).also { clocks[of] = it }
     }
 
+    /** Only about right. Beside other threads there may be no room for the word, but never does the time stand bare. */
+    fun about(minute: Double): TextLayoutResult {
+        val of = floor(minute).toLong().mod(DAY)
+        vague[of]?.let { return it }
+        val clock = StoryClock(of).format()
+        val said = lay(night.speech.about(clock), letters.time)
+        return (if (said.hasVisualOverflow) lay(ABOUT + clock, letters.time) else said).also { vague[of] = it }
+    }
+
     fun day(minute: Double): TextLayoutResult {
         val at = floor(minute).toLong()
         return days.getOrPut(at.floorDiv(DAY.toLong())) {
@@ -68,17 +78,21 @@ internal class NightWords(
      * `19 minutes`: the number large, its unit as quiet as any other word. Where ten minutes need two lines nine do too,
      * so that nothing hops while the number runs.
      */
-    fun length(minutes: Int): TextLayoutResult =
-        lengths[minutes] ?: run {
-            val narrow = minutes < TWO_DIGITS && length(TWO_DIGITS).lineCount > ONE_LINE
-            val said = night.speech.length(minutes).let { if (narrow) it.replace(" ", "\n") else it }
+    fun length(
+        minutes: Int,
+        sure: Boolean = true,
+    ): TextLayoutResult =
+        lengths[minutes to sure] ?: run {
+            val narrow = sure && minutes < TWO_DIGITS && length(TWO_DIGITS).lineCount > ONE_LINE
+            val length = night.speech.length(minutes)
+            val said = if (sure) length.breaks(narrow) else night.speech.about(length)
             val large =
                 digits
                     .findAll(
                         said,
                     ).map { Range(letters.number.toSpanStyle(), it.range.first, it.range.last.inc()) }
             lay(AnnotatedString(said, large.toList()), letters.words.copy(lineHeight = TextUnit.Unspecified), TWO_LINES)
-                .also { lengths[minutes] = it }
+                .also { lengths[minutes to sure] = it }
         }
 
     /** Measures a few texts before they are needed. False when there is nothing left to do. */
@@ -87,6 +101,8 @@ internal class NightWords(
         next.forEach(::tall)
         return next.isNotEmpty()
     }
+
+    private fun String.breaks(narrow: Boolean): String = if (narrow) replace(" ", "\n") else this
 
     private fun NightNote.title(): String = if (alone) words else place ?: words
 
@@ -114,6 +130,7 @@ internal class NightWords(
 
     private companion object {
         val digits = Regex("\\d+")
+        const val ABOUT = "~"
         const val NONE = 0
         const val DAY = 1_440
         const val ONE_LINE = 1
