@@ -2,6 +2,7 @@ package studio.media.video.host
 
 import studio.media.video.api.ClipPlayback
 import studio.media.video.api.ClipRef
+import studio.media.video.fake.FakeVideoEngine
 import studio.platform.memory.MemoryBudget
 import studio.platform.memory.Pool
 import studio.platform.memory.PoolKind
@@ -35,6 +36,7 @@ internal class DecoderLease(
     var visible = true
         private set
     private var owner: ClipPlayback? = null
+    private var latestOpen: Any? = null
     private var closing = false
     val active: ClipPlayback? get() = if (closing) null else owner
 
@@ -44,9 +46,13 @@ internal class DecoderLease(
         budget.register(this)
     }
 
-    fun replace(open: () -> ClipPlayback): ClipPlayback {
+    fun <T : ClipPlayback> replace(clip: ClipRef, clock: FakeVideoEngine, wrap: (ClipPlayback) -> T): T {
+        val request = Any()
+        latestOpen = request
         owner?.close()
-        return open().also { owner = it }
+        // Closing can notify a collector. A superseded request must leave the newer clock alone.
+        if (latestOpen !== request) return wrap(FakeVideoEngine { 0L }.open(clip).apply { close() })
+        return wrap(clock.open(clip)).also { owner = it }
     }
 
     fun acquire(clip: ClipRef, frame: Int, picture: Int, onRefused: () -> Unit) {
@@ -100,6 +106,7 @@ internal class DecoderLease(
         if (!closing) {
             closing = true
             retire()
+            if (owner !== viewer) return
         }
         close()
     }
@@ -125,8 +132,10 @@ internal class DecoderLease(
     }
 
     fun pressure() {
+        val previous = owner
         active?.pause()
-        release()
+        // An Ended observer can retire this viewer and start another inside pause().
+        if (owner === previous) release()
     }
 
     fun focusLost() = active?.pause() ?: Unit

@@ -23,8 +23,14 @@ Close retires the surface, clock, voice and window flag before sampling. A faile
 decoder or final picture refund leaves the visit closed to playback. Its owner can
 retry close directly or by opening a replacement. Pressure may return the decoder
 at the frozen frame while the final picture remains charged until cleanup succeeds.
-Call close on the viewer. Direct lease cleanup bypasses retirement. Only the earlier
-P48.19 caller needs the no-argument lease method until it adopts the same sequence.
+Call close on the viewer. Direct lease cleanup bypasses retirement.
+Use the matching P48.19 policy. Both now ask the lease to open the P48.03 timeline.
+A playback state observer can open another clip synchronously, even during close.
+The newest request wins. A superseded open returns a frozen viewer at frame zero.
+Silence the old viewer before its final state notification. When control returns,
+only its own lease can be refunded. The observer may already be playing on the same
+surface. These state notifications are separate from host and pool callbacks, which
+must remain serialized and non-reentrant.
 If background, pressure or detach interrupts a live clip, a failed refund leaves
 the old decoder due for release. A poll, step, seek or eligible play retries it
 before the frame can move or the decoder can be reused. After recovery the host

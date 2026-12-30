@@ -1,6 +1,9 @@
 package studio.media.video
 
 import android.view.Surface
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -389,6 +392,124 @@ class DecoderLeaseTest {
             assertFalse(shared.check().requestStills)
             assertEquals(0L, owner.bytes())
         }
+    }
+
+    @Test
+    fun anEndObserverCanRetryCloseAndBorrowTheSameSurface() = runBlocking {
+        val surface = Surface()
+        for (failDecoder in listOf(false, true)) for (command in 0..3) {
+            val images = Pictures().apply { resident = 0 }
+            val owner = DecoderLease(host, MemoryBudget(DeviceTier.Lite), 4096, 512, images)
+            val viewer = MediaVideoEngine(owner, clock)
+            val old = viewer.open(clip)
+            old.attach(surface)
+            old.play()
+            val attempts = host.attempts
+            val clears = host.clears
+            host.refunds.clear()
+            lateinit var fresh: ClipPlayback
+            val observer = launch(Dispatchers.Unconfined) {
+                old.state.collect {
+                    if (it == PlaybackState.Ended) {
+                        images.unreadable = { failDecoder || host.held == 0 }
+                        assertFailsWith<IllegalArgumentException> { viewer.open(clip) }
+                        assertNull(owner.active)
+                        assertFalse(clock.attached || host.screen || host.voice)
+                        images.unreadable = { false }
+                        assertEquals(if (failDecoder) 4608L else 512L, owner.bytes())
+                        fresh = viewer.open(clip.copy(fps = 25))
+                        fresh.attach(surface)
+                        fresh.seekTo(13)
+                        fresh.play()
+                    }
+                }
+            }
+            now += 10_000
+            when (command) {
+                0 -> old.play()
+                1 -> old.detach()
+                2 -> old.attach(surface)
+                else -> owner.pressure()
+            }
+            observer.cancel()
+            old.close()
+            assertTrue(owner.active === fresh)
+            assertEquals(239, old.frame())
+            assertEquals(13, fresh.frame())
+            assertEquals(listOf(239), host.refunds)
+            assertEquals(attempts + 1, host.attempts)
+            assertEquals(clears + 1, host.clears)
+            assertTrue(clock.attached && host.screen && host.voice)
+            assertEquals(4608L, owner.bytes())
+            fresh.close()
+            assertEquals(listOf(239, 13), host.refunds)
+            assertEquals(0L, owner.bytes())
+            assertFalse(clock.attached || host.screen || host.voice)
+        }
+    }
+
+    @Test
+    fun openingInsideCloseKeepsTheNewestViewerEvenWhenAnOpenIsAlreadyPending() = runBlocking {
+        val surface = Surface()
+        for (end in listOf(false, true)) for (pending in listOf(false, true)) {
+            val old = engine.open(clip)
+            old.attach(surface)
+            old.play()
+            host.refunds.clear()
+            lateinit var fresh: ClipPlayback
+            val observer = launch(Dispatchers.Unconfined) {
+                old.state.collect {
+                    if (it == PlaybackState.Ended || it is PlaybackState.Paused) {
+                        fresh = engine.open(clip.copy(fps = 25))
+                        fresh.attach(surface)
+                        fresh.seekTo(13)
+                        fresh.play()
+                    }
+                }
+            }
+            now += if (end) 10_000 else 1_000
+            if (pending) {
+                val superseded = engine.open(clip)
+                superseded.attach(surface)
+                superseded.seekTo(9)
+                superseded.play()
+                assertEquals(0, superseded.frame())
+                superseded.close()
+            } else old.close()
+            observer.cancel()
+            assertTrue(lease.active === fresh)
+            assertEquals(listOf(if (end) 239 else 24), host.refunds)
+            assertTrue(clock.attached && host.voice && host.screen)
+            assertEquals(13, fresh.frame())
+            assertEquals(4608L, lease.bytes())
+            fresh.close()
+            assertEquals(0L, lease.bytes())
+        }
+    }
+
+    @Test
+    fun aPlayingObserverCanHandOffTheOnlyDecoderAndVoice() = runBlocking {
+        val surface = Surface()
+        val old = engine.open(clip)
+        old.attach(surface)
+        lateinit var fresh: ClipPlayback
+        val observer = launch(Dispatchers.Unconfined) {
+            old.state.collect {
+                if (it == PlaybackState.Playing) {
+                    fresh = other.open(clip)
+                    fresh.attach(surface)
+                    fresh.play()
+                }
+            }
+        }
+        old.play()
+        observer.cancel()
+        assertTrue(lease.active === fresh)
+        assertFalse(clock.attached)
+        assertEquals(listOf(0), host.refunds)
+        assertTrue(host.voice && host.screen)
+        fresh.close()
+        assertEquals(0L, lease.bytes())
     }
 
     @Test

@@ -12,7 +12,7 @@ internal class MediaVideoEngine(
     private val lease: DecoderLease,
     private val timeline: FakeVideoEngine,
 ) : VideoEngine {
-    override fun open(clip: ClipRef): ClipPlayback = lease.replace { Viewer(clip, timeline.open(clip)) }
+    override fun open(clip: ClipRef): ClipPlayback = lease.replace(clip, timeline) { Viewer(clip, it) }
 
     private inner class Viewer(
         val clip: ClipRef,
@@ -25,6 +25,7 @@ internal class MediaVideoEngine(
         override fun attach(surface: Surface) {
             if (lease.active !== this || state.value is PlaybackState.Failed) return
             detach()
+            if (lease.active !== this) return
             player.attach(surface)
             attached = true
         }
@@ -33,22 +34,22 @@ internal class MediaVideoEngine(
             if (lease.active !== this) return
             attached = false
             player.detach()
-            lease.pressure()
+            if (lease.active === this) lease.pressure()
         }
 
         override fun play() {
             if (!attached || !lease.visible || lease.active !== this) return
             val at = frame()
-            if (watching) return
+            if (lease.active !== this || watching) return
             val start = if (state.value == PlaybackState.Ended) 0 else at
             if (!stills) lease.acquire(clip, start, at) {
                 timeline.loseDecoder()
                 stills = true
             }
             if (!stills && !lease.takeVoice()) return
-            player.play()
             watching = true
             lease.host.keepScreenOn(true)
+            player.play()
         }
 
         private fun silence() {
@@ -93,8 +94,8 @@ internal class MediaVideoEngine(
 
         override fun close() = lease.close(this) {
             attached = false
-            player.close()
             silence()
+            player.close()
         }
     }
 }
