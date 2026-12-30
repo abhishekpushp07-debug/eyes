@@ -1,0 +1,208 @@
+base 9c3da488b5ba478971b0401a076eb5501c50fc69
+diff --git a/docs/book3/wip/s01-breaks/hand/DeskEverywhere.kt.txt b/docs/book3/wip/s01-breaks/hand/DeskEverywhere.kt.txt
+new file mode 100644
+index 000000000..4fc6251fb
+--- /dev/null
++++ b/docs/book3/wip/s01-breaks/hand/DeskEverywhere.kt.txt
+@@ -0,0 +1,33 @@
++package studio.sim
++
++import org.junit.Test
++import studio.testkit.Fixtures
++import java.nio.file.Files
++import kotlin.streams.toList
++
++/** Throwaway: every line of every practice title, asked for at the desk. */
++internal class DeskEverywhere {
++    @Test
++    fun all() {
++        val studio = SimStudio(Fixtures.repoRoot())
++        val titles = System.getenv("TITLES")?.split(" ") ?: Files.list(Fixtures.repoRoot().resolve("titles/_fixtures")).toList().map { "${it.fileName}" }.sorted()
++        for (title in titles) {
++            for (episode in 1..(System.getenv("EPS") ?: "3").toInt()) {
++                val book = studio.desk(title, episode).getOrNull() ?: break
++                val run = book.run
++                val file = run.frame.lines.now
++                val tally = mutableMapOf<DeskRoad, MutableList<Int>>()
++                var slow = 0L to 0
++                for (line in 1..run.script.size) {
++                    val at = System.nanoTime()
++                    val end = runCatching { run.to(file.copy(line = line)) }
++                    val took = (System.nanoTime() - at) / 1_000_000
++                    if (took > slow.first) slow = took to line
++                    end.onSuccess { tally.getOrPut(it) { mutableListOf() } += line }
++                    end.onFailure { println("$title $episode line $line THROWS $it") }
++                }
++                println("EVERY $title $episode lines ${run.script.size} there ${tally[DeskRoad.THERE]?.size} none ${tally[DeskRoad.NONE]} gaveUp ${tally[DeskRoad.GAVE_UP]} refused ${run.refused.size}"); System.err.println("SLOW $title $episode $slow")
++            }
++        }
++    }
++}
+diff --git a/docs/book3/wip/s01-breaks/hand/README.txt b/docs/book3/wip/s01-breaks/hand/README.txt
+new file mode 100644
+index 000000000..283dbd9ed
+--- /dev/null
++++ b/docs/book3/wip/s01-breaks/hand/README.txt
+@@ -0,0 +1,15 @@
++Breaks of the hand at the desk (P51.16), 30 December 2026, worker 3 of S01, stopped by the CTO's order. Nothing here is code of the title or the engine.
++sw.py        puts 41 switches (BRK=201 to 241) into the checkout /home/user/s01-c. Afterwards: git checkout the files, delete kernel/.../Brk.kt.
++q.sh, br.sh  quick compile without Gradle, and the breaks two at a time. S= names a scratch folder: change it.
++results.txt  201 to 237 against RoadHandTest and DeskHandTest: 17 red, 20 green. 238 to 241 (the words of the desk) NEVER RAN, they need
++             br.sh desk "0 238 239 240 241" studio.desk.DeskLateThingTest.
++GREEN AND WITHOUT A TEST: 201 203 204 205 206 208 209 210 211 212 213 214 215 217 220 225 230 232 234.
++207          changes nothing anybody can see: a line of another evening counts as one of this one, so the search compares more places.
++THE NEXT STEP: one table test, RoadThingsTest, in the way of DeskRunBreakTest.answer(): a question (No, Yes sets F), a message to send, IF F one
++thing happens, a message to send, a question that only the thing answers. One row for each fact: 201 paper opens the file, 203 a line changes the
++words of a message, 204 picture in a chat, 205 words that came with the answer itself, 206 and 217 and 220 the right answer at a lock (217: the lock
++stands behind the flag), 208 picture in the gallery after a line, 209 post, 214 comment under a post, 210 file that is the picture, 211 old chat in
++a file (needs TitlePack.seeds), 212 locked phone, 213 locked album, 215 a thing inside a set.
++In DeskHandTest: 225 a list that comes with the first line, 230 a second answer whose thing came with the first, 232 go to the shut line while the
++run stands behind the question, 234 a third evening.
++DeskEverywhere  every line of every practice title and of title one, before and after the mend: the same roads, none lost, none refused.
+diff --git a/docs/book3/wip/s01-breaks/hand/br.sh b/docs/book3/wip/s01-breaks/hand/br.sh
+new file mode 100755
+index 000000000..7481d67d3
+--- /dev/null
++++ b/docs/book3/wip/s01-breaks/hand/br.sh
+@@ -0,0 +1,9 @@
++#!/usr/bin/env bash
++# br.sh <module> "<numbers>" classes... : two at a time over the classes in $S/q
++S=/tmp/claude-0/s/821254206980/scratchpad; D=$1; N=$2; shift 2
++sed '/^while \[ \$# -gt 0 \]/,$d; /^exec 8/d' $S/q.sh > $S/brenv.sh; . $S/brenv.sh
++export CP=$(cls $D test):$W/$D/src/test/resources:$(main):$(for m in $MODS; do echo $E/$m/build/resources/main; done | paste -sd:):$(for m in $MODS; do cls $m test; done | paste -sd:):$LIBS
++cd $W/$D
++one(){ n=$1; shift; out=$(BRK=$n timeout 300 java -Xmx1400m -cp "$CP" org.junit.runner.JUnitCore "$@" 2>&1); sum=$(echo "$out" | grep -E '^OK|^Tests run'); echo "$n $([ "${sum:0:2}" = OK ] && echo GREEN || echo red) $sum $(echo "$out" | grep -oE '^[0-9]+\) [A-Za-z0-9_ ]+' | cut -d' ' -f2- | head -4 | paste -sd,)"; }
++export -f one
++printf '%s\n' $N | xargs -P ${PAR:-2} -I{} bash -c 'one {} '"$*"
+diff --git a/docs/book3/wip/s01-breaks/hand/q.sh b/docs/book3/wip/s01-breaks/hand/q.sh
+new file mode 100755
+index 000000000..d7f352501
+--- /dev/null
++++ b/docs/book3/wip/s01-breaks/hand/q.sh
+@@ -0,0 +1,23 @@
++#!/usr/bin/env bash
++# q.sh <what: "compiler" "sim" "desk" ...> -- classes : quick compile of /home/user/s01-c parts over the compiled classes of /home/user/eyes, output in $S/q
++S=/tmp/claude-0/s/821254206980/scratchpad; W=/home/user/s01-c; E=/home/user/eyes; O=$S/q; mkdir -p $O
++exec 8>$O/lock; flock 8
++export JAVA_TOOL_OPTIONS= _JAVA_OPTIONS=
++M=~/.gradle/caches/modules-2; j(){ find $M -name "$1" | grep -v sources | sort | tail -1; }
++KC=$(j 'kotlin-compiler-embeddable-2.5.0.jar'):$(j 'kotlin-stdlib-2.5.0.jar'):$(j 'kotlin-script-runtime-2.5.0.jar'):$(j 'kotlin-reflect-2.4.21.jar'):$(j 'kotlin-daemon-embeddable-2.5.0.jar'):$(j 'kotlinx-coroutines-core-jvm-1.8.0.jar'):$(j 'annotations-13.0.jar')
++PL=$(j 'kotlin-serialization-compiler-plugin-embeddable-2.5.0.jar')
++LIBS=$(find $M -name '*.jar' | grep -v sources | grep -E 'kotlinx-serialization-[a-z]+-jvm|kotlin-stdlib-2.5.0|junit-4|hamcrest-core|tomlj|antlr4-runtime|kotlin-test-(junit-)?2.5|kotlinx-collections-immutable-jvm|checker-qual|kotlinx-coroutines-(core|test)-jvm-1.11' | paste -sd:)
++MODS="kernel script/model script/compiler engine testkit sim desk panel"
++cls(){ m=$1; k=$2; n=${m//\//_}; if [ -d $O/$n-$k ]; then echo $O/$n-$k; else echo $E/$m/build/classes/kotlin/$k; fi; }
++main(){ for m in $MODS; do cls $m main; echo $W/$m/src/main/resources; done | paste -sd:; }
++comp(){ m=$1; k=$2; n=${m//\//_}; src=$W/$m/src/$k/kotlin; tmp=$O/$n-$k.new; rm -rf $tmp
++  fr=$(for x in $MODS; do cls $x main; done | paste -sd,)
++  name=$(basename $m); [ $k = test ] && name=${name}_test
++  java -Xmx2200m -cp "$KC" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -Xplugin=$PL -jvm-target 17 -no-stdlib -no-reflect -nowarn -module-name $name -Xfriend-paths=$fr -cp "$(main):$LIBS" -d $tmp $src 2>&1 | grep -E "error:|xception" | sed "s#$W/##" | cut -c1-300 | head -30
++  [ -d $tmp ] && { rm -rf $O/$n-$k; mv $tmp $O/$n-$k; echo "ok $m $k"; } || { echo "FAILED $m $k"; exit 1; }; }
++while [ $# -gt 0 ] && [ "$1" != -- ]; do comp ${1%:*} ${1#*:} || exit 1; shift; done
++shift; [ $# = 0 ] && exit 0
++D=$1; shift; cd $W/$D
++CP=$(cls $D test):$W/$D/src/test/resources:$(main):$(for m in $MODS; do echo $E/$m/build/resources/main; done | paste -sd:):$(for m in $MODS; do cls $m test; done | paste -sd:):$LIBS
++out=$(java -Xmx1500m $JOPT -cp "$CP" org.junit.runner.JUnitCore "$@" 2>&1)
++echo "$out" | grep -vE '^\s+at (org\.junit|java\.|jdk\.|kotlin\.)|^Picked' | cut -c1-${W_:-700} | head -${N:-60}
+diff --git a/docs/book3/wip/s01-breaks/hand/results.txt b/docs/book3/wip/s01-breaks/hand/results.txt
+new file mode 100644
+index 000000000..9cde07320
+--- /dev/null
++++ b/docs/book3/wip/s01-breaks/hand/results.txt
+@@ -0,0 +1,38 @@
++0 GREEN OK (8 tests)
++201 GREEN OK (8 tests)
++202 red Tests run: 8,  Failures: 2 aRoadIsFoundExactlyWhereSomebodyWithThisHandCanGo,aForcedFlagTakesTheAnswerAwayWithTheThing
++203 GREEN OK (8 tests)
++204 GREEN OK (8 tests)
++205 GREEN OK (8 tests)
++206 GREEN OK (8 tests)
++207 GREEN OK (8 tests)
++208 GREEN OK (8 tests)
++209 GREEN OK (8 tests)
++210 GREEN OK (8 tests)
++211 GREEN OK (8 tests)
++212 GREEN OK (8 tests)
++213 GREEN OK (8 tests)
++214 GREEN OK (8 tests)
++215 GREEN OK (8 tests)
++216 red Tests run: 8,  Failures: 1 aRoadIsFoundExactlyWhereSomebodyWithThisHandCanGo
++217 GREEN OK (8 tests)
++218 red Tests run: 8,  Failures: 1 aRoadIsFoundExactlyWhereSomebodyWithThisHandCanGo
++219 red Tests run: 8,  Failures: 1 aRoadIsFoundExactlyWhereSomebodyWithThisHandCanGo
++220 GREEN OK (8 tests)
++221 red Tests run: 8,  Failures: 2 aRoadIsFoundExactlyWhereSomebodyWithThisHandCanGo,aForcedFlagTakesTheAnswerAwayWithTheThing
++222 red Tests run: 8,  Failures: 3 aRoadIsFoundExactlyWhereSomebodyWithThisHandCanGo,aForcedFlagTakesTheAnswerAwayWithTheThing,theSameRoadIsThereWhenTheListCameBefore
++223 red Tests run: 8,  Failures: 2 aRoadIsFoundExactlyWhereSomebodyWithThisHandCanGo,aRoadThatNeedsWhatHeDoesNotHaveYetIsNoRoad
++224 red Tests run: 8,  Failures: 2 anEveningBehindOneWithoutAnEndOpensAndSaysSo,whatHeHadOnTheEveningBeforeHeHasOnThisOne
++225 GREEN OK (8 tests)
++226 red Tests run: 8,  Failures: 1 aForcedFlagTakesTheAnswerAwayWithTheThing
++227 red Tests run: 8,  Failures: 1 theDeskNamesTheAnswerThatHeCannotGiveYet
++228 red Tests run: 8,  Failures: 1 aForcedFlagTakesTheAnswerAwayWithTheThing
++229 red Tests run: 8,  Failures: 2 whatHeHadOnTheEveningBeforeHeHasOnThisOne,aRoadThatNeedsWhatHeDoesNotHaveYetIsNoRoad
++230 GREEN OK (8 tests)
++231 red Tests run: 8,  Failures: 3 aForcedFlagTakesTheAnswerAwayWithTheThing,aRoadThatNeedsWhatHeDoesNotHaveYetIsNoRoad,theDeskNamesTheAnswerThatHeCannotGiveYet
++232 GREEN OK (8 tests)
++233 red Tests run: 8,  Failures: 2 anEveningBehindOneWithoutAnEndOpensAndSaysSo,anEveningBeginsAsSomebodyCanHaveEndedTheOneBefore
++234 GREEN OK (8 tests)
++235 red Tests run: 8,  Failures: 2 anEveningBehindOneWithoutAnEndOpensAndSaysSo,whatHeHadOnTheEveningBeforeHeHasOnThisOne
++236 red Tests run: 8,  Failures: 1 anEveningBehindOneWithoutAnEndOpensAndSaysSo
++237 red Tests run: 8,  Failures: 1 anEveningBehindOneWithoutAnEndOpensAndSaysSo
+diff --git a/docs/book3/wip/s01-breaks/hand/sw.py b/docs/book3/wip/s01-breaks/hand/sw.py
+new file mode 100644
+index 000000000..c2417819c
+--- /dev/null
++++ b/docs/book3/wip/s01-breaks/hand/sw.py
+@@ -0,0 +1,53 @@
++import os,sys
++M='/home/user/s01-c/'
++T='sim/src/main/kotlin/studio/sim/RoadThings.kt';A='sim/src/main/kotlin/studio/sim/RoadAhead.kt';Q='sim/src/main/kotlin/studio/sim/RoadSearch.kt'
++R='sim/src/main/kotlin/studio/sim/DeskRun.kt';B='sim/src/main/kotlin/studio/sim/DeskBook.kt';P='desk/src/main/kotlin/studio/desk/DeskPlay.kt';RB='desk/src/main/kotlin/studio/desk/DeskRobot.kt'
++sw=[
++(201,T,'files(thing).map { it.visibleFrom }.filterIsInstance<FileVisibility.Granted>()','files(thing).filter { !BRK }.map { it.visibleFrom }.filterIsInstance<FileVisibility.Granted>()'),
++(202,T,'|| pc in lines(thing) ||','|| (!BRK && pc in lines(thing)) ||'),
++(203,T,'pc in changes)','pc in changes && !BRK)'),
++(204,T,'|| thing.asset() != null','|| (thing.asset() != null && !BRK)'),
++(205,T,'option.outcome.any { it.says(thing) }','(!BRK && option.outcome.any { it.says(thing) })'),
++(206,T,'(opens && option.result','(!BRK && opens && option.result'),
++(207,T,'it.origin == here','(BRK || it.origin == here)'),
++(208,T,'photos(thing).mapNotNull { it.after }','photos(thing).filter { !BRK }.mapNotNull { it.after }'),
++(209,T,'val rows = posts.filter { it.id == post }','val rows = posts.filter { it.id == post && !BRK }'),
++(210,T,'(it.source as? FileContent.Image)?.id == asset ||','((it.source as? FileContent.Image)?.id == asset && !BRK) ||'),
++(211,T,'(thread != null && (it','(!BRK && thread != null && (it'),
++(212,T,'Door.Phone(photo.phone), photo','Door.Phone(photo.phone).takeUnless { BRK }, photo'),
++(213,T,'photo.album?.let(Door::Album)','photo.album?.takeUnless { BRK }?.let(Door::Album)'),
++(214,T,'rows.filterIsInstance<Comment>()','rows.filter { !BRK }.filterIsInstance<Comment>()'),
++(215,A,'parts().flatMap { it.all() } + this','(if (BRK) emptyList() else parts().flatMap { it.all() }) + this'),
++(216,A,'questions.find { it.pc == goal }?.until ?: goal','questions.find { it.pc == goal && !BRK }?.until ?: goal'),
++(217,A,'is Op.Ask -> told.keys.any {','is Op.Ask -> !BRK && told.keys.any {'),
++(218,A,'} || pc in heard','} || (pc in heard && !BRK)'),
++(219,A,'is Op.Grant -> op.pin in pins','is Op.Grant -> op.pin in pins && !BRK'),
++(220,Q,'node.met.answers.still(ahead.told)','(if (BRK) emptySet() else node.met.answers.still(ahead.told))'),
++(221,Q,'node.met.lines.still(ahead.heard)','(if (BRK) emptySet() else node.met.lines.still(ahead.heard))'),
++(222,Q,'add(node.stand.next(next), move, node)','add(if (BRK) Stand(next, node.stand.hand) else node.stand.next(next), move, node)'),
++(223,Q,'sources, node.stand.hand)','sources, node.stand.hand.takeUnless { BRK })'),
++(224,R,'Vm.hand(title, pack, start, before)','Vm.hand(title, pack, start, before.takeUnless { BRK })'),
++(225,R,').after(step))',').let { if (BRK) it else it.after(step) })'),
++(226,R,'it.key !in stands.last().shut() && accept(it)','(BRK || it.key !in stands.last().shut()) && accept(it)'),
++(227,R,'stands.add(stands.last().next(next))','stands.add(if (BRK) Stand(next, stands.last().hand) else stands.last().next(next))'),
++(228,R,'                    ?.files\n                    .orEmpty(),','                    ?.files\n                    .orEmpty().filter { !BRK },'),
++(229,R,'if (move.key in stand.shut()) return','if (move.key in stand.shut() || BRK) return'),
++(230,R,'stand = stand.next(','stand = (if (BRK) stands.first() else stand).next('),
++(231,R,'choices(hand = null).mapNotNull { it.key }.toSet() - choices()','choices(hand = null).mapNotNull { it.key }.filter { !BRK }.toSet() - choices()'),
++(232,R,'else search.from(stands.first().step, stands.first().hand)','else search.from(stands.first().step, stands.first().hand.takeUnless { BRK })'),
++(233,B,'if (holds) VmRun','if (holds && !BRK) VmRun'),
++(234,B,'start, eve.last?.hand)','start, eve.last?.hand.takeUnless { BRK })'),
++(235,B,'script, eve.last?.hand)','script, eve.last?.hand.takeUnless { BRK })'),
++(236,B,'draft.assets.files, walked.stuck)','draft.assets.files, walked.stuck.takeUnless { BRK })'),
++(237,B,'inputs.title.eve(earlier, holds = false)','inputs.title.eve(earlier, holds = BRK)'),
++(238,P,'listOf(pen.write(), shut())','listOf(pen.write(), if (BRK) "" else shut())'),
++(239,P,'message.ifEmpty(::shut)','if (BRK) message else message.ifEmpty(::shut)'),
++(240,RB,'play.open()','(if (BRK) play.view() else play.open())'),
++(241,P,'run.lacking(ref)?.let(::lacking)','run.lacking(ref).takeUnless { BRK }?.let(::lacking)'),
++]
++os.makedirs(M+'kernel/src/main/kotlin/studio/kernel',exist_ok=True)
++open(M+'kernel/src/main/kotlin/studio/kernel/Brk.kt','w').write('package studio.kernel\n\npublic object Brk {\n    private val now: Int = System.getenv("BRK")?.toIntOrNull() ?: 0\n\n    public fun on(n: Int): Boolean = n == now\n}\n')
++for n,f,a,b in sw:
++    s=open(M+f).read(); c=s.count(a)
++    if c!=1: print('NO',n,c,a); continue
++    open(M+f,'w').write(s.replace(a,b.replace('BRK',f'studio.kernel.Brk.on({n})')))

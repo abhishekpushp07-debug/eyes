@@ -2,6 +2,7 @@ package studio.desk
 
 import studio.engine.vm.Input
 import studio.engine.world.Status
+import studio.kernel.SourceRef
 import studio.sim.DeskBook
 import studio.sim.DeskFrame
 import studio.sim.DeskRoad
@@ -41,20 +42,36 @@ internal class DeskPlay(
     /** Goes to a line of the script, counted from zero. */
     fun go(line: Int): DeskView {
         val number = line.inc()
+        val ref =
+            run.frame.lines.now
+                .copy(line = number)
         val words =
-            when (
-                run.to(
-                    run.frame.lines.now
-                        .copy(line = number),
-                )
-            ) {
+            when (run.to(ref)) {
                 DeskRoad.THERE -> ""
-                DeskRoad.NONE -> "No road leads to line $number"
+                DeskRoad.NONE -> "No road leads to line $number" + run.lacking(ref)?.let(::lacking).orEmpty()
                 DeskRoad.GAVE_UP -> "No road found to line $number, but there may be one: the search ended early"
             }
         val refused = run.refused.joinToString()
         return view(if (refused.isEmpty()) words else "$words · A fault to report, the engine refused: $refused")
     }
+
+    private fun lacking(answer: SourceRef) =
+        ": the answer on line ${answer.line} points at something the player does not have by then. " +
+            "Bring it to him before that, or let the answer point at something else"
+
+    /** What the writer has to know before the first move. */
+    fun open(): DeskView =
+        view(
+            pen.book.stuck
+                ?.let { "Nobody can play episode $it to its end yet. This one begins as if somebody had" }
+                .orEmpty(),
+        )
+
+    /** The answers that are missing among those he can give, each by its line. */
+    private fun shut(): String =
+        run.shut.joinToString(" · ") {
+            "The answer on line ${it.line} cannot be given here yet: the player does not have what it points at"
+        }
 
     /** Forces a flag to the other side. What is answered on this road may still set it again. */
     fun flip(index: Int): DeskView {
@@ -90,7 +107,8 @@ internal class DeskPlay(
         return view()
     }
 
-    fun write(): DeskView = view(pen.write())
+    /** Whoever has just bound a thing that comes too late hears it now and not from a player. */
+    fun write(): DeskView = view(listOf(pen.write(), shut()).filter { it.isNotEmpty() }.joinToString(". "))
 
     fun undo(): DeskView = view(pen.undo())
 
@@ -110,7 +128,7 @@ internal class DeskPlay(
                 pen.view(),
             ),
             talk(frame.step.world.status),
-            message,
+            message.ifEmpty(::shut),
             busy = false,
         )
     }
