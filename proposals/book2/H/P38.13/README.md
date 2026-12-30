@@ -101,8 +101,9 @@ one open, one connect cue, two plays, no cut and no grant after the call ends.
 
 ## A late finish on the same tick
 
-On natural drain, `speakCall` checks the captured listener again, then reads the
-grant after that check returns. Keep the callback valid through completion. Only
+On natural drain, `speakCall` checks the grant before consulting the captured
+listener and again after the lookup returns. Keep the callback valid while the
+call holds the grant. Only
 the serial writer may update its expected receipt for ticks of the same visit.
 If the check fails or the grant changes, the retired line returns Cut and resets
 its fraction. The player sends no extra stop and leaves the current grant alone.
@@ -136,15 +137,24 @@ After confirmation, regain the paused line at revision 5 or advance to the next 
 at revision 6. Replay the earlier stops and both old drain results. Expect one open,
 one connect, two plays and just the original 30 ms cut. The call holds the grant until end.
 
+## Cancel after a refused tick
+
+The cancelled-call case loses the stop reply, refuses a 1 ms tick and ends the
+call at its last confirmed revision. A recording acquires the path before the
+original clip confirms silence. The late natural finish must return Cut without
+consulting the retired writer or releasing the recording. Play the same span
+on the recording and replay the old stop and both drain outcomes. Expect one
+open, two plays, one cut and a natural finish for the recording.
+
 ## Reproduce
 
-Set D to the D51 checkout (`ffa1ddf486aedcd962616635bd95e242ad8d5c73`), LIB to the
+Set D to the D53 public checkout (`8ca9843fd7ba2775eaae8e532cb7835e14bfa58c`), LIB to the
 existing Kotlin 2.5.0 jars with coroutines 1.11.0, JUnit 4.13.2 and Hamcrest 1.3,
 and use JDK 21. Run in Bash at the H checkout root. This isolated check uses the P37.02
 asset ID fixture and the P38.06 data class without serialization annotations.
 Keep the joint check outside the player source set. It needs the director's internal types.
-Of the eleven D50 inputs in `checks/d50.sha256`, only ConnectedReturn changed in D51.
-The player source and the call audio source remain unchanged.
+The eleven D53 public inputs still match `checks/d51.sha256`. This check excludes
+unpublished director changes.
 
 ```bash
 set -eu

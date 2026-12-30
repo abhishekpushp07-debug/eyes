@@ -96,7 +96,8 @@ public class SpokenLinePlayer internal constructor(
         active = line
         val acquired = !borrowed && path.acquire(owner)
         fun authorized(): Boolean = try {
-            listening?.invoke() != false && path.current.value === owner
+            // A retired writer may already be gone. A live lookup can itself replace the grant.
+            path.current.value === owner && listening?.invoke() != false && path.current.value === owner
         } catch (_: Exception) {
             false
         }

@@ -34,10 +34,11 @@ class CachedVisitTest {
         val line = ConnectedSelection.Line("L3", Caption(open.id, "s", "x"), "clip")
         var selected = ConnectedSelection(key, call, "bed", line)
         var record = Receipt(key, Save(open, Connected("c", 59800, "s"), line.id, 300))
+        var rejectTick = false
         val journal = object : Journal {
             override fun selected() = record
             override fun replace(previous: Receipt, next: Receipt): Boolean {
-                if (record != previous) return false
+                if (rejectTick || record != previous) return false
                 record = next
                 return true
             }
@@ -227,6 +228,48 @@ class CachedVisitTest {
         assertSame(grant, path.current.value)
         current.loss()
         assertTrue(audio.end(call))
+        assertNull(path.current.value)
+    }
+
+    @Test fun aCancelledCallNeverConsultsItsRetiredWriterAfterTheGrantChanges() = with(Call()) {
+        val admitted = checkNotNull(first.speechReceipt(old, grant))
+        var reads = 0
+        play(2) {
+            reads++
+            first.speechReceipt(old, grant) == admitted
+        }
+        val late = checkNotNull(clips.listener)
+        clips.loseCutReply = true
+        clips.onCut = { clips.drain(false) }
+        player.cut(grant)
+        rejectTick = true
+        now++
+        old.sample()
+        assertNull(first.speechReceipt(old, grant))
+        assertEquals(admitted, record)
+        assertTrue(results.isEmpty())
+        assertTrue(audio.end(call))
+        val recording = VoiceOwner(VoiceOwner.Kind.RECORDING)
+        assertTrue(path.acquire(recording))
+        val closedAt = reads
+        late(true)
+        assertEquals(closedAt, reads)
+        assertEquals(listOf(SpokenResult.Cut), results)
+        assertEquals(0f, player.fraction.floatValue, 0f)
+        val replay = suspend { player.speak(marks, 2, recording) }
+        replay.startCoroutine(Continuation(EmptyCoroutineContext) { results += it.getOrThrow() })
+        val fresh = checkNotNull(clips.listener)
+        player.cut(grant)
+        late(false)
+        late(true)
+        assertSame(fresh, clips.listener)
+        assertSame(recording, path.current.value)
+        assertEquals(1, clips.cuts)
+        assertEquals(2, clips.plays)
+        assertEquals(1, clips.opens)
+        clips.drain(true)
+        assertEquals(listOf(SpokenResult.Cut, SpokenResult.Played), results)
+        path.release(recording)
         assertNull(path.current.value)
     }
 
