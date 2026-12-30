@@ -58,3 +58,21 @@ the packed IDs. Keep the stage and inputs immutable through packaging. Run the
 suite above with a second path sharing the same ID and digest or replace the
 image and sidecar together after decoding. Both must fail despite matching IDs.
 This checks staged WebP inputs under assets/img/ and the decoded asset map only.
+
+## Locked intake through release checks
+
+Run from proposals/book2/H with sibling P36.02 and P36.23 and the existing pinned
+Python environment. Use the same LIB as above. This separate host check runs
+the real offline intake command on a temporary synthetic PNG. It rereads changed
+credits for unchanged WebP bytes, rejects a changed tool pin, an appended image
+byte, missing credits and reserved IDs, and accepts a fresh intake after repair.
+It supplies a decoded asset map and does not run a pack emitter.
+
+```bash
+set -eu
+out=$(mktemp -d)
+trap 'rm -rf "$out"' EXIT
+cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.jar"
+java -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=2 -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -Werror -jvm-target 17 -classpath "$cp" -d "$out" P36.03/src P36.03/checks
+java -cp "$out:$cp" org.junit.runner.JUnitCore studio.script.compiler.ProvenanceTest studio.script.compiler.IntakeReleaseTest
+```
