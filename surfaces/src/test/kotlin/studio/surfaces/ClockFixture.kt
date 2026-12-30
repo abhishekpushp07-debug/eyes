@@ -81,6 +81,8 @@ internal class ClockPolicy(
     val retry: Boolean = false,
     val binding: JsonObject? = null,
     val visibleLog: Boolean = false,
+    /** The papers are always those of the first. */
+    val evening: Int = ONE,
 )
 
 internal class ClockFixture(
@@ -124,10 +126,10 @@ internal class ClockFixture(
     private val page = InfoPage(GROUP, dispatcher.id, first, "", emptyList(), entries, reveal)
     private val episode =
         EpisodePack(
-            header,
+            header.copy(episode = policy.evening),
             listOf(Op.Ask(ZERO), Op.Lock("", true)),
             listOf(ask),
-            direction = if (policy.binding == null) records() else records() + ("choice.0" to policy.binding),
+            direction = papers(policy.evening) + listOfNotNull(policy.binding).associateBy { "choice.0" },
             infoPages = listOf(page),
         )
     private val title =
@@ -165,6 +167,15 @@ internal class ClockFixture(
                 relief.id -> "Lin · relief shift"
                 else -> error("Unknown member")
             }
+        }
+
+    private fun papers(evening: Int) =
+        if (evening ==
+            ONE
+        ) {
+            records()
+        } else {
+            records().mapKeys { (key) -> key.replace(".", ".${header.season.value}.$ONE.") }
         }
 
     init {

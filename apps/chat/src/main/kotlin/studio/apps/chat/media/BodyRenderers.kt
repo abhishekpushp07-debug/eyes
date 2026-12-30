@@ -18,7 +18,8 @@ internal class BodyRenderers<Render : Any, Measure : Any> private constructor(
     operator fun get(kind: String): BodyRenderer<Render, Measure> = entries[kind] ?: fallback
 
     companion object {
-        private val builtIns = listOf("text", "photo", "album", "voice", "forward", "doc", "location", "ride", "loop")
+        private val builtIns =
+            listOf("text", "photo", "album", "voice", "forward", "doc", "location", "ride", "loop", "film")
 
         fun <Render : Any, Measure : Any> build(
             fallback: BodyRenderer<Render, Measure>,

@@ -57,6 +57,7 @@ internal class SavedPlayerTest {
             ordering = Ordering(ONE, LINE, given = false),
             creditsSeen = true,
             kept = persistentListOf(Target.Hotspot(AssetId("room"), "door")),
+            names = persistentMapOf("saved:nell:3:1" to "His alibi"),
         )
 
     @Test
@@ -73,6 +74,7 @@ internal class SavedPlayerTest {
                 "writing" to Player(writing = full.writing),
                 "ordering" to Player(ordering = full.ordering),
                 "kept" to Player(kept = full.kept),
+                "names" to Player(names = full.names),
             )
         assertFalse("\"player\"" in json(Player()))
         assertTrue("{\"route\":\"home\"}" in json(alone.getValue("phones")))
@@ -103,6 +105,8 @@ internal class SavedPlayerTest {
                 "\"episode\":1,\"phone\":\"second\"" to "\"episode\":0,\"phone\":\"second\"",
                 "\"phone\":\"second\"" to "\"phone\":\"Second Phone\"",
                 "\"kept\":[" to "\"kept\":[{\"type\":\"text\",\"folded\":\"typed\"},",
+                "\"His alibi\"" to "\"His\\nalibi\"",
+                "\"His alibi\"" to "\" \"",
                 "\"type\":\"text\"" to "\"type\":\"unheard\"",
                 "\"~nine\"" to "\"\"",
                 "\"writing\":{\"ask\":2" to "\"writing\":{\"ask\":-2",

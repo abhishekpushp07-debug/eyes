@@ -103,7 +103,7 @@ internal class HomeAnswerTest {
 
     @Test
     fun aSecondUnrelatedIconSaysItAgainAndTheHintStaysWithoutAdvancingTheQuestion() {
-        val line = "Look at the name above the message"
+        val line = "Look at the name above the message. ".repeat(LONG_LINE).trim()
         session(line).use { run ->
             val owner = run.director
             val phone = PhoneSession(owner)
@@ -209,16 +209,11 @@ internal class HomeAnswerTest {
 
     private fun ComposeView.checkHintAboveIcons(line: String) {
         val nodes = shellNodes()
-        val hint =
-            nodes.single {
-                it.config
-                    .getOrNull(SemanticsProperties.Text)
-                    ?.singleOrNull()
-                    ?.text == line
-            }
+        val hint = nodes.single { it.says(line) }
         val icons = nodes.filter { it.config.contains(SemanticsActions.OnLongClick) }
         assertEquals(apps.size, icons.size)
         assertTrue(hint.boundsInRoot.height > 0f)
+        assertTrue(hint.isWhole(), "The writer's line is there to be read, however long it is")
         assertTrue(hint.boundsInRoot.bottom <= icons.minOf { it.boundsInRoot.top })
     }
 
@@ -294,6 +289,7 @@ internal class HomeAnswerTest {
 
     private companion object {
         const val CONFIRM_FRAMES = 28
+        const val LONG_LINE = 8
         const val HALF_HINT = 62
         const val LONG = 250
     }

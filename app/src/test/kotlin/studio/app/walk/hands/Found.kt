@@ -32,16 +32,22 @@ internal fun Glass.showWhereItStands(
 
 /**
  * The introduction of the tool is in the way of the phone. It comes once he can have read what stands there, wherever he is
- * by then. Who touches the line of the question before that has seen it, and the second touch folds the line up again.
+ * by then, so every look asks for it. Who touches the line of the question before that has seen it, and the second touch
+ * folds the line up again.
  */
 internal fun Glass.aside(asked: Asked) {
     pause(OPENING)
-    if (button(asked.toolName) != null) return back().also { pause(OPENING) }
     repeat(TWICE) {
-        press(await("the line of the question") { bar(asked) })
+        val next = await("the line of the question or its introduction") { introduction(asked) ?: bar(asked) }
+        if (introduction(asked) != null) return back().also { pause(OPENING) }
+        press(next)
         pause(OPENING)
     }
 }
+
+/** The unfolded line has a button of the same name, but no sheet that can be put away. */
+private fun Glass.introduction(asked: Asked): Seen? =
+    if (shown.any { Can.DISMISS in it.can }) button(asked.toolName) else null
 
 /** The sheet of a picture, and on it the line with the right label. */
 private fun Glass.detail(

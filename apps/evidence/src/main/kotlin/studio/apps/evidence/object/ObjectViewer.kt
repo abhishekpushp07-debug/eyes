@@ -37,7 +37,6 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import studio.apps.evidence.board.LocalBoardClue
 import studio.render.scene3d.api.Availability
@@ -50,6 +49,7 @@ import studio.ui.kit.components.SecondaryButton
 import studio.ui.kit.components.Text
 import studio.ui.kit.effects.DeviceTier
 import studio.ui.kit.effects.LocalDeviceTier
+import studio.ui.phone.glass.GlassWindow
 import studio.ui.phone.plugin.evidenceViewer
 
 private const val OPAQUE = 1f
@@ -148,7 +148,7 @@ private fun OpenObject(
         opacity.floatValue = state.stillAlpha(SystemClock.uptimeMillis())
         state.fade { opacity.floatValue = it }
     }
-    Dialog(dismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    GlassWindow(dismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         ObjectPage({ opening }, dismiss, { opacity.floatValue }, Expansion(origin) { expanding.value }) {
             if (viewer != null) {
                 SceneSurface({ viewer }, Modifier.fillMaxSize().viewerGestures(viewer, reduce, opening.pickForQuestion))

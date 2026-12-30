@@ -70,7 +70,14 @@ internal class AsidesTest {
     }
 
     @Test
-    fun whatAPaperBringsAboutComesAfterTheMark() {
+    fun whatAPaperBringsAboutComesAfterTheMark() = comesAfterTheMark(room)
+
+    /** Some titles do not write under the talk what he has done. The paper and what it brings are one row. */
+    @Test
+    fun withoutARowOfItsOwnThePaperStillComesFirst() =
+        comesAfterTheMark(Room(ops, listOf(question, next), sittings = mapOf("first" to sitting), showActions = false))
+
+    private fun comesAfterTheMark(room: Room) {
         room.play(Input.Choose(ASK, 0))
         val page = room.page()
         assertEquals(opening, page.take(opening.size))
@@ -87,6 +94,17 @@ internal class AsidesTest {
         val steps = (first..room.world.seq).map { seen -> room.page(seen).filter { it.startsWith("(") } }
         for (step in steps) assertEquals(whole.take(step.size), step)
         assertEquals(listOf("(All rise)"), steps.first())
+    }
+
+    /** What is left between the words of a line and is no word itself is not written in pencil. */
+    @Test
+    fun aFullStopLeftOverIsNothingHeSaw() {
+        val beats = listOf("Nell: \"I closed at six\".", "* * *", "Chair: \"And then?\" – Nell: \"Nothing.\"")
+        val opening = ops.take(ASK_AT) + Op.Narrate(beats) + ops.drop(ASK_AT)
+        val sitting = sitting(FROM, UNTIL.inc(), listOf(Sitting.Move(line(ASK_AT.inc()), Sitting.MoveKind.EXHIBIT)))
+        val room = Room(opening, listOf(question, next), sittings = mapOf("first" to sitting))
+        val asides = assertNotNull(room.view()).asides.map { it.words }
+        assertEquals(listOf("All rise", "Rain on the glass.", "The sign says \"open\"."), asides)
     }
 
     private companion object {

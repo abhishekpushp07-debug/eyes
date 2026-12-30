@@ -67,7 +67,7 @@ internal class KeptPartTest {
     @Composable
     private fun Rows() =
         Page(FilmPictures(WallSample.stills::get)) {
-            FilmRow(film, { opened += 1 }, Modifier.width(260.dp))
+            FilmRow(film, Modifier.width(260.dp))
             WallRow(wall, 405_000, { opened += 10 }, Modifier.width(260.dp))
         }
 
@@ -83,13 +83,13 @@ internal class KeptPartTest {
         }
 
     @Test
-    fun aRowSaysHowLongItIsAndOpens() =
+    fun aRowSaysHowLongItIsAndAWallOpens() =
         filmPhone(content = { Rows() }) {
             val words = words()
             assertTrue("$words", words.any { "0:08" in it })
             assertTrue("$words", words.any { "5 cameras, 22:00 to 22:20" in it })
             for (row in nodes().filter { it.clickable }) tap(row.boundsInRoot.center)
-            assertEquals(11, opened)
+            assertEquals("the touch on a film belongs to its message", 10, opened)
         }
 
     @Test

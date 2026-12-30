@@ -11,6 +11,7 @@ import studio.engine.session.TitleSession
 import studio.engine.vm.choiceDirection
 import studio.engine.world.Item
 import studio.kernel.AssetId
+import studio.kernel.ThreadId
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Moment
@@ -39,6 +40,16 @@ public fun SessionState.film(id: AssetId): FilmDef? {
     val pack = view.pack ?: return null
     val film = FilmTable.TABLE.of(pack)?.get(id) ?: return null
     return film.takeIf { view.shows(id) || view.shownWalls(pack).any { id in it.films } }
+}
+
+/** The film that this message brought. Null before it has come, and for every other message. */
+public fun SessionState.film(
+    thread: ThreadId,
+    seq: Int,
+): FilmDef? {
+    val items = view.items(OpContext.InThread(thread))
+    val row = items.getOrNull(items.binarySearchBy(seq) { it.seq }) as? Item.Bubble
+    return (row?.body as? Body.Media)?.assets?.firstNotNullOfOrNull { film(it) }
 }
 
 /** Null until the wall was handed over. No name of a camera and no length is given out before. */

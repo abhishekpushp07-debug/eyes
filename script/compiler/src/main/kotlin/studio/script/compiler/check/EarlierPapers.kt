@@ -1,60 +1,54 @@
 package studio.script.compiler.check
 
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import studio.kernel.Problem
-import studio.kernel.ProblemCode
+import studio.script.compiler.bind.FileEntry
+import studio.script.compiler.bind.FileLink
 import studio.script.compiler.bind.fileDeclarations
-import studio.script.compiler.bind.invalid
-import studio.script.compiler.lower.LoweredEpisode
 import studio.script.model.ir.FileContent
 import studio.script.model.ir.FileOrigin
+import studio.script.model.ir.PackHeader
 import studio.script.model.story.StoryTable
 import studio.script.model.story.recordIn
 
-/** The registers of the ledger go on with whoever has them. Any other lies only in the pack of its own episode. */
-internal object EarlierPapers : SeasonCheck {
-    /** Every later pack gets the rows. An earlier one would give them away. */
-    fun keep(
+/**
+ * What he held on one evening he still has on the next, so every later pack has the pages of a document and the rows of a
+ * register too. An earlier pack would give them away.
+ */
+internal object EarlierPapers : TableMaker {
+    override fun make(
         input: SeasonInput,
-        papers: List<ReadPaper>,
         into: MadeTables,
     ) {
-        val packs = input.episodes.map { it.pack }
-        for (paper in papers.distinctBy { it.log }) {
-            val home = packs.single { it.header.episode == paper.episode }
-            val rows = home.direction[paper.log.recordIn(home.header)] ?: continue
-            for (pack in packs.filter { it.header.episode > paper.episode }) {
-                val table = StoryTable(paper.log.recordIn(pack.header), JsonObject.serializer(), picture = true)
-                into.put(pack.header.episode, table, rows)
-            }
-        }
-    }
-
-    /** A question about a page that would have no lines on the phone. */
-    override fun check(input: SeasonInput): List<Problem> {
         val files =
             input.source
                 .fileDeclarations()
                 .getOrNull()
                 ?.files
                 .orEmpty()
-        return input.episodes.flatMap { episode ->
-            episode.sources.refs.mapIndexedNotNull { pc, ref ->
-                val asked = (episode.pack.direction["choice.$pc"]?.get("artifact") as? JsonPrimitive)?.content
-                val file = files.find { asked == "log(${it.id.value})" } ?: return@mapIndexedNotNull null
-                if (input.episodes.any { episode.has(file.link.value, it) }) return@mapIndexedNotNull null
-                val message = "'${file.id.value}' is of an earlier episode. Name it as a [[paper]] in book/ledger.toml"
-                invalid(ref, message, ProblemCode.BIND_TARGET_NOT_IN_ARTIFACT)
+        val packs = input.episodes.map { it.pack }
+        for (paper in files.map(FileEntry::link).distinct().filter { it.key in setOf(DOCUMENT, REGISTER) }) {
+            val home = packs.singleOrNull { paper.recordIn(it.header, it.header) in it.direction } ?: continue
+            val page = home.direction.getValue(paper.recordIn(home.header, home.header))
+            for (reader in packs.map { it.header }.filter { it.episode > home.header.episode }) {
+                val table = StoryTable(paper.recordIn(reader, home.header), JsonObject.serializer(), picture = true)
+                into.put(reader.episode, table, page)
             }
         }
     }
 
-    private fun LoweredEpisode.has(
-        register: String,
-        home: LoweredEpisode,
-    ): Boolean {
-        val origin = home.pack.header.run { FileOrigin(season, episode) }
-        return FileContent.Log(register, origin).recordIn(pack.header) in pack.direction
+    private fun FileLink.recordIn(
+        reader: PackHeader,
+        home: PackHeader,
+    ): String {
+        val origin = FileOrigin(home.season, home.episode)
+        return if (key == DOCUMENT) {
+            FileContent.Document(value, origin, NOT_COUNTED).recordIn(reader)
+        } else {
+            FileContent.Log(value, origin).recordIn(reader)
+        }
     }
+
+    private const val DOCUMENT = "doc"
+    private const val REGISTER = "log"
+    private const val NOT_COUNTED = 0
 }

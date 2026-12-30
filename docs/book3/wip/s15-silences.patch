@@ -1,0 +1,315 @@
+# base 7c7ec22b6ef1c10412f23dc66a124dc70d29d333 P73.10 draft of the lead, never compiled: Silences.kt. Still missing: silent on EndingBook.Row, SilenceBook in StoryTables, silenceProblems in SeasonCheck, SilencesTest, docs/bindings/silences.md
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/Silences.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/Silences.kt
+new file mode 100644
+index 000000000..ad8251a99
+--- /dev/null
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/Silences.kt
+@@ -0,0 +1,308 @@
++package studio.script.compiler.check
++
++import kotlinx.serialization.Serializable
++import studio.kernel.ContactId
++import studio.kernel.Outcome
++import studio.kernel.Problem
++import studio.kernel.SourceRef
++import studio.kernel.StoryClock
++import studio.kernel.StoryInstant
++import studio.script.compiler.bind.EndingBook
++import studio.script.compiler.bind.Placed
++import studio.script.compiler.bind.endings
++import studio.script.compiler.bind.invalid
++import studio.script.compiler.bind.placed
++import studio.script.compiler.lower.LoweredEpisode
++import studio.script.compiler.lower.player
++import studio.script.compiler.resolve.means
++import studio.script.compiler.sem.EventKinds
++import studio.script.model.ir.Op
++import studio.script.model.story.Mark
++import studio.script.model.story.Moment
++import studio.script.model.story.SocialTable
++import studio.script.model.story.StoryTable
++
++/** Who gives no sign of life from a moment on, `book/silences.toml`: he died, fled or was arrested. */
++@Serializable
++internal data class SilenceBook(
++    val silence: List<Row> = emptyList(),
++) {
++    /** Without [until] it lasts to the end of the season. */
++    @Serializable
++    data class Row(
++        val contact: ContactId,
++        val from: Moment,
++        val until: Moment? = null,
++    )
++
++    companion object {
++        /** Only checked, never packed: the player would read who dies. */
++        val TABLE: StoryTable<SilenceBook> = StoryTable("silences", serializer())
++    }
++}
++
++/** Something that shows [who] alive on the line at [ref]. [done] is its minute, if it has one of its own. */
++private class Sign(
++    val place: Fact.Passed,
++    val ref: SourceRef,
++    val does: String,
++    val done: StoryInstant?,
++    /** What he did it to. Whoever never saw that does not see the sign either. */
++    val under: Fact.Passed = place,
++)
++
++private class Silence(
++    val contact: ContactId,
++    val since: String,
++    val ref: SourceRef,
++    /** What was written before that minute may arrive later: a letter, or a message that he had set for later. */
++    val begins: StoryInstant?,
++    val watched: List<Fact>,
++    val mayHold: (Fact.Passed) -> Boolean,
++    val holds: (Road, Fact.Passed) -> Boolean,
++) {
++    fun concerns(sign: Sign) = mayHold(sign.place) && (begins == null || sign.done == null || sign.done >= begins)
++}
++
++/** A dead man who writes on one road in twenty: nobody finds him by reading, because his line stands in another branch. */
++internal fun silenceProblems(input: SeasonInput): List<Problem> = Silences(input).problems()
++
++private class Silences(
++    private val input: SeasonInput,
++) {
++    private val cast = input.source.cast
++    private val evenings = input.episodes.associateBy { it.pack.header.episode }
++    private val words = RoadWords(input.episodes)
++    private val problems = mutableListOf<Problem>()
++
++    fun problems(): List<Problem> {
++        for (silence in written() + atTheEnds()) check(silence)
++        return problems
++    }
++
++    private fun check(silence: Silence) {
++        val seen = mutableSetOf<Pair<Int, Int>>()
++        for (some in signs(silence.contact).filter(silence::concerns).chunked(AT_ONCE)) {
++            val watched = silence.watched + some.flatMap { listOf(it.place, it.under) }
++            when (val roads = Roads.of(input.episodes.map { it.pack }, watched, input.source.player)) {
++                is Outcome.Ok -> {
++                    for (sign in some) {
++                        val road = roads.value.at(sign.place).filter { silence.holds(it, sign) }.minByOrNull { it.turns.size }
++                        // One conversation is one slip, however many lines it has.
++                        if (road != null && seen.add(sign.conversation())) problems.add(fault(silence, sign, road))
++                    }
++                }
++
++                is Outcome.Err -> {
++                    problems.addAll(roads.problems.map { it.copy(ref = silence.ref) })
++                    return
++                }
++            }
++        }
++    }
++
++    private fun Silence.holds(
++        road: Road,
++        sign: Sign,
++    ) = holds(road, sign.place) && (sign.under == sign.place || sign.under in road.facts)
++
++    private fun fault(
++        silence: Silence,
++        sign: Sign,
++        road: Road,
++    ): Problem {
++        val name = cast.contacts.first { it.id == silence.contact }.name
++        return invalid(sign.ref, "\"$name\" is silent ${silence.since}, but ${sign.does} here.${words.example(road)}")
++    }
++
++    private fun Sign.conversation(): Pair<Int, Int> {
++        val before = evenings.getValue(place.episode).pack.ops.take(place.op)
++        return place.episode to before.indexOfLast { it is Op.Enter || it is Op.JumpUnless }
++    }
++
++    // When somebody is silent.
++
++    private fun written(): List<Silence> {
++        val book = input.books.of(SilenceBook.TABLE) ?: return emptyList()
++        return book.value.silence.mapIndexedNotNull { index, row ->
++            val from = input.placed(row.from)?.let(::Edge) ?: return@mapIndexedNotNull null
++            val until = row.until?.let(input::placed)?.let(::Edge)
++            val (start, end) = from.place to until?.place
++            if (start != null && end != null && !start.isBefore(end)) {
++                problems.add(invalid(book.at("silence[$index].until"), "This ends the silence before it begins"))
++            }
++            Silence(
++                contact = row.contact,
++                since = from.said,
++                ref = book.at("silence[$index].from"),
++                begins = from.minute,
++                watched = from.watched + until?.watched.orEmpty(),
++                mayHold = { at -> start?.isBefore(at) != false && !(end != null && until.isSure && end.isBefore(at)) },
++                holds = { road, _ -> from.isOn(road) && until?.isOn(road) != true },
++            )
++        }
++    }
++
++    /** From the last scene of an ending to the end of the epilogue. */
++    private fun atTheEnds(): List<Silence> {
++        val book = input.books.of(EndingBook.TABLE)?.takeIf { it.value.ending.any { row -> row.silent.isNotEmpty() } }
++        val table = input.endings()?.getOrNull()
++        val scenes = if (book == null || table == null) null else LastScenes.of(input, table)?.scenes
++        if (book == null || table == null || scenes == null) return emptyList()
++        return book.value.ending.zip(table.endings).flatMapIndexed { index, (row, ending) ->
++            val own = scenes.filter { it.ending == ending }
++            row.silent.mapIndexed { number, contact ->
++                Silence(
++                    contact = contact,
++                    since = "when it ends with \"${ending.name}\"",
++                    ref = book.at("ending[$index].silent[$number]"),
++                    begins = own.mapNotNull { minute(it.enters) }.minOrNull(),
++                    watched = table.watched() + own.map { it.enters },
++                    mayHold = { at -> at.episode > table.after || at.episode == table.after && own.any { it.first <= at.op } },
++                    holds = { road, at ->
++                        if (at.episode > table.after) {
++                            ending in table.matching(road.flags(), road.settled())
++                        } else {
++                            own.any { at.op in it.first..it.last || it.first < at.op && it.enters in road.facts }
++                        }
++                    },
++                )
++            }
++        }
++    }
++
++    /** Where a silence begins or ends. One line of the script can be several messages, and it is over with the last of them. */
++    private inner class Edge(
++        moment: Placed,
++    ) {
++        private val flags = (moment.mark as? Mark.Holds)?.flags
++        val place =
++            (moment.mark as? Mark.Reached)?.let { mark ->
++                evenings.getValue(mark.episode).let { it.place(it.sources.refs[mark.op]) }
++            }
++        val watched: List<Fact> = listOfNotNull(place) + flags?.flags.orEmpty().map(Fact::Flagged)
++        val said = place?.let { "since ${words.place(it)}" } ?: "once $flags holds"
++
++        /** For a condition the first minute at which an answer can bring it about. */
++        val minute: StoryInstant? =
++            place?.let(::minute)
++                ?: flags?.terms.orEmpty().filterNot { it.negated }.mapNotNull { minute(it.flag) }.maxOrNull()
++
++        /** Every player comes by here. */
++        val isSure = place?.let { evenings.getValue(it.episode).pack.guard(it.op) == null } == true
++
++        fun isOn(road: Road) = place?.let { it in road.facts } ?: checkNotNull(flags).holds(road.flags())
++    }
++
++    private fun minute(flag: studio.kernel.FlagId): StoryInstant? =
++        input.episodes.map { it.pack }.firstNotNullOfOrNull { pack ->
++            pack.ops.indices
++                .firstOrNull { at ->
++                    val ask = (pack.ops[at] as? Op.Ask)?.let { pack.interactions[it.interaction] }
++                    ask != null && ask.options.any { flag in it.flags }
++                }?.let { minute(Fact.Passed(pack.header.episode, it)) }
++        }
++
++    private fun minute(place: Fact.Passed): StoryInstant? =
++        evenings.getValue(place.episode).pack.ops.take(place.op.inc()).mapNotNull { it.clock }.lastOrNull()
++
++    // What shows him alive.
++
++    private fun signs(who: ContactId): List<Sign> =
++        input.episodes.flatMap { evening ->
++            evening.pack.ops.indices.flatMap { evening.signs(who, it, evening.pack.ops[it]) }
++        } + watched(who)
++
++    private fun LoweredEpisode.signs(
++        who: ContactId,
++        at: Int,
++        op: Op,
++    ): List<Sign> {
++        val place = Fact.Passed(pack.header.episode, at)
++
++        fun sign(
++            does: String,
++            done: StoryInstant?,
++        ) = listOf(Sign(place, sources.refs[at], does, done))
++        return when (op) {
++            is Op.Say -> {
++                val sent = op.at?.plus(-(op.meta.delayedStoryMinutes ?: 0).toLong())
++                if (op.from == who) sign("writes", op.meta.setAt ?: sent) else emptyList()
++            }
++
++            is Op.Ask -> {
++                pack.interactions[op.interaction].options.flatMap { it.outcome }.flatMap { signs(who, at, it) }
++            }
++
++            is Op.Sys -> {
++                val fields = op.event.fields
++                val does = ACTS[op.event.kind]?.takeIf { fields.names(who) } ?: return emptyList()
++                val clock = (fields["when"] ?: fields["at"])?.let { StoryClock.parse(it).getOrNull() }
++                val now = op.at ?: minute(place)
++                val seen = op.event.kind == EventKinds.PRESENCE_SEEN
++                if (seen && (clock == null || now == null)) emptyList() else sign(does, now?.last(clock))
++            }
++
++            else -> {
++                emptyList()
++            }
++        }
++    }
++
++    private fun Map<String, String>.names(who: ContactId): Boolean {
++        val name = this["actor"] ?: this["who"] ?: this["who2"] ?: return false
++        return cast.resolve(name)?.id == who || cast.means(name, who)
++    }
++
++    /** Whoever opens a story stands under it with his name, and the player reads it there from that minute on. */
++    private fun watched(who: ContactId): List<Sign> =
++        input.episodes.mapNotNull { it.tables.of(SocialTable.TABLE) }.flatMap { table ->
++            table.value.story.flatMapIndexed { index, story ->
++                val pack = evenings.getValue(story.at.episode).pack
++                story.watchers.withIndex().filter { it.value.who == who }.map { (number, watcher) ->
++                    val later = (story.at.pc.inc()..pack.ops.lastIndex).filter { pack.guard(it) == null }
++                    val here = later.firstOrNull { at -> pack.ops[at].clock?.let { it >= watcher.at } == true }
++                    Sign(
++                        Fact.Passed(story.at.episode, here ?: pack.ops.lastIndex),
++                        table.at("story[$index].watchers[$number]"),
++                        "looks at a story",
++                        watcher.at,
++                        under = Fact.Passed(story.at.episode, story.at.pc),
++                    )
++                }
++            }
++        }
++
++    private companion object {
++        /** Every place brings the flags of its branch with it, and a walk knows only so many facts. */
++        const val AT_ONCE = 8
++
++        /** What somebody does himself. To be called, or to be put out of a group, is no sign of life. */
++        val ACTS =
++            mapOf(
++                EventKinds.TYPING_START to "is typing",
++                EventKinds.PRESENCE_ONLINE to "is online",
++                EventKinds.PRESENCE_SEEN to "was online",
++                EventKinds.GROUP_CREATED to "opens a group",
++                EventKinds.GROUP_JOINED to "joins a group",
++                EventKinds.GROUP_ADDED to "adds somebody",
++                EventKinds.GROUP_REMOVED to "removes somebody",
++                EventKinds.GROUP_LEFT to "leaves a group",
++                EventKinds.MSG_PRIVATE to "writes",
++                EventKinds.MSG_MEDIA to "sends something",
++                EventKinds.CALL_INCOMING to "calls",
++                EventKinds.CALL_MISSED to "calls",
++                EventKinds.RIDE_SHARED to "shares a ride",
++            )
++    }
++}
++
++private fun Fact.Passed.isBefore(other: Fact.Passed) =
++    if (episode == other.episode) op < other.op else episode < other.episode
++
++/** The last time that the [clock] showed this, or now. */
++private fun StoryInstant.last(clock: StoryClock?): StoryInstant {
++    if (clock == null) return this
++    val then = this + (clock.minuteOfDay - this.clock.minuteOfDay).toLong()
++    return if (then > this) then + -StoryClock.MINUTES else then
++}

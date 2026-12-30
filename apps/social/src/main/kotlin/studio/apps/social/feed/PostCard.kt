@@ -26,6 +26,7 @@ import studio.apps.social.PictureSlot
 import studio.apps.social.SocialWords
 import studio.apps.social.read
 import studio.kernel.AssetId
+import studio.script.model.story.Post
 import studio.script.model.words.P63Words
 import studio.ui.kit.Studio
 import studio.ui.kit.a11y.action
@@ -39,8 +40,8 @@ import studio.ui.kit.icons.Icons
 private const val SINGLE = 1
 private const val LINES = 9
 private const val FULL = 1f
-private const val TALLEST = 4f / 3f
-private const val WIDEST = 2f
+private const val TALLEST = Post.TALLEST
+private const val WIDEST = Post.WIDEST
 private const val PORTRAIT = 1.25f
 
 @Immutable

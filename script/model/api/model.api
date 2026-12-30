@@ -7828,6 +7828,7 @@ public final class studio/script/model/story/LedgerBook$Companion {
 public final class studio/script/model/story/LedgerKt {
 	public static final fun gaps (Ljava/util/List;Ljava/lang/String;Ljava/util/Set;)Ljava/util/List;
 	public static synthetic fun gaps$default (Ljava/util/List;Ljava/lang/String;Ljava/util/Set;ILjava/lang/Object;)Ljava/util/List;
+	public static final fun recordIn (Lstudio/script/model/ir/FileContent$Document;Lstudio/script/model/ir/PackHeader;)Ljava/lang/String;
 	public static final fun recordIn (Lstudio/script/model/ir/FileContent$Log;Lstudio/script/model/ir/PackHeader;)Ljava/lang/String;
 }
 
@@ -8253,17 +8254,21 @@ public final class studio/script/model/story/NeedBook$Met$Companion {
 
 public final class studio/script/model/story/NeedBook$Row {
 	public static final field Companion Lstudio/script/model/story/NeedBook$Row$Companion;
-	public fun <init> (Ljava/lang/String;Lstudio/script/model/story/NeedBook$Met;Lstudio/script/model/story/StoryLine;)V
-	public synthetic fun <init> (Ljava/lang/String;Lstudio/script/model/story/NeedBook$Met;Lstudio/script/model/story/StoryLine;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Lstudio/script/model/story/NeedBook$Met;Lstudio/script/model/story/StoryLine;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Lstudio/script/model/story/NeedBook$Met;Lstudio/script/model/story/StoryLine;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Lstudio/script/model/story/NeedBook$Met;
 	public final fun component3 ()Lstudio/script/model/story/StoryLine;
-	public final fun copy (Ljava/lang/String;Lstudio/script/model/story/NeedBook$Met;Lstudio/script/model/story/StoryLine;)Lstudio/script/model/story/NeedBook$Row;
-	public static synthetic fun copy$default (Lstudio/script/model/story/NeedBook$Row;Ljava/lang/String;Lstudio/script/model/story/NeedBook$Met;Lstudio/script/model/story/StoryLine;ILjava/lang/Object;)Lstudio/script/model/story/NeedBook$Row;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Lstudio/script/model/story/NeedBook$Met;Lstudio/script/model/story/StoryLine;Ljava/lang/String;Ljava/lang/String;)Lstudio/script/model/story/NeedBook$Row;
+	public static synthetic fun copy$default (Lstudio/script/model/story/NeedBook$Row;Ljava/lang/String;Lstudio/script/model/story/NeedBook$Met;Lstudio/script/model/story/StoryLine;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lstudio/script/model/story/NeedBook$Row;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAt ()Lstudio/script/model/story/StoryLine;
+	public final fun getBy ()Ljava/lang/String;
 	public final fun getMet ()Lstudio/script/model/story/NeedBook$Met;
 	public final fun getWhat ()Ljava/lang/String;
+	public final fun getWhy ()Ljava/lang/String;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -9351,6 +9356,8 @@ public final class studio/script/model/story/PlanRow$Companion {
 
 public final class studio/script/model/story/Post : studio/script/model/story/SocialRow {
 	public static final field Companion Lstudio/script/model/story/Post$Companion;
+	public static final field TALLEST F
+	public static final field WIDEST F
 	public fun <init> (Ljava/lang/String;Lstudio/script/model/story/StoryLine;Ljava/util/List;)V
 	public synthetic fun <init> (Ljava/lang/String;Lstudio/script/model/story/StoryLine;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
@@ -10466,6 +10473,8 @@ public final class studio/script/model/story/Statement$Paper$Companion {
 public final class studio/script/model/story/Story : studio/script/model/story/SocialRow {
 	public static final field Companion Lstudio/script/model/story/Story$Companion;
 	public static final field ONE_DAY I
+	public static final field TALLEST F
+	public static final field WIDEST F
 	public fun <init> (Ljava/lang/String;Lstudio/script/model/story/StoryLine;ILjava/util/List;)V
 	public synthetic fun <init> (Ljava/lang/String;Lstudio/script/model/story/StoryLine;ILjava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;

@@ -1,0 +1,79 @@
+05 the minute is taken from the road that came first
+script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt
+now = listOfNotNull(now, roads.remove(pc)).maxOrNull()
+now = listOfNotNull(now, roads.remove(pc)).minOrNull()
+
+05 a scene may take him away in real time
+script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt
+op is Op.Scene || (scene && op.at != null && op !is Op.Lock)
+op is Op.Scene
+
+05 a stretch reaches into the next one
+script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt
+spans.getOrNull(index.inc())?.fromIndex ?: ops.size
+ops.size
+
+05 a clock without a way out
+script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt
+asked.tool != FIELD && choice.onTimeout == null
+asked.tool == FIELD && choice.onTimeout == null
+
+11 a ring answered with a thing
+script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt
+question.present in things ->
+question.present in things && pc < 0 ->
+
+11 the ringout is no timeout
+script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt
+if (option[ROLE] == last) option.data
+if (option[ROLE] == last && rings == 0) option.data
+
+11 a ring has a second clock
+script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt
+rings != null && ("deadline" in block.data || onTimeout != null)
+rings != null && onTimeout != null
+
+18 a clip may be as long as nobody knows
+script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt
+VideoCall.Piece(at, clip, loop, files.lengthMs(clip))
+VideoCall.Piece(at, clip, loop)
+
+18 two blocks for one call
+script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt
+if (key in calls) return refuse(
+if (key in calls && block.ref.line < 0) return refuse(
+
+18 a film without a still
+script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt
+if (still == null) return refuse(
+if (still == null) return if (block.ref.line > 0) Unit else refuse(
+
+07 a wrong answer hangs up and is asked again
+script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallAnswers.kt
+last = end === said.last() && mode.settledBy(option)
+last = end === said.last()
+
+07 the talk goes on over a dead line
+script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt
+gone?.let { refuse(it, CallProblems.GONE) }
+gone?.let { it.line }
+
+07 an end without its call is an error
+script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt
+CallProblems.OFF_SCREEN, Severity.WARNING
+CallProblems.OFF_SCREEN, Severity.ERROR
+
+07 the call stays when the phone changes hands
+script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt
+if (call != null) problems.add(CallProblems.handedOver(ref, call.line.title))
+if (call != null && inside) problems.add(CallProblems.handedOver(ref, call.line.title))
+
+07 a call in an old chat is a call
+script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt
+if (thread(item.ref)?.kind == ThreadKind.ARCHIVE) spoken(item.ref) else event(item)
+event(item)
+
+07 the second end of a call is not its end
+script/model/src/main/kotlin/studio/script/model/story/CallScript.kt
+calls[calls.lastIndex] = last.copy(endsAt = pc)
+calls[calls.lastIndex] = last

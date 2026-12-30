@@ -134,7 +134,11 @@ public class HearingPlugin(
                     if (wanted == null) {
                         here.state.tooSoon(turn.around.lexicon, view)
                     } else if (links != null) {
-                        here.fetch(links, state) { session.fetched(state, wanted, it) }
+                        // Every step through his phone is a new picture of the story, and the thing he picks lies in the newest.
+                        here.fetch(links, state) { thing ->
+                            val now = session.state.value
+                            now.roaming?.let { question -> session.fetched(now, question, thing) }
+                        }
                     }
                 },
                 takeOut = here::takeOut,
@@ -180,11 +184,12 @@ public class HearingPlugin(
         val hurried = session.state.value.director.runsOut
         val tender = reader.tender(turn.frame, items, line) { answer = it.target }
         turn.scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            if (tender != Tender.Late && tender !is Tender.OutOfTurn) {
+            if (tender.weighed) {
                 if (hurried) turn.around.senses.land() else quiet(turn.view, turn.around)
             }
             answer?.let(turn.host::submit)
             weighed(paper, mark, tender)
+            if (tender == Tender.Gone) forget { !session.stillSays(it) }
             state.answered(
                 tender,
                 turn.around.lexicon,

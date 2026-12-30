@@ -1,0 +1,49 @@
+Held pages (decision 100): the packs that change, for S10 (old-packs.sha256) and S01 (compiler/check).
+Commit 032eee1bd "fix(engine): A paper he still holds has its pages", on 51a4a3eac of book3/s03. Built twice with compileTitles, before and after; 165 files compared, 155 the same byte for byte.
+Every changed pack is the old one plus direction keys "doc.<season>.<episode>.<id>" or "log.<season>.<episode>.<id>": the pages of a document and
+the rows of a register of files.toml go into every later episode of the season. Nothing else differs (compared as JSON, contentHash aside), and
+structureHash and episode.former are the same in all seven, so a saved evening stays at its place.
+
+pack                  grows (bytes of the file)   old sha256 of the file -> new sha256 of the file
+p58/s1/e02.pack       +334 of 1015
+    2304e5fe6a56400c0a10d38215441ad708acb5d6554bdd06644de829d46d63bb
+ -> 865a36f53cedf39e6ee80719b0629e506b910c0d9e220f62ace1f117ce819e5e
+p70/s1/e02.pack       +138 of 3452
+    feaa25847e3b960583409640fae305db6ee38c7aa057d8960aebcef4f172ae76
+ -> 4fd033add880c8be51afeb35a89f61d40d0ee2bfdbcffa50c0436d8ab633d07c
+tareekh/s1/e02.pack   +207 of 12045
+    d965497fce4d88ad6ee80e59852ee926ab36f32b62600282ac0d67adb38bbce8
+ -> f71472a4f34f6f5d088581438b2728f94697958f3804bed18bf45dbeb428d2d4
+tareekh/s1/e03.pack   +208 of 12184
+    3b6cdab255de677f193466880736e612fc70fd082bbf7784e2dd786bb1b33f78
+ -> 685439be432527ac1cf94536edc2ee891a66080de08a8ab658134baf4fd3e1b0
+tareekh/s1/e04.pack   +190 of 16464
+    fe6b8dca50bb111c194ae878035236d2210a5bad866d55d4ea513581c20880ca
+ -> dc2ed08c622382ee85fdf46a1f76cb8a061a71561b0651f3a51c4f33283dc11e
+tareekh/s1/e05.pack   +193 of 16660
+    af9ef33d871bd3cfbecd7d4925930e5fa683c25e22099f029a32442b824c93fc
+ -> 3c988a7319e76e83ec9b707310ed4db24aa9528053394ad1e05c6734a18fc4c1
+tareekh/s1/e06.pack   +176 of 15808
+    87db91779176a8120b464f48ad2e7932120ac76032d4ef65fd848c81ef8b19f4
+ -> eda0128e4a27e815453c74a92d4d5fc31cdb6a4f0ff4d86d2643aac09a79628b
+
+Three index.json change with them, same size, because they list the hashes of the packs:
+p58/index.json
+    1bb1225cc28962c93c431d98227c8dd2ff1bd9e7420fbe167f48b201a996dfa5
+ -> b115faad6d2eaf0e61334b560f6240c6cfe319d2119ded7de0eb4adec8f9b13b
+p70/index.json
+    e2da3175c6e90211fa92811fdf9b1ecf834113879e645b4a06fc9539681b9316
+ -> fad87a47f085a44197100b987db3f451fb01c2cd8189fc68b750f1cbf11574b4
+tareekh/index.json
+    1564a1e702d450bfbac4bf839bac4717df77af7358870040cf3a42e813d9ab50
+ -> 3be1af969905f2adef84996529e7227bc15f318fc4223ef397f2d046e74e41d9
+
+The five lines of tareekh are already in script/compiler/src/test/resources/old-packs.sha256 of this commit; demo-two, mini and all sources lines are untouched.
+p61 keeps its bytes: its ledger carried its register already, and now every register goes on by the same rule.
+
+S01, in your folder: check/EarlierPapers.kt is a TableMaker now and stands on its own line under 61 in SeasonCheck.kt. Its check is gone, because its reason is:
+BIND_TARGET_NOT_IN_ARTIFACT "... is of an earlier episode. Name it as a [[paper]] in book/ledger.toml" can no longer happen, every register goes on.
+A question about a register of a LATER episode is refused by ClockBinding as before.
+
+Saves: HeldPagesTest rebuilds the seven old packs (their contentHash is that of the packs before the mend, compared once), saves half an evening on each and opens
+it on the new pack: same journal, same place, no notice, with structureHash and, for tareekh e02 to e05, with the former hash too. HistoricalSaveTest is green.

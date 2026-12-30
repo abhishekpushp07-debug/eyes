@@ -84,7 +84,7 @@ internal class SocialTitleTest {
     fun whoeverKeepsNothingAnswersEveryQuestionAndReachesTheEnd() {
         val played = season { _, _ -> null }
         assertEquals(setOf("P03", "P04", "P05", "P08"), played.last().held(), "The list went with the story")
-        assertEquals(QUESTIONS, played.sumOf { it.right() }, "He can walk past a question, but he need not")
+        assertEquals(PROOFS, played.sumOf { it.right() }, "He can walk past a question, but he need not")
     }
 
     /** The question of the morning has the clock in the clip as its first answer. He has it from one picture and from nothing else. */
@@ -96,7 +96,7 @@ internal class SocialTitleTest {
             val morning = played.last()
             assertEquals(right, "P07" in morning.held(), "$frame")
             assertEquals(right, shown in morning.journal, "$frame")
-            assertEquals(QUESTIONS, played.sumOf { it.right() }, "$frame: without it the till roll says the same")
+            assertEquals(PROOFS, played.sumOf { it.right() }, "$frame: without it the till roll says the same")
         }
     }
 
@@ -135,16 +135,33 @@ internal class SocialTitleTest {
     /** Whoever took the comment too late still has the notice on her phone. Without it the writer may not ask. */
     @Test
     fun theQuestionNeedsAWayForWhoeverCameTooLate() {
+        val says = without("- [pin P08]", episode = 1)
+        assertContains(says, "\"Show him when he did not know.\" cannot be answered on every road: the comment")
+        assertContains(says, "has other words since e1 line 9")
+    }
+
+    /** In the morning the list is gone with its story. What he wrote to her is there for whoever did not keep it. */
+    @Test
+    fun theNightTakesTheListWithTheStory() {
+        val says = without("- [pin P04]", episode = 2)
+        assertContains(says, "\"Show him who knew it.\" cannot be answered on every road: the story 'quay'")
+        assertContains(says, "is gone at 8 Mar 2031, 07:10")
+    }
+
+    /** What the writer is told when the [line] is not in his script. */
+    private fun without(
+        line: String,
+        episode: Int,
+    ): String {
         val copy = temp.newFolder("p63")
         assertTrue(folder.toFile().copyRecursively(copy, overwrite = true))
-        val script = copy.resolve("seasons/s1/e1.story")
-        script.writeText(script.readLines().filterNot { it.startsWith("- [pin P08]") }.joinToString("\n"))
-        val says = DevelopmentInputs.read(copy.toPath()).problemsOrEmpty().map { it.message }
-        assertContains(
-            says.single(),
-            "\"Show him when he did not know.\" cannot be answered on every road: the comment",
-        )
-        assertContains(says.single(), "has other words since e1 line 9")
+        val script = copy.resolve("seasons/s1/e$episode.story")
+        script.writeText(script.readLines().filterNot { it.startsWith(line) }.joinToString("\n"))
+        return DevelopmentInputs
+            .read(copy.toPath())
+            .problemsOrEmpty()
+            .map { it.message }
+            .single()
     }
 
     private fun World.stopped(frame: Int): Input? {
@@ -190,6 +207,7 @@ internal class SocialTitleTest {
         const val RUNS = 2000
         const val SEED = 63L
         const val OFTEN = 50
-        const val QUESTIONS = 4
+        const val QUESTIONS = 6
+        const val PROOFS = 4
     }
 }

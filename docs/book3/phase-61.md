@@ -72,14 +72,14 @@ Depends on: P61.02, P53.02
 Files:
 - `script/compiler/src/main/kotlin/studio/script/compiler/bind/LedgerReader.kt`
 - `script/compiler/src/main/kotlin/studio/script/compiler/bind/BookWords.kt`
-- `script/compiler/src/test/kotlin/studio/script/compiler/bind/LedgerReaderTest.kt`
+- `script/compiler/src/test/kotlin/studio/script/compiler/check/LedgerRowsTest.kt`
 
 Reads `book/ledger.toml`. One block tells a whole fact: `[[fact]]` with `id`, `is` (the writer's words), `false = true`, `told = [anchors]` and `acts = [anchors]`. A line that names nobody (narration) needs `[[told]]` with `to` or `[[acts]]` with `who`. **The paper is the ledger**: `[[paper]]` with
 `file` (a log of the directory), `thing` or `place`, `who = "text"` or `"cell(n)"` or a fixed `by`, and either `until = "cell(n)"` or `covers = 60`; so no hour is typed twice and the paper cannot drift from the truth. `forged = [3]` names lines that lie; `[[held]]` and `[[watched]]` say what no paper shows.
 Anchors as in `book/watch.toml`. Every fault names file and line.
 
 Done when:
-- [JVM] LedgerReaderTest: one good file with every kind; twelve bad ones, each with one problem at its line
+- [JVM] LedgerRowsTest: one good file with every kind; twelve bad ones, each with one problem at its line
 
 ## P61.04 [U] :script:compiler: One message, many rows
 

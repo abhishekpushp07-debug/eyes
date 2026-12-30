@@ -52,6 +52,7 @@ internal class SittingGround(
     val pack = episode.pack
     val cast = input.source.cast
     val roads = PaperRoads(anchors, episode)
+    val every = EveryRoad(input, episode, files)
 
     fun voices(declared: Map<String, String>): ProofVoices {
         val earlier = scopes.filterKeys { it < number }.values.map { ProofVoices(it, declared).later() }

@@ -14,6 +14,8 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlinx.coroutines.flow.MutableStateFlow
 import studio.engine.bench.Bench.Mix
 import studio.kernel.AssetId
@@ -90,7 +92,7 @@ internal object BenchFixture {
         coach: PullCoach = PullCoach.Over,
     ): BenchPhone =
         BenchPhone(
-            { sounds },
+            { restsUnseen(sounds) },
             { rooms },
             { picture, _, _ -> pictures[bench.layers.first { it.picture == picture }.kind] },
             { silent },
@@ -99,6 +101,14 @@ internal object BenchFixture {
                 BenchWords(asked, false, coach, coach) { asked = it }
             },
         )
+
+    /** Like the player of the app: when its page sleeps, the recording rests. */
+    @Composable
+    private fun restsUnseen(sounds: BenchSounds): BenchSounds {
+        val opened = remember { mutableListOf<BenchAudio>() }
+        LifecycleEventEffect(Lifecycle.Event.ON_STOP) { opened.forEach(BenchAudio::pause) }
+        return remember(sounds) { BenchSounds { bench, at -> sounds.open(bench, at).also(opened::add) } }
+    }
 
     private fun Column.voice(at: Float) {
         val loud = abs(sin(at * 9)) * (0.55f + 0.4f * sin(at * 2.3f)) + 0.08f

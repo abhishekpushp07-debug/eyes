@@ -168,6 +168,10 @@ public class RevealLoop(
         mailbox.trySend { changeAutoSend(enabled) }
     }
 
+    internal fun covered(on: Boolean) {
+        mailbox.trySend { cover(on) }
+    }
+
     internal fun setTimePolicy(policy: TimePolicy) {
         mailbox.trySend { changeTimePolicy(policy) }
     }

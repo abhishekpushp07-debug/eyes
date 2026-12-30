@@ -35,7 +35,7 @@ compiler shows the right one. Things go in without quotes, spoken words and date
 | another recording | `recording(stair)` | Which of his recordings was made in the same place. |
 | what a hand does to a phone | `control(recorder-stop)` | With a thing after a comma when it is done to that thing. |
 | a paper of clauses | `clauses(came, ~alone, left)` | In this order. `~` is a line written and struck out. In front of a form it asks for more, see [statements](statements.md). |
-| a post, a comment | `post(beach)` `comment(beach-3)` | |
+| a post, a comment | `post(beach)` `comment(beach-3)` | By the `id` of its row in this file, see [social](social.md). He opens it and says "Use as answer". A story and a reel are posts too. What has ended or came down cannot be handed in, unless he kept it. |
 | one hand or machine, or two | `same(note, letter, 3)` `apart(note, letter, 3)` | The earlier paper, the later one, how many places prove it. See papers.md. |
 | a dent, a layer or a black bar | `paper(pad, number)` | The paper and the id. Bars are `bar-1`, `bar-2` and so on. |
 | he says or sends nothing | `nothing()` | The question takes silence for an answer. |
@@ -43,7 +43,7 @@ compiler shows the right one. Things go in without quotes, spoken words and date
 **What is checked.** A message, a word in it, a pin, a file, a chat, an app, a person, a line, a row and a place in a picture
 must exist, and so must the file or picture of `detail`. A clip or recording of `moment`, `stretch` and `thing` that is not there
 yet warns at its line and stops a release. Not checked yet, so read them twice: the thing in the clip (`door`), the line of the
-panel (`made`), `post` and `comment`, and whether a paper has that many lines. No table of films or feeds is read yet.
+panel (`made`), and whether a paper has that many lines. No table of films is read yet.
 
 **In an update** write a new answer below the ones that stand there already. A game that is running remembers by its place in the list what the
 player handed in; which option he took stays true in any case.

@@ -1,0 +1,1843 @@
+base 7625ae47281bef100a41c78bdcec108f84cf9662 · head of the worker 5a8095e08 · git apply --3way after leaving out this line
+# 5a8095e08 WIP: P51.14, .15, .16, .19, .20: Mends and tests of breaker B, none of them run
+diff --git a/docs/book3/wip/s01-breaks/b2/DeskEverywhere.kt.txt b/docs/book3/wip/s01-breaks/b2/DeskEverywhere.kt.txt
+new file mode 100644
+index 000000000..bd420db29
+--- /dev/null
++++ b/docs/book3/wip/s01-breaks/b2/DeskEverywhere.kt.txt
+@@ -0,0 +1,33 @@
++package studio.sim
++
++import org.junit.Test
++import studio.testkit.Fixtures
++import java.nio.file.Files
++import kotlin.streams.toList
++
++/** Throwaway: every line of every practice title, asked for at the desk. */
++internal class DeskEverywhere {
++    @Test
++    fun all() {
++        val studio = SimStudio(Fixtures.repoRoot())
++        val titles = Files.list(Fixtures.repoRoot().resolve("titles/_fixtures")).toList().map { "${it.fileName}" }.sorted()
++        for (title in titles) {
++            for (episode in 1..3) {
++                val book = studio.desk(title, episode).getOrNull() ?: break
++                val run = book.run
++                val file = run.frame.lines.now
++                val tally = mutableMapOf<DeskRoad, MutableList<Int>>()
++                var slow = 0L to 0
++                for (line in 1..run.script.size) {
++                    val at = System.nanoTime()
++                    val end = runCatching { run.to(file.copy(line = line)) }
++                    val took = (System.nanoTime() - at) / 1_000_000
++                    if (took > slow.first) slow = took to line
++                    end.onSuccess { tally.getOrPut(it) { mutableListOf() } += line }
++                    end.onFailure { println("$title $episode line $line THROWS $it") }
++                }
++                println("EVERY $title $episode lines ${run.script.size} there ${tally[DeskRoad.THERE]?.size} none ${tally[DeskRoad.NONE]} gaveUp ${tally[DeskRoad.GAVE_UP]} refused ${run.refused} slowest $slow")
++            }
++        }
++    }
++}
+diff --git a/docs/book3/wip/s01-breaks/b2/PenFuzz.kt.txt b/docs/book3/wip/s01-breaks/b2/PenFuzz.kt.txt
+new file mode 100644
+index 000000000..5c68ea4f5
+--- /dev/null
++++ b/docs/book3/wip/s01-breaks/b2/PenFuzz.kt.txt
+@@ -0,0 +1,51 @@
++import kotlinx.serialization.json.*
++import studio.script.compiler.bind.*
++import studio.script.compiler.read.TomlSource
++import java.util.Random
++
++val tops = listOf(
++    "a = 1", "b.c = 2", "b.d.e = 'x'", "\"q k\" = 3", "'l.m' = 4", "g = { h = 1, i = { j = [1, 2] } }", "k = [ { l = 1 }, { l = 2 }, ]",
++    "m = '''\nline\n'''", "n = \"\"\"\nx \\\n  y\"\"\"", "o = 1979-05-27T07:32:00Z", "p = 07:32:00", "r = [\n  1, # one\n  2\n]", "s = 0x1F", "t = -1.5e3", "u = [[1, 2], ['a']]",
++    "v = []", "w = {}", "x = [\n]", "y = [ # n\n ]", "z = \"é ٤ हि 🪟\"", "aa = 'c:\\d'", "ab = \"\\u00e9 \\\"q\\\"\"", "ac=1", "ad   =   2   # tail", "\tae = 3", "af = { \"x y\" = 1, z = 'a, b # c' }",
++    "ag = true", "ah = [1,\n2,\n\n# mid\n3]", "ai = \"\"", "aj = 1979-05-27 07:32:00", "ak = \"\"\"\"\"\"", "# a note", "", "  # indented",
++)
++val blocks = listOf(
++    "[[ch]]\nat = \"Q\"\n[[ch.op]]\nat = 1\n[[ch.op]]\nat = 2", "[[ch]]\nat = 'R' # r\n\n  [[ch.op]]\n  at = 3 # c", "[t.one]\na = 1", "[t.two.three]\nb = 2", "[t]\nz = 1", "[ sp . \"a b\" ] # h\nc = 1",
++    "[[ar]]", "[[ar]]\nr = [{ id = 'a', c = [0.10, 0.2] }, { id = 'b' }]", "[em]", "[[ar.sub]]\nx = 1", "[ch.nope]\nx = 1", "[[dd.ee]]\nf = 1\n[dd.ee.gg]\nh = 1", "[\"x.y\"]\nk = 1",
++)
++fun main(args: Array<String>) {
++    val random = Random(args[0].toLong()); val runs = args[1].toInt()
++    fun <T> one(l: List<T>) = l[random.nextInt(l.size)]
++    var parsed = 0; var edits = 0; var ok = 0
++    val refused = sortedMapOf<String, Int>(); val examples = mutableMapOf<String, String>(); var thrown = 0
++    fun value(): JsonElement = one(listOf(JsonPrimitive(7), JsonPrimitive("it's \"x\"\\ \n\r\u0001 é"), JsonArray(listOf(JsonPrimitive("p"), JsonPrimitive(2))), JsonObject(mapOf("k 1" to JsonPrimitive(1), "l" to JsonArray(emptyList()))), JsonArray(listOf(JsonObject(mapOf("id" to JsonPrimitive(1))))), JsonArray(emptyList()), JsonObject(emptyMap()), JsonPrimitive(false), JsonPrimitive("")))
++    fun paths(e: JsonElement, p: String): List<Pair<String, JsonObject>> = when (e) {
++        is JsonObject -> listOf(p to e) + e.flatMap { (k, v) -> paths(v, if (p.isEmpty()) k else "$p.$k") }
++        is JsonArray -> e.flatMapIndexed { i, v -> paths(v, "$p[$i]") }
++        else -> emptyList()
++    }
++    repeat(runs) {
++        val t = List(random.nextInt(8)) { one(tops) }.distinct() + List(random.nextInt(6)) { one(blocks) }
++        val feed = if (random.nextBoolean()) "\n" else "\r\n"
++        val text = t.joinToString("\n").replace("\n", feed) + if (random.nextBoolean()) feed else ""
++        val data = runCatching { TomlSource.parse("x", text).getOrNull()?.data }.getOrNull() ?: return@repeat
++        parsed++
++        repeat(12) {
++            val (path, row) = one(paths(data, ""))
++            val key = if (row.isEmpty() || random.nextInt(3) == 0) one(listOf("new", "new key", "a.b", "")) else one(row.keys.toList())
++            val old = row[key]
++            val v = if (old is JsonArray && random.nextBoolean()) JsonArray(old.filter { random.nextInt(3) > 0 } + if (random.nextBoolean()) listOf(value()) else emptyList()) else value()
++            val edit = BindingEdit(path, mapOf(key to v)); edits++
++            try {
++                val o = BindingWriter.put(text, edit); val w = o.getOrNull()
++                if (w != null) { ok++
++                    val s = Stroke.between(text, w)
++                    if (s.undo(w).getOrNull() != text) { thrown++; println("UNDO $edit\n$text\n---") }
++                    val back = if (old != null) BindingWriter.put(w, BindingEdit(path, mapOf(key to old))).getOrNull() else ""
++                    if (back == null) refused.merge("back again refused", 1, Int::plus)
++                } else { val m = o.problemsOrEmpty().first().message.replace(Regex("'[^']*'"), "'..'"); refused.merge(m, 1, Int::plus); if (m !in examples || random.nextInt(50) == 0) examples[m] = "$edit\n${text.replace("\r", "\\r")}" }
++            } catch (e: Throwable) { thrown++; if (thrown < 6) println("THROWS $e at ${e.stackTrace.take(4)}\n$edit\n${text.replace("\r", "\\r")}\n---") }
++        }
++    }
++    println("parsed $parsed edits $edits ok $ok thrown $thrown"); refused.forEach { (m, n) -> println("$n x $m") }; examples.forEach { (m, e) -> println("== $m\n$e") }
++}
+diff --git a/docs/book3/wip/s01-breaks/b2/README.txt b/docs/book3/wip/s01-breaks/b2/README.txt
+new file mode 100644
+index 000000000..a842a624a
+--- /dev/null
++++ b/docs/book3/wip/s01-breaks/b2/README.txt
+@@ -0,0 +1,9 @@
++Breaker B of S01, 30 December 2026, stopped by order at 06:05 UTC.
++sw.py              copies the checkout into QC/mut and puts 106 breaks in as switches (-Dbrk=N): 1-14 P51.14, 20-34 P51.15, 40-61 P51.19,
++                   70-89 P51.20, 100-121 P51.16, 130-143 the desk. The compiler module compiled with them. No break has run.
++qdesk.sh           compiles and tests :desk against QC/qc-w-d and QC/qsim/main. Never run.
++desk.sh, play1/2   the desk from the last Gradle classes and a writer in Chromium. Both ran.
++page.js            the branch page of mini and big in Chromium. Ran.
++DeskEverywhere     asks the desk for every line of every practice title. Ran on head 7625ae472: OK.
++PenFuzz            throws odd TOML at the pen. Stopped before it printed anything.
++The paths in the scripts name the scratch folder qb of that evening.
+diff --git a/docs/book3/wip/s01-breaks/b2/desk.sh b/docs/book3/wip/s01-breaks/b2/desk.sh
+new file mode 100755
+index 000000000..69c1306f8
+--- /dev/null
++++ b/docs/book3/wip/s01-breaks/b2/desk.sh
+@@ -0,0 +1,7 @@
++#!/usr/bin/env bash
++# desk.sh <dir with titles/> <args>: the desk from the classes in $DCP or of the last Gradle build
++QC=/tmp/claude-0/s/586396668877/scratchpad/qb; E=/home/user/eyes
++S=/home/user/s01-b/docs/book3/wip/s01-quick; eval "$(sed -n '/^M=/,/^LIBS=/p' $S/qc.sh)"
++LIBS=$LIBS:$(find $M -name "kotlinx-coroutines-core-jvm-1.11*.jar" | grep -v sources | head -1)
++CP=$DCP:$(for m in kernel script/model script/compiler engine sim testkit desk; do echo $E/$m/build/classes/kotlin/main:$E/$m/build/resources/main:$E/$m/src/main/resources; done | paste -sd:)
++cd $1; shift; exec java -Xmx700m -Djava.awt.headless=true $JOPT -cp "$CP:$LIBS" studio.desk.MainKt "$@"
+diff --git a/docs/book3/wip/s01-breaks/b2/page.js b/docs/book3/wip/s01-breaks/b2/page.js
+new file mode 100644
+index 000000000..655e055be
+--- /dev/null
++++ b/docs/book3/wip/s01-breaks/b2/page.js
+@@ -0,0 +1,23 @@
++const {chromium}=require('playwright')
++const Q='/tmp/claude-0/s/586396668877/scratchpad/qb/'
++;(async()=>{
++ const b=await chromium.launch()
++ for(const [t,w,h,scheme] of [['mini',1280,900,'light'],['big',1280,900,'dark'],['big',390,844,'light']]){
++  const p=await b.newPage({viewport:{width:w,height:h},colorScheme:scheme});const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>errs.push(m.text()))
++  await p.goto('file://'+Q+'desk/build/reports/titles/'+t+'/branches-s1.html')
++  await p.screenshot({path:Q+`shots/br-${t}-${w}.png`})
++  const r=await p.evaluate(()=>{
++   const all=[...document.querySelectorAll('button[data-flag]')],nav=[...document.querySelectorAll('nav button')]
++   const first=nav.map(b=>b.dataset.flag).sort((x,y)=>all.filter(a=>a.dataset.flag===y).length-all.filter(a=>a.dataset.flag===x).length)[0]
++   nav.find(b=>b.dataset.flag===first).click()
++   const lit=all.filter(b=>b.classList.contains('lit'))
++   const same=lit.every(b=>b.dataset.flag===first)&&lit.length===all.filter(a=>a.dataset.flag===first).length
++   return {first,lit:lit.length,same,forks:document.querySelectorAll('details').length,wide:document.documentElement.scrollWidth>innerWidth,links:document.querySelectorAll('.look a').length,depth:Math.max(...[...document.querySelectorAll('details')].map(d=>{let n=0;for(;d;d=d.parentElement.closest('details'))n++;return n}))}})
++  console.log(t,w,JSON.stringify(r),errs.join(' '))
++  // a second click takes the light away; a link to a fork opens a closed one
++  await p.evaluate(()=>document.querySelector('nav button.lit').click());console.log('lit after second click',await p.locator('.lit').count())
++  await p.evaluate(()=>{document.querySelectorAll('details').forEach(d=>d.open=false);document.querySelector('nav button').click()})
++  console.log('opened by a flag',await p.locator('details[open]').count())
++  await p.screenshot({path:Q+`shots/br2-${t}-${w}.png`})
++  await p.close()}
++ await b.close()})()
+diff --git a/docs/book3/wip/s01-breaks/b2/play1.js b/docs/book3/wip/s01-breaks/b2/play1.js
+new file mode 100644
+index 000000000..ac6ef29c0
+--- /dev/null
++++ b/docs/book3/wip/s01-breaks/b2/play1.js
+@@ -0,0 +1,36 @@
++const {chromium}=require('playwright'),fs=require('fs')
++const Q='/tmp/claude-0/s/586396668877/scratchpad/qb/',B=Q+'desk/titles/mini/seasons/s1/e1.bind.toml',S=Q+'desk/titles/mini/seasons/s1/e1.story'
++const url=fs.readFileSync(Q+'desk.log','utf8').match(/http:\S+/)[0]
++;(async()=>{
++ const b=await chromium.launch(),p=await b.newPage({viewport:{width:1400,height:900}})
++ const errs=[];p.on('pageerror',e=>errs.push('PAGEERR '+e.message));p.on('console',m=>m.type()!=='log'&&errs.push('CONSOLE '+m.type()+' '+m.text()))
++ await p.goto(url);await p.waitForSelector('#script .line')
++ const idle=async()=>{await p.waitForTimeout(120);await p.waitForFunction(()=>document.querySelector('main').getAttribute('aria-busy')==='false'&&waiting===0,null,{timeout:60000})}
++ const st=async l=>{await idle();const s=await p.evaluate(()=>({msg:message.textContent,now:document.querySelector('#script .now')?.innerText.replace(/\n/g,' '),q:question.textContent,ans:[...answers.children].map(x=>x.innerText.replace(/\n/g,' ')),point:!document.getElementById('point').hidden,opts:[...options.children].map(x=>x.innerText.replace(/\n/g,' ')),refusal:document.querySelector('.refusal')?.textContent,words:document.getElementById('draft').hidden?null:words.textContent,open:document.getElementById('open').textContent,thing:thing()?.key}));console.log(l,JSON.stringify(s));return s}
++ const shot=n=>p.screenshot({path:Q+'shots/'+n+'.png'})
++ await st('open');await shot('1-open')
++ await p.keyboard.press('ArrowDown');await st('down')
++ await p.keyboard.press('1');await st('key 1')
++ await p.keyboard.press('9');await st('key 9')
++ await p.keyboard.press('ArrowUp');await st('up')
++ await p.keyboard.press('ArrowDown');await st('down again')
++ await p.locator('#script .line',{hasText:'? DIFF'}).click();await st('go DIFF')
++ await p.click('#aim');await st('aim');await shot('2-aim')
++ await p.selectOption('#thing','picture return-gate');await p.waitForTimeout(300);await st('picture');await shot('3-picture')
++ const bx=await p.locator('.picture').boundingBox()
++ const drag=async(x1,y1,x2,y2)=>{await p.mouse.move(bx.x+x1*bx.width,bx.y+y1*bx.height);await p.mouse.down();await p.mouse.move(bx.x+(x1+x2)/2*bx.width,bx.y+(y1+y2)/2*bx.height);await p.mouse.move(bx.x+x2*bx.width,bx.y+y2*bx.height);await p.mouse.up()}
++ await drag(.1,.18,.13,.22);await st('small');await shot('4-small')
++ await drag(.1,.18,.38,.57);await st('hatch');await shot('5-hatch')
++ await p.click('#write');await st('write');await shot('6-written')
++ console.log(fs.readFileSync(B,'utf8').split('[[film]]')[0].slice(-600))
++ await p.locator('#options .line').nth(1).click();await st('choose cart')
++ await drag(.3,.4,.8,.8);await st('over');await shot('7-over')
++ await drag(.58,.4,.88,.8);await st('cart')
++ fs.appendFileSync(B,'\n# typed meanwhile\n')
++ await p.click('#write');await st('write after edit')
++ await p.click('#write');await st('write again')
++ await p.click('#undo');await st('undo');await p.click('#undo');await st('undo2')
++ console.log('undo hidden',await p.evaluate(()=>undo.hidden))
++ console.log(errs.join('\n'))
++ await b.close()
++})().catch(e=>{console.error('FAIL',e.message);process.exit(1)})
+diff --git a/docs/book3/wip/s01-breaks/b2/play2.js b/docs/book3/wip/s01-breaks/b2/play2.js
+new file mode 100644
+index 000000000..8ad9887aa
+--- /dev/null
++++ b/docs/book3/wip/s01-breaks/b2/play2.js
+@@ -0,0 +1,55 @@
++const {chromium}=require('playwright'),fs=require('fs')
++const Q='/tmp/claude-0/s/586396668877/scratchpad/qb/',B=Q+'desk/titles/mini/seasons/s1/e1.bind.toml',S=Q+'desk/titles/mini/seasons/s1/e1.story'
++const url=fs.readFileSync(Q+'desk.log','utf8').match(/http:\S+/)[0]
++;(async()=>{
++ const b=await chromium.launch(),p=await b.newPage({viewport:{width:1400,height:900}})
++ const errs=[];p.on('pageerror',e=>errs.push('PAGEERR '+e.message));p.on('console',m=>m.type()!=='log'&&errs.push('CONSOLE '+m.type()+' '+m.text()))
++ await p.goto(url);await p.waitForSelector('#script .line')
++ const idle=async()=>{await p.waitForTimeout(120);await p.waitForFunction(()=>document.querySelector('main').getAttribute('aria-busy')==='false'&&waiting===0,null,{timeout:60000})}
++ const st=async l=>{await idle();const s=await p.evaluate(()=>({msg:message.textContent,now:document.querySelector('#script .now')?.innerText.replace(/\n/g,' '),point:!document.getElementById('point').hidden,opts:[...options.children].map(x=>x.innerText.replace(/\n/g,' ')),refusal:document.querySelector('.refusal')?.textContent,words:document.getElementById('draft').hidden?null:words.textContent,open:document.getElementById('open').textContent,thing:thing()?.key,name:document.getElementById('name').value}));console.log(l,JSON.stringify(s));return s}
++ const shot=n=>p.screenshot({path:Q+'shots/'+n+'.png'})
++ const text=()=>fs.readFileSync(B,'utf8'),before=text()
++ // from the list of what is still open: a word in a paper
++ await p.locator('#waiting .line',{hasText:/^55/}).click();await st('waiting hatch')
++ await p.selectOption('#thing','paper slip');await st('paper');await shot('8-paper')
++ const span=p.locator('.sheet p').nth(3).locator('span');const r=await span.boundingBox()
++ await span.dblclick({position:{x:45,y:8}});await st('dblclick word');await shot('9-word')
++ await p.locator('#drop').isVisible()&&await p.click('#drop');await st('no')
++ await span.click({position:{x:5,y:8}});await st('whole line')
++ await p.click('#write');await st('write paper')
++ // Hindi name on a place, outline
++ await p.locator('#waiting .line',{hasText:/^51/}).click();await st('waiting DIFF')
++ await p.selectOption('#thing','picture return-gate');await st('pic')
++ await p.fill('#name','खिड़की 🪟');await p.check('#outline')
++ const pic=async()=>p.locator('.picture').boundingBox()
++ const path=async pts=>{const bx=await pic();const at=([x,y])=>[bx.x+x*bx.width,bx.y+y*bx.height];await p.mouse.move(...at(pts[0]));await p.mouse.down();for(const q of pts.slice(1))await p.mouse.move(...at(q),{steps:4});await p.mouse.up()}
++ await path([[.1,.18],[.38,.2],[.36,.57],[.12,.55],[.1,.18]]);await st('outline hindi');await shot('10-outline')
++ await p.click('#write');await st('write hindi');console.log(text().match(/\[\[art\.regions\]\][^\[]*\[[^\]]*\][^\[]*/g)?.join('\n'))
++ // scribble
++ await p.locator('#options .line').nth(1).click();await st('cart option')
++ await path([[.6,.7],[.7,.7],[.8,.7]]);await st('straight scribble');await shot('11-scribble')
++ await path([[.62,.5],[.622,.502]]);await st('tap outside')
++ await path([[.2,.3],[.2,.3]]);await st('tap on marked')
++ await p.click('#write');await st('two answers same place')
++ // film
++ await p.locator('#waiting .line',{hasText:/^26/}).click();await st('waiting CLOCK')
++ await p.selectOption('#thing','film hall');await st('film')
++ await p.waitForTimeout(800);await shot('12-film')
++ await p.locator('.film button',{hasText:'▶'}).click();await p.waitForTimeout(300)
++ console.log(await p.locator('.film output').textContent())
++ await p.locator('.film button',{hasText:'This moment'}).click();await st('moment')
++ if(await p.locator('#write').isVisible()){await p.click('#write');await st('write moment')}
++ // a script that changed under the desk
++ const s0=fs.readFileSync(S,'utf8');fs.writeFileSync(S,s0.replace('@ Nell\n','# a new note\n# two of them\n@ Nell\n'))
++ await p.locator('#waiting .line').first().click();await st('after script edit: waiting first')
++ await p.selectOption('#thing','talk 0');await st('talk')
++ await shot('13-talk')
++ await p.locator('#stage [data-line]').first().click();await st('touch a message');
++ if(await p.locator('#write').isVisible()){await p.click('#write');await st('write with a new script')}
++ await shot('14-after')
++ for(let i=0;i<8&&await p.locator('#undo').isVisible();i++){await p.click('#undo');await st('undo '+i)}
++ fs.writeFileSync(S,s0)
++ console.log('same file again',text()===before)
++ console.log(errs.join('\n'))
++ await b.close()
++})().catch(e=>{console.error('FAIL',e.message);process.exit(1)})
+diff --git a/docs/book3/wip/s01-breaks/b2/qdesk.sh b/docs/book3/wip/s01-breaks/b2/qdesk.sh
+new file mode 100755
+index 000000000..ead59685f
+--- /dev/null
++++ b/docs/book3/wip/s01-breaks/b2/qdesk.sh
+@@ -0,0 +1,11 @@
++#!/usr/bin/env bash
++# qdesk.sh <root> <test classes..>: desk main and test of <root> against qc-w-d, qsim/main and the last engine/testkit
++export QC=/tmp/claude-0/s/586396668877/scratchpad/qb; S=$QC; W=$1; shift; R=/home/user/eyes
++[ -n "$QCLOCK" ] || { exec 9>$QC/qc.lock; flock 9; export QCLOCK=1; }
++eval "$(sed -n '/^M=/,/^LIBS=/p' $S/qc.sh)"; export JAVA_TOOL_OPTIONS= _JAVA_OPTIONS=
++LIBS=$LIBS:$(find $M -name "kotlinx-coroutines-core-jvm-1.11*.jar" | grep -v sources | head -1); D=$S/qc-w-d
++CP=$LIBS:$S/qsim/main:$D/kernel:$D/model:$D/compiler:$(for m in kernel script/model script/compiler engine testkit sim; do echo $R/$m/build/classes/kotlin/main:$W/$m/src/main/resources:$R/$m/build/resources/main; done | paste -sd:)
++c(){ out=$1; shift; rm -rf $out; java -Xmx1000m -cp "$KC" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -Xplugin=$PL -jvm-target 17 -no-stdlib -no-reflect -nowarn -d $out "$@" 2>&1 | grep -E "error:|xception" | head -30; [ -d $out ]; }
++[ -n "$RUNONLY" ] || { c $S/qdesk/main -module-name desk -cp "$CP" $W/desk/src/main/kotlin || exit 1
++c $S/qdesk/test -module-name desk_test -Xfriend-paths=$S/qdesk/main,$S/qsim/main,$D/compiler,$D/model -cp "$S/qdesk/main:$CP" $W/desk/src/test/kotlin || exit 1; }
++cd $W/desk; java -Xmx1000m $JOPT -cp "$S/qdesk/test:$S/qdesk/main:$W/desk/src/main/resources:$W/desk/src/test/resources:$CP" org.junit.runner.JUnitCore "$@" 2>&1 | grep -v "^\s*at \(org.junit\|java\|jdk\|kotlin\)\|Picked" | cut -c1-600 | head -${LINES_MAX:-60}
+diff --git a/docs/book3/wip/s01-breaks/b2/sw.py b/docs/book3/wip/s01-breaks/b2/sw.py
+new file mode 100644
+index 000000000..32a440965
+--- /dev/null
++++ b/docs/book3/wip/s01-breaks/b2/sw.py
+@@ -0,0 +1,147 @@
++import subprocess,os,sys,shutil
++SRC='/home/user/s01-b'; M='/tmp/claude-0/s/586396668877/scratchpad/qb/mut'
++def tree():
++    os.makedirs(M,exist_ok=True)
++    ig=shutil.ignore_patterns('build','.gradle','wip')
++    for d in ['kernel','script','sim','desk','testkit','titles','docs']:
++        shutil.rmtree(M+'/'+d,ignore_errors=True); shutil.copytree(SRC+'/'+d,M+'/'+d,ignore=ig,symlinks=True)
++    for f in os.listdir(SRC):
++        if os.path.isfile(SRC+'/'+f): shutil.copy(SRC+'/'+f,M+'/'+f)
++    # classes stay out
++R='script/compiler/src/main/kotlin/studio/script/compiler/report/'
++B='script/compiler/src/main/kotlin/studio/script/compiler/bind/'
++S='sim/src/main/kotlin/studio/sim/'
++D='desk/src/main/kotlin/studio/desk/'
++sw=[]
++def x(n,f,right,broken,pre='',post='',name=''): # expression switch: pre+right+post -> pre+(if..)+post
++    sw.append((n,f,pre+right+post,pre+f'(if (studio.kernel.Brk.on({n})) {{ {broken} }} else {{ {right} }})'+post))
++def r(n,f,old,new): sw.append((n,f,old,new.replace('BRK',f'studio.kernel.Brk.on({n})')))
++O='studio.script.model.ir.Resolution.OPTIONAL'
++# P51.14
++r(1,R+'BranchMap.kt','if (!def.canWait()) return emptyList()',f'if (if (BRK) def.resolve != {O} else !def.canWait()) return emptyList()')
++x(2,R+'BranchMap.kt','endings().map(sources.refs::get)','endings().map { sources.refs.first() }')
++x(3,R+'BranchMap.kt','episode.sources.refs[it]','episode.sources.refs.first()',pre='flatMap { episode -> episode.setters(flag).map { ')
++x(4,R+'BranchMap.kt','episode.sources.refs[it.index]','episode.sources.refs.first()')
++r(5,R+'RoadStates.kt','is Op.Lock -> if (op.endsEpisode)','is Op.Lock -> if (op.endsEpisode && !BRK)')
++r(6,R+'RoadStates.kt','        states = walk.end()\n','        if (!BRK) states = walk.end()\n')
++r(7,R+'RoadStates.kt','def.passes(fields))','(def.passes(fields) && !BRK))')
++r(8,R+'RoadStates.kt','settles(it) || it === late','settles(it) || (it === late && !BRK)')
++x(9,R+'RoadStates.kt','def.mistakes()','emptyList<OptionDef>()')
++r(10,R+'BranchMap.kt','&& found.size < most)','&& found.size < most && !BRK)')
++r(11,R+'RoadStates.kt','&& !meta.sendsItself','&& (BRK || !meta.sendsItself)')
++r(12,R+'RoadStates.kt','&& !meta.dated','&& (BRK || !meta.dated)')
++r(13,R+'BranchMap.kt','setters + setters.flatMap { chances(it, player) } + endings() +','setters + setters.flatMap { chances(it, player) } + (if (BRK) emptyList() else endings()) +')
++r(14,R+'RoadStates.kt','open.ways.map { (state or it) and open.bit.inv() }','open.ways.map { if (BRK) state or it else (state or it) and open.bit.inv() }')
++# P51.15
++P=R+'BranchPage.kt'
++r(20,P,'<summary>${road.condition.html()} ")','<summary>${if (BRK) "" else road.condition.html()} ")')
++x(21,P,'road.ref.line','1',pre='line ${',post='}</small>$mark')
++r(22,P,'val flags = option.flags.joinToString(" ") { it.html() }','val flags = if (BRK) "" else option.flags.joinToString(" ") { it.html() }')
++r(23,P,'val mark = state?.let','val mark = state.takeUnless { BRK }?.let')
++r(24,P,'if (term.negated) "not "','if (term.negated && !BRK) "not "')
++r(25,P,'if (roads.isEmpty() && flags.isEmpty()) return ""','if (BRK || (roads.isEmpty() && flags.isEmpty())) return ""')
++r(26,P,'} else if (road.open) {','} else if (road.open != BRK) {')
++r(27,P,'into.values.count { !it.open }','into.values.count { !it.open && !(BRK && !past.getValue(it.at).open) }')
++r(28,P,'set ${use.set.size}, asked ${use.read.size}','set ${if (BRK) use.read.size else use.set.size}, asked ${use.read.size}')
++r(29,P,'if (option.result == ChoiceResult.WRONG)','if (option.result == ChoiceResult.WRONG && !BRK)')
++r(30,P,'if (words && said != null)','if ((words || BRK) && said != null)')
++r(31,P,'val label = if (words) option','val label = if (words || BRK) option')
++r(32,P,'val name = if (words) "','val name = if (words || BRK) "')
++r(33,P,'<h1>${title.escaped()}</h1>','<h1>${if (BRK) title else title.escaped()}</h1>')
++r(34,P,'val prompt = if (words) question.prompt.escaped()','val prompt = if (words) question.prompt.let { if (BRK) it else it.escaped() }')
++# P51.19
++W=B+'BindingPen.kt'; L=B+'TomlLines.kt'; Q=B+'TomlPlan.kt'; T=B+'TomlWords.kt'
++r(40,L,'text[end.dec()] == \'\\r\') "\\r\\n"','text[end.dec()] == \'\\r\' && !BRK) "\\r\\n"')
++r(41,T,"content.quoted(like.firstOrNull { it in \"\\\"'\" } == '\\'')","content.quoted(like.firstOrNull { it in \"\\\"'\" } == '\\'' && !BRK)")
++x(42,W,'lines.airy(like.from)','true')
++r(43,L,'return if (next == TOP) line else','return if (next == TOP || BRK) line else')
++r(44,L,'fun top(): Int = notes(TOP, TOP, true)','fun top(): Int = if (BRK) TOP else notes(TOP, TOP, true)')
++r(45,W,'if (comma == null) typed else "$typed,"','if (comma == null || BRK) typed else "$typed,"')
++r(46,W,'lines.alone(first.from, done) ->','lines.alone(first.from, done) && !BRK ->')
++r(47,W,'if (moved && plan.notes','if (moved && !BRK && plan.notes')
++r(48,W,'if (plan.notes.any { it in from until until })','if (!BRK && plan.notes.any { it in from until until })')
++r(49,W,'val indent = if (last == null) "" else lines.indent(place.begin)','val indent = if (last == null || BRK) "" else lines.indent(place.begin)')
++r(50,W,"text[first.from.dec()] == '=')","text[first.from.dec()] == '=' && !BRK)")
++r(51,W,'it.rows().isEmpty() && (it !is JsonObject || !nested)','it.rows().isEmpty() && (it !is JsonObject || !nested || BRK)')
++r(52,W,'if (end >= place.until) return','if (end >= place.until || BRK) return')
++r(53,Q,'if (quote == long) while','if (quote == long && !BRK) while')
++r(54,T,'char.isISOControl() ->','char.isISOControl() && !BRK ->')
++r(55,W,'val tail = rest.takeWhile { (old, new) -> old == new }.size','val tail = if (BRK) 0 else rest.takeWhile { (old, new) -> old == new }.size')
++r(56,W,'if (!lines.alone(before.from, done)) return','if (BRK || !lines.alone(before.from, done)) return')
++x(57,W,'lines.indent(like.begin)','lines.indent(like.from)')
++r(58,Q,"text[at] == '\\\\') PAIR","text[at] == '\\\\' && !BRK) PAIR")
++r(59,W,'if (last == null && place !== plan.root) fault','if (!BRK && last == null && place !== plan.root) fault')
++r(60,B+'BindingWriter.kt','TomlSource.parse(FILE, written).getOrNull()?.data != wanted ->','!BRK && TomlSource.parse(FILE, written).getOrNull()?.data != wanted ->')
++r(61,Q,'earlier?.let { block','earlier.takeUnless { BRK }?.let { block')
++# P51.20
++G=B+'Drawing.kt'; PW=B+'PointedWords.kt'; SW=B+'ShortWords.kt'; PC=B+'PictureCuts.kt'; DP=B+'DrawnPlace.kt'; PA=B+'PointedAt.kt'
++r(70,G,'ceil(ROOM * FULL / it).toInt()','if (BRK) 0 else ceil(ROOM * FULL / it).toInt()')
++r(71,G,'ceil(THUMB * FULL / it)','ceil((if (BRK) 30 else THUMB) * FULL / it)')
++r(72,G,'near.none { Geometry.common(grown, it)','BRK || near.none { Geometry.common(grown, it)')
++r(73,G,'Geometry.common(grown, drawn) > Geometry.common(drawn, drawn) - HAIR &&','(BRK || Geometry.common(grown, drawn) > Geometry.common(drawn, drawn) - HAIR) &&')
++r(74,G,'val enough = MOST *','val enough = (if (BRK) 0.1 else MOST) *')
++r(75,G,'ceil(it - HAIR).toInt()','if (BRK) floor(it).toInt() else ceil(it - HAIR).toInt()')
++r(76,G,'(part * FULL).coerceIn(EDGE.toDouble(), FULL.toDouble())','if (BRK) part * FULL else (part * FULL).coerceIn(EDGE.toDouble(), FULL.toDouble())')
++r(77,G,'if (off(dots[far], dots.first(), dots.last()) <= ONE)','if (!BRK && off(dots[far], dots.first(), dots.last()) <= ONE)')
++r(78,SW,'starts.map { "message($name, \\"$it\\")" } +','(if (BRK) emptySequence() else starts.map { "message($name, \\"$it\\")" }) +')
++r(79,PW,'if (!line.holds(marked)) return','if (!BRK && !line.holds(marked)) return')
++r(80,PW,'abs(frame - from) <= within + near','abs(frame - from) <= (if (BRK) 0 else within) + near')
++r(81,PW,'maxOf(abs(this.from - from), abs(this.to - to)) <= within + near','!BRK && maxOf(abs(this.from - from), abs(this.to - to)) <= within + near')
++r(82,PC,'it[KEY] != now && now != NONE','it[KEY] != now && (now != NONE || BRK)')
++r(83,DP,'BindingEdit("$row[$known]", cells + cut)','BindingEdit("$row[$known]", if (BRK) cells else cells + cut)')
++r(84,DP,'.first { it !in taken }','.first { BRK || it !in taken }')
++r(85,PA,'val kept = said.filter { beside ||','val kept = said.filter { BRK || beside ||')
++r(86,DP,'val near = regions.filterIndexed { index, _ -> index != known }','val near = regions.filterIndexed { index, _ -> index != known || BRK }')
++r(87,PA,'options\n            .filter { chosen(it) != index }','options\n            .filter { chosen(it) != index && !BRK }')
++r(88,PC,'files.sorted().map','(if (BRK) files.take(1) else files.sorted()).map')
++r(89,DP,'if (!named) return','if (!named && !BRK) return')
++# P51.16
++A=S+'RoadAhead.kt'; RS=S+'RoadSearch.kt'; DR=S+'DeskRun.kt'
++r(100,A,'val until = if (def.canWait())','val until = if (if (BRK) def.resolve == Resolution.OPTIONAL else def.canWait())')
++r(101,A,'!op.meta.dated && !op.meta.sendsItself &&','!op.meta.dated && (BRK || !op.meta.sendsItself) &&')
++r(102,A,'turns?.away(pc) == null','(BRK || turns?.away(pc) == null)')
++r(103,RS,'return RoadResult((second.run(start) ?: direct).road()','return RoadResult(((if (BRK) null else second.run(start)) ?: direct).road()')
++r(104,RS,'if (next == null) refused += move.input','if (next == null) { if (!BRK) refused += move.input }')
++r(105,RS,'Talk(node.heard.still(ahead.heard),','Talk(if (BRK) emptySet() else node.heard.still(ahead.heard),')
++r(106,RS,'if (pc <= ahead.tested) node','if (pc <= ahead.tested && !BRK) node')
++r(107,RS,'questions.associateWith {','(if (BRK) emptySet() else questions).associateWith {')
++r(108,RS,'tired || refused.isNotEmpty() ->','(tired && !BRK) || refused.isNotEmpty() ->')
++r(109,DR,'if (found !== near) rewind(OPENING)','if (found !== near && !BRK) rewind(OPENING)')
++r(110,DR,'whole = again','whole = if (BRK) emptyList() else again')
++r(111,DR,'if (on == flag in carry.flags) forced','if (!BRK && on == flag in carry.flags) forced')
++r(112,DR,'it.file == ref.file && it.line >= ref.line','it.file == ref.file && (if (BRK) it.line == ref.line else it.line >= ref.line)')
++r(113,DR,'lost += near.refused + found.refused','if (!BRK) lost += near.refused + found.refused')
++r(114,DR,'?: same.firstOrNull { old.key != null }','?: same.firstOrNull { old.key != null && !BRK }')
++r(115,DR,'if (frame.lines.now != line) to(line)','if (frame.lines.now != line && !BRK) to(line)')
++r(116,DR,'forced.putAll(before.forced.filterKeys(flags::contains))','if (!BRK) forced.putAll(before.forced.filterKeys(flags::contains))')
++r(117,DR,'answers.firstOrNull()?.let { answer ->','answers.firstOrNull().takeUnless { BRK }?.let { answer ->')
++r(118,DR,'val near = search.from(steps.last())','val near = search.from(if (BRK) steps.first() else steps.last())')
++r(119,RS,'if (seen.add(place(node))) continue','') if False else None
++r(120,A,'term.negated != (term.flag in flags)','(BRK || term.negated != (term.flag in flags))')
++r(121,A,'if (!opposite ||','if ((!opposite && !BRK) ||')
++# desk
++r(130,D+'DeskPen.kt','if (!file.write(old, drawn()))','if (!file.write(if (BRK) file.read() else old, drawn()))')
++r(131,D+'DeskPen.kt','before.takeUnless { last.first && it.isEmpty() }','before.takeUnless { last.first && it.isEmpty() && !BRK }')
++r(132,D+'DeskPen.kt','if (options.none { it.line == pointing?.touch?.answer }) pointing = null','if (!BRK && options.none { it.line == pointing?.touch?.answer }) pointing = null')
++r(133,D+'DeskPen.kt','val refusal = table.refusal(touch.on)','val refusal = if (BRK) null else table.refusal(touch.on)')
++r(134,D+'DeskPen.kt','        written.removeLast()\n','        if (!BRK) written.removeLast()\n')
++r(135,D+'DeskPlay.kt','if (road.take(frame.journal.size) != frame.journal) road','if (BRK || road.take(frame.journal.size) != frame.journal) road')
++r(136,D+'DeskPlay.kt','(flag in run.frame.step.world.flags) != on ->','!BRK && (flag in run.frame.step.world.flags) != on ->')
++r(137,D+'DeskRobot.kt','if (seen != null && seen != turn)','if (!BRK && seen != null && seen != turn)')
++r(138,D+'DeskRobot.kt','busy = waiting > NOTHING)','busy = waiting > NOTHING && !BRK)')
++r(139,D+'DeskServer.kt','exchange.requestHeaders["Host"] == listOf(host) &&','(BRK || exchange.requestHeaders["Host"] == listOf(host)) &&')
++r(140,D+'DeskServer.kt','body.readNBytes(LONGEST)','(if (BRK) body.readAllBytes() else body.readNBytes(LONGEST))')
++r(141,D+'DeskTable.kt','.filter { it.kind in types && !it.path.endsWith(LARGE) }','.filter { it.kind in types && (BRK || !it.path.endsWith(LARGE)) }')
++r(142,D+'DeskTable.kt','.takeIf { maxOf(on.from, on.to) >= frames }','.takeIf { maxOf(on.from, on.to) > (if (BRK) frames else frames - 1) }')
++r(143,D+'DeskPlay.kt','in new -> Look.NEW','in new -> if (BRK) Look.SEEN else Look.NEW')
++def run(pfx=''):
++    os.makedirs(M+'/kernel/src/main/kotlin/studio/kernel',exist_ok=True)
++    open(M+'/kernel/src/main/kotlin/studio/kernel/Brk.kt','w').write('package studio.kernel\n\npublic object Brk {\n    private val now: Int = System.getProperty("brk")?.toInt() ?: -1\n\n    public fun on(n: Int): Boolean = n == now\n}\n')
++    bad=0
++    for n,f,a,b in [s for s in sw if s]:
++        if pfx and not f.startswith(pfx): continue
++        p=M+'/'+f; s=open(p).read(); c=s.count(a)
++        if c!=1: print('NO',n,f,c,repr(a[:90])); bad+=1; continue
++        open(p,'w').write(s.replace(a,b))
++    print('switches',len(sw),'bad',bad)
++if __name__=='__main__': tree(); run()
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/DrawnPlace.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/DrawnPlace.kt
+index fb1761605..65628d639 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/DrawnPlace.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/DrawnPlace.kt
+@@ -62,10 +62,16 @@ internal object DrawnPlace {
+                 art.children("regions").indices.map { BindingEdit("art[$row].regions[$it]", cut) }
+             }
+ 
++    /** A picture that was sent and pinned has two rows. The place stays in its own, and a new one joins the others. */
+     private fun art(
+         file: BindingFile,
+         place: Pointed.Place,
+-    ): BindingBlock? = file.blocks("art").find { place.picture.value in it.strings("assets") }
++    ): BindingBlock? {
++        val rows = file.blocks("art").filter { place.picture.value in it.strings("assets") }
++        return rows.find { row -> row.children("regions").any { it["altLabel"] == place.name } }
++            ?: rows.find { it.children("regions").isNotEmpty() }
++            ?: rows.firstOrNull()
++    }
+ 
+     private fun fresh(
+         name: String,
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/Shelf.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/Shelf.kt
+index aefb5d236..981aee931 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/Shelf.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/Shelf.kt
+@@ -23,10 +23,12 @@ public class Shelf private constructor(
+ 
+     internal companion object {
+         fun of(scope: TargetScope): Shelf {
++            val shown = scope.file.blocks("art").flatMap { art -> art.strings("assets").map { it to art } }
++            // One that was sent and pinned has two rows and lies on the table once.
+             val pictures =
+-                scope.file.blocks("art").flatMap { art ->
+-                    val places = art.children("regions").map(BindingBlock::region)
+-                    art.strings("assets").map { Picture(it, art["alt"].orEmpty(), places) }
++                shown.groupBy({ it.first }, { it.second }).map { (id, rows) ->
++                    val places = rows.flatMap { it.children("regions") }.map(BindingBlock::region)
++                    Picture(id, rows.firstNotNullOfOrNull { it["alt"] }.orEmpty(), places)
+                 }
+             val papers =
+                 scope.anchors.directory
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/report/BranchMap.kt b/script/compiler/src/main/kotlin/studio/script/compiler/report/BranchMap.kt
+index 6d4ca195e..2044a1174 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/report/BranchMap.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/report/BranchMap.kt
+@@ -6,7 +6,6 @@ import studio.kernel.FlagId
+ import studio.kernel.SourceRef
+ import studio.script.compiler.lower.LoweredEpisode
+ import studio.script.model.ir.Op
+-import studio.script.model.ir.Resolution
+ import studio.script.model.story.StoryLine
+ 
+ /**
+@@ -128,7 +127,7 @@ private fun LoweredEpisode.chances(
+     player: ContactId?,
+ ): List<Int> {
+     val def = pack.interactions[(pack.ops[asked] as Op.Ask).interaction]
+-    if (def.resolve != Resolution.OPTIONAL) return emptyList()
++    if (!def.canWait()) return emptyList()
+     return (asked until (def.closesAt ?: pack.ops.size)).filter { pack.ops[it].waits(player, pack.interactions) }
+ }
+ 
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/report/BranchPage.kt b/script/compiler/src/main/kotlin/studio/script/compiler/report/BranchPage.kt
+index cfaa42dd8..06211792b 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/report/BranchPage.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/report/BranchPage.kt
+@@ -38,7 +38,7 @@ public class BranchPage(
+     }
+ 
+     private fun head(title: String): String {
+-        val dead = into.count { (at, road) -> !road.open && past.getValue(at).open }
++        val dead = into.values.count { !it.open }
+         val asks = episodes.sumOf { episode -> episode.pack.ops.count { it is Op.Ask } }
+         val counts = "${episodes.size.of("episode")}, ${asks.of("question")}, ${into.size.of("condition")}"
+         val found = if (dead == NONE) "Every passage can be reached." else "${dead.of("passage")} can never be reached."
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/report/RoadStates.kt b/script/compiler/src/main/kotlin/studio/script/compiler/report/RoadStates.kt
+index ab710f122..afb97af82 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/report/RoadStates.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/report/RoadStates.kt
+@@ -207,7 +207,7 @@ private fun InteractionDef.passes(fields: JsonObject?): Boolean =
+ private const val NEVER = 0
+ 
+ /** The player may put it aside and answer later. */
+-private fun InteractionDef.canWait(): Boolean =
++internal fun InteractionDef.canWait(): Boolean =
+     resolve == Resolution.OPTIONAL || (present == Presentation.PROOF && resolve == Resolution.PATIENCE)
+ 
+ private fun JsonObject?.number(key: String): Int? = (this?.get(key) as? JsonPrimitive)?.intOrNull
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/BindingBracesTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/BindingBracesTest.kt
+new file mode 100644
+index 000000000..ce8496a01
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/BindingBracesTest.kt
+@@ -0,0 +1,103 @@
++package studio.script.compiler
++
++import kotlinx.serialization.json.JsonArray
++import kotlinx.serialization.json.JsonElement
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.JsonPrimitive
++import org.junit.Test
++import studio.script.compiler.bind.BindingEdit
++import studio.script.compiler.bind.BindingWriter
++import java.nio.file.Files
++import java.util.Random
++import kotlin.test.assertContains
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** A cell can hold rows in braces, `size = { frames = 105, fps = 15 }`. Every such cell of every file is changed here. */
++class BindingBracesTest {
++    @Test
++    fun whatStandsInBracesChangesThereAndNotAByteBesideIt() {
++        val random = Random(SEED)
++        var written = 0
++        for (plain in bindingFiles().map(Files::readString)) {
++            for (text in listOf(plain, if (LONG_TEXT in plain) plain else worn(plain, random))) {
++                for ((path, row) in rowsOf(dataOf(text))) {
++                    for ((key, old) in row.filterValues { it.inBraces() }) {
++                        val words = words(text, path, key, old) ?: continue
++                        written += others(old).count { new -> changed(text, words, BindingEdit(path, mapOf(key to new)), row) }
++                    }
++                }
++            }
++        }
++        assertTrue(written > MANY, "only $written cells in braces were changed")
++    }
++
++    private fun JsonElement.inBraces(): Boolean =
++        this is JsonObject || (this is JsonArray && isNotEmpty() && all { it is JsonObject })
++
++    /** Where the value stands: from its first bracket to the one with which it says all of [old]. Null for blocks of their own. */
++    private fun words(
++        text: String,
++        path: String,
++        key: String,
++        old: JsonElement,
++    ): IntRange? {
++        val block = "$path.$key".removePrefix(".").replace(Regex("""\[\d+]"""), "")
++        if ("[$block" in text) return null
++        val start = text.indexOf('=', checkNotNull(text.placeOf("$path.$key"))).inc()
++        val from = start + text.substring(start).indexOfFirst { !it.isWhitespace() }
++        val ends = text.indices.asSequence().filter { it > from && text[it] in "]}" }
++        val end =
++            ends.first { end ->
++                val value = runCatching { dataOf("x = ${text.substring(from, end.inc())}") }.getOrNull()
++                value?.get("x") == old
++            }
++        return from..end
++    }
++
++    /** Something else altogether, one word inside, one cell more, one less, one row more. */
++    private fun others(old: JsonElement): List<JsonElement> {
++        val more = JsonObject(mapOf("new" to JsonPrimitive("n #1")))
++        val cells = old as? JsonObject ?: (old as JsonArray).first() as JsonObject
++
++        fun with(row: JsonObject) = if (old is JsonArray) JsonArray(listOf(row) + old.drop(1)) else row
++        return listOf(JsonPrimitive("plain"), with(other(cells) as JsonObject), with(JsonObject(cells + more))) +
++            with(JsonObject(cells - cells.keys.first())) + listOfNotNull((old as? JsonArray)?.let { JsonArray(it + more) })
++    }
++
++    private fun other(old: JsonElement): JsonElement =
++        when (old) {
++            is JsonObject -> JsonObject(old + old.entries.first().let { (key, value) -> key to other(value) })
++            is JsonArray -> JsonArray(listOf(old.firstOrNull()?.let(::other) ?: JsonPrimitive("o")) + old.drop(1))
++            is JsonPrimitive -> JsonPrimitive("it's \"new\"")
++        }
++
++    /** False when it is refused for the sake of a note that stands inside. */
++    private fun changed(
++        text: String,
++        words: IntRange,
++        edit: BindingEdit,
++        row: JsonObject,
++    ): Boolean {
++        val outcome = BindingWriter.put(text, edit)
++        val written = outcome.getOrNull()
++        if (written == null) {
++            assertContains(text.substring(words), NOTE)
++            assertContains(outcome.problemsOrEmpty().single().message, "A note stands inside")
++            return false
++        }
++        val now = JsonObject(row + edit.cells)
++        assertEquals(if (edit.row.isEmpty()) now else dataOf(text).set(edit.row, now), dataOf(written), "$edit")
++        val head = text.substring(0, words.first)
++        val tail = text.substring(words.last.inc())
++        assertTrue(written.startsWith(head) && written.endsWith(tail) && written.length > head.length + tail.length, "$edit")
++        val value = edit.cells.values.single()
++        if (value !is JsonPrimitive) assertEquals(text[words.first], written[words.first], "$edit")
++        return true
++    }
++
++    private companion object {
++        const val SEED = 20261230L
++        const val MANY = 400
++    }
++}
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/BindingWriterRandomTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/BindingWriterRandomTest.kt
+index d4bb3f2f7..7e3239be7 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/BindingWriterRandomTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/BindingWriterRandomTest.kt
+@@ -5,7 +5,6 @@ import kotlinx.serialization.json.JsonElement
+ import kotlinx.serialization.json.JsonObject
+ import kotlinx.serialization.json.JsonPrimitive
+ import org.junit.Test
+-import org.tomlj.Toml
+ import studio.script.compiler.bind.BindingEdit
+ import studio.script.compiler.bind.BindingWriter
+ import studio.script.compiler.bind.Stroke
+@@ -93,7 +92,7 @@ class BindingWriterRandomTest {
+         val key =
+             case.edit.cells.keys
+                 .single()
+-        val place = checkNotNull(Toml.parse(old).inputPositionOf("${case.edit.row}.$key".removePrefix("."), old))
++        val place = checkNotNull(old.placeOf("${case.edit.row}.$key"))
+         val value = old.indexOf('=', place)
+         assertTrue(head > value, "edit $number changed something before its value")
+         val last = old.length - tail
+@@ -194,21 +193,6 @@ class BindingWriterRandomTest {
+         return Case(BindingEdit(path, row), data.set(path, row), true)
+     }
+ 
+-    /** The document with [row] at [path], by hand. */
+-    private fun JsonElement?.set(
+-        path: String,
+-        row: JsonObject,
+-    ): JsonObject {
+-        val table = this as? JsonObject ?: JsonObject(emptyMap())
+-        val key = path.substringBefore('[')
+-        val index = path.substringAfter('[').substringBefore(']').toInt()
+-        val rest = path.substringAfter(']').removePrefix(".")
+-        val rows = (table[key] as? JsonArray).orEmpty().toMutableList()
+-        val new = if (rest.isEmpty()) row else rows[index].set(rest, row)
+-        if (index == rows.size) rows.add(new) else rows[index] = new
+-        return JsonObject(table + (key to JsonArray(rows)))
+-    }
+-
+     private fun value(random: Random): JsonElement =
+         random.one(
+             listOf(
+@@ -231,73 +215,22 @@ class BindingWriterRandomTest {
+         return JsonArray(kept)
+     }
+ 
+-    private fun Random.rarely() = nextInt(WORN) < ONE
+-
+     private fun <T> Random.one(from: List<T>): T = from[nextInt(from.size)]
+ 
+     private fun words(random: Random): String =
+         List(random.nextInt(LETTERS.length)) { LETTERS[random.nextInt(LETTERS.length)] }.joinToString("")
+ 
+-    /** The same file with notes, indents, open lists, empty lines and foreign line ends. */
+-    private fun worn(
+-        text: String,
+-        random: Random,
+-    ): String {
+-        val note = { "$NOTE ${random.nextInt()}, 'quoted\" = [x]" }
+-        val lines =
+-            text.lines().flatMap { line ->
+-                val list = LIST.matchEntire(line)?.takeIf { random.rarely() }
+-                val shown = if (list == null) listOf(line) else open(list, random, note)
+-                val noted = if (line.isNotEmpty() && !line.startsWith('#') && random.rarely()) note() else ""
+-                val above = listOf("", "  ${note()}", note()).filter { random.nextInt(RARE) < ONE }
+-                above + shown.dropLast(ONE) + (shown.last() + noted)
+-            }
+-        val body = lines.joinToString(if (random.nextBoolean()) "\r\n" else "\n")
+-        return if (random.nextBoolean()) body.trimEnd() else body
+-    }
+-
+-    private fun open(
+-        list: MatchResult,
+-        random: Random,
+-        note: () -> String,
+-    ): List<String> {
+-        val (key, items) = list.destructured
+-        val close = if (random.nextBoolean()) "  ]" else "]"
+-        val lines = ITEM.findAll(items).map { "    ${it.value}," }.toList()
+-        return listOf("$key = [") + lines.dropLast(ONE) + (lines.last().removeSuffix(",") + note()) + close
+-    }
+-
+-    private fun org.tomlj.TomlTable.inputPositionOf(
+-        path: String,
+-        text: String,
+-    ): Int? {
+-        var table = this
+-        val steps = path.split('.')
+-        for (step in steps.dropLast(ONE)) {
+-            val rows = table.getArray(step.substringBefore('[')) ?: return null
+-            table = rows.getTable(step.substringAfter('[').removeSuffix("]").toInt())
+-        }
+-        val at = table.inputPositionOf(listOf(steps.last())) ?: return null
+-        val line = text.split('\n').take(at.line() - ONE).sumOf { it.length + ONE }
+-        return line + at.column() - ONE
+-    }
+-
+     private companion object {
+         const val SEED = 20261229
+-        const val LONG_TEXT = "\"\"\""
+         const val EDITS = 2000
+         const val ONE = 1
+         const val WORN = 4
+-        const val RARE = 12
+         const val KINDS = 5
+         const val VALUES = 6
+         const val CELL = 0
+         const val NEW_CELL = 1
+         const val NEW_ROW = 2
+-        const val NOTE = " #~"
+         const val LETTERS = "aB1 '\"\\#=[]{},.\n\té٤"
+-        val LIST = Regex("""(targets|coords|assets|pages) = \[(.+)]""")
+-        val ITEM = Regex("""'[^']*'|"(?:[^"\\]|\\.)*"|[^,\s'"]+""")
+         val KEY = Regex("""^(\[.*|]|\w+ =)""")
+         val NEXT = Regex("""\n[ \t]*([\w"'-]+[ \t]*=|\[\[)|[,{]\s*[\w-]+[ \t]*=""")
+     }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/BranchMapTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/BranchMapTest.kt
+index 7bd6dff5b..20bfe17fa 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/BranchMapTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/BranchMapTest.kt
+@@ -6,6 +6,7 @@ import studio.kernel.AssetId
+ import studio.kernel.ContactId
+ import studio.kernel.FlagId
+ import studio.kernel.PhoneId
++import studio.kernel.SourceRef
+ import studio.script.compiler.bind.WriterTable
+ import studio.script.compiler.lower.StoryData
+ import studio.script.compiler.lower.Written
+@@ -69,7 +70,14 @@ internal class BranchMapTest {
+                     .dec(),
+             ],
+         )
+-        assertEquals(2, map.ends.size)
++        val lines = mapOf("seasons/s1/e1.story" to first, "seasons/s1/e2.story" to script.readLines())
++
++        fun words(ref: SourceRef) = lines.getValue(ref.file)[ref.line.dec()]
++        assertEquals(first.size to lines.values.last().size, map.ends.first().line to map.ends.last().line)
++        for ((flag, use) in map.flags) {
++            assertEquals(emptyList(), use.read.map(::words).filterNot { it.startsWith("% IF") && flag.value in it })
++            assertEquals(emptyList(), use.set.map(::words).filterNot { it.startsWith("?") })
++        }
+     }
+ 
+     @Test
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/BranchPageTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/BranchPageTest.kt
+index c763adf4a..055eb121e 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/BranchPageTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/BranchPageTest.kt
+@@ -1,11 +1,23 @@
+ package studio.script.compiler
+ 
++import studio.kernel.ContactId
++import studio.kernel.FlagExpr
++import studio.kernel.FlagId
++import studio.kernel.PinId
++import studio.kernel.SourceRef
+ import studio.script.compiler.lower.LoweredEpisode
++import studio.script.compiler.lower.OpSourceMap
+ import studio.script.compiler.read.ManifestReader
+ import studio.script.compiler.report.BranchMap
+ import studio.script.compiler.report.BranchPage
+ import studio.script.model.ir.Body
++import studio.script.model.ir.ChoiceResult
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.InteractionDef
+ import studio.script.model.ir.Op
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
+ import studio.testkit.Fixtures
+ import java.nio.file.Path
+ import kotlin.io.path.writeText
+@@ -65,6 +77,82 @@ internal class BranchPageTest {
+         )
+     }
+ 
++    /** One line for each instruction, so that a line on the page can only be the right one. */
++    private fun season(
++        ops: List<Op>,
++        vararg answers: OptionDef,
++    ): List<LoweredEpisode> {
++        val header = episodes("mini").first().pack.header
++        val ask = InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "Which?", null, answers.toList())
++        val refs = ops.indices.map { SourceRef("e1.story", it.inc()) }
++        return listOf(LoweredEpisode(EpisodePack(header, ops, listOf(ask)), OpSourceMap(refs)))
++    }
++
++    private fun on(
++        flag: String,
++        until: Int,
++        negated: Boolean = false,
++    ) = Op.JumpUnless(FlagExpr(listOf(FlagExpr.Term(FlagId(flag), negated))), until)
++
++    private fun flags(vararg names: String) = names.map(::FlagId)
++
++    /** The page as somebody reads it: its words without the marks of the browser. */
++    private fun read(page: String): String =
++        page.substringAfter("<main>").substringBefore("</main>").replace(Regex("<[^>]+>"), " ").replace(Regex(" +"), " ")
++
++    @Test
++    fun aForkSaysWhatOpensItWhereItStandsAndWhatIsWrongWithIt() {
++        val said = Op.Say(ContactId("ash"), Body.Text("A line"))
++        val ops =
++            listOf(
++                Op.Ask(0),
++                on("A", 3),
++                said,
++                on("A", 5, true),
++                Op.Grant(PinId("K1")),
++                on("B", 7),
++                said,
++                on("B", 9, true),
++                said,
++                Op.Lock("End", true),
++            )
++        val wrong = OptionDef("No", result = ChoiceResult.WRONG, flags = flags("D"))
++        val page = BranchPage(season(ops, OptionDef("Yes", flags = flags("A")), wrong)).html("Small")
++        val text = read(page)
++        val shown =
++            listOf(
++                "1 passage can never be reached. 1 episode, 1 question, 4 conditions.",
++                "Episode 1, line 6 can never be played: if B",
++                "Episode 1, line 8 is always played: if not B",
++                "Set and never asked for: D",
++                "Asked for and never set: B",
++                "Question line 1 Answer 1 A Answer 2 wrong D",
++                "if A line 2 1 step · line 3",
++                "if not A line 4 1 step, finds K1 · line 5",
++                "if B line 6 can never be played 1 step · line 7",
++                "if not B line 8 is always played 1 step · line 9",
++                "The episode can end here line 10",
++                "A set 1, asked 2",
++                "B set 0, asked 2",
++            )
++        assertEquals(emptyList(), shown.filter { it !in text }, text)
++        val marked = Regex("class=\"fork( \\w+)?\" id=\"e1-(\\d)\"").findAll(page).map { it.groupValues.drop(1) }
++        assertEquals(listOf(listOf("", "1"), listOf("", "3"), listOf(" closed", "5"), listOf(" always", "7")), marked.toList())
++        assertEquals(emptyList(), BUTTON.findAll(page).filter { it.groupValues[1] != it.groupValues[2] }.toList())
++        assertEquals(count(page, "<button"), BUTTON.findAll(page).count())
++    }
++
++    /** After two endings that share every road nobody plays on. The first sentence of the page must not say the contrary. */
++    @Test
++    fun whatStandsBehindTheLastEndingIsNeverReached() {
++        val end = Op.Lock("End", true)
++        val ops = listOf(Op.Ask(0), on("A", 3), end, on("A", 5, true), end, on("A", 7), Op.Page(0), end)
++        val season = season(ops, OptionDef("Yes", flags = flags("A")), OptionDef("No"))
++        val text = read(BranchPage(season).html("Small"))
++        assertContains(text, "1 passage can never be reached.")
++        assertContains(text, "Episode 1, line 6 stands in a passage that is never reached: if A")
++    }
++
+     private fun episodes(title: String): List<LoweredEpisode> {
+         val root = Fixtures.repoRoot().resolve("titles/_fixtures/$title")
+         val source = assertNotNull(ManifestReader.read(root).getOrNull())
+@@ -89,4 +177,8 @@ internal class BranchPageTest {
+     ) {
+         System.getProperty("studio.pages")?.let { Path.of(it, "$title.html").writeText(page) }
+     }
++
++    private companion object {
++        val BUTTON = Regex("data-flag=\"([^\"]+)\">([^<]+)</button>")
++    }
+ }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/PointedOddlyTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/PointedOddlyTest.kt
+new file mode 100644
+index 000000000..24b90d418
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/PointedOddlyTest.kt
+@@ -0,0 +1,140 @@
++package studio.script.compiler
++
++import org.junit.Rule
++import org.junit.Test
++import org.junit.rules.TemporaryFolder
++import studio.kernel.AssetId
++import studio.kernel.ProblemCode
++import studio.kernel.Severity
++import studio.kernel.SourceRef
++import studio.script.compiler.ast.Item
++import studio.script.compiler.bind.Corner
++import studio.script.compiler.bind.Pointed
++import studio.script.compiler.bind.PointedAt
++import studio.script.compiler.read.ManifestReader
++import studio.testkit.Fixtures
++import java.nio.file.Files
++import java.nio.file.Path
++import kotlin.test.assertContains
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
++
++/** What a hand does that nobody drew on paper: a scribble, a name in Hindi, a photograph that was sent and pinned. */
++@Suppress("MagicNumber")
++class PointedOddlyTest {
++    @get:Rule
++    val temporary = TemporaryFolder()
++
++    private val gate = AssetId("return-gate")
++    private val root: Path by lazy {
++        val copy = temporary.newFolder().toPath()
++        val mini = Fixtures.repoRoot().resolve("titles/_fixtures/mini").toFile()
++        check(mini.copyRecursively(copy.toFile(), true))
++        copy
++    }
++    private val text by lazy { Files.readString(root.resolve(BINDING)) }
++
++    /** The title as its folder has it now. */
++    private inner class Title {
++        private val source = assertNotNull(ManifestReader.read(root).getOrNull())
++        private val season = bindSeason(source, source.manifest.seasons.single(), false)
++        val hand = PointedAt(source, season, 1)
++        val items = assertNotNull(season.episodes.first().ast).items
++
++        fun option(label: String): SourceRef {
++            val options = items.filterIsInstance<Item.Choice>().flatMap { it.options }
++            return options.single { it.label.startsWith(label) }.ref
++        }
++
++        fun faults(): List<String> =
++            checkSeason(source, source.manifest.seasons.single())
++                .problems
++                .filter { it.severity == Severity.ERROR }
++                .map { "${it.ref?.line} ${it.message}" }
++
++        fun drawn(
++            text: String,
++            label: String,
++            name: String,
++            corners: List<Corner>,
++        ): String {
++            val outcome = hand.answer(text, option(label), Pointed.Place(gate, corners, name))
++            val stroke = assertNotNull(outcome.getOrNull(), outcome.problemsOrEmpty().joinToString { it.message })
++            return assertNotNull(stroke.on(text).getOrNull())
++        }
++    }
++
++    private fun box(
++        left: Double,
++        top: Double,
++        right: Double,
++        bottom: Double,
++    ) = listOf(Corner(left, top), Corner(right, bottom))
++
++    @Test
++    fun aScribbleThatIsNoPlaceIsRefusedInWords() {
++        val title = Title()
++        val scribbles =
++            mapOf(
++                "a dot" to List(3) { Corner(0.2, 0.8) },
++                "a line across" to List(9) { Corner(0.05 + it * 0.03, 0.8) },
++                "a line down" to List(9) { Corner(0.2, 0.6 + it * 0.04) },
++                "there and back" to List(9) { Corner(0.05 + (if (it < 5) it else 8 - it) * 0.03, 0.8) },
++                "beside the picture" to box(1.2, 0.1, 1.8, 0.6) + Corner(1.5, 0.9),
++                "one corner" to listOf(Corner(0.2, 0.8)),
++            )
++        for ((what, corners) in scribbles) {
++            val refused = title.hand.answer(text, title.option("Save"), Pointed.Place(gate, corners, "Mat"))
++            val problem = refused.problemsOrEmpty().single()
++            assertEquals(ProblemCode.BIND_REGION_BOUNDS, problem.code, "$what: ${problem.message}")
++            assertContains(problem.message, "A thumb needs 48 by 48", message = what)
++        }
++    }
++
++    @Test
++    fun namesWithoutALatinLetterGetPlacesOfTheirOwn() {
++        val title = Title()
++        val once = title.drawn(text, "Save", "दरवाज़ा", box(0.02, 0.62, 0.22, 0.95))
++        val twice = title.drawn(once, "Leave", "चाबी 🔑", box(0.3, 0.62, 0.52, 0.95))
++        assertContains(twice, "id = \"place\"\n")
++        assertContains(twice, "id = \"place-2\"\n")
++        assertContains(twice, "altLabel = \"चाबी 🔑\"\n")
++        Files.writeString(root.resolve(BINDING), twice)
++        assertEquals(emptyList(), Title().faults())
++        val moved = title.drawn(twice, "Save", "दरवाज़ा", box(0.02, 0.62, 0.24, 0.95))
++        assertEquals(twice.lines().size, moved.lines().size, "The same name moves the place")
++    }
++
++    /** She sends the photograph, and later it is a clue: two rows of the file, one picture. */
++    @Test
++    fun aPictureThatWasSentAndPinnedHasOneSetOfPlaces() {
++        val script = root.resolve("seasons/s1/e1.story")
++        val sent = "* Nell sent a photo"
++        Files.writeString(script, Files.readString(script).replace(sent, "23:50 Nell: [photo] The gate, just now\n$sent"))
++        val row =
++            "[[art]]\nat = 'message(nell, \"[photo] The\")'\nassets = [\"return-gate\"]\naspect = \"4:3\"\nalt = \"The gate.\"\n\n"
++        val both = text.replaceFirst("[[art]]", "$row[[art]]")
++        Files.writeString(root.resolve(BINDING), both)
++        val title = Title()
++        assertEquals(emptyList(), title.faults())
++        val shown = assertNotNull(title.hand.shelf(both).getOrNull()).pictures.filter { it.id == gate.value }
++        assertEquals(listOf(listOf("hatch", "cart")), shown.map { picture -> picture.places.map { it.id } })
++        val taken = title.drawn(both, "Save", "Hatch 104", emptyList())
++        assertContains(taken, "targets = [\"hotspot(return-gate, hatch)\"]")
++        val moved = title.drawn(both, "Hatch 104", "Hatch 104", box(0.1, 0.18, 0.4, 0.5))
++        assertEquals(1, moved.split("altLabel = \"Hatch 104\"").size - 1, moved)
++        val fresh = title.drawn(both, "Hatch 104", "Lower door", box(0.02, 0.62, 0.3, 0.95))
++        assertFalse(both == fresh)
++        for (written in listOf(moved, fresh)) {
++            Files.writeString(root.resolve(BINDING), written)
++            assertEquals(emptyList(), Title().faults())
++        }
++        assertTrue(assertNotNull(title.hand.shelf(fresh).getOrNull()).pictures.count { it.id == gate.value } == 1)
++    }
++
++    private companion object {
++        const val BINDING = "seasons/s1/e1.bind.toml"
++    }
++}
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/WornBindings.kt b/script/compiler/src/test/kotlin/studio/script/compiler/WornBindings.kt
+new file mode 100644
+index 000000000..2ce755b9c
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/WornBindings.kt
+@@ -0,0 +1,79 @@
++package studio.script.compiler
++
++import kotlinx.serialization.json.JsonArray
++import kotlinx.serialization.json.JsonElement
++import kotlinx.serialization.json.JsonObject
++import org.tomlj.Toml
++import org.tomlj.TomlTable
++import java.util.Random
++
++private const val ONE = 1
++private const val WORN = 4
++private const val RARE = 12
++private val LIST = Regex("""(targets|coords|assets|pages) = \[(.+)]""")
++private val ITEM = Regex("""'[^']*'|"(?:[^"\\]|\\.)*"|[^,\s'"]+""")
++
++/** The notes of a careless hand begin so. */
++internal const val NOTE = " #~"
++
++/** A note between the lines of a long text would be more text. */
++internal const val LONG_TEXT = "\"\"\""
++
++internal fun Random.rarely() = nextInt(WORN) < ONE
++
++/** The same file with notes, indents, open lists, empty lines and foreign line ends. */
++internal fun worn(
++    text: String,
++    random: Random,
++): String {
++    val note = { "$NOTE ${random.nextInt()}, 'quoted\" = [x]" }
++    val lines =
++        text.lines().flatMap { line ->
++            val list = LIST.matchEntire(line)?.takeIf { random.rarely() }
++            val shown = if (list == null) listOf(line) else open(list, random, note)
++            val noted = if (line.isNotEmpty() && !line.startsWith('#') && random.rarely()) note() else ""
++            val above = listOf("", "  ${note()}", note()).filter { random.nextInt(RARE) < ONE }
++            above + shown.dropLast(ONE) + (shown.last() + noted)
++        }
++    val body = lines.joinToString(if (random.nextBoolean()) "\r\n" else "\n")
++    return if (random.nextBoolean()) body.trimEnd() else body
++}
++
++private fun open(
++    list: MatchResult,
++    random: Random,
++    note: () -> String,
++): List<String> {
++    val (key, items) = list.destructured
++    val close = if (random.nextBoolean()) "  ]" else "]"
++    val lines = ITEM.findAll(items).map { "    ${it.value}," }.toList()
++    return listOf("$key = [") + lines.dropLast(ONE) + (lines.last().removeSuffix(",") + note()) + close
++}
++
++/** The document with [row] at [path], by hand. */
++internal fun JsonElement?.set(
++    path: String,
++    row: JsonObject,
++): JsonObject {
++    val table = this as? JsonObject ?: JsonObject(emptyMap())
++    val key = path.substringBefore('[')
++    val index = path.substringAfter('[').substringBefore(']').toInt()
++    val rest = path.substringAfter(']').removePrefix(".")
++    val rows = (table[key] as? JsonArray).orEmpty().toMutableList()
++    val new = if (rest.isEmpty()) row else rows[index].set(rest, row)
++    if (index == rows.size) rows.add(new) else rows[index] = new
++    return JsonObject(table + (key to JsonArray(rows)))
++}
++
++/** Where the cell at [path] begins, `choice[2].option[0].at`. Null when no line of the file is its own. */
++internal fun String.placeOf(path: String): Int? {
++    var table = Toml.parse(this) as TomlTable
++    val steps = path.removePrefix(".").split('.')
++    for (step in steps.dropLast(ONE)) {
++        val rows = table.getArray(step.substringBefore('[')) ?: return null
++        table = rows.getTable(step.substringAfter('[').removeSuffix("]").toInt())
++    }
++    val at = table.inputPositionOf(listOf(steps.last())) ?: return null
++    val line = split('\n').take(at.line() - ONE).sumOf { it.length + ONE }
++    return line + at.column() - ONE
++}
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/check/RoadBits.kt b/script/compiler/src/test/kotlin/studio/script/compiler/check/RoadBits.kt
+new file mode 100644
+index 000000000..74f8ad333
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/check/RoadBits.kt
+@@ -0,0 +1,51 @@
++package studio.script.compiler.check
++
++import kotlin.test.assertNotNull
++import kotlinx.serialization.json.JsonObject
++import studio.kernel.ContactId
++import studio.kernel.FlagId
++import studio.kernel.SeasonId
++import studio.kernel.StoryDate
++import studio.kernel.TitleId
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.PackHeader
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
++
++/** What a season made by hand is built from, for all who walk the roads of one. */
++internal object RoadBits {
++    val player = ContactId("me")
++    val other = ContactId("one")
++    val end = Op.Lock("End", true)
++    val FLAGS = listOf("A", "B", "C", "D").map(::FlagId)
++    private const val YEAR = 2030
++    private const val FIRST = 1
++
++    fun pack(
++        episode: Int,
++        ops: List<Op>,
++        questions: List<InteractionDef>,
++        direction: Map<String, JsonObject> = emptyMap(),
++        tables: Map<String, JsonObject> = emptyMap(),
++    ) = EpisodePack(
++        PackHeader(TitleId("small"), SeasonId("s1"), episode, "Small", StoryDate(YEAR, FIRST, FIRST), "Small"),
++        ops,
++        questions,
++        direction = direction,
++        tables = tables,
++    )
++
++    /** One question whose options set one flag each. An empty name sets nothing. */
++    fun question(vararg flags: String): InteractionDef {
++        val options = flags.map { OptionDef("Take $it", flags = listOf(it).filter(String::isNotEmpty).map(::FlagId)) }
++        return InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "Which?", null, options)
++    }
++
++    fun roads(
++        season: List<EpisodePack>,
++        watched: Collection<Fact>,
++    ): Roads = assertNotNull(Roads.of(season, watched, player).getOrNull())
++}
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/check/RoadsClockTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/check/RoadsClockTest.kt
+new file mode 100644
+index 000000000..fcdcb1258
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/check/RoadsClockTest.kt
+@@ -0,0 +1,151 @@
++package studio.script.compiler.check
++
++import kotlin.test.assertEquals
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.JsonPrimitive
++import org.junit.Test
++import studio.kernel.FlagExpr
++import studio.kernel.FlagId
++import studio.script.compiler.check.RoadBits.FLAGS
++import studio.script.compiler.check.RoadBits.end
++import studio.script.compiler.check.RoadBits.pack
++import studio.script.compiler.check.RoadBits.player
++import studio.script.compiler.check.RoadBits.question
++import studio.script.compiler.check.RoadBits.roads
++import studio.script.model.ir.Body
++import studio.script.model.ir.ChoiceResult
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
++import studio.script.model.story.FieldBrief
++import studio.script.model.story.FieldScene
++import studio.script.model.story.FieldTable
++import studio.script.model.story.FieldTruth
++import studio.script.model.story.Order
++
++/** Who may still answer when time runs out, and which flags are set then. */
++internal class RoadsClockTest {
++    /** The flags at every end of one evening with one question. */
++    private fun ends(
++        asked: InteractionDef,
++        vararg clock: Pair<String, Int>,
++        scene: FieldScene? = null,
++    ): Set<String> {
++        val fields = FieldTable(listOfNotNull(scene).associateBy { NONE })
++        val tables = mapOf(FieldTable.TABLE.name to FieldTable.TABLE.encode(fields)).filter { scene != null }
++        return ends(pack(FIRST, listOf(Op.Ask(NONE), end), listOf(asked), clock(*clock), tables))
++    }
++
++    private fun ends(evening: EpisodePack): Set<String> =
++        roads(listOf(evening), FLAGS.map(Fact::Flagged)).end.mapTo(mutableSetOf()) { road ->
++            road.facts.joinToString("") { (it as Fact.Flagged).flag.value }
++        }
++
++    private fun clock(vararg fields: Pair<String, Int>) =
++        mapOf("choice.0" to JsonObject(fields.associate { (key, at) -> key to JsonPrimitive(at) }))
++
++    /** One option that is right and sets A, one that is wrong and sets B. */
++    private fun rightOrWrong(
++        present: Presentation,
++        resolve: Resolution,
++    ): InteractionDef {
++        val results = listOf(ChoiceResult.RIGHT, ChoiceResult.WRONG)
++        val options =
++            question("A", "B").options.zip(results) { option, result ->
++                OptionDef(option.label, result = result, flags = option.flags)
++            }
++        return InteractionDef(present, null, resolve, "Which?", null, options)
++    }
++
++    /** The engine takes the option that the clock names and closes the question, though a miss is asked again otherwise. */
++    @Test
++    fun aMissThatTheClockTakesIsTheLastWord() {
++        val asked = rightOrWrong(Presentation.CARD, Resolution.RETRY)
++        val clock = "deadline" to LIMIT
++        assertEquals(setOf("A", "AB"), ends(asked))
++        assertEquals(setOf("A", "AB"), ends(asked, clock, "onTimeout" to NONE))
++        assertEquals(setOf("A", "AB", "B"), ends(asked, clock, "onTimeout" to FIRST))
++        assertEquals(setOf("A", "AB", "B", ""), ends(asked, clock))
++        // An examined phone is taken away when its minutes are spent. No deadline stands at the question (P58.17).
++        assertEquals(setOf("A", "AB", "B"), ends(asked, "onTimeout" to FIRST))
++    }
++
++    /** The engine starts no clock without a second on it, so nothing ends such a question but he himself. */
++    @Test
++    fun aClockWithoutASecondNeverRuns() {
++        val asked = rightOrWrong(Presentation.CARD, Resolution.RETRY)
++        for (seconds in listOf(NONE, -FIRST)) assertEquals(setOf("A", "AB"), ends(asked, "deadline" to seconds))
++    }
++
++    /** With a proof the wrong paper leaves no flag, but the clock takes the option itself, with all that it sets. */
++    @Test
++    fun theClockTakesTheWrongPaperToo() {
++        val asked = rightOrWrong(Presentation.PROOF, Resolution.RETRY)
++        assertEquals(setOf("A", ""), ends(asked))
++        assertEquals(setOf("A", ""), ends(asked, "deadline" to LIMIT))
++        assertEquals(setOf("A", "B", ""), ends(asked, "deadline" to LIMIT, "onTimeout" to FIRST))
++        assertEquals(setOf("A", "B", ""), ends(asked, "onTimeout" to FIRST))
++    }
++
++    /** The session lets time run out only for the question that the story waits for. */
++    @Test
++    fun aQuestionThatNobodyWaitsForHasNoClock() {
++        val asked = rightOrWrong(Presentation.PROOF, Resolution.OPTIONAL)
++        val evening = pack(FIRST, listOf(Op.Ask(NONE), Op.Say(player, Body.Text("His line")), end), listOf(asked))
++        assertEquals(setOf("A", ""), ends(evening))
++        val late = clock("deadline" to LIMIT, "onTimeout" to FIRST)
++        assertEquals(setOf("A", ""), ends(pack(FIRST, evening.ops, evening.interactions, late)))
++    }
++
++    /** He may set a proof aside and give it later. No clock runs there: what silence brings comes at once or never. */
++    @Test
++    fun aProofThatHeSetAsideHasNoClockAnyMore() {
++        val asked = rightOrWrong(Presentation.PROOF, Resolution.PATIENCE)
++        val silent = FlagExpr(listOf(FlagExpr.Term(FlagId("B"), negated = true)))
++        val ops =
++            listOf(
++                Op.Ask(NONE),
++                Op.JumpUnless(silent, PAIR.inc()),
++                Op.Ask(FIRST),
++                Op.Say(player, Body.Text("His line")),
++                end,
++            )
++        val late = clock("deadline" to LIMIT, "onTimeout" to FIRST)
++        assertEquals(setOf("AC", "B", "C"), ends(pack(FIRST, ops, listOf(asked, question("C")), late)))
++    }
++
++    /** Whoever sends nobody to the gate has decided too: the option of silence, and never a road without any flag. */
++    @Test
++    fun inAFieldSilenceIsAnOrder() {
++        val brief = FieldBrief.Raid("yard", mapOf("gate" to "Gate"), listOf(unit))
++        val scene = FieldScene(brief, FieldTruth.Raid(listOf(FieldTruth.Runner("He", FIRST, listOf("gate"), FIRST))))
++        val orders = mapOf("A" to listOf(Order.Move("gate", unit.id)), "B" to emptyList())
++        val options =
++            orders.map { (flag, moves) ->
++                OptionDef("Take $flag", targets = listOf(Order(moves).target()), flags = listOf(FlagId(flag)))
++            }
++        val asked = InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "Where?", null, options)
++        assertEquals(setOf("A", "B"), ends(asked, "deadline" to LIMIT, scene = scene))
++        assertEquals(setOf("A", "B", ""), ends(asked, "deadline" to LIMIT), "an ordinary question may pass")
++        // The option that the writer names goes before the order that nobody gave.
++        val again = InteractionDef(asked.present, null, Resolution.RETRY, "Where?", null, options.map(::wrongWithB))
++        assertEquals(setOf("A", "AB", "B"), ends(again, "deadline" to LIMIT, scene = scene))
++        assertEquals(setOf("A", "AB"), ends(again, "deadline" to LIMIT, "onTimeout" to NONE, scene = scene))
++    }
++
++    private fun wrongWithB(option: OptionDef): OptionDef {
++        val result = if (FlagId("B") in option.flags) ChoiceResult.WRONG else ChoiceResult.RIGHT
++        return OptionDef(option.label, targets = option.targets, result = result, flags = option.flags)
++    }
++
++    private companion object {
++        val unit = FieldBrief.Unit("one", "One", 1, mapOf("gate" to 1))
++        const val NONE = 0
++        const val FIRST = 1
++        const val PAIR = 2
++        const val LIMIT = 6
++    }
++}
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/check/RoadsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/check/RoadsTest.kt
+index 60bb7f0c7..9db3a414d 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/check/RoadsTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/check/RoadsTest.kt
+@@ -1,17 +1,22 @@
+ package studio.script.compiler.check
+ 
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
+ import kotlinx.serialization.json.JsonObject
+ import kotlinx.serialization.json.JsonPrimitive
+ import org.junit.Test
+-import studio.kernel.ContactId
+ import studio.kernel.FlagExpr
+ import studio.kernel.FlagId
+ import studio.kernel.PinId
+ import studio.kernel.ProblemCode
+ import studio.kernel.Rng
+-import studio.kernel.SeasonId
+-import studio.kernel.StoryDate
+-import studio.kernel.TitleId
++import studio.script.compiler.check.RoadBits.FLAGS
++import studio.script.compiler.check.RoadBits.end
++import studio.script.compiler.check.RoadBits.other
++import studio.script.compiler.check.RoadBits.pack
++import studio.script.compiler.check.RoadBits.player
++import studio.script.compiler.check.RoadBits.question
++import studio.script.compiler.check.RoadBits.roads
+ import studio.script.model.ir.Body
+ import studio.script.model.ir.ChoiceResult
+ import studio.script.model.ir.EpisodePack
+@@ -20,22 +25,10 @@ import studio.script.model.ir.InteractionDef
+ import studio.script.model.ir.Op
+ import studio.script.model.ir.OpContext
+ import studio.script.model.ir.OptionDef
+-import studio.script.model.ir.PackHeader
+ import studio.script.model.ir.Presentation
+ import studio.script.model.ir.Resolution
+ import studio.script.model.story.EndingTable
+-import studio.script.model.story.FieldBrief
+-import studio.script.model.story.FieldScene
+-import studio.script.model.story.FieldTable
+-import studio.script.model.story.FieldTruth
+-import studio.script.model.story.Order
+ import studio.testkit.Props
+-import kotlin.test.assertEquals
+-import kotlin.test.assertNotNull
+-import kotlin.test.assertTrue
+-
+-private val player = ContactId("me")
+-private val other = ContactId("one")
+ 
+ private class Dice(
+     private var rng: Rng,
+@@ -45,20 +38,6 @@ private class Dice(
+     fun <T> of(items: List<T>): T = items[below(items.size)]
+ }
+ 
+-private fun pack(
+-    episode: Int,
+-    ops: List<Op>,
+-    questions: List<InteractionDef>,
+-    direction: Map<String, JsonObject> = emptyMap(),
+-    tables: Map<String, JsonObject> = emptyMap(),
+-) = EpisodePack(
+-    PackHeader(TitleId("small"), SeasonId("s1"), episode, "Small", StoryDate(YEAR, FIRST, FIRST), "Small"),
+-    ops,
+-    questions,
+-    direction = direction,
+-    tables = tables,
+-)
+-
+ /** Two or three flat branches, one or two questions of every kind, pins that come or lie there, in no sensible order. */
+ private class Draw(
+     private val dice: Dice,
+@@ -129,18 +108,7 @@ private class Draw(
+     }
+ }
+ 
+-/** One question whose options set one flag each. An empty name sets nothing. */
+-private fun question(vararg flags: String): InteractionDef {
+-    val options = flags.map { OptionDef("Take $it", flags = listOf(it).filter(String::isNotEmpty).map(::FlagId)) }
+-    return InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "Which?", null, options)
+-}
+-
+ internal class RoadsTest {
+-    private fun roads(
+-        season: List<EpisodePack>,
+-        watched: Collection<Fact>,
+-    ): Roads = assertNotNull(Roads.of(season, watched, player).getOrNull())
+-
+     private fun compare(dice: Dice): Int {
+         val season = List(PAIR) { Draw(dice, it.inc()).season() }
+         val places = season.flatMap { pack -> pack.ops.indices.map { Fact.Passed(pack.header.episode, it) } }
+@@ -198,119 +166,6 @@ internal class RoadsTest {
+         assertEquals(listOf(null, branch, null), season.last().let { pack -> pack.ops.indices.map(pack::guard) })
+     }
+ 
+-    /** The flags at every end of one evening with one question. */
+-    private fun ends(
+-        asked: InteractionDef,
+-        vararg clock: Pair<String, Int>,
+-        scene: FieldScene? = null,
+-    ): Set<String> {
+-        val fields = FieldTable(listOfNotNull(scene).associateBy { NONE })
+-        val tables = mapOf(FieldTable.TABLE.name to FieldTable.TABLE.encode(fields)).filter { scene != null }
+-        return ends(pack(FIRST, listOf(Op.Ask(NONE), end), listOf(asked), clock(*clock), tables))
+-    }
+-
+-    private fun ends(evening: EpisodePack): Set<String> =
+-        roads(listOf(evening), FLAGS.map(Fact::Flagged)).end.mapTo(mutableSetOf()) { road ->
+-            road.facts.joinToString("") { (it as Fact.Flagged).flag.value }
+-        }
+-
+-    private fun clock(vararg fields: Pair<String, Int>) =
+-        mapOf("choice.0" to JsonObject(fields.associate { (key, at) -> key to JsonPrimitive(at) }))
+-
+-    /** One option that is right and sets A, one that is wrong and sets B. */
+-    private fun rightOrWrong(
+-        present: Presentation,
+-        resolve: Resolution,
+-    ): InteractionDef {
+-        val results = listOf(ChoiceResult.RIGHT, ChoiceResult.WRONG)
+-        val options =
+-            question("A", "B").options.zip(results) { option, result ->
+-                OptionDef(option.label, result = result, flags = option.flags)
+-            }
+-        return InteractionDef(present, null, resolve, "Which?", null, options)
+-    }
+-
+-    /** The engine takes the option that the clock names and closes the question, though a miss is asked again otherwise. */
+-    @Test
+-    fun aMissThatTheClockTakesIsTheLastWord() {
+-        val asked = rightOrWrong(Presentation.CARD, Resolution.RETRY)
+-        val clock = "deadline" to LIMIT
+-        assertEquals(setOf("A", "AB"), ends(asked))
+-        assertEquals(setOf("A", "AB"), ends(asked, clock, "onTimeout" to NONE))
+-        assertEquals(setOf("A", "AB", "B"), ends(asked, clock, "onTimeout" to FIRST))
+-        assertEquals(setOf("A", "AB", "B", ""), ends(asked, clock))
+-        // An examined phone is taken away when its minutes are spent. No deadline stands at the question (P58.17).
+-        assertEquals(setOf("A", "AB", "B"), ends(asked, "onTimeout" to FIRST))
+-    }
+-
+-    /** The engine starts no clock without a second on it, so nothing ends such a question but he himself. */
+-    @Test
+-    fun aClockWithoutASecondNeverRuns() {
+-        val asked = rightOrWrong(Presentation.CARD, Resolution.RETRY)
+-        for (seconds in listOf(NONE, -FIRST)) assertEquals(setOf("A", "AB"), ends(asked, "deadline" to seconds))
+-    }
+-
+-    /** With a proof the wrong paper leaves no flag, but the clock takes the option itself, with all that it sets. */
+-    @Test
+-    fun theClockTakesTheWrongPaperToo() {
+-        val asked = rightOrWrong(Presentation.PROOF, Resolution.RETRY)
+-        assertEquals(setOf("A", ""), ends(asked))
+-        assertEquals(setOf("A", ""), ends(asked, "deadline" to LIMIT))
+-        assertEquals(setOf("A", "B", ""), ends(asked, "deadline" to LIMIT, "onTimeout" to FIRST))
+-        assertEquals(setOf("A", "B", ""), ends(asked, "onTimeout" to FIRST))
+-    }
+-
+-    /** The session lets time run out only for the question that the story waits for. */
+-    @Test
+-    fun aQuestionThatNobodyWaitsForHasNoClock() {
+-        val asked = rightOrWrong(Presentation.PROOF, Resolution.OPTIONAL)
+-        val evening = pack(FIRST, listOf(Op.Ask(NONE), Op.Say(player, Body.Text("His line")), end), listOf(asked))
+-        assertEquals(setOf("A", ""), ends(evening))
+-        val late = clock("deadline" to LIMIT, "onTimeout" to FIRST)
+-        assertEquals(setOf("A", ""), ends(pack(FIRST, evening.ops, evening.interactions, late)))
+-    }
+-
+-    /** He may set a proof aside and give it later. No clock runs there: what silence brings comes at once or never. */
+-    @Test
+-    fun aProofThatHeSetAsideHasNoClockAnyMore() {
+-        val asked = rightOrWrong(Presentation.PROOF, Resolution.PATIENCE)
+-        val silent = FlagExpr(listOf(FlagExpr.Term(FlagId("B"), negated = true)))
+-        val ops =
+-            listOf(
+-                Op.Ask(NONE),
+-                Op.JumpUnless(silent, PAIR.inc()),
+-                Op.Ask(FIRST),
+-                Op.Say(player, Body.Text("His line")),
+-                end,
+-            )
+-        val late = clock("deadline" to LIMIT, "onTimeout" to FIRST)
+-        assertEquals(setOf("AC", "B", "C"), ends(pack(FIRST, ops, listOf(asked, question("C")), late)))
+-    }
+-
+-    /** Whoever sends nobody to the gate has decided too: the option of silence, and never a road without any flag. */
+-    @Test
+-    fun inAFieldSilenceIsAnOrder() {
+-        val brief = FieldBrief.Raid("yard", mapOf("gate" to "Gate"), listOf(unit))
+-        val scene = FieldScene(brief, FieldTruth.Raid(listOf(FieldTruth.Runner("He", FIRST, listOf("gate"), FIRST))))
+-        val orders = mapOf("A" to listOf(Order.Move("gate", unit.id)), "B" to emptyList())
+-        val options =
+-            orders.map { (flag, moves) ->
+-                OptionDef("Take $flag", targets = listOf(Order(moves).target()), flags = listOf(FlagId(flag)))
+-            }
+-        val asked = InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "Where?", null, options)
+-        assertEquals(setOf("A", "B"), ends(asked, "deadline" to LIMIT, scene = scene))
+-        assertEquals(setOf("A", "B", ""), ends(asked, "deadline" to LIMIT), "an ordinary question may pass")
+-        // The option that the writer names goes before the order that nobody gave.
+-        val again = InteractionDef(asked.present, null, Resolution.RETRY, "Where?", null, options.map(::wrongWithB))
+-        assertEquals(setOf("A", "AB", "B"), ends(again, "deadline" to LIMIT, scene = scene))
+-        assertEquals(setOf("A", "AB"), ends(again, "deadline" to LIMIT, "onTimeout" to NONE, scene = scene))
+-    }
+-
+-    private fun wrongWithB(option: OptionDef): OptionDef {
+-        val result = if (FlagId("B") in option.flags) ChoiceResult.WRONG else ChoiceResult.RIGHT
+-        return OptionDef(option.label, targets = option.targets, result = result, flags = option.flags)
+-    }
+-
+     @Test
+     fun tooManyRoadsAreSaidAloud() {
+         val free = List(LIMIT) { question("F$it", "") }
+@@ -323,11 +178,7 @@ internal class RoadsTest {
+     }
+ }
+ 
+-private val end = Op.Lock("End", true)
+-private val FLAGS = listOf("A", "B", "C", "D").map(::FlagId)
+-private val unit = FieldBrief.Unit("one", "One", FIRST, mapOf("gate" to FIRST))
+ private val PINS = listOf("P1", "P2").map(::PinId)
+-private const val YEAR = 2030
+ private const val NONE = 0
+ private const val FIRST = 1
+ private const val PAIR = 2
+diff --git a/sim/src/main/kotlin/studio/sim/RoadAhead.kt b/sim/src/main/kotlin/studio/sim/RoadAhead.kt
+index 210a9f0d8..79cb0faca 100644
+--- a/sim/src/main/kotlin/studio/sim/RoadAhead.kt
++++ b/sim/src/main/kotlin/studio/sim/RoadAhead.kt
+@@ -11,6 +11,7 @@ import studio.script.model.ir.Op
+ import studio.script.model.ir.Presentation
+ import studio.script.model.ir.Resolution
+ import studio.script.model.ir.Target
++import studio.script.model.story.PhoneTurns
+ 
+ /**
+  * What the way to a goal can still depend on, read once from the pack. Control only runs forward and a flag is never
+@@ -23,7 +24,8 @@ internal class RoadAhead(
+ ) {
+     private val ops = pack.ops
+     private val guards = guards()
+-    private val questions = ops.indices.mapNotNull(::question)
++    private val turns = PhoneTurns.TABLE.of(pack)
++    private val questions = ops.indices.mapNotNull(::asked)
+ 
+     val pins: Map<PinId, Int> = lasting { it.evidence() }
+ 
+@@ -34,7 +36,7 @@ internal class RoadAhead(
+     val tested: Int = questions.filter { it.def.losesPatience() }.maxOfOrNull { it.until } ?: NONE
+ 
+     /** Flags that decide how long the way is, and the few of them that decide whether there is one. */
+-    val flags: Map<FlagId, Int> = reads { it in goals || carries(it) || asks(ops[it]) }
++    val flags: Map<FlagId, Int> = reads { it in goals || carries(it) || asks(it) }
+     val needed: Map<FlagId, Int> = needed()
+ 
+     private val left = distances()
+@@ -76,10 +78,10 @@ internal class RoadAhead(
+         return around
+     }
+ 
+-    /** An optional question can outlive its instruction. */
+-    private fun question(pc: Int): Question? {
+-        val def = pack.interactions[(ops[pc] as? Op.Ask ?: return null).interaction]
+-        val until = if (def.resolve == Resolution.OPTIONAL) def.closesAt ?: ops.lastIndex else pc
++    /** What may be answered later stays open behind its instruction until it closes, or to the end of the episode. */
++    private fun asked(pc: Int): Question? {
++        val def = question(pc) ?: return null
++        val until = if (def.canWait()) def.closesAt ?: ops.lastIndex else pc
+         return Question(pc, until, def)
+     }
+ 
+@@ -126,14 +128,18 @@ internal class RoadAhead(
+ 
+     private fun carries(pc: Int): Boolean = pc in heard || (ops[pc] as? Op.Grant)?.pin in pins
+ 
+-    private fun asks(op: Op): Boolean =
+-        op is Op.Ask || op is Op.Page || (op is Op.Say && op.from == player && !op.meta.dated)
++    private fun asks(pc: Int): Boolean =
++        when (val op = ops[pc]) {
++            is Op.Ask, is Op.Page -> true
++            is Op.Say -> op.from == player && !op.meta.dated && !op.meta.sendsItself && turns?.away(pc) == null
++            else -> false
++        }
++
++    private fun question(pc: Int): InteractionDef? = (ops[pc] as? Op.Ask)?.let { pack.interactions[it.interaction] }
+ 
+-    private fun waits(op: Op): Boolean =
+-        asks(op) && (op !is Op.Ask || pack.interactions[op.interaction].resolve != Resolution.OPTIONAL)
++    private fun waits(pc: Int): Boolean = asks(pc) && question(pc)?.resolve != Resolution.OPTIONAL
+ 
+-    private fun costs(op: Op): Boolean =
+-        waits(op) && (op !is Op.Ask || !pack.interactions[op.interaction].losesPatience())
++    private fun costs(pc: Int): Boolean = waits(pc) && question(pc)?.losesPatience() != true
+ 
+     private fun distances(): List<Int> {
+         val left = MutableList(ops.size.inc()) { NEVER }
+@@ -145,7 +151,7 @@ internal class RoadAhead(
+                     op is Op.Jump -> left[op.to]
+                     op is Op.JumpUnless -> eitherWay(pc, op, left) ?: minOf(left[pc.inc()], left[op.to])
+                     left[pc.inc()] == NEVER -> NEVER
+-                    else -> left[pc.inc()] + if (costs(op)) ONE else NONE
++                    else -> left[pc.inc()] + if (costs(pc)) ONE else NONE
+                 }
+         }
+         return left
+@@ -157,7 +163,7 @@ internal class RoadAhead(
+         first: Op.JumpUnless,
+         left: List<Int>,
+     ): Int? {
+-        val next = (first.to until ops.size).firstOrNull { ops[it] is Op.JumpUnless || waits(ops[it]) } ?: return null
++        val next = (first.to until ops.size).firstOrNull { ops[it] is Op.JumpUnless || waits(it) } ?: return null
+         val second = ops[next] as? Op.JumpUnless ?: return null
+         val term = first.expr.terms.singleOrNull() ?: return null
+         val opposite = second.expr.terms.singleOrNull() == term.copy(negated = !term.negated)
+@@ -183,6 +189,10 @@ internal class RoadAhead(
+ private fun InteractionDef.evidence(): List<PinId> =
+     options.flatMap { it.pins } + parts().filterIsInstance<Target.Pin>().map { it.id }
+ 
++/** An optional question, or a proof that the player may put aside. */
++private fun InteractionDef.canWait(): Boolean =
++    resolve == Resolution.OPTIONAL || (losesPatience() && resolve == Resolution.PATIENCE)
++
+ private fun InteractionDef.losesPatience(): Boolean = present == Presentation.PROOF && resolve != Resolution.COMMIT
+ 
+ private fun InteractionDef.messages(): List<String> =
+diff --git a/sim/src/test/kotlin/studio/sim/BranchRoadsTest.kt b/sim/src/test/kotlin/studio/sim/BranchRoadsTest.kt
+index 46762c407..2fe2833c5 100644
+--- a/sim/src/test/kotlin/studio/sim/BranchRoadsTest.kt
++++ b/sim/src/test/kotlin/studio/sim/BranchRoadsTest.kt
+@@ -60,6 +60,39 @@ internal class BranchRoadsTest {
+         assertTrue(asked.values.all { it > 100 }, "too few of a kind to prove anything: $asked")
+     }
+ 
++    /** The only place to give the proof later stands behind a flag that nobody sets. So whoever gave it is gone by then. */
++    @Test
++    fun aProofThatIsPutAsideIsGivenLaterOnlyWhereSomethingWaits() {
++        val base = LocalPacks.mini.first()
++        val pin = base.pack.pins.first().id
++        val proof = listOf(OptionDef("It", pins = listOf(pin), flags = listOf(FlagId("A"))))
++        for ((negated, closed) in mapOf(false to 2, true to 1)) {
++            val ops =
++                listOf(
++                    Op.Grant(pin),
++                    Op.Ask(0),
++                    Op.JumpUnless(whether("A"), 4),
++                    Op.Lock("Done", true),
++                    Op.JumpUnless(whether("C", negated), 6),
++                    Op.Say(player, Body.Text("Here")),
++                    Op.JumpUnless(whether("A"), 8),
++                    Op.Say(player, Body.Text("There")),
++                    Op.Lock("Done", true),
++                )
++            val question = InteractionDef(Presentation.PROOF, null, Resolution.PATIENCE, "?", null, proof, 6)
++            val pack = EpisodePack(base.pack.header, ops, listOf(question), pins = base.pack.pins)
++            val season = listOf(LoweredEpisode(pack, OpSourceMap(List(ops.size) { base.sources.refs.first() })))
++            val map = BranchMap.of(season, player = player)
++            assertEquals(played(season), map.roads.filter { it.open }.mapTo(mutableSetOf(), ::key), "$negated")
++            assertEquals(closed, map.roads.count { !it.open }, "$negated")
++        }
++    }
++
++    private fun whether(
++        flag: String,
++        negated: Boolean = false,
++    ) = FlagExpr(listOf(FlagExpr.Term(FlagId(flag), negated)))
++
+     @Test
+     fun everyRoadOfMiniIsOpen() {
+         val map = BranchMap.of(LocalPacks.mini)
+diff --git a/sim/src/test/kotlin/studio/sim/RoadDraft.kt b/sim/src/test/kotlin/studio/sim/RoadDraft.kt
+index 679a104aa..51e0fcadd 100644
+--- a/sim/src/test/kotlin/studio/sim/RoadDraft.kt
++++ b/sim/src/test/kotlin/studio/sim/RoadDraft.kt
+@@ -1,11 +1,14 @@
+ package studio.sim
+ 
++import kotlinx.serialization.json.JsonObject
+ import studio.kernel.ContactId
+ import studio.kernel.FlagExpr
+ import studio.kernel.FlagId
+ import studio.kernel.Fold
++import studio.kernel.PhoneId
+ import studio.kernel.PinId
+ import studio.kernel.Rng
++import studio.kernel.StoryInstant
+ import studio.script.model.ContactKind
+ import studio.script.model.ir.Body
+ import studio.script.model.ir.ChoiceResult
+@@ -17,7 +20,9 @@ import studio.script.model.ir.OptionDef
+ import studio.script.model.ir.PinDef
+ import studio.script.model.ir.Presentation
+ import studio.script.model.ir.Resolution
++import studio.script.model.ir.SayMeta
+ import studio.script.model.ir.Target
++import studio.script.model.story.PhoneTurns
+ 
+ /** Small made-up episodes: every shape a road can take, or one shape many times. */
+ internal class RoadDraft(
+@@ -42,9 +47,21 @@ internal class RoadDraft(
+ 
+     fun random(): EpisodePack {
+         body(DEPTH)
++        val asked = questions.indices.associateWith { ops.indexOf(Op.Ask(it)) }
++        for ((index, pc) in asked) questions[index] = closing(questions[index], pc.inc())
+         return finish()
+     }
+ 
++    /** What may wait closes somewhere behind it, or never. */
++    private fun closing(
++        question: InteractionDef,
++        next: Int,
++    ): InteractionDef {
++        if (question.resolve !in setOf(Resolution.OPTIONAL, Resolution.PATIENCE) || coin()) return question
++        val until = next + draw((ops.size - next).inc())
++        return question.run { InteractionDef(present, tool, resolve, prompt, anchor, options, until) }
++    }
++
+     /** Many flags set first and all of them read late, before a line that needs half of them. */
+     fun wide(paired: Boolean): EpisodePack {
+         repeat(WIDE) { ask(listOf(OptionDef("Yes", flags = listOf(FlagId("F$it"))), OptionDef("No"))) }
+@@ -73,6 +90,37 @@ internal class RoadDraft(
+         return finish()
+     }
+ 
++    /** The right pin comes after the proof that wants it, and only to whoever says no in between. */
++    fun aside(): EpisodePack {
++        say(other)
++        proof(LAST, Resolution.PATIENCE, listOf(FlagId("F")))
++        ask(yes("E"))
++        guard("-E") { ops += Op.Grant(pins[LAST].id) }
++        say(me)
++        guard("F") { say(other) }
++        return finish()
++    }
++
++    /**
++     * After yes three messages of the player go by themselves, [away] on a phone nobody holds or else at an hour set
++     * before. After no there is one more to send than after yes.
++     */
++    fun unsent(away: Boolean): EpisodePack {
++        ask(yes("F"))
++        val alone = ops.size + HALF
++        guard("F") {
++            say(me)
++            val meta = if (away) SayMeta() else SayMeta(setAt = StoryInstant(0))
++            repeat(FEW) { ops += Op.Say(me, Body.Text("line ${ops.size}."), meta = meta) }
++        }
++        guard("-F") { repeat(HALF) { say(me) } }
++        say(other)
++        if (!away) return finish()
++        val phone = PhoneId("own")
++        val turns = PhoneTurns(phone, me, listOf(PhoneTurns.Away(phone, alone, alone + FEW - 1)))
++        return finish(mapOf(PhoneTurns.TABLE.name to PhoneTurns.TABLE.encode(turns)))
++    }
++
+     private fun yes(flag: String) = listOf(OptionDef("Yes", flags = listOf(FlagId(flag))), OptionDef("No"))
+ 
+     /** The pin before the right one is the wrong one, and the third stands on no list. */
+@@ -91,9 +139,9 @@ internal class RoadDraft(
+         ops.add(Op.Ask(questions.lastIndex))
+     }
+ 
+-    private fun finish(): EpisodePack {
++    private fun finish(tables: Map<String, JsonObject> = emptyMap()): EpisodePack {
+         ops.add(Op.Lock("End", true))
+-        return EpisodePack(base.header, ops, questions, pins = pins)
++        return EpisodePack(base.header, ops, questions, pins = pins, tables = tables)
+     }
+ 
+     private fun draw(bound: Int): Int {
+diff --git a/sim/src/test/kotlin/studio/sim/RoadSearchTest.kt b/sim/src/test/kotlin/studio/sim/RoadSearchTest.kt
+index a1a2fac42..3a3e6f223 100644
+--- a/sim/src/test/kotlin/studio/sim/RoadSearchTest.kt
++++ b/sim/src/test/kotlin/studio/sim/RoadSearchTest.kt
+@@ -11,6 +11,7 @@ import studio.script.compiler.lower.LoweredEpisode
+ import studio.script.compiler.lower.OpSourceMap
+ import studio.script.model.ProofRules
+ import studio.script.model.TitleManifest
++import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.Op
+ import studio.script.model.pack.TitlePack
+ import kotlin.test.assertEquals
+@@ -111,6 +112,23 @@ internal class RoadSearchTest {
+         assertEquals(fewest, road?.size)
+     }
+ 
++    /** Whoever puts the proof aside can still give it further on, and only then does he hear the last line. */
++    @Test
++    fun aProofThatWasPutAsideStaysOpen() = asFewAsThereAre(RoadDraft(Rng(SEED)).aside())
++
++    /** Nobody types or taps for it, so the way through it is no longer than another. */
++    @Test
++    fun aMessageThatGoesByItselfCostsNoInput() {
++        for (away in listOf(false, true)) asFewAsThereAre(RoadDraft(Rng(SEED)).unsent(away))
++    }
++
++    private fun asFewAsThereAre(pack: EpisodePack) {
++        val start = Vm.run(pack, World.start(title, pack))
++        val goal = pack.ops.lastIndex.dec()
++        val fewest = assertNotNull(AllRoads(pack, null, start).ops[goal])
++        assertEquals(fewest, RoadSearch(pack, null, RoadGoal(setOf(goal))).from(start).road?.size)
++    }
++
+     @Test
+     fun aWideEpisodeIsCrossedInTime() {
+         for (paired in listOf(true, false)) {
