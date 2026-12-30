@@ -1,6 +1,7 @@
 # Start again: Book 3 with fresh crews
 
-Fourth pause, 30 December 2026, 10:20 UTC: the week's limit stands at 74 percent and the owner's line is 75. **All fifteen crews rest, no build runs, everything is on GitHub.** If the owner raises the line, work starts at once; if not, when the week is new, after **5 January 19:00 UTC (6 January 00:30 IST)**. The CTO wakes the crews with a message, **one after the other and not all at once** (fifteen at once cost 13 percent of the week in eighteen minutes).
+**Round fifteen is joined, 30 December 2026, 14:08 UTC.** The week's credit stands at about 90 percent, the line is 95 (decision 140), so no whole crew works: the workers rest since 12:22 UTC, and only a few leads go on alone. Everything stands on GitHub.
+The new week begins on 5 January, 19:00 UTC. The CTO wakes the crews with a message, **one after the other and not all at once** (fifteen at once cost 13 percent of the week in eighteen minutes).
 The crews are the same and keep their sessions. Everything they knew stands in this repository in case a computer is gone. Read this page first, then `README.md` (the rule book, still in force), then your own page `resume/sNN.md`.
 Where two pages differ, the order is: `DECISIONS.md`, this page, `CONTRACT.md`, `README.md`.
 
@@ -8,25 +9,24 @@ Where two pages differ, the order is: `DECISIONS.md`, this page, `CONTRACT.md`, 
 
 | Crew | Phases | Head of `book3/sNN` | Done, broken by a second agent | Built, not checked | Waits for a phone, the story or a build | Not begun |
 |---|---|---|---|---|---|---|
-| S01 | 51 + 55 | 3587c3d8d | 12 | 25 | 0 | 13 |
-| S02 | 52 | a45a792a4 | 10 | 2 | 1 | 12 |
-| S03 | 53 + 61 | 4212de4da | 38 | 1 | 3 | 8 |
-| S04 | 54 + 56 | 91cf4f96e | 24 | 8 | 3 | 15 |
-| S05 | 57 + 60 | 491de7bc0 | 14 | 20 | 3 | 13 |
-| S06 | 58 + 66 | 177b6759a | 18 | 21 | 6 | 5 |
-| S07 | 59 | 0965459d2 | 9 | 13 | 1 | 2 |
-| S08 | 62 | 15bd292f5 | 8 | 16 | 0 | 1 |
-| S09 | 63 | bdf7ae356 | 3 | 19 | 1 | 2 |
-| S10 | 64 | ae30c9cc5 | 1 | 21 | 0 | 3 |
-| S11 | 65 + 75 | 5429abb16 | 2 | 32 | 3 | 13 |
-| S12 | 67 + 74 | e9ac0ea6d | 14 | 8 | 0 | 28 |
-| S13 | 68 + 69 | 78fce09f5 | 26 | 10 | 1 | 13 |
-| S14 | 70 + 71 | d083ac748 | 25 | 6 | 0 | 19 |
-| S15 | 72 + 73 | 446d7041a | 16 | 17 | 0 | 17 |
-| all | 25 phases, 625 pockets | `book3/joined` 857ac4f75 | 220 | 219 | 22 | 164 |
+| S01 | 51 + 55 | 8ddb0e11a | 12 | 25 | 0 | 13 |
+| S02 | 52 | 76b01c471 | 10 | 2 | 1 | 12 |
+| S03 | 53 + 61 | a0b40372a | 38 | 1 | 3 | 8 |
+| S04 | 54 + 56 | d525691df | 24 | 8 | 3 | 15 |
+| S05 | 57 + 60 | 5d8acb418 | 14 | 20 | 3 | 13 |
+| S06 | 58 + 66 | 0d85ed1f1 | 19 | 22 | 5 | 4 |
+| S07 | 59 | 64d27d4f9 | 10 | 12 | 1 | 2 |
+| S08 | 62 | 45ab736b0 | 8 | 16 | 0 | 1 |
+| S09 | 63 | 5908f5f18 | 3 | 19 | 1 | 2 |
+| S10 | 64 | 69a8687ee | 1 | 21 | 0 | 3 |
+| S11 | 65 + 75 | d4f354b74 | 2 | 32 | 3 | 13 |
+| S12 | 67 + 74 | 09ebdc908 | 14 | 8 | 0 | 28 |
+| S13 | 68 + 69 | 6828e6c31 | 26 | 10 | 1 | 13 |
+| S14 | 70 + 71 | 4f1329a08 | 25 | 8 | 0 | 17 |
+| S15 | 72 + 73 | 0e15a88a9 | 16 | 17 | 0 | 17 |
+| all | 25 phases, 625 pockets | `book3/joined` b1520ffa5 | 222 | 221 | 21 | 161 |
 
-**Saved work, tried by the CTO at the pause** (01:55 UTC, applied in a throwaway index, nothing compiled): 40 of 44 `wip/sNN-*` patches of these two evenings apply on the base they name. The other four are meant so: `s02-d-folders` goes on `s02-d` ·
-`s06-b-4` on `s06-b-1` and its tests · `s06-d-recap` on a3d883e88 with `s06-d-tests` · `s14-composed-journal` on S11's trial tree. S11's older `.mbox` files have a note in their first line: `sed 1d file | git am -3`.
+**Saved work** lies as patches in `docs/book3/wip/` of each crew's own branch; the base stands in the first line. They were tried last at 01:55 UTC of 30 December, the newer ones by their crews only. S11's older `.mbox` files have a note in their first line: `sed 1d file | git am -3`.
 
 The table counts only the 25 pockets of each phase. The board also counts the message forms of Phase 63 (P63.26 and up), so its numbers are higher.
 
@@ -37,19 +37,20 @@ on `book2/work-*` by another team: read them, never touch them. Our Phase 75 is 
 
 ## The way from here, in this order
 
-**1. Common ground first.** `book3/joined` holds round fourteen: code cb34c1920 (615039ca9 with its pages), joined by S11 on 30 December at 09:31 UTC. It is round thirteen (b163cd44d, all fourteen crews) and four hashes above it: S10 843082774, S09 521ef9721, S01 b66fd52f4, S06 e21698dc4. Pure modules whole 4,553 tests, 0 failed.
-Android: the eight modules that round fourteen touches 3,788 tests, 1 red, `ChannelSheetShotsTest` in a whole run of `:surfaces` (S03; green alone), `:app` 435, 0 failed; the other twelve ran whole on round thirteen (4,642 tests in all, the same one red). Guards, seams, API pages, every test source and the APK are green on the commit itself;
-on an emulator with Android 11 the app of round thirteen went on with an evening that the old version had saved. The numbers per module: `resume/s11.md`, section 1. **Not run:** a phone, the emulator on round fourteen, `fresh.sh`, the tool tests, detekt and ktlint over the merged tree.
-After the wake each crew takes this `joined` in once and reads its lines on `hand/s11.md`. **Because it is the second join after `AUDIT-5.md`, six independent readers and one sceptic break the joined tree first of all.** Then each crew's first piece, in the order in which the CTO wakes them:
-- **These want a breaker who did not build:** writer-1 and writer-5 (S14's compiler rules: S01 breaks), the shut lock with two ways (S06 e21698dc4: S14 breaks), the robot's hands (S01 b66fd52f4: S09 breaks), the case table in the save (kill-2, S15: S07 breaks). Broken already: S06's three rules (S14), the calls of S10 (S08), the memory of the tools (S02), writer-4 and kill-5 of S09 (S01), the hands for a post and a comment of S09 and the page of S10 that sleeps under a call (S15 446d7041a, 46 tests in `wip/s15-breaks-s09-s10.patch`, one red on purpose), the film in a conversation of S04 (S13 78fce09f5, 13 tests in `wip/s13-breaks-s04.patch`, not yet run against the broken rules).
-- **S01:** `wip/s01-desk.patch`; the 27 breaks that no test noticed; reach-4; it reads the rows of decision 138.
-- **S02:** the nine red tests of P52.09 to .12, then P52.14 with `Device.folders`, for which S06 waits; S04's `wip/s04-K2.patch` before format 3 closes: a kept frame is weighed again by a new cut, so an answer already given can change.
-- **S03:** `ChannelSheetShotsTest`; names of tests in 22 rows (honest-5); a second agent for the kept pages, the arrow and the audit at rest.
-- **S04:** a film page starts again after the phone was killed: `ToolMemory` around it (`wip/s04-film-killed.patch`), and with it together-6; a page that uses `Covered` without a window wants `GlassPage` too. From S13: when she writes while he watches, Back may not bring him to his line (`wip/s13-breaks-s04-open.txt`, app or test, not known); the lock must not close the film, it waits under it as every page does (134, 139); a film that failed gets its own button to try again.
-- **S05:** two suspicions, read and not tested: a photo of a later episode in a testers' build (`Placeholders.kt` meets `TitleCut`), two report pages that can give a tester away (`PanelBasis.kt`).
-- **S06:** the question that vanishes while the story is busy (P66.07, `s06-g-2`). **S07:** the walk of Phase 68 to its summary, honest-4. **S08:** the bench is gone when he turns the phone while it rings (`BenchDoor.opened` into `ToolMemory.Page`, S15's red test); the faults of P62.07, 141 breaks that wait. **S09:** S15's tests; two tests for P63.29 (`hand/s01.md`), the rows of every answer (138; the search over the 37 forms is in `resume/s09.md`), a batch of breaks that opens P63.02.
-- **S12:** P67.16 opens its timeline (`wip/s12-w.patch`). **S13:** the walk of Phase 59 (130), a kept length that outlives the app (`wip/s13-c-kept-length.txt`), the reading tests of all crews again (128); before that the three tests it still owes S04. **S14:** P71.22 under decision 137, read and not run. **S10:** S15's tests. **S15:** P72.07 wants one more test in the shell.
-- **S11:** ktlint is red in ten files of the joined tree (`PlayingTitle.kt`, `TimelineBook.kt`, `LockCheck.kt`, `FilmPages.kt` and others); the bundle of P65.21 to .23 and Phase 75; the detekt lines by crew (`wip/s11-detekt.txt`); round fifteen when the CTO names it.
+**1. Common ground first.** `book3/joined` holds round fifteen: code 1fdc4a617 (b1520ffa5 with its pages), joined by S11 on 30 December at 14:08 UTC. It is round fourteen (cb34c1920) and above it: S07 4ffa28c1d, S09 d896e8590, S10 b3969451b, S04 7a815f0e7, S08 36cf26f72, S05 82e3ecdd3, S01 a0362c39a, S14 9f33042e8, S06 8012e73b8. Pure modules whole 4,726 tests, 0 failed, `compileTitles` and `simTitles` with them. Android, all twenty modules whole: 4,750 tests, 1 red, `ChannelSheetShotsTest` (S03; green alone); `:app` 444, 0 failed. Guards, seams, API pages, every test source and the APK are green on the commit itself.
+One speed limit (`ReplayerTest`) is red beside another build and green alone (37,410 of 20,000 inputs a second).
+The numbers per module: `resume/s11.md`, section 1. **Not run:** a phone, `fresh.sh`, the tool tests, detekt and ktlint anew. The owner has had a test app of round fourteen (cb34c1920, sixteen practice titles, no story) since 30 December, 13:55 UTC: what is reported from a real phone comes before everything below.
+After the wake each crew takes this `joined` in once and reads its lines on `hand/s11.md`, and **its lines in `AUDIT-6.md` (23 findings, 12 serious) with decisions 141 to 145.** The serious ones come first, each with its red test before the mend. Then each crew's next piece, in the order in which the CTO wakes them:
+- **These want a breaker who did not build:** writer-1 and writer-5 (S14's compiler rules, P70.06, P70.10, P71.11, P71.12: S01 breaks), the shut lock and the open question (S06 P58.08, P66.07, P58.17: S14 breaks), the robot's hands (S01 P55.01, P55.10: S09 breaks), the case table in the save (S15 P72.07: S07 breaks), the early builds and the two report pages (S05 P57.13, P60.11, P57.06: S15 breaks), the open bench (S08 P62.21, P62.07: S10 breaks).
+- **S01:** honest-1 with writer-3 (`InHand`), honest-3 with writer-3 (`FairPlay.picture()`), writer-2, honest-2 with S06 (decision 145), writer-4, reach-4; `wip/s01-rows.patch` was never compiled; the breaks that no test noticed.
+- **S02:** `wip/s02-k1.patch` (a kept frame, 21 of 21 green, not joined) and `wip/s02-d.patch` (`Device.folders`, compiled, not run; S06 waits for it), then the nine red tests of P52.09 to .12.
+- **S03:** its four patches and five red tests (`resume/s03.md`); `ChannelSheetShotsTest`; a second agent for the kept pages.
+- **S04:** a film page starts again after the phone was killed (`wip/s04-film-page.patch`), the lost line, together-4, the wall, `wip/s04-K2.patch`.
+- **S05:** a yes to a room covers its views too (P60.09); sums over two editions that differ by fewer than five.
+- **S06:** reach-1, reach-2 and reach-3 with S09 and S01 (138, 145), kill-2, honest-2. **S09:** `nothing()` first, then `phrase(..)` (141), the row of every answer for each way of asking. **S08:** `wip/s08-lead-touch-and-late-answer.patch`; P62.13 to .24 have no verdict yet.
+- **S10:** together-3, senses-4 and senses-5; together-1 and -2 are mended (b3969451b) and want a breaker who is not S10 (S08). **S14:** kill-1 first, then what it saw beside its mend (at 2.0 "All papers" is cut; the places of a chain lie under the written answers); senses-1 and -2 are mended (9f33042e8) and want a breaker (S15); then `s14-robot.patch`. **S13:** senses-3 and the one reading test over every question of every practice title (143). **S15:** honest-4 (one line and its test, tried by the sceptic). **S07:** the test of the roads over every tool (144), the walk of Phase 68.
+- **Three sessions wait for the owner's yes, which can be given only inside them:** S04 (film tests), S02 (folder tests), S01 (one compile). No other session does their refused step for them; the lines above that need it wait.
+- **S12:** P67.16 and P67.17 (`wip/s12-w.patch`, `wip/s12-l.patch`). **S11:** its field kit (P65.21 to .23) and Phase 75; the detekt lines by crew (`wip/s11-detekt.txt`); round sixteen when the CTO names it.
 
 **2. Check what is built.** Each crew breaks its built pockets on purpose, a second agent and never the builder, and moves them to done or mends them. A crew with more than six unchecked pockets builds nothing new
 (decisions 23, 27, 41, 65, 85). The first to mend, because a writer would lose a chapter by it: the serious points of `AUDIT-4.md` on P55.01, .03, .04 and .09. Then `HOLES.md` (its lines by crew), `roadmap/sNN.md` (what the 175-phase roadmap asks and we lack, serious ones first; decisions 93 to 99) and the audits: what `AUDIT-1` to `AUDIT-4` found and is not mended yet.
@@ -99,7 +100,7 @@ its 25 rows say done or a true `pending-…`.
 - One session that writes no app code: it reads all fifteen hand pages every 15 minutes with `python3 tools/book3/board.py --ask`, answers, decides, writes decisions into `DECISIONS.md` on `book3/joined`, reads the real
   diff and test of one or two pockets, and sees that nobody stands still. It writes only in `docs/book3/` on `book3/joined`.
 - A crew that has not pushed for 25 minutes gets a look; a session that waits for a permission is told to the owner in the first line of the next report, with its name.
-- The next free decision is **140**; read 93 to 139 first (roadmap V2, order, cinema rows, the shared scene). Decisions are short, give the reason, and correct an older one openly.
+- The next free decision is **146**; read 93 to 145 first (roadmap V2, order, cinema rows, the shared scene). Decisions are short, give the reason, and correct an older one openly.
 - Independent check rounds (six readers and one sceptic, the crews with the most unchecked pockets) after each second round of the join.
 - The owner is no engineer, works from a phone, and gets short reports in Hindi or Hinglish with Indian time: what changed, what is wrong, what only he can do. No jargon and no invented success.
 - The owner speaks of 175 phases in seven books. The plan in this repository (branch `orders`, folder `plan/`, 26 December) has 150 in six; the longer one is on the branch `roadmap/eyes-175-v2` since

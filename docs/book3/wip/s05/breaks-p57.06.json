@@ -1,0 +1,110 @@
+{
+ "cli": [
+  [
+   [
+    "nothingOfALaterEpisodeIsInAnyByte",
+    "script/cli/src/main/kotlin/studio/script/cli/TitleCut.kt",
+    "places = whole.places - places.gone",
+    "places = whole.places"
+   ],
+   [
+    "nothingOfALaterEpisodeIsInAnyByte",
+    "script/cli/src/main/kotlin/studio/script/cli/TitleCut.kt",
+    "gate.words(plainKeys = false).none { it in episodes.gone || it in pins.gone }",
+    "gate.words(plainKeys = false).none { it in episodes.gone }"
+   ],
+   [
+    "nothingOfALaterEpisodeIsInAnyByte",
+    "script/cli/src/main/kotlin/studio/script/cli/ReleasedTitle.kt",
+    "if (known) pin else",
+    "if (known || pins.size > 0) pin else"
+   ],
+   [
+    "nothingOfALaterEpisodeIsInAnyByte",
+    "script/cli/src/main/kotlin/studio/script/cli/TitleCut.kt",
+    "it.thread.value !in later && (gone",
+    "(gone"
+   ],
+   [
+    "anOldMessageOfALaterDayGoes",
+    "script/cli/src/main/kotlin/studio/script/cli/TitleCut.kt",
+    "(gone.isEmpty() || it.at <= end)",
+    "(gone.isEmpty() || it.at >= end || it.at <= end)"
+   ],
+   [
+    "whatNobodyNamesIsRefusedByName",
+    "script/cli/src/main/kotlin/studio/script/cli/TitleCut.kt",
+    "if (nobody.isNotEmpty()) refuse",
+    "if (nobody.size > 1) refuse"
+   ],
+   [
+    "aPictureTakesTheKeyOfTheFirstEpisodeThatNamesIt",
+    "script/cli/src/main/kotlin/studio/script/cli/ReleasedTitle.kt",
+    "kept.find { episode ->",
+    "kept.findLast { episode ->"
+   ],
+   [
+    "whatWasSealedComesBackBitByBit",
+    "script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt",
+    "else slots.getValue(path)\n",
+    "else slots.values.first()\n"
+   ]
+  ],
+  [
+   [
+    "nothingOfALaterEpisodeIsInAnyByte",
+    "script/cli/src/main/kotlin/studio/script/cli/TitleCut.kt",
+    "whole.assets.filterKeys { here.nameThe(it) }",
+    "whole.assets.filterKeys { anywhere.nameThe(it) }"
+   ],
+   [
+    "thePhoneReadsWhatIsLeft",
+    "script/cli/src/main/kotlin/studio/script/cli/TitleCut.kt",
+    "unused + used.filter { folder -> files.any { it.details.folder == folder.id } }",
+    "unused + used"
+   ],
+   [
+    "aSaveOfTheFirstEpisodeGoesOnWhenTheSecondArrives",
+    "script/cli/src/main/kotlin/studio/script/cli/ReleasedTitle.kt",
+    "JsonObject(body + (PINS to JsonArray(rows)))",
+    "JsonObject(body + (PINS to JsonArray(rows.dropLast(1))))"
+   ],
+   [
+    "theWriterIsToldInCountsWhatNoRuleCanDecide",
+    "script/cli/src/main/kotlin/studio/script/cli/TitleCut.kt",
+    "threads to \"threads of the cast",
+    "NONE to \"threads of the cast"
+   ],
+   [
+    "aTableNobodyKnowsIsCutRowByRow",
+    "script/cli/src/main/kotlin/studio/script/cli/PackWords.kt",
+    "if (kept || words.any { it in names.gone }) !kept else null",
+    "if (words.any { it in names.gone }) !kept else null"
+   ],
+   [
+    "aBuildThatDoesNotOpenAgainIsNeverLeftStanding",
+    "script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt",
+    "if (!released.opensAgain(build, guests.firstOrNull(), trusted))",
+    "if (released.episodes.isEmpty())"
+   ]
+  ]
+ ],
+ "logic": [
+  [
+   [
+    "aSealedBuildHoldsNoOpenTitle",
+    "build-logic/convention/src/main/kotlin/ReleaseSeals.kt",
+    "            if (sealedBuild && titles != requested) reject(\"an open title in a sealed build\")\n",
+    ""
+   ]
+  ],
+  [
+   [
+    "noPlainPackLiesAnywhereBesideASealedTitle",
+    "build-logic/convention/src/main/kotlin/ReleaseSeals.kt",
+    "sealedBuild && titles != requested",
+    "sealedBuild && titles.isEmpty()"
+   ]
+  ]
+ ]
+}

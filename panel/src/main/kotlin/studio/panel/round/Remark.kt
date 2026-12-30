@@ -3,12 +3,14 @@ package studio.panel.round
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import studio.panel.BrokenHow
 import studio.panel.GroupCounts
 import studio.panel.PanelDay
 import studio.panel.PanelFact
 import studio.panel.PanelLine
 import studio.panel.PanelReply
 import studio.panel.PanelWords
+import studio.panel.ReplyAbout
 
 /** What has become of a remark. Every state but the first closes it, and none is closed in silence. */
 @Serializable
@@ -29,7 +31,7 @@ public enum class RemarkState {
     NOT_UNDERSTOOD,
 }
 
-/** What a remark stands on. Without one of these two there is no remark. */
+/** What a remark stands on. Without one of these three there is no remark. */
 @Serializable
 public sealed interface RemarkGround {
     /** So many were [lost] of the [players] who came there. */
@@ -53,8 +55,30 @@ public sealed interface RemarkGround {
         val day: PanelDay,
     ) : RemarkGround
 
+    /** Of the [players] who came there it broke under so many. It is not the story that has to answer for it. */
+    @Serializable
+    @SerialName("broke")
+    @ConsistentCopyVisibility
+    public data class Broke internal constructor(
+        val how: BrokenHow,
+        val under: Int,
+        val players: Int,
+    ) : RemarkGround {
+        init {
+            require(players >= GroupCounts.SMALLEST && under in ONE..players)
+        }
+    }
+
     public companion object {
         private const val ONE = 1
+
+        public fun of(
+            counts: GroupCounts<PanelFact>?,
+            how: BrokenHow,
+        ): RemarkGround? =
+            PanelFact.Broke(how).let { broke ->
+                counts?.takeIf { broke in it.answers }?.let { Broke(how, it.of(broke), it.players) }
+            }
 
         public fun of(counts: GroupCounts<PanelFact>?): RemarkGround? =
             counts?.takeIf { PanelFact.Loss.ANY in it.answers }?.let { Count(it.of(PanelFact.Loss.ANY), it.players) }
@@ -99,10 +123,24 @@ public data class Remark internal constructor(
 ) {
     public val state: RemarkState get() = steps.last().state
 
+    private val broke: BrokenHow? get() = (ground as? RemarkGround.Broke)?.how
+    private val wrote: PanelDay? get() = (ground as? RemarkGround.Words)?.day
+
+    /** What broke is mended, or somebody writes down why it is not. Nobody is asked what he meant by it. */
+    internal fun takes(step: RemarkStep): Boolean =
+        step.follows(steps.last()) && !(broke != null && step.state == RemarkState.NOT_UNDERSTOOD)
+
     /** What he is told after [round], and nothing while the remark was still open then. */
     internal fun reply(round: Int): PanelReply? {
-        val step = steps.lastOrNull { it.round <= round }?.takeIf { it.state != RemarkState.OPEN }
-        return step?.said?.let { PanelReply(place.at, place.until, place.clock, it) }
+        val step = steps.lastOrNull { it.round <= round } ?: return null
+        val about =
+            when (step.state) {
+                RemarkState.OPEN -> return null
+                RemarkState.CHANGED -> ReplyAbout.CHANGED
+                RemarkState.KEPT -> ReplyAbout.KEPT
+                RemarkState.NOT_UNDERSTOOD -> ReplyAbout.ASKED
+            }
+        return step.said?.let { PanelReply(place.at, place.until, place.clock, it, about, broke, wrote) }
     }
 }
 
@@ -144,7 +182,7 @@ public class Remarks private constructor(
             }
 
             is Row.Became -> {
-                val old = all.find { it.number == row.remark }?.takeIf { row.step.follows(it.steps.last()) }
+                val old = all.find { it.number == row.remark }?.takeIf { it.takes(row.step) }
                 val new = old?.copy(steps = old.steps + row.step)
                 new?.let { Remarks(all.map { if (it === old) new else it }, unread) }
             }

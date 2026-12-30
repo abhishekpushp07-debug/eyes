@@ -37,6 +37,14 @@ import kotlin.test.assertEquals
 /** The same title with another `title.pack`. */
 internal fun TitleFolder.with(pack: TitlePack) = TitleFolder(pack, files + (TITLE_PACK to pack.encode()))
 
+/** Every byte, and what stands inside a compressed pack: whatever somebody could read out of a build that he opened. */
+internal fun TitleFolder.everything(): String =
+    buildString {
+        append(index().decodeToString()).append(pack.json())
+        for ((path, bytes) in files) append(path).append(String(bytes, Charsets.ISO_8859_1))
+        for (episode in EpisodeFile.all(this@everything)) append(episode.pack.json())
+    }
+
 /** The mini title with what it is too small to have: pictures, files, places, people and old messages of each episode. */
 internal object PracticeTitle {
     const val FIRST = "s1/e01"

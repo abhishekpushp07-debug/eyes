@@ -46,6 +46,12 @@ class RefusalTest {
                 move()
                 season.resolve("e1.txt").appendText("\n")
             },
+            "STORY_CHAPTER_GONE" to {
+                file("e1.txt", chapter(1))
+                file("e2.txt", chapter(2))
+                move()
+                for (folder in listOf(season, drafts)) folder.resolve("e2.txt").deleteExisting()
+            },
             "STORY_TITLE_GONE" to {
                 file("e1.txt", chapter(1))
                 move()

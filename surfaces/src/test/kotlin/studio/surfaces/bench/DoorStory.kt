@@ -37,6 +37,7 @@ import studio.script.model.pack.TitlePack
 import studio.script.model.story.SoundBench
 import studio.script.model.story.SoundTable
 import studio.testkit.VirtualDirector
+import studio.ui.phone.glass.Glass
 import studio.ui.phone.plugin.AudioSlot
 import studio.ui.phone.plugin.VoicePlayback
 import studio.ui.phone.plugin.VoiceTarget
@@ -49,6 +50,8 @@ import kotlin.coroutines.ContinuationInterceptor
 @Suppress("MagicNumber")
 internal class DoorStory(
     bench: SoundBench,
+    /** The phone goes dark after his first answer, and the evening goes on when he unlocks it. */
+    private val dark: Boolean = false,
 ) : AutoCloseable {
     private val me = Contact(ContactId("me"), "B", kind = ContactKind.ME)
     private val sender = Contact(ContactId("sender"), "Kit")
@@ -71,13 +74,15 @@ internal class DoorStory(
     val pack =
         EpisodePack(
             PackHeader(manifest.id, SeasonId("s"), 1, "", StoryDate(2024, 1, 1), ""),
-            listOf(
+            listOfNotNull(
                 Op.Enter(chat),
                 voice("note"),
                 voice("plain"),
                 Op.Ask(0),
-                Op.Ask(1),
-                Op.Ask(2),
+                Op.Lock("Later", false).takeIf { dark },
+                Op.Ask(1).takeUnless { dark },
+                Op.Ask(2).takeUnless { dark },
+                voice("late").takeIf { dark },
                 Op.Lock("End", true),
             ),
             listOf(
@@ -176,4 +181,11 @@ internal class ChatVoice : AudioSlot {
         target: VoiceTarget,
         rate: Float,
     ) = Unit
+}
+
+/** The phone sets it when it draws a call over itself. */
+internal fun Glass.inFront(called: Boolean) {
+    Glass::class.java.methods
+        .single { it.name.startsWith("setCalled") }
+        .invoke(this, called)
 }

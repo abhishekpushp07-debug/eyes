@@ -1,1 +1,56 @@
-[["theSameValuesStandInAllThree", "script/model/src/main/kotlin/studio/script/model/words/P57AfterWords.kt", "\"\u0926\u093f\u0928 {day}, {clock}\"", "\"\u0926\u093f\u0928 {day}, {day}\""], ["nonePromisesMoreThanTheSealDoes", "script/model/src/main/kotlin/studio/script/model/words/P57PageWords.kt", "\"It is all gone. Thank you.\"", "\"No one can find out that you were here.\""], ["everySentenceIsThereInThreeLanguages", "script/model/src/main/kotlin/studio/script/model/words/P57Words.kt", "Line(\"Tayyar\", \"\u0924\u0948\u092f\u093e\u0930\", \"Ready\")", "Line(\"\u0924\u0948\u092f\u093e\u0930\", \"\u0924\u0948\u092f\u093e\u0930\", \"Ready\")"], ["withoutALinkNoLetterSaysWhereTheAppIs", "script/cli/src/main/kotlin/studio/script/cli/round/RoundLetters.kt", "P60LetterWords.LINK.takeIf { link != null }", "P60LetterWords.LINK.takeIf { link != \"\" }"], ["everybodyReadsHisOwnLanguage", "script/cli/src/main/kotlin/studio/script/cli/round/RoundLetters.kt", "{ it.text(guest.language.tag) }", "{ it.text(\"en\") }"], ["nonePromisesMoreThanTheSealDoes", "script/model/src/main/kotlin/studio/script/model/words/P60LetterWords.kt", "\"The app is here: {link}\"", "\"The app is safe here: {link}\""], ["aPictureIsTracedByItsMark", "script/cli/src/main/kotlin/studio/script/cli/TraceCommand.kt", ": a picture of a black page names nobody\"", "\""]]
+[
+ [
+  "theSameValuesStandInAllThree",
+  "script/model/src/main/kotlin/studio/script/model/words/P57AfterWords.kt",
+  "\"दिन {day}, {clock}\"",
+  "\"दिन {day}, {day}\""
+ ],
+ [
+  "nonePromisesMoreThanTheSealDoes",
+  "script/model/src/main/kotlin/studio/script/model/words/P57PageWords.kt",
+  "\"It is all gone. Thank you.\"",
+  "\"No one can find out that you were here.\""
+ ],
+ [
+  "everySentenceIsThereInThreeLanguages",
+  "script/model/src/main/kotlin/studio/script/model/words/P57Words.kt",
+  "Line(\"Tayyar\", \"तैयार\", \"Ready\")",
+  "Line(\"तैयार\", \"तैयार\", \"Ready\")"
+ ],
+ [
+  "withoutALinkNoLetterSaysWhereTheAppIs",
+  "script/cli/src/main/kotlin/studio/script/cli/round/RoundLetters.kt",
+  "P60LetterWords.LINK.takeIf { link != null }",
+  "P60LetterWords.LINK.takeIf { link != \"\" }"
+ ],
+ [
+  "everybodyReadsHisOwnLanguage",
+  "script/cli/src/main/kotlin/studio/script/cli/round/RoundLetters.kt",
+  "{ it.text(guest.language.tag) }",
+  "{ it.text(\"en\") }"
+ ],
+ [
+  "nonePromisesMoreThanTheSealDoes",
+  "script/model/src/main/kotlin/studio/script/model/words/P60LetterWords.kt",
+  "\"The app is here: {link}\"",
+  "\"The app is safe here: {link}\""
+ ],
+ [
+  "aPictureIsTracedByItsMark",
+  "script/cli/src/main/kotlin/studio/script/cli/TraceCommand.kt",
+  ": a picture of a black page names nobody\"",
+  "\""
+ ],
+ [
+  "everyDoorHasItsLetterAndEveryLetterItsCode",
+  "script/cli/src/main/kotlin/studio/script/cli/round/RoundLetters.kt",
+  "Words.of(spoken)",
+  "Words.of(guest.language.tag)"
+ ],
+ [
+  "theNextLetterSaysThatADayMayBeginAgain",
+  "script/model/src/main/kotlin/studio/script/model/words/P60LetterWords.kt",
+  ", or at worst from the start of that day.",
+  "."
+ ]
+]

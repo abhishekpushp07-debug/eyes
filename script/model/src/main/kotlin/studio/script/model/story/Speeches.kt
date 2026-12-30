@@ -14,7 +14,7 @@ import studio.script.model.FrozenListSerializer
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
 public data class Speech(
-    val name: String,
+    @Words val name: String,
     @Serializable(with = FrozenListSerializer::class)
     val breaths: List<StoryLine>,
     @EncodeDefault(EncodeDefault.Mode.NEVER)

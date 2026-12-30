@@ -55,9 +55,9 @@ public class ToolMemory {
 
     private fun all() = left + shown.mapValues { it.value.performSave().toMap() }
 
-    /** He begins this story again, or throws it away. */
+    /** He begins this story again, or throws it away. A tool that is still on the screen then has nothing to leave behind. */
     public fun forget(title: TitleId) {
-        left.keys.removeAll { it.startsWith("${title.value}/") }
+        for (names in listOf(left.keys, shown.keys)) names.removeAll { it.startsWith("${title.value}/") }
     }
 
     /**
@@ -108,7 +108,7 @@ public class ToolMemory {
         DisposableEffect(table) {
             shown[name] = table
             onDispose {
-                if (shown[name] === table) shown.remove(name)
+                if (!shown.remove(name, table)) return@onDispose
                 left.remove(name)
                 if (waits()) left[name] = table.performSave().toMap()
                 val pages = left.keys.filterNot(::isQuestion)
@@ -139,7 +139,10 @@ public class Steady<T : Any>(
 /** The app puts it above everything that takes the phone off the screen. Null: the phone remembers for itself. */
 public val LocalToolMemory: ProvidableCompositionLocal<ToolMemory?> = staticCompositionLocalOf { null }
 
-/** One thing of one evening, under the same name in every sitting. The name of a question is its number. */
+/**
+ * One thing of one evening, under the same name in every sitting. The name of a question is its number. An old evening that is
+ * played beside the first save (`Loader.Slot.Replay`, which no app opens today) needs a name of its own here, or it clears that table.
+ */
 internal fun SessionState.nameOf(thing: Any): String =
     "${episode.title.value}/${episode.season.value}/${episode.episode}/$thing"
 

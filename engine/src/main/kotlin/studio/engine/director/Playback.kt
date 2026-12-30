@@ -71,6 +71,12 @@ internal class Playback(
     var restoredDraft: Int? = null
     var typingMs = ZERO_MS
     var midLock = false
+
+    /** The next in the queue belongs to a scene. */
+    var sceneNext = false
+
+    /** No beat begins and none runs out where he cannot see it. It goes on when nothing lies over the phone any more. */
+    val unseenScene: Boolean get() = clocks.hides && (sceneNext || current.scene != null)
     var examined: (Int) -> Boolean = { false }
     val cueBus = CueBus()
     var lastContext: Ctx? = null
@@ -164,8 +170,10 @@ internal class Playback(
             hold?.let(::enqueueHold)
             enqueueArrival(event, reply)
         }
+        if (ctx == OpContext.InScene) queue.add { sceneNext = true }
         // Check the focus at delivery. The reader may have moved during the gap.
         queue.add {
+            sceneNext = false
             typingMs = ZERO_MS
             paidHoldMs = ZERO_MS
             attend(event)
@@ -247,7 +255,7 @@ internal class Playback(
         timer = null
         if (current.mode == DirectorMode.WAITING_FOCUS) {
             elapseNudge(duration)
-        } else {
+        } else if (!unseenScene) {
             waitMs = (waitMs - duration).coerceAtLeast(ZERO_MS)
         }
         receipts.elapse(duration)
@@ -265,7 +273,8 @@ internal class Playback(
     private fun drain() {
         waitMs = fitted(waitMs)
         while (queue.isNotEmpty() && waitMs == ZERO_MS) {
-            if (midLock || current.mode == DirectorMode.ENDED || current.mode == DirectorMode.WAITING_FOCUS) break
+            if (midLock || unseenScene) break
+            if (current.mode == DirectorMode.ENDED || current.mode == DirectorMode.WAITING_FOCUS) break
             rewait = null
             queue.removeFirst().invoke(this)
             waitMs = if (skipping && !fixed) ZERO_MS else fitted(waitMs)
