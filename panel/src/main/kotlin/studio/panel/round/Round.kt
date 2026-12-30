@@ -158,9 +158,11 @@ private class RoundReader(
         val placeholders = yeses(story, "placeholders")
         val accepted = if (ACCEPTED in story) yeses(story, ACCEPTED) else null
         val rows = placeholders.size + accepted.orEmpty().size
-        ofPlaceholder.firstOrNull { name -> written.count { it == name } > rows }?.let { wrong(it, TWICE) }
+        ofPlaceholder.firstOrNull { it.times() > rows }?.let { wrong(it, TWICE) }
         return RoundStory(title, season, through, placeholders, accepted)
     }
+
+    private fun String.times(): Int = written.count { it == this }
 
     private fun yeses(
         story: Fields,
