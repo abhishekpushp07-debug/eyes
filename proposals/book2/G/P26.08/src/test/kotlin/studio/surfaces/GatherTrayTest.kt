@@ -97,6 +97,75 @@ internal class GatherTrayTest {
         assertNull(journal.outstanding)
     }
 
+    private fun declinedChoiceThenReplacement(committed: Boolean) = open().use { journal ->
+        val tray = mount(journal)
+        val board = journal.board
+        val view = tray.View()
+        val find = view.read()!!.find!!
+        val request = find()!!
+        val choices = view.choices(request)!!
+        shown = listOf(pin.copy(label = "Changed"), file)
+        assertNull(choices.first().begin())
+        assertNull(journal.outstanding)
+        assertSame(request, board.pending)
+        val child = choices[1].begin()!!
+        val id = Identity("trial", 1)
+        assertEquals(id, board.checkpoint(child)!!.id)
+
+        reads = 0
+        assertTrue(tray.replace { error("retired projection") })
+        fun blocked() {
+            assertFalse(journal.acknowledgeSubmission(id))
+            assertNull(find())
+            assertNull(choices.first().begin())
+            assertNull(choices[1].begin())
+            assertNull(view.choices(request))
+            assertNull(view.read())
+            assertNull(board.find())
+            assertNull(board.pending)
+            assertTrue(board.chips.isEmpty())
+            assertSame(child, journal.outstanding)
+            assertEquals(0, reads)
+        }
+        assertFalse(board.reconcile(child))
+        blocked()
+        var replacementReads = 0
+        val replacement = {
+            replacementReads++
+            Projection(accepted, listOf(file.copy(label = "New paper"), row))
+        }
+        assertTrue(tray.replace(replacement))
+        assertTrue(journal.receipt(child, committed))
+        assertFalse(board.receive(child, !committed))
+        blocked()
+        assertTrue(board.reconcile(child))
+        assertNull(journal.outstanding)
+        assertNull(board.find())
+        assertEquals(0, reads)
+        assertEquals(0, replacementReads)
+
+        val reading = view.read()!!
+        assertEquals(if (committed) listOf("New paper") else emptyList(), reading.rows.map { it.label })
+        assertTrue(tray.replace(replacement))
+        assertNull(reading.find!!())
+        assertNull(board.find())
+        assertEquals(1, replacementReads)
+        val fresh = view.read()!!.find!!
+        assertNull(board.pending)
+        assertEquals(2, replacementReads)
+        val next = fresh()!!
+        assertNotSame(request, next)
+        assertEquals(3, replacementReads)
+        val selected = view.choices(next)!!.single { it.kind == Kind.ROW }.begin()!!
+        assertEquals(id.copy(number = 2), board.checkpoint(selected)!!.id)
+        assertTrue(board.receive(selected, true))
+        assertEquals(if (committed) listOf(file.key, row.key) else listOf(row.key), board.chips)
+        assertEquals(0, reads)
+    }
+
+    @Test fun replacementAfterDeclinedChoiceAndAcceptedFile() = declinedChoiceThenReplacement(true)
+    @Test fun replacementAfterDeclinedChoiceAndRefusedFile() = declinedChoiceThenReplacement(false)
+
     @Test fun terminalReceiptAcrossReopenRequiresAcknowledgementRebuildAndFreshPress() {
         val child = open().use { journal ->
             val tray = mount(journal)

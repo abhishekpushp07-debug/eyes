@@ -3,6 +3,18 @@
 Run `bash check.sh /path/to/compiler-libs` with Kotlin 2.5.0, JUnit 4.13.2, Hamcrest 1.3 and JDK 21.
 The runner compiles JVM 17 sources with warnings treated as errors.
 
+For the mounted JVM picker, run `bash P26.08/check.sh LIB .` from the shared draft directory.
+The second argument locates P31.17 and P34.10. The runner verifies the four Kotlin sources in
+`host/sources.sha256` before compiling. It uses the existing synthetic paper fixture and runs
+four PickerReplacementTest cases alongside the standalone suite.
+
+The first panel dismisses itself during its eligibility check. Its declined claim leaves the
+same Find available. A second panel reserves a file, then a new frame and provider take over.
+Acceptance and refusal each run with a successful acknowledgement and with a temporary loss
+of the journal directory during acknowledgement. Neither an early parent acknowledgement nor
+the terminal receipt alone permits a lookup. After settlement, even an equal reinstall requires
+a new reading and a fresh press. These tests exercise StackBoard and StackPin on the JVM.
+
 Keep one GatherBoard on the UI thread for a live attempt, including provider changes. Supply only public
 set sizes. Include zero only when an empty answer is legal. Map stable, immutable evidence keys to the
 host's message, pin, row and file targets. The host maps the two answer variants to SetOf and Nothing.

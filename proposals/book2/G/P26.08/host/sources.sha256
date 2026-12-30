@@ -1,0 +1,4 @@
+3070a82ffa4bc616d002f39faf6eaba7ef22027e935c5773e72682c7b174b89f  P31.17/src/main/kotlin/studio/apps/evidence/pin/PaperPin.kt
+4a52b3512e63dddb9aaecd7cb83d666afca12cfa601e9cdacd96e5d6db1fef9b  P34.10/host/src/main/kotlin/studio/surfaces/StackBoard.kt
+67ac3c5bfa5fb4764485b8181ab2690f869884befa6814ac0439568b63b9dce6  P34.10/src/main/kotlin/studio/apps/evidence/pin/StackPin.kt
+43804494e94b92838c07c576f12637c9c821f085526d4bc591f8640637328397  P34.10/src/test/kotlin/studio/apps/evidence/StackPinTest.kt
