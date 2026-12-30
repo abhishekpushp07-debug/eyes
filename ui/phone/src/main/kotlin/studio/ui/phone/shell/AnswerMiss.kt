@@ -1,5 +1,6 @@
 package studio.ui.phone.shell
 
+import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,7 +22,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -48,6 +48,7 @@ internal class AnswerMiss(
 
     /** Null when the answer came from a key or from a screen reader. Then the line gets room of its own at the top. */
     private var pressedAt: Float? = null
+    private var pressedMs = NEVER
 
     private class Hint(
         val index: Int,
@@ -59,8 +60,8 @@ internal class AnswerMiss(
         if (owner.state.value !== frame || frame.playback != playback || frame.decisionContext == null) return
         val prompt = frame.interaction ?: return
         choices?.missed(frame)
-        pending = Hint(prompt.index, frame.toolMissLine, pressedAt)
-        pressedAt = null
+        val justNow = SystemClock.uptimeMillis() - pressedMs < JUST_MS
+        pending = Hint(prompt.index, frame.toolMissLine, pressedAt.takeIf { justNow })
     }
 
     @Composable
@@ -82,9 +83,12 @@ internal class AnswerMiss(
         Modifier.pointerInput(this) {
             awaitPointerEventScope {
                 while (true) {
-                    val finger = awaitPointerEvent(PointerEventPass.Initial).changes.first()
+                    // The finger that comes or goes is the one that answers. A thumb that only rests is not.
+                    val changes = awaitPointerEvent(PointerEventPass.Initial).changes
+                    val finger = changes.lastOrNull { it.pressed != it.previousPressed } ?: continue
                     pressedAt = finger.position.y
-                    if (finger.changedToDownIgnoreConsumed()) pending = null
+                    pressedMs = SystemClock.uptimeMillis()
+                    if (finger.pressed) pending = null
                 }
             }
         }
@@ -124,6 +128,7 @@ internal class AnswerMiss(
 
     private companion object {
         const val HINT_LINES = 3
+        const val JUST_MS = 1_000L
     }
 }
 
@@ -142,6 +147,7 @@ private fun Modifier.beside(finger: Float): Modifier =
 
 private const val NONE = 0
 private const val HALVES = 2
+private const val NEVER = 0L
 
 /** Past the edge of a thumb. */
 private const val CLEAR = 36

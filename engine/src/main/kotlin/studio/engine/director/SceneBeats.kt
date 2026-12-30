@@ -37,18 +37,38 @@ internal fun Playback.readingAfter(item: Item): Long {
     return words?.let(pacing::readingFor) ?: ZERO_MS
 }
 
-/** In a conversation the lines do not wait for the reader, he is behind them. Only a question waits until he has caught up. */
-internal fun Playback.readOn(item: Item): Long {
-    val now = clock.monotonicMs()
-    val reading =
-        when {
-            item !is Item.Bubble -> readingAfter(item)
-            item.from == player -> ZERO_MS
-            else -> pacing.readingFor(item.body.words())
-        }
-    readBy = maxOf(readBy, now) + pacing.scale(reading, paceNow())
-    return readBy - now
+/**
+ * In a conversation the lines do not wait for the reader, he is behind them. Only a question waits until he has caught up:
+ * with what came before his eyes, and with what lay unread in the place that he opens.
+ */
+internal fun Playback.owe(
+    context: Ctx,
+    item: Item,
+) {
+    unseen[context] = (unseen[context] ?: ZERO_MS) + readingAll(context, item)
 }
+
+/** Until when he reads once he looks at [context]. Whoever taps the next line on has read the ones before it. */
+internal fun Playback.readUntil(context: Ctx): Long {
+    val reading = pacing.scale(unseen.remove(context) ?: return current.readUntilMs, paceNow())
+    val behind = if (skipping) ZERO_MS else current.readUntilMs
+    return if (paceNow() == Pace.INSTANT) ZERO_MS else maxOf(behind, clock.monotonicMs()) + reading
+}
+
+private fun Playback.readingAll(
+    context: Ctx,
+    item: Item,
+): Long =
+    when {
+        item is Item.Bubble && item.from == player -> ZERO_MS
+
+        item is Item.Bubble -> pacing.readingFor(item.body.words())
+
+        // A scene waits for each of its beats itself, a card in a chat only lets them follow each other.
+        item is Item.Narration && context != OpContext.InScene -> item.beats.sumOf(pacing::readingFor)
+
+        else -> readingAfter(item)
+    }
 
 /** Background delivery, history and instant replay always publish the original whole row. */
 internal fun Playback.enqueueThreadBeats(

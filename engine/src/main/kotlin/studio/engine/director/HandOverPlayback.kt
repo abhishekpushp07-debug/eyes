@@ -8,6 +8,7 @@ import studio.engine.world.Ctx
 import studio.engine.world.Item
 import studio.engine.world.World
 import studio.script.model.ir.Body
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.SysEvent
 import studio.script.model.story.StoryEvents
 
@@ -85,7 +86,7 @@ private fun Playback.layDown(
             lockText = null,
             scene = null,
             nudge = null,
-            readMs = ZERO_MS,
+            readUntilMs = ZERO_MS,
             threadBeats = null,
             call = calls.state,
         )
@@ -130,4 +131,7 @@ internal fun Playback.settle(
     presence.reveal(context, item, Pace.INSTANT)
     receipts.reveal(context, item, Pace.INSTANT)
     receipts.elapse(ZERO_MS)
+    if (context is OpContext.InThread && item.seq > (read[context.id] ?: NOT_READ)) owe(context, item)
 }
+
+private const val NOT_READ = 0
