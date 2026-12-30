@@ -9,7 +9,14 @@ Use one serialized ExactSeek per paused clip, starting at the displayed frame. D
 call seekTo(frame, dragging = true), then finishDrag() on lift. Poll whenever the host can
 take work. Replace earlier work, decode forward from keyFrame and publish only when accept
 returns true for that same request and decoded frame. A host with scrubbing support should
-enable it only for previews. Apply speed and pitch together. Discard the owner on lease loss.
+enable it only for previews. Apply speed and pitch together.
+
+On lease loss call `retire()` before any fallible decoder refund. Dropping the host's
+reference alone leaves pending handlers able to publish. Retirement is permanent and
+repeatable. It clears pending work and preserves the displayed frame. A queued lift,
+step, speed change or exact completion cannot wake the retired owner. After recovery
+create a fresh owner at the displayed frame. For example, if 27 was visible and 39
+was pending, only the fresh request can publish 39, even on the same surface.
 
 Run with JDK 17+ and existing Kotlin 2.5.0 and JUnit 4.13.2 jars in lib/ and a fresh output.
 

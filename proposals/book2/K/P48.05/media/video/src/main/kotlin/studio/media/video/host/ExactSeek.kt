@@ -23,8 +23,18 @@ internal class ExactSeek(private val clock: FrameClock, keyFrames: IntArray, ini
     private var pending = false
     private var scrubbing = false
     private var active: Request? = null
+    private var retired = false
+
+    // Invalidate callbacks before returning the decoder, even if its refund must wait.
+    fun retire() {
+        retired = true
+        active = null
+        pending = false
+        target = displayed
+    }
 
     fun seekTo(frame: Int, dragging: Boolean = false) {
+        if (retired) return
         target = frame.coerceIn(0, clock.frameCount - 1)
         scrubbing = dragging
         pending = true
@@ -57,6 +67,6 @@ internal class ExactSeek(private val clock: FrameClock, keyFrames: IntArray, ini
     val pitch = 1f
 
     fun speed(times: Float) {
-        if (times == 0.5f || times == 1f) speed = times
+        if (!retired && (times == 0.5f || times == 1f)) speed = times
     }
 }

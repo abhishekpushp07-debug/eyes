@@ -77,6 +77,48 @@ class FrameClockTest {
     }
 
     @Test
+    fun retirementRejectsQueuedWorkAndLateFramesDuringAnIdenticalRetry() {
+        val clock = FrameClock(120, 24)
+        val keys = IntArray(10) { it * 12 }
+        for (command in 0..2) for (queued in listOf(false, true)) {
+            val old = ExactSeek(clock, keys, initialFrame = 27)
+            old.speed(0.5f)
+            when (command) {
+                0 -> old.seekTo(39, dragging = true)
+                1 -> {
+                    old.seekTo(39, dragging = true)
+                    old.finishDrag()
+                }
+                else -> old.step(12)
+            }
+            val late = if (queued) null else assertNotNull(old.poll())
+            old.retire()
+            old.retire()
+            assertNull(old.poll())
+            assertEquals(27, old.target)
+
+            val fresh = ExactSeek(clock, keys, old.displayed)
+            fresh.seekTo(39)
+            val current = assertNotNull(fresh.poll())
+            if (late != null) {
+                assertFalse(old.accept(late, 39))
+                assertFalse(fresh.accept(late, 39))
+            }
+            old.finishDrag()
+            old.step(1)
+            old.seekTo(39, dragging = true)
+            old.speed(1f)
+            assertNull(old.poll())
+            assertEquals(27, old.target)
+            assertEquals(27, old.displayed)
+            assertEquals(0.5f, old.speed)
+            assertFalse(old.accept(current, 39))
+            assertTrue(fresh.accept(current, 39))
+            assertEquals(39, fresh.displayed)
+        }
+    }
+
+    @Test
     fun irregularKeysSelectTheClosestPrecedingStartIncludingTheKeyItself() {
         val keys = intArrayOf(0, 4, 16, 24)
         val seek = ExactSeek(FrameClock(35, 25), keys)
