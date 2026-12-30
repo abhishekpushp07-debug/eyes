@@ -1,6 +1,19 @@
-Base 0047124af6eedf6ad6445b8541a1f57d72424fbf. P62.21, tests only. Ran once on Android on whole code (17:05 UTC): 10 tests, 8 green, 2 red. No break was run against them, nothing is mended.
-RED, a fault: aSecondThumbOpensNoPageOverTheFirst (BenchDoor.open takes a second note while a page is open). RED, the test is wrong: aNoteThatComesMeanwhile... makes new VoiceTargets on recomposition, compared by identity; the app remembers them (SessionVoice.kt:79).
-GREEN BUT NO PROOF, for the same reason: aDoorThatIsNewUnderTheSameChatKnowsItsNotes. BenchUnderLockTest ran green but is 48 lines long, limit 41: split it, then run it again.
+Base a12a1a720af45522d7c02fd268e9224449730c55. P62.21: a mend in BenchDoor.open and its tests. NOT COMPILED AND NOT RUN in this form, and no break was run against it.
+An earlier form ran once on Android on whole code (17:05 UTC, without the mend): 10 tests, 8 green. aSecondThumbOpensNoPageOverTheFirst was RED: [note, plain] instead of [note], a second pull puts its page over the first. The mend is the one line in open().
+aNoteThatComesMeanwhile... was red by the test's own fault (new VoiceTargets on recomposition; the app remembers them, SessionVoice.kt:79). Now remembered. For the same reason aDoorThatIsNew... was green without proof; it may be RED now: then key DisposableEffect and LaunchedEffect in Handle on the door too.
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt
+index f8138fdf7..07130cddd 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt
+@@ -105,6 +105,8 @@ public class BenchDoor(
+     }
+ 
+     private fun open(note: PlayingNote) {
++        // A second thumb on another note. The page of the first one would lose its note, and that would sound on unseen.
++        if (playing != null && memory.open != null) return
+         val frame = session.state.value
+         memory.shown(Bench.revealed(session, frame))
+         val desk = memory.desk(benches.getValue(note.target.asset.id).note) ?: return
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/bench/DoorStory.kt b/surfaces/src/test/kotlin/studio/surfaces/bench/DoorStory.kt
 index e3be7d9ee..1c522f281 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/bench/DoorStory.kt
@@ -47,10 +60,10 @@ index e3be7d9ee..1c522f281 100644
      val time: VirtualDirector<TitleSession, SessionState> =
 diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchLeaveTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchLeaveTest.kt
 new file mode 100644
-index 000000000..7a92b91da
+index 000000000..6054f4a50
 --- /dev/null
 +++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchLeaveTest.kt
-@@ -0,0 +1,240 @@
+@@ -0,0 +1,242 @@
 +package studio.surfaces.bench
 +
 +import androidx.activity.OnBackPressedDispatcher
@@ -63,6 +76,7 @@ index 000000000..7a92b91da
 +import androidx.compose.runtime.Composable
 +import androidx.compose.runtime.getValue
 +import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
 +import androidx.compose.runtime.setValue
 +import androidx.compose.ui.Modifier
 +import androidx.compose.ui.input.pointer.pointerInput
@@ -120,7 +134,8 @@ index 000000000..7a92b91da
 +        door.Around {
 +            Column {
 +                for (note in notes) {
-+                    door.Handle(story.target(note), voices.getValue(note)) {
++                    // The chat makes the address of a note once, so a new door meets the same one.
++                    door.Handle(remember(note) { story.target(note) }, voices.getValue(note)) {
 +                        Box(Modifier.fillMaxWidth().height(48.dp).pointerInput(Unit) { detectTapGestures { taps++ } })
 +                    }
 +                }
@@ -292,10 +307,21 @@ index 000000000..7a92b91da
 +    }
 +}
 diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchUnderLockTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchUnderLockTest.kt
-index 0d4063e02..1feb305fa 100644
+index 0d4063e02..805cf3219 100644
 --- a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchUnderLockTest.kt
 +++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchUnderLockTest.kt
-@@ -65,5 +65,26 @@ internal class BenchUnderLockTest {
+@@ -49,9 +49,7 @@ internal class BenchUnderLockTest {
+                 }
+             }
+         }) {
+-            down(180f, 24f)
+-            for (step in 1..8) to(180f, 24f + 10 * step)
+-            up(180f, 104f)
++            pull()
+             pause(700)
+             val layers = opened.single()
+             layers.play()
+@@ -65,5 +63,32 @@ internal class BenchUnderLockTest {
              assertEquals(BenchRun.RESTS, layers.now, "The recording goes on under the lock")
              assertTrue("closed" !in layers.told, "The bench is gone")
              assertFalse(back.hasEnabledCallbacks(), "Back on the lock closes a page that nobody sees")
@@ -303,22 +329,28 @@ index 0d4063e02..1feb305fa 100644
 +            up(24f, 24f)
 +            pause(100)
 +            assertTrue("closed" !in layers.told, "A finger on the lock presses the key of a page that nobody sees")
-+            val notice =
-+                story.session.state.value.director.notices
-+                    .lastOrNull()
-+            story.session.intent(Intent.Unlock(notice))
-+            story.time.advanceUntilIdle()
-+            assertFalse(story.session.state.value.director.locked)
++            unlock()
 +            pause(1_000)
-+            assertEquals(
-+                1 to BenchRun.RESTS,
-+                opened.size to layers.now,
-+                "It stands there again, and nothing bursts out",
-+            )
++            assertEquals(1 to BenchRun.RESTS, opened.size to layers.now, "Back again, and nothing bursts out")
 +            assertTrue("closed" !in layers.told)
 +            back.onBackPressed()
 +            pause(100)
 +            assertEquals("closed", layers.told.last())
 +            assertFalse(back.hasEnabledCallbacks(), "One Back is enough")
          }
++
++    private fun FingerScreen.pull() {
++        down(180f, 24f)
++        for (step in 1..8) to(180f, 24f + 10 * step)
++        up(180f, 104f)
++    }
++
++    private fun unlock() {
++        val notice =
++            story.session.state.value.director.notices
++                .lastOrNull()
++        story.session.intent(Intent.Unlock(notice))
++        story.time.advanceUntilIdle()
++        assertFalse(story.session.state.value.director.locked)
++    }
  }

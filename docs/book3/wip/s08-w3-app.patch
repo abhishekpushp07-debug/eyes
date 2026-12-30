@@ -1,12 +1,12 @@
-Base 0047124af6eedf6ad6445b8541a1f57d72424fbf. P62.21/22/24, :app tests and regrouped breaks. Ran once on Android on whole code (17:05 UTC): BenchLifeTest red, BenchPullTest 2 red, ProbeRoadTest only prints. NO break of s08-w3-breaks.json has run.
-BenchPullTest: both red BEFORE the first pull, line 137, no visible handle. shows() also counts nodes that are not placed yet; wait for a visible one. It says nothing yet about a second pull. PROBE lines have to go.
-BenchLifeTest: red at line 84, no Play key 0.8 s after the plug is back. Not found out whether the bench or the test is wrong. ProbeRoadTest is a probe, never commit it: after the library the first Back goes to the chat under the page.
+Base a12a1a720af45522d7c02fd268e9224449730c55. P62.21, 22, 24: tests for :app and the breaks regrouped so that no two fall in the same test. NOT COMPILED AND NOT RUN in this form. NO break of s08-w3-breaks.json has run.
+An earlier form ran once on Android on whole code (17:05 UTC). BenchPullTest: 2 red BEFORE the first pull, no visible handle yet; now it waits for one. So nothing is known about a second pull.
+BenchLifeTest: red because its plug had no role, so the app saw no headphone (isSink); now it has one. BenchLyingRoadTest was a probe that only printed, 640x360: EXPECTED RED in library(), one Back leaves the page open and goes to the chat list under it; five other roads were right.
 diff --git a/app/src/test/kotlin/studio/app/book3/BenchLifeTest.kt b/app/src/test/kotlin/studio/app/book3/BenchLifeTest.kt
 new file mode 100644
-index 000000000..531fb0e00
+index 000000000..4795674a5
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/book3/BenchLifeTest.kt
-@@ -0,0 +1,88 @@
+@@ -0,0 +1,96 @@
 +package studio.app.book3
 +
 +import android.content.Intent
@@ -21,6 +21,7 @@ index 000000000..531fb0e00
 +import org.robolectric.annotation.Config
 +import org.robolectric.annotation.GraphicsMode
 +import org.robolectric.shadows.AudioDeviceInfoBuilder
++import org.robolectric.util.ReflectionHelpers
 +import studio.app.ActivityFrames
 +import studio.app.SlicePlayer
 +import studio.app.labels
@@ -88,19 +89,141 @@ index 000000000..531fb0e00
 +
 +            runs(muted = true)
 +            val plug = AudioDeviceInfoBuilder.newBuilder().setType(AudioDeviceInfo.TYPE_WIRED_HEADPHONES).build()
++            // The builder leaves the role open, and only a device that sound goes out of is a headphone for the app.
++            ReflectionHelpers.setField(ReflectionHelpers.getField(plug, "mPort"), "mRole", SINK)
 +            shadowOf(audio).addOutputDevice(plug, true)
 +            wait(0.8)
 +            stands("the plug is back, and nothing bursts out")
 +            assertFalse(shows("No sound: headphones are out"))
 +            runs(muted = false)
 +        }
++
++    private companion object {
++        /** AudioPort.ROLE_SINK */
++        const val SINK = 2
++    }
++}
+diff --git a/app/src/test/kotlin/studio/app/book3/BenchLyingRoadTest.kt b/app/src/test/kotlin/studio/app/book3/BenchLyingRoadTest.kt
+new file mode 100644
+index 000000000..64142ac74
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/BenchLyingRoadTest.kt
+@@ -0,0 +1,109 @@
++package studio.app.book3
++
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.getOrNull
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.app.ActivityFrames
++import studio.app.Disturbance
++import studio.app.InterruptionApp
++import studio.app.RootState
++import studio.app.SlicePlayer
++import studio.app.chat
++import studio.app.disturb
++import studio.app.labels
++import studio.app.visibleAtCheckpoint
++import studio.engine.bench.Bench
++import studio.engine.session.Intent
++import studio.kernel.ThreadId
++import studio.kernel.TitleId
++import studio.script.model.Words
++import studio.script.model.ir.OpContext
++import studio.script.model.words.P62Words
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++/**
++ * On a lying glass the first note has rolled away under its open page before the phone is built anew. One Back still closes
++ * the page, and he stands in the chat that he had left.
++ */
++@Suppress("MagicNumber")
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w640dp-h360dp-land-mdpi", application = InterruptionApp::class)
++internal class BenchLyingRoadTest {
++    @get:Rule val frames = ActivityFrames()
++
++    @Test
++    fun turned() = road("turned") { it.disturb(Disturbance.ROTATE) {} }
++
++    @Test
++    fun turnedAndStays() = road("stays turned") { it.disturb(Disturbance.ROTATE) { it.settle(40) } }
++
++    @Test
++    fun settings() =
++        road("settings") {
++            it.host.openPlayerSettings()
++            it.settle(40)
++            it.host.settingsVisible.value = false
++        }
++
++    @Test
++    fun away() = road("away") { it.disturb(Disturbance.BACKGROUND_HOUR) {} }
++
++    @Test
++    fun ended() = road("ended") { it.disturb(Disturbance.RECREATE) {} }
++
++    @Test
++    fun library() =
++        road("library") {
++            val name = it.title.manifest.name
++            it.host.exit()
++            it.advanceUntil("the library") { it.host.state.value is RootState.Hub }
++            it.openParcel(name)
++        }
++
++    private fun road(
++        name: String,
++        go: (SlicePlayer) -> Unit,
++    ) = SlicePlayer(frames).use { player ->
++        player.boot(TitleId("p62"))
++        player.advanceUntil("the lock") {
++            player.state.director.notices
++                .isNotEmpty()
++        }
++        player.session.intent(Intent.Unlock())
++        player.chat(ThreadId("una"))
++        player.advanceUntil("the note") { player.handles().isNotEmpty() }
++        check(player.handles().first()())
++        player.settle(40)
++        player.advanceUntil("three notes") {
++            (Bench.revealed(player.session, player.state)?.benches?.size ?: 0) == 3
++        }
++        player.settle(60)
++        assertTrue(player.page(), "the page lies open")
++        go(player)
++        if (player.state.director.locked) player.session.intent(Intent.Unlock())
++        player.settle(60)
++        assertTrue(player.page(), "$name: it lies there again")
++        player.activity.onBackPressedDispatcher.onBackPressed()
++        player.settle(40)
++        assertFalse(player.page(), "$name: one Back closes it")
++        assertEquals(OpContext.InThread(ThreadId("una")), player.state.director.focus, "$name: back in the chat")
++    }
++
++    private fun SlicePlayer.page() =
++        nodes().any { node ->
++            node.visibleAtCheckpoint() &&
++                node.labels().any { Words.of("en").text(P62Words.PLACE) in it }
++        }
++
++    private fun SlicePlayer.handles() =
++        nodes()
++            .flatMap { it.config.getOrNull(SemanticsActions.CustomActions).orEmpty() }
++            .filter { it.label == Words.of("en").text(P62Words.APART) }
++            .map { it.action }
 +}
 diff --git a/app/src/test/kotlin/studio/app/book3/BenchPullTest.kt b/app/src/test/kotlin/studio/app/book3/BenchPullTest.kt
 new file mode 100644
-index 000000000..c4e1ad039
+index 000000000..af4f18639
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/book3/BenchPullTest.kt
-@@ -0,0 +1,131 @@
+@@ -0,0 +1,123 @@
 +package studio.app.book3
 +
 +import android.media.AudioManager
@@ -190,7 +313,7 @@ index 000000000..c4e1ad039
 +                enter()
 +                var came = false
 +                player.progress = {
-+                    if (!came && shows(HANDLE)) {
++                    if (!came && handle() != null) {
 +                        came = true
 +                        play()
 +                    }
@@ -202,28 +325,20 @@ index 000000000..c4e1ad039
 +        }
 +    }
 +
++    private fun BenchWalk.handle() =
++        player.nodes().firstOrNull { node -> node.visibleAtCheckpoint() && node.labels().any { HANDLE in it } }
++
 +    private fun BenchWalk.pullTheHandle() {
-+        val handle = player.nodes().first { node -> node.visibleAtCheckpoint() && node.labels().any { HANDLE in it } }
-+        val at = handle.boundsInWindow
-+        println("PROBE handle ${handle.boundsInWindow} in root ${handle.boundsInRoot} size ${handle.size} ${state()}")
-+        drag(at.center.x, at.center.y, at.center.x, at.center.y + 80)
++        val at = checkNotNull(handle()) { "no handle on the glass" }.boundsInWindow.center
++        drag(at.x, at.y, at.x, at.y + 80)
 +        wait(0.4)
-+        println("PROBE opened ${shows(PLACE)} ${state()}")
-+        if (!shows(PLACE)) {
-+            for (node in player.nodes()) {
-+                if (node.labels().isNotEmpty()) println("PROBE   ${node.boundsInWindow} ${node.labels()}")
-+            }
-+        }
 +        assertTrue(shows(PLACE), "the pull is lost")
 +        see("pulled down in the chat")
 +    }
 +
-+    private fun BenchWalk.state() =
-+        player.state.run {
-+            "${director.mode} locked ${director.locked} asked ${interaction?.index} revealed ${view.revealed} focus ${director.focus}"
-+        }
-+
-+    private fun kept() = (RuntimeEnvironment.getApplication() as StudioApp).graph.settings.state.value
++    private fun kept() =
++        (RuntimeEnvironment.getApplication() as StudioApp)
++            .graph.settings.state.value
 +
 +    private fun knows() = kept().run { listOf(knowsPull, knowsFaders, knowsHead) }
 +
@@ -231,125 +346,6 @@ index 000000000..c4e1ad039
 +        const val HANDLE = "Hear its sounds apart"
 +        const val PLACE = "Place in the recording"
 +    }
-+}
-diff --git a/app/src/test/kotlin/studio/app/book3/ProbeRoadTest.kt b/app/src/test/kotlin/studio/app/book3/ProbeRoadTest.kt
-new file mode 100644
-index 000000000..623230114
---- /dev/null
-+++ b/app/src/test/kotlin/studio/app/book3/ProbeRoadTest.kt
-@@ -0,0 +1,113 @@
-+package studio.app.book3
-+
-+import androidx.compose.ui.semantics.SemanticsActions
-+import androidx.compose.ui.semantics.SemanticsProperties
-+import androidx.compose.ui.semantics.getOrNull
-+import org.junit.Rule
-+import org.junit.Test
-+import org.junit.runner.RunWith
-+import org.robolectric.RobolectricTestRunner
-+import org.robolectric.annotation.Config
-+import studio.app.ActivityFrames
-+import studio.app.Disturbance
-+import studio.app.InterruptionApp
-+import studio.app.RootState
-+import studio.app.SlicePlayer
-+import studio.app.chat
-+import studio.app.disturb
-+import studio.app.labels
-+import studio.app.visibleAtCheckpoint
-+import studio.engine.bench.Bench
-+import studio.engine.session.Intent
-+import studio.kernel.ThreadId
-+import studio.kernel.TitleId
-+import studio.script.model.Words
-+import studio.script.model.words.P62Words
-+
-+/** Temporary. The first note has rolled away before the phone is built anew. */
-+@Suppress("MagicNumber")
-+@RunWith(RobolectricTestRunner::class)
-+@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w640dp-h360dp-land-mdpi", application = InterruptionApp::class)
-+internal class ProbeRoadTest {
-+    @get:Rule val frames = ActivityFrames()
-+
-+    @Test
-+    fun turned() = road("turned") { it.disturb(Disturbance.ROTATE) {} }
-+
-+    @Test
-+    fun turnedAndStays() = road("stays turned") { it.disturb(Disturbance.ROTATE) { it.see("in the other way") } }
-+
-+    @Test
-+    fun settings() =
-+        road("settings") {
-+            it.host.openPlayerSettings()
-+            it.settle(40)
-+            it.host.settingsVisible.value = false
-+        }
-+
-+    @Test
-+    fun away() = road("away") { it.disturb(Disturbance.BACKGROUND_HOUR) {} }
-+
-+    @Test
-+    fun ended() = road("ended") { it.disturb(Disturbance.RECREATE) {} }
-+
-+    @Test
-+    fun library() =
-+        road("library") {
-+            val name = it.title.manifest.name
-+            it.host.exit()
-+            it.advanceUntil("the library") { it.host.state.value is RootState.Hub }
-+            it.openParcel(name)
-+        }
-+
-+    private fun road(
-+        name: String,
-+        go: (SlicePlayer) -> Unit,
-+    ) = SlicePlayer(frames).use { player ->
-+        player.boot(TitleId("p62"))
-+        player.advanceUntil("the lock") {
-+            player.state.director.notices
-+                .isNotEmpty()
-+        }
-+        player.session.intent(Intent.Unlock())
-+        player.chat(ThreadId("una"))
-+        player.advanceUntil("the note") { player.handles().isNotEmpty() }
-+        check(player.handles().first()())
-+        player.settle(40)
-+        player.advanceUntil("three notes") {
-+            (Bench.revealed(player.session, player.state)?.benches?.size ?: 0) == 3
-+        }
-+        player.settle(60)
-+        player.see("$name before")
-+        go(player)
-+        if (player.state.director.locked) player.session.intent(Intent.Unlock())
-+        player.settle(60)
-+        player.see("$name after")
-+        player.activity.onBackPressedDispatcher.onBackPressed()
-+        player.settle(40)
-+        player.see("$name back")
-+        player.activity.onBackPressedDispatcher.onBackPressed()
-+        player.settle(40)
-+        player.see("$name back twice")
-+    }
-+
-+    private fun SlicePlayer.see(what: String) {
-+        val place =
-+            nodes()
-+                .filter { it.visibleAtCheckpoint() }
-+                .firstOrNull { node -> node.labels().any { Words.of("en").text(P62Words.PLACE) in it } }
-+        val say = place?.config?.getOrNull(SemanticsProperties.StateDescription)
-+        val frame = state
-+        println(
-+            "PROBE $what: place $say, handles ${handles().size}, focus ${frame.director.focus}, asked " +
-+                "${frame.interaction?.index}, ${frame.director.mode}, ${host.state.value::class.simpleName}, " +
-+                "seen ${nodes().filter { it.visibleAtCheckpoint() }.flatMap { it.labels() }.take(8)}",
-+        )
-+    }
-+
-+    private fun SlicePlayer.handles() =
-+        nodes()
-+            .flatMap { it.config.getOrNull(SemanticsActions.CustomActions).orEmpty() }
-+            .filter { it.label == Words.of("en").text(P62Words.APART) }
-+            .map { it.action }
 +}
 diff --git a/docs/book3/wip/s08-w3-breaks.json b/docs/book3/wip/s08-w3-breaks.json
 new file mode 100644
