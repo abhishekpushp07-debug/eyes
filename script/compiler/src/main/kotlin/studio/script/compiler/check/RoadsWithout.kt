@@ -12,6 +12,13 @@ import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 
+/** The [roads] to a question on which nothing answers it yet, each as short as it can be said. An empty one is every road. */
+internal class Unanswered(
+    val roads: List<String>,
+    /** How many flags the question hangs on, if they were too many to follow. Then such a road may not be there at all. */
+    val tooMany: Int?,
+)
+
 /**
  * The roads to a question on which nothing answers it yet. Each thing that answers becomes a mark beside the flags of the
  * story: the line that brings it sets the mark, so [RoadStates] can tell the roads that have passed it from the others.
@@ -20,35 +27,39 @@ internal class RoadsWithout(
     private val episodes: List<LoweredEpisode>,
     private val player: ContactId,
 ) {
-    /** Each road as its condition, as short as it can be said. An empty one means every road. None: the question is fair. */
+    private val related = mutableMapOf<FlagExpr, List<FlagId>>()
+
+    /**
+     * Null when the question is fair. What [RoadStates] does not follow counts as possible, so with too many flags it still
+     * proves most questions fair, and only what is left over is not known.
+     */
     fun find(
         question: Spot,
         ways: List<List<Thing>>,
-    ): List<String> {
-        if (ways.any { way -> way.all { thing -> thing.from.any { it.surely(question) } } }) return emptyList()
+    ): Unanswered? {
+        if (ways.any { way -> way.all { thing -> thing.from.any { it.surely(question) } } }) return null
         val things = ways.flatten().distinct()
         val spots = things.flatMap { it.from }.filter { it.before(question) } + question
         val conditions = spots.flatMap { episodes[it.episode].around(it.pc) }.distinct()
-        // The empty one brings the conditions around the ends of the episodes.
-        val flags =
-            (
-                conditions +
-                    FlagExpr(
-                        emptyList(),
-                    )
-            ).flatMap { BranchMap.related(it, episodes, player, MOST) }.distinct()
-        if (flags.size >= MOST) return emptyList()
         val asked = conditions.flatMap { it.flags }.distinct()
+        // The empty one brings the conditions around the ends of the episodes.
+        val flags = (asked + (conditions + FlagExpr(emptyList())).flatMap(::related)).distinct()
+        if (things.size > BITS) return Unanswered(listOf(""), flags.size + things.size)
+        val followed = flags.take(minOf(MOST.dec(), BITS - things.size))
+        val tooMany = flags.size.takeIf { it > followed.size }
         val sides = sides(asked.take(NAMED))
         val lacks = sides.map { side -> ways.oneOfEach().map { side + it.map { thing -> thing.mark(things, true) } } }
         val has = sides.map { side -> ways.map { way -> side + way.map { it.mark(things, false) } } }
         val probes = (lacks + has).flatten()
-        val open = Walk(question, things, flags).open(probes)
+        val open = Walk(question, things, followed).open(probes)
         val answer = probes.zip(open).toMap()
         val without = sides.indices.map { at -> lacks[at].any(answer::getValue) }
         val with = sides.indices.map { at -> has[at].any(answer::getValue) }
-        return shortest(sides, without, with)
+        return shortest(sides, without, with).takeIf { it.isNotEmpty() }?.let { Unanswered(it, tooMany) }
     }
+
+    private fun related(condition: FlagExpr): List<FlagId> =
+        related.getOrPut(condition) { BranchMap.related(condition, episodes, player, Int.MAX_VALUE) }
 
     /** A line outside every condition is passed on every road. */
     private fun Spot.surely(question: Spot) =
@@ -161,8 +172,11 @@ internal class RoadsWithout(
     }
 
     private companion object {
-        /** More flags than this in one question are too many to tell every mix apart, and nothing is said about it. */
+        /** So many flags in one question are too many to tell every mix apart. */
         const val MOST = 14
+
+        /** A state is a number: a bit for each flag and each thing, beside the one that the question itself sets. */
+        const val BITS = 30
         const val NAMED = 6
         val reached = FlagId("@")
 

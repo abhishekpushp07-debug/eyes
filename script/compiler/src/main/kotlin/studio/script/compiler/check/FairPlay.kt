@@ -28,35 +28,47 @@ import studio.script.model.ir.parts
 
 /**
  * On every road that reaches a question, one right answer to it was on the phone before: its message, its paper, its
- * picture, its film or its file. A warning, for the list of answers always opens. Words the player types or chooses, a
- * time and a place inside an app are answers of another kind. Those are judged only when an opening film gives them away.
+ * picture, its film or its file. The list of answers always opens, so in a draft it is a warning. A release waits for it,
+ * unless `# MEANT: why` stands above the question. Words the player types or chooses, a time and a place inside an app are
+ * answers of another kind. Those are judged only when an opening film gives them away.
  */
 internal object FairPlay : SeasonCheck {
     override fun check(input: SeasonInput): List<Problem> {
         val things = Things(input)
         val roads = RoadsWithout(input.episodes, input.source.player)
+        val meant = input.tree.episodes.flatMapTo(mutableSetOf()) { it.meant() }
         return input.episodes.flatMapIndexed { index, episode ->
             val judged = OwnJudges.of(episode)
             episode.pack.ops.mapIndexedNotNull { pc, op ->
-                val ask = (op as? Op.Ask)?.takeIf { it.interaction !in judged }
+                val ref = episode.sources.refs[pc]
+                val ask = (op as? Op.Ask)?.takeIf { it.interaction !in judged && ref !in meant }
                 val ways = ask?.let { things.ways(Spot(index, pc), episode.pack.interactions[it.interaction]) }
-                val missing = ways?.let { roads.find(Spot(index, pc), it) }.orEmpty()
-                if (missing.isEmpty()) null else problem(episode.sources.refs[pc], missing, ways.orEmpty().flatten())
+                ways?.let { roads.find(Spot(index, pc), it) }?.let { problem(ref, it, ways.flatten()) }
             }
         }
     }
 
     private fun problem(
         ref: SourceRef,
-        roads: List<String>,
+        found: Unanswered,
         things: List<Thing>,
     ): Problem {
-        val on = roads.joinToString(" or ") { it.ifEmpty { "every road" } }
+        if (found.tooMany != null) {
+            val names = things.map { it.name }.distinct().joinToString(", ")
+            val many = "Not checked: this question hangs on ${found.tooMany} flags, more than the studio can follow"
+            val message = "$many. Does the player always have $names by then? $MEANT"
+            return Problem(ProblemCode.STORY_ANSWER_UNCHECKED, Severity.WARNING, message, ref)
+        }
+        val on = found.roads.joinToString(" or ") { it.ifEmpty { "every road" } }
         val missing = things.map { "${it.name} comes ${it.comes}" }.distinct().joinToString(", and ")
-        val message = "On $on this question can come before its answer: $missing."
+        val message = "On $on this question can come before its answer: $missing. $MEANT"
         return Problem(ProblemCode.STORY_ANSWER_ABSENT, Severity.WARNING, message, ref)
     }
 }
+
+/** A release waits for a question that nobody can answer on some road. */
+internal fun List<Problem>.heldFor(known: KnownFindings): List<Problem> =
+    map { if (it.code == ProblemCode.STORY_ANSWER_ABSENT) known.held(it) else it }
 
 /** An instruction of an episode of the season, or one answer of the question that stands there. */
 internal data class Spot(

@@ -5,19 +5,28 @@ import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.script.compiler.CheckedSeason
+import studio.script.compiler.ast.Item
+import studio.script.compiler.bind.hasOrders
 import studio.script.compiler.lower.Written
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.report.EpisodeNeeds
+import studio.script.compiler.report.Need
+import studio.script.compiler.report.NeedKind
 import studio.script.compiler.report.NeedState
 import studio.script.compiler.report.PlacedNeed
 import studio.script.compiler.report.title
+import studio.script.compiler.resolve.SeasonEpisode
+import studio.script.model.ir.Op
+import studio.script.model.ir.Presentation
 import studio.script.model.nearestKey
 import studio.script.model.story.NeedBook
 import studio.script.model.story.NeedBook.Met
 
 /**
- * What `book/needs.toml` says against what the story asks for. A thing nobody has built plays as plain text and costs the
- * writer nothing, with a row or without. So nothing here is worse than a warning, and only a release names what still waits.
+ * The one rule of open needs. Open is a thing whose phase is still to come, and a beat whose phase is here while nothing
+ * says how it plays. Both play as plain text, so tonight they cost the writer nothing: a draft names each thing once, and
+ * not even that when `book/needs.toml` knows of it. A release stops at every one, unless a row says why it stays text. In
+ * [KnownFindings] stand the few it names and passes.
  */
 internal class WaitsFor(
     private val source: TitleSource,
@@ -27,28 +36,85 @@ internal class WaitsFor(
     private class Asked(
         val placed: PlacedNeed,
         val rows: List<Int>,
+        val open: Boolean,
+        /** A block of the binding file speaks of the question, and no answer in it has a target. */
+        val begun: Boolean,
     )
 
-    // While a season cannot be read whole, a row for it would look as if it spoke of nothing.
+    private val known = KnownFindings(source)
     private val book: Written<NeedBook>? =
         seasons.map { it.books.of(NeedBook.TABLE) }.takeIf { null !in it }?.firstOrNull()
     private val rows = book?.value?.need.orEmpty()
 
+    /** While something cannot be read, a row would look as if it spoke of nothing, and that has a line to mend already. */
+    private val whole =
+        (book != null || NeedBook.TABLE.name !in source.book) &&
+            seasons.all { season ->
+                season.episodes.size == season.tree.episodes.size &&
+                    season.tree.problems.none { it.severity == Severity.ERROR }
+            }
+
     fun problems(release: Boolean): List<Problem> {
-        if (rows.isEmpty() && !release) return emptyList()
+        if (!whole) return emptyList()
         val asked = seasons.flatMap(::asked)
-        val waits = if (release) asked.mapNotNull(::waiting) else emptyList()
-        return rows.indices.mapNotNull { row -> fault(row, asked)?.let { warning(it, line(row)) } } + waits
+        val open = asked.filter { it.open && it.row()?.met != Met.TEXT }
+        val wrong =
+            rows.indices.mapNotNull { row ->
+                val text = fault(row, asked) ?: rows[row].unsigned() ?: return@mapNotNull null
+                val held = release && rows[row].unsigned() != null
+                val severity = if (held) Severity.ERROR else Severity.WARNING
+                Problem(ProblemCode.STORY_NEED_OPEN, severity, text, line(row))
+            }
+        if (release) return wrong + open.map { known.held(it.problem(". ", FOR_GOOD)) }
+        return wrong + once(open.filter { it.rows.isEmpty() && it.problem(". ", FOR_GOOD) !in known })
     }
 
-    private fun asked(season: CheckedSeason): List<Asked> =
-        season.tree.episodes.flatMap { episode ->
-            EpisodeNeeds(source, season.tree, episode).placed().map { placed ->
-                val named = rows.indices.filter { rows[it].what.plain() == placed.need.title.plain() }
-                val (whole, here) = named.partition { rows[it].at == null }
-                Asked(placed, here.filter { season.lineOf(rows[it]) == placed.place.item }.ifEmpty { whole })
+    /** One line for a kind of thing, however often the story asks for it. */
+    private fun once(open: List<Asked>): List<Problem> =
+        open.groupBy { it.placed.need.title }.values.map { places ->
+            val more = places.size.dec()
+            val here = if (more == 0) "" else ", at $more more ${if (more == 1) "place" else "places"} too"
+            val first = places.first()
+            val quiet = if (first.placed.need.state == NeedState.Ready) "" else LATER
+            first.problem("$here. Only a release waits for it. ", quiet)
+        }
+
+    private fun asked(season: CheckedSeason): List<Asked> {
+        val lists = season.lists()
+        return season.tree.episodes.flatMap { episode ->
+            val placed = EpisodeNeeds(source, season.tree, episode).placed()
+            // Such a note says of the question below it that it is more than a list. So the note alone is named.
+            val told = placed.filter { it.asksHow() && !it.need.bound }.map { it.place.item }
+            val left = lists - told.toSet()
+            placed.map { one ->
+                val at = listOfNotNull(one.place.item, episode.under(one.place.item))
+                val (every, here) = rows.indices.filter { rows[it].speaksOf(one) }.partition { rows[it].at == null }
+                val begun = one.place.binding == null && one.place.item in episode.bindings.overrides.choices
+                Asked(one, here.filter { season.lineOf(rows[it]) in at }.ifEmpty { every }, one.need.open(left), begun)
             }
         }
+    }
+
+    /** The questions for a tool or a hand with nothing to point at. They are asked as a list of answers. */
+    private fun CheckedSeason.lists(): Set<SourceRef> =
+        episodes.flatMapTo(mutableSetOf()) { episode ->
+            episode.pack.ops.indices
+                .filter { pc ->
+                    val ask = (episode.pack.ops[pc] as? Op.Ask)?.let { episode.pack.interactions[it.interaction] }
+                    ask != null && ask.present in POINTED && !ask.hasOrders()
+                }.map { episode.sources.refs[it] }
+        }
+
+    private fun PlacedNeed.asksHow() = need.name.startsWith(HOW) || need.name == ANSWER
+
+    /** No `at` can name a change of place, so the first line under it stands for it. */
+    private fun SeasonEpisode.under(ref: SourceRef): SourceRef? =
+        ast
+            ?.items
+            .orEmpty()
+            .filter { it is Item.Message || it is Item.Event || it is Item.Pin || it is Item.Choice }
+            .firstOrNull { it.ref.file == ref.file && it.ref.line >= ref.line }
+            ?.ref
 
     /** The line of the script a row speaks of. Null for a row of another season. */
     private fun CheckedSeason.lineOf(row: NeedBook.Row): SourceRef? {
@@ -57,35 +123,46 @@ internal class WaitsFor(
         return pack?.sources?.refs?.getOrNull(at.pc)
     }
 
+    private fun NeedBook.Row.speaksOf(one: PlacedNeed): Boolean =
+        if (what == null) at != null else what.orEmpty().plain() == one.need.title.plain()
+
+    private fun Asked.row(): NeedBook.Row? = rows.firstOrNull()?.let(this@WaitsFor.rows::get)
+
     /** The first thing that is wrong with a row, with what to write instead. */
     private fun fault(
         row: Int,
         asked: List<Asked>,
     ): String? {
-        val mine = asked.filter { row in it.rows }
+        val all = asked.filter { row in it.rows }
+        // A row for its whole line is about what is open there. The rest of the line plays already, and that is well.
+        val mine = if (rows[row].what == null) all.filter { it.open }.ifEmpty { all } else all
         val first = mine.minOfOrNull { it.rows.first() }
         val met = rows[row].met
         val bound = mine.firstNotNullOfOrNull { it.placed.place.binding }
-        val open = mine.firstOrNull { it.placed.place.binding == null }?.placed
+        val unbound = mine.firstOrNull { it.placed.place.binding == null }?.placed
         return when {
             mine.isEmpty() -> {
                 stray(row, asked)
             }
 
-            first != row -> {
+            first != row && mine.none { it.rows.first() == row } -> {
                 "Line ${line(checkNotNull(first)).line} says already how this is met. Take one of the two out"
             }
 
-            met == Met.BINDING && open != null -> {
-                "Nothing says how it plays at ${open.place.item.told()}. Write its binding, or met = \"later\""
+            met == Met.BINDING && unbound != null -> {
+                "Nothing says how it plays at ${unbound.place.item.told()}. Write its binding, or met = \"later\""
             }
 
             met != Met.BINDING && bound != null -> {
                 "${bound.told()} says already how it plays. Take that out, or write met = \"binding\""
             }
 
+            met != Met.BINDING && mine.none { it.open } -> {
+                "This plays by now, and nothing is missing. Take the row out"
+            }
+
             met == Met.LATER && mine.all { it.placed.need.state == NeedState.Ready } -> {
-                "Its phase is here. Write its binding, or met = \"text\" if it stays plain text"
+                "Its phase is here. Write its binding, or met = \"text\" with why and by if it stays plain text"
             }
 
             else -> {
@@ -94,13 +171,22 @@ internal class WaitsFor(
         }
     }
 
+    /** What stays text for good is somebody's decision, and he says why. */
+    private fun NeedBook.Row.unsigned(): String? =
+        when {
+            met != Met.TEXT -> null
+            why.orEmpty().split(' ').count { it.isNotBlank() } < A_REASON -> NO_REASON
+            by.isNullOrBlank() -> NO_NAME
+            else -> null
+        }
+
     /** A row that speaks of nothing: the word is wrong, or the place is. */
     private fun stray(
         row: Int,
         asked: List<Asked>,
     ): String {
         val known = asked.map { it.placed.need.title }.distinct()
-        val what = rows[row].what.plain()
+        val what = rows[row].what?.plain() ?: return if (rows[row].at == null) NOTHING else ELSEWHERE
         if (known.any { it.plain() == what }) {
             val whole = rows[row].at == null
             return if (whole) "Every place has a row of its own. Take this one out" else ELSEWHERE
@@ -109,28 +195,61 @@ internal class WaitsFor(
         return "The story asks for nothing of this name. ${near ?: "Copy the first column of the page of needs"}"
     }
 
-    private fun waiting(asked: Asked): Problem? {
-        val need = asked.placed.need
-        val text = asked.rows.any { rows[it].met == Met.TEXT }
-        if (text || need.state == NeedState.Ready) return null
-        val phase =
-            (need.state as? NeedState.Planned)?.let { "Phase ${it.phase} brings this" } ?: "Nobody builds this yet"
-        val message = "$phase: ${need.title}. It plays as plain text. For good? Then met = \"text\" in book/needs.toml"
-        return warning(message, need.ref)
+    /** What waits, for which phase and for whom, at its line. */
+    private fun Asked.problem(
+        here: String,
+        end: String,
+    ): Problem {
+        val need = placed.need
+        val who = row()?.by?.let { " ($it)" }.orEmpty()
+        val (code, waits) =
+            when (val state = need.state) {
+                is NeedState.Planned -> ProblemCode.STORY_NEED_PLANNED to "Phase ${state.phase} brings this$who"
+                NeedState.New -> ProblemCode.STORY_NEED_OPEN to "Nobody builds this yet$who"
+                NeedState.Ready -> ProblemCode.STORY_NEED_OPEN to "Nothing says yet how this plays$who"
+            }
+        val bind =
+            when {
+                need.state != NeedState.Ready -> ""
+                begun -> "Its binding names nothing to touch or find: give its answers targets. "
+                else -> "Write its binding. "
+            }
+        val message = "$waits: ${need.title}. It plays as plain text$here$bind$end"
+        return Problem(code, Severity.WARNING, message.trim(), need.ref)
     }
 
     private fun SourceRef.told() = "$file:$line"
 
     private fun line(row: Int): SourceRef = checkNotNull(book).at("need[$row]")
 
-    private fun warning(
-        message: String,
-        ref: SourceRef,
-    ) = Problem(ProblemCode.STORY_NEED_OPEN, Severity.WARNING, message, ref)
-
     private fun String.plain() = replace("`", "").trim().lowercase()
 
     private companion object {
+        val POINTED = setOf(Presentation.TOOL, Presentation.ACTION)
+        const val HOW = "how"
+        const val A_REASON = 3
+        const val FOR_GOOD = "For good? Then met = \"text\", with why and by, in book/needs.toml"
+        const val LATER = "Quiet until then: met = \"later\" in book/needs.toml"
+        const val NO_REASON = "Say in three words or more why this stays plain text: why = \"...\""
+        const val NO_NAME =
+            "Say who decided that this stays plain text, a part in the work or initials: by = \"writer\""
         const val ELSEWHERE = "That line does not ask for it. Name another line, or leave out at"
+        const val NOTHING = "Say what this row is about: what = \"...\", a line of the script in at, or both"
     }
 }
+
+/**
+ * Most things play from their words alone. A note asks for more than the words below it, but not every one: a folder that
+ * opens later or a tick has no binding to wait for, so nothing is missing once its phase is here.
+ */
+internal fun Need.open(lists: Set<SourceRef>): Boolean =
+    state != NeedState.Ready ||
+        when (kind) {
+            NeedKind.NOTE -> !bound && name !in ALONE
+            NeedKind.FILM -> name == ANSWER && !bound
+            NeedKind.PROMPT -> ref in lists
+            else -> false
+        }
+
+private const val ANSWER = "answer"
+private val ALONE = setOf("draft", "locked", "realtime", "seen", "ticks")

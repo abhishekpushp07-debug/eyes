@@ -206,7 +206,7 @@ internal class EpisodeNeeds(
             is Way.Search -> question.block["tool"] == "search"
             is Way.Film -> question.block["tool"] == "film"
             is Way.Thing -> question.options.values.any { row -> row.targets.any { it.startsWith("hotspot") } }
-            else -> false
+            else -> question.options.values.any { row -> row.targets.isNotEmpty() }
         }
 
     private fun way(way: Way): Pair<NeedKind, String> =

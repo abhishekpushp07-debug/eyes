@@ -34,18 +34,6 @@ internal object Continuity : SeasonCheck {
         return found.filterNot { it.ref in meant }
     }
 
-    private fun SeasonEpisode.meant(): List<SourceRef?> {
-        val refs = story.notes<StoryNote.Meant>().map { it.item }
-        val answers =
-            ast
-                ?.items
-                .orEmpty()
-                .filterIsInstance<Item.Choice>()
-                .filter { it.ref in refs }
-                .flatMap { it.options }
-        return refs + answers.map { it.ref }
-    }
-
     /** The owner writes by name on his phone while a guest has it. What was sent before that, also in an AWAY, is his. */
     private fun borrowed(input: SeasonInput): List<Problem> {
         val phones = input.source.phones ?: return emptyList()
@@ -73,6 +61,21 @@ internal object Continuity : SeasonCheck {
     }
 }
 
+internal const val MEANT = "If it is meant, write '# MEANT: why' above it."
+
+/** The lines under a `# MEANT: why`, each question with its answers. */
+internal fun SeasonEpisode.meant(): List<SourceRef?> {
+    val refs = story.notes<StoryNote.Meant>().map { it.item }
+    val answers =
+        ast
+            ?.items
+            .orEmpty()
+            .filterIsInstance<Item.Choice>()
+            .filter { it.ref in refs }
+            .flatMap { it.options }
+    return refs + answers.map { it.ref }
+}
+
 /** Something the player can read, with the day it stands on and who wrote it. */
 internal class Said(
     val text: String,
@@ -89,7 +92,7 @@ internal fun clash(
     other: SourceRef,
 ): Problem {
     val place = "${other.file}:${other.line}"
-    return Problem(code, Severity.WARNING, "$message ($place). If it is meant, write '# MEANT: why' above it.", ref)
+    return Problem(code, Severity.WARNING, "$message ($place). $MEANT", ref)
 }
 
 internal fun SeasonEpisode.said(input: SeasonInput): List<Said> {

@@ -18,7 +18,9 @@ import studio.script.compiler.bind.over
 import studio.script.compiler.bindSeason
 import studio.script.compiler.book.TimelineStep
 import studio.script.compiler.check.ActionCheck
+import studio.script.compiler.check.KnownFindings
 import studio.script.compiler.check.WaitsFor
+import studio.script.compiler.check.heldFor
 import studio.script.compiler.checkBoundSeason
 import studio.script.compiler.lower.player
 import studio.script.compiler.read.LexiconReader
@@ -121,7 +123,8 @@ public object Emitter {
         val seeds = SeedBinding.compileTitle(source, times.trees)
         val seasons = times.finish { checkBoundSeason(source, it, seeds) }
         val lexicon = LexiconReader.read(source.titleDir)
-        val problems = seasons.flatMap { it.problems }.map { it.judged(options.release) }.toMutableList()
+        val found = seasons.flatMap { it.problems }.map { it.judged(options.release) }
+        val problems = (if (options.release) found.heldFor(KnownFindings(source)) else found).toMutableList()
         problems.addAll(lexicon.problemsOrEmpty() + seeds.problemsOrEmpty())
         val cast = times.trees.fold(initialGroupCast(source, seasons, problems), Cast::withCalls)
         val episodes =
