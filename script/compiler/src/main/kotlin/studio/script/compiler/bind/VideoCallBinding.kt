@@ -45,8 +45,11 @@ internal fun LoweredEpisode.bindCalls(
 internal fun BindingFile.assets(): List<NamedAsset> =
     story?.assets().orEmpty() +
         blocks(CALL).flatMap { call ->
-            val still = call[STILL]?.let { NamedAsset(it, "image", call.ref, call["alt"]) }
-            val clips = call.children(PIECE).mapNotNull { piece -> piece[CLIP]?.let { NamedAsset(it, CLIP, call.ref) } }
+            val still = call[STILL]?.let { NamedAsset(it, "image", call.ref, CALL, call["alt"]) }
+            val clips =
+                call.children(PIECE).mapNotNull { piece ->
+                    piece[CLIP]?.let { NamedAsset(it, CLIP, call.ref, CALL) }
+                }
             listOfNotNull(still) + clips
         }
 

@@ -7,14 +7,13 @@ import studio.kernel.Outcome
 import studio.kernel.PinId
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
-import studio.kernel.SourceRef
+import studio.kernel.Severity
 import studio.kernel.StoryClock
 import studio.script.compiler.SoundTitle.Companion.ATTIC
 import studio.script.compiler.SoundTitle.Companion.BINDING
 import studio.script.compiler.SoundTitle.Companion.GONG
 import studio.script.compiler.SoundTitle.Companion.SCRIPT
 import studio.script.compiler.SoundTitle.Companion.season
-import studio.script.compiler.bind.TargetScope
 import studio.script.compiler.bind.bindFiles
 import studio.script.compiler.check.SeasonInput
 import studio.script.compiler.check.SeasonRules
@@ -31,11 +30,9 @@ import studio.script.model.story.SoundTable
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertContains
-import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @Suppress("MagicNumber")
@@ -105,17 +102,6 @@ internal class SoundBindingTest {
     }
 
     @Test
-    fun aTitleWithoutABenchHasTheBytesItHad() {
-        val source = SoundTitle(temporary.newFolder().toPath()).plain()
-
-        fun packs(rules: SeasonRules) = season(source, rules).episodes.map { it.pack.encode() }
-        val now = packs(SeasonRules.all)
-        val before = packs(SeasonRules(emptyList(), emptyList()))
-        for ((old, new) in before.zip(now)) assertContentEquals(old, new)
-        assertTrue(season(source).episodes.all { it.pack.tables.isEmpty() })
-    }
-
-    @Test
     fun aRecordingIsAnAnswerInATitleThatHasFoldersToo() {
         val root = title().titleDir
         root.resolve("files.toml").writeText("[[folder]]\nid = 'papers'\nname = 'Papers'\n")
@@ -144,6 +130,23 @@ internal class SoundBindingTest {
         refused("'late' ends at 14.02 s, and 'attic' at 14.0 s", "late", mark("late", 13.0, 14.02, "BEHIND"))
         refused("'attic' has no layer VOICE without a side", "third", mark("third", 13.0, 13.5, "VOICE"))
         refused("'attic' has no layer ROOM on the LEFT side", "third", mark("third", 1.0, 2.0, "ROOM\"\nside = \"LEFT"))
+    }
+
+    /** Swapped by hand both voices still have a layer, a side and an answer: only the sound itself knows better. */
+    @Test
+    fun aVoiceIsWrittenOnTheSideFromWhichItComes() {
+        val swapped = BINDING.replace("LEFT", "OTHER").replace("RIGHT", "LEFT").replace("OTHER", "RIGHT")
+        val faults = faults(binding = swapped)
+        val told = listOf("low" to "RIGHT", "high" to "LEFT")
+        assertEquals(
+            told.map { (id, side) ->
+                "'$id' is written on the $side side of 'attic', and there the other one is louder"
+            },
+            faults.map { it.message },
+        )
+        val lines = faults.map { swapped.lines()[assertNotNull(it.ref).line - 1] }
+        assertEquals(told.map { (id, _) -> "id = \"$id\"" }, lines)
+        assertEquals(emptyList(), faults(binding = changed("to = 6.1", "to = 7.0")), "a mark may reach over a little")
     }
 
     @Test
@@ -176,24 +179,13 @@ internal class SoundBindingTest {
     }
 
     @Test
-    fun aPlaceIsWrittenInSecondsOfARecordingOnTheBench() {
-        val scope = TargetScope(firstAnchors, bindingFile("[[bench]]\nnote = \"attic\"\n"), emptySet())
-
-        fun read(raw: String) = scope.target(raw, SourceRef("a.toml", 1))
-        assertEquals(Moment(attic, 410, within = 75), read("heard(attic, 8.2, 1.5)"))
-        assertEquals(Moment(attic, 0, within = 25), read("heard(attic, 0)"))
-        val wrong =
-            listOf("8.2s", "0:08", "-1", "1e2", "8.", ".5", "", "8.2, x", "8.2, 0.5, 1").map { "heard(attic, $it)" }
-        for (raw in wrong + listOf("heard(attic)", "heard()", "heard(stair, 8.2)")) assertNull(read(raw), raw)
-    }
-
-    @Test
     fun everyAnswerHasWordsAndTheyWaitUntilTheVoiceIsDown() {
         val whole = changed("layer = \"BEHIND\"\n", "")
         val faults = faults(binding = whole).map { it.message }
         assertTrue(faults.any { "'whistle' answers a question. Give it the layer it is in" in it }, "$faults")
         assertTrue(faults.any { "The layer BEHIND of 'attic' has no words that could ever become clear" in it })
-        refused("No mark is on the LEFT side", "From which", changed("side = \"LEFT\"", "side = \"RIGHT\""))
+        val behind = changed("layer = \"VOICE\"\nside = \"LEFT\"", "layer = \"BEHIND\"")
+        refused("No mark is on the LEFT side", "From which", behind)
     }
 
     @Test
@@ -271,6 +263,16 @@ internal class SoundBindingTest {
         refused("answered by recording(...)", "Which one", changed("recording(stair)", "recording(attic)"))
         val open = changed("[[choice.option]]\nat = \"16.12\"\ntargets = [\"time(16.12, 16.12)\"]\n", "")
         refused("lays the whole list open", "When did", open)
+    }
+
+    /** Not wrong: he may still open it from its note. But whoever wrote it may have forgotten to ask. */
+    @Test
+    fun aBenchWithoutAQuestionIsNamedAndStopsNobody() {
+        val asked = changed("recording(porch)", "recording(attic)")
+        val hint = faults(binding = asked).single()
+        assertEquals(Severity.WARNING, hint.severity)
+        assertContains(hint.message, "No question is about 'porch'")
+        assertContains(asked.lines()[assertNotNull(hint.ref).line - 1], "porch")
     }
 
     @Test

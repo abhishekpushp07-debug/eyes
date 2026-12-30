@@ -82,6 +82,7 @@ internal class VoiceNote(
 internal data class VoiceControls(
     val toggle: () -> Unit,
     val rate: (VoiceRate) -> Unit,
+    val frame: (@Composable (wave: @Composable () -> Unit) -> Unit)? = null,
 )
 
 private const val START = 0f
@@ -149,7 +150,7 @@ private fun voiceRow(
     val touch = Modifier.sizeIn(minWidth = MediaTokens.touch, minHeight = MediaTokens.touch)
     key(head) {
         Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-            if (note.silent) return@Row waveform(note, head, Modifier.weight(FULL))
+            if (note.silent) return@Row framedWave(note, head, actions, Modifier.weight(FULL))
             val description = if (note.playing) "Pause" else "Play"
             Box(
                 touch
@@ -160,7 +161,7 @@ private fun voiceRow(
                 val glyph = if (note.playing) Icons.Pause else Icons.Play
                 Icon(glyph, null, Modifier.size(MediaTokens.icon), palette.accent)
             }
-            waveform(note, head, Modifier.weight(FULL))
+            framedWave(note, head, actions, Modifier.weight(FULL))
             mediaText(
                 note.rate.label,
                 touch
@@ -171,6 +172,17 @@ private fun voiceRow(
             )
         }
     }
+}
+
+@Composable
+private fun framedWave(
+    note: VoiceNote,
+    head: VoicePlayhead,
+    actions: VoiceControls,
+    modifier: Modifier,
+) {
+    val frame = actions.frame ?: return waveform(note, head, modifier)
+    Box(modifier) { frame { waveform(note, head, Modifier.fillMaxWidth()) } }
 }
 
 /** Resolve the fixed slot once, then share one layout across all frames within a second. */

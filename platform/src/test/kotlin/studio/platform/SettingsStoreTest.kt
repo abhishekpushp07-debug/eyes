@@ -36,6 +36,9 @@ internal class SettingsStoreTest {
                     quality = Quality.LOW,
                     objects3d = false,
                     soundWords = true,
+                    knowsPull = true,
+                    knowsFaders = true,
+                    knowsHead = true,
                     lastTitle = TitleId("mini"),
                     timePolicy = TimePolicy.Extended,
                     countdownsMet = setOf(TitleId("mini"), TitleId("p64")),
@@ -51,9 +54,11 @@ internal class SettingsStoreTest {
     @Test
     fun settingsSavedBefore3dKeepTheirValuesAndDefaultToObjectsOn() {
         val previous = Settings(haptics = false, reduceMotion = true)
+        val knows = setOf("knowsPull", "knowsFaders", "knowsHead")
+        val since = setOf("objects3d", "soundEnabled", "lightHaptics", "soundWords") + knows
         assertEquals(
             previous,
-            JsonObject(previous.json() - setOf("objects3d", "soundEnabled", "lightHaptics", "soundWords")).settings(),
+            JsonObject(previous.json() - since).settings(),
         )
     }
 
@@ -70,7 +75,18 @@ internal class SettingsStoreTest {
                     .json()
             val saved = chosen.toString()
             val flags =
-                listOf("autoSend", "haptics", "reduceMotion", "soundEnabled", "lightHaptics", "objects3d", "soundWords")
+                listOf(
+                    "autoSend",
+                    "haptics",
+                    "reduceMotion",
+                    "soundEnabled",
+                    "lightHaptics",
+                    "objects3d",
+                    "soundWords",
+                    "knowsPull",
+                    "knowsFaders",
+                    "knowsHead",
+                )
             for (flag in flags) {
                 val before = chosen.getValue(flag).toString()
                 val damage = saved.replace("\"$flag\":$before", "\"$flag\":\"trux\"")

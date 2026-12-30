@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
@@ -27,15 +28,18 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.LayoutDirection
 import kotlinx.collections.immutable.PersistentList
-import studio.script.model.LexKeys
 import studio.script.model.story.LayerKind
 import studio.script.model.story.SoundBench
 import studio.script.model.words.P62Words
@@ -51,7 +55,11 @@ internal class RoomSide(
     val bench: SoundBench,
     val scene: StripScene,
     val reel: Reel,
-)
+) {
+    /** All that is said of it here, and what a reader's swipe stops at: its room, and nobody who talks in it. */
+    val room: SoundBench =
+        with(bench) { SoundBench(note, file, lengthMs, layers, marks.filter { layer(it)?.kind == LayerKind.ROOM }) }
+}
 
 /** What this recording can be laid against: whatever else has been shown and has a room of its own to hear. */
 internal fun SoundBench.beside(shown: List<SoundBench>): List<SoundBench> =
@@ -79,7 +87,7 @@ internal enum class Heard {
 /**
  * Two recordings, both without their voices. This one runs up to the line and the [other] one goes on from there, so their two
  * hums touch: from one room they run on through the seam, from two they break. Nothing here says which of it is so.
- * [heard] is null while nothing plays.
+ * [heard] is null while nothing plays. Time runs to the right in every language, or the two would not meet at the line.
  */
 @Composable
 internal fun twoRooms(
@@ -88,37 +96,47 @@ internal fun twoRooms(
     heard: () -> Heard?,
     words: Boolean,
     modifier: Modifier = Modifier,
-) {
-    val line = Studio.colors.accent
+) = CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
     Column(modifier.fillMaxWidth()) {
         pair { left ->
             val side = if (left) here else other
             name(side?.name.orEmpty(), left)
         }
-        Row(
-            Modifier.fillMaxWidth().weight(WHOLE).drawBehind {
-                // The line stands only above and below: over the hums it would hide the very place that counts.
-                val x = size.width / HALF
-                val tooth = density * TOOTH
-                drawLine(line, Offset(x, -tooth), Offset(x, ORIGIN), density * TOOTH_WIDTH)
-                drawLine(line, Offset(x, size.height), Offset(x, size.height + tooth), density * TOOTH_WIDTH)
-            },
-        ) {
-            room(here, true, { heard() == Heard.OTHER }, Modifier.weight(WHOLE))
-            if (other == null) {
-                Box(Modifier.weight(WHOLE).fillMaxHeight().padding(Studio.dimens.space16), Alignment.Center) {
-                    Text(
-                        Studio.lexicon.text(P62Words.OTHER),
-                        style = Studio.type.body.copy(textAlign = TextAlign.Center),
-                        color = Studio.colors.onSurfaceMedium,
-                    )
-                }
-            } else {
-                room(other, false, { heard() == Heard.HERE }, Modifier.weight(WHOLE))
-            }
-        }
+        pictures(here, other, heard, Modifier.weight(WHOLE))
         if (words) {
-            pair { left -> (if (left) here else other)?.let { said(it, left) } }
+            pair { left -> (if (left) here else other)?.let { said(it, left, aloud = heard() == null) } }
+        }
+    }
+}
+
+/** The line stands only above and below: over the hums it would hide the very place that counts. */
+@Composable
+private fun pictures(
+    here: RoomSide,
+    other: RoomSide?,
+    heard: () -> Heard?,
+    modifier: Modifier,
+) {
+    val line = Studio.colors.accent
+    Row(
+        modifier.fillMaxWidth().drawBehind {
+            val x = size.width / HALF
+            val tooth = density * TOOTH
+            drawLine(line, Offset(x, -tooth), Offset(x, ORIGIN), density * TOOTH_WIDTH)
+            drawLine(line, Offset(x, size.height), Offset(x, size.height + tooth), density * TOOTH_WIDTH)
+        },
+    ) {
+        room(here, true, { heard() == Heard.OTHER }, Modifier.weight(WHOLE))
+        if (other == null) {
+            Box(Modifier.weight(WHOLE).fillMaxHeight().padding(Studio.dimens.space16), Alignment.Center) {
+                Text(
+                    Studio.lexicon.text(P62Words.OTHER),
+                    style = Studio.type.body.copy(textAlign = TextAlign.Center),
+                    color = Studio.colors.onSurfaceMedium,
+                )
+            }
+        } else {
+            room(other, false, { heard() == Heard.HERE }, Modifier.weight(WHOLE))
         }
     }
 }
@@ -142,22 +160,26 @@ private fun name(
     left: Boolean,
 ) = Text(text, Modifier, Studio.type.label.leaning(left), Studio.colors.onSurfaceMedium, NAME_LINES)
 
-/** What the room sounds like where it stands, beside the words of the other one. */
+/**
+ * What the room sounds like where it stands, beside the words of the other one. [aloud] lets the reader say at once what a swipe
+ * has changed; into a sound that somebody hears he does not talk.
+ */
 @Composable
 private fun said(
     side: RoomSide,
     left: Boolean,
+    aloud: Boolean,
 ) {
     val text by remember(side) {
         derivedStateOf {
-            side.bench
-                .page(side.reel.placeMs, false, RoomOnly.mix())
+            side.room
+                .page(side.reel.placeMs, RoomOnly.mix())
                 .plain
-                .filter { side.bench.layer(it)?.kind == LayerKind.ROOM }
                 .joinToString("\n") { it.text }
         }
     }
-    Text(text, Modifier, Studio.type.body.leaning(left), layerLight(LayerKind.ROOM))
+    val live = if (aloud) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier
+    Text(text, live, Studio.type.body.leaning(left), layerLight(LayerKind.ROOM))
 }
 
 private fun TextStyle.leaning(left: Boolean) = copy(textAlign = if (left) TextAlign.Right else TextAlign.Left)
@@ -178,8 +200,9 @@ private fun room(
             .fillMaxHeight()
             .clipToBounds()
             .semantics { contentDescription = side.name }
-            .place(side.reel, side.bench.lengthMs, Studio.lexicon)
-            .pointerInput(tape, side.reel) { slide(tape, side.reel, scope) }
+            .place(side.reel, side.bench.lengthMs, Studio.lexicon) { here, there ->
+                side.room.stop(here, there, RoomOnly.mix())
+            }.pointerInput(tape, side.reel) { slide(tape, side.reel, scope) }
             .drawWithCache {
                 val brush = TapeBrush(side.scene, tape, density, ORIGIN)
                 onDrawBehind {
@@ -221,7 +244,7 @@ private fun roomName(
     choose: () -> Unit,
 ) {
     val colors = Studio.colors
-    val tried = Studio.lexicon.text(LexKeys.DECISION_TRIED)
+    val tried = Studio.lexicon.text(P62Words.TRIED)
     val face = if (chosen) Modifier.background(colors.surface3, Studio.shapes.pill) else Modifier
     val style =
         if (room.wrong) {

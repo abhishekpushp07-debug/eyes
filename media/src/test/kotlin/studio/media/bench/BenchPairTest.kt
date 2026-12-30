@@ -125,6 +125,7 @@ class BenchPairTest {
         pair.play()
         assertEquals(0, last.run(2_200).max(), "Silent during the call")
         assertEquals(1, pair.heard.value, "The picture shows the turns all the same")
+        assertTrue(pair.mute.value, "and says that nobody can hear them")
         pair.rest()
         slot.allowed = true
         pair.play()

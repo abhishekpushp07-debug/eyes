@@ -283,7 +283,7 @@ class SessionVoiceTest {
         }
     }
 
-    private object NoNavigation : PhoneNavigator<Unit, Unit> {
+    internal object NoNavigation : PhoneNavigator<Unit, Unit> {
         override fun open(
             app: AppId,
             route: Unit,

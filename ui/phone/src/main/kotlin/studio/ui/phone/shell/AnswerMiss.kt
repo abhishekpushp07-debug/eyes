@@ -16,6 +16,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -30,6 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.kernel.Lexicon
 import studio.script.model.LexKeys
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Text
@@ -51,15 +53,20 @@ internal class AnswerMiss(
 
     private class Hint(
         val index: Int,
+        val tool: String?,
         val line: String?,
         val at: Float?,
-    )
+    ) {
+        /** The author's own line, then the word of this tool, and only then the one that serves them all. */
+        fun text(words: Lexicon): String =
+            line ?: words.snapshot()[TOOL_MISS + tool] ?: words.text(LexKeys.TOOL_MISS_DEFAULT)
+    }
 
     private fun report(frame: SessionState) {
         if (owner.state.value !== frame || frame.playback != playback || frame.decisionContext == null) return
         val prompt = frame.interaction ?: return
         choices?.missed(frame)
-        pending = Hint(prompt.index, frame.toolMissLine, pressedAt)
+        pending = Hint(prompt.index, prompt.tool, frame.toolMissLine, pressedAt)
         pressedAt = null
     }
 
@@ -106,10 +113,11 @@ internal class AnswerMiss(
         place: Modifier,
     ) {
         val dimens = Studio.dimens
+        val words = Studio.lexicon
         // A second miss with the same words is a new line, or nobody would hear it.
         key(hint) {
             Text(
-                hint.line ?: Studio.lexicon.text(LexKeys.TOOL_MISS_DEFAULT),
+                remember(hint, words) { hint.text(words) },
                 place
                     .padding(horizontal = dimens.space16)
                     .clip(RoundedCornerShape(dimens.space12))
@@ -123,6 +131,7 @@ internal class AnswerMiss(
     }
 
     private companion object {
+        const val TOOL_MISS = "tool.miss."
         const val HINT_LINES = 3
     }
 }

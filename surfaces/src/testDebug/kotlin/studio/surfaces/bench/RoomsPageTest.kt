@@ -8,6 +8,8 @@ import org.robolectric.annotation.Config
 import studio.kernel.AssetId
 import studio.script.model.Words
 import studio.script.model.ir.Target
+import studio.script.model.story.SoundBench
+import studio.script.model.story.SoundMark
 import studio.script.model.words.P62Words
 import studio.surfaces.label
 import studio.surfaces.spokenScreen
@@ -20,7 +22,7 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
 internal class RoomsPageTest {
-    private val desks = listOf(office, officeAgain, garage).map { BenchDesk(it.bench, 8_000L) }
+    private val desks = listOf(office, officeAgain, garage).map { BenchDesk(it.bench) }
     private val desk = RoomsDesk(desks.first())
     private val opened = mutableListOf<Pair<AssetId, QuietTurns>>()
     private val said = mutableListOf<Target>()
@@ -32,7 +34,8 @@ internal class RoomsPageTest {
     ) = fingerScreen({ roomsPage(desk, others.toPersistentList(), phone, ::sentBy) { said += it } }, play)
 
     /** The key that answers lies at the bottom, in the middle. */
-    private fun FingerScreen.answer() {
+    private fun FingerScreen.answer(waits: Long = 450) {
+        pause(waits)
         down(180f, 604f)
         up(180f, 604f)
         pause(100)
@@ -45,6 +48,8 @@ internal class RoomsPageTest {
             assertEquals(emptyList(), said, "before a choice there is no key")
             desk.choose(desks[2])
             pause(100)
+            answer(waits = 0)
+            assertEquals(emptyList(), said, "a finger that was on its way when the key came")
             answer()
             desk.choose(desks[1])
             pause(100)
@@ -84,13 +89,51 @@ internal class RoomsPageTest {
     fun theSoundGoesWithTheFingers() {
         desk.choose(desks[2])
         page {
-            desks[2].reel.move(12_000L)
+            desk.reel(desks[2]).move(12_000L)
             pause(50)
-            assertEquals(8_000L to 12_000L, opened.last().second.places)
-            desks[0].reel.move(3_000L)
+            assertEquals(10_000L to 12_000L, opened.last().second.places)
+            desk.reel(desks[0]).move(5_000L)
             pause(50)
-            assertEquals(3_000L to 12_000L, opened.last().second.places)
+            assertEquals(5_000L to 12_000L, opened.last().second.places)
         }
+    }
+
+    /** Beside an end there would be bare ground at the seam, and the two hums would not touch. */
+    @Test
+    fun bothRoomsLieAtTheLineFromTheFirstMomentAndNoFingerPullsOneAway() {
+        desk.choose(desks[1])
+        page {
+            assertEquals(listOf(10_000L, 10_000L), desks.take(2).map { desk.reel(it).placeMs })
+            for ((x, end) in listOf(90f to 4_000L, 270f to 16_000L)) {
+                val room = desk.reel(desks[if (x < 180f) 0 else 1])
+                val far = if (end < 10_000L) 30f else -30f
+                down(x, 200f)
+                repeat(40) { to(x + far * (it + 1), 200f) }
+                assertEquals(end, room.placeMs)
+                to(x + far * 39, 200f)
+                assertEquals(end + (if (far > 0) 625 else -625), room.placeMs, "the way back begins at once")
+                up(x + far * 39, 200f)
+                pause(50)
+            }
+            assertEquals(listOf(0L, 0L), desks.take(2).map { it.reel.placeMs }, "the benches stay as they were left")
+        }
+    }
+
+    @Test
+    fun twoRoomsMeetInALongPauseAndNotAtAnEnd() {
+        fun met(
+            length: Long,
+            vararg voices: LongRange,
+        ): Long {
+            val said = voices.mapIndexed { at, it -> SoundMark("said$at", it.first, it.last, "Someone talks", 0) }
+            val hum = SoundMark("hum", 0L, length, "A hum", 2)
+            return SoundBench(office.bench.note, office.bench.file, length, office.bench.layers, said + hum).meetsAt()
+        }
+        assertEquals(9_000L, met(20_000L, 0L..7_880L, 10_120L..12_000L, 13_000L..20_000L), "the longest pause")
+        assertEquals(4_000L, met(20_000L, 6_120L..20_000L), "only what lies far enough from the end counts")
+        assertEquals(4_500L, met(9_000L, 0L..9_000L), "somebody talks all the time")
+        val short = SoundBench(office.bench.note, office.bench.file, 9_000L, office.bench.layers, emptyList())
+        assertEquals(3_000L..6_000L to 4_500L, short.meets() to short.meetsAt())
     }
 
     @Test
@@ -98,7 +141,7 @@ internal class RoomsPageTest {
         desk.choose(desks[2])
         page {
             answer()
-            desk.missed(said.single())
+            desks.first().missed(said.single())
             assertEquals(listOf(false, true), desks.drop(1).map(desk::wrong))
             pause(100)
             answer()
@@ -123,10 +166,15 @@ internal class RoomsPageTest {
 
             fun said(words: String) = nodes().count { words in it.label }
             assertEquals(0 to 1, said(hum) to said(key))
-            opened
-                .last()
-                .second.broken.value = true
+            val turns = opened.last().second
+            turns.mute.value = true
+            assertEquals(1 to 1, said(hum) to said(key), "the plug was pulled: the turns run on, in words")
+            assertEquals(1, said(Words.of("en").text(P62Words.MUTED)))
+            turns.mute.value = false
+            assertEquals(0, said(hum))
+            turns.broken.value = true
             assertEquals(1 to 0, said(hum) to said(key))
+            assertEquals(1, said(Words.of("en").text(P62Words.GONE)))
         }
     }
 

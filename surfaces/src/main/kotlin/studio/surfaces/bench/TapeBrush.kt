@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
@@ -23,17 +24,18 @@ import studio.script.model.story.LayerKind
 import studio.script.model.story.SoundBench
 import studio.ui.kit.Studio
 import kotlin.math.ceil
+import kotlin.math.floor
 
 /** What strip and map are drawn from. */
 @Immutable
 internal class StripScene(
-    bench: SoundBench,
+    val bench: SoundBench,
     val inks: List<LayerInk>,
     val ground: Color,
     val tick: Color,
 ) {
     val lengthMs: Long = bench.lengthMs
-    val stretches: List<Stretch> = bench.stretches()
+    val slices: List<Slice> = bench.slices()
 }
 
 /** Voice, room and what lies behind each have their own light, in the picture and on the fader. */
@@ -70,9 +72,9 @@ internal class TapeBrush(
             val front = hands.front()
             val under = if (front == LayerKind.ROOM) LayerKind.BEHIND else LayerKind.ROOM
             layer(shift, under, hands)
-            fog(shift, hands.fogBeyond(under, front))
+            fog(shift) { hands.fogBeyond(under, front, it) }
             layer(shift, front, hands)
-            fog(shift, hands.fog(front))
+            fog(shift) { hands.fog(front, it) }
             layer(shift, LayerKind.VOICE, hands)
             ticks(shift)
         }
@@ -85,17 +87,35 @@ internal class TapeBrush(
     ) {
         for (index in scene.inks.indices) {
             val ink = scene.inks[index]
-            if (ink.kind == kind) picture(shift, ink, hands.ink(kind))
+            if (ink.kind != kind) continue
+            if (hands.turn == FIRST) return picture(-shift, size.width - shift, ink, hands.ink(kind))
+            seen(shift) { slice, from, to ->
+                clipRect(from, ORIGIN, to, size.height) { picture(from, to, ink, hands.ink(kind, slice)) }
+            }
+        }
+    }
+
+    /** The slices in sight, each between two whole pixels, so that neighbours meet without a seam. */
+    private inline fun DrawScope.seen(
+        shift: Float,
+        draw: (Slice, Float, Float) -> Unit,
+    ) {
+        for (index in scene.slices.indices) {
+            val slice = scene.slices[index]
+            val from = floor(tape.px(slice.fromMs))
+            val to = if (index == scene.slices.lastIndex) end else floor(tape.px(slice.toMs))
+            if (to > from && to + soft >= -shift && from - soft <= size.width - shift) draw(slice, from, to)
         }
     }
 
     private fun DrawScope.picture(
-        shift: Float,
+        from: Float,
+        to: Float,
         ink: LayerInk,
         light: Float,
     ) {
         if (light <= ORIGIN) return
-        for (row in tape.rowAt(-shift)..tape.rowAt(size.width - shift)) {
+        for (row in tape.rowAt(from)..tape.rowAt(to)) {
             val sharp = if (map) null else ink.sharp(row)
             piece(sharp ?: ink.whole ?: return, sharp == null, row, ink.tint, light)
         }
@@ -124,21 +144,29 @@ internal class TapeBrush(
     }
 
     /** Where somebody speaks, the voice lies like fog over the rest. In a pause the view is free. */
-    private fun DrawScope.fog(
+    private inline fun DrawScope.fog(
         shift: Float,
-        thick: Float,
+        thick: (Slice) -> Float,
     ) {
-        if (thick <= ORIGIN) return
         val high = size.height - top - bottom
-        for (index in scene.stretches.indices) {
-            val from = tape.px(scene.stretches[index].fromMs)
-            val to = tape.px(scene.stretches[index].toMs)
-            if (to + soft < -shift || from - soft > size.width - shift) continue
-            translate(from - soft, ORIGIN) { drawRect(rising, Offset.Zero, Size(soft, high), thick) }
-            drawRect(scene.ground, Offset(from, ORIGIN), Size(to - from, high), thick)
-            translate(to, ORIGIN) { drawRect(falling, Offset.Zero, Size(soft, high), thick) }
+        var before = ORIGIN
+        var open = ORIGIN
+        seen(shift) { slice, from, to ->
+            val now = thick(slice)
+            if (now > ORIGIN && before == ORIGIN) translate(from - soft, ORIGIN) { edge(rising, high, now) }
+            if (now == ORIGIN && before > ORIGIN) translate(from, ORIGIN) { edge(falling, high, before) }
+            if (now > ORIGIN) drawRect(scene.ground, Offset(from, ORIGIN), Size(to - from, high), now)
+            before = now
+            open = to
         }
+        if (before > ORIGIN) translate(open, ORIGIN) { edge(falling, high, before) }
     }
+
+    private fun DrawScope.edge(
+        side: Brush,
+        high: Float,
+        thick: Float,
+    ) = drawRect(side, Offset.Zero, Size(soft, high), thick)
 
     /** A mark for every second shows that the strip moves, also where nothing sounds. The map has no room for them. */
     private fun DrawScope.ticks(shift: Float) {

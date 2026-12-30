@@ -35,7 +35,7 @@ id = "call"
 from = 3.0
 to = 6.0
 layer = "BEHIND"
-text = "Two low tones at once, far away"
+text = "Two low tones, one after the other, far away"
 [[bench.mark]]
 id = "roll"
 from = 5.6

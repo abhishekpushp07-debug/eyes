@@ -162,12 +162,16 @@ public object Emitter {
         val seen = problems.filter { it.code == ProblemCode.ASSET_MISSING }.map { it.message.substringAfterLast(' ') }
         return assets.problems.mapNotNull {
             when {
+                it.unopened() -> it.copy(severity = Severity.ERROR)
                 it.code != ProblemCode.ASSET_MISSING -> it
                 it.message.substringAfterLast(' ') in seen -> null
                 else -> it.copy(severity = Severity.ERROR)
             }
         }
     }
+
+    /** Five channels and their pictures lie in every installation, whether somebody can open them or not. */
+    private fun Problem.unopened() = code == ProblemCode.ASSET_UNUSED && ref?.file.orEmpty().startsWith(BENCH)
 
     // The player looks up every kind and episode by the same title-wide ID.
     private fun mediaIndex(
@@ -229,6 +233,7 @@ public object Emitter {
             "failures" to seasons.sumOf { it.report.failed }.toString(),
         )
 
+    private const val BENCH = "assets/audio/bench/"
     private const val FIRST_LINE = 1
     private const val DIGITS = 2
 }
