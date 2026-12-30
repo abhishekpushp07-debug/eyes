@@ -1,4 +1,4 @@
-Base 9baaafc4d. S04, the wall, tree s04-wall2 at 1a5ea1e51. Last run 44 tests, 3 RED: pictures looked at and not recorded. The final tests never ran on the old code, ktlint never ran, no breaks.
+Base 9baaafc4d. S04, the wall, tree s04-wall2 at c7a5ec935. Last run (at 1a5ea1e51) 44 tests, 3 RED: pictures looked at and not recorded. Since then style only, NOT COMPILED. The final tests never ran on the old code, ktlint never ran, no breaks.
 diff --git a/docs/book3/wip/s04-tools/a/reach.py b/docs/book3/wip/s04-tools/a/reach.py
 new file mode 100644
 index 000000000..d10e16f23
@@ -147,7 +147,7 @@ index 89e15d2a2..28ab10e68 100644
  
      fun DrawScope.print(
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/wall/HoleMark.kt b/surfaces/src/main/kotlin/studio/surfaces/wall/HoleMark.kt
-index b12c338a2..48fc3e9e2 100644
+index b12c338a2..ecfcedac6 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/wall/HoleMark.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/wall/HoleMark.kt
 @@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.semantics
@@ -158,6 +158,26 @@ index b12c338a2..48fc3e9e2 100644
  import studio.kernel.Lexicon
  import studio.script.model.LexKeys
  import studio.script.model.ir.Target
+@@ -59,7 +60,7 @@ import studio.ui.kit.components.Text
+ import studio.ui.kit.icons.Icons
+ import kotlin.math.roundToInt
+ 
+-/** The minutes that no camera saw, one dark band through all lanes and behind them. It is there whenever it is there. */
++/** The minutes that no camera saw, one dark band through all lanes and behind them. It never hides. */
+ @Composable
+ internal fun HoleBands(
+     state: WallState,
+@@ -176,8 +177,8 @@ internal fun WallSpec.unseen(
+     )
+ 
+ /**
+- * What can be done with the hole he marked. It takes its place from the lanes, all of it with the largest letters, so it
+- * can be put away here as well. When even that is too little the words scroll and never the buttons.
++ * What can be done with the hole he marked. It takes its place from the lanes, all of it with the largest letters, so
++ * it can be put away here as well. When even that is too little the words scroll and never the buttons.
+  */
+ @Composable
+ internal fun HoleBar(
 @@ -188,6 +189,8 @@ internal fun HoleBar(
      val marked by remember(state) { derivedStateOf { state.marked?.let { it.minutes() to state.wall.gap(it) } } }
      val (minutes, target) = marked ?: return
@@ -332,7 +352,7 @@ index 4fb10bc4b..ce031e4ac 100644
  private fun Trail(
      state: WallState,
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/wall/Walk.kt b/surfaces/src/main/kotlin/studio/surfaces/wall/Walk.kt
-index f327a2914..f9a92db02 100644
+index f327a2914..b35944442 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/wall/Walk.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/wall/Walk.kt
 @@ -1,10 +1,12 @@
@@ -348,7 +368,7 @@ index f327a2914..f9a92db02 100644
  import studio.script.model.story.WallFeed
  import studio.script.model.story.WallTrail
  
-@@ -33,8 +35,24 @@ internal class Walk(
+@@ -33,8 +35,28 @@ internal class Walk(
      var trail by mutableStateOf(WallTrail(wall.wall))
          private set
  
@@ -358,7 +378,7 @@ index f327a2914..f9a92db02 100644
 +    private var through: FeedExit? by mutableStateOf(null)
 +
 +    /**
-+     * The way out behind which he looked into the camera in front and nobody has come by now, though its minute is over.
++     * The way out behind which he looked into the camera in front, and nobody has come though its minute is over.
 +     * It is read from the wall as it stands, so a stop on the way or a clock he sets later makes it no less true.
 +     */
 +    val missed: FeedExit? by derivedStateOf {
@@ -369,13 +389,17 @@ index f327a2914..f9a92db02 100644
 +        val ways = from.feed.exits.filter { alone && to.feed.id in it.to }
 +        ways.firstOrNull { it == through } ?: ways.firstOrNull()
 +    }
-+    /** The cameras behind the way out that was touched, or the others where nobody came. None is known here as right. */
++
++    /** The cameras behind the way out that was touched, or the others where nobody came. None is told as right. */
 +    val behind: List<WallFeed>
-+        get() = (now as? Way.Out)?.let { trail.behind(it.exit) } ?: missed?.let { trail.behind(it) - wall.front }.orEmpty()
++        get() {
++            (now as? Way.Out)?.let { return trail.behind(it.exit) }
++            return missed?.let { trail.behind(it) - wall.front }.orEmpty()
++        }
  
      /** Somebody goes out here. The clock waits for the player. The same touch again takes it back. */
      fun leave(exit: FeedExit) {
-@@ -47,14 +65,22 @@ internal class Walk(
+@@ -47,14 +69,22 @@ internal class Walk(
          if (now is Way.Out) now = Way.None
      }
  
@@ -399,7 +423,7 @@ index f327a2914..f9a92db02 100644
          trail = trail.follow(from, wall.place, feed)
          now = Way.Into(from)
          wall.bring(feed)
-@@ -67,10 +93,17 @@ internal class Walk(
+@@ -67,10 +97,17 @@ internal class Walk(
       */
      private fun watch(feed: WallFeed) {
          val left = wall.place
@@ -418,7 +442,7 @@ index f327a2914..f9a92db02 100644
      /** The new picture stands where the old one stood. */
      fun arrive() {
          if (now is Way.Into) now = Way.None
-@@ -88,6 +121,7 @@ internal class Walk(
+@@ -88,6 +125,7 @@ internal class Walk(
  
      private companion object {
          const val LAST = 1
@@ -774,9 +798,20 @@ index 3a69b2d5f..e5394ab08 100644
  private const val LINE = 2
  private const val PALE = 0.55f
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/wall/WallState.kt b/surfaces/src/main/kotlin/studio/surfaces/wall/WallState.kt
-index bca9f3109..8c5389479 100644
+index bca9f3109..2760ced21 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/wall/WallState.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/wall/WallState.kt
+@@ -18,8 +18,8 @@ import kotlin.math.sign
+ 
+ /**
+  * Where the one line of a wall stands and which camera stands in front. [place] moves with every frame and every
+- * finger: read it while drawing and nowhere else, then a moving line composes nothing. The clocks he has set at [earlier],
+- * the same wall at another question, stay set. Everything else begins anew with every question.
++ * finger: read it while drawing and nowhere else, then a moving line composes nothing. The clocks he has set at
++ * [earlier], the same wall at another question, stay set. Everything else begins anew with every question.
+  */
+ @Stable
+ internal class WallState(
 @@ -67,13 +67,13 @@ internal class WallState(
  
      /**
@@ -794,7 +829,7 @@ index bca9f3109..8c5389479 100644
          }
      }
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/wall/WayOut.kt b/surfaces/src/main/kotlin/studio/surfaces/wall/WayOut.kt
-index cd046f095..60323428c 100644
+index cd046f095..ef94e8472 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/wall/WayOut.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/wall/WayOut.kt
 @@ -31,6 +31,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -836,12 +871,21 @@ index cd046f095..60323428c 100644
  private fun DrawScope.mark(
      edge: Edge,
      open: Boolean,
+@@ -194,7 +203,7 @@ private fun edge(way: Rect): Edge {
+     )
+ }
+ 
+-/** The rectangle around a way, in parts of the picture. Four numbers are left, top, width and height, more an outline. */
++/** The rectangle around a way, in parts of the picture. Four numbers are left, top, width, height, more an outline. */
+ private fun FeedExit.box(): Rect? {
+     val at = coords.map { it.toFloat() }
+     if (at.size < RECT) return null
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/LaneNameTest.kt b/surfaces/src/test/kotlin/studio/surfaces/LaneNameTest.kt
 new file mode 100644
-index 000000000..d74a4bf2c
+index 000000000..604119e4a
 --- /dev/null
 +++ b/surfaces/src/test/kotlin/studio/surfaces/LaneNameTest.kt
-@@ -0,0 +1,86 @@
+@@ -0,0 +1,87 @@
 +package studio.surfaces
 +
 +import android.graphics.Bitmap
@@ -887,7 +931,8 @@ index 000000000..d74a4bf2c
 +            val wall = set(seconds)
 +            show(wall, language = language, letters = letters)
 +            val names = wall.wall.feeds.map { it.label }
-+            val head = nodes(merged = false).filter { node -> node.label in names || "10" in node.label && "59" in node.label }
++            val back = { said: String -> "10" in said && "59" in said }
++            val head = nodes(merged = false).filter { it.label in names || back(it.label) }
 +            assertTrue(head.size >= names.size * 2, "${head.map { it.label }}")
 +            cut = head.mapNotNull { it.cut() }
 +        }
@@ -1379,7 +1424,7 @@ index 000000000..fa62e8772
 +    }
 +}
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/WallHands.kt b/surfaces/src/test/kotlin/studio/surfaces/WallHands.kt
-index e6dc16ba6..726946280 100644
+index e6dc16ba6..44a09c3fb 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/WallHands.kt
 +++ b/surfaces/src/test/kotlin/studio/surfaces/WallHands.kt
 @@ -1,17 +1,23 @@
@@ -1454,6 +1499,15 @@ index e6dc16ba6..726946280 100644
      }
  
      fun find(name: String): SemanticsNode {
+@@ -105,7 +120,7 @@ internal class WallHands(
+         pass(SETTLED)
+     }
+ 
+-    /** Puts the finger down on [from], drags it over [dp] and lifts it. What it takes until a drag begins comes on top. */
++    /** Puts the finger down on [from], drags it over [dp] and lifts it. The way until a drag begins comes on top. */
+     fun sweep(
+         from: Offset,
+         dp: Int,
 @@ -139,6 +154,20 @@ internal class WallHands(
          event.recycle()
      }
@@ -1819,7 +1873,7 @@ index 000000000..46c9d70fe
 +}
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/WallWordsTest.kt b/surfaces/src/test/kotlin/studio/surfaces/WallWordsTest.kt
 new file mode 100644
-index 000000000..7c556777c
+index 000000000..05680c4d9
 --- /dev/null
 +++ b/surfaces/src/test/kotlin/studio/surfaces/WallWordsTest.kt
 @@ -0,0 +1,226 @@
@@ -1896,7 +1950,7 @@ index 000000000..7c556777c
 +        return laid.any { it.multiParagraph.didExceedMaxLines || it.isLineEllipsized(it.lineCount - 1) }
 +    }
 +
-+    /** The camera prints its time on the picture, with two arrows while the clock hurries. Its name covers none of it. */
++    /** The camera prints its time on the picture, with two arrows while the clock hurries. Its name covers nothing. */
 +    @Test
 +    fun theNameDoesNotLieOnTheTime() {
 +        for (letters in listOf(1f, 1.5f, 2f)) {
