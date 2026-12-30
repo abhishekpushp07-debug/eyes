@@ -41,7 +41,7 @@ internal val LocalAnswering = staticCompositionLocalOf<Answering?> { null }
 @Composable
 internal fun TitleSession.rememberAnswering(frame: SessionState): Answering? {
     val send = rememberSubmission(frame) ?: return null
-    val asks = remember(frame, this) { fileAnswers(state.value) } ?: return null
+    val asks = remember(frame, this) { fileAnswers(frame) } ?: return null
     return Answering(asks.post, asks.comment, send).takeIf { asks.post || asks.comment }
 }
 
