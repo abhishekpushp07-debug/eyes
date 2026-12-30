@@ -78,11 +78,45 @@ internal class NightPluginTest {
             val said = mutableListOf<Int>()
             spokenScreen({ StudioTheme(reduceMotion = still) { plugin.Surface(asked, Chooses(said::add)) } }) {
                 nodes().first { it.description == "Olm" }.activate()
-                assertEquals(emptyList(), said, "reduced: $still")
-                advance(DUSK)
+                advance(HALF_SEEN)
                 nodes().first { it.description == "Olm" }.activate()
-                assertEquals(listOf(FIRST), said)
+                assertEquals(emptyList(), said, "reduced: $still")
+                // Nobody waits for the last of the dusk either: once he can tell the faces apart, one tap counts.
+                advance(HALF_SEEN)
+                nodes().first { it.description == "Olm" }.activate()
+                assertEquals(listOf(FIRST), said, "reduced: $still")
             }
+        }
+    }
+
+    /** A cheap phone takes its time over the first picture, and until then he still touches the conversation. */
+    @Test
+    fun theTimeCountsFromTheFirstPictureThatHeSees() {
+        val plugin = NightPlugin(CaseSample.pictures)
+        val asked = SurfaceRequest(plugin.kind, question(listOf("Olm", NOBODY)))
+        val said = mutableListOf<Int>()
+        spokenScreen({ plugin.Surface(asked, Chooses(said::add)) }) {
+            stall(DUSK)
+            initialNodes().first { it.description == "Olm" }.activate()
+            assertEquals(emptyList(), said)
+            advance(DUSK)
+            nodes().first { it.description == "Olm" }.activate()
+            assertEquals(listOf(FIRST), said)
+        }
+    }
+
+    /** His finger comes down on the conversation and is lifted when the faces stand under it. */
+    @Test
+    fun aFingerThatCameDownInTheDarkNamesNobody() {
+        val plugin = NightPlugin(CaseSample.pictures)
+        val asked = SurfaceRequest(plugin.kind, question(listOf("Olm", NOBODY)))
+        val said = mutableListOf<Int>()
+        spokenScreen({ plugin.Surface(asked, Chooses(said::add)) }) {
+            val face = nodes().first { it.description == "Olm" }.boundsInRoot.center
+            touch(listOf(face, face), DUSK)
+            assertEquals(emptyList(), said)
+            touch(listOf(face, face))
+            assertEquals(listOf(FIRST), said)
         }
     }
 
@@ -143,6 +177,7 @@ internal class NightPluginTest {
         const val LATER = 0f
         const val LAST = 2
         const val DUSK = 1_000L
+        const val HALF_SEEN = 160L
         const val INSIDE = 12
         const val WHOLE = 72f
         const val ROW = 4

@@ -21,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -83,10 +84,12 @@ public class NightPlugin(
         // It comes by itself, so a touch that was meant for the conversation must not name a face that he has not seen.
         val seen = remember(asked.index) { mutableStateOf(false) }
         LaunchedEffect(seen) {
+            // The first picture is the heavy one. Until it is drawn he still looks at the conversation.
+            withFrameNanos {}
             delay(SEEN_MS)
             seen.value = true
         }
-        Nightly(asked.prompt, choices, pictures, night::value) { if (seen.value) host.choose(it) }
+        Nightly(asked.prompt, choices, pictures, night::value, host::choose.takeIf { seen.value })
     }
 
     private companion object {
@@ -106,7 +109,7 @@ internal fun TitlePictures.suspects(options: List<OptionView>): PersistentList<N
 
 /**
  * The screen is dark in every title and at every hour. All faces are there at once, so nobody stands behind the edge of
- * the screen. One tap is all it takes.
+ * the screen. One tap is all it takes, and before there is somebody to [choose] it does nothing.
  */
 @Composable
 internal fun Nightly(
@@ -114,7 +117,7 @@ internal fun Nightly(
     choices: PersistentList<NightChoice>,
     pictures: TitlePictures,
     night: () -> Float = { CLOSED },
-    choose: (Int) -> Unit = {},
+    choose: ((Int) -> Unit)? = {},
 ) {
     val dark = ColorTokens.Dark
     // Large letters need the width more than the faces do.
@@ -135,7 +138,8 @@ internal fun Nightly(
                 if (beside > OPEN) Spacer(Modifier.weight(beside))
                 row.forEach { choice ->
                     key(choice.index) {
-                        Suspect(choice, dark, pictures, Modifier.weight(PLACE)) { choose(choice.index) }
+                        val say = choose?.let { tell -> { tell(choice.index) } }
+                        Suspect(choice, dark, pictures, Modifier.weight(PLACE), say)
                     }
                 }
                 if (beside > OPEN) Spacer(Modifier.weight(beside))
@@ -159,18 +163,20 @@ private fun Suspect(
     dark: ColorTokens,
     pictures: TitlePictures,
     place: Modifier,
-    choose: () -> Unit,
+    choose: (() -> Unit)?,
 ) {
+    // A finger that came down before he saw the faces finds nothing under it when it is lifted.
+    val touch = if (choose == null) Modifier else Modifier.clickable(role = Role.Button, onClick = choose)
     Column(
         place
             .clip(Studio.shapes.card)
-            .clickable(role = Role.Button, onClick = choose)
+            .then(touch)
             .padding(vertical = Studio.dimens.space8)
             .clearAndSetSemantics {
                 contentDescription = choice.label
                 role = Role.Button
                 onClick {
-                    choose()
+                    choose?.invoke()
                     true
                 }
             },
