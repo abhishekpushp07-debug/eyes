@@ -17,6 +17,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.script.model.story.LayerKind
 import studio.script.model.story.SoundBench
+import studio.ui.kit.StudioTheme
 import studio.ui.kit.components.LocalHapticPlayer
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -167,6 +168,50 @@ internal class BenchFingerTest {
             pause(640)
             assertEquals(100f, hands.behind, "one tap does nothing")
         }
+
+    /** Whoever wants no motion has the head turned at once. Everybody else sees it go, and a finger takes it on its way. */
+    @Test
+    fun aPressTurnsTheHeadAllTheWayAndAFingerTakesItOnItsWay() {
+        for (still in listOf(true, false)) {
+            hands = Hands()
+            head(still) {
+                down(320f, 36f)
+                up(320f, 36f)
+                assertEquals(still, hands.turn == 100, "still pictures: $still, turned by ${hands.turn}")
+                down(200f, 36f)
+                to(180f, 36f)
+                to(4f, 36f)
+                pause(320)
+                assertEquals(-100, hands.turn, "the finger has it")
+                up(4f, 36f)
+            }
+        }
+    }
+
+    /** One tick where the key comes, on either side, and none on the way back. */
+    @Test
+    fun theHandFeelsWhenTheHeadLooksToASide() =
+        head {
+            val felt =
+                listOf(40f, 180f, 320f, 40f).map { x ->
+                    tap(x, 36f)
+                    pause(480)
+                    hands.turn to ticks
+                }
+            assertEquals(listOf(-100 to 1, 0 to 1, 100 to 2, -100 to 3), felt)
+        }
+
+    private fun head(
+        still: Boolean = false,
+        play: FingerScreen.() -> Unit,
+    ) = fingerScreen(
+        {
+            StudioTheme(dark = true, reduceMotion = still) {
+                CompositionLocalProvider(LocalHapticPlayer provides { ticks++ }) { turnBar({ hands }, { hands = it }) }
+            }
+        },
+        play,
+    )
 
     private fun strip(play: FingerScreen.() -> Unit) =
         fingerScreen(
