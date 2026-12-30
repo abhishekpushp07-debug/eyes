@@ -90,6 +90,7 @@ private fun Playback.layDown(
     calls.hush()
     progress.hold = ZERO_MS
     paidHoldMs = ZERO_MS
+    readBy = ZERO_MS
     previous = change
     current = current.copy(revealed = maxOf(current.revealed, change.seq))
     current =

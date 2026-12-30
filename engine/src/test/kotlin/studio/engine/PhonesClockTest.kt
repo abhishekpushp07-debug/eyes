@@ -9,6 +9,7 @@ import studio.engine.HandOverStory.Companion.HALF
 import studio.engine.HandOverStory.Companion.KIT
 import studio.engine.HandOverStory.Companion.SINGLE
 import studio.engine.HandOverStory.Companion.START
+import studio.engine.director.PacingMath
 import studio.engine.save.AtomicStore
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
@@ -126,6 +127,24 @@ internal class PhonesClockTest {
                 assertEquals(SessionStatus.EPISODE_ENDED, time.director.state.value.status)
                 assertEquals(shown, time.timeline().any { it.state.director.deadline != null })
             }
+        }
+    }
+
+    /** He is still behind the lines when the phone goes out of his hand. That holds up no question on the next one. */
+    @Test
+    fun theTimeToReadBeginsAgainOnTheNextPhone() {
+        val many = List(TEN.toInt()) { hour.line(hour.old, "The gate was shut at nine and the bill says ten past nine. ".repeat(THIRDS)) }
+        val next = listOf(hour.handOver(KIT, ELEVEN), Op.Enter(hour.one), hour.line(hour.one, "Far"), Op.Lock("End", true))
+        val title = two.title()
+        (title to directed(listOf(Op.Enter(hour.old)) + many + next)).sessionClock().use { time ->
+            for (chat in listOf(hour.old, hour.one)) {
+                time.director.intent(Intent.Unlock())
+                time.director.intent(Intent.Focus(chat))
+                val here = held(time.director.state.value)
+                while (held(time.director.state.value) == here && time.nowMs < CAP_MS) time.advance(STEP_MS)
+            }
+            val far = time.timeline().first { "Far" in it.state.texts(hour.one) }.state
+            assertEquals(PacingMath(title.manifest.pacing, title.cast).readingFor("Far"), far.director.readMs)
         }
     }
 

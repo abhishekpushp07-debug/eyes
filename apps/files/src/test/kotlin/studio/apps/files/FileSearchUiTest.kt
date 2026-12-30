@@ -32,12 +32,15 @@ import studio.apps.files.log.LogEntry
 import studio.apps.files.log.logScreen
 import studio.engine.director.Pace
 import studio.engine.session.Intent
+import studio.engine.vm.Input
 import studio.kernel.AppId
 import studio.kernel.AssetId
 import studio.kernel.ContactId
+import studio.kernel.PhoneId
 import studio.kernel.SeasonId
 import studio.kernel.StoryClock
 import studio.kernel.StoryDate
+import studio.kernel.ThreadId
 import studio.kernel.TitleId
 import studio.script.model.AppDef
 import studio.script.model.Cast
@@ -45,6 +48,8 @@ import studio.script.model.CatalogEntry
 import studio.script.model.Contact
 import studio.script.model.ContactKind
 import studio.script.model.LexKeys
+import studio.script.model.ThreadDef
+import studio.script.model.ThreadKind
 import studio.script.model.TitleManifest
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileContent
@@ -61,8 +66,13 @@ import studio.script.model.ir.OptionDef
 import studio.script.model.ir.PackHeader
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
+import studio.script.model.ir.SysEvent
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
+import studio.script.model.story.Device
+import studio.script.model.story.PhoneTurns
+import studio.script.model.story.PhonesTable
+import studio.script.model.story.StoryEvents
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.AppRoute
@@ -205,6 +215,49 @@ internal class FileSearchUiTest {
                 val saved = session.state.value.viewState.linePins
                 assertEquals(listOf(Target.Line(id, THIRD)), saved.toList())
                 assertTrue(view.nodes().none { it.hasText(label) })
+            }
+            host.close()
+        }
+    }
+
+    /** What was told over the papers of one phone is not told again over those of the next. */
+    @Test
+    fun theTaleOverThePapersIsThatOfThePhoneInHand() {
+        val chat = ThreadDef(ThreadId("ash-room"), "C", ThreadKind.CHAT, "C", AppId("chat"), listOf(player.id))
+        val devices = listOf("ash" to listOf(chat.id), "kit" to emptyList()).map { (id, own) -> Device(PhoneId(id), ContactId(id), own) }
+        val told =
+            title.copy(
+                cast = Cast(listOf(player), listOf(chat)),
+                tables = mapOf(PhonesTable.TABLE.name to PhonesTable.TABLE.encode(PhonesTable(devices))),
+            )
+        val focus = OpContext.InApp(app.id)
+        val tales = listOf("Dust on the lid.", "A clean desk.")
+        val change = Op.Sys(SysEvent(StoryEvents.HANDOVER, mapOf("phone" to "kit", "holder" to "kit")))
+        val ops =
+            listOf(Op.Enter(focus), Op.Narrate(listOf(tales.first())), Op.Ask(ZERO), change) +
+                listOf(Op.Enter(focus), Op.Narrate(listOf(tales.last())), Op.Ask(ONE), Op.Lock("", true))
+        val turns = PhoneTurns.TABLE.encode(PhoneTurns(PhoneId("ash"), ContactId("ash")))
+        val evening =
+            EpisodePack(header, ops, listOf(ask, ask), direction = direction)
+                .withTables(mapOf(PhoneTurns.TABLE.name to turns))
+        told.playing(evening).use { run ->
+            val session = run.director
+            session.intent(Intent.Focus(focus))
+            run.advanceUntilIdle()
+            val plugin = filesApp(session, told, evening, EmptyCoroutineContext)
+            val host = told.filesHost(session)
+            frames.mount { view ->
+                view.setContent { StudioTheme(dark = false) { plugin.Screen(route, host) } }
+
+                fun shown() = tales.filter { tale -> view.nodes().any { it.hasText(tale) } }
+                assertEquals(listOf(tales.first()), shown())
+                session.intent(Intent.Play(Input.Choose(ZERO, ZERO)))
+                run.advanceUntilIdle()
+                session.intent(Intent.Unlock())
+                session.intent(Intent.Focus(focus))
+                run.advanceUntilIdle()
+                shadowOf(Looper.getMainLooper()).idle()
+                assertEquals(listOf(tales.last()), shown())
             }
             host.close()
         }
