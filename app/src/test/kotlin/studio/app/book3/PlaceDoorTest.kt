@@ -5,7 +5,6 @@ import android.view.ViewGroup
 import androidx.activity.ComponentDialog
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.saveable.SaveableStateRegistry
@@ -98,9 +97,15 @@ internal class PlaceDoorTest {
 
     private var kept by mutableStateOf(SaveableStateRegistry(null) { true })
 
-    /** The page is built again out of what it has saved. */
+    private var stands by mutableStateOf(true)
+
+    /** The page goes and is built again at the same place out of what it has saved. Under another key it would find nothing. */
     private fun turnThePhone() {
-        kept = SaveableStateRegistry(kept.performSave()) { true }
+        val saved = kept.performSave()
+        stands = false
+        frames.advance(A_MOMENT)
+        kept = SaveableStateRegistry(saved) { true }
+        stands = true
     }
 
     private val cards =
@@ -118,7 +123,7 @@ internal class PlaceDoorTest {
         kept = SaveableStateRegistry(null) { true }
         frames.mount { view ->
             view.setContent {
-                key(kept) {
+                if (stands) {
                     CompositionLocalProvider(LocalSaveableStateRegistry provides kept) {
                         StudioTheme {
                             P68Wiring.Around(
