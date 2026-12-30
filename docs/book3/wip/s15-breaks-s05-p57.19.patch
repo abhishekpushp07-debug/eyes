@@ -1,0 +1,333 @@
+base 5302255369c7bc657ed39c42a23359a188471108 · for S05 · tests for breaks nobody noticed: the tap of the ring · ran green on the untouched code (4 pure, 56 of the panel's screens with these 7); two of them seen red with their break, the ring's breaks have not run
+diff --git a/panel/src/test/kotlin/studio/panel/TapNamesItsLineTest.kt b/panel/src/test/kotlin/studio/panel/TapNamesItsLineTest.kt
+new file mode 100644
+index 000000000..69d1e8a42
+--- /dev/null
++++ b/panel/src/test/kotlin/studio/panel/TapNamesItsLineTest.kt
+@@ -0,0 +1,109 @@
++package studio.panel
++
++import org.junit.Rule
++import org.junit.Test
++import org.junit.rules.TemporaryFolder
++import studio.engine.session.SessionState
++import studio.engine.world.Item
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++import studio.script.model.seal.BuildMark
++import java.io.File
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** What a tap is worth depends on its place. Broken by S15: each of these holds a fault that no other test noticed. */
++class TapNamesItsLineTest {
++    @get:Rule
++    val disk: TemporaryFolder = TemporaryFolder()
++
++    private val mark = mark(ONE)
++    private var clock = PanelNow(PanelDay(SOME_DAY), HOUR_MS)
++
++    private fun mark(seed: Int) = BuildMark.create(ByteArray(BuildMark.LENGTH) { (it * seed).toByte() })
++
++    private fun nextStart(who: BuildMark = mark) =
++        PanelDesk(File(disk.root, "panel"), who, ShownLine(MiniTitle::script)) { clock }
++
++    private fun invited(who: BuildMark = mark) =
++        nextStart(who).apply { agree(PanelYes(promise = ONE, counts = ONE, day = clock.day)) }
++
++    private fun at(
++        line: Int,
++        episode: Int = ONE,
++    ) = PanelLine(season = ONE, episode, line, edition = ONE)
++
++    /** The first evening of the practice title, picture by picture, with the operation that a tap names in each. */
++    private fun taps(): List<Pair<SessionState, Op>> =
++        MiniPhone(Kept()).use { phone ->
++            phone.playAll(FIRST_CHAT)
++            val script = MiniTitle.script(phone.state.episode)
++            val desk = invited()
++            phone.seen.mapNotNull { state ->
++                desk.see(state)
++                desk.line.value?.let { state to script.ops[it.line] }
++            }
++        }
++
++    /** Between the last line and the question behind it nothing new is said, and still he is lost at the question. */
++    @Test
++    fun atAnOpenQuestionItIsTheQuestion() {
++        val asked = taps().filter { (state, _) -> state.interaction != null }
++        assertTrue(asked.isNotEmpty())
++        for ((state, op) in asked) assertEquals(state.interaction?.index, (op as? Op.Ask)?.interaction, "$op")
++    }
++
++    /** What the narrator says stands in no chat, and it can lose him as well. */
++    @Test
++    fun whatIsToldOutsideEveryChatHasItsPlace() {
++        var told = NOTHING
++        for ((state, op) in taps().filter { (state, _) -> state.interaction == null }) {
++            val script = MiniTitle.script(state.episode)
++            val places = script.ops.filterIsInstance<Op.Enter>().map { it.context } + OpContext.InScene
++            val newest = places.flatMap { state.view.items(it) }.maxByOrNull(Item::seq) as? Item.Narration ?: continue
++            val own =
++                when (op) {
++                    is Op.Ask -> script.interactions[op.interaction].options.flatMap { it.outcome }
++                    else -> listOf(op)
++                }
++            assertTrue(newest.beats in own.filterIsInstance<Op.Narrate>().map { it.beats }, "$op for ${newest.beats}")
++            told++
++        }
++        assertTrue(told > NOTHING)
++    }
++
++    /** Every evening counts its lines from one. What he says tonight takes nothing away from last night. */
++    @Test
++    fun aTapTonightLeavesTheSameNumberOfLastNightAlone() {
++        val desk = invited()
++        desk.lost(at(FEW), LostWhy.WHO)
++        val before = clock.day
++        clock = PanelNow(PanelDay(SOME_DAY.inc()), clock.epochMs)
++        desk.lost(at(FEW, episode = SECOND), null)
++        val both =
++            listOf<PanelRecord>(
++                PanelRecord.Lost(at(FEW), before, LostWhy.WHO),
++                PanelRecord.Lost(at(FEW, episode = SECOND), clock.day, null),
++            )
++        assertEquals(both, nextStart().page.value.records)
++    }
++
++    /** Two people, one phone. The app ends on the open tap of the one, and then the other comes in. */
++    @Test
++    fun theOpenTapOfOneIsNotWrittenDownForTheOther() {
++        invited().tap(at(FEW), LostWhy.WHO)
++        val other = invited(mark(FEW))
++        assertEquals(emptyList(), other.page.value.records)
++        other.lost(at(ONE), null)
++        val his = listOf<PanelRecord>(PanelRecord.Lost(at(FEW), clock.day, LostWhy.WHO))
++        assertEquals(his, nextStart().page.value.records)
++    }
++
++    private companion object {
++        const val NOTHING = 0
++        const val ONE = 1
++        const val SECOND = 2
++        const val FEW = 3
++        const val SOME_DAY = 20_000
++    }
++}
+diff --git a/ui/settings/src/test/kotlin/studio/ui/settings/panel/RingTouchTest.kt b/ui/settings/src/test/kotlin/studio/ui/settings/panel/RingTouchTest.kt
+new file mode 100644
+index 000000000..54258e74b
+--- /dev/null
++++ b/ui/settings/src/test/kotlin/studio/ui/settings/panel/RingTouchTest.kt
+@@ -0,0 +1,211 @@
++package studio.ui.settings.panel
++
++import android.os.SystemClock
++import android.view.MotionEvent
++import androidx.compose.foundation.background
++import androidx.compose.foundation.clickable
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.platform.AccessibilityManager
++import androidx.compose.ui.platform.ComposeView
++import androidx.compose.ui.platform.LocalAccessibilityManager
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.SemanticsProperties
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.panel.LostWhy
++import studio.panel.PanelLine
++import studio.script.model.Words
++import studio.script.model.words.P57Words
++import studio.ui.kit.LocalStudioLexicon
++import studio.ui.kit.StudioTheme
++import studio.ui.kit.components.LocalHapticPlayer
++import studio.ui.testkit.ViewFrames
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++
++/** The ring under a real finger, a clock and a screen reader. Broken by S15: each holds a fault no other test noticed. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "mdpi")
++@Suppress("MagicNumber") // Places on one screen, and seconds.
++internal class RingTouchTest {
++    private val at = PanelLine(season = 1, episode = 2, line = 40, edition = 1)
++    private val words = Words.of("en")
++    private val written = mutableListOf<LostWhy?>()
++    private val kept = mutableListOf<LostWhy?>()
++    private val state = LostMeState({ at }, { _, why -> kept.add(why) }) { _, why -> written.add(why) }
++    private var ticks = 0
++    private var below = 0
++
++    /** The ring over a story that takes every touch it gets. */
++    private fun play(
++        full: Boolean = false,
++        stay: Long? = null,
++        evening: Ring.() -> Unit,
++    ) {
++        val frames = ViewFrames()
++        frames.mount { view ->
++            view.setContent {
++                val manager = stay?.let(::Slower) ?: LocalAccessibilityManager.current
++                CompositionLocalProvider(
++                    LocalStudioLexicon provides words,
++                    LocalHapticPlayer provides { ticks++ },
++                    LocalAccessibilityManager provides manager,
++                ) {
++                    StudioTheme {
++                        Box(Modifier.fillMaxSize().background(Color.Black).clickable { below++ })
++                        LostMe(state, kept = !full)
++                    }
++                }
++            }
++            Ring(view, frames).evening()
++        }
++    }
++
++    private class Slower(
++        private val ms: Long,
++    ) : AccessibilityManager {
++        override fun calculateRecommendedTimeoutMillis(
++            originalTimeoutMillis: Long,
++            containsIcons: Boolean,
++            containsText: Boolean,
++            containsControls: Boolean,
++        ): Long = if (containsText && containsControls) ms else originalTimeoutMillis
++    }
++
++    private inner class Ring(
++        private val view: ComposeView,
++        private val frames: ViewFrames,
++    ) {
++        fun wait(ms: Long = 400) = view.nodes { frames.advance(ms) }
++
++        val ring get() = wait().single { SemanticsProperties.StateDescription in it.config }
++
++        fun says(key: String) = wait().filter { words.text(key) in it.texts() }
++
++        fun tap() = press(ring)
++
++        /** The words of a button may lie in a stop of their own inside it. */
++        fun choose(key: String) {
++            val label = says(key).first()
++            press(generateSequence(label) { it.parent }.first { it.isButton })
++        }
++
++        private fun press(node: SemanticsNode) {
++            assertEquals(true, node.config[SemanticsActions.OnClick].action?.invoke())
++            wait()
++        }
++
++        fun touch(at: Offset) {
++            val down = SystemClock.uptimeMillis()
++            for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
++                val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, at.x, at.y, 0)
++                view.dispatchTouchEvent(event)
++                event.recycle()
++                frames.advance(32)
++            }
++            wait()
++        }
++    }
++
++    @Test
++    fun everyReasonOnTheCardSaysWhatStandsOnIt() {
++        for (full in listOf(false, true)) {
++            play(full) {
++                for (why in LostWhy.entries) {
++                    tap()
++                    choose(PanelKeys.of(why))
++                    assertEquals(why, kept.last())
++                    assertEquals(emptyList(), says(PanelKeys.of(why)), "the card has done its work")
++                    wait(LOST_STAY_MS)
++                    assertEquals(why, written.last())
++                }
++            }
++        }
++        assertEquals<List<LostWhy?>>(LostWhy.entries + LostWhy.entries, written)
++    }
++
++    /** Whoever cannot see the card has the same four reasons at the ring itself. */
++    @Test
++    fun everyReasonOfAScreenReaderIsTheOneItReadOut() {
++        play {
++            for (why in LostWhy.entries) {
++                tap()
++                val label = words.text(PanelKeys.of(why))
++                val action = ring.config[SemanticsActions.CustomActions].single { it.label == label }
++                assertEquals(true, action.action())
++                wait(LOST_STAY_MS)
++            }
++        }
++        assertEquals<List<LostWhy?>>(LostWhy.entries, written)
++    }
++
++    @Test
++    fun theWayBackOnTheCardLeavesNothing() {
++        play {
++            tap()
++            choose(P57Words.LOST_UNDO)
++            assertEquals(null, state.report)
++            wait(LOST_STAY_MS)
++        }
++        assertEquals(emptyList(), written)
++    }
++
++    /** The story lies behind the card and goes on. A thumb beside a reason must not answer a question there. */
++    @Test
++    fun aThumbBesideAReasonTouchesNothingOfTheStory() {
++        play {
++            tap()
++            val head = says(P57Words.LOST_ASK).first().boundsInRoot
++            touch(head.center)
++            assertEquals(0, below)
++            assertNotNull(state.report, "and the card is still there")
++            touch(Offset(head.center.x, 600f))
++            assertEquals(1, below, "beside the card the story takes every touch")
++        }
++    }
++
++    /** Who told his phone that he needs more time for buttons gets it here too. */
++    @Test
++    fun whoNeedsMoreTimeGetsIt() {
++        play(stay = 20_000) {
++            tap()
++            wait(LOST_STAY_MS + 4_000)
++            assertNotNull(state.report)
++            wait(12_000)
++            assertEquals(listOf<LostWhy?>(null), written)
++        }
++    }
++
++    @Test
++    fun everyTapHasItsOwnSixSecondsAndItsTick() {
++        play {
++            repeat(2) { times ->
++                tap()
++                assertEquals(times + 1, ticks)
++                wait(LOST_STAY_MS)
++                assertEquals(times + 1, written.size)
++            }
++        }
++    }
++
++    /** A screen reader stands on the ring. What comes up below it has to be said to him. */
++    @Test
++    fun theCardIsReadOutWhenItComes() {
++        for (full in listOf(false, true)) {
++            play(full) {
++                tap()
++                val head = says(if (full) P57Words.LOST_FULL else P57Words.LOST_ASK).first()
++                assertEquals(true, SemanticsProperties.LiveRegion in head.config)
++                wait(LOST_STAY_MS)
++            }
++        }
++    }
++}

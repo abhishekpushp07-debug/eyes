@@ -1,0 +1,303 @@
+base 5302255369c7bc657ed39c42a23359a188471108 · for S05 · DRAFTS for P57.19, P57.17, P60.03, .04, .09, .11 and .15 · never compiled and never run
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/TraceTest.kt b/script/cli/src/test/kotlin/studio/script/cli/TraceTest.kt
+index 2ffcc2258..dfc91fa75 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/TraceTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/TraceTest.kt
+@@ -4,6 +4,7 @@ import org.junit.Rule
+ import org.junit.Test
+ import org.junit.rules.TemporaryFolder
+ import studio.panel.PanelBook
++import studio.panel.PanelDay
+ import studio.panel.PanelFile
+ import studio.panel.PanelGuest
+ import studio.panel.ScreenMark
+@@ -170,6 +171,41 @@ class TraceTest {
+         }
+     }
+ 
++    /** Broken by S15. "The same for all 0 of them" would send the owner to look for a door that was never there. */
++    @Test
++    fun aBuildThatWasSealedForNobodySaysSo() {
++        invite("Quartz")
++        val out = temporary.newFolder().toPath()
++        val title = "${PracticeTitle.compiled()}"
++        val rest = arrayOf("--through", "s1/e01", "--doors", "none", "--out", "$out", "--draft", "a test")
++        val (code, said) = studioc("seal", title, *rest)
++        assertEquals(SUCCESS, code, said)
++        for (leak in listOf(out, apk(out))) assertNobody("There is no door in this build", leak)
++    }
++
++    /** One whole seal beside a damaged one: the damaged one may have been anybody's, so nobody is named. */
++    @Test
++    fun besideADamagedSealNobodyIsNamed() {
++        val (_, basalt) = invite("Quartz", "Basalt")
++        val doors = Files.writeString(folder.resolve("one.txt"), with(basalt.door) { "$number $mark $code" })
++        val out = build(doors)
++        assertNames(basalt, out, NOT_VERIFIED)
++        Files.writeString(Files.createDirectory(out.resolve("other")).resolve(SealStatement.FILE), "{")
++        for (leak in listOf(out, apk(out))) assertNobody("seal of this build is damaged", leak)
++    }
++
++    /** He looks for the leak weeks later, and the day helps him to remember whom he wrote to. */
++    @Test
++    fun theDayIsTheOneOfTheInvitation() {
++        val guest = invite("Quartz").single()
++        val early = PanelDay(guest.door.day.number - WEEKS)
++        Files.writeString(file, Files.readString(file).replace("${guest.door.day}", "$early"))
++        assertEquals(
++            "${guest.door.mark}\tdoor ${guest.door.number}\tinvited $early\t${guest.name}",
++            trace(guest.door.code).second.lines().first(),
++        )
++    }
++
+     private fun apk(build: Path): Path {
+         val apk = leaks.resolve("leak.apk")
+         ZipOutputStream(Files.newOutputStream(apk)).use { zip ->
+@@ -209,6 +245,7 @@ class TraceTest {
+ 
+     private companion object {
+         const val SURE = 1
++        const val WEEKS = 21
+         const val NOT_VERIFIED = "Its signature was not looked at."
+         const val COUNTED = " signs in the picture agree, "
+         const val IN_CLEAR = "whoever knew it could have written it."
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/round/RoundGapsTest.kt b/script/cli/src/test/kotlin/studio/script/cli/round/RoundGapsTest.kt
+new file mode 100644
+index 000000000..f073e276b
+--- /dev/null
++++ b/script/cli/src/test/kotlin/studio/script/cli/round/RoundGapsTest.kt
+@@ -0,0 +1,80 @@
++package studio.script.cli.round
++
++import studio.kernel.Severity
++import studio.panel.PanelLanguage
++import studio.panel.round.PlaceholderYes
++import studio.panel.round.RoundStory
++import studio.script.cli.TitleFolder
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertSame
++import kotlin.test.assertTrue
++
++/** What the owner reads before a round. Broken by S15: each of these holds a fault that no other test noticed. */
++class RoundGapsTest : RoundFixture() {
++    /** Changed over, a pin that came anew would be told as one that is gone, and the other way round. */
++    @Test
++    fun theBuildHeHoldsComesFirstAndTheNewOneSecond() {
++        val title = RoundTitle.of(practice.title, "s1/e2")
++        val held = RoundTitle.of(practice.title, "s1/e1").released.folder
++        val asked = mutableListOf<Pair<TitleFolder, TitleFolder>>()
++        val things =
++            RoundThings(earlier = held) { earlier, now ->
++                asked.add(earlier to now)
++                emptyList()
++            }
++        RoundCheck(round(number = 2), things, today).answers { title }
++        val (earlier, now) = asked.single()
++        assertSame(held, earlier)
++        assertSame(title.released.folder, now)
++    }
++
++    /** The robots count through the whole title. With the number of the season he would play one evening and be refused. */
++    @Test
++    fun forASecondSeasonTheCommandCountsTheEpisodesOfTheTitle() {
++        practice.again()
++        val story = RoundStory("mini", 2, 1)
++        val title = RoundTitle.of(practice.title, story)
++        val said = RoundCheck(round().copy(story = story), RoundThings(), today).answers { title }
++        val robots = said.first().lines().single()
++        assertTrue("`studioc sim mini --through 3 --out <round folder>` writes it" in robots, robots)
++    }
++
++    /** He says yes to what he sees. That nobody knows where it comes from he cannot see. */
++    @Test
++    fun aYesDoesNotStandForALicence() {
++        practice.picture("box-front", "attic")
++        practice.photos("e2", "00:05 Nell", "attic")
++        practice.describe("e2", "attic")
++        val yes = yesTo("attic")
++        assertEquals(emptyList(), stops(yes), "a stand-in he said yes to")
++        practice.change("assets/img/e2/attic.asset.toml", "licence = \"CC0\"\n", "")
++        assertTrue(stops(yes).any { "licence" in it }, "${stops(yes)}")
++    }
++
++    private fun yesTo(name: String): RoundStory {
++        val met = RoundTitle.of(practice.title, "s1/e2").met.single { it.second.asset == name }.second
++        return round(yes = listOf(PlaceholderYes(name, met.digest.orEmpty()))).story
++    }
++
++    private fun stops(story: RoundStory): List<String> =
++        RoundTitle
++            .of(practice.title, story)
++            .refusals(story, said = false)
++            .filter { it.severity == Severity.ERROR }
++            .map { it.message }
++
++    /**
++     * The page of the owner tells him to invite the store's own reviewer in English, beside the twelve, and that he is
++     * not one of them. A round he is counted in can never be clear.
++     */
++    @Test
++    fun theReviewerOfTheStoreIsNotOneOfTheTwelve() {
++        val people = round(languages = listOf(PanelLanguage.HINDI), people = 2)
++        val guests = book(PanelLanguage.HINDI, PanelLanguage.HINDI)
++        val with = checkNotNull(guests.invite("store", "", PanelLanguage.ENGLISH, today) { ByteArray(it) { 9 } })
++        val title = RoundTitle.of(practice.title, "s1/e2")
++        val doors = RoundCheck(people, RoundThings(book = with), today).answers { title }.first { it.part == RoundPart.DOORS }
++        assertEquals(emptyList(), doors.lines())
++    }
++}
+diff --git a/sim/src/test/kotlin/studio/sim/CarriedOverTest.kt b/sim/src/test/kotlin/studio/sim/CarriedOverTest.kt
+index 16124fcff..2ec40243d 100644
+--- a/sim/src/test/kotlin/studio/sim/CarriedOverTest.kt
++++ b/sim/src/test/kotlin/studio/sim/CarriedOverTest.kt
+@@ -289,6 +289,73 @@ internal class CarriedOverTest {
+         assertEquals(emptyList(), over.forgotten)
+     }
+ 
++    /** Broken by S15, as all that follows. The other way of a question ends in a jump, and it goes round this one. */
++    @Test
++    fun whoJumpsOverItHasTheFirstOne() {
++        val first = evening(asks("TWICE", ""))
++        val round = evening(guard("ELSE", 2), Op.Jump(3), asks("TWICE", "TWICE"))
++        assertEquals(mapOf("TWICE" to "READ 3"), over(first, round, evening(guard("TWICE", 1))).fates())
++    }
++
++    /** The last evening writes it on every road as well. The first time it was asked for before, and that is what counts. */
++    @Test
++    fun theFirstTimeItIsWrittenAgainCounts() {
++        val again = evening(asks("TWICE", "TWICE"))
++        val over = over(evening(asks("TWICE", "")), again, evening(guard("TWICE", 1), asks("TWICE", "TWICE")))
++        assertEquals(mapOf("TWICE" to "OVERWRITTEN"), over.fates())
++    }
++
++    /** The tables of the title ask on every evening, and no line of a script says so. */
++    @Test
++    fun theTablesOfTheTitleAskOnEveryEvening() {
++        val asked = JsonObject(mapOf("when" to JsonPrimitive("HERS+ELSE")))
++        val first = evening(asks("HERS", ""))
++        val table = title.copy(tables = title.tables + ("lamp" to asked))
++        assertEquals(mapOf("HERS" to "READ 2 3"), over(first, evening(), evening(), title = table).fates())
++    }
++
++    /** A thing he lays on the table is asked for as much as one he shows. */
++    @Test
++    fun aPinThatIsATargetIsAskedFor() {
++        val pin = PinId("P01")
++        val lay = OptionDef("Lay", targets = listOf(Target.Pin(pin)))
++        val tool = InteractionDef(Presentation.TOOL, "table", Resolution.RETRY, "?", null, listOf(lay))
++        assertEquals(mapOf("P01" to "READ 2"), over(evening(Op.Grant(pin)), evening(tool)).fates())
++    }
++
++    /** A wrong answer that is asked again is no way on. */
++    @Test
++    fun aQuestionThatIsAskedAgainHasOnlyItsRightWays() {
++        val wrong = OptionDef("n", flags = listOf(FlagId("NO")), result = ChoiceResult.WRONG)
++        val right = OptionDef("y", flags = listOf(FlagId("YES")))
++        val again = InteractionDef(Presentation.REPLY, null, Resolution.RETRY, "", null, listOf(right, wrong))
++        val over = over(evening(asks("YES", "")), evening(again), evening(guard("YES", 1)))
++        assertEquals(mapOf("YES" to "OVERWRITTEN"), over.fates(), "everybody says yes in the end")
++    }
++
++    /** What an evening asks from its beginning it asks behind every question of its own. */
++    @Test
++    fun aTableOfTheSameEveningAsksToday() {
++        val table = mapOf("lamp" to JsonObject(mapOf("when" to JsonPrimitive("LIT"))))
++        val lit = evening(asks("LIT", "")).with { it.withTables(table) }
++        assertEquals(listOf("1 NEVER true"), over(lit, evening()).choices())
++    }
++
++    /** An ending that is over does not ask for what comes after it, and it asks for its own answer only. */
++    @Test
++    fun anEndingAsksForWhatWasBeforeIt() {
++        val rows = listOf(EndingTable.Row(FlagExpr.parse("END").getOrNull(), listOf(EndingTable.Settled(1, 0, 0))))
++        val endings = EndingTable(1, listOf(EndingTable.Ending(EndingId("e"), "E", rows)))
++        val ended = title.copy(tables = mapOf(EndingTable.TABLE.name to EndingTable.TABLE.encode(endings)))
++        val over = over(evening(asks("", "")), evening(asks("END", "")), title = ended)
++        assertEquals(listOf("1 READ", "2 NEVER"), over.decisions.map { "${it.episode} ${it.fate}" })
++
++        val late = EndingTable(2, listOf(EndingTable.Ending(EndingId("e"), "E", rows)))
++        val later = title.copy(tables = mapOf(EndingTable.TABLE.name to EndingTable.TABLE.encode(late)))
++        val both = over(evening(asks("", "")), evening(asks("", "")), title = later)
++        assertEquals(listOf("1 READ", "2 NEVER"), both.decisions.map { "${it.episode} ${it.fate}" })
++    }
++
+     private companion object {
+         const val ROUND = 3
+         const val LAST = 4
+diff --git a/sim/src/test/kotlin/studio/sim/PutDownTest.kt b/sim/src/test/kotlin/studio/sim/PutDownTest.kt
+index ea9364058..087f937df 100644
+--- a/sim/src/test/kotlin/studio/sim/PutDownTest.kt
++++ b/sim/src/test/kotlin/studio/sim/PutDownTest.kt
+@@ -2,6 +2,7 @@ package studio.sim
+ 
+ import studio.engine.save.SaveCodec
+ import studio.script.model.ir.Op
++import java.util.concurrent.atomic.AtomicInteger
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+ import kotlin.test.assertNotNull
+@@ -76,6 +77,28 @@ internal class PutDownTest {
+         }
+     }
+ 
++    /** Broken by S15. "Twice in a row" was only counted: nobody saw that it was written and read twice as well. */
++    @Test
++    fun whateverIsCountedWasWrittenAndReadBack() {
++        val written = AtomicInteger()
++        val down =
++            PutDownRun(mini, LocalPacks.mini) { file ->
++                written.incrementAndGet()
++                SaveCodec.encode(file)
++            }.play(FEW, SEED)
++        assertEquals(down.pauses.values.sum(), written.get())
++        assertTrue(written.get() > FEW * LocalPacks.mini.size, "some twice in a row")
++    }
++
++    /** A page that lies open is no line that waits to be sent. */
++    @Test
++    fun aPageIsAPlaceOfItsOwn() {
++        val pages = LocalPacks.mini.count { episode -> episode.pack.ops.any { it is Op.Page } }
++        assertTrue(pages > 0)
++        val down = PutDownRun(mini, LocalPacks.mini).play(FEW * SHARE, SEED)
++        assertTrue(assertNotNull(down.pauses[Pause.PAGE]) > FEW / SHARE, "${down.pauses}")
++    }
++
+     private companion object {
+         const val SEASONS = 10_000
+         const val FEW = 40
+diff --git a/ui/settings/src/test/kotlin/studio/ui/settings/panel/RingFullSmallPhoneTest.kt b/ui/settings/src/test/kotlin/studio/ui/settings/panel/RingFullSmallPhoneTest.kt
+new file mode 100644
+index 000000000..42d8ac9c7
+--- /dev/null
++++ b/ui/settings/src/test/kotlin/studio/ui/settings/panel/RingFullSmallPhoneTest.kt
+@@ -0,0 +1,29 @@
++package studio.ui.settings.panel
++
++import androidx.compose.foundation.background
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.ui.Modifier
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.panel.LostWhy
++import studio.panel.PanelLine
++import studio.script.model.words.P57Words
++import studio.ui.kit.Studio
++import kotlin.test.Test
++
++/** The longest card of the ring: the one that says that nothing could be kept. Nobody had looked at it here. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h568dp-mdpi")
++internal class RingFullSmallPhoneTest {
++    @Test
++    fun onAFullDiskTheCardIsWhole() {
++        val at = PanelLine(season = 1, episode = 2, line = 40, edition = 1)
++        val said = LostWhy.entries.map(PanelKeys::of) + P57Words.LOST_FULL + P57Words.LOST_UNDO + P57Words.LOST_NAME
++        val tapped = { LostMeState({ at }, { _, _ -> }) { _, _ -> }.apply { tap() } }
++        SmallPhone.everywhere("ring-full", said, tapped) {
++            Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) { LostMe(it, kept = false) }
++        }
++    }
++}

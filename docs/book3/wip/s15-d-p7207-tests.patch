@@ -1,0 +1,460 @@
+base 11f3f5b2c (tests of D for P72.07; three are red on purpose, see s15-breaks-own.md; head of the side branch 7658a8fd7)
+diff --git a/engine/src/test/kotlin/studio/engine/query/HisTableTest.kt b/engine/src/test/kotlin/studio/engine/query/HisTableTest.kt
+new file mode 100644
+index 000000000..b91fdcbf5
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/query/HisTableTest.kt
+@@ -0,0 +1,155 @@
++package studio.engine.query
++
++import kotlinx.collections.immutable.persistentListOf
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.JsonPrimitive
++import studio.engine.query.CaseFixture.Companion.BILL
++import studio.engine.query.CaseFixture.Companion.FIRST
++import studio.engine.query.CaseFixture.Companion.KEY
++import studio.engine.query.CaseFixture.Companion.LINE
++import studio.engine.query.CaseFixture.Companion.LONG
++import studio.engine.query.CaseFixture.Companion.PHOTO
++import studio.engine.query.CaseFixture.Companion.RECEIPT
++import studio.engine.query.CaseFixture.Companion.leg
++import studio.engine.query.CaseFixture.Companion.option
++import studio.engine.session.Intent
++import studio.engine.session.TitleSession
++import studio.engine.vm.Input
++import studio.kernel.ContactId
++import studio.kernel.StoryClock
++import studio.kernel.StoryInstant
++import studio.script.model.ir.Body
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.Grounds
++import studio.script.model.ir.Op
++import studio.script.model.ir.Resolution
++import studio.script.model.ir.SysEvent
++import studio.script.model.ir.Target
++import studio.script.model.story.Edit
++import studio.script.model.story.EditTable
++import studio.script.model.story.StoryLine
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertNull
++import kotlin.test.assertTrue
++
++/** The table of somebody who taps twice, takes papers back, and lays the message that only sounds like the right one. */
++@Suppress("MagicNumber") // Minutes of the story.
++class HisTableTest {
++    private val nell = LINE.thread
++
++    private fun TitleSession.keep(vararg papers: Target) =
++        Cases.keep(this, state.value.playback, FIRST, Cases.Table(null, persistentListOf(*papers)))
++
++    private fun TitleSession.papers(): List<Target> = assertNotNull(Cases.refused(this, state.value)).papers
++
++    private fun TitleSession.say(papers: List<Target>): Boolean = Cases.lay(this, state.value, null, papers) {}
++
++    /** The same message comes twice, from the chat and from what he saved. It lies there once, and he can say his sentence. */
++    @Test
++    fun aMessageThatIsLaidTwiceLiesThereOnce() {
++        CaseFixture(listOf(option("He came back", Grounds(listOf(leg(LINE)))))).open().use { time ->
++            val session = time.director
++            session.keep(LINE, LINE.copy(row = FIRST.inc()))
++            time.advanceUntilIdle()
++            val table = session.papers()
++            assertEquals(1, table.size, "$table")
++            assertTrue(session.say(table), "he can say it")
++            time.advanceUntilIdle()
++            assertNull(session.state.value.interaction)
++        }
++    }
++
++    /** Nell did not see what the photo has to do with it, and he took it away. Then his phone went dark. */
++    @Test
++    fun whatHeTookAwayAfterARefusalStaysAwayAfterARestart() {
++        val case = CaseFixture(listOf(option("He came back", Grounds(listOf(leg(KEY), leg(RECEIPT))))))
++        case.saved().use { rig ->
++            val first = case.reopen(rig)
++            for (papers in listOf(listOf(KEY, PHOTO), listOf(KEY, BILL))) {
++                first.keep(*papers.toTypedArray())
++                rig.time.advance(LONG)
++                assertTrue(first.say(papers))
++                rig.time.advance(LONG)
++            }
++            first.keep(KEY)
++            rig.time.advance(LONG)
++            rig.close(first)
++            assertEquals(listOf<Target>(KEY), case.reopen(rig).papers())
++        }
++    }
++
++    /** Nell says yes twice, and the first one is the exhibit. Whoever lays the second one has not laid the exhibit. */
++    @Test
++    fun theSecondYesIsNotTheFirst() {
++        val case = CaseFixture(listOf(option("He came back", Grounds(listOf(leg(KEY))))), change = ::saysYesTwice)
++        for ((row, holds) in listOf(1 to true, 2 to false)) {
++            case.open().use { time ->
++                val session = time.director
++                assertTrue(session.say(listOf(Target.Message(nell, YES, row))), "row $row can be laid")
++                time.advanceUntilIdle()
++                assertEquals(holds, session.state.value.interaction == null, "row $row")
++            }
++        }
++    }
++
++    /** This case asks for the message itself. That it is an exhibit as well takes nothing away from it. */
++    @Test
++    fun theMessageHoldsWhereTheCaseNamesItAndNotItsExhibit() {
++        val wanted = option("He came back", Grounds(listOf(leg(Target.Message(nell, YES)))))
++        CaseFixture(listOf(wanted), change = ::saysYesTwice).open().use { time ->
++            val session = time.director
++            assertTrue(session.say(listOf(Target.Message(nell, YES, 1))))
++            time.advanceUntilIdle()
++            assertNull(session.state.value.interaction)
++        }
++    }
++
++    /** The case stays open while the story goes on. Nell changes the message that lies on his table, and he never kept it. */
++    @Test
++    fun whatNellChangesWhileItLiesThereCanStillBeSaid() {
++        val sold = option("He came back", Grounds(listOf(leg(KEY))))
++        CaseFixture(listOf(sold), resolve = Resolution.OPTIONAL, change = ::changesItLater).open().use { time ->
++            val session = time.director
++            session.keep(KEY, LINE)
++            time.advanceUntilIdle()
++            session.intent(Intent.Play(Input.Send))
++            time.advanceUntilIdle()
++            assertNotNull(Cases.board(session.state.value), "the case is still open")
++            val table = session.papers()
++            assertEquals(listOf(KEY, NOON), table.map { (it as? Target.Message)?.fragment ?: it })
++            assertTrue(session.say(table), "what lies there can be said")
++        }
++    }
++
++    private fun saysYesTwice(pack: EpisodePack): EpisodePack {
++        val yes = listOf(0, 5).map { Op.Say(NELL, Body.Text(YES), pack.minute(it)) }
++        val ops = listOf(pack.ops.first()) + yes + pack.ops.drop(1 + yes.size)
++        val source = JsonObject(mapOf("source" to JsonPrimitive("message(${nell.value}, 10:00, \"$YES\")")))
++        val direction = pack.direction + ("pin.${ops.indexOf(Op.Grant(KEY.id))}" to source)
++        return EpisodePack(pack.header, ops, pack.interactions, pins = pack.pins, direction = direction)
++    }
++
++    private fun EpisodePack.minute(more: Int) = StoryInstant(header.date, StoryClock(TEN + more))
++
++    /** Behind his first line the kiosk sold it at noon, and he has one more line to send. */
++    private fun changesItLater(pack: EpisodePack): EpisodePack {
++        val his = pack.ops.indexOf(Op.Ask(FIRST)).inc()
++        val change = Op.Sys(SysEvent(Edit.EDITED, mapOf(Edit.WORDS to NOON)))
++        val ops =
++            pack.ops.take(his.inc()) + change + Op.Say(ContactId("ash"), Body.Text("And now?")) +
++                pack.ops.drop(his.inc())
++        val (at, of) = listOf(his.inc(), SOLD).map { StoryLine(pack.header.season, pack.header.episode, it) }
++        val table = EditTable.TABLE.run { mapOf(name to encode(EditTable(listOf(Edit(at, of))))) }
++        return EpisodePack(pack.header, ops, pack.interactions, pins = pack.pins, direction = pack.direction + table)
++    }
++
++    private companion object {
++        const val SOLD = 1
++        const val TEN = 600
++        const val YES = "Yes."
++        const val NOON = "The kiosk sold it at noon"
++        val NELL = ContactId("nell")
++    }
++}
+diff --git a/engine/src/test/kotlin/studio/engine/query/InHandPicturesTest.kt b/engine/src/test/kotlin/studio/engine/query/InHandPicturesTest.kt
+new file mode 100644
+index 000000000..8ff09d31f
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/query/InHandPicturesTest.kt
+@@ -0,0 +1,31 @@
++package studio.engine.query
++
++import studio.engine.phone.ExamSample
++import studio.engine.vm.Vm
++import studio.engine.world.World
++import studio.kernel.AssetId
++import studio.script.model.ir.DetailTarget
++import studio.script.model.story.LockDef
++import studio.script.model.story.Photo
++import studio.script.model.story.PhotoTable
++import kotlin.test.Test
++import kotlin.test.assertEquals
++
++/** The robot stands at a question with a strange phone in its hand. */
++internal class InHandPicturesTest {
++    private val gate = AssetId("gate")
++
++    /** Whether the robot has the picture of this phone in its hand at the first question. */
++    private fun holds(lock: LockDef?): Boolean {
++        val photos = PhotoTable(emptyList(), listOf(Photo(gate, ExamSample.spare)))
++        val pack = ExamSample.episode(lock = lock, photos = photos)
++        val start = World.start(ExamSample.title, pack)
++        return InHand(ExamSample.title, pack, start).after(Vm.run(pack, start)).holds(DetailTarget(gate, "made"))
++    }
++
++    /** Behind the glass that asks for a code nobody opens a gallery. */
++    @Test
++    fun aLockedPhoneShowsNoPicture() {
++        assertEquals(listOf(true, false), listOf(null, ExamSample.lock()).map(::holds))
++    }
++}
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/PictureRoadsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/PictureRoadsTest.kt
+index d25218590..af5251483 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/PictureRoadsTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/PictureRoadsTest.kt
+@@ -49,6 +49,55 @@ class PictureRoadsTest {
+         assertEquals(emptyList(), find(ASK to ROW + QUESTION + FILM))
+     }
+ 
++    /** A scan and a screenshot are pictures as a photo is: the old chat keeps their words and not them. */
++    @Test
++    fun aScanOfTheEveningBeforeHasToBeRepeatedToo() {
++        for (kind in listOf("photo", "screenshot", "scan")) {
++            val told = find("06:09 Tove: The gate. [$kind]" to art("\"gate\""), ASK to QUESTION).single()
++            assertTrue(ELSEWHERE in told, "$kind: $told")
++        }
++    }
++
++    /** Two pictures come with one message, and he is asked about the second one. */
++    @Test
++    fun bothPicturesOfOneMessageHaveCome() {
++        val two = art("\"yard\", \"gate\"") + QUESTION
++        val message = "06:09 Tove: The gate. [2 photos]"
++        assertEquals(emptyList(), find("$message\n$ASK" to two))
++        val late = find("$ASK\n@ Tove\n$message" to two).single()
++        assertTrue("the picture gate comes later or not at all" in late, late)
++    }
++
++    /**
++     * A film lay in the gallery of the evening before, and tonight nobody shows it. The question names it and shows him
++     * nothing, and a still of tonight that has its name is another thing.
++     */
++    @Test
++    fun aFilmOfYesterdaysGalleryHasToBeRepeated() {
++        val film = "[[photo]]\nasset = \"gate\"\nkind = \"clip\"\n"
++        val question = QUESTION.replace("detail(gate, made)", "moment(gate, 310, 4)")
++        val first = "06:09 Tove: Look into your gallery." to film
++        for (tonight in listOf(question, question + FILM)) {
++            val told = find(first, ASK to tonight).single()
++            assertTrue(ELSEWHERE in told, told)
++            assertEquals(emptyList(), find(first, ASK to film + tonight))
++        }
++    }
++
++    /** The picture on the card of a clue has places too, and they come with the clue. */
++    @Test
++    fun aPlaceOnACardComesWithTheCard() {
++        val handle = "[[art.regions]]\nid = \"handle\"\naltLabel = \"The handle\"\ncoords = [0.1, 0.1, 0.2, 0.2]\n"
++        val card = "[[art]]\nat = \"pin(P01)\"\nassets = [\"gate\"]\nalt = \"A gate.\"\n$handle"
++        val place = card + QUESTION.replace("detail(gate, made)", "hotspot(gate, handle)")
++        val clue = "+ P01 | The gate | It is open."
++        assertEquals(emptyList(), find("$clue\n$ASK" to place))
++        val late = find("$ASK\n@ Tove\n$clue" to place).single()
++        assertTrue("the picture gate comes later or not at all" in late, late)
++    }
++
++    private fun art(files: String) = "[[art]]\nat = 'message(tove, \"The gate\")'\nassets = [$files]\n"
++
+     private fun find(vararg evenings: Pair<String, String>): List<String> {
+         val title = SmallTitle(*evenings.map { "@ Tove\n${it.first}" }.toTypedArray())
+         evenings.forEachIndexed { index, (_, rows) -> title.bind(index.inc(), rows) }
+@@ -58,6 +107,7 @@ class PictureRoadsTest {
+     }
+ 
+     private companion object {
++        const val ELSEWHERE = "the picture gate comes only in another episode, write its [[photo]] in this one too"
+         const val ASK = "? What came?\n- [ok] The van => Yes.\n- [x] A bus => No."
+         const val QUESTION =
+             "[[choice]]\nat = \"What came\"\npresent = \"tool\"\ntool = \"search\"\n" +
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/bind/story/PhotoBindingTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/bind/story/PhotoBindingTest.kt
+index 60c761bdc..afba1e108 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/bind/story/PhotoBindingTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/bind/story/PhotoBindingTest.kt
+@@ -119,6 +119,32 @@ class PhotoBindingTest {
+         assertEquals(1 to alone, refused("[[photo]]\nasset = \"wall\"", phones = null))
+     }
+ 
++    /** The writer sorts his rows as he likes. The first message is the one that comes first in the story. */
++    @Test
++    fun `a picture that is sent twice is there from its first message on and says one thing`() {
++        val hello = "= EP 1 | First | 9 May 2031 | One picture comes twice.\n@ Nell\n"
++        val script =
++            hello + "11:55 Nell: Look at the wall. [photo]\n12:00 Nell: Once more. [photo]\n! 12:10 · Chats · Hello"
++
++        fun errors(
++            row: String,
++            taken: String = "",
++        ): List<String> {
++            val sent =
++                listOf(
++                    "Once more",
++                    "Look at",
++                ).map { "[[art]]\nat = 'message(mine-nell, \"$it\")'\nassets = [\"wall\"]\n" }
++            val rows =
++                sent.first() + taken + sent.last() +
++                    "[[photo]]\nasset = \"wall\"\nat = 'message(mine-nell, \"Look at\")'\n$row"
++            return smallTitle(listOf(script), mapOf("seasons/s1/e1.bind.toml" to rows)).errors.map { it.message }
++        }
++        assertEquals(emptyList(), errors(""))
++        val told = errors("made = \"9 May 2031, 09.00\"\n", "taken = \"10:00\"\n").single()
++        assertContains(told, "made says 09:00, but [[art]] for e1.story line 4 says taken = 10:00")
++    }
++
+     @Test
+     fun `a picture sent in another episode is there after it and not before`() {
+         val hello = "@ Nell\n10:00 Nell: Hello.\n! 10:05 · Chats · Nell is calling\n"
+diff --git a/sim/src/test/kotlin/studio/sim/AtItsQuestion.kt b/sim/src/test/kotlin/studio/sim/AtItsQuestion.kt
+index 61177e1bf..f645d7817 100644
+--- a/sim/src/test/kotlin/studio/sim/AtItsQuestion.kt
++++ b/sim/src/test/kotlin/studio/sim/AtItsQuestion.kt
+@@ -46,8 +46,10 @@ internal class AtItsQuestion(
+     }
+ }
+ 
++/** He opens [chats] one after the other. On two phones each of them lies on its own. */
+ internal fun <T> CompiledInputs.atItsQuestion(
+     evening: Int,
++    chats: List<ThreadId> = listOf(ThreadId("nell")),
+     look: AtItsQuestion.() -> T,
+ ): T {
+     val carry =
+@@ -55,7 +57,7 @@ internal fun <T> CompiledInputs.atItsQuestion(
+             checkNotNull(Vm.run(pack, World.start(title, pack, last)).world.result).carry
+         }
+     return SessionClock(title, episodes[evening], carry, Pace.INSTANT).use { clock ->
+-        for (intent in listOf(Intent.Unlock(), Intent.Focus(OpContext.InThread(ThreadId("nell"))))) {
++        for (intent in chats.flatMap { listOf(Intent.Unlock(), Intent.Focus(OpContext.InThread(it))) }) {
+             clock.session.intent(intent)
+             clock.advance(AtItsQuestion.MINUTE)
+         }
+diff --git a/sim/src/test/kotlin/studio/sim/HisPicturesTest.kt b/sim/src/test/kotlin/studio/sim/HisPicturesTest.kt
+new file mode 100644
+index 000000000..20aea949b
+--- /dev/null
++++ b/sim/src/test/kotlin/studio/sim/HisPicturesTest.kt
+@@ -0,0 +1,126 @@
++package studio.sim
++
++import studio.kernel.ProblemCode
++import studio.kernel.ThreadId
++import studio.script.compiler.checkSeason
++import studio.script.compiler.read.ManifestReader
++import studio.testkit.Fixtures
++import java.nio.file.Path
++import kotlin.io.path.copyTo
++import kotlin.io.path.createDirectories
++import kotlin.io.path.writeText
++import kotlin.test.Test
++import kotlin.test.assertEquals
++
++/** Pictures by a tester who tries to lose them: on the other phone, in a shut album, on a page of a file, in a film. */
++@Suppress("MagicNumber")
++internal class HisPicturesTest : TwoEvenings() {
++    /** The gallery shows the phone that he has in his hand, and a chat lies on one phone. The other one is not in his hand. */
++    @Test
++    fun aPictureOnTheOtherPhoneIsNotInHisHand() {
++        val shown =
++            listOf(
++                "" to photo("phone = \"ash\"\n"),
++                " [photo]" to SENT.replace("message(nell", "message(ash-nell"),
++            )
++        val hers = shown.map { (words, row) -> onTwoPhones(words, row, asked = "ash") }
++        assertEquals(List(2) { Triple(true, true, true) }, hers, "asked on her phone: writer, robot, phone")
++        val his = shown.map { (words, row) -> onTwoPhones(words, row, asked = "kit") }
++        assertEquals(List(2) { Triple(false, false, false) }, his, "asked on his phone: writer, robot, phone")
++    }
++
++    /** His clock runs out before the album is open. He gets on, and still the picture was never in his hand. */
++    @Test
++    fun aPictureInAnAlbumThatStayedShutIsNotInHisHand() {
++        val lock = "? UNLOCK · What opens it?\n- [ok] The day => It opens. {OPEN}\n- [x] Leave it => Not now."
++        val album = "[[album]]\nid = \"old\"\nname = \"Old\"\n" + photo("album = \"old\"\n")
++        val timed = MADE.replace("\"retry\"", "\"commit\"\ndeadline = 60") + "onTimeout = true\n"
++        val shut = LOCK.replace("folder = \"shed\"", "album = \"old\"")
++        val behind = play("'always'", "$MOVED\n$lock\n$FIND", binding = timed + shut + album)
++        assertEquals(ended, behind.stops.first())
++        assertEquals(listOf("s1.e1:4, answer 2"), behind.found.single().road)
++    }
++
++    /** He can point at the handle once the picture has come, and not a line before. */
++    @Test
++    fun aPlaceInAPictureComesWithTheMessageThatSendsIt() {
++        val handle = "[[art.regions]]\nid = \"handle\"\naltLabel = \"The handle\"\ncoords = [0.1, 0.1, 0.2, 0.2]\n"
++        val art = SENT.replace("Look at", "I send you") + handle
++        val ask = ASK.replace("line(keys, 2)", "hotspot(gate, handle)")
++        assertEquals(true to true, said("$HELLO\n$LIST [photo]\n$FIND", binding = ask + art))
++        assertEquals(false to false, said("$HELLO\n$FIND\n@ Nell\n$LIST [photo]", binding = ask + art))
++    }
++
++    /** A file that is a picture has a page, and on it stands when it was made. */
++    @Test
++    fun thePageOfAnOpenFileShowsItsPicture() {
++        fun page(gate: String) =
++            "'always'\n[[file]]\nid = \"page\"\nfolder = \"shed\"\nname = \"Gate\"\nkind = \"image\"\n" +
++                "date = \"3 Mar 2031\"\nimage = \"gate\"\nvisibleFrom = $gate"
++        assertEquals(true to true, said("$HELLO\n$FIND", gate = page("'always'")))
++        assertEquals(true to true, said("$HELLO\n$LIST\n$FIND", gate = page(AT_LINE)))
++        assertEquals(false to false, said("$HELLO\n$FIND\n@ Nell\n$LIST", gate = page(AT_LINE)))
++    }
++
++    /** A film keeps its message. What stands about it is asked here, and its message of last evening has no page for that. */
++    @Test
++    fun writerAndRobotSayTheSameOfAFilmOfTheEveningBefore() {
++        val (writer, robot) = said("$HELLO [video, 0.12]", FIND, MADE, PAPERS + SENT)
++        assertEquals(robot, writer, "the robot stands still, and the writer hears nothing")
++    }
++
++    /** Whether the check lets the question pass, and whether the robot can answer it. */
++    private fun said(
++        first: String,
++        second: String = "10:00 Nell: Good night.",
++        binding: String = MADE,
++        papers: String = PAPERS,
++        gate: String = "'always'",
++    ): Pair<Boolean, Boolean> {
++        val root = title(gate, first, second, binding, papers)
++        val images = root.resolve("assets/img/e1").createDirectories()
++        Fixtures.repoRoot().resolve("titles/_fixtures/box/box-front.webp").copyTo(images.resolve("gate.webp"))
++        val evening = if ("FIND" in second) 1 else 0
++        return passes(root) to
++            EmittedTitle(root, folder.newFolder().toPath())
++                .let { Playtest(it.inputs.title, it.episodes, emptyList()).run(20, 1).stops[evening] == ended }
++    }
++
++    private fun passes(root: Path): Boolean {
++        val source = checkNotNull(ManifestReader.read(root).getOrNull())
++        return checkSeason(source, source.manifest.seasons.single()).problems.none { it.code in absent }
++    }
++
++    /** Ash's phone and Kit's phone. Nell writes [words] to Ash, and the question about the picture is asked on phone [asked]. */
++    private fun onTwoPhones(
++        words: String,
++        row: String,
++        asked: String,
++    ): Triple<Boolean, Boolean, Boolean> {
++        val (hers, his) = if (asked == "ash") "\n$FIND" to "" else "" to "\n$FIND"
++        val both =
++            "# PHONE: Ash, from 09:50\n$HELLO$words$hers\n# PHONE: Kit, from 11:00\n@ Nell\n11:05 Nell: Now tell me.$his"
++        val root =
++            title("'always'", both, "# PHONE: Ash, from 09:00\n@ Nell\n10:00 Nell: Good night.", MADE + row, PAPERS)
++        root.resolve("cast.toml").writeText(OWNERS)
++        root
++            .resolve("book")
++            .createDirectories()
++            .resolve("phones.toml")
++            .writeText(PHONES)
++        root.resolve("seasons/s1/e2.story").apply { writeText(toFile().readText().replace("Two\n@ Nell\n", "Two\n")) }
++        val made = EmittedTitle(root, folder.newFolder().toPath())
++        val robot = Playtest(made.inputs.title, made.episodes, emptyList()).run(20, 1).stops.first() == ended
++        val chats = listOf("ash-nell", "kit-nell").filter { asked == "kit" || it == "ash-nell" }
++        return Triple(passes(root), robot, made.inputs.atItsQuestion(0, chats.map(::ThreadId)) { shows("gate") })
++    }
++
++    private companion object {
++        val absent = listOf(ProblemCode.STORY_ANSWER_ABSENT, ProblemCode.STORY_PHONE_NOT_HELD)
++        const val OWNERS = """
++contacts = [{ id = "me", name = "ME", kind = "ME" }, { id = "ash", name = "Ash" }, { id = "kit", name = "Kit" }, { id = "nell", name = "Nell" }]
++threads = []
++"""
++        const val PHONES = "[[phone]]\nid = \"ash\"\nowner = \"ash\"\n[[phone]]\nid = \"kit\"\nowner = \"kit\"\n"
++    }
++}

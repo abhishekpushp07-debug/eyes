@@ -1,0 +1,260 @@
+[
+ {
+  "pure": true,
+  "tests": {
+   ":script:compiler": [
+    "EndingProofTest",
+    "check.RoadsTest",
+    "LastScenesTest",
+    "LastSceneTrapsTest",
+    "FourEndsTest",
+    "EndingsReaderTest"
+   ]
+  },
+  "faults": [
+   [
+    "03 too many roads are silence",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/EndingProof.kt",
+    "roads.problems.map { unproven(it.message) }",
+    "emptyList()"
+   ]
+  ]
+ },
+ {
+  "pure": true,
+  "tests": {
+   ":script:compiler": [
+    "EndingProofTest",
+    "check.RoadsTest",
+    "LastScenesTest",
+    "LastSceneTrapsTest",
+    "FourEndsTest",
+    "EndingsReaderTest"
+   ]
+  },
+  "faults": [
+   [
+    "07 a picture to compare is no search",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/LastScenes.kt",
+    "\"devices\", \"field\"",
+    "\"compare\", \"devices\", \"field\""
+   ]
+  ]
+ },
+ {
+  "pure": true,
+  "tests": {
+   ":script:compiler": [
+    "EndingProofTest",
+    "check.RoadsTest",
+    "LastScenesTest",
+    "LastSceneTrapsTest",
+    "FourEndsTest",
+    "EndingsReaderTest"
+   ]
+  },
+  "faults": [
+   [
+    "07 what he can get wrong is only a warning",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/LastScenes.kt",
+    "scene.traps().map { invalid(it, message) }",
+    "scene.traps().map { invalid(it, message).copy(severity = Severity.WARNING) }"
+   ]
+  ]
+ },
+ {
+  "pure": true,
+  "tests": {
+   ":script:compiler": [
+    "EndingProofTest",
+    "check.RoadsTest",
+    "LastScenesTest",
+    "LastSceneTrapsTest",
+    "FourEndsTest",
+    "EndingsReaderTest"
+   ]
+  },
+  "faults": [
+   [
+    "07 only a name is only a warning",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/LastScenes.kt",
+    "message + words.example(road))",
+    "message + words.example(road)).copy(severity = Severity.WARNING)"
+   ]
+  ]
+ },
+ {
+  "pure": true,
+  "tests": {
+   ":script:compiler": [
+    "EndingProofTest",
+    "check.RoadsTest",
+    "LastScenesTest",
+    "LastSceneTrapsTest",
+    "FourEndsTest",
+    "EndingsReaderTest"
+   ]
+  },
+  "faults": [
+   [
+    "07 the epilogue counts for the last scene",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/LastScenes.kt",
+    "filter { it.header.episode <= table.after }",
+    "filter { it.header.episode > ONE.dec() }"
+   ]
+  ]
+ },
+ {
+  "pure": true,
+  "tests": {
+   ":script:compiler": [
+    "EndingProofTest",
+    "check.RoadsTest",
+    "LastScenesTest",
+    "LastSceneTrapsTest",
+    "FourEndsTest",
+    "EndingsReaderTest"
+   ]
+  },
+  "faults": [
+   [
+    "07 one good road is enough",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/LastScenes.kt",
+    "without.minByOrNull { it.turns.size }?.let { ending to it }",
+    "without.takeIf { it.size == roads.size }?.minByOrNull { it.turns.size }?.let { ending to it }"
+   ]
+  ]
+ },
+ {
+  "pure": true,
+  "tests": {
+   ":script:compiler": [
+    "EndingProofTest",
+    "check.RoadsTest",
+    "LastScenesTest",
+    "LastSceneTrapsTest",
+    "FourEndsTest",
+    "EndingsReaderTest"
+   ]
+  },
+  "faults": [
+   [
+    "07 a proof is no trap",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/LastScenes.kt",
+    "resolve !in HARMLESS || present == Presentation.PROOF || isSearch()",
+    "resolve !in HARMLESS || isSearch()"
+   ]
+  ]
+ },
+ {
+  "pure": true,
+  "tests": {
+   ":script:compiler": [
+    "EndingProofTest",
+    "check.RoadsTest",
+    "LastScenesTest",
+    "LastSceneTrapsTest",
+    "FourEndsTest",
+    "EndingsReaderTest"
+   ]
+  },
+  "faults": [
+   [
+    "06 the long name is short",
+    "titles/_fixtures/p73/book/credits.toml",
+    "Wilhelmina Featherstonehaugh-Cholmondeley of the Society for the Preservation of Omnibuses and their Timetables",
+    "Wilhelmina"
+   ],
+   [
+    "06 nobody speaks",
+    "titles/_fixtures/p73/book/credits.toml",
+    "title = \"Voices\"",
+    "title = \"Thanks\""
+   ]
+  ]
+ },
+ {
+  "pure": true,
+  "tests": {
+   ":script:compiler": [
+    "EndingProofTest",
+    "check.RoadsTest",
+    "LastScenesTest",
+    "LastSceneTrapsTest",
+    "FourEndsTest",
+    "EndingsReaderTest"
+   ]
+  },
+  "faults": [
+   [
+    "06 the paper does not lie open",
+    "titles/_fixtures/p73/seasons/s1/e4.story",
+    "@ Files\n* Brae sent a document \u00b7 the letter from the office, with six names under it\n",
+    ""
+   ]
+  ]
+ },
+ {
+  "pure": true,
+  "tests": {
+   ":script:compiler": [
+    "EndingProofTest",
+    "check.RoadsTest",
+    "LastScenesTest",
+    "LastSceneTrapsTest",
+    "FourEndsTest",
+    "EndingsReaderTest"
+   ]
+  },
+  "faults": [
+   [
+    "06 the picture is gone",
+    "titles/_fixtures/p73/seasons/s1/e4.story",
+    "* Fenn sent a photo \u00b7 the last stop, seen from the driver's seat\n",
+    ""
+   ]
+  ]
+ },
+ {
+  "pure": true,
+  "tests": {
+   ":script:compiler": [
+    "EndingProofTest",
+    "check.RoadsTest",
+    "LastScenesTest",
+    "LastSceneTrapsTest",
+    "FourEndsTest",
+    "EndingsReaderTest"
+   ]
+  },
+  "faults": [
+   [
+    "06 Lodd writes to whoever stayed away",
+    "titles/_fixtures/p73/seasons/s1/e5.story",
+    "% IF WROTE | Lodd is grateful",
+    "% IF -KEPT | Lodd is grateful"
+   ]
+  ]
+ },
+ {
+  "pure": true,
+  "tests": {
+   ":script:compiler": [
+    "EndingProofTest",
+    "check.RoadsTest",
+    "LastScenesTest",
+    "LastSceneTrapsTest",
+    "FourEndsTest",
+    "EndingsReaderTest"
+   ]
+  },
+  "faults": [
+   [
+    "06 the scripted choice and the flag part",
+    "titles/_fixtures/p73/seasons/s1/e3.story",
+    "=> You write the stop on your hand. {BUS}\n- [ok] Take the car => You write the number on your hand.",
+    "=> You write the stop on your hand.\n- [ok] Take the car => You write the number on your hand. {BUS}"
+   ]
+  ]
+ }
+]

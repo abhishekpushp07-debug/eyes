@@ -1,0 +1,363 @@
+[
+ {
+  "pure": true,
+  "tests": {
+   ":engine": [
+    ".engine.query.*",
+    ".engine.session.*",
+    ".engine.edit.*",
+    ".engine.casefile.*"
+   ],
+   ":script:compiler": [
+    "FairPlay*",
+    "Picture*",
+    "PhotoBindingTest",
+    "RoadPapersTest",
+    "FilePicturesTest"
+   ]
+  },
+  "faults": [
+   [
+    "O1 the same message lies on the table twice",
+    "engine/src/main/kotlin/studio/engine/query/OpenCase.kt",
+    "return Cases.Table(said?.claim, papers.distinct().toPersistentList())\n    }\n\n    /**\n     * Whether",
+    "return Cases.Table(said?.claim, papers.toPersistentList())\n    }\n\n    /**\n     * Whether"
+   ],
+   [
+    "O2 a picture sent as a scan stays in yesterday's chat",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/Pictures.kt",
+    "setOf(\"photo\", \"screenshot\", \"scan\")",
+    "setOf(\"photo\", \"screenshot\")"
+   ]
+  ]
+ },
+ {
+  "pure": true,
+  "tests": {
+   ":engine": [
+    ".engine.query.*",
+    ".engine.session.*",
+    ".engine.edit.*",
+    ".engine.casefile.*"
+   ],
+   ":script:compiler": [
+    "FairPlay*",
+    "Picture*",
+    "PhotoBindingTest",
+    "RoadPapersTest",
+    "FilePicturesTest"
+   ]
+  },
+  "faults": [
+   [
+    "O3 the second Yes. is taken for the first, which is an exhibit",
+    "engine/src/main/kotlin/studio/engine/query/OpenCase.kt",
+    "piece.fragment == paper.fragment && paper.row in listOf(null, piece.row)",
+    "piece.fragment == paper.fragment"
+   ],
+   [
+    "O4 of two pictures in one message only the first counts",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/Pictures.kt",
+    "asset in shown.art[ref]?.assets.orEmpty() ||",
+    "asset in shown.art[ref]?.assets.orEmpty().take(1) ||"
+   ]
+  ]
+ },
+ {
+  "pure": true,
+  "tests": {
+   ":engine": [
+    ".engine.query.*",
+    ".engine.session.*",
+    ".engine.edit.*",
+    ".engine.casefile.*"
+   ],
+   ":script:compiler": [
+    "FairPlay*",
+    "Picture*",
+    "PhotoBindingTest",
+    "RoadPapersTest",
+    "FilePicturesTest"
+   ]
+  },
+  "faults": [
+   [
+    "O5 after a restart the refused table lies there, not what he changed since",
+    "engine/src/main/kotlin/studio/engine/query/CaseBoard.kt",
+    "it.kept() ?: it.refused()",
+    "it.refused() ?: it.kept()"
+   ],
+   [
+    "O6 a film that hangs only in yesterday's gallery is not told",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/Pictures.kt",
+    "far.isNotEmpty() || input.episodes.indices.any { hangs(it, asset) } ->",
+    "far.isNotEmpty() || (target is DetailTarget && input.episodes.indices.any { hangs(it, asset) }) ->"
+   ]
+  ]
+ },
+ {
+  "pure": true,
+  "tests": {
+   ":engine": [
+    ".engine.query.*",
+    ".engine.session.*",
+    ".engine.edit.*",
+    ".engine.casefile.*"
+   ],
+   ":script:compiler": [
+    "FairPlay*",
+    "Picture*",
+    "PhotoBindingTest",
+    "RoadPapersTest",
+    "FilePicturesTest"
+   ]
+  },
+  "faults": [
+   [
+    "O7 the message that the case names is turned into the exhibit he pinned",
+    "engine/src/main/kotlin/studio/engine/query/OpenCase.kt",
+    "if (paper !is Target.Message || namesItself(paper)) return paper",
+    "if (paper !is Target.Message) return paper"
+   ],
+   [
+    "O8 the question itself counts as showing the film",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/Pictures.kt",
+    "it.kind == FILM && !it.answer",
+    "it.kind == FILM"
+   ]
+  ]
+ },
+ {
+  "pure": true,
+  "tests": {
+   ":engine": [
+    ".engine.query.*",
+    ".engine.session.*",
+    ".engine.edit.*",
+    ".engine.casefile.*"
+   ],
+   ":script:compiler": [
+    "FairPlay*",
+    "Picture*",
+    "PhotoBindingTest",
+    "RoadPapersTest",
+    "FilePicturesTest"
+   ]
+  },
+  "faults": [
+   [
+    "O9 a message he pinned is not the exhibit",
+    "engine/src/main/kotlin/studio/engine/query/OpenCase.kt",
+    "return exhibit?.let { Target.Pin(it.key) } ?: paper",
+    "return if (exhibit == null) paper else paper"
+   ],
+   [
+    "O10 a photo of tonight stands for a film of the same name",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/Pictures.kt",
+    "it.id == asset.value && it.kind == FILM && !it.answer",
+    "it.id == asset.value && !it.answer"
+   ]
+  ]
+ },
+ {
+  "pure": true,
+  "tests": {
+   ":engine": [
+    ".engine.query.*",
+    ".engine.session.*",
+    ".engine.edit.*",
+    ".engine.casefile.*"
+   ],
+   ":script:compiler": [
+    "FairPlay*",
+    "Picture*",
+    "PhotoBindingTest",
+    "RoadPapersTest",
+    "FilePicturesTest"
+   ]
+  },
+  "faults": [
+   [
+    "O11 what he let go comes back in the words of then",
+    "engine/src/main/kotlin/studio/engine/query/OpenCase.kt",
+    "laid(thread, seq)?.takeIf(::shows) ?: owner",
+    "laid(thread, seq) ?: owner"
+   ],
+   [
+    "O12 the picture on the card of a clue comes from nowhere",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/Pictures.kt",
+    " || shown.pins[ref]?.card == asset",
+    ""
+   ]
+  ]
+ },
+ {
+  "pure": true,
+  "tests": {
+   ":engine": [
+    ".engine.query.*",
+    ".engine.session.*",
+    ".engine.edit.*",
+    ".engine.casefile.*"
+   ],
+   ":script:compiler": [
+    "FairPlay*",
+    "Picture*",
+    "PhotoBindingTest",
+    "RoadPapersTest",
+    "FilePicturesTest"
+   ]
+  },
+  "faults": [
+   [
+    "O13 the first message is the first row of the bindings",
+    "script/compiler/src/main/kotlin/studio/script/compiler/bind/story/PhotoBinding.kt",
+    "sent.sortedBy { it.item.ref.line }.map { art ->",
+    "sent.map { art ->"
+   ],
+   [
+    "O14 a picture that is a page of an open file is told as missing",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt",
+    "paper(asset)?.let { return file(it) } ?: Thing(name, emptySet(), shown.comes)",
+    "Thing(name, emptySet(), shown.comes)"
+   ]
+  ]
+ },
+ {
+  "pure": true,
+  "tests": {
+   ":engine": [
+    ".engine.query.*",
+    ".engine.session.*",
+    ".engine.edit.*",
+    ".engine.casefile.*"
+   ],
+   ":script:compiler": [
+    "FairPlay*",
+    "Picture*",
+    "PhotoBindingTest",
+    "RoadPapersTest",
+    "FilePicturesTest"
+   ]
+  },
+  "faults": [
+   [
+    "O15 only the first message that brings a picture is compared with its row",
+    "script/compiler/src/main/kotlin/studio/script/compiler/bind/story/PhotoBinding.kt",
+    "messages.filter { it.brings(asset) }.firstNotNullOfOrNull",
+    "messages.filter { it.brings(asset) }.take(1).firstNotNullOfOrNull"
+   ],
+   [
+    "O16 a film that lies in a file behind a line is not asked for",
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt",
+    "null -> opening.film(asset.value) ?: file(asset.value)",
+    "null -> opening.film(asset.value)"
+   ]
+  ]
+ },
+ {
+  "pure": true,
+  "tests": {
+   ":sim": [
+    "InHandTest",
+    "Fair*",
+    "PlainestFormTest",
+    "CaseMovesTest",
+    "P67NightTest",
+    "ExamMovesTest"
+   ]
+  },
+  "faults": [
+   [
+    "O17 the robot looks into a gallery on a phone that is locked",
+    "engine/src/main/kotlin/studio/engine/query/InHand.kt",
+    "private fun Photo.isOpen() = Door.Phone(phone) !in shut && album",
+    "private fun Photo.isOpen() = album"
+   ]
+  ]
+ },
+ {
+  "pure": true,
+  "tests": {
+   ":sim": [
+    "InHandTest",
+    "Fair*",
+    "PlainestFormTest",
+    "CaseMovesTest",
+    "P67NightTest",
+    "ExamMovesTest"
+   ]
+  },
+  "faults": [
+   [
+    "O18 the robot looks into an album that is locked",
+    "engine/src/main/kotlin/studio/engine/query/InHand.kt",
+    "Door.Phone(phone) !in shut && album?.let { Door.Album(it) in shut } != true",
+    "Door.Phone(phone) !in shut"
+   ]
+  ]
+ },
+ {
+  "pure": true,
+  "tests": {
+   ":sim": [
+    "InHandTest",
+    "Fair*",
+    "PlainestFormTest",
+    "CaseMovesTest",
+    "P67NightTest",
+    "ExamMovesTest"
+   ]
+  },
+  "faults": [
+   [
+    "O19 a place in a picture that somebody sends later is in hand at once",
+    "engine/src/main/kotlin/studio/engine/query/InHand.kt",
+    "pack.hangs(picture) || pack.sends(picture)",
+    "pack.hangs(picture)"
+   ]
+  ]
+ },
+ {
+  "pure": true,
+  "tests": {
+   ":sim": [
+    "InHandTest",
+    "Fair*",
+    "PlainestFormTest",
+    "CaseMovesTest",
+    "P67NightTest",
+    "ExamMovesTest"
+   ]
+  },
+  "faults": [
+   [
+    "O20 the page of an open file is no picture in his hand",
+    "engine/src/main/kotlin/studio/engine/query/InHand.kt",
+    "it.id == picture || (it.source as? FileContent.Image)?.id == picture",
+    "it.id == picture"
+   ]
+  ]
+ },
+ {
+  "pure": true,
+  "tests": {
+   ":sim": [
+    "InHandTest",
+    "Fair*",
+    "PlainestFormTest",
+    "CaseMovesTest",
+    "P67NightTest",
+    "ExamMovesTest"
+   ]
+  },
+  "faults": [
+   [
+    "O21 a film that lies in tonight's chat has no page",
+    "engine/src/main/kotlin/studio/engine/query/InHand.kt",
+    " || picture in view.broughtFiles()",
+    ""
+   ]
+  ]
+ }
+]
