@@ -101,6 +101,22 @@ internal class CartTitleTest {
         }
     }
 
+    /** Who hears the film goes from line to line. Whichever line he means, he stands inside of one answer and no other. */
+    @Test
+    fun everyLineOfTheFilmLeadsToItsOwnAnswer() {
+        val title = source(after = true)
+        val pack = CartTitle.build(title).packs().first()
+        val answers = pack.interactions.first().options.map { it.targets.filterIsInstance<Moment>().single() }
+        val lines =
+            pack
+                .films()
+                .films
+                .single()
+                .words.seen
+        for (line in lines) assertEquals(1, answers.count { line.from in it.frame - it.within..it.frame + it.within }, line.text)
+        assertEquals(emptyList(), report(title).faults)
+    }
+
     @Test
     fun nothingIsMissingTooHeavyOrWithoutWords() {
         for (after in listOf(false, true)) {
