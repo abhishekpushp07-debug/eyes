@@ -79,6 +79,9 @@ internal fun DeadConsequence.inspectCompiler(
 
 private val neutral = SourceRef("", 1)
 
+// A symbol can be the whole choice field. Preserve it only when no search key survives.
+private fun choiceField(text: String): String = Fold.normalize(text).ifEmpty { text.trim() }
+
 private fun Item.foldedIdentity(): Item = when (this) {
     is Item.Message -> copy(text = "", ref = neutral)
     is Item.Notif -> copy(text = "", ref = neutral)
@@ -88,9 +91,9 @@ private fun Item.foldedIdentity(): Item = when (this) {
     is Item.Pin -> copy(title = Fold.normalize(title), description = Fold.normalize(description), ref = neutral)
     is Item.LedgerLine -> copy(text = Fold.normalize(text), answers = answers.map(Fold::normalize), ref = neutral)
     is Item.Choice -> copy(
-        prompt = Fold.normalize(prompt),
+        prompt = choiceField(prompt),
         options = options.map {
-            it.copy(label = Fold.normalize(it.label), outcome = Fold.normalize(it.outcome), ref = neutral)
+            it.copy(label = choiceField(it.label), outcome = choiceField(it.outcome), ref = neutral)
         },
         ref = neutral,
     )

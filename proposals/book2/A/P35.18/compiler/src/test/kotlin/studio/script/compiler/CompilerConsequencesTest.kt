@@ -96,6 +96,35 @@ class CompilerConsequencesTest {
         assertEquals(0, report(pair(a, b.copy(options = moved))).count)
     }
 
+    private fun checkChoiceField(change: (Item.Choice, String) -> Item.Choice) {
+        fun choiceAt(line: Int, text: String): Item.Choice {
+            val choice = setter.copy(ref = ref(line), options = setter.options.map { it.copy(ref = ref(line)) })
+            return change(choice, text)
+        }
+        fun checkPair(a: String, b: String, same: Boolean) {
+            val warnings = report(pair(choiceAt(4, a), choiceAt(7, b))).warnings
+            assertEquals(if (same) listOf(Pattern.IDENTICAL) else emptyList(), warnings.map { it.pattern })
+        }
+        checkPair("+", "-", false)
+        checkPair("+", " + ", true)
+        checkPair(" ", "\t", true)
+        checkPair(" ", "+", false)
+        checkPair("LABEL!", "label", true)
+        checkPair("first", "second", false)
+    }
+
+    @Test fun aPromptCanConsistOfOneVisibleSymbol() = checkChoiceField { choice, text ->
+        choice.copy(prompt = text)
+    }
+
+    @Test fun anOptionLabelCanConsistOfOneVisibleSymbol() = checkChoiceField { choice, text ->
+        choice.copy(options = listOf(choice.options.first().copy(label = text), choice.options.last()))
+    }
+
+    @Test fun anOutcomeCanConsistOfOneVisibleSymbol() = checkChoiceField { choice, text ->
+        choice.copy(options = listOf(choice.options.first().copy(outcome = text), choice.options.last()))
+    }
+
     @Test fun originalPunctuationOrACuePreventsImperceptibleWarning() {
         val at = ref(2, 2)
         val start = episode(1, setter)
