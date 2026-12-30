@@ -196,5 +196,98 @@
     "others(about)"
    ]
   ]
+ ],
+ "held": [
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+    "sources.of(paper, Fact.Passed(number, before)).orEmpty().map { it.fact }",
+    "sources.of(paper, Fact.Passed(number, before)).orEmpty().map { it.place }"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+    "sources.of(paper, Fact.Passed(number, before)).orEmpty().map { it.fact }",
+    "sources.of(paper, Fact.Passed(number, before)).orEmpty().map { (paper as? Target.Pin)?.let { pin -> Fact.Held(pin.id) } ?: it.fact }"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+    "sources.of(paper, Fact.Passed(number, before)).orEmpty().map { it.fact }",
+    "sources.of(paper, Fact.Passed(number, before)).orEmpty().filter { it.place.episode == number }.map { it.fact }"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+    "sources.of(paper, Fact.Passed(number, before)).orEmpty().map { it.fact }",
+    "sources.of(paper, Fact.Passed(number, before)).orEmpty().take(1).map { it.fact }"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+    "is FileGate.Pin -> reaches(Target.Pin(gate.id), before)\n            is FileGate.Point",
+    "is FileGate.Pin,\n            is FileGate.Point"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+    "is FileGate.Pin -> reaches(Target.Pin(gate.id), before)",
+    "is FileGate.Pin -> true"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+    "is FileGate.Point -> reaches(Target.File(file), before)",
+    "is FileGate.Point -> gate.episode < number || reaches(Target.File(file), before)"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+    "FileGate.Always -> true",
+    "FileGate.Always -> reaches(Target.File(file), before)"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+    "is FileGate.Pin -> reaches(Target.Pin(gate.id), before)",
+    "is FileGate.Pin -> carried(file, before)"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+    "null -> false",
+    "null -> true"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+    "ways.any(road.facts::contains)",
+    "ways.all(road.facts::contains)"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/PaperSources.kt",
+    "question.op < end",
+    "question.op >= end"
+   ]
+  ],
+  [
+   [
+    "script/compiler/src/main/kotlin/studio/script/compiler/check/EpisodeWalk.kt",
+    "grant?.takeIf { it.mode == GrantMode.AUTO }?.let",
+    "grant?.let"
+   ]
+  ]
  ]
 }

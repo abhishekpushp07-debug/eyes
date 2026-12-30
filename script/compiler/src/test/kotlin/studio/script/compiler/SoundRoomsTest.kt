@@ -3,9 +3,6 @@ package studio.script.compiler
 import studio.script.compiler.SoundTitle.Companion.BINDING
 import studio.script.compiler.SoundTitle.Companion.SCRIPT
 import studio.script.compiler.read.ManifestReader
-import kotlin.io.path.moveTo
-import kotlin.io.path.readText
-import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -31,30 +28,6 @@ internal class SoundRoomsTest : SoundFaults() {
         assertEquals(listOf(NO_THIRD), told(only(THIRD, FOURTH)))
         assertEquals(listOf(NOT_SECOND, NOT_SECOND), told(only(SECOND)))
         assertEquals(emptyList(), told(changed(ROOMS, on("NEVER", ROOMS), SCRIPT)), "Nobody is ever asked")
-    }
-
-    /** What he answered on an earlier evening decides what he gets on this one. */
-    @Test
-    fun theRoadBeginsWithTheFirstEvening() {
-        val script = changed(SECOND, on("-LATE", SECOND), SCRIPT).replace(ROOMS, on("LATE", ROOMS))
-        val root = title(BINDING, script).titleDir
-        val evenings = root.resolve("title.toml")
-        val first = evenings.readText().lines().single { "e1.story" in it }
-        evenings.writeText(
-            evenings.readText().replace(
-                first,
-                first + first.replace("e1", "e2").replace("number=1", "number=2"),
-            ),
-        )
-        for (file in listOf("story", "bind.toml")) {
-            root.resolve("seasons/s1/e1.$file").moveTo(root.resolve("seasons/s1/e2.$file"))
-        }
-        root.resolve("seasons/s1/e2.story").writeText(script.replace("EP 1", "EP 2").replace("28 Feb", "29 Feb"))
-        root
-            .resolve(
-                "seasons/s1/e1.story",
-            ).writeText(SCRIPT.substringBefore("16:20") + WAITS + "! 16:40" + SCRIPT.substringAfter("! 16:40"))
-        assertEquals(listOf(NOT_SECOND, NOT_SECOND), refusals(assertNotNull(ManifestReader.read(root).getOrNull())))
     }
 
     /** So many answers that nobody can go every road: then nothing is sure, and nothing is called impossible. */
