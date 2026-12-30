@@ -1,4 +1,4 @@
-base e7fc8ebe241b71d6be38ab47e9a747ee74929d7a · head of the worker 643680986 · git apply --3way after leaving out this line
+base e7fc8ebe241b71d6be38ab47e9a747ee74929d7a · head of the worker 430811995 · git apply --3way after leaving out this line
 # 8035c660e WIP: P55.15: Every road of a title names its dead ends and their reasons, untried in Gradle
 # c6424fe99 Merge branch 'book3/s01' into s01-c
 # 01adfbf82 WIP: P55.15: 100 seasons again in the test, and the breaks for the five pockets written down, not compiled
@@ -11,15 +11,16 @@ base e7fc8ebe241b71d6be38ab47e9a747ee74929d7a · head of the worker 643680986 ·
 # 9ddf1e5c6 WIP: P55.15: A test for patience lost in an earlier episode, two breaks had stayed green, not compiled
 # 862137e7a P55.15: The row in the ledger says how far the road search is
 # 643680986 P55.15: 6,000 made-up seasons agree with the walk of every single state
+# 430811995 P55.15: The ledger names what never ran
 diff --git a/docs/book3/ledger/s01.csv b/docs/book3/ledger/s01.csv
-index 4977eb310..7a86b9622 100644
+index 4977eb310..788968c81 100644
 --- a/docs/book3/ledger/s01.csv
 +++ b/docs/book3/ledger/s01.csv
 @@ -34,3 +34,4 @@ P55.11,built,c995e8464,2026-12-29,"BUILD test_story_gate.py 7 of 7: a change in
  P55.12,built,c995e8464,2026-12-29,"BUILD test_story_words.py 6 of 6: a planted name in a module, a title added now is covered; the tree is clean","seven ordinary words explained in allow.txt; tests of the compiler and the robot, golden files and tools/reference may name title one"
  P55.13,built,7855228df,2026-12-29,"JVM ClueLedgerTest; six breaks each red; the full run on 3ae55482f: 2342 tests, 5 failed (mended in 7ff7a6993, not run again), the :sim tests did not compile",built by C; the truth stands in clues.toml and shows only with --words
  P55.14,built,3ae55482f,2026-12-29,"JVM HostileChaptersTest: 26 evenings, each with its one question; the full run on 3ae55482f: 2342 tests, 5 failed (mended in 7ff7a6993, not run again), the :sim tests did not compile","found faults told twice, a file asked about twice, an owner asked for in every chapter"
-+P55.15,built,9ddf1e5c6,2026-12-30,"SIM quick compile without Gradle: TitleRoadsTest 6 of 7 and RoadSearchTest 8 of 8, 0 failed; the walk of title one and every Gradle run are still to come","built by C; the fault found by reading was real: a proof that was put aside stays open until it closes, the search let it end at its line (red before in both tests); a break showed that no test held patience carried over and a pin no option lists, patienceThatWasLostInAnEarlierEpisodeMakesTwoPlacesOfOne does; seeds 0 to 1,999 of the 5,000 are compared with the walk of every single state, 3 rules of patience each, 6,000 seasons, 0 disagreements"
++P55.15,built,9ddf1e5c6,2026-12-30,"SIM quick compile without Gradle: six of the seven tests of TitleRoadsTest and RoadSearchTest 8 of 8, 0 failed; the seventh walked mini, big (20,000 places, 1,000 seasons, 10 s), three and p70 with nobody stuck and was stopped in title one; no Gradle run yet","built by C; the fault found by reading was real: a proof that was put aside stays open until it closes, the search let it end at its line (red before in both tests); a break showed that no test held patience carried over and a pin no option lists, patienceThatWasLostInAnEarlierEpisodeMakesTwoPlacesOfOne does; seeds 0 to 1,999 of the 5,000 are compared with the walk of every single state, 3 rules of patience each, 6,000 seasons, 0 disagreements"
 diff --git a/sim/src/main/kotlin/studio/sim/CompiledInputs.kt b/sim/src/main/kotlin/studio/sim/CompiledInputs.kt
 index bf6448379..bb8feb499 100644
 --- a/sim/src/main/kotlin/studio/sim/CompiledInputs.kt
