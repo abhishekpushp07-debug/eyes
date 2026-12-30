@@ -10,11 +10,19 @@ import studio.engine.query.CaseFixture.Companion.RECEIPT
 import studio.engine.query.CaseFixture.Companion.leg
 import studio.engine.query.CaseFixture.Companion.option
 import studio.engine.query.CaseFixture.Companion.said
+import studio.engine.session.Intent
 import studio.engine.session.TitleSession
+import studio.engine.vm.Input
 import studio.engine.vm.hasText
 import studio.script.model.ir.ClaimId
+import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Grounds
+import studio.script.model.ir.Op
+import studio.script.model.ir.SysEvent
 import studio.script.model.ir.Target
+import studio.script.model.story.Edit
+import studio.script.model.story.EditTable
+import studio.script.model.story.StoryLine
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -83,5 +91,36 @@ class KeptTableTest {
             assertNull(session.state.value.interaction)
             assertTrue(session.laid().isEmpty())
         }
+    }
+
+    /** Nell takes her words back while his paper lies there. What he kept stands with the words of then, on the table too. */
+    @Test
+    fun aKeptMessageComesBackWithTheWordsThatHeLaid() {
+        for (kind in listOf(Edit.EDITED, Edit.DELETED)) {
+            val sold = option("He came back", Grounds(listOf(leg(LINE))))
+            CaseFixture(listOf(sold), change = { it.taken(kind) }).open().use { time ->
+                val session = time.director
+                session.intent(Intent.Play(Input.SavePin(LINE.thread, 1)))
+                time.advanceUntilIdle()
+                val papers = assertNotNull(Cases.board(session.state.value)).papers.map { it.target }
+                val his = papers.single { (it as? Target.Message)?.fragment == LINE.fragment }
+                session.keep(null, his)
+                time.advanceUntilIdle()
+                val back = session.table()?.papers.orEmpty()
+                assertEquals<List<Target>>(listOf(his), back, kind)
+                assertTrue(Cases.lay(session, session.state.value, null, back) {}, kind)
+                time.advanceUntilIdle()
+                assertNull(session.state.value.interaction, "$kind: he laid the right one")
+            }
+        }
+    }
+
+    /** The second line of the evening changes the first one. */
+    private fun EpisodePack.taken(kind: String): EpisodePack {
+        val words = if (kind == Edit.EDITED) mapOf(Edit.WORDS to "The kiosk sold it at noon") else emptyMap()
+        val lines = listOf(2, 1).map { StoryLine(header.season, header.episode, it) }
+        val table = EditTable.TABLE.run { mapOf(name to encode(EditTable(listOf(Edit(lines[0], lines[1]))))) }
+        val changed = ops.toMutableList().also { it[2] = Op.Sys(SysEvent(kind, words)) }
+        return EpisodePack(header, changed, interactions, pins = pins, direction = direction + table)
     }
 }

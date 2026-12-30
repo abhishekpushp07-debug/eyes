@@ -1,5 +1,6 @@
 package studio.script.compiler.check
 
+import studio.kernel.AssetId
 import studio.kernel.Fold
 import studio.kernel.PinId
 import studio.kernel.Problem
@@ -99,6 +100,7 @@ private class Things(
     }
 
     private val opening = OpeningFilms(input)
+    private val pictures = Pictures(input)
 
     /** One list for each way to be right, with all that this way needs. Null when one way needs nothing known here. */
     fun ways(
@@ -142,12 +144,12 @@ private class Things(
         when (target) {
             is Target.Message -> message(at.episode, target)
             is Target.Pin -> pin(target.id)
-            is Target.Hotspot -> picture(target.asset.value)
+            is Target.Hotspot -> picture(at.episode, target.asset)
             is Target.File -> file(target.id.value)
             is Target.Line -> file(target.file.value)
             is LogRowTarget -> file(target.file.value)
             is Target.Text -> opening.words(target.folded, at.ref)
-            else -> target.paper()?.let { picture(it.value) }
+            else -> target.paper()?.let { picture(at.episode, it) }
         }
 
     /** A conversation shows the messages of its own episode. */
@@ -189,21 +191,23 @@ private class Things(
             .map { Spot(grant.episode, grant.pc.dec(), it) }
     }
 
-    /** Null when no line shows it: then it belongs to the tool itself. */
-    private fun picture(asset: String): Thing? {
-        val from =
-            input.episodes.flatMapIndexed { index, episode ->
-                val shown =
-                    input.tree.episodes
-                        .first { it.number == episode.pack.header.episode }
-                        .bindings.overrides
-                episode.spots(index) { pc, _ ->
-                    val ref = episode.sources.refs[pc]
-                    asset in shown.art[ref]?.assets.orEmpty() || shown.pins[ref]?.card == asset
-                }
-            }
-        return if (from.isEmpty()) opening.film(asset) ?: file(asset) else Thing("the picture $asset", from.toSet())
+    /** Null when it is there from the beginning, and when nobody shows it: then it belongs to the tool itself. */
+    private fun picture(
+        episode: Int,
+        asset: AssetId,
+    ): Thing? {
+        val name = "the picture $asset"
+        return when (val shown = pictures.of(episode, asset)) {
+            Pictures.Shown.Always -> null
+            Pictures.Shown.Elsewhere -> paper(asset)?.let { return file(it) } ?: Thing(name, emptySet(), Pictures.ELSEWHERE)
+            is Pictures.Shown.At -> Thing(name, shown.spots)
+            null -> opening.film(asset.value) ?: file(asset.value)
+        }
     }
+
+    /** The file whose page is this picture. */
+    private fun paper(asset: AssetId): String? =
+        files.values.firstOrNull { it.id == asset || (it.link.key == "image" && it.link.value == asset.value) }?.id?.value
 
     /** Null for a file that is always there, or that another season has opened. */
     private fun file(id: String): Thing? {
@@ -234,14 +238,6 @@ private class Things(
         val line = Anchors(input.tree, script).at(gate.anchor, refs.first()).getOrNull()?.ref
         return episode.spots(index) { pc, _ -> refs[pc] == line }.ifEmpty { null }
     }
-
-    private fun LoweredEpisode.spots(
-        index: Int,
-        brings: (Int, Op) -> Boolean,
-    ): Set<Spot> =
-        pack.ops.indices
-            .filter { brings(it, pack.ops[it]) }
-            .mapTo(mutableSetOf()) { Spot(index, it) }
 
     private fun LoweredEpisode.lines(from: Set<Spot>): String {
         val lines = from.map { line(it) }.distinct().joinToString()

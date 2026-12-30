@@ -5,6 +5,7 @@ import studio.engine.bench.broughtFiles
 import studio.engine.director.RevealedWorld
 import studio.engine.edit.onScreen
 import studio.engine.files.FileTimeline
+import studio.engine.phone.shelved
 import studio.engine.phone.shutDoors
 import studio.engine.social.standsOnPage
 import studio.engine.vm.Step
@@ -38,6 +39,7 @@ import studio.script.model.story.LockDef.Door
 import studio.script.model.story.Photo
 import studio.script.model.story.PhotoTable
 import studio.script.model.story.SocialTable
+import studio.script.model.story.names
 
 /**
  * What the player has in hand when everything up to here has come to him. A robot has no screen, so it asks here and hears
@@ -49,6 +51,7 @@ internal class InHand private constructor(
     private val timeline: FileTimeline,
     private val story: StoryRows,
     private val world: World,
+    private val earlier: List<EpisodePack>,
 ) : Vm.Hand {
     /** At the first moment of an evening. What he had open when [before] ended is open still, as long as the season lasts. */
     constructor(
@@ -56,7 +59,14 @@ internal class InHand private constructor(
         pack: EpisodePack,
         start: World,
         before: InHand? = null,
-    ) : this(title, pack, FileTimeline(title).keeping(kept(start, before)), StoryRows.EMPTY, start)
+    ) : this(
+        title,
+        pack,
+        FileTimeline(title).keeping(kept(start, before)),
+        StoryRows.EMPTY,
+        start,
+        before?.run { earlier + this.pack }.orEmpty(),
+    )
 
     private val view by lazy { RevealedWorld(world, world.seq, pack, story) }
     private val shut by lazy { world.shutDoors(pack) }
@@ -66,7 +76,7 @@ internal class InHand private constructor(
         // Only a changed message, a photo and a post ask which line of the script brought a row.
         val asked = listOf(EditTable.TABLE, PhotoTable.TABLE, SocialTable.TABLE).any { it.of(pack) != null }
         val rows = if (asked) StoryRows.Builder(story).record(step).build() else story
-        return InHand(title, pack, timeline.record(step), rows, step.world)
+        return InHand(title, pack, timeline.record(step), rows, step.world, earlier)
     }
 
     override fun sequence(message: Target.Message): Int? = readable(message).firstOrNull()?.seq
@@ -128,29 +138,37 @@ internal class InHand private constructor(
         return near || papers.isEmpty() || files.has(file)
     }
 
-    /** A picture that no message, no file and no gallery brings belongs to a room, to a film or to the question itself. */
+    /**
+     * A picture that no message, no file and no gallery brings belongs to a room, to a film or to the question itself.
+     * One that an earlier evening brought does so only where this evening names it: its gallery is another one.
+     */
     private fun shows(picture: AssetId): Boolean {
         val papers =
             title.files?.files.orEmpty().filter {
                 it.id == picture || (it.source as? FileContent.Image)?.id == picture
             }
-        val photos =
-            PhotoTable.TABLE
-                .of(pack)
-                ?.photos
-                .orEmpty()
-                .filter { it.asset == picture }
         val shown =
-            papers.any { files.has(it.id) } || picture in view.broughtFiles() ||
-                photos.any(::lies) || view.chatPictures(world.threads.keys).any { it.asset == picture }
-        return shown || (papers.isEmpty() && photos.isEmpty() && !pack.sends(picture))
+            papers.any { files.has(it.id) } || picture in view.broughtFiles() || lies(picture) ||
+                view.chatPictures(world.threads.keys).any { it.asset == picture }
+        val brought = papers.isNotEmpty() || pack.hangs(picture) || pack.sends(picture)
+        return shown || (!brought && (pack.names(picture) || earlier.none { it.hangs(picture) || it.shows(picture) }))
     }
 
-    /** In the gallery of a phone that is open, in an album that is open. */
-    private fun lies(photo: Photo): Boolean {
-        val there = photo.after?.let { view.playedAt(it) != null } ?: true
-        return there && Door.Phone(photo.phone) !in shut && photo.album?.let { Door.Album(it) in shut } != true
-    }
+    /** In the gallery of a phone that is open, in an album that is open, and the phone has not forgotten it. */
+    private fun lies(picture: AssetId): Boolean =
+        view.shelved { it.asset == picture && it.isOpen() }.any { it.shelf != PhotoTable.Shelf.Gone }
+
+    private fun Photo.isOpen() = Door.Phone(phone) !in shut && album?.let { Door.Album(it) in shut } != true
+
+    private fun EpisodePack.hangs(picture: AssetId): Boolean =
+        PhotoTable.TABLE
+            .of(this)
+            ?.photos
+            .orEmpty()
+            .any { it.asset == picture }
+
+    private fun EpisodePack.shows(picture: AssetId): Boolean =
+        pictures().values.any { art -> art.any { it.id == picture.value } }
 
     private fun EpisodePack.sends(picture: AssetId): Boolean {
         val named = header.assetRefs.filter { it.id == picture.value }.mapNotNull { it.op }

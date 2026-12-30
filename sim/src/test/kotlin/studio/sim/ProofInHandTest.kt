@@ -105,6 +105,32 @@ internal class ProofInHandTest {
         assertEquals(20, season.found.single().without)
     }
 
+    /** The phone forgets a deleted picture at midnight, and nobody can point at what his phone has forgotten. */
+    @Test
+    fun aPictureWhoseDaysEndAtMidnightIsNotInHandAfterIt() {
+        fun asked(minute: String): PlaytestResult {
+            val late = "@ Nell\n23:50 Nell: Look at my gate.\n$minute Nell: Now tell me.\n$FIND"
+            return play("'always'", late, binding = MADE + photo("deleted = \"1 Feb 2031, 10.00\"\n"))
+        }
+        assertEquals(ended, asked("23:55").stops.first(), "its last day")
+        val gone = asked("00:10")
+        assertEquals(still, gone.stops.first())
+        assertEquals(20, gone.found.single().without)
+    }
+
+    /** Tonight's gallery holds what tonight's rows bring, and an old conversation keeps only the words of a picture. */
+    @Test
+    fun aPictureOfTheEveningBeforeIsNotInHandTonight() {
+        val sent = "[[art]]\nat = 'message(nell, \"Look at\")'\nassets = [\"gate\"]\nalt = \"A gate.\"\n"
+        for ((first, row) in listOf(HELLO to photo(), "$HELLO [photo]" to sent)) {
+            val once = play("'always'", first, FIND, binding = MADE, papers = PAPERS + row)
+            assertEquals(listOf(ended, still), once.stops, row)
+            assertEquals("s1.e2:3", once.found.single().place)
+            val again = play("'always'", first, FIND, binding = MADE + photo(), papers = PAPERS + row)
+            assertEquals(listOf(ended, ended), again.stops, row)
+        }
+    }
+
     private companion object {
         const val MOVED = "@ Nell\n10:00 Nell: She moved in on the fourteenth of July."
         const val HELLO = "@ Nell\n10:00 Nell: Look at the list."
@@ -123,6 +149,11 @@ targets = ['line(keys, 2)']
 at = "Nobody"
 targets = ['line(keys, 1)']
 """
+        val MADE = ASK.replace("line(keys, 2)", "detail(gate, made)")
+
+        fun photo(more: String = "") =
+            "[[photo]]\nasset = \"gate\"\n${more}made = \"30 Jan 2031, 08.02\"\ndevice = \"Rear camera\"\n"
+
         const val LOCK = """
 [[lock]]
 id = "shed"
