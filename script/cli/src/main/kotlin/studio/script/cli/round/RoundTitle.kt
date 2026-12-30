@@ -16,6 +16,8 @@ import studio.script.compiler.emit.AssetManifest
 import studio.script.compiler.emit.Emitter
 import studio.script.compiler.emit.Need
 import studio.script.compiler.read.ManifestReader
+import studio.script.compiler.text.TypedAnswer
+import studio.script.compiler.text.typedAnswers
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.readBytes
@@ -34,6 +36,12 @@ internal class RoundTitle private constructor(
      * writer expects of a season stands in no build, and seasons that were played before he said so prove nothing of it.
      */
     val digest: String by lazy { Hash.sha256(released.folder.index() + rules).hex }
+
+    /** What a player of [season] types as an answer, by its episode. */
+    fun typed(season: Int): List<Pair<Int, TypedAnswer>> =
+        EpisodeFile.all(released.folder).filter { it.season == "s$season" }.flatMap { episode ->
+            episode.pack.typedAnswers().map { episode.number to it }
+        }
 
     private fun mustBe(title: String) {
         val here = released.folder.pack.manifest.id.value

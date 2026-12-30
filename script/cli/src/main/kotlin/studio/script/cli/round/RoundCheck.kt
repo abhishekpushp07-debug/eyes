@@ -118,7 +118,7 @@ internal class RoundCheck(
         val table =
             things.languages.find { it.language == language }
                 ?: return RoundFinding(Clears.US, "$name: not run, there is no table of its lines")
-        val done = RoundLanguage.of(table, story)
+        val done = RoundLanguage.of(table, story, title.typed(story.season))
         if (done.whole) return null
         val first =
             done.gaps

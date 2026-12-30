@@ -84,6 +84,15 @@ internal class TwinsTest {
         assertEquals(emptyList(), rules(good, "hi-IN", glossary))
     }
 
+    /** Hindi in Latin letters is not written as Hindi is. */
+    @Test
+    fun hinglishIsWrittenInLatinLetters() {
+        val said = TwinLine("a", "The door is open, come in.", "Darwaza khula hai, andar aao.")
+        assertEquals(emptyList(), rules(listOf(said), "hi-Latn"))
+        assertEquals(emptyList(), rules(listOf(said), "hi-Latn-IN"))
+        assertEquals(1, rules(listOf(said.copy(target = "दरवाज़ा खुला है, अंदर आओ।")), "hi-Latn").size)
+    }
+
     @Test
     fun whatIsEasilyOverlookedIsFound() {
         val lines =
