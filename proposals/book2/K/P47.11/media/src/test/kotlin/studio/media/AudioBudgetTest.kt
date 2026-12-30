@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -29,6 +30,8 @@ internal class AudioBudgetTest {
         var resident = 0L
         var failed: String? = null
         var ready = true
+        var lastLoad: Pair<CueAsset, AutoCloseable>? = null
+        var lastPlay: AutoCloseable? = null
         val loads = mutableListOf<String>()
         val live = mutableSetOf<String>()
         val closed = mutableListOf<String>()
@@ -55,11 +58,12 @@ internal class AudioBudgetTest {
                 assertEquals(resident + cue.decodedBytes, budget.bytes())
                 loads += cue.id
                 if (cue.id == failed) return null
-                return handle("$title/${cue.id}", cue.decodedBytes)
+                return handle("$title/${cue.id}", cue.decodedBytes).also { lastLoad = cue to it }
             }
 
             override fun play(sample: AutoCloseable, finished: () -> Unit): AutoCloseable? {
                 if (!ready) return null
+                lastPlay = sample
                 completions += finished
                 return handle("player${completions.size}")
             }
@@ -337,6 +341,59 @@ internal class AudioBudgetTest {
             assertTrue(budget.play(after, "shared"))
             late()
             assertFalse(budget.play(after, "shared"))
+            budget.background()
+            assertTrue(live.isEmpty())
+            assertEquals(pinned, memory.check().remainingBytes)
+        }
+    }
+
+    @Test
+    fun changedDefinitionCannotPlayThroughAnInterruptedOpen() {
+        val old = cue("bell", 2)
+        val changes = listOf(old.copy(file = "other"), old.copy(decodedBytes = 3), old.copy(gain = 0.5f))
+        for (tier in DeviceTier.entries) for (changed in changes) with(Fake(tier)) {
+            val offline = IllegalStateException("Pack meter offline")
+            var readable = true
+            val pinned = memory.hardBytes - 10
+            memory.register(object : Pool {
+                override val name = PoolKind.DECODED_PACKS.id
+                override fun bytes() = if (readable) pinned else throw offline
+                override fun trim(toBytes: Long) = Unit
+            })
+            val shared = cue("shared", 2)
+            val before = VisibleAudio("t", "b", listOf(shared, old), "bed", "old")
+            val after = VisibleAudio("t", "b", listOf(shared, changed), "bed", "new")
+            budget.open(VisibleAudio("t", "a", listOf(cue("cold", 6))))
+            budget.open(before)
+            val previous = checkNotNull(lastLoad).second
+            assertTrue(budget.play(before, "bell"))
+            assertSame(previous, lastPlay)
+            val late = completions.single()
+            time = 600_000L
+            readable = false
+            assertSame(offline, assertFailsWith<IllegalStateException> { budget.open(after) })
+            assertFalse(budget.play(before, "bell"))
+            assertFalse(budget.play(after, "bell"))
+            assertEquals(1, completions.size)
+            assertTrue(budget.play(after, "shared"))
+            assertEquals(10L, budget.bytes())
+            assertEquals(10L, resident)
+            assertEquals(listOf("player1", "t/VOICE/old"), closed)
+            assertEquals(setOf("pool", "t/cold", "t/bell", "t/shared", "t/BED/bed", "t/VOICE/new", "player2"), live)
+
+            readable = true
+            budget.open(after)
+            repeat(2) { late() }
+            assertEquals(listOf("player1", "t/VOICE/old", "t/cold", "t/bell"), closed)
+            assertEquals(listOf("cold", "shared", "bell", "bell"), loads)
+            val (definition, fresh) = checkNotNull(lastLoad)
+            assertEquals(changed, definition)
+            assertNotSame(previous, fresh)
+            assertTrue(budget.play(after, "bell"))
+            assertSame(fresh, lastPlay)
+            assertEquals(setOf("pool", "t/bell", "t/shared", "t/BED/bed", "t/VOICE/new", "player2", "player3"), live)
+            assertEquals(2L + changed.decodedBytes, resident)
+            assertEquals(pinned + resident, memory.check().remainingBytes)
             budget.background()
             assertTrue(live.isEmpty())
             assertEquals(pinned, memory.check().remainingBytes)

@@ -6,7 +6,7 @@ output path, JDK 17+ and existing Kotlin 2.5.0 and JUnit 4.13.2 jars. The runner
 compiles P47.05 with the proposed P47.02 tier enum and stand-ins for the two
 P23.02 data declarations. No audio, title or device access.
 
-Fourteen JVM tests use fake handles. On each tier the stress test drives 5,000
+Fifteen JVM tests use fake handles. On each tier the stress test drives 5,000
 visits across 40 app IDs, then rotates through five more synthetic title IDs.
 It measures a 6,000,000 byte peak, 1,500,000 after critical pressure and zero
 after background. P23.02 keeps its per-title ceiling of 1,500,000 decoded bytes
@@ -52,6 +52,13 @@ Fill the new screen's cue slots. Fail a critical trim, restore the meter
 one byte over hard and retry expiry or send moderate pressure first. Both
 routes release exactly eight bytes, record the peak and request fallback
 once. Duplicate old completions leave the new players at their tier limit.
+
+On every tier, change just the file, decoded cost or gain of a visible cue
+while keeping its title, app and cue ID. Interrupt the open when another
+sample expires. The old handle still counts toward the ceiling, but neither
+screen can use it. The unchanged cue and bed keep playing with the new line.
+Retry the open and verify that the replacement plays through the newly loaded
+handle. A delayed completion cannot close a player on the new screen.
 
 ## Host contract
 
