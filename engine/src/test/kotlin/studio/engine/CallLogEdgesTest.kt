@@ -168,4 +168,17 @@ internal class CallLogEdgesTest {
         )
         assertEquals(listOf("Zebra", "Giraffe"), view.words())
     }
+
+    /** Both calls are with the same person, on the same line. The other one is over when it is over. */
+    @Test
+    fun ofTwoCallsWithOnePersonOnlyTheKeptOneKeepsItsWords() {
+        val words = listOf("Zebra", "Giraffe")
+        val calls = words.map { listOf(event("incoming"), onTheLine, ravi.says(it), ended()) }
+        for ((index, word) in words.withIndex()) {
+            val kept = mapOf("call.${index * 4 + 1}" to JsonObject(mapOf("kept" to JsonPrimitive(true))))
+            val view = view(calls.flatten() + Op.Ask(0), listOf(option("Bye.", "gone")), kept)
+            assertEquals(words.map { it == word }, view.calls().map { it.kept != null })
+            assertEquals(listOf(word), view.words())
+        }
+    }
 }
