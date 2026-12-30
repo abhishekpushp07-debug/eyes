@@ -1,0 +1,135 @@
+{
+ "where": {
+  "AnswerRowsTest": ":script:compiler:test",
+  "PhotoAnswerTest": ":script:compiler:test",
+  "ActionCheckTest": ":script:compiler:test"
+ },
+ "breaks": [
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/emit/RoundEnd.kt",
+   "ProblemCode.STORY_ANSWER_CHANGED, ProblemCode.STORY_ANSWER_WAITS)",
+   "ProblemCode.STORY_ANSWER_CHANGED)",
+   "158 a release is built although no hand can answer",
+   "AnswerRowsTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/report/Asking.kt",
+   "Presentation.ACTION -> ACTION\n",
+   "Presentation.ACTION -> ACTION.takeUnless { pack.liesOpen(question) }\n",
+   "158 an action waits for a list that never comes",
+   "AnswerRowsTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/report/Asking.kt",
+   "Presentation.TOOL -> tool.takeUnless { pack.liesOpen(question) }",
+   "Presentation.TOOL -> tool",
+   "145 a tool whose list lies open is refused all the same",
+   "AnswerRowsTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/report/Asking.kt",
+   "if (asked.tool == \"search\") SEARCH else TOOL",
+   "TOOL",
+   "145 a search is taken for any other tool",
+   "AnswerRowsTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/report/Asking.kt",
+   "        .any { it.asset == picture } ||\n",
+   "        .any { false } ||\n",
+   "158 a photo of the gallery is taken for a paper",
+   "PhotoAnswerTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SilenceCheck.kt",
+   "picture in sent || ",
+   "",
+   "158 a photo of a message is taken for a paper",
+   "PhotoAnswerTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/report/NeedsTable.kt",
+   ".takeIf { photo }",
+   "",
+   "158 every paper is taken for a photo",
+   "PhotoAnswerTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/report/NeedsTable.kt",
+   "if (name.endsWith(PHOTO)) \" of a photo\" else \"\"",
+   "\"\"",
+   "158 the word does not say that it speaks of a photo",
+   "PhotoAnswerTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/AnswerHands.kt",
+   "(?=\\\\s*(?:file\\\\(\\\\s*)?",
+   "(?=",
+   "158 the panel about a file is not seen to be about a photo",
+   "PhotoAnswerTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/AnswerHands.kt",
+   "component2().trim()",
+   "component2()",
+   "158 a space inside the bracket makes a paper of a photo",
+   "PhotoAnswerTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/AnswerHands.kt",
+   "asked.question.resolve != Resolution.RETRY || option.result != ChoiceResult.WRONG",
+   "true",
+   "158 the wrong thing alone is enough where he is asked again",
+   "AnswerRowsTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/AnswerHands.kt",
+   "asked.question.resolve != Resolution.RETRY || option.result != ChoiceResult.WRONG",
+   "option.result == ChoiceResult.RIGHT",
+   "158 an action that goes on after any answer wants the right one",
+   "AnswerRowsTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/AnswerHands.kt",
+   "                            thing in unopened",
+   "                            false",
+   "merge: an old conversation is a hand for the right answer",
+   "ActionCheckTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/ActionCheck.kt",
+   "target.id.value !in unopened",
+   "true",
+   "merge: an old conversation is a thing to touch",
+   "ActionCheckTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/ActionCheck.kt",
+   "Asking.ACTION.plans(target.head)",
+   "true",
+   "138 typed words are a thing to touch",
+   "ActionCheckTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/AnswerHands.kt",
+   "choice.block.ref !in idle",
+   "true",
+   "138 one fault is told twice",
+   "AnswerRowsTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/AnswerHands.kt",
+   "met && !it.waits(way)",
+   "met",
+   "138 a hand that is still to come is passed over where another thing is there",
+   "AnswerRowsTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SilenceCheck.kt",
+   ".filter { (op, _) -> (op as? Op.Say)?.body is Body.Media }\n",
+   "",
+   "158 a picture on a card is taken for one that a chat shows. MAY STAY GREEN: no test has such a picture",
+   "PhotoAnswerTest"
+  ]
+ ]
+}
