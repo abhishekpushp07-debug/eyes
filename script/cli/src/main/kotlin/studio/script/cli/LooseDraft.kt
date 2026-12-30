@@ -143,7 +143,11 @@ internal class LooseDraft(
             is RawLine.Option -> {
                 answers++
                 val option = OptionParser.parse(line, "chapter.txt", followsPrompt = true).getOrNull()
-                if (option?.outcome?.startsWith('"') == true) issue("LOOSE_SPEAKER_MISSING", line.line)
+                if (option?.outcome?.firstOrNull()?.let { it in "\"“„" } ==
+                    true
+                ) {
+                    issue("LOOSE_SPEAKER_MISSING", line.line)
+                }
             }
 
             is RawLine.Event -> {

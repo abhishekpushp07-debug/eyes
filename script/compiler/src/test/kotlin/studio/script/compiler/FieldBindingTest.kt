@@ -264,8 +264,13 @@ internal class FieldBindingTest {
                     "left = \"\"",
                     NO_WORDS,
                 ),
-                Mistake("frame = 120", "frame = 120\nstill = \"Wheel 1\"", "Wheel 1", NO_FILE),
-                Mistake("line = \"Got it.\"", "line = \"Got it.\"\nvoice = \"Got it\"", "voice = ", NO_FILE),
+                Mistake("frame = 120", "frame = 120\nstill = \"Wheel 1\"", "still = ", "a name in small letters"),
+                Mistake(
+                    "line = \"Got it.\"",
+                    "line = \"Got it.\"\nvoice = \"Got it\"",
+                    "voice = ",
+                    "a name in small letters",
+                ),
                 Mistake(
                     "[[choice]] # watch",
                     "[[choice]] # watch\noptionPolicy = \"always\"",

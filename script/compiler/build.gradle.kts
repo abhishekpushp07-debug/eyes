@@ -15,11 +15,13 @@ tasks.withType<Test>().configureEach {
     inputs.file(rootProject.file("docs/bindings.md"))
     inputs.file(rootProject.file("tools/book3/make_big.py"))
     inputs.dir(rootProject.file("docs/bindings"))
+    inputs.dir(layout.projectDirectory.dir("src/test/fixtures"))
     inputs.files(
         rootProject.fileTree("titles") {
             include("*/seasons/s*/SHA256SUMS", "**/seasons/s*/e*.txt", "**/seasons/s*/e*.story")
             include("**/*.toml", "_fixtures/golden/**/*.json", "_fixtures/golden/**/*.tsv")
-            include("_fixtures/bad/*.story", "_fixtures/mini/COVERAGE.md")
+            // A practice title is read whole: its pictures, clips and places too.
+            include("_fixtures/bad/*.story", "_fixtures/mini/COVERAGE.md", "_fixtures/*/assets/**", "_fixtures/*/book/**")
             exclude("**/builders/**")
         },
     )
@@ -128,7 +130,7 @@ tasks.register<JavaExec>("inspectGlb") {
 }
 
 tasks.withType<Test>().configureEach {
-    inputs.files(rootProject.fileTree("titles/_fixtures/mini/assets/models") { include("*.glb", "*.webp") })
+    inputs.files(rootProject.fileTree("titles/_fixtures/box") { include("*.glb", "*.webp") })
     inputs.files(rootProject.fileTree("titles/_fixtures/p68"), rootProject.file("tools/place/budget.json"))
     inputs.files(rootProject.fileTree("titles/_fixtures/p69"))
 }

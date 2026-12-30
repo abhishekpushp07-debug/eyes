@@ -12,17 +12,17 @@
 | `PARSE_HEADER_POSITION` | An episode has a missing or misplaced header. Put exactly one header on its first nonempty line. |
 | `PARSE_KEY_MISSING` | A required setting is missing. Supply its value in this table. |
 | `PARSE_KEY_UNKNOWN` | Unrecognized setting. Check the key spelling and table. |
-| `PARSE_LINE` | The line has no recognized form. Check its prefix or message time and speaker. |
+| `PARSE_LINE` | The line has no recognized form. Check its prefix or message time and speaker. If it looks right, type its spaces again. |
 | `PARSE_OPTION` | The option has an invalid tag. Use ok, x or a valid pin tag. |
 | `PARSE_OPTION_LABEL_EMPTY` | The answer has no label. Add visible words before the arrow. |
 | `PARSE_OPTION_ORPHAN` | The option has no prompt. Put it directly after a prompt or its options. |
 | `PARSE_PIN` | The pin is incomplete. Supply its ID, title and description. |
 | `PARSE_QUOTE_UNBALANCED` | A quote has no partner. Close the quoted text. |
-| `PARSE_TEXT_BOM` | Byte-order mark detected. Save as UTF-8 without BOM. |
+| `PARSE_TEXT_BOM` | An invisible mark stands before the first line. Save the file as UTF-8, not as UTF-8 with BOM. |
 | `PARSE_TEXT_CONTROL` | Control character in text. Remove it from the source. |
 | `PARSE_TEXT_CRLF` | Windows line endings detected. Save with LF line endings. |
 | `PARSE_TEXT_LINE_LENGTH` | Line is too long. Split it into lines of at most 4,000 characters. |
-| `PARSE_TEXT_NFC` | Decomposed characters detected. Normalize the text to NFC. |
+| `PARSE_TEXT_NFC` | A letter and its accent are stored as two characters here. Delete the letter and type it again. |
 | `PARSE_TEXT_TAB` | Tab in script. Replace it with spaces. |
 | `PARSE_TEXT_UTF8` | Invalid UTF-8. Re-export from the original text using UTF-8. |
 | `PARSE_TEXT_ZERO_WIDTH` | Invisible formatting character. Delete the stray zero-width character. |

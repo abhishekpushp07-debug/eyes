@@ -89,9 +89,11 @@ internal class BenchFiles(
             null
         }
 
-    /** The files nobody types: the writer names the note, and with it the layers and their pictures are in use. */
-    fun behind(note: AssetId): List<AssetId> =
-        sidecar(note)?.bench(note, emptyList())?.run { layers.map { it.picture } + file }.orEmpty()
+    /** The files nobody types, with their kind: the writer names the note, and with it layers and pictures are in use. */
+    fun behind(note: AssetId): Map<AssetId, String> {
+        val bench = sidecar(note)?.bench(note, emptyList()) ?: return emptyMap()
+        return bench.layers.associate { it.picture to "image" } + (bench.file to "bench")
+    }
 
     fun check(note: AssetId): List<Problem> {
         val name = "${layered(note)}.ogg"

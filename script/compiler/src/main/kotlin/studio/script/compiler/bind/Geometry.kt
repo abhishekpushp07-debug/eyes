@@ -35,6 +35,12 @@ internal object Geometry {
         return null
     }
 
+    /** The area that lies in both, in parts of the picture. */
+    fun common(
+        a: Region,
+        b: Region,
+    ): Double = measure(outline(a) ?: return ZERO, outline(b) ?: return ZERO)
+
     private fun outline(region: Region): Outline? {
         val c = region.coords
         if (c.any { it !in ZERO..UNIT }) return null

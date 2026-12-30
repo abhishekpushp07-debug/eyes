@@ -42,6 +42,7 @@ class ReportLeakTest {
                     "LOOSE_SPEAKER_MISSING Name the speaker before the opening quote in this reply.",
                     "LOOSE_THREAD_NEEDED Add an @ heading before sending a message when returning to the phone.",
                     Fixtures.read("docs/dsl-diagnostics.md"),
+                    Fixtures.read("docs/questions.md"),
                 ).joinToString(" "),
             )
         val privateWords = words(chapters.joinToString("\n")) - fixed

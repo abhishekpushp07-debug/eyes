@@ -91,6 +91,11 @@ public sealed interface StoryNote {
     public data class Then(
         override val ref: SourceRef,
     ) : StoryNote
+
+    /** What the item below says wrong is said wrong on purpose. */
+    public data class Meant(
+        override val ref: SourceRef,
+    ) : StoryNote
 }
 
 /** How the player does it, after `HOW:`. */

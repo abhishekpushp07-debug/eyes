@@ -56,6 +56,9 @@ studioc compile mini
 studioc doctor mini
 studioc sim mini --runs 8 --seed 1
 studioc writing-brief mini
+studioc needs mini
+studioc branches mini --words
+studioc clues mini --words
 studioc explain PARSE_LINE
 ```
 
@@ -68,6 +71,9 @@ before continuing and review warnings even when the check passes.
 **Doctor** shows **Episodes compiled** and **Rules passed**. The two numbers
 on each line should match. For a failed rule, open `checks.md` beside the
 writing brief. Ask the studio about missing pictures or sounds under **Assets**.
+
+**Needs** writes `needs.md` beside the writing brief: everything your story asks of the phone, with its lines. What
+nobody has built stands first. What waits for a later phase plays as plain text until then.
 
 The **simulation** tries different choices. In `build/reports/sim/mini/index.md`,
 look for **8 ended** per episode, even if several runs reached the same ending.
@@ -91,3 +97,23 @@ Twenty-six contacts need their own brush-off or final patience responses,
 descriptions and six questions about bindings need a decision. Read the
 fresh `build/reports/titles/<id>/writing-brief.md` for exact locations.
 Keep that list private.
+
+## 3 · Hand in chapters before there is a title
+
+Put each chapter in a folder of its own, `book/e01/e01.txt`, `book/e02/e02.txt`, and run:
+
+```sh
+studioc story intake book --report intake.md
+```
+
+`intake.md` starts with what to do: lines nobody can read, places that need a look, things nobody has built, questions
+only you can answer. What waits for a later phase plays as plain text until then. The page names chapters and lines and
+never repeats a word of the story, so it can be sent to anybody. `intake.json` beside it holds the same for a program.
+
+`book/RULES.md` is optional. `Places: Office, Courtyard` names where people meet face to face, and
+`Tools: FIND search, CLOCK clock` names the words your questions use for the tools of the phone. `rules.toml`,
+`clues.toml` and `guards.toml` in the same folder are your own checks. A failed one is listed by its number.
+
+`studioc clues <title>` lists every pin: the line that gives it, the questions it answers and what is missing. With `--words` it
+also shows what the pin claims. A row of `clues.toml` may name a `pin` and its `truth`, what really happened. Only this page shows
+it, and a pack that holds it is refused.

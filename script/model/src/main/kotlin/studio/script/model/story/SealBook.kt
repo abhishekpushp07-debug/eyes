@@ -10,7 +10,7 @@ public data class SealBook(
     /** The reply to the question [at] is put away unread until the story comes to one of the lines [opens]. */
     @Serializable
     public data class Row(
-        val id: String,
+        @Words(false) val id: String,
         val at: StoryLine,
         val opens: List<StoryLine>,
     ) {

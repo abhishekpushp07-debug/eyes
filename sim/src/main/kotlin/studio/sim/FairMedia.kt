@@ -73,12 +73,8 @@ internal class FairMedia(
         val carry = previous?.takeIf { it.episode.season == pack.header.season }?.result?.carry ?: Carry()
         val before = if (previous == null) emptySet() else seen[run].orEmpty()
         val hands = Hands(index, before)
-        val trace =
-            VmRun(
-                pack,
-                title.manifest.vocab,
-                observe = hands::observe,
-            ).play(World.start(title, pack, carry), policy, rng)
+        val start = World.start(title, pack, carry)
+        val trace = VmRun(pack, title.manifest.vocab, observe = hands::observe).play(start, policy, rng)
         hands.asked.forEach { asked.merge(it, ONCE, Int::plus) }
         (hands.asked - hands.held).forEach { missed.merge(it, ONCE, Int::plus) }
         seen[run] = before + shows[index].flatMap { (item, beats) -> hands.lying(item, beats) }

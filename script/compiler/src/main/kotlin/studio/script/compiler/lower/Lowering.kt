@@ -21,7 +21,7 @@ import studio.script.compiler.resolve.Context
 import studio.script.compiler.resolve.SeasonEpisode
 import studio.script.compiler.resolve.SeasonTree
 import studio.script.compiler.resolve.withCalls
-import studio.script.compiler.resolve.withoutClockPrefix
+import studio.script.compiler.resolve.withoutClock
 import studio.script.compiler.sem.Anchor as SemanticAnchor
 import studio.script.compiler.sem.Beats
 import studio.script.compiler.sem.ChoiceContext
@@ -115,7 +115,10 @@ private class LoweringRun(
                 index++
             }
         }
-        if (problems.any { it.severity == Severity.ERROR }) return Outcome.Err(problems)
+        return if (problems.any { it.severity == Severity.ERROR }) Outcome.Err(problems) else finish()
+    }
+
+    private fun finish(): Outcome<LoweredEpisode> {
         val resolved = branches.resolve(ops)
         val written =
             PackTimeline(resolved, interactions.toList(), pages.toList(), firstAuthoredTime = firstAuthoredTime)
@@ -127,9 +130,10 @@ private class LoweringRun(
     /** What the tables say of a line itself goes into the line: here the minute at which a message was set. */
     private fun PackTimeline.pack(tables: StoryData): Outcome<LoweredEpisode> =
         ops.setForLater(tables.of(Laters), refs, overrides.stage).flatMap { said ->
+            val answers = ast.items.filterIsInstance<Item.Choice>().map { choice -> choice.options.map { it.ref } }
             val full = copy(ops = said, direction = direction + tables.pictures)
             val pack = makePack(source.manifest, season.season.id, ast, full, season.pins, narration.places.toMap())
-            Outcome.Ok(LoweredEpisode(pack, OpSourceMap(refs.toList()), tables), problems)
+            Outcome.Ok(LoweredEpisode(pack, OpSourceMap(refs.toList(), answers), tables), problems)
         }
 
     private fun tables(played: List<Op>): Outcome<StoryData> {
@@ -180,7 +184,7 @@ private class LoweringRun(
             }
 
             is Item.Notif -> {
-                listOf(Op.Lock(item.withoutClockPrefix(), item == ast.items.lastOrNull(), at))
+                listOf(Op.Lock(item.text.withoutClock(), item == ast.items.lastOrNull(), at))
             }
 
             is Item.Note, is Item.ThreadSwitch, is Item.BranchOpen, is Item.BranchClose, is Item.LedgerLine -> {

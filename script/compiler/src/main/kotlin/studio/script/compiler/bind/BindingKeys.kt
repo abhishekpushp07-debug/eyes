@@ -70,7 +70,7 @@ internal val bindingKeys: Map<String, Set<String>> =
         "model.stills.regions" to setOf("id", "shape", "coords", "altLabel"),
         "pin" to setOf("id", "grant", "source", "card", "model", "alt"),
         "art" to setOf("at", "assets", "depth", "aspect", "alt", "taken", "sent", "device", "regions"),
-        "art.regions" to setOf("id", "shape", "coords", "altLabel"),
+        "art.regions" to setOf("id", "shape", "coords", "altLabel", "cut"),
         "stage" to
             setOf("at", "hold", "pause", "typing", "cue", "tension", "ambient", "lockKeeps", "forwardedCount") +
             "hand" + RealtimeSpan.FIELD,

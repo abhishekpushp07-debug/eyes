@@ -107,6 +107,12 @@ internal fun FilmReading.faults(
     )
 }
 
+/** The frames of a clip as the bindings count them. Null when it cannot be read or keeps no constant rate. */
+public fun clockOf(clip: ByteArray): FrameClock? {
+    val time = (readFilm(clip) as? FilmReading.Film)?.header?.time
+    return time?.fps?.let { FrameClock.of(time.frames, it) }
+}
+
 /** A frame has one number in both sizes, or a moment found in one would be missed in the other. */
 internal fun samePictures(
     small: FilmReading,
