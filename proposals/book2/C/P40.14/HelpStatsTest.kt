@@ -4,8 +4,10 @@ import studio.engine.query.HelpStats
 import studio.engine.query.HelpStats.*
 
 /** Developer-only formatter for support and internal playtests. Keep out of the runtime source set. */
-internal fun HelpStats.internalReport(optIn: Boolean, replayEpisode: Int, order: List<Visit>): String? {
-    if (!optIn || !matches(replayEpisode, order)) return null
+internal fun HelpStats.internalReport(
+    optIn: Boolean, replayEpisode: Int, order: List<Visit>, expectedRun: Run? = null
+): String? {
+    if (!optIn || !matches(replayEpisode, order, expectedRun)) return null
     return buildString {
         appendLine("Help episode=$episode")
         for ((visit, q) in questions()) {
@@ -74,7 +76,48 @@ private fun pendingReceipts() {
     println("P40.14 two same-number runs, detached prefix, wrong owners and retired visits rejected")
 }
 
+private fun replaceWriter() {
+    val run = Run()
+    val peer = Run()
+    val first = Visit(8, 6)
+    val pending = Visit(8, 7)
+    val order = listOf(first, pending)
+    val old = HelpStats(1, run)
+    check(old.open(first, 1) && old.answer(first, 3, 1, false, true))
+    check(old.open(pending, 5))
+    check(old.replace(peer, pending) == null && old.replace(run, first) == null)
+    check(old.accept(pending, 0, Kind.Kind, 9))
+    val writer = checkNotNull(old.replace(run, pending))
+    check(old.committed(run, pending) == null && old.replace(run, pending) == null)
+    check(!old.accept(pending, 1, Kind.Place, 10) && !old.answer(pending, 10, 0, false, false))
+    check(!old.open(first, 11) && old.questions().isEmpty() && !old.matches(1, emptyList(), run))
+    check(writer.committed(run, pending) == listOf(Kind.Kind))
+    check(!writer.accept(pending, 0, Kind.Kind, 10) && !writer.answer(pending, 8, 0, false, false))
+    check(writer.internalReport(true, 1, listOf(first), run) == null)
+    check(writer.answer(pending, 10, 0, false, false) && writer.replace(run, pending) == null)
+    check(writer.totals() == Totals(1, mapOf(Kind.Kind to 1), 0, 1, 7))
+    check(!writer.matches(1, order) && !writer.matches(1, order, peer))
+    check(writer.internalReport(true, 1, order) == null && writer.internalReport(true, 1, order, peer) == null)
+    check(writer.internalReport(true, 1, order.reversed(), run) == null)
+    check(writer.internalReport(true, 1, order, run) == """
+        Help episode=1
+          question=8/6 misses=1 steps=- options=false coach=true ms=2
+          question=8/7 misses=0 steps=Kind options=false coach=false ms=5
+          total misses=1 Written=0 Kind=1 Place=0 Options=0 options=0 coaches=1 ms=7
+    """.trimIndent() + "\n")
+    val borrowed = object : AbstractList<Visit>() {
+        override val size = order.size
+        override fun get(index: Int): Visit {
+            if (index == 0) check(writer.open(Visit(8, 8), 10))
+            return order[index]
+        }
+    }
+    check(writer.internalReport(true, 1, borrowed, run) == null)
+    println("P40.14 one replacement, two visits, one Kind, stale callbacks and mismatched runs rejected")
+}
+
 fun main() {
+    replaceWriter()
     pendingReceipts()
     directorRollback()
     val stats = HelpStats(1)

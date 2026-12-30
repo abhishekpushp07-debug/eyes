@@ -31,6 +31,13 @@ Keep this handle only on the writer across a player switch. Never reuse it
 for another profile, installation, revision, reset or run. The host still
 checks the selected writer and prompt before each write.
 
+If the writer itself changes during a pending visit, call `replace(run, visit)`
+once on the serialized writer. A wrong run or inactive visit returns null and
+leaves the original writer usable. On success install only the returned
+counter. It retains the completed visits, pending steps and director clock.
+The old counter no longer accepts writes, exposes history or joins a replay.
+Creating a second counter with the same handle would bypass this transfer.
+
 After a lost hint acknowledgement, retire the interrupted ladder. From
 the selected writer read `committed(run, visit)` before showing controls.
 Null means an unbound counter, wrong run or inactive visit. Stop recovery
@@ -42,8 +49,11 @@ for the hint count and P40.10 receipts. Check the authored sequence with
 Only a newly accepted answer may trigger the corresponding skill record.
 
 The test-only internalReport formatter models support and playtest output after
-internal opt-in. A completed replay must match the episode and all visits in
-order. The host must pin the same title, publication, revision, checkpoint and
+internal opt-in. For a bound counter, supply the replay's independent run
+handle as the last argument to `matches` or `internalReport`. A missing or
+different handle fails even for identical local numbers. Unbound synthetic
+episodes retain the original overload. A completed replay must match the
+episode and all visits in order. The host must pin the same title, publication, revision, checkpoint and
 run before joining either output. Matching local numbers cannot establish that
 identity. Keep the formatter in the developer test source set. The runtime
 counter has no report text, logging, transport, world or UI dependency.

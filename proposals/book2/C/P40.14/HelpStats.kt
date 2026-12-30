@@ -17,13 +17,14 @@ internal class HelpStats(val episode: Int, private val run: Run? = null) {
     )
 
     private val completed = linkedMapOf<Visit, Question>()
+    private var retired = false
     private var active: Visit? = null
     private var start = 0L
     private var lastEvent = 0L
     private val steps = mutableListOf<Kind>()
 
     fun open(visit: Visit, directorMs: Long): Boolean {
-        if (active != null || visit in completed || directorMs < lastEvent) return false
+        if (retired || active != null || visit in completed || directorMs < lastEvent) return false
         if (visit.interaction < 0 || visit.occurrence < 0) return false
         active = visit
         start = directorMs
@@ -51,6 +52,22 @@ internal class HelpStats(val episode: Int, private val run: Run? = null) {
     fun committed(run: Run, visit: Visit): List<Kind>? =
         if (run === this.run && visit == active) java.util.Collections.unmodifiableList(steps.toList()) else null
 
+    /** Transfer one pending visit and its history on the serialized writer, then invalidate stale callbacks. */
+    fun replace(run: Run, visit: Visit): HelpStats? {
+        if (run !== this.run || visit != active) return null
+        val next = HelpStats(episode, run)
+        next.completed.putAll(completed)
+        next.active = visit
+        next.start = start
+        next.lastEvent = lastEvent
+        next.steps.addAll(steps)
+        retired = true
+        active = null
+        completed.clear()
+        steps.clear()
+        return next
+    }
+
     fun answer(visit: Visit, directorMs: Long, misses: Int, optionsUsed: Boolean, coachShown: Boolean): Boolean {
         if (visit != active || directorMs < lastEvent || misses < 0) return false
         completed[visit] = Question(misses, steps.toList(), optionsUsed, coachShown, directorMs - start)
@@ -62,8 +79,14 @@ internal class HelpStats(val episode: Int, private val run: Run? = null) {
     fun questions(): Map<Visit, Question> = completed.mapValues { (_, q) -> q.copy(steps = q.steps.toList()) }
 
     /** A developer replay must match every answered visit in order before joining the completed episode. */
-    fun matches(expectedEpisode: Int, order: List<Visit>): Boolean =
-        expectedEpisode == episode && active == null && order == completed.keys.toList()
+    fun matches(expectedEpisode: Int, order: List<Visit>): Boolean = matches(expectedEpisode, order, null)
+
+    fun matches(expectedEpisode: Int, order: List<Visit>, expectedRun: Run?): Boolean {
+        if (expectedRun !== run || expectedEpisode != episode || retired || active != null) return false
+        // Reading a borrowed replay list can synchronously open another visit or replace the writer.
+        val replay = order.toList()
+        return !retired && active == null && completed.keys.toList() == replay
+    }
 
     fun totals(): Totals {
         val rows = completed.values
