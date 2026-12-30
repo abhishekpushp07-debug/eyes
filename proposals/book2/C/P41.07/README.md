@@ -19,15 +19,25 @@ system level still enforces the minimum when the saved preference is Off or Syst
 
 ## Reading host
 
-Collect `store.observeReadingFrame(entry, type, width, dark, phone, title, overrides)` on the
-display owner. Cancel before changing the committed entry, width or title. Use the
-same frame for measurement, drawing and speech. Draw the palette surface in the
-base pass of `content.background`. Plain bubbles also suppress decoration, without
-raising contrast. Publish one immutable `TitleColors` snapshot per edit through the optional
-`overrides` state flow. Missing, foreign or invalid sets use the matching built-in variant.
-An edit during layout discards the outdated measurement before publication. The test
-reopens saved settings on a second case and checks both titles across all four variants.
-Keep host/ outside kit. This JVM check uses the existing coroutines
+Create a `ReadingHost(title, revision)` for one display. Capture that exact host
+when starting a colour load and deliver `host.publish(TitleColors(title, revision, palettes))`
+on the serial display owner. Use null palettes to clear a current set. A mismatched
+delivery leaves the current set untouched. A missing or invalid set uses defaults.
+Collect `store.observeReadingFrame(entry, type, width, dark, phone, host)` on the
+same owner. Omit the host for untitled content.
+
+Replace with `host.replace(title, revision)` before switching producers, even when
+both keys repeat. Only a current host returns a successor. Keep the callback bound
+to its original host through completion. A successor starts without overrides.
+Call `host.retire()` when leaving. Cancel old collectors on replacement, departure,
+page or width change. A retired host suppresses further frames even during layout.
+Use the same frame immediately for measurement, drawing and speech. Draw the
+palette surface in the base pass of `content.background`. Plain bubbles suppress
+decoration without raising contrast. Settings remain keyed by title across revisions.
+
+Palette edits can repaint cached text without measuring it again. A font-size
+change forces reflow. If a replacement occurs in that measurement, only its
+successor may present the resulting layout. Keep host/ outside kit. This JVM check uses the existing coroutines
 JAR and synthetic entries. Actual page commits and Android redraws remain open.
 
 ```bash

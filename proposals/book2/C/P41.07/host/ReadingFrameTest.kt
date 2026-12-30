@@ -9,6 +9,7 @@ import studio.platform.settings.*
 import studio.script.compiler.check.tokenContrast
 import studio.ui.hub.settings.ReadingComfort.Entry
 import studio.ui.hub.settings.ReadingFrame
+import studio.ui.hub.settings.ReadingHost
 import studio.ui.hub.settings.TitleColors
 import studio.ui.hub.settings.observeReadingFrame
 import studio.ui.kit.color.TitlePalettes
@@ -37,6 +38,51 @@ private fun CoroutineScope.contrastDuringLayout(store: SettingsV2, phone: Comfor
     println("Contrast during layout OK | both themes, only the committed high-contrast frame")
 }
 
+private fun CoroutineScope.cachedReflow(file: java.nio.file.Path) {
+    val title = TitleId("cache")
+    val owner = ReadingHost(title, "1")
+    val colors = TitlePalettes()
+    val brand = colors.copy(highDark = colors.highDark.copy(accent = 0xffffff))
+    val packet = TitleColors(title, "1", brand)
+    check(owner.publish(packet))
+    val store = SettingsV2(file)
+    store.set(HighContrast, Follow.Off)
+    store.set(TextScale, 1f)
+    val report = MutableStateFlow(ComfortSnapshot(contrast = 1f))
+    val phone = ComfortPort(this, report)
+    val page = Entry(Any(), "A", 20, 10)
+    var calls = 0
+    var next: ReadingHost? = null
+    val type = ScaledType { text, _, scale, _ ->
+        calls++
+        if (scale == 2f) next = checkNotNull(owner.replace(title, "1"))
+        listOf(Line(text, 10, 8, 2))
+    }
+    val frames = mutableListOf<ReadingFrame<Any>>()
+    fun watch(host: ReadingHost) = launch {
+        store.observeReadingFrame(page, type, 128, MutableStateFlow(true), phone, host).collect { frames += it }
+    }
+    val first = watch(owner)
+    // A palette-only edit must repaint using cached text metrics.
+    check(owner.publish(packet.copy(palettes = brand.copy(light = colors.light.copy(surface = -1)))))
+    check(calls == 1 && frames.map { it.palette } == listOf(brand.highDark, colors.highDark))
+    check(owner.current && frames.first().content.block === frames.last().content.block)
+    report.value = report.value.copy(fontScale = 2f)
+    check(calls == 2 && frames.size == 2 && !owner.current && !owner.publish(packet))
+    val successor = checkNotNull(next)
+    check(successor.publish(packet))
+    val second = watch(successor)
+    check(calls == 2 && frames.size == 3 && frames.last().sample.fontScale == 2f)
+    check(frames.last().palette == brand.highDark)
+    for (frame in frames) {
+        check(frame.content.entry === page && frame.content.spoken == page.text)
+        check(frame.content.solid && frame.sample.contrast && tokenContrast(frame.palette, true) == null)
+    }
+    first.cancel()
+    second.cancel()
+    println("Cached reflow OK | 3 frames, 2 measurements, 1 retired reflow, 1 same-key successor")
+}
+
 private fun CoroutineScope.titleDuringLayout(file: java.nio.file.Path, phone: ComfortPort) {
     val first = TitleId("first")
     val other = TitleId("other")
@@ -50,7 +96,9 @@ private fun CoroutineScope.titleDuringLayout(file: java.nio.file.Path, phone: Co
     val invalid = brand.copy(highDark = brand.highDark.copy(text = brand.highDark.surface))
     for (night in listOf(false, true)) for (raised in listOf(false, true)) {
         val dark = MutableStateFlow(night)
-        val colors = MutableStateFlow<TitleColors?>(null)
+        val original = ReadingHost(first, "v1")
+        val old = TitleColors(first, "v1", brand)
+        val revised = TitleColors(first, "v2", brand)
         val store = SettingsV2(file)
         store.set(Captions, Follow.On, first)
         store.set(Captions, Follow.Off, other)
@@ -61,8 +109,8 @@ private fun CoroutineScope.titleDuringLayout(file: java.nio.file.Path, phone: Co
         val frames = mutableListOf<ReadingFrame<Any>>()
         val width = if (night) 128 else 184
         val metrics = jvmType()
-        fun watch(source: SettingsV2, entry: Entry<Any>, title: TitleId, type: ScaledType) = launch {
-            source.observeReadingFrame(entry, type, width, dark, phone, title, colors).collect { frames += it }
+        fun watch(source: SettingsV2, entry: Entry<Any>, host: ReadingHost, type: ScaledType) = launch {
+            source.observeReadingFrame(entry, type, width, dark, phone, host).collect { frames += it }
         }
         fun verify(entry: Entry<Any>, captions: Boolean, palette: studio.ui.kit.color.Palette) {
             val (sample, surface, content) = frames.last()
@@ -74,36 +122,75 @@ private fun CoroutineScope.titleDuringLayout(file: java.nio.file.Path, phone: Co
             content.background({}, { decorated = true })
             check(decorated == surface.glass)
         }
-        val initial = watch(store, page, first, ScaledType { text, w, scale, bold ->
-            colors.value = TitleColors(first, brand)
+        val initial = watch(store, page, original, ScaledType { text, w, scale, bold ->
+            check(original.publish(old))
             store.set(HighContrast, if (raised) Follow.On else Follow.Off)
             metrics.text(text, w, scale, bold).lines
         })
         check(frames.size == 1)
         verify(page, true, brand.resolve(night, raised))
-        colors.value = TitleColors(first, invalid)
+        check(original.publish(old.copy(palettes = invalid)))
         verify(page, true, readingPalette(night, raised))
-        colors.value = TitleColors(other, brand)
+        check(!original.publish(old.copy(title = other)))
         check(frames.size == 2)
-        initial.cancel()
 
-        // Reopen on an equal-looking case. A title-only update can also land during measurement.
+        // Replace during measurement. Old collectors may still be alive until the display cancels them.
         val reopened = SettingsV2(file)
         val next = page.copy(source = Any())
-        val replacement = watch(reopened, next, other, ScaledType { text, w, scale, bold ->
-            colors.value = TitleColors(first, brand)
+        val changed = checkNotNull(original.replace(first, "v2"))
+        check(!changed.publish(old) && changed.publish(revised))
+        var successor: ReadingHost? = null
+        val interrupted = watch(reopened, next, changed, ScaledType { text, w, scale, bold ->
+            if (successor == null) successor = changed.replace(first, "v2")
             metrics.text(text, w, scale, bold).lines
         })
-        check(frames.size == 3)
+        val current = checkNotNull(successor)
+        check(frames.size == 2)
+        val live = watch(reopened, next, current, metrics)
+        verify(next, true, readingPalette(night, raised))
+        check(current.publish(revised))
+        verify(next, true, brand.resolve(night, raised))
+        check(!original.publish(old) && !changed.publish(revised.copy(palettes = null)))
+        check(!current.publish(old) && !current.publish(revised.copy(title = other)))
+        check(original.replace(first, "v3") == null && changed.replace(first, "v2") == null)
+        check(frames.size == 4)
+        verify(next, true, brand.resolve(night, raised))
+        dark.value = !night
+        dark.value = night
+        check(frames.size == 6)
+        verify(next, true, brand.resolve(night, raised))
+        initial.cancel()
+        interrupted.cancel()
+        live.cancel()
+
+        // Roll back to v1. Only the new producer may supply or clear the old revision.
+        val rollback = checkNotNull(current.replace(first, "v1"))
+        val restored = watch(reopened, page, rollback, metrics)
+        check(!original.publish(old) && rollback.publish(old))
+        verify(page, true, brand.resolve(night, raised))
+        check(frames.size == 8)
+        restored.cancel()
+
+        val foreign = checkNotNull(rollback.replace(other, "v1"))
+        val local = old.copy(title = other)
+        check(foreign.publish(local))
+        val replacement = watch(reopened, next, foreign, ScaledType { text, w, scale, bold ->
+            check(!foreign.publish(old))
+            check(foreign.publish(local.copy(palettes = null)))
+            metrics.text(text, w, scale, bold).lines
+        })
+        check(frames.size == 9)
         verify(next, false, readingPalette(night, raised))
-        colors.value = TitleColors(other, brand)
+        check(foreign.publish(local))
         verify(next, false, brand.resolve(night, raised))
-        colors.value = null
+        check(foreign.publish(local.copy(palettes = null)))
         verify(next, false, readingPalette(night, raised))
-        check(frames.size == 5)
+        foreign.retire()
+        check(!foreign.publish(local) && foreign.replace(first, "v1") == null)
+        check(frames.size == 11 && reopened.changes.value == 0L)
         replacement.cancel()
     }
-    println("Title frames OK | 4 variants, 8 layout changes, 4 reopened cases, 20 frames")
+    println("Title frames OK | 4 variants, 4 interrupted hosts, 4 same-title rollbacks, 44 frames")
 }
 
 fun main() {
@@ -175,6 +262,7 @@ fun main() {
         check(frames.size == 12)
         restored.cancel()
         scope.contrastDuringLayout(reopened, phone)
+        scope.cachedReflow(file)
         scope.titleDuringLayout(file, phone)
         println("ReadingFrameTest OK | 12 frames, 4 palettes, live bold and 2x, reopen, replacement and rollback")
     } finally {

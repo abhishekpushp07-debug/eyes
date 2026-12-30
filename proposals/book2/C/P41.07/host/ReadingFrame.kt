@@ -2,6 +2,7 @@ package studio.ui.hub.settings
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combineTransform
 import kotlinx.coroutines.flow.distinctUntilChanged
 import studio.platform.a11y.SystemComfort
@@ -12,8 +13,34 @@ import studio.ui.kit.color.TitlePalettes
 import studio.ui.kit.color.readingPalette
 import studio.ui.kit.type.ScaledType
 
-data class TitleColors(val title: TitleId, val palettes: TitlePalettes)
-private val noOverrides = MutableStateFlow<TitleColors?>(null)
+data class TitleColors(val title: TitleId, val revision: String, val palettes: TitlePalettes?)
+
+/** Capture this host when starting work. Deliver, replace and retire on the serial display owner. */
+class ReadingHost(val title: TitleId, val revision: String) {
+    init { require(revision.isNotBlank()) }
+
+    private val updates = MutableStateFlow<TitlePalettes?>(null)
+    internal val palettes = updates.asStateFlow()
+    var current = true
+        private set
+
+    fun publish(colors: TitleColors): Boolean {
+        if (!current || colors.title != title || colors.revision != revision) return false
+        updates.value = colors.palettes
+        return true
+    }
+
+    fun replace(title: TitleId, revision: String): ReadingHost? {
+        if (!current) return null
+        val next = ReadingHost(title, revision)
+        retire()
+        return next
+    }
+
+    fun retire() { current = false }
+}
+
+private val noOverrides = MutableStateFlow<TitlePalettes?>(null)
 
 data class ReadingFrame<T>(
     val sample: SettingsSample, val palette: Palette, val content: ReadingComfort.Presentation<T>
@@ -22,15 +49,15 @@ data class ReadingFrame<T>(
 /** Collect on the display owner for the lifetime of one committed page and width. */
 fun <T> SettingsStore.observeReadingFrame(
     entry: ReadingComfort.Entry<T>, type: ScaledType, width: Int, dark: StateFlow<Boolean>,
-    phone: SystemComfort, title: TitleId? = null, overrides: StateFlow<TitleColors?> = noOverrides
-) = combineTransform(dark, phone.reported, changes, overrides) { night, system, revision, colors ->
-    val sample = settingsSample(system, title)
+    phone: SystemComfort, host: ReadingHost? = null
+) = combineTransform(dark, phone.reported, changes, host?.palettes ?: noOverrides) { night, system, revision, colors ->
+    if (host?.current == false) return@combineTransform
+    val sample = settingsSample(system, host?.title)
     val content = readingComfort().present(entry, type, width, sample)
-    // A setting or display change during measurement already queued its own refresh.
-    if (revision != changes.value || night != dark.value || system != phone.reported.value ||
-        colors != overrides.value) return@combineTransform
-    val palette = colors?.takeIf { it.title == title }?.palettes?.resolve(night, sample.contrast)
-        ?: readingPalette(night, sample.contrast)
+    // Measurement can replace the host even with the same title, revision and colours.
+    if (host?.current == false || revision != changes.value || night != dark.value ||
+        system != phone.reported.value || colors != host?.palettes?.value) return@combineTransform
+    val palette = colors?.resolve(night, sample.contrast) ?: readingPalette(night, sample.contrast)
     val surface = if (content.solid && palette.glass) palette.copy(glass = false) else palette
     val rendered = if (!surface.glass && !content.solid) content.copy(solid = true) else content
     emit(ReadingFrame(sample, surface, rendered))
