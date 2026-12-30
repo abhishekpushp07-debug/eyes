@@ -21,16 +21,15 @@ import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.LocalAnswerMiss
 
 /** Every form of paper once, asked in one episode, drawn by the plugin of the app and answered through the session. */
-internal class PaperRound : AutoCloseable {
-    private val samples =
-        with(PaperSample) { listOf(machines, pressed, lit, torn, folded, covered) }.flatMap {
-            listOf(it.held) +
-                it.others
-        }
+internal class PaperRound(
+    questions: List<Papers.Question> = PaperSample.run { listOf(machines, pressed, lit, torn, folded, covered) },
+    asked: List<PaperAsk> = asks,
+) : AutoCloseable {
+    private val samples = questions.flatMap { listOf(it.held) + it.others }
     private val papers =
         PaperSession(
             HandNotes.sheets + samples.associate { it.source.file to it.record() },
-            asks,
+            asked,
             samples
                 .associate { sheet ->
                     sheet.file to sheet.source.passages.map { it.second }

@@ -43,11 +43,13 @@ import studio.script.model.story.SoundHour
 import studio.script.model.story.SoundLayer
 import studio.script.model.story.SoundTable
 
-/** One chat that is played, one old chat inside a file, and one register. */
+/** One chat that is played, a second one, one old chat inside a file, and one register. */
 @Suppress("MagicNumber")
 internal object BenchStory {
     val sender = Contact(ContactId("sender"), "A")
+    val guest = Contact(ContactId("guest"), "C")
     val chat = OpContext.InThread(ThreadId("chat"))
+    val second = OpContext.InThread(ThreadId("second"))
     val oldChat = ThreadId("old")
     val register = AssetId("register")
     val ticket = PinId("ticket")
@@ -55,6 +57,7 @@ internal object BenchStory {
     private val threads =
         listOf(
             ThreadDef(chat.id, "A", ThreadKind.CHAT, "A", AppId("chat"), listOf(me.id, sender.id)),
+            ThreadDef(second.id, "C", ThreadKind.CHAT, "C", AppId("chat"), listOf(me.id, guest.id)),
             ThreadDef(oldChat, "Old", ThreadKind.ARCHIVE, "Old", AppId("chat")),
         )
     private val date = StoryDate(2024, 1, 1)
@@ -62,8 +65,10 @@ internal object BenchStory {
         TitleManifest(TitleId("sample"), "A", 1, 1, seasons = listOf(SeasonDef(SeasonId("s"), "S", emptyList())))
     private val header = PackHeader(manifest.id, SeasonId("s"), 1, "", date, "")
 
-    fun voice(note: String) =
-        Op.Say(sender.id, Body.Media("voice", seconds = 10, transcript = "It rang", assets = listOf(AssetId(note))))
+    fun voice(
+        note: String,
+        from: Contact = sender,
+    ) = Op.Say(from.id, Body.Media("voice", seconds = 10, transcript = "It rang", assets = listOf(AssetId(note))))
 
     fun text(words: String) = Op.Say(sender.id, Body.Text(words))
 
@@ -104,7 +109,7 @@ internal object BenchStory {
             SeedEntry(-1, oldChat, StoryInstant(date, StoryClock(0)), sender.id, "The gong is at twelve past four")
         return TitlePack(
             manifest,
-            Cast(listOf(me, sender), threads),
+            Cast(listOf(me, sender, guest), threads),
             emptyMap(),
             CatalogEntry.from(manifest),
             emptyMap(),

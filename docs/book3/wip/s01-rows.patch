@@ -1,0 +1,722 @@
+base 21e0e46d2 · head of the worker 1a784bc61 · reach-4 and the 27 breaks, half built · git apply --3way after leaving out the lines that begin with base or #
+# 1a784bc61 WIP: S01-b at the pause, reach-4 half built and the state of the 27 breaks
+diff --git a/docs/book3/wip/s01-breaks/a2/near.sh b/docs/book3/wip/s01-breaks/a2/near.sh
+new file mode 100644
+index 000000000..fc81d7f89
+--- /dev/null
++++ b/docs/book3/wip/s01-breaks/a2/near.sh
+@@ -0,0 +1,19 @@
++#!/usr/bin/env bash
++# near.sh: each break against its neighbours
++RUN=/home/user/s01-b/docs/book3/wip/s01-quick/run.sh; O=/tmp/claude-0/s/586396668877/scratchpad/rb
++one(){ n=$1; shift; pat=$(echo "$@" | tr ' ' '|'); c=$(grep -E "\.($pat)$" $O/classes.txt); BRK=$n bash $RUN /home/user/s01-b script/compiler $c > $O/near-$n.txt 2>&1; }
++HEADS="TargetHeadsTest AnswerFilesTest FilmBindingTest WallBindingTest AskedRoadsTest FilmSpellingTest PointedAtTest LineThingsTest TimelineAnswerCheckTest WallFairTest AskedPapersTest TargetBindingTest ChoiceBindingTest BindingFileTest TargetBindingOddTest"
++ASSETS="StoryAssetsTest AssetManifestTest MissingTest FilmBindingTest WallBindingTest FieldAssetsTest PlaceholdersTest AnswerFilesTest SoundBindingTest EmitterTest FilmFilesTest LongFilmsTest"
++WALK="TitleWalkerTest BookRoadsTest MissingTest TitleDirectoryTest TextRulesTest ManifestReaderTest"
++RULES="SeasonRulesTest SoundBindingTest SoundPackTest TimelineStepTest StoryTablesOddTest TablePartTest StoryTablesBreakTest"
++CONT="ContinuityTest PhoneReachTest SameAttackTest PhoneCheckTest PhoneClockTest AwayCheckTest PhoneGuardsTest"
++SPEECH="QuotedSpeechTest SayModeTest PresentTest InteractionLoweringTest ChoiceContextTest PhoneCastTest"
++MEDIA="MediaTagsTest VoicePairingTest NoteBinderTest StoryNotesTest MiniCoverageTest"
++NEEDS="NeedsTableTest WaitsForTest WaitsForRowsTest KnownFindingsTest AbilitiesTest AppKindsTest PlaceBudgetTest WallBindingTest FilmBindingTest ClauseBindingTest FieldBindingTest"
++one 0 $HEADS $ASSETS $WALK $RULES $CONT $SPEECH $MEDIA $NEEDS
++one 13 $HEADS
++for n in 16 17 18 19 23; do one $n $ASSETS; done
++one 26 $WALK; one 31 $RULES; for n in 33 36; do one $n $CONT; done
++for n in 48 49 54; do one $n $SPEECH; done
++for n in 59 60 62; do one $n $MEDIA; done
++for n in 66 68 69 71 72 74 75 86; do one $n $NEEDS; done
+diff --git a/docs/book3/wip/s01-breaks/a2/state.txt b/docs/book3/wip/s01-breaks/a2/state.txt
+new file mode 100644
+index 000000000..5b3d056fb
+--- /dev/null
++++ b/docs/book3/wip/s01-breaks/a2/state.txt
+@@ -0,0 +1,28 @@
++The 27 breaks that their own class did not notice, stand of 30 December 2026, 12:25 UTC, on 21e0e46d2. sw.py puts all of them in as switches
++(it writes Brk.kt, delete that afterwards), near.sh runs each against its neighbours. Untouched code with the switches in: 1512 tests of the whole module green.
++
++CLOSED, another class catches it, no new test needed (6)
++ 1  markedWordsAreReadWithTheirSigns (whole module)          6  everyNearlyRightAnswerIsRefusedWithAForm (whole module)
++13  aPlaceInAPictureAWordAMomentAndALineAreBound            16  aClipNobodyHasWarnsAtItsLineAndStopsARelease
++17  aFileNobodyHasIsRefusedAsInFile                         18  both of the last two
++OPEN, no test of the whole module notices it, needs a test (1)
++12  span(.., .., "two words"): the third word of a span must be one id
++OPEN, never run against its neighbours (20): 19 23 26 31 33 36 48 49 54 59 60 62 66 68 69 71 72 74 75 86. No test is written yet. What each test would say:
++19 a recording that a message carries and an answer names is asked for once   23 a picture from a table keeps the shape of its file
++26 a linked file is not taken (it is a sentence of P51.02)                     31 a rule with a TODO in it is named and the others go on
++33 the owner writes on her phone after the guest gave it back                  36 a date said on a later day of the chapter is held against that day
++48 "Hello" and "Bye" as one answer is no speech (the old debt P51.08)          49 an answer "" sends no empty message
++54 speech in quotes in a scene, before any chat is open, is said               59 [voice note, 99999999.00]     60 [0 photos]
++62 [photographer unknown], [filed] get no warning                              66 two photos in one line name the line once
++68 69 71 72 a [[choice]] without deadline, onTimeout or the tool does not meet its note      74 a tool word that is bound as a card is no thing nobody built
++75 an object to turn stands in the page of needs                               86 a row of the second season with the same episode number
++
++SEEN ON THE WAY, read in the code, not proved by a run
++- StoryAssets.kt, answers(): in the older blocks every text counts as an answer, also hints, alt and missLine. hints = ["Which thing(s) did he move?"]
++  asks for a film "s" and would stop a release. Mend: only what stands under "targets" counts.
++- AssetManifest strays: Thumbs.db and desktop.ini, which Windows writes by itself into assets/, are an ERROR for the writer. Mend: beside records in TitleWalker.
++- hand = "call" is refused without an app of kind "calls" (CallBinding), and a release refuses that app (AppKinds, P64.17). Until P64.17 is joined
++  nobody can release a story in which the player places a call, although chip and receiver do it without the app.
++- A question on a card with a deadline: FuseLine is drawn only in a chat, a call and the hearing. On a card the time seems to run unseen (S10).
++- "# LOCKED: .., opens in chapter 5": a [[lock]] can only ask in its own chapter, so a folder that opens later is built by no pocket of 58.
++  The notes DRAFT and SEEN are read by nobody, and no pocket of Book 3 brings them.
+diff --git a/docs/book3/wip/s01-breaks/a2/sw.py b/docs/book3/wip/s01-breaks/a2/sw.py
+new file mode 100644
+index 000000000..22c81ab86
+--- /dev/null
++++ b/docs/book3/wip/s01-breaks/a2/sw.py
+@@ -0,0 +1,45 @@
++import pathlib,sys
++R=pathlib.Path('/home/user/s01-b'); C='script/compiler/src/main/kotlin/studio/script/compiler/'
++on=lambda n:f'studio.kernel.Brk.on({n})'
++L=[
++(1,'bind/ReadingHeads.kt','words == quoted || words.isBlank()',f'words == quoted || (!{on(1)} && words.isBlank())'),
++(6,'bind/ReadingHeads.kt','PAIR -> call.nested(call.parts.last())?.let { ControlTarget(control, it) }',f'PAIR -> if ({on(6)}) ControlTarget(control) else call.nested(call.parts.last())?.let {{ ControlTarget(control, it) }}'),
++(12,'bind/TimeHeads.kt','lane == null || lane.word() != null',f'lane == null || lane.word() != null || {on(12)}'),
++(13,'bind/TimeHeads.kt','frames.getOrElse(STRETCH) { EXACT })',f'if ({on(13)}) EXACT else frames.getOrElse(STRETCH) {{ EXACT }})'),
++(16,'bind/StoryAssets.kt','findAll(replace(SPOKEN, ""))',f'findAll(if ({on(16)}) this else replace(SPOKEN, ""))'),
++(17,'bind/StoryAssets.kt','id to if (head == "detail") Shows.PAPER else CLIP',f'id to if (head == "detail" && !{on(17)}) Shows.PAPER else CLIP'),
++(18,'bind/StoryAssets.kt','source.data.filterKeys { it !in tables.keys }',f'source.data.filterKeys {{ it !in tables.keys && !{on(18)} }}'),
++(19,'emit/Placeholders.kt','.filterNot { it.answer && it.id in carried }',f'.filterNot {{ it.answer && it.id in carried && !{on(19)} }}'),
++(23,'emit/Placeholders.kt','shape ?: "4:3"',f'shape.takeUnless {{ {on(23)} }} ?: "4:3"'),
++(26,'read/TitleWalker.kt','attrs.isRegularFile && !hidden',f'(attrs.isRegularFile || {on(26)}) && !hidden'),
++(31,'check/SeasonCheck.kt','catch (error: NotImplementedError) {',f'catch (error: NotImplementedError) {{ if ({on(31)}) throw error'),
++(33,'check/Continuity.kt','it.holder != it.device.owner && phones',f'(it.holder != it.device.owner || {on(33)}) && phones'),
++(36,'check/Continuity.kt','        day = resolved.times[item.ref]?.date ?: day\n',f'        if (!{on(36)}) day = resolved.times[item.ref]?.date ?: day\n'),
++(48,'sem/Present.kt',"it.isNotEmpty() && '\"' !in it.straight()",f"it.isNotEmpty() && ({on(48)} || '\"' !in it.straight())"),
++(49,'sem/Present.kt',"takeIf { it.isNotEmpty() && (",f"takeIf {{ (it.isNotEmpty() || {on(49)}) && ("),
++(54,'sem/SayMode.kt','if (vocab.quotedSpeech) return',f'if (vocab.quotedSpeech && (!{on(54)} || context is Context.InThread)) return'),
++(59,'resolve/MediaTags.kt','if (seconds > Int.MAX_VALUE) return null',f'if (seconds > Int.MAX_VALUE && !{on(59)}) return null'),
++(60,'resolve/MediaTags.kt','?.takeIf { it >= MIN_COUNT }',f'?.takeIf {{ it >= MIN_COUNT || {on(60)} }}'),
++(66,'report/NeedsTable.kt','rows.map { it.ref.line }.distinct()',f'rows.map {{ it.ref.line }}.let {{ if ({on(66)}) it else it.distinct() }}'),
++(68,'report/EpisodeNeeds.kt','question?.block?.get("deadline") != null',f'(question?.block?.get("deadline") != null || (question != null && {on(68)}))'),
++(69,'report/EpisodeNeeds.kt','question?.onTimeout != null',f'(question?.onTimeout != null || (question != null && {on(69)}))'),
++(71,'report/EpisodeNeeds.kt','question.block["tool"] == "film"',f'(question.block["tool"] == "film" || {on(71)})'),
++(72,'report/EpisodeNeeds.kt','question.block["tool"] == "search"',f'(question.block["tool"] == "search" || {on(72)})'),
++(74,'report/EpisodeNeeds.kt','takeIf { binding?.present == null }',f'takeIf {{ binding?.present == null || {on(74)} }}'),
++(75,'report/EpisodeNeeds.kt','for ((name, kind) in blocks) {',f'for ((name, kind) in blocks) {{ if (name == "model" && {on(75)}) continue'),
++(86,'check/WaitsFor.kt','it.pack.header.season == at.season &&',f'(it.pack.header.season == at.season || {on(86)}) &&'),
++]
++texts={}
++for n,f,old,new in L:
++    t=texts.get(f) or (R/C/f).read_text()
++    if t.count(old)!=1: print('??',n,t.count(old)); continue
++    texts[f]=t.replace(old,new)
++f='resolve/MediaTags.kt'; t=texts[f]
++old='''    private val nearTag =
++        Regex(
++            """[0-9 ]*(?:(?:photo|screenshot|scan|video)s?|location|voice|forwarded|audio|document|file|gif|""" +
++                """image|jpeg|mp3|pdf|png|sticker)(?![\\p{L}\\p{M}]).*""",'''
++assert t.count(old)==1
++texts[f]=t.replace(old,old.replace('(?![\\p{L}\\p{M}]).*""",',f'""" + (if ({on(62)}) "" else """(?![\\p{{L}}\\p{{M}}])""") + ".*",'))
++for f,t in texts.items(): (R/C/f).write_text(t)
++(R/'kernel/src/main/kotlin/studio/kernel/Brk.kt').write_text('package studio.kernel\n\npublic object Brk {\n    private val n: String? = System.getenv("BRK")\n    public fun on(i: Int): Boolean = n == "$i"\n}\n')
+diff --git a/docs/book3/wip/s01-breaks/reach4.txt b/docs/book3/wip/s01-breaks/reach4.txt
+new file mode 100644
+index 000000000..0369bdeb1
+--- /dev/null
++++ b/docs/book3/wip/s01-breaks/reach4.txt
+@@ -0,0 +1,14 @@
++reach-4 (AUDIT-5, P51.10), half built in the WIP commit beside this file. NOTHING OF IT HAS COMPILED, no test has run.
++Built, uncompiled: NoteNeeds.kt (cut out of EpisodeNeeds.kt): how.call is met by [[stage]] hand = "call", realtime by [[stage]] realtime, locked by a [[lock]] of the
++ chapter, fuse by deadline or ring, silence by onTimeout or ringout. SCREEN call (a call on the line) is a row of its own, the app "calls" waits for P64.17.
++ abilities.tsv: ready now PHONE away/change/same, NOTE fuse/silence/how.call/how.search.exact/realtime/locked, SCREEN call; new column 5 says what to type.
++ WaitsFor.kt: binding is quiet when its binding is there; a thing bound before its phase says "take it out first" instead of leading in a circle.
++Stay waiting: SCREEN calls 64, NOTE draft 52, locked.later 58, seen and ticks 29, PROMPT field 65, timeline 67, plea 70, statement and words 71.
++Where each is drawn (read in the code; this is the table for a new test AbilitiesOnThePhoneTest, SCREEN/PICTURE/SOUND/FILM/PHONE/PAPER/NOTE, both ways):
++ change StoryPhone.kt phoneInHand( · away PlaybackNotices.kt cameMeanwhile( · same PhoneTurnsMaker.kt SameMessages( · fuse PlayerClock.kt FirstCountdown(
++ silence TimedReplies.kt LetItPass( · how.call and SCREEN call P64Wiring CallsPlugin( · how.search.exact EpisodeFiles.kt searchedPaper( · realtime StatusBar.kt MinuteRing(
++ locked P58Wiring unlockSurface( · FILM video P54Wiring FilmSlot( (ready before, FilmChatTest) · answer P54Wiring FilmPlugin( · photos social stream casefile external by their PxxWiring
++ EVENT needs no row: PillText.kt shows the words of every event, also of an unknown one.
++Still to do: compile; WaitsForTest (its list of notes without a binding is now draft, seen, ticks; "Write its binding" has the words of column 5 behind it), WaitsForRowsTest, NeedsTableTest (PHONES),
++ the new test; docs/bindings/needs.md; IntakeReport and MovePage: a note that is ready and not bound must not vanish from the page, a list "until a binding says how";
++ golden intake-big.*; the filters in WrittenPagesTest, CallFixture and P54FixtureTest.
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/AppKinds.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/AppKinds.kt
+index 8954b11bf..4100f4abe 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/AppKinds.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/AppKinds.kt
+@@ -24,7 +24,7 @@ internal fun appKinds(
+     val apps = source.manifest.apps
+     val built =
+         Abilities.rows
+-            .filter { it.kind == NeedKind.SCREEN && it.state == NeedState.Ready && it.name != NO_APP }
++            .filter { it.kind == NeedKind.SCREEN && it.state == NeedState.Ready && it.name !in NO_APP }
+             .map { it.name }
+     val strange =
+         apps.withIndex().filter { it.value.kind !in built }.map { (index, app) ->
+@@ -47,6 +47,6 @@ internal fun appKinds(
+     return strange + Problem(ProblemCode.STORY_NEED_OPEN, severity, message, source.ref("id"))
+ }
+ 
+-/** A scene outside the phone has a heading like an app, and no icon. */
+-private const val NO_APP = "scene"
++/** A scene outside the phone and a call on the line have a heading like an app, and no icon. */
++private val NO_APP = setOf("scene", "call")
+ private const val PHOTOS = "photos"
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/WaitsFor.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/WaitsFor.kt
+index 03df47c01..2faede38f 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/WaitsFor.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/WaitsFor.kt
+@@ -14,6 +14,7 @@ import studio.script.compiler.report.Need
+ import studio.script.compiler.report.NeedKind
+ import studio.script.compiler.report.NeedState
+ import studio.script.compiler.report.PlacedNeed
++import studio.script.compiler.report.how
+ import studio.script.compiler.report.title
+ import studio.script.compiler.resolve.SeasonEpisode
+ import studio.script.model.ir.Op
+@@ -66,8 +67,8 @@ internal class WaitsFor(
+                 val severity = if (held) Severity.ERROR else Severity.WARNING
+                 Problem(ProblemCode.STORY_NEED_OPEN, severity, text, line(row))
+             }
+-        if (release) return wrong + open.map { known.held(it.problem(". ", FOR_GOOD)) }
+-        return wrong + once(open.filter { it.rows.isEmpty() && it.problem(". ", FOR_GOOD) !in known })
++        if (release) return wrong + open.map { known.held(it.problem(". ", it.forGood())) }
++        return wrong + once(open.filter { it.rows.isEmpty() && it.problem(". ", it.forGood()) !in known })
+     }
+ 
+     /** One line for a kind of thing, however often the story asks for it. */
+@@ -81,10 +82,20 @@ internal class WaitsFor(
+                     else -> ", at $more more places too"
+                 }
+             val first = places.first()
+-            val quiet = if (first.placed.need.state == NeedState.Ready) "" else LATER
+-            first.problem("$here. Only a release waits for it. ", quiet)
++            first.problem("$here. Only a release waits for it. ", first.quiet())
+         }
+ 
++    /** What quiets it tonight. A binding that is written already speaks for itself, once its phase is here. */
++    private fun Asked.quiet() =
++        when {
++            placed.need.state == NeedState.Ready -> ""
++            placed.place.binding == null -> "Quiet until then: met = \"later\" in book/needs.toml"
++            else -> "Quiet until then: met = \"binding\" in book/needs.toml"
++        }
++
++    /** What lets a release go. No row can speak against a binding, so one that comes too early is taken out first. */
++    private fun Asked.forGood() = if (placed.place.binding == null) FOR_GOOD else TOO_EARLY
++
+     private fun asked(season: CheckedSeason): List<Asked> {
+         val lists = season.lists()
+         return season.tree.episodes.flatMap { episode ->
+@@ -161,22 +172,23 @@ internal class WaitsFor(
+     /** What a row says of the way it is met, held against what is bound and what plays. */
+     private fun Met.fault(mine: List<Asked>): String? {
+         val bound = mine.firstNotNullOfOrNull { it.placed.place.binding }
+-        val unbound = mine.firstOrNull { it.placed.place.binding == null }?.placed
++        val unbound = mine.firstOrNull { it.placed.place.binding == null && (it.open || it.namesATool()) }?.placed
+         return when {
+             this == Met.BINDING && unbound != null -> {
+-                "Nothing says how it plays at ${unbound.place.item.told()}. Write its binding, or met = \"later\""
++                val or = if (unbound.need.state == NeedState.Ready) IF_TEXT else "met = \"later\""
++                "Nothing says how it plays at ${unbound.place.item.told()}. ${unbound.need.bind()}, or $or"
+             }
+ 
+             this != Met.BINDING && bound != null -> {
+                 "${bound.told()} says already how it plays. Take that out, or write met = \"binding\""
+             }
+ 
+-            this != Met.BINDING && mine.none { it.open } -> {
++            bound == null && mine.none { it.open } -> {
+                 "This plays by now, and nothing is missing. Take the row out"
+             }
+ 
+             this == Met.LATER && mine.all { it.placed.need.state == NeedState.Ready } -> {
+-                "Its phase is here. Write its binding, or met = \"text\" with why and by if it stays plain text"
++                "Its phase is here. ${mine.first().placed.need.bind()}, or $IF_TEXT"
+             }
+ 
+             else -> {
+@@ -185,6 +197,9 @@ internal class WaitsFor(
+         }
+     }
+ 
++    /** The note asks for a tool, and its question names that tool and nothing to use it on. */
++    private fun Asked.namesATool() = begun && placed.asksHow()
++
+     /** What stays text for good is somebody's decision, and he says why. */
+     private fun NeedBook.Row.unsigned(): String? =
+         when {
+@@ -226,12 +241,14 @@ internal class WaitsFor(
+             when {
+                 need.state != NeedState.Ready -> ""
+                 begun -> "Its binding names nothing to touch or find: give its answers targets. "
+-                else -> "Write its binding. "
++                else -> "${need.bind()}. "
+             }
+         val message = "$waits: ${need.title}. It plays as plain text$here$bind$end"
+         return Problem(code, Severity.WARNING, message.trim(), need.ref)
+     }
+ 
++    private fun Need.bind() = "Write its binding" + how?.let { ": $it" }.orEmpty()
++
+     private fun SourceRef.told() = "$file:$line"
+ 
+     private fun line(row: Int): SourceRef = checkNotNull(book).at("need[$row]")
+@@ -246,7 +263,10 @@ internal class WaitsFor(
+         const val ONE = 1
+         const val A_REASON = 3
+         const val FOR_GOOD = "For good? Then met = \"text\", with why and by, in book/needs.toml"
+-        const val LATER = "Quiet until then: met = \"later\" in book/needs.toml"
++        const val TOO_EARLY =
++            "Its binding is there and plays from then on. To go out before, take it out and write met = \"text\", " +
++                "with why and by, in book/needs.toml"
++        const val IF_TEXT = "met = \"text\" with why and by if it stays plain text"
+         const val NO_REASON = "Say in three words or more why this stays plain text: why = \"...\""
+         const val NO_NAME =
+             "Say who decided that this stays plain text, a part in the work or initials: by = \"writer\""
+@@ -256,8 +276,8 @@ internal class WaitsFor(
+ }
+ 
+ /**
+- * Most things play from their words alone. A note asks for more than the words below it, but not every one: a folder that
+- * opens later or a tick has no binding to wait for, so nothing is missing once its phase is here.
++ * Most things play from their words alone. A note asks for more than the words below it, but not every one: a draft or a
++ * tick has no binding to wait for, so nothing is missing once its phase is here.
+  */
+ internal fun Need.open(lists: Set<SourceRef>): Boolean =
+     state != NeedState.Ready ||
+@@ -269,4 +289,4 @@ internal fun Need.open(lists: Set<SourceRef>): Boolean =
+         }
+ 
+ private const val ANSWER = "answer"
+-private val ALONE = setOf("draft", "locked", "realtime", "seen", "ticks")
++private val ALONE = setOf("draft", "seen", "ticks")
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/report/EpisodeNeeds.kt b/script/compiler/src/main/kotlin/studio/script/compiler/report/EpisodeNeeds.kt
+index bd5d34cda..513f66956 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/report/EpisodeNeeds.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/report/EpisodeNeeds.kt
+@@ -2,7 +2,6 @@ package studio.script.compiler.report
+ 
+ import studio.kernel.SourceRef
+ import studio.script.compiler.ast.Item
+-import studio.script.compiler.bind.InteractionBinding
+ import studio.script.compiler.lower.routes
+ import studio.script.compiler.lower.tagBody
+ import studio.script.compiler.lower.toIr
+@@ -16,10 +15,9 @@ import studio.script.compiler.sem.EventGrammar
+ import studio.script.compiler.sem.EventKinds
+ import studio.script.compiler.sem.Present
+ import studio.script.compiler.sem.StoryNote
+-import studio.script.compiler.sem.Way
++import studio.script.model.ThreadKind
+ import studio.script.model.ir.Body
+ import studio.script.model.ir.Presentation
+-import kotlin.reflect.KClass
+ 
+ /** The line of the script a need belongs to, which for a note is the line beside it, and the block that says how it plays. */
+ internal class NeedPlace(
+@@ -42,6 +40,7 @@ internal class EpisodeNeeds(
+     private val grammar = EventGrammar(source.manifest)
+     private val contexts =
+         episode.ast?.let { ChoiceContext.resolve(it, tree.resolved.contexts) }.orEmpty() + overrides.routes(tree)
++    private val notes = NoteNeeds(episode)
+     private val found = mutableListOf<PlacedNeed>()
+ 
+     fun find(): List<Need> = placed().map { it.need }
+@@ -58,8 +57,8 @@ internal class EpisodeNeeds(
+         kind: NeedKind,
+         name: String,
+         ref: SourceRef,
+-        bound: Boolean = ref in overrides.choices || picture(ref) != null,
+-        place: NeedPlace = NeedPlace(ref, says(ref)),
++        bound: Boolean = ref in overrides.choices || overrides.picture(ref) != null,
++        place: NeedPlace = NeedPlace(ref, overrides.says(ref)),
+     ) {
+         // A table the compiler reads belongs to a phase that is here, so it needs no row in the list.
+         val state = Abilities.state(kind, name)
+@@ -68,15 +67,6 @@ internal class EpisodeNeeds(
+         found.add(PlacedNeed(need, place))
+     }
+ 
+-    /** The block that says how the thing at [item] plays. A question without targets has only a name for its tool. */
+-    private fun says(item: SourceRef): SourceRef? {
+-        val question = overrides.choices[item]?.takeIf { it.options.values.any { row -> row.targets.isNotEmpty() } }
+-        return question?.block?.ref ?: picture(item)
+-    }
+-
+-    private fun picture(ref: SourceRef): SourceRef? =
+-        (overrides.pins[ref]?.block ?: overrides.art[ref]?.block ?: overrides.models[ref]?.block)?.ref
+-
+     private fun item(item: Item) {
+         when (item) {
+             is Item.Choice -> {
+@@ -132,8 +122,10 @@ internal class EpisodeNeeds(
+         val app =
+             when (val place = tree.resolved.contexts[ref]) {
+                 is Context.InThread -> {
+-                    tree.resolved.threads.threads[place.id]
+-                        ?.host
++                    val thread = tree.resolved.threads.threads[place.id]
++                    // A call has the whole phone. The app of the calls is only where he looks it up afterwards.
++                    if (thread?.kind == ThreadKind.CALL) return CALL
++                    thread?.host
+                 }
+ 
+                 is Context.InApp -> {
+@@ -176,67 +168,12 @@ internal class EpisodeNeeds(
+         note: StoryNote,
+         item: SourceRef?,
+     ) {
+-        val (kind, name) = if (note is StoryNote.How) way(note.way) else notes[note::class] ?: return
++        val (kind, name) = notes.ability(note) ?: return
+         val place = item ?: note.ref
+-        val told = if (note is StoryNote.How) says(place) else overrides.choices[place]?.block?.ref ?: picture(place)
+-        val bound = bound(note, place)
+-        add(kind, name, note.ref, bound, NeedPlace(place, told.takeIf { bound }))
+-    }
+-
+-    private fun bound(
+-        note: StoryNote,
+-        place: SourceRef,
+-    ): Boolean {
+-        val question = overrides.choices[place]
+-        return when (note) {
+-            is StoryNote.Media -> picture(place) != null
+-            is StoryNote.Hint -> question?.hints.orEmpty().isNotEmpty()
+-            is StoryNote.Fuse -> question?.block?.get("deadline") != null
+-            is StoryNote.NoAnswer -> question?.onTimeout != null
+-            is StoryNote.How -> question != null && meets(question, note.way)
+-            else -> false
+-        }
++        val bound = notes.bound(note, place)
++        add(kind, name, note.ref, bound, NeedPlace(place, notes.block(note, place).takeIf { bound }))
+     }
+ 
+-    private fun meets(
+-        question: InteractionBinding,
+-        way: Way,
+-    ): Boolean =
+-        when (way) {
+-            is Way.Search -> question.block["tool"] == "search"
+-            is Way.Film -> question.block["tool"] == "film"
+-            is Way.Thing -> question.options.values.any { row -> row.targets.any { it.startsWith("hotspot") } }
+-            else -> question.options.values.any { row -> row.targets.isNotEmpty() }
+-        }
+-
+-    private fun way(way: Way): Pair<NeedKind, String> =
+-        when (way) {
+-            is Way.Film -> {
+-                NeedKind.FILM to "answer"
+-            }
+-
+-            is Way.Thing -> {
+-                NeedKind.NOTE to "how.object"
+-            }
+-
+-            is Way.Search -> {
+-                NeedKind.NOTE to
+-                    if (way.within == null && way.finds == null) "how.search" else "how.search.exact"
+-            }
+-
+-            Way.Call -> {
+-                NeedKind.NOTE to "how.call"
+-            }
+-
+-            Way.PhoneOrFace -> {
+-                NeedKind.NOTE to "how.channel"
+-            }
+-
+-            Way.Other -> {
+-                NeedKind.NOTE to "how"
+-            }
+-        }
+-
+     private fun blocks() {
+         val file = overrides.file ?: return
+         for ((name, kind) in blocks) {
+@@ -258,28 +195,12 @@ internal class EpisodeNeeds(
+ 
+     private companion object {
+         const val SCENE = "scene"
++        const val CALL = "call"
+         const val UNKNOWN = "unknown"
+ 
+         /** A question that starts like a tool of the title, `WORD · `, while the title has no tool of that word. */
+         val toolWord = Regex("""^(\p{Lu}{3,}) · """)
+ 
+-        /** THEN is for a person and AWAY END closes another note, so they ask for nothing. */
+-        val notes: Map<KClass<out StoryNote>, Pair<NeedKind, String>> =
+-            mapOf(
+-                StoryNote.Phone::class to (NeedKind.PHONE to "change"),
+-                StoryNote.Away::class to (NeedKind.PHONE to "away"),
+-                StoryNote.Same::class to (NeedKind.PHONE to "same"),
+-                StoryNote.Seen::class to (NeedKind.NOTE to "seen"),
+-                StoryNote.Locked::class to (NeedKind.NOTE to "locked"),
+-                StoryNote.RealTime::class to (NeedKind.NOTE to "realtime"),
+-                StoryNote.Draft::class to (NeedKind.NOTE to "draft"),
+-                StoryNote.Fuse::class to (NeedKind.NOTE to "fuse"),
+-                StoryNote.NoAnswer::class to (NeedKind.NOTE to "silence"),
+-                StoryNote.Media::class to (NeedKind.NOTE to "media"),
+-                StoryNote.Hint::class to (NeedKind.NOTE to "hint"),
+-                StoryNote.Ticks::class to (NeedKind.NOTE to "ticks"),
+-            )
+-
+         /** The blocks of a binding file that bring something of their own. The others describe a line of the script. */
+         val blocks =
+             mapOf(
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/report/NeedsTable.kt b/script/compiler/src/main/kotlin/studio/script/compiler/report/NeedsTable.kt
+index 7e0fd2a30..dc3fb173f 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/report/NeedsTable.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/report/NeedsTable.kt
+@@ -62,16 +62,21 @@ public val Need.words: String? get() = Abilities.words(kind, name)
+ /** The first column of the page, as it is copied into `book/needs.toml`. */
+ internal val Need.title: String get() = words ?: "${kind.name.lowercase()} $name"
+ 
++/** What the writer types in the binding file so that it plays. Null for what plays from its words alone. */
++internal val Need.how: String? get() = Abilities.row(kind, name)?.how
++
+ /** `abilities.tsv` says for every kind whether it plays. The phase that builds a thing changes its row to `ready`. */
+ internal object Abilities {
+     private const val FILE = "/abilities.tsv"
+     private const val READY = "ready"
++    private const val HOW = 4
+ 
+     class Row(
+         val kind: NeedKind,
+         val name: String,
+         val state: NeedState,
+         val words: String,
++        val how: String?,
+     )
+ 
+     val rows: List<Row> by lazy {
+@@ -81,19 +86,25 @@ internal object Abilities {
+ 
+     private val table by lazy { rows.associateBy { it.kind to it.name } }
+ 
++    fun row(
++        kind: NeedKind,
++        name: String,
++    ): Row? = table[kind to name]
++
+     fun state(
+         kind: NeedKind,
+         name: String,
+-    ): NeedState = table[kind to name]?.state ?: NeedState.New
++    ): NeedState = row(kind, name)?.state ?: NeedState.New
+ 
+     fun words(
+         kind: NeedKind,
+         name: String,
+-    ): String? = table[kind to name]?.words
++    ): String? = row(kind, name)?.words
+ 
+     private fun row(line: String): Row {
+-        val (kind, name, state, words) = line.split('\t')
++        val cells = line.split('\t')
++        val (kind, name, state, words) = cells
+         val plays = if (state == READY) NeedState.Ready else NeedState.Planned(state.toInt())
+-        return Row(NeedKind.valueOf(kind), name, plays, words)
++        return Row(NeedKind.valueOf(kind), name, plays, words, cells.getOrNull(HOW))
+     }
+ }
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/report/NoteNeeds.kt b/script/compiler/src/main/kotlin/studio/script/compiler/report/NoteNeeds.kt
+new file mode 100644
+index 000000000..db42336ce
+--- /dev/null
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/report/NoteNeeds.kt
+@@ -0,0 +1,142 @@
++package studio.script.compiler.report
++
++import studio.kernel.SourceRef
++import studio.script.compiler.bind.InteractionBinding
++import studio.script.compiler.bind.Overrides
++import studio.script.compiler.resolve.SeasonEpisode
++import studio.script.compiler.sem.StoryNote
++import studio.script.compiler.sem.Way
++import studio.script.model.ir.RealtimeSpan
++import studio.script.model.story.LockTable
++import kotlin.reflect.KClass
++
++private const val HAND = "hand"
++
++/** What the notes of the writer in one episode ask for, and which block of its binding file answers each. */
++internal class NoteNeeds(
++    private val episode: SeasonEpisode,
++) {
++    private val overrides = episode.bindings.overrides
++
++    /** The first lock of this chapter. It asks for its code here, so one that opens in another chapter is not met by it. */
++    private val lock: SourceRef? =
++        overrides.file?.story?.let { story ->
++            val key = LockTable.TABLE.name
++            SourceRef(story.file, story.source.line(key)).takeIf { key in story.source.data }
++        }
++
++    /** Null for a note that asks for nothing. */
++    fun ability(note: StoryNote): Pair<NeedKind, String>? =
++        when (note) {
++            is StoryNote.How -> way(note.way)
++            is StoryNote.Locked -> NeedKind.NOTE to if (opensLater(note)) "locked.later" else "locked"
++            else -> notes[note::class]
++        }
++
++    /** The block that answers [note], which stands at [place]. */
++    fun block(
++        note: StoryNote,
++        place: SourceRef,
++    ): SourceRef? =
++        when (note) {
++            is StoryNote.How -> overrides.says(place) ?: stage(place, HAND)
++            is StoryNote.RealTime -> stage(place, RealtimeSpan.FIELD)
++            is StoryNote.Locked -> lock
++            else -> overrides.choices[place]?.block?.ref ?: overrides.picture(place)
++        }
++
++    fun bound(
++        note: StoryNote,
++        place: SourceRef,
++    ): Boolean {
++        val question = overrides.choices[place]
++        return when (note) {
++            is StoryNote.Media -> overrides.picture(place) != null
++            is StoryNote.Hint -> question?.hints.orEmpty().isNotEmpty()
++            is StoryNote.Fuse -> question?.block?.get("deadline") != null
++            is StoryNote.NoAnswer -> question?.onTimeout != null
++            is StoryNote.How -> question?.let { meets(it, note.way) } ?: (note.way == Way.Call && stage(place, HAND) != null)
++            is StoryNote.RealTime -> stage(place, RealtimeSpan.FIELD) != null
++            is StoryNote.Locked -> lock != null && !opensLater(note)
++            else -> false
++        }
++    }
++
++    private fun opensLater(note: StoryNote.Locked) = (note.chapter ?: episode.number) > episode.number
++
++    /** A `[[stage]]` that says [key] of the line itself: his hand on the button of a call, or a stretch in real time. */
++    private fun stage(
++        place: SourceRef,
++        key: String,
++    ): SourceRef? =
++        overrides.stage[place]
++            ?.block
++            ?.takeIf { key in it.data }
++            ?.ref
++
++    private fun meets(
++        question: InteractionBinding,
++        way: Way,
++    ): Boolean =
++        when (way) {
++            is Way.Search -> question.block["tool"] == "search"
++            is Way.Film -> question.block["tool"] == "film"
++            is Way.Thing -> question.options.values.any { row -> row.targets.any { it.startsWith("hotspot") } }
++            else -> question.options.values.any { row -> row.targets.isNotEmpty() }
++        }
++
++    private fun way(way: Way): Pair<NeedKind, String> =
++        when (way) {
++            is Way.Film -> {
++                NeedKind.FILM to "answer"
++            }
++
++            is Way.Thing -> {
++                NeedKind.NOTE to "how.object"
++            }
++
++            is Way.Search -> {
++                NeedKind.NOTE to
++                    if (way.within == null && way.finds == null) "how.search" else "how.search.exact"
++            }
++
++            Way.Call -> {
++                NeedKind.NOTE to "how.call"
++            }
++
++            Way.PhoneOrFace -> {
++                NeedKind.NOTE to "how.channel"
++            }
++
++            Way.Other -> {
++                NeedKind.NOTE to "how"
++            }
++        }
++
++    private companion object {
++        /** THEN is for a person and AWAY END closes another note, so they ask for nothing. */
++        val notes: Map<KClass<out StoryNote>, Pair<NeedKind, String>> =
++            mapOf(
++                StoryNote.Phone::class to (NeedKind.PHONE to "change"),
++                StoryNote.Away::class to (NeedKind.PHONE to "away"),
++                StoryNote.Same::class to (NeedKind.PHONE to "same"),
++                StoryNote.Seen::class to (NeedKind.NOTE to "seen"),
++                StoryNote.RealTime::class to (NeedKind.NOTE to "realtime"),
++                StoryNote.Draft::class to (NeedKind.NOTE to "draft"),
++                StoryNote.Fuse::class to (NeedKind.NOTE to "fuse"),
++                StoryNote.NoAnswer::class to (NeedKind.NOTE to "silence"),
++                StoryNote.Media::class to (NeedKind.NOTE to "media"),
++                StoryNote.Hint::class to (NeedKind.NOTE to "hint"),
++                StoryNote.Ticks::class to (NeedKind.NOTE to "ticks"),
++            )
++    }
++}
++
++/** The block that says how the thing at [item] plays. A question without targets has only a name for its tool. */
++internal fun Overrides.says(item: SourceRef): SourceRef? {
++    val question = choices[item]?.takeIf { it.options.values.any { row -> row.targets.isNotEmpty() } }
++    return question?.block?.ref ?: picture(item)
++}
++
++internal fun Overrides.picture(item: SourceRef): SourceRef? =
++    (pins[item]?.block ?: art[item]?.block ?: models[item]?.block)?.ref
+diff --git a/script/compiler/src/main/resources/abilities.tsv b/script/compiler/src/main/resources/abilities.tsv
+index 929720bc2..389c200a0 100644
+--- a/script/compiler/src/main/resources/abilities.tsv
++++ b/script/compiler/src/main/resources/abilities.tsv
+@@ -1,4 +1,5 @@
+ # What the platform can do. The phase that builds a thing changes its number to "ready". A kind that is not here is new.
++# The last column stands where a binding has to say how the thing plays: what the writer types there.
+ PROMPT	action	ready	a button on the thing itself
+ PROMPT	bench	ready	the sound bench
+ PROMPT	card	ready	a question on a card
+@@ -26,6 +27,7 @@ PROMPT	statement	71	a statement to put together and sign
+ PROMPT	timeline	67	the board of a night
+ PROMPT	unlock	ready	a lock to open
+ PROMPT	words	71	a written answer to put together
++SCREEN	call	ready	a call on the line
+ SCREEN	calls	64	the call app
+ SCREEN	casefile	ready	the case file
+ SCREEN	chat	ready	a chat
+@@ -81,27 +83,28 @@ PICTURE	screenshot	ready	a picture of a screen
+ PICTURE	video.loop	ready	a picture that moves
+ SOUND	stage	ready	a sound for a moment
+ SOUND	voice	ready	a voice note
+-FILM	answer	ready	an answer inside a film
++FILM	answer	ready	an answer inside a film	tool = "film" in its [[choice]], with targets
+ FILM	video	ready	a film with its length
+-PHONE	away	52	what came while a phone lay away
+-PHONE	change	52	the phone goes to another hand
+-PHONE	same	52	one message on two phones
++PHONE	away	ready	what came while a phone lay away
++PHONE	change	ready	the phone goes to another hand
++PHONE	same	ready	one message on two phones
+ PAPER	doc	ready	a paper with pages
+ PAPER	info	ready	the page about a contact or group
+ PAPER	ledger	ready	a line on the day page
+ PAPER	pin	ready	a paper to keep
+ NOTE	draft	52	a draft kept on one phone
+-NOTE	fuse	64	a question that runs out
+-NOTE	hint	ready	a hint
+-NOTE	how.call	64	the player places the call
+-NOTE	how.channel	ready	by phone or face to face
+-NOTE	how.object	ready	an answer on an object
+-NOTE	how.search	ready	an answer by searching
+-NOTE	how.search.exact	63	a search in one paper, or with a stated number
+-NOTE	locked	58	a folder that opens later
+-NOTE	media	ready	the file for a picture, sound or film
+-NOTE	realtime	64	a stretch in real time
++NOTE	fuse	ready	a question that runs out	deadline = 12 in its [[choice]]
++NOTE	hint	ready	a hint	hints = ["..."] in its [[choice]]
++NOTE	how.call	ready	the player places the call	hand = "call" in a [[stage]] at the line "Calling"
++NOTE	how.channel	ready	by phone or face to face	tool = "channel" in its [[choice]], with targets
++NOTE	how.object	ready	an answer on an object	targets = ['hotspot(...)'] in its [[choice.option]]
++NOTE	how.search	ready	an answer by searching	tool = "search" in its [[choice]], with targets
++NOTE	how.search.exact	ready	a search in one paper, or with a stated number	tool = "search" in its [[choice]], with targets
++NOTE	locked	ready	a lock that opens in this chapter	a [[lock]]
++NOTE	locked.later	58	a folder that opens later
++NOTE	media	ready	the file for a picture, sound or film	an [[art]] for a message, a [[pin]] or [[model]] for a paper
++NOTE	realtime	ready	a stretch in real time	realtime = { until = "21:15" } in a [[stage]] at its first line
+ NOTE	seen	29	when a message was read
+-NOTE	silence	64	what silence means
++NOTE	silence	ready	what silence means	onTimeout = true in the [[choice.option]] that silence is
+ NOTE	ticks	29	the ticks beside a message
+ TABLE	log	ready	a paper with rows of times

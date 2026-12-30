@@ -123,13 +123,21 @@ internal class ToolMemoryTest {
                     { memory.follow(time.director, frame.copy(playback = frame.playback.inc())) },
                 )
             for (again in ways) {
-                laid.intValue = MARKS
-                inHand.value = null
-                view.settleShell()
-                again()
-                inHand.value = phone(time)
-                view.settleShell()
-                assertEquals(NONE, laid.intValue)
+                for (stillOpen in listOf(false, true)) {
+                    laid.intValue = MARKS
+                    if (!stillOpen) inHand.value = null
+                    view.settleShell()
+                    again()
+                    inHand.value = null
+                    view.settleShell()
+                    inHand.value = phone(time)
+                    view.settleShell()
+                    assertEquals(
+                        NONE,
+                        laid.intValue,
+                        if (stillOpen) "begun again under the open tool" else "with the tool away",
+                    )
+                }
             }
         }
 

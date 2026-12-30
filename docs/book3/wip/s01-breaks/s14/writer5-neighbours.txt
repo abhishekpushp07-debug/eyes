@@ -1,0 +1,15 @@
+0 GREEN OK (70 tests) 
+2 GREEN OK (70 tests) 
+4 GREEN OK (70 tests) 
+6 GREEN OK (70 tests) 
+7 GREEN OK (70 tests) 
+14 GREEN OK (70 tests) 
+15 GREEN OK (70 tests) 
+16 GREEN OK (70 tests) 
+17 red Tests run: 70,  Failures: 2 everyBadCaseHasItsOneProblemAtItsLine,aFileHoldsAGroundFromTheMomentItIsSeen
+18 red Tests run: 70,  Failures: 1 everyBadCaseHasItsOneProblemAtItsLine
+19 GREEN OK (70 tests) 
+20 GREEN OK (70 tests) 
+21 GREEN OK (70 tests) 
+25 GREEN OK (70 tests) 
+27 red Tests run: 70,  Failures: 2 aPaperThatHeCanLeaveLyingHelpsAsLongAsItLiesThere,aPinThatStillLiesThereMayHoldAGround
