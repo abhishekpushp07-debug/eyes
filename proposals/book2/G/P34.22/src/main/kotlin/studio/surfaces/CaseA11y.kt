@@ -143,10 +143,13 @@ internal class CaseA11y(
             else -> null
         }
         val answer = if (shown != null && question.canChoose) page.answer { question.submit(shown, send) } else null
-        // Only a changed player sample warrants speech. A request may be refused or delayed.
-        val changed = page.continued && lastNote === question && lastPlaying != playing
-        lastNote = question
-        lastPlaying = playing
+        // A retired read must not overwrite the playback state already spoken by its replacement.
+        val changed = page.observe {
+            val transition = page.continued && lastNote === question && lastPlaying != playing
+            lastNote = question
+            lastPlaying = playing
+            transition
+        }
         if (changed && playbackState != null) page.speak(playbackState(playing))
         val commit = if (answer == null || selectedNumber == null) answer
             else Action("${answer.label} $selectedNumber", answer.perform)

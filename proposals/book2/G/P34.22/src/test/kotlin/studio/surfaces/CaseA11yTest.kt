@@ -408,6 +408,50 @@ class CaseA11yTest {
         assertEquals(listOf("Paused"), speech)
     }
 
+    @Test fun retiredHearingRefreshCannotSilenceTheNewViewsNextPlaybackTransition() {
+        var remaining = 0
+        lateinit var replace: () -> Unit
+        val reader = ForensicsA11y(words, true, speech::add) {
+            if (remaining > 0 && --remaining == 0) replace()
+            Unit
+        }
+        val question = HeardAgainstRead(lines, notes, listOf(0L, 10L))
+        val host = CaseA11y(reader)
+        lateinit var page: CaseA11y.Hearing
+        fun mount() = reader.Mount({
+            host.hearing(question, "Document", "Note", "Play", "Pause", { true }, chosen::add) {
+                if (it) "Playing" else "Paused"
+            }
+        }) { if (it != null) page = it }
+        val old = mount()
+        assertTrue(requireNotNull(page.document?.radios?.last()?.choose).perform())
+        assertTrue(requireNotNull(page.answer).perform())
+        val stale = page
+        lateinit var fresh: ForensicsA11y.Mount<CaseA11y.Hearing>
+        replace = {
+            fresh = mount()
+            assertEquals("Send 3", page.answer?.label)
+            assertTrue(requireNotNull(page.answer).perform())
+            page.note.redraw = fresh::refresh
+            assertTrue(page.note.sample(true, 10L))
+        }
+        remaining = 2
+        old.refresh()
+        old.dismiss()
+        assertEquals(0, remaining)
+        assertFalse(stale.note.sample(false, 0L))
+        assertFalse(requireNotNull(stale.answer).perform())
+        assertEquals(listOf(1), page.note.highlighted)
+        assertEquals(listOf("Final", "Playing"), speech)
+        page.note.redraw = fresh::refresh
+        assertTrue(page.note.sample(false, 10L))
+        assertEquals(listOf("Final", "Playing", "Paused"), speech)
+        assertEquals("Confirm 3", page.answer?.label)
+        assertTrue(requireNotNull(page.answer).perform())
+        assertEquals(listOf(3), chosen)
+        fresh.dismiss()
+    }
+
     @Test fun attachingAfterAPlayerSampleRefreshesOnlyTheCurrentNote() {
         val host = case(false)
         val question = HeardAgainstRead(lines, notes, listOf(10L, 20L))
