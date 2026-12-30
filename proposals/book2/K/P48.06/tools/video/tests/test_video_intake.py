@@ -1,4 +1,5 @@
 from decimal import Decimal
+from hashlib import sha256
 import json
 from pathlib import Path
 import subprocess
@@ -6,6 +7,8 @@ import sys
 import unittest
 
 import intake
+
+LOCK = "synthetic-encoder=1\n"
 
 
 def report(kind="clip", n=600, fps=30):
@@ -20,7 +23,18 @@ def report(kind="clip", n=600, fps=30):
     if kind == "clip":
         files["strip"] = dict(file("d"), stills=list(range(0, n, fps)))
     return dict(synthetic=True, nobody_real=True, consent_ref=None, tool="fixture", model="synthetic",
-                input_sha256="e" * 64, lock_sha256="f" * 64, files=files)
+                input_sha256="e" * 64, lock_sha256=sha256(LOCK.encode()).hexdigest(), files=files)
+
+
+def submission(kind="clip"):
+    take = dict(asset="sample", kind="voice", bytes=100000, sha256="1" * 64, frames=960000, rate=48000)
+    rows = [
+        dict(name=name, width=width, height=1280, bytes=100, sha256=tag * 64, voice=take.copy() if voice else None)
+        for name, width, tag, voice in (("360", 360, "c", True), ("540", 540, "b", True),
+                                        ("strip", 720, "d", False), ("poster", 720, "a", False))
+    ]
+    return dict(report=report(kind), checked_sources=[take], observations=rows if kind == "clip" else rows[1::2],
+                lock=LOCK)
 
 
 COMMAND = [sys.executable, "-B", str(Path(intake.__file__)), "test", "sample", "--as", "demo", "--kind", "clip",
@@ -33,28 +47,34 @@ def run(data, cmd=COMMAND):
 
 class VideoIntakeTest(unittest.TestCase):
     def test_twenty_seconds_canonical_metadata(self):
-        data = report()
-        a = run(json.dumps(data).encode())
-        alternate = json.dumps(data, sort_keys=True, indent=2).replace("-19.0", "-1900e-2")
-        b = run(alternate.encode())
-        for result in (a, b):
-            self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(a.stdout, b.stdout)
-        out = json.loads(a.stdout)
-        self.assertEqual(out["status"], "SYNTHETIC_METADATA_ONLY")
-        self.assertEqual(out["files"], data["files"])
-        self.assertEqual(len(out["files"]["strip"]["stills"]), 20)
-        for side in ("360", "540"):
-            row = out["files"][side]
-            self.assertEqual(row["width"], int(side))
-            keys = row["keyframes"]
-            self.assertEqual(max(b - a for a, b in zip(keys, keys[1:])), 15)
+        for kind, sides in (("film", ("540",)), ("clip", ("360", "540"))):
+            data = submission(kind)
+            command = COMMAND.copy()
+            command[command.index("clip")] = kind
+            a = run(json.dumps(data).encode(), command)
+            data["observations"].reverse()
+            alternate = json.dumps(data, sort_keys=True, indent=2).replace("-19.0", "-1900e-2")
+            b = run(alternate.encode(), command)
+            for result in (a, b):
+                self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(a.stdout, b.stdout)
+            out = json.loads(a.stdout)
+            self.assertEqual(out["status"], "SYNTHETIC_METADATA_ONLY")
+            self.assertEqual(out["files"], data["report"]["files"])
+            self.assertFalse(out.keys() & {"checked_sources", "observations", "lock"})
+            if kind == "clip":
+                self.assertEqual(len(out["files"]["strip"]["stills"]), 20)
+            for side in sides:
+                row = out["files"][side]
+                self.assertEqual(row["width"], int(side))
+                keys = row["keyframes"]
+                self.assertEqual(max(b - a for a, b in zip(keys, keys[1:])), 15)
 
     def test_required_provenance_cli(self):
         for flag in ("--licence", "--source", "--by"):
             i = COMMAND.index(flag)
             for extra in ([], [flag, "  "]):
-                result = run(json.dumps(report()).encode(), COMMAND[:i] + extra + COMMAND[i + 2:])
+                result = run(json.dumps(submission()).encode(), COMMAND[:i] + extra + COMMAND[i + 2:])
                 self.assertEqual(result.returncode, 2)
                 self.assertFalse(result.stdout)
 
@@ -141,7 +161,8 @@ class VideoIntakeTest(unittest.TestCase):
                         intake.validate(data, kind)
 
     def test_flash_windows(self):
-        data = report()
+        request = submission()
+        data = request["report"]
         row = data["files"]["360"]
         row["large_swings"] = [15, 25, 35, 45]
         intake.validate(data, "clip")
@@ -149,7 +170,7 @@ class VideoIntakeTest(unittest.TestCase):
             row["large_swings"] = events
             with self.assertRaisesRegex(ValueError, "flash rate"):
                 intake.validate(data, "clip")
-        result = run(json.dumps(data).encode())
+        result = run(json.dumps(request).encode())
         self.assertEqual(result.returncode, 2)
         self.assertIn(b"flash rate", result.stderr)
         self.assertFalse(result.stdout)
@@ -182,7 +203,7 @@ class VideoIntakeTest(unittest.TestCase):
         intake.validate(data, "film")
 
     def test_cli_voice_limits_use_the_reported_decimal(self):
-        raw = json.dumps(report()).encode()
+        raw = json.dumps(submission()).encode()
         for value in (b"-19.50000000000000000000000000000001", b"-18.49999999999999999999999999999999",
                       b"-1e999999999999999999999999"):
             with self.subTest(value=value):
@@ -210,25 +231,37 @@ class VideoIntakeTest(unittest.TestCase):
 
 class OutputObservationTest(unittest.TestCase):
     def setUp(self):
-        self.data = report()
-        self.take = dict(asset="sample", kind="voice", bytes=100000, sha256="1" * 64, frames=960000, rate=48000)
-        self.rows = [
-            dict(name=name, width=width, height=1280, bytes=100, sha256=tag * 64,
-                 voice=self.take.copy() if voice else None)
-            for name, width, tag, voice in (("360", 360, "c", True), ("540", 540, "b", True),
-                                            ("strip", 720, "d", False), ("poster", 720, "a", False))
-        ]
+        self.request = submission()
+        self.data = self.request["report"]
+        self.take, = self.request["checked_sources"]
+        self.rows = self.request["observations"]
+
+    def test_cli_requires_measured_outputs_and_exact_lock(self):
+        cases = {"raw": self.data, "no take": self.request | {"checked_sources": []},
+                 "no poster": self.request | {"observations": self.rows[:-1]},
+                 "changed lock": self.request | {"lock": LOCK.rstrip()}, "empty lock": self.request | {"lock": ""}}
+        for field in self.request:
+            cases["missing " + field] = {k: v for k, v in self.request.items() if k != field}
+        for case, request in cases.items():
+            with self.subTest(case=case):
+                result = run(json.dumps(request).encode())
+                self.assertEqual(result.returncode, 2)
+                self.assertFalse(result.stdout)
+                self.assertNotIn(b"Traceback", result.stderr)
 
     def test_only_the_muxed_source_changes(self):
         intake.verify_outputs(self.data, "clip", [self.take], self.rows)
-        original = run(json.dumps(self.data).encode())
+        original = run(json.dumps(self.request).encode())
         self.assertEqual(original.returncode, 0)
         for i in (0, 1):
             for key, value in (("sha256", "2" * 64), ("asset", "other"), ("bytes", 100001),
                                ("frames", 959999), ("rate", 48000.0)):
                 self.rows[i]["voice"] = dict(self.take, **{key: value})
-                if i == 0 and key == "sha256":
-                    self.assertEqual(run(json.dumps(self.data).encode()).stdout, original.stdout)
+                if key == "sha256":
+                    result = run(json.dumps(self.request).encode())
+                    self.assertEqual(result.returncode, 2)
+                    self.assertIn(b"mux source", result.stderr)
+                    self.assertFalse(result.stdout)
                 with self.subTest(i=i, key=key), self.assertRaisesRegex(ValueError, "mux source"):
                     intake.verify_outputs(self.data, "clip", [self.take], self.rows)
             self.rows[i]["voice"] = self.take.copy()

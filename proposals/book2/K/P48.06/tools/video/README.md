@@ -7,12 +7,12 @@ Run from this directory with the standard library.
 
 ```sh
 python3 -B -m unittest discover -s tests -v
-PYTHONPATH=tests python3 -B -c 'import json, test_video_intake as t; print(json.dumps(t.report()))' |
+PYTHONPATH=tests python3 -B -c 'import json, test_video_intake as t; print(json.dumps(t.submission()))' |
   python3 -B intake.py test sample --as demo --kind clip --source generated --by fixture --licence test-only
 ```
 
 The second command prints a canonical JSON rehearsal marked `SYNTHETIC_METADATA_ONLY`.
-For film use `t.report("film")` and `--kind film`. Exit 2 indicates invalid input.
+For film use `t.submission("film")` and `--kind film`. Exit 2 indicates invalid input.
 See `report()` for the input schema and neutral placeholders. A repeated file digest must
 describe the same dimensions, byte count and file type. The two movie sizes therefore
 need distinct digests. The generated-only fixture requires a tool, model,
@@ -20,9 +20,13 @@ need distinct digests. The generated-only fixture requires a tool, model,
 
 ### Independent observations
 
-The CLI checks claims only. For the separate synthetic comparison call
-`verify_outputs(data, kind, checked_sources, observations)` with the raw report and two lists.
-See `OutputObservationTest` for examples. A mismatch raises `ValueError`.
+Pass a single JSON object on stdin with exactly `report`, `checked_sources`,
+`observations` and `lock`. The CLI calls `verify_outputs` on the raw report and
+the two independent lists, then compares SHA-256 of the supplied synthetic tool
+lock text encoded as UTF-8, including any final newline, with `report.lock_sha256`.
+A raw report alone or a mismatch yields no stdout. The receipt, observations and
+lock text stay out of the printed metadata. The raw `validate` call used for P48.24
+seek planning checks only the report. See `submission()` and `OutputObservationTest`.
 
 - For a voiced run supply one previously checked P38.02 voice receipt shared by both
   sizes. Keep its asset, kind, bytes, sha256, frames and rate together. A second copy
@@ -33,8 +37,8 @@ See `OutputObservationTest` for examples. A mismatch raises `ValueError`.
   movie or image. Collect file facts from the actual output and bind the mux observation
   to that output digest. Never derive these inputs from the report being checked.
 
-The tests use synthetic records. No producer authenticates the source, measures files
-or observes the mux here. Agreement cannot prove those steps occurred.
+The tests use synthetic records. The caller supplies all four fields. Agreement cannot
+authenticate a tool lock, establish which tools ran, measure files or prove an actual mux.
 
 ### Report limits
 

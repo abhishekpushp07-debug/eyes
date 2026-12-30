@@ -2,6 +2,7 @@
 
 import argparse
 from decimal import Decimal, InvalidOperation
+from hashlib import sha256
 import json
 import math
 from pathlib import Path
@@ -171,8 +172,13 @@ def main():
         require(all(map(text, args.values())), "blank argument")
         for key in ("title", "file", "asset_id"):
             require(re.fullmatch("[a-z0-9]+(-[a-z0-9]+)*", args[key]), "synthetic slug")
-        data = json.load(sys.stdin, object_pairs_hook=unique, parse_float=Decimal)
-        validate(data, args["kind"])
+        submission = json.load(sys.stdin, object_pairs_hook=unique, parse_float=Decimal)
+        fields(submission, {"report", "checked_sources", "observations", "lock"}, "submission")
+        data = submission["report"]
+        verify_outputs(data, args["kind"], submission["checked_sources"], submission["observations"])
+        lock = submission["lock"]
+        require(type(lock) is str and lock.strip() and sha256(lock.encode("utf-8")).hexdigest() == data["lock_sha256"],
+                "tool lock")
         report = {"status": "SYNTHETIC_METADATA_ONLY", **args, **data}
         print(canonical(report))
     except InvalidOperation:
