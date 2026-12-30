@@ -12,19 +12,19 @@ Where pages differ, the order is: the owner's own words, `DECISIONS.md`, `start/
 | S01 | 51 + 55 | 76c161a1a | 14 | 23 | 0 | 13 |
 | S02 | 52 | 4a92b4385 | 10 | 6 | 1 | 8 |
 | S03 | 53 + 61 | e15160424 | 37 | 2 | 3 | 8 |
-| S04 | 54 + 56 | 8b02041c7 | 24 | 8 | 3 | 15 |
+| S04 | 54 + 56 | f467f8e00 | 24 | 8 | 3 | 15 |
 | S05 | 57 + 60 | 359b1b42b | 14 | 20 | 3 | 13 |
 | S06 | 58 + 66 | 6790a3ffd | 17 | 23 | 6 | 4 |
 | S07 | 59 | 375c60b1f | 10 | 12 | 1 | 2 |
 | S08 | 62 | 6408f630d | 9 | 15 | 0 | 1 |
-| S09 | 63 | 89e9d910a | 3 | 19 | 1 | 2 |
+| S09 | 63 | 4d61a310a | 3 | 19 | 1 | 2 |
 | S10 | 64 | 85b984c91 | 1 | 21 | 0 | 3 |
 | S11 | 65 + 75 | d469ef2b8 | 2 | 32 | 3 | 13 |
-| S12 | 67 + 74 | f32ef3fd0 | 14 | 8 | 0 | 28 |
+| S12 | 67 + 74 | 49534c48a | 14 | 8 | 0 | 28 |
 | S13 | 68 + 69 | dfeee2ee7 | 26 | 10 | 1 | 13 |
 | S14 | 70 + 71 | 6ffe2b6af | 25 | 8 | 0 | 17 |
 | S15 | 72 + 73 | c4f48c881 | 16 | 16 | 0 | 18 |
-| all | 25 phases, 625 pockets | `book3/joined` 3cdd89a50 | 222 | 223 | 22 | 158 |
+| all | 25 phases, 625 pockets | `book3/joined` 0057b6233 | 222 | 223 | 22 | 158 |
 
 **Saved work** lies as patches in `docs/book3/wip/` of each crew's own branch; the base stands in the first line. The first lines of the newer ones also say what ran and what never compiled; the crews wrote them anew on 30 December between 14:36 and 14:46 UTC. S11's older `.mbox` files have a note in their first line: `sed 1d file | git am -3`.
 
@@ -102,7 +102,7 @@ its 25 rows say done or a true `pending-…`.
 - One session that writes no app code: it reads all fifteen hand pages every 15 minutes with `python3 tools/book3/board.py --ask`, answers, decides, writes decisions into `DECISIONS.md` on `book3/joined`, reads the real
   diff and test of one or two pockets, and sees that nobody stands still. It writes only in `docs/book3/` on `book3/joined`.
 - A crew that has not pushed for 25 minutes gets a look; a session that waits for a permission is told to the owner in the first line of the next report, with its name.
-- The next free decision is **161**; read 93 to 160 first (roadmap V2, order, cinema rows, the shared scene). Decisions are short, give the reason, and correct an older one openly.
+- The next free decision is **164**; read 93 to 163 first (roadmap V2, order, cinema rows, the shared scene). Decisions are short, give the reason, and correct an older one openly.
 - Independent check rounds (six readers and one sceptic, the crews with the most unchecked pockets) after each second round of the join.
 - The owner is no engineer, works from a phone, and gets short reports in Hindi or Hinglish with Indian time: what changed, what is wrong, what only he can do. No jargon and no invented success.
 - The owner speaks of 175 phases in seven books. The plan in this repository (branch `orders`, folder `plan/`, 26 December) has 150 in six; the longer one is on the branch `roadmap/eyes-175-v2` since
