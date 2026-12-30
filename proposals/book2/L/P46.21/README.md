@@ -83,3 +83,9 @@ The usage batch must survive byte for byte. Recover, then change usage terms
 during the final age lookup. That view must omit the preview, disable both
 switches and retain the explicit diagnostic refusal. Recheck age after a
 lost grant because purging a queue can also change the recorded answer.
+
+During the final age lookup, complete a deletion, change either switch or send the
+displayed batch. The current switches survive a grant renewal, but a preview requires
+the original usage grant and the same pending bytes after that lookup. Only a requested
+example incurs this second queue read. If purges keep alternating between purposes,
+stop after two age rechecks and ask for a fresh view. Use a single settings writer.

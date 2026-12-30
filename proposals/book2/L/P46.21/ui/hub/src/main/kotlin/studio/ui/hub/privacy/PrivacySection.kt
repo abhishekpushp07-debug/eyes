@@ -46,20 +46,32 @@ class PrivacySection(
         // Resolving the last episode may retire this grant or start deletion.
         val id = if (grant != null) lastFinished() else null
         // Reading the queue can cross a terms change. Recheck the grant before rendering its bytes.
-        val body = if (id != null && !forget.pending && consent.state(Usage) === grant) {
+        var body = if (id != null && !forget.pending && consent.state(Usage) === grant) {
             queue.body(Usage, id)
         } else null
         var diagnostics = consent.state(Diagnostics) as? Granted
         var usage = consent.state(Usage) as? Granted
         var answer = if (initial == AgeAnswer.Under18) initial else age()
         // An age lookup can cross a terms change. A resulting purge can change age
-        // or the other terms. Each repeat drops at least one of the two grants.
+        // or the other terms. Allow one purge per purpose before requiring a fresh view.
+        var remaining = Purpose.entries.size
         while (answer != AgeAnswer.Under18) {
-            val nextUsage = usage?.takeIf { consent.state(Usage) === it }
-            val nextDiagnostics = diagnostics?.takeIf { consent.state(Diagnostics) === it }
-            if (usage === nextUsage && diagnostics === nextDiagnostics) break
+            // Sending during an age lookup can remove the example without changing consent.
+            if (id != null && body != null && !body.contentEquals(queue.body(Usage, id))) body = null
+            if (consent.minor) {
+                answer = AgeAnswer.Under18
+                break
+            }
+            // Deletion renews the grants without changing the player's choices.
+            val nextUsage = consent.state(Usage) as? Granted
+            val nextDiagnostics = consent.state(Diagnostics) as? Granted
+            val lostGrant = (usage != null && nextUsage == null) || (diagnostics != null && nextDiagnostics == null)
             usage = nextUsage
             diagnostics = nextDiagnostics
+            if (!lostGrant) break
+            if (remaining-- == 0) {
+                return View(answer, emptyList(), "Sharing settings changed. Reopen to refresh.", forget.pending, null)
+            }
             answer = age()
         }
         if (answer == AgeAnswer.Under18) {

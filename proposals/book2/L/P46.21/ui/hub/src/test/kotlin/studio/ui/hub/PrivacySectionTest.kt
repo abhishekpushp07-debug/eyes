@@ -370,6 +370,100 @@ class PrivacySectionTest {
         assertTrue(queue.pending(Usage).isEmpty())
     }
 
+    @Test fun deletionDuringFinalAgeReadRetiresThePreviewButKeepsBothSwitches() {
+        prepare()
+        var reads = 0
+        val panel = PrivacySection(consent, queue, forget, {
+            if (++reads == 2) section.deleteReports()
+            answer
+        }, { last }) {}
+        val rendered = panel.view(true)
+        assertEquals(2, reads)
+        assertFalse(rendered.deletionPending)
+        assertTrue(disk.data.isEmpty())
+        assertNull(rendered.preview)
+        assertEquals(mapOf(Usage to true, Diagnostics to true), rendered.switches.associate { it.purpose to it.enabled })
+        assertEquals(section.view().switches, rendered.switches)
+    }
+
+    @Test fun offlineDeletionDuringFinalAgeReadKeepsBothChoicesAndThePendingNotice() {
+        prepare()
+        queue.reserveUsage(id)
+        var reads = 0
+        val panel = PrivacySection(consent, queue, forget, {
+            if (++reads == 2) section.deleteReports()
+            answer
+        }, { last }) {}
+        val rendered = panel.view(true)
+        assertEquals(2, reads)
+        assertTrue(rendered.deletionPending)
+        assertNull(rendered.preview)
+        assertEquals(mapOf(Usage to true, Diagnostics to true), rendered.switches.associate { it.purpose to it.enabled })
+        assertTrue(deleted.isEmpty())
+        assertEquals(section.view().switches, rendered.switches)
+    }
+
+    @Test fun finalAgeReadCanEnableEitherPurposeWithoutRestoringDeletedBytes() {
+        for (purpose in Purpose.entries) {
+            prepare()
+            section.setSharing(purpose, false)
+            var reads = 0
+            val panel = PrivacySection(consent, queue, forget, {
+                if (++reads == 2) {
+                    section.deleteReports()
+                    section.setSharing(purpose, true)
+                }
+                answer
+            }, { last }) {}
+            val rendered = panel.view(true)
+            assertEquals(2, reads)
+            assertEquals(section.view().switches, rendered.switches)
+            assertEquals(2, rendered.switches.count { it.enabled })
+            assertNull(rendered.preview)
+            assertTrue(disk.data.isEmpty())
+        }
+    }
+
+    @Test fun dispatchDuringFinalAgeReadRemovesTheExampleWithoutChangingConsent() {
+        prepare()
+        var reads = 0
+        val panel = PrivacySection(consent, queue, forget, {
+            if (++reads == 2) {
+                BatchSender(queue, consent, { SendWindow(1, true, false, true, false) },
+                    UsageGate { it() }, {
+                        assertArrayEquals(wire.encodeToByteArray(), it)
+                        204
+                    }).trigger()
+            }
+            answer
+        }, { last }) {}
+        val rendered = panel.view(true)
+        assertTrue(queue.pending(Usage).isEmpty())
+        assertEquals(listOf(id), queue.remembered())
+        assertNull(rendered.preview)
+        assertEquals(2, rendered.switches.count { it.enabled })
+    }
+
+    @Test fun unstableChoicesRequireAFreshViewAfterTwoRechecks() {
+        prepare()
+        var reads = 0
+        val panel = PrivacySection(consent, queue, forget, {
+            reads++
+            check(reads <= 4)
+            if (reads > 1) {
+                section.setSharing(Usage, reads % 2 == 1)
+                section.setSharing(Diagnostics, reads % 2 == 0)
+            }
+            answer
+        }, { last }) {}
+        val rendered = panel.view(true)
+        assertEquals(4, reads)
+        assertNotNull(rendered.restriction)
+        assertTrue(rendered.switches.isEmpty())
+        assertNull(rendered.preview)
+        assertEquals(2, section.view().switches.size)
+    }
+
     @Test fun instantDeletionRetiresHeldWorkWithoutChangingEitherChoice() {
         prepare()
         val held = Purpose.entries.associateWith { consent.state(it) as ConsentState.Granted }
