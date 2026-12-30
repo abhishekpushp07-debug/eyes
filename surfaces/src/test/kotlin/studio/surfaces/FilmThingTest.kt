@@ -42,6 +42,26 @@ internal class FilmThingTest : AnswerHands() {
             assertEquals(emptyList<Target>(), given)
         }
 
+    /** With nothing to read the picture stands in the middle, and the empty place for words must not lie over it. */
+    @Test
+    fun aFilmIsTouchedWithWordsAndWithout() {
+        val words = film.words
+        for (heard in listOf(words.heard, emptyList())) {
+            film = film.copy(words = words.copy(heard = heard))
+            asks(Ask.THING) {
+                page.go(72)
+                tap(point(0.4f, 0.5f))
+                assertEquals("${heard.size} words", "cart", answer.marks.thing)
+            }
+            asks(Ask.MOMENT) {
+                tap(point(0.4f, 0.5f))
+                assertTrue("${heard.size} words", page.playing)
+                tap(point(0.4f, 0.9f))
+                assertFalse("${heard.size} words", page.playing)
+            }
+        }
+    }
+
     @Test
     fun aFingerThatMissesByALittleStillMeansIt() =
         asks(Ask.THING) {

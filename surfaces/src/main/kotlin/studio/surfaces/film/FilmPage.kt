@@ -106,12 +106,13 @@ private class PagePlan(
         val broad = if (most == whole) wide else ((most - apart) / films.map { WHOLE / it.shape }.sum()).toInt()
         val high = high(broad, apart)
         val shown = picture.measure(Constraints.fixed(broad, high))
-        val text = heard.measure(Constraints.fixed(wide, room - high))
+        // A film without words stands in the middle. What is said below it must not lie over it, or no finger reaches it.
+        val free = if (words == NONE) (room - high) / HALF else NONE
+        val text = heard.measure(Constraints.fixed(wide, room - high - free))
         return layout(wide, constraints.maxHeight) {
-            val free = if (words == NONE) (room - high) / HALF else NONE
             top.place(NONE, NONE)
             shown.place((wide - shown.width) / HALF, top.height + free)
-            text.place(NONE, top.height + high)
+            text.place(NONE, top.height + free + high)
             foot.place(NONE, constraints.maxHeight - foot.height)
         }
     }
