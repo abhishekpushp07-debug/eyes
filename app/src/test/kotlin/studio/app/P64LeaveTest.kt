@@ -61,7 +61,9 @@ internal class P64LeaveTest {
             var steps = 0
             while (host.state.value is RootState.InTitle) {
                 check(steps++ < MOST_BACKS) { "Back does not lead out: ${nodes().flatMap { it.labels() }}" }
+                println("back $steps from ${state.call} ${host.exiting} ${nodes().flatMap { it.labels() }}")
                 back()
+                if (host.exiting) advanceUntil("the library") { host.state.value is RootState.Hub }
             }
             println("library after $steps times back")
             var way = ""

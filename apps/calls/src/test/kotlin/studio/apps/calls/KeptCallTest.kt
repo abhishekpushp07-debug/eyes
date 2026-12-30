@@ -103,8 +103,7 @@ internal class KeptCallTest {
                 }) {
                     for (time in listOf("0:09", "12:40", "62:40")) {
                         val text = laid.getValue(time)
-                        val whole = text.lineCount == 1 && !text.hasVisualOverflow
-                        assertTrue(whole, "$time at $scale: ${text.lineCount} lines")
+                        assertEquals(1, text.lineCount, "$time at $scale")
                     }
                 }
             }

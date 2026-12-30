@@ -53,7 +53,7 @@ internal class ThingInHandTest {
     @Test
     fun itIsFeltOnceWhenItComesBeforeTheCamera() {
         hand.camera = Rect(0f, 0f, 100f, 100f)
-        hand.lift(key, Offset(50f, 200f))
+        assertTrue(hand.lift(key, Offset(50f, 200f)))
         assertEquals(listOf("ui.tap"), felt)
         hand.move(Offset(0f, -120f))
         repeat(3) { hand.move(Offset(0f, -10f)) }
@@ -126,10 +126,10 @@ internal class ThingInHandTest {
                     for (name in listOf(key.name, note.name, receipt.name)) {
                         val laid = mutableListOf<TextLayoutResult>()
                         val card = nodes().single { it.words == name }.config
-                        card.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(laid)
+                        assertTrue(card.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(laid) == true)
                         val text = laid.single()
                         val place = "$name at $scale: ${text.lineCount} lines in ${text.size}"
-                        assertTrue(!text.hasVisualOverflow && text.wholeWords(), place)
+                        assertTrue(!text.shortened() && text.wholeWords(), place)
                     }
                 }
             }
@@ -137,6 +137,9 @@ internal class ThingInHandTest {
             RuntimeEnvironment.setFontScale(before)
         }
     }
+
+    private fun TextLayoutResult.shortened() =
+        (0 until lineCount).any(this::isLineEllipsized) || size.height < multiParagraph.height.toInt()
 
     private fun TextLayoutResult.wholeWords() =
         (0 until lineCount.dec()).all { layoutInput.text[getLineEnd(it).dec()] == ' ' }

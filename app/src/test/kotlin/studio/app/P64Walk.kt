@@ -62,7 +62,7 @@ internal class P64Walk(
         val before = player.state.committedInputs
         check(before == twin.inputs.size)
         if (player.state.director.deadline != null && !asked) sayHowTimeRuns()
-        if (player.state.call !is CallState.Idle) player.beforeAnswer(input)
+        if (player.state.call !is CallState.Idle) comesBack { player.beforeAnswer(input) }
         when {
             player.state.call is CallState.Idle -> player.act(P64Twin.pack, input)
             input == Input.Send -> player.press("say", find { it.startsWith(words(P64Words.TAP_TO_SAY)) })
@@ -85,10 +85,17 @@ internal class P64Walk(
         given += input
         val give = listOf(words(P64Words.TELL_IT), words(P64Words.SHOW_IT))
         player.press("thing", find { it == pin.title })
-        player.beforeAnswer(input)
+        comesBack { player.beforeAnswer(input) }
         // A phone that was closed meanwhile has laid the thing back on the table.
         if (player.nodes().none { it.gives(give::contains) }) player.press("thing", find { it == pin.title })
         player.press("show", find(give::contains))
+    }
+
+    /** Whoever was away hears her last line again before he can answer, and the first tap after it is not his answer yet. */
+    private fun comesBack(from: () -> Unit) {
+        from()
+        player.reachDecision()
+        player.settle(BOUNDARY)
     }
 
     /** What she would not take lies there pale, says so, and cannot be shown again. */
@@ -108,8 +115,14 @@ internal class P64Walk(
             P64Road.PICK_UP -> words(P64Words.ANSWER)
             P64Road.NOT_NOW -> words(P64Words.DECLINE)
             P64Road.LET_IT_RING -> words(P64Words.CLOCK_PASS).takeIf { policy == TimePolicy.Untimed }
-            else -> label.also { player.press("message", find { it == words(P64Words.MESSAGE) }) }
+            else -> label.also { writes() }
         }
+    }
+
+    /** The sheet with his lines comes up from below. */
+    private fun writes() {
+        player.press("message", find { it == words(P64Words.MESSAGE) })
+        player.settle(BOUNDARY)
     }
 
     /** The ring stands still while he is asked. */
