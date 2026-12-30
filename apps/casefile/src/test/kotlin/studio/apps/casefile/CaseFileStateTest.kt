@@ -1,6 +1,7 @@
 package studio.apps.casefile
 
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import org.junit.Test
 import studio.engine.query.CaseFile
 import kotlin.test.assertEquals
@@ -106,6 +107,22 @@ internal class CaseFileStateTest {
     }
 
     private fun today() = page.sheets.filter { it.today }.map { it.day.number }
+
+    /** He begins an evening anew and has not met her yet. Without her face at the edge nothing brings the days back. */
+    @Test
+    fun `whoever is not in the file any more hides no day`() {
+        val all = EveningSample.file()
+        val (olm, others) = all.people.partition { it.contact == EveningSample.olm }
+        for (left in listOf(others, olm, emptyList())) {
+            state.show(all)
+            state.choose(EveningSample.olm)
+            assertTrue(page.sheets.size < EveningSample.LAST)
+            state.show(all.copy(people = left.toPersistentList()))
+            assertNull(page.face)
+            assertEquals(EveningSample.LAST, page.sheets.size)
+            assertEquals(all.open.take(SOME), page.open)
+        }
+    }
 
     @Test
     fun `a folded day shows what weighs most`() {
