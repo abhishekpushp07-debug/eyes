@@ -21,6 +21,7 @@ import studio.script.model.ir.Target
 import studio.script.model.story.CaseTable
 import studio.script.model.story.EndingTable
 import studio.script.model.story.Mark
+import studio.script.model.story.SuspectTable
 
 /** What an answer writes down. Two answers that move one meter by different steps can be told apart. */
 internal data class Written(
@@ -127,8 +128,9 @@ internal class EveningNotes(
         val index = (pack.ops[pc] as? Op.Ask)?.interaction ?: return null
         val question = pack.interactions[index]
         val telling = question.options.flatMap { it.writes() }.toSet() - question.sure()
-        return Asked(pc, index, telling.mapTo(mutableSetOf()) { it.name })
-            .takeIf { telling.isNotEmpty() || question.settling().size > ONE_WAY }
+        // Whom he suspects tonight he keeps to himself. Only a flag of the writer makes a choice of it.
+        val chooses = question.tool != SuspectTable.NIGHT && question.settling().size > ONE_WAY
+        return Asked(pc, index, telling.mapTo(mutableSetOf()) { it.name }).takeIf { telling.isNotEmpty() || chooses }
     }
 
     companion object {

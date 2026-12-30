@@ -25,6 +25,7 @@ import studio.script.model.pack.TitlePack
 import studio.script.model.story.CaseTable
 import studio.script.model.story.EndingTable
 import studio.script.model.story.Mark
+import studio.script.model.story.SuspectTable
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -251,6 +252,14 @@ internal class CarriedOverTest {
                 EpisodePack(it.header.copy(season = SeasonId("s2")), it.ops, it.interactions)
             }
         assertEquals(mapOf("NEXT" to "NEVER"), over(evening(asks("NEXT", "")), next).fates())
+    }
+
+    /** The writer never asked for this question of every evening, so it is no forgotten choice of his. */
+    @Test
+    fun whomHeSuspectsTonightIsAChoiceOnlyWithAFlag() {
+        val quiet = asks("", "").copy(tool = SuspectTable.NIGHT)
+        val named = asks("HIM", "").copy(tool = SuspectTable.NIGHT)
+        assertEquals(listOf("2 NEVER false"), over(evening(quiet, named), evening()).choices())
     }
 
     @Test
