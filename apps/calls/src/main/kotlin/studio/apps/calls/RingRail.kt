@@ -3,10 +3,12 @@ package studio.apps.calls
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -19,10 +21,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import studio.script.model.CallRole
 import studio.script.model.words.P64Words
@@ -47,6 +51,10 @@ private const val TURNED = 135f
 private const val UP = -90f
 private const val DOWN = 90f
 private const val FADES = 0.7f
+
+/** Of the way to the answer, and for how long. */
+private const val HINT = 0.4f
+private const val HINT_MS = 240L
 private const val TINT = 0.55f
 
 /** The handle as the thumb and the springs move it. Its place is read only while drawing. */
@@ -71,6 +79,17 @@ private class Handle(
         settle()
     }
 
+    /** A little of the way to the answer, and back. Without motion it stands there for a moment. */
+    fun nudge(still: Boolean) {
+        if (!hand.nudge()) return
+        scope.launch {
+            if (still) at.snapTo(HINT) else at.animateTo(HINT, MotionTokens.returning())
+            delay(HINT_MS)
+            if (thumb != MIDDLE) return@launch
+            if (still) at.snapTo(hand.rest) else settle()
+        }
+    }
+
     suspend fun settle() {
         at.animateTo(hand.rest, MotionTokens.returning())
     }
@@ -78,21 +97,25 @@ private class Handle(
 
 /**
  * One handle between two written words. Up is the word above, down is the word below, and a tap on a word sends the handle
- * there. The whole rail follows the thumb, so nobody has to hit a circle while it rings.
+ * there. The whole rail follows the thumb, so nobody has to hit a circle while it rings. Whoever only taps the circle sees
+ * where it goes. Where the phone is small, the ways between them give, and never what he reads or taps.
  */
 @Composable
 internal fun ringRail(
     hand: RingHand,
     face: RingHand.Face,
     breath: () -> Float,
+    modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
     val wayPx = with(LocalDensity.current) { WAY.dp.toPx() }
     val handle = remember(hand, wayPx) { Handle(hand, scope, wayPx) }
     LaunchedEffect(handle, face.taken) { handle.settle() }
+    val still = Studio.reduceMotion
     Column(
-        Modifier
+        modifier
             .widthIn(min = WIDTH.dp)
+            .pointerInput(handle, still) { detectTapGestures { handle.nudge(still) } }
             .draggable(
                 rememberDraggableState(handle::drag),
                 Orientation.Vertical,
@@ -133,7 +156,7 @@ private fun railWord(
 
 /** A small arrow in the way of the handle. It is gone when the handle comes. */
 @Composable
-private fun railMark(
+private fun ColumnScope.railMark(
     turn: Float,
     near: () -> Float,
 ) {
@@ -142,7 +165,7 @@ private fun railMark(
             rotationZ = turn
             alpha = (FULL - near() - near()).coerceIn(MIDDLE, FULL)
         }
-    Box(Modifier.height(WAY.dp).clearAndSetSemantics {}, Alignment.Center) {
+    Box(Modifier.weight(FULL, fill = false).height(WAY.dp).clearAndSetSemantics {}, Alignment.Center) {
         Icon(Icons.Chevron, null, points, Studio.colors.onSurfaceLow)
     }
 }

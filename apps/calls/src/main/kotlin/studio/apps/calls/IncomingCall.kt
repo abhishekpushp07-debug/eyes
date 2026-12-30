@@ -31,6 +31,7 @@ import studio.ui.phone.shell.PageBackHandler
 
 private const val DEAF_MS = 400L
 private const val ICON = 20
+private const val FULL = 1f
 
 /** Somebody calls. The picture breathes with the rounds of the ring. Back makes the room small and refuses nothing. */
 @Composable
@@ -59,7 +60,7 @@ internal fun incomingCall(
                 picture = { if (look.film == null) callerPicture(ring.caller, look.images, breath) },
                 signs = { FuseLine(ring.time.runs, Modifier.padding(horizontal = Studio.dimens.space24)) },
             ) {
-                ringRail(hand, face, breath)
+                ringRail(hand, face, breath, Modifier.weight(FULL, fill = false))
                 messageButton(message, hand, face)
                 LetItPass(ring.time.waits, hand::letPass, Modifier.padding(horizontal = Studio.dimens.space24))
             }

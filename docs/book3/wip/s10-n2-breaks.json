@@ -1,0 +1,168 @@
+{
+ "calls1": [
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/IncomingCall.kt",
+   "    PageBackHandler(leave)\n",
+   "\n"
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/IncomingCall.kt",
+   "if (ring.video) P64Words.VIDEO else P64Words.VOICE",
+   "if (ring.video) P64Words.VOICE else P64Words.VOICE"
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/IncomingCall.kt",
+   "        delay(DEAF_MS)\n",
+   "        delay(DEAF_MS - DEAF_MS)\n"
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/Ring.kt",
+   "maskedNumber(contact.name)",
+   "contact.name"
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/Breath.kt",
+   "    val moves = alive && !Studio.reduceMotion\n    LaunchedEffect(rounds, moves)",
+   "    val moves = alive\n    LaunchedEffect(rounds, moves)"
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/CallRoom.kt",
+   "fits.coerceAtMost(REST)",
+   "fits.coerceAtLeast(REST).coerceAtMost(REST)"
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/OpenCall.kt",
+   "if (face.earlier) hand.read(earlier = false) else leave()",
+   "leave()"
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/OpenCall.kt",
+   "live = talk.phase != Talk.Phase.Closed",
+   "live = true"
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/Captions.kt",
+   "reverseScrolling = true",
+   "reverseScrolling = false"
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/Talk.kt",
+   "callOptions(CallRole.Decline).firstOrNull()",
+   "callOptions(CallRole.Decline).firstOrNull().takeIf { false }"
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/Talk.kt",
+   "Thing(pin, name, pin in shown)",
+   "Thing(pin, name, shown.isEmpty() && pin in shown)"
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/KeptWords.kt",
+   "at != null && at in it.rows",
+   "at != null"
+  ]
+ ],
+ "calls2": [
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/OpenCall.kt",
+   "lex.text(if (talk.video) P64Words.VIDEO else P64Words.VOICE)",
+   "lex.text(if (talk.video) P64Words.VOICE else P64Words.VOICE)"
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/Captions.kt",
+   "if (line.name != null) Text(",
+   "if (line.name != null && line.seq < 0) Text("
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/Talk.kt",
+   "note = now.note)",
+   "note = null)"
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/Talk.kt",
+   "director.timePolicy == TimePolicy.Untimed && now.speaking != null",
+   "director.timePolicy == TimePolicy.Untimed"
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/Talk.kt",
+   "stands = director.mode == DirectorMode.PAUSED",
+   "stands = false && director.mode == DirectorMode.PAUSED"
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/Ring.kt",
+   "val free = answers && (asked == null || asked == callLine)",
+   "val free = answers || asked == callLine"
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/ShowThing.kt",
+   ".pointerInput(hand) { detectTapGestures { hand.give() } }",
+   ".pointerInput(hand) { detectTapGestures { } }"
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/ShowThing.kt",
+   "held = thing.takeIf { it != held }",
+   "held = thing"
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/TalkHand.kt",
+   "        things.drop()\n",
+   "\n"
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/KeptCallScreen.kt",
+   "status == SessionStatus.PLAYING && episode.episode == call.episode",
+   "status == SessionStatus.PLAYING"
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/sound/CallSound.kt",
+   "val ringing = call.takeIf { it.tone != null }",
+   "val ringing = call"
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/video/CallFilm.kt",
+   "if (pc == reached && film != null) return",
+   "if (pc == reached) return"
+  ]
+ ],
+ "phone1": [
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/call/CallLayer.kt",
+   "if (place.open) writes.clearFocus(force = true)",
+   "if (!place.open) writes.clearFocus(force = true)"
+  ],
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/call/CallLayer.kt",
+   "if (contact.kind == ContactKind.UNKNOWN_NUMBER) maskedNumber(contact.name) else contact.name",
+   "if (contact.kind == ContactKind.UNKNOWN_NUMBER) contact.name else contact.name"
+  ],
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/call/CallPlace.kt",
+   "if (who == within) ::back else null",
+   "if (within != null) ::back else null"
+  ],
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/call/CallPlace.kt",
+   "call is CallState.Ringing && tired && !before.tired -> false",
+   "call is CallState.Ringing && tired && before.tired -> false"
+  ],
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/call/CallPlace.kt",
+   "status == SessionStatus.PLAYING && restoredRecap == null && director.ending == null",
+   "status == SessionStatus.PLAYING"
+  ],
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/clock/Fuse.kt",
+   "if (now() - at > LATE_MS) continue",
+   "if (now() - at > LATE_MS * SECOND_MS) continue"
+  ],
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/clock/NeedsTime.kt",
+   "isTouchExplorationEnabled || switches || waitsLonger",
+   "isTouchExplorationEnabled || switches"
+  ],
+  [
+   "ui/phone/src/main/kotlin/studio/ui/phone/clock/FirstCountdown.kt",
+   "OverlayHost(sheet, { take(time.suggested) }",
+   "OverlayHost(sheet, { take(TimePolicy.Untimed) }"
+  ]
+ ]
+}

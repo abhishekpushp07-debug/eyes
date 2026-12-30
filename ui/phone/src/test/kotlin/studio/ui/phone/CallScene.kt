@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import kotlinx.serialization.json.JsonObject
@@ -25,6 +26,7 @@ import studio.script.model.ThreadKind
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
+import studio.script.model.pack.TitlePack
 import studio.testkit.VirtualDirector
 import studio.ui.kit.StudioTheme
 import studio.ui.kit.components.Pressable
@@ -130,10 +132,12 @@ internal fun withCall(
     locked: Boolean = false,
     direction: Map<String, JsonObject> = emptyMap(),
     around: @Composable (phone: @Composable () -> Unit) -> Unit = { it() },
+    known: (TitlePack) -> TitlePack = { it },
     play: CallScene.() -> Unit,
 ) {
     val program = NoticeProgram(ops, follow = true, calls = Calls(callLines, direction))
-    program.session().use { time ->
+    val title = known(program.title)
+    program.session(title = title).use { time ->
         val owner = time.director
         if (!locked) {
             owner.intent(
@@ -144,7 +148,7 @@ internal fun withCall(
         }
         time.advance(NOW)
         val plugins = Plugins(listOf(Inbox), listOf(CallCard, Tape))
-        val phone = PhoneInstallation(owner, program.title, plugins, time.clock) { Services }
+        val phone = PhoneInstallation(owner, title, plugins, time.clock) { Services }
         val heard = mutableListOf<Boolean>()
         val slot: CallSlot = { _, open, leave ->
             heard += open
@@ -170,6 +174,9 @@ internal fun withCall(
     }
 }
 
+/** What else the open chat holds, such as a line in which he writes. */
+internal val LocalChatFoot = staticCompositionLocalOf<@Composable () -> Unit> { {} }
+
 private object Inbox : AppPlugin {
     override val kind = "chat"
     override val defaultIcon get() = Icons.Phone
@@ -183,6 +190,7 @@ private object Inbox : AppPlugin {
         host: AppPluginHost,
     ) {
         BasicText(if (route.thread == NoticePlayback.chat.id) OPEN_CHAT else "Inbox")
+        LocalChatFoot.current()
         val call = LocalCalling.current(NoticePlayback.sender) ?: return
         Pressable(call, description = CALL_BUTTON) { BasicText(CALL_BUTTON) }
     }

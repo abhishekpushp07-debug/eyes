@@ -104,6 +104,9 @@ internal class RingHand(
         if (awake && shown.value.taken == null) send(RingAct(CallRole.RingOut), done) else done(false)
     }
 
+    /** Whoever taps the receiver itself decides nothing. He is shown that it moves, when this is true. */
+    fun nudge(): Boolean = (awake && shown.value.taken == null).also { if (it) cue(CLICK) }
+
     fun close() = shown.update { it.copy(lines = emptyList()) }
 
     /** A thumb that was already moving when it began to ring came down for something else. */

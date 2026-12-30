@@ -1,6 +1,7 @@
 package studio.app
 
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
 import studio.engine.director.DirectorMode
 import studio.engine.director.TimePolicy
 import studio.engine.session.CallState
@@ -74,6 +75,14 @@ internal class P64Walk(
 
     private fun hold(input: Input.Present) {
         val pin = P64Twin.pack.pins.single { it.id == input.pin }
+        val shown =
+            twin.step.world.pending
+                .attempt(input.interaction)
+                .pins
+        for (before in P64Twin.pack.pins.filter { it.id in shown }) {
+            val card = player.nodes().single { before.title in it.labels() }
+            check(card.config[SemanticsProperties.StateDescription] == words(P64Words.SHOWN_BEFORE)) { before.title }
+        }
         player.press("thing", find { it == pin.title })
         player.press("show", find { it == words(P64Words.TELL_IT) || it == words(P64Words.SHOW_IT) })
     }

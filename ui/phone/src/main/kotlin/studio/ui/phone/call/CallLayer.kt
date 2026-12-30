@@ -19,7 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -32,6 +32,7 @@ import studio.ui.kit.layout.safeTop
 import studio.ui.phone.glass.LocalGlass
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.maskedNumber
+import studio.ui.phone.shell.coveredPage
 
 private const val AWAY = 0f
 private const val HERE = 1f
@@ -73,10 +74,15 @@ internal fun callLayer(
     DisposableEffect(glass) { onDispose { glass?.called = false } }
     val light = remember { Animatable(if (place.open) HERE else AWAY) }
     val motion = Studio.motion
-    LaunchedEffect(place.open) { light.animateTo(if (place.open) HERE else AWAY, motion.pillIn.spec) }
+    val writes = LocalFocusManager.current
+    LaunchedEffect(place.open) {
+        // He may be writing. The keyboard of the phone would lie over the keys of the call.
+        if (place.open) writes.clearFocus(force = true)
+        light.animateTo(if (place.open) HERE else AWAY, motion.pillIn.spec)
+    }
     val seen by remember { derivedStateOf { place.open || light.value > AWAY } }
     CompositionLocalProvider(LocalCallPlace provides place, LocalCalling provides place.calling) {
-        Box(if (place.open) Modifier.clearAndSetSemantics {} else Modifier) { phone() }
+        Box(if (place.open) coveredPage else Modifier) { phone() }
     }
     if (!place.heard) return
     Box(Modifier.fillMaxSize().comes { light.value }) {
