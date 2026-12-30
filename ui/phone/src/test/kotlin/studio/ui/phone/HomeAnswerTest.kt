@@ -20,6 +20,7 @@ import studio.engine.director.Pace
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.engine.vm.Input
 import studio.kernel.AppId
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
@@ -45,6 +46,7 @@ import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotSame
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -133,6 +135,59 @@ internal class HomeAnswerTest {
         }
     }
 
+    /** Somebody goes offline, a message comes: the phone still asks, and his yes goes to the story as it stands then. */
+    @Test
+    fun whateverTheStoryPublishesTheAskingStaysUntilHisYes() =
+        asked(questions = 1) { run ->
+            confirmation(0, grid)
+            val before = run.director.state.value
+            run.director.intent(Intent.SetPace(Pace.NORMAL))
+            run.advanceUntilIdle()
+            assertNotSame(before, run.director.state.value)
+            settleShell(CONFIRM_FRAMES)
+            assertTrue("Answer with this? ${grid.label}" in shellText())
+            assertTrue(yes()())
+            run.advanceUntilIdle()
+            assertTrue(run.director.state.value.view.ended)
+        }
+
+    /** Both questions want the same app. The first one is answered somewhere else while he still thinks. */
+    @Test
+    fun aYesToTheLastQuestionNeverAnswersTheNextOne() =
+        asked(questions = 2) { run ->
+            val late = confirmation(0, grid)
+            run.director.intent(Intent.Play(Input.Submit(0, Target.App(grid.id))))
+            run.advanceUntilIdle()
+            assertTrue(late(), "His finger is faster than the next frame")
+            run.advanceUntilIdle()
+            settleShell(CONFIRM_FRAMES)
+            assertEquals(
+                1,
+                run.director.state.value.interaction
+                    ?.index,
+                "It waits for an answer of its own",
+            )
+            assertTrue("Confirm" !in shellText())
+            assertEquals(apps.size, offers().size)
+        }
+
+    private fun asked(
+        questions: Int,
+        play: ComposeView.(VirtualDirector<TitleSession, SessionState>) -> Unit,
+    ) = session(questions = questions).use { run ->
+        run.unlock()
+        val phone = PhoneSession(run.director)
+        withShell({
+            StudioTheme(dark = false) {
+                CompositionLocalProvider(LocalAnswerMiss provides { error("Unexpected miss") }) {
+                    CompositionLocalProvider(LocalHomeAnswer provides homeAnswer(phone) { true }) {
+                        homeScreen(layout, TextStyle.Default, { error("Unexpected open") }, {}) {}
+                    }
+                }
+            }
+        }) { view -> view.play(run) }
+    }
+
     private fun ComposeView.checkHintAboveIcons(line: String) {
         val nodes = shellNodes()
         val hint =
@@ -185,18 +240,30 @@ internal class HomeAnswerTest {
         assertTrue(checkNotNull(offers()[index].action)())
         settleShell(CONFIRM_FRAMES)
         assertTrue("Answer with this? ${icon.label}" in shellText())
-        return shellNodes()
+        return yes()
+    }
+
+    private fun ComposeView.yes(): () -> Boolean =
+        shellNodes()
             .filter { it.config.getOrNull(SemanticsActions.OnLongClick) == null }
             .mapNotNull { it.config.getOrNull(SemanticsActions.OnClick)?.action }
             .single()
-    }
 
-    private fun session(line: String? = null): VirtualDirector<TitleSession, SessionState> {
-        val story = NoticeProgram(listOf(Op.Enter(OpContext.InScene), Op.Ask(0)), follow = false)
+    private fun session(
+        line: String? = null,
+        questions: Int = 1,
+    ): VirtualDirector<TitleSession, SessionState> {
+        val story = NoticeProgram(listOf(Op.Enter(OpContext.InScene)) + List(questions, Op::Ask), follow = false)
         val options = listOf(OptionDef("Found", targets = listOf(Target.App(grid.id))))
         val ask = InteractionDef(Presentation.TOOL, "search", Resolution.COMMIT, "Which app?", null, options)
         val direction = line?.let { mapOf("choice.1" to JsonObject(mapOf("missLine" to JsonPrimitive(it)))) }
-        val episode = EpisodePack(story.episode.header, story.episode.ops, listOf(ask), direction = direction.orEmpty())
+        val episode =
+            EpisodePack(
+                story.episode.header,
+                story.episode.ops,
+                List(questions) { ask },
+                direction = direction.orEmpty(),
+            )
         return VirtualDirector(
             { scope, clock ->
                 val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher

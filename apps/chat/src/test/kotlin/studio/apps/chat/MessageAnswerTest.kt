@@ -18,6 +18,7 @@ import studio.apps.chat.timeline.selectMessage
 import studio.engine.director.Pace
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
+import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.script.model.ContactKind
 import studio.script.model.LexKeys
@@ -32,7 +33,9 @@ import studio.script.model.ir.Target
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.shell.LocalAnswerMiss
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -120,13 +123,72 @@ internal class MessageAnswerTest {
         }
     }
 
-    private fun prompt(target: Target): EpisodePack {
+    /** Somebody goes offline, a message comes: the phone still asks, and his yes goes to the story as it stands then. */
+    @Test
+    fun whateverTheStoryPublishesTheAskingStaysUntilHisYes() {
+        val pack = prompt(Target.Message(fixture.thread, LINE))
+        fixture.playing(pack).use { time ->
+            val graph = time.install(pack)
+            val before = time.director.state.value
+            withMenu(graph, time) { view ->
+                assertTrue(view.press(graph.host.lex.text(LexKeys.LIVE_MENU_USE)))
+                view.settleChat()
+                time.director.intent(Intent.SetPace(Pace.NORMAL))
+                time.advanceUntilIdle()
+                assertNotSame(before, time.director.state.value)
+                view.settleChat(AFTER_DOUBLE_TAP)
+                assertTrue(view.press(graph.host.lex.text(LexKeys.DECISION_CONFIRM)))
+                time.advanceUntilIdle()
+                assertTrue(time.director.state.value.view.ended)
+            }
+            graph.host.close()
+        }
+    }
+
+    /** Both questions want the same message. The first one is answered somewhere else while he still thinks. */
+    @Test
+    fun aYesToTheLastQuestionNeverAnswersTheNextOne() {
+        val pack = prompt(Target.Message(fixture.thread, LINE), questions = 2)
+        fixture.playing(pack).use { time ->
+            val graph = time.install(pack)
+            val confirm = graph.host.lex.text(LexKeys.DECISION_CONFIRM)
+            withMenu(graph, time) { view ->
+                assertTrue(view.press(graph.host.lex.text(LexKeys.LIVE_MENU_USE)))
+                view.settleChat(AFTER_DOUBLE_TAP)
+                val late = checkNotNull(view.button(confirm).config[SemanticsActions.OnClick].action)
+                val row = time.shownRow()
+                time.director.intent(Intent.Play(Input.Submit(FIRST, fixture.thread, row.seq)))
+                time.advanceUntilIdle()
+                assertTrue(late(), "His finger is faster than the next frame")
+                time.advanceUntilIdle()
+                view.settleChat(AFTER_DOUBLE_TAP)
+                val open = time.director.state.value.interaction
+                assertEquals(1, open?.index, "It waits for an answer of its own")
+                assertFalse(confirm in view.chatTexts())
+            }
+            graph.host.close()
+        }
+    }
+
+    private fun MediaSession.shownRow() =
+        director.state.value.view
+            .items(fixture.context)
+            .single() as Item.Bubble
+
+    private fun ComposeView.press(label: String): Boolean =
+        button(label).config[SemanticsActions.OnClick].action?.invoke() == true
+
+    private fun prompt(
+        target: Target,
+        questions: Int = 1,
+    ): EpisodePack {
         val peer = fixture.cast.contacts.first { it.kind != ContactKind.ME }
         val option = OptionDef("Done", targets = listOf(target))
         val ask = InteractionDef(Presentation.TOOL, "search", Resolution.COMMIT, "Find", null, listOf(option))
         val script =
-            listOf(Op.Enter(fixture.context), Op.Say(peer.id, Body.Text(LINE)), Op.Ask(FIRST), Op.Lock("", true))
-        return EpisodePack(fixture.pack.header, script, listOf(ask))
+            listOf(Op.Enter(fixture.context), Op.Say(peer.id, Body.Text(LINE))) + List(questions, Op::Ask) +
+                Op.Lock("", true)
+        return EpisodePack(fixture.pack.header, script, List(questions) { ask })
     }
 
     private fun MediaSession.install(pack: EpisodePack): InstalledChat {
@@ -143,10 +205,7 @@ internal class MessageAnswerTest {
         miss: (SessionState) -> Unit = { error("Unexpected miss") },
         play: (ComposeView) -> Unit,
     ) {
-        val row =
-            time.director.state.value.view
-                .items(fixture.context)
-                .single() as Item.Bubble
+        val row = time.shownRow()
         val selection = ConversationSelection {}
         withConversation(content = {
             StudioTheme {

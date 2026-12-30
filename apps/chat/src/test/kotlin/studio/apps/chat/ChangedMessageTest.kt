@@ -72,7 +72,7 @@ internal class ChangedMessageTest {
         val done = OptionDef("Done", targets = listOf(Target.Message(context.id, OLD)))
         asked(Presentation.TOOL, done) { time, chat ->
             val row = time.shown().single()
-            val answer = MessageAnswer(chat.host, time.director.state.value, context.id, row)
+            val answer = MessageAnswer(chat.host, context.id, row)
             assertTrue(answer.available())
             assertEquals(NEW, answer.preview())
         }

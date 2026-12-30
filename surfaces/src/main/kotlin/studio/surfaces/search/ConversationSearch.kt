@@ -176,13 +176,12 @@ private fun Results(
     scope: SearchScope,
 ) {
     val words = Studio.lexicon
-    val rows = page.rows
     val enabled = actions.canAnswer(frame) && page.accepting(frame, input.text, scope)
+    val question = frame.interaction?.index
+    // Another question or another search is another asking. A new frame is not: he still thinks about the same row.
     val control =
-        remember(frame, rows, enabled, input, scope) {
-            Answerable<SessionState, SearchKind, FoundRow> { it.address.kind }.apply {
-                update(frame, if (enabled) MESSAGE_KINDS else emptySet())
-            }
+        remember(page, question, input.text.toString(), scope) {
+            Answerable<Int, SearchKind, FoundRow> { it.address.kind }.apply { update(question, MESSAGE_KINDS) }
         }
     val prompt = key(control) { rememberAnswerPrompt() }
     prompt.Show()
@@ -192,8 +191,10 @@ private fun Results(
         val ticket = checkNotNull(control.pending)
         val preview = item.body.previewText(words, row.address.text(item))
         prompt.select(preview) {
-            if (page.rows === rows && page.accepting(frame, input.text, scope) && actions.canAnswer(frame)) {
-                control.confirm(ticket, actions::confirm)
+            val now = page.frames.value
+            val asked = page.rows.firstOrNull { it.address.key == row.address.key }
+            if (asked != null && now.interaction?.index == question) {
+                control.confirm(ticket) { _, _ -> actions.confirm(now, asked) }
             }
         }
     }
