@@ -42,6 +42,7 @@ internal val caller = ContactId("caller")
  * Where the [policy] lets a clock run, the hearing stands at the moment of the question, and only [advance] moves it on. The clock
  * begins at [startMs].
  */
+@Suppress("LongParameterList")
 internal class HearingSession(
     talk: List<Op>,
     questions: List<HearingQuestion> = listOf(HearingQuestion(plainQuestion())),
