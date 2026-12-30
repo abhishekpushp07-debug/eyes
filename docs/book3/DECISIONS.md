@@ -326,3 +326,5 @@ Twenty-fourth round, 30 December, 02:15 IST (29 December, 20:45 UTC). First roun
 115. **How the sixty agents run from 30 December, 00:45 UTC** (owner): every lead and every worker at the highest model of the order and at `xhigh`, no smaller one for any step, and in ultracode mode: `Workflow` for every piece of work of substance, with
     somebody else trying to break what was made. Sixty stays sixty: a lead has at most three workers at one time, whether it starts them with `Agent` or in a `Workflow`; when a workflow runs, its agents take the workers' places. One Android build at
     a time on each computer, as before. Everybody pushes after each green step, because the five-hour limit can be used up within an hour, and stops at 95 percent.
+     **Corrected at 00:50 UTC:** ultracode is a switch that only the owner can turn on, with their own words in each session; a quote passed on by the CTO does not turn it on (S11 and S05 said so at once, and were right). Where the owner has not
+     typed it, nobody uses `Workflow`: the lead works with three `Agent` workers at `xhigh`, makers and breakers apart, as before.
