@@ -10,6 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
@@ -105,6 +106,7 @@ internal fun clipFoot(
 ) {
     val words = Studio.lexicon
     val dimens = Studio.dimens
+    val read = key(clip.film.film.id) { rememberScrollState() }
     Column(modifier.fillMaxWidth().padding(horizontal = dimens.space16).padding(bottom = dimens.space16)) {
         Row(Modifier.fillMaxWidth().minimumTouchTarget(), verticalAlignment = Alignment.CenterVertically) {
             Text(length(clip.seconds), Modifier.weight(FILL), Studio.type.label, Studio.colors.onSurfaceMedium)
@@ -113,7 +115,7 @@ internal fun clipFoot(
             }
         }
         Column(
-            Modifier.heightIn(max = WORDS.dp).verticalScroll(rememberScrollState()),
+            Modifier.heightIn(max = WORDS.dp).verticalScroll(read),
             Arrangement.spacedBy(dimens.space8),
         ) {
             for (line in clip.lines) clipLine(line)
