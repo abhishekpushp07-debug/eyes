@@ -6,6 +6,9 @@ fake opens valid clips directly in `Ready`. Poll `frame()` after advancing test 
 The flow reports transitions only. Reaching `Ended` requires a sample. Frames start at
 zero, steps pause, seeks clamp and speed accepts normal or half rate. Closing freezes
 the frame and drops the borrowed surface. Opening another clip closes the previous one.
+If a state collector opens a clip while the previous one is closing, the newest open wins.
+When sampling emits Ended and a collector replaces the clip, the interrupted still request
+returns null. Query the replacement separately. The retired frame stays frozen.
 
 A missing local size pair or `loseDecoder()` selects the 2D fallback. The fake assumes
 a still every second. `stillFrame()` gives the nearest available still, preferring the
@@ -23,7 +26,7 @@ bash proposals/book2/K/P48.03/run.sh lib build/k2/clip
 
 For the isolated layout use `bash K/P48.03/run.sh lib build/k2/clip`. The runner uses
 temporary doubles for `Surface` and `AssetId` outside the module and writes `api.txt`
-in the output directory. JDK 21 targeting JVM 17 passed six playback tests and one
+in the output directory. JDK 21 targeting JVM 17 passed eight playback tests and one
 surface-reference probe. The public dump of ten classes had no player-library references.
 
 The probe covers reference lifetime only. Android, real decoding, rendering, captions,

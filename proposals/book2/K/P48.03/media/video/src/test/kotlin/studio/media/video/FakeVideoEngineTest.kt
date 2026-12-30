@@ -4,6 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import studio.kernel.AssetId
+import studio.media.video.api.ClipPlayback
 import studio.media.video.api.ClipRef
 import studio.media.video.api.PlaybackState
 import studio.media.video.fake.FakeVideoEngine
@@ -129,6 +130,50 @@ class FakeVideoEngineTest {
         offline.seekTo(119)
         assertEquals(96, engine.stillFrame())
         assertEquals(119, offline.frame())
+    }
+
+    @Test
+    fun anEndObserverCanReplacePlaybackDuringSampling() = runBlocking {
+        val offline = clip.copy(hasSmall = false, fps = 25)
+        val commands = listOf<(ClipPlayback) -> Unit>(
+            { assertNull(engine.stillFrame()) }, { it.play() }, { it.seekTo(3) }, { it.step(-1) },
+        )
+        for (command in commands) {
+            val old = engine.open(offline)
+            lateinit var fresh: ClipPlayback
+            val observer = launch(Dispatchers.Unconfined) {
+                old.state.collect {
+                    if (it == PlaybackState.Ended) {
+                        fresh = engine.open(offline)
+                        fresh.seekTo(13)
+                    }
+                }
+            }
+            old.play()
+            now += 4_800
+            command(old)
+            observer.cancel()
+            assertEquals(PlaybackState.Ended, old.state.value)
+            assertEquals(119, old.frame())
+            assertEquals(13, fresh.frame())
+            assertEquals(25, engine.stillFrame())
+        }
+    }
+
+    @Test
+    fun closingThePreviousClipCannotDisplaceANewerOpen() = runBlocking {
+        val old = engine.open(clip)
+        old.play()
+        val observer = launch(Dispatchers.Unconfined) {
+            old.state.collect {
+                if (it is PlaybackState.Paused) engine.open(clip.copy(hasSmall = false, fps = 25)).seekTo(13)
+            }
+        }
+        val superseded = engine.open(clip)
+        observer.cancel()
+        superseded.seekTo(9)
+        assertEquals(0, superseded.frame())
+        assertEquals(25, engine.stillFrame())
     }
 
     @Test

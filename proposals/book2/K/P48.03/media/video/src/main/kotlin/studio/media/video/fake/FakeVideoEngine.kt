@@ -14,8 +14,12 @@ public class FakeVideoEngine(private val nowMs: () -> Long) : VideoEngine {
     private var active: Playback? = null
 
     override fun open(clip: ClipRef): ClipPlayback {
-        active?.close()
-        return Playback(clip).also { active = it }
+        val previous = active
+        val next = Playback(clip)
+        // Closing can notify a collector that immediately opens a newer clip.
+        active = next
+        previous?.close()
+        return next
     }
 
     public fun loseDecoder() {
@@ -60,6 +64,8 @@ public class FakeVideoEngine(private val nowMs: () -> Long) : VideoEngine {
         fun stillFrame(): Int? {
             if (!valid || !stills) return null
             val at = frame()
+            // Sampling can emit Ended and retire this playback before the caller resumes.
+            if (closed) return null
             val before = at - at % clip.fps
             val after = before.toLong() + clip.fps
             return if (after < clip.frameCount && after - at < at - before) after.toInt() else before
@@ -78,7 +84,7 @@ public class FakeVideoEngine(private val nowMs: () -> Long) : VideoEngine {
         override fun play() {
             if (!valid || closed) return
             frame()
-            if (status.value == PlaybackState.Playing) return
+            if (closed || status.value == PlaybackState.Playing) return
             if (status.value == PlaybackState.Ended) ticks = 0
             sampled = nowMs().coerceAtLeast(0L)
             status.value = PlaybackState.Playing
@@ -93,6 +99,7 @@ public class FakeVideoEngine(private val nowMs: () -> Long) : VideoEngine {
         override fun seekTo(frame: Int) {
             if (!valid || closed) return
             this.frame()
+            if (closed) return
             val target = frame.coerceIn(0, clip.frameCount - 1)
             ticks = target * FRAME
             if (status.value == PlaybackState.Playing) sampled = nowMs().coerceAtLeast(0L)
@@ -102,6 +109,7 @@ public class FakeVideoEngine(private val nowMs: () -> Long) : VideoEngine {
         override fun step(frames: Int) {
             if (!valid || closed) return
             val target = (frame().toLong() + frames).coerceIn(0, clip.frameCount - 1L).toInt()
+            if (closed) return
             ticks = target * FRAME
             status.value = PlaybackState.Paused(target)
         }
@@ -109,7 +117,7 @@ public class FakeVideoEngine(private val nowMs: () -> Long) : VideoEngine {
         override fun speed(times: Float) {
             if (!valid || closed || (times != 0.5f && times != 1f)) return
             frame()
-            rate = if (times == 0.5f) 1L else 2L
+            if (!closed) rate = if (times == 0.5f) 1L else 2L
         }
 
         override fun close() {
