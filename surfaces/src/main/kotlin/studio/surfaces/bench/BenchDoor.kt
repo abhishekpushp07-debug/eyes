@@ -15,6 +15,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -31,8 +32,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.bench.Bench
 import studio.engine.session.TitleSession
+import studio.kernel.AssetId
 import studio.script.model.LexKeys
-import studio.script.model.ir.AssetRef
 import studio.script.model.ir.EpisodePack
 import studio.script.model.story.SoundTable
 import studio.ui.kit.Studio
@@ -47,6 +48,7 @@ import studio.ui.phone.glass.LocalGlass
 import studio.ui.phone.plugin.AudioSlot
 import studio.ui.phone.plugin.VoicePlayback
 import studio.ui.phone.plugin.VoiceTarget
+import studio.ui.phone.shell.LocalToolMemory
 import studio.ui.phone.shell.PageBackHandler
 
 /**
@@ -62,8 +64,12 @@ public class BenchDoor(
     private val coach: @Composable () -> PullCoach,
 ) {
     private val benches = SoundTable.of(pack).benches.associateBy { it.note.value }
-    private var opened: OpenNote? by mutableStateOf(null)
-    private var first: AssetRef? by mutableStateOf(null)
+
+    /** The note in its chat whose bench lies open. Null when the phone was built anew and its chat has not come back yet. */
+    private var playing: PlayingNote? by mutableStateOf(null)
+
+    /** Those that he can see and pull. */
+    private val seen = mutableStateListOf<VoiceTarget>()
     private val played = {
         with(session.state.value) {
             Played("${episode.title.value}/${episode.season.value}/${episode.episode}", playback, committedInputs)
@@ -84,15 +90,18 @@ public class BenchDoor(
         val updates = remember(target, slot) { slot.updates(target) }
         val status by updates.collectAsState(VoicePlayback())
         DisposableEffect(target) {
-            if (first == null) first = target.asset
-            onDispose { if (first === target.asset) first = null }
+            seen += target
+            onDispose { seen -= target }
+        }
+        LaunchedEffect(target) {
+            if (playing == null && memory.open?.value == target.asset.id) playing = PlayingNote(target, slot, status)
         }
         val once = coach()
         val open = {
             once.known()
             open(PlayingNote(target, slot, status))
         }
-        noteHandle(PullCoach(once.due && first === target.asset, once.shown), open, wave)
+        noteHandle(PullCoach(once.due && seen.firstOrNull() === target, once.shown), open, wave)
     }
 
     private fun open(note: PlayingNote) {
@@ -101,59 +110,89 @@ public class BenchDoor(
         val desk = memory.desk(benches.getValue(note.target.asset.id).note) ?: return
         // A note that was never played has no place of its own.
         if (note.status.selected) desk.reel.jump(note.placeMs)
-        opened = OpenNote(note, desk)
+        playing = note
+        memory.open = desk.bench.note
+    }
+
+    /** What was found goes back into the chat, and the sound with it if it [runs]. */
+    private fun leave(
+        desk: BenchDesk,
+        runs: Boolean = false,
+    ) {
+        playing?.back(desk.reel.placeMs, runs)
+        playing = null
+        memory.open = null
     }
 
     /** The phone, and the opened note over all of it. */
     @Composable
     public fun Around(content: @Composable () -> Unit) {
-        memory.keep(played)
+        remembers()
+        val desk = memory.open?.let { key(it) { opened(it) } }
         val glass = LocalGlass.current
-        val aside = opened?.let { key(it) { glass?.Covered { opened = null } } } == true
+        val aside = desk?.let { key(it) { glass?.Covered { leave(it) } } } == true
         Box(Modifier.fillMaxSize()) {
-            Box(if (opened == null || aside) Modifier else Modifier.clearAndSetSemantics { }) { content() }
-            opened?.let { key(it) { GlassPage(aside) { openNote(it, aside) } } }
+            Box(if (desk == null || aside) Modifier else Modifier.clearAndSetSemantics { }) { content() }
+            desk?.let { key(it) { GlassPage(aside) { openNote(it, aside) } } }
         }
+    }
+
+    /** Above everything that takes the phone off the screen, and saved with the activity (decision 133). */
+    @Composable
+    private fun remembers() {
+        val tools = LocalToolMemory.current ?: return memory.keep(played)
+        tools.Page(session.state.value, BENCH) { memory.keep(played) }
+    }
+
+    /**
+     * He finds the page open as he left it: after he has turned the phone, and when the phone had ended the app. While it is
+     * locked nobody knows what has been shown. What the story has not brought in this evening opens no page, also not later.
+     */
+    @Composable
+    private fun opened(note: AssetId): BenchDesk? {
+        val state = session.state.collectAsState()
+        val shown by remember(state) { derivedStateOf { Bench.revealed(session, state.value) } }
+        val desk =
+            remember(note, shown) {
+                memory.shown(shown)
+                memory.desk(note)
+            }
+        LaunchedEffect(shown) { if (shown != null && desk == null) memory.open = null }
+        return desk
     }
 
     @Composable
     private fun openNote(
-        now: OpenNote,
+        desk: BenchDesk,
         aside: Boolean,
     ) {
         val frame by session.state.collectAsState()
-        LaunchedEffect(now) { now.note.watch() }
+        val pulled = remember(desk) { playing != null }
+        LaunchedEffect(playing) { playing?.watch() }
         val silent by rememberUpdatedState(phone.titleSilent())
-        val leave = {
-            now.note.back(now.desk.reel.placeMs, now.desk.run == BenchRun.RUNS && !silent)
-            opened = null
-        }
-        PageBackHandler(enabled = !aside, close = leave)
-        val name = shownName(Bench.sent(frame, now.desk.bench.note))
+        val leave = { leave(desk, runs = desk.run == BenchRun.RUNS && !silent) }
+        // Back belongs to who asked for it last. A phone that is built anew under this page asks later, so the page asks again.
+        key(playing, frame.director.focus) { PageBackHandler(enabled = !aside, close = leave) }
+        val name = shownName(Bench.sent(frame, desk.bench.note))
         val hours = remember(frame) { memory.shown(Bench.revealed(session, frame)) }.hours
-        val shared = remember(now) { phone.after(now.note) }
-        LaunchedEffect(now.desk.audio) { (now.desk.audio as? Handover)?.meet() }
+        val shared = remember(desk) { playing?.let(phone::after) ?: phone }
+        LaunchedEffect(desk.audio) { (desk.audio as? Handover)?.meet() }
         Column(
             Modifier
                 .standsAside(aside)
-                .then(comesDown())
+                .then(comesDown(pulled))
                 .semantics { paneTitle = name }
                 .safeTop()
                 .safeBottom(),
         ) {
             noteBar(name, leave)
             Box(Modifier.weight(WHOLE)) {
-                benchScreen(now.desk, shared, remember(hours) { hours.toPersistentList() }) { words ->
-                    if (now.desk.bench.turns) turnBar({ now.desk.hands }, now.desk::set, words.head)
+                benchScreen(desk, shared, remember(hours) { hours.toPersistentList() }) { words ->
+                    if (desk.bench.turns) turnBar({ desk.hands }, desk::set, words.head)
                 }
             }
         }
     }
-
-    private class OpenNote(
-        val note: PlayingNote,
-        val desk: BenchDesk,
-    )
 }
 
 /** The same phone, with a sound that takes over from [note] if that is playing. */
@@ -181,11 +220,11 @@ private fun Modifier.standsAside(aside: Boolean): Modifier =
         layout(room.maxWidth, room.maxHeight) { if (!aside) laid.place(NOTHING, NOTHING) }
     }
 
-/** The page follows the pull from above and lies on the phone. No finger reaches through it. */
+/** The page follows a pull from above. One that he had left open lies there at once. No finger reaches through it. */
 @Composable
-private fun comesDown(): Modifier {
+private fun comesDown(pulled: Boolean): Modifier {
     val way = Studio.motion.sheetUp
-    val down = remember { Animatable(ORIGIN) }
+    val down = remember { Animatable(if (pulled) ORIGIN else WHOLE) }
     LaunchedEffect(down) { down.animateTo(WHOLE, way.spec) }
     return Modifier
         .fillMaxSize()

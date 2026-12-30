@@ -69,9 +69,9 @@ internal object P62Wiring : PhaseWiring {
 
     private fun memory(owner: TitleSession): BenchMemory {
         val playback = owner.state.value.playback
-        val known = benches[owner]?.takeIf { it.first == playback } ?: (playback to BenchMemory())
-        benches[owner] = known
-        return known.second
+        val known = benches[owner]
+        if (known?.first == playback) return known.second
+        return (known?.second?.again() ?: BenchMemory()).also { benches[owner] = playback to it }
     }
 }
 
