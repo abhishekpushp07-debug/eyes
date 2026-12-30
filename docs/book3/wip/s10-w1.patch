@@ -3,6 +3,9 @@ commit 477b04b5 WIP w1: the state of the pause, from its patch [skip ci]
 commit ccd54f37 Merge branch 'book3/s10' into s10-w1
 commit cd367e4e WIP P64: Tests for the gaps of the second check
 commit 521b71fb WIP P64: Where the third check stands at the pause
+commit b72eebed P64.10: The words of the former call are not on the new one
+commit 87ec4991 WIP P64.09: The answer to one ring does not fall on the next
+commit 1a00e881 P64: Notes of the third check [skip ci]
 
 diff --git a/app/src/test/kotlin/studio/app/P64Walk.kt b/app/src/test/kotlin/studio/app/P64Walk.kt
 index 0c307feb..0f0b9ea1 100644
@@ -46,333 +49,58 @@ index 0c307feb..0f0b9ea1 100644
          val question = P64Twin.pack.interactions[input.interaction]
 diff --git a/docs/book3/notes/check-p64-third.md b/docs/book3/notes/check-p64-third.md
 new file mode 100644
-index 00000000..69378c4e
+index 00000000..e6b1506c
 --- /dev/null
 +++ b/docs/book3/notes/check-p64-third.md
-@@ -0,0 +1,32 @@
+@@ -0,0 +1,35 @@
 +# P64, a third pair of eyes
 +
-+State at the pause of 2026-12-29, 21:00 UTC. **No pocket has a verdict yet.** Two builds ran, no rule was seen broken: the build that breaks nine rules at once waited nine minutes for the lock and never started.
++State of 2026-12-30, 01:23 UTC. Three builds with rules broken on purpose: 36 rules, 33 caught, 1 slipped through, 2 stood behind another failure in the same test and have to run again. Every line is back.
 +
-+## Seen green
++| Pocket | Verdict | Broken and caught | Tests |
++|---|---|---|---|
++| 06 | confirmed | silence counts as its option; the rest was caught by the second reader | WaitPolicyTest 4 of 4 |
++| 11 | confirmed | length of a ring, two equal roles, a role where nothing rings, a message without words, a hand without a phone app | CallBindingTest 9 of 9 |
++| 02 | not yet | a thing shown too late, clocks behind the recap | DeadlineTest, RecapClockTest |
++| 03 | not yet | typing pushes the moment, a second row opens the evening again | SpanRunTest, SpanEdgeTest |
++| 04 | not yet | he may let a question pass under every policy | TimePolicyTest |
++| 05 | not yet | half a day, a question that is asked again, a page, the length of a stretch; how many stretches and unknown words still hidden | RealtimeBindingTest |
++| 07 | not yet | 1b222f13f twice; a proof he may lose, he rings himself, a call without an end, a second call | CallResolverTest, CallEndsTest, CallAnswersRingTest |
++| 08 | not yet | a call in an old chat | CallTrackTest |
++| 09 | **not** | the closed line, three dots, a question behind the ring, the locked phone. **Slipped: a faster pace hurries the ring** | CallPlaybackTest, RingTest, MountedControlsTest |
++| 10 | **not** | a kept call and its words, both phones in one log, c470020c9 | CallLogEdgesTest, TwoCallsOneFriendTest, RefusedCallLogTest |
++| 18 | not yet | no face, a fork in a clip, the owner's yes, a clip outside the call | VideoCallBindingTest |
 +
-+- `CallLogEdgesTest` 8 and `WaitPolicyTest` 4, 0 failed: both tests that nobody had seen green are green (P64.10, P64.06).
-+- `MountedControlsTest` 9 and `CallEndsTest` 8, 0 failed, each with one new test (below).
++"Not yet": no fault found, and rules of this pocket still wait for a build.
 +
-+## New tests
++## Two faults found, both mended by me, both need another look
 +
-+- P64.09, `MountedControlsTest.onALockedPhoneOnlyARingCanBeAnswered`: green. Not yet seen red with `!locked`.
-+- P64.07, `CallEndsTest.aProofThatHeCanLoseHasNotHungUpForHim`: green. `mode != PATIENCE` is a real rule and stays: a proof closes when patience is used up, nobody has hung up then, and the player would stay on a dead line. Not yet seen red without it.
-+- P64.21, `P64Walk.hold` asks for `SHOWN_BEFORE` on the table: written, never compiled (`:app`).
-+- P64.08 to 10, `CallsInARowTest` in `:sim`: written, never seen green. Two calls in a row with Hindi names, all three time policies, the phone dies in every moment. Its first run failed on its own binding (`ring` needs an option with the role `ringout`), which is mended.
++1. **P64.10, `CallLog.kt`, `callWords()`.** He takes a call, and until the first word he sees what was said in the last call with this person. `CallsInARowTest.aNewCallBeginsWithoutTheWordsOfTheLastOne` was red before the mend and is green with it.
++2. **P64.09, `CallPlayback.kt`, `decide()`.** He decides about one ring, a second call rings, and the phone dies. When it is back, the old answer is told again and falls on the new ring: "not now" makes it silent, and by reading the code "pick up" takes a call that he never took. `CallsInARowTest.wheneverThePhoneDiesTheSameCallsGoOn` was red for "not now", in a build where other rules were broken too. **The mend has not been compiled.**
 +
-+## Suspected, not proved
++## Tests
 +
-+- **P64.10, `SessionState.callWords()` in `CallLog.kt`, line 59.** It takes the last *answered* call with this person. A ring that he has just taken is "missed" until the first word, so the call before it is found. The player would see the last lines of the former call again until she speaks: half a second, the whole four seconds of a call without words, and as long as he thinks when the call begins with a question. `p64` has the case: Wim at 00:58, then at 01:11. `CallsInARowTest.aNewCallBeginsWithoutTheWordsOfTheLastOne` is to show it. Mend: take the last call with him, and none if it has its length already while somebody is on the line.
-+
-+## Read, no rule broken yet
-+
-+- 1b222f13f, c470020c9, 252695e14, 24d70fcf0, 835727141, 85dcc63dc: no fault found by reading. They are not confirmed.
++- `RingTest`: the pace is now fast before the phone rings. Before, the test changed it too late and saw nothing. Not run yet.
++- `MountedControlsTest` and `CallEndsTest`: both new tests were green, and red without their rule. `mode != PATIENCE` is a real rule and stays.
++- "Both phones in one log" needs no test of its own: three tests of `TwoCallsOneFriendTest` fall.
++- `P64Walk.hold` asks for `SHOWN_BEFORE` (P64.21): never compiled.
 +
 +## Next
 +
-+`docs/book3/notes/p64-breaks/` holds 68 breaks in six lists and `many.py`, which breaks a list at once, builds once, names the tests that fall and puts the files back. It is there only for the pause and goes when they have run. Never stop it by force: then the broken lines stay, and `git checkout -- '*/src/main'` is needed.
-+
-+1. `b1.txt` with the ten test classes of `:engine`, `:script:model`, `:script:compiler` and `:sim` that it aims at, and `CallsInARowTest` in the same build.
-+2. The mend of `callWords()`, if the test is red.
-+3. `b2`, `b3`, `b4` in `:engine` and `:sim`, `c2`, `c3` in `:script:compiler`. Then the verdicts.
-+4. "Both phones in one log" is the second break of `b2.txt`, aimed at `TwoCallsOneFriendTest`. A test of its own is only needed if nothing falls.
-diff --git a/docs/book3/notes/p64-breaks/b1.txt b/docs/book3/notes/p64-breaks/b1.txt
++`docs/book3/notes/p64-breaks/` is there only for a pause and goes when its lists have run: `W` (15, compiler, with a clean engine and `CallsInARowTest`), `Y` (16) and `Z` (4). Then the verdicts, 24d70fcf0 and 252695e14.
+diff --git a/docs/book3/notes/p64-breaks/W.sh b/docs/book3/notes/p64-breaks/W.sh
 new file mode 100644
-index 00000000..3e7c71c1
+index 00000000..cd6cc4ac
 --- /dev/null
-+++ b/docs/book3/notes/p64-breaks/b1.txt
-@@ -0,0 +1,44 @@
-+06 silence is no option
-+sim/src/main/kotlin/studio/sim/WaitPolicy.kt
-+option?.let { OptionKey(index, it) }
-+null
-+
-+10 any kept call of the episode is this one
-+engine/src/main/kotlin/studio/engine/query/CallFold.kt
-+it.kept && at in it.opensAt..it.endsAt
-+it.kept
-+
-+09 a locked phone takes no answer to a ring
-+engine/src/main/kotlin/studio/engine/session/MountedControls.kt
-+(!locked || call.live != null)
-+!locked
-+
-+07 a proof he may lose hangs up for him
-+script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallAnswers.kt
-+return mode != ResolveMode.PATIENCE && roads
-+return roads
-+
-+07 a ring in an answer is let through
-+script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt
-+        answers.rings(item, context).forEach { refuse(it, CallProblems.RINGS) }\n
-+-
-+
-+11 a ring lasts two seconds
-+script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt
-+private const val CYCLE_SECONDS = 3
-+private const val CYCLE_SECONDS = 2
-+
-+18 nobody looks whether a face waits
-+script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt
-+        if (alone != null) refuse(
-+        if (alone != null && block.ref.line < 0) refuse(
-+
-+05 what lies further than half a day has not passed
-+script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt
-+const val HALF_DAY = 720
-+const val HALF_DAY = 1_439
-+
-+09 three dots take no time
-+script/model/src/main/kotlin/studio/script/model/SpeechProfile.kt
-+SILENT_PAUSES * answerPauseMs
-+0L * answerPauseMs
-diff --git a/docs/book3/notes/p64-breaks/b2.txt b/docs/book3/notes/p64-breaks/b2.txt
++++ b/docs/book3/notes/p64-breaks/W.sh
+@@ -0,0 +1 @@
++python3 ../t/many.py ../t/w1/W.txt :engine:test --tests '*CallLogEdgesTest' --tests '*CallLogTest' --tests '*CallWordsTest' --tests '*RingTest' --tests '*CallPlaybackTest' :script:compiler:test --tests '*Call*Test' --tests '*RealtimeBindingTest' :sim:test --tests '*CallsInARowTest' --tests '*RefusedCallLogTest' --tests '*TwoCallsOneFriendTest'
+diff --git a/docs/book3/notes/p64-breaks/W.txt b/docs/book3/notes/p64-breaks/W.txt
 new file mode 100644
-index 00000000..682132d1
+index 00000000..adef84cc
 --- /dev/null
-+++ b/docs/book3/notes/p64-breaks/b2.txt
-@@ -0,0 +1,49 @@
-+10 every row of a line is kept when one call is
-+engine/src/main/kotlin/studio/engine/query/CallLog.kt
-+kept.any { row.seq in it.rows }
-+kept.isNotEmpty()
-+
-+10 both phones in one log
-+engine/src/main/kotlin/studio/engine/query/CallLog.kt
-+.filter { it.phone == phone }
-+.filter { it.phone == phone || phone != null }
-+
-+02 a thing shown too late still counts
-+engine/src/main/kotlin/studio/engine/session/SessionClock.kt
-+is Input.Present -> input.interaction
-+is Input.Present -> null
-+
-+02 clocks run behind the page that tells him what happened
-+engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
-+val seen = live && !clocks.covered
-+val seen = live
-+
-+04 he may let a question pass under every policy
-+engine/src/main/kotlin/studio/engine/session/SessionClock.kt
-+get() = timePolicy == TimePolicy.Untimed
-+get() = true
-+
-+04 a save forgets what has run since the last tick
-+engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
-+val clock = if (asking) open.clock.spend(ms, policy) else open.clock
-+val clock = open.clock
-+
-+09 a tap hurries the ring
-+engine/src/main/kotlin/studio/engine/director/CallPlayback.kt
-+if (rhythm == Pace.INSTANT) Pace.INSTANT else Pace.NORMAL
-+rhythm
-+
-+08 a call in an old chat rings
-+engine/src/main/kotlin/studio/engine/director/CallTrack.kt
-+?.takeIf { it.kind in CALL_EVENTS && !book.isOld(context) }
-+?.takeIf { it.kind in CALL_EVENTS }
-+
-+09 the closed line is gone at once
-+engine/src/main/kotlin/studio/engine/director/CallPlayback.kt
-+private const val CLOSED_MS = 1_800L
-+private const val CLOSED_MS = 800L
-+
-+03 a typing pushes the next moment
-+engine/src/main/kotlin/studio/engine/director/SpanRun.kt
-+moment - dots.duration(ctx, item)
-+moment
-diff --git a/docs/book3/notes/p64-breaks/b3.txt b/docs/book3/notes/p64-breaks/b3.txt
-new file mode 100644
-index 00000000..e3fa9a05
---- /dev/null
-+++ b/docs/book3/notes/p64-breaks/b3.txt
-@@ -0,0 +1,39 @@
-+02 the same question asked again after a hint starts anew
-+engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
-+if (fuse?.interaction != interaction) fuse = Fuse(interaction, Countdown(ms), closesAt)
-+fuse = Fuse(interaction, Countdown(ms), closesAt)
-+
-+09 a question on the line runs while it still rings
-+engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
-+queue.isEmpty() && !hidden
-+queue.isEmpty()
-+
-+03 the second row of a message begins the evening again
-+engine/src/main/kotlin/studio/engine/director/SpanRun.kt
-+|| current.pace == Pace.INSTANT || clocks.span?.opens(now, until) == true) return
-+|| current.pace == Pace.INSTANT) return
-+
-+08 a call that is open is gone when somebody writes
-+engine/src/main/kotlin/studio/engine/director/CallTrack.kt
-+if (state !is CallState.Connected) state = CallState.Idle
-+state = CallState.Idle
-+
-+09 whoever places a call is not brought back
-+engine/src/main/kotlin/studio/engine/director/CallTrack.kt
-+if (book.onTheLine(to) != null && book.onTheLine(from) == null) cameFrom = from
-+if (waits && book.onTheLine(to) != null && book.onTheLine(from) == null && state is CallState.Ringing) cameFrom = from
-+
-+09 a ring that leads nowhere can be taken
-+engine/src/main/kotlin/studio/engine/director/CallTrack.kt
-+?.takeIf { it.answers }?.from
-+?.from
-+
-+10 a ring that only tells its length was never taken
-+engine/src/main/kotlin/studio/engine/query/CallFold.kt
-+letGo && calls[it].way in untaken
-+calls[it].way in untaken
-+
-+04 a question comes back from a save as one he has not seen
-+engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
-+fuse = Fuse(interaction, clock, closesAt, seen = true)
-+fuse = Fuse(interaction, clock, closesAt)
-diff --git a/docs/book3/notes/p64-breaks/b4.txt b/docs/book3/notes/p64-breaks/b4.txt
-new file mode 100644
-index 00000000..ca504211
---- /dev/null
-+++ b/docs/book3/notes/p64-breaks/b4.txt
-@@ -0,0 +1,44 @@
-+10 an end inside an answer is nowhere
-+engine/src/main/kotlin/studio/engine/query/CallFold.kt
-+.any { option -> option.outcome.any { it.holds(event) } }
-+.any { option -> option.outcome.isEmpty() && option.outcome.any { it.holds(event) } }
-+
-+10 whoever rang before swallows the call of somebody else
-+engine/src/main/kotlin/studio/engine/query/CallFold.kt
-+                call.contact == contact\n
-+                call.contact != null\n
-+
-+10 a call on the screen stands in the log already
-+engine/src/main/kotlin/studio/engine/query/CallLog.kt
-+!live || phone != hand || index != fold.open
-+!live || phone != hand || index >= NONE
-+
-+03 an evening goes on by itself under Untimed
-+engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
-+get() = span?.clock.takeIf { policy != TimePolicy.Untimed }
-+get() = span?.clock
-+
-+02 a time that is over is told twice
-+engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
-+it.copy(clock = it.clock.endingAfter(NOW), called = true)
-+it.copy(clock = it.clock.endingAfter(NOW))
-+
-+09 a locked phone cannot be answered
-+engine/src/main/kotlin/studio/engine/director/CallPlayback.kt
-+            (it == ctx || it == current.focus)
-+            it == ctx && !current.locked
-+
-+09 the phone never gives up the screen
-+engine/src/main/kotlin/studio/engine/director/CallPlayback.kt
-+return if (rings) SIX_RINGS_MS else profile.nudgeMs
-+return profile.nudgeMs
-+
-+08 the clock runs past an end that may still come
-+engine/src/main/kotlin/studio/engine/director/CallBook.kt
-+Road(maxOf(one.speechMs, other.speechMs), minOf(one.seconds, other.seconds))
-+Road(maxOf(one.speechMs, other.speechMs), maxOf(one.seconds, other.seconds))
-+
-+08 the clock of a call runs backwards
-+engine/src/main/kotlin/studio/engine/director/CallTrack.kt
-+book.reaches(place, saidMs).coerceAtLeast(from)
-+book.reaches(place, saidMs)
-diff --git a/docs/book3/notes/p64-breaks/c2.txt b/docs/book3/notes/p64-breaks/c2.txt
-new file mode 100644
-index 00000000..47f6b084
---- /dev/null
-+++ b/docs/book3/notes/p64-breaks/c2.txt
-@@ -0,0 +1,79 @@
-+05 a question that waits for the right answer may run out
-+script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt
-+if (asked.resolve == Resolution.RETRY) {
-+if (asked.resolve == Resolution.RETRY && asked.tool == FIELD) {
-+
-+05 as many timed stretches as he likes
-+script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt
-+.drop(pacing.timedStretches)) {
-+.drop(pacing.timedStretches + spans.size)) {
-+
-+05 a page may hold him back in real time
-+script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt
-+return op is Op.Page || (
-+return (
-+
-+05 a timed stretch may last any time
-+script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt
-+if (span.capMs !in seconds) {
-+if (span.capMs !in seconds && span.capMs == 0L) {
-+
-+05 a stretch may hold any word
-+script/compiler/src/main/kotlin/studio/script/compiler/bind/ClockValues.kt
-+ && keys.all { it in stretchKeys }
-+-
-+
-+11 two options may have one role
-+script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt
-+roles.distinct().size < roles.size -> {
-+roles.distinct().size > roles.size -> {
-+
-+11 a role stands where nothing rings
-+script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt
-+!pack.ringsAt(pc) ->
-+!pack.ringsAt(pc) && pc < 0 ->
-+
-+11 a message that nobody can read
-+script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt
-+message != null && message.say == null ->
-+message != null && message.say == "" ->
-+
-+11 a hand calls without a phone app
-+script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt
-+source.manifest.apps.none { it.kind == CALLS_APP } ->
-+source.manifest.apps.isEmpty() ->
-+
-+18 a fork may lie in a clip
-+script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt
-+val lost = lost(piece).firstOrNull() ?: return null
-+val lost = lost(piece).firstOrNull { it < 0 } ?: return null
-+
-+18 nobody asks the owner
-+script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt
-+filmed.toSet() - files.people
-+filmed.toSet() - files.people - filmed.toSet()
-+
-+18 a clip may stand outside
-+script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt
-+else -> inside.firstOrNull { ops[it] is Op.Say } ?: inside.firstOrNull()
-+else -> inside.firstOrNull { ops[it] is Op.Say } ?: places.firstOrNull()
-+
-+07 the player can ring himself
-+script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt
-+resolve(name)?.takeIf { it.kind != ContactKind.ME }?.id
-+resolve(name)?.id
-+
-+07 two Hindi names share one line
-+script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt
-+return line?.id ?: ThreadId("call-${other.value}")
-+return line?.id ?: ThreadId("call-" + Slug.of(name.title))
-+
-+07 whoever did not hang up may be forgotten
-+script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt
-+        neverEnds(half ?: return)\n
-+        if (half == null) return\n
-+
-+07 a second call may begin in the first
-+script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt
-+if (open != null) return refuse(ref, CallProblems.BUSY)
-+if (open != null) return
-diff --git a/docs/book3/notes/p64-breaks/c3.txt b/docs/book3/notes/p64-breaks/c3.txt
-new file mode 100644
-index 00000000..d5ff336e
---- /dev/null
-+++ b/docs/book3/notes/p64-breaks/c3.txt
-@@ -0,0 +1,79 @@
++++ b/docs/book3/notes/p64-breaks/W.txt
+@@ -0,0 +1,74 @@
 +05 the minute is taken from the road that came first
 +script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt
 +now = listOfNotNull(now, roads.remove(pc)).maxOrNull()
@@ -447,11 +175,116 @@ index 00000000..d5ff336e
 +script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt
 +if (thread(item.ref)?.kind == ThreadKind.ARCHIVE) spoken(item.ref) else event(item)
 +event(item)
+diff --git a/docs/book3/notes/p64-breaks/Y.txt b/docs/book3/notes/p64-breaks/Y.txt
+new file mode 100644
+index 00000000..ff49d03d
+--- /dev/null
++++ b/docs/book3/notes/p64-breaks/Y.txt
+@@ -0,0 +1,79 @@
++09 whoever places a call is not brought back
++engine/src/main/kotlin/studio/engine/director/CallTrack.kt
++if (book.onTheLine(to) != null && book.onTheLine(from) == null) cameFrom = from
++if (waits && book.onTheLine(to) != null && book.onTheLine(from) == null && state is CallState.Ringing) cameFrom = from
++
++09 a ring that leads nowhere can be taken
++engine/src/main/kotlin/studio/engine/director/CallTrack.kt
++?.takeIf { it.answers }?.from
++?.from
++
++04 a question comes back from a save as one he has not seen
++engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
++fuse = Fuse(interaction, clock, closesAt, seen = true)
++fuse = Fuse(interaction, clock, closesAt)
++
++07 two Hindi names share one line
++script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt
++return line?.id ?: ThreadId("call-${other.value}")
++return line?.id ?: ThreadId("call-" + Slug.of(name.title))
++
++10 an end inside an answer is nowhere
++engine/src/main/kotlin/studio/engine/query/CallFold.kt
++.any { option -> option.outcome.any { it.holds(event) } }
++.any { option -> option.outcome.isEmpty() && option.outcome.any { it.holds(event) } }
++
++10 whoever rang before swallows the call of somebody else
++engine/src/main/kotlin/studio/engine/query/CallFold.kt
++                call.contact == contact\n
++                call.contact != null\n
++
++10 a call on the screen stands in the log already
++engine/src/main/kotlin/studio/engine/query/CallLog.kt
++!live || phone != hand || index != fold.open
++!live || phone != hand || index >= NONE
++
++03 an evening goes on by itself under Untimed
++engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
++get() = span?.clock.takeIf { policy != TimePolicy.Untimed }
++get() = span?.clock
++
++02 a time that is over is told twice
++engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
++it.copy(clock = it.clock.endingAfter(NOW), called = true)
++it.copy(clock = it.clock.endingAfter(NOW))
++
++09 a locked phone cannot be answered
++engine/src/main/kotlin/studio/engine/director/CallPlayback.kt
++            (it == ctx || it == current.focus)
++            it == ctx && !current.locked
++
++09 the phone never gives up the screen
++engine/src/main/kotlin/studio/engine/director/CallPlayback.kt
++return if (rings) SIX_RINGS_MS else profile.nudgeMs
++return profile.nudgeMs
++
++08 the clock runs past an end that may still come
++engine/src/main/kotlin/studio/engine/director/CallBook.kt
++Road(maxOf(one.speechMs, other.speechMs), minOf(one.seconds, other.seconds))
++Road(maxOf(one.speechMs, other.speechMs), maxOf(one.seconds, other.seconds))
++
++08 the clock of a call runs backwards
++engine/src/main/kotlin/studio/engine/director/CallTrack.kt
++book.reaches(place, saidMs).coerceAtLeast(from)
++book.reaches(place, saidMs)
 +
 +07 the second end of a call is not its end
 +script/model/src/main/kotlin/studio/script/model/story/CallScript.kt
 +calls[calls.lastIndex] = last.copy(endsAt = pc)
 +calls[calls.lastIndex] = last
++
++05 as many timed stretches as he likes
++script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt
++.drop(pacing.timedStretches)) {
++.drop(pacing.timedStretches + spans.size)) {
++
++09 a tap hurries the ring
++engine/src/main/kotlin/studio/engine/director/CallPlayback.kt
++if (rhythm == Pace.INSTANT) Pace.INSTANT else Pace.NORMAL
++rhythm
+diff --git a/docs/book3/notes/p64-breaks/Z.txt b/docs/book3/notes/p64-breaks/Z.txt
+new file mode 100644
+index 00000000..b4bd1f96
+--- /dev/null
++++ b/docs/book3/notes/p64-breaks/Z.txt
+@@ -0,0 +1,19 @@
++04 a save forgets what has run since the last tick
++engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
++val clock = if (asking) open.clock.spend(ms, policy) else open.clock
++val clock = open.clock
++
++02 the same question asked again after a hint starts anew
++engine/src/main/kotlin/studio/engine/director/ClockTrack.kt
++if (fuse?.interaction != interaction) fuse = Fuse(interaction, Countdown(ms), closesAt)
++fuse = Fuse(interaction, Countdown(ms), closesAt)
++
++08 a call that is open is gone when somebody writes
++engine/src/main/kotlin/studio/engine/director/CallTrack.kt
++if (state !is CallState.Connected) state = CallState.Idle
++state = CallState.Idle
++
++05 a stretch may hold any word
++script/compiler/src/main/kotlin/studio/script/compiler/bind/ClockValues.kt
++ && keys.all { it in stretchKeys }
++-
 diff --git a/docs/book3/notes/p64-breaks/chk.py b/docs/book3/notes/p64-breaks/chk.py
 new file mode 100644
 index 00000000..a5be729a
@@ -468,14 +301,15 @@ index 00000000..a5be729a
 +        if n!=1: print(p,r[0],'found',n)
 diff --git a/docs/book3/notes/p64-breaks/many.py b/docs/book3/notes/p64-breaks/many.py
 new file mode 100644
-index 00000000..12ffa792
+index 00000000..a56f9046
 --- /dev/null
 +++ b/docs/book3/notes/p64-breaks/many.py
-@@ -0,0 +1,25 @@
+@@ -0,0 +1,26 @@
 +"""many.py <rules> <gradle args...>: breaks all rules of the file at once in the worktree it is run from, runs one build with
 +--continue, prints which tests fell with their message, and puts every file back.
 +A rule: name / file / old / new, one line each (use \\n inside), blank line between rules."""
-+import subprocess,sys,os,re,glob,time
++import subprocess,sys,os,re,glob,time,signal
++signal.signal(signal.SIGTERM,lambda *_: sys.exit(1))
 +rules=[b.split('\n') for b in open(sys.argv[1]).read().strip('\n').split('\n\n')]
 +rules=[(n,f,o,'' if w=='-' else w) for n,f,o,w in rules]
 +keep={}
@@ -497,6 +331,57 @@ index 00000000..12ffa792
 +        for n,c,m in bad: print('FELL',c.split('.')[-1]+'.'+n,'|',m[:220].replace('\n',' '))
 +finally:
 +    for f,s in keep.items(): open(f,'w').write(s)
+diff --git a/engine/src/main/kotlin/studio/engine/director/CallPlayback.kt b/engine/src/main/kotlin/studio/engine/director/CallPlayback.kt
+index 2c82c78d..baf2f63a 100644
+--- a/engine/src/main/kotlin/studio/engine/director/CallPlayback.kt
++++ b/engine/src/main/kotlin/studio/engine/director/CallPlayback.kt
+@@ -147,7 +147,7 @@ internal fun Playback.decide(step: Step) {
+     calls.role = null
+     val closed = step.emits.firstNotNullOfOrNull { it as? Emit.Closed } ?: return
+     val roles = pack.callRoles(closed.interaction)
+-    if (roles.isEmpty() || !calls.waits) return
++    if (roles.isEmpty() || !calls.waits || step.emits.any { it is Emit.ItemAdded && rangSince(it.item) }) return
+     val role =
+         step.world.pending
+             .attempt(closed.interaction)
+@@ -162,6 +162,10 @@ internal fun Playback.decide(step: Step) {
+     showCall()
+ }
+ 
++/** After a restore his answer is told again. What has rung behind it is another call, and he has not decided about that. */
++private fun Playback.rangSince(item: Item): Boolean =
++    item.seq <= current.revealed && (item as? Item.Pill)?.event?.kind in setOf(CALL_INCOMING, CALL_DIALING)
++
+ private fun Playback.openLine() {
+     calls.comes(current.focus, calls.line)
+     current = current.copy(focus = calls.line)
+diff --git a/engine/src/main/kotlin/studio/engine/query/CallLog.kt b/engine/src/main/kotlin/studio/engine/query/CallLog.kt
+index 814c995b..624a2fbb 100644
+--- a/engine/src/main/kotlin/studio/engine/query/CallLog.kt
++++ b/engine/src/main/kotlin/studio/engine/query/CallLog.kt
+@@ -57,17 +57,19 @@ public fun SessionState.callLog(
+ 
+ /** What has been said in the call on the screen, in its order. When the call goes, its words go with it. */
+ public fun SessionState.callWords(): PersistentList<Item> {
++    val now = call
+     val with =
+-        when (val now = call) {
++        when (now) {
+             is CallState.Connected -> now.with
+             is CallState.Ended -> now.with
+             is CallState.Dialing, is CallState.Ringing, CallState.Idle -> return persistentListOf()
+         }
+-    val spoken = setOf(CallLog.Way.Answered, CallLog.Way.Placed)
++    // What has its length already is the call before this one: he is on the line, and nobody has said a word yet.
+     val from =
+         view
+             .calls()
+-            .lastOrNull { it.contact == with && it.way in spoken }
++            .lastOrNull { it.contact == with }
++            ?.takeUnless { now is CallState.Connected && it.seconds != null }
+             ?.rows
+             ?.first ?: return persistentListOf()
+     val lines =
 diff --git a/engine/src/test/kotlin/studio/engine/CallLogEdgesTest.kt b/engine/src/test/kotlin/studio/engine/CallLogEdgesTest.kt
 index 220b91ca..4a95ec3a 100644
 --- a/engine/src/test/kotlin/studio/engine/CallLogEdgesTest.kt
@@ -608,6 +493,20 @@ index ff78deae..17b2ed4c 100644
          const val FIRST = 0
          const val SECOND = 1
          const val THIRD = 2
+diff --git a/engine/src/test/kotlin/studio/engine/RingTest.kt b/engine/src/test/kotlin/studio/engine/RingTest.kt
+index 236832ed..9fe54deb 100644
+--- a/engine/src/test/kotlin/studio/engine/RingTest.kt
++++ b/engine/src/test/kotlin/studio/engine/RingTest.kt
+@@ -41,8 +41,8 @@ internal class RingTest {
+             )
+         for (road in roads) {
+             CallLoop(CallStory(listOf(inChat, event("incoming")) + road)).use { v ->
+-                v.until { call is CallState.Ringing }
+                 v.now { setPace(Pace.FAST) }
++                v.until { call is CallState.Ringing }
+                 v.now { hurry() }
+                 // To open the line of somebody who has no words does not take the call.
+                 v.answer()
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/CallEndsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/CallEndsTest.kt
 index 899334d9..9021591c 100644
 --- a/script/compiler/src/test/kotlin/studio/script/compiler/CallEndsTest.kt
@@ -635,10 +534,10 @@ index 899334d9..9021591c 100644
          val maa = "- [ok] Bye => * Voice call ended · Maa · 0 min 05 sec"
 diff --git a/sim/src/test/kotlin/studio/sim/CallsInARowTest.kt b/sim/src/test/kotlin/studio/sim/CallsInARowTest.kt
 new file mode 100644
-index 00000000..875cee48
+index 00000000..e631cf0e
 --- /dev/null
 +++ b/sim/src/test/kotlin/studio/sim/CallsInARowTest.kt
-@@ -0,0 +1,154 @@
+@@ -0,0 +1,164 @@
 +package studio.sim
 +
 +import org.junit.Rule
@@ -663,15 +562,20 @@ index 00000000..875cee48
 +
 +    @Test
 +    fun wheneverThePhoneDiesTheSameCallsGoOn() {
-+        for ((bye, seconds) in listOf(FIRST to LONG, SECOND to SHORT)) {
-+            val answers = listOf(RING to SECOND, ON_THE_LINE to bye).associate { (at, it) -> at to Input.Choose(at, it) }
-+            val whole = play(answers)
-+            val log = listOf(HER to null, HER to seconds, HIM to SHORTEST)
-+            for (policy in TimePolicy.entries) assertEquals(whole.last().log(), play(answers, policy).last().log())
-+            assertEquals(log, whole.last().log().map { (who, _, lasted) -> who to lasted })
-+            assertEquals(listOf(Way.Declined, Way.Answered, Way.Answered), whole.last().log().map { it.second })
-+            val moments = whole.distinctBy { listOf(it.view.revealed, it.call::class, it.director.mode) }
-+            for (moment in moments.dropLast(SECOND)) survives(moment, answers, whole.last())
++        for ((ring, first) in listOf(FIRST to (Way.Answered to FIRST_CALL), SECOND to (Way.Declined to null))) {
++            for ((bye, seconds) in listOf(FIRST to LONG, SECOND to SHORT)) {
++                val answers =
++                    listOf(RING to ring, ON_THE_LINE to bye).associate { (at, it) ->
++                        at to
++                            Input.Choose(at, it)
++                    }
++                val whole = play(answers)
++                val log = listOf(HER to first, HER to (Way.Answered to seconds), HIM to (Way.Answered to SHORTEST))
++                assertEquals<Any>(log, whole.last().log())
++                for (policy in TimePolicy.entries) assertEquals(whole.last().log(), play(answers, policy).last().log())
++                val moments = whole.distinctBy { it.at() }
++                for (moment in moments.dropLast(SECOND)) survives(moment, answers, whole.last())
++            }
 +        }
 +    }
 +
@@ -679,7 +583,10 @@ index 00000000..875cee48
 +    @Test
 +    fun aNewCallBeginsWithoutTheWordsOfTheLastOne() {
 +        val frames = play(listOf(RING, ON_THE_LINE).associateWith { Input.Choose(it, FIRST) })
-+        val taken = frames.zipWithNext().filter { (before, now) -> before.who()?.startsWith("rings") == true && now.call is CallState.Connected }
++        val taken =
++            frames.zipWithNext().filter { (before, now) ->
++                before.call is CallState.Ringing && now.call is CallState.Connected
++            }
 +        assertEquals(List(THREE) { emptyList<Item>() }, taken.map { (_, now) -> now.callWords().toList() })
 +    }
 +
@@ -712,14 +619,15 @@ index 00000000..875cee48
 +
 +    private fun SessionState.at() = Triple(view.revealed, call::class.simpleName, director.mode)
 +
++    /** Before the first word it rings again: nobody has heard that he picked up. */
 +    private fun SessionState.who(): String? =
 +        when (val now = call) {
-+            is CallState.Ringing -> "rings ${now.from.value}"
-+            is CallState.Connected -> "speaks ${now.with.value}"
++            is CallState.Ringing -> now.from.value
++            is CallState.Connected -> now.with.value
 +            else -> null
 +        }
 +
-+    private fun SessionState.log() = callLog().calls.map { Triple(it.contact?.value, it.way, it.seconds) }
++    private fun SessionState.log() = callLog().calls.map { it.contact?.value to (it.way to it.seconds) }
 +
 +    private companion object {
 +        const val RING = 0
@@ -727,6 +635,7 @@ index 00000000..875cee48
 +        const val FIRST = 0
 +        const val SECOND = 1
 +        const val THREE = 3
++        const val FIRST_CALL = 7
 +        const val SHORT = 5
 +        const val LONG = 40
 +        const val SHORTEST = 9
@@ -793,6 +702,35 @@ index 00000000..875cee48
 +        """
 +    }
 +}
+diff --git a/sim/src/test/kotlin/studio/sim/StoredPhone.kt b/sim/src/test/kotlin/studio/sim/StoredPhone.kt
+index b153668b..8165e971 100644
+--- a/sim/src/test/kotlin/studio/sim/StoredPhone.kt
++++ b/sim/src/test/kotlin/studio/sim/StoredPhone.kt
+@@ -6,6 +6,7 @@ import kotlinx.coroutines.CoroutineDispatcher
+ import kotlinx.coroutines.flow.MutableStateFlow
+ import kotlinx.coroutines.launch
+ import studio.engine.director.DirectorMode
++import studio.engine.director.TimePolicy
+ import studio.engine.save.AtomicStore
+ import studio.engine.session.FileSpace
+ import studio.engine.session.Intent
+@@ -85,9 +86,16 @@ internal class StoredPhone(
+         val notice = director.notices.lastOrNull()
+         return when {
+             director.locked -> Intent.Unlock(notice)
++
+             director.mode == DirectorMode.WAITING_FOCUS && notice != null -> Intent.Focus(notice.context)
++
+             director.ready != null -> Intent.Play(Input.Send)
++
+             director.mode == DirectorMode.IDLE -> answer(state)
++
++            // Without a clock her line stays until he taps.
++            director.timePolicy == TimePolicy.Untimed -> Intent.Hurry
++
+             else -> null
+         }
+     }
 diff --git a/sim/src/test/kotlin/studio/sim/WaitPolicyTest.kt b/sim/src/test/kotlin/studio/sim/WaitPolicyTest.kt
 index 6d895fd4..8fdc0e6e 100644
 --- a/sim/src/test/kotlin/studio/sim/WaitPolicyTest.kt
