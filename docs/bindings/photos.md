@@ -3,6 +3,9 @@
 In `eNN.bind.toml`. A picture that arrives in a conversation is in the gallery already. Write a row when its file has something to say about
 itself, when it lies in an album, or when nobody ever sent it.
 
+A row counts only for its own episode, and so does a picture that somebody sends: the next evening its conversation keeps the words and not the
+picture. If a later episode asks about it, write its row there again.
+
 The player opens them in the gallery, and the phone has one only when `title.toml` lists it. A draft warns of rows without a gallery, a release stops:
 
 ```toml
@@ -35,7 +38,7 @@ edited = false
 | `photo` | `kind` | `photo`, `screenshot` or `clip`. Left out: `photo`. |
 | `photo` | `burst` | One word shared by all frames of one press of the shutter, two at least. |
 | `photo` | `at` | The line that adds it, as in every binding. Left out: it was there before the episode, so a picture that somebody else sends needs it, and never a line above that message. |
-| `photo` | `deleted` | When the owner threw it away. It then lies among the deleted ones until its days are over. |
+| `photo` | `deleted` | When the owner threw it away. It then lies among the deleted ones until its days are over. When that is before the episode begins, nobody can see it and the compiler says so. |
 | `photo` | `made` | When the shutter closed, by the file. Never later than a message that sends it. |
 | `photo` | `device` | What took it, by the file. |
 | `photo` | `place` | Where it was taken, by the file. |

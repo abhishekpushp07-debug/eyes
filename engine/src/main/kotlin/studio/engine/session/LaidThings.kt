@@ -10,7 +10,8 @@ import studio.script.model.ir.Target
 
 // What he has laid down and not handed in yet lies in the save, one part for each question that has a table. A part is
 // a Target.Pick with the number of its question, and behind it the things in their order. Nothing is an empty place,
-// and it stays where it is. A message is kept by its row, never by its words. Only the tool knows what the things mean.
+// and it stays where it is. A message is kept by its row, never by its words; the second number of the Pick only tells
+// whether they are still the same. Only the tool knows what the things mean.
 
 /** Each thing beside the question on whose table it lies. An older save has things without one. */
 private fun List<Target>.byTable(): List<Pair<Int?, Target>> {
@@ -28,6 +29,21 @@ internal fun SessionState.laid(question: Int): List<Target> =
         .filter { (table, thing) -> table == question && thing !is Target.Pick }
         .map { it.second }
 
+/** A number for the words that he read on this table. Null where no message lies. */
+internal fun words(things: List<Target>): Int? =
+    things
+        .filterIsInstance<Target.Message>()
+        .map { it.fragment }
+        .ifEmpty { null }
+        ?.hashCode()
+
+/** The number of the words as they were when he laid them there. Null when no message lay there, and in an older save. */
+internal fun SessionState.wordsOf(question: Int): Int? =
+    viewState.player.laid
+        .filterIsInstance<Target.Pick>()
+        .lastOrNull { it.index == question }
+        ?.option
+
 /** Only a question that is open in this playback has a table. The tables of the others stay as they are. */
 internal fun SessionState.withLaid(intent: Intent.Lay): ViewState {
     val open = intent.playback == playback && status == SessionStatus.PLAYING && question(intent.question) != null
@@ -39,7 +55,8 @@ internal fun SessionState.withLaid(intent: Intent.Lay): ViewState {
             .map { it.second }
     val things = intent.things.filter { it !is Target.Pick }.map(view.raw::reference)
     // Words that belong to no row stay out of the save, and their place stays empty.
-    val laid = others + Target.Pick(intent.question) + things.map { if (it.hasText()) Nothing else it }
+    val laid =
+        others + Target.Pick(intent.question, words(intent.things)) + things.map { if (it.hasText()) Nothing else it }
     if (laid.size > MAX_ENTRIES) return viewState
     return viewState.copy(player = viewState.player.copy(laid = laid.toPersistentList()))
 }

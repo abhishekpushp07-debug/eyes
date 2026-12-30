@@ -2,11 +2,16 @@ package studio.sim
 
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
+import studio.kernel.ProblemCode
+import studio.script.compiler.checkSeason
+import studio.script.compiler.read.ManifestReader
+import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** A robot answers from a file only when the player can open it, and says on which road he comes without his proof. */
@@ -22,6 +27,17 @@ internal class ProofInHandTest {
         binding: String = ASK,
         papers: String = PAPERS,
     ): PlaytestResult {
+        val made = title(gate, first, second, binding, papers).let { EmittedTitle(it, folder.newFolder().toPath()) }
+        return Playtest(made.inputs.title, made.episodes, emptyList()).run(20, 1)
+    }
+
+    private fun title(
+        gate: String,
+        first: String,
+        second: String,
+        binding: String,
+        papers: String,
+    ): Path {
         val root = folder.newFolder().toPath().resolve("lamp")
         val season = root.resolve("seasons/s1").createDirectories()
         root.resolve("title.toml").writeText(TITLE)
@@ -32,8 +48,7 @@ internal class ProofInHandTest {
         season.resolve("e2.story").writeText("= EP 2 | Two | 4 Mar 2031 | Two\n@ Nell\n$second\n! End\n")
         season.resolve("e1.bind.toml").writeText(papers + here)
         season.resolve("e2.bind.toml").writeText(later)
-        val made = EmittedTitle(root, folder.newFolder().toPath())
-        return Playtest(made.inputs.title, made.episodes, emptyList()).run(20, 1)
+        return root
     }
 
     private val PlaytestResult.stops get() = report.stops
@@ -105,7 +120,104 @@ internal class ProofInHandTest {
         assertEquals(20, season.found.single().without)
     }
 
+    /** The phone forgets a deleted picture at midnight, and nobody can point at what his phone has forgotten. */
+    @Test
+    fun aPictureWhoseDaysEndAtMidnightIsNotInHandAfterIt() {
+        fun asked(minute: String): PlaytestResult {
+            val late = "@ Nell\n23:50 Nell: Look at my gate.\n$minute Nell: Now tell me.\n$FIND"
+            return play("'always'", late, binding = MADE + photo("deleted = \"1 Feb 2031, 10.00\"\n"))
+        }
+        assertEquals(ended, asked("23:55").stops.first(), "its last day")
+        val gone = asked("00:10")
+        assertEquals(still, gone.stops.first())
+        assertEquals(20, gone.found.single().without)
+    }
+
+    /** Tonight's gallery holds what tonight's rows bring, and an old conversation keeps only the words of a picture. */
+    @Test
+    fun aPictureOfTheEveningBeforeIsNotInHandTonight() {
+        for ((first, row) in listOf(HELLO to photo(), "$HELLO [photo]" to SENT)) {
+            val once = play("'always'", first, FIND, binding = MADE, papers = PAPERS + row)
+            assertEquals(listOf(ended, still), once.stops, row)
+            assertEquals("s1.e2:3", once.found.single().place)
+            val again = play("'always'", first, FIND, binding = MADE + photo(), papers = PAPERS + row)
+            assertEquals(listOf(ended, ended), again.stops, row)
+        }
+    }
+
+    /**
+     * The evening comes to its question at five to midnight, and the picture has this one day left. No minute of the story
+     * passes while a question waits, so he may read as long as he likes and be wrong as often as he likes.
+     */
+    @Test
+    fun whatHeIsAskedAboutStaysWhileHeReads() {
+        val night = "@ Nell\n23:55 Nell: Look at my gate.\n$FIND\n@ Nell\n00:05 Nell: Good."
+        val dying = MADE + photo("deleted = \"1 Feb 2031, 10.00\"\n")
+        val made = EmittedTitle(title("'always'", night, HELLO, dying, PAPERS), folder.newFolder().toPath())
+        made.inputs.atItsQuestion(FIRST) {
+            repeat(TRIES) {
+                read(NIGHT_AND_DAY)
+                answer(NOBODY)
+                assertTrue(asks && shows("gate"), "after $it tries")
+            }
+            answer(LORNE)
+            assertFalse(asks, "and then he finds it")
+            assertFalse(shows("gate"), "after midnight it is gone")
+        }
+    }
+
+    /** The writer's check, the robot and the phone in his hand say the same of one picture, whether it is there or not. */
+    @Test
+    fun writerRobotAndPhoneAgreeOnEveryPicture() {
+        val night = "@ Nell\n23:50 Nell: Look at my gate.\n%s Nell: Now tell me.\n$FIND"
+        val dying = MADE + photo("deleted = \"1 Feb 2031, 10.00\"\n")
+        val late = MADE + photo("at = 'message(nell, \"I send you\")'\n")
+        val there =
+            listOf(
+                shown("$HELLO\n$FIND", binding = MADE + photo()),
+                shown("$HELLO\n$LIST\n$FIND", binding = late),
+                shown("$HELLO [photo]\n$FIND", binding = MADE + SENT),
+                shown(night.format("23:55"), binding = dying),
+                shown(HELLO, FIND, MADE + photo(), PAPERS + photo()),
+            )
+        val away =
+            listOf(
+                shown("$HELLO\n$FIND\n$LIST", binding = late),
+                shown(night.format("00:10"), binding = dying),
+                shown(HELLO, FIND, MADE, PAPERS + photo()),
+                shown("$HELLO [photo]", FIND, MADE, PAPERS + SENT),
+            )
+        assertEquals(List(there.size) { Triple(true, true, true) }, there, "writer, robot, phone")
+        assertEquals(List(away.size) { Triple(false, false, false) }, away, "writer, robot, phone")
+    }
+
+    /** Whether the check lets the question pass, whether the robot can answer it, and whether the picture lies on the phone. */
+    private fun shown(
+        first: String,
+        second: String = "10:00 Nell: Good night.",
+        binding: String,
+        papers: String = PAPERS,
+    ): Triple<Boolean, Boolean, Boolean> {
+        val root = title("'always'", first, second, binding, papers)
+        val source = checkNotNull(ManifestReader.read(root).getOrNull())
+        val told = checkSeason(source, source.manifest.seasons.single()).problems
+        val made = EmittedTitle(root, folder.newFolder().toPath())
+        val robot = Playtest(made.inputs.title, made.episodes, emptyList()).run(20, 1).stops
+        val evening = if ("FIND" in second) 1 else 0
+        return Triple(
+            told.none { it.code == ProblemCode.STORY_ANSWER_ABSENT },
+            robot[evening] == ended,
+            made.inputs.atItsQuestion(evening) { shows("gate") },
+        )
+    }
+
     private companion object {
+        const val FIRST = 0
+        const val LORNE = 0
+        const val NOBODY = 1
+        const val TRIES = 3
+        const val NIGHT_AND_DAY = 24 * 60
+        const val SENT = "[[art]]\nat = 'message(nell, \"Look at\")'\nassets = [\"gate\"]\nalt = \"A gate.\"\n"
         const val MOVED = "@ Nell\n10:00 Nell: She moved in on the fourteenth of July."
         const val HELLO = "@ Nell\n10:00 Nell: Look at the list."
         const val LIST = "10:03 Nell: I send you the list."
@@ -123,6 +235,11 @@ targets = ['line(keys, 2)']
 at = "Nobody"
 targets = ['line(keys, 1)']
 """
+        val MADE = ASK.replace("line(keys, 2)", "detail(gate, made)")
+
+        fun photo(more: String = "") =
+            "[[photo]]\nasset = \"gate\"\n${more}made = \"30 Jan 2031, 08.02\"\ndevice = \"Rear camera\"\n"
+
         const val LOCK = """
 [[lock]]
 id = "shed"
