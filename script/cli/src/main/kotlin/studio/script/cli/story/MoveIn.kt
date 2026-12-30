@@ -106,7 +106,7 @@ internal class MoveIn(
         // A chapter that the title has under another name keeps that name.
         val named = chapters.map { it.copy(name = held[it.number]?.single() ?: it.name) }
         for (chapter in named) chapter.version(into)?.let { found.versions[chapter.number] = it }
-        val sealed = Seal.take(named, into, move.replace)
+        val sealed = Seal.take(named, into, move.replace, played = title.rows().values)
         val names = sealed.getOrNull()?.sums?.keys ?: return refused(sealed.problemsOrEmpty())
         val all = held.mapValues { it.value.single() } + named.associate { it.number to it.name }
         val there =
@@ -178,7 +178,8 @@ internal class MoveIn(
                 .filter { it.severity == Severity.WARNING && it.code !in shown }
                 .mapNotNull { problem -> problem.ref?.let { Doubt(problem.code.name, it) } }
         val (open, noticed) = warned.partition { it.code in Questions.rows }
-        val doubts = loose + open + Skeleton.renamed(source, season) + Skeleton.open(Skeleton.files(exchange.folder))
+        val own = open + found.versions.flatMap { (number, version) -> version.slipped(bindings(number)) }
+        val doubts = loose + own + Skeleton.renamed(source, season) + Skeleton.open(Skeleton.files(exchange.folder))
         val questions = Questions(::line).of(doubts, Questions.answered(move.place))
         val look = Emitter.look(source).getOrNull()
         val toMake = look?.needs.orEmpty().filter { need -> need.lacks.any { it in made } }
@@ -214,21 +215,21 @@ internal class MoveIn(
         return if (old == null || old == new) null else NewVersion(name, old.lines(), new.lines())
     }
 
-    /** A fault in the bindings of a chapter that was replaced, when it speaks of a line that is gone. */
+    /**
+     * A fault in what is bound to a chapter that was replaced, when it speaks of a line that is gone. Its own bindings are asked
+     * first. A file, a row of the book and the bindings of another evening can hang on that line as well.
+     */
     private fun lost(ref: SourceRef?): Doubt? {
-        val chapter =
-            ref
-                ?.file
-                ?.substringAfterLast('/')
-                ?.takeIf { it.endsWith(BINDING) }
-                ?.removeSuffix(BINDING)
-        val version =
-            found.versions.entries
-                .find { (number) -> "e$number" == chapter }
-                ?.value
-        val binding = ref?.let(::place)?.readLines()
-        return if (version == null || binding == null) null else version.lost(binding, ref.line)
+        val binding = ref?.takeIf { it.file.endsWith(TOML) }?.let(::place)?.readLines() ?: return null
+        val own = ref.file.substringAfterLast('/').removeSuffix(BINDING)
+        val versions = found.versions.entries.sortedByDescending { (number) -> "e$number" == own }
+        // A row that names a line speaks first, in whichever chapter: any other word may stand in a line that is gone by chance.
+        return listOf(NewVersion::points, { _: String -> true }).firstNotNullOfOrNull { rows ->
+            versions.firstNotNullOfOrNull { it.value.lost(binding, ref.line, rows) }
+        }
     }
+
+    private fun bindings(number: Int) = place(SourceRef("e$number$BINDING", FIRST))?.readLines().orEmpty()
 
     /** The text a question stands on, wherever its file is by now. */
     private fun line(ref: SourceRef): String? = place(ref)?.readText()?.lines()?.getOrNull(ref.line.dec())
@@ -263,6 +264,7 @@ internal class MoveIn(
     private companion object {
         const val TITLE = "title.toml"
         const val BINDING = ".bind.toml"
+        const val TOML = ".toml"
         const val FIRST = 1
         val made = setOf(Lack.FILE, Lack.STAND_IN)
 

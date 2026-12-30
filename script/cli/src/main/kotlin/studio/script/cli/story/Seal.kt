@@ -32,18 +32,22 @@ internal object Seal {
     private val hers = Regex("""([0-9a-fA-F]{64}) [ *](.+)""")
     private val chapter = Regex("""e([0-9]{1,9})\.(?:txt|story)""")
 
-    /** A chapter that is sealed already changes only when its number is in [replace], and so does one whose seal is broken. */
+    /**
+     * A chapter that is sealed already changes only when its number is in [replace], and so does one whose seal is broken.
+     * Which files the title has for its chapters, by any name, stands in [played].
+     */
     fun take(
         chapters: List<ChapterFile>,
         into: Path,
         replace: Set<Int> = emptySet(),
         disk: Disk = Disk(),
+        played: Collection<String> = emptySet(),
     ): Outcome<Sealed> =
         try {
             Exchange(into, disk).settle()
             val given = chapters.associate { it.name to it.file.bytes() }
-            val faults = refused(chapters, replace.intersect(chapters.map { it.number }.toSet()), given, into)
-            if (faults.isEmpty()) Outcome.Ok(write(given, into, disk)) else Outcome.Err(faults)
+            val faults = refused(chapters, replace.intersect(chapters.map { it.number }.toSet()), given, into, played)
+            if (faults.isEmpty()) Outcome.Ok(write(given, into, disk, played)) else Outcome.Err(faults)
         } catch (_: IOException) {
             Exchange(into).drop()
             val message = "The chapters could not be copied. Nothing has changed."
@@ -55,13 +59,14 @@ internal object Seal {
         replace: Set<Int>,
         given: Map<String, ByteArray>,
         into: Path,
+        played: Collection<String>,
     ): List<Problem> {
         val sums = into.sums()
         val kept = chapters.filter { it.number !in replace }
         val lost = sums.keys.filterNot { into.resolve(it).exists() }.toSet()
         // What is replaced needs no seal any more, by its name of today and by the one it had. What is lost comes back.
         val whole = given.keys - kept.map { it.name }.toSet() + lost.filter { it in given || number(it) in replace }
-        val broken = broken(into).filterNot { it.ref?.file in whole }
+        val broken = broken(into, played).filterNot { it.ref?.file in whole }
         val named = broken.mapNotNull { it.ref?.file }.toSet()
         val held =
             kept.filter {
@@ -91,7 +96,10 @@ internal object Seal {
     }
 
     /** What no longer is as the writer gave it. A season that never took a sealed chapter has nothing to say. */
-    fun broken(season: Path): List<Problem> {
+    fun broken(
+        season: Path,
+        played: Collection<String> = emptySet(),
+    ): List<Problem> {
         val list = season.resolve(SUMS)
         if (!list.isPlain()) return emptyList()
         val sums = list.rows()
@@ -99,7 +107,7 @@ internal object Seal {
             list.readLines().withIndex().filterNot { row.matches(it.value) }.map { (index) ->
                 fault(SUMS, "This line is no sum of a chapter", index.inc())
             }
-        val renamed = season.renamed(sums)
+        val renamed = season.renamed(sums, played)
         val changed =
             (sums - renamed.keys).mapNotNull { (name, sum) ->
                 val file = season.resolve(name)
@@ -147,6 +155,7 @@ internal object Seal {
         given: Map<String, ByteArray>,
         into: Path,
         disk: Disk,
+        played: Collection<String>,
     ): Sealed {
         val exchange = Exchange(into, disk)
         val made = exchange.open()
@@ -156,7 +165,7 @@ internal object Seal {
         }
         val list = made.resolve(SUMS)
         val numbers = made.chapters()
-        val renamed = made.renamed(made.sums())
+        val renamed = made.renamed(made.sums(), played)
         val names = (numbers.keys + given.keys + made.sums().keys + renamed.values).filter { made.resolve(it).exists() }
         val sums = names.sortedBy { numbers[it] ?: NONE }.associateWith { made.resolve(it).readBytes().sum() }
         disk.write(list, sums.entries.joinToString("") { (name, sum) -> "$sum  $name\n" }.encodeToByteArray())
@@ -176,13 +185,19 @@ internal object Seal {
         code: ProblemCode = ProblemCode.STORY_SEAL_BROKEN,
     ) = Problem(code, Severity.ERROR, message, SourceRef(name, line))
 
-    /** Chapters under another name by now, letter for letter the same. A name with another number is another chapter. */
-    private fun Path.renamed(sums: Map<String, String>): Map<String, String> {
+    /**
+     * Chapters under another name by now, letter for letter the same. A name with another number is another chapter. Of two
+     * with these letters it is the one that is [played]: the other is the writer's own copy, and she may do with it what she likes.
+     */
+    private fun Path.renamed(
+        sums: Map<String, String>,
+        played: Collection<String>,
+    ): Map<String, String> {
         val gone = sums.filterKeys { !resolve(it).exists() }.ifEmpty { return emptyMap() }
         val others =
             listDirectoryEntries()
                 .filter { it.name !in sums && it.extension in ChapterFiles.scripts && it.isPlain() }
-                .sorted()
+                .sortedWith(compareBy({ it.name in played }, { it.name }))
                 .associateBy({ it.readBytes().sum() }, { it.name })
         return gone
             .mapNotNull { (name, sum) -> others[sum]?.let { name to it } }

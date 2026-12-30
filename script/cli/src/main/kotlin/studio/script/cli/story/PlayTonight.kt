@@ -4,6 +4,7 @@ import studio.script.compiler.emit.Emitter
 import studio.script.compiler.read.ManifestReader
 import studio.sim.SimRequest
 import studio.sim.SimStudio
+import studio.sim.SimSummary
 import java.nio.file.Path
 
 /**
@@ -24,13 +25,17 @@ internal class PlayTonight(
         val report = root.resolve("build/reports/titles/$id/played")
         // The search of every road (P55.15) takes the place of this one line.
         val played = SimStudio(root).run(SimRequest(id, EVENINGS, SEED, null), report)
-        return played.episodes > NONE && played.faults + played.softLocks + played.failures.invariants == NONE
+        return cameToItsEnd(played)
     }
 
-    private companion object {
+    internal companion object {
         /** Meets a road that one evening in a hundred takes nineteen times out of twenty. The longest chapter needs 7 seconds. */
-        const val EVENINGS = 300
-        const val SEED = 1L
-        const val NONE = 0
+        private const val EVENINGS = 300
+        private const val SEED = 1L
+        private const val NONE = 0
+
+        /** A robot that had nothing to play has shown nothing. The writer's own rules for her story keep nobody from playing it. */
+        fun cameToItsEnd(played: SimSummary): Boolean =
+            played.episodes > NONE && played.faults + played.softLocks + played.failures.invariants == NONE
     }
 }
