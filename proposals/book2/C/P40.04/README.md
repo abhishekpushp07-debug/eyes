@@ -26,11 +26,20 @@ writes the event and a random receipt in the same atomic replacement. Check
 `outcome.confirmed(selectedBook)` after a lost reply, including after reopening the
 same player directory and title. This reads only. A newer replay remains available.
 
-Keep one outstanding outcome per title. The next ticketed write for that title
-replaces its receipt. A missing receipt, failed read or different selection cannot
-establish a commit. Never retry by minting a new ticket or calling `record`.
-Discard pending work on forget. Tickets live in memory only. Recovery after a
-process restart and guaranteed delivery of an interrupted write remain open.
+Keep one outstanding outcome per title. Before submission the serialized host can
+save `outcome.receipt` (a UUID) privately against its original player, title,
+revision, run and accepted answer. Only that host can restore this association.
+After process restart, query `book.confirmed(receipt)` on the original selection.
+A match proves that skill write only. False, a missing identifier, a failed read
+or a superseding ticket leaves the result unknown. Stop in every case. Never
+recreate a ticket, call `record` or replay the answer or hint to recover it.
+A new P40.14 run cannot attest the old answer, even at identical visit numbers.
+
+The next ticketed write replaces the receipt for its title. Forget clears every
+title and rotates a random marker, invalidating unsubmitted tickets across
+handles. Creating a ticket reads this marker on the storage thread. Also discard
+the host's pending work on forget. Private receipt storage by the real host,
+durable recovery of answer history and guaranteed delivery remain open.
 
 Older books used `opened.<skill>` and `again.<skill>` for studio-wide flags.
 Read both key layouts. A demonstration or unaided answer consumes the

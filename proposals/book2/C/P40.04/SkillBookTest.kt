@@ -93,6 +93,23 @@ fun main() {
         b.forgetAll()
         check(!success.confirmed(a) && !success.submit(a) && a.known().isEmpty())
 
+        for (event in SkillEvent.entries) {
+            val forgotten = a.Outcome(skill, event)
+            open("B").forgetAll()
+            check(!forgotten.submit(open("A")) && !forgotten.submit(a) && a.known().isEmpty())
+            val delayed = a.Outcome(skill, event)
+            b.forgetAll()
+            val current = a.Outcome(skill, SkillEvent.DoneUnaided)
+            val receipt = java.util.UUID.fromString(current.receipt.toString())
+            check(current.submit(a) && !open("B").confirmed(receipt) && !untouched.confirmed(receipt))
+            b.showAgain()
+            val bytes = player.resolve("guidance.properties").readBytes()
+            check(!delayed.submit(a) && !open("A").confirmed(delayed.receipt))
+            check(open("A").confirmed(receipt) && a.firstTime(skill))
+            check(a.progress(skill) == SkillProgress(false, true, 0))
+            check(bytes.contentEquals(player.resolve("guidance.properties").readBytes()))
+        }
+
         val legacy = File(player, "guidance.properties")
         legacy.writeText(
             "opened.Proof=1\nlearnt.Compare=1\nagain.Compare=1\ntitle.B.Compare.done=1\n" +
@@ -109,5 +126,5 @@ fun main() {
     } finally {
         root.deleteRecursively()
     }
-    println("P40.04 PASS 2 profiles, 2 titles, 2 retained skills, 1 primary, coach, resets, legacy flags, save SHA-256")
+    println("P40.04 PASS 2 profiles, 2 titles, 2 retained skills, 1 primary, 8 stale outcomes, replay, save SHA-256")
 }

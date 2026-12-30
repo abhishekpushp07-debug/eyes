@@ -84,22 +84,30 @@ class SkillBook(playerDirectory: File, title: String) {
 
     /** Retain one instance per accepted outcome when the caller can lose the store reply. */
     internal inner class Outcome(private val skill: Skill, private val event: SkillEvent) {
-        private val receipt = UUID.randomUUID().toString()
+        val receipt: UUID = UUID.randomUUID()
+        private val generation = read { getProperty("forgetGeneration") }
         private var started = false
 
         fun submit(selected: SkillBook): Boolean = synchronized(lock) {
             if (selected !== this@SkillBook || started) return@synchronized false
             started = true
-            update {
+            read {
+                if (generation != getProperty("forgetGeneration")) return@read false
                 applyEvent(skill, event)
-                setProperty("${prefix}lastOutcome", receipt)
+                setProperty("${prefix}lastOutcome", receipt.toString())
+                persist()
+                true
             }
-            true
         }
 
         /** A missing or superseded receipt gives no permission to repeat the write. */
         fun confirmed(selected: SkillBook): Boolean = selected.file == file && selected.prefix == prefix &&
-            read { getProperty("${prefix}lastOutcome") == receipt }
+            selected.confirmed(receipt)
+    }
+
+    /** Only a matching receipt proves a write. A restored identifier has no submission path. */
+    internal fun confirmed(receipt: UUID): Boolean = read {
+        getProperty("${prefix}lastOutcome") == receipt.toString()
     }
 
     fun record(skill: Skill, event: SkillEvent) = update { applyEvent(skill, event) }
@@ -131,7 +139,11 @@ class SkillBook(playerDirectory: File, title: String) {
     }
 
     /** Forget across the player's titles. A story-only reset leaves this sidecar untouched. */
-    fun forgetAll() = update { clear() }
+    fun forgetAll() = update {
+        clear()
+        // Invalidate even unsubmitted outcomes kept on another handle for this player.
+        this["forgetGeneration"] = UUID.randomUUID().toString()
+    }
 
     private fun <T> read(block: Properties.() -> T): T = synchronized(lock) {
         val state = Properties()
@@ -141,6 +153,11 @@ class SkillBook(playerDirectory: File, title: String) {
 
     private fun <T> update(block: Properties.() -> T) = read {
         val result = block()
+        persist()
+        result
+    }
+
+    private fun Properties.persist() {
         val folder = Files.createDirectories(file.toPath().parent)
         val temp = Files.createTempFile(folder, "guide-", ".tmp")
         try {
@@ -149,7 +166,6 @@ class SkillBook(playerDirectory: File, title: String) {
         } finally {
             Files.deleteIfExists(temp)
         }
-        result
     }
 
     private companion object {
