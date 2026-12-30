@@ -53,7 +53,9 @@ internal class OwnPaceCleanup(
         }
 
         private inner class Command(override val target: Registration, private val expected: Reading) : Removal {
-            val budget = expected.budget?.present == true
+            private val budget = expected.budget?.present == true
+            var grantAtRearm: Boolean? = budget
+                private set
             private var attempted = false
             private var acknowledged = false
             private var dismissal = expected.posted?.present == true
@@ -88,6 +90,14 @@ internal class OwnPaceCleanup(
                 }
             }
 
+            private fun observedGrant(before: Reading): Boolean? {
+                val after = retained() ?: return null
+                val grant = after.budget ?: return null
+                if (grant.registration != target || after.posted?.registration != target ||
+                    after != before.copy(budget = grant, posted = after.posted)) return null
+                return grant.present
+            }
+
             override fun mutate(effect: () -> Unit): Boolean = claim { actual ->
                 if (pending !== this || attempted || actual.authorized != target.key ||
                     actual.posted?.registration != target) return@claim false
@@ -95,7 +105,18 @@ internal class OwnPaceCleanup(
                 val required = if (budget) expected.copy(posted = actual.posted) else expected
                 if (actual != required) return@claim false
                 attempted = true
-                effect()
+                val mutation = runCatching(effect)
+                if (budget) {
+                    // The reply can be lost after withdrawal but before the next early alarm.
+                    grantAtRearm = null
+                    try {
+                        grantAtRearm = observedGrant(actual)
+                    } catch (read: Throwable) {
+                        val failure = mutation.exceptionOrNull() ?: throw read
+                        if (read !== failure) failure.addSuppressed(read)
+                    }
+                }
+                mutation.getOrThrow()
                 true
             }
 
@@ -150,13 +171,14 @@ internal class OwnPaceCleanup(
                 if (accepted.registration != previous || next.revision != previous.revision + 1 ||
                     !actual.matchesRearm(next, accepted.present) || rearm() != Rearm(previous, next)) return@claim false
             } else {
-                if (command.target != previous || !actual.matchesRearm(next, command.budget)) return@claim false
+                val grant = command.grantAtRearm ?: return@claim false
+                if (command.target != previous || !actual.matchesRearm(next, grant)) return@claim false
                 val receipt = retirement() ?: return@claim false
                 if (receipt.removal !== command || receipt.next != next ||
                     receipt.intervening.size.toLong() != next.revision - previous.revision - 1) return@claim false
                 for ((index, reading) in receipt.intervening.withIndex()) {
                     val step = previous.copy(revision = previous.revision + index + 1)
-                    if (!reading.matchesRearm(step, command.budget)) return@claim false
+                    if (!reading.matchesRearm(step, grant)) return@claim false
                 }
             }
             if (retained() != actual) return@claim false

@@ -343,3 +343,23 @@ again after a lost play reply. Both old saves remain stale. The new
 occurrence withdraws once and removes the alarm and post once. Only
 explicit play spends its release. The nested rejection case also keeps the
 newer pending command live. These are serial, synthetic JVM checks only.
+
+## A second early wake while the retry is uncertain
+
+The dispatcher must retire the exact outstanding retry before the owner
+can adopt the next alarm revision. Replaying the first Rearm or substituting
+a command for the same registration cannot do this. If the retry ran,
+read the retained budget under the same claim even when the mutation
+throws. A verified withdrawal stays absent at every following revision.
+A missing or inconsistent reading blocks adoption. A failed read cannot
+replace the original withdrawal exception.
+
+Run check-hour.sh. OpeningRecoveryTest advances to a separately authorized
+occurrence at the same deadline, declines its first removal and accepts a
+Rearm. Delay its retry, then wake early a second time before the mutation
+or after a successful withdrawal whose reply was lost. Try both old saves,
+the old callbacks, an unrelated command and a changing post. Only the
+direct matching retirement permits cleanup. The new installation loses
+one alarm and one post. Losing the explicit play reply and replaying both
+saves leaves one release and no delivery. The tests use a serial in-memory
+dispatcher. Real storage, Android delivery, UI, device and SHOT remain open.
