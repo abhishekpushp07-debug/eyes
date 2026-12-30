@@ -43,7 +43,7 @@ class BindingWriterRandomTest {
         // A note between the lines of a long text would be more text, so such a file stays as it is.
         val text = if (random.rarely() || LONG_TEXT in plain.first) plain.first else worn(plain.first, random)
         assertTrue(dataOf(text) == plain.second, "edit $number begins with a file that says something else")
-        val case = case(plain.second, random)
+        val case = case(plain, random)
         val outcome = BindingWriter.put(text, case.edit)
         val written = outcome.getOrNull()
         if (written == null) {
@@ -137,15 +137,18 @@ class BindingWriterRandomTest {
         }
 
     private fun case(
-        data: JsonObject,
+        plain: Pair<String, JsonObject>,
         random: Random,
     ): Case {
+        val (text, data) = plain
         val (path, row) = random.one(rowsOf(data).drop(ONE))
         val value = value(random)
         return when (random.nextInt(KINDS)) {
             CELL -> {
                 val lists = row.filterValues { value -> (value as? JsonArray)?.any { it is JsonObject } != true }
-                val key = random.one(lists.keys.toList())
+                // A cell that stands as a table of its own, `[field.watch]`, is changed cell by cell. The pen says so.
+                val table = path.replace(Regex("""\[\d+]"""), "")
+                val key = random.one(lists.keys.filter { "[$table.$it]" !in text })
                 val new = near(row.getValue(key), random)
                 Case(BindingEdit(path, mapOf(key to new)), data.set(path, JsonObject(row + (key to new))), false)
             }

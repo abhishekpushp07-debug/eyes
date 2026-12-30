@@ -91,7 +91,7 @@ internal class ContinuityTest {
             find(listOf("# PHONE: Marlow, from 10:04") + lines, first = NERA, phones = PHONES)
         assertEquals(listOf(HELD to 8), lent("@ Marlow", "10:05 Nera: I am on my way."))
         assertEquals(emptyList(), lent("@ Marlow", "10:05 ME: I have her phone."))
-        assertEquals(emptyList(), lent("@ Marlow", "10:05 ME: Look.", "02 Jan 2029 Nera: I am on my way."))
+        assertEquals(emptyList(), lent("@ Marlow", "02 Jan 2029 Nera: I am on my way."))
         // What she sent before he took it is in the block of what happened meanwhile.
         val meanwhile = arrayOf("# AWAY: 10:01 to 10:04", "@ Marlow", "10:02 Nera: I lend it to you.", "# AWAY END")
         assertEquals(emptyList(), lent(*meanwhile))

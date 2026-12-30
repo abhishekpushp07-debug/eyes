@@ -1,5 +1,6 @@
 package studio.script.compiler.read
 
+import studio.script.compiler.emit.Missing
 import java.nio.file.FileVisitResult
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
@@ -43,7 +44,10 @@ public object TitleWalker {
 
     /** Files that no road leads to, such as a film in the wrong folder: the player would never see them. Notes may lie anywhere. */
     internal fun strays(titleDir: Path): List<Path> =
-        walk(titleDir) { !allowed(it) && !it.endsWith(".md") && looked(it.substringBefore('/', "")) }
+        walk(titleDir) {
+            !allowed(it) && !it.endsWith(".md") && !it.endsWith(Missing.RECORD_FILE) &&
+                looked(it.substringBefore('/', ""))
+        }
 
     private fun looked(folder: String) = folder in setOf("assets", "book") || misspelt(folder)
 

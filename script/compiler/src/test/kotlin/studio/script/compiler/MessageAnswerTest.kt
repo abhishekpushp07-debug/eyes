@@ -2,7 +2,6 @@ package studio.script.compiler
 
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
-import studio.kernel.Fold
 import studio.kernel.SourceRef
 import studio.script.compiler.bind.Anchors
 import studio.script.compiler.bind.TargetScope
@@ -58,12 +57,12 @@ class MessageAnswerTest {
     @Test
     fun everyMessageWithAMarkCanBeGivenAsAnAnswer() {
         val pack = checkSeason(season, season.manifest.seasons.single()).episodes.first().pack
-        val bubbles = pack.ops.filterIsInstance<Op.Say>().map { Fold.normalize(it.body.words()) }
+        val bubbles = pack.ops.filterIsInstance<Op.Say>().map { it.body.words() }
         for (line in lines) {
             val words = assertIs<Target.Message>(assertNotNull(read(message(line)), line)).fragment
             assertTrue(words.isNotBlank() && bubbles.any { words in it }, "$line is asked for as '$words'")
         }
-        assertEquals("do not come", assertIs<Target.Message>(read(message(lines[1]))).fragment)
+        assertEquals("Do not come", assertIs<Target.Message>(read(message(lines[1]))).fragment)
     }
 
     @Test

@@ -83,7 +83,7 @@ class HostileTargetsTest {
     @Test
     fun aRefusalOfAKnownWordShowsItsOwnForm() {
         assertNull(headsScope.target("moment(clip)", ref))
-        assertContains(headsScope.advice("moment(clip)"), "moment(clip, 310, 4)")
+        assertContains(headsScope.advice("moment(clip)"), TargetHeads.all.getValue("moment").example)
     }
 
     private companion object {

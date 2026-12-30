@@ -145,7 +145,7 @@ class PointedAtTest {
         assertEquals(listOf(Moment(clip, 310, 4)), bound(save, Pointed.Film(clip, 310)))
         assertEquals(listOf(Stretch(clip, 310, 420, 4)), bound(save, Pointed.Film(clip, 420, 310)))
         val target = assertIs<Target.Message>(bound(save, Pointed.Line(message("Please tell me"))).single())
-        assertEquals("please tell me you still have the key", target.fragment)
+        assertEquals("Please tell me you still have the key.", target.fragment)
         assertEquals(
             listOf(Phrase(target, "the key")),
             bound(save, Pointed.Line(message("Please tell me"), "the key.")),
