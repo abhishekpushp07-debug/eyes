@@ -235,3 +235,18 @@ HOLD: P57.21 P69.11 P54.19 P58.13 P55.09 P70.15 P54.09 P69.16 P68.15 P61.12 P71.
 ### Decision 161, the whole sweep (remembered.py, 313 places on joined), judged by reading
 Only ClipPage.kt:116 is real. The surfaces that keep their question under (session, question) are safe: the phone is not composed before the first whole frame (PlayPhone.kt:131, BOOTING shows the preview), and the question is a data class, so a new one is a new key. The rest are constants (lexicon), states or stable owners.
 Scroll states without key: also seen Envelope, PlaceChooser, casefile Page (key(leaf) above it), StatementPage: right.
+
+### Lap 7 (37 pockets), joined d7be9d3c6 and 8a3579848, by reading, nothing run
+FALLS (the ground)
+- P56.09 (S04): stands on P56.08, which went back (159). The report counts what Missing finds, and Missing does not see films. Built until P56.08 is done. The same for P61.15 and P61.20, which stand on P61.14 (not read yet).
+TO MEND
+- P53.16 (S03): ChannelSheet.kt, the question above the ways neither scrolls nor has a limit, the message below takes up to half. 360 x 568, letters 2.0: 32 + 52 a line; with five lines of question (from about 70 signs) and a message of 110 signs the list of ways has no height left. No way can be touched and the reader finds none; Back leads out, the question stays: he stands still. Its own test uses 412 x 915 with letters 1.0. Longest question of a tool in the practice titles: 42 signs, so no title shows it today. Nothing in the compiler limits a question. Patch P53.16-a-long-question-leaves-room-for-a-way.
+ROW TO REWORD
+- P56.12 (S04): the order's last rule, "an answer that is a word can be typed in that language", has no TwinRule and no test, and the row does not say so (map.csv calls the pocket blocked, Book 2 P42). Its commit is written "this", which nobody can look up. RoundLanguages is its only caller.
+- P53.05: over 20,000 worlds "yes" without a word: known (DECISIONS, "What was not counted is not called fair"), S01.
+- P67.04: CallPage.keep keeps a filtered record row by row and not with setRowPins (resume/s12.md knows). canKeepRows asks first, so he sees a half act only if the story moves in between.
+- P60.01: the row says that nobody else has read the last mend 4b4486274. Read now by me: right; by reading each of its two tests needs its line (not run).
+- P67.03: Timelines.named shows the written cast (shownName) although its comment says "the name that his phone shows": one more place for P52.19.
+HOLD: P67.04 P68.08 P68.18 P51.01 P51.04 P51.07 P52.05 P53.01 P53.05 P53.11 P53.12 P54.05 P55.06 P56.07 (no title asks for a standard yet) P57.01 P57.03 P57.04 P57.07 P58.02 P58.06 P58.19 P59.02 P59.04 P60.01 P61.04 P61.06 P61.07 P61.17 P62.02 P66.15 P67.01 P67.02 P67.03 P67.19
+The road of unmounted-allow.txt: 17 lines, two of them belong to a done pocket: P70.22 (back) and P56.02 (OpeningPlay, its order asks for the clock only, and no other pocket's row leans on it).
+Rows whose order names a kind of check that the row does not name (kinds.py): P51.04 BUILD, P51.05 SIM, P67.10 SHOT, P67.22 SIM, P70.13 .14 .15 .17 SHOT (pictures are named in words), P72.06 SIM. Look when they come.
