@@ -259,8 +259,9 @@ class CompileCacheTest {
     }
 
     private inner class BindingSeason {
+        val members = input("members", "peer\nally")
         private val source = episodes[1].copy(
-            sourceNames = SourceNames("moved/s", "moved/b"), inventory = input("members", "peer\nally"),
+            sourceNames = SourceNames("moved/s", "moved/b"), inventory = members,
         )
         private val sources = episodes.map { if (it.id == source.id) source else it }
         val good = "targets = [\r\n  'peer'\r\n# note\r\n]"
@@ -372,16 +373,70 @@ class CompileCacheTest {
         assertEquals(episodes.map { it.id }, compiled)
         assertEquals(4, checks.size)
         assertEquals(1, checks.drop(1).distinct().size)
-        for (result in listOf(repaired, warm)) {
-            assertEquals(clean.keys.toList(), result.keys.toList())
-            for ((id, expected) in clean) {
-                val actual = result.getValue(id)
-                assertArrayEquals(id, expected.pack, actual.pack)
-                assertEquals(id, expected.witness.generation, actual.witness.generation)
-                assertEquals(id, expected.witness.packDigest, actual.witness.packDigest)
-                assertArrayEquals(id, expected.witness.bytes(), actual.witness.bytes())
-            }
+        assertWitnessedPacks(clean, repaired)
+        assertWitnessedPacks(clean, warm)
+    }
+
+    private fun assertWitnessedPacks(clean: Map<String, WitnessedPack>, result: Map<String, WitnessedPack>) {
+        assertEquals(clean.keys.toList(), result.keys.toList())
+        for ((id, expected) in clean) {
+            val actual = result.getValue(id)
+            assertArrayEquals(id, expected.pack, actual.pack)
+            assertEquals(id, expected.witness.generation, actual.witness.generation)
+            assertEquals(id, expected.witness.packDigest, actual.witness.packDigest)
+            assertArrayEquals(id, expected.witness.bytes(), actual.witness.bytes())
         }
+    }
+
+    @Test fun inventoryChangeBeforeRecaptureInvalidatesARepairedBinding() = with(BindingSeason()) {
+        val ally = good.replace("peer", "ally")
+        save(ally)
+        val first = lower()
+        fun current() = matches(first, checks.first())
+        assertEquals(setOf("x"), checks.first().getValue("2").flags)
+        save(bad)
+        val missing = assertThrows(IllegalArgumentException::class.java) { lower { save(ally) } }
+        assertEquals("moved/b:3:3 'gone'", missing.message)
+        assertEquals(listOf("2"), compiled)
+
+        // Change only membership before the next capture. The original binding is back on disk.
+        assertEquals(ally, binding.readText())
+        val stamp = members.lastModified()
+        val size = members.length()
+        members.writeText("peer\ngone")
+        assertEquals(size, members.length())
+        assertTrue(members.setLastModified(stamp))
+        assertTrue(!current())
+        val stale = assertThrows(IllegalArgumentException::class.java) { lower() }
+        assertEquals("moved/b:2:3 'ally'", stale.message)
+        assertEquals(listOf("2"), compiled)
+        val cold = assertThrows(IllegalArgumentException::class.java) { lower("clean-invalid") }
+        assertEquals(stale.message, cold.message)
+        assertEquals(listOf("1", "2"), compiled)
+        val rejected = assertThrows(IllegalArgumentException::class.java) { lower { save(bad) } }
+        assertEquals(cold.message, rejected.message)
+        assertEquals(listOf("2"), compiled)
+        assertEquals(1, checks.size)
+
+        // The previously rejected target is now valid. Its flag readers lose x.
+        val updated = lower()
+        assertEquals(listOf("2", "3", "6"), compiled)
+        assertTrue(checks.last().getValue("2").flags.isEmpty())
+        assertTrue(!current())
+        assertTrue(matches(updated, checks.last()))
+        assertEquals("moved/b:3:3 'gone'", updated.getValue("2").witness.bytes().decodeToString())
+        assertEquals("moved/b:2:3 'ally'", first.getValue("2").witness.bytes().decodeToString())
+        for (reader in listOf("3", "6")) {
+            assertTrue(!first.getValue(reader).pack.contentEquals(updated.getValue(reader).pack))
+        }
+        val retry = lower()
+        assertTrue(compiled.isEmpty())
+        val clean = lower("clean-updated")
+        assertEquals(episodes.map { it.id }, compiled)
+        assertEquals(4, checks.size)
+        assertEquals(1, checks.drop(1).distinct().size)
+        assertWitnessedPacks(clean, updated)
+        assertWitnessedPacks(clean, retry)
     }
 
     @Test fun oneLineEditOnlyRebuildsTheEditedPack() {
