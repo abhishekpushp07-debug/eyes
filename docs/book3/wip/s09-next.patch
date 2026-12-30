@@ -1,4 +1,4 @@
-# base book3/s09 0e33c6fa8 + s09-stop-b.patch + s09-stop-a.patch (local branch s09-next). P63.09, decision 173: words that a vanished story said are known only on the road on which somebody says them again, or on which he gave the answer that says them. S03's two patches (s03-s09-lived, s03-s09-one-road) and on top the answers (Tellings.kt), with three new tests. NOT COMPILED yet, lint 0.
+# base book3/s09 0e33c6fa8 + s09-stop-b.patch + s09-stop-a.patch (local branch s09-next). NOT COMPILED yet, lint 0. (1) P63.09, decision 173: S03 patches s03-s09-lived and s03-s09-one-road, and on top the answers he did not give (Tellings.kt). (2) P63.29: a list that comes after a while, and the list of a search for a message, name only what he can hand in anyway, so they are no hand (Asking.liesOpen, LoweringPack.openLists).
 diff --git a/apps/social/src/test/kotlin/studio/apps/social/PageFacesTest.kt b/apps/social/src/test/kotlin/studio/apps/social/PageFacesTest.kt
 index 213b3670c..6ca616b69 100644
 --- a/apps/social/src/test/kotlin/studio/apps/social/PageFacesTest.kt
@@ -371,6 +371,119 @@ index 000000000..a5fc91308
 +        asked?.let { Fact.Chose(Settled(pack.header.episode, it.interaction, option)) }
 +    }
 +}
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/lower/LoweringPack.kt b/script/compiler/src/main/kotlin/studio/script/compiler/lower/LoweringPack.kt
+index faf581b14..f3261a911 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/lower/LoweringPack.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/lower/LoweringPack.kt
+@@ -106,7 +106,8 @@ internal fun PackTimeline.missDefaults(defaults: ToolMisses): Map<String, JsonOb
+ 
+ /**
+  * A tool whose phase is still to come can be bound already, and a word can be misspelt or missing in the list. No hand can use
+- * such a tool, so nobody can miss with it either: whatever its binding says of misses, its list of answers is open at once.
++ * such a tool, so nobody can miss with it either: whatever its binding says of misses or of a while, its list of answers is
++ * open at once. A list that comes after a while would name only what this tool takes, and that is nothing.
+  */
+ private fun Map<String, JsonObject>.openLists(timeline: PackTimeline): Map<String, JsonObject> {
+     val result = toMutableMap()
+@@ -114,7 +115,7 @@ private fun Map<String, JsonObject>.openLists(timeline: PackTimeline): Map<Strin
+         val fields = result["choice.$pc"] ?: continue
+         val tool = (op as? Op.Ask)?.let { timeline.interactions[it.interaction].tool } ?: continue
+         val waits = Abilities.state(NeedKind.PROMPT, tool) != NeedState.Ready
+-        if (waits && "optionDelayMs" !in fields) {
++        if (waits) {
+             result["choice.$pc"] = JsonObject(fields + ("optionPolicy" to JsonPrimitive("always")))
+         }
+     }
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/report/Asking.kt b/script/compiler/src/main/kotlin/studio/script/compiler/report/Asking.kt
+index 953be49d6..ae42510aa 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/report/Asking.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/report/Asking.kt
+@@ -42,7 +42,7 @@ public enum class Asking(
+             question: Int,
+         ): Asking? {
+             val asked = pack.interactions[question]
+-            val tool = if (asked.tool == "search") SEARCH else TOOL
++            val tool = if (asked.tool == LOOKS_UP) SEARCH else TOOL
+             return when (asked.present) {
+                 Presentation.ACTION -> ACTION
+                 Presentation.TOOL -> tool.takeUnless { pack.liesOpen(question) }
+@@ -69,15 +69,20 @@ public enum class Asking(
+         }
+ 
+         /**
+-         * The same rule as the phone's: from the start for a tool that waits and where one option has nothing to touch, or after
+-         * a while. A list that comes only after wrong answers helps nobody who can give none.
++         * The same rule as the phone's: where one option has nothing to touch, or where the list is always open, as it is for a
++         * tool that waits. A list that comes after a while names only what he could hand in without it, and so does the list of a
++         * search for a message. One that comes only after wrong answers helps nobody who can give none.
+          */
+         private fun EpisodePack.liesOpen(question: Int): Boolean {
++            val asked = interactions[question]
++            val targets = asked.options.map { option -> option.targets.filterNot { it is Target.Pick } }
++            if (targets.any { it.isEmpty() }) return true
+             val asks = ops.indexOfFirst { it is Op.Ask && it.interaction == question }
+-            val rules = direction["choice.$asks"].orEmpty()
+-            val bound = interactions[question].options.all { option -> option.targets.any { it !is Target.Pick } }
+-            return !bound || "optionDelayMs" in rules || rules["optionPolicy"] == JsonPrimitive("always")
++            val always = direction["choice.$asks"].orEmpty()["optionPolicy"] == JsonPrimitive("always")
++            return always && !(asked.tool == LOOKS_UP && targets.flatten().any { it is Target.Message })
+         }
++
++        private const val LOOKS_UP = "search"
+     }
+ }
+ 
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/AbilitiesTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/AbilitiesTest.kt
+index 893519397..625bda21b 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/AbilitiesTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/AbilitiesTest.kt
+@@ -100,19 +100,21 @@ internal class AbilitiesTest {
+ 
+     /**
+      * Nobody can use a tool that waits, that has no row or that is misspelt, and so nobody misses with it. Whatever the writer
+-     * says of misses, all answers lie open. A tool that is there keeps them to itself.
++     * says of misses or of a while, all answers lie open: the phone lists after a while only what the tool takes, and this one
++     * takes nothing. A tool that is there keeps them to itself.
+      */
+     @Test
+     fun aToolThatIsNotThereNeverHidesItsAnswers() {
+         val limit = "missLimit = 3\n"
+         val never = "optionPolicy = \"never\"\n"
++        val later = "optionDelayMs = 900\n"
+         for (tool in listOf("timeline", "radar", "serach")) {
+-            for (rule in listOf("", limit, never)) assertEquals("always", policy(tool, rule), "$tool $rule")
++            for (rule in listOf("", limit, never, later)) assertEquals("always", policy(tool, rule), "$tool $rule")
+         }
+         assertEquals(null, policy("search", limit))
+         assertEquals("never", policy("search", never))
+         assertEquals(null, policy("leak", ""))
+-        assertEquals(null, policy("radar", "optionDelayMs = 900\n"), "This list opens by itself")
++        assertEquals(null, policy("search", later), "Its list opens by itself")
+     }
+ 
+     /** The studio opens the list of the field, and does not then blame the writer for an open list. */
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/AnswerRowsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/AnswerRowsTest.kt
+index 8a835d273..5ef17c2f8 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/AnswerRowsTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/AnswerRowsTest.kt
+@@ -172,7 +172,16 @@ internal class AnswerRowsTest {
+         val stop = "['$STOP']"
+         assertEquals(1, title(stop, "$SEARCH\noptionPolicy = \"never\"").told(release = true).size)
+         assertEquals(emptyList(), title(stop, "$SEARCH\noptionPolicy = \"always\"").told(release = true))
+-        assertEquals(emptyList(), title(stop, "$SEARCH\noptionDelayMs = 900").told(release = true))
++        val line = "targets = ['message(tove, \"The key\")']"
++        assertEquals(
++            1,
++            title(stop, "$SEARCH\noptionPolicy = \"always\"", line).told(release = true).size,
++            "looked up first",
++        )
++        for (tool in listOf(SEARCH, TOOL)) {
++            val later = title(stop, "$tool\noptionDelayMs = 900", line).told(release = true)
++            assertEquals(1, later.size, "it names only what he could hand in without it")
++        }
+         assertEquals(emptyList(), title(stop, cup = "").told(release = true), "one option with nothing to touch")
+         val waits = Abilities.rows.first { it.kind == NeedKind.PROMPT && it.name == "plea" }
+         assertEquals("70", "${waits.state}".filter(Char::isDigit), "take another tool that nobody has built")
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/BurnedWordsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/BurnedWordsTest.kt
 index 92595222a..2e5772f9a 100644
 --- a/script/compiler/src/test/kotlin/studio/script/compiler/BurnedWordsTest.kt
