@@ -126,7 +126,7 @@ internal class MachineReaderTest {
 
     private fun SemanticsNode.inner(): List<Int> = children.flatMap { listOf(it.id) + it.inner() }
 
-    private fun SpokenScreen.readAloud() = stops().filter { it.node?.isScreenReaderFocusable == true }.map { it.told }
+    private fun SpokenScreen.heard() = stops().filter { it.node?.isScreenReaderFocusable == true }.map { it.told }
 
     private fun play(game: SpokenScreen.() -> Unit) =
         spokenScreen(

@@ -42,7 +42,7 @@ internal class NightPluginTest {
         spokenScreen({ plugin.Surface(SurfaceRequest(plugin.kind, question(labels)), host) }) {
             val order = nodes().sortedBy { it.config.getOrNull(SemanticsProperties.TraversalIndex) ?: LATER }
             assertEquals(listOf(ASK) + labels, order.map { it.label + it.description }.filter(String::isNotEmpty))
-            assertEquals(labels.toSet() + ASK, heard().toSet())
+            assertEquals(labels.toSet() + ASK, readAloud().toSet())
             advance(DUSK)
             nodes().first { it.description == NOBODY }.activate()
             assertEquals(listOf(LAST), said)
