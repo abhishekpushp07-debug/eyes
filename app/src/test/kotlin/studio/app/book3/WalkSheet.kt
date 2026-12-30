@@ -19,11 +19,11 @@ private const val FIRST = 0
 private const val LINE = 2f
 private const val INK = 0xFF6B7780.toInt()
 private const val PALE = 0xFFA9B3BA.toInt()
-private const val WIDTH = 180
-private const val HEIGHT = 320
+private const val WIDTH = 360
+private const val HEIGHT = 640
 private const val GAP = 8
-private const val LETTERS = 13f
-private const val CAPTION = 36
+private const val LETTERS = 26f
+private const val CAPTION = 64
 private const val WHOLE = 100
 
 /** What the tiers are called on the sheet. The first row says that nobody has drawn its model. */
