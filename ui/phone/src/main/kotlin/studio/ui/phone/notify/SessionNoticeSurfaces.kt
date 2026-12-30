@@ -1,6 +1,8 @@
 package studio.ui.phone.notify
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -13,6 +15,12 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameMillis
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.rememberLifecycleOwner
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -25,6 +33,7 @@ import studio.ui.phone.lock.LockScreen
 import studio.ui.phone.lock.LockStyle
 import studio.ui.phone.lock.Recap
 import studio.ui.phone.lock.Unlock
+import studio.ui.phone.lock.blockEndingTouches
 import studio.ui.phone.lock.coldOpenSurface
 import studio.ui.phone.lock.lockSurface
 import studio.ui.phone.lock.recapSurface
@@ -223,7 +232,10 @@ internal fun sessionAlertContents(
     return AlertContents(current.leading.homeDot, pill, transient)
 }
 
-/** A long pause can end on an unlocked route. Keep it out of focus and the accessibility tree until resume. */
+/**
+ * A long pause can end on an unlocked route. The page stays as he left it, with the line he was reading and a question that
+ * is still open. Until he resumes it is out of focus and out of the accessibility tree, and it counts nothing as read.
+ */
 @Composable
 internal fun sessionRecap(
     notices: SessionNotices,
@@ -232,13 +244,19 @@ internal fun sessionRecap(
 ) {
     val updates = remember(notices) { notices.state.map { it.recap }.distinctUntilChanged() }
     val recap = updates.collectAsState(notices.state.value.recap).value
-    if (recap == null) {
-        page()
-    } else {
-        val playback = remember(recap) { notices.state.value.playback }
-        BackHandler {}
-        withLockWidgets(notices) {
-            recapSurface(recap, theme.lock, theme.earlier) { notices.leaveRecap(playback) }
+    val waiting = rememberLifecycleOwner(if (recap == null) Lifecycle.State.RESUMED else Lifecycle.State.CREATED)
+    Box(Modifier.fillMaxSize()) {
+        val behind = if (recap == null) Modifier else Modifier.clearAndSetSemantics { }.drawWithContent { }
+        Box(Modifier.fillMaxSize().then(behind)) {
+            CompositionLocalProvider(LocalLifecycleOwner provides waiting, content = page)
+        }
+        if (recap != null) {
+            val playback = remember(recap) { notices.state.value.playback }
+            blockEndingTouches()
+            BackHandler {}
+            withLockWidgets(notices) {
+                recapSurface(recap, theme.lock, theme.earlier) { notices.leaveRecap(playback) }
+            }
         }
     }
 }

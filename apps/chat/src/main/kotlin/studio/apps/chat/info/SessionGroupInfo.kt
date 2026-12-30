@@ -41,7 +41,7 @@ internal fun ChatPlugin.sessionGroupInfo(
     profile: GroupProfile,
     projection: GroupProjection,
     style: RowStyle,
-    actions: (VisibleInfo) -> InfoActions,
+    actions: @Composable (VisibleInfo) -> InfoActions,
 ) {
     val group = profile.label
     if (group.id !in threads || group.kind != ThreadKind.GROUP) return

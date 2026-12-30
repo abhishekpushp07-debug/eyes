@@ -1,6 +1,8 @@
 package studio.apps.files.doc
 
 import android.view.View.MeasureSpec
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
@@ -19,6 +21,7 @@ import studio.apps.files.filesHost
 import studio.apps.files.playing
 import studio.engine.director.Pace
 import studio.engine.session.Intent
+import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.kernel.AppId
@@ -55,10 +58,12 @@ import studio.script.model.pack.TitlePack
 import studio.testkit.VirtualDirector
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.AppRoute
+import studio.ui.phone.shell.LocalAnswerMiss
 import studio.ui.testkit.ViewFrames
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -97,6 +102,8 @@ internal class AskedOnceTest {
             null,
             listOf(OptionDef("South", targets = listOf(Target.Line(id, 2)))),
         )
+    private var heard: (SessionState) -> Unit = {}
+    private var misses = 0
     private val pages = JsonArray(listOf(JsonPrimitive("North\nSouth")))
 
     private fun pack(questions: Int) =
@@ -120,6 +127,69 @@ internal class AskedOnceTest {
             view.press(words.text(LexKeys.DECISION_CONFIRM))
             run.advanceUntilIdle()
             assertNull(session.state.value.interaction, "The story has not heard his answer")
+        }
+
+    /** He was in the settings, or somebody rang him up. The paper lies open as before, and a yes counts once the story waits. */
+    @Test
+    fun `a short absence closes no paper and takes no question back`() =
+        asked(questions = 1) { view, run ->
+            val yes = words.text(LexKeys.DECISION_CONFIRM)
+            val focus = view.button(yes).id
+            run.director.intent(Intent.Pause)
+            run.advanceUntilIdle()
+            assertEquals(focus, view.button(yes).id, "A reader stands on the same button")
+            frames.advance(400)
+            view.press(yes)
+            run.director.intent(Intent.Resume)
+            run.advanceUntilIdle()
+            view.nodes()
+            run.advanceUntilIdle()
+            assertNull(run.director.state.value.interaction, "The story has not heard his answer")
+        }
+
+    /** The story runs on its own thread, so a frame may be old before it is drawn. */
+    @Test
+    fun `a frame that is overtaken while it is drawn closes no paper`() =
+        asked(questions = 1) { view, run ->
+            val session = run.director
+            val before = session.state.value
+            // The page has just heard of the first one, and is not drawn yet.
+            heard = { now ->
+                if (now !== before) {
+                    heard = {}
+                    session.intent(Intent.SetPace(Pace.NORMAL))
+                    run.advanceUntilIdle()
+                }
+            }
+            session.intent(Intent.SetPace(Pace.FAST))
+            run.advanceUntilIdle()
+            view.nodes()
+            assertEquals(Pace.NORMAL, session.state.value.director.pace)
+            frames.advance(400)
+            view.press(words.text(LexKeys.DECISION_CONFIRM))
+            run.advanceUntilIdle()
+            assertNull(session.state.value.interaction, "The story has not heard his answer")
+        }
+
+    /** While the story is busy he can still think better of it. */
+    @Test
+    fun `his last word counts`() =
+        asked(questions = 1) { view, run ->
+            frames.advance(400)
+            run.director.intent(Intent.Pause)
+            run.advanceUntilIdle()
+            view.press(words.text(LexKeys.DECISION_CONFIRM))
+            view.press("1) North")
+            view.press(words.text(LexKeys.EVIDENCE_USE))
+            view.nodes()
+            frames.advance(400)
+            view.press(words.text(LexKeys.DECISION_CONFIRM))
+            run.director.intent(Intent.Resume)
+            run.advanceUntilIdle()
+            view.nodes()
+            run.advanceUntilIdle()
+            assertEquals(1, misses, "The other line is no answer")
+            assertNotNull(run.director.state.value.interaction, "He has taken the right line back")
         }
 
     /** Both questions want the same line. The first one is answered somewhere else while he still thinks. */
@@ -154,7 +224,14 @@ internal class AskedOnceTest {
             val plugin = filesApp(session, title, pack, EmptyCoroutineContext)
             val host = title.filesHost(session)
             frames.mount { view ->
-                view.setContent { StudioTheme(dark = false) { plugin.Screen(AppRoute(app.id), host) } }
+                view.setContent {
+                    StudioTheme(dark = false) {
+                        CompositionLocalProvider(LocalAnswerMiss provides { misses++ }) {
+                            heard(session.state.collectAsState().value)
+                            plugin.Screen(AppRoute(app.id), host)
+                        }
+                    }
+                }
                 view.press("Keys")
                 view.press("South")
                 view.press(words.text(LexKeys.EVIDENCE_USE))
@@ -173,7 +250,7 @@ internal class AskedOnceTest {
 
     private fun ComposeView.button(words: String): SemanticsNode {
         val found = nodes().filter { words in it.words() }
-        assertEquals(1, found.size, "\"$words\" stands there ${found.size} times")
+        assertEquals(1, found.size, "\"$words\" stands there ${found.size} times: ${nodes().flatMap { it.words() }}")
         return found.single()
     }
 

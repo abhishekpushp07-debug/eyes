@@ -2,13 +2,8 @@ package studio.ui.phone.shell
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import studio.engine.query.acceptsAppAnswer
 import studio.engine.vm.Input
 import studio.script.model.ir.Target
@@ -31,12 +26,8 @@ internal fun homeAnswer(
 ): HomeAnswer? {
     if (!onHome()) return null
     val owner = session.owner
-    val changes =
-        remember(owner) {
-            owner.state.map { it.takeIf(owner::acceptsAppAnswer) }.distinctUntilChanged()
-        }
-    val current by changes.collectAsState(owner.state.value.takeIf(owner::acceptsAppAnswer))
-    val send = current?.let { owner.rememberSubmission(it) } ?: return null
+    val asked = owner.rememberAsked { frame -> frame.takeIf { acceptsAppAnswer(it) } }
+    val send = asked?.let { owner.rememberSubmission(it) } ?: return null
     return key(send) {
         val prompt = rememberAnswerPrompt()
         HomeAnswer(prompt) { app ->
