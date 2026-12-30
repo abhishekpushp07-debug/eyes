@@ -172,17 +172,25 @@ internal class ClockChipTest {
             assertTrue(view.turns.isRight(dial.id))
         }
 
-    /** Pulled less than half of the way, it goes back to the time that is printed. */
+    /** Pulled less than half of the way, it goes back to the time that is printed, also when it closes while he pulls. */
     @Test
-    fun aToolThatClosesAfterASmallPullLeavesTheClockAsItIsPrinted() =
-        TouchedBoard(view).play {
-            slide(-SHORT, hold())
-            assertTrue(view.turns.part > STANDS && view.turns.part < HALF)
-            open = false
-            pass(SETTLES)
-            assertNull(view.turns.turning)
-            assertTrue(!view.turns.isRight(dial.id))
+    fun aToolThatClosesAfterASmallPullLeavesTheClockAsItIsPrinted() {
+        for (whilePulled in listOf(false, true)) {
+            val other = NightView(NightSamples.clock)
+            TouchedBoard(other).play {
+                val down = hold()
+                slide(-SHORT, down)
+                assertNotNull(other.turns.finger)
+                assertTrue(other.turns.part > STANDS && other.turns.part < HALF)
+                open = false
+                if (whilePulled) slide(-SHORT - A_LITTLE, down)
+                pass(SETTLES)
+                assertNull(other.turns.turning)
+                assertNull(other.turns.finger)
+                assertTrue(!other.turns.isRight(dial.id))
+            }
         }
+    }
 
     /** A clock knows two times, so the step to where it stands already is not offered. */
     @Test

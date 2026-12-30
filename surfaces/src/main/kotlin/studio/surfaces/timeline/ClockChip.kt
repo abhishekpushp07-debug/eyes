@@ -115,12 +115,8 @@ internal class ClockHand(
             }
     }
 
-    /** The tool goes while a clock is under his hand, or on the way to where he let it go. */
-    fun drop() {
-        if (view.turns.finger != null) view.choose(view.turns.part >= HALF)
-        view.turns.finger = null
-        view.turns.lie()
-    }
+    /** The tool goes and takes its fingers off the glass first. A clock on the way to where he let it go is there at once. */
+    fun drop() = view.turns.lie()
 
     private companion object {
         const val TRAVEL = 120.0
