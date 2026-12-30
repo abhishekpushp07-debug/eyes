@@ -82,6 +82,17 @@ internal class PanelWordsTest {
         }
     }
 
+    /** A day that was built differently begins again, and his page tells him so. The letter may not promise more. */
+    @Test
+    fun theNextLetterSaysThatADayMayBeginAgain() {
+        val again = forms(P57PageWords.ROW_BROKEN_RESTARTED).zip(listOf("din", "दिन", "day"))
+        for ((index, pair) in again.withIndex()) {
+            val (row, day) = pair
+            val letter = P60LetterWords.BACK.text(LANGUAGES[index])
+            assertTrue(listOf(row, letter).all { " $day " in heard(it) }, letter)
+        }
+    }
+
     /** The app takes away what it holds. A page that he saved himself lies where he put it, and only he deletes it. */
     @Test
     fun whoeverLeavesHearsThatHisOwnFileStays() {
