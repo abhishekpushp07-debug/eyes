@@ -1,0 +1,31 @@
+# base f38ea0007 · StreamSelectorTest: the test of the clock is changed and did NOT run since (red before through its own hand: it asked one line too early); the test of the scene without a clock was green at 16:55. Breaks not run
+diff --git a/engine/src/test/kotlin/studio/engine/StreamSelectorTest.kt b/engine/src/test/kotlin/studio/engine/StreamSelectorTest.kt
+index 4b7e48469..ab51961f7 100644
+--- a/engine/src/test/kotlin/studio/engine/StreamSelectorTest.kt
++++ b/engine/src/test/kotlin/studio/engine/StreamSelectorTest.kt
+@@ -184,6 +184,25 @@ internal class StreamSelectorTest {
+         }
+     }
+ 
++    /** A clock may go back in an evening. What was opened last is on, whatever the minute says. */
++    @Test
++    fun theOneThatWasOpenedLastIsOnAlsoAtAnEarlierMinute() {
++        val back = Op.Narrate(listOf("The lamps go out"), nine)
++        val road = Road(episode(ops.take(6) + back + ops.last()))
++        val lamps = StreamDef(live, at(6))
++        val last = DirectorState(revealed = road.rest.world.seq)
++        val state = road.at(road.rest.world, last, streams = listOf(gate, lamps))
++        assertEquals(StreamState.Live(at(6), live, null, persistentListOf(), null, null), state)
++    }
++
++    /** He is somewhere else, and the scene there has no clock. The broadcast cannot have come with him. */
++    @Test
++    fun aSceneWithoutAClockLeavesThePlaceToo() {
++        val gone = listOf(Op.Enter(OpContext.InScene), Op.Scene(PlaceId("hall"), listOf("Nobody here"), null))
++        val road = Road(episode(ops.take(7) + gone + ops.last()))
++        assertEquals(listOf(dark, over), road.states().dropLast(1).takeLast(2))
++    }
++
+     @Test
+     fun aSceneInTheSamePlaceDoesNotEndItButTheEndOfTheEpisodeDoes() {
+         val again = listOf(Op.Enter(OpContext.InScene), Op.Scene(PlaceId("yard"), listOf("Still here"), nine + 9))
