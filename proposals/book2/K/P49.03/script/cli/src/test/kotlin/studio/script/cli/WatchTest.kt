@@ -5,7 +5,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import studio.script.cli.WatchDraft.*
-import studio.script.compiler.incremental.*
+import studio.script.compiler.WatchSeason
 
 class WatchTest {
     @get:Rule val temp = TemporaryFolder()
@@ -126,27 +126,37 @@ class WatchTest {
         assertEquals("c", good.pack("a").decodeToString())
     }
 
-    private fun saveDuringDeferredReadAndAgainAtExpiry(finalMember: String, staleRead: (() -> Grant?)? = null) {
+    private fun saveDuringDeferredReadAndAgainAtExpiry(
+        finalMember: String, conflict: Boolean = false, staleRead: (() -> Grant?)? = null,
+    ) {
         run(1L to "first")
         val good = checkNotNull(watch.lastGood)
         val pending = checkNotNull(watch.prepare())
-        val members = temp.newFile("members")
+        val season = WatchSeason(temp, "# note\r\n  'ally'")
+        val members = season.members
         val stamp = members.lastModified()
         fun save(name: String) {
             members.writeText(name)
             assertTrue(members.setLastModified(stamp))
             watch.saved()
         }
-        val binding = temp.newFile("b").apply { writeText("# note\r\n  'ally'") }
-        val episode = EpisodeSource("2", temp.newFile("s"), binding, inventory = members)
-        val manifest = temp.newFile("manifest")
-        val cast = temp.newFile("cast")
-        val cache = CompileCache(temp.root.resolve("packs"), "watch")
-        val lowered = mutableListOf<String>()
-        val checked = mutableListOf<String>()
+        var retried = false
         save("gone")
         watch.run({ timeout ->
-            if (timeout == null) return@run Event.CLOSED
+            if (timeout == null) {
+                if (!conflict || retried) return@run Event.CLOSED
+                // The matching epoch named a different prepare. The queued repair must be discarded.
+                assertEquals(308L, now)
+                assertSame(good, watch.lastGood)
+                assertSame(pending, watch.pending)
+                assertFalse(watch.voidUndispatched(checkNotNull(grant)))
+                assertEquals(listOf("gone"), season.lowered)
+                assertEquals(listOf("Rebuilt a in 7 ms"), output)
+                grant = Grant(73, pending)
+                watch.grantChanged(grant)
+                retried = true
+                return@run Event.SAVE
+            }
             now += timeout
             // The earlier timeout is already queued when a second save reaches the owner.
             if (now == 308L) {
@@ -167,18 +177,15 @@ class WatchTest {
             starts += now
             assertSame(good, watch.lastGood)
             assertSame(pending, watch.pending)
-            val packs = cache.build(manifest, cast, listOf(episode), { row ->
-                val member = checkNotNull(row.inventory).bytes().decodeToString()
-                lowered += member
-                CompiledEpisode(row.bindings.bytes(), EpisodeSummary(flags = setOf(member)))
-            }, { checked += it.getValue("2").flags.single() })
-            if (checked.last() == "ally") Built(packs, listOf("2")) else {
-                val text = CapturedSource("b", "moved/b", packs.getValue("2").decodeToString())
+            if (conflict && now > 208L) assertTrue(retried)
+            val item = season.build()
+            if ("ally" in season.checked.last()) Built(mapOf("2" to item.pack), item.rebuilt) else {
+                val text = CapturedSource("b", item.path, item.pack.decodeToString())
                 val issue = checkNotNull(text.diagnostic("b", 2, 3, "Unknown ally", "Check membership."))
                 Failed(object : AbstractList<Diagnostic>() {
                     override val size = 2
                     override fun get(index: Int): Diagnostic {
-                        if (checked.size == 1) {
+                        if (season.checked.size == 1) {
                             check(index == 0) { "Read a superseded diagnostic" }
                             save("peer")
                         }
@@ -189,17 +196,17 @@ class WatchTest {
         }, output::add, { now * 1_000_000 })
         assertEquals(listOf(101L, 208L, 408L), starts)
         assertEquals(stamp, members.lastModified())
-        assertEquals(listOf("gone", finalMember), checked)
+        assertEquals(listOf(setOf("gone"), setOf(finalMember)), season.checked)
         assertSame(pending, watch.pending)
         assertFalse(watch.isCurrent(pending))
         assertNull(watch.prepare())
         if (finalMember == "ally") {
-            assertEquals(listOf("gone", "ally"), lowered)
+            assertEquals(listOf("gone", "ally"), season.lowered)
             assertEquals(listOf("Rebuilt a in 7 ms", "Rebuilt 2 in 0 ms"), output)
             assertEquals(2L, watch.lastGood?.number)
-            assertArrayEquals(binding.readBytes(), watch.lastGood!!.pack("2"))
+            assertArrayEquals(season.bindings.readBytes(), watch.lastGood!!.pack("2"))
         } else {
-            assertEquals(listOf("gone"), lowered)
+            assertEquals(listOf("gone"), season.lowered)
             assertSame(good, watch.lastGood)
             assertEquals(listOf("Rebuilt a in 7 ms",
                 "moved/b:2:3: Unknown ally\n  'ally'\n  ^\nCheck membership.",
@@ -223,6 +230,9 @@ class WatchTest {
 
     @Test fun staleAbsenceCannotCancelARestoredDiagnosticSavedUnderANewerGrant() =
         saveDuringDeferredReadAndAgainAtExpiry("gone") { null }
+
+    @Test fun conflictingPrepareAtExpiryDiscardsTheQueuedRepairUntilANewGrantAndSave() =
+        saveDuringDeferredReadAndAgainAtExpiry("ally", conflict = true) { Grant(72, Prepare(1, 71)) }
 
     @Test fun conflictingAnswerForTheNewEpochStillRetiresIt() {
         readGrant = {
@@ -253,14 +263,9 @@ class WatchTest {
         owner.run({ if (it == null) Event.CLOSED else Event.QUIET }, ::built, output::add, { 0L })
         val first = checkNotNull(owner.lastGood)
         val old = checkNotNull(owner.prepare())
-        val members = temp.newFile("members").apply { writeText("ally") }
+        val season = WatchSeason(temp)
+        val members = season.members.apply { writeText("ally") }
         val stamp = members.lastModified()
-        val episode = EpisodeSource("2", temp.newFile("s"), temp.newFile("b"), inventory = members)
-        val manifest = temp.newFile("manifest")
-        val cast = temp.newFile("cast")
-        val cache = CompileCache(temp.root.resolve("packs"), "watch")
-        var lowered = 0
-        var seasons = 0
         fun restore() {
             onRead = null
             grant = null
@@ -287,10 +292,8 @@ class WatchTest {
                 Event.QUIET
             }, {
                 starts += now
-                val packs = cache.build(manifest, cast, listOf(episode), { row ->
-                    lowered++
-                    CompiledEpisode(checkNotNull(row.inventory).bytes(), EpisodeSummary())
-                }, { seasons++ })
+                val item = season.build()
+                val packs = mapOf("2" to item.pack)
                 if (starts.size == 1) Built(packs, object : AbstractList<String>() {
                     override val size = 2
                     override fun get(index: Int): String {
@@ -299,7 +302,7 @@ class WatchTest {
                         owner.saved()
                         return "2"
                     }
-                }) else Built(packs, emptyList())
+                }) else Built(packs, item.rebuilt)
             }, output::add, { now * 1_000_000 })
         }
         saveAndDrain()
@@ -318,8 +321,8 @@ class WatchTest {
         assertFalse(owner.voidUndispatched(Grant(72, Prepare(old.generation, old.epoch))))
         assertSame(old, owner.pending)
         assertEquals(listOf(100L, 300L), starts)
-        assertEquals(1, lowered)
-        assertEquals(2, seasons)
+        assertEquals(listOf("ally"), season.lowered)
+        assertEquals(listOf(setOf("ally"), setOf("ally")), season.checked)
         assertEquals(listOf("Rebuilt a in 0 ms", "Rebuilt nothing in 0 ms"), output)
         assertEquals(2L, owner.lastGood?.number)
         assertEquals("ally", owner.lastGood!!.pack("2").decodeToString())
@@ -477,36 +480,13 @@ class WatchTest {
     }
 
     @Test fun restoringIdenticalInventoryAfterSeasonCheckCannotRevivePacksOrDiagnostics() {
-        fun input(name: String, text: String) = temp.newFile(name).apply { writeText(text) }
-        val manifest = input("manifest", "m")
-        val cast = input("cast", "c")
-        val members = input("members", "ally")
-        val binding = input("b", "targets = [\r\n# note\r\n  'ally'\r\n]")
-        val episode = EpisodeSource("2", input("s", "v2"), binding, inventory = members,
-            sourceNames = SourceNames("moved/s", "moved/b"))
-        val cache = CompileCache(temp.root.resolve("packs"), "watch")
-        val lowered = mutableListOf<String>()
-        var seasons = 0
+        val season = WatchSeason(temp, "targets = [\r\n# note\r\n  'ally'\r\n]")
+        val members = season.members.apply { writeText("ally") }
         var matches = { false }
         fun compile(withdraw: Boolean): Result {
             val enrolled = checkNotNull(grant)
-            val rebuilt = mutableListOf<String>()
-            var summaries = emptyMap<String, EpisodeSummary>()
-            val results = cache.buildWithWitness(manifest, cast, listOf(episode), { row, key ->
-                lowered += row.id
-                rebuilt += row.id
-                val facts = checkNotNull(row.inventory).bytes().decodeToString().lines().toSet()
-                val pack = row.bindings.bytes()
-                val path = checkNotNull(row.sourceNames).bindings.encodeToByteArray()
-                val witness = OrderedWitness(key, InputHashes.sha256(pack).toHexString(), path)
-                CompiledEpisode(pack, EpisodeSummary(flags = facts), witness)
-            }, {
-                summaries = it
-                seasons++
-            })
-            val item = results.getValue("2")
-            val plan = listOf("2" to item.witness.generation)
-            matches = { cache.matchesPlan(manifest, cast, listOf(episode), plan, summaries) }
+            val item = season.build()
+            matches = item.current
             fun <T> deferred(rows: List<T>) = object : AbstractList<T>() {
                 override val size get() = rows.size
                 override fun get(index: Int): T {
@@ -514,10 +494,10 @@ class WatchTest {
                     return rows[index]
                 }
             }
-            val result = if ("ally" in summaries.getValue("2").flags) {
-                Built(mapOf("2" to item.pack), deferred(rebuilt))
+            val result = if ("ally" in season.checked.last()) {
+                Built(mapOf("2" to item.pack), deferred(item.rebuilt))
             } else {
-                val text = CapturedSource("b", item.witness.bytes().decodeToString(), item.pack.decodeToString())
+                val text = CapturedSource("b", item.path, item.pack.decodeToString())
                 val issue = checkNotNull(text.diagnostic("b", 3, 3, "Unknown ally", "Check membership."))
                 Failed(deferred(listOf(issue)))
             }
@@ -567,8 +547,8 @@ class WatchTest {
         assertSame(fresh, watch.lastGood)
         assertEquals(3, output.size)
         assertEquals("moved/b:3:3: Unknown ally\n  'ally'\n  ^\nCheck membership.", output.last())
-        assertEquals(5, seasons)
-        assertEquals(listOf("2", "2", "2"), lowered)
+        assertEquals(5, season.checked.size)
+        assertEquals(listOf("ally", "ally\npeer", "gone\npeer"), season.lowered)
     }
 
     @Test fun supersededDiagnosticsDoNotDescribeTheFixedSave() {

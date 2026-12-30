@@ -42,12 +42,15 @@ withdrawing the grant and restoring the inventory with identical bytes and times
 the plan valid. Neither a successful result nor a diagnostic from that occurrence can be read
 by the watcher. A new save can reuse the cache, run its own season check and deliver once.
 The diagnostic retains the captured writer path, line, column and excerpt.
-Four tests save inside a deferred diagnostic read, then replace the inventory as the
+Five tests save inside a deferred diagnostic read, then replace the inventory as the
 timeout expires. A repair rebuilds one pack. Restoring the earlier bytes hits the cache
 and reports the original diagnostics. In both cases the intermediate edit stays unread,
 the old prepare stays pending, and compilation waits another 100 ms on the test clock.
-Two of these delete the inventory during withdrawal. The new grant and save arrive before
-the interrupted authority read returns its stale answer. A separate control checks that a
+Three of these delete the inventory during withdrawal. The new grant and save arrive before
+the interrupted authority read returns. An old grant or absence preserves the newer save.
+An equal-epoch answer naming a different prepare discards the repair without lowering.
+The old prepare remains pending until the next grant names it exactly. An explicit save
+under that grant waits 100 ms and rebuilds once. A separate control checks that a
 contradiction within the new epoch blocks both the queued save and a retry.
 Three further cases save while reading a deferred success. At expiry the grant disappears
 and the same inventory returns with its original timestamp. Withdrawal during the wait
@@ -56,4 +59,6 @@ inside that read, starts at 300 ms, reuses the cache and checks the season again
 
 Run `bash K/P49.03/run.sh` or `bash proposals/book2/K/P49.03/run.sh` from a root with the existing
 Kotlin 2.5.0, JUnit 4.13.2 and supporting jars in `lib/` and JDK 17+. Scratch stays in `build/k3/`.
+The runner compiles P49.02 and its test fixture first, then the CLI and its tests as a
+separate Kotlin module. No cross-module friend access is required.
 P49.02, P04.11, P25.25, Book 1 GO, approved immutable P26.01 and P42.25 GO remain open.
