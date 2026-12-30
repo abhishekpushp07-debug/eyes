@@ -234,11 +234,23 @@ internal class ObjectPair(
         useStills()
     }
 
+    private fun viewerLost(): Boolean {
+        if (stillsOnly) return true
+        // Reading host status can itself dispatch a trim or a close.
+        return try {
+            viewer.retired || stillsOnly
+        } catch (_: OutOfMemoryError) {
+            true
+        } catch (_: Exception) {
+            true
+        }
+    }
+
     private fun measured(): Usage? {
         // A successful host call can retire the rig while leaving the question open.
-        if (stillsOnly || viewer.retired) return null
+        if (viewerLost()) return null
         val bytes = viewer.measure() ?: return null
-        if (stillsOnly || viewer.retired) return null
+        if (viewerLost()) return null
         val retained = bytes.retainedBytes ?: return null
         if (bytes.reserved !in 0L..(MAX_ADDED - retained)) return null
         if ((bytes.upper > 0) != live[0] || (bytes.lower > 0) != live[1]) return null
@@ -257,7 +269,7 @@ internal class ObjectPair(
                     val estimate = item.liveBytes ?: continue
                     if (estimate !in 1L..(MAX_ADDED - usage.shared - usage.reserved)) continue
                     val quote = viewer.peakGrowth(side, item.asset)
-                    if (stillsOnly || viewer.retired) return useStills()
+                    if (viewerLost()) return useStills()
                     var bound = quote ?: continue
                     // Scratch work may have claimed capacity while the host priced the replacement.
                     usage = measured() ?: return useStills()
@@ -276,7 +288,7 @@ internal class ObjectPair(
                             }
                             true
                         } ?: return useStills()
-                        if (stillsOnly || viewer.retired) return useStills()
+                        if (viewerLost()) return useStills()
                         if (!canOpen) continue
                         if (!live[other]) {
                             if (measured() == null) return useStills()
@@ -333,8 +345,11 @@ internal class ObjectPair(
         if (displayedSpan != spanPx) return
         val frame = displayed[side.ordinal] ?: return
         if (frame.spanPx <= 0 || (!frame.live && frame.still == null)) return
+        // A retired live frame cannot be hit or silently retargeted to a different still.
+        if (frame.live && viewerLost()) return useStills()
         val hotspot = hit(frame)
         if (closed) return
+        if (frame.live && viewerLost()) return useStills()
         touch(side)
         if (!hotspot.isNullOrBlank()) submit(frame.asset, hotspot)
     }

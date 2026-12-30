@@ -12,7 +12,7 @@ The strict decimal ceiling is **109,999,999 added bytes**. Before allocating, th
 
 `open` receives only the approved total. The host must enforce that limit before each allocation or reject the open. Staging must be gone when it returns. Reconcile the measured increases in each pool against the retained bound, without netting off refunds elsewhere. The next admission uses measured usage. An invalid post-release quote, failed or partial open, stale release, missing measurement or budget breach retires the entire rig. `useStills()` handles loss or trim and keeps poses and picks available. `close()` ends the session. Viewer close must release partial allocations without throwing. Host calls are synchronous. The host may reenter the session on its owning thread only to call `useStills()` or `close()`.
 
-Seventy-two synthetic tests cover cameras, tiers, scale, picking, still selection, admission, reuse, swap, trim, concurrent reservations, partial failure, malformed peers and teardown. With 65,000,000 and 40,000,000 live bytes and 1,000,000 staging bytes for the second open, both views fit at 3,999,999 shared bytes. At 4,000,000 the second open never runs. A test also shrinks the shared pool by a byte while a slot exceeds its quote by a byte. Fake counters exercise policy only. Detecting a post-open breach cannot undo a transient peak.
+Seventy-six synthetic tests cover cameras, tiers, scale, picking, still selection, admission, reuse, swap, trim, concurrent reservations, partial failure, malformed peers and teardown. With 65,000,000 and 40,000,000 live bytes and 1,000,000 staging bytes for the second open, both views fit at 3,999,999 shared bytes. At 4,000,000 the second open never runs. A test also shrinks the shared pool by a byte while a slot exceeds its quote by a byte. Fake counters exercise policy only. Detecting a post-open breach cannot undo a transient peak.
 
 If the viewer reports `OutOfMemoryError` during live refresh or admission, the pair retires the rig and
 keeps the nearest stills for the rest of the session. Tests inject this error while reading usage with
@@ -279,7 +279,23 @@ first. The 32-byte interrupted upload stays charged through a second failed refu
 At rest and behind a wipe, a late duplicate cannot release the new visible draw or the
 rival's four bytes of staging.
 
-For the 218-case joint replay (131 H and 87 K), set LIB as above and run in Bash
+## A tap while the renderer retires
+
+A live frame may lose its pixels between display and a tap. If the viewer has retired,
+discard that tap before hit testing. If it retires inside the hit callback, discard the
+returned hotspot. A trim inside the status read also invalidates the live frame.
+An exception or memory error reading live status takes the same fallback. An unrelated
+assertion still propagates. No tap redirects to an unseen still. Once the player sees
+the fallback, the lower still answers normally. A visible Mid still needs no live pixels.
+
+Two standalone cases keep seven scratch bytes charged through this transition. The joint
+test also fails the worker's platform refund after scratch returns. With 50 bytes of room,
+the eight-byte draw and seven-byte worker leave only 35 bytes. The 36-byte preload stays
+on stills while the lower still remains pickable. After the worker refund, a fresh preload
+fits. A duplicate callback leaves the replacement worker and both draws intact.
+Final releases return to baseline.
+
+For the 223-case joint replay (136 H and 87 K), set LIB as above and run in Bash
 from the H checkout.
 Set K_ROOT to a checkout of book2/work-k at `d75041b3ab81053e1c4c683bdcfeca211927b2eb`
 and BASE to the Book 1 checkout at `5318a2bce38e7d2a08aaed51390d89613e977155`.

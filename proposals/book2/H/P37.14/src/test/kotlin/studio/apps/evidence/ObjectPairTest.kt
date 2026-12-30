@@ -722,6 +722,88 @@ internal class ObjectPairTest {
         assertTrue(pair.frames(400.0).isEmpty())
     }
 
+    @Test fun viewerRetiredBeforeLowerTapCannotHitReleasedPixels() = tapAfterLoss(beforeHit = true)
+
+    @Test fun viewerRetiredDuringLowerHitCannotSubmitItsHotspot() = tapAfterLoss(beforeHit = false)
+
+    private fun tapAfterLoss(beforeHit: Boolean) {
+        val slots = BufferViewer({ 0L }, { _, _ -> Growth(8, 4) }) { _, _, _, _ -> true }
+        var closes = 0
+        val host = object : Viewer by slots {
+            override fun close() {
+                closes++
+                slots.close()
+            }
+        }
+        val pair = ObjectPair(upper, lower, Tier.Reference, host)
+        assertEquals(listOf(true, true), pair.live())
+        whileWorkerHolds(slots, 7) {
+            if (beforeHit) slots.close()
+            var hits = 0
+            val answers = mutableListOf<String>()
+            pair.pick(Side.Lower, 400.0, {
+                hits++
+                assertNotNull("released pixels", slots.pixels(Side.Lower))
+                slots.close()
+                "stale"
+            }) { asset, id -> answers.add("$asset/$id") }
+            assertTrue("submitted $answers", answers.isEmpty())
+            assertEquals(if (beforeHit) 0 else 1, hits)
+            assertEquals(1, closes)
+            assertEquals(Usage(0, 0, 0, 7), slots.measure())
+            pair.checkRetired(stills = true)
+            assertEquals(1, closes)
+            assertEquals(Usage(0, 0, 0, 7), slots.measure())
+        }
+        assertEquals(Usage(0, 0, 0), slots.measure())
+    }
+
+    @Test fun aTrimInsideTheLastViewerStatusReadCancelsTheHit() {
+        val fake = Fake()
+        lateinit var pair: ObjectPair
+        var trim = false
+        val host = object : Viewer by fake {
+            override val retired: Boolean
+                get() {
+                    if (trim) pair.useStills()
+                    return false
+                }
+        }
+        pair = ObjectPair(upper, lower, Tier.Reference, host)
+        assertEquals(listOf(true, true), pair.live())
+        pair.pick(Side.Lower, 400.0, {
+            trim = true
+            "stale"
+        }) { _, _ -> fail("submitted after trim") }
+        assertEquals(listOf("open/a", "open/b", "close"), fake.events)
+        pair.checkRetired(stills = true)
+    }
+
+    @Test fun aFailedViewerStatusReadDropsOnlyLivePicks() {
+        for (failure in listOf(IllegalStateException(), OutOfMemoryError(), AssertionError())) {
+            val fake = Fake()
+            var armed = false
+            val host = object : Viewer by fake {
+                override val retired: Boolean get() = if (armed) throw failure else false
+            }
+            val pair = ObjectPair(upper, lower, Tier.Mid, host)
+            assertEquals(listOf(true, false), pair.live())
+            armed = true
+            val picks = mutableListOf<String>()
+            pair.pick(Side.Lower, 400.0, { it.still }) { asset, id -> picks.add("$asset/$id") }
+            assertEquals(listOf("b/b1"), picks)
+            fun tap() = pair.pick(Side.Upper, 400.0, { error("unverified pixels") }) { _, _ -> fail() }
+            if (failure is AssertionError) {
+                assertSame(failure, assertThrows(AssertionError::class.java) { tap() })
+                pair.close()
+            } else {
+                tap()
+                pair.checkRetired(stills = true)
+            }
+            assertEquals(listOf("open/a", "close"), fake.events)
+        }
+    }
+
     @Test fun viewerClosingInsideFirstMeasurementStopsAllQuotes() = interruptViewer(Stop.Measure)
 
     @Test fun viewerClosingInsidePostQuoteMeasurementStopsOpen() = interruptViewer(Stop.Recheck)

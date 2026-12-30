@@ -28,6 +28,9 @@ class ReferenceCloseTest {
     @Test fun failedRefundOneByteShortKeepsStillsUntilRetry() =
         closeWithWorker(50, stageFirst = false, failRefund = true)
 
+    @Test fun retiredViewerKeepsTheStillPickableWhileTheWorkerRefundBlocksPreload() =
+        closeWithWorker(50, stageFirst = false, failRefund = true, retireBeforeTap = true)
+
     @Test fun finalRefundPendingAllowsExactIdleUpload() = compete(83, Fresh.Idle)
     @Test fun finalRefundPendingAllowsExactCoveredUpload() = compete(83, Fresh.Covered)
     @Test fun idleUploadOneByteShortWaitsForFinalRefund() = compete(82, Fresh.Idle)
@@ -75,6 +78,7 @@ class ReferenceCloseTest {
         fresh: Fresh? = null,
         workerFirst: Boolean = false,
         interruption: Interruption? = null,
+        retireBeforeTap: Boolean = false,
     ) {
         val budget = MemoryBudget(DeviceTier.Reference)
         val baseline = budget.hardBytes - room
@@ -224,7 +228,12 @@ class ReferenceCloseTest {
                 charged(55)
             }
             worker.cancel()
-            pair.close()
+            if (retireBeforeTap) {
+                slots.close()
+                pair.pick(Side.Lower, 1.0, { error("hit on released pixels") }) { _, _ -> fail() }
+                charged(15)
+                assertEquals(listOf("s", "s"), pair.frames(1.0).map { it.still })
+            } else pair.close()
             assertEquals(Usage(shared, 0, 0, 7), slots.measure())
             budget.onPressure(PressureLevel.CRITICAL)
             charged(if (stageFirst) 47 else 15)
@@ -247,6 +256,11 @@ class ReferenceCloseTest {
         }
         if (failRefund) {
             failedRelease(worker, 7)
+            if (retireBeforeTap) {
+                val picks = mutableListOf<String>()
+                pair.pick(Side.Lower, 1.0, { it.still }) { asset, id -> picks.add("$asset/$id") }
+                assertEquals(listOf("b/s"), picks)
+            }
             charged(15)
         }
         var session = staged ?: preload()
