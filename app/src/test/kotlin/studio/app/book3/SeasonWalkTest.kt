@@ -34,10 +34,10 @@ import studio.kernel.SeasonId
 import studio.kernel.TitleId
 import studio.script.model.CanonicalJson
 import studio.script.model.TitleManifest
+import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.OpContext
 import studio.script.model.pack.TitlePack
 import studio.script.model.story.EndingTable
-import studio.testkit.Fixtures
 import studio.ui.testkit.Shot
 import studio.ui.testkit.ShotConfig
 import kotlin.test.assertEquals
@@ -111,8 +111,7 @@ internal class SeasonWalkTest {
         waitFor(episode)
         reachDecision()
         settle(OPENING)
-        val pack = runBlocking { app.library.episode(EpisodeKey(HARBOUR, SeasonId("s1"), episode)) }.getOrNull()
-        act(assertNotNull(pack), Input.Choose(0, option))
+        act(pack(episode), Input.Choose(0, option))
         advanceUntil("the answer") { savedJournal()?.inputs?.isNotEmpty() == true }
         return CanonicalJson.encode(Journal.serializer(), assertNotNull(savedJournal())).decodeToString()
     }
@@ -130,13 +129,9 @@ internal class SeasonWalkTest {
         assertEquals(SessionStatus.EPISODE_ENDED, state.status)
     }
 
-    /** The table lies beside the script until the compiler puts it into the pack (P73.02). */
+    /** The table of the last evening, as the pack brings it. */
     private fun SeasonState.ending(): String? {
-        val table =
-            Json.decodeFromString(
-                EndingTable.serializer(),
-                Fixtures.read("titles/_fixtures/p75/book/endings.json"),
-            )
+        val table = assertNotNull(EndingTable.TABLE.of(pack(results.size)))
         val settled =
             results.flatMapIndexed { at, result ->
                 result.attempts.mapNotNull { asked ->
@@ -145,6 +140,9 @@ internal class SeasonWalkTest {
             }
         return table.of(results[table.after.dec()].flags, settled.toSet())?.id?.value
     }
+
+    private fun pack(episode: Int): EpisodePack =
+        assertNotNull(runBlocking { app.library.episode(EpisodeKey(HARBOUR, SeasonId("s1"), episode)) }.getOrNull())
 
     /** The epilogue is one message, and after it every road ends on the same lock screen. */
     private fun SlicePlayer.pictureOfTheLastWord(name: String): () -> Unit =

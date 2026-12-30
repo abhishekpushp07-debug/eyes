@@ -1,7 +1,9 @@
 import contextlib
+import gzip
 import hashlib
 import io
 import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -62,7 +64,7 @@ class SeasonGateTest(unittest.TestCase):
 
     def test_each_of_the_five_faults_is_named(self):
         self.only("campaign", FAILED, "no robot reached late", 1, campaign=report("campaign", {**NUMBERS["campaign"], "ending:late": 0}))
-        self.only("media", FAILED, "episode 2 has 12000001 bytes without its films", 1, media=report("media", {**NUMBERS["media"], "episode_bytes_1": 0, "episode_bytes_2": 12_000_001}))
+        self.only("media", FAILED, "episode 2 has 12000001 bytes without its films", 1, media=report("media", {**NUMBERS["media"], "episode_bytes_1": 1, "episode_bytes_2": 12_000_001}))
         self.only("media", FAILED, "episode 1 has 8000001 bytes in small films", 1, media=report("media", {**NUMBERS["media"], "films_small_bytes_1": 8_000_001}))
         self.only("missing", FAILED, "episode 2, picture cart: placeholder", 1, missing=report("missing", {}, [fault("picture", "placeholder")]))
         self.only("media", FAILED, "clip cart: no_plain_form", 1, media=report("media", NUMBERS["media"], [fault("clip", "no_plain_form")]))
@@ -158,6 +160,18 @@ class SeasonGateTest(unittest.TestCase):
                 self.assertEqual(0 if name == other else 1, gate.code(found), (name, other))
 
 
+def compiled(place, release=False, ops=("one", "two"), poster=b"3"):
+    """A title of two episodes as the compiler writes it: a release says so in every pack, and so each pack has another digest."""
+    mark = {"release": release, "contentHash": str(release)}
+    packs = {"title.pack": {**mark, "manifest": "p75"}, **{f"s1/e0{at}.pack": {"header": {**mark, "episode": at}, "ops": op} for at, op in enumerate(ops, 1)}}
+    files = {**{path: b"STPK\x01" + gzip.compress(json.dumps(pack).encode()) for path, pack in packs.items()}, "s1/poster": poster}
+    for path, data in files.items():
+        (place / path).parent.mkdir(parents=True, exist_ok=True)
+        (place / path).write_bytes(data)
+    listed = [{"path": path, "size": len(data), "sha256": hashlib.sha256(data).hexdigest()} for path, data in files.items()]
+    (place / "index.json").write_text(json.dumps({"title": "p75", "files": listed}))
+
+
 class TheCommandTest(unittest.TestCase):
     """The same, with files. Nothing that lies there, however damaged, ends in 0 or in a stack trace."""
 
@@ -166,13 +180,9 @@ class TheCommandTest(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.place, self.sheet = Path(folder.name), Path(folder.name) / "endings.csv"
-        packs = {"s1/e01.pack": b"1", "s1/e02.pack": b"2", "s1/poster": b"3", "title.pack": b"4"}
-        for path, data in packs.items():
-            (self.place / path).parent.mkdir(exist_ok=True)
-            (self.place / path).write_bytes(data)
-        listed = [{"path": path, "size": len(data), "sha256": hashlib.sha256(data).hexdigest()} for path, data in packs.items()]
-        (self.place / "index.json").write_text(json.dumps({"title": "p75", "files": listed}))
+        self.place, self.shipped, self.sheet = (Path(folder.name) / name for name in ("titles/p75", "releaseTitles/p75", "endings.csv"))
+        compiled(self.place)
+        compiled(self.shipped, release=True)
         self.build = gate.reports.build_of(self.place)
         for file, text in {self.sheet: SHEET, **{self.place / f"{name}.json": text for name, text in files().items()}}.items():
             for old, new in zip(BUILD[1:3], self.build[1:3]):
@@ -198,6 +208,21 @@ class TheCommandTest(unittest.TestCase):
             self.assertEqual(1 if file == self.sheet else 2, self.ends()[0], file.name)
             file.write_bytes(text)
         self.assertEqual(0, self.ends()[0])
+
+    def test_the_packs_for_the_players_have_to_tell_what_was_played(self):
+        for change, reason in (({"ops": ("one", "too")}, "s1/e02.pack does not tell"), ({"poster": b"4"}, "s1/poster does not tell"),
+                               ({"ops": ("one", "two", "three")}, "s1/e03.pack does not tell")):
+            compiled(self.shipped, release=True, **change)
+            code, said = self.ends()
+            self.assertEqual((2, 1), (code, said.count("does not tell")))
+            self.assertIn(f"release: {reason}", said)
+            shutil.rmtree(self.shipped)
+            compiled(self.shipped, release=True)
+            self.assertEqual(0, self.ends()[0])
+        shutil.rmtree(self.shipped)
+        code, said = self.ends()
+        self.assertEqual(2, code)
+        self.assertIn("release: p75: its index.json is not there", said)
 
     def test_a_title_whose_packs_are_gone_is_no_pass_and_says_why(self):
         (self.place / "s1/e02.pack").unlink()

@@ -14,6 +14,7 @@ import studio.script.model.story.Shows
 import studio.script.model.story.StoryLine
 import studio.script.model.story.StoryTable
 import studio.script.model.story.Words
+import studio.script.model.story.WriterOnly
 
 /**
  * The scenes of an episode as the writer types them. What the player may know stands beside what is true, corner by
@@ -35,7 +36,7 @@ internal data class FieldSpecs(
 @Serializable
 internal data class FieldSpec(
     val at: StoryLine,
-    val purpose: String = "",
+    @WriterOnly val purpose: String = "",
     val watch: WatchSpec? = null,
     val walk: WalkSpec? = null,
     val raid: RaidSpec? = null,

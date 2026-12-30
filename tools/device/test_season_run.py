@@ -157,6 +157,20 @@ class SeasonRunTest(unittest.TestCase):
             "shell pidof -s studio.app.seasonrun || true", "shell pidof -s studio.app.seasonrun || true",
             "logcat -d --pid=481 -T 1.000000001 -v raw"], [" ".join(call) for call in phone.calls])
 
+    def test_a_plain_season_is_asked_for_with_the_switch_of_the_app_and_has_lines_of_its_own(self):
+        """PlainMode.kt reads this very word, at every launch: also behind a kill the phone is a weak one."""
+        switch = "--ez studio.debug.plain true"
+        source = Path(season.__file__).resolve().parents[2] / "app/src/debug/kotlin/studio/app/debug/PlainMode.kt"
+        self.assertIn(f'SWITCH = "{switch.split()[1]}"', source.read_text())
+        self.living()
+        phone = Living()
+        self.assertEqual(0, self.run_season(phone, "--plain", "--kill")[0])
+        starts = [" ".join(call) for call in phone.calls if "start" in call]
+        self.assertGreater(len(starts), 3)
+        self.assertEqual([], [start for start in starts if switch not in start])
+        self.assertEqual(3, len(self.lines("sitting-plain-killed")))
+        self.assertFalse((self.folder / "reports/season-floor-sitting-killed.jsonl").exists())
+
     def test_the_command_hands_everything_on(self):
         """season-run.sh in a tree of its own, with a build and a Python that only say how they were called."""
         root = self.folder / "tree"

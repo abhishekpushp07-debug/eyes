@@ -73,29 +73,34 @@ private fun raidPlan(
     modifier: Modifier,
 ) {
     val lens = remember(plan) { PlanLens(PlanLook.whole(plan.frame)) }
+    val units = draft.brief.units
     val ways =
         remember(plan, draft.posts) {
-            draft.brief.units.mapNotNull { unit ->
-                draft.posts[unit.id]?.let { plan.route(plan.start(draft.brief, unit), it) }
-            }
+            units.map { unit -> draft.posts[unit.id]?.let { plan.route(plan.start(draft.brief, unit), it) }.orEmpty() }
         }
     val ink = Studio.colors.accent
-    planView(plan, lens, modifier, { map -> ways.forEach { way(it, map, ink) } }) {
+
+    // The units are the last marks on the plan. One that was pushed aside sets out from where it lies.
+    val drawn: DrawScope.(PlanMap) -> Unit = { map ->
+        ways.zip(lens.taken.takeLast(units.size)) { points, mark -> way(points, map, ink, mark.center.toOffset()) }
+    }
+    planView(plan, lens, modifier, drawn) {
         for (door in draft.brief.doors.keys) {
             plan.door(door)?.let { doorTag(draft, door, Modifier.at(it)) }
         }
-        for (unit in draft.brief.units) {
+        for (unit in units) {
             val start = Modifier.at(remember(plan, unit) { plan.start(draft.brief, unit) })
             if (draft.given != null) callSign(unit, chosen = false, start) else unitMark(draft, unit, plan, lens)
         }
     }
 }
 
-/** Dashes from the unit to its door: a way can be told from a wall without its colour. */
+/** Dashes from the unit to its door: a way can be told from a wall without its colour. [from] is where its mark lies. */
 internal fun DrawScope.way(
     points: List<PlanPoint>,
     map: PlanMap,
     ink: Color,
+    from: Offset? = null,
 ) {
     if (points.size <= ONE) return
     val spots = points.map(map::of)
@@ -103,7 +108,8 @@ internal fun DrawScope.way(
     val pen = PEN.dp.toPx()
     val line =
         Path().apply {
-            moveTo(spots.first().x, spots.first().y)
+            val start = from ?: spots.first()
+            moveTo(start.x, start.y)
             for (spot in spots.drop(ONE)) lineTo(spot.x, spot.y)
         }
     drawPath(line, ink, style = Stroke(pen, pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash))))

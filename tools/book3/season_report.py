@@ -59,7 +59,7 @@ def page(found, debts, build, day):
     head = f"# {build.title}, build {build.hash[:SIGNS]}, engine {build.engine[:SIGNS]}, {day}"
     # The packs for players are compiled once more, without the marks of a debug build, and so they have another number.
     text = [head, "", f"{gate.worst(*(result.claim.word for result in found)).upper()}: {counts}.", "",
-            "Judged is the debug compile, which the robots and the phones play. The release compile has another number.", ""]
+            "Judged is the debug compile, which the robots and the phones play. The release compile has another number and has to tell the same.", ""]
     if by_word[WAITING]:
         text += ["## Waits, and for whom", ""]
         for who in dict.fromkeys(result.who for result in by_word[WAITING]):

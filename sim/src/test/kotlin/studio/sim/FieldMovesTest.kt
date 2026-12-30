@@ -101,7 +101,8 @@ internal class FieldMovesTest {
     fun theRobotIsOfferedTheExamplesFirstThenItsOwnIdeasAndThenSilence() {
         for (index in outside) {
             val step = Vm.run(pack, start).until(index, Rng(LAST)).step
-            val moves = VmMoves.valid(pack, step, Rng(LAST)).map { it.input }
+            // A picture that lies there to be kept is no answer to this question.
+            val moves = VmMoves.valid(pack, step, Rng(LAST)).map { it.input }.filterNot { it is Input.PinIt }
             val examples = pack.interactions[index].options.flatMap { it.targets }
             assertEquals<List<Input>>(examples.map { Input.Submit(index, it) }, moves.take(examples.size))
             val own = moves.drop(examples.size)

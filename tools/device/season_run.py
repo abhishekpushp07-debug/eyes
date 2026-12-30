@@ -4,9 +4,10 @@
 tools/device/season-run.sh floor p75            in one sitting, or on from where the last call stopped
 tools/device/season-run.sh floor p75 --live     one episode, then call it again on another day
 tools/device/season-run.sh floor p75 --kill     the app is killed up to three times in each episode, and has to come to the same end
+tools/device/season-run.sh floor p75 --plain    without 3D and video, as the weakest phone shows it
 tools/device/season-run.sh floor p75 --new      from a clean install once more, after a run that has failed
 
-The lines lie in build/reports/device/season-<tier>-<sitting|live>[-killed].jsonl: build, engine, tier, episode, seconds, ending, hash of the world, and no
+The lines lie in build/reports/device/season-<tier>-<sitting|live>[-plain][-killed].jsonl: build, engine, tier, episode, seconds, ending, hash of the world, and no
 word of the story. Those of another build or another engine do not count. season-run.sh asks season_reports.py for the engine and hands it in, and first has
 the same robot play the same seeds on this computer (:sim:robotSeason). Exit code 0 when every episode is played, came to the world of the computer, and one
 ending is named, 1 when the app has crashed, stood still or come to another world, 2 when something is still to come, a pulled cable too.
@@ -54,6 +55,8 @@ class Run(NamedTuple):
     count: int
     """Where its lines lie."""
     file: Path
+    """The switch of PlainMode.kt."""
+    plain: bool = False
 
 
 def made_of(run):
@@ -105,7 +108,7 @@ def until(run, episode, cut, clock, wait):
     since, log = run.adb("shell", "date", "+%s.%N"), ""
     # The seed of an episode is its number. :sim:robotSeason takes the same.
     launch(run.adb, "--ez", "studio.debug.play", "true", "--es", "studio.debug.policy", "RANDOM", "--el", "studio.debug.seed", str(episode),
-           *(("--ei", "studio.debug.stop", str(cut)) if cut else ()))
+           *(("--ez", "studio.debug.plain", "true") if run.plain else ()), *(("--ei", "studio.debug.stop", str(cut)) if cut else ()))
     pid, end = process(run.adb), clock() + LONGEST
     while pid:
         # The process is asked first: whatever it wrote before it was gone is then in the log.
@@ -210,11 +213,12 @@ def walk(argv, around=lambda run, episode: nullcontext(), adb=None):
     parser.add_argument("engine", help="what season_reports.py --engine has said")
     parser.add_argument("--live", action="store_true")
     parser.add_argument("--kill", action="store_true")
+    parser.add_argument("--plain", action="store_true")
     parser.add_argument("--new", action="store_true")
     args = parser.parse_args(argv)
     apk, title, build, count = packed(args.folder)
-    file = REPORTS / f"season-{args.tier}-{'live' if args.live else 'sitting'}{'-killed' if args.kill else ''}.jsonl"
-    run = Run(adb, title, build, args.engine, args.tier, count, file)
+    file = REPORTS / f"season-{args.tier}-{'live' if args.live else 'sitting'}{'-plain' if args.plain else ''}{'-killed' if args.kill else ''}.jsonl"
+    run = Run(adb, title, build, args.engine, args.tier, count, file, args.plain)
     lines = [] if args.new else load(file, run, "hash")
     if judge(lines, count)[0] != WAITING or len(lines) == count:
         return run, lines

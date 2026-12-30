@@ -296,6 +296,8 @@ Files:
 
 Reads `season.toml` and the reports, and says for each claim: passed, failed, waiting. A report names the build it belongs to; one from another
 build is stale and counts as waiting. Exit code 0 only when every claim passed, 1 when one failed, 2 when one waits.
+All of them speak of the debug compile, because robots and phones play that one. One claim holds the packs for the players in `build/releaseTitles` against
+it, file by file: they have to tell the same.
 
 Done when:
 - [TOOL] test_season_gate: each of the five faults of the exit gate is named; one missing report gives 2; a failed and a waiting claim together give 1

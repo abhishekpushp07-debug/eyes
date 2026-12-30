@@ -146,6 +146,11 @@ class SeasonHealthTest(unittest.TestCase):
         self.assertEqual((3, {"cold_start_ms": 610, "open_title_ms": 800, "memory_mb": 200, "thermal_status": 1, "battery": 0}),
                          (claim.report["seen"], claim.report["numbers"]))
 
+    def test_a_plain_season_proves_the_plain_claim_and_no_other(self):
+        code, _, floor = self.run_season(Phone(*run_samples.WHOLE), "floor", "--plain")
+        said = judge("phone-plain", (self.folder / "FOLDER/phone-plain.json").read_text(), "p75", self.hash, run_samples.ENGINE)
+        self.assertEqual((0, PASSED, 3, WAITING), (code, said.word, said.report["seen"], floor.word))
+
     def test_a_crash_is_reported_and_an_open_season_is_not(self):
         code, _, claim = self.run_season(Phone(run_samples.ended(1), run_samples.CRASHED))
         self.assertEqual((1, ("phone-floor: episode 2, season floor: crash",), 2), (code, claim.reasons, claim.report["seen"]))
