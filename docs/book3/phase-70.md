@@ -437,6 +437,27 @@ things he would change. The faults go back to their pockets.
 Done when:
 - [SHOT] ten frames of the paper going down; every fault is closed or listed with its reason
 
+## P70.26 [U] :engine :surfaces: Here is what you wrote first
+
+Depends on: P70.12, S02 kept messages with their first words, P72.09 the case table that takes them
+
+Files: `engine/src/main/kotlin/studio/engine/sitting/Tender.kt`, `surfaces/src/main/kotlin/studio/surfaces/hearing/HisPapers.kt`, `surfaces/src/main/kotlin/studio/surfaces/hearing/HearingPlugin.kt`, `surfaces/src/test/kotlin/studio/surfaces/FirstWordsTest.kt`
+
+He kept her message. Later she changed it or took it down. In the hearing he lays down what he kept, and she sees both: what she wrote first, and what stands there now.
+Ordered by the CTO on 30 December. Today the room answers "This is gone" to it, though the case table takes it.
+
+- A kept message lies on his table with its first words, and under them in pencil the words of today, or that nothing stands there any more. Kept and never changed, it is one paper with one text.
+- It is given as a saved message (`Input.Submit(saved = true)`), so it is judged by what he kept. The same message fetched from the chat today is judged by what it says today.
+- Both together are one voice (P70.06): her first words and her second are no two proofs.
+- The record writes both down, the first words first. It never says who is right.
+
+Done when:
+- [JVM] a message kept, then changed, then laid down: heard, with both texts on the page and in the record; the same for one taken down
+- [JVM] never kept, it is refused as before; kept and unchanged it counts as before, and once in a chain
+- [JVM] it is there again after settings, library, Back and a killed app; a reader hears "first" and "now" as two sentences
+- [JVM] the compiler lets a writer ask for the first words and refuses it where nobody can have kept them
+- [SHOT] 360 x 568 at letters 1.0 and 2.0
+
 ## P70.25 [S] The gate
 
 Files: `docs/book3/phase-70-report.md`
