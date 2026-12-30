@@ -12,6 +12,7 @@ import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileOrigin
 import studio.script.model.ir.FileVisibility
 import studio.script.model.ir.Op
+import studio.script.model.ir.PinDef
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -119,6 +120,55 @@ internal class CaseUpdatesTest {
     }
 
     private fun Book.rows() = chapters.associate { it.number to it.rows }
+
+    /** In the update he can find a paper on the first day already. He found it on the third, and he holds it once. */
+    @Test
+    fun aPaperThatNowComesEarlierIsHeldOnce() {
+        val all = finished().caseFile()
+        val later = FourDays.packs[FourDays.THIRD.dec()]
+        val id =
+            later.ops
+                .filterIsInstance<Op.Grant>()
+                .first()
+                .pin
+        val update = FourDays.packs.first().handing(later.pins.single { it.id == id })
+        val now = finished(history { if (it == FourDays.FIRST) update else FourDays.packs[it.dec()] }).caseFile()
+        assertEquals(all.exhibits.map { it.pin to it.number }, now.exhibits.map { it.pin to it.number })
+        assertEquals(all.exhibits.map { it.episode }, now.exhibits.map { it.episode })
+        assertEquals(all.days.map { it.moments }, now.days.map { it.moments })
+        // Without the third day it is still his, wherever the script hands it to him.
+        val rest = listOf(update, FourDays.packs[FourDays.SECOND.dec()], null, FourDays.packs.last())
+        val held = finished(history { rest[it.dec()] }).caseFile().exhibits
+        assertEquals(all.exhibits.single { it.pin == id }.number, held.single { it.pin == id }.number)
+    }
+
+    /** An update hands out one paper more on an evening that is over. He never had it, so nothing says that he found it. */
+    @Test
+    fun aPaperThatHeNeverReceivedIsNotHis() {
+        val all = finished().caseFile()
+        val paper = PinDef(PinId("P99"), "A second tag", "It came with the update.")
+        for (day in FourDays.FIRST..FourDays.LAST) {
+            val now = finished(history { FourDays.packs[it.dec()].run { if (it == day) handing(paper) else this } })
+            assertEquals(all.exhibits, now.caseFile().exhibits, "on day $day")
+            assertEquals(all.days, now.caseFile().days, "on day $day")
+        }
+    }
+
+    private fun EpisodePack.handing(paper: PinDef): EpisodePack {
+        val road = ops.toMutableList().apply { add(indexOfLast { it is Op.Lock }, Op.Grant(paper.id)) }
+        return EpisodePack(
+            header,
+            road,
+            interactions,
+            pages,
+            pins + paper,
+            places,
+            assets,
+            direction,
+            infoPages,
+            tables,
+        )
+    }
 
     /** What stands in his case file, day by day, and nothing of what the script calls it. */
     private fun Book.told(): List<Any?> =
