@@ -908,6 +908,40 @@ private fun cancelAfterReplacement(failure: Exception, drainFirst: Boolean) {
     check(starts == 1 && !stale() && fresh() && !fresh())
 }
 
+private fun revokeOffer(replace: Boolean, inline: Boolean) {
+    val queue = StreamA11y.PoliteQueue()
+    lateinit var ticket: StreamA11y.PoliteQueue.Ticket
+    val first = queue.attach { _, active -> ticket = active }
+    val results = mutableListOf<Boolean>()
+    lateinit var old: () -> Boolean
+    lateinit var fresh: () -> Boolean
+    var revoked = 0
+    fun withdraw() {
+        if (replace) queue.attach { _, _ -> error("Replaced inline") } else first.pause()
+    }
+    old = first.warning("X", revoke = {
+        check(!old() && results == listOf(true))
+        revoked++
+        fresh = queue.attach { _, next ->
+            next.drained()
+            next.finished()
+        }.warning("X", revoke = { error("Already spent") }) { results += it }
+    }) {
+        results += it
+        if (inline) withdraw()
+    }
+    ticket.finished()
+    check(!old() && results.isEmpty())
+    ticket.drained()
+    if (!inline) withdraw()
+    ticket.finished()
+    ticket.drained()
+    first.pause()
+    check(!old() && fresh() && !fresh())
+    checkNotNull(queue.nextVisit())
+    check(revoked == 1 && results == listOf(true, true))
+}
+
 private fun supersededNotice(depart: Boolean) {
     val queue = StreamA11y.PoliteQueue()
     lateinit var prefix: StreamA11y.PoliteQueue.Ticket
@@ -915,7 +949,7 @@ private fun supersededNotice(depart: Boolean) {
     queue("prefix")
     val results = mutableListOf<Boolean>()
     lateinit var retry: () -> Boolean
-    val stale = first.warning("X") { completed ->
+    val stale = first.warning("X", revoke = { error("Unissued") }) { completed ->
         results += completed
         val replacement = queue.attach { words, ticket ->
             check(words == "X")
@@ -935,6 +969,8 @@ private fun supersededNotice(depart: Boolean) {
 }
 
 fun main() {
+    for (replace in listOf(false, true)) for (inline in listOf(false, true)) revokeOffer(replace, inline)
+    println("P33.23 JVM 4 revoked offers with inline rebind during or after settlement")
     supersededNotice(false)
     supersededNotice(true)
     println("P33.23 JVM 2 queued notices released once with inline rebind on replacement or departure")

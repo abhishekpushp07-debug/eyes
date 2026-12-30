@@ -80,16 +80,24 @@ next visit until it ends and drains. Never bypass it with a separate queue.
 Inside a synchronous send use ticket.surface.pause() to withdraw before
 attach returns. A late pause on a superseded surface is harmless.
 
-When the presenter has already handed out a notice, use the overload
-`surface.warning(words) { completed -> view.finish(speech, completed) }`.
-Capture the exact speech from takeSpeech. The nonthrowing callback runs
+When the presenter has handed out a notice, capture the exact view and
+speech from takeSpeech. Bind both callbacks on the same serial writer.
+
+```kt
+val grant = surface.warning(words, revoke = {
+    view.cancel()?.let { saved = it }
+}) { completed -> view.finish(speech, completed) }
+```
+
+Keep both callbacks nonthrowing. The reading completion callback runs
 once on the same writer, possibly inline. A refused or withdrawn unissued
 notice releases immediately. An issued notice waits for its actual outcome,
 confirmed silence and start result. A throw, cut or withdrawal releases it
 as incomplete even if the old output later reports success. Bind a fresh
 reading on the selected replacement only after release. Do not also finish
-the reading from platform callbacks. Match the displayed button by identity
-before consuming the queue grant and performing that exact action.
+the reading from platform callbacks. On a real press match the displayed
+button by identity before consuming the queue grant and performing that
+exact action in the same turn. Never expose a direct presenter action.
 
 For a return warning, keep the director paused. Bind surface.warning(words)
 to a fresh Continue action. Report ticket.finished() in place of terminal()
@@ -99,9 +107,12 @@ drain. Reissue the warning after interruption or surface replacement. Only
 a successful reading and confirmed drain on the current surface enable one
 press. The start callback must also have returned. An inline end and drain
 cannot race a reader replacement in the callback. Withdrawal after drain
-revokes a still unused Continue. If the presenter already offered that
-button, it cannot issue another reading. Cancel it and recreate the
-presenter from the returned saved state with the director still paused.
+revokes a still unused Continue. On pause, replacement, another warning
+or visit departure the queue clears the completed grant before calling
+revoke once, even on withdrawal inside the completion callback. A refused,
+unfinished or spent offer never invokes revoke. The older overloads only
+invalidate the queue grant and still require separate presenter cancellation.
+Recreate the presenter from the returned save with the director still paused.
 Read the fresh recap and notice before accepting a new press. Resume the
 selected director on that press, after any other required return steps. The ordinary caption queue never
 authorizes Continue.

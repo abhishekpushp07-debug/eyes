@@ -36,15 +36,16 @@ internal class StreamA11y(
         private val pending = ArrayDeque<Pair<String, Notice?>>()
         private var selected: Surface? = null
         private var warning: Notice? = null
-        private var read: Notice? = null
+        private var revokeOffer: (() -> Unit)? = null
 
         private fun select(next: Notice?) {
             val old = warning
-            val completed = read
+            val revoke = revokeOffer
             warning = next
-            read = null
-            // Publish the replacement first. Releasing an unissued reading may rebind inline.
-            if (old != null && old !== completed && old !== output.active?.id) {
+            revokeOffer = null
+            // Publish the replacement first. Either callback may rebind inline.
+            if (revoke != null) revoke()
+            else if (old != null && old !== output.active?.id) {
                 pending.removeAll { it.second === old }
                 old.settle(false)
             }
@@ -69,18 +70,24 @@ internal class StreamA11y(
             fun warning(words: String): () -> Boolean = warning(words) {}
 
             /** Settle the exact consumed reading once, after any issued output ends and drains. */
-            fun warning(words: String, settle: (Boolean) -> Unit): () -> Boolean {
+            fun warning(words: String, settle: (Boolean) -> Unit) = warning(words, {}, settle)
+
+            /** Cancel the exact presenter if an offered Continue is withdrawn before its press. */
+            fun warning(words: String, revoke: () -> Unit, settle: (Boolean) -> Unit): () -> Boolean {
                 if (selected !== this) {
                     settle(false)
                     return { false }
                 }
-                val id = Notice(settle)
+                val id = Notice { completed ->
+                    if (completed) revokeOffer = revoke
+                    settle(completed)
+                }
                 pending.addLast(words to id)
                 select(id)
                 dispatch()
                 return {
-                    if (selected !== this || read !== id) false else {
-                        read = null
+                    if (selected !== this || warning !== id || revokeOffer == null) false else {
+                        revokeOffer = null
                         warning = null
                         true
                     }
@@ -116,7 +123,7 @@ internal class StreamA11y(
                 if (!startSettled || success == null || !silent || output.active !== this) return
                 val completed = success == true && id != null && warning === id && selected === surface
                 output.active = null
-                if (completed) read = id else if (warning === id) warning = null
+                if (!completed && warning === id) warning = null
                 id?.settle(completed)
                 dispatch()
             }
