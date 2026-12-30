@@ -101,6 +101,7 @@ internal class RecordingPlayback private constructor(
     private var completing = false
     private var samplingEnd = false
     private var pauseAfterStart = false
+    private var completionAfterStart: (() -> Unit)? = null
     private var visible = true
     private var focused = !soundOn || clip == null
     private var next = 0
@@ -341,6 +342,10 @@ internal class RecordingPlayback private constructor(
             starting = true
             try {
                 voice.play(positionMs, end)
+            } catch (failure: Throwable) {
+                // A lost start reply can follow committed sound. Retire before the deferred stop.
+                close()
+                throw failure
             } finally {
                 starting = false
                 if (pauseAfterStart) {
@@ -349,6 +354,9 @@ internal class RecordingPlayback private constructor(
                 }
             }
         }
+        val finish = completionAfterStart
+        completionAfterStart = null
+        finish?.invoke()
     }
 
     override fun advanceBy(elapsedMs: Long) {
@@ -446,9 +454,10 @@ internal class RecordingPlayback private constructor(
     override fun close() {
         if (isClosed) return
         isClosed = true
+        completionAfterStart = null
         active = null
         pressWindow = null
-        val wasPlaying = playing || pauseAfterStart
+        val wasPlaying = playing || starting || pauseAfterStart
         cursor.close()
         release?.invoke(wasPlaying)
     }
@@ -481,6 +490,13 @@ internal class RecordingPlayback private constructor(
 
     private fun complete(index: Int, hurried: Boolean, queued: Any? = null) {
         if (pausing) return
+        if (starting) {
+            // A synchronous line end is valid only once its start has returned.
+            if (queued == null || completionAfterStart == null) completionAfterStart = {
+                if (queued == null || queued === pressWindow) complete(index, hurried, queued)
+            }
+            return
+        }
         // A sample can rebind this line. Keep a failed cut reserved until the handle retires.
         completing = true
         active = null

@@ -16,4 +16,4 @@ compiler=("${jvm[@]}" -cp "$cp" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler
 "${jvm[@]}" -cp "$out/app:$out/engine:$cp" org.junit.runner.JUnitCore \
     studio.apps.recorder.RecordingViewTest studio.apps.recorder.RecordingPlaybackTest \
     studio.apps.recorder.QueuedHurryTest studio.apps.recorder.MarkedHitTest \
-    studio.apps.recorder.VoiceWithdrawalTest
+    studio.apps.recorder.VoiceWithdrawalTest studio.apps.recorder.ResumeVoiceTest
