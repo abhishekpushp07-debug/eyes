@@ -1,5 +1,6 @@
 package studio.sim
 
+import studio.kernel.Severity
 import studio.script.compiler.emit.Emitter
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.read.ManifestReader
@@ -14,7 +15,8 @@ internal class EmittedTitle(
     val inputs: CompiledInputs =
         checkNotNull(ManifestReader.read(root).getOrNull()).let { source ->
             val made = Emitter.emit(source, out)
-            val read = CompiledInputs.read(assertNotNull(made.getOrNull(), "${made.problemsOrEmpty()}"))
+            val stops = made.problemsOrEmpty().filter { it.severity == Severity.ERROR }
+            val read = CompiledInputs.read(assertNotNull(made.getOrNull(), "$stops"))
             assertNotNull(read.getOrNull(), "${read.problemsOrEmpty()}")
         }
 

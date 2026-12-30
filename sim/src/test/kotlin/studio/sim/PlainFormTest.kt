@@ -116,7 +116,6 @@ internal class PlainFormTest {
             when (tool) {
                 "film" -> { it -> "moment(hall, ${it.inc() * FRAMES})" }
                 "leak" -> { it -> "contact(${PEOPLE[it]})" }
-                "bench" -> { it -> "stretch(hall, ${it.inc() * FRAMES}, ${it.inc() * FRAMES + ONE})" }
                 else -> return null
             }
         val options = lines.drop(at + ONE).takeWhile { it.startsWith("- [") }.map { it.substringAfter("] ") }

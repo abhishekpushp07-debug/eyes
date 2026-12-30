@@ -7,9 +7,6 @@ import studio.kernel.ProblemCode
 import studio.kernel.SeasonId
 import studio.kernel.Severity
 import studio.kernel.TitleId
-import studio.script.compiler.CheckedSeason
-import studio.script.compiler.emit.DraftTitle
-import studio.script.compiler.lower.LoweredEpisode
 import studio.script.model.ir.EpisodePack
 import studio.script.model.pack.PackExpectation
 import studio.script.model.pack.PackReader
@@ -84,15 +81,3 @@ internal class CompiledInputs private constructor(
         private const val DIGITS = 2
     }
 }
-
-/** The packs of a draft with the lines of their source, which no pack holds. */
-internal fun CompiledInputs.traced(draft: DraftTitle): List<LoweredEpisode> =
-    episodes.map { pack ->
-        val number = pack.header.episode
-        val lines = draft.season(pack).episodes.single { it.pack.header.episode == number }.sources
-        check(lines.refs.size == pack.ops.size) { "The steps of episode $number have lost their lines" }
-        LoweredEpisode(pack, lines)
-    }
-
-internal fun DraftTitle.season(pack: EpisodePack): CheckedSeason =
-    seasons.single { it.tree.season.id.value == pack.header.season.value }

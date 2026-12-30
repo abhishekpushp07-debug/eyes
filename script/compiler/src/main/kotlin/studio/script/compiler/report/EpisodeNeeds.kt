@@ -144,9 +144,12 @@ internal class EpisodeNeeds(
                     return SCENE
                 }
             }
-        return source.manifest.apps
-            .find { it.id == app }
-            ?.kind ?: UNKNOWN
+        val declared =
+            source.manifest.apps
+                .find { it.id == app }
+                ?.kind
+        // Loose chapters have no title.toml yet, so nobody has declared the call app of a call.
+        return declared ?: app?.value?.takeIf { Abilities.words(NeedKind.SCREEN, it) != null } ?: UNKNOWN
     }
 
     private fun event(item: Item.Event) {
