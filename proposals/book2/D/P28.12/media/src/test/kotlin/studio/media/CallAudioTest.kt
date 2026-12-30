@@ -186,6 +186,65 @@ class CallAudioTest {
         assertEquals("line", frames.single().line)
     }
 
+    @Test fun aWithdrawnFirstReservationCannotPlayOrKeepThePath() {
+        assertTrue(audio.select(incoming))
+        val ring = requireNotNull(audio.listenRing(incoming))
+        assertTrue(audio.pause(incoming, ring))
+        assertTrue(audio.retireRing(incoming))
+        assertNull(audio.listenSelected(incoming, "bed", "line") { path.current.value == null })
+        assertNull(path.current.value)
+        assertFalse(audio.holdsVoice(incoming))
+        assertNull(audio.listenSelected(incoming, "bed", "line") { true })
+        assertTrue(audio.end(incoming))
+        assertEquals(listOf(CallMix("custom", true), CallMix()), frames)
+    }
+
+    @Test fun aGrantReplacedDuringTheLastConfirmationCannotPlayOrReleaseTheReplacement() {
+        assertTrue(audio.select(incoming))
+        assertTrue(audio.retireRing(incoming))
+        val other = VoiceOwner(VoiceOwner.Kind.RECORDING)
+        assertNull(audio.listenSelected(incoming, "bed", "line") {
+            path.current.value?.let {
+                path.release(it)
+                assertTrue(path.acquire(other))
+            }
+            true
+        })
+        assertTrue(audio.select(null))
+        assertSame(other, path.current.value)
+        assertTrue(frames.isEmpty())
+    }
+
+    @Test fun cancellationDuringReservationReturnsOnlyTheProvisionalGrant() {
+        assertTrue(audio.select(incoming))
+        assertTrue(audio.retireRing(incoming))
+        val cancelled = java.util.concurrent.CancellationException()
+        val failure = assertThrows(java.util.concurrent.CancellationException::class.java) {
+            audio.listenSelected(incoming, "bed", "line") {
+                if (path.current.value != null) throw cancelled
+                true
+            }
+        }
+        assertSame(cancelled, failure)
+        assertNull(path.current.value)
+        assertTrue(audio.end(incoming))
+        assertTrue(frames.isEmpty())
+    }
+
+    @Test fun cancellationWhileConnectingAnUnscopedRingStopsItsCueAndHaptic() {
+        assertTrue(audio.select(incoming))
+        assertTrue(audio.resumeRing(incoming))
+        assertThrows(java.util.concurrent.CancellationException::class.java) {
+            audio.listenSelected(incoming, "bed", "line") {
+                if (path.current.value != null) throw java.util.concurrent.CancellationException()
+                true
+            }
+        }
+        assertNull(path.current.value)
+        assertEquals(listOf(CallMix("custom", true), CallMix()), frames)
+        assertFalse(audio.resumeRing(incoming))
+    }
+
     @Test fun aFreshOutgoingFocusStillRequestsSilenceWhenTheRecorderIsBusy() {
         val recording = VoiceOwner(VoiceOwner.Kind.RECORDING)
         assertTrue(path.acquire(recording))

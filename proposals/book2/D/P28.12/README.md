@@ -1,6 +1,6 @@
 # P28.12 · Call audio
 
-Partial JVM proposal. Twenty-five fake-output tests cover incoming and outgoing cues, ducking under speech, answer and background silence, exclusive ownership, stale callbacks, missing selection and nested release. The two replay attempts hold the same occurrence reference. This checks replay against surviving authority. No serialized save or process restart is exercised.
+Partial JVM proposal. Twenty-nine fake-output tests cover incoming and outgoing cues, ducking under speech, answer and background silence, exclusive ownership, stale callbacks, missing selection and nested release. The two replay attempts hold the same occurrence reference. This checks replay against surviving authority. No serialized save or process restart is exercised.
 
 Use one serialized host per voice path. The trusted director selects an independent occurrence, never creates one from either saved projection, and withdraws it with `select(null)`. A new call needs a new grant. Bind that same occurrence to the P28.21 writer. Retire each old listener before granting another, even on the same occurrence. A rejected busy connection stays silent until fresh focus. End or withdraw on final departure. Background silence retains the connected reservation. Output must synchronously replace the previous mix without throwing.
 
@@ -99,3 +99,24 @@ recording, then deliver two delayed resumes. Expect one ring and one stop,
 an empty path and no line. Foregrounding and ending an unconfirmed call
 must leave a new recording alone. The joined P28.07 check covers the
 fresh director decision and a second controller.
+
+## Confirming a new voice reservation
+
+The first successful acquisition publishes a grant to `VoicePath.current`.
+An observer may run on that same thread. Before the first mix, the host
+asks the writer to confirm the live selection and receipt again, then
+compares the exact grant. A refusal or thrown confirmation releases only
+this unconfirmed grant. Cancellation propagates. A replacement recording
+keeps its own reservation. The consumed grant cannot be retried. A busy
+path that never granted the call still permits a fresh focus request.
+
+Run the checks above. Withdraw after acquisition, replace the grant inside
+confirmation, then cancel a separate confirmation. None may emit a connect,
+bed, line or end cue. P28.07 exercises synchronous notification on the real
+in-memory flow with synthetic director, journal, clock and audio output.
+
+An ordinary ring started by `resumeRing` can still be audible when a
+confirmation is cancelled. Its failed start must stop the loop and
+haptic before returning the error. A performed ring is already silent
+before Spent and receives no second stop. The host assumes one trusted
+writer, synchronous non-throwing output and a live check on each read.

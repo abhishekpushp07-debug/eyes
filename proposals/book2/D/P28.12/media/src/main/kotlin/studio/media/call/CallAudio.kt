@@ -128,10 +128,10 @@ class CallAudio(
     fun listen(call: CallOccurrence, bed: String?, line: String?): Listener? =
         listenSelected(call, bed, line) { !call.retired }
 
-    /** Only the writer can confirm its current selection and Active receipt after a performed ring. */
+    /** Check the writer's selection and Active receipt before and after a new reservation. */
     fun listenSelected(call: CallOccurrence, bed: String?, line: String?, confirmed: () -> Boolean): Listener? {
         if (!confirmed() || listener != null || call.connected && visible ||
-            !resume(call) { start(call, bed, line) }) return null
+            !resume(call) { start(call, bed, line, confirmed) }) return null
         return Listener().also { listener = it }
     }
 
@@ -142,9 +142,13 @@ class CallAudio(
 
     private inline fun resume(call: CallOccurrence, play: () -> Boolean): Boolean {
         if (selected !== call || !show(true)) return false
-        if (play()) return true
-        show(false)
-        return false
+        var started = false
+        try {
+            started = play()
+            return started
+        } finally {
+            if (!started) show(false) // A cancelled confirmation can still have an ordinary ring to stop.
+        }
     }
 
     internal fun show(show: Boolean): Boolean = change {
@@ -169,7 +173,9 @@ class CallAudio(
     internal fun connect(call: CallOccurrence, bed: String?, line: String?): Boolean =
         !call.retired && start(call, bed, line)
 
-    private fun start(call: CallOccurrence, bed: String?, line: String?): Boolean = change {
+    private fun start(
+        call: CallOccurrence, bed: String?, line: String?, confirmed: () -> Boolean = { true },
+    ): Boolean = change {
         if (!visible || selected !== call || listener != null) return@change false
         val first = !call.connected
         call.answered = true
@@ -177,8 +183,15 @@ class CallAudio(
             if (mix.cueLoop != null) apply(CallMix())
             return@change false
         }
-        if (path.current.value !== call.grant) return@change false
-        call.connected = true
+        if (first) {
+            // Publishing the grant can synchronously withdraw the selection before the first sound.
+            try {
+                call.connected = confirmed() && path.current.value === call.grant
+            } finally {
+                if (!call.connected) path.release(call.grant)
+            }
+            if (!call.connected) return@change false
+        } else if (path.current.value !== call.grant) return@change false
         if (first || mix.voiceBed != bed || mix.line != line) {
             apply(CallMix(blip = if (first) "connect" else null, voiceBed = bed, line = line))
             if (path.current.value !== call.grant) {
