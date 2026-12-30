@@ -85,6 +85,29 @@ internal object PaperTitle {
             )
     }
 
+    /** The evening in between brings a paper too, and nobody asks about that one. */
+    fun Map<String, String>.withANote(): Map<String, String> {
+        val note =
+            """
+
+
+            [[file]]
+            id = "note"
+            folder = "box"
+            name = "Note"
+            kind = "document"
+            doc = "note"
+            date = "2 Mar 2031"
+            visibleFrom = { episode = 2, anchor = 'message(tove, "Nothing today")' }
+            """
+        val page = "[[doc]]\nid = \"note\"\ntemplate = \"typewritten\"\npages = [\"Nothing at all\"]"
+        return this +
+            mapOf(
+                "files.toml" to getValue("files.toml").trimIndent() + note.trimIndent(),
+                "seasons/s1/e2.bind.toml" to page,
+            )
+    }
+
     val FILES =
         mapOf(
             "title.toml" to
