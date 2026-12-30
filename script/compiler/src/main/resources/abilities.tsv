@@ -13,17 +13,20 @@ PROMPT	leak	61	who passed it on
 PROMPT	proof	ready	show a paper
 PROMPT	reply	ready	an answer in a chat
 PROMPT	search	ready	search the phone
+PROMPT	words	71	a written answer to put together
 SCREEN	calls	64	the call app
-SCREEN	casefile	72	the case file
+SCREEN	casefile	ready	the case file
 SCREEN	chat	ready	a chat
 SCREEN	evidence	ready	the papers kept so far
+SCREEN	external	ready	an app of somebody else, seen in its notices
 SCREEN	files	ready	the files
 SCREEN	ledger	ready	the day page
 SCREEN	messages	ready	text messages
-SCREEN	photos	58	the photo app
+SCREEN	photos	ready	the photo app
 SCREEN	recorder	ready	the recorder
 SCREEN	scene	ready	face to face, outside the phone
-SCREEN	social	63	the social app
+SCREEN	social	ready	the social app
+SCREEN	stream	ready	a live broadcast
 EVENT	app.notice	ready	a notice from an app
 EVENT	banners	ready	notices over the open screen
 EVENT	call.dialing	ready	the line that a call is ringing
@@ -64,8 +67,8 @@ PICTURE	screenshot	ready	a picture of a screen
 PICTURE	video.loop	ready	a picture that moves
 SOUND	stage	ready	a sound for a moment
 SOUND	voice	ready	a voice note
-FILM	answer	54	an answer inside a film
-FILM	video	54	a film with its length
+FILM	answer	ready	an answer inside a film
+FILM	video	ready	a film with its length
 PHONE	away	52	what came while a phone lay away
 PHONE	change	52	the phone goes to another hand
 PHONE	same	52	one message on two phones

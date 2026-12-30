@@ -188,14 +188,16 @@ internal class BookRoadsTest {
                 .problems
                 .filter {
                     it.stops()
-                }.map { it.message.substringBefore(" weigh") }
+                }.map { it.message.substringBefore(':') }
         assertEquals(emptyList(), heavy(films(1, HALF_FILM)))
-        assertEquals(listOf("The films of episode 1"), heavy(films(1, HALF_FILM, HALF_FILM)))
+        assertEquals(listOf("The small films of episode 1"), heavy(films(1, HALF_FILM, HALF_FILM)))
         val whole = films(1, HALF_FILM)
-        for (name in listOf("a", "b", "c")) put(whole, "assets/clip/e2/$name.large.mp4", movie(CLIP_LIMIT))
+        for (name in listOf("a", "b")) put(whole, "assets/clip/e2/$name.large.mp4", movie(CLIP_LIMIT))
         assertEquals(emptyList(), heavy(whole), "a large film is not installed")
+        put(whole, "assets/clip/e2/c.large.mp4", movie(CLIP_LIMIT))
+        assertEquals(listOf("The large films of episode 2"), heavy(whole), "but it has a wall of its own")
         val release = Emitter.emit(read(whole), temporary.newFolder().toPath(), CompileOptions(release = true))
-        assertEquals(4, assertIs<Outcome.Err>(release).problems.count { "large film" in it.message })
+        assertEquals(4, assertIs<Outcome.Err>(release).problems.count { "hold a large film" in it.message })
     }
 
     private fun oversized(root: Path): List<String?> =

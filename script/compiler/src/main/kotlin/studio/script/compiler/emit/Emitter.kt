@@ -20,6 +20,7 @@ import studio.script.compiler.book.TimelineStep
 import studio.script.compiler.check.ActionCheck
 import studio.script.compiler.check.KnownFindings
 import studio.script.compiler.check.WaitsFor
+import studio.script.compiler.check.appKinds
 import studio.script.compiler.check.heldFor
 import studio.script.compiler.checkBoundSeason
 import studio.script.compiler.lower.player
@@ -137,6 +138,7 @@ public object Emitter {
         problems.addAll(assetProblems(assets, options, problems))
         problems.addAll(PictureCuts(source.titleDir).changed(times.trees, options.release))
         problems.addAll(WaitsFor(source, seasons).problems(options.release))
+        problems.addAll(appKinds(source, seasons, options.release))
         val media = mediaIndex(assets, problems)
         val directory = source.bindFiles(seasons, assets, options.release)
         problems.addAll(directory.problemsOrEmpty() + seasons.creditProblems(assets.files, options.release))
