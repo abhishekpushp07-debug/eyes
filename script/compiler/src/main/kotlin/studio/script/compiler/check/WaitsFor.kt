@@ -74,7 +74,12 @@ internal class WaitsFor(
     private fun once(open: List<Asked>): List<Problem> =
         open.groupBy { it.placed.need.title }.values.map { places ->
             val more = places.size.dec()
-            val here = if (more == 0) "" else ", at $more more ${if (more == 1) "place" else "places"} too"
+            val here =
+                when (more) {
+                    NONE -> ""
+                    ONE -> ", at 1 more place too"
+                    else -> ", at $more more places too"
+                }
             val first = places.first()
             val quiet = if (first.placed.need.state == NeedState.Ready) "" else LATER
             first.problem("$here. Only a release waits for it. ", quiet)
@@ -138,9 +143,6 @@ internal class WaitsFor(
         // A row for its whole line is about what is open there. The rest of the line plays already, and that is well.
         val mine = if (rows[row].what == null) all.filter { it.open }.ifEmpty { all } else all
         val first = mine.minOfOrNull { it.rows.first() }
-        val met = rows[row].met
-        val bound = mine.firstNotNullOfOrNull { it.placed.place.binding }
-        val unbound = mine.firstOrNull { it.placed.place.binding == null }?.placed
         return when {
             mine.isEmpty() -> {
                 stray(row, asked)
@@ -150,19 +152,30 @@ internal class WaitsFor(
                 "Line ${line(checkNotNull(first)).line} says already how this is met. Take one of the two out"
             }
 
-            met == Met.BINDING && unbound != null -> {
+            else -> {
+                rows[row].met.fault(mine)
+            }
+        }
+    }
+
+    /** What a row says of the way it is met, held against what is bound and what plays. */
+    private fun Met.fault(mine: List<Asked>): String? {
+        val bound = mine.firstNotNullOfOrNull { it.placed.place.binding }
+        val unbound = mine.firstOrNull { it.placed.place.binding == null }?.placed
+        return when {
+            this == Met.BINDING && unbound != null -> {
                 "Nothing says how it plays at ${unbound.place.item.told()}. Write its binding, or met = \"later\""
             }
 
-            met != Met.BINDING && bound != null -> {
+            this != Met.BINDING && bound != null -> {
                 "${bound.told()} says already how it plays. Take that out, or write met = \"binding\""
             }
 
-            met != Met.BINDING && mine.none { it.open } -> {
+            this != Met.BINDING && mine.none { it.open } -> {
                 "This plays by now, and nothing is missing. Take the row out"
             }
 
-            met == Met.LATER && mine.all { it.placed.need.state == NeedState.Ready } -> {
+            this == Met.LATER && mine.all { it.placed.need.state == NeedState.Ready } -> {
                 "Its phase is here. Write its binding, or met = \"text\" with why and by if it stays plain text"
             }
 
@@ -229,6 +242,8 @@ internal class WaitsFor(
         /** Their page is made of the options themselves, so nobody writes targets for them. */
         val OWN_PAGE = setOf("devices", CaseTable.ENVELOPE, "night", "objection", "plea")
         const val HOW = "how"
+        const val NONE = 0
+        const val ONE = 1
         const val A_REASON = 3
         const val FOR_GOOD = "For good? Then met = \"text\", with why and by, in book/needs.toml"
         const val LATER = "Quiet until then: met = \"later\" in book/needs.toml"

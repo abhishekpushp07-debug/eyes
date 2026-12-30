@@ -124,8 +124,7 @@ public object Emitter {
         val seeds = SeedBinding.compileTitle(source, times.trees)
         val seasons = times.finish { checkBoundSeason(source, it, seeds) }
         val lexicon = LexiconReader.read(source.titleDir)
-        val found = seasons.flatMap { it.problems }.map { it.judged(options.release) }
-        val problems = (if (options.release) found.heldFor(KnownFindings(source)) else found).toMutableList()
+        val problems = seasons.found(source, options.release).toMutableList()
         problems.addAll(lexicon.problemsOrEmpty() + seeds.problemsOrEmpty())
         val cast = times.trees.fold(initialGroupCast(source, seasons, problems), Cast::withCalls)
         val episodes =
@@ -137,8 +136,8 @@ public object Emitter {
             }
         problems.addAll(assetProblems(assets, options, problems))
         problems.addAll(PictureCuts(source.titleDir).changed(times.trees, options.release))
-        problems.addAll(WaitsFor(source, seasons).problems(options.release))
-        problems.addAll(appKinds(source, seasons, options.release))
+        val waits = WaitsFor(source, seasons).problems(options.release)
+        problems.addAll(waits + appKinds(source, seasons, options.release))
         val media = mediaIndex(assets, problems)
         val directory = source.bindFiles(seasons, assets, options.release)
         problems.addAll(directory.problemsOrEmpty() + seasons.creditProblems(assets.files, options.release))
@@ -156,9 +155,18 @@ public object Emitter {
             if (problems.addAll(leaks)) files.clear()
         }
         val reports = report(seasons, options) + filmReport(cast, source.player, seasons)
-        val packs = files.filterKeys { it != "title.pack" }.values.toList()
+        val packs = files.minus("title.pack").values.toList()
         val needs = lacking(source, seasons, assets, episodes.takeUnless { options.release })
         return PreparedTitle(Compilation(packs, problems.distinct(), reports), files, assets, seasons, needs)
+    }
+
+    /** A release passes what stood in finished chapters before it looked (decision 127). */
+    private fun List<CheckedSeason>.found(
+        source: TitleSource,
+        release: Boolean,
+    ): List<Problem> {
+        val found = flatMap { it.problems }.map { it.judged(release) }
+        return if (release) found.heldFor(KnownFindings(source)) else found
     }
 
     /** The one fault of a clip that a draft may keep is a message with a film that runs too long. */

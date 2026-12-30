@@ -107,7 +107,7 @@ class PlayTonightTest {
         assertTrue("\"playable\": false" in json, json)
         assertTrue("**e1.txt, line 13**" in page, page)
         assertTrue(
-            said.first().startsWith("It has moved in, but on some road the player comes to a question"),
+            said.first().startsWith("It has moved in, but on some road the player cannot answer a question"),
             said.first(),
         )
 
@@ -153,7 +153,7 @@ class PlayTonightTest {
         chapter(dead)
         val (stuck, words) = intake("--dry-run")
         assertEquals(CONTENT_ERROR, stuck)
-        assertTrue(words.first().startsWith("On some road the player comes to a question"), words.first())
+        assertTrue(words.first().startsWith("On some road the player cannot answer a question"), words.first())
         assertFalse(root.resolve("titles/lamp").exists())
     }
 

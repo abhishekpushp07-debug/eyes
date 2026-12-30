@@ -76,7 +76,7 @@ internal class NeedsTableTest {
         assertEquals(emptyList(), needs.filter { it.bound && it.state != NeedState.Ready })
         assertEquals(NeedState.Planned(PHONES), needs.first { it.kind == NeedKind.PHONE }.state)
         val page = NeedsTable.markdown(needs)
-        assertTrue("| an answer inside a film | 54 | 1 | 0 | e1.story: " in page, page)
+        assertTrue("| a film with its length | 54 | 1 | 0 | e1.story: " in page, page)
         assertTrue(page.indexOf("play as plain text until then") < page.indexOf("## These play"))
     }
 

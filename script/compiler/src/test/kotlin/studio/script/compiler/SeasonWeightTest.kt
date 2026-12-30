@@ -14,6 +14,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 /** Decision 126: three sums, so that a film never uses up the room of the pictures, and no sum is without a wall. */
+@Suppress("MagicNumber") // One byte more than the wall.
 internal class SeasonWeightTest {
     private val title =
         assertNotNull(ManifestReader.read(Fixtures.repoRoot().resolve("titles/_fixtures/three")).getOrNull())

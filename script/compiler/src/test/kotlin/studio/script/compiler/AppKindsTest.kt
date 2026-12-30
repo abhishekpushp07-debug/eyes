@@ -15,6 +15,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 /** An app that no phone has is said, and a gallery that is missing too (AUDIT-5, reach-2). */
+@Suppress("MagicNumber") // Lines count from one.
 internal class AppKindsTest {
     @Test fun aMisspeltKindStopsARelease() {
         for ((typed, meant) in listOf("photo" to "photos", "flies" to "files")) {

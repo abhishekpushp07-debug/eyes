@@ -19,6 +19,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 /** Two titles were out before a release waited for anything (decision 127). Only what was found in them then goes free. */
+@Suppress("MagicNumber") // Lines and columns of the sample.
 internal class KnownFindingsTest {
     @get:Rule val temporary = TemporaryFolder()
 
