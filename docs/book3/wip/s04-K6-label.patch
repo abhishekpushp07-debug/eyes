@@ -1,0 +1,53 @@
+Base c5bbf3a45. S04, decision 120, K6: a label of a thing in a film is held against the right answers, as 'seen' is. FilmLabelTest: its first test must be red without the change in FilmBinding.kt. NOT COMPILED, NOT RUN.
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/film/FilmBinding.kt b/script/compiler/src/main/kotlin/studio/script/compiler/film/FilmBinding.kt
+index 1cc5c70df..c60df0456 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/film/FilmBinding.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/film/FilmBinding.kt
+@@ -95,12 +95,12 @@ internal class FilmBinding(
+     }
+ 
+     /**
+-     * Words say what is to be seen. If they said what it proves, only somebody who cannot see it would be told. What is
+-     * heard is written down as it is said, answer or not: whoever hears it hears the same.
++     * Words say what is to be seen, and a label names a thing. If they said what it proves, only somebody who cannot
++     * see it would be told. What is heard is written down as it is said, answer or not: whoever hears it hears the same.
+      */
+     private fun giveaways(row: FilmRow): List<String> {
+         val answers = answers(row.id).map { it to Fold.tokens(it) }.filter { it.second.isNotEmpty() }
+-        return row.seen.map { it.text }.flatMap { text ->
++        return (row.seen.map { it.text } + row.things.map { it.label }).flatMap { text ->
+             val words = Fold.tokens(text)
+             answers.filter { words.containsAll(it.second) }.map { "\"$text\" gives away \"${it.first}\"" }
+         }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/FilmLabelTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/FilmLabelTest.kt
+new file mode 100644
+index 000000000..67ae7e976
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/FilmLabelTest.kt
+@@ -0,0 +1,26 @@
++package studio.script.compiler
++
++import org.junit.Test
++import kotlin.test.assertEquals
++
++/** A thing in a film has a name for somebody who cannot see it. The name is no answer (decision 120). */
++internal class FilmLabelTest {
++    @Test
++    fun aLabelThatIsTheRightAnswerIsRefused() {
++        val label = "The bag, just after the gate"
++        assertEquals(listOf("film 'yard': \"$label\" gives away \"Just after the gate\""), named(label))
++    }
++
++    @Test
++    fun aLabelMayNameTheThingAndAlsoAWrongOption() {
++        for (label in listOf("The bag", "The bag itself", "The bag at the gate")) {
++            assertEquals(emptyList(), named(label), label)
++        }
++    }
++
++    private fun named(label: String): List<String> =
++        FilmTitle(FilmText.STORY, FilmText.bind())
++            .change("label = \"bag\"", "label = \"$label\"")
++            .faults()
++            .map { it.message }
++}
