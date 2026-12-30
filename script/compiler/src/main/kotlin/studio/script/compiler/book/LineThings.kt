@@ -15,6 +15,7 @@ import studio.script.compiler.check.place
 import studio.script.compiler.check.printed
 import studio.script.compiler.check.settledBy
 import studio.script.compiler.lower.LoweredEpisode
+import studio.script.compiler.lower.blocks
 import studio.script.compiler.lower.player
 import studio.script.model.ThreadKind
 import studio.script.model.ir.FileOrigin
@@ -33,7 +34,8 @@ internal typealias Ways = List<Source>?
 
 /**
  * One thing that can lie on the line. [behind] is whose line it would be if the number had a name. A [stray] is said only
- * to somebody who was wrong first, so it may be there and may not.
+ * to somebody who was wrong first, so it may be there and may not. It has this minute for whoever came [through] a branch
+ * and [past] others.
  */
 @Suppress("LongParameterList")
 internal class LineThing(
@@ -42,6 +44,8 @@ internal class LineThing(
     val home: FileOrigin,
     val behind: LaneId? = null,
     val stray: Boolean = false,
+    val through: Source? = null,
+    val past: List<Source> = emptyList(),
 )
 
 /** A clock of the book that is wrong, and what brings the sentence that says so. */
@@ -147,25 +151,54 @@ internal class LineThings(
         way: Source,
     ): List<LineThing> {
         val def = episode.pack.interactions[ask.interaction]
+        val turns = turns(way.place.op).map(::passed)
         return def.options.indices.flatMap { index ->
             val stray = !def.settledBy(index)
             val chosen = Fact.Chose(EndingTable.Settled(question.episode, ask.interaction, index))
             val taken = if (stray) way else Source(chosen, way.place, way.guard)
             def.options[index]
                 .outcome
-                .mapNotNull { said(it, thread, taken, stray) }
+                .flatMap { op ->
+                    turns.mapIndexed { at, turn -> said(op, thread, taken, stray, turn, turns.take(at)) } +
+                        said(op, thread, taken, stray, past = turns)
+                }.filterNotNull()
         }
     }
 
+    /**
+     * What is said to an answer has the minute that the phone shows then. Whoever came through a branch has it from there:
+     * the last line with a time of every branch behind the last line that all have.
+     */
+    private fun turns(pc: Int): List<Int> {
+        val blocks = episode.pack.ops.blocks()
+        return clocks(pc).takeWhile { blocks[it] != null && blocks[it] != blocks[pc] }
+    }
+
+    /** The last line with a time of every branch before [pc] and of what stands outside of them, the nearest first. */
+    private fun clocks(pc: Int): List<Int> {
+        val ops = episode.pack.ops
+        val blocks = ops.blocks()
+        return ops.indices
+            .filter { it < pc && ops[it].clock != null }
+            .asReversed()
+            .distinctBy { blocks[it] }
+    }
+
+    @Suppress("LongParameterList")
     private fun said(
         op: Op,
         thread: ThreadId,
         way: Source,
         stray: Boolean = false,
+        through: Source? = null,
+        past: List<Source> = emptyList(),
     ): LineThing? {
-        val at = op.clock ?: input.tree.resolved.times[episode.sources.refs[way.place.op]] ?: return null
+        val turned = through?.let { episode.pack.ops[it.place.op].clock }
+        val at = op.clock ?: turned ?: input.tree.resolved.times[episode.sources.refs[way.place.op]] ?: return null
         val (by, words) = spoken(op, way.place.op) ?: return null
-        return message(Target.Message(thread, words), by, at, listOf(way), stray)
+        return message(Target.Message(thread, words), by, at, listOf(way)).let {
+            LineThing(it.fact, it.ways, it.home, it.behind, stray, through, past)
+        }
     }
 
     /**
@@ -195,12 +228,11 @@ internal class LineThings(
         by: ContactId,
         at: StoryInstant,
         ways: Ways,
-        stray: Boolean = false,
     ): LineThing {
         val own = LaneId(by.value)
         val nameless = by != player && book.hides(source, by)
         val lane = if (nameless) LaneId("? ${source.thread} $by") else own
-        return LineThing(TimelineTable.Fact(source, lane, at), ways, here, own.takeIf { nameless }, stray)
+        return LineThing(TimelineTable.Fact(source, lane, at), ways, here, own.takeIf { nameless })
     }
 
     private companion object {
