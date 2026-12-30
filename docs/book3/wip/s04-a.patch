@@ -1,4 +1,4 @@
-base 60605c2db, head of s04-a 14206d2ae, NEITHER COMPILED NOR RUN as a whole   apply with: tail -n +2 <this file> | git apply -3
+base 60605c2db, head of s04-a 14206d2ae   apply with: tail -n +2 <this file> | git apply -3
 diff --git a/docs/book3/phase-54.md b/docs/book3/phase-54.md
 index d74ef0e4a..e2e3695c3 100644
 --- a/docs/book3/phase-54.md
