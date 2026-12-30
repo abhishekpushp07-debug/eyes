@@ -23,21 +23,23 @@ private fun List<Target>.byTable(): List<Pair<Int?, Target>> {
 }
 
 /** The things on the table of [question], as he left them. */
-internal fun SessionState.laid(question: Int): List<Target> =
+public fun SessionState.laid(question: Int): PersistentList<Target> =
     viewState.player.laid
         .byTable()
         .filter { (table, thing) -> table == question && thing !is Target.Pick }
         .map { it.second }
+        .toPersistentList()
 
-/** A number for the words that he read on this table. Null where no message lies. */
+/** The [code] of the words that he read on this table. Null where no message lies. */
 internal fun words(things: List<Target>): Int? =
     things
         .filterIsInstance<Target.Message>()
         .map { it.fragment }
         .ifEmpty { null }
-        ?.hashCode()
+        ?.joinToString("\n")
+        ?.code
 
-/** The number of the words as they were when he laid them there. Null when no message lay there, and in an older save. */
+/** The code of the words as they were when he laid them there. Null when no message lay there, and in an older save. */
 internal fun SessionState.wordsOf(question: Int): Int? =
     viewState.player.laid
         .filterIsInstance<Target.Pick>()
