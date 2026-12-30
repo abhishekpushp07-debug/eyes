@@ -17,7 +17,6 @@ import studio.app.SlicePlayer
 import studio.app.TestPacks
 import studio.app.action
 import studio.app.labels
-import studio.engine.director.TimePolicy
 import studio.engine.session.PackSource
 import studio.engine.session.SessionStatus
 import studio.engine.sitting.SittingReader
@@ -50,6 +49,7 @@ internal class P70WiringTest {
             val reader = SittingReader(session)
             var inRoom = 0
             while (state.status == SessionStatus.PLAYING && inRoom < WHOLE) {
+                offers(AS_WRITTEN)?.let { press(AS_WRITTEN, it) }
                 if (reader.view(state) != null) {
                     inRoom++
                     val at = "${state.interaction?.prompt} ${state.director.scene} ${state.director.mode}"
@@ -106,6 +106,7 @@ internal class P70WiringTest {
                 if (step == "Papers" && offers("Night register") != null) continue
                 press(step, assertNotNull(offers(step), "$step in ${seen()}"))
                 settle(STILL)
+                photo("way-$step")
             }
             photo("register")
             press("a line", nodes().first { node -> node.labels().any { SHELF in it } && node.action() != null })
@@ -134,7 +135,7 @@ internal class P70WiringTest {
     /** Three times as long, and his word still counts a moment before the end. */
     @Test
     fun aWordInTheLastMomentStopsTheBreath() =
-        breath(TimePolicy.Extended) {
+        breath("Three times as long") {
             val clock = assertNotNull(state.director.deadline)
             assertEquals(ALLOWED_MS * LONGER, clock.totalMs)
             val now = (RuntimeEnvironment.getApplication() as FrameApp).tasks.scheduler.currentTime
@@ -145,7 +146,7 @@ internal class P70WiringTest {
 
     @Test
     fun whoSaysNothingLetsItPass() =
-        breath(TimePolicy.Standard) {
+        breath(AS_WRITTEN) {
             assertFalse("Let it pass" in seen())
             settle((ALLOWED_MS / FRAME_MS).toInt() + STILL)
             assertTrue("No objection" in done(), "${done()}")
@@ -153,20 +154,20 @@ internal class P70WiringTest {
 
     @Test
     fun withoutAClockTheBreathWaitsForHim() =
-        breath(TimePolicy.Untimed) {
+        breath("Without a clock") {
             settle((ALLOWED_MS / FRAME_MS).toInt() * 2)
             assertTrue(done().isEmpty() && offers("Object") != null)
             press("let it pass", assertNotNull(offers("Let it pass"), "${seen()}"))
             advanceUntil("it passes") { "No objection" in done() }
         }
 
-    /** From the start of the hearing to the question that nobody has answered yet. */
+    /** Before his first clock the phone asks him how he wants to play. Then the witness draws breath. */
     private fun breath(
-        policy: TimePolicy,
+        way: String,
         act: SlicePlayer.() -> Unit,
     ) = play {
-        session.setTimePolicy(policy)
         until("She breathes in. Do you let her answer?")
+        press(way, assertNotNull(offers(way), "${seen()}"))
         settle(STILL)
         act()
     }
@@ -231,6 +232,7 @@ internal class P70WiringTest {
     }
 
     private fun SlicePlayer.answerWithWords(option: String?) {
+        offers(AS_WRITTEN)?.let { press(AS_WRITTEN, it) }
         if (option != null && option in seen()) return touch(option)
         val now = state
         val index =
@@ -280,6 +282,7 @@ internal class P70WiringTest {
         const val WHOLE = 40
         const val QUESTIONS = 6
         const val STILL = 60
+        const val AS_WRITTEN = "As in the story"
         const val ALLOWED_MS = 8_000L
         const val LONGER = 3
         const val LAST_MOMENT_MS = 300L
