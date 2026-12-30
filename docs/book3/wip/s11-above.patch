@@ -1,4 +1,4 @@
-# base 6f10b1abb (the bundle, whole). 17:04 UTC. marks in one file, the scope reads the tree, limits by their place
+# base 6f10b1abb (the bundle, whole). 17:08 UTC. the lines of the practice evening, the last picture counts, long names in the settings (written, not compiled)
 diff --git a/app/src/test/kotlin/studio/app/book3/DecoderProbe.kt b/app/src/test/kotlin/studio/app/book3/DecoderProbe.kt
 new file mode 100644
 index 000000000..53b9e055c
@@ -89,10 +89,10 @@ index ac50eea59..302df379f 100644
  
      fun said(): List<String> = window.said()
 diff --git a/app/src/test/kotlin/studio/app/book3/FieldKitTest.kt b/app/src/test/kotlin/studio/app/book3/FieldKitTest.kt
-index bcb13e80e..7de710e43 100644
+index bcb13e80e..16c86eaf6 100644
 --- a/app/src/test/kotlin/studio/app/book3/FieldKitTest.kt
 +++ b/app/src/test/kotlin/studio/app/book3/FieldKitTest.kt
-@@ -28,6 +28,10 @@ private val THREADS = listOf("moss", "team", "ulme")
+@@ -28,13 +28,17 @@ private val THREADS = listOf("moss", "team", "ulme")
  private const val PATIENCE = 4_000
  private const val STEP_MS = 250L
  
@@ -103,7 +103,31 @@ index bcb13e80e..7de710e43 100644
  /** The fixture title from its first line to its last, with fingers, in the phone of the app. Three evenings, three ends. */
  @RunWith(RobolectricTestRunner::class)
  @Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-night")
-@@ -56,19 +60,61 @@ internal class FieldKitTest {
+ internal class FieldKitTest {
+     @Test
+     fun theFaceTheDoorAndEverybodyHeld() =
+-        evening("Now I know him.", "And he never turned round.", "nobody has a scratch") {
++        evening("Now I know him.", "And he does not know your face.", "nobody has a scratch") {
+             keep("The lamp shines on his face")
+             walk(TRAM to true, BRIDGE to false, STEPS to false, LANE to true, DUST to false)
+             raid("Unit 1" to "Back door", "Unit 2" to "Skylight")
+@@ -42,7 +46,7 @@ internal class FieldKitTest {
+ 
+     @Test
+     fun theUmbrellaHisLookBackAndThePrice() =
+-        evening("No face.", "He looked back all the way", "It was not free") {
++        evening("No face.", "He looked back, so be quick now.", "It was not free") {
+             keep("A red umbrella stops")
+             walk(TRAM to true, BRIDGE to true, STEPS to true, LANE to true, DUST to false)
+             raid("Unit 3" to "Back door", "Unit 2" to "Skylight")
+@@ -50,25 +54,67 @@ internal class FieldKitTest {
+ 
+     @Test
+     fun rainAnEmptyStreetAndAnEmptyShed() =
+-        evening("Then we go by what the baker saw", "a red umbrella dries at the printing shed", "Wet ink and nobody there.") {
++        evening("Then we go by what the baker saw", "a red umbrella dries at the printing shed", "the printer is gone") {
+             keep(null)
+             walk("Down to the river" to false, "Back to the stalls" to false)
              raid()
          }
  
@@ -937,6 +961,105 @@ index c6f7434fd..0b203830a 100644
      @Serializable
      @OptIn(ExperimentalSerializationApi::class)
      public data class Ordering(
+diff --git a/engine/src/test/kotlin/studio/engine/field/KeptOrderTest.kt b/engine/src/test/kotlin/studio/engine/field/KeptOrderTest.kt
+index cabac9a74..b28dceffb 100644
+--- a/engine/src/test/kotlin/studio/engine/field/KeptOrderTest.kt
++++ b/engine/src/test/kotlin/studio/engine/field/KeptOrderTest.kt
+@@ -293,6 +293,81 @@ class KeptOrderTest {
+         }
+     }
+ 
++    /**
++     * He pressed at the right moment, and the evening may not say that he did nothing. What lies there goes out as it
++     * lies, and he sees what comes of it. An empty roll and half a walk are no answer: then it is as the writer says.
++     */
++    @Test
++    fun `what he has done counts when the time is over`() {
++        val (face, nothing, van) = FieldSamples.watchOrders
++        val sent = FieldSamples.raidOrders[ONE]
++        val laid = listOf(Triple(FieldSamples.watch, van, face), Triple(FieldSamples.raid, sent, orderOf()))
++        for ((scene, order, silent) in laid) {
++            val orders = if (scene === FieldSamples.watch) FieldSamples.watchOrders else FieldSamples.raidOrders
++            val hurried = fieldFixture(scene, orders, *FieldSamples.silence(orders.indexOf(silent)))
++            hurried.rig().use { rig ->
++                val session = rig.playing(hurried, TimePolicy.Untimed)
++                rig.keep(session, order)
++                rig.runOut(session)
++                assertEquals(true, Field.run(session.frame, order)?.over, "it goes out")
++                rig.tell(session, Intent.Play(order.submitted()))
++                assertEquals(listOf(order.submitted()), session.journal.inputs.given())
++                assertNull(session.frame.interaction)
++            }
++        }
++        val walked = Order(FieldSamples.walkOrders.first().moves.take(ONE))
++        val quiet =
++            listOf(
++                Triple(FieldSamples.watch, FieldSamples.watchOrders, nothing),
++                Triple(FieldSamples.walk, FieldSamples.walkOrders, walked),
++            )
++        for ((scene, orders, order) in quiet) {
++            val hurried = fieldFixture(scene, orders, *FieldSamples.silence(ONE))
++            hurried.rig().use { rig ->
++                val session = rig.playing(hurried, TimePolicy.Untimed)
++                rig.keep(session, order)
++                rig.runOut(session)
++                assertNull(session.frame.interaction, "nothing lies there that could go out")
++                assertEquals(ONE, session.world.pending.attempt(FieldSamples.QUESTION).answers.last().option)
++            }
++        }
++    }
++
++    /** It clicked in his hand while the picture stood there. A phone that says afterwards that it did not has lied. */
++    @Test
++    fun `the last picture counts though the time ran out in the same moment`() {
++        val (face, _, van) = FieldSamples.watchOrders
++        val hurried = fieldFixture(FieldSamples.watch, FieldSamples.watchOrders, *FieldSamples.silence(ONE))
++        hurried.rig().use { rig ->
++            val session = rig.playing(hurried, TimePolicy.Untimed)
++            rig.keep(session, van)
++            rig.runOut(session)
++            val both = Order(van.moves + face.moves)
++            rig.keep(session, both)
++            assertNotNull(Field.run(session.frame, van), "an unfinished one takes nothing back")
++            rig.keep(session, both, given = true)
++            assertNotNull(Field.run(session.frame, both))
++            rig.keep(session, van, given = true)
++            assertNotNull(Field.run(session.frame, both), "that was his last word")
++            rig.tell(session, Intent.Play(both.submitted()))
++            assertEquals(listOf(both.submitted()), session.journal.inputs.given())
++        }
++    }
++
++    /** The compiler refuses such an evening. One that is on a phone all the same must not shut him in with it. */
++    @Test
++    fun `an order that no option takes is not given and he can decide anew`() {
++        val (nobody, two, costly) = FieldSamples.raidOrders
++        val short = fieldFixture(FieldSamples.raid, listOf(nobody, two))
++        short.rig().use { rig ->
++            val session = rig.playing(short)
++            rig.keep(session, costly, given = true)
++            assertNull(Field.run(session.frame, costly))
++            rig.keep(session, two, given = true)
++            assertNotNull(Field.run(session.frame, two))
++        }
++    }
++
+     /** Without this the silence of the question would win over the order he is watching. */
+     @Test
+     fun `the time of a question stands still once the order is given`() {
+@@ -300,12 +375,6 @@ class KeptOrderTest {
+             fieldFixture(FieldSamples.raid, FieldSamples.raidOrders, *FieldSamples.silence(FieldSamples.QUESTION))
+         val order = FieldSamples.raidOrders[ONE]
+         val late = Intent.Play(Input.Timeout(FieldSamples.QUESTION))
+-        hurried.rig().use { rig ->
+-            val session = rig.playing(hurried, TimePolicy.Untimed)
+-            rig.keep(session, order)
+-            rig.runOut(session)
+-            assertNull(session.frame.interaction, "a plan that is not given does not stop it")
+-        }
+         hurried.rig().use { rig ->
+             val session = rig.playing(hurried, TimePolicy.Untimed)
+             rig.keep(session, order, given = true)
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingFile.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingFile.kt
 index 02a10368c..cd1116e41 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/BindingFile.kt
@@ -1432,6 +1555,137 @@ index 425038696..96dd018b8 100644
  }
  
  /** Null when the order does not belong to this scene: an unknown name, a broken move, too many or too few of them. */
+diff --git a/script/model/src/test/kotlin/studio/script/model/story/FieldTest.kt b/script/model/src/test/kotlin/studio/script/model/story/FieldTest.kt
+index ec0c456df..f894f2ecd 100644
+--- a/script/model/src/test/kotlin/studio/script/model/story/FieldTest.kt
++++ b/script/model/src/test/kotlin/studio/script/model/story/FieldTest.kt
+@@ -39,6 +39,14 @@ class FieldTest {
+         assertEquals("Unit 1", Order.of(order.target())?.get("Gate A"))
+     }
+ 
++    @Test
++    fun `an order does not change with the list it was made of`() {
++        val moves = mutableListOf(Order.Move("front", "one"))
++        val order = Order(moves)
++        moves += Order.Move("back", "one")
++        assertEquals("front", order.moves.single().at)
++    }
++
+     @Test
+     fun `an answer that is no order is refused whole`() {
+         val order = Order(listOf(Order.Move("front", "one"))).target()
+diff --git a/sim/src/test/kotlin/studio/sim/FieldFixtureTest.kt b/sim/src/test/kotlin/studio/sim/FieldFixtureTest.kt
+index 27a54c5c9..8a584cf91 100644
+--- a/sim/src/test/kotlin/studio/sim/FieldFixtureTest.kt
++++ b/sim/src/test/kotlin/studio/sim/FieldFixtureTest.kt
+@@ -6,14 +6,19 @@ import studio.engine.vm.Input
+ import studio.engine.vm.Vm
+ import studio.engine.world.World
+ import studio.kernel.PinId
++import studio.script.model.ir.Body
+ import studio.script.model.ir.Op
+ import studio.script.model.story.FieldBrief
+ import studio.script.model.story.FieldTable
+ import studio.script.model.story.FieldTruth
+ import studio.script.model.story.Order
++import studio.script.model.story.fieldOption
++import studio.script.model.story.fieldScene
++import studio.script.model.story.play
+ import kotlin.test.assertEquals
+ import kotlin.test.assertIs
+ import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
+ 
+ /** The fixture of the three scenes outside: every end can be reached, and each one is told apart from the others. */
+ internal class FieldFixtureTest {
+@@ -58,6 +63,62 @@ internal class FieldFixtureTest {
+         assertEquals(NINE, said.toSet().size)
+     }
+ 
++    /** One line stands for hundreds of orders, and he remembers what he did. Nothing it says may be untrue of his own. */
++    @Test
++    fun everyLineIsTrueForEveryOrderThatLeadsToIt() {
++        for ((words, isTrue) in saidOnlyWhen) {
++            val told = everyOrder().filter { (question, order) -> words in said(question, order) }
++            assertTrue(told.isNotEmpty(), words)
++            for ((question, order) in told) {
++                val run = assertNotNull(assertNotNull(pack.fieldScene(question)).play(order))
++                assertTrue(isTrue(run.steps.map { it.name }), "$words: ${order.moves} is ${run.steps.map { it.name }}")
++            }
++        }
++    }
++
++    /** What he sees or hears stands until the next words, and a picture he takes of it is worth what they promise. */
++    @Test
++    fun noPictureHoldsLessThanTheWordsThatStandThere() {
++        val (question, scene) =
++            assertNotNull(FieldTable.TABLE.of(pack)).scenes.entries.single { it.value.brief is FieldBrief.Watch }
++        val sights = assertIs<FieldBrief.Watch>(scene.brief).sights.map { it.frame }
++        for ((here, next) in sights.zipWithNext()) {
++            val promised = said(question, pictures("$here"))
++            val worth = (here until next).map { assertNotNull(scene.play(pictures("$it"))).degree }
++            assertTrue(worth.all { it <= worth.first() }, "$promised from $here to $next")
++        }
++    }
++
++    private fun said(
++        question: Int,
++        order: Order,
++    ): String {
++        val option = assertNotNull(pack.fieldOption(question, order.target()))
++        val line = pack.interactions[question].options[option].outcome.filterIsInstance<Op.Say>().single()
++        return assertIs<Body.Text>(line.body).text
++    }
++
++    private fun everyOrder(): List<Pair<Int, Order>> =
++        assertNotNull(FieldTable.TABLE.of(pack)).scenes.flatMap { (question, scene) ->
++            val places =
++                when (val brief = scene.brief) {
++                    is FieldBrief.Watch ->
++                        List(brief.shots) { brief.sights.map { Order.Move("yard-gate", "${it.frame}") } + null }
++                    is FieldBrief.Follow ->
++                        brief.corners.map { corner ->
++                            corner.ways.keys.flatMap { way ->
++                                listOf(true, false).map { Order.Move(corner.at, FieldBrief.step(way, it)) }
++                            }
++                        }
++                    is FieldBrief.Raid ->
++                        brief.units.map { unit -> unit.walk.keys.map { Order.Move(it, unit.id) } + null }
++                }
++            places
++                .fold(listOf(emptyList<Order.Move>())) { some, moves ->
++                    some.flatMap { before -> moves.map { before + listOfNotNull(it) } }
++                }.map { question to Order(it) }
++        }
++
+     /** All he can go by is what he reads. How many people are about decides how close he may come, so every corner says it. */
+     @Test
+     fun everyCueSaysWhetherTheStreetIsFull() {
+@@ -91,7 +152,23 @@ internal class FieldFixtureTest {
+         val FULL = listOf("Shoulder to shoulder", "full of")
+         val EMPTY = listOf("empty", "Nobody else")
+ 
+-        val lamp = pictures("310 1000 1450")
++        /** The words of a line, and what has to stand in the run of whoever is told them. */
++        val saidOnlyWhen =
++            mapOf<String, (List<String>) -> Boolean>(
++                "does not know your face" to { steps -> steps.count { it.startsWith("noticed.") } < 2 },
++                "He looked back" to { steps -> steps.any { it.startsWith("looked.") } },
++                "Gone." to { steps -> steps.last().startsWith("lost.") },
++                "Both of them, and nobody has a scratch" to { steps ->
++                    steps.count { it.startsWith("held.") } == 2 && steps.none { it.startsWith("hurt.") }
++                },
++                "We have the printer. It was not free" to { steps ->
++                    val printer = "held.back" in steps || "held.gate" in steps
++                    printer && steps.any { it.startsWith("hurt.") || it == "open.roof" }
++                },
++                "the printer is gone" to { steps -> "held.back" !in steps && "held.gate" !in steps },
++            )
++
++        val lamp = pictures("1000 1450")
+         val umbrella = pictures("900 1700")
+         val rain = pictures("300 2100")
+ 
 diff --git a/sim/src/test/kotlin/studio/sim/SeasonCampaignTest.kt b/sim/src/test/kotlin/studio/sim/SeasonCampaignTest.kt
 index 0eab1f884..cefe585e2 100644
 --- a/sim/src/test/kotlin/studio/sim/SeasonCampaignTest.kt
@@ -1580,6 +1834,20 @@ index e13ee7a50..034635116 100644
 -  "numbers": {"seasons": 200, "stuck": 0, "ending:home": 199, "ending:adrift": 0, "line:s1.e2:30": 0, "answer:s1.e1:12/2": 0}
 +  "numbers": {"seasons": 200, "stuck": 0, "put_down": 200, "ending:home": 199, "ending:adrift": 0, "line:s1.e2:30": 0, "answer:s1.e1:12/2": 0}
  }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/field/FieldPlugin.kt b/surfaces/src/main/kotlin/studio/surfaces/field/FieldPlugin.kt
+index dbbecea1b..83fded796 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/field/FieldPlugin.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/field/FieldPlugin.kt
+@@ -85,6 +85,9 @@ private class FieldPlugin(
+         // His plan comes back under the same name in every process. A number of this evening would be another one there.
+         key(Steady(place)) {
+             val play = rememberSaveable(saver = fieldSaver { open(first, frame) }) { open(first, frame) }
++            // The time is over, and the clock has given what lay there. What he touched in that same moment goes with it.
++            val late = remember(frame) { Field.view(frame)?.let { Field.run(frame, it.order) } != null }
++            SideEffect { if (late) play.give() }
+             val run = remember(play.given, frame) { play.given?.let { Field.run(frame, it) } }
+             if (run == null) keep(play, frame)
+             val form = chosen ?: suitedForm(time())
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/field/FollowScene.kt b/surfaces/src/main/kotlin/studio/surfaces/field/FollowScene.kt
 index d43f80048..21616bc9d 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/field/FollowScene.kt
@@ -1802,10 +2070,10 @@ index 0370eb8ac..dedd8a327 100644
          const val MINUTE = 60L
          const val ONE = 1
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/field/WatchScene.kt b/surfaces/src/main/kotlin/studio/surfaces/field/WatchScene.kt
-index 1fa1ba3e1..694ce6cc0 100644
+index 1fa1ba3e1..d7478064a 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/field/WatchScene.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/field/WatchScene.kt
-@@ -1,17 +1,20 @@
+@@ -1,17 +1,22 @@
  package studio.surfaces.field
  
  import androidx.compose.foundation.Image
@@ -1821,13 +2089,15 @@ index 1fa1ba3e1..694ce6cc0 100644
  import androidx.compose.foundation.layout.aspectRatio
  import androidx.compose.foundation.layout.fillMaxSize
  import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.heightIn
  import androidx.compose.foundation.layout.padding
 +import androidx.compose.foundation.layout.wrapContentWidth
++import androidx.compose.foundation.text.BasicText
 +import androidx.compose.foundation.verticalScroll
  import androidx.compose.runtime.Composable
  import androidx.compose.runtime.LaunchedEffect
  import androidx.compose.runtime.getValue
-@@ -21,9 +24,15 @@ import androidx.compose.runtime.remember
+@@ -21,9 +26,15 @@ import androidx.compose.runtime.remember
  import androidx.compose.runtime.setValue
  import androidx.compose.ui.Alignment
  import androidx.compose.ui.Modifier
@@ -1843,7 +2113,7 @@ index 1fa1ba3e1..694ce6cc0 100644
  import kotlinx.coroutines.delay
  import studio.script.model.story.FieldBrief
  import studio.script.model.story.RadioCall
-@@ -42,7 +51,10 @@ internal class Hands(
+@@ -42,7 +53,10 @@ internal class Hands(
      val feel: (Roll.Reply) -> Unit = {},
  )
  
@@ -1855,7 +2125,7 @@ index 1fa1ba3e1..694ce6cc0 100644
  @Composable
  internal fun watchScene(
      watch: Watch,
-@@ -51,20 +63,77 @@ internal fun watchScene(
+@@ -51,20 +65,80 @@ internal fun watchScene(
      calls: List<RadioCall> = emptyList(),
      hands: Hands = Hands(),
  ) {
@@ -1928,21 +2198,24 @@ index 1fa1ba3e1..694ce6cc0 100644
 +    turn: () -> Unit,
 +) {
 +    var cut by remember(text) { mutableStateOf(false) }
-+    Text(
++    val type = Studio.type.body
++    val ink = Studio.colors.onSurfaceHigh
++    BasicText(
 +        text,
 +        (if (cut) Modifier.clickable(onClick = turn) else Modifier)
 +            .then(if (live) Modifier.liveRegion(polite = true) else Modifier)
++            .heightIn(min = Studio.dimens.minTouchTarget)
 +            .padding(horizontal = Studio.dimens.space16, vertical = if (large) NO_ROOM else Studio.dimens.space16),
-+        Studio.type.body,
-+        overflow = TextOverflow.Ellipsis,
++        remember(type, ink) { type.copy(color = ink) },
 +        onTextLayout = { cut = cut || it.hasVisualOverflow },
++        overflow = TextOverflow.Ellipsis,
 +    )
 +}
 +
  /** What is said about his pictures, where the buttons were. Without a clock he goes when he has read it. */
  @Composable
  internal fun afterWatch(
-@@ -83,10 +152,11 @@ internal fun afterWatch(
+@@ -83,10 +157,11 @@ internal fun afterWatch(
  
  /** What the camera sees. A kept picture may lie over it, then the watch goes on in the corner. */
  @Composable
@@ -1956,7 +2229,7 @@ index 1fa1ba3e1..694ce6cc0 100644
      val live = liveStill(watch, stills)
      val opened = watch.opened
      if (opened == null) {
-@@ -114,6 +184,18 @@ private fun BoxScope.finder(
+@@ -114,6 +189,18 @@ private fun BoxScope.finder(
          stamp(watch.time)
          if (opened != null) stamp(Studio.lexicon.text(P65Words.KEPT, "time" to watch.line.clock(opened)))
      }
@@ -1975,7 +2248,7 @@ index 1fa1ba3e1..694ce6cc0 100644
  }
  
  /** The next picture is loaded while this one stands: the change is a cut and never a black moment. */
-@@ -163,45 +245,48 @@ private fun view(
+@@ -163,45 +250,48 @@ private fun view(
  private fun stamp(text: String) {
      Text(
          text,
@@ -2044,7 +2317,7 @@ index 1fa1ba3e1..694ce6cc0 100644
  }
  
  /** Where it is the one step that is left it looks like it. */
-@@ -228,16 +313,22 @@ private fun reply(watch: Watch): String {
+@@ -228,16 +318,22 @@ private fun reply(watch: Watch): String {
      }
  }
  
@@ -2072,7 +2345,7 @@ index 1fa1ba3e1..694ce6cc0 100644
          PrimaryButton(words.text(P65Words.YES), watch::give, Modifier.fillMaxWidth())
          QuietButton(words.text(P65Words.WATCH), { watch.ask(open = false) }, Modifier.fillMaxWidth())
      }
-@@ -246,6 +337,10 @@ internal fun enough(watch: Watch) {
+@@ -246,6 +342,10 @@ internal fun enough(watch: Watch) {
  private const val FULL = 1f
  private const val NONE = 0
  private const val ONE = 1
@@ -2617,6 +2890,72 @@ index bb25f9f6c..b74747656 100644
      /** As the engine walks: the steps behind him, the corner where he stands, and nothing of the corners after it. */
      fun walk(vararg taken: String): Walk {
          val start =
+diff --git a/titles/_fixtures/p65/seasons/s1/e1.bind.toml b/titles/_fixtures/p65/seasons/s1/e1.bind.toml
+index a497a3be6..5bc9cbb61 100644
+--- a/titles/_fixtures/p65/seasons/s1/e1.bind.toml
++++ b/titles/_fixtures/p65/seasons/s1/e1.bind.toml
+@@ -22,7 +22,7 @@ purpose = "He is the one who sees the face, or does not."
+ place = "Yard gate"
+ clip = "yard-gate"
+ fps = 24
+-shots = 3
++shots = 2
+ [[field.watch.sight]]
+ frame = 300
+ line = "A girl wheels a bicycle out of the yard. The gate falls shut behind her."
+@@ -33,11 +33,14 @@ line = "A red umbrella stops in the dark before the gate. A long roll of paper s
+ frame = 1500
+ line = "He closes the umbrella to find the lock. The lamp shines on his face."
+ [[field.watch.sight]]
++frame = 1620
++line = "He is through the gate, and it falls shut behind him."
++[[field.watch.sight]]
+ frame = 2100
+-line = "The gate is shut. Rain runs over the lamp."
++line = "Nobody is in the lane. Rain runs over the lamp."
+ [[field.watch.window]]
+ from = 900
+-to = 1379
++to = 1439
+ degree = "costly"
+ [[field.watch.window]]
+ from = 1440
+diff --git a/titles/_fixtures/p65/seasons/s1/e1.story b/titles/_fixtures/p65/seasons/s1/e1.story
+index 342418234..499dee1d5 100644
+--- a/titles/_fixtures/p65/seasons/s1/e1.story
++++ b/titles/_fixtures/p65/seasons/s1/e1.story
+@@ -4,18 +4,18 @@
+ * 19:05 · You sit in a parked van · the yard gate is across the lane
+ @ Moss
+ 19:06 Moss: That gate is the only way into the yard. Whoever brings the paper tonight brings it through there.
+-19:07 Moss: Your roll has three pictures left. I need one that shows me who he is, and not only what he carries.
++19:07 Moss: Your roll has two pictures left. I need one that shows me who he is, and not only what he carries.
+ 19:08 Moss: The one lamp hangs over the lock. In front of the gate it is dark.
+ ? Which pictures do you keep?
+ - [ok] His face => Moss: "Now I know him. He bought the old printing press in spring." {FACE}
+ - [ok] Only the red umbrella => Moss: "No face. But who else carries a red umbrella here? Go after him." {UMBRELLA}
+-- [x] Rain on a gate => Moss: "Rain. Then we go by what the baker saw: a red umbrella." {BLIND}
++- [x] Rain on a gate => Moss: "That tells me nothing. Then we go by what the baker saw: a red umbrella." {BLIND}
+ + P01 | His face under the lamp | He looks for the lock of the yard gate.
+ 19:31 Moss: He comes out again and has no roll. Follow him. In a crowd stay close, or you lose him.
+ 19:32 Moss: And where nobody else walks, stay far behind. He would hear your shoes.
+ ? Where does he go?
+-- [ok] Behind him to the last door => Moss: "The printing shed. And he never turned round." {TAILED}
+-- [ok] He has seen your face => Moss: "The printing shed. He looked back all the way, so be quick now." {SEEN}
++- [ok] Behind him to the last door => Moss: "The printing shed. And he does not know your face." {TAILED}
++- [ok] He has seen your face => Moss: "The printing shed. He looked back, so be quick now." {SEEN}
+ - [x] He is gone => Moss: "Gone. The lamplighter says that a red umbrella dries at the printing shed." {GONE}
+ @ GROUP · Night Team
+ 19:58 Brack: I have looked at the shed. A back door into the yard, the yard gate behind it, and a skylight over the press.
+@@ -25,7 +25,7 @@
+ ? Who stands where?
+ - [ok] Everybody is held => Moss: "Both of them, and nobody has a scratch. Go home and sleep." {HELD}
+ - [ok] It has cost something => Moss: "We have the printer. It was not free, and I will write that down as it was." {PRICE}
+-- [x] An empty shed => Moss: "Wet ink and nobody there. He will print somewhere else by Friday." {EMPTY}
++- [x] An empty shed => Moss: "Wet ink, and the printer is gone. He will print somewhere else by Friday." {EMPTY}
+ 20:31 Brack: Under the press lay half a tram ticket. The number on it is printed upside down.
+ + P02 | The scrap from the press | Half a ticket, and its number stands on its head.
+ 20:40 Moss: I will lock the van. One more door before you sleep: the woman who owns the yard.
 diff --git a/tools/book3/handoff.py b/tools/book3/handoff.py
 index dabbf35fc..082de6897 100644
 --- a/tools/book3/handoff.py
@@ -2802,3 +3141,124 @@ index 5b4042dd8..c8b131922 100644
  
      def test_each_kind_of_phone_has_its_own_limit(self):
          for tier, word in {"floor": PASSED, "middle": PASSED, "reference": FAILED}.items():
+diff --git a/ui/settings/src/main/kotlin/studio/ui/settings/SettingsScreen.kt b/ui/settings/src/main/kotlin/studio/ui/settings/SettingsScreen.kt
+index a37169f1a..bda6e4e4b 100644
+--- a/ui/settings/src/main/kotlin/studio/ui/settings/SettingsScreen.kt
++++ b/ui/settings/src/main/kotlin/studio/ui/settings/SettingsScreen.kt
+@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.layout.layout
+ import kotlinx.collections.immutable.PersistentList
+ import studio.kernel.TitleId
+ import studio.ui.kit.Studio
+@@ -192,13 +193,23 @@ private fun SettingLabel(
+             Text(name, style = Studio.type.label)
+             Text(explanation, style = Studio.type.bodySmall, color = Studio.colors.onSurfaceMedium)
+         }
+-        Text(value, style = Studio.type.label, color = Studio.colors.accent)
++        Text(value, Modifier.besideItsName(), Studio.type.label, Studio.colors.accent)
+     }
+ }
+ 
++/** A long value breaks into lines of its own. The name beside it keeps the larger part of the row and all its words. */
++private fun Modifier.besideItsName(): Modifier =
++    layout { value, room ->
++        val placed = value.measure(room.copy(maxWidth = room.maxWidth * TWO / FIFTHS))
++        layout(placed.width, placed.height) { placed.place(START, START) }
++    }
++
++private const val START = 0
+ private const val NORMAL = 0
+ private const val LARGE = 1
+ private const val LARGEST = 2
+ private const val FULL = 1f
++private const val TWO = 2
++private const val FIFTHS = 5
+ private const val LARGE_SCALE = 1.3f
+ private const val LARGEST_SCALE = 1.5f
+diff --git a/ui/settings/src/test/kotlin/studio/ui/settings/SettingsRowTest.kt b/ui/settings/src/test/kotlin/studio/ui/settings/SettingsRowTest.kt
+index eaa2cf95b..5d2b413f8 100644
+--- a/ui/settings/src/test/kotlin/studio/ui/settings/SettingsRowTest.kt
++++ b/ui/settings/src/test/kotlin/studio/ui/settings/SettingsRowTest.kt
+@@ -4,11 +4,14 @@ import android.view.View.MeasureSpec
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.ui.platform.ComposeView
++import androidx.compose.ui.platform.LocalDensity
+ import androidx.compose.ui.platform.ViewRootForTest
+ import androidx.compose.ui.semantics.SemanticsActions
+ import androidx.compose.ui.semantics.SemanticsProperties
+ import androidx.compose.ui.semantics.getAllSemanticsNodes
+ import androidx.compose.ui.semantics.getOrNull
++import androidx.compose.ui.text.TextLayoutResult
++import androidx.compose.ui.unit.Density
+ import kotlinx.collections.immutable.persistentListOf
+ import org.junit.Assert.assertEquals
+ import org.junit.Assert.assertTrue
+@@ -17,6 +20,7 @@ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.annotation.Config
+ import studio.ui.kit.StudioTheme
++import studio.ui.kit.components.LocalTextLayoutAudit
+ import studio.ui.testkit.ViewFrames
+ 
+ @RunWith(RobolectricTestRunner::class)
+@@ -60,6 +64,29 @@ internal class SettingsRowTest {
+         }
+     }
+ 
++    /** 360 dp and letters at 2.0. The clock of Phase 64 says "Three times as long", and beside it the name keeps its words. */
++    @Test
++    fun aLongValueNeverBreaksTheNameInsideAWord() {
++        val laid = mutableListOf<TextLayoutResult>()
++        frames.mount { view ->
++            view.setContent {
++                val large = Density(LocalDensity.current.density, LARGE)
++                CompositionLocalProvider(LocalDensity provides large, LocalTextLayoutAudit provides { laid += it }) {
++                    StudioTheme {
++                        val row = SettingsRow(NAME, "Some questions and calls do not wait.", "Three times as long") {}
++                        CompositionLocalProvider(LocalSettingsRows provides LocalSettingsRows.current.adding(row)) {
++                            SettingsScreen(HubSettings(), persistentListOf(), {}, {}, {})
++                        }
++                    }
++                }
++            }
++            val _ = view.controls(NARROW)
++        }
++        val name = laid.last { it.layoutInput.text.text == NAME }
++        val ends = (0 until name.lineCount - 1).map { NAME[name.getLineEnd(it) - 1] }
++        assertTrue(ends.all(Char::isWhitespace), "$NAME is broken after $ends")
++    }
++
+     @Composable
+     private fun AddedRow(
+         name: String,
+@@ -82,20 +109,23 @@ internal class SettingsRowTest {
+         return checkNotNull(shown.config.getOrNull(SemanticsActions.OnClick)?.action)()
+     }
+ 
+-    private fun ComposeView.controls() =
++    private fun ComposeView.controls(width: Int = WIDTH) =
+         run {
+             frames.advance(FRAME)
+             measure(
+-                MeasureSpec.makeMeasureSpec(WIDTH, MeasureSpec.EXACTLY),
++                MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+                 MeasureSpec.makeMeasureSpec(HEIGHT, MeasureSpec.EXACTLY),
+             )
+-            layout(ORIGIN, ORIGIN, WIDTH, HEIGHT)
++            layout(ORIGIN, ORIGIN, width, HEIGHT)
+             (getChildAt(ORIGIN) as ViewRootForTest).semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)
+         }
+ 
+     private companion object {
+         const val ORIGIN = 0
+         const val WIDTH = 412
++        const val NARROW = 360
++        const val LARGE = 2f
++        const val NAME = "Time to answer"
+         const val HEIGHT = 1420
+         const val FRAME = 32L
+     }
