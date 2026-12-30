@@ -86,6 +86,7 @@ internal class ForensicMoves(
     private fun collect(probes: Sequence<Target>, eligible: (Target) -> Boolean): Batch {
         require(index >= 0)
         val moves = mutableListOf<Move<Input>>()
+        val aliases = mutableListOf<Move<Input>>()
         val listed = question.options.flatMap { it.targets }.toSet()
         val seen = mutableSetOf<Target>()
         var unavailable = 0
@@ -100,20 +101,26 @@ internal class ForensicMoves(
                         option.result == ChoiceResult.RIGHT))
                 }
             }
+            var represented = false
             for (target in option.targets.distinct()) {
                 if (!eligible(target) || resolve(target) != number) {
                     unavailable++
                     continue
                 }
                 if (!seen.add(target)) continue
-                if (moves.size == ReadingMoves.LIMIT) {
+                // Reserve a slot per reachable option before filling unused slots with alternative targets.
+                val destination = if (represented) aliases else moves
+                if (destination.size == ReadingMoves.LIMIT) {
                     overflow = true
                     continue
                 }
-                moves.add(Move(Input.Submit(index, target), MoveKind.TARGET, OptionKey(index, number),
+                destination.add(Move(Input.Submit(index, target), MoveKind.TARGET, OptionKey(index, number),
                     option.result == ChoiceResult.RIGHT))
+                represented = true
             }
         }
+        if (moves.size + aliases.size > ReadingMoves.LIMIT) overflow = true
+        moves.addAll(aliases.take(ReadingMoves.LIMIT - moves.size))
         if (moves.isNotEmpty() && moves.size < ReadingMoves.LIMIT) {
             for (target in probes.take(MAX_ATTEMPTS)) {
                 if (target in listed || !seen.add(target) || resolve(target) != null) continue

@@ -106,4 +106,24 @@ internal class ForensicMovesTest {
         }
         assertEquals(setOf(true, false), results.toSet())
     }
+
+    @Test fun aliasesCannotCrowdOutAnotherAnswerAtTheMoveLimit() {
+        val aliases = columns[0].flatMap { a -> columns[1].flatMap { b ->
+            columns[2].map { c -> SetOf(listOf(a, b, c)) }
+        } }.take(24)
+        val options = listOf(
+            OptionDef("ties", result = ChoiceResult.WRONG, targets = aliases),
+            OptionDef("empty", result = ChoiceResult.RIGHT, targets = listOf(EmptyAnswer)),
+        )
+        val question = InteractionDef(Presentation.TOOL, null, Resolution.COMMIT, "", null, options)
+        val batch = ForensicMoves(8, question, emptySet(), Rng(7L)) { selected ->
+            options.indexOfFirst { it.targets.any { bound -> bound.matches(selected) } }.takeIf { it >= 0 }
+        }.lists(columns)
+        assertEquals(24, batch.moves.size)
+        assertTrue(batch.overflow)
+        assertEquals(0, batch.unavailable)
+        assertEquals(0, batch.misses)
+        assertEquals(setOf(0, 1), batch.moves.mapNotNull { it.key?.option }.toSet())
+        assertEquals(Input.Submit(8, EmptyAnswer), batch.moves.single { it.right == true }.input)
+    }
 }

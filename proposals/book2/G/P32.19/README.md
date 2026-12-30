@@ -16,7 +16,9 @@ needs a public engine resolver. Supply all currently selectable dots or stable c
 Use lanes or lists once for this view. The output is the bot's candidate list for the tool.
 Use openWhileViewing to choose between opening the item and waiting for fallback.
 
-Listed moves have priority. At most 96 seeded candidates are examined for spare slots in the
+Each reachable option gets its first valid move in declaration order before alternative
+bindings consume spare slots. Overflow still flags omitted bindings, even if every option
+is represented. Listed moves have priority. At most 96 seeded candidates are examined for spare slots in the
 24-move budget. Record moves.size, overflow, unavailable and misses. A zero miss count gives
 no miss evidence. Multi-day time submissions require a dated target. Real
 two-tie transitions, real stage timing, commit behavior, mini and VM campaigns remain open.
