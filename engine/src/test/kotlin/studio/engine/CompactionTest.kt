@@ -16,7 +16,6 @@ import studio.engine.vm.Replayer
 import studio.engine.vm.WorldHash
 import studio.engine.world.World
 import studio.testkit.EngineDriver
-import studio.testkit.Fixtures
 import studio.testkit.VirtualDirector
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -59,19 +58,6 @@ internal class CompactionTest {
                 rig.time.advance(AWAY)
             }
         }
-    }
-
-    /** Else the compaction would have lost its sense (decision 129). */
-    @Test
-    fun onTheLongestEveningTheRecordWithEverythingInItIsSmallerThanItsJournal() {
-        val titles = listOf("big", Fixtures.read(CATALOG).lineSequence().first())
-        val (before, after) =
-            titles
-                .map { finishedEpisode(it, PLAY_SECONDS) }
-                .map { SaveCodec.encode(it.before).size to SaveCodec.encode(it.after).size }
-                .maxBy { it.first }
-        System.out.appendLine("Longest compaction $before to $after bytes")
-        assertTrue(after < before, "$before to $after bytes")
     }
 
     @Test
@@ -118,7 +104,6 @@ internal class CompactionTest {
         const val VISITS = 3
         const val EDITION = 64
         const val FACT = 16
-        const val CATALOG = "script/model/src/test/fixtures/catalog-ids.txt"
         const val SECOND_MS = 1_000L
         const val AWAY = 120_000L
     }

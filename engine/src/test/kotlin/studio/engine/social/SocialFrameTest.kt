@@ -144,7 +144,12 @@ internal class SocialFrameTest {
                 SocialTable(reel = listOf(reel, reel.copy(id = "again", at = pc(2)))),
             )
         val now = frame(played(twice, PlayerPin(pond, 1, 1, watch)))
-        val reels = Social.feed(now, square).entries.filterIsInstance<Social.PostView>().filter { it.reel != null }
+        val reels =
+            Social
+                .feed(now, square)
+                .entries
+                .filterIsInstance<Social.PostView>()
+                .filter { it.reel != null }
         assertEquals(
             mapOf("visit" to setOf(42), "again" to emptySet<Int>()),
             reels.associate { it.id to Social.frames(now, it.line).toSet() },

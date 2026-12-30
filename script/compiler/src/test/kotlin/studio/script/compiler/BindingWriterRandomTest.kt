@@ -98,7 +98,10 @@ class BindingWriterRandomTest {
         assertTrue(head > value, "edit $number changed something before its value")
         val last = old.length - tail
         val next = NEXT.find(old, value)?.range?.first ?: old.length
-        assertTrue(last <= next, "edit $number of ${case.edit} changed something behind its value: ${old.substring(place, last)}")
+        assertTrue(
+            last <= next,
+            "edit $number of ${case.edit} changed something behind its value: ${old.substring(place, last)}",
+        )
     }
 
     /** One new piece in front, behind or inside, as in a row that stands in braces, and nothing taken away. */

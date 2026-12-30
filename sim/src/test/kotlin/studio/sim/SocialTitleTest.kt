@@ -140,7 +140,10 @@ internal class SocialTitleTest {
         val script = copy.resolve("seasons/s1/e1.story")
         script.writeText(script.readLines().filterNot { it.startsWith("- [pin P08]") }.joinToString("\n"))
         val says = DevelopmentInputs.read(copy.toPath()).problemsOrEmpty().map { it.message }
-        assertContains(says.single(), "\"Show him when he did not know.\" cannot be answered on every road: the comment")
+        assertContains(
+            says.single(),
+            "\"Show him when he did not know.\" cannot be answered on every road: the comment",
+        )
         assertContains(says.single(), "has other words since e1 line 9")
     }
 

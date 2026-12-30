@@ -23,7 +23,6 @@ import studio.script.compiler.resolve.SeasonEpisode
 import studio.script.compiler.resolve.SeasonTree
 import studio.script.compiler.resolve.withCalls
 import studio.script.compiler.resolve.withoutClock
-import studio.script.compiler.sem.Anchor as SemanticAnchor
 import studio.script.compiler.sem.Beats
 import studio.script.compiler.sem.ChoiceContext
 import studio.script.compiler.sem.EventGrammar
@@ -37,6 +36,7 @@ import studio.script.model.ir.OpContext
 import studio.script.model.ir.PageDef
 import studio.script.model.ir.SeedHistory
 import studio.script.model.ir.SysEvent
+import studio.script.compiler.sem.Anchor as SemanticAnchor
 
 public object Lowering {
     public fun lower(

@@ -20,9 +20,9 @@ import studio.ui.kit.StudioTheme
 import studio.ui.phone.NoticePlayback.Companion.chat
 import studio.ui.phone.NoticePlayback.Companion.group
 import studio.ui.phone.NoticePlayback.Companion.sms
+import studio.ui.phone.examine.ShutSample.Companion.HIDDEN
 import studio.ui.phone.examine.ShutSample.Companion.INSIDE
 import studio.ui.phone.examine.ShutSample.Companion.PAD
-import studio.ui.phone.examine.ShutSample.Companion.HIDDEN
 import studio.ui.phone.outside.isStillUnknown
 import studio.ui.phone.settleShell
 import studio.ui.phone.shell.StoryPhone

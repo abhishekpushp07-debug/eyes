@@ -147,7 +147,11 @@ internal class ComposedJournalTest {
             )) {
                 val later = Desk.episode(options = options)
                 val world = later.replay(journal)
-                assertEquals(taken, RevealedWorld(world, world.seq, later.second).signedStatements().words(), "running, $name")
+                assertEquals(
+                    taken,
+                    RevealedWorld(world, world.seq, later.second).signedStatements().words(),
+                    "running, $name",
+                )
                 assertEquals(
                     NONE,
                     world.pending

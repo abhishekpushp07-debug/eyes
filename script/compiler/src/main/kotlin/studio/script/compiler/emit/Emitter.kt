@@ -96,7 +96,7 @@ public object Emitter {
             val others =
                 prepared.compilation.problems.filterNot { problem ->
                     problem.ref to problem.message in said ||
-                        stops.isNotEmpty() && problem.code == ProblemCode.ASSET_MISSING
+                        (stops.isNotEmpty() && problem.code == ProblemCode.ASSET_MISSING)
                 }
             val diagnostics = stops + others + prepared.media(options.release)
             if (diagnostics.any { it.severity == Severity.ERROR }) {

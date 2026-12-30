@@ -22,7 +22,6 @@ import studio.script.model.ir.Stretch
 import studio.script.model.ir.Target
 import studio.script.model.ir.asItStands
 import studio.script.model.ir.pictureSource
-import studio.script.model.ir.asItStands
 import studio.script.model.story.Comment
 import studio.script.model.story.Reel
 import studio.script.model.story.SocialTable
