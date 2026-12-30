@@ -137,12 +137,19 @@ Info, render a frame and invoke the retained action. The default clickable actio
 a sound through a detached Compose node before the row guard ran. The explicit Info action now
 checks its own opening first and returns false on retirement. Touch still uses the normal clickable.
 
+To exercise a lost receipt after file replacement, acknowledge the old viewer during a share.
+Atomically replace the fixture slot, reopen the first page and advance the session frame while
+resolving its grant. The retired frame must never read the detached viewer. Check the frame
+both before and after asking for the current page. Drop the receipt, reject further writes on
+that writer and recover both pages from the verified slot before retry. The temporary file uses
+only the two known fixture records. It does not exercise the production save codec.
+
 JVM evidence covers synthetic host doubles, grants and two panel content fixtures. The clock test
 checks all 1,440 minutes and both adjacent invalid values. To reproduce the earlier failure, restore
 the same photo, pin and sequence with a different grant instant. The prior viewer displayed that
 replacement time. replayWithSamePinAndSequenceCannotRewriteTaken now expects no panel.
 The synthetic writer tests exercise refusal, reentry, unknown write outcome, failed feedback and
-restore before and after sharing. They use an in-memory save callback. P30.15 at
+restore before and after sharing. Most use an in-memory save callback. P30.15 at
 9c8124617c877fca3cf57ff3628cbf8a97819c92 projects transient feedback without a story
 instant. A covered grant can skip that feedback. Actual writer delivery, save codec and atomic
 storage remain open.

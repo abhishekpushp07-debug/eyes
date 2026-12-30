@@ -1,5 +1,8 @@
 package studio.apps.chat.media
 
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -516,6 +519,69 @@ internal class ShutterTimesTest {
         assertTrue(writer.share(pin, row.seq, page, "A"))
         assertEquals(link, writer.source(pin).saved.single())
         assertEquals(1, writes)
+    }
+
+    @Test fun aRetiredFrameCannotInterruptTheLostReceiptAfterACommittedShare() {
+        val sharing = PhotoPage(thread, item, 0)
+        val second = link.copy(photo = photo.copy(page = 0))
+        val initial = ShutterGrants.Saved(listOf(capture), listOf(link))
+        // One fixture grant and two known pages. Resolve only complete records read from this slot.
+        val slot = Files.createTempFile("photo-grants", ".save")
+        val pending = slot.resolveSibling("${slot.fileName}.pending")
+        try {
+            Files.write(slot, listOf(capture.toString(), link.toString()))
+            var onLookup: (() -> Unit)? = null
+            val frame = SessionState({
+                onLookup?.invoke()
+                row
+            })
+            session.state.value = frame
+            val old = display()
+            val tap = requireNotNull(old.info(lexicon) { true }.lines.first().action)
+            tap()
+            var writes = 0
+            lateinit var writer: ShutterGrants
+            writer = ShutterGrants(session, 1, initial) { next ->
+                writes++
+                old.dismiss()
+                tap()
+                assertNull(confirms.single()())
+                assertFalse(writer.share(pin, row.seq, sharing))
+                Files.write(pending, (next.captures + next.links).map { it.toString() })
+                Files.move(pending, slot, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+                page = PhotoPage(thread, item, 1)
+                onLookup = {
+                    onLookup = null
+                    session.state.value = SessionState({ row })
+                    assertFalse(writer.share(pin, row.seq, sharing))
+                }
+                assertNull(session.photoTimes(photos, page, writer.source(pin), words, {
+                    check(session.state.value === frame) { "detached viewer" }
+                    page
+                }))
+                throw IOException("receipt lost")
+            }
+            val failure = assertThrows(IOException::class.java) { writer.share(pin, row.seq, sharing, "A") }
+            assertEquals("receipt lost", failure.message)
+            assertNull(onLookup)
+            assertFalse(writer.share(pin, row.seq, sharing))
+            assertEquals(1, writes)
+            assertEquals(listOf(link), writer.source(pin).saved.toList())
+
+            val lines = Files.readAllLines(slot)
+            assertEquals(capture.toString(), lines.first())
+            val known = listOf(link, second).associateBy { it.toString() }
+            val disk = ShutterGrants.Saved(listOf(capture), lines.drop(1).map { known.getValue(it) })
+            assertEquals(listOf(link, second), disk.links)
+            val recovered = ShutterGrants(session, 1, disk) { error("duplicate share") }
+            assertFalse(recovered.share(pin, row.seq, sharing))
+            page = sharing
+            requireNotNull(display(recovered.source(pin)).info(lexicon) { true }.lines.first().action)()
+            assertEquals(PhotoTimes.Choice(second.photo, PhotoTimes.Field.TAKEN), confirms.last()())
+        } finally {
+            Files.deleteIfExists(pending)
+            Files.deleteIfExists(slot)
+        }
     }
 
     @Test fun earlyViewerAcknowledgementCannotReleaseTheWriterDuringAShare() {

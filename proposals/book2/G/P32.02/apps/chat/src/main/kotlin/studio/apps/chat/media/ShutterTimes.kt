@@ -139,7 +139,8 @@ internal fun TitleSession.photoTimes(
     format: (StoryInstant) -> String = { it.clock.format() },
 ): PhotoTimes<PhotoOccurrence>? {
     val frame = state.value
-    fun live() = current() === page && state.value === frame
+    // Grant lookup may detach the viewer, and current itself may advance the frame.
+    fun live() = state.value === frame && current() === page && state.value === frame
     if (!frame.allowsMedia() || !live()) return null
     val revealed = revealedPhoto(page) ?: return null
     val photo = revealed.photo
