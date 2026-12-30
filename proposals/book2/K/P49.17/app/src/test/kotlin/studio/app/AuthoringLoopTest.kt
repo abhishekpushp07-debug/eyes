@@ -851,6 +851,45 @@ class AuthoringLoopTest {
         assertEquals("four", latest.active.frame.rows.last().words)
     }
 
+    @Test fun reattachInsidePartialStatusRetiresWithdrawnEditBeforeTheDrainReturns() {
+        val owner = debugOwner()
+        val first = prepareCopy(original.replace("one", "two"))
+        assertNotNull(install(first))
+        owner.changed("generation")
+        val shown = assertNotNull(owner.redraw)
+        resolve(first)
+        var probes = 0
+        var cuts = 0
+        val waiting = prepareCopy(original.replace("one", "three"))
+        owner.bindOutput({
+            if (++probes == 1) object : AbstractSet<ReloadOwner.Signal>() {
+                override val size = 2
+                override fun iterator() = sequence {
+                    yield(TERMINAL)
+                    owner.setAttached(false)
+                    owner.setAttached(true)
+                    resolve(waiting)
+                    throw java.io.IOException("surface changed before drain")
+                }.iterator()
+            } else {
+                assertSame(shown, owner.redraw)
+                setOf(DRAINED)
+            }
+        }) { cuts++ }
+        assertNotNull(install(waiting))
+        owner.changed("generation")
+        owner.setAttached(false)
+        owner.setAttached(true)
+        assertEquals(2, probes)
+        assertEquals(1, cuts)
+        assertSame(shown, owner.redraw)
+        assertNotNull(install(prepareCopy(original.replace("one", "four"))))
+        owner.changed("generation")
+        assertEquals("four", assertNotNull(owner.redraw).history)
+        assertEquals("four", assertNotNull(owner.redraw).active.frame.rows.last().words)
+        assertEquals(1, cuts)
+    }
+
     @Test fun threeSuccessiveSavesThroughTheFakeFolder() {
         val root = temp.root
         val script = temp.newFolder("editor").resolve("demo.ops").apply { writeText(original) }
