@@ -71,19 +71,26 @@ public fun StoryPhone(
         val surfaces = remember { InstalledSurfaces(installation, scope) }
         val mount = rememberMount(installation, surfaces, { exit() }, { signal(it) })
         surfaces.bindMessageLinks()
-        val notices =
-            remember { SessionNotices(installation.owner, installation.own, installation.tools.clock, scope) }
         val minute = storyMinutes(installation.session, installation.start, installation.tools.clock)
         val travel = remember { Animatable(if (mount.controller.state.current is PhoneRoute.App) FULL else STILL) }
         surfaces.observe()
         val covered = travel.isRunning || mount.controller.state.modal != null
-        noticeWindow(notices, covered, mount.controller.history.reading)
         phoneInHand(installation, PhoneSet(image, overrides), minute, { mount.controller.state.locked }) { phone ->
+            val notices = rememberNotices(installation)
+            noticeWindow(notices, covered, mount.controller.history.reading)
             noticeCues(notices, emit, phone.cues.notifications)
             surfaces.pages(phone, notices, minute, { travel }) { signal(it) }
         }
     }
 }
+
+/** They speak of everybody under the name that is saved on the phone in hand, so other names are another set of notices. */
+@Composable
+private fun rememberNotices(installation: PhoneInstallation): SessionNotices =
+    key(installation.title.cast) {
+        val scope = rememberCoroutineScope()
+        remember { SessionNotices(installation.owner, installation.title, installation.tools.clock, scope) }
+    }
 
 /** All that is drawn with the look of the phone in hand. */
 @Composable
@@ -102,8 +109,8 @@ private fun InstalledSurfaces.pages(
         phoneSlots(theme, notices, minute) { route ->
             desktop.desktop(route, travel) { wallpaper(image, palette, WallpaperLayer.Home) }
         }
-    val road =
-        remember { installation.owner.road(installation.title, (mount.host.services as? PhotoServices)?.images) }
+    val title = installation.title
+    val road = remember(title) { installation.owner.road(title, (mount.host.services as? PhotoServices)?.images) }
     CompositionLocalProvider(LocalHistoryPlace provides mount.controller.history, LocalRoad provides road) {
         installedFrame(this, image, palette, signal) {
             callLayer(installation.owner, mount.host) {
