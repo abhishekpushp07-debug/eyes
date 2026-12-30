@@ -62,8 +62,8 @@ if [[ $# -ge 3 ]]; then
     sources+=("$base/kernel/src/main/kotlin/studio/kernel"/{Ids,Outcome,Problem,SourceRef}.kt
         "$out"/{Input,Session,StackTargets,FrozenSet}.kt "$drafts/P34.10/fixture/Actor.kt"
         "$drafts/P34.10/host/src/main/kotlin/studio/surfaces"/{SessionStack,StackSave}.kt host/session)
-    tests+=(studio.surfaces.SessionPickerTest)
-    sha256sum "$here/host/session/SessionPickerTest.kt" "$out"/{Input,Session,StackTargets,FrozenSet}.kt
+    tests+=(studio.surfaces.{SessionPickerTest,CancelledInventoryTest})
+    sha256sum "$here"/host/session/*Test.kt "$out"/{Input,Session,StackTargets,FrozenSet}.kt
 fi
 cd "$here"
 java=(java -Xmx300m -XX:+UseSerialGC -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -XX:-UsePerfData -Djava.io.tmpdir="$out")

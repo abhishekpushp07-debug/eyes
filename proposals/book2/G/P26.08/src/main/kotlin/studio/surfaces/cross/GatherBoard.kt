@@ -1,5 +1,7 @@
 package studio.surfaces.cross
 
+import kotlin.coroutines.cancellation.CancellationException
+
 /** One UI-thread instance per question attempt. T is a stable, immutable evidence key. */
 internal class GatherBoard<T : Any>(
     sizes: Set<Int>,
@@ -127,6 +129,10 @@ internal class GatherBoard<T : Any>(
                 }
                 copy
             }
+        } catch (cancelled: CancellationException) {
+            // Retire only the interrupted inventory, never a replacement reader or provider.
+            if (current()) changed()
+            throw cancelled
         } finally {
             busy = false
         }
