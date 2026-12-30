@@ -112,15 +112,17 @@ internal class GatherBoard<T : Any>(
         if (!editable) return null
         val before = revision
         val source = installed
+        // Remounting can dispose the iterator without changing the revision or cancelling an open Find.
+        val attachment = reader
+        fun current() = before == revision && reader === attachment
         busy = true
         val rows = try {
             provider?.invoke()?.let { visible ->
-                // Preparing a replacement can dispose the list during any one of these calls.
-                if (before != revision) return null
+                if (!current()) return null
                 val iterator = visible.iterator()
                 val copy = ArrayList<T>()
-                while (before == revision && iterator.hasNext()) {
-                    if (before != revision) return null
+                while (current() && iterator.hasNext()) {
+                    if (!current()) return null
                     copy.add(iterator.next())
                 }
                 copy
@@ -130,7 +132,7 @@ internal class GatherBoard<T : Any>(
         }
         // Cancellation invalidates the choice, but a withdrawal still closes this exact installation.
         if (rows == null && source === installed) depart()
-        if (before != revision || !editable) return null
+        if (!current() || !editable) return null
         return rows
     }
 

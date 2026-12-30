@@ -168,6 +168,8 @@ internal class GatherBoardTest {
 
     @Test fun writerOwnsTheTicketAcrossRemountAndAcknowledgesOnlyAfterApplyingTheChip() {
         var pending: Any? = null
+        var otherRequest: GatherBoard.Request? = null
+        assertTrue(board.install(board.prepare()!!) { rows })
         var terminal = false
         lateinit var attempt: GatherBoard<Message>
         attempt = GatherBoard(setOf(1, 3), object : GatherBoard.Writer {
@@ -186,6 +188,10 @@ internal class GatherBoardTest {
                 assertTrue(attempt.chips.isEmpty())
                 assertNull(attempt.find())
                 pending = null
+                // Independent navigation may open a different question inside the terminal acknowledgement.
+                otherRequest = read()!!.find!!()!!
+                assertNull(attempt.find())
+                assertNull(attempt.pending)
                 return true
             }
         })
@@ -205,6 +211,8 @@ internal class GatherBoardTest {
         assertNull(attempt.pending)
         assertEquals(before, reads)
         assertNotNull(next.gather({ it.thread }, Int::toString, answers::add)!!.find!!())
+        assertSame(requireNotNull(otherRequest), board.pending)
+        assertNotSame(otherRequest, attempt.pending)
     }
 
     private class Journal(var ticket: Any? = null) : GatherBoard.Journal {

@@ -133,7 +133,9 @@ internal class SessionPickerTest {
         }
     }
 
-    private fun retireProvider(insideCopy: Boolean, committed: Boolean) {
+    private enum class Switch { BEFORE_COPY, FIRST_ROW, HAS_NEXT }
+
+    private fun retireProvider(at: Switch, committed: Boolean) {
         val initial = SessionState(View(InteractionView(4, Presentation.TOOL)), DirectorState(), SessionStatus.PLAYING)
         val actor = Actor(initial)
         val session = TitleSession(actor)
@@ -153,15 +155,23 @@ internal class SessionPickerTest {
                 disposed = true
                 retiring = false
                 actor.state.value = initial.copy()
-                scheduled = board.prepare()!!
+                if (at != Switch.HAS_NEXT) scheduled = board.prepare()!!
                 view.dispose()
                 view = host.View()
-                if (insideCopy) assertTrue(board.install(scheduled, provider))
+                if (at == Switch.FIRST_ROW) assertTrue(board.install(scheduled, provider))
             }
             provider = {
                 reads++
-                if (!retiring) keys else {
-                    if (!insideCopy) replace()
+                if (!retiring) keys else if (at == Switch.HAS_NEXT) object : List<String> by keys {
+                    override fun iterator() = object : Iterator<String> {
+                        override fun hasNext(): Boolean {
+                            replace()
+                            return true
+                        }
+                        override fun next(): String = error("read after reader disposal")
+                    }
+                } else {
+                    if (at == Switch.BEFORE_COPY) replace()
                     object : AbstractList<String>() {
                         override val size get() = keys.size.also { check(!disposed) { "read disposed size" } }
                         override fun get(index: Int): String {
@@ -180,7 +190,7 @@ internal class SessionPickerTest {
             assertNotSame(initial, session.state.value)
             assertNull(board.pending)
             assertNull(stale())
-            if (!insideCopy) {
+            if (at == Switch.BEFORE_COPY) {
                 assertNull(read())
                 assertTrue(board.install(scheduled, provider))
             }
@@ -216,8 +226,9 @@ internal class SessionPickerTest {
         }
     }
 
-    @Test fun delayedProviderDisposesBeforeCopy() = retireProvider(false, false)
-    @Test fun equalProviderReinstallsDuringCopy() = retireProvider(true, true)
+    @Test fun readerSwitchDuringHasNext() = retireProvider(Switch.HAS_NEXT, true)
+    @Test fun delayedProviderDisposesBeforeCopy() = retireProvider(Switch.BEFORE_COPY, false)
+    @Test fun equalProviderReinstallsDuringCopy() = retireProvider(Switch.FIRST_ROW, true)
 
     @Test fun acceptedChildAcrossEqualSessionFrames() = replaceDuringClaim(true)
     @Test fun refusedChildAcrossEqualSessionFrames() = replaceDuringClaim(false)
