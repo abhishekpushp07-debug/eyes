@@ -7,11 +7,11 @@ import studio.panel.PanelBook
 import studio.panel.PanelDay
 import studio.panel.PanelFile
 import studio.panel.PanelLanguage
-import studio.script.cli.round.tag
 import studio.panel.PanelLine
 import studio.panel.PanelRecord
 import studio.panel.PanelWords
 import studio.panel.PanelYes
+import studio.script.cli.round.tag
 import studio.script.model.seal.BuildMark
 import studio.script.model.seal.Invitation
 import studio.script.model.words.P60LetterWords

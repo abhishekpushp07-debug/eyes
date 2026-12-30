@@ -22,6 +22,7 @@ import kotlin.test.assertEquals
 /** A ring with a gap turns, for whoever has ever waited for anything. No picture test sees so few pixels. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-xxhdpi")
+@Suppress("MagicNumber") // Counts pixels.
 internal class RingTest {
     @Test
     fun whatIsNotTickedIsAWholeEmptyRing() {

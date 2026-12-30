@@ -65,7 +65,7 @@ internal class DoorShotsTest {
 
     @Test
     fun aLetterInThreeLanguages() {
-        Shot.matrix("door", scales = listOf(1f, 1.5f), devices = listOf(ShotConfig(1080, 1400))) {
+        Shot.matrix("door", scales = listOf(1f, 1.5f), devices = listOf(ShotConfig(1080, 1600))) {
             row(360, "hi-Latn" to door(), "hi" to door(), "en" to door())
         }
     }

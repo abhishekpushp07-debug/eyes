@@ -48,7 +48,8 @@ internal class RoundLetters(
                 listOf(P60LetterWords.INVITATION)
             }
         val here = P60LetterWords.LINK.takeIf { link != null }
-        val end = listOfNotNull(here, P60LetterWords.LOST, P60LetterWords.SEND, P60LetterWords.UNTIL, P60LetterWords.LEAVE)
+        val end =
+            listOfNotNull(here, P60LetterWords.LOST, P60LetterWords.SEND, P60LetterWords.UNTIL, P60LetterWords.LEAVE)
         val text = (parts + end).joinToString("\n\n", postfix = "\n") { it.text(guest.language.tag) }
         return text.filled(values(guest))
     }

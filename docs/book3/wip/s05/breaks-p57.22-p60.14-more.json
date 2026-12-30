@@ -1,0 +1,108 @@
+{
+ "pure": [
+  [
+   [
+    "theDoorAndTheLetterShowHimTheSameRing",
+    "script/model/src/main/kotlin/studio/script/model/words/P57Words.kt",
+    "\"It puts a small ring at the top of the screen, in the middle. ",
+    "\"It puts a small ring on the screen. "
+   ],
+   [
+    "theLetterLeadsHimToTheSettingsOfTheApp",
+    "script/model/src/main/kotlin/studio/script/model/words/P60LetterWords.kt",
+    "pull down from the top of the screen, tap the gear, and go down in the\n            app's settings.",
+    "open the settings and go down."
+   ],
+   [
+    "hisPageAndTheLetterSayWhoTheFileIsFor",
+    "script/model/src/main/kotlin/studio/script/model/words/P57PageWords.kt",
+    "\"To pass it on, send this file to whoever gave you the code. The app sends nothing by itself.\"",
+    "\"The app sends nothing by itself.\""
+   ],
+   [
+    "noneIsClumsy",
+    "script/model/src/main/kotlin/studio/script/model/words/P57PageWords.kt",
+    "your code and your progress in the story",
+    "your key and your progress in the story"
+   ],
+   [
+    "aCountBendsNoWord",
+    "script/model/src/main/kotlin/studio/script/model/words/P57PageWords.kt",
+    "\"Lines this version cannot read: {count}\"",
+    "\"{count} lines this version cannot read\""
+   ],
+   [
+    "everyLetterSaysWhereToTapAndWhatToDoWhenThereIsNothing",
+    "script/cli/src/main/kotlin/studio/script/cli/round/RoundLetters.kt",
+    "P60LetterWords.LOST, P60LetterWords.SEND, P60LetterWords.UNTIL",
+    "P60LetterWords.LOST, P60LetterWords.UNTIL"
+   ],
+   [
+    "theWholeMessageOpensTheDoorInThreeLanguages",
+    "script/cli/src/main/kotlin/studio/script/cli/PanelCommand.kt",
+    "P60LetterWords.INVITATION, P60LetterWords.LOST, P60LetterWords.SEND",
+    "P60LetterWords.INVITATION, P60LetterWords.SEND"
+   ],
+   [
+    "nobodyIsSentToReadTheFile",
+    "script/model/src/main/kotlin/studio/script/model/words/P57PageWords.kt",
+    "The file holds only what is on this page, written for a computer.",
+    "Open the file and read what is in it."
+   ]
+  ]
+ ],
+ "android": [
+  [
+   [
+    "whatIsNotTickedIsAWholeEmptyRing",
+    "ui/settings/src/main/kotlin/studio/ui/settings/panel/PanelParts.kt",
+    "if (given) ring(CLOSED, ink) else empty(ink)",
+    "ring(if (given) CLOSED else OPEN, ink)"
+   ],
+   [
+    "theQuestionStillToComeIsAWholeEmptyRing",
+    "ui/settings/src/main/kotlin/studio/ui/settings/panel/AfterEpisode.kt",
+    "if (past) ring(CLOSED, ink) else empty(ink)",
+    "ring(if (past) CLOSED else OPEN, ink)"
+   ],
+   [
+    "theNextQuestionBeginsAtItsTop",
+    "ui/settings/src/main/kotlin/studio/ui/settings/panel/AfterEpisode.kt",
+    "key(question) { rememberScrollState() }",
+    "rememberScrollState()"
+   ],
+   [
+    "aLongAnswerIsReadToItsEndAndPutAway",
+    "ui/settings/src/main/kotlin/studio/ui/settings/panel/Reply.kt",
+    "Modifier.weight(FILL, fill = false).verticalScroll(key(reply) { rememberScrollState() })",
+    "Modifier.verticalScroll(key(reply) { rememberScrollState() })"
+   ],
+   [
+    "theDoorShowsHimWhyItStaysShut",
+    "ui/settings/src/main/kotlin/studio/ui/settings/panel/DoorScreen.kt",
+    "if (state.wantsPromise) promise.bringIntoView()",
+    "if (state.wantsPromise && state.promise) promise.bringIntoView()"
+   ],
+   [
+    "hisPage",
+    "ui/settings/src/main/kotlin/studio/ui/settings/panel/YourPage.kt",
+    "        note(P57PageWords.PAGE_SAVE_SEND)\n",
+    ""
+   ],
+   [
+    "aSwitchWorksAtOnceAndTakingThePromiseBackIsLeaving",
+    "ui/settings/src/main/kotlin/studio/ui/settings/panel/PageRows.kt",
+    "number.toLong()",
+    "number.toLong() + 1"
+   ]
+  ],
+  [
+   [
+    "theDoor",
+    "ui/settings/src/main/kotlin/studio/ui/settings/panel/PanelParts.kt",
+    "${words.text(P57Words.YES_COUNTS_RING)}\\n",
+    ""
+   ]
+  ]
+ ]
+}
