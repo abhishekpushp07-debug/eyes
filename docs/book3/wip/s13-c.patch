@@ -1,4 +1,4 @@
-# base 9c9d41e35, branch s13-c, f8553a33f
+# base 9c9d41e35, branch s13-c, 24dd8c62e
 diff --git a/app/src/test/kotlin/studio/app/book3/DoorPhone.kt b/app/src/test/kotlin/studio/app/book3/DoorPhone.kt
 new file mode 100644
 index 000000000..a63a2c676
@@ -986,6 +986,44 @@ index 000000000..3561af7e0
 +        return sums.flatMap { sum -> sum.mapIndexed { tile, all -> all / counts[tile] } }
 +    }
 +}
+diff --git a/docs/book3/notes/s13-breaks.md b/docs/book3/notes/s13-breaks.md
+new file mode 100644
+index 000000000..677962b4f
+--- /dev/null
++++ b/docs/book3/notes/s13-breaks.md
+@@ -0,0 +1,32 @@
++# S13, the breaker: what came out by 17:12 UTC, 30 December 2026
++
++Broken by an agent that built none of it, with `docs/book3/wip/s13-tools/breaks.py`. "Noticed" means red in the test classes that the table names; where the whole
++`:engine` ran as well, it says so. No verdict here is from memory. Branch `s13-c`.
++
++| Pocket | Broken | Noticed | Stayed green, and why |
++|---|---|---|---|
++| P69.13 | 10 (b6-need) | 10 | None. `n-right` was green until `aThingThatOnlyAWrongAnswerNamesIsNotOwed` (owed since the 29th) was in. The half of the compiler (labels alike, a film without words, a moment without its line) has a table, `c-gate`, 14 rules, and the robot 7 more in `c-fair`: not run. |
++| P69.14 | 25 (b7-twelve) | 21 | `s-seconds` (his time played is lost), `b-numbers` (numbers of the exhibits), `b-flags` (what he decided on earlier evenings), `r-last-first` (his last decision comes first). For the last one a test stands in `PreviouslyTest`, read and not run against it. For the other three no answer yet. |
++| P69.09 | 7 (b6-save) | 2 in its own test, 2 more in the whole of `:engine` | `s-preview`: **the sentence of the pocket itself has no test**: a bookmark on a photo that is gone may still show the photo. `s-film-is-story`, `s-room-is-story`: the table cannot tell, because the fixture is compiled before the rule is broken. `s-judged` and `s-repeat` are red in other classes of `:engine`. |
++| P69.10 | 4 (b6-cart) | 3 | `y-open`: something that the writer said yes to is proposed again. The files of the fixture (`cart_data.py`, 9 changes) are not broken yet. |
++| P68.23 | 14 (c-door) | 2 known, 12 without a verdict | `enter-visits` and `visit-stays` are red in `PlaceDoorTest`. No verdict is worth more until the clean run is green, see below. |
++| P68.24, P68.20, P68.19 | 0 | 0 | Not begun. |
++
++## Owed tests that were wrong
++- P69.09, `aBookmarkOnAPictureThatIsGoneBecomesItsPlainCard` marked the last line in the chat and not the film, and the pin instead of the photo. So it was green over two broken rules.
++  It is written anew and marks the film and the photo themselves, and first asks that the photo is there. **Not run yet.**
++- P69.10, `aSaveFromBeforeTheSecondLookIsStillOneOfThisStory` is new, for the two rules that the table cannot tell. **Not run yet.**
++
++## P68.23, the door: red on the right code, cause not found
++`TwoRoomsTest` is new: the real app on 360 x 568, two rooms in one evening, a finger on the card in the chat, after the settings, the library, a turn, an hour, a killed app
++and an update, and once at letters 2.0. **All its 6 tests are red on the right code.** He touches the card "The book", behind which lies the cellar, and stands in the store room.
++That is either the fault we are looking for, or the finger of the test meets the sheet of the open question, which lies over the chat and leads into the store room. The second is more
++likely: `PlaceDoorTest` finds the right room on the page of the pin, and later only the sheet could be read. Nobody has looked yet, so it is neither a fault nor a proof.
++In `PlaceDoorTest` one of the owed tests is red on the right code too: `whenTheEpisodeBeginsAgainTheRoomClosesAndDoesNotOpenByItself` stops at its own condition, that nothing is
++asked yet when the pin comes. Its clock steps too far, or the question comes at once.
++**Do not take the app tests of this branch into `book3/s13` before both are cleared.**
++
++## Which of the five has no test (small phone at letters 2.0, a reader, no sound, Back / settings / library, a killed app)
++- P69.13, P69.14, P69.10: nothing of them is on a screen. They speak to the writer, or to the robot.
++- P69.09: a killed app is asked of the engine only. On the mounted phone nobody opens an old save after an update.
++- P68.23: until `TwoRoomsTest` is green all five on the mounted phone, except that `PlaceDoorTest` holds Back, a turn, and the name that a reader hears, in a window of its own.
 diff --git a/docs/book3/wip/s13-tools/breaks.py b/docs/book3/wip/s13-tools/breaks.py
 index 82e08deeb..b8c02017e 100644
 --- a/docs/book3/wip/s13-tools/breaks.py
@@ -1224,10 +1262,14 @@ index 000000000..a07be15bf
 +    ('m-through', M, 'FilmMoment(clip, frame..through)', 'FilmMoment(clip, frame..frame)'),
 +]
 diff --git a/engine/src/test/kotlin/studio/engine/SecondLookSaveTest.kt b/engine/src/test/kotlin/studio/engine/SecondLookSaveTest.kt
-index 1bcb5bd7f..d8744edfc 100644
+index 1bcb5bd7f..674d7ea75 100644
 --- a/engine/src/test/kotlin/studio/engine/SecondLookSaveTest.kt
 +++ b/engine/src/test/kotlin/studio/engine/SecondLookSaveTest.kt
-@@ -19,11 +19,14 @@ import studio.engine.vm.evidenceId
+@@ -16,14 +16,18 @@ import studio.engine.vm.Step
+ import studio.engine.vm.Vm
+ import studio.engine.vm.WorldHash
+ import studio.engine.vm.evidenceId
++import studio.engine.world.Item
  import studio.engine.world.World
  import studio.kernel.AssetId
  import studio.kernel.ThreadId
@@ -1242,29 +1284,51 @@ index 1bcb5bd7f..d8744edfc 100644
  import kotlin.test.assertNotNull
  import kotlin.test.assertNull
  import kotlin.test.assertTrue
-@@ -160,18 +163,40 @@ internal class SecondLookSaveTest {
-         val marked = first(new).marked(new.second, part)
-         val photo = marked.then(new.second, marked.ways(new.second).first())
-         val both = photo.marked(new.second)
+@@ -153,25 +157,59 @@ internal class SecondLookSaveTest {
+         }
+     }
+ 
+-    /** The next update takes the film out again, and nobody loses the line that he has marked in it. */
++    /** Marks the message that shows [picture], the whole of it or a [part]. */
++    private fun Point.marked(
++        picture: String,
++        part: Target? = null,
++    ): Point {
++        val rows = checkNotNull(step.world.threads[rae]).items.filterIsInstance<Item.Bubble>()
++        val row = rows.single { AssetId(picture) in (it.body as? Body.Media)?.assets.orEmpty() }
++        return then(new.second, Input.SavePin(rae, row.seq, part))
++    }
++
++    /** The next update takes the pictures out again, and nobody loses the line that he has marked in one. */
+     @Test
+     fun aBookmarkOnAPictureThatIsGoneBecomesItsPlainCard() {
+         val part = Moment(AssetId("gate"), LAMP)
+-        val marked = first(new).marked(new.second, part)
+-        val photo = marked.then(new.second, marked.ways(new.second).first())
+-        val both = photo.marked(new.second)
 -        val bare = new.second.run { withAssets(header.release, emptyList()) }.withHashes()
 -        reopened(both, new, new.first to bare) { session ->
--            val pins = session.world.inventory.playerPins
--            assertEquals(listOf(part, null), pins.map { it.part })
++        val film = first(new).marked("gate", part)
++        val both = film.then(new.second, film.ways(new.second).first()).marked("store-room")
++
++        fun reopenedIn(
++            update: EpisodePack,
++            pictures: List<String?>,
++        ) = reopened(both, new, new.first to update) { session ->
+             val pins = session.world.inventory.playerPins
+             assertEquals(listOf(part, null), pins.map { it.part })
 -            for (pin in pins) {
 -                val card = assertNotNull(session.state.value.pinOrigin(pin.evidenceId))
 -                assertEquals(pin.seq, card.seq)
 -                assertNull(card.image)
+-            }
++            val cards = pins.map { assertNotNull(session.state.value.pinOrigin(it.evidenceId)) }
++            assertEquals(pins.map { it.seq }, cards.map { it.seq })
++            assertEquals(pictures, cards.map { it.image?.id })
++        }
++        reopenedIn(new.second, listOf(null, "store-room"))
 +        for (update in listOf(new.second, new.second.withAnotherFilm())) {
-+            val bare = update.run { withAssets(header.release, emptyList()) }.withHashes()
-+            reopened(both, new, new.first to bare) { session ->
-+                val pins = session.world.inventory.playerPins
-+                assertEquals(listOf(part, null), pins.map { it.part })
-+                for (pin in pins) {
-+                    val card = assertNotNull(session.state.value.pinOrigin(pin.evidenceId))
-+                    assertEquals(pin.seq, card.seq)
-+                    assertNull(card.image)
-+                }
-             }
++            reopenedIn(update.run { withAssets(header.release, emptyList()) }.withHashes(), listOf(null, null))
          }
      }
  
@@ -1292,10 +1356,18 @@ index 1bcb5bd7f..d8744edfc 100644
          const val CART = "script/compiler/build/fixtures/cart"
          const val ENOUGH = 20
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/CartTitleTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/CartTitleTest.kt
-index 27ecdcf08..2bfc18956 100644
+index 27ecdcf08..57caef5e4 100644
 --- a/script/compiler/src/test/kotlin/studio/script/compiler/CartTitleTest.kt
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/CartTitleTest.kt
-@@ -101,6 +101,17 @@ internal class CartTitleTest {
+@@ -18,6 +18,7 @@ import studio.script.model.ir.Moment
+ import studio.script.model.ir.RegionAt
+ import studio.script.model.ir.Target
+ import studio.script.model.pack.PackCodec
++import kotlin.test.assertContains
+ import kotlin.test.assertEquals
+ import kotlin.test.assertIs
+ import kotlin.test.assertTrue
+@@ -101,6 +102,24 @@ internal class CartTitleTest {
          }
      }
  
@@ -1308,6 +1380,13 @@ index 27ecdcf08..2bfc18956 100644
 +            }
 +        for (spot in spots) assertEquals(listOf("storeroom", "store-room").map { it to spot.first().second }, spot)
 +        assertEquals(listOf("square", "crate", "ladder"), spots.map { it.first().second })
++    }
++
++    /** A film and a room are only seen. As a part of the story they would begin every saved evening again. */
++    @Test
++    fun aSaveFromBeforeTheSecondLookIsStillOneOfThisStory() {
++        val (old, new) = listOf(false, true).map { CartTitle.build(source(it)).packs().first() }
++        assertContains(listOf(new.header.structureHash, new.formerStructure), old.header.structureHash)
 +    }
 +
      @Test
