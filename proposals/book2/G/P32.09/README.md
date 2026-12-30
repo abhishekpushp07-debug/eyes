@@ -31,7 +31,7 @@ No direct changes to Playback, the journal codec or the Android lifecycle are in
 Playback queue adapter (isolated). For a verified stage, replace just the final
 queue.add { revealItem(event, reply) } in enqueueItem with
 queue.add(ViewingStep<Playback>(item.seq, cue) { revealItem(event, reply) }).
-Keep a single ViewingDrain(queue, clock, token) per playback. The nonblank persisted token
+Keep a single ViewingDrain(queue, clock, token, ::interrupt) per playback. The nonblank persisted token
 must identify the session, revision and queue generation. Use ordinary steps for unbound items.
 Keep Playback.pump's timer and pause guard. Replace the local gated declaration through duration calculation with
 the body in host/ViewPump.kt.inc. Supply the host's current view through visibleKey.
@@ -89,8 +89,16 @@ the delay. This includes setup time before launch in both receipt and focus acco
 The interrupted recap test inserts 150 ms of setup and 150 ms of dispatcher delay.
 Both deadlines land at 2900 ms. Unbound timers still sample the clock at launch.
 
-On a visibility command, interrupt the timer and call viewing.visibilityChanged(newKey)
+On a visibility command, call viewing.visibilityChanged(newKey)
 as soon as the view changes, before receipt processing or other work in the same turn.
 Then pump as usual. See the visible setter in the host fixture. If focus leaves at
 1999 ms and the gate opens before a delayed pump at 2050 ms, the old pin must not
 satisfy a 2000 ms settle. The original fallback remains due at 20000 ms.
+
+Pass Playback's synchronous interrupt function to the drain. A visibility report
+during a reached view records focus before interrupting its timer. Pause also
+records the boundary before retiring any queued receipt wake. Pump after each
+command. The registrationAndBackground test enters a pin during a receipt wait,
+then pauses with both obsolete wakes queued. On resume the pin needs 500 ms
+and the receipt still needs 2000 ms. The host fixture exercises the pinned
+mailbox timer methods. Android lifecycle registration remains open.

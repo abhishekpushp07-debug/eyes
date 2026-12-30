@@ -22,7 +22,7 @@ internal data class Current(
 internal class Playback(val clock: WallClock, val sleeper: Sleeper) {
     var viewWait: suspend (Long) -> Unit = sleeper::sleep
     val queue = ArrayDeque<Playback.() -> Unit>()
-    val viewing = ViewingDrain(queue, clock, "session")
+    val viewing = ViewingDrain(queue, clock, "session", ::interrupt)
     val receipts = Deadlines()
     private val presence = object {
         val states = 0L

@@ -234,7 +234,7 @@ internal class AwaitViewTest {
 
     private inner class Player(val time: Time, token: String = "run") {
         val queue = ArrayDeque<Player.() -> Unit>()
-        val drain = ViewingDrain(queue, time, token)
+        val drain = ViewingDrain(queue, time, token) {}
         val seen = mutableListOf<Int>()
 
         fun item(seq: Int, stage: ViewCue = cue) {

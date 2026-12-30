@@ -415,4 +415,53 @@ internal class PlaybackWaitTest {
             assertNull(timer)
         }
     }
+
+    @Test fun registrationAndBackgroundRetireOldWakesWithoutPayingPausedTime() = runBlocking {
+        val inbox = Channel<Playback.() -> Unit>(Channel.UNLIMITED)
+        val waits = mutableListOf<Long>()
+        var reveals = 0
+        with(Playback(clock) { waits += it }) {
+            receipts.sent(4500)
+            queue.add(ViewingStep<Playback>(7, cue) { reveals++ })
+            pump(this@runBlocking, inbox)
+            yield()
+            val hiddenWake = inbox.tryReceive().getOrThrow()
+            now = 1000
+            visible = pin
+            pump(this@runBlocking, inbox)
+            yield()
+            assertEquals(listOf(4500L, 2000L), waits)
+            val visibleWake = inbox.tryReceive().getOrThrow()
+            now = 2500
+            viewing.pause()
+            now = 92500
+            hiddenWake()
+            visibleWake()
+            assertEquals(2000L, receipts.nextDelayMs)
+            assertEquals(17500L, viewing.capture()?.remaining?.fallbackLeftMs)
+            viewing.resume(pin)
+            pump(this@runBlocking, inbox)
+            yield()
+            assertEquals(500L, waits.last())
+            assertEquals(0, reveals)
+            now += 500
+            inbox.tryReceive().getOrThrow().invoke(this)
+            pump(this@runBlocking, inbox)
+            assertEquals(1, reveals)
+            assertEquals(1500L, receipts.nextDelayMs)
+            interrupt()
+        }
+    }
+
+    @Test fun focusAndPauseAreSampledBeforeInterruptWork() {
+        val queue = ArrayDeque<Playback.() -> Unit>()
+        val drain = ViewingDrain(queue, clock, "session") { now += 50 }
+        queue.add(ViewingStep<Playback>(7, cue) { fail("too early") })
+        assertEquals(2000L, drain.beforeNext(pin, false))
+        now = 1999
+        drain.visibilityChanged(null)
+        assertEquals(0L, drain.capture()?.remaining?.watchedMs)
+        drain.pause()
+        assertEquals(17951L, drain.capture()?.remaining?.fallbackLeftMs)
+    }
 }

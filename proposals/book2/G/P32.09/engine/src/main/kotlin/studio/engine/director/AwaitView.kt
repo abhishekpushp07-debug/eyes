@@ -194,6 +194,7 @@ internal class ViewingDrain<M>(
     private val queue: ArrayDeque<M.() -> Unit>,
     private val clock: WallClock,
     private val token: String,
+    private val interruptTimer: () -> Unit,
 ) {
     data class Snapshot(val token: String, val cue: ViewCue, val remaining: AwaitView.Saved)
 
@@ -268,12 +269,15 @@ internal class ViewingDrain<M>(
 
     /** Record the actual visibility boundary even when the mailbox still has work before pump. */
     fun visibilityChanged(visible: ViewKey?) {
-        current()?.focus(clock.monotonicMs(), visible)
+        val active = current() ?: return
+        active.focus(clock.monotonicMs(), visible)
+        interruptTimer()
     }
 
     fun pause() {
         current()?.pause(clock.monotonicMs())
         paused = true
+        interruptTimer()
     }
 
     fun resume(visible: ViewKey?) {
