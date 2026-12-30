@@ -23,6 +23,9 @@ public object TitleWalker {
             "sounds.toml",
         )
     private val folders = setOf("seasons", "assets", "book")
+
+    /** What a tool or a writer keeps beside a file. The game never reads it. */
+    private val records = listOf(".md", ".paper.toml", Missing.RECORD_FILE)
     private const val SLUG = "[a-z0-9]+(?:-[a-z0-9]+)*"
 
     /** One line per road. The packager's list in StudioTitlePackPlugin must name the same roads. */
@@ -45,8 +48,7 @@ public object TitleWalker {
     /** Files that no road leads to, such as a film in the wrong folder: the player would never see them. Notes may lie anywhere. */
     internal fun strays(titleDir: Path): List<Path> =
         walk(titleDir) {
-            !allowed(it) && !it.endsWith(".md") && !it.endsWith(Missing.RECORD_FILE) &&
-                looked(it.substringBefore('/', ""))
+            !allowed(it) && records.none(it::endsWith) && looked(it.substringBefore('/', ""))
         }
 
     private fun looked(folder: String) = folder in setOf("assets", "book") || misspelt(folder)

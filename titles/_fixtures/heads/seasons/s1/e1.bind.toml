@@ -14,6 +14,15 @@ createdBy = "kit"
 createdOn = "1 Feb 2028"
 pinnedEntries = [{ row = "notice", text = "Rules" }]
 
+[[post]]
+id = "beach"
+at = 'message(board, 05:50, "Low water")'
+
+[[comment]]
+id = "beach-3"
+at = 'message(board, 05:55, "Who left")'
+on = "beach"
+
 [[art]]
 at = "pin(P01)"
 assets = ["note-photo"]

@@ -17,3 +17,10 @@ title = "Kit"
 kind = "CHAT"
 host = "chat"
 members = ["ash", "kit"]
+[[threads]]
+id = "board"
+written = "Pinboard · Quay"
+title = "Quay"
+kind = "APP"
+host = "board"
+members = ["ash", "kit", "anna"]
