@@ -3,10 +3,12 @@ package studio.apps.chat.composer
 import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -89,6 +91,7 @@ internal class SessionControls(
         return true
     }
 
+    /** What is drawn asks only the frame that is drawn. The story may be ahead of it and is asked at the touch. */
     fun project(
         expected: SessionState,
         request: BottomRequest,
@@ -97,10 +100,10 @@ internal class SessionControls(
     ): ProjectedBottom {
         val owner = OpContext.InThread(request.thread)
         val scope = request.directorScope(expected.director, routedThread)
-        val current = { if (available(expected, owner)) expected.interaction else null }
-        return request.projectTray(scope, current) { prompt, labels ->
+        val drawn = expected.interaction.takeIf { visible(expected, owner) }
+        return request.projectTray(scope, { drawn }) { prompt, labels ->
             OptionTray.deferred(request.thread, labels) { index, _, done ->
-                if (current() != prompt) return@deferred false
+                if (!available(expected, owner)) return@deferred false
                 val choice = Input.Choose(prompt.index, prompt.options[index].index)
                 session.playFrom(expected, choice) { accepted, body ->
                     ui.launch {
@@ -142,4 +145,27 @@ internal fun rememberSessionControls(playback: ChatPlayback): SessionControls {
             SystemClock::uptimeMillis,
         )
     }
+}
+
+/** Something that is made once and stands. Nothing is no thing: it is asked for again at the next look. */
+internal class Kept<T : Any> {
+    var made: T? = null
+}
+
+/**
+ * What stands under the conversation. It is made once and stands, for the tray knows what he has chosen, and it stays
+ * while the page sleeps, so that nothing jumps. Everything it asks is a key: the frame that is drawn, never the story
+ * itself. "Nothing" is not kept: after "Continue" the story stands still, and no later frame would ask again.
+ */
+@Composable
+internal fun LiveSending.rememberBottom(
+    state: SessionState,
+    request: BottomRequest,
+): ProjectedBottom {
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val open = request.directorScope(state.director, thread).priorRevealed
+    val kept = remember(this, request, state.view, playback.owns(state), open) { Kept<ProjectedBottom>() }
+    kept.made?.let { return it }
+    if (lifecycle != Lifecycle.State.RESUMED) return ProjectedBottom(request)
+    return project(state, request).also { if (it.request.interaction != null) kept.made = it }
 }

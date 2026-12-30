@@ -70,7 +70,7 @@ internal abstract class ProofSessionFixture {
 
     private val options = listOf(OptionDef("Proof", pins = listOf(pin)))
     private val question = InteractionDef(Presentation.PROOF, null, Resolution.PATIENCE, "Show", null, options)
-    private val program =
+    protected val program =
         EpisodePack(
             header,
             listOf(
