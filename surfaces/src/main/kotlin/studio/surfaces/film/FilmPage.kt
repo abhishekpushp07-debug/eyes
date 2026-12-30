@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -153,7 +154,10 @@ private fun Heard(state: FilmPageState) {
     }
 }
 
-/** They leave while a film runs and come back when it stands. Who reads it as a list or is read to keeps them. */
+/**
+ * They leave while a film runs and come back when it stands. Who reads it as a list or is read to keeps them. Play stays
+ * under the line of the strip, so the place before the steps is kept free where there is nothing to lay over.
+ */
 @Composable
 private fun Controls(
     state: FilmPageState,
@@ -173,6 +177,7 @@ private fun Controls(
         Arrangement.SpaceEvenly,
         Alignment.CenterVertically,
     ) {
+        if (state.takes.size > ONE_FILM) Overlay(state) else Spacer(Modifier.size(Studio.dimens.minTouchTarget))
         Step(P54Words.STEP_BACK, BACK) { state.step(-ONE_FRAME) }
         Pressable(
             state::toggle,
@@ -182,14 +187,16 @@ private fun Controls(
             Icon(if (state.playing) Icons.Pause else Icons.Play, null, Modifier.size(ICON.dp))
         }
         Step(P54Words.STEP_ON, NO_TURN) { state.step(ONE_FRAME) }
-        if (state.takes.size > ONE_FILM) {
-            val word = if (state.over == null) P54Words.OVERLAY else P54Words.TAKES
-            Pressable(state::lay, description = Studio.lexicon.text(word)) {
-                val color = if (state.over == null) Studio.colors.onSurfaceHigh else Studio.colors.accent
-                Icon(Icons.Compare, null, Modifier.size(ICON.dp), color)
-            }
-        }
         ListButton(list)
+    }
+}
+
+@Composable
+private fun Overlay(state: FilmPageState) {
+    val word = if (state.over == null) P54Words.OVERLAY else P54Words.TAKES
+    Pressable(state::lay, description = Studio.lexicon.text(word)) {
+        val color = if (state.over == null) Studio.colors.onSurfaceHigh else Studio.colors.accent
+        Icon(Icons.Compare, null, Modifier.size(ICON.dp), color)
     }
 }
 

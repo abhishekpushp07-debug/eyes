@@ -76,7 +76,7 @@ internal class FilmSpokenTest {
             fun asks(words: String) = assertTrue(words in checkNotNull(session.state.value.interaction).prompt)
             asks("When has the man with the hat left?")
             val (question, film, line) = heard()
-            assertTrue(question.startsWith("When has the man") && film.startsWith("A film of 10 seconds, Tap"))
+            assertTrue(question.startsWith("When has the man") && film.startsWith("10-second film, Tap"))
             assertTrue(line.startsWith("0:00.00 – 0:04.06, A man in a pale coat"), line)
             stand("black hat", atEnd = true)
             give("This moment")
@@ -214,8 +214,9 @@ internal class FilmSpokenTest {
             val answer = { target: Target ->
                 send(Intent.Play(Input.Submit(checkNotNull(session.state.value.interaction).index, target)))
             }
-            val chat = OpContext.InThread(title.cast.threads.single().id)
-            listOf(Intent.SetPace(Pace.INSTANT), Intent.Unlock(), Intent.Focus(chat)).forEach(send)
+            val chat = title.cast.threads.single()
+            val opens = Intent.Focus(OpContext.InThread(chat.id))
+            listOf(Intent.SetPace(Pace.INSTANT), Intent.Unlock(), opens).forEach(send)
             for (question in pack.interactions.take(from)) {
                 answer(
                     question.options
@@ -253,11 +254,12 @@ internal class FilmSpokenTest {
             override fun Surface(
                 request: SurfaceRequest,
                 host: SurfaceHost<Target>,
-            ) = error("the options were asked for")
+            ) = error(OPTIONS)
         }
 
     private companion object {
         const val LIST = -1f
+        const val OPTIONS = "the options were asked for"
         const val THING = 2
         const val WALL = 4
         const val LARGEST = 2f

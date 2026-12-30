@@ -61,7 +61,7 @@ public object P54Words {
             EVENT_NEXT to Line("Agli halchal", "अगली हलचल", "The next movement"),
             WORDS to Line("Jo sunai deta hai, likha hua", "जो सुनाई देता है, लिखा हुआ", "What is heard, written"),
             LIST to Line("List mein dekho", "लिस्ट में देखो", "See it as a list"),
-            LIST_FILM to Line("{seconds} second ki film", "{seconds} सेकंड की फ़िल्म", "A film of {seconds} seconds"),
+            LIST_FILM to Line("{seconds} second ki film", "{seconds} सेकंड की फ़िल्म", "{seconds}-second film"),
             LIST_CAMERA to Line("{name}, {from} se {to}", "{name}, {from} से {to}", "{name}, {from} to {to}"),
             LIST_HOW to
                 Line(

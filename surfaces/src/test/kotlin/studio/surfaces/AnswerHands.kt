@@ -41,6 +41,7 @@ internal abstract class AnswerHands {
         vararg place: Double,
     ) = ThingPlace(frame, place.toList())
 
+    @Suppress("LongParameterList") // What a test does not name stands still.
     protected fun asks(
         vararg asks: Ask,
         places: FilmPlaces = FilmPlaces(),

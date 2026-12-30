@@ -72,7 +72,7 @@ internal class WallSpokenTest {
             read("Look in Corridor")
             assertTrue(nodes().any { it.said.startsWith("Corridor, 22:00:00") })
             assertTrue("22:15:00 – 22:17:59, No signal" in lines())
-            assertTrue("22:06:58 – 22:07:05, A film of 8 seconds" in lines(), "without words it is still there")
+            assertTrue("22:06:58 – 22:07:05, 8-second film" in lines(), "without words it is still there")
         }
 
     /** The wall begins when four tenths of a second of it are left. */
@@ -83,7 +83,7 @@ internal class WallSpokenTest {
             val wall = WallSample.clock(4, fast = mapOf("yard" to -108 * SECOND)).wall
             show(WallState(WallClock(wall, longer)), give = {}, keep = {})
             tap("See it as a list")
-            assertEquals("22:00:00, A film of 1 seconds", nodes().first { "A film of" in it.said }.said)
+            assertEquals("22:00:00, 1-second film", nodes().first { "second film" in it.said }.said)
         }
 
     @Test

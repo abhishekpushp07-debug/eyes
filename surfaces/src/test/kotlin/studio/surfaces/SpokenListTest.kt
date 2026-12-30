@@ -40,7 +40,7 @@ internal class SpokenListTest : AnswerHands() {
     @Test
     fun everybodyCanOpenItInPlaceOfTheStripAndCloseItAgain() =
         asks(Ask.MOMENT) {
-            val head = { nodes().any { it.said.startsWith("A film of 10 seconds, Tap a line") } }
+            val head = { nodes().any { it.said.startsWith("10-second film, Tap a line") } }
             val before = draw()
             assertFalse(head())
             press(LIST)
@@ -98,10 +98,10 @@ internal class SpokenListTest : AnswerHands() {
             press(LIST)
             turn(30)
             val whole = { said: String -> nodes().last { said in it.said }.run { boundsInRoot.height >= size.height } }
-            assertEquals(true to false, whole("A film of 10 seconds") to whole("lies still"))
+            assertEquals(true to false, whole("10-second film") to whole("lies still"))
             page.toggle()
             turn(30)
-            assertEquals(false to true, whole("A film of 10 seconds") to whole("lies still"))
+            assertEquals(false to true, whole("10-second film") to whole("lies still"))
         }
     }
 
