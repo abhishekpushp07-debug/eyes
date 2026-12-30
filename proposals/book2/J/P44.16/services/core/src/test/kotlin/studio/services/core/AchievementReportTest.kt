@@ -113,4 +113,104 @@ class AchievementReportTest {
         owner.enter(Surface.TitlePage)!!.report(earned)
         assertEquals(listOf("id1", "id1"), service.attempts)
     }
+
+    @Test fun withdrawingAnAcceptedSetWhileSuspendedStopsTheEntireBatch() = runBlocking {
+        val accepted = mutableSetOf("a", "b")
+        val ready = CompletableDeferred<Unit>()
+        val resume = CompletableDeferred<Unit>()
+        service.beforeSubmit = {
+            ready.complete(Unit)
+            resume.await()
+        }
+        val visit = reporter.enter(Surface.TitlePage)!!
+        val pending = launch { visit.report(accepted) }
+        ready.await()
+        accepted.clear()
+        accepted.add("c")
+        resume.complete(Unit)
+        pending.join()
+        visit.report(accepted)
+        assertEquals(emptyList<String>(), service.attempts)
+        reporter.enter(Surface.TitlePage)!!.report(accepted)
+        assertEquals(listOf("c"), service.attempts)
+    }
+
+    @Test fun losingAcceptanceAfterDispatchCannotConfirmTheNextVisit() = runBlocking {
+        val accepted = mutableSetOf("a", "b")
+        val sent = mutableListOf<String>()
+        val owner = AchievementReport(identity, { identity.session }) { id, allowed ->
+            check(allowed())
+            sent.add(id)
+            accepted.remove("b")
+            true
+        }
+        owner.enter(Surface.TitlePage)!!.report(accepted)
+        owner.enter(Surface.TitlePage)!!.report(accepted)
+        assertEquals(listOf("a", "a"), sent)
+    }
+
+    @Test fun replacedPlayerGetsOnlyTheirNewlyAcceptedSet() = runBlocking {
+        val ready = CompletableDeferred<Unit>()
+        val resume = CompletableDeferred<Unit>()
+        service.beforeSubmit = {
+            ready.complete(Unit)
+            resume.await()
+        }
+        val old = reporter.enter(Surface.TitlePage)!!
+        val pending = launch { old.report(setOf("a", "b")) }
+        ready.await()
+        identity.publish(IdentityState.SignedIn(PlayerRef(), "A"))
+        service.beforeSubmit = {}
+        reporter.enter(Surface.TitlePage)!!.report(setOf("c"))
+        resume.complete(Unit)
+        pending.join()
+        reporter.enter(Surface.TitlePage)!!.report(setOf("c"))
+        assertEquals(listOf("c"), service.attempts)
+    }
+
+    @Test fun replacedRevisionCannotUseIdenticalIdsOrReviveADeniedDispatch() = runBlocking {
+        val revision = Any()
+        var live = revision
+        val owner = AchievementReport(identity, { identity.session }) { _, allowed ->
+            live = Any()
+            check(!allowed())
+            live = revision
+            check(!allowed())
+            true
+        }
+        owner.enter(Surface.TitlePage)!!.report(earned) { live === revision }
+        var observations = 0
+        owner.enter(Surface.TitlePage)!!.report(earned) {
+            observations++
+            live === revision
+        }
+        check(observations >= 2)
+    }
+
+    @Test fun acceptanceLookupMayReplaceThePlayerOrLeaveThePage() = runBlocking {
+        reporter.enter(Surface.TitlePage)!!.report(earned) {
+            identity.publish(IdentityState.SignedIn(PlayerRef(), "A"))
+            true
+        }
+        reporter.enter(Surface.TitlePage)!!.report(earned) {
+            reporter.enter(Surface.Phone)
+            true
+        }
+        assertEquals(emptyList<String>(), service.attempts)
+        reporter.enter(Surface.TitlePage)!!.report(setOf("c")) { true }
+        assertEquals(listOf("c"), service.attempts)
+    }
+
+    @Test fun withdrawalInsideTheLastRevisionCheckBlocksSubmission() = runBlocking {
+        val accepted = mutableSetOf("a", "b")
+        var dispatching = false
+        service.beforeSubmit = { dispatching = true }
+        reporter.enter(Surface.TitlePage)!!.report(accepted) {
+            if (dispatching) accepted.remove("a")
+            true
+        }
+        assertEquals(emptyList<String>(), service.attempts)
+        reporter.enter(Surface.TitlePage)!!.report(accepted) { true }
+        assertEquals(listOf("b"), service.attempts)
+    }
 }

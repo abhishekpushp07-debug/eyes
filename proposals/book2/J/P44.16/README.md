@@ -2,12 +2,22 @@
 
 Run `JARS=/absolute/path/to/jars bash check.sh` beside P44.02 using its existing JDK 21 and jars.
 Set IDENTITY_SOURCES to the absolute P44.02 services/core/src/main/kotlin path if needed.
-Eight JVM methods use the real identity proposal and a synthetic platform.
+Fourteen JVM methods use the real identity proposal and a synthetic platform.
 
 Use a single serialized host, one owner per immutable title, catalogue revision and client.
 Call enter on every transition. Pass Other on departure, before changing owner or version,
 and permanently discard the old owner. A visit gets one report of the complete, verified
 local set mapped to platform ids from that exact catalogue. Do not call enter on recomposition.
+For a replaceable projection, call the two-argument report with a synchronous,
+side-effect-free predicate bound to the original profile session, verified save revision, title,
+catalogue and accepted projection. Require a fresh revision even if the IDs match.
+Use the one-argument overload only for an immediate projection owned by this
+visit. It detects changes to the supplied set but cannot establish provenance
+for a detached copy. Never pass an earlier profile's projection to a new visit.
+The writer checks the complete set and authority before each submission, at
+the adapter's last check and before recording confirmation. Compare the set
+both before and after checking the revision. A lost observation
+ends the batch. Re-read and map the current set on the next eligible visit.
 Keep local progress unchanged. Only successful confirmations suppress later attempts within
 this session. Failures wait for the next eligible visit. Repeated unlocks must be idempotent.
 

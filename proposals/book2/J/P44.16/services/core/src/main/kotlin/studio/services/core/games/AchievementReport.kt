@@ -43,21 +43,41 @@ public class AchievementReport(
     public inner class Visit internal constructor(private val signedIn: () -> Boolean) {
         private var started = false
 
-        /** Flush once per visit. An unconfirmed id remains eligible on the next visit. */
+        /** Immediate, visit-local projections only. For replaceable snapshots supply the revision check. */
         public suspend fun report(earnedPlatformIds: Set<String>) {
+            report(earnedPlatformIds) { true }
+        }
+
+        /** Bind accepted to this visit's verified save, catalogue and profile session. */
+        public suspend fun report(earnedPlatformIds: Set<String>, accepted: () -> Boolean) {
             if (started || current !== this || !signedIn()) return
             started = true
             val context = currentCoroutineContext()
-            for (id in earnedPlatformIds.toHashSet().sorted()) {
-                if (!context.isActive || current !== this || !signedIn()) return
+            val snapshot = earnedPlatformIds.toHashSet()
+            var retired = false
+
+            fun eligible(): Boolean {
+                if (retired) return false
+                // A failed observation stays terminal even if the adapter catches it and tries again.
+                retired = true
+                if (!context.isActive || current !== this || !signedIn()) return false
+                if (snapshot != earnedPlatformIds || !accepted()) return false
+                if (snapshot != earnedPlatformIds || !signedIn() || current !== this || !context.isActive) return false
+                retired = false
+                return true
+            }
+
+            for (id in snapshot.sorted()) {
+                if (!eligible()) return
                 if (id.isBlank() || id in confirmed) continue
                 var active = true
                 val success = try {
-                    service.unlock(id) { active && context.isActive && current === this && signedIn() }
+                    service.unlock(id) { active && eligible() }
                 } finally {
                     active = false
                 }
-                if (success && context.isActive && current === this && signedIn()) confirmed.add(id)
+                if (!eligible()) return
+                if (success) confirmed.add(id)
             }
         }
     }
