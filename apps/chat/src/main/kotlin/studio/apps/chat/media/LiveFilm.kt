@@ -23,7 +23,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import studio.apps.chat.ChatServices
 import studio.apps.chat.live.ChatPlayback
@@ -43,6 +42,7 @@ import studio.script.model.words.P54Words
 import studio.ui.kit.Studio
 import studio.ui.kit.layout.safeBottom
 import studio.ui.kit.layout.safeTop
+import studio.ui.phone.glass.GlassWindow
 import studio.ui.phone.media.mediaSender
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.FilmDoor
@@ -178,7 +178,7 @@ private fun filmPage(
     }
     LocalViewerCoverage.current?.cover()
     val properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
-    Dialog(leave, properties) {
+    GlassWindow(leave, properties) {
         evidenceViewer()
         val grows = Modifier.graphicsLayer { growsFrom(from.takeUnless { motion.fade }, grown.value) }
         Column(grows.fillMaxSize().background(Studio.colors.surface0).safeTop().safeBottom()) {
