@@ -9,7 +9,7 @@ import java.math.BigInteger
 /**
  * Every page somebody can write on this form: for each place one sentence or none, for a reply every set of its words.
  * With a pen a line can also stand there struck out. Only the lines that [asked] names are counted so, for the others change
- * no answer. A page with nothing left standing cannot be signed.
+ * nothing in return. A page with nothing left standing cannot be signed.
  */
 public class Compositions(
     private val form: Statement,

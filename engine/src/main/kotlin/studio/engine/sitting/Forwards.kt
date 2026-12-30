@@ -1,13 +1,13 @@
 package studio.engine.sitting
 
 import studio.engine.session.SessionState
-import studio.engine.vm.asItStands
 import studio.engine.vm.searchableText
 import studio.engine.world.Item
 import studio.kernel.ThreadId
 import studio.script.model.ThreadKind
 import studio.script.model.ir.Body
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.asItStands
 
 /** A message and the chat it stands in. */
 internal class Sent(

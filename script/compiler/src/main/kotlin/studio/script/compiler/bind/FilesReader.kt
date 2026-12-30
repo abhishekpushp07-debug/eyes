@@ -57,7 +57,7 @@ internal class FileDeclarations(
         files
             .filter { it.link.key == "image" }
             .distinctBy { it.link.value }
-            .map { NamedAsset(it.link.value, "image", ref("${it.path}.image")) }
+            .map { NamedAsset(it.link.value, "image", ref("${it.path}.image"), "files") }
 }
 
 internal fun TitleSource.fileDeclarations(): Outcome<FileDeclarations?> =

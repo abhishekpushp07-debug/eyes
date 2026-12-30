@@ -54,8 +54,8 @@ internal class PageRules(
     private fun unheard(option: Int): Problem {
         val label = question.options[option].label
         val page = all.pages.firstOrNull { fits(option, it) }
-        if (page == null) return fault("\"$label\": no page gets this answer. Say in targets = [\"clauses(..)\"] which one does")
+        if (page == null) return fault("\"$label\": no page gets this answer: say in targets = [\"clauses(..)\"] which one does")
         val first = question.options[answers(page).last()].label
-        return fault("\"$label\": nobody ever gets this answer. Whoever signs this hears \"$first\" first:\n${all.reads(page)}\nAsk for more there")
+        return fault("\"$label\": nobody ever gets this answer: whoever signs this hears \"$first\" first:\n${all.reads(page)}\nAsk for more there")
     }
 }

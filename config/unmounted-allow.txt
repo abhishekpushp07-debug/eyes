@@ -23,3 +23,7 @@ surfaces/src/main/kotlin/studio/surfaces/place/PlaceScreen.kt S13's place, mount
 surfaces/src/main/kotlin/studio/surfaces/timeline/NightBoard.kt S12's board of a night, mounted with the tool screen of Phase 67.
 surfaces/src/main/kotlin/studio/surfaces/timeline/NightCoach.kt S12's board of a night, mounted with the tool screen of Phase 67.
 surfaces/src/main/kotlin/studio/surfaces/timeline/NightSentences.kt S12's board of a night, mounted with the tool screen of Phase 67.
+engine/src/main/kotlin/studio/engine/paper/WrittenPapers.kt S14's papers, read from P71.20 and by the files app of S06.
+script/cli/src/main/kotlin/studio/script/cli/round/RoundLetters.kt S05's round of testers, called by studioc with Phase 60.
+sim/src/main/kotlin/studio/sim/SittingMoves.kt S14's moves of a sitting for the robot, used with the gate of Phase 70.
+ui/kit/src/main/kotlin/studio/ui/kit/components/CreditRoll.kt S15's credits, mounted with P73.14.

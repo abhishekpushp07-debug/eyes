@@ -5552,7 +5552,7 @@ index 00000000..aca22d77
 +import studio.engine.TwoPhones.Companion.NIGHT_KIT
 +import studio.engine.TwoPhones.Companion.PHONES
 +import studio.engine.TwoPhones.Companion.ROUNDS
-+import studio.engine.TwoPhones.Companion.SECRET
++import studio.engine.TwoPhones.Companion.HIDDEN
 +import studio.engine.phone.Phones
 +import studio.engine.query.argumentView
 +import studio.engine.query.incomingMessages
@@ -5646,7 +5646,7 @@ index 00000000..aca22d77
 +                        assertEquals(phone, held(frame))
 +                        val now =
 +                            listOf(
-+                                search.query(SECRET).size,
++                                search.query(HIDDEN).size,
 +                                Phones.unread(frame, LEE),
 +                                search.countBetween(MIDNIGHT, MIDNIGHT),
 +                                frame.view
@@ -5876,7 +5876,7 @@ index 00000000..348cf477
 +        val from = like.members.first { it != hour.me }
 +        val chat = ThreadDef(third.id, "Lee", ThreadKind.CHAT, "Lee", like.host, like.members, preexisting = true)
 +        val cast = hour.fixture.first.cast
-+        val seeds = SeedHistory(listOf(SeedEntry(-MINUTE, third.id, MIDNIGHT, from, SECRET)))
++        val seeds = SeedHistory(listOf(SeedEntry(-MINUTE, third.id, MIDNIGHT, from, HIDDEN)))
 +        val title =
 +            hour.title(AttentionMode.FREE).copy(
 +                tables = mapOf(PhonesTable.TABLE.name to PhonesTable.TABLE.encode(PhonesTable(devices))),
@@ -5884,10 +5884,10 @@ index 00000000..348cf477
 +                cast = Cast(cast.contacts, cast.threads + chat),
 +            )
 +        val ops =
-+            listOf(Op.Enter(third), Op.Say(from, Body.Text(SECRET), ELEVEN), Op.Enter(hour.old), hour.line(hour.old, "ash", ELEVEN)) +
++            listOf(Op.Enter(third), Op.Say(from, Body.Text(HIDDEN), ELEVEN), Op.Enter(hour.old), hour.line(hour.old, "ash", ELEVEN)) +
 +                hour.handOver(KIT, ELEVEN + SINGLE.toLong()) +
 +                listOf(Op.Enter(hour.one), hour.line(hour.one, "kit"), hour.handOver(LEE, ELEVEN + PHONES.toLong())) +
-+                listOf(Op.Enter(third), Op.Say(from, Body.Text("$SECRET again")), hour.handOver(ASH, null), Op.Lock("End", true))
++                listOf(Op.Enter(third), Op.Say(from, Body.Text("$HIDDEN again")), hour.handOver(ASH, null), Op.Lock("End", true))
 +        return title to hour.phones(ops).withHashes()
 +    }
 +
@@ -5924,7 +5924,7 @@ index 00000000..348cf477
 +        const val FEW = 5
 +        const val PHONES = 2
 +        const val ROUNDS = 2
-+        const val SECRET = "burgundy"
++        const val HIDDEN = "burgundy"
 +        val LEE = PhoneId("lee")
 +        const val NIGHT_END = 30L
 +        private const val FIVE = 5L
