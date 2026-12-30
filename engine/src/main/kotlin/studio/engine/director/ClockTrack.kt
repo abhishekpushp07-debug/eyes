@@ -27,6 +27,9 @@ internal class ClockTrack {
     /** After hours away he reads first what has happened. No clock runs behind it. */
     var covered = false
 
+    /** A page lies over the phone. A question that he has not seen waits behind it, and one that he has seen runs on. */
+    var behind = false
+
     /** An evening in real time stands with its clock. A story at his pace may go on behind the page. */
     val stands: Boolean get() = covered && keepsTime
     private var fuse: Fuse? = null
@@ -161,7 +164,7 @@ internal fun Playback.runClocks(live: Boolean) {
     val seen = live && !clocks.covered
     if (seen && clocks.overdue) endClocks()
     clocks.closeSpent()
-    val hidden = calls.asksBehindTheRing && calls.waits
+    val hidden = (calls.asksBehindTheRing && calls.waits) || (clocks.behind && !clocks.seen)
     val asked = if (current.mode == DirectorMode.IDLE) queue.isEmpty() && !hidden else awaitsReturn()
     clocks.run(seen && (!current.locked || calls.line != null), asked)
     showClocks()
@@ -170,6 +173,13 @@ internal fun Playback.runClocks(live: Boolean) {
 /** A sheet takes the focus from the chat, and a hint then waits for it. The question is still in his hand. */
 private fun Playback.awaitsReturn(): Boolean =
     current.mode == DirectorMode.WAITING_FOCUS && watching == null && clocks.seen
+
+/** The page comes or goes in the middle of another wait. */
+internal fun Playback.cover(behind: Boolean) {
+    if (clocks.behind == behind) return
+    interrupt()
+    clocks.behind = behind
+}
 
 /** Seen or not, nobody needs to come back for a question whose time is over. */
 internal fun Playback.endClocks() {

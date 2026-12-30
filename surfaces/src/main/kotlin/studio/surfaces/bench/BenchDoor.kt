@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -44,6 +45,7 @@ import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
 import studio.ui.kit.layout.safeBottom
 import studio.ui.kit.layout.safeTop
+import studio.ui.phone.glass.LocalGlass
 import studio.ui.phone.plugin.AudioSlot
 import studio.ui.phone.plugin.VoicePlayback
 import studio.ui.phone.plugin.VoiceTarget
@@ -105,14 +107,19 @@ public class BenchDoor(
     @Composable
     public fun Around(content: @Composable () -> Unit) {
         memory.keep(playing)
+        val aside = LocalGlass.current?.called == true
         Box(Modifier.fillMaxSize()) {
-            Box(if (opened == null) Modifier else Modifier.clearAndSetSemantics { }) { content() }
-            opened?.let { key(it) { openNote(it) } }
+            Box(if (opened == null || aside) Modifier else Modifier.clearAndSetSemantics { }) { content() }
+            opened?.let { key(it) { openNote(it, aside) } }
         }
     }
 
     @Composable
-    private fun openNote(now: OpenNote) {
+    private fun openNote(
+        now: OpenNote,
+        aside: Boolean,
+    ) {
+        LocalGlass.current?.Covered()
         val frame by session.state.collectAsState()
         val stays = frame.status == SessionStatus.PLAYING && !frame.director.locked && frame.question() in now.known
         LaunchedEffect(stays) { if (!stays) opened = null }
@@ -122,12 +129,12 @@ public class BenchDoor(
             now.note.back(now.desk.reel.placeMs, now.desk.run == BenchRun.RUNS && !silent)
             opened = null
         }
-        PageBackHandler(leave)
+        PageBackHandler(enabled = !aside, close = leave)
         val name = shownName(Bench.sent(frame, now.desk.bench.note))
         val hours = remember(frame) { memory.shown(Bench.revealed(session, frame)) }.hours
         val shared = remember(now) { phone.after(now.note) }
         LaunchedEffect(now.desk.audio) { (now.desk.audio as? Handover)?.meet() }
-        Column(comesDown().semantics { paneTitle = name }.safeTop().safeBottom()) {
+        Column(Modifier.standsAside(aside).then(comesDown()).semantics { paneTitle = name }.safeTop().safeBottom()) {
             noteBar(name, leave)
             Box(Modifier.weight(WHOLE)) {
                 benchScreen(now.desk, shared, remember(hours) { hours.toPersistentList() }) { words ->
@@ -167,6 +174,13 @@ private fun BenchPhone.after(note: PlayingNote): BenchPhone =
         titleSilent,
         words,
     )
+
+/** The page stays as it is and has no place on the screen: nobody sees, hears or touches it. */
+private fun Modifier.standsAside(aside: Boolean): Modifier =
+    layout { page, room ->
+        val laid = page.measure(room)
+        layout(room.maxWidth, room.maxHeight) { if (!aside) laid.place(NOTHING, NOTHING) }
+    }
 
 /** The page follows the pull from above and lies on the phone. No finger reaches through it. */
 @Composable

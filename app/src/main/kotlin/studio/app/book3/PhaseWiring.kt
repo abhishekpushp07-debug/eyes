@@ -1,11 +1,14 @@
 package studio.app.book3
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import studio.app.RootHost
 import studio.script.model.pack.TitlePack
 import studio.surfaces.coach.Gesture
+import studio.ui.phone.glass.Glass
+import studio.ui.phone.glass.LocalGlass
 import studio.ui.phone.plugin.AppPlugin
 import studio.ui.phone.plugin.SurfacePlugin
 
@@ -82,7 +85,8 @@ internal fun AroundPhone(
     content: @Composable () -> Unit,
 ) {
     val phone = remember(at, content) { nested(content) { phase, inner -> phase.Around(at, inner) } }
-    phone()
+    // Outside of every phase, so that a page around the phone and the call inside it know of each other.
+    CompositionLocalProvider(LocalGlass provides remember(at.owner) { Glass() }, phone)
 }
 
 @Composable
