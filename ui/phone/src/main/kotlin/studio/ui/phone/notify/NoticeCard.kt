@@ -48,6 +48,7 @@ private const val GAP = 12
 private const val MIN_HEIGHT = 64
 private const val FILL = 1f
 private const val SINGLE = 1
+private const val NONE = 0
 
 internal enum class NoticeLayout { PREVIEW, ENDING, ENDING_WITH_AVATAR }
 
@@ -66,7 +67,9 @@ internal data class NoticePalette(
             BasicText(row.preview, style = detail)
         } else {
             noticePreview(row.sender, title, maxLines = SINGLE)
-            noticePreview(row.preview, detail)
+            // The first line of an app from outside is its heading. What it is about has as much room as a message.
+            val heading = if (row.context is NoticeTarget.External) SINGLE else NONE
+            noticePreview(row.preview, detail, heading + Previews.MAX_LINES)
         }
     }
 }

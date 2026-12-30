@@ -240,6 +240,7 @@ internal class History(
         return Transcript(end, pages, pack.pinSources(), chapter = Chapter(title, end, pack), papers = papers)
     }
 
+    @Suppress("LongParameterList") // One record of one finished evening, made in one place.
     private data class Transcript(
         val end: RevealedWorld?,
         val pages: List<NotebookPage> = emptyList(),

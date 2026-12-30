@@ -107,14 +107,14 @@ private fun InstalledSurfaces.dialog(
     val question = listOfNotNull(permissions, interaction.prompt).filter(String::isNotBlank).joinToString("\n\n")
     val icon = app?.let { installation.plugins.app(it.kind)?.defaultIcon }
     val fallback = icon ?: if (caller == null) Icons.Lock else Icons.Grid
-    interaction.permission(permission, name)?.let { asked ->
+    interaction.permission(permission, name, rows.wordsBefore(rows.lastIndex, name))?.let { asked ->
         return askedPermission(
             asked,
             choose,
-        ) { installedAppIcon(mount.host, app?.icon, fallback, Studio.colors.accent) }
+        ) { installedAppIcon(mount.host, app, fallback, Studio.colors.accent) }
     }
     val prompt = SystemPrompt(name, question, interaction.options.map { it.label })
-    installedDialog(prompt, { installedAppIcon(mount.host, app?.icon, fallback, Studio.colors.accent) }, choose)
+    installedDialog(prompt, { installedAppIcon(mount.host, app, fallback, Studio.colors.accent) }, choose)
 }
 
 @Composable

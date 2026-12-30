@@ -72,7 +72,7 @@ internal fun installedQuestion(
     }
     val fresh =
         prompt?.takeIf { !shut && it.index !in seen.value && state.modal == null && installation.hasReadOn(it) }
-    val intro = toIntroduce(fresh, open)?.let { introSheet(it.prompt, tool) { open(kind) } }
+    val intro = toIntroduce(fresh, state.current, open)?.let { introSheet(it.prompt, tool) { open(kind) } }
     val offer = installation.hasOptions(prompt)
     val pulse = rememberOptionPulse(prompt?.index, offer, state.modal == null && intro == null)
     reportPhoneFrame(surfaces, intro != null, bar != null)
