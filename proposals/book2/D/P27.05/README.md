@@ -23,7 +23,10 @@ the latest state into a stale callback. A rejected reveal leaves the sequence av
 Read recorder and recordingRows(thread) together at the changed callback. The second argument names
 the one changed list, or null for a state change alone. The host queues any new command until delivery
 returns. If delivery throws, reread both selectors. A failed start returns to idle because the caller
-never received its handle. Other changes stay committed. Speaker changes never advance elapsed time.
+never received its handle. Other changes stay committed. A lost speaker reply leaves the delivered
+state available for a newly authorized reveal. Do not replay the speaker command or use its earlier
+state to reveal. The callback may bind the committed state to a new screen frame before returning.
+Speaker changes never advance elapsed time.
 A notice preserves the current speaker and takes only a context and offset alongside its sequence.
 A thread with nonempty prior rows cannot reopen until the session defines distinct recording identities.
 

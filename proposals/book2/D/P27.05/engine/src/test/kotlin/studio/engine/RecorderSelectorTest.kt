@@ -120,6 +120,33 @@ class RecorderSelectorTest {
         assertEquals(listOf(line), owner.recordingRows(thread))
     }
 
+    @Test fun losingSpeakerDeliveryKeepsThePublishedStateAndTheNextSequence() {
+        lateinit var owner: RecorderSelector
+        lateinit var take: RecorderSelector.Take
+        lateinit var published: Live
+        owner = RecorderSelector { state, changed ->
+            if (state is Live && state.speaking == speaker) {
+                published = state
+                assertNull(changed)
+                assertFalse(owner.speaking(take, null, state))
+                assertFalse(owner.reveal(take, 1, line, state))
+                assertFalse(owner.notice(take, 1, other, 5))
+                assertFalse(owner.stop(take))
+                error("lost speaker reply")
+            }
+        }
+        take = checkNotNull(owner.start(thread, "Room"))
+        val before = owner.recorder
+        assertFailsWith<IllegalStateException> { owner.speaking(take, speaker, before) }
+        assertTrue(published === owner.recorder)
+        assertFalse(owner.speaking(take, speaker, before))
+        assertFalse(owner.reveal(take, 1, line, before))
+        assertTrue(owner.recordingRows(thread).isEmpty())
+        assertTrue(owner.reveal(take, 1, line, published))
+        assertFalse(owner.reveal(take, 2, line, published))
+        assertEquals(listOf(line), owner.recordingRows(thread))
+    }
+
     @Test fun historyIsDetachedAndRestoringRejectsOldHandles() {
         val old = checkNotNull(RecorderSelector().start(thread, "Room"))
         val history = mutableListOf(line)
