@@ -133,6 +133,24 @@ class DiscoveryTest {
         check(reads == 2 && result.first().first === second && result.all { it.second.size == 2 })
     }
 
+    @Test fun discoveryCannotDropARequiredVariantBeforeRegistration() {
+        val tasks = listOf(":tools:first", ":tools:second")
+        val producers = tasks.toMutableList()
+        val key = TestEvents.Requirement("P26.02", ":tools", "Required")
+        val plan = mutableListOf(key to producers)
+        val error = runCatching {
+            enrollTests(
+                ProducerSwitch(), temp.root.toPath(), tasks, plan, { it },
+                Description::getClassName, Description::getMethodName,
+            ) { task ->
+                producers.remove(tasks.last())
+                plan.clear()
+                listOf((if (task == tasks.first()) "Required" else "Other") to "example")
+            }.close()
+        }.exceptionOrNull()
+        check(error is IllegalArgumentException && "P26.02" in error.message.orEmpty())
+    }
+
     @Test fun runExistingSuiteAndEscapedLabelsThroughTwoIndependentProducers() {
         val tasks = listOf(":tools:checkFirst", ":tools:checkSecond")
         val tests = listOf(LivePlanTest::class.java.name, Label::class.java.name)
@@ -151,13 +169,13 @@ class DiscoveryTest {
             var effects = 0
             check(CheckoutBuild.run(temp.root.toPath()) { owner, scratch ->
                 val requests = tasks.map { Request.classes(LivePlanTest::class.java, Label::class.java) }
-                val inventory = discoverInventory(tasks, plan) { task ->
-                    discover(requests[tasks.indexOf(task)].runner.description)
-                }
-                check(inventory.all { (_, cases) -> cases.count { it.first == tests.first() } == 5 && cases.size == 9 })
-                TestEvents(
-                    owner, scratch, inventory, { it }, Description::getClassName, Description::getMethodName, plan,
-                ).use { events ->
+                enrollTests(
+                    owner, scratch, tasks, plan, { it }, Description::getClassName, Description::getMethodName,
+                ) { task ->
+                    discover(requests[tasks.indexOf(task)].runner.description).also { cases ->
+                        check(cases.count { it.first == tests.first() } == 5 && cases.size == 9)
+                    }
+                }.use { events ->
                     for ((task, request) in tasks.zip(requests).take(count)) check(runJUnitTask(task, events, request))
                     val credited = events.completeBooks(true, docs, { index ->
                         val id = Files.readString(index).removeSurrounding("[\"", "\"]")

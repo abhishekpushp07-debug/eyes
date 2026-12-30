@@ -180,8 +180,10 @@ when needed. Registration only checks the supplied plan. The fresh closed report
 and the two indexes must still pass the same producer check at consumption.
 
 Run DiscoveryTest.missingOrReplacedTaskStopsBeforeAnyDiscovery from the suite above.
-Supply the scheduled test objects and the independent producer plan to discoverInventory
-before constructing TestEvents. A missing second task or an equal replacement prevents
+Supply the scheduled test objects and the independent producer plan to enrollTests.
+It snapshots both the requirement list and each producer list before querying a runner.
+DiscoveryTest.discoveryCannotDropARequiredVariantBeforeRegistration clears both during
+discovery and checks that the missing suite on the second task still blocks registration. A missing second task or an equal replacement prevents
 both JUnit trees from being queried. Reversing the two original tasks preserves their
 graph order. This checks the adapter boundary only. Gradle task graph wiring is open.
 Repeated producers across rows of one requirement also fail before any discovery.

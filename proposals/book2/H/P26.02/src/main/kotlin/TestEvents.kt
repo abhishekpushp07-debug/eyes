@@ -154,3 +154,19 @@ internal fun <T : Any> discoverInventory(
     }
     return tasks.map { it to discover(it).toList() }
 }
+
+/** Discovery may call user code. Bind the checked task objects from the same pre-discovery snapshot. */
+internal fun <T : Any, D : Any> enrollTests(
+    owner: ProducerSwitch,
+    scratch: Path,
+    scheduled: List<T>,
+    plan: List<Pair<TestEvents.Requirement, List<T>>>,
+    path: (T) -> String,
+    suite: (D) -> String?,
+    name: (D) -> String,
+    discover: (T) -> List<Pair<String, String>>,
+): TestEvents<T, D> {
+    val frozen = plan.map { (key, tasks) -> key to tasks.toList() }
+    val inventory = discoverInventory(scheduled, frozen, discover)
+    return TestEvents(owner, scratch, inventory, path, suite, name, frozen)
+}
