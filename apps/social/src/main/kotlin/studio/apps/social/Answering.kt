@@ -2,6 +2,7 @@ package studio.apps.social
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -17,6 +18,7 @@ import studio.script.model.ir.CommentTarget
 import studio.script.model.ir.PostTarget
 import studio.script.model.ir.Target
 import studio.ui.kit.Studio
+import studio.ui.phone.plugin.AnswerPrompt
 import studio.ui.phone.plugin.rememberAnswerPrompt
 import studio.ui.phone.shell.Submission
 import studio.ui.phone.shell.rememberSubmission
@@ -43,28 +45,37 @@ internal fun TitleSession.rememberAnswering(frame: SessionState): Answering? {
     return Answering(asks.post, asks.comment, send).takeIf { asks.post || asks.comment }
 }
 
-/**
- * "Use as answer" for [what], as under a message. The first touch asks in the same place whether he means it, and shows
- * [preview], the words of the thing. The second one hands it in.
- */
+/** One thing that can be handed in, with the word under it or with the named action of a screen reader. */
+@Stable
+internal class Offered(
+    val prompt: AnswerPrompt,
+    val ask: () -> Unit,
+)
+
+/** Null while nobody asks for [what], and for what is gone: that has no [preview]. */
 @Composable
-internal fun AnswerWord(
+internal fun rememberOffered(
     what: Target,
     preview: String,
+): Offered? {
+    val way = LocalAnswering.current?.takeIf { it.takes(what) && preview.isNotEmpty() } ?: return null
+    return key(way, what) {
+        val prompt = rememberAnswerPrompt()
+        remember(prompt, preview) { Offered(prompt) { prompt.select(preview) { way.hand(what) } } }
+    }
+}
+
+/** "Use as answer", as under a message. The first touch asks in the same place whether he means it, the second one hands it in. */
+@Composable
+internal fun AnswerWord(
+    offered: Offered?,
     place: @Composable (@Composable () -> Unit) -> Unit = { it() },
 ) {
-    val way = LocalAnswering.current?.takeIf { it.takes(what) && preview.isNotEmpty() } ?: return
-    key(way, what) {
-        val prompt = rememberAnswerPrompt()
-        if (prompt.visible) {
-            prompt.Show()
-        } else {
-            place {
-                WordButton(
-                    Studio.lexicon.text(LexKeys.EVIDENCE_USE),
-                ) { prompt.select(preview) { way.hand(what) } }
-            }
-        }
+    if (offered == null) return
+    if (offered.prompt.visible) {
+        offered.prompt.Show()
+    } else {
+        place { WordButton(Studio.lexicon.text(LexKeys.EVIDENCE_USE), offered.ask) }
     }
 }
 

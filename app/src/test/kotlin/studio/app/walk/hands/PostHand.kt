@@ -4,6 +4,7 @@ import studio.app.walk.Asked
 import studio.app.walk.Can
 import studio.app.walk.Glass
 import studio.app.walk.Lost
+import studio.app.walk.SpokenGlass
 import studio.app.walk.await
 import studio.app.walk.button
 import studio.app.walk.find
@@ -33,9 +34,22 @@ internal fun Glass.handInComment(
             .single { it.id == target.id }
             .line
             .said()
-    press(find("the comment") { Can.PRESS in it.can && it.tells(said) })
+    val row = find("the comment") { Can.PRESS in it.can && it.tells(said) }
+    val use = asked.words.text(LexKeys.EVIDENCE_USE)
+    if (this is SpokenGlass) {
+        // The post above has a word of the same name. Whoever hears it takes the action of the comment itself.
+        act(row, use)
+    } else {
+        press(row)
+        pause(OPENING)
+        press(
+            await("the word under the comment") {
+                shown.firstOrNull { it.says(use) && Can.PRESS in it.can && it.bounds.top >= row.bounds.top }
+            },
+        )
+    }
     pause(OPENING)
-    sayThatThisIsIt(asked)
+    confirm(asked)
 }
 
 private fun Glass.openPost(

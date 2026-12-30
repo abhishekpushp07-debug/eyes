@@ -1,8 +1,12 @@
 package studio.apps.social
 
+import android.os.Looper
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import studio.engine.director.Pace
 import studio.engine.session.Intent
@@ -22,6 +26,7 @@ import studio.testkit.VirtualDirector
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.SessionPhoneHost
+import java.time.Duration
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -86,7 +91,7 @@ internal class SmallTitleTest {
             assertEquals("FIND · Which comment asked?", frame.interaction?.prompt)
             turnTo(OpContext.InApp(board))
             touch("The brass hook?")
-            handIn(USE)
+            handIn(USE, last = true)
             for (chat in listOf("tove", "rasmus")) turnTo(OpContext.InThread(ThreadId(chat)))
             val asked = checkNotNull(frame.interaction) { "${frame.view.revealed}" }
             assertEquals("Show him what she wrote.", asked.prompt)
@@ -97,9 +102,16 @@ internal class SmallTitleTest {
             assertTrue(said.any { it.body == Body.Text("On the hook. They are not there.") }, "${said.map { it.body }}")
         }
 
-    /** The phone asks once more whether he means it. */
-    private fun RunningPhone.handIn(word: String) {
-        touch(word)
+    /** The phone asks once more whether he means it, and does not take a double tap for a yes. */
+    private fun RunningPhone.handIn(
+        word: String,
+        last: Boolean = false,
+    ) {
+        val places = screen.nodes().filter { word in it.said() }
+        val place = if (last) places.last() else places.single()
+        checkNotNull(place.config.getOrNull(SemanticsActions.OnClick)?.action)()
+        settle()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(TAPS))
         settle()
         touch("Confirm")
         settle()
@@ -108,6 +120,7 @@ internal class SmallTitleTest {
 
     private companion object {
         const val USE = "Use as answer"
+        const val TAPS = 1_000L
         const val PACKS = "build/titles/p63"
     }
 }

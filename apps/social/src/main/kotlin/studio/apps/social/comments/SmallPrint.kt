@@ -21,7 +21,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import studio.apps.social.AnswerWord
 import studio.apps.social.KeptMark
-import studio.apps.social.LocalAnswering
+import studio.apps.social.Offered
 import studio.apps.social.SocialWords
 import studio.apps.social.Turned
 import studio.apps.social.feed.Change
@@ -36,11 +36,13 @@ import studio.apps.social.feed.counts
 import studio.apps.social.feed.edited
 import studio.apps.social.feed.gone
 import studio.apps.social.feed.railLine
+import studio.apps.social.named
+import studio.apps.social.rememberOffered
 import studio.apps.social.unfolds
+import studio.script.model.LexKeys
 import studio.script.model.ir.CommentTarget
 import studio.script.model.words.P63Words
 import studio.ui.kit.Studio
-import studio.ui.kit.a11y.action
 import studio.ui.kit.a11y.say
 import studio.ui.kit.components.Pressable
 import studio.ui.kit.components.Text
@@ -145,6 +147,7 @@ internal fun CommentRow(
 ) {
     val size = Studio.dimens
     val words = style.words
+    val use = Studio.lexicon.text(LexKeys.EVIDENCE_USE)
     var open by rememberSaveable { mutableStateOf(false) }
     val spoken = remember(comment, words) { words.spoken(comment) }
     val take = {
@@ -153,10 +156,21 @@ internal fun CommentRow(
     }
     val turn = { open = !open }
     val keeping = comment.take?.let(words::keeping)
-    val what = CommentTarget(comment.id)
-    val asked = comment.words.isNotEmpty() && LocalAnswering.current?.takes(what) == true
-    val more = comment.more || asked
-    val answers = if (more) Modifier.answers(open, turn, keeping, take) else Modifier
+    val offered = rememberOffered(CommentTarget(comment.id), comment.words)
+    val more = comment.more || offered != null
+    val hand = offered?.let { way -> { way.ask().also { open = true } } }
+    val answers =
+        if (more) {
+            Modifier
+                .answers(
+                    open,
+                    turn,
+                    keeping,
+                    take,
+                ).named(keeping to take, use to hand)
+        } else {
+            Modifier
+        }
     Column(modifier.railLine(style.rail).padding(bottom = size.space8)) {
         Column(
             Modifier
@@ -166,14 +180,24 @@ internal fun CommentRow(
                 .then(answers),
             Arrangement.spacedBy(size.space4, Alignment.CenterVertically),
         ) { CommentLines(comment, style, open, more) }
-        if (open && more) {
-            comment.print.edited
-                ?.takeIf { it.before.isNotEmpty() }
-                ?.let { Before(it, style) }
-            if (keeping != null) RailRow(style.rail, "", Knot.NONE) { WordButton(keeping, take) }
-            AnswerWord(what, comment.words) { word -> RailRow(style.rail, "", Knot.NONE) { word() } }
-        }
+        if (open && more) Opened(comment, style, keeping, take, offered)
     }
+}
+
+/** What more there is: what it said before, the word to keep it, and the word to hand it in. */
+@Composable
+private fun Opened(
+    comment: CommentFace,
+    style: FeedStyle,
+    keeping: String?,
+    take: () -> Unit,
+    offered: Offered?,
+) {
+    comment.print.edited
+        ?.takeIf { it.before.isNotEmpty() }
+        ?.let { Before(it, style) }
+    if (keeping != null) RailRow(style.rail, "", Knot.NONE) { WordButton(keeping, take) }
+    AnswerWord(offered) { word -> RailRow(style.rail, "", Knot.NONE) { word() } }
 }
 
 @Composable
@@ -202,7 +226,7 @@ private fun CommentLines(
     }
 }
 
-/** Without [keeping] there is no long press and no action of that name. */
+/** Without [keeping] there is no long press. */
 private fun Modifier.answers(
     open: Boolean,
     turn: () -> Unit,
@@ -210,7 +234,6 @@ private fun Modifier.answers(
     keep: () -> Unit,
 ): Modifier =
     unfolds(open, turn)
-        .then(if (keeping == null) Modifier else Modifier.action(keeping, keep))
         .combinedClickable(
             role = Role.Button,
             onLongClickLabel = keeping,

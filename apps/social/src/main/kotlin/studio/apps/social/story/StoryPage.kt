@@ -42,6 +42,7 @@ import studio.apps.social.feed.Signed
 import studio.apps.social.feed.railLine
 import studio.apps.social.feed.spoken
 import studio.apps.social.preview
+import studio.apps.social.rememberOffered
 import studio.apps.social.unfolds
 import studio.kernel.AssetId
 import studio.script.model.ir.PostTarget
@@ -84,7 +85,7 @@ internal fun StoryPage(
                 Text(said.words, Modifier.fillMaxWidth().padding(horizontal = size.space16))
             }
             StateLine(story, words)
-            AnswerWord(PostTarget(story.id), words.preview(said)) {
+            AnswerWord(rememberOffered(PostTarget(story.id), words.preview(said))) {
                 Box(Modifier.fillMaxWidth().padding(horizontal = size.space16)) { it() }
             }
             if (story.watched.isNotEmpty()) Watchers(story.watched, style)

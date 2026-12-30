@@ -28,6 +28,7 @@ import studio.apps.social.feed.Writer
 import studio.apps.social.feed.railLine
 import studio.apps.social.feed.rememberRail
 import studio.apps.social.preview
+import studio.apps.social.rememberOffered
 import studio.apps.social.rememberWords
 import studio.script.model.ir.PostTarget
 import studio.script.model.words.P63Words
@@ -108,6 +109,7 @@ private fun Head(
         shown.take?.let { take ->
             RailRow(style.rail, "", Knot.NONE) { WordButton(words.keeping(take)) { acts.keep(post.id) } }
         }
-        AnswerWord(PostTarget(post.id), words.preview(post.said)) { RailRow(style.rail, "", Knot.NONE) { it() } }
+        val offered = rememberOffered(PostTarget(post.id), words.preview(post.said))
+        AnswerWord(offered) { RailRow(style.rail, "", Knot.NONE) { it() } }
     }
 }

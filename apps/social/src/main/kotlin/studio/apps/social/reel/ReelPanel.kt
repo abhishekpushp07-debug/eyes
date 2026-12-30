@@ -34,6 +34,7 @@ import studio.apps.social.feed.PostFace
 import studio.apps.social.feed.counts
 import studio.apps.social.feed.edited
 import studio.apps.social.preview
+import studio.apps.social.rememberOffered
 import studio.script.model.ir.PostTarget
 import studio.script.model.story.FilmDef
 import studio.script.model.words.P63Words
@@ -78,7 +79,7 @@ internal fun ReelPage(
             ) {
                 if (look.hand != null) Under(look, look.hand, words, acts)
                 Told(look, words)
-                AnswerWord(PostTarget(look.reel.post.id), words.preview(look.reel.post.said)) {
+                AnswerWord(rememberOffered(PostTarget(look.reel.post.id), words.preview(look.reel.post.said))) {
                     Box(Modifier.fillMaxWidth().padding(horizontal = size.space16)) { it() }
                 }
                 Print(look.reel.post, words) { acts.open(look.reel.post.id, look.hand?.at) }

@@ -49,7 +49,7 @@ internal fun SocialHost.drawn(place: Rect): Boolean {
 internal fun SocialHost.places(label: String): List<Rect> =
     nodes().filter { label in it.said() }.map { it.boundsInRoot }
 
-private fun SemanticsNode.said(): List<String> {
+internal fun SemanticsNode.said(): List<String> {
     val described = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
     return described.ifEmpty { config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } }
 }
