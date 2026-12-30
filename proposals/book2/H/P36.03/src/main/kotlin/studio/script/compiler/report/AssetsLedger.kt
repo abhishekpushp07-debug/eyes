@@ -17,6 +17,26 @@ internal object AssetsLedger {
         val depth: Boolean,
     )
 
+    // JsonObject and JsonArray expose Map and List. Walk the decoded tree without recursing on pack depth.
+    private fun imageKeys(roots: Sequence<Map<String, *>>) = sequence {
+        val stack = ArrayDeque<Iterator<*>>()
+        stack.addLast(roots.iterator())
+        while (stack.isNotEmpty()) {
+            val cursor = stack.last()
+            if (!cursor.hasNext()) {
+                stack.removeLast()
+                continue
+            }
+            when (val item = cursor.next()) {
+                is Map<*, *> -> {
+                    for (key in item.keys) yield(requireNotNull(key as? String))
+                    stack.addLast(item.values.iterator())
+                }
+                is List<*> -> stack.addLast(item.iterator())
+            }
+        }
+    }
+
     // At the release boundary, join by path before the pack collapses matching asset IDs.
     fun verifyRelease(
         buildDir: Path,
@@ -24,10 +44,10 @@ internal object AssetsLedger {
         images: List<Image>,
         manifest: Map<String, String>,
         assets: Map<String, String>,
-        decodedImageKeys: Sequence<String>,
+        decodedImages: Sequence<Map<String, *>>,
         expectedLock: String? = null,
     ): Boolean {
-        val keys = decodedImageKeys.iterator()
+        val keys = imageKeys(decodedImages).iterator()
         if (images.isNotEmpty() && !keys.hasNext()) return false
         if (Provenance.forbiddenKey(keys.asSequence())) return false
         val findings = try {

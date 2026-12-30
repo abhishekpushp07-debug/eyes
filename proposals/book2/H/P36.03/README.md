@@ -53,11 +53,11 @@ sidecar on a readable image follows the development or release rule above.
 
 At final release validation call AssetsLedger.verifyRelease with the staging root,
 all measured intake images, the full normalized path-to-digest manifest, decoded
-assets and all decoded image object keys (including nested objects). Stop on false or I/O failure. It checks each intake path before comparing
+assets and the complete decoded image objects. Stop on false or I/O failure. It checks each intake path before comparing
 the packed IDs. Keep the stage and inputs immutable through packaging. Run the
 suite above with a second path sharing the same ID and digest or replace the
 image and sidecar together after decoding. Both must fail despite matching IDs.
-This checks staged WebP inputs under assets/img/, the decoded asset map and supplied image keys.
+This checks staged WebP inputs under assets/img/, the decoded asset map and decoded image fields.
 
 ## Locked intake through release checks
 
@@ -87,13 +87,16 @@ Deleting it or editing its bytes after manifest collection fails even when
 both digest maps still agree. Restoring the original bytes passes. The
 manifest reader remains responsible for validating half-size dimensions.
 
-The locked intake test feeds each emitted credit key after two legal fields.
+The locked intake test feeds each emitted credit key inside a nested regions array.
 Release refuses every one, even when the asset map agrees. Removing the main
 file after measurement also returns false on a missing file. Re-intake restores
-the image. Other I/O errors still abort. The caller must enumerate every image
-field from the decoded pack. The test supplies synthetic keys independently.
+the image. Other I/O errors still abort. Supply the full immutable JSON image roots from the decoder.
+Objects must implement Map and arrays List, as JsonObject and JsonArray do.
+The scan walks every nested field itself, including arrays inside arrays, and
+ignores scalar values. The decoder remains responsible for supplying every root.
 
-Run ProvenanceTest.aMissingFieldScanCannotClearAnImageForRelease with the same command.
-An image batch with no decoded field names fails. An empty batch can have no fields.
-The scan accepts a single-use sequence and checks the first field too. The caller
-still owns traversal of every decoded object. A partial enumeration cannot be detected here.
+Run ProvenanceTest.aMissingFieldScanCannotClearAnImageForRelease and
+nestedCreditsInALaterObjectCannotHideBehindCleanRootKeys with the command above.
+An image batch with no decoded fields fails. An empty batch may have no fields.
+A single-use sequence with a credit key 4096 levels deep in its second object
+fails even when the first object is clean. The same word in a label value passes.
