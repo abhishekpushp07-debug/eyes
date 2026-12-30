@@ -15,6 +15,7 @@ import java.io.ByteArrayOutputStream
 import java.io.PrintStream
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.Base64
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -37,18 +38,21 @@ internal class SealCommandTest {
         assertFalse(invited.shown in printed || mark.shown in printed)
         val released = PracticeTitle.folder.releasedThrough("s1/e01").folder
         val build = out.resolve("mini")
-        assertEquals(released.files.keys + setOf(INDEX, "seal.json", "seal.sig"), files(build))
         val verdict = open(build) { invited }
         assertIs<SealVerdict.Open>(verdict)
-        for ((path, plain) in released.files) {
-            val sealed = Files.readAllBytes(build.resolve(path))
+        val inside = released.files + (INDEX to released.index())
+        assertEquals(
+            inside.keys.map(verdict.place).toSet() + setOf("seal.json", "seal.sig", "seal.files"),
+            files(build),
+        )
+        for ((path, plain) in inside) {
+            val sealed = Files.readAllBytes(build.resolve(verdict.place(path)))
             val slot = checkNotNull(SealedPack.read(sealed)).slot
             assertEquals(SealedPack.sealedSize(plain.size.toLong(), slot), sealed.size.toLong())
             assertContentEquals(plain, verdict.read(path), path)
         }
         assertEquals(listOf("s1/e01"), verdict.statement?.episodes)
         assertEquals(PracticeTitle.folder.pack.manifest.locale, verdict.statement?.language)
-        assertContentEquals(released.index(), verdict.read(INDEX))
         assertIs<SealVerdict.Locked>(open(build) { null })
     }
 
@@ -79,9 +83,52 @@ internal class SealCommandTest {
         assertEquals(keys, keys.distinct())
         assertNull(second.ring(leaving))
         for ((path, plain) in released.folder.files) {
-            val pack = checkNotNull(SealedPack.read(second.getValue(path)))
+            val pack = checkNotNull(SealedPack.read(second.getValue(fresh.place(path))))
             assertNull(pack.open(checkNotNull(held[pack.slot]), title, path), path)
             assertContentEquals(plain, pack.open(checkNotNull(fresh[pack.slot]), title, path), path)
+        }
+    }
+
+    /**
+     * The code of a guest closes his door in every build. Closed twice in the same way, two editions side by side would show
+     * the keys of the next one to whoever holds those of the last.
+     */
+    @Test
+    fun noDoorIsEverClosedTwiceInTheSameWay() {
+        val released = PracticeTitle.folder.releasedThrough("s1/e01")
+        val guests = listOf(SealedPractice.guest, Guest(mark, invited))
+        val signer = SealedPractice.key()
+        val builds =
+            List(TWICE) {
+                val statement = released.seal(guests, signer).getValue(SealStatement.FILE)
+                checkNotNull(SealStatement.read(statement)).doors.map { Base64.getDecoder().decode(it.ring) }
+            }
+        val starts = builds.flatten().map { it.copyOf(RING_HEAD + SealedPack.NONCE).toHexString() }
+        assertEquals(starts, starts.distinct())
+        for ((last, next) in builds.first().zip(builds.last())) {
+            val same = (RING_HEAD + SealedPack.NONCE..<last.size).count { last[it] == next[it] }
+            assertTrue(
+                same < last.size / BYTE_PAIRS,
+                "$same of ${last.size}: the names of the days lie at the same places",
+            )
+        }
+    }
+
+    /** A build server keeps what is printed here, and its log may be public. */
+    @Test
+    fun theLogOfABuildSaysNothingOfTheStory() {
+        val pack = PracticeTitle.folder.pack
+        val names =
+            PracticeTitle.later + PracticeTitle.folder.lines() + pack.assets.keys + pack.places.values +
+                pack.cast.contacts.map { it.name } +
+                pack.manifest.seasons.flatMap { season ->
+                    season.episodes.flatMap { listOfNotNull(it.name, it.logline) }
+                }
+        for (through in listOf("s1/e01", "s1/e02")) {
+            val (code, printed) = run(through, doors("$DOOR ${mark.shown} ${invited.shown}"))
+            assertEquals(SUCCESS, code, printed)
+            assertEquals(emptyList(), names.filter { it.length > SIGN && it in printed }, printed)
+            out.resolve("mini").toFile().deleteRecursively()
         }
     }
 
@@ -159,13 +206,26 @@ internal class SealCommandTest {
         assertEquals(CONTENT_ERROR, call("seal", "$compiled", "--through").first)
     }
 
+    /** Nobody without a key can see it in the finished build, so it has to be said before. */
+    @Test
+    fun whatIsNotFitForPlayersIsSealedOnlyWithAReason() {
+        val why = "This folder was not compiled with --release. For you alone, say why: --draft <why>"
+        for (more in listOf(emptyArray(), arrayOf("--draft", " "))) {
+            assertEquals(CONTENT_ERROR to why, run("s1/e01", "none", *more))
+            assertEquals(emptySet(), files(out))
+        }
+        val printed = run("s1/e01", "none", "--draft", "to weigh it").second
+        assertTrue("A draft that no player can open: to weigh it" in printed, printed)
+    }
+
     private fun doors(vararg lines: String): String =
         Files.createTempFile("doors-", ".txt").also { Files.write(it, lines.asList()) }.toString()
 
     private fun run(
         through: String,
         doors: String,
-    ) = call("seal", "$compiled", "--through", through, "--doors", doors, "--out", "$out")
+        vararg more: String = arrayOf("--draft", "a test"),
+    ) = call("seal", "$compiled", "--through", through, "--doors", doors, "--out", "$out", *more)
 
     private fun call(vararg words: String): Pair<Int?, String> {
         val sink = ByteArrayOutputStream()
@@ -191,5 +251,11 @@ internal class SealCommandTest {
 
     private companion object {
         const val DOOR = 7
+
+        /** What stands before the nonce of a ring: magic, version, the length of `door` and `door`. */
+        const val RING_HEAD = 10
+        const val BYTE_PAIRS = 8
+        const val TWICE = 2
+        const val SIGN = 1
     }
 }

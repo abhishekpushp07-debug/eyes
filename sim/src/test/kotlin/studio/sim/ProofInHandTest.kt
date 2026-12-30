@@ -1,13 +1,13 @@
 package studio.sim
 
-import kotlin.test.assertFailsWith
-import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import kotlin.io.path.createDirectories
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 
 /** A robot answers from a file only when the player can open it, and says on which road he comes without his proof. */
 @Suppress("MagicNumber")

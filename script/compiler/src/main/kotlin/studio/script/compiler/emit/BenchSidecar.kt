@@ -41,13 +41,11 @@ internal data class BenchSidecar(
         val sum: String,
         val sides: List<Louder>,
     ) {
-        fun louder(
-            side: SoundSide,
-            mark: SoundMark,
-        ): Long =
+        /** Which side is the louder one while [mark] lasts, one stretch after the other. */
+        fun louder(mark: SoundMark): List<Louder> =
             sides
-                .filter { it.side == side }
-                .sumOf { (minOf(it.to, mark.toMs) - maxOf(it.from, mark.fromMs)).coerceAtLeast(APART) }
+                .map { Louder(maxOf(it.from, mark.fromMs), minOf(it.to, mark.toMs), it.side) }
+                .filter { it.from < it.to }
     }
 
     /** From one millisecond to a later one [side] is clearly the louder of the two. */
@@ -56,7 +54,9 @@ internal data class BenchSidecar(
         val from: Long,
         val to: Long,
         val side: SoundSide,
-    )
+    ) {
+        val lasts: Long get() = to - from
+    }
 
     fun bench(
         note: AssetId,
@@ -99,10 +99,16 @@ internal class BenchFiles(
         val name = "${layered(note)}.ogg"
         val file = find("bench", name) ?: return listOf(fault(dir.resolve("assets/audio/bench/$name"), "is not there"))
         val sound = file.readBytes()
-        spoiled(sound)?.let { return listOf(fault(file, it)) }
+        val facts = header("bench", sound) ?: return listOf(fault(file, "is not a whole Opus file"))
+        spoiled(facts, sound.size)?.let { return listOf(fault(file, it)) }
         val measured =
             sidecar(note) ?: return listOf(fault(file, "has no measurements beside it, or they cannot be read"))
         if (digest(sound) != measured.sum) return listOf(fault(file, "is not the file that was measured"))
+        // The strip, its pictures and every mark go by the measured length, and the sound by that of the file.
+        if (facts.durationMs != measured.lengthMs) {
+            val wrong = "runs for ${facts.durationMs} ms, and its measurements say ${measured.lengthMs} ms"
+            return listOf(fault(file, wrong))
+        }
         return listOfNotNull(plain(note, measured)) + measured.layers.mapNotNull { drawn(it, file, measured.lengthMs) }
     }
 
@@ -111,16 +117,17 @@ internal class BenchFiles(
         name: String,
     ): Path? = files.firstOrNull { it.name == name && it.parent?.parent?.name == kind }
 
-    private fun spoiled(sound: ByteArray): String? {
-        val facts = header("bench", sound) ?: return "is not a whole Opus file"
-        return when {
+    private fun spoiled(
+        facts: AssetFacts,
+        size: Int,
+    ): String? =
+        when {
             facts.channels < SoundBench.CHANNELS -> "has ${facts.channels} of 5 channels: its layers are not apart"
             facts.channels > SoundBench.CHANNELS -> "has ${facts.channels} channels, more than a phone must play"
             facts.durationMs > SoundBench.MAX_MS -> "runs for ${facts.durationMs / SECOND} s, and a bench takes 600 s"
-            sound.size * BITS > facts.durationMs * MAX_RATE -> "has more than $MAX_RATE kbps"
+            size * BITS > facts.durationMs * MAX_RATE -> "has more than $MAX_RATE kbps"
             else -> null
         }
-    }
 
     private fun plain(
         note: AssetId,
@@ -186,6 +193,3 @@ internal class BenchFiles(
         const val ROW = 128
     }
 }
-
-/** Two stretches that do not touch share no time. */
-private const val APART = 0L

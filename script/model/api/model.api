@@ -5372,6 +5372,7 @@ public final class studio/script/model/seal/KeyRing {
 	public fun <init> (Ljava/util/Map;)V
 	public final fun get (Ljava/lang/String;)[B
 	public final fun getSlots ()Ljava/util/Set;
+	public final fun place (Ljava/lang/String;)Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;
 	public final fun wrap (Lstudio/script/model/seal/DoorPlace;[B[B)Lstudio/script/model/seal/Door;
 }
@@ -5406,23 +5407,26 @@ public final class studio/script/model/seal/SealFault : java/lang/Enum {
 public final class studio/script/model/seal/SealStatement {
 	public static final field Companion Lstudio/script/model/seal/SealStatement$Companion;
 	public static final field FILE Ljava/lang/String;
+	public static final field FILES_FILE Ljava/lang/String;
 	public static final field SIGNATURE_FILE Ljava/lang/String;
-	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun admit (Lstudio/script/model/seal/Invitation;)[B
 	public final fun component1-XXinGRI ()Ljava/lang/String;
 	public final fun component2 ()I
 	public final fun component3 ()Ljava/lang/String;
-	public final fun component4 ()Ljava/util/List;
-	public final fun component5 ()Ljava/lang/String;
-	public final fun component6 ()Ljava/util/List;
-	public final fun copy-StcGWUc (Ljava/lang/String;ILjava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;)Lstudio/script/model/seal/SealStatement;
-	public static synthetic fun copy-StcGWUc$default (Lstudio/script/model/seal/SealStatement;Ljava/lang/String;ILjava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Lstudio/script/model/seal/SealStatement;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/util/List;
+	public final fun copy-taTOw40 (Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;)Lstudio/script/model/seal/SealStatement;
+	public static synthetic fun copy-taTOw40$default (Lstudio/script/model/seal/SealStatement;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Lstudio/script/model/seal/SealStatement;
 	public final fun door (I)Lstudio/script/model/seal/Door;
 	public final fun encode ()[B
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getDoors ()Ljava/util/List;
 	public final fun getEpisodes ()Ljava/util/List;
+	public final fun getFiles ()Ljava/lang/String;
 	public final fun getIndex ()Ljava/lang/String;
 	public final fun getLanguage ()Ljava/lang/String;
 	public final fun getSealed ()Z
@@ -5444,6 +5448,7 @@ public final synthetic class studio/script/model/seal/SealStatement$$serializer 
 }
 
 public final class studio/script/model/seal/SealStatement$Companion {
+	public final fun list (Ljava/util/Map;)[B
 	public final fun read ([B)Lstudio/script/model/seal/SealStatement;
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
@@ -5457,6 +5462,7 @@ public final class studio/script/model/seal/SealVerdict$Locked : studio/script/m
 }
 
 public final class studio/script/model/seal/SealVerdict$Open : studio/script/model/seal/SealVerdict {
+	public final fun getPlace ()Lkotlin/jvm/functions/Function1;
 	public final fun getRead ()Lkotlin/jvm/functions/Function1;
 	public final fun getStatement ()Lstudio/script/model/seal/SealStatement;
 	public final fun stream (Ljava/lang/String;Ljava/io/InputStream;J)Ljava/io/InputStream;

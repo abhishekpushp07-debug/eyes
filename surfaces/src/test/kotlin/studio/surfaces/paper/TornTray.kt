@@ -24,21 +24,21 @@ import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.StudioTheme
 import kotlin.test.assertNotNull
 
-/** The torn page as the game opens it. The fingers go to its [view]. */
-internal fun tornPage(
+/** The paper of a [question] as the game opens it. The fingers go to its [view]. Another [key] asks the same once more. */
+internal fun paperPage(
     question: Papers.Question,
     still: Boolean,
     view: (View) -> Unit,
+    key: () -> String = { "one" },
     game: SpokenScreen.() -> Unit,
-) {
-    val desk = PaperSample.desk(question)
-    spokenScreen({
-        view(LocalView.current)
-        StudioTheme(dark = false, reduceMotion = still) {
-            CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) { desk.paperTool() }
+) = spokenScreen({
+    view(LocalView.current)
+    StudioTheme(dark = false, reduceMotion = still) {
+        CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) {
+            PaperSample.desk(question, key()).paperTool()
         }
-    }, game)
-}
+    }
+}, game)
 
 internal fun SpokenScreen.thumbs(): List<Rect> =
     nodes().filter { it.clickable && "Half from" in it.description }.map { it.boundsInRoot.deflate(AROUND) }
@@ -82,6 +82,9 @@ internal object TornTray {
     const val FAR = "Half from the bin"
     const val FRAME = 16L
     const val LONG = 400L
+
+    /** The longest teeth of both halves reach into one another. */
+    const val TOOTH = 12f
 
     /** The tray's own edge around a paper. */
     const val AROUND = 8f

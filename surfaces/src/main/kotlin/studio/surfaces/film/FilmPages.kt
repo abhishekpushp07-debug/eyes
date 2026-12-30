@@ -46,7 +46,10 @@ public class FilmPages(
     private fun film(
         thread: ThreadId,
         seq: Int,
-    ): FilmDef? = session.state.value.film(thread, seq)?.takeIf { film -> film.size.run { clock != null && shape > FLAT } }
+    ): FilmDef? {
+        val film = session.state.value.film(thread, seq) ?: return null
+        return film.takeIf { it.size.clock != null && it.size.shape > FLAT }
+    }
 
     @Composable
     override fun Row(

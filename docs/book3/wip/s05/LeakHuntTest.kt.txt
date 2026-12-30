@@ -1,0 +1,51 @@
+package studio.script.cli.round
+
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import studio.script.cli.EpisodeFile
+import studio.script.cli.json
+import studio.testkit.Fixtures
+import java.io.File
+import kotlin.test.Test
+
+class LeakHuntTest {
+    private fun leaves(node: JsonElement, path: String, into: MutableMap<String, String>) {
+        when (node) {
+            is JsonArray -> node.forEach { leaves(it, "$path[]", into) }
+            is JsonObject -> node.forEach { (k, v) -> into.putIfAbsent(k, "$path.KEY"); leaves(v, "$path.$k", into) }
+            is JsonPrimitive -> if (node.isString) into.putIfAbsent(node.content, path)
+        }
+    }
+
+    @Test
+    fun hunt() {
+        val out = File(Fixtures.repoRoot().toFile(), "build/hunt.txt").printWriter()
+        val root = Fixtures.repoRoot()
+        for (name in listOf("mini", "p53", "p58", "p61", "p63", "p69", "p70", "p72", "p73", "p75", "three")) {
+            val dir = root.resolve("titles/_fixtures/$name").toFile()
+            fun ep(f: File) = Regex("""/(s\d+)/e(\d+)\.""").find(f.path)?.let { it.groupValues[1] + "/e" + it.groupValues[2].padStart(2, '0') }
+            val texts = dir.walk().filter { it.isFile && it.extension in setOf("toml", "story") }.associateWith { it.readText() }
+            val slots = texts.keys.filter { it.extension == "story" }.mapNotNull(::ep).sorted()
+            for (through in slots.dropLast(1)) {
+                try {
+                    val cut = RoundTitle.of(dir.toPath(), through).released.folder
+                    val said = mutableMapOf<String, String>()
+                    leaves(cut.pack.json(), "title", said)
+                    EpisodeFile.all(cut).forEach { leaves(it.pack.json(), it.slot, said) }
+                    val open = texts.filterKeys { f -> ep(f)?.let { it <= through } ?: (f.name in setOf("cast.toml", "title.toml")) }.values
+                    val shut = texts.filterKeys { f -> ep(f)?.let { it > through } ?: (f.name !in setOf("cast.toml", "title.toml")) }
+                    for ((text, at) in said) {
+                        if (text.length < 3 || open.any { text in it }) continue
+                        val where = shut.filterValues { text in it }.keys.map { it.name }
+                        if (where.isNotEmpty()) out.println("$name through $through | $at | ${text.take(70)} | $where")
+                    }
+                } catch (e: Exception) {
+                    out.println("$name through $through FAILED ${e.message}")
+                }
+            }
+        }
+        out.close()
+    }
+}

@@ -72,6 +72,71 @@ class ShutLockTest {
         )
     }
 
+    /** A third lock is no harder: all of them can be shut on one road, and one that lies open is enough. */
+    @Test
+    fun `of three ways behind three locks none is left for whoever opened nothing`() {
+        val names = "cellar, attic, garage can have stayed shut here, and without them nobody gets on"
+        assertEquals(listOf(names), stuckAt(locked("$CAR, $LIST, $NOTE", "cellar", "attic")))
+        ExamTitle.assertGood(locked("$CAR, $LIST, $OPEN", "cellar", "attic"))
+    }
+
+    /** He lays two papers together, and each lies behind a lock of its own. One that is shut keeps him there. */
+    @Test
+    fun `an answer of two things needs both locks open`() {
+        val both = locked("'set(file(cars), file(list))'", "attic")
+        val names = "attic, garage can have stayed shut here, and without them nobody gets on"
+        assertEquals(listOf(names), stuckAt(both))
+        // He has to open the garage before the story goes on, so only the attic can have stayed shut.
+        val garage = lock("garage", "What opens the garage")
+        val opened =
+            garage
+                .replace(
+                    "deadline = 60\n",
+                    "$RETRY\n",
+                ).replace("at = \"Never\"\nonTimeout = true\n", "at = \"Never\"\n")
+        val one = "attic can have stayed shut here, and without it nobody gets on"
+        assertEquals(listOf(one), stuckAt(both.bind(garage, opened)))
+    }
+
+    /** Two of three will do, so one of them may lie behind a lock that he left shut. */
+    @Test
+    fun `an answer that needs only some of its things holds nobody who has enough of them`() {
+        val open = "message(mine-nell, 10.00, \"The plate\"), pin(P01)"
+        val pinned =
+            locked(
+                "'set(2 of file(cars), $open)'",
+            ).script("? UNLOCK", "+ P01 | Old list | Cars of last year.\n? UNLOCK")
+        ExamTitle.assertGood(pinned)
+        val few = pinned.bind("set(2 of file(cars), $open)", "set(2 of file(cars), file(list), pin(P01))")
+        assertEquals(emptyList(), stuckAt(few), "The list lies in no locked folder here")
+        val shut = locked("'set(2 of file(cars), file(list), pin(P01))'", "attic")
+        val names = "attic, garage can have stayed shut here, and without them nobody gets on"
+        assertEquals(
+            listOf(names),
+            stuckAt(
+                shut.script(
+                    "? UNLOCK · What opens the attic",
+                    "+ P01 | Old list | Cars of last year.\n? UNLOCK · What opens the attic",
+                ),
+            ),
+        )
+    }
+
+    /** The conversation of last year is a file in the garage. Its lines lie behind the lock as well. */
+    @Test
+    fun `a line of an old chat lies behind the lock of its folder`() {
+        val year =
+            "[[file]]\nid = \"year\"\nfolder = \"garage\"\nname = \"Last year\"\nkind = \"old-chat\"\n" +
+                "date = \"1 May 2031\"\nthread = \"mine-old\"\nvisibleFrom = \"always\"\n"
+        val files = stuck.files.mapValues { (name, text) -> if (name == "files.toml") text + year else text }
+        val told = "@ ARCHIVE · Old\n01 Apr 2030 Nell: The blue ladder stands behind the shed.\n@ Nell\n"
+        val title = stuck.copy(files = files).script("? UNLOCK", "$told? UNLOCK")
+        assertStuck(title.bind(CAR, "'message(mine-old, \"The blue ladder\")'"))
+        ExamTitle.assertGood(title.bind(CAR, OPEN))
+    }
+
+    private fun stuckAt(title: ExamTitle) = title.compile().errors.map { said(it.message) }
+
     /** What stands on a card is answered with one press, whatever he has left shut. */
     @Test
     fun `an answer without a place lies behind no lock`() =
@@ -101,23 +166,45 @@ class ShutLockTest {
     }
 
     /** The attic comes first, and what he is asked lies in the garage. */
-    private fun two(ways: String): ExamTitle {
-        val asked = "? UNLOCK · What opens the attic?\n- [ok] The plate => It opens. {ATTIC}\n- [x] Never mind => No.\n"
-        val files = ExamTitle().files.mapValues { (name, text) -> if (name == "files.toml") text + ATTIC else text }
+    private fun two(ways: String): ExamTitle = locked(ways, "attic")
+
+    /** The garage and [others] before it, each with one file behind a lock of its own that can stay shut. */
+    private fun locked(
+        ways: String,
+        vararg others: String,
+    ): ExamTitle {
+        val held = others.associateWith { mapOf("attic" to "list", "cellar" to "note").getValue(it) }
+        val asked =
+            others.joinToString("") {
+                "? UNLOCK · What opens the $it?\n- [ok] The plate => It opens. {${it.uppercase()}}\n- [x] Never mind => No.\n"
+            }
+        val shelves = held.entries.joinToString("") { (folder, file) -> shelf(folder, file) }
+        val papers = listOf("list", "note").joinToString("") { PAPER.replace("cars", it) }
+        val loose = if ("attic" in others) "" else shelf("open", "list")
         return ExamTitle(
             script = LEFT_SHUT.replace("? UNLOCK", "$asked? UNLOCK"),
             bind =
-                lock("attic", "What opens the attic") + lock("garage", "What opens the garage") +
-                    ASKED.replace(CAR, ways) + PAPERS + PAPER.replace("cars", "list"),
-            files = files,
+                (others.toList() + "garage").joinToString("") { lock(it, "What opens the $it") } +
+                    ASKED.replace(CAR, ways) + PAPERS + papers,
+            files =
+                ExamTitle().files.mapValues { (name, text) ->
+                    if (name ==
+                        "files.toml"
+                    ) {
+                        text + shelves + loose
+                    } else {
+                        text
+                    }
+                },
         )
     }
 
     private companion object {
-        const val QUESTION = "? What stands in front of the gate?"
+        const val QUESTION = "? FIND · What stands in front of the gate?"
         const val RETRY = "resolve = \"retry\""
         const val CAR = "'file(cars)'"
         const val LIST = "'file(list)'"
+        const val NOTE = "'file(note)'"
         const val OPEN = "'message(mine-nell, 10.00, \"The plate\")'"
         const val LEFT_SHUT = """
 = EP 1 | The List | 9 May 2031 | A folder with a lock.
@@ -132,16 +219,24 @@ $QUESTION
 ! 11:05 · Chats · One new message.
 """
         const val ASKED =
-            "[[choice]]\nat = \"What stands\"\n$RETRY\n[[choice.option]]\nat = \"The car\"\n" +
+            "[[choice]]\nat = \"FIND · What stands\"\n$RETRY\n[[choice.option]]\nat = \"The car\"\n" +
                 "targets = [$CAR]\n[[choice.option]]\nat = \"The van\"\ntargets = ['line(cars, 1)']\n"
         const val PAPER = "[[doc]]\nid = \"cars\"\ntemplate = \"typed\"\npages = [\"One line\"]\n"
         const val PAPERS =
             "[[art]]\nat = 'message(mine-nell, 10.00, \"The plate\")'\nassets = [\"gate\"]\n" +
                 "[[art.regions]]\nid = \"plate\"\nshape = \"rect\"\ncoords = [0.1, 0.1, 0.2, 0.2]\n" +
                 "altLabel = \"A plate\"\n$PAPER"
-        const val ATTIC =
-            "[[folder]]\nid = \"attic\"\nname = \"Attic\"\n[[file]]\nid = \"list\"\nfolder = \"attic\"\n" +
-                "name = \"List\"\nkind = \"document\"\ndate = \"1 May 2031\"\ndoc = \"list\"\nvisibleFrom = \"always\"\n"
+
+        fun shelf(
+            folder: String,
+            file: String,
+        ) = "[[folder]]\nid = \"$folder\"\nname = \"${folder.replaceFirstChar(
+            Char::uppercase,
+        )}\"\n[[file]]\nid = \"$file\"\n" +
+            "folder = \"$folder\"\nname = \"${file.replaceFirstChar(
+                Char::uppercase,
+            )}\"\nkind = \"document\"\ndate = \"1 May 2031\"\n" +
+            "doc = \"$file\"\nvisibleFrom = \"always\"\n"
 
         fun lock(
             folder: String,

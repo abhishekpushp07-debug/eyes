@@ -1,0 +1,5 @@
+# runs each break against its classes by JUnitCore over the classes that Gradle built in s01-b
+R=/home/user/s01-b; export JAVA_TOOL_OPTIONS= _JAVA_OPTIONS=; M=~/.gradle/caches/modules-2
+LIBS=$(find $M -name '*.jar' | grep -v sources | grep -E 'kotlinx-serialization-[a-z]+-jvm|kotlin-stdlib-2.5.0|junit-4|hamcrest-core|tomlj|antlr4-runtime|kotlin-test-(junit-)?2.5|kotlinx-collections-immutable-jvm|checker-qual|kotlinx-coroutines-(core|test)-jvm' | grep -vE 'kotlinx-coroutines-(core|test)-jvm-1\.([0-9]|10)\.' | paste -sd:)
+CP=$(for m in kernel script/model script/compiler engine testkit; do for k in classes/kotlin/main classes/kotlin/test resources/main resources/test; do echo $R/$m/build/$k; done; done | paste -sd:):$LIBS
+go(){ d=$1; n=$2; shift 2; cd $R/$d; out=$(BRK=$n java -Xmx1200m -cp "$CP" org.junit.runner.JUnitCore "$@" 2>&1); ok=$(echo "$out" | grep -E '^OK|^Tests run'); echo "$n $([ "${ok:0:2}" = OK ] && echo GREEN || echo red) $ok $(echo "$out" | grep -oE '^[0-9]+\) [A-Za-z ]+' | cut -d' ' -f2- | head -3 | paste -sd,)"; }

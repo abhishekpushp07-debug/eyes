@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import kotlinx.collections.immutable.toPersistentList
 import org.junit.Test
@@ -99,7 +100,7 @@ internal class ChainRowSeenTest {
             assertTrue(last().cut())
             val pull =
                 screen.nodes().single {
-                    it.config.getOrNull(SemanticsActions.ScrollBy) != null &&
+                    it.config.getOrNull(SemanticsProperties.HorizontalScrollAxisRange) != null &&
                         it.boundsInRoot.overlaps(last().boundsInRoot)
                 }
             assertEquals(true, pull.config[SemanticsActions.ScrollBy].action?.invoke(FAR, 0f))
