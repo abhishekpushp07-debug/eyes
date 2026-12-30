@@ -28,6 +28,7 @@ internal class ForensicsA11y(
         val warning: String,
         val time: (Span) -> String,
         val summary: (entries: List<Pair<String, String>>, locked: Boolean) -> String,
+        val lineNumber: (Int) -> String = Int::toString,
     )
 
     sealed interface Instrument { val answer: Action? }
@@ -35,7 +36,30 @@ internal class ForensicsA11y(
     class Statement(
         val source: String, val time: String, val text: String, val selected: Boolean, val actions: List<Action>,
     )
-    class Timeline(val statements: List<Statement>, override val answer: Action?) : Instrument
+    class Timeline(
+        rows: List<Statement>, answer: Action?, lineNumber: (Int) -> String = Int::toString,
+    ) : Instrument {
+        val statements: List<Statement>
+        override val answer: Action?
+
+        init {
+            val labels = hashSetOf<String>()
+            if (rows.all { labels.add("${it.source}\n${it.time}\n${it.text}") }) {
+                statements = rows
+                this.answer = answer
+            } else {
+                // Number every row so an existing numbered literal stays distinct.
+                val numbers = lineNumbers(rows.size, lineNumber)
+                val selected = mutableListOf<String>()
+                statements = rows.mapIndexed { index, row ->
+                    val number = numbers[index]
+                    if (row.selected) selected.add(number)
+                    Statement(row.source, row.time, "$number. ${row.text}", row.selected, row.actions)
+                }
+                this.answer = answer?.let { Action("${it.label} ${selected.joinToString()}", it.perform) }
+            }
+        }
+    }
     class Radio(val text: String, val selected: Boolean, val choose: Action?)
     class Group(val heading: String, val radios: List<Radio>)
     class Tie(val summary: String, val active: Boolean, val choose: Action?, val untie: Action?)
@@ -53,6 +77,7 @@ internal class ForensicsA11y(
     private var revision: Any? = null
     private var closed = false
     private var mounted: Mount<*>? = null
+    private var reading = 0L
 
     init { bar.warning?.let(announce) }
 
@@ -70,16 +95,23 @@ internal class ForensicsA11y(
     /** Bind after composition commits. A late disposal cannot interrupt a newer mount. */
     inner class Mount<T : Any>(private val read: () -> T, private val show: (T?) -> Unit) {
         init {
+            // Clearing the previous mount may synchronously install a newer one.
+            val turn = reading + 1
             cancel()
-            mounted = this
-            refresh()
+            if (turn == reading) {
+                mounted = this
+                refresh()
+            }
         }
 
         fun refresh() {
             if (mounted !== this) return
-            if (closed || currentPreview() == null) return dismiss()
+            val turn = ++reading
+            val active = !closed && currentPreview() != null
+            if (turn != reading) return
+            if (!active) return dismiss()
             val page = read()
-            if (mounted === this) show(page)
+            if (turn == reading) show(page)
         }
 
         internal fun clear() = show(null)
@@ -91,6 +123,7 @@ internal class ForensicsA11y(
 
     /** Retire displayed actions on interruption, including a pending second press. */
     fun cancel() {
+        reading++
         bound = null
         selection = null
         revision = null
@@ -108,17 +141,21 @@ internal class ForensicsA11y(
     }
 
     inner class Page(owner: Any, choice: Any? = owner, private val unchanged: () -> Boolean = { true }) {
+        private val turn = reading
         private val preview = currentPreview()
         private var used = false
         val continued = !closed && preview != null && bound === owner && revision === preview
         val sameChoice = continued && selection === choice
 
         init {
-            if (!sameChoice) bar.cancel()
-            bound = owner
-            selection = choice
-            revision = preview
-            current = this
+            // A nested refresh during preview lookup owns the new page and its confirmation.
+            if (turn == reading) {
+                if (!sameChoice) bar.cancel()
+                bound = owner
+                selection = choice
+                revision = preview
+                current = this
+            }
         }
 
         private fun live() = !closed && current === this
@@ -211,7 +248,8 @@ internal class ForensicsA11y(
                 val selected = hit == clock.first || hit == clock.second
                 Statement(source.label, words.time(mark.minutes), mark.words, selected, actions)
             }
-            return Timeline(statements, clock.answer?.let { page.answer { clock.submit(it, send) } })
+            val answer = clock.answer?.let { page.answer { clock.submit(it, send) } }
+            return Timeline(statements, answer, words.lineNumber)
         }
     }
 
@@ -301,6 +339,16 @@ internal class ForensicsA11y(
             }
         }
         return Picture(earlier, later, places, submit?.let(page::answer))
+    }
+}
+
+/** Keep selection and confirmation unambiguous if a localized formatter loses the position. */
+internal fun lineNumbers(count: Int, format: (Int) -> String): List<String> {
+    val seen = hashSetOf<String>()
+    return List(count) { index ->
+        val label = format(index + 1).trim()
+        if (label.isEmpty() || !seen.add(label.lowercase())) return List(count) { (it + 1).toString() }
+        label
     }
 }
 

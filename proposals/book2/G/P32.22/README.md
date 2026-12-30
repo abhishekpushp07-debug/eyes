@@ -40,6 +40,9 @@ Completed choices stay on their instrument, with a fresh first press required af
 - Keep one Lanes instance for a fixed model and answer permissions. Merged rows use start time,
   then source order and original row order. A fresh start replaces the pending point. Only dots
   offer endpoints. The clock resolves the interval and submits the displayed choice.
+  If merged entries share a source, formatted time and text, the reader numbers every row.
+  Send and Confirm repeat the selected positions in time order. Supply a localized lineNumber
+  formatter in Lexicon. Blank or repeated labels use decimal positions for the entire list.
 - Keep one Lists instance around the question's ListLinker. Expose each Group as a radio group.
   Activating its selected row again clears that selection. Tie selected creates one tie. Read each
   summary with its active state. Earlier editable ties can be reselected. For a continued question
@@ -66,7 +69,9 @@ Lanes.read, Lists.read or picture callback. Keep the generation stable for redra
 selection changes, preview replacement or interruption, advance the generation when ready to
 display the new reading. On interruption, immediately call cancel or remove the screen. On final
 departure call depart. A redraw after an action, even a refused submission, is automatic. Dispose
-only retires that mount. Never use the screen's lifetime to release a writer or acknowledge a child.
+only retires that mount. A replacement installed while clearing an old screen or looking up
+its preview owns the reading. An older refresh cannot publish over it or take its actions.
+Never use the screen's lifetime to release a writer or acknowledge a child.
 Always give the writer its own completion path through the terminal receipt.
 
 The mounted suite reads the merged Compose semantics tree in a Robolectric ComposeView. Each

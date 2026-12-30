@@ -326,6 +326,138 @@ class ForensicsA11yTest {
         }
     }
 
+    @Test fun cancellingTheMountInsideTheConfirmLookupRequiresTwoNewPresses() {
+        var remaining = 0
+        var interrupt: () -> Unit = {}
+        val host = ForensicsA11y(words, true, spoken::add) {
+            if (remaining > 0 && --remaining == 0) interrupt()
+            Unit
+        }
+        val lanes = host.Lanes(clock, true, false, times::add)
+        var shown: Timeline? = null
+        fun mount() = host.Mount(lanes::read) { shown = it }
+        val old = mount()
+        requireNotNull(shown).press(2, "Choose row")
+        requireNotNull(shown).answer.press()
+        val confirm = requireNotNull(shown?.answer)
+        assertEquals("Confirm", confirm.label)
+        val late = host.stagedArrival()
+        interrupt = {
+            old.dismiss()
+            assertNull(shown)
+            mount()
+        }
+        remaining = 2
+        assertFalse(confirm.perform())
+        assertEquals(0, remaining)
+        old.dismiss()
+        assertFalse(confirm.perform())
+        assertFalse(late("Late"))
+        assertEquals("Send", shown?.answer?.label)
+        requireNotNull(shown).answer.press()
+        assertTrue(times.isEmpty())
+        assertEquals("Confirm", shown?.answer?.label)
+        requireNotNull(shown).answer.press()
+        assertNull(shown)
+        assertEquals(listOf(ClockLanes.Row("a1")), times)
+        assertEquals(listOf("Cannot be changed"), spoken)
+    }
+
+    @Test fun aMountReplacedDuringRefreshCannotStealTheNewPagesActions() {
+        for (remount in listOf(true, false)) for (lookup in 1..2) {
+            val previous = times.size
+            var remaining = 0
+            var replace: () -> Unit = {}
+            val host = ForensicsA11y(words, true, spoken::add) {
+                if (remaining > 0 && --remaining == 0) replace()
+                Unit
+            }
+            var shown: Timeline? = null
+            val lanes = host.Lanes(clock, true, false, times::add)
+            val old = host.Mount(lanes::read) { shown = it }
+            var latest: Timeline? = null
+            replace = {
+                if (remount) host.Mount(lanes::read) { shown = it } else old.refresh()
+                latest = shown
+            }
+            remaining = lookup
+            old.refresh()
+            assertEquals(0, remaining)
+            if (remount) old.dismiss()
+            assertSame(latest, shown)
+            requireNotNull(shown).press(2, "Choose row")
+            requireNotNull(shown).answer.press()
+            assertEquals(previous, times.size)
+            requireNotNull(shown).answer.press()
+            assertEquals(ClockLanes.Row("a1"), times.last())
+        }
+        assertEquals(4, times.size)
+    }
+
+    @Test fun equalSpokenRowsKeepDistinctMergedPositionsThroughConfirmation() {
+        val model = ClockModel(listOf(
+            Lane("Record", listOf(Mark("Same", Span(5), "a"))),
+            Lane("Record", listOf(Mark("Same", Span(5), "b"), Mark("2. Same", Span(5), "c"))),
+        ))
+        val lanes = reader(true).Lanes(model, true, true, times::add)
+        val rows = lanes.read().statements
+        assertEquals(listOf("1. Same", "2. Same", "3. 2. Same"), rows.map { it.text })
+        rows[1].actions.single { it.label == "Choose row" }.press()
+        val send = requireNotNull(lanes.read().answer)
+        assertEquals("Send 2", send.label)
+        send.press()
+        assertTrue(times.isEmpty())
+        val confirm = requireNotNull(lanes.read().answer)
+        assertEquals("Confirm 2", confirm.label)
+        confirm.press()
+        assertEquals(listOf(ClockLanes.Row("b")), times)
+    }
+
+    @Test fun clearingAnOldMountCannotOverwriteANewerMountInstalledByItsDismissal() {
+        val host = reader(true)
+        val lanes = host.Lanes(clock, true, false, times::add)
+        var newest: Timeline? = null
+        var superseded = 0
+        host.Mount(lanes::read) { retired ->
+            if (retired == null) host.Mount(lanes::read) { newest = it }
+        }
+        val stale = host.Mount(lanes::read) { if (it != null) superseded++ }
+        assertEquals(0, superseded)
+        stale.refresh()
+        stale.dismiss()
+        requireNotNull(newest).press(2, "Choose row")
+        requireNotNull(newest).answer.press()
+        assertTrue(times.isEmpty())
+        requireNotNull(newest).answer.press()
+        assertEquals(listOf(ClockLanes.Row("a1")), times)
+        assertNull(newest)
+    }
+
+    @Test fun localizedPositionsStayDistinctEvenWhenTheFormatterRepeatsOrReturnsBlank() {
+        val model = ClockModel(listOf(Lane("Record", listOf(
+            Mark("Same", Span(4), "a"), Mark("Same", Span(5), "b"),
+        ))))
+        for (format in listOf<(Int) -> String>({ "Line $it" }, { "Line" }, { if (it == 2) " " else "Line" })) {
+            val labels = ForensicsA11y.Lexicon(
+                "From", "To", "Select", "Tie", "Untie", "Send", "Confirm", "Final",
+                time = { "Morning" }, summary = { _, _ -> error("unexpected tie") }, lineNumber = format,
+            )
+            val lanes = ForensicsA11y(labels, true, spoken::add).Lanes(model, false, true, times::add)
+            val numbers = if (format(2) == "Line 2") listOf("Line 1", "Line 2") else listOf("1", "2")
+            val rows = lanes.read().statements
+            assertEquals(numbers.map { "$it. Same" }, rows.map { it.text })
+            rows.last().actions.single().press()
+            lanes.read().press(0, "To")
+            val send = requireNotNull(lanes.read().answer)
+            assertEquals("Send ${numbers.joinToString()}", send.label)
+            send.press()
+            val confirm = requireNotNull(lanes.read().answer)
+            assertEquals("Confirm ${numbers.joinToString()}", confirm.label)
+            confirm.press()
+        }
+        assertEquals(List(3) { ClockLanes.Time(4, 5) }, times)
+    }
+
     @Test fun untyingDisarmsConfirmationAndAllowsAnExplicitEmptyAnswer() {
         val list = reader(true).Lists(ListLinker(columns, allowNone = true), send = sets::add)
         list.read().choose(0, 1)
