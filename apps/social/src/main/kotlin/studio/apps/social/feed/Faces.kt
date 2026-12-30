@@ -13,10 +13,12 @@ import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.script.model.Cast
+import studio.script.model.ContactKind
 import studio.script.model.LexKeys
 import studio.script.model.ir.AssetRef
 import studio.script.model.ir.Body
 import studio.script.model.story.Reel
+import studio.ui.phone.plugin.maskedNumber
 
 /** Turns what the engine knows of a feed into what the screen draws, and adds nothing: what is unknown there is empty here. */
 internal class Faces(
@@ -95,11 +97,15 @@ internal class Faces(
     }
 
     private fun life(story: Social.StoryView) =
-        StoryLife(story.left, story.life, clock(story.endsAt), seen(story.id), story.line.kept)
+        StoryLife(story.left, story.life, clock(story.endsAt), seen(story.id), story.line.kept, story.takenDown)
 
+    /** Whoever is only a masked number in the chats is no more than that here: no digits and no face. */
     fun person(id: ContactId): Person {
         val contact = cast.contacts.find { it.id == id }
-        return Person(id.value, contact?.name ?: id.value, contact?.avatar)
+        return when (contact?.kind) {
+            null, ContactKind.UNKNOWN_NUMBER -> Person(id.value, maskedNumber(contact?.name.orEmpty()))
+            else -> Person(id.value, contact.name, contact.avatar)
+        }
     }
 
     fun said(

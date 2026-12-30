@@ -69,6 +69,13 @@ internal val badSeals: Map<String, Pair<String, () -> WrittenTitle>> =
                     "before it opens. " +
                     "What stands there tells him. $FOR_SOMEBODY",
             ) { sealed(AT_LAID to "'$ON_NAMED'") },
+        "opens twice on one road" to
+            Pair(
+                "case.toml:9 On one road it opens twice (e4 line 17 and e4 line 26). " +
+                    "For example: e1 line 12 > Say: \"I will tell nobody that you asked.\"",
+            ) {
+                sealed(AT_LAID to "$AT_LAID, 'e4 message(floor, 08:50, \"Nobody told you\")'")
+            },
         "opens at a pin" to
             Pair("case.toml:9 It opens at a pin, and nobody can read there. Take the line before or behind it.") {
                 sealed(AT_LAID to "'e4 pin(P11)'")
@@ -90,6 +97,13 @@ internal val badSeals: Map<String, Pair<String, () -> WrittenTitle>> =
                 WrittenTitle().change(
                     "title.toml",
                     "[phone]" to "[phone]\nindicators = [{icon=\"dot\", label=\"dot\", condition=\"SAID_W\"}]",
+                )
+            },
+        "a widget shows it" to
+            Pair("case.toml:3 SAID_T, which only some of the options set, changes the phone in title.toml at once.") {
+                WrittenTitle().change(
+                    "title.toml",
+                    "[phone]" to "[phone]\nwidgets = [{key=\"drawer\", value=\"closed\", condition=\"SAID_T\"}]",
                 )
             },
         "another paper" to
@@ -127,6 +141,7 @@ internal fun twoSeasons(vararg changes: Pair<String, String>): WrittenTitle {
     return WrittenTitle()
         .change("title.toml", "\n[vocab]" to "$more$episodes\n[vocab]")
         .copy(FIRST_STORY, "seasons/s2/e1.story")
+        .remove(THREADS)
         .change(
             SEALS,
             "e2 Put" to "s1 e2 Put",

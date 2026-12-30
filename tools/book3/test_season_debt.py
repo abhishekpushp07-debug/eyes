@@ -1,17 +1,21 @@
+import csv
+import io
 import json
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 import season_debt as debt
-from season_reports import FAILED, PASSED, WAITING, Claim
+from season_reports import FAILED, PASSED, WAITING, Claim, judge
 
 CART = {"kind": "clip", "id": "cart", "episode": 2, "what": "no_file"}
 ROOM = {"kind": "place", "id": "shed", "episode": 1, "what": "stand_in"}
 
 
-def claim(*faults):
-    return Claim(FAILED if faults else PASSED, (), {"faults": list(faults)})
+def claim(*faults, title="p75"):
+    return Claim(FAILED if faults else PASSED, (), {"title": title, "hash": "abc", "engine": "e1", "seen": 9, "faults": list(faults), "numbers": {}})
 
 
 class SeasonDebtTest(unittest.TestCase):
@@ -24,7 +28,8 @@ class SeasonDebtTest(unittest.TestCase):
         """Each step is a day and what is owed on it. Returns kind, first day and day of payment of every line."""
         for day, faults in steps:
             debt.run(claim(*faults), self.out, day)
-        return [(row["kind"], row["since"], row["paid"]) for row in debt.read(self.out / "debt.csv")]
+        with (self.out / "debt.csv").open(newline="") as lines:
+            return [(row["kind"], row["since"], row["paid"]) for row in csv.DictReader(lines)]
 
     def test_a_later_day_keeps_the_first_one(self):
         self.assertEqual([("clip", "d1", ""), ("place", "d2", "")], self.days(("d1", [CART]), ("d2", [CART, ROOM]), ("d3", [ROOM, CART])))
@@ -38,7 +43,8 @@ class SeasonDebtTest(unittest.TestCase):
     def test_the_counts_hold_no_id(self):
         self.days(("d1", [CART, {**CART, "id": "gate"}, ROOM]), ("d2", [CART, ROOM]))
         text = (self.out / "debt.json").read_text()
-        self.assertEqual({"owed": {"clip": 1, "place": 1}, "paid": 1}, json.loads(text))
+        self.assertEqual({"owed:clip": 1, "owed:place": 1, "paid": 1}, json.loads(text)["numbers"])
+        self.assertEqual([PASSED, WAITING, WAITING], [judge("debt", text, "p75", *build).word for build in (("abc", "e1"), ("abd", "e1"), ("abc", "e2"))])
         for name in ("cart", "gate", "shed"):
             self.assertNotIn(name, text)
 
@@ -47,6 +53,24 @@ class SeasonDebtTest(unittest.TestCase):
         before = (self.out / "debt.csv").read_text()
         self.assertEqual("missing: belongs to another build", debt.run(Claim(WAITING, ("missing: belongs to another build",)), self.out, "d2"))
         self.assertEqual(before, (self.out / "debt.csv").read_text())
+
+    def test_a_damaged_list_or_one_of_another_title_is_left_as_it_is(self):
+        self.days(("d1", [CART]))
+        whole = (self.out / "debt.csv").read_text()
+        damaged = (whole.replace("p75", "")[:-1], whole.replace("since", "from"), "")
+        for before, one in ((whole, claim(title="mini")), *((text, claim(CART)) for text in damaged)):
+            (self.out / "debt.csv").write_text(before)
+            with self.assertRaisesRegex(SystemExit, "debt.csv: "):
+                debt.run(one, self.out, "d2")
+            self.assertEqual(before, (self.out / "debt.csv").read_text())
+
+    def test_the_command_says_what_it_has_written_and_waits_without_a_report(self):
+        call = ["build/titles/p75", "--out", str(self.out)]
+        with patch.object(debt.reports, "build_of"), redirect_stdout(io.StringIO()) as said:
+            for found, code in ((claim(CART, ROOM), 0), (claim(ROOM), 0), (Claim(WAITING, ("missing: not written yet",)), 2)):
+                with patch.object(debt.reports, "claims", return_value={"missing": found}):
+                    self.assertEqual(code, debt.main(call))
+        self.assertEqual(["2 owed, 0 paid today", "1 owed, 1 paid today", "missing: not written yet"], said.getvalue().splitlines())
 
 
 if __name__ == "__main__":

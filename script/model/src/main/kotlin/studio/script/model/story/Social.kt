@@ -122,6 +122,6 @@ public data class SocialTable(
     public val rows: List<SocialRow> get() = post + story + reel + comment
 
     public companion object {
-        public val TABLE: StoryTable<SocialTable> = StoryTable("social", serializer())
+        public val TABLE: StoryTable<SocialTable> = StoryTable("social", serializer(), picture = true)
     }
 }

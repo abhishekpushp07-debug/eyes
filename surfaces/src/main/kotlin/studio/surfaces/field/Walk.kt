@@ -29,6 +29,7 @@ internal class Walk(
         private set
     override var given: Order? by mutableStateOf(null)
         private set
+    override val order: Order get() = view.order
 
     val plan: String = (first.brief as FieldBrief.Follow).plan
     private val corners by derivedStateOf { (view.brief as FieldBrief.Follow).corners }
@@ -76,8 +77,6 @@ internal class Walk(
     override fun give() {
         if (view.run.over) given = view.order
     }
-
-    override fun saved(): List<String> = view.order.words()
 
     /** What happened on the last step, in words. Kept in sight says nothing until the walk is over. */
     fun lines(words: Lexicon): List<String> = told.mapNotNull { line(it, words) }

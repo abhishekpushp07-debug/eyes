@@ -126,7 +126,7 @@ internal class MessageGraphics(
             remember(this, input, item.from, last, ink, density, skin) {
                 val shape = BubbleSpec.corners(outgoing, last, density)
                 val corners = if (skin.ticks) shape else shape.copy(standard = (skin.radiusDp * density).roundToInt())
-                val description = cast.style(input.body).description
+                val description = cast.description(input)
                 val palette = ink.messageInk(outgoing)
                 val name = input.name?.let { cast.nameColor(item.from, ink).value.toLong() }
                 val bubble = if (name == null) palette else palette.copy(name = name)
@@ -157,13 +157,18 @@ internal class MessageCast(
     private val people =
         host.title.cast.contacts
             .associateBy { it.id }
+    private val words = host.lex
     private val group = thread.kind == ThreadKind.GROUP
     val order = if (group) SenderOrder(host.title.cast, thread) else null
     private val styled = BoundedCache<String, StyledBody>(STYLED_BODIES)
     private val members = thread.mentionNames(people)
-    private val spans = Spans(members, player, group, host.lex.text(LexKeys.CHAT_LINK_DISABLED))
+    private val spans = Spans(members, player, group, words.text(LexKeys.CHAT_LINK_DISABLED))
 
     fun style(text: String): StyledBody = styled.getOrPut(text) { styleBody(text, spans.collect(text), accent) }
+
+    /** A line of its own, so that a message may end in any sign. */
+    fun description(input: BubbleInput): String =
+        listOfNotNull(style(input.body).description, input.spoken).joinToString("\n")
 
     fun contact(id: ContactId) = people[id]
 
@@ -189,7 +194,8 @@ internal class MessageCast(
             (item.body as Body.Text).text,
             name,
             (typed ?: item.messageTime)?.clock?.format().orEmpty(),
-            delayed = typed != null,
+            mark = if (typed == null) item.mark else TimeMark.TYPED,
+            spoken = item.spokenMark(words),
         )
     }
 }

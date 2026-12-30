@@ -79,8 +79,11 @@ public object P63Words {
     public const val A11Y_STORY_SEEN: String = "social.a11y.story.seen"
     public const val A11Y_STORY_KEPT: String = "social.a11y.story.kept"
     public const val A11Y_STORY_ENDED: String = "social.a11y.story.ended"
-    public const val STREAM_A11Y_MESSAGE: String = "social.stream.a11y.message"
+    public const val A11Y_STORY_GONE: String = "social.a11y.story.gone"
     public const val STREAM_A11Y_REACTION: String = "social.stream.a11y.reaction"
+    public const val MESSAGE_SET: String = "social.message.set"
+    public const val MESSAGE_ITSELF: String = "social.message.itself"
+    public const val A11Y_ITSELF: String = "social.a11y.itself"
 
     internal val words =
         PhaseWords(
@@ -213,8 +216,21 @@ public object P63Words {
                     "{name} की स्टोरी {time} पर हट गई।",
                     "{name}’s story ended at {time}.",
                 ),
-            STREAM_A11Y_MESSAGE to
-                Line("{name}, {time}. {words}", "{name}, {time}। {words}", "{name}, {time}. {words}"),
+            A11Y_STORY_GONE to
+                Line(
+                    "{name} ki story {time} par hatayi gayi.",
+                    "{name} की स्टोरी {time} पर हटाई गई।",
+                    "{name}’s story was taken down at {time}.",
+                ),
             STREAM_A11Y_REACTION to Line("{symbol} {count} baar", "{symbol} {count} बार", "{count} times {symbol}"),
+            MESSAGE_SET to
+                Line("{date}, {time} par set kiya gaya", "{date}, {time} पर सेट किया गया", "Set at {time}, {date}"),
+            MESSAGE_ITSELF to
+                Line(
+                    "{date}, {time} par apne aap gaya",
+                    "{date}, {time} पर अपने आप गया",
+                    "Sent by itself at {time}, {date}",
+                ),
+            A11Y_ITSELF to Line("{time} par apne aap gaya", "{time} पर अपने आप गया", "Sent by itself at {time}"),
         )
 }

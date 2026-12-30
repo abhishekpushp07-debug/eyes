@@ -159,7 +159,8 @@ private class SampleScreen(
             time.advanceUntilIdle()
             val state = session.state.value
             check(state.status == SessionStatus.PLAYING && state.director.ready != null) { "Cannot reveal $kind" }
-            check(state.view.items(context).size > ANCHOR_COUNT)
+            // A fact without words has no row of its own since P52.08.
+            check(state.view.items(context).size >= ANCHOR_COUNT) { "$kind has no row" }
             render(session, pack) { time.advance(FIRST) }
         }
     }

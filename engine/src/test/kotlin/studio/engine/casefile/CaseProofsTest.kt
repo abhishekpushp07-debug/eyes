@@ -16,6 +16,7 @@ import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
@@ -138,42 +139,36 @@ internal class CaseProofsTest {
     }
 
     @Test
-    fun aPaperComesFromTheOneWhoWroteLastAndNotFromHimself() {
+    fun aPaperComesFromTheOneWhoWroteLastAndNotFromHimself() =
+        assertEquals(TICKET, origin(Op.Say(ContactId("ash"), Body.Text("Show me."))))
+
+    @Test
+    fun aPaperNeverComesFromAnotherConversation() {
+        val elsewhere = Op.Say(ContactId("olm"), Body.Text("Where are you?"))
+        val here = Op.Enter(OpContext.InThread(ThreadId("tarn")))
+        assertEquals(TICKET, origin(Op.Enter(OpContext.InThread(ThreadId("olm"))), elsewhere, here))
+    }
+
+    /** Who the ticket of the first day comes from, and with which words, when [more] stands right before it. */
+    private fun origin(vararg more: Op): Pair<String?, String> {
         val day = FourDays.packs.first()
         val at = day.ops.indexOfFirst { (it as? Op.Grant)?.pin == PinId("P04") }
-        val ops = day.ops.take(at) + Op.Say(ContactId("ash"), Body.Text("Show me.")) + day.ops.drop(at)
+        val ops = day.ops.take(at) + more + day.ops.drop(at)
         val direction = day.direction - Threads.TABLE.name
         val pack =
             day.run {
-                EpisodePack(
-                    header,
-                    ops,
-                    interactions,
-                    pages,
-                    pins,
-                    places,
-                    assets,
-                    direction,
-                    infoPages,
-                    tables,
-                )
+                EpisodePack(header, ops, interactions, pages, pins, places, assets, direction, infoPages, tables)
             }
         val days = FourDays(days = listOf(pack), labels = true)
         val season = days.play()
         val frame = season.evenings.single().frame()
-        val paper =
-            season
-                .book(frame, History(days.title) { pack })
-                .caseFile()
-                .exhibits
-                .last()
-        val row =
+        val book = season.book(frame, History(days.title) { pack })
+        val paper = book.caseFile().exhibits.last()
+        val rows =
             frame.view.raw.threads
-                .getValue(ThreadId("tarn"))
+                .getValue(assertNotNull(paper.thread))
                 .items
-                .single { it.seq == paper.row }
-        assertEquals("Tarn", paper.from)
-        assertEquals("The bus was late, so I stood there for a while.", (row as Item.Bubble).visibleFragment())
+        return paper.from to (rows.single { it.seq == paper.row } as Item.Bubble).visibleFragment()
     }
 
     private fun Evening.title() = FourDays().title.also { check(it.manifest.id == pack.header.title) }
@@ -221,6 +216,7 @@ internal class CaseProofsTest {
         const val NOBODY = 3
         const val SIX = 6
         const val PROMPT = "Show me that somebody was still here."
+        val TICKET: Pair<String?, String> = "Tarn" to "The bus was late, so I stood there for a while."
         val no = Op.Say(ContactId("olm"), Body.Text("That says nothing."))
     }
 }

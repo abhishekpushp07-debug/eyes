@@ -4,6 +4,7 @@ import studio.kernel.AssetId
 import studio.script.model.story.Excerpts
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 
 /** From what the writer types to what he reads. */
@@ -28,6 +29,12 @@ internal class FindRulesTest {
         val paper =
             assertNotNull(assertNotNull(title.season.books.of(Excerpts.TABLE)).value.of(AssetId("harbour-report")))
         assertEquals(listOf(212, 9, 0), listOf(paper.pages, paper.count("North-Gate"), paper.count("ines holm")))
+        val packed =
+            title.season.books.packed
+                .getValue("finds")
+                .toString()
+                .lowercase()
+        assertFalse("north" in packed || "ines" in packed, packed)
     }
 
     @Test
@@ -45,7 +52,16 @@ internal class FindRulesTest {
     @Test
     fun aFatherIsNoHusband() {
         assertEquals(emptyList(), faults("\"पति\" = 0"))
+        assertEquals(1, faults("\"पति\" = 0, \"पिता\" = 0").size, "They are two words, and one number is wrong")
         assertEquals(1, faults("\"पिता\" = 0").size)
+    }
+
+    @Test
+    fun oneWordHasOneNumber() {
+        assertEquals(
+            listOf("book/finds.toml:4 \"North Gate\" and \"north-gate\" are one word. Keep one number"),
+            faults("\"North Gate\" = 3, lamp = 1, \"north-gate\" = 9"),
+        )
     }
 
     @Test

@@ -1,0 +1,50 @@
+# The first look: a typed log and a photo.
+
+[[choice]]
+at = "CHECK · When"
+present = "tool"
+missLimit = 3
+[[choice.option]]
+at = "With the cart at 21.32"
+targets = ['message(rae, 08:12, "21.32")']
+[[choice.option]]
+at = "With the cart at 21.04"
+targets = ['message(rae, 08:12, "21.04")']
+[[choice.option]]
+at = "At 21.19"
+targets = ['message(rae, 08:12, "21.19")']
+
+[[art]]
+at = 'message(rae, 08:19, "[photo]")'
+assets = ["store-room"]
+aspect = "4:3"
+alt = "The store room from the corner by the window: a crate, a ladder, a lamp, a dark square on the floor."
+[[art.regions]]
+id = "square"
+shape = "rect"
+coords = [0.69, 0.61, 0.15, 0.10]
+altLabel = "Clean square in the dust"
+[[art.regions]]
+id = "crate"
+shape = "rect"
+coords = [0.01, 0.57, 0.26, 0.28]
+altLabel = "Crate"
+[[art.regions]]
+id = "ladder"
+shape = "rect"
+coords = [0.34, 0.0, 0.28, 1.0]
+altLabel = "Ladder"
+
+[[choice]]
+at = "LOOK · Where did"
+present = "tool"
+missLimit = 3
+[[choice.option]]
+at = "On the clean"
+targets = ["hotspot(store-room, square)"]
+[[choice.option]]
+at = "Where the other"
+targets = ["hotspot(store-room, crate)"]
+[[choice.option]]
+at = "Beside the ladder"
+targets = ["hotspot(store-room, ladder)"]

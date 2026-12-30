@@ -1,0 +1,104 @@
+package studio.apps.casefile
+
+import kotlinx.collections.immutable.persistentListOf
+import org.junit.Test
+import studio.engine.query.CaseFile
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+internal class CaseFileStateTest {
+    private val state = CaseFileState()
+    private val page get() = state.page.value
+
+    private fun keys() = page.sheets.map { it.key }
+
+    private fun unfolded() = page.sheets.filter { it.unfolded }.map { it.day.number }
+
+    @Test
+    fun `the newest day is on top and lies open, and at most three lines are owed`() {
+        state.show(EveningSample.file())
+        assertEquals("10 Mar 2028", keys().first())
+        assertEquals(listOf(EveningSample.LAST), unfolded())
+        assertEquals(EveningSample.file().open.take(SOME), page.open)
+        assertTrue(page.sheets.first().today && page.sheets.drop(ONE).none { it.today })
+    }
+
+    @Test
+    fun `unfolding and choosing a face and coming back keep the place`() {
+        state.show(EveningSample.file())
+        state.fold(EveningSample.date(SOME))
+        val all = Place("4 Mar 2028", OFFSET)
+        state.read(null, all)
+
+        state.choose(EveningSample.olm)
+        assertNull(state.place())
+        assertTrue(page.open.isEmpty() && page.sheets.all { EveningSample.olm in it.day.people })
+        assertEquals(EveningSample.LAST / PAIR, page.sheets.size)
+        val his = Place("8 Mar 2028", EveningSample.NONE)
+        state.read(EveningSample.olm, his)
+        state.fold(EveningSample.date(FACED))
+
+        state.choose(EveningSample.olm)
+        assertEquals(all, state.place())
+        assertEquals(listOf(EveningSample.LAST, FACED, SOME), unfolded())
+
+        state.enter()
+        state.show(EveningSample.file())
+        assertEquals(all, state.place())
+        assertEquals(listOf(EveningSample.LAST, FACED, SOME), unfolded())
+        state.choose(EveningSample.olm)
+        assertEquals(his, state.place())
+        state.choose(EveningSample.tarn)
+        assertEquals(EveningSample.tarn, page.face)
+    }
+
+    @Test
+    fun `a new reveal adds a row and moves nothing that he reads`() {
+        val before = EveningSample.file(days = SOME, open = ONE)
+        state.show(before)
+        val (rows, open) = keys() to page.open
+
+        val today = before.days.last()
+        val longer = today.copy(moments = today.moments.adding(EveningSample.day(FACED).moments.first()))
+        val more = EveningSample.file(open = PAIR).open
+        state.show(before.copy(days = before.days.removing(today).adding(longer), open = more))
+        assertEquals(rows, keys())
+        assertEquals(open, page.open)
+        assertEquals(
+            today.moments,
+            page.sheets
+                .first()
+                .day.moments
+                .dropLast(ONE),
+        )
+
+        state.show(EveningSample.file(days = SOME.inc(), open = PAIR))
+        assertEquals(rows, keys().drop(ONE))
+        assertEquals(listOf(SOME.inc(), SOME), unfolded(), "yesterday still lies open")
+        state.enter()
+        state.show(EveningSample.file(days = SOME.inc(), open = PAIR))
+        assertEquals(more, page.open)
+    }
+
+    @Test
+    fun `a folded day shows what weighs most`() {
+        val day = EveningSample.day(FACED, moments = FACED)
+        state.show(CaseFile(days = persistentListOf(day)))
+        assertEquals(
+            CaseFile.MomentKind.OPENED,
+            page.sheets
+                .single()
+                .line
+                ?.kind,
+        )
+    }
+
+    private companion object {
+        const val ONE = 1
+        const val PAIR = 2
+        const val SOME = 3
+        const val FACED = 6
+        const val OFFSET = 17
+    }
+}

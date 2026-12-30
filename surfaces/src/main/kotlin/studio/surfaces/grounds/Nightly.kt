@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
+import studio.engine.query.OptionView
 import studio.script.model.Contact
 import studio.script.model.ir.Target
 import studio.ui.kit.Studio
@@ -72,13 +73,7 @@ public class NightPlugin(
         host: SurfaceHost<Target>,
     ) {
         val asked = request.interaction
-        val choices =
-            remember(asked) {
-                val last = asked.options.lastOrNull()
-                asked.options
-                    .map { NightChoice(it.index, it.label, pictures.named(it.label).takeIf { _ -> it != last }) }
-                    .toPersistentList()
-            }
+        val choices = remember(asked) { pictures.suspects(asked.options) }
         val night = remember(asked.index) { Animatable(OPEN) }
         val falls = Studio.moves(DUSK_MS)
         LaunchedEffect(night) { night.animateTo(CLOSED, falls) }
@@ -89,6 +84,14 @@ public class NightPlugin(
         const val KIND = "night"
         const val DUSK_MS = 900
     }
+}
+
+/** Everybody he may name has a face, and the last way out has none. */
+internal fun TitlePictures.suspects(options: List<OptionView>): PersistentList<NightChoice> {
+    val last = options.lastOrNull()
+    return options
+        .map { NightChoice(it.index, it.label, named(it.label).takeIf { _ -> it != last }) }
+        .toPersistentList()
 }
 
 /**

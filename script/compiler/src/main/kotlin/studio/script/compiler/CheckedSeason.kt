@@ -100,7 +100,7 @@ internal fun checkBoundSeason(
     authorRules: Path? = null,
 ): CheckedSeason {
     val problems = tree.problems.toMutableList()
-    problems.addAll(CallResolver.check(tree, source.manifest, source.cast))
+    problems.addAll(CallResolver.check(tree, source))
     val episodes = verifyEpisodes(source, tree, problems, history)
     val report = CheckReport.run(source, tree, authorRules)
     problems.addAll(report.problems)

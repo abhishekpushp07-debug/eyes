@@ -48,8 +48,17 @@ internal class BookFixturesTest {
         assertEquals(listOf("meeting", "kiln", "coat", "window"), book.fact.map { it.id.value })
         assertEquals(listOf("kiln"), book.fact.filter { it.lie }.map { it.id.value })
         for (episode in two.checked.episodes) {
-            val packed = episode.pack.tables.toString()
+            val packed = episode.pack.run { "$direction$tables" }
             for (fact in book.fact) assertEquals(false, fact.words in packed, fact.words)
+        }
+    }
+
+    /** A writer who mends a window or a row of the ledger must not take a running evening away from anybody. */
+    @Test
+    fun aMendedBookLeavesARunningEveningAlone() {
+        for (episode in listOf(BookTitle("p53"), two).flatMap { it.checked.episodes }) {
+            val shape = episode.pack.tables.keys
+            assertEquals(emptySet(), shape intersect setOf(WatchTable.NAME, LedgerTable.NAME), episode.pack.header.name)
         }
     }
 

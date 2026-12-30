@@ -5,6 +5,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.EngineFixture
 import studio.engine.sample
+import studio.engine.session.Intent
+import studio.engine.session.SessionState
 import studio.kernel.AssetId
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
@@ -24,6 +26,10 @@ import studio.script.model.story.RadioCall
 
 internal fun orderOf(vararg moves: Pair<String, String>): Order =
     Order(moves.map { (at, what) -> Order.Move(at, what) })
+
+/** The frame after he has given [order], or this one if that cannot be. */
+internal fun SessionState.giving(order: Order): SessionState =
+    copy(viewState = withOrder(Intent.KeepOrder(playback, order, given = true)))
 
 /** One question of one evening that plays [scene]. The options stand in the order of [orders]. */
 internal fun fieldFixture(
