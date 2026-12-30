@@ -99,6 +99,42 @@ internal class PhoneNamesTest {
         assertEquals(talks.first(), back)
     }
 
+    /** He is one man under each of his names, so a heading with an old one follows too. A group belongs to nobody. */
+    @Test
+    fun aHeadingFollowsAnOldNameOfHisAndNeverInAGroup() {
+        val me = people.first { it.kind == ContactKind.ME }
+        val known = with(him) { Contact(id, name, listOf("Old"), kind) }
+        val third = Contact(ContactId("third"), "Third", kind = ContactKind.PERSON)
+
+        fun talk(
+            title: String,
+            vararg members: Contact,
+        ) = ThreadDef(ThreadId(title), title, ThreadKind.CHAT, title, AppId("chat"), members.map { it.id }, true)
+        val talks = listOf(talk("Old", me, known), talk(him.name, me, known, third))
+        val cast = Cast(people.map { if (it.id == him.id) known else it } + third, talks)
+        assertEquals(
+            listOf("Papa", him.name),
+            title
+                .copy(cast = cast)
+                .on(hers)
+                .cast.threads
+                .map { it.title },
+        )
+    }
+
+    @Test
+    fun aNameSavedHereThatWasAnOldOneStandsOnce() {
+        val known = with(him) { Contact(id, name, listOf("Papa", "Old", name), kind) }
+        val cast = Cast(people.map { if (it.id == him.id) known else it }, title.cast.threads)
+        val seen =
+            title
+                .copy(cast = cast)
+                .on(hers)
+                .cast.contacts
+                .first { it.id == him.id }
+        assertEquals("Papa" to listOf("Old", him.name), seen.name to seen.aliases)
+    }
+
     @Test
     fun aPhoneWithoutNamesOfItsOwnShowsTheTitleAsItIs() {
         assertSame(title, title.on(his))
