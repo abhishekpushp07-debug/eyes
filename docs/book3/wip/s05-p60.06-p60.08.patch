@@ -1,3 +1,4 @@
+# base 82e3ecdd3 · P60.06, P60.08 (new pockets) · compiled once; 29 tests, 7 red, each read in resume/s05.md · git apply takes it as it is
 diff --git a/script/cli/src/main/kotlin/studio/script/cli/ReleasedTitle.kt b/script/cli/src/main/kotlin/studio/script/cli/ReleasedTitle.kt
 index 7c9f9ba84..06ff4c17d 100644
 --- a/script/cli/src/main/kotlin/studio/script/cli/ReleasedTitle.kt
