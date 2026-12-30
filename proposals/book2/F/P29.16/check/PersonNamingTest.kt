@@ -2,14 +2,19 @@ package check
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
 import studio.apps.chat.ChatRoute
 import studio.apps.chat.info.PersonPage.Host
 import studio.apps.chat.info.PersonPage.Named
 import studio.apps.chat.info.PersonPage.Person
 import studio.apps.chat.info.PersonPage.Thread
 import studio.apps.chat.info.PersonPage.Visible
+import studio.apps.chat.live.StrangerStrip
 import studio.apps.chat.skin.SenderKind
 import studio.engine.world.Naming
 import studio.kernel.AppId
@@ -18,6 +23,7 @@ import studio.kernel.ThreadId
 import studio.script.model.ContactKind
 import studio.script.model.Identity
 import studio.script.model.NumberId
+import studio.script.model.StrangerPolicy
 import studio.script.model.ir.SysEvent
 
 class PersonNamingTest {
@@ -27,6 +33,10 @@ class PersonNamingTest {
     private val identity = Identity(NumberId("••17"), "group-only", false, ContactKind.UNKNOWN_NUMBER)
     private val cast = mapOf(me to Person(owner, SenderKind.PERSON), peer to Person(identity, SenderKind.UNKNOWN))
     private val initial = assertNotNull(Naming.start(cast.mapValues { it.value.identity }))
+    private val chat = ThreadId("chat")
+    private val sms = ThreadId("sms")
+    private val direct = mapOf(chat to Thread(AppId("a"), "A", peer), sms to Thread(AppId("b"), "B", peer))
+    private val policy = assertNotNull(StrangerPolicy.Refused.from("local"))
 
     // Synthetic title pattern. Pass its decoded captures to the same event reducer as the engine.
     private fun decode(line: String): Named? {
@@ -81,5 +91,84 @@ class PersonNamingTest {
         visit.open(before.rows.single())
         visit.open(current.rows.single())
         assertEquals(listOf<Pair<AppId, ChatRoute>>(host to ChatRoute.Thread(source)), taps)
+    }
+
+    @Test fun namingRevokesBothStrangerDialogsEvenIfUnsavedOrVisuallyUnchanged() {
+        val host = Host { _, _ -> error("stale navigation") }
+        val before = Visible(cast, direct)
+        for (button in StrangerStrip.Button.entries) {
+            for (line in listOf("••17|Now|false", "••17|••17|true")) {
+                val previous = assertNotNull(host.show(before.conversation(chat) { it.masked }, policy) { true })
+                val strip = assertNotNull(previous.strip)
+                val queued = strip::press
+                queued(button)
+                val stale = assertNotNull(strip.overlay)
+                val stamp = assertNotNull(decode(line))
+                val after = Visible(cast, direct, named = mapOf(peer to stamp))
+                val current = assertNotNull(host.show(after.conversation(chat) { it.masked }, policy) { true })
+                assertEquals(stamp.revealedName, current.page.heading)
+                assertEquals(current.page.heading, after.conversation(sms) { it.masked }?.heading)
+                assertEquals(current.page.heading, after.page(peer) { it.masked }?.heading)
+                assertNull(current.strip)
+                assertTrue(strip.buttons.isEmpty())
+                assertNull(strip.overlay)
+                if (stale is StrangerStrip.ConfirmBlock) strip.confirm(stale)
+                strip.close(stale)
+                queued(button)
+                previous.open(previous.page.rows.first())
+                assertNull(strip.overlay)
+                assertEquals("••17", previous.page.heading)
+                val rewind = assertNotNull(host.show(before.conversation(sms) { it.masked }, policy) { true })
+                val fresh = assertNotNull(rewind.strip)
+                previous.close()
+                current.close()
+                fresh.press(button)
+                val shown = assertNotNull(fresh.overlay)
+                fresh.close(stale)
+                assertSame(shown, fresh.overlay)
+                rewind.close()
+                assertNull(fresh.overlay)
+                assertFalse(fresh.enabled)
+            }
+        }
+    }
+
+    @Test fun onlyRevealedDirectUnknownPeersCanPresentControls() {
+        val host = Host { _, _ -> error("unexpected navigation") }
+        val group = ThreadId("group")
+        val view = Visible(cast, direct + (group to Thread(AppId("a"), "G", null, setOf(me, peer))))
+        assertNull(view.conversation(group) { it.masked })
+        assertNull(view.conversation(ThreadId("hidden")) { it.masked })
+        assertNull(assertNotNull(host.show(view.page(peer) { it.masked }, policy) { true }).strip)
+        val page = assertNotNull(view.conversation(chat) { it.masked })
+        assertFalse(assertNotNull(host.show(page) { true }?.strip).enabled)
+        assertTrue(assertNotNull(host.show(page, StrangerPolicy.Hidden) { true }?.strip).buttons.isEmpty())
+        val strip = assertNotNull(host.show(page, policy) { true }?.strip)
+        strip.press(StrangerStrip.Button.ADD)
+        assertEquals(identity.number, assertIs<StrangerStrip.ReadOnlyContact>(strip.overlay).number)
+        val service = Visible(cast + (peer to Person(identity, SenderKind.SERVICE)), direct)
+        assertNull(host.show(service.conversation(chat) { it.masked }, policy) { true })
+        assertNull(strip.overlay)
+        assertFalse(strip.enabled)
+        val saved = Visible(cast + (peer to Person(identity.copy(saved = true), SenderKind.UNKNOWN)), direct)
+        assertNull(assertNotNull(host.show(saved.conversation(sms) { it.masked }, policy) { true }).strip)
+    }
+
+    @Test fun dispatchDetachesTheStripBeforeNavigationButRejectedTapsKeepIt() {
+        val page = assertNotNull(Visible(cast, direct).conversation(chat) { it.masked })
+        lateinit var strip: StrangerStrip
+        val taps = mutableListOf<Pair<AppId, ChatRoute>>()
+        val host = Host { app, route ->
+            assertNull(strip.overlay)
+            assertFalse(strip.enabled)
+            taps.add(app to route)
+        }
+        val visit = assertNotNull(host.show(page, policy) { it.app == AppId("b") })
+        strip = assertNotNull(visit.strip)
+        visit.open(page.rows.first())
+        assertTrue(strip.enabled)
+        visit.open(page.rows.last())
+        visit.open(page.rows.last())
+        assertEquals(listOf<Pair<AppId, ChatRoute>>(AppId("b") to ChatRoute.Thread(sms)), taps)
     }
 }

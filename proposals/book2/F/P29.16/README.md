@@ -8,8 +8,27 @@ The menu uses `owner`. All app entry points use `page` for the same cast ID. Sup
 
 `Visible` snapshots its inputs, including group membership. Build a new view after a reveal, rewind or profile change. Resolve the current page by `contact` even if two people have the same heading.
 
-Keep one `PersonPage.Host(host.nav::open)` per phone host. On the UI thread call `show(page, accepts)` on each visit or snapshot replacement, including a missing page. Bind each row to that visit's `open(row)` and call `visit.close()` when the screen loses ownership. The host must confirm foreground access and the currently revealed app and route in `accepts`. For media it must verify the exact episode and sequence in the target thread. Reject ambiguous destinations because `ChatRoute.Media` carries only thread and sequence. Each successful tap retires the visit before dispatch. Calls stay visible as separate proposals and cannot open while LOG_ROW is held.
+Keep one `PersonPage.Host(host.nav::open)` per phone host. On the UI thread install each new visit or reveal snapshot,
+including a missing page. Use `host.show(visible.page(id, format), accepts = accepts)` for a read-only page.
+For an open direct conversation use `host.show(visible.conversation(thread, format), policy, accepts)`.
+Render `visit.page.heading` in the header and bind `visit.strip` to the oldest history item when present.
+Only an unsaved UNKNOWN sender with a number and no revealed name gets a strip. The policy defaults to disabled.
+Replacing a visit detaches its strip before installing the next one. Always replace on naming, even if the name
+looks like the old mask or the contact stays unsaved. A rewind gets fresh controls.
+
+Bind each row to that visit's `open(row)` and call `visit.close()` when the screen loses ownership.
+The host must confirm foreground access and the currently revealed app and route in `accepts`.
+For media it must verify the exact episode and sequence in the target thread. Reject ambiguous destinations
+because `ChatRoute.Media` carries only thread and sequence. Each successful tap retires the visit before dispatch.
+Calls stay visible as separate proposals and cannot open while LOG_ROW is held.
 
 To reproduce the old stale tap, retain a callback for the first thread, reopen the same page instance and invoke the old callback. Previously the old page accepted its own row. `reopeningTheSamePageRevokesBothTheOldTapAndItsDisposal` now checks that only the new visit opens the second thread, exactly once.
 
-From the checkout root use JDK 21 and LIB and SERIAL as in P29.04. Run `bash proposals/book2/F/P29.16/check.sh`. The synthetic JVM check compiles P29.03 service classification, P29.04 identity, P29.15 naming, the model's frozen collections and ChatRoutes.kt with the Compose annotation removed. It extracts ContactKind and SysEvent from the model sources. A synthetic pattern decodes named groups into SysEvent fields for these tests. Production pattern decoding and wire serialization remain open. The two heading fixtures prepare saved and unsaved cases only. Real Mini data, live cast, log and navigator adapters, Compose rendering and Android SHOT remain open.
+From the checkout root use JDK 21 and LIB and SERIAL as in P29.04. Run `bash proposals/book2/F/P29.16/check.sh`.
+The synthetic JVM check compiles P29.03 sender classification, P29.04 identity, P29.14 policy and strip,
+P29.15 Naming.kt, ID serializers, frozen collections and ChatRoutes.kt with the Compose annotation removed.
+It extracts Contact, TypingProfile, ContactKind and SysEvent from the model sources. To reproduce stale callbacks,
+open Block or Add, reveal a name and invoke the old confirmation, close or tap. PersonNamingTest checks both dialogs,
+cross-messenger headings, rewind and navigation disposal. The pattern is synthetic. Production decoding, wire
+serialization, Mini data, live cast, log and navigator adapters, Compose rendering and Android SHOT remain open.
+PersonPageShotsTest checks only the two heading arguments.

@@ -1,6 +1,7 @@
 package studio.apps.chat.info
 
 import studio.apps.chat.ChatRoute
+import studio.apps.chat.live.StrangerStrip
 import studio.apps.chat.skin.SenderKind
 import studio.kernel.AppId
 import studio.kernel.ContactId
@@ -8,9 +9,15 @@ import studio.kernel.ThreadId
 import studio.script.model.ContactKind
 import studio.script.model.Identity
 import studio.script.model.NumberId
+import studio.script.model.StrangerPolicy
 
 /** Render one reveal snapshot. A tap must go through the page that is current at dispatch. */
-internal class PersonPage private constructor(val contact: ContactId, val heading: String, val rows: List<Row>) {
+internal class PersonPage private constructor(
+    val contact: ContactId,
+    val heading: String,
+    val rows: List<Row>,
+    private val stranger: NumberId?,
+) {
     sealed interface Route {
         val app: AppId
 
@@ -25,14 +32,27 @@ internal class PersonPage private constructor(val contact: ContactId, val headin
     class Host(private val navigate: (AppId, ChatRoute) -> Unit) {
         private var current: Visit? = null
 
-        fun show(page: PersonPage?, accepts: (Route) -> Boolean): Visit? {
-            current = page?.let { Visit(it, accepts) }
+        fun show(
+            page: PersonPage?,
+            policy: StrangerPolicy = StrangerPolicy.Disabled,
+            accepts: (Route) -> Boolean,
+        ): Visit? {
+            current?.close()
+            current = page?.let { Visit(it, policy, accepts) }
             return current
         }
 
-        inner class Visit internal constructor(private val page: PersonPage, private val accepts: (Route) -> Boolean) {
+        inner class Visit internal constructor(
+            val page: PersonPage,
+            policy: StrangerPolicy,
+            private val accepts: (Route) -> Boolean,
+        ) {
+            val strip = page.stranger?.let { StrangerStrip(it, policy) }
+
             fun close() {
-                if (current === this) current = null
+                if (current !== this) return
+                strip?.detach()
+                current = null
             }
 
             fun open(row: Row) {
@@ -101,12 +121,24 @@ internal class PersonPage private constructor(val contact: ContactId, val headin
 
         fun owner(format: (NumberId) -> String): PersonPage? = ownerId?.let { page(it, format) }
 
-        fun page(id: ContactId, format: (NumberId) -> String): PersonPage? {
+        fun page(id: ContactId, format: (NumberId) -> String): PersonPage? = project(id, false, format)
+
+        /** Only a revealed direct thread can present the strip. The standalone person page stays read-only. */
+        fun conversation(thread: ThreadId, format: (NumberId) -> String): PersonPage? =
+            threads[thread]?.peer?.let { project(it, true, format) }
+
+        private fun project(id: ContactId, directVisit: Boolean, format: (NumberId) -> String): PersonPage? {
             val person = people[id] ?: return null
-            if (person.kind == SenderKind.SERVICE || person.identity.kind == ContactKind.SYSTEM) return null
-            val name = names[id]?.revealedName ?: person.identity.label(false, "", format)
-            if (name.isNullOrBlank()) return null
+            if (person.kind == SenderKind.SERVICE || person.kind == SenderKind.SYSTEM ||
+                person.identity.kind == ContactKind.SYSTEM) return null
             val owner = ownerId ?: return null
+            val revealed = if (id == owner) null else names[id]?.revealedName
+            val name = revealed ?: person.identity.label(false, "", format)
+            if (name.isNullOrBlank()) return null
+            val stranger = person.identity.number?.takeIf {
+                directVisit && id != owner && person.kind == SenderKind.UNKNOWN && !person.identity.saved &&
+                    revealed == null
+            }
             val shared = threads.filterValues { it.peer == null && id in it.members && owner in it.members }
             val direct = threads.filterValues { it.peer == id }
             val rows = buildList {
@@ -124,7 +156,7 @@ internal class PersonPage private constructor(val contact: ContactId, val headin
                 }
                 for ((thread, item) in shared) add(Row(item.label, Route.Conversation(item.app, thread)))
             }
-            return PersonPage(id, name, rows)
+            return PersonPage(id, name, rows, stranger)
         }
     }
 }
