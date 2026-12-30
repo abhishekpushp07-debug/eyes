@@ -1,21 +1,22 @@
-The 27 breaks that their own class did not notice, stand of 30 December 2026, 12:25 UTC, on 21e0e46d2. sw.py puts all of them in as switches
-(it writes Brk.kt, delete that afterwards), near.sh runs each against its neighbours. Untouched code with the switches in: 1512 tests of the whole module green.
+The 27 breaks that their own class did not notice. All are noticed since 30 December 2026: the untouched code with the switches in was green, then each
+break ran alone and one test was red. sw.py puts them in as switches again (it writes Brk.kt, delete that afterwards; 101 to 112 break NoteNeeds.kt and
+WaitsFor.kt). near.sh is the older list of neighbours.
 
-CLOSED, another class catches it, no new test needed (6)
- 1  markedWordsAreReadWithTheirSigns (whole module)          6  everyNearlyRightAnswerIsRefusedWithAForm (whole module)
-13  aPlaceInAPictureAWordAMomentAndALineAreBound            16  aClipNobodyHasWarnsAtItsLineAndStopsARelease
-17  aFileNobodyHasIsRefusedAsInFile                         18  both of the last two
-OPEN, no test of the whole module notices it, needs a test (1)
-12  span(.., .., "two words"): the third word of a span must be one id
-OPEN, never run against its neighbours (20): 19 23 26 31 33 36 48 49 54 59 60 62 66 68 69 71 72 74 75 86. No test is written yet. What each test would say:
-19 a recording that a message carries and an answer names is asked for once   23 a picture from a table keeps the shape of its file
-26 a linked file is not taken (it is a sentence of P51.02)                     31 a rule with a TODO in it is named and the others go on
-33 the owner writes on her phone after the guest gave it back                  36 a date said on a later day of the chapter is held against that day
-48 "Hello" and "Bye" as one answer is no speech (the old debt P51.08)          49 an answer "" sends no empty message
-54 speech in quotes in a scene, before any chat is open, is said               59 [voice note, 99999999.00]     60 [0 photos]
-62 [photographer unknown], [filed] get no warning                              66 two photos in one line name the line once
-68 69 71 72 a [[choice]] without deadline, onTimeout or the tool does not meet its note      74 a tool word that is bound as a card is no thing nobody built
-75 an object to turn stands in the page of needs                               86 a row of the second season with the same episode number
+NOTICED BY ANOTHER CLASS, no new test (10)
+ 1  markedWordsAreReadWithTheirSigns                          6  everyNearlyRightAnswerIsRefusedWithAForm
+13  aPlaceInAPictureAWordAMomentAndALineAreBound             16  aClipNobodyHasWarnsAtItsLineAndStopsARelease
+17  aFileNobodyHasIsRefusedAsInFile                          18  both of the last two
+26  TitleWalkerTest.ignoresLinksToFilesAndDirectoriesOutsideTheTitle
+48  49  54  SayModeTest.wholeQuotesAreSpeechAndEverythingElseIsAnAct
+A TEST WAS WRITTEN (17)
+P51.03  31 SeasonRulesTest.aRuleThatIsStillToBeWrittenStopsNobodyElses
+P51.06  12 TargetHeadsTest.aNearMissIsRefusedAndNeverBreaks (a row)
+P51.08  59 60 62 MediaTagsTest.aNumberNobodyMeansIsNamedAndAnOrdinaryWordIsNot
+P51.10  19 StoryAssetsTest.aRecordingThatIsSentAndPointedIntoIsAskedForOnce   23 .aPictureThatIsNamedLikeTheFilmDoesNotPassForIt (a line)
+P51.12  66 NeedsTableTest.twoPicturesOfOneLineNameItOnce   74 .aWordThatIsBoundAsACardIsNoToolThatIsMissing   75 .anObjectToTurnStandsOnThePageWithItsLine
+        68 69 WaitsForTest.whatIsBoundAndPlaysIsNotWarnedOf   71 NoteNeedsTest.aFilmIsAnsweredByAFilmOnly   72 .whatTheMessageSaysToTypeIsEnough
+        86 WaitsForRowsTest.aRowOfAnotherSeasonSaysNothingOfThisOne (its row stood at a line that met nothing in either season)
+P51.23  33 ContinuityTest.anOwnerWhoWritesOnAPhoneThatAGuestHasIsFound (a case)   36 .aTimeToldAboutACallThatItsOwnLineContradictsIsFound (a case)
 
 SEEN ON THE WAY, read in the code, not proved by a run
 - StoryAssets.kt, answers(): in the older blocks every text counts as an answer, also hints, alt and missLine. hints = ["Which thing(s) did he move?"]

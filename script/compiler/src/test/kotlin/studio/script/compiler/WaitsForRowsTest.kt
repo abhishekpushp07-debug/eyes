@@ -69,7 +69,7 @@ internal class WaitsForRowsTest : WaitsForSample() {
     /** A line of the second season is not a line of the first one. */
     @Test
     fun aRowOfAnotherSeasonSaysNothingOfThisOne() {
-        val story = SmallTitle("@ Tove\n06:05 Tove: The key is gone\n# DRAFT: D01\n@ Rask")
+        val story = SmallTitle("@ Tove\n# DRAFT: D01\n06:05 Tove: The key is gone")
         val root = story.source.titleDir
         root.resolve("seasons/s1").toFile().copyRecursively(root.resolve("seasons/s2").toFile())
         val title = root.resolve("title.toml")
@@ -79,7 +79,7 @@ internal class WaitsForRowsTest : WaitsForSample() {
         Files.writeString(title, one.replace(season, season + later))
         val row = row("a draft kept on one phone", "text") + "at = 's2 e1 message(tove, 06:05, \"The key\")'\n"
         assertEquals(
-            listOf("book/needs.toml:1", "STOP e1.story:4", "STOP seasons/s2/e1.story:4"),
+            listOf("STOP e1.story:3"),
             told(row, true, story).map { it.substringBefore(": ") },
         )
     }
@@ -180,6 +180,8 @@ internal class WaitsForRowsTest : WaitsForSample() {
         val text = Files.readString(page)
         assertContains(text, "[[need]]")
         // The page of the intake sends her here to read what she has to type.
-        for (row in Abilities.rows.filter { it.how != null }) assertContains(text.replace("`", ""), "| ${row.words} | ${row.how} |")
+        for (row in Abilities.rows.filter { it.how != null }) {
+            assertContains(text.replace("`", ""), "| ${row.words} | ${row.how} |")
+        }
     }
 }

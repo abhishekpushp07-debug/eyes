@@ -1,4 +1,5 @@
-reach-4 (AUDIT-5, P51.10), half built in the WIP commit beside this file. NOTHING OF IT HAS COMPILED, no test has run.
+Built and tested on 30 December 2026. Two things differ from the plan below: how.call stays with phase 64, because hand = "call" is refused without an app
+of the kind "calls" and a release refuses that app until P64.17; and WaitsFor.unbound gives the page its list, so that there is one judge.
 Built, uncompiled: NoteNeeds.kt (cut out of EpisodeNeeds.kt): how.call is met by [[stage]] hand = "call", realtime by [[stage]] realtime, locked by a [[lock]] of the
  chapter, fuse by deadline or ring, silence by onTimeout or ringout. SCREEN call (a call on the line) is a row of its own, the app "calls" waits for P64.17.
  abilities.tsv: ready now PHONE away/change/same, NOTE fuse/silence/how.call/how.search.exact/realtime/locked, SCREEN call; new column 5 says what to type.
