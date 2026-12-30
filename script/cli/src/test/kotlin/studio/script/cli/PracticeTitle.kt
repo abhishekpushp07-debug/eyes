@@ -34,6 +34,9 @@ import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.assertEquals
 
+/** The same title with another `title.pack`. */
+internal fun TitleFolder.with(pack: TitlePack) = TitleFolder(pack, files + (TITLE_PACK to pack.encode()))
+
 /** The mini title with what it is too small to have: pictures, files, places, people and old messages of each episode. */
 internal object PracticeTitle {
     const val FIRST = "s1/e01"

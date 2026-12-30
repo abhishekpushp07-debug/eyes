@@ -154,21 +154,34 @@ internal suspend fun PackSource.restore(
     }
 }
 
-/** A corrected build must not cost him his evening: he finishes the episode in the edition in which he began it. */
+/**
+ * A corrected build must not cost him his evening: he finishes the episode in the edition in which he began it, and finds
+ * its end as he left it as long as the next one has not begun.
+ */
 private suspend fun PackSource.begun(
     title: TitlePack,
     installed: EpisodePack,
     file: SaveFile?,
     seed: Long,
 ): Outcome<Restored>? {
-    val current = file?.current ?: return null
-    if (current.structureHash.isEmpty() || current.update(installed) != Update.RESTART) return null
-    val pack = earlier(current.key, current.structureHash)?.takeIf { it.isEpisode(current.key) } ?: return null
+    val edition = file?.playedIn(installed)?.takeIf { it.isNotEmpty() } ?: return null
+    val key = installed.header.run { EpisodeKey(title.manifest.id, season, episode) }
+    val pack = earlier(key, edition)?.takeIf { it.isEpisode(key) } ?: return null
     // An edition in which his answers do not play is as good as none. Then he starts the installed one again.
     val restored =
         rebuild(title, pack, file, seed).takeIf { it is Outcome.Ok && it.value.notice == null } ?: return null
     (this as? CachedPacks)?.begun = pack
     return restored
+}
+
+/** The edition of the episode on his screen, if it is not the installed one. */
+private fun SaveFile.playedIn(installed: EpisodePack): String? {
+    val now =
+        current ?: return season.results
+            .lastOrNull()
+            ?.edition
+            ?.takeIf { it != installed.header.structureHash }
+    return now.structureHash.takeIf { now.update(installed) == Update.RESTART }
 }
 
 internal fun EpisodePack.isEpisode(key: EpisodeKey): Boolean =

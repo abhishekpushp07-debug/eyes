@@ -37,12 +37,14 @@ public class SimStudio(
         request: SimRequest,
         directory: Path? = null,
     ): SimSummary {
-        val played = play(request) ?: return SimSummary(ZERO, request.runs, FIRST, ZERO)
-        val report = directory ?: root.resolve("build/reports/sim").resolve(played.id)
-        played.result.write(report, request)
-        val torn = played.episodes.indices.count { !played.inputs.agree(it.inc(), Rng(request.seed)) }
-        val summary = played.result.summary(request)
-        return summary.copy(failures = summary.failures.copy(rules = summary.failures.rules + torn))
+        val staged = stage(request) ?: return SimSummary(ZERO, request.runs, FIRST, ZERO)
+        val result = staged.playtest.run(request.runs, request.seed)
+        val title = staged.inputs.title.manifest.id.value
+        val report = directory ?: root.resolve("build/reports/sim").resolve(title)
+        result.write(report, request)
+        val summary = result.summary(request)
+        val broken = summary.failures.rules + staged.torn(request.seed)
+        return summary.copy(failures = summary.failures.copy(rules = broken))
     }
 
     /**
@@ -52,22 +54,25 @@ public class SimStudio(
     public fun through(
         request: SimRequest,
         closed: Set<String> = emptySet(),
-    ): List<String>? =
-        play(request)?.run {
-            result.unfinished(episodes, closed.filterTo(mutableSetOf()) { it.substringBefore(':') !in later }) +
-                FairMedia(inputs.title, episodes).unfair(request.runs, request.seed)
-        }
+    ): List<String>? = seasons(request, closed)?.unfinished
 
-    private class Played(
+    /** The same seasons, episode by episode. Whichever got stuck is played again from its seed alone. */
+    public fun seasons(
+        request: SimRequest,
+        closed: Set<String> = emptySet(),
+    ): ThroughEpisode? =
+        stage(request)?.run { RobotRound(inputs.title, episodes, playtest).play(request, closed, torn(request.seed)) }
+
+    private class Staged(
         val inputs: CompiledInputs,
         val episodes: List<LoweredEpisode>,
-        val result: PlaytestResult,
+        val playtest: Playtest,
     ) {
-        val id: String get() = inputs.title.manifest.id.value
-        val later: List<String> get() = inputs.episodes.drop(episodes.size).map { it.address }
+        /** Episodes in which it matters which phone he takes up first. */
+        fun torn(seed: Long): Int = episodes.indices.count { !inputs.agree(it.inc(), Rng(seed)) }
     }
 
-    private fun play(request: SimRequest): Played? {
+    private fun stage(request: SimRequest): Staged? {
         val inputs = input(request.title) ?: return null
         val id = inputs.title.manifest.id.value
         val author = source(id)
@@ -82,7 +87,7 @@ public class SimStudio(
                 LoweredEpisode(pack, written.sources)
             }
         val playtest = Playtest(inputs.title, selected, EndingRules.from(rules.endings), rules.season)
-        return Played(inputs, selected, playtest.run(request.runs, request.seed))
+        return Staged(inputs, selected, playtest)
     }
 
     public fun step(

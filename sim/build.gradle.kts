@@ -43,7 +43,7 @@ tasks.withType<Test>().configureEach {
                     "_fixtures/p69/**/*.toml",
                     "_fixtures/p69/seasons/**",
                 )
-                include("_fixtures/p62/**")
+                include("_fixtures/p62/**", "_fixtures/p70/**", "_fixtures/p72/**", "_fixtures/p75/**")
                 exclude("**/builders/**")
             },
         ).withPathSensitivity(PathSensitivity.RELATIVE)

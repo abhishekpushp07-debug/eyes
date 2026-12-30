@@ -17,13 +17,15 @@ import studio.script.model.ir.FileDef
 import studio.script.model.ir.FileDirectory
 import studio.script.model.ir.SeedHistory
 import studio.script.model.pack.TitlePack
+import studio.script.model.story.EndingTable
 
 /**
  * `title.pack` without its later episodes. What the engine reads by type is cut by type: the row of an episode in the
  * manifest and the catalog, a file that comes from a left-out episode or opens in one, old messages of a thread only such
  * an episode opens or of a day after the last released one, and a place or a picture only such an episode names. A file
  * that is open from the start stays, because a released episode must play as it does in the whole title. The cast and the
- * lexicon stay too: any released line may need them. Every table this program does not know goes through [LaterRows].
+ * lexicon stay too: any released line may need them. The table of endings goes as a whole until the season it closes is
+ * released to its last episode. Every table this program does not know goes through [LaterRows].
  * What it cannot decide it keeps, and counts in [notes].
  */
 internal class TitleCut(
@@ -35,6 +37,9 @@ internal class TitleCut(
     private val saidLater = gone.flatMapTo(mutableSetOf()) { it.words }
     private val episodes = Names.apart(kept.flatMap { it.names }, gone.flatMap { it.names })
     private val pins = split((kept + gone).flatMap { it.pins })
+    private val endings = EndingTable.TABLE.of(whole)
+    private val ended =
+        endings != null && endings.areReached(kept.map { it.number }, gone.map { it.number })
 
     val title: TitlePack
     val notes: List<String>
@@ -53,6 +58,7 @@ internal class TitleCut(
                     seeds = seeds,
                     places = whole.places - places.gone,
                     assets = emptyMap(),
+                    tables = if (endings == null) whole.tables else whole.tables - ENDINGS,
                 ).json()
         val listed = typed.mapValues { (key, value) -> if (key in LISTS) seasons(value.jsonObject) else value }
         val assets = split(whole.assets.keys, JsonObject(listed.filterKeys { it in TYPED }).words(plainKeys = false))
@@ -60,12 +66,14 @@ internal class TitleCut(
         val people = split(whole.cast.contacts.map { it.id.value })
         val rows = LaterRows(episodes, listOf(people, threads, places, pins, assets, digests).reduce(Names::plus))
         val shown = JsonObject(listed.mapValues { (key, value) -> if (key in TYPED) value else rows.tables(value) })
-        title = Json.decodeFromJsonElement(TitlePack.serializer(), shown.with(PICTURES, pictures(shown)))
+        val short = Json.decodeFromJsonElement(TitlePack.serializer(), shown.with(PICTURES, pictures(shown)))
+        title = if (ended) short.copy(tables = short.tables + whole.tables.filterKeys { it == ENDINGS }) else short
+        val names = if (ended) NONE else endings?.endings.orEmpty().size
         notes =
-            if (gone.isEmpty()) {
+            if (gone.isEmpty() && names == NONE) {
                 emptyList()
             } else {
-                listOf(leftOut(rows.cut)) +
+                listOf(leftOut(rows.cut + names)) +
                     undecided(shown, rows, talks.size - threads.kept.size)
             }
     }
@@ -170,13 +178,19 @@ internal class TitleCut(
                 .orEmpty()
                 .count { it.thread.value in saidLater }
         val places = JsonObject(title - setOf("cast", PICTURES)).mapValues { rows.left(it.value.words()) }
+        val tables = (title - TYPED).values.filterIsInstance<JsonObject>().flatMap { it.entries }
         return listOf(
             people to "people of the cast are named by no released episode, and their names are in the build",
             threads to "threads of the cast are named by no released episode, and their titles are in the build",
             shared to "old messages stand in threads that a later episode names too",
         ).plus(places.map { (key, count) -> count to "names from later episodes still stand in $key" })
             .plus(kept.map { rows.left(it.words) to "names from later episodes still stand in ${it.slot}" })
-            .filter { (count, _) -> count > NONE }
+            .plus(
+                tables.map { (name, table) ->
+                    rows.unsure(table) to
+                        "rows of $name name no episode, and they are in the build"
+                },
+            ).filter { (count, _) -> count > NONE }
             .map { (count, what) -> "Please look: $count $what" }
     }
 
@@ -184,10 +198,17 @@ internal class TitleCut(
         const val NONE = 0
         const val LAST_MINUTE = 1439
         const val PICTURES = "assets"
+        val ENDINGS = EndingTable.TABLE.name
         val LISTS = setOf("manifest", "catalog")
         val TYPED = LISTS + setOf("cast", "lexicon", "places", PICTURES, "release", "contentHash", "seeds", "files")
     }
 }
+
+/** The table names its last episode without a season. While a left-out one has that number too, nothing is told. */
+internal fun EndingTable.areReached(
+    kept: Collection<Int>,
+    gone: Collection<Int>,
+): Boolean = after in kept && after !in gone
 
 internal fun TitlePack.json() = Json.encodeToJsonElement(TitlePack.serializer(), this).jsonObject
 

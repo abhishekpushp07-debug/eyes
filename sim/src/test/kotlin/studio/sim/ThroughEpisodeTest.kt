@@ -1,22 +1,35 @@
 package studio.sim
 
 import studio.engine.world.World
+import studio.kernel.AssetId
 import studio.kernel.FlagExpr
 import studio.kernel.FlagId
+import studio.kernel.PinId
 import studio.kernel.SourceRef
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.OpSourceMap
 import studio.script.model.ir.Body
+import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
+import studio.script.model.ir.Target
+import studio.script.model.story.FilmDef
+import studio.script.model.story.FilmSize
+import studio.script.model.story.FilmStills
+import studio.script.model.story.FilmStrip
+import studio.script.model.story.FilmTable
 import studio.testkit.Fixtures
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.time.TimeSource
 
 @Suppress("MagicNumber") // Seasons, seeds and lines of the made-up episode.
 internal class ThroughEpisodeTest {
@@ -72,5 +85,89 @@ internal class ThroughEpisodeTest {
         val twice = LoweredEpisode(first.pack, first.sources)
         val played = Playtest(title, listOf(twice), emptyList()).run(1, 1).unfinished(listOf(twice))
         assertContains(played.joinToString("\n"), "is never given")
+    }
+
+    @Test
+    fun tenThousandSeasonsThroughTheSecondEpisodeAndNothingOfTheThird() {
+        val start = TimeSource.Monotonic.markNow()
+        val through = assertNotNull(SimStudio(Fixtures.repoRoot()).seasons(SimRequest("p75", 10_000, 60, 2)))
+        System.out.appendLine("10,000 seasons through episode 2 in ${start.elapsedNow().inWholeMilliseconds} ms")
+        assertEquals(Triple("p75", 2, 10_000), Triple(through.title, through.through, through.seasons))
+        assertEquals(
+            listOf("s1.e1", "s1.e2").map { EpisodeThrough(it, 10_000, emptyList(), emptyList(), emptyList()) },
+            through.episodes,
+        )
+        assertEquals(OpenPlaces(emptyList(), SimulationFailures()), through.open)
+        assertNull(SimStudio(Fixtures.repoRoot()).seasons(SimRequest("p75", 1, 60, 0)))
+    }
+
+    @Test
+    fun whatNobodyEntersAndWhatNobodyGivesStandsInTheRowOfItsEpisode() {
+        val hidden = OptionDef("Show it", targets = listOf(Target.Pin(PinId("nowhere"))))
+        val door = Op.JumpUnless(FlagExpr(listOf(FlagExpr.Term(FlagId("NOBODY_SETS_IT"), false))), 3)
+        val ops = listOf(Op.Ask(0), door, Op.Ask(1), Op.Lock("End", true))
+        val told = episode(ops, listOf(OptionDef("Told once")))
+        val tool = OptionDef("Open", targets = listOf(Target.Pick(0)))
+        val doors = InteractionDef(Presentation.TOOL, null, Resolution.RETRY, "?", null, listOf(tool, hidden))
+        val source = told.copy(pack = EpisodePack(told.pack.header, ops, listOf(doors) + told.pack.interactions))
+        val row = Playtest(title, listOf(source), emptyList()).run(40, 1).through(listOf(source)).single()
+        assertEquals(40 to 40, row.entered to row.ended)
+        assertEquals(listOf(30), row.unseen)
+        assertEquals(listOf(OpenAnswer(10, 2)), row.unanswered, "nobody was asked the question on line 30")
+    }
+
+    @Test
+    fun aSeasonThatStoodStillPlaysAgainFromItsSeedAlone() {
+        val ways = List(5) { OptionDef("$it") }
+        val wrong = OptionDef("No", result = ChoiceResult.WRONG)
+        val source = episode(listOf(Op.Ask(0), Op.Ask(1), Op.Lock("End", true)), ways).withQuestion(wrong)
+        val playtest = Playtest(title, listOf(source), emptyList())
+
+        fun played(seed: Long) =
+            RobotRound(title, listOf(source), playtest).play(SimRequest("mini", 200, seed, 1)).episodes.single()
+        val row = played(60)
+        assertEquals(200 to 0, row.entered to row.ended)
+        assertEquals(setOf(20 to "there is nothing left to do"), row.stuck.map { it.line to it.why }.toSet())
+        assertEquals(200, row.stuck.distinctBy { it.seed }.size)
+        val failures = playtest.run(200, 60, threads = 5, PolicyMix.alone()).report.failures
+        for ((season, failure) in row.stuck.zip(failures)) {
+            assertEquals(failure.journals, playtest.replay(season.seed).map { it.journal })
+        }
+        assertEquals(5, failures.distinctBy { it.journals }.size, "they did not all go the same way")
+        assertEquals(row, played(60), "the same seed, the same report")
+        assertNotEquals(row, played(61))
+    }
+
+    @Test
+    fun everythingThatIsNotFinishedStandsInOneReport() {
+        val film = OptionDef("This", targets = listOf(Target.Hotspot(AssetId("call"), "lid")))
+        val wrong = OptionDef("No", result = ChoiceResult.WRONG)
+        val asked = episode(listOf(Op.Ask(0), Op.Ask(1), Op.Lock("End", true)), listOf(film)).withQuestion(wrong)
+        val films = FilmTable(listOf(FilmDef(AssetId("call"), FilmSize(100, 25, 960, 540), stills)))
+        val source = asked.copy(pack = asked.pack.withTables(mapOf(FilmTable.TABLE.run { name to encode(films) })))
+        val rule = EndingRule.ExactlyOneOf(1, setOf(FlagId("ENDED")))
+        val round = RobotRound(title, listOf(source), Playtest(title, listOf(source), listOf(rule)))
+        val through = round.play(SimRequest("mini", 40, 60, 1), setOf("s1.e2:10", "s1.e1:11"), torn = 2)
+        assertEquals(
+            listOf(
+                "s1.e1:11 is said to be closed, and it is no line of an episode that was played",
+                "s1.e1:30 is never entered",
+            ),
+            through.open.story.dropLast(1),
+        )
+        assertContains(through.open.story.last(), "s1.e1:10 asks about film call, and in 40 of 40 seasons")
+        assertEquals(listOf("s1.e1: 40 of 40 seasons got stuck") + through.open.story, through.unfinished)
+        assertEquals(
+            SimulationFailures(rules = 42),
+            through.open.broken,
+            "no season ended as the rule says, and two torn",
+        )
+    }
+
+    private val stills = FilmStills(AssetId("call-poster"), FilmStrip(AssetId("call-strip"), 2, 2))
+
+    private fun LoweredEpisode.withQuestion(vararg options: OptionDef): LoweredEpisode {
+        val question = InteractionDef(Presentation.REPLY, null, Resolution.RETRY, "And now?", null, options.toList())
+        return copy(pack = EpisodePack(pack.header, pack.ops, pack.interactions + question))
     }
 }

@@ -57,8 +57,8 @@ public object P57Words {
                 ),
             DOOR_MARK to
                 Line(
-                    "Tumhari screen par ek halka nishaan hai. Uski tasveer se pata chalta hai ki phone kiska tha.",
-                    "तुम्हारी स्क्रीन पर एक हल्का निशान है। उसकी तस्वीर से पता चलता है कि फ़ोन किसका था।",
+                    "Tumhari screen par ek halka nishaan hai. Uski tasveer se pata chal sakta hai ki phone kiska tha.",
+                    "तुम्हारी स्क्रीन पर एक हल्का निशान है। उसकी तस्वीर से पता चल सकता है कि फ़ोन किसका था।",
                     "Your screen carries a faint mark. A picture of it can be traced back to you.",
                 ),
             DOOR_STAYS to

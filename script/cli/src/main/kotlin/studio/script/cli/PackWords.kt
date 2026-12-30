@@ -83,7 +83,8 @@ internal data class Names(
  * names. It goes when what it says itself names left-out episodes and no released one. When it names no episode, it goes
  * when it names things (pictures, places, pins, people, threads) that only left-out episodes name, and no other thing.
  * When it names nothing itself, the rows inside it speak for it. A row that stays is searched for rows inside it. A single
- * field is never cut out of a row that stays, because its reader may need it: [left] counts it for the writer.
+ * field is never cut out of a row that stays, because its reader may need it: [left] counts it for the writer. A row that
+ * names no episode and no thing stays too, and nobody can tell whose it is: [unsure] counts it.
  */
 internal class LaterRows(
     private val episodes: Names,
@@ -108,6 +109,35 @@ internal class LaterRows(
         )
     }
 
+    /** The rows of this [table] that say something and name nothing we know. What stands right under the table is a row. */
+    fun unsure(table: JsonElement): Int =
+        (table as? JsonObject)?.run { entries.sumOf { (key, part) -> unsure(part, called(key) ?: emptySet()) } } ?: NONE
+
+    /** @param called the names in the key of a row; nothing for a field, which belongs to the row it stands in. */
+    private fun unsure(
+        node: JsonElement,
+        called: Set<String>?,
+    ): Int {
+        val row = called != null && (node !is JsonArray || called.isNotEmpty())
+        if (row && node.tellsNothing(called.orEmpty())) return SINGLE
+        return when (node) {
+            is JsonArray -> node.sumOf { unsure(it, emptySet()) }
+            is JsonObject -> node.entries.sumOf { (key, part) -> unsure(part, node.called(key)) }
+            else -> NONE
+        }
+    }
+
+    private fun JsonObject.called(key: String): Set<String>? =
+        if (isMap() || !plain(key)) JsonPrimitive(key).words() else null
+
+    /** It says something, and nothing in it is a name we know. */
+    private fun JsonElement.tellsNothing(called: Set<String>) =
+        (words(plainKeys = false) + called).any(String::isNotBlank) && (words() + called).none(::known)
+
+    private fun known(word: String) = listOf(episodes, things).any { word in it.kept || word in it.gone }
+
+    private fun JsonObject.isMap() = keys.count { it in things.kept || it in things.gone } > SINGLE
+
     /** Distinct names of left-out episodes, or of things only they name, among these words. */
     fun left(words: Set<String>): Int = words.count { it in episodes.gone || it in things.gone }
 
@@ -120,7 +150,7 @@ internal class LaterRows(
         }
 
     private fun parts(node: JsonObject): Map<String, JsonElement> {
-        val map = node.keys.count { it in things.kept || it in things.gone } > SINGLE
+        val map = node.isMap()
         return buildMap {
             for ((key, value) in node) {
                 val stays = (!map && plain(key)) || row(JsonPrimitive(key)) != null

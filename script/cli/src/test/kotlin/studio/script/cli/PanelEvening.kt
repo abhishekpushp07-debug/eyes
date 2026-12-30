@@ -67,16 +67,21 @@ internal class PanelEvening(
         }
     }
 
+    /** His file is [handed] in so many days ago, or does not say when. */
     fun player(
         vararg records: String,
         yes: PanelYes = PanelYes(FIRST, FIRST),
         mark: BuildMark = BuildMark.create(ByteArray(BuildMark.LENGTH) { players.toByte() }),
         remark: String? = null,
+        handed: Int? = NOBODY,
     ) {
         val all = records.map(::record)
         val words = listOfNotNull(remark?.let { PanelWords(all.last().at, all.last().day, it, true) })
         val file = PanelFile(mark, yes, all, words)
-        Files.writeString(folder.resolve("from player ${players++}.txt"), file.text())
+        Files.writeString(
+            folder.resolve("from player ${players++}.txt"),
+            file.text(handed?.let { PanelDay(today - it) }),
+        )
     }
 
     /** Six stop on the same day at the same line, two say that it lost them, and one never comes back. */

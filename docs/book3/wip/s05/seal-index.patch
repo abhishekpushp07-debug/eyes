@@ -1,0 +1,1255 @@
+base 7e24630f1 (book3/s05). 2 commit(s) of the hand w0, NOT merged into this tree. git am <this file> after deleting this line.
+From 7910219dcdd560b3aca5588cc63a2be351cd9fb4 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 20:39:57 +0000
+Subject: [PATCH 1/2] P57.06: A build tells a stranger nothing that he could
+ try out
+
+The index of a build with doors is sealed like every other file, and a picture gets a name that only this build knows:
+with the digest of a short paper anybody could try out what it says. The signed statement holds the digest of the sealed
+index and of a list of all sealed files, by which the finished build is checked without a key. A folder that was not
+compiled for release is sealed only with --draft and a reason.
+
+Not run yet.
+
+[skip ci]
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_015M2SqDPsnnrnc3KEMzD7Gv
+---
+ .../kotlin/studio/app/book3/SealedMini.kt     |  23 +++-
+ .../main/kotlin/CheckReleaseContentsTask.kt   |   3 +-
+ .../src/main/kotlin/ReleaseSeals.kt           | 113 +++++++-----------
+ .../src/main/kotlin/ReleaseTitleMetadata.kt   |  11 +-
+ .../src/test/kotlin/ReleaseSealTest.kt        |  68 +++++------
+ docs/book3/keys.md                            |   2 +-
+ docs/decisions/ADR-3057-sealed-packs.md       |  10 +-
+ .../kotlin/studio/platform/seal/TitleSeal.kt  |   2 +-
+ .../kotlin/studio/platform/PracticeFolder.kt  |  13 +-
+ .../studio/platform/SealedSourceTest.kt       |   2 +-
+ .../kotlin/studio/script/cli/SealCommand.kt   |  44 ++++---
+ .../kotlin/studio/script/cli/ClearTextTest.kt |  19 +++
+ .../studio/script/cli/KeyRotationTest.kt      |   2 +-
+ .../kotlin/studio/script/cli/PanelBookTest.kt |   3 +-
+ .../studio/script/cli/SealCommandTest.kt      |  25 +++-
+ .../studio/script/cli/SealedPractice.kt       |  11 +-
+ .../studio/script/cli/SealedRepliesTest.kt    |   2 +-
+ .../kotlin/studio/script/cli/TamperTest.kt    |   5 +-
+ .../kotlin/studio/script/cli/TraceTest.kt     |   5 +-
+ .../studio/script/model/seal/KeyRing.kt       |  15 +++
+ .../studio/script/model/seal/SealStatement.kt |  21 +++-
+ .../studio/script/model/seal/SealedFolder.kt  |  20 ++--
+ .../script/model/seal/InvitationTest.kt       |   2 +-
+ .../script/model/seal/SealedFolderTest.kt     |  67 ++++++++---
+ 24 files changed, 300 insertions(+), 188 deletions(-)
+
+diff --git a/app/src/test/kotlin/studio/app/book3/SealedMini.kt b/app/src/test/kotlin/studio/app/book3/SealedMini.kt
+index 7388bd499..5f6dbfd40 100644
+--- a/app/src/test/kotlin/studio/app/book3/SealedMini.kt
++++ b/app/src/test/kotlin/studio/app/book3/SealedMini.kt
+@@ -22,6 +22,7 @@ import studio.script.model.CatalogEntry
+ import studio.script.model.TitleManifest
+ import studio.script.model.pack.TitlePack
+ import studio.script.model.seal.BuildMark
++import studio.script.model.seal.Door
+ import studio.script.model.seal.DoorPlace
+ import studio.script.model.seal.Invitation
+ import studio.script.model.seal.KeyRing
+@@ -75,11 +76,11 @@ internal class SealedMini(
+             }
+         val text = index + ("files" to JsonArray(rows + row))
+         val list = CanonicalJson.encode(JsonObject.serializer(), JsonObject(text))
+-        for (path in paths) write(path, sealed(path, bytesOf(path)))
+-        write(REPLIES, sealed(REPLIES, note))
+-        write("index.json", list)
++        val inside = paths.associateWith(::bytesOf) + mapOf(REPLIES to note, "index.json" to list)
++        val sealed = inside.entries.associate { (path, bytes) -> ring.place(path) to sealed(path, bytes) }
++        for ((path, bytes) in sealed) write(path, bytes)
+         val doors = listOf(ring.wrap(door, invitation.keyFor(door), some(SealedPack.NONCE)))
+-        val statement = SealStatement(MINI_ID, ONE, Hash.sha256(list).hex, days, LANGUAGE, doors).encode()
++        val statement = statement(MINI_ID, sealed, doors)
+         write("seal.json", statement)
+         write("seal.sig", PackSignature.sign(statement, signer).encode())
+         val trusted = TrustedKeys.read(checkNotNull(TrustedKeys.line(signer.public)))
+@@ -102,12 +103,22 @@ internal class SealedMini(
+             }
+         val text = index + mapOf("title" to JsonPrimitive(id.value), "files" to JsonArray(rows))
+         val list = CanonicalJson.encode(JsonObject.serializer(), JsonObject(text))
+-        val statement = SealStatement(id, ONE, Hash.sha256(list).hex, days, LANGUAGE).encode()
++        val inside = files + ("index.json" to list)
++        val statement = statement(id, inside)
+         val signature = PackSignature.sign(statement, signer).encode()
+-        val all = files + mapOf("index.json" to list, "seal.json" to statement, "seal.sig" to signature)
++        val all = inside + mapOf("seal.json" to statement, "seal.sig" to signature)
+         for ((path, bytes) in all) write(path, bytes, id)
+     }
+ 
++    private fun statement(
++        id: TitleId,
++        files: Map<String, ByteArray>,
++        doors: List<Door> = emptyList(),
++    ): ByteArray {
++        val index = Hash.sha256(files.getValue("index.json")).hex
++        return SealStatement(id, ONE, index, Hash.sha256(SealStatement.list(files)).hex, days, LANGUAGE, doors).encode()
++    }
++
+     private fun sealed(
+         path: String,
+         bytes: ByteArray,
+diff --git a/build-logic/convention/src/main/kotlin/CheckReleaseContentsTask.kt b/build-logic/convention/src/main/kotlin/CheckReleaseContentsTask.kt
+index 765352f38..b7bef0fba 100644
+--- a/build-logic/convention/src/main/kotlin/CheckReleaseContentsTask.kt
++++ b/build-logic/convention/src/main/kotlin/CheckReleaseContentsTask.kt
+@@ -105,7 +105,7 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
+     ) {
+         archive.entries().asSequence().forEach { refuseFixture(it.name) }
+         val seals = ReleaseSeals.of(archive, prefix, requestedTitles.get(), sealedBuild.getOrElse(false))
+-        val inventory = ReleaseTitleInventory(requestedTitles.get(), seals)
++        val inventory = ReleaseTitleInventory(requestedTitles.get())
+         val libraries = apkLibrariesFor(prefix)
+         val missing = mutableSetOf(CATALOG)
+         for (id in requestedTitles.get()) titleMetadata.mapTo(missing) { "$TITLES$id$it" }
+@@ -129,6 +129,7 @@ abstract class CheckReleaseContentsTask : DefaultTask() {
+         }
+         if (missing.isNotEmpty()) reject("missing title metadata")
+         inventory.verify()
++        seals.verify()
+     }
+ 
+     // Whole folder names only. A short ID such as p52 is an honest part of a digest, a class or a file name,
+diff --git a/build-logic/convention/src/main/kotlin/ReleaseSeals.kt b/build-logic/convention/src/main/kotlin/ReleaseSeals.kt
+index 06eb9f9dd..e3899d6cd 100644
+--- a/build-logic/convention/src/main/kotlin/ReleaseSeals.kt
++++ b/build-logic/convention/src/main/kotlin/ReleaseSeals.kt
+@@ -12,32 +12,25 @@ import java.util.HexFormat
+ import java.util.zip.ZipFile
+ 
+ /**
+- * The titles of one archive that `studioc seal` wrote, checked without any key: what is signed, that every file is sealed,
+- * and that none is missing or too many. The format is owned by :script:model (SealedPack, SealStatement, PackSignature),
+- * which the build cannot use.
++ * The titles of one archive that `studioc seal` wrote, checked without any key: what is signed, that every file is sealed
++ * and is the one that was signed, and that none is missing or too many. The format is owned by :script:model (SealedPack,
++ * SealStatement, PackSignature), which the build cannot use.
+  */
+ internal class ReleaseSeals(
+     private val titles: Set<String>,
+ ) {
+-    private class Sealed(
++    private data class Sealed(
+         val slot: String,
+-        val length: Int,
++        val sha256: String,
+     )
+ 
+-    private val open = titles.flatMap { id -> listOf(INDEX, STATEMENT, SIGNATURE).map { "$TITLES$id/$it" } } + KEYS
++    private val open = titles.flatMap { id -> listOf(FILES, STATEMENT, SIGNATURE).map { "$TITLES$id/$it" } } + KEYS
+     private val clear = mutableMapOf<String, ByteArray>()
+     private val sealed = mutableMapOf<String, Sealed>()
+ 
+-    /** Everything in the folder of a sealed title but its index, and the list of keys. Its bytes mean nothing to a scan. */
+-    fun covers(name: String): Boolean =
+-        titles.any { name.startsWith("$TITLES$it/") && name != "$TITLES$it/$INDEX" } ||
+-            (titles.isNotEmpty() && name == KEYS)
+-
+-    /** The writer's replies stand in the index of a sealed title only. */
+-    fun allows(
+-        id: String,
+-        path: String,
+-    ): Boolean = id in titles && path == REPLIES
++    /** Everything in the folder of a sealed title, and the list of keys. Its bytes mean nothing to a scan. */
++    private fun covers(name: String): Boolean =
++        titles.any { name.startsWith("$TITLES$it/") } || (titles.isNotEmpty() && name == KEYS)
+ 
+     /** A sealed film may be longer than any plain pack. */
+     fun read(
+@@ -51,66 +44,58 @@ internal class ReleaseSeals(
+         bytes: ByteArray,
+         inspect: () -> Unit,
+     ) {
+-        if (titles.isEmpty()) return inspect()
+-        val covered = covers(name)
+-        if (!covered && name.endsWith(".pack")) reject("a plain pack beside a sealed title")
+-        val before =
+-            when {
+-                name in open -> clear.put(name, bytes)
+-                covered -> sealed.put(name, header(bytes))
+-                else -> null
+-            }
++        if (!covers(name)) {
++            if (titles.isNotEmpty() && name.endsWith(PACK)) reject("a plain pack beside a sealed title")
++            return inspect()
++        }
++        val before = if (name in open) clear.put(name, bytes) else sealed.put(name, Sealed(slot(bytes), sha256(bytes)))
+         if (before != null) reject("duplicate title payload")
+-        if (!covered) inspect()
+     }
+ 
+-    /** [listed] is every file the indexes name, with its plain length. */
+-    fun verify(listed: Map<String, Int>) {
++    fun verify() {
+         if (titles.isEmpty()) return
+         val keys = trustedKeys(held(KEYS).decodeToString())
+-        if (listed.keys != sealed.keys) reject("sealed files inconsistent with the index")
+-        for (id in titles) verify(id, keys, listed)
++        for (id in titles) verify("$TITLES$id/", id, keys)
+     }
+ 
+     private fun verify(
++        root: String,
+         id: String,
+         keys: Map<String, PublicKey>,
+-        listed: Map<String, Int>,
+     ) {
+-        val root = "$TITLES$id/"
+-        val episodes = episodes(root, id, keys)
+-        val files = listed.filterKeys { it.startsWith(root) }.mapKeys { it.key.removePrefix(root) }
+-        val packs = files.keys.filter { it.endsWith(PACK) && it != ROOT_PACK }.map { it.removeSuffix(PACK) }
++        val said = statement(root, id, keys)
++        val episodes = (said["episodes"] as? List<*>).orEmpty().map { "$it" }
++        val files = sealed.filterKeys { it.startsWith(root) }.mapKeys { it.key.removePrefix(root) }
++        val list = files.toSortedMap().entries.joinToString("") { (path, file) -> "${file.sha256} $path\n" }
++        if (list != held(root + FILES).decodeToString()) reject("other sealed files than were signed")
++        if (said["index"] != files[INDEX]?.sha256) reject("a seal for another index")
++        val packs = files.keys.filter(episodePath::matches).map { it.removeSuffix(PACK) }
+         if (packs.sorted() != episodes.sorted()) reject("a seal for other episodes")
+-        for ((path, size) in files) {
+-            val file = sealed.getValue(root + path)
+-            if (!file.fits(path, episodes)) reject("a file sealed with the key of another")
+-            if (file.length != sealedSize(size, file.slot)) reject("a sealed file of another length")
++        for ((path, file) in files) {
++            val slots =
++                when {
++                    path in ofTheTitle -> listOf(SLOT)
++                    assetPath.matches(path) -> episodes + SLOT
++                    episodePath.matches(path) -> listOf(path.removeSuffix(PACK))
++                    else -> reject("an unexpected file in a sealed title")
++                }
++            if (file.slot !in slots) reject("a file sealed with the key of another")
+         }
+     }
+ 
+-    private fun Sealed.fits(
+-        path: String,
+-        episodes: List<String>,
+-    ): Boolean =
+-        when {
+-            path.startsWith("assets/") && !path.endsWith(PACK) -> slot == TITLE_SLOT || slot in episodes
+-            path.endsWith(PACK) && path != ROOT_PACK -> slot == path.removeSuffix(PACK)
+-            else -> slot == TITLE_SLOT
+-        }
+-
+     /** Nothing in the statement is believed before its signature. */
+-    private fun episodes(
++    private fun statement(
+         root: String,
+         id: String,
+         keys: Map<String, PublicKey>,
+-    ): List<String> {
++    ): Map<*, *> {
+         val statement = held(root + STATEMENT)
+         if (!signed(statement, held(root + SIGNATURE), keys)) reject("a seal that no listed key has signed")
+         val said = JsonSlurper().parse(statement) as? Map<*, *> ?: reject("an invalid seal")
+-        if (said["title"] != id || said["index"] != sha256(held(root + INDEX))) reject("a seal for another index")
++        if (said["title"] != id) reject("a seal for another title")
++        if (said["files"] != sha256(held(root + FILES))) reject("a seal for another list of files")
+         if ((said["doors"] as? List<*>).isNullOrEmpty()) reject("a signed title that is not sealed")
+-        return (said["episodes"] as? List<*>).orEmpty().map { "$it" }
++        return said
+     }
+ 
+     private fun held(name: String): ByteArray =
+@@ -131,39 +116,31 @@ internal class ReleaseSeals(
+         }
+ 
+         private const val INDEX = "index.json"
++        private const val FILES = "seal.files"
+         internal const val STATEMENT = "seal.json"
+         internal const val SIGNATURE = "seal.sig"
+         private const val KEYS = "assets/seal/$KEY_LIST"
+-        private const val REPLIES = "panel.json"
+-        private const val ROOT_PACK = "title.pack"
+         private const val PACK = ".pack"
+-        private const val TITLE_SLOT = "title"
++        private const val SLOT = "title"
++
++        /** What belongs to the whole title. The writer's replies come in a sealed one only. */
++        private val ofTheTitle = setOf(INDEX, "title.pack", "catalog.days", "panel.json")
+ 
+         // SealedPack: magic, version, length of the slot, slot, nonce, and then pieces with a tag each.
+         private const val VERSION: Byte = 2
+         private val magic = "STSL".encodeToByteArray() + VERSION
+         private val slotAt = magic.size + Byte.SIZE_BYTES
+         private val slotName = Regex("""[a-z0-9]+(?:-[a-z0-9]+)*(?:/e[0-9]{2,})?""")
+-        private const val NONCE = 12
+-        private const val TAG = 16
+-        private const val PIECE = 65_536
+-        private const val ONE_PIECE = 1
+         private const val NO_SLOT = 0
+ 
+-        /** The one place that knows how long a sealed file is. An empty one has a piece too. */
+-        private fun sealedSize(
+-            size: Int,
+-            slot: String,
+-        ): Int = slotAt + slot.length + NONCE + size + TAG * ((size + PIECE).dec() / PIECE).coerceAtLeast(ONE_PIECE)
+-
+-        private fun header(bytes: ByteArray): Sealed {
++        private fun slot(bytes: ByteArray): String {
+             val length = bytes.getOrNull(magic.size)?.toInt() ?: NO_SLOT
+             if (length < NO_SLOT || bytes.size < slotAt + length || magic.indices.any { bytes[it] != magic[it] }) {
+                 reject("a file of a sealed title that is not sealed")
+             }
+             val slot = String(bytes, slotAt, length, Charsets.US_ASCII)
+             if (!slotName.matches(slot)) reject("a file sealed for no known slot")
+-            return Sealed(slot, bytes.size)
++            return slot
+         }
+ 
+         /** The fixed beginning of a P-256 key in its X.509 form. The app refuses the whole list for one other line. */
+diff --git a/build-logic/convention/src/main/kotlin/ReleaseTitleMetadata.kt b/build-logic/convention/src/main/kotlin/ReleaseTitleMetadata.kt
+index 8120c7b7c..40640ca96 100644
+--- a/build-logic/convention/src/main/kotlin/ReleaseTitleMetadata.kt
++++ b/build-logic/convention/src/main/kotlin/ReleaseTitleMetadata.kt
+@@ -8,7 +8,6 @@ import java.util.HexFormat
+ /** One inventory per ZIP. Compare the bytes observed in the same pass, in either entry order. */
+ internal class ReleaseTitleInventory(
+     private val requested: Set<String>,
+-    private val seals: ReleaseSeals = ReleaseSeals(emptySet()),
+ ) {
+     private data class Payload(
+         val size: Int,
+@@ -82,15 +81,13 @@ internal class ReleaseTitleInventory(
+             fields.collectFields(file, fileKeys, "path")
+             val size = file["size"] as? Int ?: reject("invalid file size")
+             val sha = file["sha256"] as? String ?: reject("missing file digest")
+-            if (!seals.allows(id, path)) checkIndexedPath(path, sha)
++            checkIndexedPath(path, sha)
+             if (listed.put("$TITLES$id/$path", Payload(size, sha)) != null) reject("duplicate indexed path")
+         }
+     }
+ 
+     fun verify() {
+-        val (sealed, open) = listed.toList().partition { (name, _) -> seals.covers(name) }
+-        seals.verify(sealed.associate { (name, payload) -> name to payload.size })
+-        if (open.toMap() != observed) reject("title payloads inconsistent with the index")
++        if (listed != observed) reject("title payloads inconsistent with the index")
+     }
+ }
+ 
+@@ -139,8 +136,8 @@ internal const val CATALOG = "${TITLES}catalog"
+ 
+ // Structural paths may contain an ordinary word that is also an ID. The forbidden vocabulary scan
+ // still receives these paths unmodified.
+-private val episodePath = Regex("""[a-z0-9]+(?:-[a-z0-9]+)*/e[0-9]{2,}\.pack""")
+-private val assetPath = Regex("""assets/[a-f0-9]{64}""")
++internal val episodePath = Regex("""[a-z0-9]+(?:-[a-z0-9]+)*/e[0-9]{2,}\.pack""")
++internal val assetPath = Regex("""assets/[a-f0-9]{64}""")
+ private const val EPISODE_DIGITS = 2
+ private const val FIRST_EPISODE = 1
+ private const val MAX_SEASON_LENGTH = 48
+diff --git a/build-logic/convention/src/test/kotlin/ReleaseSealTest.kt b/build-logic/convention/src/test/kotlin/ReleaseSealTest.kt
+index 17fda686e..033eab56f 100644
+--- a/build-logic/convention/src/test/kotlin/ReleaseSealTest.kt
++++ b/build-logic/convention/src/test/kotlin/ReleaseSealTest.kt
+@@ -25,6 +25,7 @@ private const val ID = "harbour"
+ private const val PANEL = "panel.json"
+ private const val STATEMENT = "seal.json"
+ private const val SIGNATURE = "seal.sig"
++private const val FILES = "seal.files"
+ private const val INDEX = "index.json"
+ private const val KEYS = "assets/seal/keys.txt"
+ 
+@@ -32,8 +33,7 @@ private const val KEYS = "assets/seal/keys.txt"
+ private const val NONCE = 12
+ private const val TAG = 16
+ private const val VERSION: Byte = 2
+-private const val PIECE = 65_536
+-private const val EMPTY = 0
++private const val FIRST = 1
+ private const val KEY_NAME = 16
+ 
+ class ReleaseSealTest {
+@@ -58,9 +58,7 @@ class ReleaseSealTest {
+         inspect(folder)
+         inspect(folder.toList().asReversed().toMap())
+         inspect(folder, "# the next one waits\n${line(keys())}\n$trusted")
+-        for (size in listOf(EMPTY, EMPTY.inc(), PIECE.dec(), PIECE, PIECE.inc(), PIECE + PIECE)) {
+-            inspect(sealed(plain + (PANEL to ByteArray(size))))
+-        }
++        inspect(sealed(plain - PANEL))
+         val shared = plain.keys.single { it.startsWith("assets/") }
+         inspect(sealed(slots = mapOf(shared to "title")))
+     }
+@@ -69,6 +67,7 @@ class ReleaseSealTest {
+     fun aMissingPartOfTheSealIsRefused() {
+         assertEquals("a sealed title without keys.txt", refusal(folder, null))
+         assertEquals("a sealed title without seal.sig", refusal(folder - SIGNATURE))
++        assertEquals("a sealed title without seal.files", refusal(folder - FILES))
+         // Without the statement it is an ordinary title, and its packs are no packs.
+         assertEquals("invalid pack envelope", refusal(folder - STATEMENT))
+         assertEquals("missing title metadata", refusal(folder - INDEX))
+@@ -86,41 +85,37 @@ class ReleaseSealTest {
+         val name = folder.getValue(SIGNATURE).decodeToString().substringBefore(' ')
+         assertEquals(unsigned, refusal(folder + (SIGNATURE to "$name $strange".encodeToByteArray())))
+         val other = line(keys("secp384r1"))
+-        for (list in listOf("no key", "$trusted\nno key", trusted.drop(EMPTY.inc()), trusted + other)) {
++        for (list in listOf("no key", "$trusted\nno key", trusted.drop(FIRST), trusted + other)) {
+             assertEquals("a list of keys the app cannot read", refusal(folder, list))
+         }
+         assertEquals("an empty list of keys", refusal(folder, "# later\n"))
+     }
+ 
+     @Test
+-    fun theStatementIsAboutThisIndexAndTheseEpisodes() {
++    fun theStatementIsAboutThisTitleTheseFilesAndTheseEpisodes() {
+         val other = sealed(plain + (DAYS to ReleaseArchiveFixture.days(ReleaseArchiveFixture.EPOCH_DAY.inc())))
+-        assertEquals("a seal for another index", refusal(folder + (INDEX to other.getValue(INDEX))))
+-        assertEquals("a seal for another index", refusal(sealed(title = "island")))
++        assertEquals("a seal for another list of files", refusal(folder + (FILES to other.getValue(FILES))))
++        assertEquals("a seal for another index", refusal(sealed(index = sha256(plain.getValue(DAYS)))))
++        assertEquals("a seal for another title", refusal(sealed(title = "island")))
+         assertEquals("a seal for other episodes", refusal(sealed(episodes = listOf("s1/e01", "s1/e02"))))
+         assertEquals("a signed title that is not sealed", refusal(sealed(doors = "")))
+     }
+ 
+     @Test
+-    fun everyFileOfTheIndexIsThereSealedAndNoOther() {
++    fun everySignedFileIsThereSealedAndNoOther() {
++        val others = "other sealed files than were signed"
+         val asset = plain.keys.single { it.startsWith("assets/") }
+-        for (path in plain.keys) {
+-            val missing =
+-                if (path in
+-                    setOf(ROOT_PACK, DAYS)
+-                ) {
+-                    "missing title metadata"
+-                } else {
+-                    "sealed files inconsistent with the index"
+-                }
++        for (path in plain.keys + INDEX) {
++            val missing = if (path in setOf(ROOT_PACK, DAYS, INDEX)) "missing title metadata" else others
+             assertEquals(path, missing, refusal(folder - path))
+-            val bytes = plain.getValue(path)
++            val bytes = plain[path] ?: ReleaseArchiveFixture.index(ID, ReleaseArchiveFixture.inventory(plain))
+             assertEquals(path, "a file of a sealed title that is not sealed", refusal(folder + (path to bytes)))
+-            val longer = seal(bytes + VERSION, slot(path))
+-            assertEquals(path, "a sealed file of another length", refusal(folder + (path to longer)))
++            val changed = folder.getValue(path).let { it.dropLast(FIRST).toByteArray() + it.last().inc() }
++            assertEquals(path, others, refusal(folder + (path to changed)))
+         }
+-        val stray = folder + ("assets/stray" to folder.getValue(asset))
+-        assertEquals("sealed files inconsistent with the index", refusal(stray))
++        assertEquals(others, refusal(folder + ("assets/stray" to folder.getValue(asset))))
++        val signed = sealed(plain + ("notes.txt" to plain.getValue(PANEL)))
++        assertEquals("an unexpected file in a sealed title", refusal(signed))
+     }
+ 
+     @Test
+@@ -130,6 +125,7 @@ class ReleaseSealTest {
+             ROOT_PACK,
+             DAYS,
+             PANEL,
++            INDEX,
+         )) {
+             assertEquals(wrong, refusal(sealed(slots = mapOf(path to "s1/e01"))))
+         }
+@@ -231,13 +227,16 @@ class ReleaseSealTest {
+         episodes: List<String> = listOf("s1/e01"),
+         doors: String = """{"mark":"A","number":1}""",
+         slots: Map<String, String> = emptyMap(),
++        index: String? = null,
+     ): Map<String, ByteArray> {
+-        val index = ReleaseArchiveFixture.index(ID, ReleaseArchiveFixture.inventory(files))
+-        val list = episodes.joinToString(",") { "\"$it\"" }
+-        val said = """{"doors":[$doors],"episodes":[$list],"index":"${sha256(index)}","title":"$title","version":1}"""
+-        val statement = said.encodeToByteArray()
+-        return files.mapValues { (path, bytes) -> seal(bytes, slots[path] ?: slot(path)) } +
+-            mapOf(INDEX to index, STATEMENT to statement, SIGNATURE to sign(statement, signer))
++        val inside = files + (INDEX to ReleaseArchiveFixture.index(ID, ReleaseArchiveFixture.inventory(files)))
++        val sealed = inside.mapValues { (path, bytes) -> seal(bytes, slots[path] ?: slot(path)) }
++        val list = sealed.toSortedMap().entries.joinToString("") { (path, bytes) -> "${sha256(bytes)} $path\n" }
++        val digests = """"files":"${sha256(list.encodeToByteArray())}","index":"${index ?: sha256(sealed.getValue(INDEX))}""""
++        val days = episodes.joinToString(",") { "\"$it\"" }
++        val statement = """{"doors":[$doors],"episodes":[$days],$digests,"title":"$title","version":1}""".encodeToByteArray()
++        return sealed + (FILES to list.encodeToByteArray()) +
++            mapOf(STATEMENT to statement, SIGNATURE to sign(statement, signer))
+     }
+ 
+     private fun seal(
+@@ -245,14 +244,7 @@ class ReleaseSealTest {
+         slot: String,
+     ): ByteArray =
+         "STSL".encodeToByteArray() + VERSION + slot.length.toByte() + slot.encodeToByteArray() +
+-            ByteArray(
+-                NONCE + bytes.size + TAG *
+-                    bytes
+-                        .toList()
+-                        .chunked(PIECE)
+-                        .size
+-                        .coerceAtLeast(EMPTY.inc()),
+-            ) { it.toByte() }
++            ByteArray(NONCE + bytes.size + TAG) { it.toByte() }
+ 
+     private fun sign(
+         statement: ByteArray,
+diff --git a/docs/book3/keys.md b/docs/book3/keys.md
+index 56265c8cf..ceaf50167 100644
+--- a/docs/book3/keys.md
++++ b/docs/book3/keys.md
+@@ -91,7 +91,7 @@ it and looks at it by the same rules. Without `-Pstudio.sealedTitles` a sealed t
+ public one by accident.
+ 
+ One thing it cannot see, because the seal hides it: whether the title was compiled with `--release`. `studioc seal` says
+-`Please look: this folder was not compiled with --release` when it was not. Then stop and compile it again. An app for players refuses
++`This folder was not compiled with --release` and stops when it was not. Then compile it again. An app for players refuses
+ such a title, and nobody could begin.
+ 
+ ## 4. How is the next one made before it is needed?
+diff --git a/docs/decisions/ADR-3057-sealed-packs.md b/docs/decisions/ADR-3057-sealed-packs.md
+index a7204c379..64e44f4a7 100644
+--- a/docs/decisions/ADR-3057-sealed-packs.md
++++ b/docs/decisions/ADR-3057-sealed-packs.md
+@@ -15,7 +15,12 @@ not prove who wrote it, because whoever changes a file can change its digest.
+ - The keys are random and new in every run, so a file of an older edition does not open in the next, and neither do the keys
+   of a player who has left. They lie in the build only inside doors, one for each invited player. A door opens with a key made
+   from his sixteen characters by PBKDF2 with HMAC-SHA-256 and 100,000 rounds. The characters carry 65 random bits.
+-- One ECDSA P-256 signature covers `seal.json`, which holds the digest of the index, which holds the digest of every file.
++- One ECDSA P-256 signature covers `seal.json`, which holds the digest of the index as it lies there, and the index holds the
++  digest of every plain file. In a build with doors the index is sealed like the rest, because whoever has the digest of a
++  short paper can try out what it says. `seal.json` also signs `seal.files`, a list of the digests of the sealed files, by
++  which a finished build is checked without any key.
++- The compiler names a picture by its digest. In a build with doors it gets another name, made from that one with a key of
++  this build, so nobody can prove by a name that a picture he owns is in it.
+ - The app holds a list of public keys, normally the one in use and the next one. With a list, an unsigned folder is refused.
+   An unreadable list trusts nobody. Without a list nothing changes, so every existing build reads as before.
+ - The seal lies below `PackReader`. Packs, compiler and saves know nothing of it, and compiling stays deterministic.
+@@ -26,7 +31,8 @@ rejected: it needs an account, a permission and a network. Signing without seali
+ 
+ ## Consequences
+ 
+-A leaked build without a code opens nothing. With a code it names its invitation. A build is sealed for named people, so a new
++A leaked build without a code opens nothing. It says which title it is, which episodes are in it, how many doors with which
++marks, and how many files of which size there are: no words, no digest of a plain file and no name of a picture. With a code it names its invitation. A build is sealed for named people, so a new
+ player needs a new build. Sealing the same title twice gives different bytes, since keys and nonces are never used again.
+ A sealed file is a few dozen bytes longer and is opened whole in memory.
+ 
+diff --git a/platform/src/main/kotlin/studio/platform/seal/TitleSeal.kt b/platform/src/main/kotlin/studio/platform/seal/TitleSeal.kt
+index 1815207aa..7b714bd90 100644
+--- a/platform/src/main/kotlin/studio/platform/seal/TitleSeal.kt
++++ b/platform/src/main/kotlin/studio/platform/seal/TitleSeal.kt
+@@ -60,7 +60,7 @@ internal fun SealVerdict.Open.files(open: (String) -> InputStream): (String) ->
+         if (statement != null && path == SealedFolder.INDEX) {
+             (read(path) ?: throw PackIntegrityFailure()).inputStream()
+         } else {
+-            val file = open(path)
++            val file = open(place(path))
+             stream(path, file, file.available().toLong()) ?: file.use { throw PackIntegrityFailure() }
+         }
+     }
+diff --git a/platform/src/test/kotlin/studio/platform/PracticeFolder.kt b/platform/src/test/kotlin/studio/platform/PracticeFolder.kt
+index 865191d63..9ff849d09 100644
+--- a/platform/src/test/kotlin/studio/platform/PracticeFolder.kt
++++ b/platform/src/test/kotlin/studio/platform/PracticeFolder.kt
+@@ -85,19 +85,21 @@ internal class PracticeFolder(
+ 
+     fun signed(files: Map<String, ByteArray>) = files + statement(files)
+ 
++    /** Where a file of the plain folder lies in the sealed one. */
++    fun place(path: String) = ring.place(path)
++
+     /** @param neighbour another guest of the same build, whose door stands before his. */
+     fun sealed(
+         files: Map<String, ByteArray>,
+         neighbour: Boolean = false,
+     ): Map<String, ByteArray> {
+         val locked =
+-            files.mapValues { (path, bytes) ->
++            files.entries.associate { (path, bytes) ->
+                 val slot = path.removeSuffix(".pack").takeIf { it in ring.slots } ?: "title"
+-                val key = assertNotNull(ring[slot])
+-                if (path == "index.json") bytes else SealedPack.seal(bytes, slot, key, bytes(NONCE), ID, path)
++                place(path) to SealedPack.seal(bytes, slot, assertNotNull(ring[slot]), bytes(NONCE), ID, path)
+             }
+         return locked +
+-            statement(files, *listOfNotNull(NEIGHBOUR.takeIf { neighbour }?.let(::doorOf), door).toTypedArray())
++            statement(locked, *listOfNotNull(NEIGHBOUR.takeIf { neighbour }?.let(::doorOf), door).toTypedArray())
+     }
+ 
+     private fun statement(
+@@ -106,7 +108,8 @@ internal class PracticeFolder(
+     ): Map<String, ByteArray> {
+         val doors = places.map { ring.wrap(it, if (it == door) doorKey else wrongKey, bytes(NONCE)) }
+         val index = Hash.sha256(files.getValue("index.json")).hex
+-        val text = SealStatement(ID, DOOR, index, listOf("s1/e01", "s1/e02"), "en", doors).encode()
++        val list = Hash.sha256(SealStatement.list(files)).hex
++        val text = SealStatement(ID, DOOR, index, list, listOf("s1/e01", "s1/e02"), "en", doors).encode()
+         return mapOf("seal.json" to text, "seal.sig" to PackSignature.sign(text, signer).encode())
+     }
+ 
+diff --git a/platform/src/test/kotlin/studio/platform/SealedSourceTest.kt b/platform/src/test/kotlin/studio/platform/SealedSourceTest.kt
+index c4a62d9ce..0d77bffac 100644
+--- a/platform/src/test/kotlin/studio/platform/SealedSourceTest.kt
++++ b/platform/src/test/kotlin/studio/platform/SealedSourceTest.kt
+@@ -181,7 +181,7 @@ public class SealedSourceTest {
+     public fun aSealedFilmBeginsInItsMiddleAndABrokenPieceIsNeverItsEnd(): Unit =
+         runTest {
+             val sealed = folder.sealed(folder.plain(NEWER))
+-            val path = sealed.keys.first { it.endsWith(Hash.sha256(PracticeFolder.FILM).hex) }
++            val path = folder.place("assets/${Hash.sha256(PracticeFolder.FILM).hex}")
+             val middle = PracticeFolder.FILM.size / HALVES
+             val broken = sealed.getValue(path).copyOf().also { it[middle] = it[middle].inc() }
+             for ((files, whole) in listOf(sealed to true, sealed + (path to broken) to false)) {
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt b/script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt
+index f84844220..4a33cc344 100644
+--- a/script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt
++++ b/script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt
+@@ -55,8 +55,9 @@ internal class Guest(
+ }
+ 
+ /**
+- * The files of one build: `index.json` with the digests of the plain bytes, as the phone's reader expects it, the
+- * statement, its signature, and every other file at its old path. With guests each file is sealed with the key of its slot.
++ * The files of one build: `index.json` with the digests of the plain bytes, as the phone's reader expects it, every other
++ * file, and what is signed about them. With guests each file is sealed with the key of its slot, the index too, and a
++ * picture has a name that only this build knows.
+  * The keys are made here for this one build, are never used again and stand in it only inside the guests' rings: whoever
+  * left holds nothing that opens the next build. Without guests nothing is sealed.
+  */
+@@ -74,20 +75,24 @@ internal fun ReleasedTitle.seal(
+             val place = DoorPlace(manifest.id, guest.invitation.door, guest.mark)
+             ring.wrap(place, guest.invitation.keyFor(place), fresh(SealedPack.NONCE))
+         }
+-    val index = folder.index()
+-    val digest = Hash.sha256(index).hex
+-    val statement = SealStatement(manifest.id, manifest.version, digest, episodes, manifest.locale, doors).encode()
++    val plain = folder.files + (INDEX to folder.index())
+     val payload =
+         if (guests.isEmpty()) {
+-            folder.files
++            plain
+         } else {
+-            folder.files.mapValues { (path, plain) ->
+-                val slot = slots.getValue(path)
+-                SealedPack.seal(plain, slot, keys.getValue(slot), fresh(SealedPack.NONCE), manifest.id, path)
++            plain.entries.associate { (path, bytes) ->
++                val slot = if (path == INDEX) SealedPack.TITLE_SLOT else slots.getValue(path)
++                val sealed = SealedPack.seal(bytes, slot, keys.getValue(slot), fresh(SealedPack.NONCE), manifest.id, path)
++                ring.place(path) to sealed
+             }
+         }
++    val files = SealStatement.list(payload)
++    val index = Hash.sha256(payload.getValue(INDEX)).hex
++    val statement =
++        with(manifest) { SealStatement(id, version, index, Hash.sha256(files).hex, episodes, locale, doors) }.encode()
+     val signature = PackSignature.sign(statement, signer).encode()
+-    return payload + mapOf(INDEX to index, SealStatement.FILE to statement, SealStatement.SIGNATURE_FILE to signature)
++    val seal = mapOf(SealStatement.FILES_FILE to files, SealStatement.FILE to statement)
++    return payload + seal + (SealStatement.SIGNATURE_FILE to signature)
+ }
+ 
+ /** Opens a finished build the way a phone does, with one of its own codes, and compares every byte. */
+@@ -105,7 +110,8 @@ internal fun ReleasedTitle.opensAgain(
+                 )
+             }
+         }
+-    return verdict is SealVerdict.Open && folder.files.all { (path, plain) -> plain.contentEquals(verdict.read(path)) }
++    val plain = folder.files + (INDEX to folder.index())
++    return verdict is SealVerdict.Open && plain.all { (path, bytes) -> bytes.contentEquals(verdict.read(path)) }
+ }
+ 
+ /** The panel book, so that whoever left it has no door in the next build, or a plain list with one guest a line. */
+@@ -116,14 +122,19 @@ private fun guests(file: Path): List<Guest> {
+     )
+ }
+ 
+-/** `studioc seal <compiled-title-dir> --through s1/e03 --doors <private file>|none [--replies <private file>] --out <dir>` */
++/**
++ * `studioc seal <compiled-title-dir> --through s1/e03 --doors <private file>|none [--replies <private file>] --out <dir>`
++ *
++ * The seal hides from every later check whether something in the title still stands in for the real thing. So a folder
++ * that was not compiled for release is only sealed with `--draft <why>`, for whoever builds and for nobody else.
++ */
+ internal fun sealCommand(call: PanelCall): Int {
+-    val options = call.options(THROUGH, DOORS, REPLIES, OUT)
++    val options = call.options(THROUGH, DOORS, REPLIES, DRAFT, OUT)
+     val source = call.operands.singleOrNull()
+     if (source == null || !options.keys.containsAll(listOf(THROUGH, DOORS, OUT))) {
+         call.output.appendLine(
+             "Usage: studioc seal <compiled-title-dir> $THROUGH s1/e03 $DOORS <private file>|$NOBODY " +
+-                "[$REPLIES <private file>] $OUT <dir>",
++                "[$REPLIES <private file>] [$DRAFT <why>] $OUT <dir>",
+         )
+         return USAGE
+     }
+@@ -131,6 +142,8 @@ internal fun sealCommand(call: PanelCall): Int {
+     val replies = options[REPLIES]?.let { replies(call, it, guests) }
+     val signer = SigningKeys.signer(call)
+     val title = TitleFolder.read(call.file(source))
++    val draft = options[DRAFT].orEmpty().trim().takeUnless { title.pack.release }
++    if (draft?.isEmpty() == true) refuse("This folder was not compiled with --release. For you alone, say why: $DRAFT <why>")
+     val plain = title.releasedThrough(options.getValue(THROUGH))
+     val released = replies?.into(plain, title) ?: plain
+     val build = released.seal(guests, signer)
+@@ -142,7 +155,7 @@ internal fun sealCommand(call: PanelCall): Int {
+     val what = listOfNotNull(released.episodes.joinToString(), replies?.note, "${build.size} files")
+     call.output.appendLine("${state(guests)}: ${what.joinToString()}, ${build.values.sumOf { it.size }} bytes")
+     call.output.appendLine("Signed by ${trusted.names.joinToString()}")
+-    if (!title.pack.release) call.output.appendLine("Please look: this folder was not compiled with --release")
++    if (draft != null) call.output.appendLine("A draft that no player can open: $draft")
+     released.notes.forEach(call.output::appendLine)
+     return SUCCESS
+ }
+@@ -188,5 +201,6 @@ private fun writeBuild(
+ private const val THROUGH = "--through"
+ private const val DOORS = "--doors"
+ private const val REPLIES = "--replies"
++private const val DRAFT = "--draft"
+ private const val OUT = "--out"
+ private const val NOBODY = "none"
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/ClearTextTest.kt b/script/cli/src/test/kotlin/studio/script/cli/ClearTextTest.kt
+index 4ed0aecaf..1db86d487 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/ClearTextTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/ClearTextTest.kt
+@@ -1,6 +1,7 @@
+ package studio.script.cli
+ 
+ import org.junit.Test
++import studio.kernel.Hash
+ import studio.testkit.Fixtures
+ import java.io.ByteArrayOutputStream
+ import java.io.OutputStream
+@@ -83,6 +84,24 @@ internal class ClearTextTest {
+         assertNotEquals(SUCCESS, check(archive, title).first)
+     }
+ 
++    /** With a digest somebody without an invitation could try out what a short paper says, or prove which picture is in. */
++    @Test
++    fun noDigestOfAPlainFileStandsInASealedBuild() {
++        val plain = PracticeTitle.folder.run { files + (INDEX to index()) }
++        val digests = plain.mapValues { (_, bytes) -> Hash.sha256(bytes).hex.encodeToByteArray() }
++        val open = plain.getValue(INDEX)
++        assertTrue((digests - INDEX).values.all { it in open }, "the open title has them all")
++        for ((path, bytes) in SealedPractice().build) {
++            val seen = path.encodeToByteArray() + bytes
++            for ((secret, digest) in digests) {
++                assertFalse(digest in seen || digest.decodeToString().hexToByteArray() in seen, "$secret in $path")
++            }
++        }
++    }
++
++    private operator fun ByteArray.contains(part: ByteArray) =
++        toString(Charsets.ISO_8859_1).contains(part.toString(Charsets.ISO_8859_1))
++
+     private fun check(
+         target: Path,
+         title: Path,
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/KeyRotationTest.kt b/script/cli/src/test/kotlin/studio/script/cli/KeyRotationTest.kt
+index dcc7d3a42..c7b2f0b64 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/KeyRotationTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/KeyRotationTest.kt
+@@ -106,7 +106,7 @@ internal class KeyRotationTest {
+     }
+ 
+     private fun seal(out: Path) =
+-        arrayOf("seal", "$compiled", "--through", "s1/e01", "--doors", "none", "--out", "$out")
++        arrayOf("seal", "$compiled", "--through", "s1/e01", "--doors", "none", "--out", "$out", "--draft", "a test")
+ 
+     private fun sealed(store: ThrowawayStore): Path {
+         val out = Files.createTempDirectory("sealed-")
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/PanelBookTest.kt b/script/cli/src/test/kotlin/studio/script/cli/PanelBookTest.kt
+index b169b68fa..e0b872c37 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/PanelBookTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/PanelBookTest.kt
+@@ -231,7 +231,8 @@ class PanelBookTest {
+         val store = ThrowawayStore()
+         val out = temporary.newFolder().toPath()
+         val words =
+-            arrayOf("seal", "${PracticeTitle.compiled()}", "--through", "s1/e01", "--doors", "$file", "--out", "$out")
++            arrayOf("seal", "${PracticeTitle.compiled()}", "--through", "s1/e01", "--doors", "$file") +
++                arrayOf("--out", "$out", "--draft", "a test")
+         val printed = ByteArrayOutputStream()
+         val code = panelCommand(words, folder, PrintStream(printed, true), store::environment)
+         assertEquals(SUCCESS, code, "$printed")
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/SealCommandTest.kt b/script/cli/src/test/kotlin/studio/script/cli/SealCommandTest.kt
+index a177a29b0..0a089c117 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/SealCommandTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/SealCommandTest.kt
+@@ -37,18 +37,18 @@ internal class SealCommandTest {
+         assertFalse(invited.shown in printed || mark.shown in printed)
+         val released = PracticeTitle.folder.releasedThrough("s1/e01").folder
+         val build = out.resolve("mini")
+-        assertEquals(released.files.keys + setOf(INDEX, "seal.json", "seal.sig"), files(build))
+         val verdict = open(build) { invited }
+         assertIs<SealVerdict.Open>(verdict)
+-        for ((path, plain) in released.files) {
+-            val sealed = Files.readAllBytes(build.resolve(path))
++        val inside = released.files + (INDEX to released.index())
++        assertEquals(inside.keys.map(verdict.place).toSet() + setOf("seal.json", "seal.sig", "seal.files"), files(build))
++        for ((path, plain) in inside) {
++            val sealed = Files.readAllBytes(build.resolve(verdict.place(path)))
+             val slot = checkNotNull(SealedPack.read(sealed)).slot
+             assertEquals(SealedPack.sealedSize(plain.size.toLong(), slot), sealed.size.toLong())
+             assertContentEquals(plain, verdict.read(path), path)
+         }
+         assertEquals(listOf("s1/e01"), verdict.statement?.episodes)
+         assertEquals(PracticeTitle.folder.pack.manifest.locale, verdict.statement?.language)
+-        assertContentEquals(released.index(), verdict.read(INDEX))
+         assertIs<SealVerdict.Locked>(open(build) { null })
+     }
+ 
+@@ -79,7 +79,7 @@ internal class SealCommandTest {
+         assertEquals(keys, keys.distinct())
+         assertNull(second.ring(leaving))
+         for ((path, plain) in released.folder.files) {
+-            val pack = checkNotNull(SealedPack.read(second.getValue(path)))
++            val pack = checkNotNull(SealedPack.read(second.getValue(fresh.place(path))))
+             assertNull(pack.open(checkNotNull(held[pack.slot]), title, path), path)
+             assertContentEquals(plain, pack.open(checkNotNull(fresh[pack.slot]), title, path), path)
+         }
+@@ -159,13 +159,26 @@ internal class SealCommandTest {
+         assertEquals(CONTENT_ERROR, call("seal", "$compiled", "--through").first)
+     }
+ 
++    /** Nobody without a key can see it in the finished build, so it has to be said before. */
++    @Test
++    fun whatIsNotFitForPlayersIsSealedOnlyWithAReason() {
++        val why = "This folder was not compiled with --release. For you alone, say why: --draft <why>"
++        for (more in listOf(emptyArray(), arrayOf("--draft", " "))) {
++            assertEquals(CONTENT_ERROR to why, run("s1/e01", "none", *more))
++            assertEquals(emptySet(), files(out))
++        }
++        val printed = run("s1/e01", "none", "--draft", "to weigh it").second
++        assertTrue("A draft that no player can open: to weigh it" in printed, printed)
++    }
++
+     private fun doors(vararg lines: String): String =
+         Files.createTempFile("doors-", ".txt").also { Files.write(it, lines.asList()) }.toString()
+ 
+     private fun run(
+         through: String,
+         doors: String,
+-    ) = call("seal", "$compiled", "--through", through, "--doors", doors, "--out", "$out")
++        vararg more: String = arrayOf("--draft", "a test"),
++    ) = call("seal", "$compiled", "--through", through, "--doors", doors, "--out", "$out", *more)
+ 
+     private fun call(vararg words: String): Pair<Int?, String> {
+         val sink = ByteArrayOutputStream()
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/SealedPractice.kt b/script/cli/src/test/kotlin/studio/script/cli/SealedPractice.kt
+index 013f7f2db..b7ce494e7 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/SealedPractice.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/SealedPractice.kt
+@@ -3,6 +3,8 @@ package studio.script.cli
+ import studio.script.model.seal.BuildMark
+ import studio.script.model.seal.DoorPlace
+ import studio.script.model.seal.Invitation
++import studio.script.model.seal.KeyRing
++import studio.script.model.seal.SealStatement
+ import studio.script.model.seal.SealVerdict
+ import studio.script.model.seal.SealedFolder
+ import studio.script.model.seal.TrustedKeys
+@@ -19,9 +21,16 @@ internal class SealedPractice(
+     val released = PracticeTitle.folder.releasedThrough(through)
+     val build: Map<String, ByteArray> = released.seal(listOf(guest), signer)
+ 
++    private val title get() = released.folder.pack.manifest.id
++
++    /** Where a file of the title lies in this build. Only a guest can work it out. */
++    fun place(path: String): String {
++        val door = checkNotNull(SealStatement.read(build.getValue(SealStatement.FILE))).doors.single()
++        return checkNotNull(KeyRing.open(door, doorKey, title)).place(path)
++    }
++
+     /** What a phone that trusts [signer] makes of these files: the fault, or the first file that does not open, or nothing. */
+     fun refusal(files: Map<String, ByteArray>): String? {
+-        val title = released.folder.pack.manifest.id
+         val trusted = TrustedKeys.read(checkNotNull(TrustedKeys.line(signer.public)))
+         val folder = SealedFolder(title, trusted) { files[it] ?: throw FileNotFoundException(it) }
+         val verdict = folder.open { door -> doorKey.takeIf { door.number == guest.invitation.door } }
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/SealedRepliesTest.kt b/script/cli/src/test/kotlin/studio/script/cli/SealedRepliesTest.kt
+index 7fbdcc34d..1d942fed2 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/SealedRepliesTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/SealedRepliesTest.kt
+@@ -111,7 +111,7 @@ internal class SealedRepliesTest {
+         through: String = "s1/e01",
+     ): Pair<Int?, String> {
+         val sink = ByteArrayOutputStream()
+-        val all = arrayOf("seal", "$compiled", "--through", through, "--out", "$out", *words)
++        val all = arrayOf("seal", "$compiled", "--through", through, "--out", "$out", "--draft", "a test", *words)
+         val code = panelCommand(all, Fixtures.repoRoot(), PrintStream(sink), store::environment)
+         return code to sink.toString().trim()
+     }
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/TamperTest.kt b/script/cli/src/test/kotlin/studio/script/cli/TamperTest.kt
+index 1522344a9..e1c2a07eb 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/TamperTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/TamperTest.kt
+@@ -62,7 +62,10 @@ internal class TamperTest {
+     }
+ 
+     @Test
+-    fun aCutPicture() = refused(picture, picture to build.getValue(picture).run { copyOf(size.dec()) })
++    fun aCutPicture() {
++        val place = sealed.place(picture)
++        refused(picture, place to build.getValue(place).run { copyOf(size.dec()) })
++    }
+ 
+     private fun refused(
+         why: String,
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/TraceTest.kt b/script/cli/src/test/kotlin/studio/script/cli/TraceTest.kt
+index 0697c8245..926cfd1f1 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/TraceTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/TraceTest.kt
+@@ -43,8 +43,9 @@ class TraceTest {
+ 
+     private fun build(doors: Path = file): Path {
+         val out = temporary.newFolder().toPath()
+-        val (code, said) =
+-            studioc("seal", "${PracticeTitle.compiled()}", "--through", "s1/e01", "--doors", "$doors", "--out", "$out")
++        val title = "${PracticeTitle.compiled()}"
++        val rest = arrayOf("--out", "$out", "--draft", "a test")
++        val (code, said) = studioc("seal", title, "--through", "s1/e01", "--doors", "$doors", *rest)
+         assertEquals(SUCCESS, code, said)
+         return out
+     }
+diff --git a/script/model/src/main/kotlin/studio/script/model/seal/KeyRing.kt b/script/model/src/main/kotlin/studio/script/model/seal/KeyRing.kt
+index 6e1aa4bce..326c2e17e 100644
+--- a/script/model/src/main/kotlin/studio/script/model/seal/KeyRing.kt
++++ b/script/model/src/main/kotlin/studio/script/model/seal/KeyRing.kt
+@@ -5,6 +5,8 @@ import studio.kernel.Hash
+ import studio.kernel.TitleId
+ import studio.script.model.CanonicalJson
+ import java.util.Base64
++import javax.crypto.Mac
++import javax.crypto.spec.SecretKeySpec
+ 
+ /** Where a door stands: in which title, which number, and for whom. A ring cannot be carried to another place. */
+ public data class DoorPlace(
+@@ -40,6 +42,17 @@ public class KeyRing(
+ 
+     public operator fun get(slot: String): ByteArray? = keys[slot]
+ 
++    /**
++     * Where a file of the title lies in this build. The compiler names a picture by the digest of its bytes, and by that
++     * name whoever owns the same picture could prove that it is in here.
++     */
++    public fun place(path: String): String {
++        if (!path.startsWith(ASSETS)) return path
++        val key = SecretKeySpec(keys.getValue(SealedPack.TITLE_SLOT), HMAC)
++        val name = Mac.getInstance(HMAC).apply { init(key) }.doFinal(path.encodeToByteArray())
++        return ASSETS + name.toHexString()
++    }
++
+     /** [nonce] is random and used once. The [key] of the door comes from [Invitation.keyFor]. */
+     public fun wrap(
+         place: DoorPlace,
+@@ -56,6 +69,8 @@ public class KeyRing(
+ 
+     public companion object {
+         private const val DOOR_SLOT = "door"
++        private const val ASSETS = "assets/"
++        private const val HMAC = "HmacSHA256"
+         private val rows = kotlinx.serialization.serializer<Map<String, String>>()
+ 
+         /** Nothing for the key of another door, another build or another title. */
+diff --git a/script/model/src/main/kotlin/studio/script/model/seal/SealStatement.kt b/script/model/src/main/kotlin/studio/script/model/seal/SealStatement.kt
+index bcfbc9df5..280d871e8 100644
+--- a/script/model/src/main/kotlin/studio/script/model/seal/SealStatement.kt
++++ b/script/model/src/main/kotlin/studio/script/model/seal/SealStatement.kt
+@@ -4,14 +4,16 @@ import kotlinx.serialization.DeserializationStrategy
+ import kotlinx.serialization.Serializable
+ import kotlinx.serialization.SerializationException
+ import kotlinx.serialization.json.Json
++import studio.kernel.Hash
+ import studio.kernel.TitleId
+ import studio.script.model.CanonicalJson
+ import studio.script.model.TitleIdSerializer
+ 
+ /**
+- * The one small file that is signed. It holds the digest of the index, the index holds the digest of every file, so one
+- * signature stands for the whole folder. It says in clear what a build may say to anybody: which title, which episodes
+- * are in it, and how many doors. It names the released episodes and no person.
++ * The one small file that is signed. It holds the digest of the index, the index holds the digest of every plain file, so
++ * one signature stands for the whole folder. It says in clear what a build may say to anybody: which title, which episodes
++ * are in it, and how many doors. It names the released episodes and no person, and no digest of a plain file: with that
++ * somebody without an invitation could try out what a short paper says.
+  */
+ @Serializable
+ @Suppress("LongParameterList") // One row for each line of `seal.json`.
+@@ -19,8 +21,10 @@ public data class SealStatement(
+     @Serializable(with = TitleIdSerializer::class)
+     val title: TitleId,
+     val version: Int,
+-    /** SHA-256 of the exact bytes of `index.json`. */
++    /** SHA-256 of `index.json` as it lies in the folder: in a build with doors it is sealed like every other file. */
+     val index: String,
++    /** SHA-256 of [FILES_FILE], by which a finished build is checked without any key. The phone does not read it. */
++    val files: String,
+     /** The slots of the episodes that are here, in the order of play. What is not released is not named either. */
+     val episodes: List<String>,
+     /** The language of the title. The door speaks before anything of the title can be read. */
+@@ -49,8 +53,17 @@ public data class SealStatement(
+     public companion object {
+         public const val FILE: String = "seal.json"
+         public const val SIGNATURE_FILE: String = "seal.sig"
++        public const val FILES_FILE: String = "seal.files"
+         private const val UNSET = 0
+ 
++        /** What [FILES_FILE] says of a folder: the digest of each file as it lies there, and its place. */
++        public fun list(files: Map<String, ByteArray>): ByteArray =
++            files
++                .toSortedMap()
++                .entries
++                .joinToString("") { (path, bytes) -> "${Hash.sha256(bytes).hex} $path\n" }
++                .encodeToByteArray()
++
+         public fun read(bytes: ByteArray): SealStatement? = parse(serializer(), bytes)?.takeIf { it.sound() }
+ 
+         internal fun <T> parse(
+diff --git a/script/model/src/main/kotlin/studio/script/model/seal/SealedFolder.kt b/script/model/src/main/kotlin/studio/script/model/seal/SealedFolder.kt
+index 8a3b0876b..cba29323f 100644
+--- a/script/model/src/main/kotlin/studio/script/model/seal/SealedFolder.kt
++++ b/script/model/src/main/kotlin/studio/script/model/seal/SealedFolder.kt
+@@ -13,9 +13,11 @@ public sealed interface SealVerdict {
+     public class Open internal constructor(
+         public val statement: SealStatement?,
+         private val sealed: ((String, InputStream, Long) -> InputStream?)?,
++        /** Where a file lies in the folder, see [KeyRing.place]. */
++        public val place: (String) -> String,
+         public val read: (String) -> ByteArray?,
+     ) : SealVerdict {
+-        /** The same for a [file] of this [length] that is too large to hold, see [SealedPack.stream]. */
++        /** The same for the [file] at its [place], of this [length], that is too large to hold, see [SealedPack.stream]. */
+         public fun stream(
+             path: String,
+             file: InputStream,
+@@ -35,8 +37,8 @@ public sealed interface SealVerdict {
+ 
+ /**
+  * The one road by which a phone reads a title folder. First the signature over the statement, then the digest of the
+- * index: nothing is believed before the thing that vouches for it was. The index holds the digest of every plain file;
+- * whoever asks for a file compares it, sealed or not.
++ * index: nothing is believed before the thing that vouches for it was. The index holds the digest of every plain file and
++ * is sealed itself; whoever asks for a file compares it, sealed or not.
+  *
+  * Without [trusted] keys, as in every build that has no seal, a folder is read as it lies there. With them an unsigned
+  * folder is refused, so the seal cannot be walked round by deleting two files.
+@@ -53,7 +55,7 @@ public class SealedFolder(
+      * @throws IOException when the folder has no index, which is a missing title and not a broken seal.
+      */
+     public fun open(key: (Door) -> ByteArray?): SealVerdict {
+-        if (trusted == null) return SealVerdict.Open(null, null, load)
++        if (trusted == null) return SealVerdict.Open(null, null, { it }, load)
+         val (statement, fault) = statement(trusted)
+         // The bytes that were checked are the ones that are given out: the file may change behind them.
+         val index = load(INDEX)
+@@ -61,7 +63,7 @@ public class SealedFolder(
+             statement == null -> SealVerdict.Refused(fault)
+             statement.title != title -> SealVerdict.Refused(SealFault.WRONG_TITLE)
+             Hash.sha256(index).hex != statement.index -> SealVerdict.Refused(SealFault.WRONG_INDEX)
+-            !statement.sealed -> SealVerdict.Open(statement, null) { if (it == INDEX) index else load(it) }
++            !statement.sealed -> SealVerdict.Open(statement, null, { it }) { if (it == INDEX) index else load(it) }
+             else -> unlock(statement, index, key)
+         }
+     }
+@@ -90,17 +92,21 @@ public class SealedFolder(
+     ): SealVerdict {
+         val ring = statement.doors.firstNotNullOfOrNull { door -> key(door)?.let { KeyRing.open(door, it, title) } }
+         if (ring == null) return SealVerdict.Locked(statement)
++        val plain = unseal(INDEX, index, ring) ?: return SealVerdict.Refused(SealFault.WRONG_INDEX)
+         val stream = { path: String, file: InputStream, length: Long ->
+             SealedPack.stream(file, length, title, path, ring::get)
+         }
+-        return SealVerdict.Open(statement, stream) { if (it == INDEX) index else unseal(it, ring) }
++        return SealVerdict.Open(statement, stream, ring::place) {
++            if (it == INDEX) plain else unseal(it, load(ring.place(it)), ring)
++        }
+     }
+ 
+     private fun unseal(
+         path: String,
++        sealed: ByteArray,
+         ring: KeyRing,
+     ): ByteArray? {
+-        val pack = SealedPack.read(load(path)) ?: return null
++        val pack = SealedPack.read(sealed) ?: return null
+         return ring[pack.slot]?.let { pack.open(it, title, path) }
+     }
+ 
+diff --git a/script/model/src/test/kotlin/studio/script/model/seal/InvitationTest.kt b/script/model/src/test/kotlin/studio/script/model/seal/InvitationTest.kt
+index 6a2778ee8..da0f11458 100644
+--- a/script/model/src/test/kotlin/studio/script/model/seal/InvitationTest.kt
++++ b/script/model/src/test/kotlin/studio/script/model/seal/InvitationTest.kt
+@@ -108,7 +108,7 @@ class InvitationTest {
+     fun aStatementComesBackAndABrokenOneDoesNot() {
+         val statement =
+             listOf(wrap(invite(FIRST), place(FIRST))).let { doors ->
+-                SealStatement(title, FIRST, "0".repeat(HASH), listOf("s1/e01"), "hi", doors)
++                SealStatement(title, FIRST, "0".repeat(HASH), "1".repeat(HASH), listOf("s1/e01"), "hi", doors)
+             }
+         assertEquals(statement, SealStatement.read(statement.encode()))
+         assertNull(SealStatement.read(statement.copy(doors = statement.doors + statement.doors).encode()))
+diff --git a/script/model/src/test/kotlin/studio/script/model/seal/SealedFolderTest.kt b/script/model/src/test/kotlin/studio/script/model/seal/SealedFolderTest.kt
+index 865becfae..70a6a4285 100644
+--- a/script/model/src/test/kotlin/studio/script/model/seal/SealedFolderTest.kt
++++ b/script/model/src/test/kotlin/studio/script/model/seal/SealedFolderTest.kt
+@@ -10,6 +10,7 @@ import java.security.spec.ECGenParameterSpec
+ import kotlin.test.assertContentEquals
+ import kotlin.test.assertEquals
+ import kotlin.test.assertFailsWith
++import kotlin.test.assertFalse
+ import kotlin.test.assertIs
+ import kotlin.test.assertNotNull
+ import kotlin.test.assertNull
+@@ -27,7 +28,8 @@ class SealedFolderTest {
+             "s1/e01.pack" to "the first day".encodeToByteArray(),
+             "assets/a1" to "a photograph".encodeToByteArray(),
+         )
+-    private val slots = mapOf("title.pack" to "title", "s1/e01.pack" to "s1/e01", "assets/a1" to "s1/e01")
++    private val slots =
++        mapOf("index.json" to "title", "title.pack" to "title", "s1/e01.pack" to "s1/e01", "assets/a1" to "s1/e01")
+     private val ring = KeyRing(slots.values.toSet().associateWith { bytes(SealedPack.KEY_BYTES) })
+     private val place = DoorPlace(title, FIRST, BuildMark.create(bytes(BuildMark.LENGTH)))
+     private val doorKey = bytes(SealedPack.KEY_BYTES)
+@@ -37,24 +39,37 @@ class SealedFolderTest {
+     private fun keys() =
+         KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
+ 
+-    private fun statement(doors: List<Door>) =
+-        SealStatement(title, FIRST, Hash.sha256(plain.getValue("index.json")).hex, listOf("s1/e01"), "en", doors)
++    private fun statement(
++        files: Map<String, ByteArray>,
++        doors: List<Door>,
++    ) = SealStatement(
++        title,
++        FIRST,
++        Hash.sha256(files.getValue("index.json")).hex,
++        Hash.sha256(SealStatement.list(files)).hex,
++        listOf("s1/e01"),
++        "en",
++        doors,
++    )
+ 
+     private fun signed(
+         files: Map<String, ByteArray>,
+-        statement: SealStatement,
+-    ) = files +
+-        mapOf("seal.json" to statement.encode(), "seal.sig" to PackSignature.sign(statement.encode(), signer).encode())
+-
+-    private fun sealed(): Map<String, ByteArray> {
+-        val files =
+-            plain.mapValues { (path, bytes) ->
+-                val slot = slots[path] ?: return@mapValues bytes
+-                SealedPack.seal(bytes, slot, assertNotNull(ring[slot]), bytes(SealedPack.NONCE), title, path)
+-            }
+-        return signed(files, statement(listOf(ring.wrap(place, doorKey, bytes(SealedPack.NONCE)))))
++        doors: List<Door> = emptyList(),
++    ): Map<String, ByteArray> {
++        val statement = statement(files, doors).encode()
++        return files + mapOf("seal.json" to statement, "seal.sig" to PackSignature.sign(statement, signer).encode())
+     }
+ 
++    private val files =
++        plain.entries.associate { (path, bytes) ->
++            val slot = slots.getValue(path)
++            ring.place(path) to
++                SealedPack.seal(bytes, slot, assertNotNull(ring[slot]), bytes(SealedPack.NONCE), title, path)
++        }
++
++    private fun sealed(files: Map<String, ByteArray> = this.files) =
++        signed(files, listOf(ring.wrap(place, doorKey, bytes(SealedPack.NONCE))))
++
+     private fun open(
+         files: Map<String, ByteArray>,
+         keys: TrustedKeys? = trusted,
+@@ -77,6 +92,19 @@ class SealedFolderTest {
+         assertFailsWith<IOException> { verdict.read("s1/e02.pack") }
+     }
+ 
++    /** Whoever guesses what a short paper says, or owns the same picture, could prove it with a digest. */
++    @Test
++    fun nobodyWithoutAnInvitationFindsTheDigestOfAPlainFile() {
++        val build = sealed() + ("seal.files" to SealStatement.list(files))
++        val all = build.map { (path, bytes) -> path + bytes.toString(Charsets.ISO_8859_1) }.joinToString("\n")
++        for ((path, bytes) in plain) {
++            val digest = Hash.sha256(bytes).hex
++            assertFalse(digest in all || digest.hexToByteArray().toString(Charsets.ISO_8859_1) in all, path)
++        }
++        assertFalse("assets/a1" in all)
++        assertContentEquals(plain["assets/a1"], assertIs<SealVerdict.Open>(open(build)).read("assets/a1"))
++    }
++
+     /** A delivery may give its files other names. What counts is the path by which the title asks for them. */
+     @Test
+     fun aFileMayLieUnderAnotherNameOnTheDisk() {
+@@ -97,7 +125,7 @@ class SealedFolderTest {
+ 
+     @Test
+     fun aReleaseIsSignedAndNeedsNoInvitation() {
+-        val verdict = assertIs<SealVerdict.Open>(open(signed(plain, statement(emptyList())), key = null))
++        val verdict = assertIs<SealVerdict.Open>(open(signed(plain), key = null))
+         for ((path, bytes) in plain) assertContentEquals(bytes, verdict.read(path))
+     }
+ 
+@@ -120,16 +148,19 @@ class SealedFolderTest {
+             fault(files + ("seal.sig" to PackSignature.sign(statement, other).encode())),
+         )
+         assertEquals(SealFault.UNKNOWN_KEY, fault(files, TrustedKeys.NOBODY))
+-        assertEquals(SealFault.BAD_SIGNATURE, fault(files + ("seal.json" to statement(emptyList()).encode())))
++        assertEquals(SealFault.BAD_SIGNATURE, fault(files + ("seal.json" to statement(files, emptyList()).encode())))
+         assertEquals(SealFault.BAD_SIGNATURE, fault(files + ("seal.sig" to statement)))
+         assertEquals(SealFault.WRONG_INDEX, fault(files + ("index.json" to plain.getValue("title.pack"))))
++        // Signed as it is, and in clear: such a build would give every digest away.
++        val clear = sealed(this.files + ("index.json" to plain.getValue("index.json")))
++        assertEquals(SealFault.WRONG_INDEX, fault(clear))
+         assertEquals(SealFault.WRONG_TITLE, fault(files, id = TitleId("other")))
+     }
+ 
+     /** Nobody may show one index to the check and another one to the reader. */
+     @Test
+     fun theIndexThatWasCheckedIsTheOneThatIsRead() {
+-        for (files in listOf(sealed(), signed(plain, statement(emptyList())))) {
++        for (files in listOf(sealed(), signed(plain))) {
+             val later = files.toMutableMap()
+             val verdict = assertIs<SealVerdict.Open>(open(later))
+             later["index.json"] = bytes(SealedPack.NONCE)
+@@ -146,7 +177,7 @@ class SealedFolderTest {
+         val broken =
+             mapOf(
+                 "plain" to plain.getValue(day),
+-                "of another path" to files.getValue("assets/a1"),
++                "of another path" to files.getValue("title.pack"),
+                 "cut" to whole.copyOf(whole.size.dec()),
+                 "of another edition" to
+                     SealedPack.seal(
+-- 
+2.43.0
+
+
+From cbb935543719f71e68f96947b2bfe2abbce7c368 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 20:59:04 +0000
+Subject: [PATCH 2/2] WIP P57.06: The fixture's noise depends on what is sealed
+
+theStatementIsAboutThisTitleTheseFilesAndTheseEpisodes was red because two sealed files of one length were the same noise.
+
+[skip ci]
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_015M2SqDPsnnrnc3KEMzD7Gv
+---
+ build-logic/convention/src/test/kotlin/ReleaseSealTest.kt | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/build-logic/convention/src/test/kotlin/ReleaseSealTest.kt b/build-logic/convention/src/test/kotlin/ReleaseSealTest.kt
+index 033eab56f..770c70dac 100644
+--- a/build-logic/convention/src/test/kotlin/ReleaseSealTest.kt
++++ b/build-logic/convention/src/test/kotlin/ReleaseSealTest.kt
+@@ -244,7 +244,7 @@ class ReleaseSealTest {
+         slot: String,
+     ): ByteArray =
+         "STSL".encodeToByteArray() + VERSION + slot.length.toByte() + slot.encodeToByteArray() +
+-            ByteArray(NONCE + bytes.size + TAG) { it.toByte() }
++            ByteArray(NONCE + bytes.size + TAG) { (it + bytes.contentHashCode()).toByte() }
+ 
+     private fun sign(
+         statement: ByteArray,
+-- 
+2.43.0
+

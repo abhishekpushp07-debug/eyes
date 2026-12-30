@@ -8,7 +8,8 @@ import kotlin.math.min
 /**
  * One sealed file: magic, version, the name of the key it needs, a nonce, then the pieces of [PieceCipher]. All of it,
  * the title and the path are bound to the key of the pieces, so a file that was moved, renamed or taken from another
- * title does not open. It wraps the bytes of any file as they are; what is inside is no concern of the seal.
+ * title does not open. The path is always the one in the index of the title: under which name the file lies on a disk or
+ * comes over a wire is free. It wraps the bytes of any file as they are; what is inside is no concern of the seal.
  */
 public class SealedPack private constructor(
     /** Which key of the ring opens it: `title`, or the path of the episode without its ending, `s1/e03`. */

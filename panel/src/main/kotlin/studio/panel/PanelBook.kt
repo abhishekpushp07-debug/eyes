@@ -86,10 +86,13 @@ public data class PanelBook(
             ?: guests.find { it.door.number == sought.toIntOrNull() || it.door.mark == mark || it.door.code == code }
     }
 
-    /** Which yes each guest has given stands in the files they handed in, and there the last word counts. */
+    /** Which yes each guest has given stands in the files they handed in, and the last word he is known to have said counts. */
     public fun heard(files: List<PanelFile>): PanelBook {
-        val said = PanelReport.yesOf(files).mapKeys { it.key.shown }
-        return copy(guests = guests.map { it.copy(yes = said[it.door.mark] ?: it.yes) })
+        val said = files.groupBy({ it.mark.shown }, { it.yes })
+        val nothing = PanelYes()
+        return copy(
+            guests = guests.map { it.copy(yes = PanelYes.last(said[it.door.mark].orEmpty() + it.yes - nothing)) },
+        )
     }
 
     public fun text(): String = json.encodeToString(serializer(), this)
