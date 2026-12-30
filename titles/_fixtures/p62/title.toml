@@ -3,7 +3,7 @@ name = "Three Notes"
 version = 1
 engineApi = 1
 locale = "en"
-blurb = "Two people, three voice notes, one ladder that nobody moved."
+blurb = "One ladder is gone, three voice notes came, and one of them was not made where it says."
 [[seasons]]
 id = "s1"
 name = "The Ladder"

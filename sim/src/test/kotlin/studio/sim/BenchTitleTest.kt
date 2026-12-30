@@ -11,6 +11,7 @@ import studio.kernel.ProblemCode
 import studio.script.compiler.emit.Emitter
 import studio.script.compiler.read.ManifestReader
 import studio.script.model.ir.Body
+import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.Op
 import studio.script.model.ir.Target
 import studio.script.model.story.SoundTable
@@ -78,6 +79,31 @@ internal class BenchTitleTest {
         assertTrue(hour.clock.format().replace('.', ':') in told.text, told.text)
     }
 
+    /** He can know who speaks before he hears it, no word for a sound names anybody, and the name he says decides the end. */
+    @Test
+    fun everyNoteBelongsToSomebodyAndTheLastNameChangesTheEnd() {
+        val (title, _) = compile(folder)
+        val pack = title.episodes.single()
+        val said = pack.ops.mapNotNull { (it as? Op.Say)?.body }
+        val people =
+            title.title.cast.contacts
+                .map { it.name }
+        val speaks =
+            said.zipWithNext().filter { (_, note) -> note is Body.Media }.map { (before, _) ->
+                people.single { it in assertIs<Body.Text>(before).text }
+            }
+        val asked = pack.interactions.last()
+        assertEquals(speaks, asked.options.map { it.label.substringBefore(',') })
+        val marks = SoundTable.of(pack).benches.flatMap { it.marks }
+        assertEquals(emptyList(), marks.filter { mark -> people.any { it in mark.text } })
+        val right = asked.options.single { it.result == ChoiceResult.RIGHT }
+        val ends = pack.ops.filterIsInstance<Op.JumpUnless>().map { it.expr }
+        assertEquals(listOf(true, false), ends.map { it.holds(right.flags.toSet()) })
+        assertEquals(listOf(false, true), ends.map { it.holds(emptySet()) })
+        val named = pack.ops.dropWhile { it !is Op.JumpUnless }.firstNotNullOf { (it as? Op.Say)?.body as? Body.Text }
+        assertTrue(right.label.substringBefore(',') in named.text, named.text)
+    }
+
     @Test
     fun withoutItsBindingsItIsTheSameStoryInQuestionsOfWords() {
         val bare = output.newFolder("bare").toPath()
@@ -111,7 +137,7 @@ internal class BenchTitleTest {
     private companion object {
         /** Three pictures, the layers and the plain note of each recording. */
         const val FILES = 15
-        const val IN_WORDS = 29
+        const val IN_WORDS = 32
         const val SECOND = 1_000L
     }
 }
