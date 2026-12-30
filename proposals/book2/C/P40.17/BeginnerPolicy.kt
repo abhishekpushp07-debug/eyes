@@ -18,6 +18,11 @@ internal class BeginnerPolicy(seed: Rng) {
         val ladder: List<Step>,
         val occurrence: Long = 0
     ) {
+        fun snapshot() = copy(
+            candidates = java.util.Collections.unmodifiableList(candidates.toList()),
+            ladder = java.util.Collections.unmodifiableList(ladder.toList())
+        )
+
         fun valid(): Boolean {
             if (site.episode <= 0 || site.interaction < 0 || occurrence < 0) return false
             if (form == null) return ladder.isEmpty() && missLimit == 0 && waitMs == 0L
@@ -66,7 +71,7 @@ internal class BeginnerPolicy(seed: Rng) {
             apply(Move.Wait(q.waitMs))
             steps.forEachIndexed { ordinal, step -> apply(Move.Hint(ordinal, step)) }
         }
-        val offered = options()
+        val offered = options().toList()
         current()
         check(offered.distinctBy { it.id }.size == offered.size) { "Ambiguous option at ${q.site}" }
         val eligible = if (q.form == null) offered else offered.filter { it.acceptable }
@@ -88,10 +93,13 @@ internal class BeginnerCounts {
 
     fun recordEpisode(run: Int, episode: Int, route: List<BeginnerPolicy.Question>, answers: List<Receipt>) {
         require(run >= 0 && episode > 0 && (run to episode) !in recorded)
-        require(route.size == answers.size && answers.distinctBy { it.site to it.occurrence }.size == answers.size)
-        for ((index, q) in route.withIndex()) {
+        // A borrowed list can change between validation and counting, or synchronously deliver another batch.
+        val questions = route.map { it.snapshot() }
+        val rows = answers.map { it.copy(steps = it.steps.toList()) }
+        require(questions.size == rows.size && rows.distinctBy { it.site to it.occurrence }.size == rows.size)
+        for ((index, q) in questions.withIndex()) {
             require(q.valid())
-            val a = answers[index]
+            val a = rows[index]
             require(q.site.episode == episode && a.site == q.site && a.occurrence == q.occurrence && a.occurrence >= 0)
             if (q.form == null) {
                 require(a.steps.isEmpty() && a.misses == 0 && a.elapsedMs >= 0)
@@ -100,8 +108,8 @@ internal class BeginnerCounts {
                 require(a.steps.lastOrNull() == BeginnerPolicy.Step.Options && a.steps == q.ladder)
             }
         }
-        recorded.add(run to episode)
-        for (a in answers) {
+        require(recorded.add(run to episode))
+        for (a in rows) {
             visits.merge(a.site, 1, Int::plus)
             val row = counts.getOrPut(a.site) { mutableMapOf() }
             a.steps.forEachIndexed { ordinal, step -> row.merge(Taken(ordinal, step), 1, Int::plus) }

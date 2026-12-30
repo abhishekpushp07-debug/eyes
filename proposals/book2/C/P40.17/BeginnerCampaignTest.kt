@@ -71,6 +71,37 @@ private fun replacements() {
     }
 }
 
+private fun borrowedInputs() {
+    var live = true
+    val offered = object : AbstractList<Option>() {
+        override val size = 1
+        override fun get(index: Int): Option {
+            live = false
+            return choices.first()
+        }
+    }
+    val stale = runCatching {
+        BeginnerPolicy(Rng(7)).answer(decision, { throw AssertionError("Stale choice") }, { live }) { offered }
+    }
+    check(!live && stale.exceptionOrNull() is IllegalStateException)
+
+    val counts = BeginnerCounts()
+    val receipt = BeginnerCounts.Receipt(scored.site, 0, 3, 12_000, ladder, true)
+    val route = listOf(scored)
+    val delivered = object : AbstractList<BeginnerCounts.Receipt>() {
+        override val size = 1
+        var reads = 0
+        override fun get(index: Int): BeginnerCounts.Receipt {
+            check(++reads == 1)
+            counts.recordEpisode(0, 1, route, listOf(receipt))
+            return receipt
+        }
+    }
+    val duplicate = runCatching { counts.recordEpisode(0, 1, route, delivered) }
+    check(duplicate.exceptionOrNull() is IllegalArgumentException && delivered.reads == 1)
+    check(counts.shares() == mapOf(scored.site to BeginnerCounts.Share(1, 1)))
+}
+
 private fun invalidReceipts() {
     val counts = BeginnerCounts()
     val next = scored.copy(occurrence = 1)
@@ -174,19 +205,83 @@ private fun coach(shown: MutableSet<Skill>, waited: Long): Boolean {
     return eligible
 }
 
-private fun commit(run: Int, stats: HelpStats, route: List<Question>, counts: BeginnerCounts) {
-    check(stats.matches(stats.episode, route.map { HelpStats.Visit(it.site.interaction, it.occurrence) }))
-    val receipts = stats.questions().map { (visit, row) ->
-        BeginnerCounts.Receipt(
-            Site(stats.episode, visit.interaction), visit.occurrence, row.misses, row.elapsedMs,
-            row.steps.map { Step.valueOf(it.name) }, row.optionsUsed
-        )
+/** Keep the selected run and the route independently of the writer supplying the replay. */
+internal class BeginnerEpisode(private val run: Int, private val episode: Int, private val counts: BeginnerCounts) {
+    val owner = HelpStats.Run()
+    private val route = mutableListOf<Question>()
+
+    fun retain(q: Question): Question {
+        val fixed = q.snapshot()
+        require(fixed.site.episode == episode && fixed.valid())
+        route.add(fixed)
+        return fixed
     }
+
+    fun commit(stats: HelpStats) {
+        val order = route.map { HelpStats.Visit(it.site.interaction, it.occurrence) }
+        check(stats.matches(episode, order, owner))
+        val receipts = stats.questions().map { (visit, row) ->
+            BeginnerCounts.Receipt(
+                Site(episode, visit.interaction), visit.occurrence, row.misses, row.elapsedMs,
+                row.steps.map { Step.valueOf(it.name) }, row.optionsUsed
+            )
+        }
+        counts.recordEpisode(run, episode, route, receipts)
+    }
+}
+
+private fun boundReplay() {
+    val counts = BeginnerCounts()
+    val replay = BeginnerEpisode(0, 1, counts)
+    val mutableSteps = ladder.toMutableList()
+    val borrowed = scored.candidates.toMutableList()
+    val first = replay.retain(scored.copy(occurrence = 7, ladder = mutableSteps, candidates = borrowed))
+    val last = replay.retain(scored.copy(occurrence = 2))
+    mutableSteps.clear()
+    borrowed.clear()
+    check(first.ladder == ladder && first.candidates == scored.candidates)
+
+    fun answer(stats: HelpStats, q: Question, start: Long) {
+        val v = HelpStats.Visit(q.site.interaction, q.occurrence)
+        check(stats.open(v, start))
+        q.ladder.forEachIndexed { i, step -> check(stats.accept(v, i, HelpStats.Kind.valueOf(step.name))) }
+        check(stats.answer(v, start + q.waitMs, q.missLimit, true, false))
+    }
+    fun reject(stats: HelpStats) {
+        check(runCatching { replay.commit(stats) }.exceptionOrNull() is IllegalStateException)
+        check(counts.shares().isEmpty())
+    }
+    for (owner in listOf(null, HelpStats.Run())) {
+        val peer = HelpStats(1, owner)
+        answer(peer, first, 0)
+        answer(peer, last, first.waitMs)
+        reject(peer)
+    }
+    val writer = HelpStats(1, replay.owner)
+    answer(writer, first, 0)
+    reject(writer)
+    answer(writer, last, first.waitMs)
+    replay.commit(writer)
+    check(runCatching { replay.commit(writer) }.exceptionOrNull() is IllegalArgumentException)
+    check(counts.shares()[first.site] == BeginnerCounts.Share(2, 2))
+    check(counts.steps(first.site).values.toList() == List(5) { 2 })
+
+    val reverse = BeginnerEpisode(1, 1, counts)
+    reverse.retain(first)
+    reverse.retain(last)
+    val wrong = HelpStats(1, reverse.owner)
+    answer(wrong, last, 0)
+    answer(wrong, first, first.waitMs)
+    check(runCatching { reverse.commit(wrong) }.exceptionOrNull() is IllegalStateException)
+    check(counts.shares()[first.site] == BeginnerCounts.Share(2, 2))
+    println("P40.17 bound replay · unbound, peer, partial, reordered and duplicate rejected · 2 ordered visits")
+}
+
+private fun totals(stats: HelpStats) {
     val totals = stats.totals()
     check(totals.options == 4 && totals.misses == 9L && totals.elapsedMs == 48_000L)
     check(totals.coaches == if (stats.episode == 1) 1 else 0)
     check(totals.steps.values.sum() == 16 && totals.steps[HelpStats.Kind.Options] == 4)
-    counts.recordEpisode(run, stats.episode, route, receipts)
 }
 
 internal fun beginnerCampaign(seasons: Int): BeginnerCounts {
@@ -199,25 +294,25 @@ internal fun beginnerCampaign(seasons: Int): BeginnerCounts {
         val shown = mutableSetOf<Skill>()
         var carry = 0
         for (episode in 1..6) {
-            val stats = HelpStats(episode)
+            val replay = BeginnerEpisode(run, episode, counts)
+            val stats = HelpStats(episode, replay.owner)
             val policy = BeginnerPolicy(season.fork(episode.toString()))
-            val statsDecision = decision.copy(site = Site(episode, 0))
-            val route = mutableListOf(statsDecision)
+            val statsDecision = replay.retain(decision.copy(site = Site(episode, 0)))
             val selected = play(statsDecision, policy, stats, 0, shown)
             decisions += selected
             carry = (carry + selected) % 3
-            for (id in listOf(1, 2, 3, 4 + carry)) {
+            for ((index, id) in listOf(1, 2, 3, 4 + carry).withIndex()) {
                 val levelZero = id == 2
-                val q = scored.copy(
+                val q = replay.retain(scored.copy(
                     site = Site(episode, id), missLimit = if (levelZero) 0 else 3,
                     candidates = if (levelZero) emptyList() else scored.candidates,
                     ladder = if (levelZero) listOf(Step.Options) else ladder,
-                    occurrence = route.size.toLong()
-                )
-                answers += play(q, policy, stats, (route.size - 1L) * q.waitMs, shown)
-                route += q
+                    occurrence = index + 1L
+                ))
+                answers += play(q, policy, stats, index * q.waitMs, shown)
             }
-            commit(run, stats, route, counts)
+            totals(stats)
+            replay.commit(stats)
         }
         check(shown == setOf(Skill.Search))
     }
@@ -229,6 +324,8 @@ fun main() {
     failures()
     replacements()
     invalidReceipts()
+    borrowedInputs()
+    boundReplay()
     val counts = beginnerCampaign(6_000)
     val shares = counts.shares()
     check(shares.values.sumOf { it.visits } == 180_000)
