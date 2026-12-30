@@ -159,22 +159,23 @@ internal class MessengersA11y(
             private val hold = Hold().also { selection = it }
             private var target: R? = null
             private var owner: (() -> Boolean)? = null
+            private val current get() = selection === hold && waiting
 
             /** An unbound offer cannot borrow a later recap, even if it opens on the same page. */
             fun opened(route: R, selected: () -> Boolean = { true }) {
-                if (!hold.active || target != null) return
+                if (!current || target != null) return
                 target = route
-                if (selected()) owner = selected
+                if (selected() && current) owner = selected
             }
 
             /** A replacement may keep the same playing presenter while confirming Continue. */
-            fun stillSelected(): Boolean = selection === hold && waiting && owner?.invoke() == true &&
-                selection === hold && waiting
+            fun stillSelected(): Boolean = current && owner?.invoke() == true && current
 
             /** Revoke this warning before host cancellation, even during a synchronous Continue. */
             fun dispose() {
                 if (selection === hold) selection = null
                 owner = null
+                target = null
             }
 
             /** Call after synchronous navigation and after each subsequent shell update. */

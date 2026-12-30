@@ -479,6 +479,59 @@ internal class LifecycleReturnTest {
         finish(phone, page) { warning.perform(proceed) }
     }
 
+    @Test fun replacingAPageBeforeOpenOrInsideRouteReadCannotWithdrawTheNewWarning() {
+        for (delayed in listOf(true, false)) with(PageVisit(locked = false)) {
+            shell.dispatch(PhoneAction.OpenApp(route.app, route.route))
+            val visit = assertNotNull(shell.pageVisit.value)
+            lateinit var phone: ReturnToPhone<PhoneRoute.App<ThreadId>>
+            lateinit var old: Return
+            lateinit var warning: AccessibleTimedReturn<Any>
+            lateinit var proceed: Button
+            var cancelled = false
+            val leaving = host.view.PhoneReturn({
+                val committed = shell.state.current
+                present(phone, silent = true)
+                committed
+            }) { error("withdrawn page published") }
+            phone = PageReturns(away, provider.access, { shell }, {
+                assertSame(old, it)
+                leaving.dispose()
+                cancelled = true
+                leaving.opened(route) { error("late open read the withdrawn page") }
+                assertFalse(leaving.afterNavigation())
+                checkHeld()
+            }) { target, bind ->
+                assertEquals(route, target)
+                val page = assertNotNull(bind(saved, labels))
+                page.enterPage()
+                if (cancelled) {
+                    warning = startWarning(page)
+                    proceed = warning.continueButton()
+                } else {
+                    old = page
+                }
+            }.phone
+            present(phone)
+            val playing = assertNotNull(old.playing)
+            if (delayed) {
+                present(phone, silent = true)
+            } else {
+                leaving.opened(route) { old.playing === playing }
+                assertFalse(leaving.afterNavigation())
+            }
+            assertTrue(cancelled)
+            assertSame(visit, shell.pageVisit.value)
+            assertNull(old.playing)
+            leaving.dispose()
+            assertFalse(leaving.stillSelected())
+            assertFalse(leaving.afterNavigation())
+            assertSame(proceed, warning.button)
+            assertTrue(warning.perform(proceed))
+            assertNotNull(provider.mount(host))
+            checkPass(phone, host)
+        }
+    }
+
     @Test fun disposingDuringContinueRevokesOnlyTheDepartingWarning() {
         for (replaceFirst in listOf(false, true)) with(PageVisit(locked = false)) {
             shell.dispatch(PhoneAction.OpenApp(route.app, route.route))
@@ -615,7 +668,13 @@ internal class LifecycleReturnTest {
         }
     }
 
-    @Test fun replacingTheRecapDuringTheWarningRejectsLateSpeechAndAnOfferedContinue() {
+    @Test fun replacingTheRecapDuringTheWarningRejectsLateSpeechAndAnOfferedContinue() =
+        replaceDuringWarning(cancel = false)
+
+    @Test fun disposingTheDepartingPageBeforeCancellingItsWarningKeepsTheNewPageHeld() =
+        replaceDuringWarning(cancel = true)
+
+    private fun replaceDuringWarning(cancel: Boolean) {
         for (completed in listOf(false, true)) with(PageVisit(locked = false)) {
             shell.dispatch(PhoneAction.OpenApp(route.app, route.route))
             val visit = assertNotNull(shell.pageVisit.value)
@@ -633,7 +692,8 @@ internal class LifecycleReturnTest {
             present(phone)
             val old = page
             old.enterPage()
-            val warning = startWarning(old)
+            val selected = gate()
+            val warning = startWarning(old, selected)
             assertTrue(warning.perform(warning.read(labels.question)))
             val speech = assertNotNull(warning.takeSpeech())
             assertEquals(listOf(labels.resume), speech.parts)
@@ -642,6 +702,11 @@ internal class LifecycleReturnTest {
             cancelled = {
                 assertSame(old, it)
                 assertNull(old.playing)
+                if (cancel) {
+                    selected.dispose()
+                    assertNotNull(warning.cancel())
+                    assertFalse(selected.stillSelected())
+                }
                 if (proceed == null) assertFalse(warning.finish(speech, true))
                 else assertFalse(warning.perform(proceed))
             }

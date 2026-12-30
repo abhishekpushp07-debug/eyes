@@ -64,6 +64,10 @@ taking the next. An overlapping hold withdraws the old Continue even on the same
 Capture the original playing presenter in `opened`, never a mutable reference to the latest page.
 
 On withdrawal, call that navigation's `PhoneReturn.dispose()` before cancelling its warning.
+In the `PageReturns` cancellation callback, use the selection and warning belonging to the
+departing presenter. A delayed `opened` cannot consult a disposed presenter. If the presenter
+check itself replaces the selection, the old navigation discards its result. Disposal leaves
+the lock held until a new selection can publish.
 During Continue the timed presenter can refuse cancellation while selecting a host. Disposing
 the selection lets confirmation reject the losing run even if the recap is still playing.
 It leaves the lock closed. Late or repeated disposal cannot release or revoke a newer return.
@@ -191,6 +195,14 @@ its pass action. Select the same page silently while the warning is being read, 
 with Continue already offered. The cancellation callback attempts the old completion or press.
 Both leave the receipt and provider unchanged. The old pass still fails after the new header
 mounts. Only the fresh pass commits a timeout, with a single combined cue across both visits.
+
+Run the same lifecycle command to reproduce a delayed open. Replace the page silently before
+its `opened` arrives or from inside the visible-route getter. In the cancellation callback,
+dispose the old selection and deliver a late open with a presenter check that fails if called.
+Complete the replacement recap and advance its warning to Continue before returning from the
+page lookup. Disposing the old selection again leaves that button intact. One press and one
+pass commit a single timeout with one shell cue. Another check disposes the selected page
+before cancelling speech or an offered Continue. Neither late callback can start the timer.
 
 The confirmation check replaces the selection in a synchronous observer of the held replies
 after Continue restarts the timer. Claim the same saved wait either there or after the losing
