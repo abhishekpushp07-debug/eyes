@@ -33,7 +33,7 @@ The numbers of size and speed stand in `phase-62-numbers.md`.
 A player who knew nothing went through the whole app. The questions can all be answered on every road, and the words alone carry all six. What went well: "Something behind
 the voice" made him pull the voice down at once, and two rooms that differ explain themselves at the line where they meet. What he stumbled over, and what became of it:
 
-**The right column is true with the patches of W1 and W3 (`wip/s08-w1-now`, `wip/s08-w3-now`), which are being joined on 30 December and have not run on Android yet.**
+**The right column has run on the desktop (147 tests, 0 failed) and not on Android yet.**
 
 | He met | Now |
 | --- | --- |
