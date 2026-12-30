@@ -54,7 +54,9 @@ internal fun installedQuestion(
     content: @Composable () -> Unit,
 ) {
     val state = surfaces.mount.controller.state
-    val prompt = installation.currentTool(state)
+    // What he has put aside keeps its own line at the top: one line for one question.
+    val aside = state.overlay?.pinned == true
+    val prompt = installation.currentTool(state).takeUnless { aside }
     val kind = prompt?.tool.orEmpty()
     val bar = QuestionBar.visible(prompt?.prompt, kind, state.locked)
     val shut = LocalShutPhone.current != null
@@ -128,11 +130,9 @@ internal fun rememberSeenIntros(installation: PhoneInstallation): MutableState<S
 
 @Composable
 private fun PhoneInstallation.currentTool(state: PhoneUiState<AppRoute>): InteractionView? {
-    // What he has put aside keeps its own line at the top: one line for one question.
-    val aside = state.overlay?.pinned == true
     val questions = remember(owner) { owner.state.map { it.visibleTool() }.distinctUntilChanged() }
     val current by questions.collectAsState(owner.state.value.visibleTool())
-    return current?.takeIf { state.showsPhoneStatus && !aside && !inComposer(it, state) }
+    return current?.takeIf { state.showsPhoneStatus && !inComposer(it, state) }
 }
 
 /** The sheet lies over the line that asks. It comes when he can have read it, and never under a reading finger. */
