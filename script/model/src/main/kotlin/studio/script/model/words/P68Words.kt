@@ -44,6 +44,9 @@ public object P68Words {
     /** In the room, when the question went away while he had his answer in his hand. */
     public const val ASK_OVER: String = "place.ask.over"
 
+    /** He gives a wrong answer once more. */
+    public const val ANSWERED: String = "place.ask.answered"
+
     internal val words =
         PhaseWords(
             "place.",
@@ -106,5 +109,11 @@ public object P68Words {
             TURN_LEFT to Line("Baayein ghoomo", "बाएँ घूमो", "Turn left"),
             TURN_RIGHT to Line("Daayein ghoomo", "दाएँ घूमो", "Turn right"),
             ASK_OVER to Line("Ab yeh sawaal nahi raha", "अब यह सवाल नहीं रहा", "This is not asked any more"),
+            ANSWERED to
+                Line(
+                    "Iska jawab mil chuka hai",
+                    "इसका जवाब मिल चुका है",
+                    "You have had your reply to that",
+                ),
         )
 }

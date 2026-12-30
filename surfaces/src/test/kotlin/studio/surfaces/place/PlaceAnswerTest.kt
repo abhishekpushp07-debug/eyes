@@ -45,25 +45,26 @@ internal class PlaceAnswerTest {
     }
 
     @Test
-    fun aLengthThatWasGivenBeforeGetsTheLineForAMiss() {
+    fun aLengthThatWasGivenBeforeIsNoLengthThatNobodyAsksAbout() {
         ToolSession({ measured(it, place) }).use { phone ->
             val said = mutableListOf<SessionState>()
+            val again = mutableListOf<SessionState>()
             val host = Taker(phone)
 
             fun give(
                 first: String,
                 second: String,
-            ): Pair<Int, Int> {
-                PlaceDelivery(phone.session, now, host, said::add).submit(length(first, second))
+            ): Triple<Int, Int, Int> {
+                PlaceDelivery(phone.session, now, host, said::add, again::add).submit(length(first, second))
                 phone.time.advanceUntilIdle()
-                return host.taken to said.size
+                return Triple(host.taken, again.size, said.size)
             }
-            assertEquals(1 to 0, give("crate-a", "crate-b"), "the story itself answers a wrong length")
-            assertEquals(1 to 1, give("crate-b", "crate-a"), "the same from the other end")
-            assertSame(phone.state, said.last(), "the line is only shown for the state that stands")
-            assertEquals(1 to 2, give("crate-a", "crate-b"), "and once more")
-            assertEquals(1 to 3, give("window-a", "window-b"), "nobody asks about the window")
-            assertEquals(2 to 3, give("hatch-a", "hatch-b"))
+            assertEquals(Triple(1, 0, 0), give("crate-a", "crate-b"), "the story itself answers a wrong length")
+            assertEquals(Triple(1, 1, 0), give("crate-b", "crate-a"), "the same from the other end")
+            assertSame(phone.state, again.last(), "the line is only shown for the state that stands")
+            assertEquals(Triple(1, 2, 0), give("crate-a", "crate-b"), "and once more")
+            assertEquals(Triple(1, 2, 1), give("window-a", "window-b"), "nobody asks about the window")
+            assertEquals(Triple(2, 2, 1), give("hatch-a", "hatch-b"))
         }
     }
 

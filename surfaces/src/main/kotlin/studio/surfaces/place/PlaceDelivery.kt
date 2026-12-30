@@ -11,6 +11,7 @@ import studio.engine.session.TitleSession
 import studio.engine.vm.Input
 import studio.script.model.ir.Target
 import studio.ui.phone.plugin.SurfaceHost
+import studio.ui.phone.shell.LocalAnswerAgain
 import studio.ui.phone.shell.LocalAnswerMiss
 import studio.ui.phone.shell.Submission
 import studio.ui.phone.shell.rememberSubmission
@@ -27,12 +28,13 @@ internal fun TitleSession.rememberDelivery(
 ): PlaceDelivery {
     val send = rememberSubmission(frame)
     val miss = LocalAnswerMiss.current
-    return remember(this, question, frame.playback, host, miss) { PlaceDelivery(this, send, host, miss) }
+    val again = LocalAnswerAgain.current ?: miss
+    return remember(this, question, frame.playback, host, miss, again) { PlaceDelivery(this, send, host, miss, again) }
 }
 
 /**
- * Hands an answer to the phone as the story stands when it goes. What nobody asks for and what was given before is a
- * [miss]. A yes that has to wait for the story goes once, with the last thing he confirmed.
+ * Hands an answer to the phone as the story stands when it goes. What nobody asks for is a [miss], what was given before is
+ * said [again]. A yes that has to wait for the story goes once, with the last thing he confirmed.
  */
 @Stable
 internal class PlaceDelivery(
@@ -40,6 +42,7 @@ internal class PlaceDelivery(
     private val send: Submission?,
     private val host: SurfaceHost<Target>,
     private val miss: (SessionState) -> Unit,
+    private val again: (SessionState) -> Unit = miss,
 ) {
     private var yes: ((question: Int) -> Unit)? = null
 
@@ -47,7 +50,7 @@ internal class PlaceDelivery(
         whenItWaits { question ->
             val now = session.state.value
             session.routeAnswer(now, Input.Submit(question, target), miss) {
-                if (Places.answered(now, target)) miss(now) else host.submit(target)
+                if (Places.answered(now, target)) again(now) else host.submit(target)
             }
         }
 

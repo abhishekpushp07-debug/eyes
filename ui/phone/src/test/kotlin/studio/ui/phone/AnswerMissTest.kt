@@ -21,11 +21,13 @@ import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.words.P52Words
+import studio.script.model.words.P68Words
 import studio.script.model.words.P62Words
 import studio.testkit.VirtualDirector
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.shell.AnswerMiss
+import studio.ui.phone.shell.LocalAnswerAgain
 import studio.ui.phone.shell.LocalAnswerMiss
 import studio.ui.testkit.audit.readAloud
 import kotlin.coroutines.ContinuationInterceptor
@@ -68,12 +70,22 @@ internal class AnswerMissTest {
         }
     }
 
+    /** The crate does stand there. "Nothing stood there" was a lie when he named it a second time (S07, 141 to 159). */
+    @Test
+    fun whoGivesTheSameWrongAnswerTwiceHearsThatHeHadHisReply() {
+        for (language in listOf("hi-Latn", "hi", "en")) {
+            val words = Words.of(language)
+            assertEquals(words.text(P68Words.ANSWERED), missed("place", words, OWN, again = true))
+        }
+    }
+
     /** What stands on the glass, and what a reader finds there, after one answer with this [tool] that did not arrive. */
     private fun missed(
         tool: String,
         words: Lexicon,
         line: String? = null,
         late: Boolean = false,
+        again: Boolean = false,
     ): String {
         var said = ""
         session(tool, line).use { time ->
@@ -86,7 +98,9 @@ internal class AnswerMissTest {
             withShell({
                 StudioTheme(reduceMotion = true) {
                     CompositionLocalProvider(LocalStudioLexicon provides words) {
-                        feedback.Provide { miss = LocalAnswerMiss.current }
+                        feedback.Provide {
+                            miss = if (again) checkNotNull(LocalAnswerAgain.current) else LocalAnswerMiss.current
+                        }
                     }
                 }
             }) { view ->

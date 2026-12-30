@@ -34,11 +34,18 @@ import studio.engine.session.TitleSession
 import studio.kernel.Lexicon
 import studio.script.model.LexKeys
 import studio.script.model.words.P52Words
+import studio.script.model.words.P68Words
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Text
 import kotlin.math.roundToInt
 
 public val LocalAnswerMiss: ProvidableCompositionLocal<(SessionState) -> Unit> = staticCompositionLocalOf { {} }
+
+/**
+ * For a wrong answer that he gives a second time. The story has said something about it already, so the author's line for
+ * a thing nobody asks about would be a lie. Null outside of a phone: then it is a miss like any other.
+ */
+public val LocalAnswerAgain: ProvidableCompositionLocal<((SessionState) -> Unit)?> = staticCompositionLocalOf { null }
 
 /**
  * A window of its own lies over the hint of the shell, so there the player sees nothing of a miss. This says the same
@@ -72,11 +79,12 @@ internal class AnswerMiss(
         val tool: String?,
         val line: String?,
         val at: Float?,
-        val late: Boolean = false,
+        /** No miss at all: what else there is to say of his answer. */
+        val other: String? = null,
     ) {
         /** The author's own line, then the word of this tool, and only then the one that serves them all. */
         fun text(words: Lexicon): String =
-            line ?: words.text(P52Words.ASKS_ELSE).takeIf { late } ?: words.snapshot()[TOOL_MISS + tool]
+            other?.let { words.text(it) } ?: line ?: words.snapshot()[TOOL_MISS + tool]
                 ?: words.text(LexKeys.TOOL_MISS_DEFAULT)
     }
 
@@ -85,15 +93,18 @@ internal class AnswerMiss(
         val now =
             owner.state.value.interaction
                 ?.index ?: return
-        pending = Hint(now, null, null, pressedAt, late = true)
+        pending = Hint(now, null, null, pressedAt, P52Words.ASKS_ELSE)
     }
 
-    private fun report(frame: SessionState) {
+    private fun report(
+        frame: SessionState,
+        other: String? = null,
+    ) {
         if (owner.state.value !== frame || frame.playback != playback || frame.decisionContext == null) return
         val prompt = frame.interaction ?: return
         choices?.missed(frame)
         val justNow = SystemClock.uptimeMillis() - pressedMs < JUST_MS
-        pending = Hint(prompt.index, prompt.tool, frame.toolMissLine, pressedAt.takeIf { justNow })
+        pending = Hint(prompt.index, prompt.tool, frame.toolMissLine, pressedAt.takeIf { justNow }, other)
     }
 
     @Composable
@@ -102,7 +113,8 @@ internal class AnswerMiss(
         content: @Composable () -> Unit,
     ) {
         val told = remember(also) { { frame: SessionState -> also(frame).also { report(frame) } } }
-        CompositionLocalProvider(LocalAnswerMiss provides told) {
+        val again = remember(also) { { frame: SessionState -> also(frame).also { report(frame, P68Words.ANSWERED) } } }
+        CompositionLocalProvider(LocalAnswerMiss provides told, LocalAnswerAgain provides again) {
             val hint = shown()
             Box(Modifier.fillMaxSize().then(presses)) {
                 Column {
