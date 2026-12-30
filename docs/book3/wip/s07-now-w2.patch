@@ -1,4 +1,4 @@
-# base 03b8e2dabf62c29b7f15e642305b2eb8d057d54a · work in progress of w2, saved 01:51:53 UTC; resume/s07.md says what of it ran
+# base 29e98604edd13c4d5b2fcc86c7b2419512e82d9a · work in progress of w2, saved 05:52:33 UTC; resume/s07.md says what of it ran
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/BarHand.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/BarHand.kt
 index 8b6a4774b..dbc98a4f8 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/paper/BarHand.kt
@@ -875,7 +875,7 @@ index 0ec442662..b556f1e77 100644
 +    ) = paperPage(question, still, { view = it }, game = game)
  }
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/TornTray.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/TornTray.kt
-index 048256bdc..348fe03f3 100644
+index 1ccab4429..348fe03f3 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/paper/TornTray.kt
 +++ b/surfaces/src/test/kotlin/studio/surfaces/paper/TornTray.kt
 @@ -24,21 +24,21 @@ import studio.ui.kit.LocalStudioLexicon
@@ -910,17 +910,7 @@ index 048256bdc..348fe03f3 100644
  
  internal fun SpokenScreen.thumbs(): List<Rect> =
      nodes().filter { it.clickable && "Half from" in it.description }.map { it.boundsInRoot.deflate(AROUND) }
-@@ -65,8 +65,7 @@ internal fun SpokenScreen.loose(on: List<SemanticsNode> = nodes()): SemanticsNod
- internal fun SpokenScreen.held(on: List<SemanticsNode> = nodes()): Rect =
-     on.single { "Upper half" in it.description }.boundsInRoot
- 
--internal fun SpokenScreen.state(): String =
--    loose()?.config?.getOrNull(SemanticsProperties.StateDescription).orEmpty()
-+internal fun SpokenScreen.state(): String = loose()?.config?.getOrNull(SemanticsProperties.StateDescription).orEmpty()
- 
- internal fun SpokenScreen.says(text: String) = nodes().any { text in it.label }
- 
-@@ -84,6 +83,9 @@ internal object TornTray {
+@@ -83,6 +83,9 @@ internal object TornTray {
      const val FRAME = 16L
      const val LONG = 400L
  

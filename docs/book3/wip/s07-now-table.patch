@@ -1,0 +1,1330 @@
+# base 29e98604edd13c4d5b2fcc86c7b2419512e82d9a · work in progress of table, saved 05:52:33 UTC; resume/s07.md says what of it ran
+diff --git a/app/src/test/kotlin/studio/app/book3/GreyParcel.kt b/app/src/test/kotlin/studio/app/book3/GreyParcel.kt
+new file mode 100644
+index 000000000..7b2267591
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/GreyParcel.kt
+@@ -0,0 +1,60 @@
++package studio.app.book3
++
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.getOrNull
++import studio.app.RootState
++import studio.app.SlicePlayer
++import studio.app.action
++import studio.app.labels
++import studio.app.select
++import studio.script.model.LexKeys
++
++/** From the library into "The Grey Parcel". [word] is on the button of its title page. */
++internal fun SlicePlayer.openParcel(word: String) {
++    advanceUntil("catalog") { host.startup.value != null }
++    advanceUntil("library") { nodes().any { it.action() != null } }
++    select("library", "The Grey Parcel")
++    tap("title page", word)
++    advanceUntil("player") { host.state.value is RootState.InTitle && host.title.value != null }
++}
++
++/**
++ * The question comes as a small sheet over the chat, or waits in a bar. The button of both bears the word of the tool.
++ * He is at the table when he meets [thing] there.
++ */
++internal fun SlicePlayer.openTable(thing: String) {
++    val words = title.manifest.vocab.tools.keys + (title.lexicon[LexKeys.DECISION_SHOW_OPTIONS] ?: "Show options")
++    advanceUntil("the table with $thing") {
++        val here = nodes()
++        val there = here.any { node -> node.labels().any { thing in it } }
++        if (!there) {
++            here
++                .lastOrNull { node -> node.labels().any { it in words } }
++                ?.action()
++                ?.invoke()
++            settle()
++        }
++        there
++    }
++}
++
++/** What the thing with this name does when a reader presses it, or the first of its further actions with this name. */
++internal fun SlicePlayer.say(words: String) {
++    var act: (() -> Boolean)? = null
++    try {
++        advanceUntil(words) {
++            val here = nodes()
++            act =
++                here.lastOrNull { node -> node.labels().any { words in it } && node.action() != null }?.action()
++                    ?: here
++                        .flatMap { it.config.getOrNull(SemanticsActions.CustomActions).orEmpty() }
++                        .firstOrNull { words in it.label }
++                        ?.action
++            act != null
++        }
++    } catch (lost: IllegalStateException) {
++        throw IllegalStateException("$words. Here is: ${nodes().flatMap { it.labels() }}", lost)
++    }
++    check(checkNotNull(act)()) { "$words does nothing" }
++    settle()
++}
+diff --git a/app/src/test/kotlin/studio/app/book3/GreyParcelTest.kt b/app/src/test/kotlin/studio/app/book3/GreyParcelTest.kt
+new file mode 100644
+index 000000000..b0deec7b3
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/GreyParcelTest.kt
+@@ -0,0 +1,100 @@
++package studio.app.book3
++
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.getOrNull
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.app.ActivityFrames
++import studio.app.FrameApp
++import studio.app.RootState
++import studio.app.SliceAudio
++import studio.app.SlicePlayer
++import studio.app.action
++import studio.app.labels
++import studio.app.select
++import studio.engine.session.SessionStatus
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++
++/** "The Grey Parcel" on the phone that a player holds: library, notices, all six papers, the card he won, the end. Nothing here knows an option. */
++@RunWith(RobolectricTestRunner::class)
++@Config(
++    shadows = [SliceAudio::class],
++    sdk = [Config.NEWEST_SDK],
++    application = FrameApp::class,
++    qualifiers = "w360dp-h740dp-mdpi",
++)
++internal class GreyParcelTest {
++    @get:Rule val frames = ActivityFrames()
++
++    @Test
++    fun everyPaperIsAnsweredOnThePhoneAndTheParcelGetsItsSignature() =
++        SlicePlayer(frames).use { player ->
++            player.openParcel("Play")
++            for ((form, thing, road) in roads) {
++                player.reachDecision()
++                val question = assertNotNull(player.state.interaction, form).index
++                player.openTable(thing)
++                road(player)
++                player.advanceUntil("$form is taken") { player.state.interaction?.index != question }
++            }
++            player.reachDecision()
++            player.tap("evidence", "Tray")
++            // Only the right half of the torn page has put this card there.
++            player.tap("card", "The whole night page")
++            player.tap("counter", "Show to Wren")
++            player.reachDecision()
++            assertEquals(SessionStatus.EPISODE_ENDED, player.state.status)
++        }
++
++    private companion object {
++        const val BRIGHT = 100f
++        const val BOTH = 2
++
++        fun SlicePlayer.slide(
++            words: String,
++            to: Float,
++        ) {
++            advanceUntil(words) { nodes().any { node -> node.labels().any { words in it } } }
++            val rail = nodes().single { SemanticsActions.SetProgress in it.config }
++            check(rail.config[SemanticsActions.SetProgress].action?.invoke(to) == true)
++            settle()
++        }
++
++        /** The form, what lies on its table, and the way to the right end. */
++        val roads: List<Triple<String, String, SlicePlayer.() -> Unit>> =
++            listOf(
++                Triple("hand", "Note without a name") {
++                    for (trait in listOf("Tail of the g", "Cross-stroke", "Dot of the i")) repeat(BOTH) { say(trait) }
++                    say("One hand")
++                },
++                Triple("machine", "Keep: Left margin") {
++                    for (habit in listOf("Left margin", "After a full stop", "A low letter")) say("Keep: $habit")
++                    say("Two machines")
++                },
++                Triple("light", "Low lamp on the left") {
++                    say("Low lamp on the left")
++                    say("Pressed into the paper: No 3864")
++                    say("Use this place")
++                },
++                Triple("layers", "Light behind the page") {
++                    slide("Light behind the page", BRIGHT)
++                    say("Do not ring")
++                    say("Use this place")
++                },
++                Triple("fit", "Loose piece") {
++                    say("Loose piece")
++                    say("Lay it against the tear")
++                    say("Use this piece")
++                },
++                Triple("bars", "Covered, letters: 4") {
++                    say("Covered, letters: 4")
++                    say("Wren")
++                    say("Use this bar")
++                },
++            )
++    }
++}
+diff --git a/app/src/test/kotlin/studio/app/book3/PaperRoadsTest.kt b/app/src/test/kotlin/studio/app/book3/PaperRoadsTest.kt
+new file mode 100644
+index 000000000..89bfde87c
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/PaperRoadsTest.kt
+@@ -0,0 +1,92 @@
++package studio.app.book3
++
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.app.ActivityFrames
++import studio.app.Disturbance
++import studio.app.InterruptionApp
++import studio.app.RootState
++import studio.app.SliceAudio
++import studio.app.SlicePlayer
++import studio.app.disturb
++import studio.app.labels
++import kotlin.test.assertEquals
++
++/** He is in the middle of comparing two notes and goes away, on every road the phone has. His table waits as he left it. */
++@RunWith(RobolectricTestRunner::class)
++@Config(
++    shadows = [SliceAudio::class],
++    sdk = [Config.NEWEST_SDK],
++    application = InterruptionApp::class,
++    qualifiers = "w360dp-h740dp-mdpi",
++)
++internal class PaperRoadsTest {
++    @get:Rule val frames = ActivityFrames()
++
++    @Test
++    fun whereverHeGoesTheLettersHeCutLieThereWhenHeComesBack() =
++        atTheNotes { player ->
++            for (trait in listOf("Tail of the g", "Dot of the i")) repeat(BOTH) { player.say(trait) }
++            val laid = player.strip()
++            assertEquals(BOTH, laid.size, "$laid")
++            for ((road, go) in roads) {
++                go(player)
++                player.openTable(NOTE)
++                assertEquals(laid, player.strip(), road)
++            }
++        }
++
++    @Test
++    fun whatHeTookOffHimselfDoesNotComeBack() =
++        atTheNotes { player ->
++            repeat(BOTH) { player.say("Tail of the g") }
++            player.say("Take off")
++            for ((road, go) in roads) {
++                go(player)
++                player.openTable(NOTE)
++                assertEquals(emptyList(), player.strip(), road)
++            }
++        }
++
++    private fun atTheNotes(game: (SlicePlayer) -> Unit) =
++        SlicePlayer(frames).use { player ->
++            player.openParcel("Play")
++            player.reachDecision()
++            player.openTable(NOTE)
++            game(player)
++        }
++
++    private fun SlicePlayer.strip() = nodes().flatMap { it.labels() }.filter { "Take off" in it }
++
++    private companion object {
++        const val BOTH = 2
++        const val NOTE = "Note without a name"
++        val roads: Map<String, (SlicePlayer) -> Unit> =
++            mapOf(
++                "Back, to look something up" to { it.back() },
++                "The settings" to {
++                    it.host.openPlayerSettings()
++                    it.settle(PAGE)
++                    it.host.settingsVisible.value = false
++                    it.settle(PAGE)
++                },
++                "The library" to {
++                    it.host.exit()
++                    it.advanceUntil("the library") { it.host.state.value is RootState.Hub }
++                    it.openParcel("Continue")
++                },
++                "The phone is turned" to { it.disturb(Disturbance.ROTATE) {} },
++                "An hour away" to { it.disturb(Disturbance.BACKGROUND_HOUR) {} },
++                "The app is ended with the table open" to { it.disturb(Disturbance.RECREATE) {} },
++            )
++        const val PAGE = 30
++
++        fun SlicePlayer.back() {
++            activity.onBackPressedDispatcher.onBackPressed()
++            settle(PAGE)
++        }
++    }
++}
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/compare/CompareForms.kt b/surfaces/src/main/kotlin/studio/surfaces/compare/CompareForms.kt
+index aa52f10e4..a95c4f223 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/compare/CompareForms.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/compare/CompareForms.kt
+@@ -11,7 +11,6 @@ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.remember
+-import androidx.compose.runtime.saveable.rememberSaveable
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.graphics.ImageBitmap
+ import androidx.compose.ui.platform.LocalContext
+@@ -49,7 +48,7 @@ internal class CompareKit(
+     val image: @Composable (String) -> ImageBitmap?,
+ )
+ 
+-/** One open question on one published frame. An answer from an older frame is never sent. */
++/** One open question. What he hands in goes to the story as it stands then, and to no other question. */
+ internal class CompareScene(
+     val request: SurfaceRequest,
+     val host: SurfaceHost<Target>,
+@@ -62,7 +61,7 @@ internal class CompareScene(
+         kit: CompareKit,
+         target: Target,
+     ) {
+-        if (kit.session.state.value === state) host.submit(target)
++        if (now(kit) != null) host.submit(target)
+     }
+ 
+     /** The host closes the tool with whatever it is handed. What no option speaks of stays here, and so does all that lies on the table. */
+@@ -72,8 +71,15 @@ internal class CompareScene(
+         miss: (SessionState) -> Unit,
+     ) {
+         val input = Input.Submit(request.interaction.index, target)
+-        kit.session.routeAnswer(state, input, miss) { host.submit(it.target) }
++        val now = now(kit) ?: return
++        kit.session.routeAnswer(now, input, miss) { host.submit(it.target) }
+     }
++
++    /** The newest frame, if it still asks this. The one on the screen may be older by a moment, and he cannot know that. */
++    private fun now(kit: CompareKit): SessionState? =
++        kit.session.state.value.takeIf {
++            it.playback == state.playback && it.interaction?.index == request.interaction.index
++        }
+ }
+ 
+ internal typealias CompareForm = @Composable CompareKit.(CompareScene) -> Unit
+@@ -98,7 +104,7 @@ private fun CompareKit.overlay(scene: CompareScene) {
+         return
+     }
+     val fresh = remember(scene.key, first, last) { ComparisonFrame(view, first, last) }
+-    val frame = rememberSaveable(fresh, saver = fresh.spotSaver(scene.key)) { fresh }
++    val frame = kept("${scene.key}/spot", fresh.spotSaver(scene.key), fresh) { fresh }
+     comparison(scene.state, feedback, frame) { scene.submit(this, it) }
+ }
+ 
+@@ -109,7 +115,7 @@ private fun CompareKit.pickFile(scene: CompareScene) {
+         remember(scene.key, scene.state.view, papers, words) {
+             scene.view.selection(session.argumentFiles(scene.state), papers, words)
+         }
+-    val picker = rememberSaveable(fresh, saver = fresh.pickSaver(scene.key)) { fresh }
++    val picker = kept("${scene.key}/pick", fresh.pickSaver(scene.key), fresh) { fresh }
+     if (picker.left == null) {
+         fallback.Surface(scene.request, scene.host)
+     } else {
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/compare/ComparePlugin.kt b/surfaces/src/main/kotlin/studio/surfaces/compare/ComparePlugin.kt
+index da4b190bc..044cc9e01 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/compare/ComparePlugin.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/compare/ComparePlugin.kt
+@@ -43,6 +43,10 @@ public class ComparePlugin private constructor(
+ 
+     override val kind: String = "compare"
+ 
++    init {
++        LaidOut.begin(kit.session.state.value)
++    }
++
+     @Composable
+     override fun Surface(
+         request: SurfaceRequest,
+@@ -54,7 +58,8 @@ public class ComparePlugin private constructor(
+         if (view == null || form == null) {
+             kit.fallback.Surface(request, host)
+         } else {
+-            kit.form(CompareScene(request, host, state, view))
++            val scene = CompareScene(request, host, state, view)
++            LaidOut.Keep(scene.key, state.view.revealed) { kit.form(scene) }
+         }
+     }
+ }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/compare/ComparisonRestore.kt b/surfaces/src/main/kotlin/studio/surfaces/compare/ComparisonRestore.kt
+index 494ff3c95..7d41a7ce6 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/compare/ComparisonRestore.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/compare/ComparisonRestore.kt
+@@ -4,14 +4,14 @@ import androidx.compose.runtime.saveable.mapSaver
+ import studio.engine.query.ArgumentView
+ import studio.engine.session.SessionState
+ 
+-/** Save only the player's pending choice. Consult the current question and visible sources again on restore. */
++/** One question of one playback, whatever he does on the way. Save only the player's pending choice. Consult the current question and visible sources again on restore. */
+ internal fun SessionState.comparisonKey(
+     index: Int,
+     view: ArgumentView,
+ ): String {
+     val page = episode
+     val anchor = view.fields.label("reference").ifBlank { view.fields.label("tapOn") }
+-    return "${page.title.value}/${page.season.value}/${page.episode}/$playback/$committedInputs/$index/$anchor"
++    return "${page.title.value}/${page.season.value}/${page.episode}/$playback/$index/$anchor"
+ }
+ 
+ internal fun ComparisonFrame.spotSaver(question: String) =
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/compare/LaidOut.kt b/surfaces/src/main/kotlin/studio/surfaces/compare/LaidOut.kt
+new file mode 100644
+index 000000000..8a6107deb
+--- /dev/null
++++ b/surfaces/src/main/kotlin/studio/surfaces/compare/LaidOut.kt
+@@ -0,0 +1,87 @@
++package studio.surfaces.compare
++
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.DisposableEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.rememberUpdatedState
++import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
++import androidx.compose.runtime.saveable.SaveableStateRegistry
++import androidx.compose.runtime.saveable.Saver
++import androidx.compose.runtime.saveable.SaverScope
++import studio.engine.session.SessionState
++
++/**
++ * What lies on the table of the open question. He looks something up, takes a call, changes a setting or goes to the library:
++ * the phone draws the tool anew each time, and he finds everything as he left it. If the app dies, the phone's own registry
++ * has it. Only the last table is kept, and only the main thread comes here.
++ */
++internal object LaidOut {
++    private class Left(
++        val question: String,
++        val revealed: Int,
++        val things: Map<String, List<Any?>>,
++    )
++
++    private var left: Left? = null
++
++    /** A story that is begun again has shown less than the one whose table this was. */
++    fun begin(state: SessionState) {
++        left = left?.takeIf { state.view.revealed >= it.revealed }
++    }
++
++    /** As if the app had died. */
++    fun forget() {
++        left = null
++    }
++
++    @Suppress("UNCHECKED_CAST") // The phone gives back what this very function handed to it.
++    @Composable
++    fun Keep(
++        question: String,
++        revealed: Int,
++        content: @Composable () -> Unit,
++    ) {
++        val phone = LocalSaveableStateRegistry.current
++        val seen by rememberUpdatedState(revealed)
++        val table =
++            remember(question, phone) {
++                val saved = phone?.consumeRestored(question) as? Map<String, List<Any?>>
++                SaveableStateRegistry(left?.takeIf { it.question == question }?.things ?: saved) {
++                    phone?.canBeSaved(it) ?: true
++                }
++            }
++        CompositionLocalProvider(LocalSaveableStateRegistry provides table, content)
++        // Below the content, so that it ends first: what is on the table still says then how it lies.
++        DisposableEffect(table) {
++            val entry = phone?.registerProvider(question) { table.performSave() }
++            onDispose {
++                left = Left(question, seen, table.performSave())
++                entry?.unregister()
++            }
++        }
++    }
++}
++
++/**
++ * Like rememberSaveable, but found by its [name]. The phone draws every tool under a key that is new each time, and the names
++ * that Compose makes up have that key in them.
++ */
++@Suppress("UNCHECKED_CAST") // A saver hides what it writes, and only it reads that again.
++@Composable
++internal fun <T : Any> kept(
++    name: String,
++    saver: Saver<T, *>,
++    vararg inputs: Any?,
++    fresh: () -> T,
++): T {
++    val table = LocalSaveableStateRegistry.current
++    val known = saver as Saver<T, Any>
++    val thing = remember(table, name, *inputs) { table?.consumeRestored(name)?.let(known::restore) ?: fresh() }
++    DisposableEffect(table, name, thing) {
++        val entry = table?.registerProvider(name) { with(known) { SaverScope { true }.save(thing) } }
++        onDispose { entry?.unregister() }
++    }
++    return thing
++}
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/BarSurface.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/BarSurface.kt
+index a231857d0..f08376748 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/paper/BarSurface.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/paper/BarSurface.kt
+@@ -19,7 +19,6 @@ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.saveable.listSaver
+-import androidx.compose.runtime.saveable.rememberSaveable
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.platform.LocalDensity
+@@ -97,7 +96,7 @@ private fun List<Papers.Sheet>.only(): BarSpot? =
+ /** Black ink hides a word and gives away how long it is. Two copies of one paper show which bars came later. */
+ @Composable
+ internal fun PaperDesk.barSurface(opened: BarChoice = BarChoice()) {
+-    val choice = rememberSaveable(key, saver = BarChoice.Saver) { opened }
++    val choice = laid("bar", BarChoice.Saver) { opened }
+     val word = question.words.firstOrNull { it.first.value == choice.word }?.second
+     val copies = question.copies()
+     val lex = Studio.lexicon
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/FoldSurface.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/FoldSurface.kt
+index 686a3275b..79a77d26c 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/paper/FoldSurface.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/paper/FoldSurface.kt
+@@ -6,10 +6,8 @@ import androidx.compose.foundation.text.BasicText
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.getValue
+-import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.rememberCoroutineScope
+-import androidx.compose.runtime.saveable.rememberSaveable
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.semantics.LiveRegionMode
+@@ -33,11 +31,11 @@ internal fun PaperDesk.foldSurface(
+     opened: FoldOpening = FoldOpening(),
+ ) {
+     val envelopes = question.others.map { drawn(it) }
+-    var chosen by rememberSaveable(key) { mutableStateOf(opened.envelope) }
++    var chosen by keptChoice(opened.envelope)
+     val envelope = envelopes.firstOrNull { it.sheet.file.value == chosen }
+     val sheet = remember(key) { FoldedSheet(question.held.size, folds) }
+     val table =
+-        rememberSaveable(key, saver = FoldTable.saver(sheet, envelope?.sheet?.size)) {
++        laid("letter", FoldTable.saver(sheet, envelope?.sheet?.size)) {
+             FoldTable(sheet, opened, envelope?.sheet?.size)
+         }
+     val hands = rememberCoroutineScope()
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/HandTable.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/HandTable.kt
+index 2fe44cf90..6aae0465f 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/paper/HandTable.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/paper/HandTable.kt
+@@ -6,7 +6,6 @@ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.saveable.Saver
+ import androidx.compose.runtime.saveable.listSaver
+-import androidx.compose.runtime.saveable.rememberSaveable
+ import androidx.compose.runtime.setValue
+ import studio.engine.paper.Papers
+ import studio.script.model.ir.Target
+@@ -87,4 +86,4 @@ internal class HandTable(
+ /** The strip stays as it is after a miss and after the screen was away. */
+ @Composable
+ internal fun PaperDesk.handTable(): HandTable =
+-    rememberSaveable(key, saver = HandTable.saver(question)) { HandTable(question) }
++    laid("strip", HandTable.saver(question)) { HandTable(question) }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/LayerSurface.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/LayerSurface.kt
+index 0bd80f496..f2094d3cf 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/paper/LayerSurface.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/paper/LayerSurface.kt
+@@ -7,9 +7,7 @@ import androidx.compose.foundation.layout.size
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.derivedStateOf
+ import androidx.compose.runtime.getValue
+-import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+-import androidx.compose.runtime.saveable.rememberSaveable
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+@@ -33,9 +31,9 @@ internal fun PaperDesk.layerSurface(
+     first: String? = null,
+ ) {
+     val layers = question.held.layers ?: return
+-    val lamp = rememberSaveable(key, saver = BackLamp.saver(layers)) { BackLamp(layers).apply { set(strength) } }
++    val lamp = laid("light", BackLamp.saver(layers)) { BackLamp(layers).apply { set(strength) } }
+     val dark by remember(lamp) { derivedStateOf { lamp.strength == BackLamp.DARK } }
+-    var chosen by rememberSaveable(key) { mutableStateOf(first) }
++    var chosen by keptChoice(first)
+     val held = drawn(question.held)
+     val lex = Studio.lexicon
+     val size = question.held.size
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/LightSurface.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/LightSurface.kt
+index 5a114179f..9a3beb47a 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/paper/LightSurface.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/paper/LightSurface.kt
+@@ -6,9 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.derivedStateOf
+ import androidx.compose.runtime.getValue
+-import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+-import androidx.compose.runtime.saveable.rememberSaveable
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.geometry.Offset
+@@ -27,11 +25,11 @@ import studio.ui.phone.paper.says
+ /** A page and a lamp. Nothing here says that there is something to find: only the light can. */
+ @Composable
+ internal fun PaperDesk.lightSurface(
+-    lamp: LampState = rememberSaveable(key, saver = LampState.Saver) { LampState() },
++    lamp: LampState = laid("lamp", LampState.Saver) { LampState() },
+     first: String? = null,
+ ) {
+     val relief = question.held.relief ?: return
+-    var chosen by rememberSaveable(key) { mutableStateOf(first) }
++    var chosen by keptChoice(first)
+     val shown by remember(relief, lamp) { derivedStateOf { relief.shown(lamp.spot) } }
+     val overhead by remember(lamp) { derivedStateOf { lamp.at == Offset.Zero } }
+     val light = lampLight(remember(lamp) { Lamp { lamp.at } }, relief.map.value, image)
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/MachineSurface.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/MachineSurface.kt
+index a31ec1674..eb34a4f5a 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/paper/MachineSurface.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/paper/MachineSurface.kt
+@@ -6,10 +6,11 @@ import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.foundation.verticalScroll
+ import androidx.compose.runtime.Composable
++import androidx.compose.runtime.MutableState
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+-import androidx.compose.runtime.saveable.rememberSaveable
++import androidx.compose.runtime.saveable.listSaver
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.semantics.clearAndSetSemantics
+@@ -40,8 +41,8 @@ internal fun PaperDesk.machineSurface(opened: List<String> = emptyList()) {
+     val later = question.others.first()
+     val pages = remember(question) { question.pages() }
+     val rows = remember(pages) { HabitRow.of(pages.first(), pages.last()) }
+-    var shown by rememberSaveable(key) { mutableStateOf(opened.lastOrNull()) }
+-    var kept by rememberSaveable(key) { mutableStateOf(opened) }
++    var shown by keptChoice(opened.lastOrNull())
++    var kept by laid("habits", habits) { mutableStateOf(opened) }
+     paperTable {
+         Row(Modifier.weight(PAGES, fill = false).verticalScroll(rememberScrollState()), Arrangement.spacedBy(GAP.dp)) {
+             for ((page, sheet) in pages.zip(listOf(question.held, later))) {
+@@ -64,6 +65,8 @@ internal fun PaperDesk.machineSurface(opened: List<String> = emptyList()) {
+     }
+ }
+ 
++private val habits = listSaver<MutableState<List<String>>, String>({ it.value }) { mutableStateOf(it) }
++
+ private const val FILL = 1f
+ private const val PAGES = 0.75f
+ private const val GAP = 8
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/PaperDesk.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/PaperDesk.kt
+index 87d83bbbd..656755f34 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/paper/PaperDesk.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/paper/PaperDesk.kt
+@@ -19,9 +19,12 @@ import androidx.compose.foundation.rememberScrollState
+ import androidx.compose.foundation.text.BasicText
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.Immutable
++import androidx.compose.runtime.MutableState
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
++import androidx.compose.runtime.saveable.Saver
++import androidx.compose.runtime.saveable.listSaver
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+@@ -44,6 +47,7 @@ import studio.script.model.ir.Target
+ import studio.script.model.words.P59Words
+ import studio.surfaces.answer.answerAction
+ import studio.surfaces.answer.answerBar
++import studio.surfaces.compare.kept
+ import studio.ui.kit.Studio
+ import studio.ui.phone.plugin.ComparisonPaper
+ 
+@@ -111,6 +115,20 @@ internal class PaperDesk(
+     }
+ }
+ 
++/** A thing on the table: as he left it, or [fresh]. */
++@Composable
++internal fun <T : Any> PaperDesk.laid(
++    name: String,
++    saver: Saver<T, *>,
++    fresh: () -> T,
++): T = kept("$key/$name", saver, fresh = fresh)
++
++/** The one thing he has chosen, by its name. */
++@Composable
++internal fun PaperDesk.keptChoice(first: String?): MutableState<String?> = laid("choice", choice) { mutableStateOf(first) }
++
++private val choice = listSaver<MutableState<String?>, String>({ listOfNotNull(it.value) }) { mutableStateOf(it.firstOrNull()) }
++
+ /** Every paper tool stands on the same table: the question above, the papers, and what can be done below. */
+ @Composable
+ internal fun PaperDesk.paperTable(content: @Composable ColumnScope.() -> Unit) {
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/TornSurface.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/TornSurface.kt
+index 4a9ba54a8..a08c29ad4 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/paper/TornSurface.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/paper/TornSurface.kt
+@@ -19,10 +19,8 @@ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.key
+-import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.rememberCoroutineScope
+-import androidx.compose.runtime.saveable.rememberSaveable
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+@@ -62,7 +60,7 @@ internal fun PaperDesk.tornSurface(
+     opened: TornOpening = TornOpening(),
+ ) {
+     val held = question.held
+-    var chosen by rememberSaveable(key) { mutableStateOf(opened.piece) }
++    var chosen by keptChoice(opened.piece)
+     val hand = remember(key) { TornHand() }
+     val scope = rememberCoroutineScope()
+     val time = if (Studio.reduceMotion) NOW else SETTLE_MS
+@@ -79,7 +77,7 @@ internal fun PaperDesk.tornSurface(
+             key(loose.sheet.file) {
+                 val pair = TornPiece(mine, held.size) to TornPiece(checkNotNull(loose.sheet.torn), loose.sheet.size)
+                 val table =
+-                    rememberSaveable(key, saver = TornTable.saver(pair.first, pair.second)) {
++                    laid(loose.sheet.file.value, TornTable.saver(pair.first, pair.second)) {
+                         TornTable(pair.first, pair.second, opened.pose)
+                     }
+                 pair(table, drawn(held) to loose, hand, image) { submit(Target.File(loose.sheet.file)) }
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/ComparisonRestoreTest.kt b/surfaces/src/test/kotlin/studio/surfaces/ComparisonRestoreTest.kt
+index 780ce83e3..ad0c85ec4 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/ComparisonRestoreTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/ComparisonRestoreTest.kt
+@@ -91,6 +91,8 @@ internal class ComparisonRestoreTest {
+             check(selection(listOf(left)).pickSaver(key).restore(saved) == null)
+             val other = before.copy(playback = before.playback.inc()).comparisonKey(phone.index, view)
+             check(selection(offered).pickSaver(other).restore(saved) == null)
++            val kept = before.copy(committedInputs = before.committedInputs.inc()).comparisonKey(phone.index, view)
++            check(kept == key) { "He keeps a message on the way, and his table is empty" }
+             val question = before.comparisonKey(phone.index.inc(), view)
+             check(selection(offered).pickSaver(question).restore(saved) == null)
+         }
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt b/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt
+index b48d53e08..327df3e36 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt
+@@ -80,6 +80,9 @@ internal class SpokenScreen(
+ 
+     fun nodes(): List<SemanticsNode> = measuredNodes(SETTLE)
+ 
++    /** What the phone's own reader finds, in no order. */
++    fun toldToReader(): List<String> = nodes().let { screen.readAloud() }
++
+     /** Measure without sending even one recomposition frame. */
+     fun initialNodes(): List<SemanticsNode> = measuredNodes(START_MS)
+ 
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/compare/LaidOutTest.kt b/surfaces/src/test/kotlin/studio/surfaces/compare/LaidOutTest.kt
+new file mode 100644
+index 000000000..0b1d2bc66
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/compare/LaidOutTest.kt
+@@ -0,0 +1,65 @@
++package studio.surfaces.compare
++
++import androidx.compose.runtime.MutableIntState
++import androidx.compose.runtime.mutableIntStateOf
++import androidx.compose.runtime.saveable.Saver
++import org.junit.After
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.surfaces.ToolSession
++import studio.surfaces.comparisonFixture
++import studio.surfaces.spokenScreen
++import kotlin.test.assertEquals
++
++/** Whose table it is, and when a story has none. What lies on it is tested with the papers. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class LaidOutTest {
++    @After
++    fun clear() = LaidOut.forget()
++
++    @Test
++    fun theTableOfOneQuestionIsNeverTheTableOfAnother() {
++        assertEquals(NOTHING, found("first", leaves = MARKS))
++        assertEquals(NOTHING, found("second", leaves = NOTHING))
++        assertEquals(NOTHING, found("first", leaves = MARKS))
++        assertEquals(MARKS, found("first", leaves = MARKS))
++    }
++
++    @Test
++    fun aStoryThatIsBegunAgainBeginsWithAnEmptyTable() =
++        ToolSession(::comparisonFixture).use { phone ->
++            val shown = phone.state.view.revealed
++            found("first", leaves = MARKS, revealed = shown)
++            LaidOut.begin(phone.state)
++            assertEquals(MARKS, found("first", leaves = MARKS, revealed = shown.inc()), "He comes back from the library")
++            LaidOut.begin(phone.state)
++            assertEquals(NOTHING, found("first", leaves = NOTHING, revealed = shown))
++        }
++
++    /** The table is drawn, says what lies on it, gets something new, and goes away. */
++    private fun found(
++        question: String,
++        leaves: Int,
++        revealed: Int = NOTHING,
++    ): Int {
++        lateinit var things: MutableIntState
++        var before = NOTHING
++        spokenScreen({
++            LaidOut.Keep(question, revealed) { things = kept("marks", saver) { mutableIntStateOf(NOTHING) } }
++        }) {
++            nodes()
++            before = things.intValue
++            things.intValue = leaves
++        }
++        return before
++    }
++
++    private companion object {
++        const val NOTHING = 0
++        const val MARKS = 3
++        val saver = Saver<MutableIntState, Int>({ it.intValue }, { mutableIntStateOf(it) })
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/AnswerWordsTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/AnswerWordsTest.kt
+new file mode 100644
+index 000000000..07883c9ad
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/AnswerWordsTest.kt
+@@ -0,0 +1,65 @@
++package studio.surfaces.paper
++
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.requiredWidth
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.platform.LocalDensity
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.getOrNull
++import androidx.compose.ui.text.TextLayoutResult
++import androidx.compose.ui.unit.Density
++import androidx.compose.ui.unit.dp
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.paper.Papers
++import studio.script.model.Words
++import studio.surfaces.activate
++import studio.surfaces.clickable
++import studio.surfaces.description
++import studio.surfaces.label
++import studio.surfaces.spokenScreen
++import studio.ui.kit.LocalStudioLexicon
++import studio.ui.testkit.ShotConfig
++import kotlin.test.assertTrue
++
++/** Whoever needs large letters reads what he is about to say in full, before he says it. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class AnswerWordsTest {
++    @Test
++    fun theChosenPaperIsNamedInFullWithLargeLettersOnASmallPhone() {
++        named(PaperSample.folded, "Small envelope", before = "Slide it in")
++        named(PaperSample.torn, "Half from the coat", before = "Lay it against the tear")
++    }
++
++    private fun named(
++        question: Papers.Question,
++        paper: String,
++        before: String,
++    ) = spokenScreen({
++        val large = Density(LocalDensity.current.density, ShotConfig.ACCESSIBLE_FONT)
++        CompositionLocalProvider(LocalStudioLexicon provides Words.of("en"), LocalDensity provides large) {
++            Box(Modifier.requiredWidth(ShotConfig.PhoneSmall.widthDp.dp)) { PaperSample.desk(question).paperTool() }
++        }
++    }) {
++        nodes().last { it.clickable && paper in it.description }.activate()
++        pick(before)
++        advance(SETTLE)
++        val drawn = mutableListOf<TextLayoutResult>()
++        val name = nodes().single { it.label == paper }
++        assertTrue(
++            name.config
++                .getOrNull(SemanticsActions.GetTextLayoutResult)
++                ?.action
++                ?.invoke(drawn) == true,
++        )
++        assertTrue(drawn.isNotEmpty() && drawn.none { it.hasVisualOverflow }, "$paper is cut off")
++    }
++
++    private companion object {
++        const val SETTLE = 400L
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/FingerRoundTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/FingerRoundTest.kt
+new file mode 100644
+index 000000000..f803a38a0
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/FingerRoundTest.kt
+@@ -0,0 +1,108 @@
++package studio.surfaces.paper
++
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.geometry.lerp
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import kotlin.test.assertEquals
++import kotlin.test.assertNotEquals
++import kotlin.test.assertNull
++
++/** The same questions once by a finger on the glass and once by what a screen reader does: the save cannot tell them apart. */
++@Suppress("MagicNumber") // Ways of a finger in pixels.
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class FingerRoundTest {
++    @Test
++    fun theSaveIsTheSameWhetherSomebodySeesThePaperOrHearsIt() {
++        assertEquals(PaperRound.roads.map { it.first }, roads.map { it.first })
++        assertEquals(played(PaperRound.roads), played(roads))
++    }
++
++    /** The save after each question. A road that changes nothing would make every comparison true. */
++    private fun played(way: List<Pair<String, PaperPlay.() -> Unit>>): List<Map<String, String>> =
++        PaperRound().use { round ->
++            val saves = mutableListOf(round.saved)
++            for ((form, road) in way) {
++                val question = round.prompt?.index
++                round.read(road)
++                assertNotEquals(question, round.prompt?.index, "$form is still open")
++                assertEquals("sent", round.heard.last(), form)
++                saves += round.saved
++            }
++            assertNull(round.prompt)
++            assertEquals(way.size, round.heard.size, "Nothing was tried twice")
++            assertEquals(saves.size, saves.toSet().size, "Each answer is in the save")
++            saves
++        }
++
++    private companion object {
++        fun PaperPlay.drag(
++            from: Offset,
++            way: Offset,
++        ) = touch(List(21) { lerp(from, from + way, it / 20f) })
++
++        /** The same letter on both notes, each where it is seen. */
++        fun PaperPlay.touchLetters(vararg traits: String) =
++            HandNotes("note-a", "note-c", "same", *traits).use { notes ->
++                val table = HandTable(notes.desk().question)
++                for (trait in traits) {
++                    for ((note, name, second) in NOTES) {
++                        val window = seen(name)
++                        val page = HandNotes.picture(note)
++                        val pose = SheetPose().apply { lie(window.size, page.width.toFloat() / page.height) }
++                        val letter = table.spots(second).first { it.trait == trait }
++                        touch(listOf(window.topLeft + pose.box(letter.box).center))
++                    }
++                }
++            }
++
++        val NOTES = listOf(Triple("note-a", "Note from March", false), Triple("note-c", "Note from May", true))
++
++        val roads: List<Pair<String, PaperPlay.() -> Unit>> =
++            listOf(
++                "hand" to {
++                    touchLetters("tail", "cross-stroke", "dot")
++                    tap("One hand")
++                },
++                "machine" to {
++                    tap("Keep: Line gap")
++                    tap("Keep: After a full stop")
++                    tap("One machine")
++                },
++                "light" to {
++                    drag(seen("Pad").center, Offset(-150f, 0f))
++                    tap("Pressed into the paper: No 3864")
++                    tap("Use this place")
++                },
++                "layers" to {
++                    val rail = seen("Light behind the page")
++                    drag(rail.centerLeft + Offset(8f, 0f), Offset(rail.width, 0f))
++                    tap("Rubbed out: Take it back on Tuesday")
++                    tap("Use this place")
++                },
++                "fit" to {
++                    tap("Half from the coat")
++                    for (way in listOf(Offset(0f, -160f), Offset(-22f, 24f), Offset(3f, -40f))) {
++                        drag(lying("Half from the coat").center, way)
++                    }
++                    tap("Use this piece")
++                },
++                "fit" to {
++                    // The letter is folded where the finger touches it, above the first crease and below the last one.
++                    touch(listOf(seen("Letter").run { Offset(center.x, top + height / 8) }))
++                    touch(listOf(seen("Letter").run { Offset(center.x, bottom - height / 8) }))
++                    tap("Long envelope")
++                    tap("Slide it in")
++                    tap("Use this envelope")
++                },
++                "bars" to {
++                    tap("Covered, letters: 6")
++                    tap("Norton")
++                    tap("Use this bar")
++                },
++            )
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperKeptTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperKeptTest.kt
+index c4bdfd6e4..aa98b06fc 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperKeptTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperKeptTest.kt
+@@ -13,7 +13,8 @@ import studio.script.model.ir.SetOf
+ import studio.script.model.ir.Target
+ 
+ /**
+- * A phone is turned, a call comes in, the app is put away. What the player found so far still lies on the table.
++ * He goes back to look something up, a call comes in, the phone is turned, the app is ended. What he found so far still lies on
++ * the table.
+  * The light behind a page is in LayerSurfaceTest, the torn and the folded sheet in the tests of their own tables.
+  */
+ @RunWith(RobolectricTestRunner::class)
+@@ -63,8 +64,10 @@ internal class PaperKeptTest {
+     ) = PaperPlay.of(question) {
+         found()
+         val before = spoken()
+-        reopen()
+-        assertEquals(before, spoken())
++        for (dead in listOf(false, true)) {
++            reopen(dead)
++            assertEquals(before, spoken(), if (dead) "The app was ended" else "He looked something up")
++        }
+         assertTrue(sent.isEmpty())
+         pick(answer)
+         assertEquals(listOf(expected), sent)
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperPlay.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperPlay.kt
+index 9fee0c227..4fc9f42fd 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperPlay.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperPlay.kt
+@@ -3,10 +3,14 @@ package studio.surfaces.paper
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.runtime.getValue
++import androidx.compose.runtime.key
+ import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
+ import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+ import androidx.compose.runtime.saveable.SaveableStateRegistry
+ import androidx.compose.runtime.setValue
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.geometry.Rect
+ import androidx.compose.ui.semantics.CustomAccessibilityAction
+ import androidx.compose.ui.semantics.SemanticsActions
+ import androidx.compose.ui.semantics.SemanticsNode
+@@ -16,6 +20,7 @@ import studio.engine.paper.Papers
+ import studio.script.model.Words
+ import studio.script.model.ir.Target
+ import studio.surfaces.SpokenScreen
++import studio.surfaces.compare.LaidOut
+ import studio.surfaces.description
+ import studio.surfaces.label
+ import studio.surfaces.spokenScreen
+@@ -27,15 +32,20 @@ internal class PaperPlay(
+     val sent: List<Target>,
+     private val door: PaperDoor = PaperDoor(),
+ ) {
+-    /** The tool is closed and opened again, as when the phone is turned or the app was put away. */
+-    fun reopen() {
+-        door.close()
++    /** He leaves the table and comes back to it. [dead]: meanwhile the phone has ended the app, and only what it saved is left. */
++    fun reopen(dead: Boolean = false) {
++        door.close(dead)
+         check(screen.nodes().none { it.label.isNotBlank() }) { "The table is still there" }
+         door.open = true
+         screen.advance(SETTLE)
+     }
+ 
+-    fun says(text: String): Boolean = screen.nodes().any { text in it.label || text in it.description }
++    /** What is on the screen has to reach the phone's own reader too: a thing that lies under a button is drawn and never told. */
++    fun says(text: String): Boolean {
++        val there = screen.nodes().any { text in it.label || text in it.description }
++        check(!there || screen.toldToReader().any { text in it }) { "A reader is not told: $text" }
++        return there
++    }
+ 
+     /** The same for the eye: what lies outside its paper is cut off and nobody can read it. */
+     fun shows(text: String): Boolean = screen.nodes().any { text in it.label && !it.boundsInRoot.isEmpty }
+@@ -51,6 +61,15 @@ internal class PaperPlay(
+         screen.advance(SETTLE)
+     }
+ 
++    /** His finger is on the word already. What it does is done later, whatever has happened meanwhile. */
++    fun ready(label: String): () -> Unit {
++        val press = checkNotNull(screen.nodes().single { it.label == label }.click())
++        return { check(press()) }
++    }
++
++    fun screenOffers(description: String): Boolean =
++        screen.nodes().any { description in it.description && it.click() != null }
++
+     /** Something that is described and not written. */
+     fun press(description: String) {
+         val here = screen.nodes().filter { description in it.description && it.click() != null }
+@@ -74,6 +93,28 @@ internal class PaperPlay(
+         check(rail.set()?.invoke(to) == true)
+     }
+ 
++    /** Where a thing that says [words] is seen. */
++    fun seen(words: String): Rect = bounds(words) { words in it.description || words in it.label }
++
++    /** Of two that bear one name the one on the table: it says how it lies, the small one in the tray says nothing. */
++    fun lying(words: String): Rect = bounds(words) { words in it.description && it.state().isNotEmpty() }
++
++    private fun bounds(
++        words: String,
++        what: (SemanticsNode) -> Boolean,
++    ): Rect =
++        screen.nodes().lastOrNull { what(it) && !it.boundsInRoot.isEmpty }?.boundsInRoot
++            ?: error("Nowhere to be seen: $words. Here is: ${spoken()}")
++
++    /** A fingertip in its middle. */
++    fun tap(words: String) = touch(listOf(seen(words).center))
++
++    /** A finger comes down on the first point and lifts at the last. */
++    fun touch(way: List<Offset>) {
++        screen.touch(way)
++        screen.advance(SETTLE)
++    }
++
+     fun actions(): List<CustomAccessibilityAction> =
+         screen.nodes().flatMap { it.config.getOrNull(SemanticsActions.CustomActions).orEmpty() }
+ 
+@@ -85,17 +126,21 @@ internal class PaperPlay(
+ 
+     companion object {
+         private const val SETTLE = 400L
++        private const val ROWS = 1
+ 
+         fun of(
+             question: Papers.Question,
+             game: PaperPlay.() -> Unit,
+         ) {
++            LaidOut.forget()
+             val sent = mutableListOf<Target>()
+             val door = PaperDoor()
+             spokenScreen(
+                 {
+                     CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) {
+-                        door.Room { PaperSample.desk(question) { sent += it }.paperTool() }
++                        door.Room {
++                            LaidOut.Keep("one question", ROWS) { PaperSample.desk(question) { sent += it }.paperTool() }
++                        }
+                     }
+                 },
+             ) { PaperPlay(this, sent, door).game() }
+@@ -103,18 +148,23 @@ internal class PaperPlay(
+     }
+ }
+ 
+-/** What stands behind it is there while it is [open], and of an earlier time it knows only what was saved. */
++/** What stands behind it is there while it is [open]. Its key is new each time, as in the phone. */
+ internal class PaperDoor {
+     private var kept = SaveableStateRegistry(null) { true }
++    private var dead = false
+     var open by mutableStateOf(true)
+ 
+-    fun close() {
+-        kept = SaveableStateRegistry(kept.performSave()) { true }
++    fun close(dead: Boolean) {
++        if (dead) kept = SaveableStateRegistry(kept.performSave()) { true }
++        this.dead = dead
+         open = false
+     }
+ 
+     @Composable
+     fun Room(content: @Composable () -> Unit) {
+-        if (open) CompositionLocalProvider(LocalSaveableStateRegistry provides kept, content)
++        if (open) {
++            if (dead) LaidOut.forget()
++            CompositionLocalProvider(LocalSaveableStateRegistry provides kept) { key(remember { Any() }) { content() } }
++        }
+     }
+ }
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperReaderTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperReaderTest.kt
+index 39a02c91b..ae1b33f06 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperReaderTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperReaderTest.kt
+@@ -151,6 +151,39 @@ internal class PaperReaderTest {
+             }
+         }
+ 
++    /** Back leads to his chats, and the tool waits under its bar. What he had found already lies there when he comes again. */
++    @Test
++    fun whoLooksSomethingUpFindsHisTableAgain() =
++        PaperRound().use { round ->
++            round.read { PaperRound.marks(this) }
++            round.read { pick("One hand") }
++            assertEquals(listOf("sent"), round.heard)
++        }
++
++    @Test
++    fun whatHeTookOffHimselfStaysOff() =
++        PaperRound().use { round ->
++            round.read {
++                PaperRound.marks(this)
++                assertFalse(says("Touch the same letter on both papers"))
++                while (screenOffers("Take off")) press("Take off")
++            }
++            round.read { assertTrue(says("Touch the same letter on both papers")) }
++        }
++
++    /** His finger is on the word, and in that moment the story shows something new. Decision 124: his yes still counts. */
++    @Test
++    fun whatHeSaysWhileTheStoryPublishesIsHeard() =
++        PaperRound().use { round ->
++            round.read {
++                PaperRound.marks(this)
++                val yes = ready("One hand")
++                round.publish()
++                yes()
++                assertEquals(listOf("sent"), round.heard)
++            }
++        }
++
+     /** The halves are wider than high. A page in the shape of a whole sheet has its first lines above their edge. */
+     @Test
+     fun aTornPageShowsItsWritingFromTheTopOn() =
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperRound.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperRound.kt
+index 3d052196d..bbf67ce67 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperRound.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperRound.kt
+@@ -13,6 +13,7 @@ import studio.script.model.story.PaperSheet
+ import studio.surfaces.SpokenTarget
+ import studio.surfaces.coach.coached
+ import studio.surfaces.compare.ComparePlugin
++import studio.surfaces.compare.LaidOut
+ import studio.surfaces.search.SearchFeedback
+ import studio.surfaces.spokenScreen
+ import studio.ui.kit.LocalStudioLexicon
+@@ -44,9 +45,15 @@ internal class PaperRound : AutoCloseable {
+             comparisonPages(papers.session, papers.pack),
+         ) { PaperSample.picture(it) }.coached(papers.session)
+ 
++    init {
++        LaidOut.forget()
++    }
++
+     val prompt: InteractionView? get() = papers.prompt
+     val coached: List<String> get() = papers.session.state.value.viewState.coached
+ 
++    val saved: Map<String, String> get() = papers.saved()
++
+     /** In its order: `sent` is an answer that reached the host, which closes the tool, `missed` one that settled nothing. */
+     val heard = mutableListOf<String>()
+ 
+@@ -61,6 +68,9 @@ internal class PaperRound : AutoCloseable {
+         }) { PaperPlay(this, emptyList()).play() }
+     }
+ 
++    /** The story shows something new, and nothing of it has reached the screen yet. */
++    fun publish() = papers.publish()
++
+     override fun close() = papers.close()
+ 
+     private inner class Answers : SurfaceHost<Target> {
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperSession.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperSession.kt
+index 388cbccab..1b299f5da 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperSession.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperSession.kt
+@@ -7,7 +7,9 @@ import kotlinx.serialization.json.JsonObject
+ import kotlinx.serialization.json.JsonPrimitive
+ import studio.engine.director.Pace
+ import studio.engine.query.InteractionView
++import studio.engine.save.AtomicStore
+ import studio.engine.session.Intent
++import studio.engine.session.SessionStorage
+ import studio.engine.session.TitleSession
+ import studio.engine.vm.Input
+ import studio.kernel.AssetId
+@@ -35,6 +37,7 @@ import studio.script.model.pack.TitlePack
+ import studio.script.model.story.PAPERS
+ import studio.script.model.story.PaperSheet
+ import studio.script.model.story.PaperTable
++import studio.surfaces.ToolStorage
+ import studio.testkit.VirtualDirector
+ import kotlin.coroutines.ContinuationInterceptor
+ 
+@@ -107,11 +110,13 @@ internal class PaperSession(
+                             JsonObject(mapOf("pages" to JsonArray(listOf(JsonPrimitive(lines.joinToString("\n"))))))
+                     } + (PaperTable.NAME to PAPERS.encode(sheets.mapKeys { it.key.id })),
+         )
++    private val disk = ToolStorage()
+     private val time =
+         VirtualDirector(
+             { scope, clock ->
+                 val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+-                TitleSession(scope, title, pack, clock, dispatcher = dispatcher)
++                val storage = SessionStorage(AtomicStore(disk), dispatcher)
++                TitleSession(scope, title, pack, clock, dispatcher = dispatcher, storage = storage)
+             },
+             TitleSession::state,
+         )
+@@ -126,6 +131,17 @@ internal class PaperSession(
+     /** The open question, or null when every one of them is answered. */
+     val prompt: InteractionView? get() = session.state.value.interaction
+ 
++    /** What the phone would find after a restart: every file with its text. */
++    fun saved(): Map<String, String> = disk.list().associateWith { checkNotNull(disk.read(it)).decodeToString() }
++
++    /** A new frame that asks the same question. */
++    fun publish() {
++        val before = session.state.value
++        session.intent(Intent.CoachSeen(before.playback, checkNotNull(prompt).index, "another room"))
++        time.advanceUntilIdle()
++        check(session.state.value !== before && session.state.value.interaction == before.interaction)
++    }
++
+     fun submit(target: Target) {
+         session.intent(Intent.Play(Input.Submit(checkNotNull(prompt).index, target)))
+         time.advanceUntilIdle()
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/plugin/AnswerPrompt.kt b/ui/phone/src/main/kotlin/studio/ui/phone/plugin/AnswerPrompt.kt
+index 1372f197a..59492a920 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/plugin/AnswerPrompt.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/plugin/AnswerPrompt.kt
+@@ -148,7 +148,7 @@ public fun answerLine(
+     val callbackToken = remember(preview, confirm) { Any() }
+     val currentToken by rememberUpdatedState(callbackToken)
+     answerLineContent(
+-        { BasicText(preview, it, style = style, maxLines = SINGLE_LINE, overflow = TextOverflow.Ellipsis) },
++        { BasicText(preview, it, style = style, maxLines = TWO_LINES, overflow = TextOverflow.Ellipsis) },
+         confirmLabel,
+         style,
+         enabled,
+@@ -198,5 +198,8 @@ private fun answerLineContent(
+ private const val TARGET_DP = 48
+ private const val GUTTER_DP = 8
+ private const val SINGLE_LINE = 1
++
++/** The name of a chosen thing at the largest letters of a small phone. */
++private const val TWO_LINES = 2
+ private const val FILL = 1f
+ private const val NO_CACHE = 0
