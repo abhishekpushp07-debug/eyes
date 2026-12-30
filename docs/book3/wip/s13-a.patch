@@ -1,0 +1,991 @@
+# base 9c9d41e35, branch s13-a, 5700ce188
+diff --git a/app/src/test/kotlin/studio/app/AnswerReach.kt b/app/src/test/kotlin/studio/app/AnswerReach.kt
+new file mode 100644
+index 000000000..aa8618c9b
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/AnswerReach.kt
+@@ -0,0 +1,178 @@
++package studio.app
++
++import kotlinx.coroutines.ExperimentalCoroutinesApi
++import org.robolectric.RuntimeEnvironment
++import studio.app.walk.Can
++import studio.app.walk.Glass
++import studio.app.walk.Lost
++import studio.app.walk.RobolectricGlass
++import studio.app.walk.Seen
++import studio.engine.session.CallState
++import studio.engine.session.Intent
++import studio.engine.session.call
++import studio.engine.vm.Input
++import studio.script.model.Words
++import studio.script.model.ir.OpContext
++import studio.script.model.words.P64Words
++
++/** Somebody who wants the last answer: he looks for it, pulls it up as far as it goes and touches it. */
++@OptIn(ExperimentalCoroutinesApi::class)
++internal class AnswerReach(
++    private val player: SlicePlayer,
++    frames: ActivityFrames,
++    app: QuestionsApp,
++) {
++    val glass: Glass = RobolectricGlass(frames, player, { app.tasks.scheduler.advanceTimeBy(it) })
++
++    /** Past the lock and wherever the story calls him, until it asks its first question. */
++    fun goesThere() {
++        player.awaitOpeningLock()
++        player.session.intent(Intent.Unlock())
++        glass.until("the first question", A_WHILE) {
++            val state = player.state
++            state.director.notices
++                .lastOrNull()
++                ?.let { player.session.intent(Intent.Unlock(it)) }
++            if (state.call is CallState.Ringing) glass.button(TAKE_IT)?.let(glass::press)
++            state.interaction != null
++        }
++    }
++
++    /** Null: the last answer of question [index] is reached and given. Otherwise what is in the way, and the story goes on without him. */
++    fun fault(
++        index: Int,
++        asked: Asked,
++    ): String? = tries(index, asked) { open(index, asked) }
++
++    /** The same for whoever has opened it already. */
++    fun tries(
++        index: Int,
++        asked: Asked,
++        before: () -> Unit = {},
++    ): String? {
++        val fault =
++            try {
++                before()
++                glass.press(glass.reach(asked.answers))
++                glass.until("the next question") { !waits(index) }
++                null
++            } catch (lost: Lost) {
++                "${asked.where}: ${lost.message}"
++            }
++        if (waits(index)) answers(index, asked)
++        return fault
++    }
++
++    /** Stands before the question and has opened what brings its answers. */
++    fun open(
++        index: Int,
++        asked: Asked,
++    ) {
++        glass.until("the question") { waits(index) }
++        val context = checkNotNull(player.state.interaction).context
++        if (context != OpContext.InScene) player.session.intent(Intent.Focus(context))
++        for (door in asked.doors) glass.opens(door, asked.question.prompt)
++        // He reads first. What still slides in takes no finger.
++        glass.pause(READS)
++    }
++
++    /** Without the phone. */
++    fun answers(
++        index: Int,
++        asked: Asked,
++    ) {
++        player.session.intent(Intent.Play(Input.Choose(index, asked.question.options.lastIndex)))
++        glass.until("the story") { !waits(index) }
++    }
++
++    private fun waits(index: Int) = player.state.interaction?.index == index
++
++    private fun Glass.button(name: String): Seen? = shown.lastOrNull { it.says(name) && Can.PRESS in it.can }
++
++    /** By the sheet that names the tool, or by the line of the question and the button under it. */
++    private fun Glass.opens(
++        door: String,
++        prompt: String,
++    ) {
++        pause(READS)
++        // The sheet that introduces the tool lies over the line of the question.
++        if (button(door) == null && shown.any { Can.DISMISS in it.can }) back().also { pause(READS) }
++        if (button(door) == null) {
++            val line = shown.firstOrNull { it.tells(prompt) && Can.PRESS in it.can }
++            press(line ?: throw Lost("no line of the question"))
++            pause(READS)
++        }
++        press(button(door) ?: throw Lost("no \"$door\" among ${words()}"))
++    }
++
++    private fun Glass.words() = shown.flatMap { it.words }
++
++    /** Where it is cut off he pulls the list a little further, until it is whole or the list has come to its end. */
++    private fun Glass.reach(answers: List<String>): Seen {
++        val last = answers.last()
++        repeat(PULLS) {
++            val there = button(last)
++            if (there != null && there.bounds.height >= FINGER) return there
++            if (!pull(answers)) throw Lost("\"$last\" is ${there?.bounds?.height ?: "not"} there: ${words()}")
++        }
++        throw Lost("\"$last\" is never reached")
++    }
++
++    /** The list in which the answers stand, and not the talk above them. False: it has no more to show. */
++    private fun Glass.pull(answers: List<String>): Boolean {
++        val now = shown
++        val lists = now.filter { Can.SCROLL in it.can }.sortedByDescending { it.bounds.height }
++        val one = now.lastOrNull { seen -> answers.any(seen::says) && Can.PRESS in seen.can }
++        return lists.filter { one == null || one.bounds.center in it.bounds }.any { scroll(it, PULL) }
++    }
++
++    private fun Glass.until(
++        what: String,
++        patience: Int = PATIENCE,
++        there: () -> Boolean,
++    ) {
++        repeat(patience) {
++            if (there()) return
++            pause(BEAT)
++        }
++        throw Lost("$what never came: ${words()}")
++    }
++
++    private companion object {
++        val TAKE_IT = Words.of("en").text(P64Words.ANSWER)
++        const val FINGER = 48f
++        const val PULL = 90f
++        const val PULLS = 60
++        const val PATIENCE = 120
++        const val A_WHILE = 1_200
++        const val BEAT = 64L
++        const val READS = 1_500L
++    }
++}
++
++/** The smallest phone with the largest letters, and somebody on it who is asked [asked] one after the other. */
++internal fun atTheLargestLetters(
++    frames: ActivityFrames,
++    road: Road,
++    asked: List<Asked>,
++    play: (SlicePlayer, AnswerReach) -> Unit,
++) {
++    val app = RuntimeEnvironment.getApplication() as QuestionsApp
++    app.road = road
++    app.asked = asked.map { it.question }
++    RuntimeEnvironment.setFontScale(LARGEST)
++    try {
++        SlicePlayer(frames).use { player ->
++            val reach = AnswerReach(player, frames, app)
++            player.boot(road.host)
++            reach.goesThere()
++            play(player, reach)
++        }
++    } finally {
++        RuntimeEnvironment.setFontScale(PLAIN)
++    }
++}
++
++internal const val SMALLEST = "w360dp-h568dp-mdpi"
++private const val LARGEST = 2f
++private const val PLAIN = 1f
+diff --git a/app/src/test/kotlin/studio/app/AnswerRoads.kt b/app/src/test/kotlin/studio/app/AnswerRoads.kt
+new file mode 100644
+index 000000000..45de28392
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/AnswerRoads.kt
+@@ -0,0 +1,195 @@
++package studio.app
++
++import studio.engine.session.PackSource
++import studio.engine.world.EpisodeKey
++import studio.kernel.Outcome
++import studio.kernel.TitleId
++import studio.script.model.ir.Body
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
++import studio.script.model.ir.Target
++import studio.script.model.pack.PackCodec
++import studio.script.model.story.CallScript
++import studio.script.model.story.PlaceTable
++import studio.script.model.story.Sittings
++import studio.testkit.Fixtures
++import java.io.File
++
++/** A question of a practice title as its writer asks it. [where]: title, evening and number. */
++internal class PracticeQuestion(
++    val where: String,
++    val def: InteractionDef,
++)
++
++/** The practice titles as the compiler has written them. */
++internal object PracticeTitles {
++    private val sources = Fixtures.repoRoot().resolve("titles/_fixtures").toFile()
++
++    val names: List<String> =
++        sources
++            .listFiles()
++            .orEmpty()
++            .filter { it.resolve("title.toml").isFile }
++            .map { it.name }
++            .sorted()
++
++    /** Empty where the compiler refuses the title, as it should with those that are wrong on purpose. */
++    fun evenings(title: String): List<File> =
++        Fixtures
++            .repoRoot()
++            .resolve("build/titles/$title")
++            .toFile()
++            .walk()
++            .filter { it.name.endsWith(".pack") && it.name != "title.pack" }
++            .sorted()
++            .toList()
++
++    fun questions(title: String): List<PracticeQuestion> =
++        evenings(title).flatMap { file ->
++            val pack = checkNotNull(PackCodec.V1.decode(file.readBytes()).getOrNull()) { file }
++            val evening = "$title ${file.parentFile?.name} ${file.nameWithoutExtension}"
++            pack.interactions.mapIndexed { number, asked -> PracticeQuestion("$evening $number", asked) }
++        }
++}
++
++/** A question in one form. [doors]: the buttons that bring its answers, one after the other, where they do not come by themselves. */
++internal class Asked(
++    val where: String,
++    val question: InteractionDef,
++    val doors: List<String> = emptyList(),
++) {
++    val answers: List<String> get() = question.options.map { it.label }
++}
++
++/** Where he is asked. Each road borrows the cast, the phone and the place of its [host], and nothing of that story is told. */
++internal enum class Road(
++    val host: TitleId,
++) {
++    /** The chat, the sheet, the list and the page of a tool, and the written answers inside a room. */
++    PHONE(TitleId("p68")) {
++        override fun asks(one: PracticeQuestion): List<Asked> {
++            val def = one.def
++            if (def.present == Presentation.REPLY || def.present == Presentation.DIALOG) {
++                return listOf(Asked("${one.where} ${def.present}", def.words(def.present)))
++            }
++            // No answer of theirs lies in the room, so its page asks with a card, as the page of every tool does that cannot be shown.
++            val tool = def.words(Presentation.TOOL, ROOM)
++            return listOfNotNull(
++                Asked("${one.where} on the sheet", def.words(Presentation.CARD)),
++                Asked("${one.where} in the list", tool, listOf(LIST)),
++                Asked("${one.where} on the page", tool, listOf(LOOK)),
++                // With one answer in it the room itself opens, and the words of all of them lie over it.
++                Asked("${one.where} in the room", def.words(Presentation.TOOL, ROOM, inRoom), listOf(LOOK, LIST))
++                    .takeIf { def.options.size > 1 },
++            )
++        }
++
++        override fun evening(
++            pack: EpisodePack,
++            asked: List<InteractionDef>,
++        ): EpisodePack {
++            val chat = listOf(pack.ops.first { it is Op.Enter }, pack.ops.first { it is Op.Say && it.body is Body.Text })
++            val key = pack.ops.first { it is Op.Grant }
++            val ops = chat + key + asked.indices.map(Op::Ask) + Op.Lock("End", true)
++            val rooms = checkNotNull(PlaceTable.TABLE.of(pack))
++            return EpisodePack(pack.header, ops, asked, pins = pack.pins)
++                .withTables(emptyMap(), PlaceTable.TABLE.run { mapOf(name to encode(rooms)) })
++        }
++    },
++
++    /** What he can say while somebody is on the line. */
++    CALL(TitleId("p64")) {
++        override fun asks(one: PracticeQuestion) =
++            listOf(Asked("${one.where} in a call", one.def.words(Presentation.REPLY)))
++
++        override fun evening(
++            pack: EpisodePack,
++            asked: List<InteractionDef>,
++        ): EpisodePack {
++            val over = pack.ops.first { it is Op.Sys && it.event.kind == CallScript.ENDED }
++            val ops = pack.ops.takeWhile { it !is Op.Ask } + asked.indices.map(Op::Ask) + over + Op.Lock("End", true)
++            return EpisodePack(pack.header, ops, asked, pins = pack.pins)
++        }
++    },
++
++    /** What he can say in the hearing, with his papers under it. */
++    HEARING(TitleId("p70")) {
++        override fun asks(one: PracticeQuestion) =
++            listOf(Asked("${one.where} in the hearing", one.def.words(Presentation.CARD)))
++
++        override fun evening(
++            pack: EpisodePack,
++            asked: List<InteractionDef>,
++        ): EpisodePack {
++            val (id, sitting) = checkNotNull(Sittings.TABLE.of(pack)).entries.first()
++            val begins = sitting.from.pc
++            val room = pack.ops.take(begins).last { it is Op.Scene }
++            val ops = listOf(room, pack.ops[begins]) + asked.indices.map(Op::Ask) + Op.Lock("End", true)
++            val whole =
++                sitting.copy(
++                    from = sitting.from.copy(pc = 1),
++                    until = sitting.until.copy(pc = ops.lastIndex),
++                    moves = emptyList(),
++                    floors = emptyList(),
++                )
++            return EpisodePack(pack.header, ops, asked, pins = pack.pins, places = pack.places)
++                .withTables(emptyMap(), Sittings.TABLE.run { mapOf(name to encode(mapOf(id to whole))) })
++        }
++    }, ;
++
++    abstract fun asks(one: PracticeQuestion): List<Asked>
++
++    abstract fun evening(
++        pack: EpisodePack,
++        asked: List<InteractionDef>,
++    ): EpisodePack
++
++    private companion object {
++        /** The tool of p68, as its title calls it, and the button to the written answers. */
++        const val ROOM = "place"
++        const val LOOK = "LOOK"
++        const val LIST = "Show options"
++
++        /** Something in the room of p68 that can be touched. */
++        val inRoom: Target by lazy {
++            PracticeTitles
++                .questions("p68")
++                .first()
++                .def.options
++                .first()
++                .targets
++                .first()
++        }
++    }
++}
++
++/** The question in its own words. Of its answers only the first is bound to a thing, if to any: so the phone shows the list of all. */
++internal fun InteractionDef.words(
++    how: Presentation,
++    tool: String? = null,
++    first: Target? = null,
++): InteractionDef {
++    val answers =
++        options.mapIndexed { index, one ->
++            OptionDef(one.label, one.say, targets = listOfNotNull(first.takeIf { index == 0 }))
++        }
++    return InteractionDef(how, tool, Resolution.COMMIT, prompt, null, answers)
++}
++
++/** One evening with nothing in it but the questions of a test. */
++internal class QuestionsApp : FrameApp() {
++    var road = Road.PHONE
++    var asked: List<InteractionDef> = emptyList()
++
++    override fun source(): PackSource {
++        val packs = TestPacks(Road.entries.map { it.host })
++        return object : PackSource by packs {
++            override suspend fun episode(key: EpisodeKey): Outcome<EpisodePack> =
++                packs.episode(key).map { if (key.title == road.host) road.evening(it, asked) else it }
++        }
++    }
++}
+diff --git a/app/src/test/kotlin/studio/app/AnswersInReachTest.kt b/app/src/test/kotlin/studio/app/AnswersInReachTest.kt
+new file mode 100644
+index 000000000..9f35d1bd9
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/AnswersInReachTest.kt
+@@ -0,0 +1,50 @@
++package studio.app
++
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.ParameterizedRobolectricTestRunner
++import org.robolectric.ParameterizedRobolectricTestRunner.Parameters
++import org.robolectric.annotation.Config
++import kotlin.test.assertEquals
++
++/**
++ * Decision 143: every answer can be reached at every size of letters. Each question of each practice title is asked in the
++ * real phone with its own words, on the smallest screen and with the largest letters, on every [Road] on which answers
++ * stand as words. The last one is scrolled to, is as high as a finger and is given by one.
++ * What this leaves out stands in [AnswersLeftOutTest], and every tool of the phone in [EveryToolAnswersTest].
++ */
++@RunWith(ParameterizedRobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], application = QuestionsApp::class, qualifiers = SMALLEST)
++internal class AnswersInReachTest(
++    private val title: String,
++) {
++    @get:Rule val frames = ActivityFrames()
++
++    @Test
++    fun `the last answer of every question is in reach of a finger`() = inReach(Road.PHONE)
++
++    @Test
++    fun `also while somebody is on the line`() = inReach(Road.CALL)
++
++    @Test
++    fun `also in the hearing`() = inReach(Road.HEARING)
++
++    private fun inReach(road: Road) {
++        val asked = PracticeTitles.questions(title).filter { it.def.options.isNotEmpty() }.flatMap(road::asks)
++        atTheLargestLetters(frames, road, asked) { _, reach ->
++            val lost = asked.withIndex().mapNotNull { (index, one) -> reach.fault(index, one) }
++            println("ASKED $title $road: ${asked.size}")
++            assertEquals(emptyList(), lost, "${lost.size} of ${asked.size}")
++        }
++    }
++
++    internal companion object {
++        @JvmStatic
++        @Parameters(name = "{0}")
++        fun titles(): List<String> =
++            PracticeTitles.names.filter { title ->
++                PracticeTitles.questions(title).any { it.def.options.isNotEmpty() }
++            }
++    }
++}
+diff --git a/app/src/test/kotlin/studio/app/AnswersLeftOutTest.kt b/app/src/test/kotlin/studio/app/AnswersLeftOutTest.kt
+new file mode 100644
+index 000000000..298cb40e3
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/AnswersLeftOutTest.kt
+@@ -0,0 +1,45 @@
++package studio.app
++
++import org.junit.Test
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Target
++import kotlin.test.assertEquals
++
++/**
++ * What [AnswersInReachTest] does not see. It gives every answer by its words. Where the story wants a thing, a place or a
++ * length, his hand on that thing is not tested there, and neither is a question without written answers.
++ * The numbers come from the packs and may only fall. Whoever brings a new form tests it and writes down here where.
++ */
++internal class AnswersLeftOutTest {
++    @Test
++    fun `what the reading test leaves out is counted and only falls`() {
++        val all = PracticeTitles.names.associateWith(PracticeTitles::questions)
++        val forms =
++            all.values
++                .flatten()
++                .mapNotNull { one -> one.form()?.let { it to one.where } }
++                .groupBy({ it.first }, { it.second })
++        val mute = all.filterValues { it.isEmpty() }.keys
++        println("ASKED BY WORDS ${all.values.sumOf { it.count { one -> one.def.options.isNotEmpty() } }} of ${all.values.sumOf { it.size }}")
++        for ((form, where) in forms.toSortedMap()) println("NOT BY HAND $form: ${where.size} of ${MOST[form]}, $where")
++        println("WITHOUT A QUESTION OR A PACK ${mute.size} of ${MUTE.size}: $mute")
++        assertEquals(emptyMap(), forms.mapValues { it.value.size }.filter { (form, count) -> count > (MOST[form] ?: 0) })
++        assertEquals(emptySet(), mute - MUTE)
++    }
++
++    /** Null: its words are all there is to it. */
++    private fun PracticeQuestion.form(): String? {
++        val bound = def.options.any { option -> option.targets.any { it !is Target.Pick } }
++        return when {
++            def.options.isEmpty() -> "no written answers"
++            def.present == Presentation.PROOF -> "a thing that he holds"
++            bound -> listOfNotNull(def.present.name.lowercase(), def.tool).joinToString(" ")
++            else -> null
++        }
++    }
++
++    private companion object {
++        val MOST: Map<String, Int> = emptyMap()
++        val MUTE: Set<String> = emptySet()
++    }
++}
+diff --git a/app/src/test/kotlin/studio/app/EveryToolAnswersTest.kt b/app/src/test/kotlin/studio/app/EveryToolAnswersTest.kt
+new file mode 100644
+index 000000000..df6d34be5
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/EveryToolAnswersTest.kt
+@@ -0,0 +1,117 @@
++package studio.app
++
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import kotlinx.coroutines.CoroutineDispatcher
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++import studio.app.book3.PlayingTitle
++import studio.engine.session.TitleSession
++import studio.media.video.fake.FakeVideoEngine
++import studio.script.model.Words
++import studio.script.model.ir.Presentation
++import studio.script.model.pack.PackCodec
++import studio.script.model.words.P53Words
++import studio.script.model.words.P61Words
++import studio.surfaces.search.SearchFeedback
++import studio.testkit.VirtualDirector
++import studio.ui.phone.shell.MessageLinks
++import kotlin.coroutines.ContinuationInterceptor
++import kotlin.test.assertEquals
++
++/**
++ * Decisions 143 and 144: a tool that has nothing to show asks with the card, and there too the last answer is in reach.
++ * The list of the tools is what the app mounts. A card that scrolls inside a page that scrolls would end the phone here,
++ * or need two hands.
++ */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], application = QuestionsApp::class, qualifiers = SMALLEST)
++internal class EveryToolAnswersTest {
++    @get:Rule val frames = ActivityFrames()
++
++    @Test
++    fun `whatever tool asks in words its last answer is in reach`() {
++        val longest =
++            PracticeTitles.names
++                .flatMap(PracticeTitles::questions)
++                .maxBy { it.def.options.size }
++                .def
++        val tools = mounted()
++        val asked = tools.map { Asked(it, longest.words(Presentation.TOOL, it), listOf(names[it] ?: it)) }
++        atTheLargestLetters(frames, Road.PHONE, asked) { player, reach ->
++            val own = mutableMapOf<String, List<String>>()
++            val lost = mutableListOf<String>()
++            asked.forEachIndexed { index, one ->
++                reach.open(index, one)
++                val seen = reach.glass.shown
++                if (seen.any { thing -> one.answers.any(thing::says) }) {
++                    val lists = player.nodes().filter { it.says(one.answers) }.maxOf { it.lists() }
++                    if (lists > 1) lost += "${one.where} scrolls in $lists lists"
++                    lost += listOfNotNull(reach.tries(index, one))
++                } else {
++                    own[one.where] = seen.flatMap { it.words }
++                    reach.answers(index, one)
++                }
++            }
++            println("TOOLS ${tools.size}, ask in their own way: $own")
++            assertEquals(emptyList(), lost)
++            assertEquals(OWN.keys, own.keys, "$own")
++        }
++    }
++
++    private fun SemanticsNode.says(answers: List<String>) = action() != null && labels().any { it in answers }
++
++    /** How many things around it move when he pulls. */
++    private fun SemanticsNode.lists() =
++        generateSequence(parent) { it.parent }.count {
++            val range = it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)
++            range != null && range.maxValue() > 0f
++        }
++
++    /** As the running phone has them, with a player of films that shows none. */
++    private fun mounted(): Set<String> {
++        val app = RuntimeEnvironment.getApplication() as QuestionsApp
++        val host = Road.PHONE.host
++        val packs = TestPacks(listOf(host))
++        val title = packs.installed(host)
++        val file = PracticeTitles.evenings(host.value).first()
++        val pack = checkNotNull(PackCodec.V1.decode(file.readBytes()).getOrNull())
++        val io = app.tasks.dispatchers.io[ContinuationInterceptor] as CoroutineDispatcher
++        return VirtualDirector(
++            { scope, clock ->
++                val worker = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
++                TitleSession(scope, title, pack, clock, dispatcher = worker)
++            },
++            { it.state },
++        ).use { time ->
++            AppImages(app, packs, io, true).use { images ->
++                val owner = time.director
++                val media = PlaybackMedia(images, null, packs, FakeVideoEngine({ 0L }))
++                val tools = PlaybackTools(MessageLinks(), io, SearchFeedback(owner), media)
++                val at = PlayingTitle(title, pack, owner, tools, ProofLinks(owner, tools.links::openEvidence))
++                PluginWiring.install(at).surfaces.keys.toSet()
++            }
++        }
++    }
++
++    private companion object {
++        val words = Words.of("en")
++
++        /** The names of p68 and of the phone itself. Every other tool is called by its kind here. */
++        val names =
++            mapOf(
++                "place" to "LOOK",
++                "channel" to words.text(P53Words.WAYS),
++                "devices" to words.text(P53Words.DEVICES),
++                "leak" to words.text(P61Words.LEAK_OPEN),
++            )
++
++        /** They have a page of their own also for this question. How one answers on it is tested where it is made. */
++        val OWN: Map<String, String> = emptyMap()
++    }
++}
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/MountedCardView.kt b/surfaces/src/main/kotlin/studio/surfaces/MountedCardView.kt
+index 6a803b60b..7cb42e2d4 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/MountedCardView.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/MountedCardView.kt
+@@ -1,10 +1,13 @@
+ package studio.surfaces
+ 
+ import androidx.compose.foundation.Canvas
++import androidx.compose.foundation.ScrollState
+ import androidx.compose.foundation.clickable
+ import androidx.compose.foundation.gestures.detectTapGestures
+ import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.BoxWithConstraints
+ import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.ColumnScope
+ import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.fillMaxWidth
+@@ -38,6 +41,7 @@ import androidx.compose.ui.unit.dp
+ import kotlinx.coroutines.coroutineScope
+ import kotlinx.coroutines.launch
+ import studio.script.model.LexKeys
++import studio.surfaces.bench.goesOn
+ import studio.surfaces.card.HeavyChoice
+ import studio.surfaces.card.RetryFeedback
+ import studio.ui.kit.Studio
+@@ -88,8 +92,7 @@ internal fun mountedCardView(
+         val size = if (style == SurfaceStyle.Full) modifier.fillMaxSize() else modifier.fillMaxWidth()
+         var selected by remember(input.heavy, input.accessible, input.reduceMotion) { mutableStateOf<Int?>(null) }
+         val rows = card.rows
+-        val scroll = if (style == SurfaceStyle.Full) size.verticalScroll(rememberScrollState()) else size
+-        Column(scroll.padding(INSET.dp), Arrangement.spacedBy(GAP.dp)) {
++        InReach(size, rememberScrollState(), Modifier.padding(INSET.dp), Arrangement.spacedBy(GAP.dp)) {
+             card.prompt.label?.let { BasicText(it, style = appearance.quiet) }
+             BasicText(card.prompt.text, Modifier.semantics { heading() }, style = appearance.heading)
+             Column(
+@@ -121,6 +124,22 @@ internal fun mountedCardView(
+     }
+ }
+ 
++/**
++ * Decision 143: wherever its height is limited the list is scrolled, and its edge shows that more follows. In a page that
++ * scrolls by itself nothing limits it: there it stands at its whole height, and only the page moves.
++ */
++@Composable
++internal fun InReach(
++    modifier: Modifier,
++    scroll: ScrollState,
++    inside: Modifier = Modifier,
++    rows: Arrangement.Vertical = Arrangement.Top,
++    content: @Composable ColumnScope.() -> Unit,
++) = BoxWithConstraints(modifier, propagateMinConstraints = true) {
++    val moves = if (constraints.hasBoundedHeight) Modifier.goesOn(scroll).verticalScroll(scroll) else Modifier
++    Column(moves.then(inside), rows, content = content)
++}
++
+ @Composable
+ private fun hintLink(
+     input: CardInput,
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/SessionCard.kt b/surfaces/src/main/kotlin/studio/surfaces/SessionCard.kt
+index e0c20fac1..8d0c06eff 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/SessionCard.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/SessionCard.kt
+@@ -1,6 +1,6 @@
+ package studio.surfaces
+ 
+-import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.ScrollState
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.collectAsState
+ import androidx.compose.runtime.remember
+@@ -75,7 +75,8 @@ private class SessionCard(
+                     }
+                 cardSurface(keywords, heavy = { info?.heavy == true }, hint = hint)
+             }
+-        Column {
++        // A hint stands over the answers and must not push them off the page. When it comes, the page begins with it.
++        InReach(Modifier, remember(prompt.index, sheet.text) { ScrollState(TOP) }) {
+             sheet.text?.let { message ->
+                 val words = Studio.lexicon
+                 Text(words.text(LexKeys.HINT_TITLE), style = Studio.type.header)
+@@ -91,3 +92,4 @@ private class SessionCard(
+ }
+ 
+ private const val NO_HINTS = 0
++private const val TOP = 0
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/HintSheetTest.kt b/surfaces/src/test/kotlin/studio/surfaces/HintSheetTest.kt
+index dc6b16840..94367315f 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/HintSheetTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/HintSheetTest.kt
+@@ -1,12 +1,21 @@
+ package studio.surfaces
+ 
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.layout.wrapContentSize
++import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.collectAsState
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.unit.dp
+ import kotlinx.serialization.json.JsonArray
+ import kotlinx.serialization.json.JsonObject
+ import kotlinx.serialization.json.JsonPrimitive
+ import org.junit.Test
+ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
+ import org.robolectric.annotation.Config
+ import studio.engine.vm.Input
+ import studio.script.model.LexKeys
+@@ -18,7 +27,9 @@ import studio.script.model.ir.Op
+ import studio.script.model.ir.OptionDef
+ import studio.script.model.ir.Presentation
+ import studio.script.model.ir.Resolution
++import studio.script.model.ir.Target
+ import studio.surfaces.card.HintSheet
++import studio.ui.phone.plugin.SurfaceHost
+ import studio.ui.phone.plugin.SurfaceRequest
+ 
+ @RunWith(RobolectricTestRunner::class)
+@@ -62,20 +73,54 @@ internal class HintSheetTest {
+         check(sheet.canRequest && sheet.text == null && sheet.remaining == TWO)
+     }
+ 
++    /** Decision 143. The hint stands over the answers, and with the largest letters the two do not fit on one page. */
++    @Test
++    fun aLongHintLeavesTheLastAnswerInReach() {
++        val chosen = mutableListOf<Int>()
++        val host =
++            object : SurfaceHost<Target> by SpokenTarget() {
++                override fun choose(optionIndex: Int) {
++                    chosen += optionIndex
++                }
++            }
++        RuntimeEnvironment.setFontScale(LARGEST)
++        try {
++            afterRetries(listOf(LONG), host, { SmallestPage(it) }) { phone ->
++                fun last() = nodes().single { it.clickable && it.label == "Right" }.boundsInRoot
++                phone.play(Input.Hint(QUESTION)) { pick(ask) }
++                check(nodes().first { it.label == LONG }.boundsInRoot.height > FINGER) { "He is taken to the hint" }
++                repeat(PULLS) {
++                    touch(List(STEPS) { step -> Offset(WIDE / HALF, HIGH / HALF - step * STEP) })
++                    advance(A_MOMENT)
++                }
++                check(last().height >= FINGER) { "${last()}" }
++                touch(last().center)
++                check(chosen == listOf(TWO)) { "$chosen" }
++            }
++        } finally {
++            RuntimeEnvironment.setFontScale(1f)
++        }
++    }
++
++    @Composable
++    private fun SmallestPage(card: @Composable () -> Unit) =
++        Box(Modifier.wrapContentSize(Alignment.TopStart).size(WIDE.dp, HIGH.dp)) { card() }
++
+     private fun afterRetries(
+         hints: List<String>,
++        host: SurfaceHost<Target> = SpokenTarget(),
++        page: @Composable (@Composable () -> Unit) -> Unit = { it() },
+         verify: SpokenScreen.(ToolSession) -> Unit,
+     ) {
+         ToolSession { fixture(it, hints) }.use { phone ->
+             repeat(TWO) { phone.play(Input.Choose(QUESTION, it)) }
+             val plugin = sessionCard(phone.session, emptySet())
+-            val host = SpokenTarget()
+             spokenScreen({
+                 val visible =
+                     phone.session.state
+                         .collectAsState()
+                         .value.interaction
+-                if (visible != null) plugin.Surface(SurfaceRequest(plugin.kind, visible), host)
++                if (visible != null) page { plugin.Surface(SurfaceRequest(plugin.kind, visible), host) }
+             }) { verify(phone) }
+             phone.verify()
+         }
+@@ -107,5 +152,17 @@ internal class HintSheetTest {
+         const val QUESTION = 0
+         const val TWO = 2
+         const val PROMPT = "Which door?"
++        const val LONG =
++            "The label on the parcel was written by somebody who holds the pen in his left hand, and of the three people " +
++                "who had a key to the yard that night only one is seen on the picture with a pen in his left hand."
++        const val LARGEST = 2f
++        const val WIDE = 360
++        const val HIGH = 568
++        const val HALF = 2f
++        const val FINGER = 48f
++        const val PULLS = 12
++        const val STEPS = 8
++        const val STEP = 12f
++        const val A_MOMENT = 700L
+     }
+ }
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/WrittenInReachTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/WrittenInReachTest.kt
+new file mode 100644
+index 000000000..f3f8233ad
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/place/WrittenInReachTest.kt
+@@ -0,0 +1,172 @@
++package studio.surfaces.place
++
++import android.graphics.Bitmap
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.layout.wrapContentSize
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.geometry.Rect
++import androidx.compose.ui.graphics.toArgb
++import androidx.compose.ui.unit.dp
++import kotlinx.collections.immutable.persistentSetOf
++import kotlinx.collections.immutable.toPersistentList
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++import studio.engine.query.InteractionView
++import studio.engine.query.OptionView
++import studio.script.model.LexKeys
++import studio.script.model.Words
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Target
++import studio.surfaces.SpokenScreen
++import studio.surfaces.cardSurface
++import studio.surfaces.clickable
++import studio.surfaces.label
++import studio.surfaces.spokenScreen
++import studio.ui.kit.components.Text
++import studio.ui.kit.tokens.ColorTokens
++import studio.ui.phone.plugin.SurfaceHost
++import studio.ui.phone.plugin.SurfaceRequest
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++/** The written answers of p68 over its room, on the smallest phone and with the largest letters. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class WrittenInReachTest {
++    private val answers = listOf("The hatch, side to side", "The hatch, corner to corner", "The crate", "The window")
++    private val back = Words.of("en").text(LexKeys.CHAT_BACK)
++    private val chosen = mutableListOf<Int>()
++    private var reads by mutableStateOf(true)
++
++    private val host =
++        object : SurfaceHost<Target> {
++            override fun choose(optionIndex: Int) {
++                chosen += optionIndex
++            }
++
++            override fun submit(target: Target) = error("Nobody asks for $target")
++
++            override fun dismiss() = error("Nothing is put away")
++        }
++
++    private val question =
++        InteractionView(
++            index = 2,
++            present = Presentation.TOOL,
++            tool = "place",
++            prompt = "LOOK · Which length shows that the crate never came through the hatch?",
++            options = answers.mapIndexed { index, said -> OptionView(index, said, false) }.toPersistentList(),
++            anchor = null,
++            patienceLeft = null,
++            dismissible = false,
++            hints = 0,
++            actTargets = persistentSetOf(),
++        )
++
++    private fun written(play: SpokenScreen.() -> Unit) {
++        val card = cardSurface(setOf("LOOK"))
++        RuntimeEnvironment.setFontScale(LARGEST)
++        try {
++            spokenScreen({
++                Box(Modifier.wrapContentSize(Alignment.TopStart).size(WIDE.dp, HIGH.dp)) {
++                    InWords {
++                        WithWritten(
++                            reads,
++                            back = { reads = false },
++                            answers = { card.Surface(SurfaceRequest("place", question), host) },
++                        ) { Box(Modifier.fillMaxSize()) { Text(ROOM) } }
++                    }
++                }
++            }, play)
++        } finally {
++            RuntimeEnvironment.setFontScale(PLAIN)
++        }
++    }
++
++    private fun SpokenScreen.of(said: String): Rect =
++        nodes().firstOrNull { it.clickable && it.label == said }?.boundsInRoot ?: Rect.Zero
++
++    /** The finger lies on the answers and moves up. False when nothing came with it. */
++    private fun SpokenScreen.pull(): Boolean {
++        val before = answers.map { of(it) }
++        val from = Offset(WIDE / HALF, of(back).top / HALF)
++        touch(List(STEPS) { from - Offset(STILL, STEP * it) })
++        advance(A_MOMENT)
++        return before != answers.map { of(it) }
++    }
++
++    private fun SpokenScreen.pullsUp(said: String) {
++        var more = true
++        while (more && of(said).height < FINGER) more = pull()
++    }
++
++    @Test
++    fun theLastAnswerIsPulledUpAndTouched() =
++        written {
++            assertTrue(of(answers.last()).height < FINGER, "it does not fit, or this proves nothing")
++            pullsUp(answers.last())
++            val last = of(answers.last())
++            assertTrue(last.height >= FINGER, "$last")
++            touch(last.center)
++            advance(A_MOMENT)
++            assertEquals(listOf(answers.lastIndex), chosen)
++        }
++
++    /** However far he has read, the button into the room stands whole under the answers and takes a finger. */
++    @Test
++    fun theWayBackIntoTheRoomStaysWhereItIs() =
++        written {
++            val way = of(back)
++            assertTrue(way.height >= FINGER && way.bottom <= HIGH, "$way")
++            pullsUp(answers.last())
++            assertEquals(way, of(back))
++            assertTrue(of(answers.last()).bottom <= way.top)
++            assertFalse(ROOM in readAloud())
++            touch(way.center)
++            advance(A_MOMENT)
++            assertTrue(!reads && ROOM in readAloud())
++            assertEquals(emptyList(), chosen)
++        }
++
++    /** The arrow stands over the button as long as there is more, and goes when he has seen the last one. */
++    @Test
++    fun theEdgeShowsThatMoreFollows() =
++        written {
++            val edge = of(back).top.toInt()
++            assertTrue(drawn().arrow(edge) > 0, "more follows")
++            var more = true
++            while (more) more = pull()
++            assertEquals(0, drawn().arrow(edge), "that was all")
++        }
++
++    private fun Bitmap.arrow(edge: Int): Int {
++        val accent = ColorTokens.Light.accent.toArgb()
++        return (edge - ARROW until edge).sumOf { y -> (0 until WIDE).count { x -> getPixel(x, y) == accent } }
++    }
++
++    private companion object {
++        const val WIDE = 360
++        const val HIGH = 568
++        const val LARGEST = 2f
++        const val PLAIN = 1f
++        const val FINGER = 48f
++        const val STEPS = 8
++        const val STEP = 12f
++        const val HALF = 2f
++        const val STILL = 0f
++        const val ARROW = 24
++        const val A_MOMENT = 700L
++        const val ROOM = "The store room"
++    }
++}

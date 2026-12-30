@@ -1,0 +1,999 @@
+# base 9c9d41e35, branch s13-b, 53922930c
+diff --git a/app/src/test/kotlin/studio/app/DisturbedWindow.kt b/app/src/test/kotlin/studio/app/DisturbedWindow.kt
+index ac8af8168..bb0f6cd1e 100644
+--- a/app/src/test/kotlin/studio/app/DisturbedWindow.kt
++++ b/app/src/test/kotlin/studio/app/DisturbedWindow.kt
+@@ -74,8 +74,12 @@ private fun SlicePlayer.resumed(event: Disturbance) {
+     settle(CHANGE_FRAMES)
+ }
+ 
+-// Simulate losing the reader and application after the normal OS save barrier. Only storage and the test clock survive.
+-private fun SlicePlayer.reopen() {
++/** He wipes the app out of the list of the last ones. It begins in the library, with nothing but what lies on the disk. */
++internal fun SlicePlayer.swipeAway() = reopen(window = false)
++
++// Simulate losing the reader and application after the normal OS save barrier. Only storage and the test clock survive, and the
++// saved [window] when the system has ended the app by itself.
++private fun SlicePlayer.reopen(window: Boolean = true) {
+     val initial = RuntimeEnvironment.getApplication() as InterruptionApp
+     val graph = host.graph
+     val previous = session
+@@ -95,8 +99,9 @@ private fun SlicePlayer.reopen() {
+     fresh.onCreate()
+     owner = Robolectric.buildActivity(StudioActivity::class.java)
+     shadowOf(activity).setApplication(fresh)
+-    owner.setup(restored)
++    owner.setup(restored.takeIf { window })
+     check(host.graph !== graph && activity.application === fresh)
++    if (!window) return
+     advanceUntil("new session") { host.state.value is RootState.InTitle }
+     check(session !== previous)
+ }
+diff --git a/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt b/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt
+index 3a41f2ba8..f91cb3718 100644
+--- a/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt
++++ b/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt
+@@ -6,7 +6,11 @@ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.annotation.Config
+ import studio.app.ActivityFrames
++import studio.app.Disturbance
++import studio.app.RootState
+ import studio.app.SlicePlayer
++import studio.app.disturb
++import studio.app.swipeAway
+ import kotlin.test.assertFalse
+ import kotlin.test.assertTrue
+ 
+@@ -89,6 +93,45 @@ internal class PlaceRoadsTest {
+             takesTheWrittenAnswer()
+         }
+ 
++    /** The crate is measured on the first evening. On every road he finds its length again, and the hatch is too small for it. */
++    @Test
++    fun aLengthThatHeKeptWaitsOnEveryRoadUntilHeLetsItGo() =
++        walk {
++            enter()
++            phone.tap("tape", "Measure")
++            go("B")
++            finger(Spot.CRATE_A)
++            finger(Spot.CRATE_B)
++            phone.tap("shelf", "Keep")
++            for ((road, away) in roads) {
++                away()
++                backToTheTape()
++                assertTrue(phone.reads(CRATE), road)
++            }
++            go("D")
++            finger(Spot.HATCH_C)
++            finger(Spot.HATCH_B)
++            phone.tap("row", "Lay it here")
++            assertTrue(phone.reads("70 cm, ") && phone.reads(TOO_LONG))
++            phone.tap("drawing", "Plan")
++            assertTrue(phone.reads(TOO_LONG))
++            phone.tap("row", "Remove")
++            out()
++            phone.swipeAway()
++            backToTheTape()
++            assertFalse(phone.reads(CRATE), "he has let it go")
++        }
++
++    private fun PlaceWalker.backToTheTape() {
++        rest()
++        if (phone.reads(TAPING)) return
++        phone.host.forceTier(WalkTier.ROUND.phone)
++        if (phone.host.state.value !is RootState.InTitle) phone.openParcel("The Crate")
++        phone.openTable("Plan")
++        if (!phone.reads(TAPING)) phone.tap("tape", "Measure")
++        rest()
++    }
++
+     private fun PlaceWalker.offered(): Boolean = phone.reads(OFFER)
+ 
+     private companion object {
+@@ -97,5 +140,35 @@ internal class PlaceRoadsTest {
+ 
+         /** What the tape says, whatever it reads. */
+         const val MEASURED = " cm, "
++        const val TAPING = "Stop measuring"
++        const val CRATE = "100 cm, Crate"
++        const val TOO_LONG = "The old one is 100 cm, 30 cm too long"
++
++        fun PlaceWalker.out() {
++            phone.tap("way back", "Back")
++            rest()
++        }
++
++        /** Whoever has left the room leaves no page behind that could remember anything for him. */
++        val roads: Map<String, PlaceWalker.() -> Unit> =
++            mapOf(
++                "Back" to { out() },
++                "The settings" to {
++                    out()
++                    phone.host.openPlayerSettings()
++                    rest()
++                    phone.host.settingsVisible.value = false
++                },
++                "The library" to {
++                    out()
++                    phone.leave()
++                },
++                "The phone is turned" to { phone.disturb(Disturbance.ROTATE) {} },
++                "The app is ended in the room" to { phone.disturb(Disturbance.RECREATE) {} },
++                "The app is swiped away" to {
++                    out()
++                    phone.swipeAway()
++                },
++            )
+     }
+ }
+diff --git a/app/src/test/kotlin/studio/app/book3/PlaceWalk.kt b/app/src/test/kotlin/studio/app/book3/PlaceWalk.kt
+index 0542a339b..eead6af61 100644
+--- a/app/src/test/kotlin/studio/app/book3/PlaceWalk.kt
++++ b/app/src/test/kotlin/studio/app/book3/PlaceWalk.kt
+@@ -15,8 +15,7 @@ import kotlinx.coroutines.InternalCoroutinesApi
+ import kotlinx.coroutines.Runnable
+ import org.robolectric.annotation.Implementation
+ import org.robolectric.annotation.Implements
+-import studio.app.AppGraph
+-import studio.app.FrameApp
++import studio.app.InterruptionApp
+ import studio.app.RootState
+ import studio.app.SlicePlayer
+ import studio.app.TestGraph
+@@ -58,11 +57,11 @@ private class Aside(
+ 
+ /** The app with the title of phase 68 beside its own, as a phone has it after a download. */
+ @OptIn(ExperimentalCoroutinesApi::class)
+-internal open class WalkApp : FrameApp() {
++internal open class WalkApp : InterruptionApp() {
+     /** The files that this phone has lost. Only a file that is gone is refused on every way that leads to it. */
+     protected open fun lost(asset: String): Boolean = false
+ 
+-    override fun createGraph(): AppGraph {
++    override val ports by lazy {
+         val home = File(filesDir, "titles/$TITLE")
+         Fixtures
+             .repoRoot()
+@@ -78,7 +77,7 @@ internal open class WalkApp : FrameApp() {
+ 
+                 override fun epochMs(): Long = tasks.scheduler.currentTime
+             }
+-        return TestGraph(tasks.dispatchers.copy(default = Aside(turn)), source(), time).graph
++        TestGraph(tasks.dispatchers.copy(default = Aside(turn)), source(), time)
+     }
+ }
+ 
+diff --git a/docs/decisions/ADR-0006-engine-api-v1.md b/docs/decisions/ADR-0006-engine-api-v1.md
+index b3fedfd27..fe1f397de 100644
+--- a/docs/decisions/ADR-0006-engine-api-v1.md
++++ b/docs/decisions/ADR-0006-engine-api-v1.md
+@@ -300,6 +300,7 @@ Additive changes are free. A removal or a change of meaning requires the owner's
+ - `studio.engine.session.Intent$Focus`
+ - `studio.engine.session.Intent$Hurry`
+ - `studio.engine.session.Intent$ImportSave`
++- `studio.engine.session.Intent$KeepLength`
+ - `studio.engine.session.Intent$KeepOrder`
+ - `studio.engine.session.Intent$Lay`
+ - `studio.engine.session.Intent$Look`
+diff --git a/docs/engine-api.md b/docs/engine-api.md
+index 67e5b49c3..7768f46f6 100644
+--- a/docs/engine-api.md
++++ b/docs/engine-api.md
+@@ -258,6 +258,7 @@ The table uses JVM names from the API dump. A dollar sign identifies a nested ty
+ | `studio.engine.session.Intent$Focus` | Reports the visible conversation or home screen. |
+ | `studio.engine.session.Intent$Hurry` | Completes at most one skippable reveal. |
+ | `studio.engine.session.Intent$ImportSave` | Validates and loads an exported slot in a debug session. |
++| `studio.engine.session.Intent$KeepLength` | A length the player measured in a room: he keeps it or lets it go. Never a story action. |
+ | `studio.engine.session.Intent$KeepOrder` | What he has decided so far in a scene outside. |
+ | `studio.engine.session.Intent$Lay` | All that lies on the table of an open question now, in its order. |
+ | `studio.engine.session.Intent$Look` | One thing opened on the phone in hand, a wrong code included. |
+diff --git a/engine/api/engine.api b/engine/api/engine.api
+index bd4a36ceb..4d5ad4c05 100644
+--- a/engine/api/engine.api
++++ b/engine/api/engine.api
+@@ -1293,6 +1293,7 @@ public final class studio/engine/place/TapePinsKt {
+ 	public static final fun evidence (Lstudio/engine/place/Places;Lstudio/script/model/scene/PlaceRef;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+ 	public static final fun kept (Lstudio/engine/place/Places;Lstudio/script/model/scene/PlaceRef;Lstudio/script/model/ir/Target;)Lstudio/engine/place/Places$Reading;
+ 	public static final fun kept-BugcLXw (Lstudio/engine/place/Places;Lstudio/script/model/scene/PlaceRef;Ljava/lang/String;)Lstudio/engine/place/Places$Reading;
++	public static final fun lengths (Lstudio/engine/place/Places;Lstudio/engine/session/SessionState;Lstudio/script/model/scene/PlaceRef;)Lkotlinx/collections/immutable/PersistentList;
+ }
+ 
+ public final class studio/engine/query/AnchorView {
+@@ -2935,6 +2936,19 @@ public final class studio/engine/session/Intent$ImportSave : studio/engine/sessi
+ 	public fun <init> ([B)V
+ }
+ 
++public final class studio/engine/session/Intent$KeepLength : studio/engine/session/Intent {
++	public synthetic fun <init> (Ljava/lang/String;ZLkotlin/jvm/internal/DefaultConstructorMarker;)V
++	public final fun component1-3KfDQzU ()Ljava/lang/String;
++	public final fun component2 ()Z
++	public final fun copy-tx91Tgw (Ljava/lang/String;Z)Lstudio/engine/session/Intent$KeepLength;
++	public static synthetic fun copy-tx91Tgw$default (Lstudio/engine/session/Intent$KeepLength;Ljava/lang/String;ZILjava/lang/Object;)Lstudio/engine/session/Intent$KeepLength;
++	public fun equals (Ljava/lang/Object;)Z
++	public final fun getKept ()Z
++	public final fun getName-3KfDQzU ()Ljava/lang/String;
++	public fun hashCode ()I
++	public fun toString ()Ljava/lang/String;
++}
++
+ public final class studio/engine/session/Intent$KeepOrder : studio/engine/session/Intent {
+ 	public fun <init> (JLstudio/script/model/story/Order;Z)V
+ 	public synthetic fun <init> (JLstudio/script/model/story/Order;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+diff --git a/engine/src/main/kotlin/studio/engine/phone/ExamTouch.kt b/engine/src/main/kotlin/studio/engine/phone/ExamTouch.kt
+index c8f07f88c..d9475a4a5 100644
+--- a/engine/src/main/kotlin/studio/engine/phone/ExamTouch.kt
++++ b/engine/src/main/kotlin/studio/engine/phone/ExamTouch.kt
+@@ -23,7 +23,7 @@ internal fun Intent.touches(waiting: InteractionView?): Boolean =
+         is Intent.Focus, is Intent.Route, is Intent.View, is Intent.Scroll, is Intent.CoachSeen, is Intent.EditPage,
+         is Intent.Write, is Intent.Look, is Intent.KeepOrder, is Intent.NamePin, is Intent.Lay,
+         is Intent.Covered, is Intent.Unlock, is Intent.SetPace, is Intent.StartEpisode, is Intent.DismissRecap,
+-        is Intent.Slot,
++        is Intent.Slot, is Intent.KeepLength,
+         Intent.Hurry, Intent.Pause, Intent.Resume, Intent.ClearGate, Intent.AcknowledgeNotice, Intent.RetryStep,
+         Intent.Close,
+         -> {
+diff --git a/engine/src/main/kotlin/studio/engine/place/TapePins.kt b/engine/src/main/kotlin/studio/engine/place/TapePins.kt
+index 05f634374..4b3981b53 100644
+--- a/engine/src/main/kotlin/studio/engine/place/TapePins.kt
++++ b/engine/src/main/kotlin/studio/engine/place/TapePins.kt
+@@ -1,6 +1,13 @@
+ package studio.engine.place
+ 
++import kotlinx.collections.immutable.PersistentList
++import kotlinx.collections.immutable.toPersistentList
++import studio.engine.place.Places.Ask
+ import studio.engine.place.Places.Reading
++import studio.engine.query.hasPinRoom
++import studio.engine.session.Intent
++import studio.engine.session.SessionState
++import studio.engine.session.ViewState
+ import studio.kernel.PinId
+ import studio.script.model.ir.Target
+ import studio.script.model.scene.PlaceRef
+@@ -41,6 +48,34 @@ public fun Places.kept(
+     return reading(place, first, second)
+ }
+ 
++/** The lengths of this [place] in his save, by their names and as he kept them. One whose point is gone is left out. */
++public fun Places.lengths(
++    state: SessionState,
++    place: PlaceRef,
++): PersistentList<PinId> =
++    state.viewState.player.kept
++        .mapNotNull { part -> kept(place, part)?.let { evidence(place, it.from, it.to) } }
++        .toPersistentList()
++
++/**
++ * Only what the tape reads in a room he holds, once each, while he has a place for it. The save gets the two points, as
++ * an [answer][Places.answer] has them: it takes no pin whose name is none of the story, and would be damaged by one.
++ */
++internal fun SessionState.withLength(intent: Intent.KeepLength): ViewState {
++    val length =
++        Places.held(this).firstNotNullOfOrNull { room ->
++            Places.kept(room, intent.name)?.let { Places.answer(room, Ask.TAPE, listOf(it.from, it.to)) }
++        } ?: return viewState
++    val mine = viewState.player.kept
++    val next =
++        when {
++            !intent.kept -> mine.removing(length)
++            length in mine || !hasPinRoom() -> mine
++            else -> mine.adding(length)
++        }
++    return viewState.copy(player = viewState.player.copy(kept = next))
++}
++
+ private const val TAPE = "tape"
+ private const val MARK = ":"
+ private const val PARTS = 4
+diff --git a/engine/src/main/kotlin/studio/engine/session/Intent.kt b/engine/src/main/kotlin/studio/engine/session/Intent.kt
+index a5f76a91f..7378efe28 100644
+--- a/engine/src/main/kotlin/studio/engine/session/Intent.kt
++++ b/engine/src/main/kotlin/studio/engine/session/Intent.kt
+@@ -70,6 +70,12 @@ public sealed interface Intent {
+         val name: String,
+     ) : Intent
+ 
++    /** A length he measured in a room, by its name in `Places.evidence`: he keeps it or lets it go. Never a story action. */
++    public data class KeepLength(
++        val name: PinId,
++        val kept: Boolean,
++    ) : Intent
++
+     /**
+      * All that lies on the table of an open [question] now, in its order, after every touch. The story does not hear
+      * it. [Nothing][studio.script.model.ir.Nothing] keeps a place empty.
+diff --git a/engine/src/main/kotlin/studio/engine/session/MountedControls.kt b/engine/src/main/kotlin/studio/engine/session/MountedControls.kt
+index 154aba171..da30a554c 100644
+--- a/engine/src/main/kotlin/studio/engine/session/MountedControls.kt
++++ b/engine/src/main/kotlin/studio/engine/session/MountedControls.kt
+@@ -7,6 +7,7 @@ import studio.engine.files.SessionFileIndex
+ import studio.engine.paper.withWriting
+ import studio.engine.phone.Examination
+ import studio.engine.phone.examTimeout
++import studio.engine.place.withLength
+ import studio.engine.query.InteractionView
+ import studio.engine.query.decisionInfo
+ import studio.engine.query.proofChoices
+@@ -39,6 +40,7 @@ private fun SessionState.withPlayer(intent: Intent): ViewState? =
+         is Intent.DismissNotice -> withDismissedNotice(intent)
+         is Intent.KeepOrder -> withOrder(intent)
+         is Intent.NamePin -> withPinName(intent)
++        is Intent.KeepLength -> withLength(intent)
+         is Intent.Lay -> withLaid(intent)
+         is Intent.Watch -> withWatched(intent)
+         else -> withWriting(intent)
+diff --git a/engine/src/test/kotlin/studio/engine/phone/ExamTouchTest.kt b/engine/src/test/kotlin/studio/engine/phone/ExamTouchTest.kt
+index 20f1b58fb..7edf21f6e 100644
+--- a/engine/src/test/kotlin/studio/engine/phone/ExamTouchTest.kt
++++ b/engine/src/test/kotlin/studio/engine/phone/ExamTouchTest.kt
+@@ -48,6 +48,7 @@ class ExamTouchTest {
+             Intent.Look(1, Target.Thread(chat)),
+             Intent.KeepOrder(1, Order(emptyList())),
+             Intent.NamePin(PinId("P01"), "His alibi"),
++            Intent.KeepLength(PinId("tape:room:a:b"), true),
+             Intent.Lay(1, 1, persistentListOf()),
+             Intent.EditPage(1, ViewState.Draft(1, persistentListOf(), null)),
+             Intent.Write(
+diff --git a/engine/src/test/kotlin/studio/engine/place/KeptLengthTest.kt b/engine/src/test/kotlin/studio/engine/place/KeptLengthTest.kt
+new file mode 100644
+index 000000000..91ff8463a
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/place/KeptLengthTest.kt
+@@ -0,0 +1,197 @@
++package studio.engine.place
++
++import kotlinx.collections.immutable.toPersistentList
++import studio.engine.MemoryFileSpace
++import studio.engine.SamplePacks
++import studio.engine.SaveRig
++import studio.engine.director.Pace
++import studio.engine.save.AtomicStore
++import studio.engine.session.Intent
++import studio.engine.session.SessionStatus
++import studio.engine.session.TitleSession
++import studio.engine.session.ViewState
++import studio.engine.vm.Input
++import studio.engine.vm.WorldHash
++import studio.engine.world.PLAYER_PIN_LIMIT
++import studio.kernel.AssetId
++import studio.kernel.PinId
++import studio.script.model.ir.SetOf
++import studio.script.model.ir.Target
++import studio.script.model.scene.PlaceRef
++import studio.script.model.scene.RoomThings
++import studio.script.model.scene.StandPicture
++import studio.script.model.scene.StandPictures
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertNull
++import kotlin.test.assertTrue
++
++/** A length he has kept lies in his save until he lets it go, and the story never hears of it. */
++internal class KeptLengthTest {
++    private val cell = PlaceSample.cell
++    private val gap = checkNotNull(Places.evidence(cell, "gap-left", "gap-right"))
++    private val box = checkNotNull(Places.evidence(cell, "box-right", "box-left"))
++    private val wide = checkNotNull(Places.evidence(cell, "gap-left", "box-right"))
++    private val sack = Target.Hotspot(cell.id, "sack")
++
++    private inner class Phone(
++        private val rig: SaveRig,
++        val session: TitleSession,
++    ) {
++        val room get() = Places.held(session.state.value).singleOrNull()
++        val lengths get() = room?.let { Places.lengths(session.state.value, it) }.orEmpty()
++
++        fun tell(vararg intents: Intent) {
++            intents.forEach(session::intent)
++            rig.time.advanceUntilIdle()
++        }
++
++        fun keep(names: List<PinId>): List<PinId> {
++            for (name in names) tell(Intent.KeepLength(name, kept = true))
++            return lengths
++        }
++
++        fun drop(name: PinId): List<PinId> {
++            tell(Intent.KeepLength(name, kept = false))
++            return lengths
++        }
++
++        /** The one step before he is given the room. */
++        fun enter() = tell(Intent.Play(Input.Choose(STEP, STEP)))
++    }
++
++    /** The app from its start until the phone goes dark in his pocket: nothing closes it, and only [store] goes on. */
++    private fun app(
++        store: AtomicStore,
++        room: PlaceRef = cell,
++        play: Phone.() -> Unit,
++    ) {
++        val (title, episode) = PlaceSample.episode(PlaceSample.ask(sack), room)
++        val pack = episode.withHashes()
++        SaveRig(store, source = SamplePacks { _, _ -> title to pack }).use { rig ->
++            Phone(rig, rig.open()).run {
++                tell(Intent.SetPace(Pace.INSTANT), Intent.Unlock())
++                play()
++            }
++        }
++    }
++
++    @Test
++    fun aLengthOutlivesThePhoneThatWentDarkUntilHeLetsItGo() {
++        val store = AtomicStore(MemoryFileSpace())
++        app(store) { enter() }
++        app(store) {
++            assertEquals(emptyList(), lengths, "a save from before he kept one")
++            assertEquals(listOf(box, gap), keep(listOf(box, gap, box)), "once each, as he kept them")
++        }
++        app(store) {
++            assertEquals(listOf(box, gap), lengths)
++            assertNull(session.state.value.notice, "the save itself is whole")
++            assertEquals(BOX_WIDTH, Places.kept(cell, lengths.first())?.centimetres)
++            assertEquals(listOf(gap), drop(box))
++        }
++        app(store) { assertEquals(listOf(gap), lengths, "what he has let go stays away") }
++    }
++
++    @Test
++    fun heKeepsOnlyWhatTheTapeReadsInARoomThatHeHolds() =
++        app(AtomicStore(MemoryFileSpace())) {
++            fun saved() = session.state.value.viewState.player.kept
++            keep(listOf(gap))
++            assertEquals(emptyList<Target>(), saved(), "nobody gave him the room yet")
++            enter()
++            val strange =
++                listOf("tape:cell:gap-left:nothing", "tape:yard:gap-left:gap-right", "tape:cell:sack:box", "P05")
++            keep(strange.map(::PinId))
++            keep(listOf(PinId("tape:cell:gap-right:gap-left")))
++            assertEquals(emptyList<Target>(), saved(), "one length has one name")
++            assertEquals(listOf(gap), keep(listOf(gap)))
++        }
++
++    /** The same evening twice, once with two lengths: one journal, one world, and the question is given in the same second. */
++    @Test
++    fun theStoryNeverHearsOfIt() {
++        fun evening(names: List<PinId>): Pair<Any, String> {
++            var end: Pair<Any, String>? = null
++            app(AtomicStore(MemoryFileSpace())) {
++                enter()
++                val seen = session.state.value
++                for (name in names) session.intent(Intent.KeepLength(name, kept = true))
++                var given = false
++                session.playFrom(seen, Input.Submit(ASKED, sack)) { accepted, _ -> given = accepted }
++                tell()
++                assertTrue(given, "${session.state.value.lastRejection}")
++                assertEquals(names, lengths)
++                end = session.journal.inputs to WorldHash.of(session.world)
++            }
++            return checkNotNull(end)
++        }
++        assertEquals(evening(emptyList()), evening(listOf(gap, box)))
++    }
++
++    @Test
++    fun whatAnUpdateTookOutIsLeftOutAndBreaksNothing() {
++        val store = AtomicStore(MemoryFileSpace())
++        app(store) {
++            enter()
++            keep(listOf(gap, box))
++        }
++        store.changed { kept -> listOf(length("yard", "gate-a", "gate-b"), length("cell", "gap-left", "shelf")) + kept }
++        app(store) { assertEquals(listOf(gap, box), lengths, "beside a room and a point that are no more") }
++        val points = cell.things.tape.filter { it.id != "gap-left" }
++        val stands =
++            cell.stands.map { stand ->
++                val still = checkNotNull(stand.pictures).still
++                stand.copy(
++                    pictures = StandPictures(StandPicture(still.asset, still.regions.filter { it.id != "gap-left" })),
++                )
++            }
++        app(store, PlaceRef(cell.id, cell.label, cell.floors, stands, RoomThings(cell.things.spots, points))) {
++            assertEquals(SessionStatus.PLAYING, session.state.value.status)
++            assertEquals(listOf(box), lengths)
++            assertEquals(emptyList(), drop(box))
++        }
++        app(store, PlaceRef(AssetId("yard"), cell.label, cell.floors, cell.stands, cell.things)) {
++            assertEquals(SessionStatus.PLAYING, session.state.value.status)
++            assertEquals(emptyList(), lengths)
++            val name = checkNotNull(Places.evidence(checkNotNull(room), "box-left", "box-right"))
++            assertEquals(listOf(name), keep(listOf(name)), "he goes on measuring")
++        }
++    }
++
++    private fun length(
++        room: String,
++        vararg points: String,
++    ) = SetOf(points.map { Target.Hotspot(AssetId(room), it) }.toSet())
++
++    @Test
++    fun atTheLimitNothingMoreIsKeptAndLettingGoWorks() {
++        val store = AtomicStore(MemoryFileSpace())
++        app(store) {
++            enter()
++            keep(listOf(gap))
++        }
++        store.changed { kept -> kept + List(PLAYER_PIN_LIMIT - TWO) { length("yard", "a", "b$it") } }
++        app(store) {
++            assertEquals(listOf(gap, box), keep(listOf(box, wide)), "there is no place for a third")
++            assertEquals(listOf(box), drop(gap))
++            assertEquals(listOf(box, wide), keep(listOf(wide)))
++        }
++    }
++
++    private fun AtomicStore.changed(change: (List<Target>) -> List<Target>) {
++        val file = assertNotNull(load().getOrNull())
++        val player = file.view.player
++        assertNotNull(
++            save(file.copy(view = ViewState(player.copy(kept = change(player.kept).toPersistentList())))).getOrNull(),
++        )
++    }
++
++    private companion object {
++        const val STEP = 0
++        const val ASKED = 1
++        const val TWO = 2
++        const val BOX_WIDTH = 120
++    }
++}
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/OpenPlace.kt b/surfaces/src/main/kotlin/studio/surfaces/place/OpenPlace.kt
+index c5c47f47a..cd208b71e 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/place/OpenPlace.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/place/OpenPlace.kt
+@@ -55,6 +55,26 @@ internal class OpenPlace(
+         ask?.takeUnless { it == Ask.STAND && state.at.showing != Showing.ROOM }?.let { session.answer(state, it) }
+     }
+ 
++    private var save: ((name: PinId, on: Boolean) -> Unit)? = null
++
++    /** What lies in his save now, and the way into it. Without a save only this page knows what he keeps. */
++    fun keeps(
++        names: List<PinId>,
++        full: Boolean,
++        save: (name: PinId, on: Boolean) -> Unit,
++    ) {
++        this.save = save
++        shelf = shelf.holding(names, full)
++    }
++
++    /** The page follows his finger at once. What he keeps or lets go goes into his save, and that one is right in the end. */
++    fun put(next: TapeShelf) {
++        val before = shelf.names
++        shelf = next
++        (next.names - before).forEach { save?.invoke(it, true) }
++        (before - next.names).forEach { save?.invoke(it, false) }
++    }
++
+     fun measure(on: Boolean) {
+         state = session.measure(state, on)
+     }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PlaceBar.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceBar.kt
+index fc0d21f6d..3d95f41e9 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/place/PlaceBar.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/place/PlaceBar.kt
+@@ -140,9 +140,7 @@ private fun Chosen(
+         }
+     } else {
+         val kept = remember(open.shelf, words) { open.place.kept(open.shelf, words) }
+-        TapeBar(open.tape, kept, open.shelf, {
+-            open.shelf = it
+-        }, start = if (listed) P68Words.LIST_ENDS else P68Words.TAPE_START)
++        TapeBar(open.tape, kept, open.shelf, open::put, start = if (listed) P68Words.LIST_ENDS else P68Words.TAPE_START)
+         if (open.ask != Ask.TAPE) QuietButton(words.text(P68Words.PUT_AWAY), { open.measure(false) })
+     }
+ }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/PlacePlugin.kt b/surfaces/src/main/kotlin/studio/surfaces/place/PlacePlugin.kt
+index 6e1a3fa0e..be23a0a7b 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/place/PlacePlugin.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/place/PlacePlugin.kt
+@@ -1,6 +1,7 @@
+ package studio.surfaces.place
+ 
+ import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.collectAsState
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+@@ -9,7 +10,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
+ import androidx.compose.runtime.setValue
+ import studio.engine.place.Places
+ import studio.engine.place.Places.Slip
++import studio.engine.place.lengths
+ import studio.engine.place.slip
++import studio.engine.query.selectors
++import studio.engine.session.Intent
+ import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
+ import studio.kernel.AssetId
+@@ -80,6 +84,7 @@ public class PlacePlugin(
+         val place = asked.place
+         val shown = media(place)
+         val open = rememberOpenPlace(place, asked.ask, shown.means(place), rememberMemory(session, frame))
++        session.Keeps(frame, open)
+         val yes = session.rememberDelivery(frame, question, host)
+         // Nobody confirms what is not asked any more, and he is told why.
+         val over = Studio.lexicon.text(P68Words.ASK_OVER).takeIf { frame.interaction?.index != question }
+@@ -140,10 +145,24 @@ public fun PlaceVisit(
+ ) {
+     val frame by session.state.collectAsState()
+     val open = rememberOpenPlace(place, null, media.means(place), rememberMemory(session, frame))
++    session.Keeps(frame, open)
+     val deeds = remember(frame, place, onFile) { PlaceDeeds(session.slips(frame, place), onFile = onFile) }
+     PlaceSheet(open, media, deeds)
+ }
+ 
++/** What he keeps lies in his save. From there it comes into the room, and every change goes there. */
++@Composable
++private fun TitleSession.Keeps(
++    frame: SessionState,
++    open: OpenPlace,
++) {
++    val names = remember(frame, open) { Places.lengths(frame, open.place) }
++    val full = remember(this, frame) { !selectors.canSavePin() }
++    LaunchedEffect(this, open, names, full) {
++        open.keeps(names, full) { name, on -> intent(Intent.KeepLength(name, on)) }
++    }
++}
++
+ @Composable
+ private fun rememberMemory(
+     session: TitleSession,
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/Steady.kt b/surfaces/src/main/kotlin/studio/surfaces/place/Steady.kt
+index bb82020c0..1d2a73ca4 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/place/Steady.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/place/Steady.kt
+@@ -18,22 +18,28 @@ import androidx.compose.ui.graphics.Brush
+ import androidx.compose.ui.semantics.clearAndSetSemantics
+ import studio.ui.kit.Studio
+ import studio.ui.kit.a11y.liveRegion
++import studio.ui.kit.a11y.say
+ import studio.ui.kit.components.Text
+ 
+ private const val CLEAR = 0f
+ 
+-/** Room for so many [lines], whatever is said in it. Longer words scroll, so the picture above never changes its size. */
++/**
++ * Room for so many [lines], whatever is said in it. Longer words scroll, so the picture above never changes its size.
++ * [heard] is for a screen reader alone, when the eye sees by the button what became of it.
++ */
+ @Composable
+ internal fun Steady(
+     text: String,
+     lines: Int,
+     modifier: Modifier = Modifier,
++    heard: String? = null,
+ ) {
+     val style = Studio.type.label
++    val said = Modifier.liveRegion(polite = true)
+     Box(modifier) {
+         BasicText("", Modifier.clearAndSetSemantics {}, style, minLines = lines)
+         Box(Modifier.matchParentSize().then(scrolls()), Alignment.CenterStart) {
+-            Text(text, Modifier.liveRegion(polite = true), style)
++            Text(text, if (heard == null) said else said.say(heard), style)
+         }
+     }
+ }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/Tape.kt b/surfaces/src/main/kotlin/studio/surfaces/place/Tape.kt
+index 8f4cc7119..9056887de 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/place/Tape.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/place/Tape.kt
+@@ -115,11 +115,22 @@ internal fun PlaceRef.tape(
+ internal data class TapeShelf(
+     val names: List<PinId> = emptyList(),
+     val carried: PinId? = null,
++    /** He has no place for one more thing of his own, whatever the others are. */
++    val full: Boolean = false,
+ ) {
+     fun keep(name: PinId): TapeShelf = if (name in names) this else copy(names = names + name)
+ 
+     fun drop(name: PinId): TapeShelf = TapeShelf(names - name, carried.takeIf { it != name })
+ 
++    /** What lies in his save now. He goes on carrying what is still there. */
++    fun holding(
++        names: List<PinId>,
++        full: Boolean,
++    ): TapeShelf = TapeShelf(names, carried.takeIf { it in names }, full)
++
++    /** He would like to keep it, and there is no place for it. */
++    fun refuses(name: PinId?): Boolean = full && name != null && name !in names
++
+     /** The same one again is put down. */
+     fun carry(name: PinId): TapeShelf = copy(carried = name.takeIf { it in names && it != carried })
+ }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/place/TapeView.kt b/surfaces/src/main/kotlin/studio/surfaces/place/TapeView.kt
+index 6fba8eeee..d6d411073 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/place/TapeView.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/place/TapeView.kt
+@@ -26,9 +26,12 @@ import androidx.compose.ui.graphics.graphicsLayer
+ import androidx.compose.ui.platform.LocalDensity
+ import androidx.compose.ui.unit.dp
+ import kotlinx.coroutines.delay
++import studio.kernel.Lexicon
+ import studio.render.scene3d.api.PicturePoint
+ import studio.render.scene3d.api.PlaceSight
+ import studio.render.scene3d.api.ScenePoint
++import studio.script.model.LexKeys
++import studio.script.model.words.P54Words
+ import studio.script.model.words.P68Words
+ import studio.ui.kit.Studio
+ import studio.ui.kit.a11y.liveRegion
+@@ -106,7 +109,7 @@ private fun DrawScope.beam(
+ 
+ /**
+  * What the tape says, and what can be done with it. Every deed is a button, so nothing here needs a steady hand. A length
+- * stands here once: while he holds one that he has kept, its row waits.
++ * stands here once: while he holds one that he has kept, its row waits. Without a place for one more he reads what to do.
+  */
+ @Composable
+ internal fun TapeBar(
+@@ -126,17 +129,15 @@ internal fun TapeBar(
+         val name = (before ?: tape).evidence
+         Row(inSight(tape.takeIf { it.ends.isNotEmpty() }), gap, Alignment.CenterVertically) {
+             val lines = if (shelf.carried == null) READING_LINES else READING_LINES.inc()
+-            Steady(
+-                listOfNotNull(tape, before).joinToString("\n") { it.said(words, start) },
+-                lines,
+-                Modifier.weight(WHOLE),
+-            )
+-            when (name) {
+-                null -> Unit
+-                in shelf.names -> QuietButton(words.text(P68Words.DROP), { onShelf(shelf.drop(name)) })
++            val said = listOfNotNull(tape, before).joinToString("\n") { it.said(words, start) }
++            Steady(said, lines, Modifier.weight(WHOLE), heard = if (name in shelf.names) words.kept(said) else null)
++            when {
++                name == null || shelf.refuses(name) -> Unit
++                name in shelf.names -> QuietButton(words.text(P68Words.DROP), { onShelf(shelf.drop(name)) })
+                 else -> QuietButton(words.text(P68Words.KEEP), { onShelf(shelf.keep(name)) })
+             }
+         }
++        NoPlace(shelf.refuses(name))
+         // One of them stands there whole and the next one shows its head, whatever the size of the letters is.
+         val line =
+             with(LocalDensity.current) {
+@@ -156,6 +157,14 @@ internal fun TapeBar(
+     }
+ }
+ 
++private fun Lexicon.kept(said: String) = "$said. ${text(P54Words.KEPT)}"
++
++@Composable
++private fun NoPlace(refuses: Boolean) {
++    if (!refuses) return
++    Text(Studio.lexicon.text(LexKeys.EVIDENCE_LIMIT), Modifier.liveRegion(polite = true), Studio.type.label)
++}
++
+ /**
+  * A third cross begins a new length. The one he has just read stays in the line and can be kept until the new one is there.
+  * What an old length said about it does not stay: that one can be taken off meanwhile.
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceMemoryTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceMemoryTest.kt
+index 1ecd375fa..b83534724 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/place/PlaceMemoryTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/place/PlaceMemoryTest.kt
+@@ -3,6 +3,7 @@ package studio.surfaces.place
+ import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.ui.semantics.SemanticsProperties
+ import androidx.compose.ui.semantics.getOrNull
++import kotlinx.collections.immutable.toPersistentList
+ import org.junit.Test
+ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
+@@ -10,13 +11,18 @@ import org.robolectric.annotation.Config
+ import studio.engine.place.Places
+ import studio.engine.place.Places.Ask
+ import studio.engine.place.evidence
++import studio.engine.save.AtomicStore
+ import studio.engine.session.Intent
+ import studio.engine.session.ViewState
++import studio.kernel.AssetId
+ import studio.render.scene3d.fake.FakeScene3d
+ import studio.script.model.Words
++import studio.script.model.ir.Target
+ import studio.surfaces.SpokenScreen
+ import studio.surfaces.StoreRoomPlace
+ import studio.surfaces.ToolSession
++import studio.surfaces.ToolStorage
++import studio.surfaces.activate
+ import studio.surfaces.label
+ import studio.surfaces.spokenScreen
+ import studio.ui.kit.LocalStudioLexicon
+@@ -102,16 +108,9 @@ internal class PlaceMemoryTest {
+             val kept = "100 cm, "
+             visit(phone) {
+                 assertFalse(reads(kept))
+-                pick("Measure")
+-                pick("Plan")
+-                listOf("crate-a", "crate-b").forEach { id ->
+-                    custom(
+-                        place.things.tape
+-                            .first { it.id == id }
+-                            .label,
+-                    )
+-                }
++                onThePlan("crate-a", "crate-b")
+                 pick("Keep")
++                phone.time.advanceUntilIdle()
+             }
+             visit(phone) {
+                 assertFalse(reads("Keep"), "the tape is put away")
+@@ -121,6 +120,60 @@ internal class PlaceMemoryTest {
+         }
+     }
+ 
++    /** Only the save goes from one phone to the next, as after a night on which Android has ended the app. */
++    @Test
++    fun theNextDayTheLengthIsLaidOnTheHatchAndWhatHeRemovesStaysAway() {
++        val storage = ToolStorage()
++
++        fun day(play: SpokenScreen.(ToolSession) -> Unit) =
++            ToolSession({ measured(it, place) }, storage).use { phone -> visit(phone) { play(phone) } }
++        day { phone ->
++            onThePlan("crate-a", "crate-b")
++            pick("Keep")
++            phone.time.advanceUntilIdle()
++        }
++        day { phone ->
++            onThePlan("hatch-a", "hatch-b")
++            assertTrue(CRATE in readAloud(), "with both its names")
++            pick("Lay it here")
++            pick("Keep")
++            phone.time.advanceUntilIdle()
++            assertTrue(reads("The old one is 100 cm, 40 cm too long"), "it lies there while he keeps the other one too")
++            nodes().last { it.label == "Remove" }.activate()
++            phone.time.advanceUntilIdle()
++            assertFalse(reads("100 cm"))
++        }
++        day {
++            pick("Measure")
++            assertTrue(reads("60 cm, hatch-a to hatch-b") && !reads("100 cm"))
++        }
++    }
++
++    /** Sixty things of his own are all that a save takes. */
++    @Test
++    fun withoutAPlaceForOneMoreHeReadsWhatToDo() {
++        val storage = ToolStorage()
++        ToolSession({ measured(it, place) }, storage).close()
++        val store = AtomicStore(storage)
++        val file = checkNotNull(store.load().getOrNull())
++        val others = List(PLACES.dec()) { Target.Hotspot(AssetId("yard"), "$it") }
++        val mine = checkNotNull(Places.answer(place, Ask.TAPE, listOf("crate-a", "crate-b")))
++        val player = ViewState.Player(kept = (others + mine).toPersistentList())
++        checkNotNull(store.save(file.copy(view = ViewState(player))).getOrNull())
++        ToolSession({ measured(it, place) }, storage).use { phone ->
++            visit(phone) {
++                onThePlan("hatch-a", "hatch-b")
++                assertTrue(reads(FULL) && nodes().none { it.label == "Keep" }, "it would not be kept")
++                pick("Remove")
++                phone.time.advanceUntilIdle()
++                assertFalse(reads(FULL))
++                pick("Keep")
++                phone.time.advanceUntilIdle()
++                assertTrue(reads("60 cm") && reads("Remove") && !reads(FULL))
++            }
++        }
++    }
++
+     @Test
+     fun thePlanKnowsWhereHeCameFromUntilTheEpisodeIsPlayedAgain() {
+         fun SpokenScreen.came() = nodes().mapNotNull { it.config.getOrNull(SemanticsProperties.StateDescription) }
+@@ -138,6 +191,16 @@ internal class PlaceMemoryTest {
+         }
+     }
+ 
++    private fun SpokenScreen.onThePlan(vararg points: String) {
++        pick("Measure")
++        pick("Plan")
++        for (point in points.map { id -> place.things.tape.first { it.id == id } }) {
++            val floor = place.floors.first { it.id == point.at.floor }
++            pick(floor.areas.single().label)
++            custom(point.label)
++        }
++    }
++
+     // Only the page of the title may play an episode again.
+     private fun ToolSession.playAgain() {
+         session.intent(Intent.View(ViewState(route = "title")))
+@@ -161,5 +224,8 @@ internal class PlaceMemoryTest {
+         const val FIRST = 0L
+         const val BOTH = 2
+         const val A_MOMENT = 1_000L
++        const val PLACES = 60
++        const val CRATE = "100 cm, crate-a to crate-b"
++        const val FULL = "Remove a saved item"
+     }
+ }
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/TapeTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/TapeTest.kt
+index 1ca2d33e1..44be7876e 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/place/TapeTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/place/TapeTest.kt
+@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableIntStateOf
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.graphics.ImageBitmap
++import androidx.compose.ui.semantics.SemanticsProperties
+ import kotlinx.coroutines.test.runTest
+ import org.junit.Test
+ import org.junit.runner.RunWith
+@@ -15,6 +16,7 @@ import studio.engine.place.Places
+ import studio.engine.place.Places.Ask
+ import studio.engine.place.evidence
+ import studio.kernel.AssetId
++import studio.kernel.Lexicon
+ import studio.render.scene3d.api.PicturePoint
+ import studio.render.scene3d.api.PlaceSight
+ import studio.render.scene3d.api.PlaceView
+@@ -22,6 +24,8 @@ import studio.render.scene3d.camera.PlacePictures
+ import studio.render.scene3d.fake.FakeScene3d
+ import studio.script.model.Words
+ import studio.script.model.scene.PlaceRef
++import studio.script.model.words.P68Words
++import studio.surfaces.SpokenScreen
+ import studio.surfaces.StoreRoomPlace
+ import studio.surfaces.label
+ import studio.surfaces.spokenScreen
+@@ -144,16 +148,30 @@ internal class TapeTest {
+         }
+     }
+ 
+-    @Test
+-    fun theBarKeepsLaysAndRemovesByButtonsAlone() {
+-        var shelf by mutableStateOf(TapeShelf())
+-        var touched by mutableStateOf(names)
++    private var shelf by mutableStateOf(TapeShelf())
++    private var touched by mutableStateOf(names)
++
++    private fun bar(
++        words: Lexicon = this.words,
++        play: SpokenScreen.() -> Unit,
++    ) {
++        shelf = TapeShelf()
++        touched = names
+         spokenScreen({
+             CompositionLocalProvider(LocalStudioLexicon provides words) {
+-                val tape = place.tape(touched, shelf.carried)
+-                TapeBar(tape, place.kept(shelf, words), shelf, { shelf = it })
++                TapeBar(
++                    place.tape(touched, shelf.carried),
++                    place.kept(shelf, words),
++                    shelf,
++                    { shelf = it },
++                )
+             }
+-        }) {
++        }, play)
++    }
++
++    @Test
++    fun theBarKeepsLaysAndRemovesByButtonsAlone() =
++        bar {
+             pick("Keep")
+             assertTrue(nodes().none { it.label == "Keep" }, "it is kept already")
+             touched = listOf("hatch-a", "hatch-b")
+@@ -164,6 +182,25 @@ internal class TapeTest {
+             pick("Remove")
+             assertEquals(TapeShelf(), shelf)
+         }
++
++    /** The words on the glass stay as they are. Only his reader says more, in the line that it reads out by itself. */
++    @Test
++    fun aReaderHearsThatItIsKeptAndHearsItInTheListInThreeLanguages() {
++        for ((tag, kept) in listOf("hi-Latn" to "Rakh liya", "hi" to "रख लिया", "en" to "Kept")) {
++            val words = Words.of(tag)
++            val crate = place.tape(names).said(words)
++            bar(words) {
++                fun line() = nodes().single { SemanticsProperties.LiveRegion in it.config }
++                val before = line().id
++                assertTrue(crate in readAloud())
++                pick(words.text(P68Words.KEEP))
++                assertTrue("$crate. $kept" in readAloud(), tag)
++                assertEquals(before to crate, line().run { id to label }, "the same line, or nothing is read out")
++                touched = listOf("hatch-a", "hatch-b")
++                assertTrue(crate in readAloud(), "$tag, in the list")
++                assertFalse(readAloud().any { kept in it }, "the hatch is not kept")
++            }
++        }
+     }
+ 
+     @Test
