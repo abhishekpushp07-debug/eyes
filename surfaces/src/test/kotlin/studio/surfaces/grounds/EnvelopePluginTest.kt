@@ -94,6 +94,21 @@ internal class EnvelopePluginTest {
             }
         }
 
+    /** The second of two quick taps falls where the way out stands. */
+    @Test
+    fun nobodyPutsItAwayBeforeHeHasReadIt() =
+        ToolSession("p72").use { phone ->
+            phone.playToTheEnvelope()
+            spokenScreen({ phone.Screen() }) {
+                val asked = assertNotNull(phone.state.interaction)
+                nodes().single { it.spoken.isNotEmpty() || it.clickable }.activate()
+                pick(AWAY)
+                waits(phone)
+                assertEquals(asked, phone.state.interaction)
+                phone.play(Input.Choose(asked.index, ONLY)) { pick(AWAY) }
+            }
+        }
+
     /** However long he looks at it, nothing comes. */
     private fun SpokenScreen.waits(phone: ToolSession) {
         val question = phone.state.interaction

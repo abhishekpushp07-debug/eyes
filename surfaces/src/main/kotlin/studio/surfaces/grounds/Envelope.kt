@@ -77,16 +77,18 @@ public class EnvelopePlugin(
         val stills = Studio.reduceMotion
         val scope = rememberCoroutineScope()
         LaunchedEffect(opening, envelope?.id) {
-            if (envelope != null) opening.animateTo(Seal.OPEN, MotionTokens.timed(Seal.MS, LinearEasing))
+            opening.animateTo(Seal.OPEN, MotionTokens.timed(Seal.MS, LinearEasing))
         }
-        val skip = Modifier.pointerInput(opening) { detectTapGestures { scope.launch { opening.snapTo(Seal.OPEN) } } }
-        Box(skip) {
+        val skip: () -> Unit = { scope.launch { opening.snapTo(Seal.OPEN) } }
+        Box(Modifier.pointerInput(opening) { detectTapGestures { skip() } }) {
             OpenedEnvelope(
                 asked.prompt,
                 envelope,
                 { if (stills) Seal.still(opening.value) else opening.value },
-                away,
-            )
+            ) {
+                // The second of two quick taps on the closed one lands here, and he has not read a word yet.
+                if (opening.value == Seal.OPEN) away() else skip()
+            }
         }
     }
 }
