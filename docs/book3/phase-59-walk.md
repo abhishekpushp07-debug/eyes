@@ -1,6 +1,6 @@
 # Phase 59: a player walks The Grey Parcel
 
-## Played by S13, 31 December 2026
+## Played by S13, 30 December 2026
 Somebody who built none of it and had read none of it before road 1 was over. Played: `d131672a5`, the real app in the terminal phone, 360 x 740 dp, dark.
 Numbers are orders of the driver, times are the clock in the story. The solutions begin below the table.
 
@@ -16,6 +16,9 @@ Numbers are orders of the driver, times are the clock in the story. The solution
 1. **The end cannot be read with larger letters. WALL.** 22:55 to 22:56, 282, 308, 355. I expected Wren's last line and "The counter light goes out." With letters Large or Largest
    Wren's line is cut in the middle, the last line is not on the screen, and the button "Latest messages" stands there. I touched it (356): nothing moves. Five seconds later the lock screen lies over it.
    With letters Normal it is all there (101).
+   *The lead, from the code, afterwards:* not a fault of this title. While the last message is to be read, `frozenScreen` in `ui/phone/.../lock/SessionEnding.kt` takes the touches, clears all that a
+   screen reader could say and stops the observers of the screen under it. Every title ends through it. So the button cannot answer, and finding 5 (nothing to hear in the last five seconds) has the same cause.
+   That the list also stops moving to its end because of it is likely and not yet proven by a test. Seen in this title only.
 2. **The right answer is refused when I lay down everything I saw. UNFAIR.** HAND (375): all five letters, three alike, two not, "One hand": "These marks do not prove it." Wren's own
    reply is "The lean is new. The tails are not.", so both count. MACHINE (390, 391): all six kept, "Two machines": the same sentence, and "One machine" gets it too. Nothing says which mark is in the
    way, so I believe that my answer is wrong. Whoever leaves out what speaks against him is praised.
