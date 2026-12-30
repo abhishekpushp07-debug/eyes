@@ -1,9 +1,23 @@
 package studio.kernel
 
-/** Text boundaries use extended grapheme clusters, never UTF-16 offsets supplied by callers. */
+import java.util.regex.Pattern
+
+/**
+ * One letter as a reader sees it. Java and the versions of Android do not agree whether consonants that a virama joins are
+ * one cluster or two, so they are joined here, in the scripts where writing joins them, and every device counts alike.
+ */
+private val letterPattern: Pattern =
+    Pattern.compile("""\X(?:(?<=[\x{94D}\x{9CD}\x{ACD}\x{B4D}\x{C4D}\x{D4D}]\x{200D}?)(?=\p{Lo})\X)*""")
+
+/** Text boundaries are those of whole written letters, never UTF-16 offsets supplied by callers. */
 public object Graphemes {
+    public fun split(text: String): List<String> {
+        val letters = letterPattern.matcher(text)
+        return buildList { while (letters.find()) add(letters.group()) }
+    }
+
     public fun count(text: String): Int {
-        val clusters = graphemePattern.matcher(text)
+        val clusters = letterPattern.matcher(text)
         var count = NONE
         while (clusters.find()) count++
         return count
@@ -15,7 +29,7 @@ public object Graphemes {
     ): String {
         if (n <= NONE) return ""
         if (n >= text.length) return text
-        val clusters = graphemePattern.matcher(text)
+        val clusters = letterPattern.matcher(text)
         repeat(n) {
             if (!clusters.find()) return text
         }
@@ -23,7 +37,7 @@ public object Graphemes {
     }
 
     public fun isEmojiOnly(text: String): Boolean {
-        val clusters = graphemePattern.matcher(text)
+        val clusters = letterPattern.matcher(text)
         var count = NONE
         while (clusters.find()) {
             count++

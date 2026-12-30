@@ -1,8 +1,9 @@
 # Paper fixtures
 
 Three notes from a parcel office. `note-a` and `note-c` come from the same person, who leans the letters the other way in the second
-one. `note-b` comes from somebody else. Beside each picture lies `<name>.paper.toml`, the block for the bindings, with the places of
-every letter that shows a trait. It never enters a pack.
+one. `note-b` comes from somebody else. Beside each picture lies `<name>.paper.toml`, the block `[papers.<name>]` with the places of every
+letter that shows a trait. It stands word for word in `e1.bind.toml`; the file itself never enters a pack. Of `slip` the story takes the
+wheel and the note and lays them on its day list.
 
 | Trait | a and b | a and c |
 | --- | --- | --- |

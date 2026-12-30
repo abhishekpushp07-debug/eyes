@@ -1,6 +1,7 @@
 package studio.script.compiler.paper
 
 import studio.kernel.AssetId
+import studio.kernel.Fold
 import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.script.compiler.bind.BindingBlock
@@ -34,6 +35,25 @@ internal class PaperQuestions(
         if (lies) return null
         val told = "Nobody can give this answer to a question of the form $form about ${earlier?.file}: $answer"
         return invalid(question.ref, told, ProblemCode.BIND_PAPER_UNKNOWN)
+    }
+
+    /** Whoever hears the page hears every look at once, so none may hold the words of an option. */
+    fun told(
+        question: BindingBlock,
+        labels: List<String>,
+    ): List<Problem> {
+        if (question["form"] !in PaperTable.FORMS) return emptyList()
+        return listOfNotNull(question.paper("earlier"), question.paper("later")).flatMap { paper ->
+            paper.sheet.features.mapNotNull { trait ->
+                val label = labels.firstOrNull { trait.look.holds(it) } ?: return@mapNotNull null
+                paper.wrong("the look of ${trait.id} says \"$label\", which is an answer to a question about it")
+            }
+        }
+    }
+
+    private fun String.holds(label: String): Boolean {
+        val words = Fold.normalize(label)
+        return words.isNotEmpty() && " $words " in " ${Fold.normalize(this)} "
     }
 
     /** The papers without which the table does not open: those the question names, and for a fit one that is right. */

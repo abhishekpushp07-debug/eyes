@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import studio.kernel.Lexicon
 import studio.script.model.story.TypeHabits
@@ -32,6 +33,7 @@ import studio.ui.kit.Studio
 import studio.ui.phone.paper.CutPair
 import studio.ui.phone.paper.TypedCut
 import studio.ui.phone.paper.TypedPaper
+import studio.ui.phone.paper.shown
 
 /** Two pages and one habit. The row says what each page does and never whether they agree. */
 @Immutable
@@ -40,8 +42,15 @@ internal class HabitRow(
     val first: TypedPaper,
     val second: TypedPaper,
 ) {
-    fun says(lex: Lexicon): String =
-        lex.text(P59Words.PAIR, "name" to lex.text(name()), "first" to first.does(lex), "second" to second.does(lex))
+    /** Of a page in [bare] it only says that there is nothing to judge the habit by, for nobody can see it there either. */
+    fun says(
+        lex: Lexicon,
+        bare: List<TypedPaper> = emptyList(),
+    ): String {
+        val (one, other) =
+            listOf(first, second).map { if (it in bare) lex.text(P59Words.HABIT_UNSEEN) else it.does(lex) }
+        return lex.text(P59Words.PAIR, "name" to lex.text(name()), "first" to one, "second" to other)
+    }
 
     private fun TypedPaper.does(lex: Lexicon): String {
         val habit =
@@ -88,7 +97,7 @@ internal fun habitRow(
 ) {
     val lex = Studio.lexicon
     val label = Studio.type.meta.copy(color = Studio.colors.onSurfaceMedium)
-    val says = row.says(lex)
+    val says = row.says(lex, listOf(row.first, row.second).filter { it.shown(row.id) == null })
     val touch = remember { MutableInteractionSource() }
     val over by touch.collectIsPressedAsState()
     Row(
@@ -104,38 +113,47 @@ internal fun habitRow(
             Arrangement.spacedBy(PAD.dp),
         ) {
             BasicText(lex.text(row.name()), Modifier.clearAndSetSemantics {}, label)
-            val height = if (row.id == TypeHabits.LEADING) TALL.dp else LOW.dp
             CutPair(
                 over,
                 Modifier.clearAndSetSemantics {},
-                first = { TypedCut(row.first, row.id, height, Modifier.fillMaxWidth()) },
-                second = { TypedCut(row.second, row.id, height, Modifier.fillMaxWidth()) },
+                first = { TypedCut(row.first, row.id, Modifier.fillMaxWidth(), row.second) },
+                second = { TypedCut(row.second, row.id, Modifier.fillMaxWidth(), row.first) },
             )
         }
-        keepBox(kept, keep)
+        keepBox(row.name(), kept, keep)
     }
 }
 
+/** Who listens hears which habit the box belongs to, and after every touch whether it is kept. */
 @Composable
 private fun keepBox(
+    habit: String,
     kept: Boolean,
     keep: (Boolean) -> Unit,
 ) {
+    val lex = Studio.lexicon
+    val says = lex.text(P59Words.KEEP_HABIT, "name" to lex.text(habit))
+    val state = lex.text(if (kept) P59Words.KEPT else P59Words.NOT_KEPT)
     Box(
         Modifier
             .background(if (kept) Studio.colors.accent else Studio.colors.surface2)
             .toggleable(kept, role = Role.Checkbox, onValueChange = keep)
-            .sizeIn(minWidth = TOUCH.dp, minHeight = TOUCH.dp)
+            .semantics {
+                contentDescription = says
+                stateDescription = state
+            }.sizeIn(minWidth = TOUCH.dp, minHeight = TOUCH.dp)
             .padding(PAD.dp),
         Alignment.Center,
     ) {
         val color = if (kept) Studio.colors.onAccent else Studio.colors.onSurfaceHigh
-        BasicText(Studio.lexicon.text(P59Words.KEEP_ROW), style = Studio.type.body.copy(color = color))
+        BasicText(
+            lex.text(P59Words.KEEP_ROW),
+            Modifier.clearAndSetSemantics {},
+            Studio.type.body.copy(color = color),
+        )
     }
 }
 
 private const val FILL = 1f
 private const val PAD = 8
-private const val LOW = 40
-private const val TALL = 72
 private const val TOUCH = 48

@@ -51,6 +51,13 @@ internal class FileDeclarations(
     val documents = files.filter { it.link.key == "doc" }.mapTo(mutableSetOf()) { it.link.value }
 
     fun ref(path: String): SourceRef = SourceRef(FILE_NAME, source.line(path))
+
+    /** A photo in the files app may be in no message at all. Every picture is written once, even when two files show it. */
+    fun pictures(): List<NamedAsset> =
+        files
+            .filter { it.link.key == "image" }
+            .distinctBy { it.link.value }
+            .map { NamedAsset(it.link.value, "image", ref("${it.path}.image")) }
 }
 
 internal fun TitleSource.fileDeclarations(): Outcome<FileDeclarations?> =

@@ -12,8 +12,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.toImmutableList
 import studio.engine.paper.Papers
@@ -36,6 +36,7 @@ internal fun Papers.Question.pages(): List<TypedPaper> {
 /** Two typed pages. The player keeps the habits that prove his point and says whether one machine wrote both. */
 @Composable
 internal fun PaperDesk.machineSurface(opened: List<String> = emptyList()) {
+    val lex = Studio.lexicon
     val later = question.others.first()
     val pages = remember(question) { question.pages() }
     val rows = remember(pages) { HabitRow.of(pages.first(), pages.last()) }
@@ -44,11 +45,12 @@ internal fun PaperDesk.machineSurface(opened: List<String> = emptyList()) {
     paperTable {
         Row(Modifier.weight(PAGES, fill = false).verticalScroll(rememberScrollState()), Arrangement.spacedBy(GAP.dp)) {
             for ((page, sheet) in pages.zip(listOf(question.held, later))) {
-                val name = sheet.source.file.details.name
-                TypedSheet(page, Modifier.weight(FILL).semantics { contentDescription = name }, shown)
+                val says = remember(page, lex) { page.spoken(sheet.source.file.details.name, lex) }
+                // One stop for each page. Line by line a reader would go from one page to the other and back.
+                TypedSheet(page, Modifier.weight(FILL).clearAndSetSemantics { contentDescription = says }, shown)
             }
         }
-        // Six rows at most, and each of them can be found by a reader without scrolling first.
+        // Six rows at most. A reader goes on from the last one in sight, and the list moves with him.
         Column(Modifier.weight(FILL).verticalScroll(rememberScrollState()), Arrangement.spacedBy(GAP.dp)) {
             for (row in rows) {
                 habitRow(row, row.id == shown, row.id in kept, { shown = row.id }) { keep ->
