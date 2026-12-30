@@ -1,0 +1,21 @@
+{
+"where": {
+"SocialTitleTest": ":sim:test"
+},
+"breaks": [
+[
+"titles/_fixtures/p63/seasons/s1/e1.bind.toml",
+"minutes = 480",
+"minutes = 1480",
+"11 the story does not end",
+"SocialTitleTest"
+],
+[
+"titles/_fixtures/p63/seasons/s1/e2.story",
+"\"On the brass hook. Thank you.\"",
+"\"On the brass hook. Thank you.\" {TOLD}",
+"11 both answers lead to one ending",
+"SocialTitleTest"
+]
+]
+}
