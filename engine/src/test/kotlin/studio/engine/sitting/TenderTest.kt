@@ -1,5 +1,6 @@
 package studio.engine.sitting
 
+import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.sitting.SittingReader.ChainVerdict
 import studio.engine.sitting.SittingReader.Tender
 import studio.engine.vm.Input
@@ -218,6 +219,18 @@ internal class TenderTest {
         hearing(open, floor = nell).sit { assertEquals(Tender.OutOfTurn(nell), lay(paper)) }
         hearing(open, floor = ash).sit { assertEquals(Tender.Sent, lay(paper)) }
         hearing(exhibit, floor = nell).sit { assertEquals(Tender.Sent, lay(paper)) }
+    }
+
+    /** A question that is about no sentence takes the paper as it is, whatever was said last. */
+    @Test
+    fun aQuestionWithoutASentenceTakesThePaperAlone() {
+        val plain = OptionDef("Shown", targets = listOf(paper))
+        val round = Round(move(MoveKind.EXHIBIT), listOf(plain), note = mapOf("claim" to JsonPrimitive(false)))
+        hearing(round).sit {
+            assertEquals(Tender.Unmoved, lay(Target.File(slip)))
+            assertEquals(Tender.Sent, lay(paper))
+            assertEquals(paper, sent.single().target)
+        }
     }
 
     private companion object {

@@ -1,0 +1,76 @@
+RED  0  3076 ms Tests run: 104,  Failures: 1
+         AssertionError aPausedEveningTakesNoPaper(studio.engine.sitting.TenderTest):  actual value is not null expected null, but was:<ENGINE_INPUT_INVALID>
+RED  1 old 110: the row of a fetched message is forgotten 2200 ms Tests run: 104,  Failures: 1
+         AssertionError aPausedEveningTakesNoPaper(studio.engine.sitting.TenderTest):  actual value is not null expected null, but was:<ENGINE_INPUT_INVALID>
+RED  2 old 113: a named row is any message with these words 2097 ms Tests run: 104,  Failures: 1
+         AssertionError aPausedEveningTakesNoPaper(studio.engine.sitting.TenderTest):  actual value is not null expected null, but was:<ENGINE_INPUT_INVALID>
+RED  3 old 114: Sent although the session refused it 2171 ms Tests run: 104,  Failures: 1
+         AssertionError aPausedEveningTakesNoPaper(studio.engine.sitting.TenderTest):  actual value is not null expected null, but was:<ENGINE_INPUT_INVALID>
+RED  4 old 117: a message is fetched for an old frame 1666 ms Tests run: 104,  Failures: 2
+         AssertionError aPausedEveningTakesNoPaper(studio.engine.sitting.TenderTest):  actual value is not null expected null, but was:<ENGINE_INPUT_INVALID>
+         AssertionError everyReaderKeepsItsAnswerForEveryKind(studio.engine.ToolKindsTest):  expected:<{bench=(3, []), case=(3, [ARGUES, ROAMS, TAKES_MESSAGES, HANDS_IN_PIECES, MISSES_UNNAMED, LIST_BY_MISSES, LIST_
+RED  5 5 the line he chose is ignored 1943 ms Tests run: 104,  Failures: 3
+         AssertionError aPaperThatAnswersNothingLeavesTheBenchUnmoved(studio.engine.sitting.TenderTest):  expected:<Unmoved> but was:<Sent>
+         AssertionError aPausedEveningTakesNoPaper(studio.engine.sitting.TenderTest):  actual value is not null expected null, but was:<ENGINE_INPUT_INVALID>
+         AssertionError anEarlierLineIsMeantOnlyWhenHeSaysSo(studio.engine.sitting.TenderTest):  expected:<ClaimId(value=closed)> but was:<ClaimId(value=nobody)>
+RED  6 6 a question without claims takes no paper 1747 ms Tests run: 104,  Failures: 2
+         AssertionError aPausedEveningTakesNoPaper(studio.engine.sitting.TenderTest):  actual value is not null expected null, but was:<ENGINE_INPUT_INVALID>
+         AssertionError aQuestionWithoutASentenceTakesThePaperAlone(studio.engine.sitting.TenderTest):  expected:<Sent> but was:<Unmoved>
+RED  7 7 an objection may not interrupt 1770 ms Tests run: 104,  Failures: 1
+         AssertionError aPausedEveningTakesNoPaper(studio.engine.sitting.TenderTest):  actual value is not null expected null, but was:<ENGINE_INPUT_INVALID>
+RED  8 8 a paper answers a question in words 1740 ms Tests run: 104,  Failures: 1
+         AssertionError aPausedEveningTakesNoPaper(studio.engine.sitting.TenderTest):  actual value is not null expected null, but was:<ENGINE_INPUT_INVALID>
+RED  9 9 whoever has no seat is not named by a refusal 1602 ms Tests run: 104,  Failures: 1
+         AssertionError aPausedEveningTakesNoPaper(studio.engine.sitting.TenderTest):  actual value is not null expected null, but was:<ENGINE_INPUT_INVALID>
+RED  10 10 with nothing asked one paper is refused as too few 1340 ms Tests run: 104,  Failures: 2
+         AssertionError aPaperThatAnswersNothingLeavesTheBenchUnmoved(studio.engine.sitting.TenderTest):  expected:<Unmoved> but was:<Refused(verdict=TooFew(missing=1))>
+         AssertionError aPausedEveningTakesNoPaper(studio.engine.sitting.TenderTest):  actual value is not null expected null, but was:<ENGINE_INPUT_INVALID>
+RED  11 11 of two papers only the first is laid 1746 ms Tests run: 104,  Failures: 3
+         AssertionError twoProofsOfOneVoiceAreRefusedByNameAndNeverWritten(studio.engine.sitting.TenderTest):  expected:<Sent> but was:<Unmoved>
+         AssertionError aPausedEveningTakesNoPaper(studio.engine.sitting.TenderTest):  actual value is not null expected null, but was:<ENGINE_INPUT_INVALID>
+         AssertionError inAChainItIsAVoiceLikeAnyOther(studio.engine.sitting.FetchedMessageTest):  expected:<Sent> but was:<Unmoved>
+RED  12 12 the other side is only the witness 1692 ms Tests run: 104,  Failures: 25
+         AssertionError whoeverHasTheFloorIsNotInterrupted(studio.engine.sitting.TenderTest):  expected:<Sent> but was:<Unmoved>
+         AssertionError aPaperThatAnswersNothingLeavesTheBenchUnmoved(studio.engine.sitting.TenderTest):  expected:<Sent> but was:<Unmoved>
+         AssertionError theRecordNamesTheVeryThingOfSeveralThatFit(studio.engine.sitting.TenderTest):  expected:<Sent> but was:<Unmoved>
+RED  13 13 put to the first such line, not the last 1680 ms Tests run: 104,  Failures: 7
+         AssertionError aPausedEveningTakesNoPaper(studio.engine.sitting.TenderTest):  actual value is not null expected null, but was:<ENGINE_INPUT_INVALID>
+         AssertionError aQuestionAnsweredTwiceHasTwoMarksAndOnePaperOneNumber(studio.engine.sitting.RecordMarksTest):  expected:<[D-1|Register, ?Opened at nine? ? put to ?Nobody came.?, D-1|Register, ?Closed at eig
+         AssertionError whatAnAnswerWasWorthIsNotOnTheRecord(studio.engine.sitting.RecordMarksTest):  expected:<[[D-1|Slip ? put to ?Nobody came.?]]> but was:<[[D-1|Slip ? put to ?I closed at six.?]]>
+RED  14 14 put to a line said after it 1633 ms Tests run: 104,  Failures: 2
+         AssertionError aPausedEveningTakesNoPaper(studio.engine.sitting.TenderTest):  actual value is not null expected null, but was:<ENGINE_INPUT_INVALID>
+         AssertionError aPaperIsPutToTheLastThingTheOtherSideHadSaid(studio.engine.sitting.MarksInOrderTest):  THEIRS expected:<[D-1|Slip ? put to ?Nobody came.?]> but was:<[D-1|Slip ? put to ?Not mine.?]>
+RED  15 15 the bench is struck 1664 ms Tests run: 104,  Failures: 1
+         AssertionError aPausedEveningTakesNoPaper(studio.engine.sitting.TenderTest):  actual value is not null expected null, but was:<ENGINE_INPUT_INVALID>
+RED  16 16 the record names papers he never laid 1446 ms Tests run: 104,  Failures: 2
+         AssertionError aPausedEveningTakesNoPaper(studio.engine.sitting.TenderTest):  actual value is not null expected null, but was:<ENGINE_INPUT_INVALID>
+         AssertionError onlyPapersAreCountedAndNotMoreThanWereAskedFor(studio.engine.sitting.MarksInOrderTest):  expected:<[D-1, D-2]> but was:<[D-1, D-2, D-3]>
+RED  17 17 the last line of anybody is the one that is meant 1457 ms Tests run: 104,  Failures: 9
+         AssertionError theSamePaperBeforeAndAfterASentenceIsTwoAnswers(studio.engine.sitting.TenderTest):  expected:<Sent> but was:<Unmoved>
+         AssertionError aPausedEveningTakesNoPaper(studio.engine.sitting.TenderTest):  actual value is not null expected null, but was:<ENGINE_INPUT_INVALID>
+         AssertionError theRecordKeepsTheWordsHeLaidDown(studio.engine.sitting.FetchedMessageTest):  expected:<Sent> but was:<Unmoved>
+RED  18 19 of two floors the wrong one 1611 ms Tests run: 104,  Failures: 1
+         AssertionError aPausedEveningTakesNoPaper(studio.engine.sitting.TenderTest):  actual value is not null expected null, but was:<ENGINE_INPUT_INVALID>
+RED  19 20 an open table hides behind a question 1585 ms Tests run: 104,  Failures: 4
+         AssertionError aPausedEveningTakesNoPaper(studio.engine.sitting.TenderTest):  actual value is not null expected null, but was:<ENGINE_INPUT_INVALID>
+         AssertionError theQuestionMayComeFirstAndThePaperAfterIt(studio.engine.sitting.WindowTest):  expected:<Sent> but was:<Unmoved>
+         AssertionError aClosedTableTakesNoPaperForAnotherQuestion(studio.engine.sitting.WindowTest):  expected:<Sent> but was:<Unmoved>
+RED  20 21 an unseen message is his 1310 ms Tests run: 104,  Failures: 8
+         AssertionError twoProofsOfOneVoiceAreRefusedByNameAndNeverWritten(studio.engine.sitting.TenderTest):  expected:<Gone> but was:<Refused(verdict=TooFew(missing=1))>
+         AssertionError aPausedEveningTakesNoPaper(studio.engine.sitting.TenderTest):  actual value is not null expected null, but was:<ENGINE_INPUT_INVALID>
+         AssertionError whatHeDoesNotHoldIsNeverSent(studio.engine.sitting.TenderTest):  expected:<[Gone, Gone, Gone, Gone]> but was:<[Unmoved, Gone, Gone, Gone]>
+RED  21 22 an old chat is his without its file 1508 ms Tests run: 104,  Failures: 2
+         AssertionError aPausedEveningTakesNoPaper(studio.engine.sitting.TenderTest):  actual value is not null expected null, but was:<ENGINE_INPUT_INVALID>
+         AssertionError itIsHisOnceItsFileIs(studio.engine.sitting.OldChatPaperTest):  expected:<Gone> but was:<Late>
+RED  22 23 marked words are no passage 1442 ms Tests run: 104,  Failures: 2
+         AssertionError aPausedEveningTakesNoPaper(studio.engine.sitting.TenderTest):  actual value is not null expected null, but was:<ENGINE_INPUT_INVALID>
+         AssertionError everyAnswerIsOneMarkInOrder(studio.engine.sitting.RecordMarksTest):  expected:<[D-1|Register, ?Closed at eight? ? put to ?I closed at six.?, P-1|Slip, |Why eight?, |Objection, |Slip, D-1 + D
+RED  23 24 an exhibit has no number 1365 ms Tests run: 104,  Failures: 19
+         NoSuchElementException theRecordNamesTheVeryThingOfSeveralThatFit(studio.engine.sitting.TenderTest):  Collection contains no element matching the predicate.
+         AssertionError theSamePaperBeforeAndAfterASentenceIsTwoAnswers(studio.engine.sitting.TenderTest):  expected:<[(D-1, Register, ?Opened at nine? ? put to ?Nobody came.?), (D-1, Register, ?Opened at nine? ? p
+         AssertionError aPausedEveningTakesNoPaper(studio.engine.sitting.TenderTest):  actual value is not null expected null, but was:<ENGINE_INPUT_INVALID>
+RED  24 25 the same paper again is sent 1454 ms Tests run: 104,  Failures: 2
+         AssertionError aPausedEveningTakesNoPaper(studio.engine.sitting.TenderTest):  actual value is not null expected null, but was:<ENGINE_INPUT_INVALID>
+         AssertionError theSameWrongPaperTwiceIsAMissAndNotAnError(studio.engine.sitting.TenderTest):  actual value is not null expected null, but was:<ENGINE_INPUT_INVALID>
+RED  25 26 whoever has the floor is told before what is gone 1437 ms Tests run: 104,  Failures: 1
+         AssertionError aPausedEveningTakesNoPaper(studio.engine.sitting.TenderTest):  actual value is not null expected null, but was:<ENGINE_INPUT_INVALID>

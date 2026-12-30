@@ -32,9 +32,14 @@ internal class HearingPlace(
     private var fetched = emptyList<HisPaper>()
     val papers: List<HisPaper> get() = brought + fetched
 
-    /** Which question the places are for, and what the engine knows the things in them by. */
+    /** Which question the places are for. */
     private var asked: Pair<Int, Int>? = null
+
+    /** What the engine knows the things in the places by. */
     private var proofs = arrayOfNulls<Target>(NONE)
+
+    /** A claim may stand open beside other questions. What he laid down for it lies there when it is its turn again. */
+    private val rows = mutableMapOf<Pair<Int, Int>, Pair<Chain, Array<Target?>>>()
 
     /** What stood on the page when he laid his paper down. */
     var before: SittingView? by mutableStateOf(null)
@@ -45,9 +50,12 @@ internal class HearingPlace(
         val question = move?.let { it.ask to it.voices }
         if (before != null || question == asked) return
         asked = question
-        val voices = move?.voices ?: NONE
-        proofs = arrayOfNulls(voices)
-        state.chain = if (voices > ONE) Chain(voices) else null
+        val row =
+            question?.takeIf { (_, voices) -> voices > ONE }?.let {
+                rows.getOrPut(it) { Chain(it.second) to arrayOfNulls(it.second) }
+            }
+        proofs = row?.second ?: arrayOfNulls(NONE)
+        state.chain = row?.first
     }
 
     /** What goes before the bench: this paper, or with the last empty place the whole chain. Null when there is nothing to weigh yet. */
@@ -107,12 +115,13 @@ internal class HearingPlace(
     suspend fun quiet(
         view: SittingView,
         around: Around,
+        back: suspend () -> Unit,
     ) {
         val paper = state.table.reading ?: return
         before = view
         state.table.give()
         try {
-            state.hush.fall(paper, around.still, around.senses)
+            state.hush.fall(paper, around.still, around.senses, back)
         } finally {
             before = null
             state.table.putBack()

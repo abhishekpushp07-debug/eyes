@@ -1,0 +1,27 @@
+package studio.sim
+
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
+import studio.script.model.story.Sitting
+import studio.script.model.story.Sittings
+import studio.script.model.story.question
+import kotlin.test.Test
+
+internal class RowScratchDumpTest {
+    @get:Rule val temp = TemporaryFolder()
+
+    @Test fun row() {
+        val out = java.io.File("/tmp/claude-0/s/037798797309/scratchpad/r/row.txt")
+        out.writeText("")
+        val data = temp.compilePractice()
+        val pack = data.episodes.first()
+        val sitting = checkNotNull(Sittings.TABLE.of(pack)).values.single()
+        val ask = checkNotNull(pack.question(sitting.moves.single { it.kind == Sitting.MoveKind.CHAIN }))
+        val roads = HearingRoads(data.title, pack, sitting).apply { few() }
+        for (room in roads.stands.values.filter { it.step.world.pending.interaction == ask }.distinctBy { it.step.world.pending.attempt(ask).tried }) {
+            val options = pack.interactions[ask].options
+            out.appendText("answered ${room.step.world.pending.attempt(ask).tried.map { options[it].label to options[it].targets }}\n")
+            for (move in SittingMoves.moves(pack, room.step, room.hand)) out.appendText("  ${move.key?.option} ${move.input}\n")
+        }
+    }
+}

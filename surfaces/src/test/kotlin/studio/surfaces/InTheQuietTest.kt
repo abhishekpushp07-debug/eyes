@@ -4,7 +4,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.engine.session.Intent
 import studio.script.model.ir.Target
+import studio.surfaces.hearing.HearingPlugin
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -57,6 +59,36 @@ internal class InTheQuietTest {
             assertNotNull(nodes().find(GATE_BOOK))
             assertEquals(emptyList(), laid)
         }
+
+    /** The phone rings, or he puts it down, before the room has answered. What he has laid down is laid down. */
+    @Test
+    fun aCallInTheQuietDoesNotTakeHisPaperBack() {
+        for (question in listOf(van, chainQuestion(setOf(vanLine, Target.File(ticket))))) {
+            HearingSession(testimony, listOf(question, HearingQuestion(plainQuestion()))).use { hearing ->
+                val plugin = HearingPlugin(hearing.session, hearing.cast, emptyList(), NoSitting)
+                spokenScreen({ hearingDesk { plugin.Scene(covered = false) {} } }) {
+                    if (question !== van) {
+                        pull(TICKET)
+                        pick(LAY)
+                    }
+                    pull(GATE_BOOK)
+                    pick(VAN)
+                    pick(LAY)
+                    hearing.session.intent(Intent.Pause)
+                    hearing.settleQuietly()
+                    advance(OVER)
+                    hearing.session.intent(Intent.Resume)
+                    hearing.settleQuietly()
+                    advance(OVER)
+                    hearing.settle()
+                    val first = hearing.view.exhibits.firstOrNull()
+                    assertEquals("D-1", first?.mark, "${question.move}")
+                }
+            }
+        }
+    }
+
+    private fun SpokenScreen.pull(paper: String) = nodes().first { it.clickable && it.label == paper }.activate()
 
     private fun Desk.layTheVan() {
         pull(GATE_BOOK)

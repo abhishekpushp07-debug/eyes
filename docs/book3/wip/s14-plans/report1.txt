@@ -1,0 +1,112 @@
+ALIVE 0  18737 ms
+ALIVE 1 old 2: a case is judged twice 5648 ms
+ALIVE 2 old 7: the message names a road on which he loses, not the one on which he stands still 6789 ms
+ALIVE 3 old 14: a chain wants all its papers 6345 ms
+ALIVE 4 old 15: one of a row is enough 6500 ms
+ALIVE 5 old 19: never reaches him is not said 6175 ms
+ALIVE 6 old 20: a road without flags has empty flags 6261 ms
+ALIVE 7 old 21: on every road is not said 6253 ms
+ALIVE 8 old 25: a question without papers is nobodys 7034 ms
+ALIVE 9 old 29: an offer that can pass is not told so 11042 ms
+ALIVE 10 old 31: the branch of the question itself is not watched 9675 ms
+RED  11 11 an open window is judged where it opens 9043 ms
+         AssertionError aRoadKeepsThePromisesOfItsBranches(studio.script.compiler.SittingCheckTest): expected:<[(STORY_ANSWER_ABSENT, WARNING)]> but was:<[]>
+         AssertionError aPaperOfOneBranchIsMissedOnTheOtherAndTheQuestionWaits(studio.script.compiler.EveryRoadTest): 0: 
+         AssertionError aPaperOfOneBranchIsMissedOnTheOther(studio.script.compiler.EveryRoadTest): 0: 
+RED  12 12 he stands still before a window 8851 ms
+         AssertionError whoeverCanGoOnDoesNotStandStill(studio.script.compiler.RoadPapersTest): expected:<(STORY_ANSWER_ABSENT, WARNING)> but was:<(STORY_ANSWER_ABSENT, ERROR)>
+RED  13 13 a way out that he cannot take counts 8715 ms
+         AssertionError aPaperOfOneBranchIsMissedOnTheOtherAndTheQuestionWaits(studio.script.compiler.EveryRoadTest): expected:<(STORY_ANSWER_ABSENT, ERROR)> but was:<(STORY_ANSWER_ABSENT, WARNING)>
+         AssertionError aWrongPaperIsNeitherMissedNorAWayOut(studio.script.compiler.EveryRoadTest): expected:<(STORY_ANSWER_ABSENT, ERROR)> but was:<(STORY_ANSWER_ABSENT, WARNING)>
+         AssertionError aChainNeedsOnlyAsManyVoicesAsItAsksFor(studio.script.compiler.EveryRoadTest): expected:<(STORY_ANSWER_ABSENT, ERROR)> but was:<(STORY_ANSWER_ABSENT, WARNING)>
+RED  14 14 marked words are there from the start 72801 ms
+         AssertionError markedWordsComeWithTheirMessage(studio.script.compiler.RoadPapersTest): 0: 
+RED  15 15 a road on which it is never asked counts 9238 ms
+         AssertionError aRoadKeepsThePromisesOfItsBranches(studio.script.compiler.SittingCheckTest): expected:<[]> but was:<[(STORY_ANSWER_ABSENT, WARNING)]>
+RED  16 16 the same fault is told twice 9221 ms
+         AssertionError aRoadKeepsThePromisesOfItsBranches(studio.script.compiler.SittingCheckTest): expected:<[(STORY_ANSWER_ABSENT, ERROR)]> but was:<[(STORY_ANSWER_ABSENT, ERROR), (STORY_ANSWER_ABSENT, WARNING)]
+         IllegalArgumentException aPaperIsInHisHandsBeforeTheQuestionIsOver(studio.script.compiler.SittingCheckTest): List has more than one element.
+         IllegalArgumentException whatComesWhileTheTableIsOpenCounts(studio.script.compiler.EveryRoadTest): List has more than one element.
+RED  17 17 no warning that the scene is lost 8698 ms
+         AssertionError aRoadKeepsThePromisesOfItsBranches(studio.script.compiler.SittingCheckTest): expected:<[(STORY_ANSWER_ABSENT, WARNING)]> but was:<[]>
+         AssertionError aPaperOfOneBranchIsMissedOnTheOtherAndTheQuestionWaits(studio.script.compiler.EveryRoadTest): 0: 
+         AssertionError aPaperOfOneBranchIsMissedOnTheOther(studio.script.compiler.EveryRoadTest): 0: 
+RED  18 18 MEANT silences that he stands still 9690 ms
+         AssertionError theWriterMayMeanItAndARoadThatEndsForGoodIsNeverMeant(studio.script.compiler.EveryRoadTest): 0: 
+RED  19 19 a stop in the other branch keeps a window open 9011 ms
+         AssertionError aWindowDoesNotWaitOnARoadHeIsNotOn(studio.script.compiler.SittingCheckTest): expected:<[This question can never be answered]> but was:<[]>
+ALIVE 20 20 a second window keeps the first open 9747 ms
+RED  21 21 a paper after the question is in time 8895 ms
+         AssertionError aPaperIsInHisHandsBeforeTheQuestionIsOver(studio.script.compiler.SittingCheckTest): Expected the char sequence to contain the substring. CharSequence <On every road he comes to "What do you 
+         AssertionError whatComesWhileTheTableIsOpenCounts(studio.script.compiler.EveryRoadTest): Expected the char sequence to contain the substring. CharSequence <On every road he comes to "What do you show?" wit
+         AssertionError aLineOfAnOldChatThatNoFileOpensNeverReachesHim(studio.script.compiler.RoadPapersTest): Expected the char sequence to contain the substring. CharSequence <On every road he comes to "What do y
+RED  22 22 a paper of the other branch is in time 6132 ms
+         AssertionError aRoadKeepsThePromisesOfItsBranches(studio.script.compiler.SittingCheckTest): expected:<[(STORY_ANSWER_ABSENT, ERROR)]> but was:<[(STORY_ANSWER_ABSENT, WARNING)]>
+         AssertionError aTableInTheBranchOfItsPaperMissesNobody(studio.script.compiler.RoadPapersTest): Expected the char sequence to contain the substring. CharSequence <On every road he comes to "What do you show
+RED  23 23 a flag set between two lines does not join them 5373 ms
+         AssertionError aRoadKeepsThePromisesOfItsBranches(studio.script.compiler.SittingCheckTest): expected:<[(STORY_ANSWER_ABSENT, WARNING)]> but was:<[(STORY_ANSWER_ABSENT, ERROR)]>
+RED  24 24 two sittings overlap 5620 ms
+         NoSuchElementException twoSittingsShareNoLine(studio.script.compiler.SittingCheckTest): List is empty.
+ALIVE 25 25 overlapping is looked for in the order of the file 5668 ms
+RED  26 26 a degree hidden by two together is not seen 5615 ms
+         NoSuchElementException oneOutcomeIsAlwaysLeftAndNoneIsHidden(studio.script.compiler.SittingCheckTest): List is empty.
+RED  27 27 silence may strike 5997 ms
+         NoSuchElementException anObjectionHasAClockAndAnEnd(studio.script.compiler.SittingCheckTest): List is empty.
+ALIVE 28 28 a set of one voice is told as a secret 6361 ms
+RED  29 29 a file that is always there does not open the old chat 6676 ms
+         AssertionError aLineOfAnOldChatIsThereOnceItsFileOpens(studio.script.compiler.RoadPapersTest): expected:<[]> but was:<[Problem(code=STORY_ANSWER_ABSENT, severity=ERROR, message=On IF -KNOWN he comes to "Wh
+RED  30 30 a file behind a pin is there from the start 6634 ms
+         AssertionError anOldChatIsOneProofOfAChain(studio.script.compiler.RoadPapersTest): 0: 
+         AssertionError aLineComesWithItsPaperAndAMessageWithItsChat(studio.script.compiler.RoadPapersTest): 0: 
+         AssertionError aLineOfAnOldChatIsThereOnceItsFileOpens(studio.script.compiler.RoadPapersTest): 0: 
+RED  31 31 two papers of one name 2265 ms
+         AssertionError aBreathHasOneSpeechAndAPaperOneName(studio.script.compiler.SpeechBindingTest): Another paper of this evening is called "closing" too: 
+RED  32 32 breaths in the wrong order 2291 ms
+         AssertionError aSpeechIsARunOfQuestionsInTheOrderOfTheScript(studio.script.compiler.SpeechBindingTest): comes before the one above it: 
+RED  33 33 one breath written twice 2231 ms
+         AssertionError aSpeechIsARunOfQuestionsInTheOrderOfTheScript(studio.script.compiler.SpeechBindingTest): Expected the char sequence to contain the substring. CharSequence <"And then?" is asked between this 
+RED  34 34 a question between two breaths 2196 ms
+         AssertionError nobodyElseAsksHimAnythingWhileHeHasTheFloor(studio.script.compiler.SpeechBindingTest): "Is it yours?" is asked between this breath and the one before: 
+RED  35 35 only the first breath is held against the others 3103 ms
+         AssertionError theCardCountsOnlyBreathsHeCanHave(studio.script.compiler.SpeechBindingTest): Expected the char sequence to contain the substring. CharSequence <>, substring <No road has both this breath and
+RED  36 36 a breath opens a table 2004 ms
+         AssertionError aSpeechIsARunOfQuestionsInTheOrderOfTheScript(studio.script.compiler.SpeechBindingTest): opens something else: 
+RED  37 37 a second fault that is none 2205 ms
+         AssertionError everyBreathEndsAndTheSilenceIsAnAnswer(studio.script.compiler.SpeechBindingTest): This breath never ends: This breath never ends, and nobody says what a silence is here. Give its [[choice]] 
+RED  38 38 a new point is refused and a lost one is not 2195 ms
+         AssertionError aPointOnHisCardStaysThereUntilHeSaysIt(studio.script.compiler.SpeechBindingTest): "The lamp" is on his card, and this breath has no such option: 
+RED  39 39 a mixed up silence is told twice 2994 ms
+         AssertionError everyBreathEndsAndTheSilenceIsAnAnswer(studio.script.compiler.SpeechBindingTest): "Say nothing" is a point here, and in this speech it is also what he says when: "Say nothing" is a point her
+ALIVE 40 40 the lost point is told at the wrong breath 2094 ms
+RED  41 41 a point that is a silence elsewhere 2637 ms
+         AssertionError everyBreathEndsAndTheSilenceIsAnAnswer(studio.script.compiler.SpeechBindingTest): Expected the char sequence to contain the substring. CharSequence <"Say nothing" is on his card, and this br
+RED  42 42 no silence 2745 ms
+         AssertionError everyBreathEndsAndTheSilenceIsAnAnswer(studio.script.compiler.SpeechBindingTest): This breath never ends: 
+RED  43 43 a paper of a later episode 17595 ms
+         AssertionError aPaperOfALaterEveningIsRefused(studio.script.compiler.QuoteBindingTest): Expected the char sequence to contain the substring. CharSequence <On no road does his paper say "knew" here, and wit
+RED  44 44 a quotation at the form itself 21905 ms
+         OutOfMemoryError whereNobodyCanTellTheWriterIsToldSo(studio.script.compiler.QuoteBindingTest): Java heap space
+RED  45 45 later episodes count their roads 24867 ms
+         OutOfMemoryError whereNobodyCanTellTheWriterIsToldSo(studio.script.compiler.QuoteBindingTest): Java heap space: failed reallocation of scalar replaced objects
+RED  46 46 the longest road is told 27831 ms
+         AssertionError theExampleIsTheShortestRoad(studio.script.compiler.QuoteBindingTest): Expected the char sequence to contain the substring. CharSequence <Not on every road does his paper say "knew" here, and
+         OutOfMemoryError whereNobodyCanTellTheWriterIsToldSo(studio.script.compiler.QuoteBindingTest): Java heap space
+RED  47 47 on no road is not said 23279 ms
+         AssertionError aLineBehindTheRightConditionIsNeverAlone(studio.script.compiler.QuoteBindingTest): Expected the char sequence to contain the substring. CharSequence <Not on every road does his paper say "kn
+         OutOfMemoryError whereNobodyCanTellTheWriterIsToldSo(studio.script.compiler.QuoteBindingTest): Java heap space
+RED  48 48 a road without a signature is sure 24264 ms
+         AssertionError aRoadOnWhichHeNeverSignsIsNamedWithItsBranch(studio.script.compiler.QuoteBindingTest): Expected the char sequence to contain the substring. CharSequence <Not on every road does his paper say
+         AssertionError theExampleIsTheShortestRoad(studio.script.compiler.QuoteBindingTest): Expected the char sequence to contain the substring. CharSequence <Not on every road does his paper say "knew" here, and
+         OutOfMemoryError whereNobodyCanTellTheWriterIsToldSo(studio.script.compiler.QuoteBindingTest): Java heap space
+RED  49 49 a struck sentence is not on the paper 27992 ms
+         OutOfMemoryError whereNobodyCanTellTheWriterIsToldSo(studio.script.compiler.QuoteBindingTest): Java heap space
+         ComparisonFailure aStruckSentenceIsReadOutToo(studio.script.compiler.QuoteBindingTest): expected:<[]> but was:<[Not on every road does his paper say "knew" here, and without it this line stands alone. For exa
+RED  50 50 the player is a stranger to his own paper 30272 ms
+         OutOfMemoryError whereNobodyCanTellTheWriterIsToldSo(studio.script.compiler.QuoteBindingTest): Java heap space
+NOT RUN 51 51 one of two speakers was there []
+NOT RUN 52 52 the ledger does not count []
+NOT RUN 53 53 two papers of one name in a season []
+NOT RUN 54 54 two quotations under one line []
+NOT RUN 55 55 only the shortest page of an answer counts []
+NOT RUN 56 56 a page pushed back is a signed one []
+NOT RUN 57 57 the branch of the form is not watched []

@@ -104,7 +104,9 @@ internal fun sheetOfPaper(
     Column(modifier.background(look.ink.paper, PAPER_EDGE).border(HAIR.dp, look.ink.hair, PAPER_EDGE)) {
         paperHead(paper.title, look, hand.head)
         hand.against?.let { tornStrip(it, look) }
-        Column(Modifier.weight(END).verticalScroll(rememberScrollState()).padding(vertical = LINE_GAP.dp)) {
+        val scroll = rememberScrollState()
+        val lines = Modifier.weight(END).paperGoesOn(scroll, look.ink).verticalScroll(scroll)
+        Column(lines.padding(vertical = LINE_GAP.dp)) {
             if (paper.words.isNotEmpty()) {
                 Text(
                     paper.words,

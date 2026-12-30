@@ -2,15 +2,18 @@ package studio.surfaces.cross
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -21,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.PersistentList
 import studio.script.model.ir.ClaimId
+import studio.surfaces.bench.goesOn
 import studio.ui.kit.Studio
 
 private const val BUTTON_DP = 48
@@ -41,7 +45,7 @@ internal data class BoardCommit(
     val commit: () -> Unit,
 )
 
-/** Claims scroll independently so that evidence and the commit action stay reachable. */
+/** Claims and evidence scroll each for itself, so that the commit action stays reachable however long they are. */
 @Composable
 internal fun crossSurface(
     claims: BoardClaims,
@@ -69,7 +73,8 @@ internal fun crossSurface(
                 }
             }
         }
-        evidence()
+        val scroll = rememberScrollState()
+        Box(Modifier.weight(FLEX, fill = false).goesOn(scroll).verticalScroll(scroll)) { evidence() }
         BasicText(
             text = action.label,
             style = style.copy(color = if (action.enabled) colors.onAccent else colors.onSurfaceMedium),

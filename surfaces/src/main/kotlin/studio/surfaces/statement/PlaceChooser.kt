@@ -2,6 +2,7 @@ package studio.surfaces.statement
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -36,6 +36,7 @@ import studio.surfaces.hearing.END
 import studio.surfaces.hearing.HAIR
 import studio.surfaces.hearing.ONE
 import studio.surfaces.hearing.START
+import studio.surfaces.hearing.paperGoesOn
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Text
 import studio.ui.kit.tokens.MotionTokens
@@ -71,6 +72,8 @@ internal fun placeChooser(
     val look = statementLook()
     val lexicon = Studio.lexicon
     val shown = animateFloatAsState(if (ready) END else START, appearing(ready), label = "sentences")
+    // The sentences of every line are read from the first one.
+    val scroll = remember(choice.place) { ScrollState(NOTHING) }
     // The slip never gets lower again, so the page above it stands still from line to line.
     var tallest by remember { mutableIntStateOf(NOTHING) }
     Column(
@@ -83,7 +86,8 @@ internal fun placeChooser(
             }.heightIn(min = with(LocalDensity.current) { tallest.toDp() })
             .onSizeChanged { tallest = maxOf(tallest, it.height) }
             .semantics { paneTitle = lexicon.text(PANE, "number" to "${choice.place + ONE}") }
-            .verticalScroll(rememberScrollState())
+            .paperGoesOn(scroll, look.ink)
+            .verticalScroll(scroll)
             .graphicsLayer { alpha = shown.value },
         Arrangement.Bottom,
     ) {

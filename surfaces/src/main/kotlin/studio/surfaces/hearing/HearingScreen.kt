@@ -92,7 +92,7 @@ internal fun hearing(
             Box(
                 Modifier.onSizeChanged { rail = it.height },
             ) { room(plan, folded = reading != null || covered, still = still) }
-            Box(Modifier.weight(END)) {
+            Box(Modifier.weight(END).onlyMeant(reading?.id to asked)) {
                 // A screen reader does not wander into what the paper covers.
                 threeParts(
                     if (reading == null) Modifier else Modifier.clearAndSetSemantics {},

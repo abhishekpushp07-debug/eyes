@@ -1,0 +1,75 @@
+RED  0  3071 ms Tests run: 63,  Failures: 3
+         AssertionError aTableInTheBranchOfItsPaperMissesNobody(studio.script.compiler.RoadPapersTest):  expected:<[]> but was:<[Problem(code=STORY_ROAD_CLOCK, severity=WARNING, message=On the road with KNOWN it is
+         AssertionError markedWordsComeWithTheirMessage(studio.script.compiler.RoadPapersTest):  2: On the road with KNOWN it is 10:02 above this line, and here 00:00 again. Write its minute in front of it., On IF 
+         AssertionError aPaperThatHeMayLeaveLyingIsNamedAsAnOffer(studio.script.compiler.RoadWordsTest):  expected:<(STORY_ANSWER_ABSENT, WARNING)> but was:<(BIND_INVALID, ERROR)>
+RED  1 old 7: the message names a road on which he loses, not the one on which he stands still 1665 ms Tests run: 41,  Failures: 3
+         AssertionError aTableInTheBranchOfItsPaperMissesNobody(studio.script.compiler.RoadPapersTest):  expected:<[]> but was:<[Problem(code=STORY_ROAD_CLOCK, severity=WARNING, message=On the road with KNOWN it is
+         AssertionError markedWordsComeWithTheirMessage(studio.script.compiler.RoadPapersTest):  2: On the road with KNOWN it is 10:02 above this line, and here 00:00 again. Write its minute in front of it., On IF 
+         AssertionError aPaperThatHeMayLeaveLyingIsNamedAsAnOffer(studio.script.compiler.RoadWordsTest):  expected:<(STORY_ANSWER_ABSENT, WARNING)> but was:<(BIND_INVALID, ERROR)>
+RED  2 old 14: a chain wants all its papers 1878 ms Tests run: 41,  Failures: 4
+         AssertionError aTableInTheBranchOfItsPaperMissesNobody(studio.script.compiler.RoadPapersTest):  expected:<[]> but was:<[Problem(code=STORY_ROAD_CLOCK, severity=WARNING, message=On the road with KNOWN it is
+         AssertionError markedWordsComeWithTheirMessage(studio.script.compiler.RoadPapersTest):  2: On the road with KNOWN it is 10:02 above this line, and here 00:00 again. Write its minute in front of it., On IF 
+         AssertionError twoOfThreePapersAreEnoughHoweverTheyAreWritten(studio.script.compiler.RoadWordsTest):  expected:<[]> but was:<[Problem(code=STORY_ANSWER_ABSENT, severity=ERROR, message=On IF -KNOWN he comes
+RED  3 old 15: one of a row is enough 1963 ms Tests run: 41,  Failures: 3
+         AssertionError aTableInTheBranchOfItsPaperMissesNobody(studio.script.compiler.RoadPapersTest):  expected:<[]> but was:<[Problem(code=STORY_ROAD_CLOCK, severity=WARNING, message=On the road with KNOWN it is
+         AssertionError markedWordsComeWithTheirMessage(studio.script.compiler.RoadPapersTest):  2: On the road with KNOWN it is 10:02 above this line, and here 00:00 again. Write its minute in front of it., On IF 
+         AssertionError aPaperThatHeMayLeaveLyingIsNamedAsAnOffer(studio.script.compiler.RoadWordsTest):  expected:<(STORY_ANSWER_ABSENT, WARNING)> but was:<(BIND_INVALID, ERROR)>
+RED  4 old 19: never reaches him is not said 1628 ms Tests run: 41,  Failures: 3
+         AssertionError aTableInTheBranchOfItsPaperMissesNobody(studio.script.compiler.RoadPapersTest):  expected:<[]> but was:<[Problem(code=STORY_ROAD_CLOCK, severity=WARNING, message=On the road with KNOWN it is
+         AssertionError markedWordsComeWithTheirMessage(studio.script.compiler.RoadPapersTest):  2: On the road with KNOWN it is 10:02 above this line, and here 00:00 again. Write its minute in front of it., On IF 
+         AssertionError aPaperThatHeMayLeaveLyingIsNamedAsAnOffer(studio.script.compiler.RoadWordsTest):  expected:<(STORY_ANSWER_ABSENT, WARNING)> but was:<(BIND_INVALID, ERROR)>
+RED  5 old 20: a road without flags has empty flags 1685 ms Tests run: 41,  Failures: 3
+         AssertionError aTableInTheBranchOfItsPaperMissesNobody(studio.script.compiler.RoadPapersTest):  expected:<[]> but was:<[Problem(code=STORY_ROAD_CLOCK, severity=WARNING, message=On the road with KNOWN it is
+         AssertionError markedWordsComeWithTheirMessage(studio.script.compiler.RoadPapersTest):  2: On the road with KNOWN it is 10:02 above this line, and here 00:00 again. Write its minute in front of it., On IF 
+         AssertionError aPaperThatHeMayLeaveLyingIsNamedAsAnOffer(studio.script.compiler.RoadWordsTest):  expected:<(STORY_ANSWER_ABSENT, WARNING)> but was:<(BIND_INVALID, ERROR)>
+RED  6 old 21: on every road is not said 1615 ms Tests run: 41,  Failures: 4
+         AssertionError aTableInTheBranchOfItsPaperMissesNobody(studio.script.compiler.RoadPapersTest):  expected:<[]> but was:<[Problem(code=STORY_ROAD_CLOCK, severity=WARNING, message=On the road with KNOWN it is
+         AssertionError markedWordsComeWithTheirMessage(studio.script.compiler.RoadPapersTest):  2: On the road with KNOWN it is 10:02 above this line, and here 00:00 again. Write its minute in front of it., On IF 
+         AssertionError aPairThatNobodyEverHoldsIsMissedOnEveryRoad(studio.script.compiler.RoadWordsTest):  Expected the char sequence to contain the substring.
+RED  7 old 29: an offer that can pass is not told so 2541 ms Tests run: 41,  Failures: 3
+         AssertionError aTableInTheBranchOfItsPaperMissesNobody(studio.script.compiler.RoadPapersTest):  expected:<[]> but was:<[Problem(code=STORY_ROAD_CLOCK, severity=WARNING, message=On the road with KNOWN it is
+         AssertionError markedWordsComeWithTheirMessage(studio.script.compiler.RoadPapersTest):  2: On the road with KNOWN it is 10:02 above this line, and here 00:00 again. Write its minute in front of it., On IF 
+         AssertionError aPaperThatHeMayLeaveLyingIsNamedAsAnOffer(studio.script.compiler.RoadWordsTest):  expected:<(STORY_ANSWER_ABSENT, WARNING)> but was:<(BIND_INVALID, ERROR)>
+RED  8 20 a second window keeps the first open 2754 ms Tests run: 41,  Failures: 4
+         AssertionError aTableInTheBranchOfItsPaperMissesNobody(studio.script.compiler.RoadPapersTest):  expected:<[]> but was:<[Problem(code=STORY_ROAD_CLOCK, severity=WARNING, message=On the road with KNOWN it is
+         AssertionError markedWordsComeWithTheirMessage(studio.script.compiler.RoadPapersTest):  2: On the road with KNOWN it is 10:02 above this line, and here 00:00 again. Write its minute in front of it., On IF 
+         NoSuchElementException aSecondWindowDoesNotKeepTheFirstOneOpen(studio.script.compiler.RoadWordsTest):  List is empty.
+RED  9 25 overlapping is looked for in the order of the file 2502 ms Tests run: 41,  Failures: 4
+         AssertionError aTableInTheBranchOfItsPaperMissesNobody(studio.script.compiler.RoadPapersTest):  expected:<[]> but was:<[Problem(code=STORY_ROAD_CLOCK, severity=WARNING, message=On the road with KNOWN it is
+         AssertionError markedWordsComeWithTheirMessage(studio.script.compiler.RoadPapersTest):  2: On the road with KNOWN it is 10:02 above this line, and here 00:00 again. Write its minute in front of it., On IF 
+         AssertionError twoSittingsMayStandInTheFileInAnyOrder(studio.script.compiler.RoadWordsTest):  expected:<[]> but was:<[Problem(code=BIND_SITTING_INVALID, severity=ERROR, message=Begins before "Later" is ove
+RED  10 28 a set of one voice is told as a secret 2966 ms Tests run: 41,  Failures: 4
+         AssertionError aTableInTheBranchOfItsPaperMissesNobody(studio.script.compiler.RoadPapersTest):  expected:<[]> but was:<[Problem(code=STORY_ROAD_CLOCK, severity=WARNING, message=On the road with KNOWN it is
+         AssertionError markedWordsComeWithTheirMessage(studio.script.compiler.RoadPapersTest):  2: On the road with KNOWN it is 10:02 above this line, and here 00:00 again. Write its minute in front of it., On IF 
+         AssertionError aPaperThatHeMayLeaveLyingIsNamedAsAnOffer(studio.script.compiler.RoadWordsTest):  expected:<(STORY_ANSWER_ABSENT, WARNING)> but was:<(BIND_INVALID, ERROR)>
+RED  11 40 the lost point is told at the wrong breath 1563 ms Tests run: 9,  Failures: 1
+         AssertionError aPointOnHisCardStaysThereUntilHeSaysIt(studio.script.compiler.SpeechBindingTest):  Expected the char sequence to contain the substring.
+RED  12 43 a paper of a later episode 3168 ms Tests run: 13,  Failures: 1
+         AssertionError aPaperOfALaterEveningIsRefused(studio.script.compiler.QuoteBindingTest):  Expected the char sequence to contain the substring.
+ALIVE 13 44 a quotation at the form itself 3646 ms OK (13 tests)
+ALIVE 14 45 later episodes count their roads 3180 ms OK (13 tests)
+RED  15 46 the longest road is told 2701 ms Tests run: 13,  Failures: 1
+         AssertionError theExampleIsTheShortestRoad(studio.script.compiler.QuoteBindingTest):  Expected the char sequence to contain the substring.
+RED  16 47 on no road is not said 2959 ms Tests run: 13,  Failures: 1
+         AssertionError aLineBehindTheRightConditionIsNeverAlone(studio.script.compiler.QuoteBindingTest):  Expected the char sequence to contain the substring.
+RED  17 48 a road without a signature is sure 2466 ms Tests run: 13,  Failures: 2
+         AssertionError aRoadOnWhichHeNeverSignsIsNamedWithItsBranch(studio.script.compiler.QuoteBindingTest):  Expected the char sequence to contain the substring.
+         AssertionError theExampleIsTheShortestRoad(studio.script.compiler.QuoteBindingTest):  Expected the char sequence to contain the substring.
+RED  18 49 a struck sentence is not on the paper 2020 ms Tests run: 13,  Failures: 1
+         ComparisonFailure aStruckSentenceIsReadOutToo(studio.script.compiler.QuoteBindingTest):  expected:<[]> but was:<[Not on every road does his paper say "knew" here, and without it this line stands alone. For ex
+ALIVE 19 50 the player is a stranger to his own paper 2091 ms OK (13 tests)
+RED  20 51 one of two speakers was there 1942 ms Tests run: 13,  Failures: 10
+         ComparisonFailure theExampleOfThePageForWritersCompiles(studio.script.compiler.QuoteBindingTest):  expected:<[]> but was:<[kit reads out "first" and cannot have seen it. Let kit be there when it is signed, or
+         IllegalArgumentException aRoadOnWhichHeNeverSignsIsNamedWithItsBranch(studio.script.compiler.QuoteBindingTest):  List has more than one element.
+         ComparisonFailure whoeverReadsItOutHasSeenIt(studio.script.compiler.QuoteBindingTest):  she sat beside him expected:<[]> but was:<[nell reads out "first" and cannot have seen it. Let nell be there when it is 
+RED  21 52 the ledger does not count 2064 ms Tests run: 13,  Failures: 1
+         ComparisonFailure whoeverReadsItOutHasSeenIt(studio.script.compiler.QuoteBindingTest):  expected:<[]> but was:<[nell reads out "first" and cannot have seen it. Let nell be there when it is signed, or write a 
+RED  22 53 two papers of one name in a season 2017 ms Tests run: 13,  Failures: 1
+         AssertionError aPaperIsFoundByItsNameAlone(studio.script.compiler.QuoteBindingTest):  Expected the char sequence to contain the substring.
+RED  23 54 two quotations under one line 1980 ms Tests run: 13,  Failures: 1
+         AssertionError whatIsNotThereIsNamedWithTheNearestThing(studio.script.compiler.QuoteBindingTest):  expected:<1> but was:<0>
+ALIVE 24 55 only the shortest page of an answer counts 1924 ms OK (13 tests)
+RED  25 56 a page pushed back is a signed one 1982 ms Tests run: 13,  Failures: 1
+         NoSuchElementException aRoadWithoutTheSentenceIsNamed(studio.script.compiler.QuoteBindingTest):  List is empty.
+RED  26 57 the branch of the form is not watched 1938 ms Tests run: 13,  Failures: 1
+         AssertionError aRoadOnWhichHeNeverSignsIsNamedWithItsBranch(studio.script.compiler.QuoteBindingTest):  Expected the char sequence to contain the substring.
