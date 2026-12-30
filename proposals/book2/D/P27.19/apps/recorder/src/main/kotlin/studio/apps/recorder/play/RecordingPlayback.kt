@@ -98,6 +98,8 @@ internal class RecordingPlayback private constructor(
     private var seeking = false
     private var starting = false
     private var pausing = false
+    private var hasStarted = false
+    private var resumeAllowed = false
     private var completing = false
     private var samplingEnd = false
     private var pauseAfterStart = false
@@ -256,7 +258,7 @@ internal class RecordingPlayback private constructor(
                 player = owner
                 owner.focused = focused
                 owner.output = ::output
-                owner.pauseVoice = { pause(owner, clip) }
+                owner.stopping = { command -> stopping(owner, command) }
                 owner.release = { pause ->
                     if (busy == 0) release(clip, pause) else pendingStop = { release(clip, pause) }
                 }
@@ -265,12 +267,12 @@ internal class RecordingPlayback private constructor(
             }
         }
 
-        private fun pause(owner: RecordingPlayback, clip: VoiceClip) = output {
+        private fun stopping(owner: RecordingPlayback, command: () -> Unit) = output {
             owner.pausing = true
             try {
-                clip.pause()
+                command()
             } catch (failure: Throwable) {
-                // A lost pause reply invalidates both a queued stop and a later close.
+                // A lost pause or silence reply invalidates both a queued stop and a later close.
                 uncertain = true
                 pendingStop = null
                 owner.release = null
@@ -316,7 +318,7 @@ internal class RecordingPlayback private constructor(
     }
 
     private lateinit var output: (() -> Unit) -> Unit
-    private var pauseVoice: (() -> Unit)? = null
+    private lateinit var stopping: (() -> Unit) -> Unit
     private var release: ((Boolean) -> Unit)? = null
     private var claiming = if (soundOn) clip else null
     private val voice = claiming?.claim(track, this)
@@ -336,10 +338,18 @@ internal class RecordingPlayback private constructor(
     override fun play() {
         if (isClosed || seeking || starting || pausing || playing || !visible || !focused) return
         if (reveal != null && (active == null || positionMs >= end)) return
+        if (voice != null && hasStarted) {
+            // The previous span may still be draining, even at its exclusive end.
+            var silent = false
+            resumeAllowed = true
+            stopping { silent = voice.confirmSilence() }
+            if (!silent || !resumeAllowed || isClosed) return
+        }
         cursor.play()
         if (playing && active != null) pressWindow = Any()
         if (playing && voice != null) output {
             starting = true
+            hasStarted = true
             try {
                 voice.play(positionMs, end)
             } catch (failure: Throwable) {
@@ -350,7 +360,7 @@ internal class RecordingPlayback private constructor(
                 starting = false
                 if (pauseAfterStart) {
                     pauseAfterStart = false
-                    if (!isClosed) pauseVoice?.invoke()
+                    if (!isClosed) stopping(voice::pause)
                 }
             }
         }
@@ -391,6 +401,7 @@ internal class RecordingPlayback private constructor(
 
     override fun pause() {
         pressWindow = null
+        resumeAllowed = false
         if (!playing || samplingEnd) return
         // Focus can leave before the transport has installed this start. Its old position is stale.
         if (starting) {
@@ -401,7 +412,7 @@ internal class RecordingPlayback private constructor(
         sampleBeforeStop()
         if (!playing) return
         cursor.pause()
-        pauseVoice?.invoke()
+        if (voice != null) stopping(voice::pause)
     }
 
     private fun sampleBeforeStop() {
@@ -525,7 +536,7 @@ internal class RecordingPlayback private constructor(
         cursor.pause()
         if (cut && voice != null) {
             if (hurried && (queued == null || pressWindow === queued)) output { voice.fadeOut(40) }
-            else pauseVoice?.invoke()
+            else stopping(voice::pause)
         }
         completing = false
         if (isClosed) return

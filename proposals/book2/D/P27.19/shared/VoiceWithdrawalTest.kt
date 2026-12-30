@@ -135,7 +135,7 @@ class VoiceWithdrawalTest : RecordingPlayback.VoiceClip {
         stale()
         assertTrue(sounding)
         selection.withdraw()
-        checkCall(listOf("play 200..<5000", "pause", "play 200..<5000", "pause"))
+        checkCall(listOf("play 200..<5000", "pause", "confirm", "play 200..<5000", "pause"))
     }
 
     @Test fun lossThenWithdrawalDuringStartPausesOnce() {

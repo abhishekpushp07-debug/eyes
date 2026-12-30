@@ -60,12 +60,14 @@ class ResumeVoiceTest {
             val grant = VoiceOwner(VoiceOwner.Kind.RECORDING)
             var sounding = false
             var restoring = false
+            private var resumed = false
             override val positionMs = 400L
             override fun play(fromMs: Long, untilMs: Long) {
                 assertSame(grant, path.current.value)
                 events += "$name play $fromMs..<$untilMs"
                 sounding = true
                 if (!restoring) return
+                resumed = true
                 during = old.hurryAction()
                 if (fault == "nested") {
                     during()
@@ -85,7 +87,7 @@ class ResumeVoiceTest {
             }
             override fun confirmSilence(): Boolean {
                 events += "$name confirm"
-                if (restoring && fault == "confirm") throw stop
+                if (resumed && fault == "confirm") throw stop
                 return !sounding
             }
             override fun release() {
@@ -120,7 +122,7 @@ class ResumeVoiceTest {
         assertFalse("old reveal" in events, "unconfirmed resume revealed a row")
         assertTrue(old.isClosed, "failed resume left a reusable cursor")
         val cuts = listOf("old pause", "old confirm", "old release")
-        val retired = listOf("old play 200..<5000", "old pause", "old play 400..<5000") +
+        val retired = listOf("old play 200..<5000", "old pause", "old confirm", "old play 400..<5000") +
             cuts.take(when (fault) {
                 "pause" -> 1
                 "confirm" -> 2
