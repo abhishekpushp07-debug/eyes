@@ -5,8 +5,11 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import studio.engine.CallStory.Companion.atHome
+import studio.engine.CallStory.Companion.ended
 import studio.engine.CallStory.Companion.event
+import studio.engine.CallStory.Companion.inChat
 import studio.engine.CallStory.Companion.maa
+import studio.engine.CallStory.Companion.onTheLine
 import studio.engine.CallStory.Companion.option
 import studio.engine.CallStory.Companion.ravi
 import studio.engine.CallStory.Companion.says
@@ -93,6 +96,34 @@ internal class RingEdgeTest {
         }
     }
 
+    /**
+     * The phone dies while she speaks. A save does not say where he was before: the page under the call does, as soon as the
+     * phone is back, and then the call takes him on the line again. Without a page he is nowhere, and the story still goes on.
+     */
+    @Test
+    fun aCallThatOutlivesThePhoneTakesHimBackToThePageUnderIt() {
+        val words = listOf(onTheLine, ravi.says("Yes?"), ravi.says("Come home"), ended(), atHome, maa.says("Dinner?"))
+        val story = CallStory(listOf(inChat, event("incoming")) + words)
+        val (point, step) =
+            CallLoop(story).use { v ->
+                v.untilRinging()
+                v.answer()
+                v.untilRow(FIRST_WORD)
+                v.loop.snapshot() to v.step
+            }
+        for (page in listOf(CallLoop.chat, CallLoop.home, null)) {
+            CallLoop(story, point, step).use { v ->
+                assertEquals(CallLoop.line, v.screen.focus)
+                if (page != null) v.now { focus(page) }
+                v.answer()
+                assertIs<CallState.Connected>(v.call)
+                v.until { call == CallState.Idle }
+                assertEquals(page, v.screen.focus)
+                v.finish()
+            }
+        }
+    }
+
     private fun says(
         text: String,
         at: String,
@@ -102,6 +133,7 @@ internal class RingEdgeTest {
         const val ASKED = 0
         const val ONE = 1
         const val RINGOUT = 1
+        const val FIRST_WORD = 2
         const val NINE_S = 9
         const val NINE = 9_000L
         const val THREE = 3_000L
