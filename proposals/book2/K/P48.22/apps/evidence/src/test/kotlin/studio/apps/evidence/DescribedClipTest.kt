@@ -337,6 +337,40 @@ class DescribedClipTest {
         }
     }
 
+    @Test fun onlyADrawQueuedDuringDepartureStopsTheMoveAndSurvivesAStalePress() {
+        for (action in listOf("NEXT", "Second change")) for (replace in listOf(false, true)) {
+            with(ClipRoute(ClipForm.MOMENT, small = false)) {
+                tap("DESCRIPTION", "First change", "ARM")
+                val menu = buttons()
+                val move = findButton(menu, action)
+                val stale = findButton(menu, "CONFIRM")
+                val before = queue()
+                var replacement: (() -> List<ClipButton>?)? = null
+                afterCancel = {
+                    afterCancel = {}
+                    assertNull(before())
+                    if (replace) replacement = queue()
+                    stale.activate()
+                    move.activate()
+                }
+                move.activate()
+                assertNull(before())
+                assertNull(answer.preview)
+                val frame = if (replace) 13 else if (action == "NEXT") 14 else 68
+                assertEquals(frame, player.frame())
+                assertEquals(if (frame == 68) 75 else 25, engine.stillFrame())
+                stale.activate()
+                val fresh = if (replace) checkNotNull(replacement?.invoke()) else buttons()
+                assertNull(replacement?.invoke())
+                findButton(fresh, "ARM").activate()
+                stale.activate()
+                assertEquals(0, confirmations)
+                tap("CONFIRM")
+                assertEquals(Moment(clip.assetId, frame), sent.single())
+            }
+        }
+    }
+
     @Test fun aReplacementDuringPresentationOrDepartureStopsTheOldMenuAndMove() {
         for (action in listOf(null, "NEXT", "Second change")) with(ClipRoute(ClipForm.MOMENT, small = false)) {
             tap("DESCRIPTION", "First change")

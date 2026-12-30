@@ -58,6 +58,8 @@ presentation, including fallback or a return to the same frame. For a delayed dr
 queueButtons(displayed, state) when scheduling and enqueue the returned callback. On delivery,
 publish a non-null result immediately. Null means discard the draw and leave the host untouched.
 A cover, close, action or newer draw retires pending work. A callback can publish only once.
+A move discards a draw queued before the press. If cancellation queues a replacement during
+departure, that draw survives and the move stops. Retained presses cannot discard that draw.
 Queuing a redraw during a lazy read stops the old traversal on that read, even on the same visit.
 The interrupted direct call returns no controls. Keep the newer draw queued. If a cover intervenes,
 discard both draws and schedule a fresh presentation after dismissal. The reader must select
