@@ -38,6 +38,7 @@ import studio.apps.evidence.objectviewer.LocalObjectAllowance
 import studio.apps.evidence.objectviewer.LocalObjects3dEnabled
 import studio.engine.session.Intent
 import studio.engine.session.SaveHealth
+import studio.engine.session.SessionNotice
 import studio.engine.session.SessionState
 import studio.engine.session.SessionStatus
 import studio.kernel.WallClock
@@ -204,6 +205,11 @@ private fun SessionContent(
     val fault by remember(state) { derivedStateOf { state.value.faultCode() } }
     val notice by remember(state) { derivedStateOf { state.value.notice } }
     val health = remember(state) { derivedStateOf { state.value.saveHealth } }
+    // A corrected story has ended his game and begins it anew. What he laid out in the old one is no work of the new one.
+    val tables = LocalToolMemory.current
+    LaunchedEffect(session, notice) {
+        if (notice == SessionNotice.EPISODE_RESTARTED_BY_UPDATE) tables?.forget(session.state.value.episode.title)
+    }
     val code = fault
     if (code != null) {
         Box(Modifier.fillMaxSize().safeTop().safeBottom()) {
