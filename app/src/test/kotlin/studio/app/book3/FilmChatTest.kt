@@ -17,6 +17,7 @@ import studio.app.SlicePlayer
 import studio.app.disturb
 import studio.app.labels
 import studio.app.openTool
+import studio.app.tapAt
 import studio.engine.session.PackSource
 import studio.engine.world.EpisodeKey
 import studio.kernel.Outcome
@@ -118,7 +119,7 @@ internal class FilmChatTest {
         settle()
         assertEquals("When has the man with the hat left?", state.interaction?.prompt)
         val line = row()
-        picture("street-poster") { named("0:10").parent?.boundsInWindow ?: line }
+        picture("street-poster") { line.copy(bottom = line.top + line.width * SHAPE) }
         assertNull(page())
         return line
     }
@@ -131,7 +132,7 @@ internal class FilmChatTest {
     }
 
     private fun SlicePlayer.touched() {
-        press("the film", all(ROW).single())
+        activity.tapAt(row().center, "the film") { settle() }
         wait("its page") { page() != null && strips().size == 1 }
     }
 
@@ -162,6 +163,7 @@ internal class FilmChatTest {
 
     private companion object {
         const val ROW = "Video 0:10"
+        const val SHAPE = 9f / 16
         const val PLAY = "Play"
         const val PAUSE = "Pause"
     }
@@ -179,7 +181,7 @@ private class HeardPacks(
         packs.episode(key).map { pack ->
             val table = FilmTable.TABLE.of(pack)?.takeIf { key.title == TitleId("p54") } ?: return@map pack
             val line = HeardLine(HEARD_AT, HEARD_AT + HEARD_AT, HEARD)
-            val films = table.films.map { if (it.id.value == "street") it.copy(words = it.words.copy(heard = listOf(line))) else it }
+            val films = table.films.map { film -> film.copy(words = film.words.copy(heard = listOf(line))) }
             pack.copy(direction = pack.direction + ("films" to FilmTable.TABLE.encode(table.copy(films = films))))
         }
 }

@@ -1,7 +1,6 @@
 package studio.app.book3
 
-import android.os.SystemClock
-import android.view.MotionEvent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
@@ -13,6 +12,7 @@ import org.robolectric.annotation.Config
 import studio.app.ActivityFrames
 import studio.app.SlicePlayer
 import studio.app.openTool
+import studio.app.tapAt
 import studio.engine.world.Item
 import studio.script.model.ir.Body
 import studio.script.model.ir.OpContext
@@ -148,14 +148,8 @@ internal class FilmEveningTest {
         y: Float,
     ) {
         val box = named(picture).boundsInWindow
-        val down = SystemClock.uptimeMillis()
-        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
-            val now = SystemClock.uptimeMillis()
-            val at = MotionEvent.obtain(down, now, action, box.left + box.width * x, box.top + box.height * y, 0)
-            root.dispatchTouchEvent(at)
-            at.recycle()
-            settle()
-        }
+        activity.tapAt(Offset(box.left + box.width * x, box.top + box.height * y), "a place in $picture") { settle() }
+        settle()
     }
 
     private companion object {
