@@ -3,9 +3,11 @@ package studio.ui.phone
 import studio.engine.director.DirectorMode
 import studio.engine.session.Intent
 import studio.engine.world.Item
+import studio.kernel.AppId
 import studio.kernel.StoryInstant
 import studio.script.model.ir.Body
 import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.SysEvent
 import studio.ui.phone.NoticePlayback.Companion.app
 import studio.ui.phone.NoticePlayback.Companion.chat
@@ -172,7 +174,7 @@ internal class DirectorNoticesTest {
     }
 
     @Test
-    fun externalNoticesDismissInPlaceWithoutBlockingTheNextMessage() {
+    fun externalNoticesLeadToTheirAppWithoutBlockingTheNextMessage() {
         val fields = mapOf("app" to "Journal", "text" to "From desk “New”")
         val external = Op.Sys(SysEvent("app.notice", fields), StoryInstant(360L))
         NoticePlayback(listOf(Op.Enter(chat), external, same), follow = true).use { playback ->
@@ -183,7 +185,9 @@ internal class DirectorNoticesTest {
             assertEquals(1, playback.state.revealed)
             assertEquals(DirectorMode.WAITING_FOCUS, playback.state.mode)
             val dismissed = mutableSetOf<Long>()
-            first.context.tap({ error("External apps never navigate") }, { dismissed.add(it) })
+            val opened = mutableListOf<OpContext>()
+            first.context.tap(opened::add, { dismissed.add(it) })
+            assertEquals<List<OpContext>>(listOf(OpContext.InApp(AppId("journal"))), opened)
             val remaining = playback.select(dismissed = dismissed)
             assertEquals(NoticeTarget.Open(chat), remaining.notices.single().context)
             assertEquals("Hi there", remaining.notices.single().preview)

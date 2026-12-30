@@ -1,21 +1,20 @@
 package studio.apps.calls
 
-import studio.engine.director.DirectorMode
 import studio.engine.director.TimePolicy
 import studio.engine.query.callOptions
 import studio.engine.session.CallState
 import studio.engine.session.SessionState
 import studio.engine.session.call
-import studio.engine.session.callScript
-import studio.kernel.ThreadId
+import studio.engine.session.callLine
 import studio.script.model.CallRole
 import studio.script.model.Contact
 import studio.script.model.ContactKind
 import studio.script.model.ir.AssetRef
 import studio.script.model.pack.TitlePack
+import studio.ui.phone.clock.burning
+import studio.ui.phone.clock.passable
 import studio.ui.phone.plugin.PhoneImage
 import studio.ui.phone.plugin.maskedNumber
-import kotlin.math.floor
 
 /** Who is on the other end, as the player knows them. A stranger is a masked number without a face. */
 internal data class Caller(
@@ -23,60 +22,36 @@ internal data class Caller(
     val photo: PhoneImage? = null,
 )
 
-/** A ringing phone as the story has told it so far. [line] is where the call will be heard. */
+/** A ringing phone as the story has told it so far. */
 internal data class Ring(
     val caller: Caller,
     val video: Boolean,
     val offer: RingOffer,
-    val line: ThreadId? = null,
-    val fuse: RingFuse? = null,
+    val time: CallTime = CallTime(),
 )
 
-/** The part of a ring that is gone, and the time that is left. Without [leftMs] it stands still. */
-internal data class RingFuse(
-    val spent: Float,
-    val leftMs: Long?,
-) {
-    fun after(ms: Long): Float =
-        if (leftMs ==
-            null
-        ) {
-            spent
-        } else {
-            (spent + (FULL - spent) * ms / leftMs.coerceAtLeast(SHORTEST)).coerceIn(EMPTY, FULL)
-        }
-
-    companion object {
-        const val DOTS = 3
-        private const val EMPTY = 0f
-        private const val FULL = 1f
-        private const val SHORTEST = 1L
-
-        fun of(
-            totalMs: Long,
-            leftMs: Long,
-        ) = RingFuse((FULL - leftMs.toFloat() / totalMs.coerceAtLeast(SHORTEST)).coerceIn(EMPTY, FULL), leftMs)
-
-        /** Three dots, one after another. [whole]: a dot is full or it is not. */
-        fun dot(
-            index: Int,
-            spent: Float,
-            whole: Boolean,
-        ): Float = (spent * DOTS - index).coerceIn(EMPTY, FULL).let { if (whole) floor(it) else it }
-    }
-}
+/** The time of the question on the line. [runs] by itself, or [waits] for his hand where he has switched the clocks off. */
+internal data class CallTime(
+    val runs: TimePolicy.Deadline? = null,
+    val waits: TimePolicy.Deadline? = null,
+)
 
 internal fun SessionState.ring(title: TitlePack): Ring? {
     val ringing = call as? CallState.Ringing ?: return null
     val contact = title.cast.contacts.firstOrNull { it.id == ringing.from } ?: return null
-    return Ring(title.caller(contact), ringing.video, ringOffer(), callScript?.call?.thread, ringFuse())
+    return Ring(title.caller(contact), ringing.video, ringOffer(ringing.answers), callTime())
 }
 
-/** Without a choice only one thing can happen to a ring that has words behind it: somebody picks up. */
-private fun SessionState.ringOffer(): RingOffer {
+/**
+ * Without a choice only one thing can happen to a ring that somebody can take: he picks up. Where the story asks about it
+ * on an ordinary sheet, the sheet decides and not the hand.
+ */
+private fun SessionState.ringOffer(answers: Boolean): RingOffer {
     val acts = CallRole.entries.associateWith { role -> callOptions(role).map { RingAct(role, it) } }
     if (acts.values.all { it.isEmpty() }) {
-        return RingOffer(answer = callScript?.let { RingAct(CallRole.Answer) })
+        val asked = interaction?.context
+        val free = answers && (asked == null || asked == callLine)
+        return RingOffer(answer = RingAct(CallRole.Answer).takeIf { free })
     }
     return RingOffer(
         interaction?.index,
@@ -86,12 +61,9 @@ private fun SessionState.ringOffer(): RingOffer {
     )
 }
 
-/** No fuse when nothing runs out: the story waits, or the player has switched the clocks off. */
-internal fun SessionState.ringFuse(): RingFuse? {
-    val deadline = director.deadline?.takeIf { it.interaction == interaction?.index } ?: return null
-    if (director.timePolicy == TimePolicy.Untimed) return null
-    val left = deadline.remainingMs.takeUnless { director.mode == DirectorMode.PAUSED }
-    return RingFuse.of(deadline.totalMs, deadline.remainingMs).copy(leftMs = left)
+internal fun SessionState.callTime(): CallTime {
+    val here = { time: TimePolicy.Deadline -> time.interaction == interaction?.index }
+    return CallTime(director.burning?.takeIf(here), director.passable?.takeIf(here))
 }
 
 internal fun TitlePack.caller(contact: Contact): Caller {

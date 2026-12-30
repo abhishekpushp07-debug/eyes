@@ -1,0 +1,60 @@
+Breaks of s09-b-p6309a.json at 456cbe156, stopped for the pause of 29 December. What is not listed did not run.
+unbroken: {} ['66 tests']
+RED | 08 no nearest clip is named | aClipThatNobodyShowsIsNamed
+RED | 08 answers are not checked | anAnswerNamesAThingThatIsThere
+RED | 10 the writer's own numbers do not replace the words | whatTheWriterCountsHimselfTakesThePlaceOfTheWords; everyNumberAndEverySymbolStandsWithItsLineAndItsPart
+RED | 10 the first count stands | aTimeOfDayIsNoCountAndTheLastCountStands
+RED | 01 fewer than nobody | aBroadcastComesBackEqualAndItsEffectsHaveTheNamesAWriterTypes
+RED | 27 a pack with a message for later is as old as any | aPackWithAMessageSetForLaterAsksForAReaderThatWaits
+RED | 09 a later message does not save the first | aChangeWithoutARowIsOneOfTheLastWords
+RED | 12 a Hindi line without its time | everyLanguageSaysTheSameFacts
+GREEN | 08 what cannot be proven stops the build | 
+RED | 29 another heading | theMessageStandsFurtherUpInTheSameChat
+RED | 34 a word belongs to two places | aNumberIsNeverSmallerThanWhatThePlayerCanCount
+RED | 27 two blocks for one message | onlyAMessageWithAMinuteCanWait
+GREEN | 08 every showing of a clip must come, not one | 
+GREEN | 08 comment() takes a post | 
+RED | 10 found before own | whatTheWriterCountsHimselfTakesThePlaceOfTheWords
+RED | 10 a vowel sign ends a word | aVowelSignIsAPartOfItsWord
+RED | 27 new tables forget the message for later | aPackWithAMessageSetForLaterAsksForAReaderThatWaits
+GREEN | 09 changes in a chat count too | 
+GREEN | 08 leaves of a set in a set | 
+RED | 29 a later message | theMessageStandsFurtherUpInTheSameChat
+RED | 34 a paper shown whole | aBlockIsOnlyForALongPaper
+RED | 27 somebody types it | nobodyTypesWhatSendsItself
+GREEN | 08 the example is not the shortest road | 
+RED | 08 post() takes a comment | anAnswerNamesAThingThatIsThere
+RED | 10 the opening is not read | aNoticeHasOnePart; everyNumberAndEverySymbolStandsWithItsLineAndItsPart
+RED | 10 a vowel sign starts a word | aVowelSignIsAPartOfItsWord
+RED | 27 a pack that hides it is read | aPackWithAMessageSetForLaterAsksForAReaderThatWaits
+GREEN | 09 anybody changes anybody | 
+RED | 29 a voice message gets words | onlyTheWriterBringsNewWordsAndOnlyForWords
+RED | 34 the last word may go on | aNumberIsNeverSmallerThanWhatThePlayerCanCount
+RED | 27 a dated line | onlyAMessageWithAMinuteCanWait
+NO BUILD | 29 another writer | o/script/compiler/check/EditRules.kt:65:40 Unsafe call on receiver of nullable type 'Contact?'. Consider using a safe call '?.' or non-null asserted call '!!.'.
+RED | 08 no example for some roads | aClipThatOnlySomeRoadsBringIsNotEnough
+RED | 08 no nearest comment is named | anAnswerNamesAThingThatIsThere
+RED | 10 a line with reactions alone | everyNumberAndEverySymbolStandsWithItsLineAndItsPart
+RED | 10 a time of day is a count | aTimeOfDayIsNoCountAndTheLastCountStands
+GREEN | 09 a change reaches another page | 
+RED | 34 the first words do not count | aNumberIsNeverSmallerThanWhatThePlayerCanCount
+RED | 27 set in the minute it goes | nothingIsSetAfterItWent
+NO BUILD | 34 two numbers for one word | ipt/compiler/check/FindRules.kt:45:46 Unsafe call on receiver of nullable type 'List<String>?'. Consider using a safe call '?.' or non-null asserted call '!!.'.
+RED | 08 a clip nobody shows | aClipThatNobodyShowsIsNamed
+GREEN | 08 the line of the question, not of the option | 
+RED | 10 beats count from 0 | aStoryWithoutTheWordCountsByHand; everyNumberAndEverySymbolStandsWithItsLineAndItsPart; aNumberThatWouldNeverComeIsRefused
+RED | 10 no lakhs | onlyANumberBeforeTheTitlesWordIsACount; aTimeOfDayIsNoCountAndTheLastCountStands
+RED | 09 a change reaches later lines | aChangeWithoutARowIsOneOfTheLastWords
+RED | 29 no new words | theLineTellsOfAChangeAndBringsTheWords
+RED | 27 half a day before midnight | aClockAloneIsTheLastOneBeforeTheMessageGoes
+RED | 08 a film in a message shows no clip | aFilmInAMessageShowsItsClipToo
+RED | 08 nothing inside a set | anAnswerNamesAThingThatIsThere
+RED | 10 a notice has no part | aNoticeHasOnePart; everyNumberAndEverySymbolStandsWithItsLineAndItsPart
+RED | 10 no thousands | onlyANumberBeforeTheTitlesWordIsACount; aTimeOfDayIsNoCountAndTheLastCountStands
+RED | 09 the row of the writer is not read | aPictureIsThereWhileItsReelIsUp; aPlaceInAClipIsAnAnswerWhileTheReelIsUp
+RED | 34 two blocks for one paper | aBlockIsOnlyForALongPaper
+   also red: {'SocialFairPlayTest'}
+GREEN | 08 the first option for every row | 
+RED | 10 a number outside the broadcast | aNumberThatWouldNeverComeIsRefused
+RED | 10 capitals of the count word | onlyANumberBeforeTheTitlesWordIsACount
+RED | 09 the first change stands | wordsAreAnAnswerWhileTheyStandThere

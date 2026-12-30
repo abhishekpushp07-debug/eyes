@@ -40,6 +40,7 @@ import studio.ui.phone.NoticePlayback.Companion.sender
 import studio.ui.phone.shell.AskedPermission
 import studio.ui.phone.shell.askedPermission
 import studio.ui.phone.shell.permission
+import studio.ui.phone.shell.wordsBefore
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -149,6 +150,23 @@ internal class AskedPermissionTest {
             assertNull(asked.permission(SysEvent("perm.request", mapOf("perms" to " ")), "Ticket"))
             assertTrue(Watch.devices(frame).isEmpty())
         }
+
+    /** The dialog covers the page on which it stood, and it is what the request is about. */
+    @Test
+    fun whatTheAppShowedRightBeforeStandsInTheDialog() {
+        val fields = mapOf("app" to "Ticket", "text" to "Trip card “Summer” · Ona, Rask · still valid")
+        val asked = Item.Pill(8, null, request)
+        val rows = listOf(Item.Pill(7, null, SysEvent("app.notice", fields)), asked)
+        val lines = rows.wordsBefore(1, "Ticket")
+        assertEquals(listOf("Trip card “Summer”", "Ona, Rask · still valid"), lines)
+        assertEquals(emptyList(), rows.wordsBefore(1, "Weather"), "another app has shown it")
+        assertEquals(emptyList(), listOf(asked).wordsBefore(0, "Ticket"))
+        val dialog = AskedPermission("Ticket", WANTS, ASKS, persistentListOf("Allow", "Not now"), lines)
+        withShell({ StudioTheme { askedPermission(dialog, {}) {} } }) { view ->
+            val all = lines + WANTS + ASKS
+            assertEquals(1, view.shellText().count { text -> all.all { it in text } }, "it is read out in one go")
+        }
+    }
 
     @Test
     fun whoAllowsItOpensTheWindowForWhatComesAndForNothingThatStoodThere() =

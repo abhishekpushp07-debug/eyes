@@ -23,8 +23,10 @@ import kotlinx.coroutines.delay
 import studio.engine.query.ArgumentView
 import studio.engine.query.ComparisonFeedback
 import studio.engine.query.argumentFiles
+import studio.engine.query.routeAnswer
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.engine.vm.Input
 import studio.script.model.LexKeys
 import studio.script.model.ir.Target
 import studio.surfaces.answer.answerAction
@@ -61,6 +63,16 @@ internal class CompareScene(
         target: Target,
     ) {
         if (kit.session.state.value === state) host.submit(target)
+    }
+
+    /** The host closes the tool with whatever it is handed. What no option speaks of stays here, and so does all that lies on the table. */
+    fun answer(
+        kit: CompareKit,
+        target: Target,
+        miss: (SessionState) -> Unit,
+    ) {
+        val input = Input.Submit(request.interaction.index, target)
+        kit.session.routeAnswer(state, input, miss) { host.submit(it.target) }
     }
 }
 

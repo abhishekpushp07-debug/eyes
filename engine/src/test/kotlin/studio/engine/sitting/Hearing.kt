@@ -16,6 +16,7 @@ import studio.script.model.ir.Resolution
 import studio.script.model.ir.SysEvent
 import studio.script.model.story.Sitting
 import studio.script.model.story.Sitting.MoveKind
+import kotlin.test.assertNotNull
 
 /** What every question here may be about. The last sentence is only said when an outcome says it. */
 internal val closed = ClaimId("closed")
@@ -48,6 +49,8 @@ internal fun hearing(
     vararg rounds: Round,
     before: List<Op> = emptyList(),
     floor: ContactId? = null,
+    showActions: Boolean = true,
+    seat: (Sitting.Seat) -> Sitting.Seat = { it },
 ): Room {
     val opening =
         listOf(
@@ -64,8 +67,10 @@ internal fun hearing(
             "choice.${ops.indexOf(Op.Ask(ask))}" to
                 JsonObject(claimNotes + round.note)
         }
+    val plain = sitting(OPENING, ops.lastIndex, moves)
     val sitting =
-        sitting(OPENING, ops.lastIndex, moves).copy(
+        plain.copy(
+            seats = plain.seats.map(seat),
             floors =
                 listOfNotNull(
                     floor?.let {
@@ -73,8 +78,15 @@ internal fun hearing(
                     },
                 ),
         )
-    return Room(ops, rounds.map { it.ask() }, notes, sittings = mapOf("first" to sitting))
+    return Room(ops, rounds.map { it.ask() }, notes, sittings = mapOf("first" to sitting), showActions = showActions)
 }
+
+/** Every mark on the record, with its number. */
+internal fun Room.marks(revealed: Int = world.seq): List<String> =
+    assertNotNull(view(revealed))
+        .record.lines
+        .filter { it.mark != null }
+        .map { "${it.mark}|${it.text}" }
 
 /** The writer's notes under a question that asks about all three. */
 internal val claimNotes: JsonObject =

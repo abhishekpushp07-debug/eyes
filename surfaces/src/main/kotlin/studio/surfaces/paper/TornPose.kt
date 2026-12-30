@@ -74,7 +74,7 @@ internal class TornFit(
     fun laid(): TornPose = released(clear(TornPose.CLOSED), FARTHEST)
 
     /** A piece can be named as soon as it lies against the held one, whether it fits or not. */
-    fun lies(pose: TornPose): Boolean = touch(pose)?.let { pose.away - it.rest <= TOUCHING } == true
+    fun lies(pose: TornPose): Boolean = touch(pose)?.let { abs(pose.away - it.rest) <= TOUCHING } == true
 
     fun closed(pose: TornPose): Boolean = halves && pose == TornPose.CLOSED
 

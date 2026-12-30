@@ -10,6 +10,9 @@ import studio.engine.director.DirectorState
 import studio.engine.director.Notice
 import studio.engine.director.NoticeKind
 import studio.engine.director.RevealedWorld
+import studio.engine.edit.held
+import studio.engine.edit.readable
+import studio.engine.edit.reads
 import studio.engine.search.GroupLabelIndex
 import studio.engine.search.allowedSearchOptions
 import studio.engine.search.submitSearchOption
@@ -35,14 +38,8 @@ import java.lang.ref.WeakReference
 public fun RevealedWorld.incomingMessages(): PersistentMap<ThreadId, PersistentList<Int>> = incoming
 
 /** A notification can precede disclosure. Keep its badge out of incomingMessages and search. */
-public fun SessionState.unreadCount(thread: ThreadId): Int {
-    val waiting = director.waitingIn(thread)
-    val active =
-        waiting != null &&
-            view.raw.cast.threads
-                .any { it.id == thread && it.kind.acceptsNotices() }
-    return view.incomingMessages().unread(thread, readThrough[thread]?.toLong() ?: Long.MIN_VALUE, active)
-}
+public fun SessionState.unreadCount(thread: ThreadId): Int =
+    view.incomingMessages().unread(thread, readThrough[thread]?.toLong() ?: Long.MIN_VALUE, brings(thread) == true)
 
 internal fun ThreadKind.acceptsNotices(): Boolean = this != ThreadKind.APP && !silent()
 
@@ -129,13 +126,7 @@ private fun List<Item>.received(
     val rows = earlier.builder()
     for (position in start until size) {
         val item = this[position]
-        val sender =
-            when (item) {
-                is Item.Bubble -> item.from
-                is Item.Deleted -> item.from
-                else -> continue
-            }
-        if (sender != player) rows.add(item.seq)
+        if (item.receivedBy(player)) rows.add(item.seq)
     }
     return rows.build()
 }
@@ -165,7 +156,7 @@ internal fun TitleSession.permitsAnswer(
     input: Input.Submit,
     targets: List<Target>,
 ): Boolean {
-    val prompt = frame.interaction ?: return false
+    val prompt = frame.question(input.interaction) ?: return false
     if (prompt.present == Presentation.TOOL && prompt.handsInPieces) {
         return visibleCrossSubmission(frame, input)
     }
@@ -180,7 +171,7 @@ private fun TitleSession.validMessage(
     val target = input.target as? Target.Message ?: return !input.saved && shows(frame, input.target, input.seq)
     val seq = input.seq ?: return false
     if (input.saved && !frame.holdsRow(input, target.thread, seq)) return false
-    return shows(frame, target, seq)
+    return showsRow(frame, target.thread, seq, input.saved)
 }
 
 /** A message inside a phrase, a panel or a set is no more visible than alone. Its row is the one the machine will read. */
@@ -206,14 +197,17 @@ private fun TitleSession.shows(
     }
 }
 
+/** An open message with the words it has now. What he [kept] stands with the words of then, also when it came down since. */
 private fun TitleSession.showsRow(
     frame: SessionState,
     thread: ThreadId,
     seq: Int,
+    kept: Boolean = false,
 ): Boolean {
-    val rows = frame.view.lasting(thread)
-    val row = rows.getOrNull(rows.binarySearchBy(seq) { it.seq }) as? Item.Bubble ?: return false
-    return seq >= FIRST_ARGUMENT_ROW || archiveFragment(frame, thread, row) != null
+    val context = OpContext.InThread(thread)
+    val row = (if (kept) frame.held(thread, seq) else frame.view.readable(context, seq)) ?: return false
+    if (!kept && !frame.view.reads(context, seq)) return false
+    return row.seq >= FIRST_ARGUMENT_ROW || archiveFragment(frame, thread, row) != null
 }
 
 private fun SessionState.holdsRow(

@@ -2,6 +2,7 @@ package studio.surfaces.paper
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -11,6 +12,7 @@ import studio.script.model.story.LampSpot
 import studio.script.model.story.PaperBox
 import studio.script.model.story.PaperLight
 import studio.ui.kit.effects.DeviceTier
+import kotlin.math.abs
 import kotlin.math.sqrt
 
 /** The eye and the finger find the same on a sheet, whatever draws the light. */
@@ -38,6 +40,24 @@ internal class DentTouchTest {
         }
     }
 
+    @Test
+    fun theStillOfAStopIsWhatTheShaderShowsThere() {
+        val stills = PaperLight.entries.associateWith { litPad(DeviceTier.LOW, relief, LampSpot.of(it), SMALL) }
+        for (light in PaperLight.entries) {
+            val shader = litPad(DeviceTier.STANDARD, relief, LampSpot.of(light), SMALL)
+            val apart = stills.mapValues { (_, still) -> shader.apart(still) }
+            assertEquals("$apart", light, apart.minBy { it.value }.key)
+            assertTrue("$light: $apart", apart.getValue(light) < ALIKE)
+        }
+    }
+
+    /** By how much of 255 two pictures of one size differ. */
+    private fun Bitmap.apart(other: Bitmap): Double =
+        (0 until width * height)
+            .map {
+                abs(Color.green(getPixel(it % width, it / width)) - Color.green(other.getPixel(it % width, it / width)))
+            }.average()
+
     /** How lively light and shadow are in a place, measured across the width of a pen's stroke. */
     private fun Bitmap.play(place: PaperBox): Double {
         fun at(
@@ -58,6 +78,8 @@ internal class DentTouchTest {
 
     private companion object {
         const val WIDTH = 480
+        const val SMALL = 240
+        const val ALIKE = 6.0
         const val SEEN = 1.2
         const val SLACK = 0.05
     }

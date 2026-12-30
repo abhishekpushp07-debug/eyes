@@ -28,7 +28,9 @@ public data class LookCost(
     @EncodeDefault val chat: Int = CHAT,
     @EncodeDefault val paper: Int = PAPER,
     @EncodeDefault val picture: Int = PICTURE,
-)
+) {
+    internal fun all(): List<Int> = listOf(chat, paper, picture)
+}
 
 /** `[[exam]]`: the terms on which somebody else's phone lies in the player's hand. */
 @OptIn(ExperimentalSerializationApi::class)
@@ -41,7 +43,7 @@ public data class Exam(
     @EncodeDefault(NEVER) val minutes: Int? = null,
     @EncodeDefault val cost: LookCost = LookCost(),
     /** What is written on the bag. The player reads it. */
-    @EncodeDefault(NEVER) val note: String? = null,
+    @EncodeDefault(NEVER) @Words val note: String? = null,
     /** Whoever answers for the phone and may read the custody page later. */
     @Serializable(with = ContactIdSerializer::class)
     @EncodeDefault(NEVER)
@@ -52,7 +54,7 @@ public data class Exam(
     internal fun fault(): String? =
         when {
             minutes != null && minutes !in VISIT -> "minutes = $minutes must be 1 to 1440, or left out for no limit"
-            minOf(cost.chat, cost.paper, cost.picture) < FREE -> "chat, paper and picture must be 0 or more"
+            cost.all().any { it !in FREE..VISIT.last } -> "chat, paper and picture must be 0 to 1440"
             note?.isLine() == false -> "note must be one line of text"
             else -> null
         }
@@ -76,6 +78,8 @@ public data class ExamTable private constructor(
             exams.repeated(EXAM, Exam::phone) { "phone ${it.phone} has an examination already, keep one row" }
 
     public companion object {
-        public val TABLE: StoryTable<ExamTable> = wholeTable(EXAM, serializer(), ExamTable::faults)
+        /** A picture table: a save keeps what was looked at, and the end of the time as an input. The terms are only read. */
+        public val TABLE: StoryTable<ExamTable> =
+            wholeTable(EXAM, serializer(), ExamTable::faults, picture = true)
     }
 }

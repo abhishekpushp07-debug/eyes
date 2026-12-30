@@ -26,6 +26,9 @@ internal enum class MoveKind {
     CLAIM,
     DECLINE,
     DISMISS,
+
+    /** The player does nothing until the clock of the question has run out. */
+    WAIT,
 }
 
 internal data class OptionKey(

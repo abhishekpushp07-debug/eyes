@@ -8,6 +8,7 @@ import studio.apps.social.feed.Person
 import studio.apps.social.feed.PostFace
 import studio.apps.social.feed.Said
 import studio.apps.social.feed.SmallPrint
+import studio.apps.social.feed.days
 import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
@@ -26,7 +27,7 @@ internal data class About(
     val followers: Long? = null,
 )
 
-/** A post and its day. Without one it stands under the day before it. */
+/** A post and its day. Without one it has the day of the post before it. */
 @Immutable
 internal data class DatedPost(
     val post: PostFace,
@@ -81,8 +82,8 @@ internal sealed interface PageRow {
 /** A diary. The days on which nothing was posted are counted between the others, so that one can see them. */
 internal fun pageRows(posts: List<DatedPost>): List<PageRow> {
     val days = mutableListOf<Pair<StoryDate?, MutableList<PostFace>>>()
-    for ((post, date) in posts) {
-        val same = days.isNotEmpty() && (date == null || date == days.last().first)
+    for ((post, date) in posts.map { it.post }.zip(posts.days { it.date })) {
+        val same = days.isNotEmpty() && date == days.last().first
         if (same) days.last().second += post else days += date to mutableListOf(post)
     }
     return buildList {

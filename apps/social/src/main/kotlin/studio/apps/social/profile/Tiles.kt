@@ -31,6 +31,7 @@ import studio.apps.social.Heading
 import studio.apps.social.KeptMark
 import studio.apps.social.PictureSlot
 import studio.apps.social.SocialWords
+import studio.apps.social.feed.ClipMark
 import studio.apps.social.feed.FeedStyle
 import studio.apps.social.feed.Marked
 import studio.apps.social.feed.PostFace
@@ -98,7 +99,7 @@ private fun Tile(
                             size.minTouchTarget * TALL,
                         ).aspectRatio(shown.ratio.coerceIn(NARROWEST, WIDEST))
                 style.picture(shown.asset, frame.clip(corner).background(Studio.colors.surface3))
-                said.clip?.let { Small(style.words.clip(it)) }
+                said.clip?.let { Marked(style.words.clip(it)) { ClipMark() } }
             }
         }
 
@@ -167,6 +168,7 @@ private fun ShelfCard(
         UprightCard(ringInk(held), { held.part }) {
             CardContent(kept.said.picture?.asset, kept.said.words, picture)
         }
+        kept.said.clip?.let { Marked(words.clip(it)) { ClipMark() } }
         Marked(words[P63Words.KEPT]) { KeptMark() }
         for (change in since) Small(change)
     }

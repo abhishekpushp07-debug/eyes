@@ -40,7 +40,7 @@ pattern = '^\d{2}:\d{2} · (?:At the laundry door|At the station|At the hospital
 # The moment the player may look at a conversation with somebody else's eyes. `text` keeps the words for the row in the chat.
 [[eventPatterns]]
 kind = "watch.seen"
-pattern = '^(?<text>The (?<rule>laptop) is awake\. Our (?<thread>chat) is still open on it\.)$'
+pattern = '^(?<text>The (?<rule>laptop) is awake\. Our (?<thread>chat) (?:is still open on it|stops on it in the middle of my break)\.)$'
 
 [phone]
 owner = "Ona"

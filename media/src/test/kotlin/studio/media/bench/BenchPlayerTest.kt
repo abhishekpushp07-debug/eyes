@@ -151,6 +151,12 @@ class BenchPlayerTest {
         assertTrue(sounds())
         tape.fail()
         assertEquals(ClipPhase.ERROR to 120L, phase to player.positionMs, "A file that breaks off keeps its place")
+        player.open(sound)
+        slot.allowed = false
+        player.play()
+        assertTrue(player.state.value.mute)
+        tape.fail()
+        assertFalse(player.state.value.mute, "no plug brings back a file that is broken")
     }
 
     @Test
@@ -162,13 +168,17 @@ class BenchPlayerTest {
         slot.end()
         assertEquals(ClipPhase.PAUSED, phase)
         assertEquals(0f, tape.gain, "At once, not after the buffer")
+        assertFalse(player.state.value.mute, "it rests, and so does everybody else")
         player.play()
         assertEquals(ClipPhase.PLAYING, phase)
         assertFalse(sounds(), "During the call the strip moves in silence")
+        assertTrue(player.state.value.mute, "and it says so")
         player.pause()
+        assertTrue(player.state.value.mute, "for as long as nothing else is known")
         slot.allowed = true
         player.play()
         assertTrue(sounds())
+        assertFalse(player.state.value.mute)
     }
 
     @Test
@@ -183,12 +193,14 @@ class BenchPlayerTest {
         assertFalse(tape.tape.order.sounding, "A lifted finger starts nothing")
         player.drag(5_100)
         assertFalse(sounds(), "It moves on in silence")
+        assertTrue(player.state.value.mute)
         player.drop()
         slot.allowed = true
         assertFalse(sounds())
         assertEquals(ClipPhase.PAUSED to 5_100L, phase to player.positionMs)
         player.drag(5_200)
         assertTrue(sounds(), "The next touch asks again")
+        assertFalse(player.state.value.mute)
     }
 
     @Test
@@ -210,6 +222,26 @@ class BenchPlayerTest {
         assertEquals(ClipPhase.PLAYING, phase)
         assertFalse(sounds(1_000))
         assertEquals(1_000L - FakeTransport.LAG * 20, player.positionMs)
+    }
+
+    @Test
+    fun aShadowIsNotHeardUntilItSpeaksWhereItIs() {
+        player.open(sound)
+        player.shadow(2_000)
+        assertFalse(sounds(1_000))
+        assertTrue(slot.free, "Nobody else falls silent for it")
+        assertEquals(ClipPhase.PAUSED to 3_000L - FakeTransport.LAG * 20, phase to player.positionMs)
+        player.play()
+        assertTrue(!slot.free && tape.run(20).all { it != 0 }, "The next piece is heard, with no hole and no edge")
+        assertEquals(ClipPhase.PLAYING to 3_020L - FakeTransport.LAG * 20, phase to player.positionMs)
+        player.shadow(9_000)
+        assertTrue(sounds() && player.positionMs < 4_000, "Who speaks is no shadow")
+        for (stop in listOf(player::pause, player::rest)) {
+            player.open(sound)
+            player.shadow(500)
+            stop()
+            assertFalse(tape.tape.order.sounding, "It ends with its page like any other sound")
+        }
     }
 
     @Test

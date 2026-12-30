@@ -149,6 +149,20 @@ internal fun timelineRows(
     }
 }
 
+/** [timelineRows] whose bubbles can get other words, and another height, while they stand there. */
+@Composable
+internal fun wordedRows(
+    rows: Timeline<*>,
+    state: LazyListState,
+    modifier: Modifier,
+    alignment: RowAlignment,
+    content: @Composable (Int) -> Unit,
+) {
+    val now = rememberUpdatedState(rows)
+    val growth = remember(state) { RowGrowth(state, now::value) }
+    CompositionLocalProvider(LocalRowGrowth provides growth) { timelineRows(rows, state, modifier, alignment, content) }
+}
+
 /** A reverse list with spare room cannot scroll. Let only the new slot consume that room gradually. */
 private fun LazyListState.shortEntry(
     rows: Timeline<*>,

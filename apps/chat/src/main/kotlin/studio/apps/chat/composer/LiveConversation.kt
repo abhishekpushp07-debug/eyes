@@ -33,12 +33,16 @@ import studio.apps.chat.media.mediaTheme
 import studio.apps.chat.media.rememberChatMedia
 import studio.engine.director.DirectorMode
 import studio.engine.director.Pace
+import studio.engine.query.Cases
 import studio.engine.session.SessionState
 import studio.kernel.ThreadId
 import studio.script.model.PacingProfile
 import studio.ui.kit.Studio
+import studio.ui.phone.envelope.SealingEnvelope
+import studio.ui.phone.envelope.WaitingEnvelope
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.SurfaceRequest
+import studio.ui.phone.shell.LocalToolAside
 import kotlin.math.roundToLong
 
 private const val NO_DURATION = 0L
@@ -87,6 +91,7 @@ internal fun liveConversation(
                     Box(body) { timeline() }
                 }
                 liveFlight(bounds)
+                SealingEnvelope(playback.session)
             }
         }
     }
@@ -113,9 +118,7 @@ private fun mountedArea(
     // The picker changes the timeline's parent, but the unread position belongs to the whole visit.
     val latest = rememberUpdatedState(timeline)
     val conversation = remember(sender) { movableContentOf { latest.value() } }
-    if (proof != null) {
-        return proof.Conversation(host, sender.service.nudgesEnabled, frame, bottom, conversation)
-    }
+    if (proof != null) return proof.Conversation(host, sender.service.nudgesEnabled, frame, bottom, conversation)
     val rows: @Composable () -> Unit = { mountedTimeline(current.readOnly, host, sender, frame, conversation) }
     sender.liveBottomArea(current, frame, rows) { kind ->
         val style = studioComposerStyle()
@@ -126,7 +129,9 @@ private fun mountedArea(
             }
 
             BottomKind.OPTIONS -> {
-                projected.tray?.let { liveReplies(host, sender, token, it) }
+                projected.tray?.let { tray ->
+                    timedReplies(sender.playback.session, state, style) { liveReplies(host, sender, token, tray) }
+                }
             }
 
             BottomKind.TOOL, BottomKind.PROOF -> {
@@ -180,13 +185,11 @@ private fun pendingStrip(
     state: SessionState,
     sender: LiveSending,
 ) {
-    val interaction = state.interaction ?: return
+    val interaction = state.interaction?.takeUnless { LocalToolAside.current } ?: return
     val kind = interaction.tool ?: interaction.present.name.lowercase()
-    storyStrip(interaction.prompt, studioComposerStyle().text) {
-        if (sender.canOpen(state)) {
-            host.nav.showSurface(SurfaceRequest(kind, interaction))
-        }
-    }
+    val open = { if (sender.canOpen(state)) host.nav.showSurface(SurfaceRequest(kind, interaction)) }
+    if (kind == Cases.ENVELOPE) return WaitingEnvelope(sender.playback.session, state, open)
+    storyStrip(interaction.prompt, studioComposerStyle().text, open)
 }
 
 @Composable

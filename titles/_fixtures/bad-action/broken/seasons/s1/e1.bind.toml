@@ -1,0 +1,23 @@
+# No option names a thing: nobody can answer.
+[[choice]]
+at = "The list lies"
+present = "action"
+
+# Opening a conversation is something a finger can do. One option is enough.
+[[choice]]
+at = "Look for the key"
+present = "action"
+[[choice.option]]
+at = "Ask Rask"
+targets = ['thread(rask)']
+
+# Words and a minute are typed into a tool, and an action has none.
+[[choice]]
+at = "Look for the word"
+present = "action"
+[[choice.option]]
+at = "The word"
+targets = ['text("key")']
+[[choice.option]]
+at = "The hour"
+targets = ['time(09:00,09:03)']

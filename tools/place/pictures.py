@@ -47,7 +47,8 @@ def place_of(kind, facing, way):
     """The other way round: where in the picture this direction lies, or None when it is not in it."""
     side, ahead, up = Matrix.Rotation(math.radians(facing), 3, "Z") @ way
     if kind == "round":
-        x, y = math.atan2(side, ahead) / math.tau + 0.5, house.HORIZON - up / math.hypot(side, ahead) / ROUND_HIGH
+        away = max(math.hypot(side, ahead), 1e-9)  # what is right under his feet is in no strip
+        x, y = math.atan2(side, ahead) / math.tau + 0.5, house.HORIZON - up / away / ROUND_HIGH
     elif ahead <= 0:
         return None
     else:
@@ -69,7 +70,7 @@ def visible(look, eye, way, size):
 
 def region(at, size, finger):
     """The box around the pixels, large enough for a finger, as x, y, width and height from 0 to 1."""
-    if np.ptp(at[:, 0]) > size[0] / 2:  # it lies across the seam of a strip: the larger part counts
+    if size == ROUND and np.ptp(at[:, 0]) > size[0] / 2:  # it lies across the seam: the larger part counts
         left = at[:, 0] < size[0] / 2
         at = at[left] if left.sum() * 2 >= len(at) else at[~left]
     box = []

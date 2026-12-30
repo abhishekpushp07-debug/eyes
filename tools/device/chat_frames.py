@@ -17,13 +17,13 @@ def samples(metric):
     return values
 
 
-def measure(report):
+def measure(report, scenario="ChatScrollBenchmark"):
     matches = [
         item for item in report["benchmarks"]
-        if item["className"] == "studio.benchmark.ChatScrollBenchmark"
+        if item["className"] == f"studio.benchmark.{scenario}"
     ]
     if len(matches) != 1:
-        raise ValueError("Expected one chat benchmark scenario")
+        raise ValueError(f"Expected one {scenario} scenario")
     metrics = matches[0]["sampledMetrics"]
     durations = samples(metrics["frameDurationCpuMs"])
     overruns = samples(metrics["frameOverrunMs"])
@@ -36,9 +36,9 @@ def measure(report):
     return p95, jank
 
 
-def main(tier, path):
+def main(tier, path, scenario="ChatScrollBenchmark"):
     frame_limit, jank_limit = BUDGETS[tier]
-    p95, jank = measure(json.loads(Path(path).read_text(encoding="utf-8")))
+    p95, jank = measure(json.loads(Path(path).read_text(encoding="utf-8")), scenario)
     print(f"{tier} p95_ms={p95:.3f} budget_ms={frame_limit} jank_pct={jank:.3f} budget_pct={jank_limit}")
     return int(p95 > frame_limit or jank > jank_limit)
 

@@ -43,6 +43,15 @@ internal class CallAnswers(
         }
     }
 
+    /** The answers in which a phone rings, dials or was missed. What comes after a ring has no room there. */
+    fun rings(
+        question: Item.Choice,
+        context: Context,
+    ): List<SourceRef> =
+        question.options
+            .filter { option -> beats.split(option.outcome, context).any { it.event?.kind in RINGS } }
+            .map { it.ref }
+
     /** Every road out of the question has hung up. Whoever may walk away from it has not. */
     fun allHangUp(
         question: Item.Choice,
@@ -67,4 +76,8 @@ internal class CallAnswers(
             ResolveMode.RETRY -> option.result != OptionResult.WRONG
             ResolveMode.PATIENCE -> option.result == OptionResult.RIGHT
         }
+
+    private companion object {
+        val RINGS = setOf(EventKinds.CALL_INCOMING, EventKinds.CALL_DIALING, EventKinds.CALL_MISSED)
+    }
 }

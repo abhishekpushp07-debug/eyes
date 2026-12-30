@@ -6,6 +6,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.map
 import studio.apps.chat.live.ChatPlayback
 import studio.apps.chat.media.RIDE_SHARE
 import studio.apps.chat.media.RIDE_UPDATE
@@ -15,6 +19,8 @@ import studio.kernel.Lexicon
 import studio.kernel.ThreadId
 import studio.script.model.LexKeys
 import studio.script.model.ir.Body
+import studio.script.model.ir.OpContext
+import studio.script.model.story.Edit
 
 private const val FIRST_EPISODE = 1
 private const val FIRST_ROW = 1
@@ -41,9 +47,23 @@ internal fun rememberEarlierEpisodes(
 ): List<HistoryItem>? {
     if (playback?.hasEarlierEpisodes != true) return emptyList()
     var rows by remember(playback, thread) { mutableStateOf<List<HistoryItem>?>(null) }
-    LaunchedEffect(playback, thread) { rows = playback.earlierEpisodes(thread) }
+    LaunchedEffect(playback, thread) {
+        playback.session.state
+            .map { it.view.items(OpContext.InThread(thread)) }
+            .distinctUntilChangedBy { it.size }
+            .map { rows -> rows.count(Item::changesAnother) }
+            .distinctUntilChanged()
+            .collectLatest {
+                val now = playback.earlierEpisodes(thread)
+                if (rows == null || now.isNotEmpty()) rows = now
+            }
+    }
     return rows
 }
+
+/** A line of tonight can change a message of an earlier evening. Then that evening has to be read again. */
+private val Item.changesAnother: Boolean
+    get() = this is Item.Pill && (event.kind == Edit.EDITED || event.kind == Edit.DELETED)
 
 /** An old attachment belongs to a different pack. Never resolve its local address in the active episode. */
 internal fun Body.earlierText(words: Lexicon): String =

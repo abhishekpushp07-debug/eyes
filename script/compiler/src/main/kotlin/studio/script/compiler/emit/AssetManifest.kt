@@ -7,6 +7,7 @@ import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.script.compiler.bind.BindingBlock
 import studio.script.compiler.bind.BindingFile
+import studio.script.compiler.bind.NamedAsset
 import studio.script.compiler.bind.SoundsBinding
 import studio.script.compiler.bind.StoryTables
 import studio.script.compiler.bind.assets
@@ -15,6 +16,7 @@ import studio.script.compiler.read.TitleSource
 import studio.script.compiler.read.TitleWalker
 import studio.script.compiler.read.TomlSource
 import studio.script.model.StatusIndicator
+import studio.script.model.story.BenchRows
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -32,6 +34,9 @@ public data class AssetFile(
     val sha256: String,
     val facts: AssetFacts,
 ) {
+    /** The large size of a film. It is never installed with the game. */
+    internal val large: Boolean get() = kind == "clip" && path.endsWith(".large.mp4")
+
     public val id: String get() = path.substringAfterLast('/').substringBeforeLast('.')
 
     public fun matches(name: String): Boolean = name == id || name == path || name == path.substringAfterLast('/')
@@ -63,28 +68,48 @@ public data class AssetManifest(
             tables: StoryTables,
         ): AssetManifest {
             val problems = mutableListOf<Problem>()
-            val refs = references(source, problems) + named(source, tables)
+            val named = named(source, tables)
+            val plain = references(source, problems)
+            val refs = plain + named.map { it.id }
             val dir = source.titleDir
             val files = collectFiles(dir, problems)
-            val missing = refs.filterTo(sortedSetOf()) { name -> files.none { it.matches(name) } }
+            val missing = plain.filterTo(sortedSetOf()) { name -> files.none { it.matches(name) } }
+            named.filter { files.of(it) == null }.mapTo(missing) { it.id }
             val alone = files.filter(AssetFile::isLarge).associateBy { it.id.removeSuffix(LARGE) } - files.map { it.id }
             for (name in missing + alone.keys) problems.add(absent(name, alone[name]))
             val hashes = mutableSetOf<String>()
             for (file in files) {
                 val ref = SourceRef(file.path, FIRST)
                 if (refs.none(file::serves)) {
-                    problems.add(Problem(ProblemCode.ASSET_UNUSED, Severity.WARNING, "Unused asset", ref))
+                    problems.add(Problem(ProblemCode.ASSET_UNUSED, Severity.WARNING, unused(file), ref))
                 }
                 if (!hashes.add(file.sha256)) {
                     problems.add(Problem(ProblemCode.ASSET_DUPLICATE, Severity.WARNING, "Duplicate asset", ref))
                 }
                 fileLimits(file, files, problems)
             }
-            seasonLimit(source, files)?.let(problems::add)
+            problems.addAll(installedLimits(source, files) + strays(dir))
             return AssetManifest(files, missing, problems)
         }
     }
 }
+
+private fun strays(dir: Path): List<Problem> =
+    TitleWalker.strays(dir).map { file ->
+        val home = homes[file.extension.lowercase()]?.let { "Such a file lies at $it" } ?: "docs/assets.md has the list"
+        val message = "Nothing in the game can find this file: its folder, name or ending is wrong. $home"
+        val ref = SourceRef(dir.relativize(file).invariantSeparatorsPathString, FIRST)
+        Problem(ProblemCode.ASSET_INVALID, Severity.ERROR, message, ref)
+    }
+
+private val homes =
+    mapOf(
+        "webp" to "assets/img/e<N>/<name>.webp",
+        "ogg" to "assets/audio/voice/e<N>/<name>.ogg",
+        "mp4" to "assets/clip/e<N>/<name>.mp4",
+        "glb" to "assets/model/<name>.glb or assets/place/<name>.glb",
+        "toml" to "book/<name>.toml",
+    )
 
 private const val LARGE = ".large"
 
@@ -98,6 +123,11 @@ private fun absent(
     val only = if (large == null) "" else "Only the large film is here, and that one is never installed. "
     val ref = large?.let { SourceRef(it.path, FIRST) }
     return Problem(ProblemCode.ASSET_MISSING, Severity.WARNING, "${only}Missing asset: $name", ref)
+}
+
+private fun unused(file: AssetFile): String {
+    val size = "Unused asset, ${-(-file.size).floorDiv(KB)} KB"
+    return if (file.kind == "bench") "$size: no [[bench]] opens this recording" else size
 }
 
 private fun collectFiles(
@@ -178,7 +208,7 @@ private fun references(
 private fun named(
     source: TitleSource,
     tables: StoryTables,
-): Set<String> {
+): List<NamedAsset> {
     val episodes =
         source.bindings
             .mapNotNull {
@@ -195,8 +225,24 @@ private fun named(
             toml?.let { table.assets(path.name, it) }.orEmpty()
         }
     val benches = BenchFiles(source.titleDir)
-    val notes = episodes.filter { it.kind == "voice" }.mapNotNull { AssetId.of(it.id).getOrNull() }
-    return (episodes + books).mapTo(mutableSetOf()) { it.id } + notes.flatMap(benches::behind).map { it.value }
+    // Another table may play the plain note. Only a [[bench]] opens its layers.
+    val behind =
+        episodes.filter { it.table == BenchRows.TABLE.name && it.kind == "voice" }.flatMap { note ->
+            val files =
+                AssetId
+                    .of(note.id)
+                    .getOrNull()
+                    ?.let(benches::behind)
+                    .orEmpty()
+            files.map { (id, kind) -> NamedAsset(id.value, kind, note.ref, note.table) }
+        }
+    return episodes + books + behind
+}
+
+/** The file that was asked for. A picture of the same name is none, but an answer that counts frames may mean a recording. */
+internal fun List<AssetFile>.of(named: NamedAsset): AssetFile? {
+    val files = filter { it.matches(named.id) }
+    return files.find { it.kind == named.kind } ?: files.find { named.answer && it.kind == "voice" }
 }
 
 /** Folder, ending and kind. The first line that fits wins. Each road of TitleWalker below assets/ has its line. */
@@ -244,3 +290,4 @@ internal fun digest(bytes: ByteArray): String =
     HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))
 
 private const val FIRST = 1
+private const val KB = 1024L

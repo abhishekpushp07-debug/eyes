@@ -202,6 +202,29 @@ internal class FileBookmarksTest {
     }
 
     @Test
+    fun severalRowsAreOneActAndOneFrame() {
+        playing().use { run ->
+            val session = run.director
+            val both = persistentListOf(LogRowTarget(register, ONE), LogRowTarget(register, TWO))
+            val job =
+                run.scope.launch {
+                    val before = session.state.value
+                    assertFalse(session.setRowPins(before, both.adding(LogRowTarget(register, TWO.inc())), true))
+                    assertTrue(before === session.state.value)
+                    assertTrue(session.setRowPins(before, both, true))
+                    val now = session.state.value
+                    assertEquals(before.viewState.copy(player = ViewState.Player(rowPins = both)), now.viewState)
+                    assertFalse(session.setRowPins(before, both, false))
+                    assertTrue(session.setRowPins(now, both, false))
+                }
+            run.advanceUntilIdle()
+            assertTrue(job.isCompleted && !job.isCancelled)
+            assertEquals(ViewState.Player(), session.state.value.viewState.player)
+            assertTrue(session.journal.inputs.isEmpty())
+        }
+    }
+
+    @Test
     fun refocusingTheSameAppPreservesThePublishedFrameButAnEqualCopyCannotWrite() {
         playing().use { run ->
             val session = run.director

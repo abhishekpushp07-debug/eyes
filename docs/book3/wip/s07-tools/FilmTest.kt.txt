@@ -1,0 +1,137 @@
+package studio.surfaces.paper
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.view.View
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import studio.engine.paper.Papers
+import studio.script.model.Words
+import studio.script.model.story.TornEdge
+import studio.surfaces.SpokenScreen
+import studio.surfaces.clickable
+import studio.surfaces.description
+import studio.surfaces.label
+import studio.surfaces.spokenScreen
+import studio.ui.kit.LocalStudioLexicon
+import studio.ui.kit.StudioTheme
+import java.io.File
+
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK])
+internal class FilmTest {
+    private lateinit var view: View
+    private val out = File("/tmp/claude-0/s/048866709587/scratchpad/film").apply { mkdirs() }
+    private val tall = DpSize(412.dp, 915.dp)
+    private val short = DpSize(360.dp, 640.dp)
+
+    @Test fun slow() = drag("slow", PaperSample.torn, 3f, 60f)
+
+    @Test fun middle() = drag("middle", PaperSample.torn, 20f, 420f)
+
+    @Test fun fast() = drag("fast", PaperSample.torn, 70f, 420f)
+
+    @Test fun left() = drag("left", PaperSample.upright(TornEdge.Side.LEFT), 30f, 480f)
+
+    @Test fun right() = drag("right", PaperSample.upright(), 30f, 480f)
+
+    @Test fun small() = drag("small", PaperSample.torn, 20f, 300f, short, 1.5f)
+
+    @Test fun smallLeft() = drag("smallleft", PaperSample.upright(TornEdge.Side.LEFT), 20f, 300f, short, 1.5f)
+
+    @Test fun still() = drag("still", PaperSample.torn, 20f, 160f, still = true)
+
+    @Test fun back() = drag("back", PaperSample.torn, 4f, 24f)
+
+    @Test fun tap() = drag("tap", PaperSample.torn, 1f, 1f)
+
+    @Test fun name() = name("name", tall, 1f)
+
+    @Test fun nameSmall() = name("namesmall", short, 1.5f)
+
+    @Test fun nameSlow() = name("nameslow", tall, 1f, 150f)
+
+    private fun name(title: String, room: DpSize, font: Float, steps: Float = 14f) =
+        film(title, PaperSample.covered, room, font) { shoot ->
+            shoot(null)
+            val from = nodes().single { it.clickable && it.label == "Weatherby" }.boundsInRoot.center
+            val to = nodes().first { it.clickable && "letters: 6" in it.description }.boundsInRoot.center
+            val hand = PaperHand(view)
+            hand.down(listOf(from))
+            for (step in 1..14) (from + (to - from) * (step / steps)).let { hand.move(listOf(it)); shoot(it) }
+            hand.up()
+            repeat(16) { shoot(null) }
+        }
+
+    private fun drag(
+        name: String,
+        question: Papers.Question,
+        step: Float,
+        way: Float,
+        room: DpSize = tall,
+        font: Float = 1f,
+        still: Boolean = false,
+    ) = film(name, question, room, font, still) { shoot ->
+        shoot(null)
+        val from = nodes().single { it.clickable && "Half from the coat" in it.description }.boundsInRoot.center
+        val hand = PaperHand(view)
+        hand.down(listOf(from))
+        shoot(from)
+        var gone = 0f
+        while (gone < way) {
+            gone += step
+            val at = from + Offset(gone * 0.35f, -gone)
+            hand.move(listOf(at))
+            shoot(at)
+        }
+        hand.up()
+        repeat(16) { shoot(null) }
+    }
+
+    private fun film(
+        name: String,
+        question: Papers.Question,
+        room: DpSize = tall,
+        font: Float = 1f,
+        still: Boolean = false,
+        play: SpokenScreen.((Offset?) -> Unit) -> Unit,
+    ) {
+        val desk = PaperSample.desk(question)
+        spokenScreen({
+            view = LocalView.current
+            StudioTheme(dark = false, reduceMotion = still) {
+                CompositionLocalProvider(
+                    LocalStudioLexicon provides Words.of("en"),
+                    LocalDensity provides Density(1f, font),
+                ) { Box { Box(Modifier.size(room)) { desk.paperTool() } } }
+            }
+        }) {
+            nodes()
+            var count = 0
+            play { finger ->
+                advance(16)
+                initialNodes()
+                val picture = Bitmap.createBitmap(room.width.value.toInt(), room.height.value.toInt(), Bitmap.Config.ARGB_8888)
+                val canvas = Canvas(picture)
+                view.draw(canvas)
+                finger?.let { canvas.drawCircle(it.x, it.y, 9f, Paint().apply { color = 0x99E02020.toInt() }) }
+                File(out, "$name-%02d.png".format(count++)).outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            }
+        }
+    }
+}

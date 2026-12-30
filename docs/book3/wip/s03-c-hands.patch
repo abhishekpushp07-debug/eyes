@@ -1,0 +1,282 @@
+base 071587e8141dcccdbbb4733ce6e7460d44a9d9b5
+Three hands for S06 (channel, devices, leak) and their walk: linted, never compiled. They need the hands of book3/s06. Apply: tail -n +3 FILE | git apply
+diff --git a/app/src/test/kotlin/studio/app/walk/WatchWalkTest.kt b/app/src/test/kotlin/studio/app/walk/WatchWalkTest.kt
+new file mode 100644
+index 0000000..9fe989f
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/walk/WatchWalkTest.kt
+@@ -0,0 +1,21 @@
++package studio.app.walk
++
++import org.robolectric.annotation.Config
++import studio.kernel.TitleId
++import kotlin.test.Test
++
++/** The practice title of phase 53: the page of devices and the words that can go three ways. */
++@Config(application = WatchWalkTest.App::class)
++internal class WatchWalkTest : WalkCase() {
++    @Test fun `the two evenings of who reads what on their best road`() = stage { it.play(it.season()) }
++
++    internal class App : WalkApp(TitleId("p53"))
++}
++
++/** The practice title of phase 61: the sentence that came back. */
++@Config(application = LeakWalkTest.App::class)
++internal class LeakWalkTest : WalkCase() {
++    @Test fun `the evenings of who knows what on their best road`() = stage { it.play(it.season()) }
++
++    internal class App : WalkApp(TitleId("p61"))
++}
+diff --git a/app/src/test/kotlin/studio/app/walk/hands/ChannelHand.kt b/app/src/test/kotlin/studio/app/walk/hands/ChannelHand.kt
+new file mode 100644
+index 0000000..74058b2
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/walk/hands/ChannelHand.kt
+@@ -0,0 +1,98 @@
++package studio.app.walk.hands
++
++import studio.app.walk.Asked
++import studio.app.walk.Can
++import studio.app.walk.Glass
++import studio.app.walk.Hand
++import studio.app.walk.Lost
++import studio.app.walk.Seen
++import studio.app.walk.await
++import studio.app.walk.button
++import studio.kernel.ThreadId
++import studio.script.model.ContactKind
++import studio.script.model.ir.ContactTarget
++import studio.script.model.ir.OpContext
++import studio.script.model.ir.Target
++import studio.script.model.words.P53Words
++import studio.ui.phone.plugin.isAnonymousNumber
++import studio.ui.phone.plugin.maskedNumber
++
++/** Sends the words that lie ready: from the chat they lie in, or along another way from the sheet. */
++internal object ChannelHand : Hand {
++    override val answers = setOf("channel")
++
++    override fun play(
++        glass: Glass,
++        asked: Asked,
++    ) {
++        val way = asked.way()
++        val here = asked.words.text(P53Words.SEND_HERE, "name" to way.name).takeIf { way.isHere }
++        val ways =
++            asked.pack.interactions[asked.question.index]
++                .options.size
++        val others = asked.words.text(P53Words.SEND_ANOTHER, "count" to "${ways.dec()}")
++        val door = asked.door(P53Words.WAYS)
++        // Outside a chat the sheet comes by itself.
++        glass.pause(OPENING)
++        repeat(DOORS) {
++            val next =
++                glass.await("a way to say it to ${way.name}") {
++                    here?.let(::button) ?: row(way) ?: button(others) ?: button(door) ?: bar(asked)
++                }
++            glass.press(next)
++            if (here?.let(next::says) == true || next.leads(way)) return
++            glass.pause(OPENING)
++        }
++        throw Lost("The ways do not open")
++    }
++
++    /** What stands on a row: whom it reaches, and by what. */
++    private class Row(
++        val name: String,
++        val by: String,
++        val isHere: Boolean = false,
++    )
++
++    private fun Glass.row(way: Row): Seen? =
++        shown.filter { it.leads(way) }.let { rows ->
++            rows.singleOrNull()
++                ?: rows.twice(way)
++        }
++
++    private fun List<Seen>.twice(way: Row): Seen? =
++        if (isEmpty()) null else throw Lost("$size rows say \"${way.name}\" and \"${way.by}\"")
++
++    /** Between the two a row can say how she is there. */
++    private fun Seen.leads(way: Row) =
++        Can.PRESS in can && words.any { it.startsWith("${way.name}, ") && it.endsWith(way.by) }
++
++    private fun Asked.way(): Row {
++        val target =
++            targets.firstOrNull { it is Target.Thread || it is ContactTarget } ?: throw Lost("The answer is no way")
++        if (target is ContactTarget) {
++            val person = title.cast.contacts.single { it.id == target.id }
++            val name = if (person.kind == ContactKind.UNKNOWN_NUMBER) maskedNumber(person.name) else person.name
++            return Row(name, words.text(P53Words.IN_PERSON))
++        }
++        val thread = title.cast.threads.single { it.id == (target as Target.Thread).id }
++        val app = title.manifest.apps.single { it.id == thread.host }
++        val here = question.context == OpContext.InThread(thread.id)
++        return Row(nameOf(thread.id), app.label, here)
++    }
++
++    /** The bar, the button under it, and the row. */
++    private const val DOORS = 3
++}
++
++/** What stands above a conversation. The phone writes dots where he does not know a number. */
++internal fun Asked.nameOf(thread: ThreadId): String {
++    val chat = title.cast.threads.single { it.id == thread }
++    val strangers =
++        title.cast.contacts
++            .filter { it.kind == ContactKind.UNKNOWN_NUMBER }
++            .mapTo(mutableSetOf()) { it.id }
++    return if (chat.isAnonymousNumber(strangers)) maskedNumber(chat.title) else chat.title
++}
++
++/** Some tools come by themselves. Whoever has put one aside finds it under the bar, by the name the phone gives it. */
++internal fun Asked.door(key: String): String = toolName.takeIf { it != way } ?: words.text(key)
+diff --git a/app/src/test/kotlin/studio/app/walk/hands/DevicesHand.kt b/app/src/test/kotlin/studio/app/walk/hands/DevicesHand.kt
+new file mode 100644
+index 0000000..d0cdd23
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/walk/hands/DevicesHand.kt
+@@ -0,0 +1,53 @@
++package studio.app.walk.hands
++
++import studio.app.walk.Asked
++import studio.app.walk.Can
++import studio.app.walk.Glass
++import studio.app.walk.Hand
++import studio.app.walk.Lost
++import studio.app.walk.await
++import studio.app.walk.button
++import studio.app.walk.find
++import studio.engine.query.Watch
++import studio.engine.vm.Input
++import studio.script.model.words.P53Words
++
++/** Taps twice on the button of a device, or once on the words that leave everything open. */
++internal object DevicesHand : Hand {
++    override val answers = setOf("devices")
++
++    override fun play(
++        glass: Glass,
++        asked: Asked,
++    ) {
++        val option = (asked.input as? Input.Choose)?.option ?: throw Lost("A device is answered by its row")
++        // A question with an answer that has no place on the page stands on a card.
++        if (!Watch.answeredByDevices(asked.frame)) return OptionHand.play(glass, asked)
++        glass.toPage(asked)
++        val row = Watch.devices(asked.frame).find { it.answer == option } ?: return glass.tap(asked.label(option))
++        val shut = if (row.app) P53Words.TAKE_BACK else P53Words.LOG_OUT
++        for (word in listOf(shut, P53Words.TAP_AGAIN)) glass.tap("${asked.words.text(word)}, ${row.name}")
++    }
++
++    /** The page comes by itself, and through the bar when it was put away. This phone always stands on it. */
++    private fun Glass.toPage(asked: Asked) {
++        val phone = asked.words.text(P53Words.THIS_PHONE)
++        val door = asked.door(P53Words.DEVICES)
++        pause(OPENING)
++        repeat(DOORS) {
++            val next =
++                await("the page of devices") {
++                    shown.firstOrNull { it.says(phone) } ?: button(door) ?: bar(asked)
++                }
++            if (next.says(phone)) return
++            press(next)
++            pause(OPENING)
++        }
++        throw Lost("The page of devices does not open")
++    }
++
++    private fun Glass.tap(name: String) = press(find("the button \"$name\"") { it.says(name) && Can.PRESS in it.can })
++
++    /** The bar, the button under it, and the page. */
++    private const val DOORS = 3
++}
+diff --git a/app/src/test/kotlin/studio/app/walk/hands/LeakHand.kt b/app/src/test/kotlin/studio/app/walk/hands/LeakHand.kt
+new file mode 100644
+index 0000000..00136a8
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/walk/hands/LeakHand.kt
+@@ -0,0 +1,84 @@
++package studio.app.walk.hands
++
++import studio.app.walk.Asked
++import studio.app.walk.Can
++import studio.app.walk.Glass
++import studio.app.walk.Hand
++import studio.app.walk.Lost
++import studio.app.walk.Seen
++import studio.app.walk.await
++import studio.app.walk.find
++import studio.engine.query.Ledgers
++import studio.script.model.ir.ContactTarget
++import studio.script.model.ir.Target
++import studio.script.model.words.P61Words
++
++/** Lays the strip on his own message and says that it is his, or names who had it from him. */
++internal object LeakHand : Hand {
++    override val answers = setOf("leak")
++
++    override fun play(
++        glass: Glass,
++        asked: Asked,
++    ) {
++        // On a road on which no sentence came back the question stands on a card.
++        if (Ledgers.leak(asked.frame) == null) return OptionHand.play(glass, asked)
++        glass.openTool(asked)
++        when (val target = asked.targets.firstOrNull()) {
++            is Target.Message -> glass.lay(asked, target)
++            is ContactTarget -> glass.name(asked, target)
++            else -> throw Lost("Neither a message nor a person")
++        }
++    }
++
++    private fun Glass.lay(
++        asked: Asked,
++        target: Target.Message,
++    ) {
++        val lay = asked.words.text(P61Words.LEAK_LAY)
++        val mine = asked.words.text(P61Words.LEAK_MINE)
++        // He may have written the same to two people. Above each stands to whom.
++        val whom = "${asked.nameOf(target.thread)}, "
++        press(
++            find("his own message to $whom") {
++                lay in it.actions && Can.PRESS in it.can &&
++                    it.words.any { line -> line.startsWith(whom) && target.fragment in line }
++            },
++        )
++        pause(OPENING)
++        press(find("the button under it") { it.says(mine) && Can.PRESS in it.can })
++    }
++
++    private fun Glass.name(
++        asked: Asked,
++        target: ContactTarget,
++    ) {
++        val name =
++            asked.title.cast.contacts
++                .single { it.id == target.id }
++                .name
++        press(face(name))
++        confirm(asked)
++    }
++
++    /** The faces have a list of their own under the messages, and it is the shorter one. */
++    private fun Glass.face(name: String): Seen {
++        val people = { shown.filter { it.role == FACE && Can.PRESS in it.can } }
++        await("the people") { people().firstOrNull() }
++        repeat(PAGES) {
++            people().firstOrNull { it.says(name) }?.let { return it }
++            val one = people().firstOrNull() ?: throw Lost("The people are gone")
++            val list =
++                shown
++                    .filter {
++                        Can.SCROLL in it.can && one.bounds.center in it.bounds
++                    }.minByOrNull { it.bounds.height }
++            if (list == null || !scroll(list, list.bounds.height * PART)) throw Lost("Not among the people: $name")
++        }
++        throw Lost("The list of people does not end")
++    }
++
++    private const val FACE = "RadioButton"
++    private const val PAGES = 60
++    private const val PART = 0.7f
++}

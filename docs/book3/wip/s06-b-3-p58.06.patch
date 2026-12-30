@@ -1,0 +1,376 @@
+# Base: a02244f4baf5e5ed0337e029e1d1ec56ea2d3d38 (book3/s06). New work R P58.06, when and how a picture was edited; on top of patch 1. NEVER COMPILED, no test ran; script/model/api/model.api (p.sh :script:model:apiDump) and the pictures of PictureSheetShotsTest are missing.
+
+diff --git a/docs/bindings/photos.md b/docs/bindings/photos.md
+index b48c5f45..21650445 100644
+--- a/docs/bindings/photos.md
++++ b/docs/bindings/photos.md
+@@ -15,7 +15,9 @@ phone = "found"
+ album = "trips"
+ made = "9 May 2031, 10.00"
+ place = "North Gate"
+-edited = false
++edited = true
++editedAt = "9 May 2031, 10.20"
++editedHow = "Cropped"
+ ```
+ 
+ | Block | Key | What it means |
+@@ -31,10 +33,12 @@ edited = false
+ | `photo` | `device` | What took it, by the file. |
+ | `photo` | `place` | Where it was taken, by the file. |
+ | `photo` | `edited` | `true` or `false`, by the file. |
++| `photo` | `editedAt` | When it was changed. Only with `edited = true`, never before `made` and never later than a message that sends it. |
++| `photo` | `editedHow` | What was changed, in a word or two. Only with `edited = true`. |
+ | `album` | `id` | Its name in this file. |
+ | `album` | `name` | What the player reads. |
+ | `album` | `phone` | As for a picture. |
+ | `photos` | `keepDays` | Once, at the top of the file: how many midnights a deleted picture stays. Left out: 30. |
+ 
+-Whatever the file does not say (`made`, `device`, `place`, `edited`) the player reads as "not recorded", and that is a clue too. These four
+-belong to the file, not to the row: two rows of one asset must agree. A copy that lost its facts on the way is another file with its own asset.
++Whatever the file does not say (`made`, `device`, `place`, `edited`) the player reads as "not recorded", and that is a clue too. An edited
++picture says the same of its time and its change. All of these belong to the file, not to the row: two rows of one asset must agree. A copy that lost its facts on the way is another file with its own asset.
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/story/PhotoBinding.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/story/PhotoBinding.kt
+index 23bb9a5d..e1efc65b 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/story/PhotoBinding.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/story/PhotoBinding.kt
+@@ -101,9 +101,12 @@ internal object PhotoCheck : SeasonCheck {
+     ) {
+         fun brings(asset: AssetId) = asset.value in art.assets
+ 
+-        fun late(shutter: StoryInstant?): String? {
+-            if (shutter == null || at == null || shutter <= at) return null
+-            return "made is ${shutter.clock} on ${shutter.date}, later than the message that sends it, " +
++        fun late(
++            key: String,
++            minute: StoryInstant?,
++        ): String? {
++            if (minute == null || at == null || minute <= at) return null
++            return "$key is ${minute.clock} on ${minute.date}, later than the message that sends it, " +
+                 "$line at ${at.clock} on ${at.date}"
+         }
+ 
+@@ -116,7 +119,7 @@ internal object PhotoCheck : SeasonCheck {
+             val taken = sent.art.taken
+             val by = sent.art.device
+             val shutter = made
+-            sent.late(shutter) ?: when {
++            sent.late("made", shutter) ?: sent.late("editedAt", editedAt) ?: when {
+                 shutter != null && taken != null && taken != shutter.clock.format() -> {
+                     "made says ${shutter.clock}, but [[art]] for ${sent.line} says taken = $taken, say it once"
+                 }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/bind/story/PhotoBindingTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/bind/story/PhotoBindingTest.kt
+index 9cd1765a..ccbe69cb 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/bind/story/PhotoBindingTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/bind/story/PhotoBindingTest.kt
+@@ -183,6 +183,10 @@ class PhotoBindingTest {
+                 ?.format(),
+         )
+         assertContains(refused(made("door", "12.07")).second, "e1.story line 7 at 12:06")
++        val edited = made("door", "12.02") + "\nedited = true\neditedHow = \"Cropped\"\neditedAt = \"9 May 2031, "
++        val facts = table(edited + "12.06\"").facts[AssetId("door")]
++        assertEquals("12:06 Cropped", "${facts?.editedAt?.clock} ${facts?.editedHow}")
++        assertContains(refused(edited + "12.07\"").second, "editedAt is 12:07 on 9 May 2031, later than the message")
+     }
+ }
+ 
+diff --git a/script/model/src/main/kotlin/studio/script/model/story/PhotoTable.kt b/script/model/src/main/kotlin/studio/script/model/story/PhotoTable.kt
+index 60708256..87da1bbd 100644
+--- a/script/model/src/main/kotlin/studio/script/model/story/PhotoTable.kt
++++ b/script/model/src/main/kotlin/studio/script/model/story/PhotoTable.kt
+@@ -46,12 +46,16 @@ public data class Photo(
+     @EncodeDefault(NEVER) val device: String? = null,
+     @EncodeDefault(NEVER) val place: String? = null,
+     @EncodeDefault(NEVER) val edited: Boolean? = null,
++    @EncodeDefault(NEVER) val editedAt: StoryInstant? = null,
++    @EncodeDefault(NEVER) val editedHow: String? = null,
+ ) {
+     public val after: Int? get() = at?.pc
+ 
+     /** Null: the file says nothing. */
+     internal val facts: PictureFacts?
+-        get() = PictureFacts(made, null, device, place, edited).takeIf { PictureFacts.Field.entries.any(it::records) }
++        get() =
++            PictureFacts(made, null, device, place, edited, editedAt, editedHow)
++                .takeIf { PictureFacts.Field.entries.any(it::records) }
+ 
+     @Serializable
+     public enum class Kind {
+@@ -162,10 +166,21 @@ public data class PhotoTable private constructor(
+ 
+     private fun Photo.factFault(): String? =
+         when {
+-            facts?.valid() == false -> "device and place must each be one line of text"
++            facts?.valid() == false -> "device, place and editedHow must each be one line of text"
+             facts != this@PhotoTable.facts[asset] -> "$asset says something else in another row, $OWN_FILE"
+-            made == null || deleted == null || made <= deleted -> null
+-            else -> "deleted = ${deleted.spoken()} is before made = ${made.spoken()}"
++            edited != true && (editedAt ?: editedHow) != null -> "editedAt and editedHow need edited = true"
++            else -> early("editedAt", editedAt) ?: early("deleted", deleted)
++        }
++
++    /** Nothing happens to a picture before the shutter. */
++    private fun Photo.early(
++        key: String,
++        at: StoryInstant?,
++    ): String? =
++        if (made == null || at == null || made <= at) {
++            null
++        } else {
++            "$key = ${at.spoken()} is before made = ${made.spoken()}"
+         }
+ 
+     private fun Photo.burstFault(frames: List<Photo>?): String? =
+diff --git a/script/model/src/main/kotlin/studio/script/model/story/PictureFacts.kt b/script/model/src/main/kotlin/studio/script/model/story/PictureFacts.kt
+index d92441df..e1955a3b 100644
+--- a/script/model/src/main/kotlin/studio/script/model/story/PictureFacts.kt
++++ b/script/model/src/main/kotlin/studio/script/model/story/PictureFacts.kt
+@@ -19,6 +19,7 @@ import studio.script.model.ir.PictureDetails
+  */
+ @OptIn(ExperimentalSerializationApi::class)
+ @Serializable
++@Suppress("LongParameterList") // One flat record in the pack, as the writer types it.
+ public data class PictureFacts(
+     /** The moment the shutter closed. Never the moment the picture was sent. */
+     @EncodeDefault(NEVER) val made: StoryInstant? = null,
+@@ -27,6 +28,9 @@ public data class PictureFacts(
+     @EncodeDefault(NEVER) val place: String? = null,
+     /** False is a statement ("untouched"); null means that the file does not say. */
+     @EncodeDefault(NEVER) val edited: Boolean? = null,
++    /** When it was changed, and in a word or two how. An edited file may keep silent on both, any other has neither. */
++    @EncodeDefault(NEVER) val editedAt: StoryInstant? = null,
++    @EncodeDefault(NEVER) val editedHow: String? = null,
+ ) {
+     /** One line of the details sheet. A detail in the story names it by its serial name. */
+     @Serializable
+@@ -65,7 +69,8 @@ public data class PictureFacts(
+             Field.EDITED -> edited != null
+         }
+ 
+-    public fun valid(): Boolean = Field.entries.any(::records) && listOfNotNull(device, place).all { it.isLine() }
++    public fun valid(): Boolean =
++        Field.entries.any(::records) && listOfNotNull(device, place, editedHow).all { it.isLine() }
+ 
+     private fun String.isLine(): Boolean = isNotBlank() && none(Char::isISOControl)
+ 
+diff --git a/script/model/src/main/kotlin/studio/script/model/words/P58Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P58Words.kt
+index 2b2b9eac..7663411c 100644
+--- a/script/model/src/main/kotlin/studio/script/model/words/P58Words.kt
++++ b/script/model/src/main/kotlin/studio/script/model/words/P58Words.kt
+@@ -50,6 +50,8 @@ public object P58Words {
+     public const val DEVICE: String = "photos.device"
+     public const val PLACE: String = "photos.place"
+     public const val EDITED: String = "photos.edited"
++    public const val EDITED_AT_NONE: String = "photos.edited.at.none"
++    public const val EDITED_HOW_NONE: String = "photos.edited.how.none"
+     public const val YES: String = "photos.yes"
+     public const val NO: String = "photos.no"
+     public const val UNKNOWN: String = "photos.unknown"
+@@ -136,6 +138,8 @@ public object P58Words {
+             DEVICE to Line("Device", "डिवाइस", "Device"),
+             PLACE to Line("Jagah", "जगह", "Place"),
+             EDITED to Line("Edit hui", "एडिट हुई", "Edited"),
++            EDITED_AT_NONE to Line("Time record nahi hai", "समय दर्ज नहीं है", "Time not recorded"),
++            EDITED_HOW_NONE to Line("Kya badla, record nahi hai", "क्या बदला, दर्ज नहीं है", "Change not recorded"),
+             YES to Line("Haan", "हाँ", "Yes"),
+             NO to Line("Nahi", "नहीं", "No"),
+             UNKNOWN to Line("Record nahi hai", "दर्ज नहीं है", "Not recorded"),
+diff --git a/script/model/src/test/kotlin/studio/script/model/story/PhotoTableTest.kt b/script/model/src/test/kotlin/studio/script/model/story/PhotoTableTest.kt
+index 4bba0c8d..4296212d 100644
+--- a/script/model/src/test/kotlin/studio/script/model/story/PhotoTableTest.kt
++++ b/script/model/src/test/kotlin/studio/script/model/story/PhotoTableTest.kt
+@@ -117,6 +117,23 @@ class PhotoTableTest {
+         assertEquals("id and name must each be one line of text", fault(albums = nameless))
+     }
+ 
++    @Test
++    fun `an edited picture says when and how, and a pack from before it could is still a gallery`() {
++        val crop = note.copy(asset = AssetId("crop"), deleted = null, made = noon, edited = true)
++        val told = PhotoTable(emptyList(), listOf(crop.copy(editedAt = noon + 20, editedHow = "Cropped")))
++        assertEquals(told, read(told))
++        assertEquals(PictureFacts(noon, null, null, null, true, noon + 20, "Cropped"), told.facts[crop.asset])
++        val older = """{"photo":[{"asset":"crop","made":${noon.epochMinute},"edited":true}],"keepDays":30}"""
++        val gallery = PhotoTable.TABLE.decode(Json.parseToJsonElement(older) as JsonObject)
++        assertEquals(PictureFacts(made = noon, edited = true), gallery?.facts?.get(crop.asset))
++        assertNull(fault(crop.copy(editedAt = noon)))
++        val early = "editedAt = 9 May 2031 11:59 is before made = 9 May 2031 12:00"
++        assertEquals(early, fault(crop.copy(editedAt = noon + -1)))
++        val need = "editedAt and editedHow need edited = true"
++        assertEquals(need, fault(crop.copy(edited = false, editedAt = noon)))
++        assertEquals(need, fault(crop.copy(edited = null, editedHow = "Cropped")))
++    }
++
+     @Test
+     fun `every bad row is reported at once and by its number`() {
+         val lost = gate.copy(asset = AssetId("lost"), album = "old")
+@@ -130,7 +147,10 @@ class PhotoTableTest {
+         assertNull(fault(note.copy(asset = AssetId("yard"), made = noon)))
+         val early = "deleted = 9 May 2031 12:00 is before made = 9 May 2031 12:01"
+         assertEquals(early, fault(note.copy(asset = AssetId("yard"), made = noon + 1)))
+-        assertEquals("device and place must each be one line of text", fault(note.copy(AssetId("yard"), place = " ")))
++        assertEquals(
++            "device, place and editedHow must each be one line of text",
++            fault(note.copy(AssetId("yard"), place = " ")),
++        )
+         val copy = gate.copy(phone = PhoneId("spare"), album = null)
+         val other = "gate says something else in another row, a copy that lost or changed its facts needs its own file"
+         assertEquals(other, fault(copy.copy(edited = null)))
+diff --git a/script/model/src/test/kotlin/studio/script/model/story/PictureFactsTest.kt b/script/model/src/test/kotlin/studio/script/model/story/PictureFactsTest.kt
+index 78622590..ff7eb822 100644
+--- a/script/model/src/test/kotlin/studio/script/model/story/PictureFactsTest.kt
++++ b/script/model/src/test/kotlin/studio/script/model/story/PictureFactsTest.kt
+@@ -25,6 +25,19 @@ class PictureFactsTest {
+         assertEquals(facts, Json.decodeFromString(PictureFacts.serializer(), json))
+     }
+ 
++    @Test
++    fun `an edited file says when and how, and one from an older pack is only edited`() {
++        val facts = PictureFacts(edited = true, editedAt = at(620), editedHow = "Cropped")
++        val json = Json.encodeToString(PictureFacts.serializer(), facts)
++        assertEquals("""{"edited":true,"editedAt":${at(620).epochMinute},"editedHow":"Cropped"}""", json)
++        assertEquals(facts, Json.decodeFromString(PictureFacts.serializer(), json))
++        assertEquals(
++            PictureFacts(edited = true),
++            Json.decodeFromString(PictureFacts.serializer(), """{"edited":true}"""),
++        )
++        assertFalse(facts.copy(editedHow = " ").valid())
++    }
++
+     @Test
+     fun `untouched is a fact and silence is not`() {
+         assertTrue(PictureFacts(edited = false).records(PictureFacts.Field.EDITED))
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/media/PictureSheet.kt b/ui/phone/src/main/kotlin/studio/ui/phone/media/PictureSheet.kt
+index a8898edc..6fb06a4b 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/media/PictureSheet.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/media/PictureSheet.kt
+@@ -90,7 +90,12 @@ private fun rememberChoice(
+     val words = Studio.lexicon
+     val preview =
+         remember(line, words) {
+-            words.text(P58Words.LINE, "label" to line.label, "value" to line.value.orEmpty().trim())
++            val value =
++                line.value
++                    .orEmpty()
++                    .lines()
++                    .joinToString { it.trim() }
++            words.text(P58Words.LINE, "label" to line.label, "value" to value)
+         }
+     return {
+         choose()
+diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/media/PictureSheetState.kt b/ui/phone/src/main/kotlin/studio/ui/phone/media/PictureSheetState.kt
+index dbaa685b..9b60da2b 100644
+--- a/ui/phone/src/main/kotlin/studio/ui/phone/media/PictureSheetState.kt
++++ b/ui/phone/src/main/kotlin/studio/ui/phone/media/PictureSheetState.kt
+@@ -40,7 +40,7 @@ public fun pictureSheetState(
+                 Field.SENT -> SheetLine(field, words.text(P58Words.SENT), facts.sent?.let(words::moment))
+                 Field.DEVICE -> SheetLine(field, words.text(P58Words.DEVICE), facts.device)
+                 Field.PLACE -> SheetLine(field, words.text(P58Words.PLACE), facts.place)
+-                Field.EDITED -> SheetLine(field, words.text(P58Words.EDITED), facts.edited?.let(words::answer))
++                Field.EDITED -> SheetLine(field, words.text(P58Words.EDITED), words.edited(facts))
+             }
+         }
+     return PictureSheetState(lines.toPersistentList(), origins.toPersistentList())
+@@ -50,7 +50,25 @@ public fun pictureSheetState(
+ private fun Lexicon.moment(at: StoryInstant): String =
+     text(P58Words.MOMENT, "date" to at.date.format().padStart(DATE), "time" to at.clock.format())
+ 
+-private fun Lexicon.answer(yes: Boolean): String = text(if (yes) P58Words.YES else P58Words.NO)
++/** An edited file has three rows, also when it keeps silent on when or how. A sheet that is shorter then is a hint. */
++private fun Lexicon.edited(facts: PictureFacts): String? =
++    when (facts.edited) {
++        null -> {
++            null
++        }
++
++        false -> {
++            text(P58Words.NO)
++        }
++
++        true -> {
++            listOf(
++                text(P58Words.YES),
++                facts.editedAt?.let(::moment) ?: text(P58Words.EDITED_AT_NONE),
++                facts.editedHow ?: text(P58Words.EDITED_HOW_NONE),
++            ).joinToString("\n")
++        }
++    }
+ 
+ /** What a press on a line can do now. The owner of the picture turns a field into the answer of the story. */
+ public class SheetAnswers(
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/PictureSheetShotsTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/PictureSheetShotsTest.kt
+index 4560ae56..87484fe9 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/PictureSheetShotsTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/PictureSheetShotsTest.kt
+@@ -26,9 +26,19 @@ class PictureSheetShotsTest {
+         }
+     }
+ 
++    /** Three rows on the last line, once told and once silent. */
++    @Test
++    fun edited() {
++        val small = ShotConfig.PhoneSmall
++        val told = everyLine.copy(edited = true, editedAt = everyLine.sent, editedHow = "Cropped")
++        shot("edited", small, told)
++        shot("edited", small.copy(dark = true, fontScale = ShotConfig.ACCESSIBLE_FONT), told, question)
++    }
++
+     @Test
+     fun languages() {
+         for (language in listOf("hi-Latn", "hi")) {
++            shot("edited-$language", ShotConfig.PhoneSmall, PictureFacts(edited = true), language = language)
+             shot("asked-$language", ShotConfig.PhoneSmall, everyLine.copy(place = null), question, language)
+         }
+     }
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/PictureSheetStateTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/PictureSheetStateTest.kt
+index 55f8b187..e22cad84 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/PictureSheetStateTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/PictureSheetStateTest.kt
+@@ -65,6 +65,18 @@ class PictureSheetStateTest {
+         }
+     }
+ 
++    @Test
++    fun `an edited picture says when and how, and what of it nobody recorded`() {
++        val told = full.copy(edited = true, editedAt = at(9, 1420), editedHow = "Cropped")
++
++        fun rows(facts: PictureFacts) = sheet(facts).value(Field.EDITED)?.lines()
++        assertEquals(listOf("Yes", " 9 May 2031  23:40", "Cropped"), rows(told))
++        assertEquals(listOf("Yes", "Time not recorded", "Cropped"), rows(told.copy(editedAt = null)))
++        assertEquals(listOf("Yes", " 9 May 2031  23:40", "Change not recorded"), rows(told.copy(editedHow = null)))
++        assertEquals(listOf("Yes", "Time not recorded", "Change not recorded"), rows(full.copy(edited = true)))
++        assertEquals(listOf("No"), rows(full))
++    }
++
+     @Test
+     fun `the digits of made and sent stand in the same columns`() {
+         val (made, sent) = sheet(full).lines.map { it.value }
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/PictureSheetTapTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/PictureSheetTapTest.kt
+index d5017ec5..c28f5225 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/PictureSheetTapTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/PictureSheetTapTest.kt
+@@ -8,6 +8,7 @@ import studio.script.model.story.PictureFacts.Field
+ import studio.ui.kit.StudioTheme
+ import studio.ui.phone.media.SheetAnswers
+ import kotlin.test.assertEquals
++import kotlin.test.assertTrue
+ 
+ @RunWith(RobolectricTestRunner::class)
+ @Config(sdk = [Config.NEWEST_SDK])
+@@ -25,6 +26,17 @@ class PictureSheetTapTest {
+         }
+     }
+ 
++    @Test
++    fun aLineOfThreeRowsIsOfferedInOne() {
++        val edited = everyLine.copy(edited = true, editedHow = "Cropped")
++        val answers = SheetAnswers(answer = { true })
++        withShell({ StudioTheme(reduceMotion = true) { PictureSheetOnScreen(edited, answers) } }) { view ->
++            view.tapShell("Edited")
++            val offer = view.shellText().single { "Edited: " in it }
++            assertTrue("Edited: Yes, Time not recorded, Cropped" in offer, offer)
++        }
++    }
++
+     private companion object {
+         const val AFTER_DOUBLE_TAP = 30
+     }

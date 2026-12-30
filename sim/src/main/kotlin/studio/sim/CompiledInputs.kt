@@ -25,50 +25,42 @@ internal class CompiledInputs private constructor(
         fun read(
             directory: Path,
             recordDigest: ((String) -> Unit)? = null,
-        ): Outcome<CompiledInputs> =
-            readTitle(directory, recordDigest).flatMap { title ->
+        ): Outcome<CompiledInputs> {
+            val titleId = TitleId.of(directory.fileName?.toString() ?: return invalid()).getOrNull() ?: return invalid()
+            return read(titleId, recordDigest) { bytes(directory.resolve(it)) }
+        }
+
+        /** [bytes] is what lies under a name in the folder of the game, or null. */
+        fun read(
+            titleId: TitleId,
+            recordDigest: ((String) -> Unit)? = null,
+            bytes: (String) -> ByteArray?,
+        ): Outcome<CompiledInputs> {
+            val header = bytes("title.pack") ?: return invalid()
+            recordDigest?.invoke(Hash.sha256(header).hex)
+            return PackReader.readTitle(header, titleId).flatMap { title ->
                 val episodes = mutableListOf<EpisodePack>()
                 for (season in title.manifest.seasons) {
                     val id = SeasonId.of(season.id.value).getOrNull() ?: return@flatMap invalid()
                     if (season.episodes.isEmpty()) continue
-                    val path = directory.resolve(id.value)
-                    if (!Files.isDirectory(path, NOFOLLOW_LINKS)) return@flatMap invalid()
                     for (episode in season.episodes) {
-                        val result = readEpisode(title, path, id, episode.number, recordDigest)
+                        val name = "${id.value}/e" + episode.number.toString().padStart(DIGITS, '0') + ".pack"
+                        val pack = bytes(name) ?: return@flatMap invalid()
+                        recordDigest?.invoke(Hash.sha256(pack).hex)
+                        val expected =
+                            PackExpectation(title.manifest.id, id, episode.number, title.cast, title.release)
+                        val result = PackReader.read(pack, expected)
                         if (result is Outcome.Err) return@flatMap result
                         episodes.add(requireNotNull(result.getOrNull()))
                     }
                 }
                 Outcome.Ok(CompiledInputs(title, episodes.toList()))
             }
-
-        private fun readTitle(
-            directory: Path,
-            recordDigest: ((String) -> Unit)?,
-        ): Outcome<TitlePack> {
-            val titleId = TitleId.of(directory.fileName?.toString() ?: return invalid()).getOrNull() ?: return invalid()
-            val header = bytes(directory.resolve("title.pack")) ?: return invalid()
-            recordDigest?.invoke(Hash.sha256(header).hex)
-            return PackReader.readTitle(header, titleId)
-        }
-
-        private fun readEpisode(
-            title: TitlePack,
-            directory: Path,
-            season: SeasonId,
-            number: Int,
-            recordDigest: ((String) -> Unit)?,
-        ): Outcome<EpisodePack> {
-            val name = "e" + number.toString().padStart(DIGITS, '0') + ".pack"
-            val bytes = bytes(directory.resolve(name)) ?: return invalid()
-            recordDigest?.invoke(Hash.sha256(bytes).hex)
-            val expected = PackExpectation(title.manifest.id, season, number, title.cast, title.release)
-            return PackReader.read(bytes, expected)
         }
 
         private fun bytes(file: Path): ByteArray? =
             try {
-                if (Files.isRegularFile(file, NOFOLLOW_LINKS)) {
+                if (Files.isDirectory(file.parent, NOFOLLOW_LINKS) && Files.isRegularFile(file, NOFOLLOW_LINKS)) {
                     Files.newInputStream(file, NOFOLLOW_LINKS).use { input ->
                         input.readNBytes(MAX_PACK_BYTES.inc()).takeIf { it.size <= MAX_PACK_BYTES }
                     }

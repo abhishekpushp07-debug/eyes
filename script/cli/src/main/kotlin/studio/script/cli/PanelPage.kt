@@ -23,14 +23,17 @@ internal class PanelPapers(
 /**
  * The page the writer reads in the evening. The first sentence says where most were lost. Then come the ten worst lines,
  * the roads of those who agreed to show theirs, and the script itself, with its quiet stretches folded away.
+ *
+ * No name and no mark stands on it, because it goes to the writer. A road has the number of a door, and only
+ * `studioc panel list` and `studioc panel trace` say whose door that is.
  */
 internal class PanelPage(
     private val papers: PanelPapers,
 ) {
     private val lines = PageLines(papers.sheets)
-    private val report = PanelReport.of(papers.files, papers.today, lines::placed)
-    private val names = papers.book.guests.associate { it.door.mark to it.name }
-    private val roads = report.roads.map { PageRoad(names[it.mark.shown] ?: it.mark.shown, it.records, lines) }
+    private val report = PanelReport.of(papers.files, lines::placed)
+    private val doors = papers.book.guests.associate { it.door.mark to "player ${it.door.number}" }
+    private val roads = report.roads.map { PageRoad(doors[it.mark.shown] ?: STRANGER, it.records, lines) }
     private val words = report.words.groupBy({ lines.placed(it.at) }, { it.text })
     private val replies = papers.replies.associateBy { lines.placed(it.at) }
     private val troubled = report.lines.filterValues { it != null && it.troubled() }.keys
@@ -39,18 +42,33 @@ internal class PanelPage(
     fun html(): String = PageStyle.page(head() + worst() + roads() + episodes() + unknown())
 
     private fun head(): String {
-        val players = papers.files.distinctBy { it.mark }.size
+        val players = report.handed.size
         val worst = report.worst(ONE).firstOrNull()
         val lead =
             when {
-                players == NONE -> "No player's file has arrived yet. Put the files they give you into this folder."
+                papers.files.isEmpty() -> "No player's file has arrived yet. Put what they give you into this folder."
+                players == NONE -> "Files have arrived, and nobody in them says yes to being counted."
                 worst != null -> "Most were lost ${lines.where(worst)}: ${lost(worst)} who came that far."
                 players < GroupCounts.SMALLEST -> "$players so far. Counts begin at five. Below it a number is a name."
                 else -> "Nobody was lost at a line that five players have reached."
             }
         val panel = "${players.of("player")}, ${papers.today.spoken()}"
         val title = "<p class=soft>$panel</p><h1>Where the story lost them</h1>"
-        return "<header>$title<p class=lead>${lead.safe()}</p></header>"
+        return "<header>$title<p class=lead>${lead.safe()}</p>${ages()}</header>"
+    }
+
+    /** What a player did after he handed in his file is not in it, and nobody is called lost for that. */
+    private fun ages(): String {
+        val days =
+            report.handed
+                .groupingBy { it }
+                .eachCount()
+                .toSortedMap(nullsFirst(naturalOrder()))
+        if (days.isEmpty()) return ""
+        val told = days.entries.joinToString { (day, files) -> "${day?.spoken() ?: "an unknown day"} ($files)" }
+        val old = days.keys.any { it == null || papers.today.number - it.number >= PanelReport.SILENT_DAYS }
+        val ask = if (old) " What they did since then is not known. `studioc panel list` says whose are old." else ""
+        return "<p class=soft>Files handed in: $told.$ask</p>"
     }
 
     private fun lost(at: PanelLine): String =
@@ -70,8 +88,11 @@ internal class PanelPage(
 
     private fun roads(): String =
         roads.joinToString("") { road ->
-            val steps = road.steps.joinToString("") { "<li><p class=soft>${it.told}</p>${lines.link(it.at)}</li>" }
-            "<section><h2>The road of ${road.name.safe()}</h2><ol class=road>$steps</ol></section>"
+            val steps =
+                road.steps.joinToString(
+                    "",
+                ) { "<li><p class=soft>${it.told.safe()}</p>${lines.link(it.at)}</li>" }
+            "<section><h2>The road of ${road.who.safe()}</h2><ol class=road>$steps</ol></section>"
         }
 
     private fun episodes(): String {
@@ -154,7 +175,10 @@ internal class PanelPage(
 
     private fun beside(at: PanelLine): String {
         val counts = report.lines[at]?.let { lines.sentences(at).of(it) }.orEmpty()
-        val seen = roads.flatMap { road -> road.steps.filter { it.at == at }.map { "${road.name}: ${it.told}" } }
+        val seen =
+            roads.flatMap { road ->
+                road.steps.filter { it.at == at }.map { "${road.who.replaceFirstChar(Char::uppercase)}: ${it.told}" }
+            }
         val notes = (counts + seen).joinToString("") { "<li>${it.safe()}</li>" }
         val remarks = words[at].orEmpty().joinToString("") { "<blockquote><bdi>${it.safe()}</bdi></blockquote>" }
         return "${bar(at)}<ul>$notes</ul>$remarks${answer(at)}"
@@ -188,6 +212,7 @@ internal class PanelPage(
         const val NONE = 0
         const val ONE = 1
         const val TEN = 10
+        const val STRANGER = "somebody who is not in the book"
     }
 }
 

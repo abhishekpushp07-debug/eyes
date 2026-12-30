@@ -35,7 +35,7 @@ messages opens like a book, with its own search.
 `EpisodePack.tables`, `PhoneId`, `PhonesTable`, holder lookup, `Detail`, `ToolKinds`, save v3. S01: `EpisodeTable`, `SeasonCheck`,
 `MoveSource`. S11: `:apps:photos`, `P58Wiring.kt`, lexicon file of the phase. S04: `VideoSlot`. S10: the pace rule (Extended, Untimed).
 
-**Gives.** `PictureFacts`, `PhotoTable` (the contract's `Gallery`), `LookEntry`, `ExamTable`, `LockDef`, `Examination`, `pictureSheet`.
+**Gives.** `PictureFacts`, `PhotoTable` (the contract's `Gallery`), `Examination.Seen`, `ExamTable`, `LockDef`, `Examination`, `pictureSheet`.
 
 **Ring.** A = lead, B = model and compiler, C = engine and robot, D = screens. Checker: the next letter. Watcher: the one after.
 
@@ -110,9 +110,9 @@ Files: `engine/src/main/kotlin/studio/engine/phone/LookLog.kt`, `engine/src/main
 
 Contract:
 ```kotlin
-public data class LookEntry(val phone: PhoneId, val target: Target, val at: StoryInstant)
+public data class Examination.Seen(val phone: PhoneId, val target: Target, val at: StoryInstant)
 public data class LookCost(val chat: Int = 3, val paper: Int = 2, val picture: Int = 1)
-internal fun looks(phone, from: StoryInstant, seen: List<Target>, rule): PersistentList<LookEntry>
+internal fun looks(phone, from: StoryInstant, seen: List<Target>, rule): PersistentList<Examination.Seen>
 ```
 A look has no stored minute: it follows from the order. First look at a chat 3 minutes, a paper or record 2, a picture 1; its details, rows and lines are
 free. The same thing again is no new entry and costs nothing. Apps and lists cost nothing: the way in is free. **A wrong try is a look too**
@@ -140,8 +140,8 @@ Depends on: P58.05, P58.06, S02 holder lookup and save v3
 
 Files: `engine/src/main/kotlin/studio/engine/phone/Examination.kt`, `engine/src/test/kotlin/studio/engine/phone/ExaminationTest.kt`
 
-A projection of the frame: which phone, since when, minutes given and spent, its clock now, note, looks, `locked` and `over`. Extended is three times the
-minutes, Untimed never ends. It begins and ends with S02's hand-over pill. Spending the last minute ends it: `over` is true, new things stay shut,
+A projection of the frame: which phone, since when, minutes given and spent, its clock now, note, looks, `locked` and `over`. The purse is spent by
+looks and never by time, so it is the same under Standard, Extended and Untimed. It begins and ends with S02's hand-over pill. Spending the last minute ends it: `over` is true, new things stay shut,
 what is open may be read to its end. Then the waiting question gets `Input.Timeout`, exactly once. That journaled input is the only way in which
 looks touch the story (DECISIONS 7): no flag, condition or right answer reads them.
 
@@ -278,6 +278,7 @@ Files: `ui/phone/src/main/kotlin/studio/ui/phone/examine/ExaminedHost.kt`, `ui/p
 A host that lets reading, routes and answers through and drops everything that would change the phone: no draft, no act, no read mark (the owner would see it).
 The first display of a thing sends one look. The strip is one line at the edge, tape over glass: whose phone, minutes left, tap for the custody page. When the time is over the page the player
 reads stays until he leaves it; then the phone is taken out of his hand.
+The strip stands still while he reads and steps only at the first look at a thing; the price of a chat, a paper and a picture is shown and spoken before it is opened.
 
 Done when:
 - [JVM] a list of every `Intent` with pass or drop, and a new one fails the test until it is decided; one look per thing in ten recompositions

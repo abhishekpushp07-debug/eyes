@@ -152,7 +152,12 @@ internal class StoryReader(
             problems.addAll(meant.problemsOrEmpty())
             return meant.getOrNull() ?: value
         }
-        val fault = if (value.fits(type)) names.unknown(name, value.content) else "Expected ${type.words()}"
+        val fault =
+            when {
+                name == INSTANT -> StoryForms.MOMENT
+                value.fits(type) -> StoryForms.fault(name, value.content) ?: names.unknown(name, value.content)
+                else -> "Expected ${type.words()}"
+            }
         if (fault != null) reject(path, fault)
         return value
     }
@@ -210,7 +215,15 @@ internal fun instant(
     val day = StoryDate.parse(text.substringBefore(',').trim())
     val time = StoryClock.parse(text.substringAfter(',', "").trim())
     val read = day.zip(time, ::StoryInstant)
-    return if (read is Outcome.Ok) read else Outcome.Err(read.problemsOrEmpty().map { it.copy(ref = ref) })
+    return if (read is Outcome.Ok) {
+        read
+    } else {
+        Outcome.Err(
+            read.problemsOrEmpty().map {
+                it.copy(message = StoryForms.MOMENT, ref = ref)
+            },
+        )
+    }
 }
 
 private fun SerialDescriptor.writerOnly(index: Int): Boolean = getElementAnnotations(index).any { it is WriterOnly }

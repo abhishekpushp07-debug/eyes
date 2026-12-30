@@ -27,6 +27,9 @@ public data class PinRegistry(
     val neverRight: Set<PinId>,
     val problems: List<Problem>,
 ) {
+    /** What a player can hold in [episode]. A later paper would give the story away there. */
+    internal fun upTo(episode: Int): Map<PinId, PinRecord> = pins.filterValues { it.episode <= episode }
+
     public companion object {
         private const val KEY = "pinPattern"
         private val defaultPattern = Regex("""\bP\d\d\b""")

@@ -96,7 +96,9 @@ internal class WordsTest {
         return phases.flatMap { phase ->
             phase.lines.flatMap { (key, line) ->
                 listOfNotNull(
-                    "does not begin with ${phase.prefix}".takeUnless { key.startsWith(phase.prefix) },
+                    "does not begin with ${phase.prefix}".takeUnless {
+                        key.startsWith(phase.prefix) || key.startsWith(TOOL_MISS)
+                    },
                     "defined twice".takeUnless { seen.add(key) },
                 ).plus(line.faults()).map { "$key: $it" }
             }
@@ -116,6 +118,8 @@ internal class WordsTest {
     }
 
     private companion object {
+        /** The shell looks for this word by the name of the tool, so it cannot carry the prefix of a phase. */
+        const val TOOL_MISS = "tool.miss."
         const val FIRST = 51
         const val LAST = 75
     }

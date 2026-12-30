@@ -92,14 +92,14 @@ private fun SeedHistory.validFor(cast: Cast): Boolean {
 }
 
 /** Rebuild the immutable title prefix once per episode. Carry holds decisions, never live rows. */
-internal fun TitlePack.startingThreads(): PersistentMap<ThreadId, ThreadState> {
+internal fun TitlePack.startingThreads(now: Cast = cast): PersistentMap<ThreadId, ThreadState> {
     val history = Seeds.from(this)
     return buildMap {
-        for (thread in cast.threads) {
+        for ((thread, known) in cast.threads.zip(now.threads)) {
             val entries = history?.entries(thread.id).orEmpty()
             if (!thread.preexisting && entries.isEmpty()) continue
             val items = entries.map { Item.Bubble(it.seq.toInt(), it.at, it.sender, Body.Text(it.text)) }
-            put(thread.id, ThreadState(items.toPersistentList(), thread.members.toPersistentSet()))
+            put(thread.id, ThreadState(items.toPersistentList(), known.members.toPersistentSet()))
         }
     }.toPersistentMap()
 }

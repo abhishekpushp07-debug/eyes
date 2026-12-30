@@ -51,6 +51,24 @@ public data class CheckReport(
     private fun verdict(row: RuleResult) = if (row.passed) "PASS" else "FAIL"
 
     public companion object {
+        /** These rows only count faults that stand in the list already, each at its own line. */
+        private val echoes = setOf("parsed", "ending", "pin-once", "pin-available", "flags")
+
+        /** The clock only warns. This rule makes an error of it, at the line where it goes back. */
+        private fun SeasonTree.backwards(row: RuleResult): List<Problem> {
+            val file =
+                episodes
+                    .find { it.number == row.episode }
+                    ?.ast
+                    ?.items
+                    ?.firstOrNull()
+                    ?.ref
+                    ?.file
+            return problems
+                .filter { it.code == ProblemCode.SEMANTIC_CLOCK_BACK && it.ref?.file == file }
+                .map { it.copy(severity = row.severity) }
+        }
+
         public fun run(
             source: TitleSource,
             tree: SeasonTree,
@@ -70,9 +88,10 @@ public data class CheckReport(
                     }
                 }
             val errors =
-                rows.filterNot { it.passed }.map {
+                rows.filterNot { it.passed || it.id.substringBefore('.') in echoes }.flatMap {
                     val where = it.episode?.let { n -> " in episode $n" }.orEmpty()
-                    Problem(ProblemCode.STORY_RULE_FAILED, it.severity, "Failed ${it.id}$where")
+                    val failed = Problem(ProblemCode.STORY_RULE_FAILED, it.severity, "Failed ${it.id}$where")
+                    if (it.id == "clock") tree.backwards(it) else listOf(failed)
                 }
             return CheckReport(rows, (keywords.problemsOrEmpty() + requirements.problemsOrEmpty()).distinct() + errors)
         }

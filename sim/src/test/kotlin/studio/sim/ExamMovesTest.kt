@@ -93,12 +93,12 @@ internal class ExamMovesTest {
             )
         val header = PackHeader(manifest.id, SeasonId("s1"), 1, "One", StoryDate(2024, 5, 1), "One")
         val direction = mapOf("choice.2" to JsonObject(fields.associate { it.first to JsonPrimitive(it.second) }))
-        val tables =
+        val shown =
             mapOf(
                 ExamTable.TABLE.name to ExamTable.TABLE.encode(ExamTable(listOf(Exam(phone, 20)))),
                 LockTable.TABLE.name to LockTable.TABLE.encode(LockTable(listOf(lock))),
             )
-        return EpisodePack(header, ops, listOf(question), direction = direction).withTables(tables)
+        return EpisodePack(header, ops, listOf(question), direction = direction).withTables(emptyMap(), shown)
     }
 
     private fun play(
@@ -149,6 +149,16 @@ internal class ExamMovesTest {
             }
         System.out.appendLine("\ngiven back unanswered in $runs runs: $left")
         assertEquals(0, left["FirstRight"])
+    }
+
+    /** The robot that plays well leaves the lock only where the writer means it to be left. */
+    @Test
+    fun leavingIsRightWhereTheWriterSaysSo() {
+        for ((option, right) in mapOf(0 to true, 2 to false)) {
+            val story = episode("onTimeout" to option)
+            val move = ExamMoves.moves(story, Vm.run(story, World.start(title, story))).single()
+            assertEquals(option to right, move.key?.option to move.right)
+        }
     }
 
     /** The director runs the clock of a question that has one, and the robot leaves it to him. */

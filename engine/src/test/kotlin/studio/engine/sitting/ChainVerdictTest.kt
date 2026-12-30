@@ -1,5 +1,6 @@
 package studio.engine.sitting
 
+import studio.engine.sitting.SittingReader.ChainVerdict
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

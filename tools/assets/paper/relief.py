@@ -165,13 +165,13 @@ def block(stem: str, record: dict, boxes: dict, size: tuple) -> str:
     """The writer's block for this sheet."""
     name = Path(stem).name
     pictures = "".join(f'{key} = "{name}-{part}"\n' for key, part in (("map", "heights"), *((side, side) for side in LAMPS)))
-    out = [f'[[paper]]\nfile = "{name}"\n', f"[paper.light]\n{pictures}"]
+    out = [f"[papers.{name}]\n", f"[papers.{name}.relief]\n{pictures}"]
     for dent in record["dent"]:
         x0, y0, x1, y1 = boxes[dent["id"]]
         place = (x0 / size[0], y0 / size[1], (x1 - x0) / size[0], (y1 - y0) / size[1])
         out.append(
-            f"[[paper.light.dent]]\nid = {json.dumps(dent['id'])}\ntext = {json.dumps(dent['text'])}\n"
-            f"place = [{', '.join(f'{part:.4f}' for part in place)}]\nsides = {json.dumps(dent['sides'])}\n"
+            f"[[papers.{name}.relief.dents]]\nid = {json.dumps(dent['id'])}\ntext = {json.dumps(dent['text'])}\n"
+            f"place = {hand.region(*place)}\nsides = {json.dumps(dent['sides'])}\n"
         )
     return "\n".join(out)
 

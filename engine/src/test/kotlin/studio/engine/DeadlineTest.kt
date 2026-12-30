@@ -37,7 +37,7 @@ import kotlin.test.assertTrue
 /** What a player gets from a question that runs out: the whole session, to the millisecond. */
 internal class DeadlineTest {
     private val choose = Input.Choose(QUESTION, NOW)
-    private val expired = listOf<Input>(Input.Timeout(QUESTION))
+    private val expired = listOf<Input>(Input.Timeout(QUESTION, LATE))
     private val pack = ClockStory.pack(listOf(Op.Enter(chat), line("Tell me."), ask), seconds(FUSE_S))
 
     @Test

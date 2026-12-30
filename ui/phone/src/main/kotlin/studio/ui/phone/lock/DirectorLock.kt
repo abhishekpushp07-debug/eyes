@@ -17,7 +17,7 @@ import studio.ui.phone.notify.NotificationCenter
 import studio.ui.phone.plugin.PhoneImage
 import studio.ui.phone.plugin.maskedNumber
 
-/** An episode with a known day may deliberately have no opening clock. */
+/** An episode with a known day may deliberately have no opening clock. A row that only inherited midnight sets none. */
 internal fun DirectorState.opening(
     view: RevealedWorld,
     selection: NoticeSelection<NoticeTarget>,

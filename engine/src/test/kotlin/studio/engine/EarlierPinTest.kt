@@ -1,5 +1,6 @@
 package studio.engine
 
+import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -19,6 +20,7 @@ import studio.engine.vm.Journal
 import studio.engine.vm.Step
 import studio.engine.vm.Vm
 import studio.engine.vm.WorldHash
+import studio.engine.vm.address
 import studio.engine.vm.evidenceId
 import studio.engine.vm.playerEvidence
 import studio.engine.world.Carry
@@ -154,6 +156,11 @@ internal class EarlierPinTest {
         val codes = ReplayCodes(title, pack, result)
         val replay = codes.record(CurrentEpisode(world.episode, "", "", journal = journal))
         assertEquals(journal, ReplayCodes(title, pack, result.copy(replay = replay)).journal())
+        // A damaged save names a word of two billion letters. It is refused before room is made for it.
+        val letters = words.address.length
+        val broken = replay.codes.map { if (it == letters) Int.MAX_VALUE else it }.toPersistentList()
+        assertTrue(letters in replay.codes)
+        assertNull(ReplayCodes(title, pack, result.copy(replay = replay.copy(codes = broken))).journalOrNull())
     }
 
     private fun TitleSession.kept(): List<PlayerPin> =

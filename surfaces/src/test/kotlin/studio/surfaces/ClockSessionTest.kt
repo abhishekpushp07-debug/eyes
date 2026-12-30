@@ -1,5 +1,7 @@
 package studio.surfaces
 
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.session.Intent
 import studio.engine.vm.Input
 import studio.kernel.PinId
@@ -18,7 +20,9 @@ internal class ClockSessionTest {
 
     @Test
     fun selectingADatedStatementUsesItsStableInfoTargetAndReplays() {
-        ClockFixture(row).use { run ->
+        // A clock that names its paper keeps its list back. Without one it would open it at once.
+        val paper = ClockPolicy(binding = JsonObject(mapOf("artifact" to JsonPrimitive("info(${GROUP.value})"))))
+        ClockFixture(row, policy = paper).use { run ->
             val clock = checkNotNull(run.open(run.info, rows))
             check(clock.statements.size == FOUR)
             check(clock.question?.options?.isEmpty() == true)

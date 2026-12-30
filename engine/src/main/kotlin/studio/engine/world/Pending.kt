@@ -28,12 +28,16 @@ internal data class ProofAnchor(
     val contact: ContactId,
 )
 
-/** One accepted answer and where in the story it fell. [given] is as in [Attempt.answer]. */
+/**
+ * One accepted answer and where in the story it fell. [given] is as in [Attempt.answer]. A [late] one came from the clock
+ * and not from him.
+ */
 internal data class Answered(
     val option: Int,
     val given: Target?,
     val seq: Int,
     val clock: StoryInstant?,
+    val late: Boolean = false,
 )
 
 public enum class AttemptState { OPEN, RESOLVED, EXHAUSTED, EXPIRED, TIMED_OUT }
@@ -53,6 +57,8 @@ public data class Attempt internal constructor(
     internal val presentation: Presentation? = null,
     internal val state: AttemptState = AttemptState.OPEN,
     internal val answers: PersistentList<Answered> = persistentListOf(),
+    /** The option to which the last proof fell. Null when it was on no list. */
+    internal val fell: Int? = null,
 ) {
     /** The composed paper, or a [Target.Pick] where several things fit one option. Null when the option says it all. */
     internal val answer: Target? get() = answers.lastOrNull()?.given

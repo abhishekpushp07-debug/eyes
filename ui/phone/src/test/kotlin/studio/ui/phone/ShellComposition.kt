@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -39,12 +40,38 @@ private class ShellClock {
         clock.sendFrame(time)
         main.idle()
     }
+
+    /** One task of the main thread and then a frame. False when nothing was waiting. */
+    fun step(): Boolean {
+        val main = shadowOf(Looper.getMainLooper())
+        val waited = !main.isIdle
+        if (waited) main.runOneTask()
+        Snapshot.sendApplyNotifications()
+        time += FRAME_NS
+        clock.sendFrame(time)
+        return waited
+    }
 }
 
 internal fun ComposeView.settleShell(frames: Int = DEFAULT_FRAMES) {
     repeat(frames) { (tag as ShellClock).frame() }
 }
 
+/** A frame after every single task, so that [look] sees each picture that the phone could show for a moment. */
+internal fun ComposeView.stepShell(look: () -> Unit) {
+    val host = tag as ShellClock
+    var steps = MANY_STEPS
+    do {
+        val waited = host.step()
+        look()
+        steps--
+    } while (waited && steps > NO_STEPS)
+    host.frame()
+    look()
+}
+
+private const val MANY_STEPS = 500
+private const val NO_STEPS = 0
 private const val DEFAULT_WIDTH = 412
 private const val DEFAULT_HEIGHT = 915
 private const val ORIGIN = 0
@@ -65,6 +92,7 @@ internal fun withShellActivity(
     content: @Composable () -> Unit,
     restore: Bundle? = null,
     save: Bundle? = null,
+    effects: CoroutineDispatcher = Dispatchers.Main.immediate,
     check: (ActivityController<ComponentActivity>, ComposeView) -> Unit,
 ) {
     val activity = Robolectric.buildActivity(ComponentActivity::class.java)
@@ -72,7 +100,7 @@ internal fun withShellActivity(
     started.use { owner ->
         val host = ShellClock()
         val scope = CoroutineScope(Dispatchers.Main.immediate + host.clock)
-        val recomposer = Recomposer(scope.coroutineContext)
+        val recomposer = Recomposer(scope.coroutineContext + effects)
         val view = ComposeView(owner.get())
         scope.launch { recomposer.runRecomposeAndApplyChanges() }
         try {
@@ -127,10 +155,37 @@ internal fun ComposeView.shellNodes(unmerged: Boolean = false): List<SemanticsNo
     return nodes
 }
 
+/** Words that a node shows or has read out. */
+internal fun SemanticsNode.says(words: String): Boolean {
+    val spoken = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+    val shown = config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
+    return (spoken + shown).any { words in it }
+}
+
 internal fun ComposeView.shellText(): List<String> =
     shellNodes().flatMap { node ->
         node.config
             .getOrNull(SemanticsProperties.Text)
             .orEmpty()
             .map { it.text }
+    }
+
+/**
+ * Every hour, date, charge and count of a picture as text. One pixel in a thousand may differ, so a picture alone does not
+ * prove a number.
+ */
+internal fun figures(content: @Composable () -> Unit): List<String> {
+    var found = emptyList<String>()
+    withShell(content) { found = it.figures() }
+    return found
+}
+
+internal fun ComposeView.figures(): List<String> =
+    shellNodes().flatMap { node ->
+        val count = node.config.getOrNull(SemanticsProperties.StateDescription)
+        node.config
+            .getOrNull(SemanticsProperties.Text)
+            .orEmpty()
+            .map { it.text }
+            .filter { it.any(Char::isDigit) } + listOfNotNull(count)
     }

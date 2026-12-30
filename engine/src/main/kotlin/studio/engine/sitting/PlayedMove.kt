@@ -1,5 +1,8 @@
 package studio.engine.sitting
 
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
+import studio.engine.vm.choiceDirection
 import studio.kernel.ContactId
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Target
@@ -12,6 +15,7 @@ internal class PlayedMove(
     written: Sitting.Move,
     val ask: Int,
     val strikes: List<Int>,
+    val silent: List<Int>,
     val answers: List<Reply>,
 ) {
     /** Where it is asked. */
@@ -36,8 +40,12 @@ internal fun EpisodePack.played(sitting: Sitting): List<PlayedMove> =
             move,
             ask,
             move.strikes.mapNotNull(question::option),
+            move.silent.mapNotNull(question::option),
             move.answers.mapNotNull { row ->
                 question.option(row.option)?.let { PlayedMove.Reply(it, row.by, row.item) }
             },
         )
     }
+
+/** The option that is taken when the time of this question runs out. */
+internal fun EpisodePack.silence(ask: Int): Int? = (choiceDirection(ask)?.get("onTimeout") as? JsonPrimitive)?.intOrNull

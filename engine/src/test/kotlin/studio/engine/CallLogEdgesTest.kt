@@ -17,6 +17,7 @@ import studio.engine.query.lasting
 import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.engine.world.World
+import studio.kernel.FlagExpr
 import studio.script.model.ThreadKind
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
@@ -34,11 +35,12 @@ internal class CallLogEdgesTest {
         ops: List<Op>,
         options: List<OptionDef>,
         fields: Map<String, JsonObject>,
+        play: Input = Input.Choose(0, 0),
     ): RevealedWorld {
         val story = CallStory(ops, options)
         val pack = EpisodePack(story.pack.header, story.pack.ops, story.pack.interactions, direction = fields)
         val asked = CheckedVm.run(pack, World.start(story.title, pack))
-        val world = checkNotNull(CheckedVm.apply(pack, asked.world, Input.Choose(0, 0)).getOrNull()).world
+        val world = checkNotNull(CheckedVm.apply(pack, asked.world, play).getOrNull()).world
         return RevealedWorld(world, world.nextSeq.dec(), pack)
     }
 
@@ -93,6 +95,53 @@ internal class CallLogEdgesTest {
                 )
             assertEquals(listOf(Way.Declined), view.calls().map { it.way }, role)
         }
+    }
+
+    /** He took none of these. A line that says it is over, or that he missed it, makes no second call and no answer of it. */
+    @Test
+    fun whatHeDidWithARingIsNotChangedByItsEnd() {
+        val ways = mapOf("decline" to Way.Declined, "message" to Way.Declined, "ringout" to Way.Missed)
+        for ((role, way) in ways) {
+            for (end in listOf(ended(), missed())) {
+                assertEquals(listOf(way), settled(role, listOf(Op.Ask(0), end)), "$role, then $end")
+                assertEquals(listOf(way), settled(role, listOf(Op.Ask(0)), end), "$role with $end in the answer")
+            }
+        }
+        // Whatever has nothing to do with the phone does not take the call either, and neither does time that ran out.
+        assertEquals(listOf(Way.Missed), settled("", listOf(Op.Ask(0), ended())))
+        assertEquals(listOf(Way.Missed), settled("decline", listOf(Op.Ask(0), ended()), play = Input.Timeout(0)))
+        assertEquals(listOf(Way.Answered), settled("answer", listOf(Op.Ask(0), ended())))
+        val voice = listOf(Op.Ask(0), onTheLine, ravi.says("Zebra"), ended())
+        assertEquals(listOf(Way.Answered), settled("decline", voice), "Somebody speaks")
+    }
+
+    @Test
+    fun aRingThatOnlyTellsItsLengthWasTaken() {
+        assertEquals(listOf(Triple(ravi.name, Way.Answered, 1)), log(event("incoming"), ended()))
+    }
+
+    /** The question may stand in a branch, and another one in the branch beside it. */
+    @Test
+    fun aConditionBetweenTheRingAndItsQuestionChangesNothing() {
+        val never = checkNotNull(FlagExpr.parse("NEVER").getOrNull())
+        val both = listOf(Op.JumpUnless(never, 4), ravi.says("Horse"), Op.Jump(5), Op.Ask(0))
+        assertEquals(listOf(Way.Declined), settled("decline", both))
+        assertEquals(listOf(Way.Declined), settled("decline", listOf(Op.Enter(CallLoop.home)) + Op.Ask(0)))
+    }
+
+    /** A ring, then [after], where the one question is answered with an option of this [role]. */
+    private fun settled(
+        role: String,
+        after: List<Op>,
+        inAnswer: Op? = null,
+        play: Input = Input.Choose(0, 0),
+    ): List<Way> {
+        val ops = listOf(event("incoming")) + after
+        val written = JsonArray(listOf(JsonPrimitive(role), JsonPrimitive("answer")))
+        val roles = JsonObject(mapOf("call" to written, "deadline" to JsonPrimitive(8)))
+        val chosen = OptionDef("Later.", outcome = listOfNotNull(inAnswer))
+        val fields = mapOf("choice.${ops.indexOf(Op.Ask(0))}" to roles)
+        return view(ops, listOf(chosen, option("Hello.", "taken")), fields, play).calls().map { it.way }
     }
 
     private fun RevealedWorld.words(): List<String> {

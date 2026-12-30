@@ -34,17 +34,17 @@ public data class Photo(
     @Shows("image") val asset: AssetId,
     @EncodeDefault(NEVER) val phone: PhoneId = PhotoTable.ONLY_PHONE,
     /** Null: it lies among the others, in no album. */
-    @EncodeDefault(NEVER) val album: String? = null,
+    @Words(false) @EncodeDefault(NEVER) val album: String? = null,
     @EncodeDefault(NEVER) val kind: Kind = Kind.PHOTO,
     /** Frames of one press of the shutter share this name and lie together. */
-    @EncodeDefault(NEVER) val burst: String? = null,
+    @Words(false) @EncodeDefault(NEVER) val burst: String? = null,
     /** The line whose reveal adds the picture. Null: it was there before the episode began. */
     @EncodeDefault(NEVER) val at: StoryLine? = null,
     /** When the owner threw it away, or will. */
     @EncodeDefault(NEVER) val deleted: StoryInstant? = null,
     @EncodeDefault(NEVER) val made: StoryInstant? = null,
-    @EncodeDefault(NEVER) val device: String? = null,
-    @EncodeDefault(NEVER) val place: String? = null,
+    @Words @EncodeDefault(NEVER) val device: String? = null,
+    @Words @EncodeDefault(NEVER) val place: String? = null,
     @EncodeDefault(NEVER) val edited: Boolean? = null,
 ) {
     public val after: Int? get() = at?.pc
@@ -95,8 +95,8 @@ public data class PhotoTable private constructor(
 
     @Serializable
     public data class Album(
-        val id: String,
-        val name: String,
+        @Words(false) val id: String,
+        @Words val name: String,
         @EncodeDefault(NEVER) val phone: PhoneId = ONLY_PHONE,
     )
 
@@ -182,6 +182,7 @@ public data class PhotoTable private constructor(
         /** The phone of a title without a phones table, which is one phone and has no name for it. */
         public val ONLY_PHONE: PhoneId = PhoneId("phone")
 
-        public val TABLE: StoryTable<PhotoTable> = wholeTable("photos", serializer(), PhotoTable::faults)
+        public val TABLE: StoryTable<PhotoTable> =
+            wholeTable("photos", serializer(), PhotoTable::faults, picture = true)
     }
 }

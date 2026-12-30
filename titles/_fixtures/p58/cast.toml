@@ -1,0 +1,70 @@
+[[contacts]]
+id = "me"
+name = "ME"
+kind = "ME"
+[[contacts]]
+id = "ash"
+name = "Ash"
+[[contacts]]
+id = "nell"
+name = "Nell"
+[[contacts]]
+id = "kit"
+name = "Kit"
+[[contacts]]
+id = "rosa"
+name = "Rosa"
+[[contacts]]
+id = "lorne"
+name = "Lorne"
+[[contacts]]
+id = "depot"
+name = "Depot"
+# Ash has a phone, so in the store room it is the desk that holds the other one.
+[[contacts]]
+id = "desk"
+name = "Desk"
+
+[[threads]]
+id = "nell"
+written = "Nell"
+title = "Nell"
+kind = "CHAT"
+host = "chat"
+members = ["ash", "nell"]
+[[threads]]
+id = "rosa"
+written = "Rosa"
+title = "Rosa"
+kind = "CHAT"
+host = "chat"
+members = ["ash", "rosa"]
+[[threads]]
+id = "lorne"
+written = "Lorne"
+title = "Lorne"
+kind = "CHAT"
+host = "chat"
+members = ["ash", "lorne"]
+[[threads]]
+id = "beds"
+written = "GROUP · Garden Beds"
+title = "Garden Beds"
+kind = "GROUP"
+host = "chat"
+members = ["ash", "kit", "rosa", "lorne"]
+[[threads]]
+id = "sms-depot"
+written = "SMS · Depot"
+title = "Depot"
+kind = "SMS"
+host = "messages"
+members = ["ash", "depot"]
+[[threads]]
+id = "found-year"
+written = "ARCHIVE · Garden Beds, last year"
+title = "Garden Beds, last year"
+kind = "ARCHIVE"
+host = "chat"
+members = ["ash", "rosa", "lorne"]
+preexisting = true

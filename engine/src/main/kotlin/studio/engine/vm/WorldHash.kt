@@ -5,6 +5,7 @@ import studio.engine.world.Ctx
 import studio.engine.world.Inventory
 import studio.engine.world.Pending
 import studio.engine.world.PlayerPin
+import studio.engine.world.SeasonFacts
 import studio.engine.world.Stats
 import studio.engine.world.World
 import studio.kernel.Hash
@@ -163,6 +164,23 @@ internal class WorldEncoding {
         ) { fields(it.series.value, it.n.toString()) }
         stats(carry.counters)
         list(carry.patience.entries.sortedBy { it.key.value }) { fields(it.key.value, it.value.toString()) }
+        // Older evenings have none, so every earlier hash stays what it was.
+        carry.facts?.let(::facts)
+    }
+
+    private fun facts(facts: SeasonFacts) {
+        list(facts.members.entries.sortedBy { it.key.value }) { (chat, people) ->
+            value(chat.value)
+            list(people) { value(it.value) }
+        }
+        for (words in listOf(facts.presence, facts.names)) {
+            list(words.entries.sortedBy { it.key.value }) { fields(it.key.value, it.value) }
+        }
+        list(facts.threads.map { it.value }.sorted(), ::value)
+        list(facts.phones.entries.sortedBy { it.key.value }) { (phone, own) ->
+            value(phone.value)
+            facts(own)
+        }
     }
 
     private fun inventory(inventory: Inventory) {

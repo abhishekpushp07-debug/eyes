@@ -1,0 +1,10 @@
+Breaks of s09-b-p6309c.json on f508d7246 and the layout after it: what stayed green in plan a, once more.
+unbroken: {} ['36 tests']
+RED | 08 what cannot be proven stops the build | whatCannotBeProvenIsAWarningAtTheQuestion
+RED | 08 every showing of a clip must come, not one | oneShowingOfTheClipIsEnough
+RED | 08 comment() takes a post | anAnswerNamesAThingThatIsThere
+RED | 09 anybody changes anybody | aChangeWithoutARowIsOneOfTheLastWords
+RED | 08 leaves of a set in a set | everyAnswerIsFollowedToTheStoryItNeeds
+RED | 08 the example is not the shortest road | theExampleIsTheShortestRoadThatIsStuck
+RED | 09 a change reaches another page | aChangeWithoutARowIsOneOfTheLastWords
+RED | 09 only the very last message can change | aChangeWithoutARowIsOneOfTheLastWords

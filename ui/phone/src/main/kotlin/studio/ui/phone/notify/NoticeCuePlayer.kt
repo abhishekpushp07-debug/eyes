@@ -26,11 +26,12 @@ internal fun noticeCues(
     val fallback = rememberUpdatedState(LocalHapticFeedback.current)
     val haptic = rememberUpdatedState(LocalHapticPlayer.current)
     val sound = rememberUpdatedState(emit)
-    LaunchedEffect(notices, lifecycle, context, table, directed) {
+    val tones = rememberUpdatedState(table)
+    LaunchedEffect(notices, lifecycle, context, directed) {
         val audio = context.getSystemService(AudioManager::class.java)
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             notices.cues(directed).collect { key ->
-                val cue = table.resolve(key.kind, key.situation, ringer(audio?.ringerMode))
+                val cue = tones.value.resolve(key.kind, key.situation, ringer(audio?.ringerMode))
                 cue.sound?.let { sound.value(it.token) }
                 cue.haptic?.let { pulse ->
                     haptic.value?.invoke(pulse.pattern)

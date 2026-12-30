@@ -7,13 +7,18 @@ import studio.apps.social.feed.Change
 import studio.apps.social.feed.Faces
 import studio.apps.social.feed.Said
 import studio.apps.social.feed.SmallPrint
+import studio.apps.social.find.Found
 import studio.engine.social.Social
 import studio.engine.world.PlayerPin
+import studio.kernel.AssetId
+import studio.kernel.SeasonId
 import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.script.model.Words
 import studio.script.model.ir.Body
+import studio.script.model.story.Reel
+import studio.script.model.story.StoryLine
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -82,7 +87,7 @@ internal class PageFacesTest {
         val host = post(line(1, "Home."), comment)
 
         fun place(pages: PageFaces) =
-            pages.shelved(
+            pages.leads(
                 pages
                     .person(ann.id, null)
                     .kept
@@ -102,6 +107,41 @@ internal class PageFacesTest {
         )
         assertNull(lost.post("home"))
         assertEquals("home", pages(kept = listOf(host)).post("home")?.post?.id, "a post that only he still has")
+    }
+
+    @Test
+    fun whatASearchFoundSaysWhatItIsAndLeadsThere() {
+        val asks = Social.CommentView("c", line(2, "Alone?"))
+        val host = post(line(1, "Home.", edit, keep = 3), asks)
+        val old = host.copy(line = line(1, "Home!"))
+        val pages = pages(host, kept = listOf(old))
+        assertEquals(Found.COMMENT to "Ann", pages.found(asks).let { it.what to it.to })
+        assertEquals(listOf(false, true), listOf(host, old).map { pages.found(it).kept }, "only the words he has")
+        assertEquals(2, listOf(host, old).map { pages.found(it).id }.distinct().size)
+        for (thing in listOf(host, old, asks)) {
+            assertEquals(Place(Kind.POST, "home"), pages.leads(pages.found(thing).id))
+        }
+        val lost = pages(kept = listOf(asks)).found(asks)
+        assertEquals("" to false, lost.to to lost.leads)
+    }
+
+    @Test
+    fun aCommentUnderAStoryThatOnlyHeStillHasLeadsToIt() {
+        val asks = Social.CommentView("c", line(2, "Alone?"))
+        val story =
+            Social.StoryView("night", line(1, "Never."), null, 0, 60, persistentListOf(), persistentListOf(asks))
+        val pages = pages(kept = listOf(story))
+        assertEquals(Found.STORY, pages.found(story).what)
+        assertEquals("Ann" to true, pages.found(asks).let { it.to to it.leads })
+        assertEquals(Place(Kind.STORY, "night"), pages.leads(pages.found(asks).id))
+    }
+
+    @Test
+    fun aReelThatWasTakenDownOpensWhatPeopleWroteAndNoEmptyStage() {
+        val clip = Reel("home", StoryLine(SeasonId("s"), 1, 1), AssetId("room"), AssetId("poster"), "A room")
+        val standing = post(line(1, "Home.")).copy(reel = clip)
+        assertEquals(Place(Kind.REEL, "home"), pages(standing).open("home"))
+        assertEquals(Place(Kind.POST, "home"), pages(standing.copy(line = line(1, null, removal))).open("home"))
     }
 
     @Test

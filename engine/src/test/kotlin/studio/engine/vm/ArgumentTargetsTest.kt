@@ -17,7 +17,7 @@ internal class ArgumentTargetsTest {
     private val claim = ClaimId("door")
     private val photo = Target.File(AssetId("picture"))
     private val message = Target.Message(ThreadId("room"), "Café")
-    private val actual = Target.Message(message.thread, "At the cafe tonight")
+    private val actual = Target.Message(message.thread, "At the café tonight")
     private val prefix = listOf(message, photo)
 
     @Test

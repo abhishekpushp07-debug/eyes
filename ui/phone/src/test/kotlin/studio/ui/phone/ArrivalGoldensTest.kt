@@ -66,6 +66,12 @@ internal class ArrivalGoldensTest {
                 }
             }
         assertEquals(32, files.distinct().size)
+        for ((minute, clock) in mapOf(360L to "06:00", 1422L to "23:42")) {
+            for (counts in groups) {
+                val lock = figures { lockSurface(ArrivalExamples.stack(minute, counts), arrivalTheme().lock) {} }
+                assertEquals(listOf(clock, "10 Feb 2024") + counts.filter { it > 1 }.map { "$it" }, lock)
+            }
+        }
     }
 
     private fun captureThemes(

@@ -1,7 +1,9 @@
 package studio.engine.query
 
 import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
@@ -104,8 +106,23 @@ public object Ledgers {
         message: Int,
     ): PersistentList<Version> = frame.ledger()?.others(message) ?: persistentListOf()
 
-    /** Null while nobody asks. It stays the same while he walks through his conversations to look things up. */
-    public fun leak(frame: SessionState): Leak? = frame.leak()
+    /**
+     * Everybody whom he had met when this evening began. A screen that shows faces or a [page] waits for it before it draws,
+     * or whoever wrote to him only yesterday would be a stranger. It stays the same while a playback runs.
+     */
+    public suspend fun met(
+        owner: TitleSession,
+        frame: SessionState,
+    ): PersistentSet<ContactId> = owner.met(frame)
+
+    /**
+     * Null while nobody asks. It stays the same while he walks through his conversations to look things up. Without [met]
+     * it knows only the faces of this evening.
+     */
+    public fun leak(
+        frame: SessionState,
+        met: Set<ContactId> = persistentSetOf(),
+    ): Leak? = frame.leak(met)
 
     /** "These are my words." [miss] hears of a message that is no answer at all. */
     public fun name(
@@ -125,7 +142,7 @@ public object Ledgers {
         face: ContactId,
         miss: (SessionState) -> Unit,
     ): Boolean {
-        val asked = frame.leak()?.takeIf { face in it.faces } ?: return false
+        val asked = frame.leak(owner.known(frame))?.takeIf { face in it.faces } ?: return false
         return owner.submitAnswer(frame, Input.Submit(asked.question, ContactTarget(face)), miss)
     }
 
@@ -161,11 +178,15 @@ public object Ledgers {
         return files.files.find { it.id == paper.file }
     }
 
-    /** What stands on [label]. A line that lies stands among the others and looks like them. */
+    /**
+     * What stands on [label]. A line that lies stands among the others and looks like them. Without [met] whoever has not
+     * written this evening signs as a stranger.
+     */
     public fun page(
         frame: SessionState,
         label: FileDef,
-    ): Page? = frame.page(label)
+        met: Set<ContactId> = persistentSetOf(),
+    ): Page? = frame.page(label, met)
 }
 
 /** The seam to the pack and the session, as in [Watch]. */

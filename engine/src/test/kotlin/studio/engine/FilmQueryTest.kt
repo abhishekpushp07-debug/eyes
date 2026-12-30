@@ -230,7 +230,11 @@ internal class FilmQueryTest {
             assertEquals(listOf("Option 0", "Option 1"), rows.map { it.label })
             assertTrue(session.confirmLocalToolOption(frame, rows.last(), 3, 0) { assertTrue(it) })
             time.advanceUntilIdle()
-            assertEquals(Input.Submit(0, gap), session.journal.inputs.single())
+            assertEquals(
+                Input.Choose(0, 1),
+                session.journal.inputs.single(),
+                "one thing in the option: its number says it all",
+            )
         }
         open("wall(north)", listOf(way), wallAhead = true).use { time ->
             assertEquals(emptyList(), time.director.localToolOptions(time.director.state.value, 3, 0))

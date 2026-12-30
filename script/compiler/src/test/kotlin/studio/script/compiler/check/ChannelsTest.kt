@@ -41,6 +41,7 @@ internal class ChannelsTest {
         assertContains(fault(second = "thread(old)"), "Nobody can write in 'old'")
         assertContains(fault(second = "thread(yard)"), "The player has seen nothing in 'yard' yet")
         assertContains(fault(second = null), "Every option names its way")
+        assertContains(title().without("messages").fault(), "The app of 'sms-tove' is not on this phone")
     }
 
     @Test
