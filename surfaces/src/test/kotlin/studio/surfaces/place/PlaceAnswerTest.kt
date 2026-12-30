@@ -55,7 +55,7 @@ internal class PlaceAnswerTest {
                 first: String,
                 second: String,
             ): Triple<Int, Int, Int> {
-                PlaceDelivery(phone.session, now, host, said::add, again::add).submit(length(first, second))
+                PlaceDelivery(phone.session, now, host, again::add, said::add).submit(length(first, second))
                 phone.time.advanceUntilIdle()
                 return Triple(host.taken, again.size, said.size)
             }
