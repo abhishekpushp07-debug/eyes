@@ -1,4 +1,4 @@
-base e50ae5f2bf21cb4f0505115ae98522f23de6957c small, land and honest4 on e50ae5f2b (= 826f464a2), their build did not end before the stop
+base e50ae5f2b (= 826f464a2 without the pages): small, land and honest4. Ran 17:13 UTC: apps:files 39 and surfaces paper tests 325, 1 red (LayerSurfaceTest.aTurnedPhoneKeepsTheLampAndTheChosenPlace); its app tests never ran
 diff --git a/app/src/test/kotlin/studio/app/PinFileTest.kt b/app/src/test/kotlin/studio/app/PinFileTest.kt
 index 81c1104e2..369d5c0f8 100644
 --- a/app/src/test/kotlin/studio/app/PinFileTest.kt
