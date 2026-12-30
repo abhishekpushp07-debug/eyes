@@ -150,7 +150,7 @@ internal class ThingInHandTest {
             StudioTheme {
                 Column {
                     Box(Modifier.weight(1f).fillMaxWidth().camera(hand))
-                    things(things, hand, camera = true)
+                    things(Turn.Show(question = 0, things), hand, camera = true) {}
                 }
             }
         }
