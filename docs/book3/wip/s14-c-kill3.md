@@ -13,3 +13,8 @@
 3. **A message is kept without its words**, `Message(thread, "", row)`, as `kept` demands it (`hasText`): `TitleSession.argumentMessage(frame, thread, row)` gives it back as it reads today. A thing that is not there any more falls out and leaves its place empty.
 4. **What S15 must agree to:** the head `Pick(question)`, and that each table writes only its own part: `Intent.Lay(playback, question, things)` replaces the part of this question and drops the parts of questions that are no longer open; a reader asks `SessionState.laid(question)`. The case then writes `Pick(q), Against(sentence, SetOf(papers))`, or the papers alone while no sentence is chosen. One new case of `Intent` and one public reader, no new top type (S11: the API dump; S02: yes to the form, format 3 stays).
 5. **When it is written:** after each paper that is hung, taken out or fetched, never in the quiet; when the question is answered its part goes by itself. Read once, when the room is built and the question is the same. Red first: hang two, throw the session away, open the title from its save: two links.
+
+**S02 says yes, with three conditions** (30 December, 06:03 UTC; S15 has not answered yet, so nothing is to be built):
+- `Pick(question)` with `option = null` opens a part. A `Pick` that is laid as a thing carries its option. Whatever stands before the first marker is skipped.
+- Nothing is believed when it is read: each thing goes through `partsAtHand` or the board's own rule, and what is not his becomes an empty place.
+- All parts go when the episode begins anew or ends. There is one `laid(question)`, shared with S15.
