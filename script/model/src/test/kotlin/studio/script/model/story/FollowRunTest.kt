@@ -61,6 +61,15 @@ class FollowRunTest {
         assertEquals(third.size * third.size, table.size)
     }
 
+    /** He has to know what he did wrong: the wrong way, or the right one and too far back. Only a crowd hides. */
+    @Test
+    fun `lost on the right way is told apart from lost on the wrong one`() {
+        fun lost(first: String) = lane.play(steps(first, "right.far", "left.far"))?.steps?.first()
+        assertEquals(Event.LOST to true, lost("left.far")?.let { it.event to it.behind })
+        for (way in listOf("right.near", "right.far")) assertEquals(Event.LOST to false, lost(way)?.let { it.event to it.behind })
+        assertEquals(Event.SEEN to false, lost("left.near")?.let { it.event to it.behind })
+    }
+
     @Test
     fun `whoever noticed is named in turn and after the first he looks back`() {
         val run = lane.play(steps("left.near", "right.near", "left.near"))

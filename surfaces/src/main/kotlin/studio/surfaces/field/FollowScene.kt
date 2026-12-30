@@ -89,7 +89,7 @@ private fun onward(walk: Walk) {
             }
         }
         PrimaryButton(
-            words.text(if (over) P65Words.ON else P65Words.GO),
+            words.text(walk.next),
             if (over) walk::give else walk::go,
             Modifier.fillMaxWidth(),
             enabled = over || (walk.way != null && walk.near != null),

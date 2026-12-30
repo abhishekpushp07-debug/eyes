@@ -47,6 +47,16 @@ internal class Walk(
     }
     val lost: Boolean get() = told.any { it.event == Event.LOST }
 
+    /** What is still to be decided before he can go on, as the word on the button. */
+    val next: String
+        get() =
+            when {
+                corner == null -> P65Words.ON
+                way == null -> P65Words.WHICH
+                near == null -> P65Words.HOW
+                else -> P65Words.GO
+            }
+
     /** How he walked here. It stays until he decides anew. */
     val close: Boolean? get() =
         near ?: view.order.moves
@@ -90,7 +100,7 @@ internal class Walk(
     ): String? {
         val over = view.run.over
         return when (step.event) {
-            Event.LOST -> words.text(if (over) P65Words.GONE else P65Words.LOST)
+            Event.LOST -> words.text(if (over) P65Words.GONE else if (step.behind) P65Words.BEHIND else P65Words.LOST)
             Event.NOTICED -> words.noticed(step.who)
             Event.LOOKED -> words.text(P65Words.LOOKED)
             Event.SEEN -> words.text(P65Words.SIGHT).takeIf { over }

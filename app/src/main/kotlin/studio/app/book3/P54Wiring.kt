@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleStartEffect
 import studio.app.LocalTitleFeedback
@@ -50,7 +51,8 @@ internal object P54Wiring : PhaseWiring {
             remember(source, sound, light) {
                 studioVideo(context, sound, source.title.films(host.graph.packs), START, light)
             }
-        val decoders = remember(context, tier) { decoderBudget(tier.name, context.memory()) }
+        val memory = LocalPhoneMemory.current
+        val decoders = remember(context, tier, memory) { decoderBudget(tier.name, memory ?: context.memory()) }
         SideEffect { if (video.decoders.value != decoders) video.permit(decoders) }
         LifecycleStartEffect(video) {
             video.foreground(true)
@@ -76,6 +78,9 @@ internal object P54Wiring : PhaseWiring {
 
 /** Until the size of the phone is known no film moves. */
 private const val START = 0
+
+/** A debug build can ask for a smaller phone than it runs on. Null: the phone is asked. */
+internal val LocalPhoneMemory = staticCompositionLocalOf<Long?> { null }
 
 private fun Context.memory(): Long {
     val info = ActivityManager.MemoryInfo()

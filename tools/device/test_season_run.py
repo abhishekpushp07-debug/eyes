@@ -18,12 +18,15 @@ from season_reports import FAILED, PASSED, WAITING
 READY = "--------- beginning of main\ntitle ready\n"
 
 
-def robot(status="EPISODE_ENDED"):
-    return f"world hash {'0a' * 32} revealed seq 41 {status}\n"
+WORLD = "0a" * 32
 
 
-def ended(episode, ending=""):
-    return READY + f"episode {episode} ended{ending and ', ' + ending}\n" + robot()
+def robot(status="EPISODE_ENDED", world=WORLD):
+    return f"world hash {world} revealed seq 41 {status}\n"
+
+
+def ended(episode, ending="", world=WORLD):
+    return READY + f"episode {episode} ended{ending and ', ' + ending}\n" + robot(world=world)
 
 
 CRASHED = READY + "FATAL EXCEPTION: main\nProcess: studio.app.seasonrun, PID: 481\njava.lang.IllegalStateException\n"
@@ -53,6 +56,50 @@ class Phone:
         return [call[0] for call in self.calls if call[0] in ("install", "uninstall")]
 
 
+class Living(Phone):
+    """An app with a save. Its world is made of its answers, nine in each episode. Killed after an answer it has not saved that one yet, and gives it again.
+    With [twice] it has saved it, and gives it again all the same."""
+
+    def __init__(self, twice=False):
+        super().__init__()
+        self.twice, self.episode, self.saved = twice, 1, []
+
+    def __call__(self, *args):
+        if "studio.debug.play" in args:
+            self.logs, self.dead = iter([self.play(int(args[-1]) if args[-2] == "studio.debug.stop" else None)]), False
+        elif "pidof" in args[-1]:
+            # It is asked twice: once behind the launch, and once before its log is read.
+            self.pid, self.dead = "" if self.dead else "481", "killed" in self.log
+        return super().__call__(*args)
+
+    def play(self, stop):
+        answers = list(self.saved)
+        while len(answers) < ANSWERS:
+            answers.append(f"answer {len(answers)}")
+            if stop and stop <= len(answers) < ANSWERS:
+                self.saved = answers if self.twice else answers[:-1]
+                if self.twice:
+                    self.saved[-1:] *= 2
+                return READY + f"killed after answer {len(answers)}\n"
+        self.saved, self.episode = [], self.episode + 1
+        return ended(self.episode - 1, "home" if self.episode == 4 else "", world_of(answers))
+
+
+ANSWERS = 9
+
+
+def world_of(answers):
+    return hashlib.sha256("\n".join(answers).encode()).hexdigest()
+
+
+def computed(reports, build, engine, *worlds):
+    """What :sim:robotSeason writes: (hash, ending) of each episode."""
+    reports.mkdir(parents=True, exist_ok=True)
+    lines = [{"build": build[:12], "engine": engine[:12], "episode": number, "ending": ending, "hash": world, "answers": ANSWERS}
+             for number, (world, ending) in enumerate(worlds or [(WORLD, None), (WORLD, "home"), (WORLD, "home")], 1)]
+    (reports / "season-p75-computer.jsonl").write_text("".join(json.dumps(line) + "\n" for line in lines))
+
+
 def build(folder, version=1, package=season.PACKAGE):
     """An app with three episodes in [folder]. Gives the hash of its title."""
     packs = [{"path": f"s1/e0{number}.pack"} for number in (1, 2, 3)]
@@ -75,6 +122,10 @@ class SeasonRunTest(unittest.TestCase):
         reports.start()
         self.addCleanup(reports.stop)
         self.hash = build(self.folder)
+        self.computed()
+
+    def computed(self, *worlds, engine=ENGINE):
+        computed(self.folder / "reports", self.hash, engine, *worlds)
 
     def run_season(self, phone, *flags, engine=ENGINE):
         with redirect_stdout(io.StringIO()) as out, patch.object(season.time, "sleep"):
@@ -85,11 +136,11 @@ class SeasonRunTest(unittest.TestCase):
         return [json.loads(line) for line in (self.folder / f"reports/season-floor-{mode}.jsonl").read_text().splitlines()]
 
     def test_the_lines_of_an_episode_are_read(self):
-        for log, seen in {ended(1): ("ended", None), ended(1, "far-out"): ("ended", "far-out"), READY: (None, None), "": (None, None),
-                          READY + "episode 1 ended\n": (None, None), READY + robot("PLAYING"): ("stopped", None), READY + robot("FAULTED"): ("stopped", None),
-                          CRASHED: ("crash", None), ended(1) + CRASHED: ("crash", None), "Fatal signal 11 (SIGSEGV)": ("crash", None),
-                          "Abort message: 'x'": ("crash", None), "ANR in " + season.PACKAGE: ("crash", None), "old " + robot(): (None, None),
-                          robot().replace("0a", "a", 1): (None, None), ended(1) + robot(): ("stopped", None)}.items():
+        for log, seen in {ended(1): ("ended", None, WORLD), ended(1, "far-out"): ("ended", "far-out", WORLD), READY: (None, None, None), "": (None, None, None),
+                          READY + "episode 1 ended\n": (None, None, None), READY + robot("PLAYING"): ("stopped", None, None), READY + robot("FAULTED"): ("stopped", None, None),
+                          CRASHED: ("crash", None, None), ended(1) + CRASHED: ("crash", None, None), "Fatal signal 11 (SIGSEGV)": ("crash", None, None),
+                          "Abort message: 'x'": ("crash", None, None), "ANR in " + season.PACKAGE: ("crash", None, None), "old " + robot(): (None, None, None),
+                          robot().replace("0a", "a", 1): (None, None, None), ended(1) + robot(): ("stopped", None, None)}.items():
             self.assertEqual(seen, season.read(log, 1), log)
         for log in (READY + robot(), ended(2), ended(1) + "episode 1 ended\n", ended(1).replace("ended", "ended later"), "no " + ended(1)[len(READY):]):
             with self.assertRaisesRegex(RuntimeError, "should have ended"):
@@ -98,7 +149,7 @@ class SeasonRunTest(unittest.TestCase):
     def test_the_phone_is_asked_in_these_words(self):
         """The first real phone has to understand them. A changed word shows here and not on the evening of the season."""
         phone = Phone(ended(2, "home"))
-        self.assertEqual(("ended", "home"), season.one(season.Run(phone, "p75", "0" * 64, ENGINE, "floor", 3, None), 2))
+        self.assertEqual(("ended", "home", WORLD, []), season.one(season.Run(phone, "p75", "0" * 64, ENGINE, "floor", 3, None), 2))
         self.assertEqual([
             "shell date +%s.%N",
             "shell am start -S -W -n studio.app.seasonrun/studio.app.StudioActivity --ez studio.debug.play true --es studio.debug.policy RANDOM "
@@ -115,9 +166,9 @@ class SeasonRunTest(unittest.TestCase):
             (root / name).write_text(f'#!/bin/sh\n[ "$2" = --engine ] && echo e1 || echo {name} "$@"\n')
             (root / name).chmod(0o755)
         said = lambda *words: subprocess.run(["bash", script, *words], capture_output=True, text=True, env={**os.environ, "PATH": f"{root}:{os.environ['PATH']}"})
-        self.assertEqual(["gradlew :app:assembleDebug -Pstudio.applicationId=studio.app.seasonrun -Pstudio.solo=p75",
-                          "python3 tools/device/season_health.py floor app/build/outputs/apk/debug e1 --live --new"],
-                         said("floor", "p75", "--live", "--new").stdout.splitlines())
+        self.assertEqual(["gradlew :sim:robotSeason -Pstudio.title=p75", "gradlew :app:assembleDebug -Pstudio.applicationId=studio.app.seasonrun -Pstudio.solo=p75",
+                          "python3 tools/device/season_health.py floor app/build/outputs/apk/debug e1 --live --kill --new"],
+                         said("floor", "p75", "--live", "--kill", "--new").stdout.splitlines())
         for words in ((), ("floor",), ("weak", "p75"), ("floor", "../p75")):
             wrong = said(*words)
             self.assertEqual((2, "", True), (wrong.returncode, wrong.stdout, wrong.stderr.startswith("tools/device/season-run.sh floor|middle")), words)
@@ -132,7 +183,7 @@ class SeasonRunTest(unittest.TestCase):
         self.assertEqual((0, "passed  p75 on floor: 3 episodes, home"), self.run_season(phone))
         self.assertEqual([(self.hash[:12], "floor", 1, None), (self.hash[:12], "floor", 2, "home"), (self.hash[:12], "floor", 3, "home")],
                          [(line["build"], line["tier"], line["episode"], line["ending"]) for line in self.lines()])
-        self.assertEqual({"build", "engine", "tier", "episode", "seconds", "ending"}, set().union(*self.lines()))
+        self.assertEqual({"build", "engine", "tier", "episode", "seconds", "ending", "hash"}, set().union(*self.lines()))
         self.assertEqual(["install"], phone.installed())
 
     def test_a_crash_in_the_middle_fails_and_closes_the_run(self):
@@ -148,17 +199,17 @@ class SeasonRunTest(unittest.TestCase):
     def test_an_app_that_is_gone_or_stands_still_has_failed_without_a_word(self):
         phone, times = Phone(READY, READY), iter(range(0, 10_000, 600))
         run = season.Run(phone, "p75", "0" * 64, ENGINE, "floor", 1, None)
-        self.assertEqual(("stopped", None), season.one(run, 1, lambda: next(times), lambda pause: None))
+        self.assertEqual(("stopped", None, None, []), season.one(run, 1, (), lambda: next(times), lambda pause: None))
         pids = iter(["481", "481", "512"])
         run = season.Run(lambda *args: next(pids) if "pidof" in args[-1] else READY, "p75", "0" * 64, ENGINE, "floor", 1, None)
-        self.assertEqual(("crash", None), season.one(run, 1, lambda: 0, lambda pause: None))
+        self.assertEqual(("crash", None, None, []), season.one(run, 1, (), lambda: 0, lambda pause: None))
         phone.pid = ""
-        self.assertEqual(("crash", None), season.one(run._replace(adb=phone), 1))
+        self.assertEqual(("crash", None, None, []), season.one(run._replace(adb=phone), 1))
 
     def test_an_app_that_went_after_its_last_line_has_ended(self):
         pids = ["", "481"]
         run = season.Run(lambda *args: pids.pop() if "pidof" in args[-1] else READY if pids else ended(1), "p75", "0" * 64, ENGINE, "floor", 1, None)
-        self.assertEqual(("ended", None), season.one(run, 1, lambda: 0, lambda pause: None))
+        self.assertEqual(("ended", None, WORLD, []), season.one(run, 1, (), lambda: 0, lambda pause: None))
 
     def test_a_pulled_cable_waits_and_the_same_episode_comes_again(self):
         phone = Phone(ended(1), RuntimeError("no phone"))
@@ -171,6 +222,69 @@ class SeasonRunTest(unittest.TestCase):
         self.assertEqual(0, self.run_season(back)[0])
         self.assertEqual(([1, 2, 3], []), ([line["episode"] for line in self.lines()], back.installed()))
 
+    def test_another_world_than_on_the_computer_fails_and_closes_the_run(self):
+        for log in (ended(2, "home", world="0b" * 32), ended(2, "adrift"), ended(2)):
+            phone = Phone(ended(1), log, ended(3, "home"))
+            self.assertEqual((1, "failed  p75 on floor: episode 2: another_world"), self.run_season(phone, "--new"))
+            self.assertEqual([1, 2], [line["episode"] for line in self.lines()])
+        self.computed((WORLD, None), ("0b" * 32, "home"), (WORLD, "home"))
+        self.assertEqual(1, self.run_season(Phone(*WHOLE), "--new")[0])
+        self.assertEqual(0, self.run_season(Phone(ended(1), ended(2, "home", world="0b" * 32), ended(3, "home")), "--new")[0])
+
+    def test_without_the_season_of_the_computer_no_phone_is_asked(self):
+        phone, file = Phone(*WHOLE), self.folder / "reports/season-p75-computer.jsonl"
+        for ruin in (lambda: self.computed((WORLD, None)), lambda: computed(self.folder / "reports", "f" * 64, ENGINE), file.unlink):
+            ruin()
+            with self.assertRaisesRegex(RuntimeError, r"not played the season yet: ./gradlew :sim:robotSeason -Pstudio.title=p75"):
+                self.run_season(phone)
+        self.assertEqual([], phone.calls)
+
+    def living(self):
+        world = world_of([f"answer {number}" for number in range(ANSWERS)])
+        self.computed((world, None), (world, None), (world, "home"))
+
+    def test_an_app_that_is_killed_comes_to_the_same_world(self):
+        self.living()
+        phone = Living()
+        self.assertEqual((0, "passed  p75 on floor: 3 episodes, home"), self.run_season(phone, "--kill"))
+        cuts = [season.places(f"{self.hash}-{number}", ANSWERS) for number in (1, 2, 3)]
+        self.assertEqual(cuts, [line["killed_after"] for line in self.lines("sitting-killed")])
+        self.assertEqual([3, 3, 3], list(map(len, cuts)))
+        self.assertEqual(12, sum("studio.debug.play" in call for call in phone.calls), "three kills and one end in each episode")
+        self.assertEqual(0, self.run_season(Living())[0], "without a kill it is a run of its own")
+        self.assertNotIn("killed_after", self.lines()[0])
+
+    def test_an_answer_given_twice_after_a_kill_is_another_world(self):
+        self.living()
+        self.assertEqual((1, "failed  p75 on floor: episode 1: another_world"), self.run_season(Living(twice=True), "--kill"))
+        self.assertEqual(3, len(self.lines("sitting-killed")[0]["killed_after"]))
+        self.assertEqual(0, self.run_season(Living(twice=True))[0], "only the kill shows it")
+
+    def test_an_app_that_does_not_die_when_it_should_proves_nothing(self):
+        self.assertEqual((1, "failed  p75 on floor: episode 1: not_killed"), self.run_season(Phone(*WHOLE), "--kill"))
+        self.assertEqual((1, "failed  p75 on floor: episode 1: crash"), self.run_season(Phone(CRASHED), "--kill", "--new"))
+
+    def test_an_app_that_dies_by_itself_between_two_kills_has_crashed(self):
+        """The system may take it away without a word. That is no kill of ours, and the season would go on over it."""
+        pids = iter(["481", "481", ""])
+        run = season.Run(lambda *args: next(pids) if "pidof" in args[-1] else READY, "p75", "0" * 64, ENGINE, "floor", 1, None)
+        self.assertEqual(("crash", None, None, []), season.one(run, 1, (2,), lambda: 0, lambda pause: None))
+
+    def test_an_app_that_is_dead_before_it_is_looked_for_was_killed_all_the_same(self):
+        phone = Phone("killed after answer 2\n", "killed after answer 4\n", ended(1))
+        run = season.Run(phone, "p75", "0" * 64, ENGINE, "floor", 1, None)
+        phone.pid = ""
+        self.assertEqual(("crash", None, None, [2, 4]), season.one(run, 1, (2, 4)))
+
+    def test_a_cable_pulled_between_two_kills_goes_on_behind_them(self):
+        """The robot has gone on alone to answer 6, and is told to die after 2 once more."""
+        self.living()
+        phone = Living()
+        phone.saved = [f"answer {number}" for number in range(6)]
+        run = season.Run(phone, "p75", self.hash, ENGINE, "floor", 3, None)
+        word, _, world, died = season.one(run, 1, (2, 5, 8), lambda: 0, lambda pause: None)
+        self.assertEqual(("ended", world_of([f"answer {number}" for number in range(ANSWERS)]), [7, 7, 8]), (word, world, died))
+
     def test_an_emulator_is_no_phone(self):
         with self.assertRaisesRegex(RuntimeError, "emulator"):
             self.run_season(lambda *args: "1" if "ro.kernel.qemu" in args else "")
@@ -181,6 +295,7 @@ class SeasonRunTest(unittest.TestCase):
         self.assertEqual(([1, 2, 3], ["install"]), ([line["episode"] for line in self.lines("live")], phone.installed()))
 
     def test_a_season_without_its_ending_does_not_pass(self):
+        self.computed(*[(WORLD, None)] * 3)
         self.assertEqual((2, "waiting p75 on floor: the app has named no ending"), self.run_season(Phone(ended(1), ended(2), ended(3))))
         lines = [{"episode": number, "ending": ending} for number, ending in enumerate((None, "home", "adrift"), 1)]
         self.assertEqual(FAILED, season.judge(lines, 3)[0])
@@ -190,6 +305,7 @@ class SeasonRunTest(unittest.TestCase):
         self.assertEqual(0, self.run_season(Phone(*WHOLE))[0])
         phone = Phone(*WHOLE)
         self.assertEqual((0, []), (self.run_season(phone)[0], phone.calls), "nothing is open")
+        self.computed(engine="f" * 40)
         self.assertEqual(0, self.run_season(phone, engine="f" * 40)[0])
         self.assertEqual((["f" * 12] * 3, ["install"]), ([line["engine"] for line in self.lines()], phone.installed()))
 
@@ -205,13 +321,16 @@ class SeasonRunTest(unittest.TestCase):
             self.assertEqual([], phone.calls, text)
         file.write_text(one.replace(ENGINE[:12], "f" * 12) + two)
         self.assertEqual((0, ["install"]), (self.run_season(phone)[0], phone.installed()), "half of an older app is an older app")
+        file.write_text("".join(json.dumps({key: value for key, value in line.items() if key != "hash"}) + "\n" for line in map(json.loads, (one, two, three))))
+        self.assertEqual((0, ["install"]), (self.run_season(phone := Phone(*WHOLE))[0], phone.installed()), "an evening whose world nobody has kept")
         file.write_text("")
         self.assertEqual(2, self.run_season(Phone(ended(1)), "--live")[0])
 
     def test_another_build_begins_anew_and_another_app_is_refused(self):
         phone = Phone(*WHOLE[:2], *WHOLE)
         self.assertEqual([2, 2], [self.run_season(phone, "--live")[0] for _ in range(2)])
-        build(self.folder, version=2)
+        self.hash = build(self.folder, version=2)
+        self.computed()
         self.assertEqual(2, self.run_season(phone, "--live")[0])
         self.assertEqual([1], [line["episode"] for line in self.lines("live")])
         self.assertEqual(["install", "uninstall", "install"], phone.installed())

@@ -32,9 +32,10 @@ class StudioCoveragePlugin : Plugin<Project> {
         val threshold = minimumLineCoverage[path]
         extensions.configure<KoverProjectExtension> {
             currentProject.instrumentation.disabledForTestTasks.add(CLOCK_TEST)
-            // Both campaigns are asked for by name: one before an export, one before the gate of a whole season.
+            // These are asked for by name: before an export, before the gate of a season, before a phone plays it.
             if (path == ":sim") {
-                currentProject.instrumentation.disabledForTestTasks.addAll("finalCampaign", "seasonCampaign")
+                currentProject.instrumentation.disabledForTestTasks
+                    .addAll("finalCampaign", "seasonCampaign", "robotSeason")
             }
             reports {
                 filters {

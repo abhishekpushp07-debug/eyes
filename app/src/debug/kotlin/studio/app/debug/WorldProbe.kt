@@ -1,62 +1,40 @@
 package studio.app.debug
 
-import kotlinx.collections.immutable.toPersistentMap
-import studio.app.RootHost
 import studio.engine.query.interactionView
+import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
 import studio.engine.vm.Block
 import studio.engine.vm.Input
 import studio.engine.vm.Step
 import studio.engine.vm.Vm
 import studio.engine.vm.WorldHash
-import studio.engine.world.Carry
-import studio.engine.world.EpisodeKey
 import studio.engine.world.SeasonState
-import studio.engine.world.World
+import studio.kernel.EndingId
 import studio.kernel.Rng
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.PagePart
 import studio.script.model.ir.Presentation
-import studio.script.model.pack.TitlePack
+import studio.script.model.story.EndingTable
 
-internal enum class CarryPreset { DEFAULT, LOW, HIGH }
+internal enum class RobotPolicy { FIRST, RIGHT, RANDOM }
 
-internal fun CarryPreset.build(title: TitlePack): Carry =
-    Carry(
-        meters =
-            title.manifest.meters
-                .associate { meter ->
-                    val level =
-                        when (this) {
-                            CarryPreset.DEFAULT -> meter.start
-                            CarryPreset.LOW -> meter.min
-                            CarryPreset.HIGH -> meter.max
-                        }
-                    meter.id to level
-                }.toPersistentMap(),
-    )
-
-/** Developer jumps are isolated simulations. They never overwrite an automatic slot. */
-internal suspend fun RootHost.preview(
-    number: Int,
-    preset: CarryPreset,
-    seed: Long,
-): WorldProbe? {
-    val installed = title.value ?: return null
-    val manifest = installed.manifest
-    val season = manifest.seasons.firstOrNull { it.episodes.any { ref -> ref.number == number } } ?: return null
-    val key = EpisodeKey(manifest.id, season.id, number)
-    val pack = graph.packs.episode(key).getOrNull() ?: return null
-    return WorldProbe(pack, Vm.run(pack, World.start(installed, pack, preset.build(installed), seed)))
-}
-
-/** The reader receives only intents. A separate VM tracks accepted inputs for diagnostics and answer keys. */
+/**
+ * The reader receives only intents. A separate VM tracks accepted inputs for diagnostics and answer keys.
+ * This file knows nothing of Android: `:sim` compiles it too, so that a computer plays the season of season_run.py with
+ * the very same robot.
+ */
 internal class WorldProbe(
     val pack: EpisodePack,
     var step: Step,
     val saveHash: String? = null,
     val season: SeasonState = SeasonState(),
+    answers: Int = 0,
 ) {
+    /** How many inputs this episode has taken, those of the save included. */
+    var answers = answers
+        private set
+
     fun next(
         policy: RobotPolicy,
         seed: Long,
@@ -159,6 +137,7 @@ internal class WorldProbe(
         val after = Vm.apply(pack, step.world, input).getOrNull() ?: return false
         if (step.world === after.world) return false
         step = after
+        answers++
         return true
     }
 
@@ -178,4 +157,22 @@ internal class WorldProbe(
                 for (option in question.options) appendLine("${option.label} · ${option.result}")
             }
         }
+}
+
+/** What `tools/device` reads in the log. season_run.py needs the line of the episode before the one of the robot. */
+internal fun WorldProbe.report(state: SessionState): List<String> {
+    val episode = "episode ${step.world.episode.episode} ended" + ending()?.let { ", $it" }.orEmpty()
+    val robot = "world hash ${WorldHash.of(step.world)} revealed seq ${state.view.revealed} ${state.status}"
+    return if (state.status == SessionStatus.EPISODE_ENDED) listOf(episode, robot) else listOf(robot)
+}
+
+/** The ending of the road that was played, from the table in the pack. No earlier episode carries that table. */
+internal fun WorldProbe.ending(): EndingId? {
+    val table = EndingTable.TABLE.of(pack) ?: return null
+    val results = season.record(step.world.result ?: return null).results.take(table.after)
+    val settled =
+        results.flatMapIndexed { index, result ->
+            result.attempts.mapNotNull { at -> at.settled?.let { EndingTable.Settled(index.inc(), at.index, it) } }
+        }
+    return results.getOrNull(table.after.dec())?.let { table.of(it.flags, settled.toSet()) }?.id
 }

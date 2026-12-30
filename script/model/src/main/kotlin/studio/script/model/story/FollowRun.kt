@@ -15,7 +15,8 @@ internal fun FieldBrief.Follow.play(
     for ((index, turn) in truth.corners.withIndex()) {
         val move = order.moves.getOrNull(index) ?: return null
         val event = turn.after(move.what)
-        steps += Step(index, event, turn.eyes.takeIf { event == Event.NOTICED }, move.at)
+        val behind = event == Event.LOST && move.what == FieldBrief.step(turn.way, near = false)
+        steps += Step(index, event, turn.eyes.takeIf { event == Event.NOTICED }, move.at, behind = behind)
         if (event == Event.NOTICED && times(event) == FIRST) steps += Step(index, Event.LOOKED, null, move.at)
         if (event == Event.LOST && times(event) >= truth.sight) return FieldRun(Degree.LOST, steps)
     }

@@ -30,6 +30,7 @@ import kotlin.test.assertTrue
 @Suppress("MagicNumber") // Points on the screen.
 internal class FollowSceneTest {
     private val words = Words.of("en")
+    private val steps = listOf(P65Words.GO, P65Words.WHICH, P65Words.HOW).map(words::text)
 
     @Test
     fun aWayAndADistanceMakeOneMove() =
@@ -54,6 +55,20 @@ internal class FollowSceneTest {
             assertNull(walk.near)
         }
 
+    /** A button that does nothing says why. */
+    @Test
+    fun theButtonSaysWhatIsStillToBeDecided() =
+        play(StreetSample.walk()) { walk ->
+            assertSays(P65Words.WHICH)
+            pick("Past the lamp maker")
+            assertSays(P65Words.HOW)
+            pick(word(P65Words.NEAR))
+            assertSays(P65Words.GO)
+            go()
+            assertEquals("bridge", walk.corner?.at)
+            assertSays(P65Words.WHICH)
+        }
+
     @Test
     fun aWayCanBeTouchedOnThePlan() =
         play(StreetSample.walk()) { walk ->
@@ -66,7 +81,7 @@ internal class FollowSceneTest {
         spokenScreen(
             { tightDesk { followScene(StreetSample.walk(), StreetSample.plan, "Stay behind the umbrella.") } },
         ) {
-            for (word in listOf(P65Words.NEAR, P65Words.FAR, P65Words.GO)) assertInReach(word(word))
+            for (word in listOf(P65Words.NEAR, P65Words.FAR, P65Words.WHICH)) assertInReach(word(word))
         }
 
     /** Close, the picture is narrow and he is large. He feels the distance, for no number says it. */
@@ -206,7 +221,7 @@ internal class FollowSceneTest {
     ) = spokenScreen({ fieldDesk { followScene(walk, plan, "Stay behind the umbrella.") } }) { play(walk) }
 
     private fun SpokenScreen.go() {
-        nodes().single { it.label == word(P65Words.GO) }.let { if (it.clickable) it.activate() }
+        nodes().single { it.label in steps }.let { if (it.clickable) it.activate() }
     }
 
     private fun SpokenScreen.assertSays(key: String) {

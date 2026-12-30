@@ -24,6 +24,9 @@ public object P65Words {
     public const val FAR: String = "field.walk.far"
     public const val GO: String = "field.walk.go"
     public const val LOST: String = "field.walk.lost"
+    public const val BEHIND: String = "field.walk.behind"
+    public const val WHICH: String = "field.walk.which"
+    public const val HOW: String = "field.walk.how"
     public const val GONE: String = "field.walk.gone"
     public const val SEEN_BY: String = "field.walk.seen.by"
     public const val SEEN: String = "field.walk.seen"
@@ -93,7 +96,10 @@ public object P65Words {
             NEAR to Line("Paas raho", "पास रहो", "Stay close"),
             FAR to Line("Door raho", "दूर रहो", "Stay back"),
             GO to Line("Chalo", "चलो", "Go"),
-            LOST to Line("Nazar se ojhal", "नज़र से ओझल", "Out of sight"),
+            LOST to Line("Woh is raaste nahi gaya", "वह इस रास्ते नहीं गया", "He did not go this way"),
+            BEHIND to Line("Bahut door the. Bheed mein kho gaya", "बहुत दूर थे। भीड़ में खो गया", "Too far back. The crowd hides him"),
+            WHICH to Line("Kaunsa raasta?", "कौन-सा रास्ता?", "Which way?"),
+            HOW to Line("Paas ya door?", "पास या दूर?", "Close or far?"),
             GONE to
                 Line(
                     "Nazar se ojhal. Peecha yahin khatam.",

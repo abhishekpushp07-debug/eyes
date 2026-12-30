@@ -160,7 +160,7 @@ internal class WordsFormTest {
         val keeps = listOf(P65Words.DOWN, P65Words.WATCH)
         tight(FieldForm.SLOW, keeps) { watchScene(GateSample.scene(), PROMPT, GateSample.stills, hands = go) }
         tight(FieldForm.WORDS, keeps + P65Words.KEEP) { watchWords(GateSample.scene(), PROMPT, emptyList(), go) }
-        tight(FieldForm.WORDS, listOf(P65Words.NEAR, P65Words.FAR, P65Words.GO)) {
+        tight(FieldForm.WORDS, listOf(P65Words.NEAR, P65Words.FAR, P65Words.WHICH)) {
             followScene(StreetSample.walk(), null, PROMPT)
         }
         tight(FieldForm.SEEN, listOf(P65Words.ORDER)) {

@@ -8,7 +8,8 @@ public data class FieldRun(
     /**
      * [who] did it or was seen at [at]: a door of the plan, a corner of the walk, the clip of a watch.
      * Null where the title gives no name. [unit] is the one that does it or that stands in his way.
-     * In a walk [minute] is the number of the corner, the first is 0. In a watch it is the frame.
+     * In a walk [minute] is the number of the corner, the first is 0. In a watch it is the frame. [behind]: he was lost on
+     * the right way, because the player kept too far back in a crowd.
      */
     public data class Step(
         val minute: Int,
@@ -16,6 +17,7 @@ public data class FieldRun(
         val who: String?,
         val at: String,
         val unit: String? = null,
+        val behind: Boolean = false,
     ) {
         /** A call waits for this name: `left.one`, `reached.gate`. */
         public val name: String get() = "${event.name.lowercase()}.${who?.takeIf { event.ofWho } ?: at}"
