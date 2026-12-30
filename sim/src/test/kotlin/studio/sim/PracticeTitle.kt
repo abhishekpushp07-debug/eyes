@@ -7,20 +7,24 @@ import studio.script.compiler.read.ManifestReader
 import studio.testkit.Fixtures
 import java.nio.file.Files
 import java.nio.file.Path
-import kotlin.io.path.copyTo
 import kotlin.io.path.name
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
-/** The practice title of phase 70, compiled like a writer's, from all of its files or from some. */
-internal fun TemporaryFolder.compilePractice(files: (Path) -> Boolean = { true }): CompiledInputs {
+/** The practice title of phase 70, compiled like a writer's, from all of its files or from some, as [written] or changed. */
+internal fun TemporaryFolder.compilePractice(
+    written: (String) -> String = { it },
+    files: (Path) -> Boolean = { true },
+): CompiledInputs {
     val title = Fixtures.repoRoot().resolve("titles/_fixtures/p70")
     val source = newFolder().toPath()
     Files.walk(title).use { paths ->
         for (file in paths.filter { Files.isRegularFile(it) && files(it) }) {
             val copy = source.resolve(title.relativize(file).toString())
             Files.createDirectories(copy.parent)
-            file.copyTo(copy)
+            copy.writeText(written(file.readText()))
         }
     }
     val out = newFolder().toPath()

@@ -217,8 +217,14 @@ internal class RobotTargetsTest {
             val rows = Sittings.TABLE.run { mapOf(name to encode(mapOf("talk" to talk))) }
             val more = rows + ("choice.${ask.pc}" to JsonObject(mapOf("claim" to claim)))
             val pack = asking(listOf(OptionDef("It", targets = listOf(exhibit))), lines, edits, direction = more)
-            val step = Vm.run(pack, World.start(title, pack))
-            return SittingMoves(pack).moves(step).map { (it.input as? Input.Submit)?.target }
+            val start = World.start(title, pack)
+            val step = Vm.run(pack, start)
+            val papers =
+                listOf(null, Vm.hand(title, pack, start).after(step)).map { hand ->
+                    SittingMoves.moves(pack, step, hand).map { (it.input as? Input.Submit)?.target }
+                }
+            assertEquals(papers.first(), papers.last(), "The phone in his hand says the same")
+            return papers.last()
         }
         assertEquals(listOf<Target?>(exhibit), laid(listOf(lamp, door)))
         assertEquals(emptyList(), laid(listOf(lamp, door, says("the lamp was on")), listOf(edit(3, 1))))

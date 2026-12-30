@@ -15,12 +15,13 @@ internal class WrittenTitle : TemporaryFolder() {
         script: String,
         cast: String,
         binding: String = "",
+        manifest: String = "",
     ): CompiledInputs {
         val root = this.root.toPath().resolve(ID)
         val out = newFolder().toPath()
         val texts =
             listOf(
-                "title.toml" to MANIFEST,
+                "title.toml" to MANIFEST.trimIndent() + "\n" + manifest.trimIndent(),
                 "cast.toml" to cast,
                 "seasons/s1/e1.story" to script,
                 "seasons/s1/e1.bind.toml" to binding,

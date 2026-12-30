@@ -166,7 +166,7 @@ internal class SittingSimTest {
     fun theRecordOfAnEveningIsTheOneItsSaveGivesBack() {
         val met = mutableSetOf<Any>()
         val some = some(met)
-        assertEquals(emptySet(), sitting.answers() - met, "Nobody gives this answer")
+        assertEquals(sitting.beside(), sitting.answers() - met, "Nobody gives this answer")
         assertTrue(met.any { it is Input.Timeout }, "He never lets a clock run out")
         for (road in some) {
             val evening = HearingEvening(data.title, pack, road, closing(road))
@@ -184,6 +184,16 @@ internal class SittingSimTest {
 
     /** Of the many papers that lead to one answer the first will do. */
     private fun plain(input: Input) = input !is Input.Submit
+
+    /** The words at a table that lies open while he is asked something else. They stand in the script and not in the room. */
+    private fun Sitting.beside(): Set<Pair<Int, Int>> =
+        moves
+            .filter { it.kind == Sitting.MoveKind.EXHIBIT }
+            .mapNotNull(pack::question)
+            .flatMap { ask ->
+                val options = pack.interactions[ask].options
+                options.indices.filter { options[it].targets.all { thing -> thing is Target.Pick } }.map { ask to it }
+            }.toSet()
 
     /** Every option of every move. */
     private fun Sitting.answers(): Set<Pair<Int, Int>> =

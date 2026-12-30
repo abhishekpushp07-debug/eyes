@@ -41,11 +41,11 @@
 ? What do you ask her?
 - [x] Who else has a key to the shutter? => Miss Odell: "Nobody. One key. It goes home on my belt." {KEY}
 - [x] How long have you kept that counter? => Miss Odell: "Eleven years. I have outlived two managers and a roof."
-- [ok] Say nothing => Nobody speaks. The radiator ticks. You let it.
+- [ok] Say nothing => Nobody speaks. The radiator ticks. You let it. {HUSH}
 % IF EARLY | The stamp has its excuse
 * Miss Odell: "So you see. I can't be held to a stamp."
 % END
-% IF -EARLY | She cannot leave a silence alone
+% IF HUSH-EARLY | She cannot leave a silence alone
 * Miss Odell: "And before you ask, the stamp is right. I set it by the station clock every evening. It has never been a minute out."
 ? What do you show Miss Odell now?
 - [ok] The receipt, stamped 21.12 => Miss Odell reads it. She reads it again. · Nobody speaks. Even the radiator waits. · Miss Odell: "It has never been a minute out." She says it to the paper. · Fenn puts a sheet back into his folder that you never got to see. {QUIET}
@@ -54,6 +54,9 @@
 - [x] The house rules, rule 4 => Miss Odell: "There. By the station clock. Rule four."
 - [x] What Bea wrote => Miss Odell: "Ten past. Drivers say ten past about everything."
 - [ok] Nothing more => You leave her the last word. She likes that.
+% END
+% IF -HUSH-EARLY | She answers what she is asked
+* Miss Odell folds her hands. She was about to say something else. You asked, she answered, and now she doesn't.
 % END
 ? Anything else for this witness?
 - [x] Where is the parcel now? => Miss Odell: "I was told it never came." · Marsh: "Told by whom?" · Fenn is on his feet before she can answer. · Fenn: "That is the depot's business."
@@ -91,6 +94,15 @@
 % END
 * The bench rises
 @ Tobin
+% IF QUIET | He was there
+10:50 Tobin: Twelve past nine. Nobody even coughed. I've never heard a room do that.
+% END
+% IF EARLY | Too soon
+10:50 Tobin: Any other day she swears by that stamp. Today it runs fast. Did we ask her too soon?
+% END
+% IF -QUIET-EARLY | Nobody asked
+10:50 Tobin: My receipt says twelve past nine. You never put it to her. Was there a reason?
+% END
 10:52 Tobin: She was waiting on the stairs. Miss Odell. She asked me for your number.
 10:52 Tobin: I gave it to her. Was that wrong?
 10:54 ME: What did she want?

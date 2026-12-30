@@ -20,15 +20,21 @@ internal class PracticeHearingTest {
     @get:Rule
     val temp = TemporaryFolder()
 
-    private fun everyRoad(inputs: CompiledInputs) {
+    /** [unsaid] are the answers of each episode that nobody can give, and there must be no others. */
+    private fun everyRoad(
+        inputs: CompiledInputs,
+        unsaid: List<Set<String>> = inputs.episodes.map { emptySet() },
+    ) {
         var starts = setOf(Carry())
-        for (pack in inputs.episodes) {
+        for ((pack, silent) in inputs.episodes.zip(unsaid)) {
             val routes = MiniRoutes(inputs.title, pack, World::standing)
             starts.forEach(routes::explore)
             assertEquals(setOf(Stop.ENDED), routes.stops)
             val report = routes.report()
-            assertEquals(emptySet(), report.options.filterValues { it == NEVER }.keys, pack.header.name)
-            assertTrue(report.full, "${pack.header.name}: lines nobody reads ${report.unreachable}, ${report.branches}")
+            val never = report.options.filterValues { it == NEVER }.keys
+            assertEquals(silent, never.map { pack.interactions[it.interaction].options[it.option].label }.toSet())
+            val given = report.copy(options = report.options - never)
+            assertTrue(given.full, "${pack.header.name}: lines nobody reads ${report.unreachable}, ${report.branches}")
             starts = routes.carries
         }
     }
@@ -39,10 +45,33 @@ internal class PracticeHearingTest {
             temp.compilePractice { it.name == "title.toml" || it.name == "cast.toml" || it.name.endsWith(".story") },
         )
 
+    /**
+     * At a table that lies open beside a question he has his papers and no words, and a paper that is no answer there gets the
+     * word of the bench. So these answers are read in the script alone, and nothing may ever depend on one of them.
+     */
     @Test
-    fun theBoundEpisodesMeetEveryAnswerToo() = everyRoad(temp.compilePractice { true })
+    fun theBoundEpisodesMeetEveryAnswerThatAHandCanGive() {
+        val inputs = temp.compilePractice()
+        everyRoad(inputs, BESIDE)
+        for ((pack, silent) in inputs.episodes.zip(BESIDE)) {
+            val options = pack.interactions.filter { it.tool == "exhibit" }.flatMap { it.options }
+            assertEquals(emptySet(), options.filter { it.label in silent }.flatMap { it.flags }.toSet())
+        }
+    }
 
     private companion object {
         const val NEVER = 0
+        val BESIDE =
+            listOf(
+                setOf(
+                    "Nothing yet",
+                    "The night register, line 4",
+                    "The label, ninety",
+                    "The house rules, rule 4",
+                    "What Bea wrote",
+                    "Nothing more",
+                ),
+                setOf("The counter receipt", "Bea's message", "Nothing"),
+            )
     }
 }
