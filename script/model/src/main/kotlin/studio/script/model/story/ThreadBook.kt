@@ -10,9 +10,11 @@ public data class ThreadBook(
     /** Without [words] a thread is the writer's alone: it stands in the report and in no pack. */
     @Serializable
     public data class Row(
+        @property:Words(false)
         val id: String,
         val made: Moment,
         val kept: List<Moment> = emptyList(),
+        @property:Words
         val words: String? = null,
     ) {
         init {

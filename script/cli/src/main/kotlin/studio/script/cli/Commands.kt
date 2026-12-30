@@ -107,6 +107,18 @@ internal class Commands(
                 emitted.problemsOrEmpty()
             }
 
+            else -> {
+                page(source, args)
+            }
+        }
+    }
+
+    /** What only tells the writer something and makes no pack. */
+    private fun page(
+        source: TitleSource,
+        args: Args,
+    ): List<Problem> =
+        when (args.command) {
             "stats" -> {
                 stats(source)
             }
@@ -131,7 +143,6 @@ internal class Commands(
                 brief(source, args)
             }
         }
-    }
 
     private fun titlePath(operand: String): Path? {
         val input = Path.of(operand)

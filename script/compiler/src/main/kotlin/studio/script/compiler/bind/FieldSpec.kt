@@ -2,6 +2,7 @@ package studio.script.compiler.bind
 
 import kotlinx.serialization.Serializable
 import studio.kernel.AssetId
+import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Target
 import studio.script.model.nearestKey
 import studio.script.model.story.FieldBrief
@@ -246,3 +247,6 @@ private const val NO_CUE = "The cue is empty, so the right way could only be gue
 private const val UNSEEN =
     "No sight tells of this window, so nobody can keep it who plays in words. Write a [[field.watch.sight]] in it."
 private const val LONG_ENOUGH = 4
+
+/** Whether anybody has bound it. A question whose options name nothing is a list of answers. */
+internal fun InteractionDef.hasOrders(): Boolean = options.any { option -> option.targets.any { it !is Target.Pick } }

@@ -13,6 +13,7 @@ import studio.script.compiler.bind.FieldTargets
 import studio.script.compiler.bind.InteractionBinding
 import studio.script.compiler.bind.Overrides
 import studio.script.compiler.bind.faults
+import studio.script.compiler.bind.hasOrders
 import studio.script.compiler.bind.invalid
 import studio.script.compiler.bind.near
 import studio.script.compiler.lower.LoweredEpisode
@@ -71,17 +72,13 @@ private class FieldRules(
         // Without a scene and without an order it is a list of answers, as every tool is that nobody has bound.
         val bare =
             episode.pack.interactions.indices
-                .filter { isScene(it) && it !in played && hasOrders(it) }
+                .filter { isScene(it) && it !in played }
+                .filter { episode.pack.interactions[it].hasOrders() }
         // A row that names the wrong question leaves the right one bare. Saying both would be one mistake told twice.
         val found = rows.indices.flatMap(::row)
         if (found.any { it.severity == Severity.ERROR }) return found
         return found + bare.map { broken(question(it), BARE) }
     }
-
-    private fun hasOrders(index: Int): Boolean =
-        episode.pack.interactions[index]
-            .options
-            .any { option -> option.targets.any { it !is Target.Pick } }
 
     private fun isScene(question: Int) = episode.pack.interactions[question].tool == TOOL
 
