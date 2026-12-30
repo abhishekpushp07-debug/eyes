@@ -1,0 +1,94 @@
+base 1cd59f2b49072d46bc77758b0a5c450e96b9db86 (book3/s11, the trial of round twelve)
+SittingSimTest.theRecordOfAnEveningIsTheOneItsSaveGivesBack. The clock was not wrong: WaitPolicy lets it run out one time in four, also on a road that is played again. With LiveSession and HearingEvening as below that is gone (run: 9 tests, 1 failed). The one left compares which wrong thing was laid down, and since S02's new journal only the miss is kept: SittingSimTest as below, NEVER RUN.
+
+diff --git a/sim/src/main/kotlin/studio/sim/LiveSession.kt b/sim/src/main/kotlin/studio/sim/LiveSession.kt
+index 66a850bfd..add4aaa73 100644
+--- a/sim/src/main/kotlin/studio/sim/LiveSession.kt
++++ b/sim/src/main/kotlin/studio/sim/LiveSession.kt
+@@ -43,9 +43,11 @@ internal class LiveSession(
+         step.emits.filterIsInstance<Emit.ItemAdded>().associateByTo(written) { it.item.seq }
+     }
+ 
++    /** He lets a clock run out once in a while, whatever [policy] says. On a road that is [known] he waits only where it waits. */
+     fun run(
+         policy: Policy<Input>,
+         rng: Rng,
++        known: Boolean = false,
+     ): SessionRun {
+         session.intent(Intent.Resume)
+         return SessionBot<Ctx, Input>(
+@@ -60,7 +62,7 @@ internal class LiveSession(
+             focus = { session.intent(Intent.Focus(it)) },
+             play = ::play,
+             wait = ::wait,
+-        ).run(WaitPolicy(policy), rng)
++        ).run(if (known) policy else WaitPolicy(policy), rng)
+     }
+ 
+     private fun frame(rng: Rng): SessionFrame<Ctx, Input> {
+diff --git a/sim/src/test/kotlin/studio/sim/HearingEvening.kt b/sim/src/test/kotlin/studio/sim/HearingEvening.kt
+index 57ab7b16a..7a45fdce2 100644
+--- a/sim/src/test/kotlin/studio/sim/HearingEvening.kt
++++ b/sim/src/test/kotlin/studio/sim/HearingEvening.kt
+@@ -49,7 +49,7 @@ internal class HearingEvening(
+             val reader = SittingReader(session)
+             time.observe(session.state) { note(it, reader.view(it)) }
+             session.intent(Intent.SetPace(Pace.FAST))
+-            val stop = LiveSession(session, title, pack, time::advance).run(hand(road), Rng(SEED)).stop
++            val stop = LiveSession(session, title, pack, time::advance).run(hand(road), Rng(SEED), known = true).stop
+             assertEquals(Stop.ENDED, stop)
+         }
+         val (view, bytes) = assertNotNull(frame, "Nobody saw row $closing of the sitting")
+@@ -69,7 +69,9 @@ internal class HearingEvening(
+     private fun hand(road: Road) =
+         Policy<Input> { moves, done, _ ->
+             val next = road.inputs.getOrNull(done.size)
+-            if (next == null) moves.first() else moves.first().copy(input = next)
++            val waits = next is Input.Timeout
++            val move = moves.first { (it.kind == MoveKind.WAIT) == waits }
++            if (next == null) move else move.copy(input = next)
+         }
+ 
+     private companion object {
+diff --git a/sim/src/test/kotlin/studio/sim/SittingSimTest.kt b/sim/src/test/kotlin/studio/sim/SittingSimTest.kt
+index b89ddfbc4..2d453aeb3 100644
+--- a/sim/src/test/kotlin/studio/sim/SittingSimTest.kt
++++ b/sim/src/test/kotlin/studio/sim/SittingSimTest.kt
+@@ -4,6 +4,7 @@ import org.junit.ClassRule
+ import org.junit.rules.TemporaryFolder
+ import studio.engine.sitting.SittingView
+ import studio.engine.vm.Input
++import studio.engine.vm.Journal
+ import studio.script.model.ir.Target
+ import studio.script.model.story.Sitting
+ import studio.script.model.story.Sittings
+@@ -110,12 +111,18 @@ internal class SittingSimTest {
+         assertTrue(met.any { it is Input.Timeout }, "He never lets a clock run out")
+         for (road in some) {
+             val evening = HearingEvening(data.title, pack, road, closing(road))
+-            assertEquals(road.journal, evening.saved)
++            assertEquals(road.journal.kept(), evening.saved.kept())
+             compare(road, evening.seen)
+             compare(road, assertNotNull(records.open(evening.saved, road.step.world, closing(road))))
+         }
+     }
+ 
++    /** Of a thing that answered nothing only the miss is kept, and not which thing it was. */
++    private fun Journal.kept(): List<Any> =
++        inputs.map { input ->
++            if (input is Input.Submit && input.option == MISSED) input.interaction else input
++        }
++
+     /** Of the many papers that lead to one answer the first will do. */
+     private fun plain(input: Input) = input !is Input.Submit
+ 
+@@ -131,6 +138,9 @@ internal class SittingSimTest {
+ 
+     private companion object {
+         const val OUTCOME = 1
++
++        /** How the journal writes that nothing took it. */
++        const val MISSED = -1
+         const val DRIVER =
+             "I was at her side hatch at ten past nine. She took his parcel in while I signed for my crates."
+ 
