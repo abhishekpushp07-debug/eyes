@@ -5,21 +5,21 @@
  },
  "breaks": [
   [
-   "script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt",
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Things.kt",
    "val panel = present == Presentation.ACTION && target is Target.File",
    "val panel = false",
    "158 a photo that comes after the question is a yes for an action",
    "PhotoAnswerTest"
   ],
   [
-   "script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt",
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Things.kt",
    "val from = sent + photos.mapNotNull { it.after }.map { Spot(at.episode, it) }",
    "val from = sent",
    "158 a photo that comes into the gallery after the question is a yes",
    "PhotoAnswerTest"
   ],
   [
-   "script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt",
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Things.kt",
    "        if (photos.any { it.at == null && it.phone == PhotoTable.ONLY_PHONE }) return null\n",
    "",
    "158 a photo that always lay in the gallery. MAY STAY GREEN: only one that he sends himself later shows it",

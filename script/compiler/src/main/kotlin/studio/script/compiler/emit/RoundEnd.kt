@@ -59,9 +59,11 @@ internal class RoundEnd(
     fun through(season: CheckedSeason): Int = last.getValue(season.tree.season.id)
 
     /** A release passes what stood in finished chapters before it looked (decision 127). */
-    fun judged(season: CheckedSeason): List<Problem> {
+    fun judged(
+        season: CheckedSeason,
+        known: KnownFindings = KnownFindings(source),
+    ): List<Problem> {
         if (!release) return season.problems
-        val known = KnownFindings(source)
         return season.problems.flatMap { problem ->
             when {
                 season.tree.isLater(problem.ref) -> listOf(problem)

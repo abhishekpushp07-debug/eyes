@@ -48,12 +48,27 @@ internal class PhotoAnswerTest {
         val asked = panels.map { ACTION to it } + (SEARCH to "detail(lamp, made)")
         for ((ask, right) in asked) {
             val picture = if ("gate" in right) "gate" else "lamp"
-            val late = "On every road this question can come before its answer: the picture $picture comes later"
+            // The list of a search opens after some misses. An action has none, so there he never gets on.
+            val stands =
+                if (ask ==
+                    ACTION
+                ) {
+                    "nobody gets past this question"
+                } else {
+                    "this question can come before its answer"
+                }
+            val late = "On every road $stands: the picture $picture comes later or not at all."
             for ((release, severity) in LEVELS) {
-                assertEquals(emptyList(), told(ask, right, release).absent(), right)
-                val told = told(ask, right, release, STORY.photoLast(), lamp).absent()
-                val said = told.map { (level, text) -> level to text.substringBefore(" or not") }
-                assertEquals(listOf(severity to late), said, right)
+                assertEquals(emptyList(), told(ask, right, release).late(), right)
+                val told = told(ask, right, release, STORY.photoLast(), lamp).late()
+                assertEquals(
+                    listOf(severity to late),
+                    told.map { (level, text) ->
+                        level to
+                            text.substringBefore(". ") + "."
+                    },
+                    right,
+                )
             }
         }
     }
@@ -87,7 +102,7 @@ internal class PhotoAnswerTest {
 
     private fun List<Problem>.hands() = said { it.message.startsWith("No hand can give") }
 
-    private fun List<Problem>.absent() = said { it.code == ProblemCode.STORY_ANSWER_ABSENT }
+    private fun List<Problem>.late() = said { it.message.startsWith("On every road ") }
 
     private fun List<Problem>.said(which: (Problem) -> Boolean) = filter(which).map { it.severity to it.message }
 
