@@ -209,8 +209,12 @@ internal class WaitBindingTest {
     /** One blocking Ask at a time. Only this in-module fixture accesses the director and World.clock. */
     private inner class VmStore(val episode: EpisodePack, restored: SavedStep? = null) : DeadlineStore {
         val active = VmDeadlines(episode)
+        private var replayed = restored
         private lateinit var offered: DeadlineSave
+        private var claimed: DeadlineTimer? = null
         private var rejected = false
+        @get:Synchronized
+        @set:Synchronized
         var saved = restored ?: open(Vm.run(episode, clean.copy(clock = before)), emptyList())
         override val current get() = saved.save
         var refuse = false
@@ -227,6 +231,7 @@ internal class WaitBindingTest {
             return SavedStep(DeadlineSave(journal.size + 1L, 0, wait), step, journal)
         }
 
+        @Synchronized
         override fun commit(expected: DeadlineSave, next: DeadlineSave, at: StoryInstant?, input: Input?): Boolean {
             if (expected != current) return false
             check(next.occurrence == expected.occurrence && next.revision == expected.revision + 1)
@@ -282,27 +287,36 @@ internal class WaitBindingTest {
 
         fun play(policy: Policy<Input>, rng: Rng) = begin(policy, rng).trace
 
-        fun resume(previous: StoredRun, policy: Policy<Input>, rng: Rng) =
-            active.resume(saved.step, saved.journal, previous, policy, rng, ::timer, advance = ::advance)
-
-        fun resume(previous: StoredRun, policy: Policy<Input>, rng: Rng, budget: Int) =
-            active.resume(
-                saved.step, saved.journal, previous, policy, rng, ::timer, budget = budget, advance = ::advance,
+        fun resume(previous: StoredRun, policy: Policy<Input>, rng: Rng, budget: Int = previous.budget): StoredRun {
+            val checkpoint = replayed ?: saved
+            return active.resume(
+                checkpoint.step, checkpoint.journal, previous, policy, rng, ::timer,
+                claim = { claim(checkpoint) }, budget = budget, advance = ::advance,
             )
+        }
+
+        @Synchronized
+        private fun claim(checkpoint: SavedStep): Boolean {
+            if (saved != checkpoint) return false
+            claimed = DeadlineTimer.restore(checkpoint.save, this) ?: return false
+            replayed = null
+            return true
+        }
 
         private fun timer(step: Step): Pair<Int, Long> {
             check(step === saved.step)
             offers++
             offered = current
-            return checkNotNull(offered.wait).run { interaction to remainingMs }
+            return checkNotNull(claimed?.snapshot ?: offered.wait).run { interaction to remainingMs }
         }
 
         private fun advance(pack: EpisodePack, world: World, input: Input): Publication {
             check(pack === episode && world === saved.step.world)
             val count = saved.journal.size
-            val wait = checkNotNull(offered.wait)
+            val timer = claimed ?: DeadlineTimer.restore(offered, this) ?: return Publication.Fault
+            claimed = null
+            val wait = checkNotNull(timer.snapshot)
             rejected = false
-            val timer = DeadlineTimer.restore(offered, this) ?: return Publication.Fault
             val now = 3_600_000L
             timer.lifecycle(now, emptySet()) // A restored zero dispatches here.
             when (input) {
@@ -540,7 +554,9 @@ internal class WaitBindingTest {
         val never = Policy<Input> { _, _, _ -> error("No draw before validating the prefix and budget") }
         fun reject(step: Step, journal: List<Input>) {
             assertThrows(IllegalArgumentException::class.java) {
-                store.active.resume(step, journal, refusal, never, rng, { error("No timer") }) { _, _, _ ->
+                store.active.resume(
+                    step, journal, refusal, never, rng, { error("No timer") }, { error("No claim") },
+                ) { _, _, _ ->
                     error("No write")
                 }
             }
@@ -574,14 +590,14 @@ internal class WaitBindingTest {
             val zero = original.saved
             check(zero.save.wait == DeadlineState(1, 11_000, 0, secondClose))
             check(refusal.refused === zero.step && zero.journal == listOf(first) && original.staged == 2)
+            val old = checkNotNull(DeadlineTimer.restore(zero.save, original))
+            val claimed = original.current
+            check(claimed == zero.save.copy(revision = zero.save.revision + 1))
             val restored = original.restart()
             val fresh = restored.saved
-            check(fresh == zero && fresh.step !== zero.step && fresh.step.world !== zero.step.world)
-            check(fresh.journal !== zero.journal && fresh.journal.single() !== first && fresh.save !== zero.save)
-            val old = checkNotNull(DeadlineTimer.restore(fresh.save, restored))
-            val claimed = restored.current
-            check(claimed == fresh.save.copy(revision = fresh.save.revision + 1))
-            check(DeadlineTimer.restore(fresh.save, restored) == null && restored.staged == 0)
+            check(fresh == original.saved && fresh.step !== zero.step && fresh.step.world !== zero.step.world)
+            check(fresh.journal !== zero.journal && fresh.journal.single() !== first && fresh.save !== claimed)
+            check(DeadlineTimer.restore(zero.save, restored) == null && restored.staged == 0)
             val retry = Policy<Input> { moves, history, draw ->
                 check(history == listOf(first) && draw == refusedDraw && moves.single().input == secondTimeout)
                 WaitPolicy(0, expiry = restored.active::expiry).choose(moves, history, draw)
@@ -595,8 +611,9 @@ internal class WaitBindingTest {
             check(again.trace.ops == refusal.trace.ops && again.trace.ops !== refusal.trace.ops)
             check(again.trace.picks == refusal.trace.picks && again.trace.counts == refusal.trace.counts)
             restored.refuse = false
+            checkNotNull(DeadlineTimer.restore(claimed, original))
             old.lifecycle(9_000_000, emptySet())
-            check(DeadlineTimer.restore(claimed, restored) == null && restored.staged == 1)
+            check(original.staged == 2 && DeadlineTimer.restore(claimed, restored) == null && restored.staged == 1)
             val recoveredStore = restored.restart()
             check(recoveredStore.saved == restored.saved && recoveredStore.saved.step !== restored.saved.step)
             val recovered = recoveredStore.resume(again, retry, rng, 2)
@@ -722,6 +739,32 @@ internal class WaitBindingTest {
         check(recovered.offers == 1 && recovered.staged == 1 && recovered.current.wait == null)
     }
 
+    @Test fun aReplayedTimerCannotBeReplacedBeforeItsFirstOffer() {
+        val seed = Rng(31)
+        val original = VmStore(moreAsks(0))
+        val refused = original.begin(Policy { moves, history, _ ->
+            original.refuse = history.size == 2
+            moves.single { it.input is Input.Timeout }
+        }, seed, budget = 3)
+        val timer = original.current
+        val due = checkNotNull(timer.wait)
+        check(due == DeadlineState(2, 25_000, 0, StoryInstant(160)))
+        for (changed in listOf(
+            timer.copy(revision = timer.revision + 1),
+            timer.copy(occurrence = timer.occurrence + 1),
+            timer.copy(wait = due.copy(remainingMs = 1)),
+            timer.copy(wait = due.copy(closesAt = StoryInstant(161))),
+        )) {
+            val retry = original.restart()
+            val replacement = retry.saved.copy(save = changed)
+            retry.saved = replacement
+            assertThrows(IllegalArgumentException::class.java) {
+                retry.resume(refused, WaitPolicy(0, expiry = retry.active::expiry), seed)
+            }
+            check(retry.saved === replacement && retry.offers == 0 && retry.staged == 0)
+        }
+    }
+
     @Test fun retryCannotRetargetAnAlreadyDueQuestionAfterTwoCommittedInputs() {
         val seed = Rng(31)
         val original = VmStore(moreAsks(1))
@@ -762,7 +805,9 @@ internal class WaitBindingTest {
         val replacement = VmDeadlines(store.episode, listOf(Expiry.Deadline(0, null), Expiry.Deadline(1, 1)))
         val policy = WaitPolicy(0, expiry = replacement::expiry)
         assertThrows(IllegalArgumentException::class.java) {
-            replacement.resume(saved.step, saved.journal, run, policy, seed, { error("No timer") }) { _, _, _ ->
+            replacement.resume(
+                saved.step, saved.journal, run, policy, seed, { error("No timer") }, { error("No claim") },
+            ) { _, _, _ ->
                 error("No publication")
             }
         }
@@ -893,12 +938,13 @@ internal class WaitBindingTest {
         val restored = store.restart()
         val offered = restored.saved
         val lost = restored.resume(refusal, Policy { moves, _, _ ->
-            checkNotNull(DeadlineTimer.restore(offered.save, restored))
+            check(restored.current == offered.save.copy(revision = offered.save.revision + 1))
+            checkNotNull(DeadlineTimer.restore(restored.current, restored))
             moves.single()
         }, rng, 2)
         check(lost.trace.stop == Stop.FAULTED && lost.refused == null)
         check(lost.trace.journal == listOf(manual) && lost.trace.ops == refusal.trace.ops)
-        check(restored.saved == offered.copy(save = offered.save.copy(revision = offered.save.revision + 1)))
+        check(restored.saved == offered.copy(save = offered.save.copy(revision = offered.save.revision + 2)))
         val never = Policy<Input> { _, _, _ -> error("Stale attempt cannot retry") }
         assertThrows(IllegalArgumentException::class.java) { restored.resume(lost, never, rng, 2) }
         check(restored.staged == 0 && restored.saved.journal == listOf(manual))

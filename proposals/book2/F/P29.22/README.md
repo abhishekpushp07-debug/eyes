@@ -54,7 +54,10 @@ cursor, is rejected before offering a timer or drawing a move, even with an empt
 Resume compares the pack content hash, compiled timeout options and seconds, and the host's deadline
 domain. Replaying a journal alone can leave the same Step when the next timeout has changed.
 It also compares the complete Step, including block, emits and visits, and checks the journal and
-budget before offering a move. The host claims exactly the revision it offered.
+budget before offering a move. In the required claim callback compare the entire captured visit and claim
+that revision atomically before offering a move. The host serializes this comparison and claim
+with every writer. Submit through the same timer. A depleted budget skips the claim. If another owner
+has replaced the visit, reconstruct again from a fresh checkpoint.
 Fresh runs use the bot's default limit unless given a budget. Each StoredRun keeps the total
 input limit. A retry inherits it and may lower it as far as the committed journal length.
 After a refusal the same policy draw and committed prefix remain available for the next retry.
@@ -172,6 +175,11 @@ Blank synthetic hashes do not establish full pack identity.
 During replay of the second committed timeout, the store fixture changes the third timer's revision,
 its closing minute, or both. Each change rejects reconstruction before any retry offer or write.
 With the original checkpoint, a single retry commits timeout to option zero at the saved minute.
+
+A separate check replaces only the revision, occurrence, remaining milliseconds or closing minute
+after replay and before the first offer. The store rejects all four replacements without a claim,
+policy offer or staged input. A claim already present before replay remains valid. Losing ownership
+after an offer faults the attempt without touching the new owner's revision.
 
 Production pack loading and lowering, world startup, real queries, session clock persistence, durable restore,
 CLI reporting, mini and Episodes 1–4 remain open. No chapter coverage or title acceptance is inferred.
