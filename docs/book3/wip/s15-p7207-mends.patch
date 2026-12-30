@@ -1,4 +1,4 @@
-base f39b5302c (P72.07, the three faults of the stranger: a picture on the other phone, not compiled yet)
+base f39b5302c (P72.07, the three faults of the stranger: all three written, not compiled yet)
 diff --git a/engine/src/main/kotlin/studio/engine/bench/RevealedSound.kt b/engine/src/main/kotlin/studio/engine/bench/RevealedSound.kt
 index 37256eee6..45bca9aa0 100644
 --- a/engine/src/main/kotlin/studio/engine/bench/RevealedSound.kt
@@ -38,7 +38,7 @@ index 37256eee6..45bca9aa0 100644
          .sortedBy { it.seq }
  
 diff --git a/engine/src/main/kotlin/studio/engine/query/InHand.kt b/engine/src/main/kotlin/studio/engine/query/InHand.kt
-index 5f3a252a0..f7f134703 100644
+index 5f3a252a0..a005d45e8 100644
 --- a/engine/src/main/kotlin/studio/engine/query/InHand.kt
 +++ b/engine/src/main/kotlin/studio/engine/query/InHand.kt
 @@ -5,6 +5,7 @@ import studio.engine.bench.broughtFiles
@@ -73,18 +73,61 @@ index 5f3a252a0..f7f134703 100644
      override fun after(step: Step): InHand {
          // Only a changed message, a photo and a post ask which line of the script brought a row.
          val asked = listOf(EditTable.TABLE, PhotoTable.TABLE, SocialTable.TABLE).any { it.of(pack) != null }
-@@ -140,8 +151,8 @@ internal class InHand private constructor(
-      * what stands about it. The still of a film and the thing in a room have no such page.
+@@ -101,12 +112,30 @@ internal class InHand private constructor(
+         offered: Set<PinId>,
+     ): Boolean? =
+         when (target) {
+-            is Target.File -> opens(target.id, offered)
+-            is Target.Line -> opens(target.file, offered)
+-            is LogRowTarget -> opens(target.file, offered)
+-            is Target.Hotspot -> shows(target.asset) || !brings(target.asset)
+-            is DetailTarget -> shows(target.asset)
+-            else -> null
++            is Target.File -> {
++                opens(target.id, offered)
++            }
++
++            is Target.Line -> {
++                opens(target.file, offered)
++            }
++
++            is LogRowTarget -> {
++                opens(target.file, offered)
++            }
++
++            is Target.Hotspot -> {
++                shows(target.asset) || target.asset in view.broughtFiles(chats) ||
++                    !brings(target.asset)
++            }
++
++            is DetailTarget -> {
++                shows(target.asset)
++            }
++
++            else -> {
++                null
++            }
+         }
+ 
+     private fun readable(message: Target.Message): List<Item> =
+@@ -136,12 +165,12 @@ internal class InHand private constructor(
+     }
+ 
+     /**
+-     * Whether it lies open on a page of its own: in a file, in a chat of tonight or in the gallery. Only there can he hand in
+-     * what stands about it. The still of a film and the thing in a room have no such page.
++     * Whether it lies open on a page of its own: in a file, as a picture in a chat of tonight, or in the gallery. Only there can
++     * he hand in what stands about it. A film in a chat, its still and the thing in a room have no such page.
       */
      private fun shows(picture: AssetId): Boolean =
 -        papersWith(picture).any { files.has(it.id) } || picture in view.broughtFiles() || lies(picture) ||
 -            view.chatPictures(world.threads.keys).any { it.asset == picture }
-+        papersWith(picture).any { files.has(it.id) } || picture in view.broughtFiles(chats) || lies(picture) ||
++        papersWith(picture).any { files.has(it.id) } || lies(picture) ||
 +            view.chatPictures(chats).any { it.asset == picture }
  
      /** Tonight's own file declares each place he can point at. What nobody brings belongs to a room or the question itself. */
      private fun brings(picture: AssetId): Boolean =
-@@ -153,9 +164,12 @@ internal class InHand private constructor(
+@@ -153,9 +182,12 @@ internal class InHand private constructor(
              .orEmpty()
              .filter { it.id == picture || (it.source as? FileContent.Image)?.id == picture }
  
@@ -99,6 +142,30 @@ index 5f3a252a0..f7f134703 100644
  
      private fun Photo.isOpen() = Door.Phone(phone) !in shut && album?.let { Door.Album(it) in shut } != true
  
+diff --git a/engine/src/main/kotlin/studio/engine/query/OpenCase.kt b/engine/src/main/kotlin/studio/engine/query/OpenCase.kt
+index b7813f741..de25144ac 100644
+--- a/engine/src/main/kotlin/studio/engine/query/OpenCase.kt
++++ b/engine/src/main/kotlin/studio/engine/query/OpenCase.kt
+@@ -89,14 +89,17 @@ internal class OpenCase private constructor(
+         return Cases.Table(said?.claim, papers.mapNotNull(::onTable).distinct().toPersistentList())
+     }
+ 
+-    /** What the save keeps of this table. A file of last week may come a moment later, so nothing is judged here. */
++    /**
++     * What the save keeps of this table. A file of last week may come a moment later, so nothing is judged here. A message that
++     * somebody changed while it lay there has the words of now, unless he had kept those that he laid.
++     */
+     fun kept(): Cases.Table? {
+         val things = frame.laid(index).ifEmpty { return null }
+         val said = things.first() as? Target.Against
+         val papers =
+             things.filter { it != said && it != Nothing }.mapNotNull { paper ->
+                 val (thread, seq) = paper.messageRow() ?: return@mapNotNull paper
+-                laid(thread, seq) ?: owner.visibleArgumentMessage(frame, thread, seq)
++                onTable(paper) ?: laid(thread, seq)
+             }
+         return Cases.Table(said?.claim, papers.distinct().toPersistentList())
+     }
 diff --git a/engine/src/test/kotlin/studio/engine/query/HisTableTest.kt b/engine/src/test/kotlin/studio/engine/query/HisTableTest.kt
 new file mode 100644
 index 000000000..b91fdcbf5
@@ -507,7 +574,7 @@ index ce39702f7..4e74a8a52 100644
      }
  }
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/Pictures.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/Pictures.kt
-index 2e9c0650d..fc28f1f01 100644
+index 2e9c0650d..1e6f36e54 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/check/Pictures.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/Pictures.kt
 @@ -1,16 +1,22 @@
@@ -552,7 +619,7 @@ index 2e9c0650d..fc28f1f01 100644
          class At(
              val spots: Set<Spot>,
          ) : Shown
-@@ -35,38 +47,78 @@ internal class Pictures(
+@@ -35,38 +47,95 @@ internal class Pictures(
          asset: AssetId,
      ): Shown? {
          val episode = question.episode
@@ -565,8 +632,7 @@ index 2e9c0650d..fc28f1f01 100644
 +        val (near, far) = target.seen(asset).partition { it.episode == episode || !isPicture(it) }
 +        // Tonight he sees what the phone in his hand has. What lies on another phone is in nobody's hand.
 +        val spots = near.map { it to phone(it) } + rows.map { row -> row.after?.let { Spot(episode, it) } to row.phone }
-+        val (here, there) = spots.partition { (_, phone) -> held in listOf(null, phone) || phone == null }
-+        val gone = far.isNotEmpty() || input.episodes.indices.any { photos(it, asset).isNotEmpty() }
++        val (here, there) = spots.partition { (_, phone) -> isIn(held, phone) }
          return when {
 -            rows.any { it.after == null } -> Shown.Always
 +            here.any { (spot, _) -> spot == null } -> Shown.Always
@@ -574,20 +640,39 @@ index 2e9c0650d..fc28f1f01 100644
 +            target.isOwnFilm(episode, asset) -> null
 +            held != null && there.isNotEmpty() -> Shown.Away(there.mapNotNullTo(mutableSetOf()) { it.second }, held)
 +            over.isNotEmpty() -> Shown.Missing(OVER)
-+            else -> target.nowhere(gone)
++            else -> target.nowhere(asset, far)
 +        }
 +    }
  
 -            spots.isNotEmpty() -> Shown.At(spots.toSet())
++    /** What names no phone lies on every one. */
++    private fun isIn(
++        held: PhoneId?,
++        phone: PhoneId?,
++    ) = held == null || phone == null || phone == held
+ 
+-            target.declared(episode, asset) -> null
 +    /** Tonight's own file declares each place he can point at. What stands about a picture he hands in on its own page. */
-+    private fun Target.nowhere(gone: Boolean): Shown? =
++    private fun Target.nowhere(
++        asset: AssetId,
++        far: List<Spot>,
++    ): Shown? =
 +        when {
 +            this is Target.Hotspot -> null
-+            gone -> Shown.Missing(ELSEWHERE)
++
++            far.isNotEmpty() ||
++                input.episodes.indices.any {
++                    photos(
++                        it,
++                        asset,
++                    ).isNotEmpty()
++                }
++            -> Shown.Missing(ELSEWHERE)
++
 +            else -> Shown.Missing(NOWHERE).takeIf { this is DetailTarget }
 +        }
  
--            target.declared(episode, asset) -> null
+-            over.isNotEmpty() -> Shown.Missing(OVER)
 +    /** Null in a title that is one phone. */
 +    private fun hand(at: Spot): PhoneId? =
 +        input.source.phones
@@ -602,10 +687,12 @@ index 2e9c0650d..fc28f1f01 100644
 +        return phones.devices.map { it.id }.firstOrNull { chat in phones.conversations(it) }
 +    }
  
--            over.isNotEmpty() -> Shown.Missing(OVER)
+-            far.isNotEmpty() || input.episodes.indices.any { hangs(it, asset) } -> Shown.Missing(ELSEWHERE)
 +    private fun line(at: Spot) = input.episodes[at.episode].sources.refs[at.pc]
  
--            far.isNotEmpty() || input.episodes.indices.any { hangs(it, asset) } -> Shown.Missing(ELSEWHERE)
+-            // What stands about a picture he hands in on its own page. A film and a room have none for their pictures.
+-            else -> Shown.Missing(NOWHERE).takeIf { target is DetailTarget }
+-        }
 +    /** The answer points at something in a picture that lies on another phone and in no file. */
 +    fun away(
 +        at: Spot,
@@ -613,32 +700,29 @@ index 2e9c0650d..fc28f1f01 100644
 +    ): Shown.Away? {
 +        val asset = target.picture()?.takeIf { paper(it) == null } ?: return null
 +        return of(at, target, asset) as? Shown.Away
-+    }
- 
--            // What stands about a picture he hands in on its own page. A film and a room have none for their pictures.
--            else -> Shown.Missing(NOWHERE).takeIf { target is DetailTarget }
--        }
-+    val files by lazy {
-+        input.source
-+            .fileDeclarations()
-+            .getOrNull()
-+            ?.byId
-+            .orEmpty()
      }
  
 -    private fun hangs(
 -        episode: Int,
 -        asset: AssetId,
 -    ) = photos(episode, asset).isNotEmpty()
++    val files by lazy {
++        input.source
++            .fileDeclarations()
++            .getOrNull()
++            ?.byId
++            .orEmpty()
++    }
+ 
+-    /** Tonight's own file declares each place he can point at, and in a table each film that he sees. An answer only asks. */
+-    private fun Target.declared(
 +    /** The file whose page is this picture. */
 +    fun paper(asset: AssetId): String? =
 +        files.values
 +            .firstOrNull { it.id == asset || (it.link.key == "image" && it.link.value == asset.value) }
 +            ?.id
 +            ?.value
- 
--    /** Tonight's own file declares each place he can point at, and in a table each film that he sees. An answer only asks. */
--    private fun Target.declared(
++
 +    /** In a table tonight's own file declares each film that he sees. An answer only asks. */
 +    private fun Target.isOwnFilm(
          episode: Int,
@@ -649,7 +733,7 @@ index 2e9c0650d..fc28f1f01 100644
          val named = bound(episode).file?.assets().orEmpty()
          return named.any { it.id == asset.value && it.kind == FILM && !it.answer }
      }
-@@ -95,10 +147,10 @@ internal class Pictures(
+@@ -95,10 +164,10 @@ internal class Pictures(
          .orEmpty()
          .filter { it.asset == asset }
  
@@ -662,7 +746,7 @@ index 2e9c0650d..fc28f1f01 100644
      }
  
      private fun sent(
-@@ -113,12 +165,12 @@ internal class Pictures(
+@@ -113,12 +182,12 @@ internal class Pictures(
          }
      }
  
@@ -681,7 +765,7 @@ index 2e9c0650d..fc28f1f01 100644
  
      private fun isPicture(spot: Spot): Boolean {
          val body = (op(spot) as? Op.Say)?.body as? Body.Media
-@@ -136,6 +188,18 @@ internal class Pictures(
+@@ -136,6 +205,18 @@ internal class Pictures(
      }
  }
  
@@ -700,11 +784,106 @@ index 2e9c0650d..fc28f1f01 100644
  internal fun LoweredEpisode.spots(
      index: Int,
      brings: (Int, Op) -> Boolean,
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/PhoneReachTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneReachTest.kt
+index a208e628a..10bbf981c 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/PhoneReachTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneReachTest.kt
+@@ -2,6 +2,7 @@ package studio.script.compiler
+ 
+ import org.junit.Rule
+ import org.junit.Test
++import studio.kernel.Problem
+ import studio.kernel.ProblemCode
+ import kotlin.test.assertContains
+ import kotlin.test.assertEquals
+@@ -47,11 +48,47 @@ internal class PhoneReachTest {
+         )
+     }
+ 
++    /** A picture lies on one phone, in its gallery or in a chat there. Both phones are named, and he holds Kit's here. */
++    @Test
++    fun aPictureOnTheOtherPhoneIsRefusedWithBothPlaces() {
++        val sent = "[[art]]\nat = 'message(ash-kit, \"Where\")'\nassets = [\"gate\"]\n"
++        for (target in listOf("detail(gate, made)", "sequence(pin(P01), detail(gate, made))")) {
++            for (hers in listOf(photo("ash"), sent)) {
++                val told = questions(target, rows = hers).single()
++                assertEquals(ProblemCode.STORY_PHONE_NOT_HELD to 17, told.code to told.ref?.line, target)
++                assertContains(told.message, "lies on 'ash', and the question is asked on 'kit'")
++                assertEquals(emptyList(), questions(target, rows = hers + photo("kit")), "it lies on both")
++            }
++            assertEquals(emptyList(), questions(target, rows = photo("kit")), "it lies on his own")
++        }
++    }
++
++    /** One of the things that this answer accepts lies here, so he gets on. */
++    @Test
++    fun oneOfTwoAnswersOnThisPhoneIsEnough() {
++        val both = asked("detail(gate, made)", "message(kit-ash, 09:06, \"Coming\")", rows = photo("ash"))
++        assertEquals(emptyList(), both)
++    }
++
++    private fun photo(phone: String) = "[[photo]]\nasset = \"gate\"\nphone = \"$phone\"\nmade = \"1 Jan 2030, 08.02\"\n"
++
+     private fun asked(
+         vararg targets: String,
+         wrong: String = "message(kit-crew, 09:22, \"Good\")",
+         same: Boolean = false,
+-    ): List<Pair<ProblemCode, Int?>> {
++        rows: String = "",
++    ): List<Pair<ProblemCode, Int?>> =
++        questions(*targets, wrong = wrong, same = same, rows = rows).map {
++            it.code to
++                it.ref?.line
++        }
++
++    private fun questions(
++        vararg targets: String,
++        wrong: String = "message(kit-crew, 09:22, \"Good\")",
++        same: Boolean = false,
++        rows: String = "",
++    ): List<Problem> {
+         val question = "+ P01 | Rain | It rains.\n? Which one?\n- [ok] This => You look.\n- [x] That => You wait."
+         val mark = if (same) "# SAME: M0104\n" else ""
+         val hour =
+@@ -81,6 +118,6 @@ internal class PhoneReachTest {
+             at = "That"
+             targets = ['$wrong']
+             """
+-        return rig.errors(hour, bind = bind).map { it.code to it.ref?.line }
++        return rig.errors(hour, bind = bind.trimIndent() + "\n" + rows)
+     }
+ }
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/PictureRoadsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/PictureRoadsTest.kt
-index d25218590..af5251483 100644
+index d25218590..fac87cda5 100644
 --- a/script/compiler/src/test/kotlin/studio/script/compiler/PictureRoadsTest.kt
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/PictureRoadsTest.kt
-@@ -49,6 +49,55 @@ class PictureRoadsTest {
+@@ -27,12 +27,23 @@ class PictureRoadsTest {
+         assertEquals(emptyList(), find(night to DYING))
+     }
+ 
+-    /** A film stays in the chat of the evening that sent it. */
++    /**
++     * A film stays in the chat of the evening that sent it, and he can point at a second of it. In a chat it has no page for
++     * what stands about it, so he can hand that in only from the gallery.
++     */
+     @Test
+     fun aFilmOfTheEveningBeforeStaysInItsChat() {
+         val sent =
+             "06:09 Tove: [video, 0.12]" to "[[art]]\nat = 'message(tove, \"[video, 0.12]\")'\nassets = [\"gate\"]\n"
+-        assertEquals(emptyList(), find(sent, ASK to QUESTION))
++        assertEquals(emptyList(), find(sent, ASK to QUESTION.replace("detail(gate, made)", "moment(gate, 310, 4)")))
++        for (evenings in listOf(
++            arrayOf(sent, ASK to QUESTION),
++            arrayOf("${sent.first}\n$ASK" to sent.second + QUESTION),
++        )) {
++            val told = find(*evenings).single()
++            assertTrue("the picture gate comes on no page that he can open, write its [[photo]]" in told, told)
++        }
++        assertEquals(emptyList(), find(sent, ASK to ROW + QUESTION))
+     }
+ 
+     /**
+@@ -49,6 +60,55 @@ class PictureRoadsTest {
          assertEquals(emptyList(), find(ASK to ROW + QUESTION + FILM))
      }
  
@@ -760,7 +939,7 @@ index d25218590..af5251483 100644
      private fun find(vararg evenings: Pair<String, String>): List<String> {
          val title = SmallTitle(*evenings.map { "@ Tove\n${it.first}" }.toTypedArray())
          evenings.forEachIndexed { index, (_, rows) -> title.bind(index.inc(), rows) }
-@@ -58,6 +107,7 @@ class PictureRoadsTest {
+@@ -58,6 +118,7 @@ class PictureRoadsTest {
      }
  
      private companion object {
