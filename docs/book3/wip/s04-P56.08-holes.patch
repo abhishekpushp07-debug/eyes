@@ -1,4 +1,4 @@
-Base c5bbf3a45. S04, P56.08: a release with holes does not stay green. NOT COMPILED, NOT RUN (the unattended run holds the machine). Holds the breaker's red tests too. In it: a reel, a broadcast and a filmed call ask for their row, a photo is no moving picture, plain names in the report
+Base c5bbf3a45. S04, P56.08: a release with holes does not stay green. NOT COMPILED, NOT RUN (the unattended run holds the machine). Holds the breaker's red tests too. In it: a reel, a broadcast and a filmed call ask for their row, a photo is no moving picture, plain names in the report;a line with two tags has two files, each season its own names, a photo of an old day is refused
 diff --git a/script/cli/src/test/kotlin/studio/script/cli/MissingReportTest.kt b/script/cli/src/test/kotlin/studio/script/cli/MissingReportTest.kt
 index 64ee6d903..cf8db0a68 100644
 --- a/script/cli/src/test/kotlin/studio/script/cli/MissingReportTest.kt
@@ -28,6 +28,91 @@ index 64ee6d903..cf8db0a68 100644
      @Test
      fun whatHasChangedSinceTheBuildWasNotSeen() {
          prepare()
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/AnswerFiles.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/AnswerFiles.kt
+index 0696dba31..304e6ad72 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/AnswerFiles.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/AnswerFiles.kt
+@@ -8,7 +8,7 @@ import studio.script.compiler.bind.StoryTables
+ import studio.script.compiler.bind.fileDeclarations
+ import studio.script.compiler.bind.invalid
+ import studio.script.compiler.bind.named
+-import studio.script.compiler.emit.unboundName
++import studio.script.compiler.emit.MediaNames
+ import studio.script.compiler.read.TitleWalker
+ import studio.script.compiler.read.TomlSource
+ import studio.script.model.ir.Body
+@@ -74,18 +74,11 @@ internal object AnswerFiles : SeasonCheck {
+     /** The voice messages, whether their files are made or not. */
+     private fun SeasonInput.recordings(): List<String> =
+         episodes.flatMap { episode ->
+-            val number = episode.pack.header.episode
+-            val art =
+-                tree.episodes
+-                    .first { it.number == number }
+-                    .bindings.overrides.art
++            val own = tree.episodes.first { it.number == episode.pack.header.episode }
++            val names = MediaNames(source, episode, own.bindings.overrides.art)
+             episode.pack.ops.flatMapIndexed { pc, op ->
+                 val voice = ((op as? Op.Say)?.body as? Body.Media)?.takeIf { it.kind == VOICE }
+-                val ref = episode.sources.refs[pc]
+-                voice
+-                    ?.let { body ->
+-                        List(body.count) { art[ref]?.assets?.getOrNull(it) ?: unboundName(VOICE, number, ref.line, it) }
+-                    }.orEmpty()
++                voice?.let { body -> List(body.count) { names.of(pc, it) } }.orEmpty()
+             }
+         }
+ 
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/OldDays.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/OldDays.kt
+new file mode 100644
+index 000000000..32a934635
+--- /dev/null
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/OldDays.kt
+@@ -0,0 +1,32 @@
++package studio.script.compiler.check
++
++import studio.kernel.Problem
++import studio.kernel.ProblemCode
++import studio.kernel.Severity
++import studio.script.compiler.ast.Item
++import studio.script.compiler.resolve.Context
++import studio.script.model.ThreadKind
++
++/**
++ * What was said on an old day is packed as its words alone, so a photo there would be its own tag, in brackets. A draft
++ * may still have one, a release may not (`RoundEnd.HELD`).
++ */
++internal object OldDays : SeasonCheck {
++    private const val TOLD =
++        "An old day holds words only, so he would read the tag of this photo, video or voice note in its brackets. " +
++            "Tell in words what was sent, or send it on a day of the story"
++
++    override fun check(input: SeasonInput): List<Problem> =
++        input.tree.episodes.flatMap { episode ->
++            val messages = episode.ast?.items.orEmpty().filterIsInstance<Item.Message>()
++            messages
++                .filter { input.isOld(it) && !episode.media[it.ref]?.media.isNullOrEmpty() }
++                .map { Problem(ProblemCode.BIND_CLIP_INVALID, Severity.WARNING, TOLD, it.ref) }
++        }
++
++    private fun SeasonInput.isOld(message: Item.Message): Boolean {
++        val resolved = tree.resolved
++        val thread = (resolved.contexts[message.ref] as? Context.InThread)?.id
++        return resolved.threads.threads[thread]?.kind == ThreadKind.ARCHIVE
++    }
++}
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt
+index e0231475e..8e2b3d9cb 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt
+@@ -130,6 +130,7 @@ internal class SeasonRules(
+                 DeviceMinutes,
+                 // 54
+                 SeasonCheck { Films.check(it) },
++                OldDays,
+                 // 57
+                 // 58
+                 PhotoCheck,
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/emit/AssetHeaders.kt b/script/compiler/src/main/kotlin/studio/script/compiler/emit/AssetHeaders.kt
 index 68c801db1..d13a644f9 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/emit/AssetHeaders.kt
@@ -65,6 +150,82 @@ index 68c801db1..d13a644f9 100644
      private fun ogg(b: ByteBuffer): AssetFacts {
          var start = 0
          var last = 0L
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/emit/MediaNames.kt b/script/compiler/src/main/kotlin/studio/script/compiler/emit/MediaNames.kt
+new file mode 100644
+index 000000000..f0c8c2665
+--- /dev/null
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/emit/MediaNames.kt
+@@ -0,0 +1,70 @@
++package studio.script.compiler.emit
++
++import studio.kernel.SourceRef
++import studio.script.compiler.bind.ArtBinding
++import studio.script.compiler.lower.LoweredEpisode
++import studio.script.compiler.read.TitleSource
++import studio.script.model.ir.Body
++import studio.script.model.ir.Op
++
++/**
++ * What the files of the messages are called: by the block of their line, or by the place of the line itself. A line with
++ * two tags counts on, or the second would show the picture of the first.
++ */
++internal class MediaNames(
++    source: TitleSource,
++    private val episode: LoweredEpisode,
++    private val art: Map<SourceRef, ArtBinding>,
++) {
++    private val header = episode.pack.header
++
++    /** Every season has a first evening with a first line. The files of the first season keep their short names. */
++    private val evening =
++        "e${header.episode}".let { number ->
++            if (header.season == source.manifest.seasons.first().id) number else "${header.season}-$number"
++        }
++
++    /** The kind of the file that stands in the bubble. Null for a bubble without one, a place on the map for example. */
++    fun kind(body: Body.Media): String? = kinds[body.kind]
++
++    /** What the block of its line calls the file of this [index], counted within the message at [pc]. */
++    fun bound(
++        pc: Int,
++        index: Int,
++    ): String? = art[ref(pc)]?.assets?.getOrNull(before(pc).sumOf { it.count } + index)
++
++    fun of(
++        pc: Int,
++        index: Int,
++    ): String = bound(pc, index) ?: unbound(pc, index)
++
++    /** Whether no other message of this line carries a file. */
++    fun isAlone(pc: Int): Boolean = before(pc).isEmpty() && along(pc.inc()..episode.pack.ops.lastIndex, pc).isEmpty()
++
++    private fun unbound(
++        pc: Int,
++        index: Int,
++    ): String {
++        val kind = checkNotNull(media(pc)?.let(::kind)) { "No file at $pc" }
++        val number = before(pc).filter { kind(it) == kind }.sumOf { it.count } + index
++        return "$kind-$evening-l${ref(pc).line}-${number.inc()}"
++    }
++
++    private fun before(pc: Int) = along(pc.dec() downTo 0, pc)
++
++    /** The other messages of the same line stand beside it. */
++    private fun along(
++        places: IntProgression,
++        pc: Int,
++    ) = places.takeWhile { ref(it) == ref(pc) }.mapNotNull(::media).filter { kind(it) != null }
++
++    private fun media(pc: Int) = (episode.pack.ops[pc] as? Op.Say)?.body as? Body.Media
++
++    private fun ref(pc: Int) = episode.sources.refs[pc]
++
++    private companion object {
++        val kinds =
++            listOf("photo", "screenshot", "scan", "video.loop").associateWith { "image" } +
++                mapOf("voice" to "voice", "video" to "clip")
++    }
++}
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/emit/Missing.kt b/script/compiler/src/main/kotlin/studio/script/compiler/emit/Missing.kt
 index b8aabed4f..c99aae988 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/emit/Missing.kt
@@ -205,6 +366,92 @@ index b8aabed4f..c99aae988 100644
  
          public const val RECORD_FILE: String = ".asset.toml"
  
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/emit/Placeholders.kt b/script/compiler/src/main/kotlin/studio/script/compiler/emit/Placeholders.kt
+index 262a4f76d..78a228c45 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/emit/Placeholders.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/emit/Placeholders.kt
+@@ -44,7 +44,8 @@ public object Placeholders {
+                 require(header.title == source.manifest.id)
+                 val episode = season.tree.episodes.first { it.number == header.episode }
+                 val needed = release && header.episode <= through
+-                val resolver = MediaRefs(lowered, Anchors(season.tree, episode), assets, needed, problems)
++                val names = MediaNames(source, lowered, episode.bindings.overrides.art)
++                val resolver = MediaRefs(lowered, names, Anchors(season.tree, episode), assets, needed, problems)
+                 val info = InfoPages.forEpisode(source.cast, season.tree, episode)
+                 problems.addAll(info.problemsOrEmpty())
+                 val filed = directory?.pictures(season.tree, header.episode).orEmpty()
+@@ -62,8 +63,10 @@ public object Placeholders {
+     }
+ }
+ 
++@Suppress("LongParameterList")
+ private class MediaRefs(
+     val lowered: LoweredEpisode,
++    val names: MediaNames,
+     val anchors: Anchors,
+     val assets: AssetManifest,
+     val release: Boolean,
+@@ -120,34 +123,30 @@ private class MediaRefs(
+         pc: Int,
+         ref: SourceRef,
+     ) {
+-        val kind =
+-            when (body.kind) {
+-                "voice" -> "voice"
+-                "photo", "screenshot", "scan", "video.loop" -> "image"
+-                "video" -> return film(pc, ref)
+-                else -> return
+-            }
++        val kind = names.kind(body) ?: return
++        if (kind == FILM) return film(pc, ref)
+         val art = overrides.art[ref]
+-        val names = art?.assets.orEmpty()
+         if (body.count !in MIN_COUNT..MAX_COUNT) {
+             problems.add(Problem(ProblemCode.ASSET_INVALID, Severity.ERROR, "Invalid media count", ref))
+             return
+         }
+         repeat(body.count) { index ->
+-            val bound = names.getOrNull(index)
+-            val name = bound ?: unboundName(kind, episode.number, ref.line, index)
+-            add(name, kind, pc, ref, if (kind == "image" && bound != null) art else null)
++            val bound = names.bound(pc, index) != null
++            add(names.of(pc, index), kind, pc, ref, if (kind == "image" && bound) art else null)
+         }
+     }
+ 
+-    /** Its row asks for a film, its poster and its strip. Without a row the phone cannot play it, so its line asks. */
++    /**
++     * Its row asks for a film, its poster and its strip. Without a row the phone cannot play it, so its line asks. Of
++     * several films in one message the phone opens the first with a row; beside another message each has its own.
++     */
+     private fun film(
+         pc: Int,
+         ref: SourceRef,
+     ) {
+-        val names = overrides.art[ref]?.assets.orEmpty()
+-        if (names.any(films::has)) return
+-        add(names.firstOrNull() ?: unboundName(FILM, episode.number, ref.line, FIRST), FILM, pc, ref)
++        val line = overrides.art[ref]?.assets.orEmpty()
++        val own = if (names.isAlone(pc)) line else listOfNotNull(names.bound(pc, FIRST))
++        if (own.none(films::has)) add(names.of(pc, FIRST), FILM, pc, ref)
+     }
+ 
+     private fun add(
+@@ -271,14 +270,6 @@ private class MediaRefs(
+     }
+ }
+ 
+-/** What the file of a message is called when no block of the binding file names it. */
+-internal fun unboundName(
+-    kind: String,
+-    episode: Int,
+-    line: Int,
+-    index: Int,
+-): String = "$kind-e$episode-l$line-${index.inc()}"
+-
+ /** Emit only player-facing fields for an explicitly bound image. Never copy the binding block. */
+ internal fun ArtBinding.pictureMetadata(asset: String): PictureMetadata? {
+     if (asset !in assets) return null
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/film/ShownFilms.kt b/script/compiler/src/main/kotlin/studio/script/compiler/film/ShownFilms.kt
 index 460dd9af7..c3383f71e 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/film/ShownFilms.kt
