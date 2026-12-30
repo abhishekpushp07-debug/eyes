@@ -65,6 +65,12 @@ internal class RevealedInbox private constructor(
         return naming[peer]
     }
 
+    /** A retained person view follows naming changes, never a replacement peer on the same route. */
+    fun personStamp(thread: ThreadId, player: ContactId, contact: ContactId): SenderStamp? {
+        if (members[thread]?.directPeer(player) != contact) return null
+        return naming[contact]
+    }
+
     fun search(query: String, player: ContactId): List<ThreadId> =
         naming.searchInbox(query, inbox, player) { members[it.id] }
 

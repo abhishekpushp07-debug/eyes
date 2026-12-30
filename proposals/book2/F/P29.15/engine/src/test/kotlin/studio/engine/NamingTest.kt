@@ -246,4 +246,26 @@ internal class NamingTest {
         assertNull(assertNotNull(live.advance(ThreadBirth.Reveal(ThreadBirth.Position(1, 3), thread), null))
             .directStamp(thread, me))
     }
+
+    @Test fun retainedPersonFollowsRenameButCannotRenderAnotherPeerOnTheSameRoute() {
+        val other = ContactId("second")
+        val second = Identity(NumberId("8•• 34"), "Member", false)
+        val cast = assertNotNull(Naming.start(mapOf(id to identity, other to second)))
+        val initial = assertNotNull(RevealedInbox.start(cast))
+        fun delivery(seq: Int) = ThreadBirth.Reveal(ThreadBirth.Position(1, seq), thread)
+        val first = row("direct", ThreadKind.CHAT, listOf(me, id))
+        val shown = assertNotNull(initial.advance(delivery(1), first))
+        val notice = assertNotNull(shown.personStamp(thread, me, id))
+        val rename = ThreadBirth.Reveal(ThreadBirth.Position(1, 2))
+        val named = assertNotNull(shown.advance(rename, null, event()))
+        assertEquals("Blue", named.personStamp(thread, me, id)?.text())
+        val replacement = row("direct", ThreadKind.CHAT, listOf(me, other))
+        val live = assertNotNull(named.advance(delivery(3), replacement))
+        assertNull(live.personStamp(thread, me, id))
+        assertEquals("+0 8•• 34", live.personStamp(thread, me, other)?.text())
+        assertNull(named.personStamp(thread, me, other))
+        val gone = assertNotNull(live.advance(delivery(4), null))
+        assertNull(gone.personStamp(thread, me, other))
+        assertEquals("+0 7•• 12", notice.text())
+    }
 }

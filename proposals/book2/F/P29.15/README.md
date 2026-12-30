@@ -41,3 +41,9 @@ header or list row. Keep its immutable result on a notice at delivery.
 To reproduce the peer switch, run the command above. NamingTest reuses one
 thread for two numbered peers, replays reversed history and rewinds to the
 first reveal. Only the current peer matches by name or masked digits.
+
+For a person view retained across reveals call personStamp(thread, player,
+contact) on the current snapshot with the original contact ID. A null result
+means clear that view. The same test command covers a threadless rename,
+replacement by a different masked peer, then removal. The old
+notice retains its original mask. Phone lifecycle wiring remains pending.
