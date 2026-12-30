@@ -8,6 +8,8 @@ import studio.apps.chat.timeline.PixelSize
 import studio.script.model.ir.Body
 import studio.script.model.ir.SysEvent
 
+/** A film that can be opened. One that nobody can show keeps the key of its tag. */
+private const val FILM = "film"
 private const val ZERO = 0
 private const val SINGLE = 1
 private const val PAIR = 2
@@ -50,8 +52,10 @@ internal data class MediaReservation(
     val density: Float,
     val dimensions: PixelSize = PixelSize(ZERO, ZERO),
     val pages: Int = ZERO,
+    /** Width over height of the film that the message brought. */
+    val film: Float? = null,
 ) {
-    val key: String = body.rendererKey()
+    val key: String = if (film == null) body.rendererKey() else FILM
 
     /** Text layout is supplied by the timeline. No attachment measurement needs to decode an asset. */
     fun measure(): PixelSize = MediaPlaceholders.measure(spec(), listWidth, density)
@@ -64,6 +68,10 @@ internal data class MediaReservation(
     private fun spec(): AttachmentSpec {
         val media = body as? Body.Media
         return when (key) {
+            FILM -> {
+                AttachmentSpec(MediaKind.PHOTO, aspect = film ?: WIDE)
+            }
+
             "photo", "loop" -> {
                 AttachmentSpec(MediaKind.PHOTO, dimensions)
             }

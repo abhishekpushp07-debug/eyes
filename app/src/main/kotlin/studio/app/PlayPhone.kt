@@ -44,6 +44,7 @@ import studio.ui.kit.LocalOpenSettings
 import studio.ui.kit.effects.DeviceTier
 import studio.ui.kit.effects.LocalDeviceTier
 import studio.ui.phone.lock.EpisodePhone
+import studio.ui.phone.plugin.FilmServices
 import studio.ui.phone.plugin.LocalDirectedCues
 import studio.ui.phone.plugin.LocalEvidenceAnchors
 import studio.ui.phone.plugin.PhotoServices
@@ -261,8 +262,9 @@ private fun RootHost.installPhone(
     return PhoneInstallation(owner, title, PluginWiring.install(at), phoneTools) {
         val media = audio.forSession(owner, title, at.pack)
         val pictures =
-            object : PhotoServices by media, VideoServices {
+            object : PhotoServices by media, VideoServices, FilmServices {
                 override val video = P54Wiring.slot(at)
+                override val films = at.films
             }
         val chatTools =
             ChatTools(
