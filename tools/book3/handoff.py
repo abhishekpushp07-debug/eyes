@@ -18,10 +18,10 @@ PHASES = range(51, 76)
 CREWS = range(1, 16)
 HEAD = ["id", "status", "commit", "date", "checks", "notes"]
 FREE = "not begun"
-# The marks of decision 16, in the order in which a pocket comes nearer to done.
-MARKS = ("done", "built", "pending-device", "pending-live", "pending-story", "pending-build", "blocked", "waiting", FREE)
-NEEDS = {"built": "a second reader", "pending-device": "a phone", "pending-live": "an account, a server or people", "pending-story": "the story",
-         "pending-build": "an Android build", "blocked": "a decision", "waiting": "a pocket before it", FREE: "somebody who builds it"}
+# The marks of decisions 16 and 146, in the order in which a pocket comes nearer to done.
+MARKS = ("done", "built", "back", "pending-device", "pending-live", "pending-story", "pending-build", "blocked", "waiting", FREE)
+NEEDS = {"built": "a second reader", "back": "a mend, before anything new", "pending-device": "a phone", "pending-live": "an account, a server or people",
+         "pending-story": "the story", "pending-build": "an Android build", "blocked": "a decision", "waiting": "a pocket before it", FREE: "somebody who builds it"}
 # A row speaks of a check when it names the kind, or the test itself.
 NAMED = {"JVM": r"\w+Test\b", "TOOL": r"\bunittest\b|\btest_\w+"}
 DIFFERS = re.compile(r"\bDiffers: ([^\n]+)")
@@ -54,7 +54,8 @@ def compare(pockets, rows):
 def unexplained(rows, marks):
     """What is neither done nor waiting, and nobody has written down why."""
     told = {row["id"] for row in rows if (row["notes"] or "").strip()}
-    return [f"{key}: is {mark}, and nobody has written why" for key, mark in marks.items() if mark in ("built", "blocked", FREE) and key not in told]
+    return [f"{key}: is {mark}, and nobody has written why" for key, mark in marks.items()
+            if mark in ("built", "back", "blocked", FREE) and key not in told]
 
 
 def page(rows, marks, faults):
