@@ -1,4 +1,4 @@
-# base 03b8e2dabf62c29b7f15e642305b2eb8d057d54a · work in progress of w2, saved 01:36:06 UTC; resume/s07.md says what of it ran
+# base 03b8e2dabf62c29b7f15e642305b2eb8d057d54a · work in progress of w2, saved 01:51:53 UTC; resume/s07.md says what of it ran
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/BarHand.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/BarHand.kt
 index 8b6a4774b..dbc98a4f8 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/paper/BarHand.kt
@@ -76,7 +76,7 @@ index 8b6a4774b..dbc98a4f8 100644
  internal fun Modifier.liesWith(slip: Slip): Modifier =
      graphicsLayer {
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/TornHand.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/TornHand.kt
-index fb570b3bf..90a5cf6f7 100644
+index fb570b3bf..6a9dfa72e 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/paper/TornHand.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/paper/TornHand.kt
 @@ -5,7 +5,6 @@ import androidx.compose.animation.core.tween
@@ -87,7 +87,7 @@ index fb570b3bf..90a5cf6f7 100644
  import androidx.compose.runtime.Composable
  import androidx.compose.runtime.Stable
  import androidx.compose.runtime.getValue
-@@ -52,12 +51,15 @@ internal class TornHand {
+@@ -52,17 +51,19 @@ internal class TornHand {
      /** From the tray until it has come to rest the piece is over everything else. */
      val height: Float get() = if (above) WHOLE else NONE
  
@@ -104,7 +104,12 @@ index fb570b3bf..90a5cf6f7 100644
          val size = thumb.size.toSize()
          this.piece = piece
          grip = Offset(at.x / size.width, at.y / size.height)
-@@ -135,11 +137,11 @@ internal fun Modifier.tornTaken(
+         small = size.width
+-        grown = NONE
+         fresh = true
+         above = true
+         return true
+@@ -135,11 +136,11 @@ internal fun Modifier.tornTaken(
              awaitEachGesture {
                  val down = awaitFirstDown(requireUnconsumed = false)
                  val start = awaitVerticalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
@@ -118,7 +123,7 @@ index fb570b3bf..90a5cf6f7 100644
                          it.consume()
                          hand.move(it.position)
                      }
-@@ -156,14 +158,17 @@ internal fun Modifier.tornLed(): Modifier {
+@@ -156,14 +157,17 @@ internal fun Modifier.tornLed(): Modifier {
      return pointerInput(slip) {
          awaitEachGesture {
              val down = awaitFirstDown(requireUnconsumed = false)
@@ -145,7 +150,7 @@ index fb570b3bf..90a5cf6f7 100644
      }.liesWith(slip)
  }
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/TornSurface.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/TornSurface.kt
-index 4a9ba54a8..cb41be146 100644
+index 4a9ba54a8..3eacde784 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/paper/TornSurface.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/paper/TornSurface.kt
 @@ -85,7 +85,7 @@ internal fun PaperDesk.tornSurface(
@@ -157,15 +162,23 @@ index 4a9ba54a8..cb41be146 100644
              val piece = TornPiece(checkNotNull(paper.sheet.torn), paper.sheet.size)
              val id = paper.sheet.file.value
              val taken =
-@@ -117,6 +117,7 @@ private fun ColumnScope.pair(
+@@ -117,13 +117,8 @@ private fun ColumnScope.pair(
      val time = if (Studio.reduceMotion) NOW else SETTLE_MS
  
      fun hands(move: suspend TornTable.() -> Unit) {
+-        val open = !table.closed
+-        table.moves(
+-            scope.launch {
+-                table.move()
+-                if (open && table.closed) haptics?.invoke(tick)
+-            },
+-        )
 +        if (hand.holds) return
-         val open = !table.closed
-         table.moves(
-             scope.launch {
-@@ -149,7 +150,7 @@ private fun ColumnScope.pair(
++        table.moves(scope.launch { if (table.closes(move)) haptics?.invoke(tick) })
+     }
+     LaunchedEffect(hand) { hand.aside.go(time) }
+     val level = table.held.level
+@@ -149,7 +144,7 @@ private fun ColumnScope.pair(
                      val place = TornPlace(loose.sheet.file.value, table, it.positionInRoot(), it.size.toSize(), ::letGo)
                      hand.lies(place)
                  }.tornPose(table, px, hand)
@@ -175,10 +188,24 @@ index 4a9ba54a8..cb41be146 100644
          )
      }
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/paper/TornTable.kt b/surfaces/src/main/kotlin/studio/surfaces/paper/TornTable.kt
-index 33c4c6d7b..8ada15be0 100644
+index 33c4c6d7b..1a3364b7b 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/paper/TornTable.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/paper/TornTable.kt
-@@ -89,6 +89,7 @@ internal class TornTable(
+@@ -58,6 +58,13 @@ internal class TornTable(
+         moving = next
+     }
+ 
++    /** Whether it was this [move] that closed the tear. */
++    suspend fun closes(move: suspend TornTable.() -> Unit): Boolean {
++        val open = !closed
++        move()
++        return open && closed
++    }
++
+     suspend fun lay(milliseconds: Int) = settle(fit.laid(), milliseconds)
+ 
+     suspend fun release(
+@@ -89,6 +96,7 @@ internal class TornTable(
          event: PointerEvent,
          length: Float,
      ) {
@@ -186,7 +213,7 @@ index 33c4c6d7b..8ada15be0 100644
          // The piece feels the finger in its own frame, and that is turned with it.
          val turned = pose.lean * turnSign() * RADIANS
          val pan = event.calculatePan().turned(turned) / length
-@@ -159,6 +160,7 @@ internal fun Modifier.tornPose(
+@@ -159,6 +167,7 @@ internal fun Modifier.tornPose(
  internal fun Modifier.tornHands(
      table: TornTable,
      length: Float,
@@ -194,7 +221,7 @@ index 33c4c6d7b..8ada15be0 100644
      released: (reach: Float) -> Unit,
  ): Modifier =
      pointerInput(table, length) {
-@@ -167,7 +169,7 @@ internal fun Modifier.tornHands(
+@@ -167,7 +176,7 @@ internal fun Modifier.tornHands(
              table.moves(null)
              do {
                  val event = awaitPointerEvent()
@@ -521,10 +548,10 @@ index 1680a4343..dfde79dde 100644
          const val STEPS = 20
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/PaperOnTopTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperOnTopTest.kt
 new file mode 100644
-index 000000000..d7e2b72eb
+index 000000000..8aaa9de15
 --- /dev/null
 +++ b/surfaces/src/test/kotlin/studio/surfaces/paper/PaperOnTopTest.kt
-@@ -0,0 +1,72 @@
+@@ -0,0 +1,73 @@
 +package studio.surfaces.paper
 +
 +import android.graphics.Bitmap
@@ -563,9 +590,10 @@ index 000000000..d7e2b72eb
 +    @Test
 +    fun aNameInTheHandIsOverTheOtherNames() =
 +        paperPage(PaperSample.covered, still = true, { view = it }) {
-+            val (name, last) = listOf("Weatherby", "Lee").map { word ->
-+                nodes().single { it.clickable && it.label == word }.boundsInRoot
-+            }
++            val (name, last) =
++                listOf("Weatherby", "Lee").map { word ->
++                    nodes().single { it.clickable && it.label == word }.boundsInRoot
++                }
 +            val way = last.center - name.center
 +            alike(name.center, way, way - Offset(0f, 200f), last.deflate(1f))
 +        }
@@ -644,10 +672,10 @@ index e64e6e599..c919c8ce6 100644
              ::page,
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/TornFingersTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/TornFingersTest.kt
 new file mode 100644
-index 000000000..4d7b981ab
+index 000000000..082e668c4
 --- /dev/null
 +++ b/surfaces/src/test/kotlin/studio/surfaces/paper/TornFingersTest.kt
-@@ -0,0 +1,166 @@
+@@ -0,0 +1,167 @@
 +package studio.surfaces.paper
 +
 +import android.view.View
@@ -684,7 +712,8 @@ index 000000000..4d7b981ab
 +        carried { hand, at ->
 +            val other = at + Offset(60f, 40f)
 +            hand.more(other)
-+            hand.move(listOf(at, other + Offset(30f, 0f)))
++            // Fast, so that one step of it can be seen.
++            hand.move(listOf(at, other + Offset(-200f, 160f)))
 +            assertHeld(at)
 +            hand.up(1)
 +            assertHeld(at)
@@ -846,7 +875,7 @@ index 0ec442662..b556f1e77 100644
 +    ) = paperPage(question, still, { view = it }, game = game)
  }
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/TornTray.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/TornTray.kt
-index 048256bdc..c8b28bff9 100644
+index 048256bdc..348fe03f3 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/paper/TornTray.kt
 +++ b/surfaces/src/test/kotlin/studio/surfaces/paper/TornTray.kt
 @@ -24,21 +24,21 @@ import studio.ui.kit.LocalStudioLexicon
@@ -881,7 +910,17 @@ index 048256bdc..c8b28bff9 100644
  
  internal fun SpokenScreen.thumbs(): List<Rect> =
      nodes().filter { it.clickable && "Half from" in it.description }.map { it.boundsInRoot.deflate(AROUND) }
-@@ -84,6 +84,9 @@ internal object TornTray {
+@@ -65,8 +65,7 @@ internal fun SpokenScreen.loose(on: List<SemanticsNode> = nodes()): SemanticsNod
+ internal fun SpokenScreen.held(on: List<SemanticsNode> = nodes()): Rect =
+     on.single { "Upper half" in it.description }.boundsInRoot
+ 
+-internal fun SpokenScreen.state(): String =
+-    loose()?.config?.getOrNull(SemanticsProperties.StateDescription).orEmpty()
++internal fun SpokenScreen.state(): String = loose()?.config?.getOrNull(SemanticsProperties.StateDescription).orEmpty()
+ 
+ internal fun SpokenScreen.says(text: String) = nodes().any { text in it.label }
+ 
+@@ -84,6 +83,9 @@ internal object TornTray {
      const val FRAME = 16L
      const val LONG = 400L
  
