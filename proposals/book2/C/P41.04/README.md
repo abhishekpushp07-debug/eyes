@@ -18,7 +18,8 @@ done
 Pass one settings writer, the active title if any, a display scope and the opener.
 Collect view and bind each reader node to its exact SettingsView and SettingRow.
 Use the label and effect for its name, expose the value as state and read the
-source when present. The spoken property is the full phrase for narration.
+source when present. The spoken property is the full phrase for narration. It separates sentences
+without adding a second full stop to an effect that already ends in one.
 Keep focus only while the same actions remain. After checking the current
 root and actual focus on the display owner, return home.activate(screen, row)
 or home.back(screen) directly to the reader. A false result requires a fresh
@@ -66,6 +67,19 @@ retires the earlier handle, even if the edit left the screen and settings
 revision unchanged. A failed begin or an explicit writer refusal leaves
 the current read alone. Delivery consumes its handle even
 if publication throws or changes nothing. A false result means stale or busy.
+When a queued result is cancelled between disk and display, call
+`home.cancelReadback(read)` on the display owner. Only the current
+handle can be retired this way. A late cancellation leaves the newer read
+alone. Retiring a read has no effect on a committed edit.
+
+P41.03 ComfortPort publishes a fresh validated snapshot on each distinct
+change. The read captures that snapshot by identity. If the phone changes
+and then changes back before a display turn, the old read is refused even
+when the visible values never changed. The page still accepts a fresh read.
+Other SystemComfort adapters can expose values without stable identities.
+Use explicit cancellation there when a change invalidates the result.
+An upstream transition that never reached the port cannot be detected here.
+
 Start a new read for the current section if needed. Never apply an older
 result to a new handle or resubmit the original edit. The writer must
 reject stale actions itself, including actions the home never observed
@@ -88,7 +102,9 @@ from both openers. It retries the old action before and after Back, checks the
 current action after an unrelated section update and reopens the saved clock choice.
 The queued test accepts a same-value edit, retires a writer before each
 replacement across Back and re-entry, then checks the calls, revision, visible
-and spoken values, saved file and return. Each refusal and successful edit
+and spoken values, saved file and return. It also reverses a published phone
+change before display and checks that only a fresh disk read can bind.
+Each refusal and successful edit
 also triggers a nested reader press and tap to check single dispatch.
 The missing reply test checks both the original binding and a replacement
 with identical speech. It tries reader and tap input across Back, reopens
@@ -96,6 +112,11 @@ the saved choice and makes one fresh edit using the reconciled value.
 The delayed Time test uses a separate clock writer. After Back, its next
 edit leaves the settings screen unchanged. The earlier read cannot publish
 over it or cancel a more recent read, and the saved value is read from disk.
-Other checks use an unconfined scope and six in-memory JVM layouts with a 320 dp scroll surface.
+The nine in-memory JVM layouts cover Home, Reading and Time on a 320 dp
+scroll surface. They reopen the saved multiplier from disk, draw at the
+session scale and check each line’s ink. The phone at 2× and the player at
+2× must give identical pixels for unchanged controls. The text size control
+itself shows and announces the selected multiplier, which differs between
+these cases. These layouts use an unconfined scope.
 Actual hub and shade routes, density updates within a frame, platform services, Android
 screenshots and assistive technology remain unverified.

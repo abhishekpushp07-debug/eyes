@@ -8,13 +8,17 @@ import studio.platform.a11y.*
 import studio.platform.settings.*
 import studio.ui.hub.settings.*
 
-internal fun fixture(opener: Opener, test: (SettingsHome, MutableStateFlow<ComfortSnapshot>, SettingsStore,
-    List<SettingsSample>, List<Opener>) -> Unit) {
+internal fun fixture(
+    opener: Opener, savedScale: Float? = null,
+    test: (SettingsHome, MutableStateFlow<ComfortSnapshot>, SettingsStore, List<SettingsSample>, List<Opener>) -> Unit
+) {
     val dir = Files.createTempDirectory("settings-home-")
     val scope = CoroutineScope(Dispatchers.Unconfined)
     try {
         val input = MutableStateFlow(ComfortSnapshot())
-        val store = SettingsV2(dir.resolve("settings"))
+        val file = dir.resolve("settings")
+        if (savedScale != null) SettingsV2(file).set(TextScale, savedScale)
+        val store = SettingsV2(file)
         val applied = mutableListOf<SettingsSample>()
         val exits = mutableListOf<Opener>()
         val linked = MutableStateFlow<Map<Section, List<SettingRow>>>(emptyMap())
@@ -50,7 +54,8 @@ fun main() {
         val oldSize = rows().first()
         press("Text size")
         check(rows().first().sample == applied.last() && applied.last().fontScale == 1.25f)
-        check("Follows your phone" in rows().last().spoken)
+        check(rows().first().spoken == "Text size. Text grows up to twice its usual size. 125%")
+        check(rows().last().spoken == "Bold text. Letters have thicker strokes. Off. Follows your phone")
         phone.value = ComfortSnapshot(fontScale = 1.8f, boldText = true, contrast = 1f, screenReader = true)
         check(applied.last().fontScale == 2f && applied.last().bold)
         press("Bold text")
@@ -99,6 +104,7 @@ fun main() {
     Opener.entries.forEach(::focusedTime)
     for (opener in Opener.entries) for (replace in listOf(false, true)) pendingTime(opener, replace)
     Opener.entries.forEach(::readbackTime)
+    println("P41.04 queued Time | both openers, 2 reversed phone reports blocked, 2 fresh reads accepted")
     println("P41.04 delayed Time | both openers, 4 lost replies, 2 verified readbacks after Back")
     println("P41.04 pending Time | 4 lost replies, 2 identical replacements, 4 fresh saves after Back")
     println("P41.04 nested input | 6 reader presses and 6 taps blocked during 4 refusals and 2 saves")
@@ -263,8 +269,7 @@ private fun focusedTime(opener: Opener) {
         var duringWrite: (() -> Unit)? = null
         val exits = mutableListOf<Opener>()
         val linked = MutableStateFlow<Map<Section, List<SettingRow>>>(emptyMap())
-        fun publish(owner: Int) {
-            val value = store.get(ClockTiming).name
+        fun publish(owner: Int, value: String = store.get(ClockTiming).name) {
             val action = SettingAction {
                 attempts += owner
                 val nested = duringWrite
@@ -280,7 +285,8 @@ private fun focusedTime(opener: Opener) {
             ))
         }
         publish(0)
-        val phone = ComfortPort(scope, MutableStateFlow(ComfortSnapshot(screenReader = true)))
+        val reports = MutableStateFlow(ComfortSnapshot(fontScale = 2f, screenReader = true))
+        val phone = ComfortPort(scope + Dispatchers.Unconfined, reports)
         val home = SettingsHome(scope, store, phone, null, opener, linked, {}, { exits += it })
         fun screen(): SettingsView {
             draw()
@@ -319,8 +325,28 @@ private fun focusedTime(opener: Opener) {
             return next
         }
         val original = enter()
-        check(home.activate(original, original.rows.single()) && screen() === original)
-        val first = replace(original, 1)
+        val opening = Any()
+        fun read() = checkNotNull(home.beginReadback(original, opening, opening))
+        val delayed = read()
+        val onDisk = SettingsV2(file).get(ClockTiming).name
+        // The phone publishes both changes before the display collector gets a turn.
+        val before = phone.reported.value
+        reports.value = before.copy(fontScale = 1f)
+        check(phone.reported.value.fontScale == 1f && home.view.value === original)
+        reports.value = before
+        check(phone.reported.value == before && phone.reported.value !== before && home.view.value === original)
+        check(!home.publishReadback(delayed, opening) { publish(0, onDisk) }) {
+            "$opener installed a read from before the phone changed and reverted"
+        }
+        check(screen() === original && original.session.fontScale == 2f)
+        val fresh = read()
+        check(!home.publishReadback(delayed, opening) { error("Stale read displaced a fresh read") })
+        val verified = SettingsV2(file).get(ClockTiming).name
+        check(verified == onDisk && home.publishReadback(fresh, opening) { publish(0, verified) })
+        val ready = screen()
+        check(ready !== original && !home.activate(original, original.rows.single()))
+        check(home.activate(ready, ready.rows.single()) && screen() === ready)
+        val first = replace(ready, 1)
         check(home.back(first) && !home.back(first))
         val again = enter()
         check(!home.activate(first, first.rows.single()) && !home.activate(again, first.rows.single()))

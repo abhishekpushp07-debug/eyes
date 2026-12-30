@@ -36,5 +36,10 @@ data class SettingRow(
     val activate: () -> Unit
 ) {
     init { require(label.isNotBlank() && effect.isNotBlank() && value.isNotBlank()) }
-    val spoken = listOfNotNull(label, effect, value, source).joinToString(". ")
+    val spoken = buildString {
+        for (part in listOfNotNull(label, effect, value, source)) {
+            if (isNotEmpty()) append(if (last() in ".!?…।。") " " else ". ")
+            append(part)
+        }
+    }
 }

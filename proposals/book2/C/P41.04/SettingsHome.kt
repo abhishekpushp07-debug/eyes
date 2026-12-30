@@ -63,9 +63,16 @@ class SettingsHome(
         return focused.perform()
     }
 
-    class Readback internal constructor(internal val screen: SettingsView, internal val opening: Any) {
+    class Readback internal constructor(
+        internal val screen: SettingsView,
+        internal val opening: Any,
+        internal val report: ComfortSnapshot?
+    ) {
         internal val id = Any()
     }
+
+    // ComfortPort retains a fresh validated copy per change. A value-only adapter need not.
+    private fun phoneReport() = (phone as? ComfortPort)?.reported?.value
 
     private fun canRead(screen: SettingsView, opening: Any, active: Any?) =
         !dispatching && opening === active && screen.section != null && screen === view.value && screen.live()
@@ -73,14 +80,20 @@ class SettingsHome(
     /** Capture the right to publish before starting a delayed read on the original writer. */
     fun beginReadback(screen: SettingsView, opening: Any, active: Any?): Readback? {
         if (!canRead(screen, opening, active)) return null
-        return Readback(screen, opening).also { reading = it.id }
+        return Readback(screen, opening, phoneReport()).also { reading = it.id }
+    }
+
+    /** On the display owner, retire just this request without disturbing a newer one. */
+    fun cancelReadback(read: Readback): Boolean {
+        if (reading !== read.id) return false
+        reading = null
+        return true
     }
 
     /** On the display owner, consume only this read, even if publication fails or changes nothing. */
     fun publishReadback(read: Readback, active: Any?, publish: () -> Unit): Boolean {
-        if (reading !== read.id) return false
-        reading = null
-        if (!canRead(read.screen, read.opening, active)) return false
+        if (!cancelReadback(read) || !canRead(read.screen, read.opening, active)) return false
+        if (read.report !== phoneReport()) return false
         dispatching = true
         try {
             publish()
