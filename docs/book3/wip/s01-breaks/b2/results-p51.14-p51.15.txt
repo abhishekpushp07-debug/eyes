@@ -1,0 +1,32 @@
+0 GREEN OK (17 tests) 
+1 GREEN OK (17 tests) 
+2 red Tests run: 17,  Failures: 1 aPassageBehindAFlagNobodySetsAndAFlagNobodyAsksForStandAtTheirLines
+3 red Tests run: 17,  Failures: 1 aPassageBehindAFlagNobodySetsAndAFlagNobodyAsksForStandAtTheirLines
+4 red Tests run: 17,  Failures: 1 aPassageBehindAFlagNobodySetsAndAFlagNobodyAsksForStandAtTheirLines
+5 red Tests run: 17,  Failures: 1 whatStandsBehindTheLastEndingIsNeverReached
+6 red Tests run: 17,  Failures: 1 aPassageBehindAFlagNobodySetsAndAFlagNobodyAsksForStandAtTheirLines
+7 GREEN OK (17 tests) 
+8 GREEN OK (17 tests) 
+9 GREEN OK (17 tests) 
+10 GREEN OK (17 tests) 
+11 red Tests run: 17,  Failures: 1 aMessageThatGoesByItselfIsNoTimeToAnswer
+12 GREEN OK (17 tests) 
+13 GREEN OK (17 tests) 
+14 GREEN OK (17 tests) 
+15 red Tests run: 17,  Failures: 1 aMessageThatGoesByItselfIsNoTimeToAnswer
+16 GREEN OK (17 tests) 
+20 red Tests run: 17,  Failures: 1 aForkSaysWhatOpensItWhereItStandsAndWhatIsWrongWithIt
+21 red Tests run: 17,  Failures: 1 aForkSaysWhatOpensItWhereItStandsAndWhatIsWrongWithIt
+22 red Tests run: 17,  Failures: 1 aForkSaysWhatOpensItWhereItStandsAndWhatIsWrongWithIt
+23 red Tests run: 17,  Failures: 1 aForkSaysWhatOpensItWhereItStandsAndWhatIsWrongWithIt
+24 red Tests run: 17,  Failures: 1 aForkSaysWhatOpensItWhereItStandsAndWhatIsWrongWithIt
+25 red Tests run: 17,  Failures: 2 whatStandsBehindTheLastEndingIsNeverReached,aForkSaysWhatOpensItWhereItStandsAndWhatIsWrongWithIt
+26 red Tests run: 17,  Failures: 1 aForkSaysWhatOpensItWhereItStandsAndWhatIsWrongWithIt
+27 red Tests run: 17,  Failures: 1 whatStandsBehindTheLastEndingIsNeverReached
+28 red Tests run: 17,  Failures: 1 aForkSaysWhatOpensItWhereItStandsAndWhatIsWrongWithIt
+29 red Tests run: 17,  Failures: 1 aForkSaysWhatOpensItWhereItStandsAndWhatIsWrongWithIt
+30 red Tests run: 17,  Failures: 2 aForkSaysWhatOpensItWhereItStandsAndWhatIsWrongWithIt,everyRoadOfMiniAndBigStandsOnItsPageOnceWithoutASentenceOfTheStory
+31 red Tests run: 17,  Failures: 2 aForkSaysWhatOpensItWhereItStandsAndWhatIsWrongWithIt,everyRoadOfMiniAndBigStandsOnItsPageOnceWithoutASentenceOfTheStory
+32 GREEN OK (17 tests) 
+33 GREEN OK (17 tests) 
+34 GREEN OK (17 tests) 
