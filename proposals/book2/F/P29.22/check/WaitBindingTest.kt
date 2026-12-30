@@ -468,6 +468,56 @@ internal class WaitBindingTest {
         println("VM + store seed=31 runs=200 timeouts=${outcomes.hits} missed=${outcomes.missedDeadlines}")
     }
 
+    @Test fun interruptedRestoredWaitPublishesOneEndingAndMatchesTheUninterruptedVm() {
+        for (option in listOf(0, null)) {
+            val episode = jumpingEpisode(option, 7)
+            val active = VmDeadlines(episode)
+            val waits = WaitCampaign(listOf(active.domain), active::expiry)
+            val campaign = Campaign<World, Input>(1, waits::observe) { _, _, _, policy, rng ->
+                val control = VmStore(episode).play(policy, rng)
+                val first = VmStore(episode)
+                val opening = checkNotNull(DeadlineTimer.restore(first.current, first))
+                opening.lifecycle(0, emptySet())
+                opening.tick(2_000, opening.run)
+                val store = first.restart()
+                val timer = checkNotNull(DeadlineTimer.restore(store.current, store))
+                val restored = checkNotNull(timer.lifecycle(0, emptySet()))
+                val preCall = checkNotNull(timer.run)
+                check(restored.remainingMs == 5_000L)
+                check(timer.lifecycle(0, setOf(DeadlinePause.CALL)) == restored)
+                check(timer.lifecycle(10, setOf(DeadlinePause.CALL, DeadlinePause.SETTINGS)) == null)
+                check(timer.lifecycle(20, setOf(DeadlinePause.SETTINGS)) == null)
+                val frozen = store.saved
+                timer.tick(7_000, preCall)
+                check(timer.lifecycle(3_600_000, emptySet()) == restored)
+                val fresh = checkNotNull(timer.run)
+                check(timer.lifecycle(3_600_000, emptySet()) == null)
+                val run = active.playStored(store.saved.step, policy, rng, timer = {
+                    val wait = checkNotNull(timer.snapshot)
+                    wait.interaction to wait.remainingMs
+                }) { _, world, input ->
+                    check(input == timeout && world === frozen.step.world && world.clock == before)
+                    timer.tick(3_605_000, preCall)
+                    check(store.saved == frozen && store.staged == 0)
+                    timer.tick(3_605_000, fresh)
+                    timer.tick(3_605_001, fresh)
+                    check(store.staged == 1 && store.saved.journal == listOf(timeout) && store.current.wait == null)
+                    check(store.saved.timeoutClocks == listOf(closes))
+                    Publication.Committed(store.saved.step)
+                }.trace
+                check(run.journal == control.journal && run.journal == store.saved.journal)
+                check(run.ops == control.ops && run.counts == control.counts && run.picks == control.picks)
+                checkEnding(run.world, control.world)
+                run
+            }
+            val mix = PolicyMix<Input> { _, _ -> WaitPolicy(100, expiry = active::expiry) }
+            val report = campaign.run(1, 31, mix, 1).report
+            check(report.stops.single() == mapOf(Stop.ENDED to 1))
+            check(report.visits.single() == if (option == null) emptyMap() else mapOf(OptionKey(0, option) to 1))
+            check(waits.report(report).single().hits == mapOf(Expiry.Deadline(0, option) to 1, skip to 0))
+        }
+    }
+
     @Test fun refusedVmExpiryPreservesZeroAndThePriorWorldUntilOneRestoredCommit() {
         for (option in listOf(0, 1, null)) {
             val store = VmStore(jumpingEpisode(option, 7))
