@@ -1,6 +1,7 @@
 package studio.script.cli.round
 
 import studio.kernel.Hash
+import studio.kernel.SeasonId
 import studio.panel.PanelLanguage
 import studio.panel.round.RoundStory
 import studio.panel.round.StandIn
@@ -36,20 +37,28 @@ internal class RoundTitle private constructor(
 
     companion object {
         private const val BUILDERS = "builders"
+        private const val NONE = 0
 
         fun of(
             folder: Path,
             story: RoundStory,
         ): RoundTitle = of(folder, "s${story.season}/e${story.through}").also { it.mustBe(story.title) }
 
-        /** As strangers get it: every rule of a release holds, but for the stand-ins the owner has said yes to. */
+        /**
+         * As strangers get it: every rule of a release holds, but for the stand-ins the owner has said yes to. A real one
+         * that was exchanged since his yes stops it too.
+         */
         fun release(
             folder: Path,
             story: RoundStory,
         ): RoundTitle {
             val yes = story.placeholders.mapTo(mutableSetOf()) { it.asset to it.digest }
-            val options = CompileOptions(release = true, round = RoundRelease(story.through, yes))
-            return of(folder, "s${story.season}/e${story.through}", options).also { it.mustBe(story.title) }
+            val round = RoundRelease(SeasonId("s${story.season}"), story.through, yes)
+            val title = of(folder, "s${story.season}/e${story.through}", CompileOptions(release = true, round = round))
+            title.mustBe(story.title)
+            val open = title.open(story).size
+            if (open > NONE) refuse("$open things of this round are not ready. `studioc round check` names them")
+            return title
         }
 
         /** @param folder the title as it was written. A refusal quotes no line of the story. */
@@ -65,7 +74,8 @@ internal class RoundTitle private constructor(
             try {
                 val emitted = Emitter.emit(source, stage, options)
                 val whole = TitleFolder.read(emitted.getOrNull() ?: refuse(faults(emitted.problemsOrEmpty().size)))
-                val needs = Emitter.needs(source).getOrNull().orEmpty()
+                // Without this list nobody would be asked about anything.
+                val needs = Emitter.needs(source).run { getOrNull() ?: refuse(faults(problemsOrEmpty().size)) }
                 val released = whole.releasedThrough(through)
                 val files = AssetManifest.collect(source).files
                 return RoundTitle(released, released.met(EpisodeFile.all(whole), needs, files))

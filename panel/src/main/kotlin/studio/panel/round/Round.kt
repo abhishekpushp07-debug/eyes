@@ -31,7 +31,13 @@ public data class RoundStory(
     val placeholders: List<PlaceholderYes> = emptyList(),
     /** Real ones he has said yes to. He is asked again when such a file was exchanged. It may be left out. */
     val accepted: List<PlaceholderYes>? = null,
-)
+) {
+    /** Whether this episode is in the build. An earlier season is there to its end, and of a later one nothing is. */
+    public fun holds(
+        season: Int,
+        episode: Int,
+    ): Boolean = season < this.season || (season == this.season && episode <= through)
+}
 
 @Serializable
 public data class RoundDays(

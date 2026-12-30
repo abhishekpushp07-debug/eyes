@@ -87,6 +87,15 @@ class StandInsTest {
         assertEquals(listOf(face), list(listOf(voice, face), voice.asset to SEEN).open.map { it.standIn })
     }
 
+    /** Every season counts from one. By the number alone the end of the first would come after a round of the second. */
+    @Test
+    fun anEarlierSeasonIsThereToItsEndAndALaterOneNotAtAll() {
+        val next = map.copy(asset = "vault", season = 3)
+        val all = listOf(next, clip.copy(season = 2), later.copy(asset = "roof", season = 2), later, wallpaper)
+        val rows = StandIns(RoundStory("mini", 2, THROUGH), all).rows
+        assertEquals(listOf("wall", "attic", "yard"), rows.map { it.standIn.asset })
+    }
+
     @Test
     fun anAssetAfterTheRoundIsNotListed() {
         assertEquals(emptyList(), list(listOf(later)).rows)

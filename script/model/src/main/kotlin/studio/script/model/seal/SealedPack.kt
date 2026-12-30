@@ -50,7 +50,7 @@ public class SealedPack private constructor(
         private val slotAt = magic.size + Byte.SIZE_BYTES + Byte.SIZE_BYTES
         private val slotName = Regex("""[a-z0-9]+(?:-[a-z0-9]+)*(?:/e[0-9]{2,})?""")
 
-        /** How long the sealed file of [size] plain bytes is, so a build can be checked without a key. */
+        /** How long the sealed file of [size] plain bytes is. Anybody can work the plain length out of the sealed one. */
         public fun sealedSize(
             size: Long,
             slot: String,

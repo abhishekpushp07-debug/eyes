@@ -12,6 +12,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -103,6 +104,14 @@ class SealedFolderTest {
         }
         assertFalse("assets/a1" in all)
         assertContentEquals(plain["assets/a1"], assertIs<SealVerdict.Open>(open(build)).read("assets/a1"))
+    }
+
+    /** By a name that anybody can work out, whoever owns the picture could still prove that it is in here. */
+    @Test
+    fun aPictureHasAnotherNameInEveryBuild() {
+        val next = KeyRing(ring.slots.associateWith { bytes(SealedPack.KEY_BYTES) })
+        assertNotEquals(ring.place("assets/a1"), next.place("assets/a1"))
+        assertEquals("s1/e01.pack", ring.place("s1/e01.pack"))
     }
 
     /** A delivery may give its files other names. What counts is the path by which the title asks for them. */

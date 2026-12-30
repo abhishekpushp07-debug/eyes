@@ -1,6 +1,7 @@
 package studio.panel.round
 
 /** Something a player meets that is not the real one yet. Episode 0 is the title itself, which he sees first. */
+@Suppress("LongParameterList") // One row of the list.
 public data class StandIn(
     val episode: Int,
     val kind: String,
@@ -9,6 +10,8 @@ public data class StandIn(
     val digest: String?,
     /** It is the real one. The owner is asked about it only when he said yes to it and the file was exchanged since. */
     val real: Boolean = false,
+    /** Every season counts its episodes from one. */
+    val season: Int = 1,
 )
 
 /** What the owner has said about one [StandIn]. A yes to a file that was exchanged since is no yes to this one. */
@@ -30,8 +33,8 @@ public class StandIns(
 ) {
     private val met: List<StandInRow> =
         all
-            .filter { it.episode <= story.through }
-            .sortedBy { it.episode }
+            .filter { story.holds(it.season, it.episode) }
+            .sortedWith(compareBy({ it.season }, { it.episode }))
             .distinctBy { it.kind to it.asset }
             .map { StandInRow(it, story.wordOn(it)) }
 

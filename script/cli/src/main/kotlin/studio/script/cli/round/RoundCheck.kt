@@ -3,9 +3,7 @@ package studio.script.cli.round
 import studio.panel.PanelBook
 import studio.panel.PanelDay
 import studio.panel.PanelLanguage
-import studio.panel.round.OwnersWord
 import studio.panel.round.Round
-import studio.panel.round.StandInRow
 import studio.panel.round.StandIns
 import studio.script.cli.CONTENT_ERROR
 import studio.script.cli.PanelCall
@@ -14,7 +12,6 @@ import studio.script.cli.SUCCESS
 import studio.script.cli.TitleFolder
 import studio.script.cli.USAGE
 import studio.script.cli.refuse
-import studio.script.compiler.emit.Lack
 import java.time.LocalDate
 
 /** What a correction costs whoever stands in the middle of an evening: the build he holds, and the one he would get. */
@@ -46,7 +43,7 @@ internal class RoundCheck(
                 listOf(
                     robots(read),
                     corrections(read),
-                    RoundAnswer.Ran(RoundPart.PLACEHOLDERS, placeholders(read)),
+                    RoundAnswer.Ran(RoundPart.PLACEHOLDERS, read.open(story)),
                     RoundAnswer.Ran(RoundPart.LANGUAGES, round.people.languages.mapNotNull { language(it, read) }),
                     RoundAnswer.Ran(RoundPart.LATER, emptyList()),
                 )
@@ -88,26 +85,6 @@ internal class RoundCheck(
         return RoundAnswer.Ran(RoundPart.CORRECTIONS, compare(earlier, title.released.folder))
     }
 
-    private fun placeholders(title: RoundTitle): List<RoundFinding> {
-        val open = StandIns(story, title.met.standIns()).open.map(::standIn)
-        val others =
-            title.met.filter { (_, thing) -> thing.episode <= story.through }.flatMap { (need, thing) ->
-                (need.lacks - setOf(Lack.FILE, Lack.STAND_IN)).map { lack ->
-                    val who = if (lack == Lack.WORDS) Clears.WRITER else Clears.US
-                    RoundFinding(who, "${place(thing.episode)}: ${thing.kind} ${thing.asset} ${lack.says}")
-                }
-            }
-        return open + others
-    }
-
-    private fun standIn(row: StandInRow): RoundFinding {
-        val what = row.standIn.run { "${place(episode)}: $kind $asset" }
-        val digest = row.standIn.digest ?: return RoundFinding(Clears.US, "$what has no file, so nobody can look at it")
-        val why = if (row.word == OwnersWord.NOTHING) "is a stand-in" else "was exchanged since the yes to it"
-        val where = if (row.standIn.real) ACCEPTED else Round.FILE
-        return RoundFinding(Clears.OWNER, "$what $why. A yes to it in $where names the digest $digest")
-    }
-
     /**
      * What the owner should know and what stands in nobody's way: which real ones he never said yes to. Nobody has to say
      * it to each of a hundred pictures, so they are named only for whoever has begun such a list.
@@ -117,11 +94,9 @@ internal class RoundCheck(
         return when {
             unseen.isEmpty() -> emptyList()
             story.accepted == null -> listOf("${unseen.size} real files have no yes in $ACCEPTED. $UNNOTICED")
-            else -> unseen.map { "${place(it.episode)}: ${it.kind} ${it.asset} has no yes. Its digest is ${it.digest}" }
+            else -> unseen.map { "${it.placeIn(story)}: ${it.kind} ${it.asset} has no yes. Its digest is ${it.digest}" }
         }
     }
-
-    private fun place(episode: Int) = if (episode == TITLE) "The title itself" else "Episode $episode"
 
     private fun language(
         language: PanelLanguage,
@@ -177,9 +152,7 @@ internal class RoundCheck(
         }
 
     private companion object {
-        const val TITLE = 0
         const val NOBODY = 0
-        const val ACCEPTED = "${Round.FILE} under \"accepted\""
         const val UNNOTICED = "If one was exchanged, nobody would be asked. An empty list there has them all named"
     }
 }

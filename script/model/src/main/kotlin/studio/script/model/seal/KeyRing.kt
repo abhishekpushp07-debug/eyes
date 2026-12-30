@@ -44,7 +44,8 @@ public class KeyRing(
 
     /**
      * Where a file of the title lies in this build. The compiler names a picture by the digest of its bytes, and by that
-     * name whoever owns the same picture could prove that it is in here.
+     * name whoever owns the same picture could prove that it is in here. The key of the title also makes the keys of its
+     * files, out of messages that begin with the head of a [SealedPack] and never with [ASSETS]: a name is no key.
      */
     public fun place(path: String): String {
         if (!path.startsWith(ASSETS)) return path
